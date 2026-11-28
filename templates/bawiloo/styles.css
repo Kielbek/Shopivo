@@ -1781,13 +1781,7 @@ address{font-style:normal}
 .shop-cd__unit small{font-weight:800;opacity:.8}
 .shop-cd .shop-btn{font-family:Fredoka,Arial,sans-serif;font-size:16px;font-weight:600;box-shadow:0 5px 0 #0000003d}
 .shop-cd .shop-btn:hover{transform:translateY(2px);box-shadow:0 3px 0 #0000003d;opacity:1}
-.shop-cd__product{position:relative;background:#fff;color:#382319;border:3px dashed #f8bf73;border-radius:30px;transform:rotate(2deg)}
-.shop-cd__product::after{content:"★";position:absolute;top:-18px;right:-14px;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;
-  background:#ff8fab;color:#fff;font-size:28px;box-shadow:0 5px 0 #d9607f;transform:rotate(12deg)}
-.shop-cd__product-name{font-family:Fredoka,Arial,sans-serif;font-size:18px;font-weight:600}
-.shop-cd__product-price{display:inline-block;padding:4px 14px;border-radius:999px;background:#f8bf73;font-weight:800;opacity:1}
 .shop-cd__image{border-radius:30px;transform:rotate(1.5deg);box-shadow:0 10px 0 #0000001f}
-@media(max-width:760px){.shop-cd__unit{transform:none!important}.shop-cd__product{transform:none}.shop-cd__product::after{right:6px}}
 /* campaign */
 .shop-campaign--block{border-radius:36px}
 .shop-campaign__heading{font-family:Fredoka,Arial,sans-serif;font-weight:600;letter-spacing:-.01em}
@@ -1801,12 +1795,23 @@ address{font-style:normal}
 .shop-campaign__ends .shop-cd__unit:nth-child(6){box-shadow:0 3px 0 #3ea3c6}
 .shop-campaign__ends .shop-cd__unit:nth-child(8){box-shadow:0 3px 0 #5fb34d}
 .shop-campaign__ends .shop-cd__sep{display:none}
-.shop-campaign__products a{background:#fff;color:#382319;border-radius:26px;transition:transform .2s}
-.shop-campaign__products li:nth-child(odd) a{transform:rotate(-1.2deg)}
-.shop-campaign__products li:nth-child(even) a{transform:rotate(1.2deg)}
-.shop-campaign__products a:hover{transform:rotate(0) translateY(-4px)}
-.shop-campaign__pname{font-family:Fredoka,Arial,sans-serif;font-weight:600;font-size:16px}
-.shop-campaign__price{justify-self:start;padding:3px 12px;border-radius:999px;background:var(--_c-accent);color:var(--_c-on-accent)}
-.shop-campaign__price del{color:inherit}
 .shop-campaign--strip .shop-campaign__heading{font-family:Fredoka,Arial,sans-serif;font-weight:600;font-size:16px}
-@media(max-width:900px){.shop-campaign__price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;justify-self:stretch;border-radius:14px;font-size:14px}}
+.shop-cd__card{position:relative;border:3px dashed #f8bf73;border-radius:30px;transform:rotate(2deg)}
+.shop-cd__card::after{content:"★";position:absolute;top:-18px;right:-14px;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#ff8fab;color:#fff;font-size:26px;box-shadow:0 5px 0 #d9607f;transform:rotate(12deg)}
+.shop-campaign__shelf .product-card,.shop-campaign__shelf article{transition:transform .2s}
+@media(max-width:760px){.shop-cd__unit{transform:none!important}.shop-cd__card{transform:none}.shop-cd__card::after{right:6px}}
+/* Promotion note, drop box and discount code — Bawiloo: Fredoka, candy colours, tilted labels */
+.shop-promo-note__name,.shop-release__box p.shop-release__eyebrow{font-family:Fredoka,Arial,sans-serif;font-weight:600;background:#ff8fab;color:#382319;letter-spacing:.06em;transform:rotate(-2deg);box-shadow:0 3px 0 #d9607f}
+.shop-promo-note__end{font-family:Fredoka,Arial,sans-serif;font-weight:500}
+.shop-promo-note__left{color:#92520d}
+.shop-release__box{border-radius:28px;background:#fff7e6;border:3px dashed #f8bf73}
+.shop-release__box p.shop-release__date{font-family:Fredoka,Arial,sans-serif;font-weight:600}
+.shop-release__unit{border-radius:18px;background:#f8bf73;border:0;box-shadow:0 5px 0 #c98a3a}
+.shop-release__unit:nth-child(2){background:#ff8fab;box-shadow:0 5px 0 #d9607f}
+.shop-release__unit:nth-child(3){background:#7cd4f2;box-shadow:0 5px 0 #3ea3c6}
+.shop-release__unit:nth-child(4){background:#9be38a;box-shadow:0 5px 0 #5fb34d}
+.shop-release__box .shop-release__unit b{font-family:Fredoka,Arial,sans-serif;font-weight:600;color:#382319}
+.shop-discount__applied{border-radius:20px;background:#fff7e6;border:2px dashed #f8bf73}
+.shop-discount__tag{font-family:Fredoka,Arial,sans-serif;font-weight:600;background:#382319;transform:rotate(-2deg)}
+.shop-discount-line{color:#92520d}
+.shop-discount__toggle summary{font-family:Fredoka,Arial,sans-serif;font-weight:600}

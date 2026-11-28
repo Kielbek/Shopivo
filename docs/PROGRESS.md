@@ -101,6 +101,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - pole „Wysokość” banera nie wpływa na układ „Magazyn”;
   - zdjęcia z HTML-a są z Unsplash — dobre jako start, ale sprzedawca powinien użyć własnych.
 
+## Promocje w stylu każdego szablonu (2026-11-28)
+
+- Baner kampanii: kolorowy panel + pod nim **karty produktów danego szablonu** (serduszko, dodawanie do koszyka, Omnibus) w jego siatce; liczba kolumn = liczba produktów (do 4). Naprawiony limit liczby produktów (ustawienie `count` nie docierało do szablonu).
+- Odliczanie: produkt pokazany **kartą produktu szablonu** na jasnym podkładzie (Bawiloo — przerywana ramka z gwiazdką, Velmira — bez podkładu, Lullora — zaokrąglony, Nordivo — 12 px).
+- Przyciski: kształt i typografia z szablonu (`pill`, `btn`, przycisk Bawiloo), kolory ze schematu sekcji — zawsze kontrastowe (wcześniej ciemny przycisk na ciemnym tle w Velmirze/Nordivo/Bawiloo).
+- Pole kodu rabatowego: pole i przycisk szablonu w jednym rzędzie; etykiety promocji, premiery i zastosowanego kodu w kształcie i kolorach szablonu.
+- **Błąd naprawiony:** niedomknięty blok `@media` w `shared.css` sprawiał, że część wspólnych stylów działała tylko na telefonach. Nowy test silnika sprawdza domknięcie nawiasów we wszystkich arkuszach szablonów.
+- **Testy:** witryna 39/39; zrzuty (komputer i telefon) baneru, odliczania, notki promocji i podsumowania zamówienia w 4 szablonach, bez poziomego przewijania i błędów konsoli.
+
 ## Kody rabatowe (2026-11-28)
 
 - **Panel → Promocje → Kody rabatowe** (zakładki „Promocje czasowe | Kody rabatowe”):

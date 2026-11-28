@@ -355,10 +355,6 @@ address{font-style:normal}
 .shop-cd__unit small{font-size:10px;letter-spacing:.28em;opacity:.65}
 .shop-cd__date{letter-spacing:.06em}
 .shop-cd .shop-btn{padding:12px 30px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
-.shop-cd__product{padding:0;background:none;gap:10px}
-.shop-cd__product img{max-width:360px;aspect-ratio:4/5;object-fit:cover;border-radius:999px 999px 18px 18px;background:#e2e4da}
-.shop-cd__product-name{font-weight:400;font-size:17px;letter-spacing:-.01em}
-.shop-cd__product-price{font-size:13px;letter-spacing:.12em;opacity:.75}
 .shop-cd__image{border-radius:999px 999px 20px 20px;aspect-ratio:4/5;max-height:520px}
 /* campaign */
 .shop-campaign--template{--_c-bg:#28372b;--_c-ink:#f3f2ed;--_c-accent:#d9cfb8;--_c-on-accent:#28372b}
@@ -368,8 +364,19 @@ address{font-style:normal}
 .shop-campaign__btn{font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:12px;padding:12px 28px}
 .shop-campaign__ends .shop-cd__unit{background:none;border:1px solid #ffffff38;border-radius:999px;padding:4px 10px}
 .shop-campaign__ends .shop-cd__unit b{font-weight:300}
-.shop-campaign__products a{padding:0;background:none;gap:8px}
-.shop-campaign__products img{aspect-ratio:4/5;object-fit:cover;border-radius:999px 999px 14px 14px;background:#e2e4da}
-.shop-campaign__pname{font-weight:400;font-size:15px}
-.shop-campaign__price{font-weight:500;letter-spacing:.04em}
 .shop-campaign--strip .shop-campaign__heading{font-weight:400;letter-spacing:.02em}
+.shop-cd__card{padding:0;background:none;border-radius:20px}
+/* Promotion note, drop box and discount code — Velmira: outlined labels, wide tracking, deep green */
+.shop-promo-note__name,.shop-release__box p.shop-release__eyebrow{background:none;color:#28372b;border:1px solid currentColor;font-weight:500;letter-spacing:.3em;font-size:10px;padding:4px 12px}
+.shop-promo-note__end{font-weight:400;letter-spacing:.02em}
+.shop-promo-note__left{color:#28372b}
+.shop-release__box{border-radius:999px 999px 20px 20px;padding-top:34px;background:#f3f2ed;border-color:#28372b1f;justify-items:center;text-align:center}
+.shop-release__box p.shop-release__date{font-weight:400;letter-spacing:-.01em}
+.shop-release__unit{border-radius:0;background:none;border:0;border-left:1px solid #28372b26}
+.shop-release__unit:first-child{border-left:0}
+.shop-release__box .shop-release__unit b{font-weight:200}
+.shop-discount__applied{border-radius:16px;background:#f3f2ed;border:1px solid #28372b26}
+.shop-discount__tag{background:#28372b;color:#f3f2ed;letter-spacing:.2em;font-weight:500}
+.shop-discount-line{color:#28372b}
+.shop-discount__toggle summary{font-weight:500;letter-spacing:.04em}
+.shop-scheme--dark{--_btn-bg:#d9cfb8;--_btn-ink:#28372b}

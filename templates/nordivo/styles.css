@@ -392,10 +392,6 @@ address{font-style:normal}
 .shop-cd__unit small{order:-1;font-size:10px;letter-spacing:.2em;color:#d49a6f;opacity:1}
 .shop-scheme--light .shop-cd__unit small,.shop-scheme--accent .shop-cd__unit small{color:inherit;opacity:.7}
 .shop-cd__date{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px}
-.shop-cd__product{justify-items:start;text-align:left;padding:0;background:none;border-radius:12px}
-.shop-cd__product img{max-width:none;border-radius:12px;background:#f4f3ef}
-.shop-cd__product-name{font-size:17px;letter-spacing:-.02em}
-.shop-cd__product-price{font-family:Georgia,'Times New Roman',serif;font-style:italic;color:#d49a6f;opacity:1}
 .shop-scheme--light .shop-cd__product-price{color:#a7683d}
 .shop-cd__image{border-radius:12px}
 /* campaign */
@@ -406,12 +402,19 @@ address{font-style:normal}
 .shop-campaign--block .shop-campaign__badge{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;letter-spacing:-.03em;
   padding-left:clamp(20px,3vw,48px);border-left:1px solid color-mix(in srgb,var(--_c-ink) 25%,transparent)}
 .shop-campaign__ends .shop-cd__unit{border-radius:4px}
-.shop-campaign__products{counter-reset:nd}
-.shop-campaign__products a{position:relative;padding:0;background:none;gap:8px;border-radius:12px}
-.shop-campaign__products a::before{counter-increment:nd;content:"0" counter(nd);position:absolute;top:10px;left:12px;z-index:1;font-size:11px;font-weight:700;letter-spacing:.14em;color:#22221f}
-.shop-campaign__products img{border-radius:12px;background:#f4f3ef}
-.shop-campaign__price{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;font-size:17px}
 .shop-campaign--strip .shop-campaign__label{border-radius:4px}
 @media(max-width:900px){.shop-campaign--block .shop-campaign__badge{padding-left:0;border-left:0}}
 @media(max-width:560px){.shop-cd__timer{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-cd__unit:nth-child(5){border-left:0!important}
   .shop-cd__unit:nth-child(n+5){border-top:1px solid #ffffff2b}}
+.shop-cd__card{border-radius:12px;padding:12px}
+/* Promotion note, drop box and discount code — Nordivo: terracotta, square labels, serif italic accents */
+.shop-promo-note__name,.shop-release__box p.shop-release__eyebrow{border-radius:4px;background:#a7683d;color:#fff;letter-spacing:.22em;font-size:10px}
+.shop-promo-note__end{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;font-size:14px}
+.shop-promo-note__left{color:#a7683d}
+.shop-release__box{border-radius:12px;background:#f4f3ef;border-color:#e4dfd6}
+.shop-release__box p.shop-release__date{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400}
+.shop-release__unit{border-radius:8px}
+.shop-discount__applied{border-radius:12px;background:#f4f3ef;border:1px solid #e4dfd6}
+.shop-discount__tag{border-radius:4px;background:#22221f;letter-spacing:.18em}
+.shop-discount-line{color:#a7683d}
+.shop-discount__toggle summary{font-weight:700;letter-spacing:-.01em}

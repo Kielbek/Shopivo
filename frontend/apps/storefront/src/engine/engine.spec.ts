@@ -45,6 +45,23 @@ function fakeApi(calls: string[]): StoreApi {
   } as unknown as StoreApi;
 }
 
+describe('stylesheets', () => {
+  // A rule cut in half (an unclosed "{" or a stray "}") silently swallows everything after it — e.g. whole sections
+  // end up inside an @media block and work on phones only.
+  const balanced = (css: string) => {
+    let depth = 0;
+    for (const ch of css.replace(/\/\*[\s\S]*?\*\//g, '')) {
+      if (ch === '{') depth++;
+      else if (ch === '}' && --depth < 0) return false;
+    }
+    return depth === 0;
+  };
+  it('of the shared parts and of every template have balanced braces', () => {
+    expect(balanced(loadShared().css)).toBe(true);
+    for (const p of packages.values()) for (const file of p.styles) expect(balanced(readFileSync(join(p.dir, file), "utf8")), `${p.code} ${file}`).toBe(true);
+  });
+});
+
 describe('template packages', () => {
   it('load with every page, section schema and asset', () => {
     expect([...packages.keys()]).toContain('BAWILOO');

@@ -200,7 +200,7 @@ export class TemplateRenderer {
     }
     const url = list.source === 'sale' ? '/produkty?promocje=tak' + (list.category ? '&kategoria=' + encodeURIComponent(list.category) : '')
       : list.category ? '/kategoria/' + encodeURIComponent(list.category) : '/produkty';
-    return { items: cards.map(toProduct), source: list.source, url };
+    return { items: cards.map(toProduct), source: list.source, url, count: n };
   }
 
   private categories(store: ApiStore, v: { mode: string; slugs?: string[] }) {
