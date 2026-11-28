@@ -4,7 +4,7 @@ import {
   toCategory, toProduct, toProductDetail, type ApiCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
 import type { PageDoc, PageType, SectionDoc, SettingSchema, TemplatePackage } from './template-package';
-import { isShown, scheduleLabel, toTplDate } from './schedule';
+import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
 
 const ESCAPE: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
@@ -161,6 +161,18 @@ export class TemplateRenderer {
       else if (s.type === 'product') {
         jobs.push((typeof v === 'string' && v ? ctx.api.optional<ApiProduct | null>(`/products/${encodeURIComponent(v)}`, null) : Promise.resolve(null))
           .then((p) => { values[s.id] = p ? toProductDetail(p) : null; }));
+      }
+      else if (s.type === 'promotion') {
+        jobs.push((typeof v === 'string' && v ? ctx.api.optional<ApiPromotionInfo | null>(`/promotions/${encodeURIComponent(v)}`, null) : Promise.resolve(null))
+          .then(async (p) => {
+            const promo = toTplPromotionInfo(p);
+            // Its products (a banner shows up to 8 of them); only while it runs, when they are actually cheaper
+            if (promo?.running) {
+              const page = await ctx.api.optional<{ items: ApiCard[] }>(`/products?size=8&promocja=${encodeURIComponent(promo.id)}`, { items: [] });
+              promo.items = page.items.map(toProduct);
+            }
+            values[s.id] = promo;
+          }));
       }
       else if (s.type === 'product_list') jobs.push(this.products(ctx, v as ProductListSetting).then((r) => { values[s.id] = r; }));
       else if (s.type === 'category_list') {

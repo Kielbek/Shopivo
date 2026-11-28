@@ -360,4 +360,40 @@ describe('schedules and countdowns (Polish time)', () => {
     const editing = (await r.renderDoc({ ...ctx, editing: true }, doc({ target: '2099-01-01T00:00' }, { from: '2099-01-01T00:00' }))).get('cd')!;
     expect(editing).toContain('data-shop-scheduled="Teraz ukryta · widoczna od 1 stycznia 2099');
   });
+
+  it('link the campaign banner to a timed promotion: shown only while it runs, with its end, discount and products', async () => {
+    const id = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+    const now = Date.now();
+    const promo = (startsIn: number, endsIn: number, type: 'PERCENT' | 'AMOUNT' = 'PERCENT', value = 20) => ({
+      id, name: 'Black Week', type, value, startsAt: new Date(now + startsIn).toISOString(), endsAt: new Date(now + endsIn).toISOString(),
+      status: 'ACTIVE' as const });
+    const api = (info: object | null, calls: string[] = []) => ({
+      get: async (path: string) => { calls.push(path); return { items: [card(7)], page: 0, size: 8, totalItems: 1, totalPages: 1 }; },
+      optional: async (path: string, fallback: unknown) => {
+        calls.push(path);
+        if (path.startsWith('/promotions/')) return info ?? fallback;
+        return path.startsWith('/products?') ? { items: [card(7)], page: 0, size: 8, totalItems: 1, totalPages: 1 } : [card(1)];
+      },
+      cart: async () => null,
+    }) as unknown as StoreApi;
+    const doc = { order: ['cb'], sections: { cb: { type: 'campaign-banner', settings: { promotion: id, badge: '', layout: 'block' } } } };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const ctx = (a: StoreApi) => ({ pkg: p, api: a, store, pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' });
+      const calls: string[] = [];
+      const running = (await r.renderDoc(ctx(api(promo(-3_600_000, 86_400_000), calls)), doc)).get('cb')!;
+      const end = new Date(now + 86_400_000).toISOString();
+      expect(running, p.code).toContain(`data-shop-countdown="${end}"`);
+      expect(running, p.code).toContain('>−20%</span>');
+      expect(running, p.code).toContain(`href="/produkty?promocja=${id}"`);
+      expect(calls).toContain(`/products?size=8&promocja=${id}`);
+      expect(running, p.code).toContain('Zabawka &lt;7&gt;');
+      const amount = (await r.renderDoc(ctx(api(promo(-3_600_000, 86_400_000, 'AMOUNT', 3000))), doc)).get('cb')!;
+      expect(amount, p.code).toMatch(/>−30\s?zł<\/span>/);
+      // not started yet, already over, or deleted: no banner for customers
+      expect((await r.renderDoc(ctx(api(promo(3_600_000, 86_400_000))), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
+      expect((await r.renderDoc(ctx(api(promo(-86_400_000, -1000))), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
+      expect((await r.renderDoc(ctx(api(null)), doc)).get('cb'), p.code).toContain('shop-campaign'); // deleted: an ordinary banner
+    }
+  });
 });

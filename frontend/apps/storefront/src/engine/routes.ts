@@ -263,20 +263,24 @@ export function templateEngine(apiOrigin: string) {
         const category = slug ? store.categories.find((c) => c.slug === slug) : null;
         if (slug && !category) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
         const sort = typeof query['sort'] === 'string' && SORTS.has(query['sort']) ? query['sort'] : '';
-        const sale = query['promocje'] === 'tak';
+        // ?promocja=<id>: the products of one timed promotion (campaign banner button)
+        const promotion = typeof query['promocja'] === 'string' && UUID.test(query['promocja']) ? query['promocja'] : '';
+        const sale = query['promocje'] === 'tak' || !!promotion;
         const page = Math.min(500, Math.max(1, Number(query['strona']) || 1));
         const params = new URLSearchParams({ page: String(page - 1), size: String(PAGE_SIZE) });
         if (q) params.set('q', q);
         if (slug) params.set('kategoria', slug);
         if (sort) params.set('sort', sort);
-        if (sale) params.set('promocje', 'true');
+        if (promotion) params.set('promocja', promotion);
+        else if (sale) params.set('promocje', 'true');
         const result = await api.get<ApiPage<ApiCard>>('/products?' + params);
         const urlFor = (n: number) => {
           const u = new URLSearchParams();
           if (q) u.set('q', q);
           if (fromQuery && !route.slug) u.set('kategoria', fromQuery);
           if (sort) u.set('sort', sort);
-          if (sale) u.set('promocje', 'tak');
+          if (promotion) u.set('promocja', promotion);
+          else if (sale) u.set('promocje', 'tak');
           if (n > 1) u.set('strona', String(n));
           const s = u.toString();
           return t.path + (s ? '?' + s : '');

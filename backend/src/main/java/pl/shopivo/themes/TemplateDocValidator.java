@@ -279,6 +279,19 @@ final class TemplateDocValidator {
                 if (slug == null || (!slug.isEmpty() && !SLUG.matcher(slug).matches())) throw bad(label);
                 return json.getNodeFactory().stringNode(slug);
             }
+            case "promotion" -> {
+                // A promotion of the store (its id) or "" = none; a deleted one simply shows nothing
+                String id = v.isString() ? v.asString().strip() : null;
+                if (id == null) throw bad(label);
+                if (!id.isEmpty()) {
+                    try {
+                        id = UUID.fromString(id).toString();
+                    } catch (IllegalArgumentException e) {
+                        throw bad(label);
+                    }
+                }
+                return json.getNodeFactory().stringNode(id);
+            }
             case "category_list" -> {
                 String mode = v.path("mode").asString("top");
                 if (mode.equals("top")) return json.createObjectNode().put("mode", "top");

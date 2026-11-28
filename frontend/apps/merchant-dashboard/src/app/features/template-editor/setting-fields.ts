@@ -94,6 +94,13 @@ const SOURCES: { value: string; label: string }[] = [
                     @for (o of products(); track o.slug) {<option [value]="o.slug" [selected]="o.slug === v">{{ o.label }}</option>}
                   </select>
                 }
+                @case ('promotion') {
+                  <select [id]="fid" class="sv-input" (change)="emit(s, $any($event.target).value)">
+                    <option value="" [selected]="!v">— bez promocji —</option>
+                    @for (o of promotions(); track o.value) {<option [value]="o.value" [selected]="o.value === v">{{ o.label }}</option>}
+                  </select>
+                  @if (!promotions().length) {<p class="mt-1 text-[11px] text-ink-muted">Nie masz jeszcze promocji — utworzysz je w „Promocje”.</p>}
+                }
                 @case ('product_list') {
                   @let p = $any(v) ?? {};
                   <div class="space-y-2 rounded-[10px] border border-line p-3">
@@ -154,6 +161,8 @@ export class SettingFieldsComponent {
   readonly links = input<LinkOption[]>([]);
   readonly categories = input<CategoryOption[]>([]);
   readonly products = input<CategoryOption[]>([]);
+  /** Timed promotions of the store (value = id). */
+  readonly promotions = input<LinkOption[]>([]);
   readonly imageUrl = input<(ref: unknown) => string | null>(() => null);
   readonly changed = output<{ id: string; value: unknown }>();
   readonly pickImage = output<string>();

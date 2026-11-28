@@ -58,6 +58,8 @@ export function settingValue(schema: SettingSchema, stored: unknown): unknown {
       return schema.options?.some((o) => o.value === value) ? value : fallback();
     case 'product':
       return typeof value === 'string' && (value === '' || SLUG.test(value)) ? value : fallback();
+    case 'promotion':
+      return value === '' || (typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) ? value : fallback();
     case 'datetime':
       return value === '' || (typeof value === 'string' && LOCAL_TIME.test(value)) ? value : fallback();
     case 'point': {

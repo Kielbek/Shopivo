@@ -65,6 +65,7 @@ Sklep korzysta z silnika v2, gdy kod jego szablonu (`theme.code`) odpowiada kodo
 | `product` | slug produktu (pusty = brak) | produkt z `price`, `compare_at`, `url`… albo `nil` |
 | `product_list` | `{source, category?, count}`; źródła: `newest`, `bestsellers`, `sale`, `last_pieces`, `top_rated`, `back_in_stock`, `category` | `{items: [produkt…], url}` |
 | `category_list` | `{mode: 'top'}` albo `{mode: 'selected', slugs: […]}` | lista kategorii; ze schematowym `"products_per_category": N` każda kategoria ma `items` (pierwsze N produktów) |
+| `promotion` | id promocji czasowej albo `""` | `nil` albo `{name, discount ("−20%"), running, scheduled, ended, ends {iso, label, past, remaining}, starts, url ("/produkty?promocja=…"), items}` — `items` (do 8 produktów) tylko gdy trwa. „Baner kampanii” z wybraną promocją pokazuje się tylko w trakcie i bierze jej koniec, rabat (gdy pole wyróżnienia puste) i produkty |
 | `link_list` | `[{label, url}]` | lista linków |
 
 Zapisana wartość, która nie pasuje do schematu (np. po zmianie szablonu), jest zastępowana wartością domyślną. Strona zawsze się wyświetla.

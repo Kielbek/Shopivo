@@ -141,9 +141,10 @@ class StorefrontController {
     ResponseEntity<PageResponse<PublicCatalog.ProductCard>> products(HttpServletRequest request,
             @RequestParam(required = false) String kategoria, @RequestParam(required = false) String q,
             @RequestParam(required = false) PublicCatalog.Sort sort, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue = "false") boolean promocje) {
+            @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue = "false") boolean promocje,
+            @RequestParam(required = false) UUID promocja) {
         UUID tenant = storefront.resolvePublished(request);
-        var result = inTenant(tenant, () -> PageResponse.of(catalog.products(kategoria, q, sort, promocje,
+        var result = inTenant(tenant, () -> PageResponse.of(catalog.products(kategoria, q, sort, promocje, promocja,
                 PageRequest.of(Math.clamp(page, 0, 500), Math.clamp(size, 1, 48))), c -> c));
         return cached(result, storefront.isPreview(request, tenant));
     }
@@ -160,6 +161,13 @@ class StorefrontController {
     ResponseEntity<List<pl.shopivo.reviews.Reviews.FeaturedReview>> latestReviews(HttpServletRequest request) {
         UUID tenant = storefront.resolvePublished(request);
         return cached(inTenant(tenant, () -> reviews.latest(6)), storefront.isPreview(request, tenant));
+    }
+
+    /** A timed promotion for a campaign banner linked to it (name, discount, window); 404 when it does not exist. */
+    @GetMapping("/promotions/{id}")
+    ResponseEntity<PublicCatalog.PromotionInfo> promotion(HttpServletRequest request, @PathVariable UUID id) {
+        UUID tenant = storefront.resolvePublished(request);
+        return cached(inTenant(tenant, () -> catalog.promotion(id)), storefront.isPreview(request, tenant));
     }
 
     @GetMapping("/products/{slug}")

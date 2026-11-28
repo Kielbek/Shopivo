@@ -110,7 +110,30 @@ public class PublicCatalog {
     /** {@code onSale}: only products with a variant priced below its "before discount" price. */
     @Transactional(readOnly = true)
     public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, Pageable pageable) {
-        return products(categorySlug, query, sort, onSale, null, pageable);
+        return products(categorySlug, query, sort, onSale, null, null, pageable);
+    }
+
+    /** {@code promotion}: only products a running timed promotion covers (a campaign banner linked to it). */
+    @Transactional(readOnly = true)
+    public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, UUID promotion, Pageable pageable) {
+        return products(categorySlug, query, sort, onSale, null, promotion, pageable);
+    }
+
+    /** A promotion as the store shows it (campaign banner): name, discount, window and whether it runs now. */
+    public record PromotionInfo(UUID id, String name, Promotions.DiscountType type, long value, Instant startsAt, Instant endsAt,
+            Promotions.Status status) {
+    }
+
+    @Transactional(readOnly = true)
+    public PromotionInfo promotion(UUID id) {
+        return jdbc.query("""
+                select id, name, discount_type, discount_value, starts_at, ends_at,
+                       case when starts_at > now() then 'SCHEDULED' when ends_at > now() then 'ACTIVE' else 'ENDED' end as status
+                from promotions where tenant_id = ? and id = ?
+                """, (rs, i) -> new PromotionInfo(rs.getObject("id", UUID.class), rs.getString("name"),
+                Promotions.DiscountType.valueOf(rs.getString("discount_type")), rs.getLong("discount_value"),
+                rs.getTimestamp("starts_at").toInstant(), rs.getTimestamp("ends_at").toInstant(), Promotions.Status.valueOf(rs.getString("status"))),
+                TenantContext.requireTenantId(), id).stream().findFirst().orElseThrow(() -> new NotFoundException("Nie znaleziono promocji."));
     }
 
     /** Cards of these products (active ones only), in the order given — favourites, recently viewed. */
@@ -119,12 +142,13 @@ public class PublicCatalog {
         if (ids == null || ids.isEmpty()) return List.of();
         List<UUID> wanted = ids.stream().distinct().limit(60).toList();
         Map<UUID, ProductCard> found = new HashMap<>();
-        products(null, null, Sort.NEWEST, false, wanted, org.springframework.data.domain.PageRequest.of(0, wanted.size()))
+        products(null, null, Sort.NEWEST, false, wanted, null, org.springframework.data.domain.PageRequest.of(0, wanted.size()))
                 .forEach(c -> found.put(c.id(), c));
         return wanted.stream().map(found::get).filter(java.util.Objects::nonNull).toList();
     }
 
-    private Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, List<UUID> ids, Pageable pageable) {
+    private Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, List<UUID> ids, UUID promotion,
+            Pageable pageable) {
         UUID tenant = TenantContext.requireTenantId();
         StringBuilder where = new StringBuilder(" where p.tenant_id = ? and p.status = 'ACTIVE' and " + VISIBLE);
         List<Object> args = new ArrayList<>(List.of(tenant));
@@ -134,6 +158,11 @@ public class PublicCatalog {
         }
         if (onSale) {
             where.append(" and exists (select 1 from variant_prices sv where sv.product_id = p.id and sv.compare_at_minor is not null and sv.compare_at_minor > sv.price_minor)");
+        }
+        if (promotion != null) {
+            where.append(" and exists (select 1 from promotions q where q.tenant_id = p.tenant_id and q.id = ? and q.starts_at <= now()"
+                    + " and q.ends_at > now() and promotion_covers(q.id, q.scope, p.id))");
+            args.add(promotion);
         }
         if (categorySlug != null && !categorySlug.isBlank()) {
             String path = categories().stream().filter(c -> c.slug().equals(categorySlug)).findFirst()

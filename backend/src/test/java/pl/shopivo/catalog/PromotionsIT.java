@@ -138,6 +138,14 @@ class PromotionsIT extends IntegrationTest {
         assertThat(sale.toString()).contains("Kubek termiczny").doesNotContain("Talerz");
         assertThat(sale.get("items").get(0).get("priceMinor").asLong()).isEqualTo(7_500);
         assertThat(variant(host, plate.get("slug").asString()).get("variants").get(0).get("priceMinor").asLong()).isEqualTo(4_000);
+        // A campaign banner linked to the promotion: its data and only its products
+        JsonNode info = sf("GET", host, "/promotions/" + promoId, Map.of(), null).json();
+        assertThat(info.get("status").asString()).isEqualTo("ACTIVE");
+        assertThat(info.get("value").asLong()).isEqualTo(25);
+        JsonNode covered = sf("GET", host, "/products?promocja=" + promoId, Map.of(), null).json();
+        assertThat(covered.get("totalItems").asLong()).isEqualTo(1);
+        assertThat(covered.toString()).contains("Kubek termiczny");
+        assertThat(sf("GET", host, "/promotions/" + UUID.randomUUID(), Map.of(), null).status()).isEqualTo(404);
 
         // Running: the discount and the products are fixed (prices already shown); name and end can change
         assertThat(owner.put(base(t) + "/promotions/" + promoId, promo("Black Week", "PERCENT", 50, "CATEGORIES", List.of(), List.of(cat),

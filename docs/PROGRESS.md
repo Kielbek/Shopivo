@@ -101,6 +101,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - pole „Wysokość” banera nie wpływa na układ „Magazyn”;
   - zdjęcia z HTML-a są z Unsplash — dobre jako start, ale sprzedawca powinien użyć własnych.
 
+## Baner kampanii powiązany z promocją (2026-11-28)
+
+- Nowy typ ustawienia sekcji `promotion` (wybór promocji w edytorze wyglądu, z jej stanem: trwa / zaplanowana / zakończona).
+- „Baner kampanii” z wybraną promocją: widoczny tylko, gdy promocja trwa; odliczanie do jej końca; wyróżnienie = jej rabat („−20%”, „−30 zł”), jeśli pole jest puste; produkty = produkty objęte promocją; przycisk z domyślnym linkiem prowadzi do `/produkty?promocja=<id>` (lista tylko tych produktów). Usunięta promocja → zwykły baner.
+- API sklepu: `GET /storefront/promotions/{id}`, `GET /storefront/products?promocja=<id>`.
+- **Testy:** silnik — baner we wszystkich 4 szablonach (trwa / zaplanowana / zakończona / usunięta, rabat procentowy i kwotowy, link i produkty); `PromotionsIT` — publiczne dane promocji, filtr produktów, 404 dla nieznanej.
+
 ## Promocje czasowe (2026-11-28)
 
 - **Panel → Promocje** (nowa pozycja menu w miejsce nieaktywnego „Rabaty”):

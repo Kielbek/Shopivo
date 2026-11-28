@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, CatalogApi, ContentApi, StorefrontAdminApi } from '@shopivo/api-client';
+import { ApiError, CatalogApi, ContentApi, PromotionsApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { ProductImage, TemplatePageDoc, TemplateResponse, TemplateSectionSchema } from '@shopivo/shared-models';
 import {
   AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, IconName, ToastOutletComponent, ToastService, icons,
@@ -208,7 +208,7 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
               </details>
             }
             @if (x.settings.length) {
-              <sv-setting-fields [settings]="x.settings" [values]="x.values" [idPrefix]="x.key" [links]="linkOptions()" [categories]="categoryOptions()" [products]="productOptions()"
+              <sv-setting-fields [settings]="x.settings" [values]="x.values" [idPrefix]="x.key" [links]="linkOptions()" [categories]="categoryOptions()" [products]="productOptions()" [promotions]="promotionOptions()"
                 [imageUrl]="imageUrlFn" (changed)="changeSetting($event.id, $event.value)" (pickImage)="picking.set($event)" />
             } @else {<p class="text-[13px] text-ink-muted">Ta część nie ma ustawień. Teksty zmienisz, klikając je na podglądzie.</p>}
           } @else {
@@ -256,6 +256,7 @@ export class TemplateEditorPage {
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(StorefrontAdminApi);
   private readonly catalog = inject(CatalogApi);
+  private readonly promotionsApi = inject(PromotionsApi);
   private readonly content = inject(ContentApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -368,6 +369,10 @@ export class TemplateEditorPage {
 
   protected readonly categoryOptions = computed<CategoryOption[]>(() =>
     buildTree(this.categoriesRes.hasValue() ? this.categoriesRes.value() : []).map((n) => ({ slug: n.category.slug, label: n.path.join(' › ') })));
+  private readonly promotionList = rxResource({ params: () => this.ctx.tenantId() || undefined, stream: ({ params }) => this.promotionsApi.list(params!) });
+  protected readonly promotionOptions = computed<LinkOption[]>(() => (this.promotionList.value() ?? []).map((p) => ({
+    value: p.id, label: `${p.name} (${p.status === 'ACTIVE' ? 'trwa' : p.status === 'SCHEDULED' ? 'zaplanowana' : 'zakończona'})`,
+  })));
   protected readonly productOptions = computed<CategoryOption[]>(() =>
     (this.productRes.hasValue() ? this.productRes.value().items : []).map((p) => ({ slug: p.slug, label: p.name })));
   protected readonly linkOptions = computed<LinkOption[]>(() => [

@@ -72,6 +72,33 @@ export function toTplPromotion(p: { name: string; endsAt: string } | null | unde
   return { name: p.name, ...end, soon: left <= 86_400_000 };
 }
 
+const PLN = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
+
+/** A promotion from the store API (campaign banner linked to it). */
+export interface ApiPromotionInfo { id: string; name: string; type: 'PERCENT' | 'AMOUNT'; value: number; startsAt: string; endsAt: string; status: 'SCHEDULED' | 'ACTIVE' | 'ENDED'; }
+
+/**
+ * What a template gets for a `promotion` setting: name, discount label ("−20%", "−30 zł"), whether it runs now, its end
+ * (like a date-time setting, for a countdown) and the link to its products.
+ */
+export function toTplPromotionInfo(p: ApiPromotionInfo | null, now = Date.now()) {
+  if (!p) return null;
+  const end = Date.parse(p.endsAt);
+  const start = Date.parse(p.startsAt);
+  const running = start <= now && end > now;
+  const left = Math.max(0, Math.floor((end - now) / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  const discount = p.type === 'PERCENT' ? `−${p.value}%` : '−' + PLN.format(p.value / 100).replace(',00', '');
+  return {
+    id: p.id, name: p.name, discount, running, scheduled: start > now, ended: end <= now,
+    url: '/produkty?promocja=' + encodeURIComponent(p.id),
+    ends: { iso: new Date(end).toISOString(), past: end <= now, label: LABEL.format(new Date(end)),
+      remaining: { d: two(Math.floor(left / 86_400)), h: two(Math.floor(left / 3600) % 24), m: two(Math.floor(left / 60) % 60), s: two(left % 60) } },
+    starts: { iso: new Date(start).toISOString(), label: LABEL.format(new Date(start)) },
+    items: [] as unknown[],
+  };
+}
+
 export interface Schedule { from?: string; to?: string; }
 
 /** Whether a section with this schedule is shown at `now`: from inclusive, to exclusive; no schedule = always. */
