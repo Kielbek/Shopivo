@@ -133,3 +133,25 @@
 .shop-promo-note__left b{font-weight:800}
 .shop-promo-note p[data-shop-countdown-ended]{color:var(--shop-muted,#6b6b66)}
 .shop-promo-note a{color:inherit;text-decoration:underline}
+
+/* Discount code at checkout (shop-discount-code, shop-discount-row) */
+.shop-discount{margin-top:18px;font-size:14px;color:var(--shop-ink,#1d1d1b)}
+.shop-discount__toggle summary{cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px;width:max-content;max-width:100%}
+.shop-discount__toggle summary::marker{content:''}
+.shop-discount__toggle summary::-webkit-details-marker{display:none}
+.shop-discount__row{display:flex;gap:8px;margin-top:10px}
+.shop-discount__input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid color-mix(in srgb,var(--shop-ink,#1d1d1b) 25%,transparent);
+  border-radius:calc(var(--shop-radius,12px) * .6);background:var(--shop-bg,#fff);color:inherit;font:inherit;text-transform:uppercase;letter-spacing:.04em}
+.shop-discount__input:focus{outline:2px solid var(--shop-accent,#1d1d1b);outline-offset:1px}
+.shop-discount__apply,.shop-discount__remove{flex:none;height:44px;padding:0 16px;border:0;border-radius:calc(var(--shop-radius,12px) * .6);
+  background:var(--shop-ink,#1d1d1b);color:var(--shop-bg,#fff);font:inherit;font-weight:700;cursor:pointer}
+.shop-discount__apply:disabled{opacity:.6;cursor:wait}
+.shop-discount__error{margin:6px 0 0;font-size:13px;color:#b42318}
+.shop-discount__error:empty{display:none}
+.shop-discount__applied{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border-radius:calc(var(--shop-radius,12px) * .6);
+  background:color-mix(in srgb,#16a34a 10%,var(--shop-bg,#fff));border:1px solid color-mix(in srgb,#16a34a 35%,transparent)}
+.shop-discount__applied--problem{background:color-mix(in srgb,#d97706 10%,var(--shop-bg,#fff));border-color:color-mix(in srgb,#d97706 40%,transparent)}
+.shop-discount__tag{padding:2px 8px;border-radius:999px;background:var(--shop-ink,#1d1d1b);color:var(--shop-bg,#fff);font-size:12px;font-weight:800;letter-spacing:.06em}
+.shop-discount__label{flex:1;min-width:0;font-size:13px;line-height:1.35}
+.shop-discount__remove{height:auto;padding:4px 0;background:none;color:inherit;font-size:13px;font-weight:600;text-decoration:underline}
+.shop-discount-line{display:flex;justify-content:space-between;gap:12px;color:#15803d;font-weight:600}

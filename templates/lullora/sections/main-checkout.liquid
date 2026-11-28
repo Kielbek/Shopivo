@@ -67,11 +67,13 @@
 <ul class="grid gap-2 text-sm">
 {%- for line in cart.lines %}<li class="flex justify-between gap-3"><span>{{ line.quantity }} × {{ line.name }}{% if line.variant_title != blank and line.variant_title != line.name %} ({{ line.variant_title }}){% endif %}</span><strong>{{ line.line_total | money: cart.currency }}</strong></li>{% endfor %}
 </ul>
-<div class="mt-5 grid gap-2 ll-rule pt-5 text-sm" data-subtotal="{{ cart.subtotal }}" data-currency="{{ cart.currency }}" data-shop-totals>
+{% render 'shop-discount-code', cart: cart %}
+<div class="mt-5 grid gap-2 ll-rule pt-5 text-sm" data-subtotal="{{ cart.subtotal }}" data-discount="{% if cart.discount.active %}{{ cart.discount.amount }}{% else %}0{% endif %}" data-free-shipping="{% if cart.discount.active and cart.discount.free_shipping %}1{% endif %}" data-currency="{{ cart.currency }}" data-shop-totals>
 <div class="flex justify-between"><span>Produkty</span><strong>{{ cart.subtotal | money: cart.currency }}</strong></div>
+{% render 'shop-discount-row', cart: cart %}
 {%- if checkout.shipping_methods.size > 0 %}<div class="flex justify-between"><span>Dostawa</span><span data-shop-total="shipping">—</span></div>{% endif %}
 <div class="flex justify-between" data-shop-fee-row hidden><span>Opłata za pobranie</span><span data-shop-total="fee"></span></div>
-<div class="mt-3 flex justify-between ll-rule pt-pad-4 ll-total"><span>Do zapłaty</span><span data-shop-total="total">{{ cart.subtotal | money: cart.currency }}</span></div>
+<div class="mt-3 flex justify-between ll-rule pt-pad-4 ll-total"><span>Do zapłaty</span><span data-shop-total="total">{{ cart.total | money: cart.currency }}</span></div>
 </div>
 <div class="mt-6 grid gap-3 text-xs leading-relaxed">
 <label class="flex cursor-pointer items-start gap-2"><input type="checkbox" name="termsAccepted" required class="mt-0.5 size-4 shrink-0 ll-check"><span>Akceptuję <a class="font-bold underline" href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a> i zapoznałem(-am) się z informacją o prawie odstąpienia od umowy. Dane przetwarzamy zgodnie z <a class="font-bold underline" href="{{ 'legal:PRIVACY' | link }}" target="_blank" rel="noopener">polityką prywatności</a>.</span></label>

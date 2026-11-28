@@ -1,0 +1,22 @@
+{%- comment -%}
+  Discount code at checkout (inside the checkout form; the field has no name, so it is not part of the order). The
+  code is applied by the server, which also computes the discount. Param: cart.
+{%- endcomment -%}
+<div class="shop-discount" data-shop-discount>
+{%- if cart.discount -%}
+<div class="shop-discount__applied{% unless cart.discount.active %} shop-discount__applied--problem{% endunless %}">
+<span class="shop-discount__tag">{{ cart.discount.code }}</span>
+<span class="shop-discount__label">{% if cart.discount.active %}{{ cart.discount.label }}{% else %}{{ cart.discount.problem }}{% endif %}</span>
+<button type="button" class="shop-discount__remove" data-shop-discount-remove aria-label="Usuń kod {{ cart.discount.code }}">Usuń</button>
+</div>
+{%- else -%}
+<details class="shop-discount__toggle">
+<summary>Masz kod rabatowy?</summary>
+<div class="shop-discount__row">
+<input class="shop-discount__input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Wpisz kod" aria-label="Kod rabatowy" data-shop-discount-input>
+<button type="button" class="shop-discount__apply" data-shop-discount-apply data-busy-label="Sprawdzam…">Zastosuj</button>
+</div>
+<p class="shop-discount__error" role="alert" data-shop-discount-error></p>
+</details>
+{%- endif -%}
+</div>

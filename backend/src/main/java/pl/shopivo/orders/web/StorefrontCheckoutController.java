@@ -124,6 +124,22 @@ class StorefrontCheckoutController {
         return inTenant(storefront.resolvePublished(request), () -> carts.add(token, item.variantId(), item.quantity()));
     }
 
+    record CodeRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 60) String code) {
+    }
+
+    /** Applies a discount code; limited per address (codes must not be guessable by trying). */
+    @PostMapping("/cart/discount")
+    CartView applyCode(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @Valid @RequestBody CodeRequest body) {
+        UUID tenant = storefront.resolvePublished(request);
+        rateLimiter.consume("discount-code:" + request.getRemoteAddr(), 20, Duration.ofMinutes(10));
+        return inTenant(tenant, () -> carts.applyCode(token, body.code()));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/cart/discount")
+    CartView removeCode(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token) {
+        return inTenant(storefront.resolvePublished(request), () -> carts.removeCode(token));
+    }
+
     @PatchMapping("/cart/items/{variantId}")
     CartView updateItem(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @PathVariable UUID variantId,
             @Valid @RequestBody QuantityRequest body) {

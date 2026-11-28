@@ -101,6 +101,20 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - pole „Wysokość” banera nie wpływa na układ „Magazyn”;
   - zdjęcia z HTML-a są z Unsplash — dobre jako start, ale sprzedawca powinien użyć własnych.
 
+## Kody rabatowe (2026-11-28)
+
+- **Panel → Promocje → Kody rabatowe** (zakładki „Promocje czasowe | Kody rabatowe”):
+  - „Nowy kod” → okno **„Wybierz typ rabatu”**: Obniżka kwoty produktów, Kup X odbierz Y, Obniżka kwoty zamówienia, Darmowa wysyłka;
+  - edytor dopasowany do typu: kod (z „Generuj”), wartość (procent/kwota, szybkie −5…−30%), „klient kupuje X, dostaje Y” (gratis / −50% / własny %), produkty (wszystkie / kategorie / wyszukane), warunki (minimalna wartość zamówienia, „nie łącz z przecenami”, limit użyć, raz na klienta), ważność od–do, włącznik;
+  - podsumowanie jak dla klienta („Kup 2, kolejny gratis”, „−10% na zamówienie”) i liczba użyć; lista ze statusem (aktywny / zaplanowany / wygasł / wykorzystany / wyłączony);
+  - ilustracje pustych stanów „Promocje” i „Kody rabatowe” w stylu panelu;
+  - szczegóły zamówienia pokazują rabat i kod.
+- **Serwer (V29):** rabat liczony z cen katalogu (z promocjami czasowymi), sprawdzany przy dodaniu kodu i ponownie przy składaniu zamówienia (z e-mailem — „raz na klienta”); rozłożony na pozycje, VAT od kwoty po rabacie; licznik użyć atomowy, anulowanie zamówienia oddaje użycie; zwroty liczą zapłaconą cenę. Kod nieważny w chwili zamówienia → `409 DISCOUNT_CODE_INVALID`, nic nie jest zamawiane. Wpisywanie kodów ograniczone (20 prób / 10 min z adresu).
+- **Sklep (4 szablony):** w podsumowaniu zamówienia „Masz kod rabatowy?” (Enter zatwierdza kod, nie zamówienie), zastosowany kod z opisem i „Usuń”, wiersz „Rabat · KOD”, suma po rabacie, darmowa dostawa przelicza się na „Gratis”; kod, który przestał działać, pokazuje powód. Potwierdzenie zamówienia pokazuje rabat. Po zmianie kodu strona przeładowuje się z zachowaniem wpisanych danych.
+- **Testy:** `DiscountCodesIT` (wszystkie 4 typy, minimalna kwota, kategorie, 2+1 z „dodaj jeszcze 1 szt.”, darmowa dostawa, VAT i rozłożenie na pozycje, raz na klienta + limit, zwrot użycia po anulowaniu, kod wyłączony przed zamówieniem → 409, izolacja sklepów); pełne `mvn verify` ✔; panel 81/81; witryna 38/38 (pole kodu, wiersz rabatu, suma, darmowa dostawa, powód problemu z escapowaniem — we wszystkich szablonach).
+- **E2E (Playwright, Nordivo):** puste stany z ilustracjami → okno typów → „2PLUS1” (Kup X, odbierz Y) i „LATO10” (−10% od 100 zł) w edytorze → lista; sklep: zły kod → „Nie ma takiego kodu…”, `lato10` + Enter → −189,90 zł, do zapłaty 1709,10 zł, dane formularza zachowane → zamówienie z rabatem (licznik użyć 1) i rabat na potwierdzeniu; baner kampanii powiązany z promocją −20% na stronie głównej (rabat, odliczanie, produkty, link do listy promocji); telefon bez poziomego przewijania; 0 błędów konsoli.
+- **Ograniczenia:** jeden kod na zamówienie; kody nie działają w zamówieniach dodawanych ręcznie w panelu; rabat kwotowy w konwencji cen sklepu (brutto/netto).
+
 ## Baner kampanii powiązany z promocją (2026-11-28)
 
 - Nowy typ ustawienia sekcji `promotion` (wybór promocji w edytorze wyglądu, z jej stanem: trwa / zaplanowana / zakończona).

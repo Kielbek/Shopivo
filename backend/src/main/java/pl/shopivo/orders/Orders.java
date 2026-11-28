@@ -203,7 +203,8 @@ public class Orders {
         var bank = o.paymentMethod() == PaymentMethod.BANK_TRANSFER && o.paymentStatus() == PaymentStatus.UNPAID
                 ? paymentSettings.current() : null;
         return new OrderConfirmation(o.number(), o.status(), o.paymentStatus(), o.paymentMethod(), o.items(), o.subtotalMinor(),
-                o.shippingMinor(), o.paymentFeeMinor(), o.totalMinor(), o.currency(), o.shippingMethodName(), bank, o.createdAt(), o.pickupPoint());
+                o.shippingMinor(), o.paymentFeeMinor(), o.totalMinor(), o.currency(), o.shippingMethodName(), bank, o.createdAt(), o.pickupPoint(),
+                o.discountMinor(), o.discountCode());
     }
 
     /** The order behind a customer's order token (confirmation page), or 404. */
@@ -349,6 +350,9 @@ public class Orders {
             inventory.release(item.variantId(), item.quantity());
         }
         jdbc.update("update order_items set reserved_qty = 0 where order_id = ? and tenant_id = ?", o.id(), tenant);
+        // The discount code's use comes back (a usage limit counts orders that were not canceled)
+        jdbc.update("update discount_codes set used_count = greatest(used_count - 1, 0) where tenant_id = ? and id = "
+                + "(select discount_code_id from orders where id = ? and tenant_id = ?)", tenant, o.id(), tenant);
         String r = reason == null || reason.isBlank() ? null : reason.strip();
         if (r != null && r.length() > 300) r = r.substring(0, 300);
         jdbc.update("update orders set status = 'CANCELED', canceled_at = now(), cancel_reason = ?, updated_at = now(), version = version + 1 where id = ?",
@@ -434,7 +438,7 @@ public class Orders {
                 ts(rs, "paid_at"), ts(rs, "shipped_at"), ts(rs, "completed_at"), ts(rs, "canceled_at"), rs.getString("cancel_reason"),
                 ts(rs, "terms_accepted_at"), rs.getObject("terms_revision_id", UUID.class), ts(rs, "created_at"), rs.getLong("version"),
                 rs.getString("pickup_point_json") == null ? null : json.readValue(rs.getString("pickup_point_json"), OrderModel.PickupPoint.class),
-                rs.getString("shipping_carrier"));
+                rs.getString("shipping_carrier"), rs.getString("discount_code"));
     }
 
     private static Instant ts(ResultSet rs, String col) throws SQLException {

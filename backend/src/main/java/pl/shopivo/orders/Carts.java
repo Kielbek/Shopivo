@@ -34,7 +34,10 @@ public class Carts {
     private final Stores stores;
     private final pl.shopivo.catalog.PublicCatalog cards;
 
-    Carts(JdbcTemplate jdbc, CatalogLookup catalog, Stores stores, pl.shopivo.catalog.PublicCatalog cards) {
+    private final DiscountCodes codes;
+
+    Carts(JdbcTemplate jdbc, CatalogLookup catalog, Stores stores, pl.shopivo.catalog.PublicCatalog cards, DiscountCodes codes) {
+        this.codes = codes;
         this.cards = cards;
         this.jdbc = jdbc;
         this.catalog = catalog;
@@ -45,6 +48,51 @@ public class Carts {
     }
 
     record CartRow(UUID id, String status, UUID orderId) {
+    }
+
+    /** Applies a discount code typed by the customer; refused (not stored) when it does not apply to this cart. */
+    @Transactional
+    public CartView applyCode(String token, String typed) {
+        CartRow cart = open(token);
+        UUID id = codes.find(typed);
+        if (id == null) throw new BusinessRuleException("DISCOUNT_CODE_NOT_FOUND", "Nie ma takiego kodu rabatowego. Sprawdź pisownię.");
+        DiscountCodes.Result r = codes.evaluate(id, discountLines(cart.id()), null);
+        if (!r.ok()) throw new BusinessRuleException("DISCOUNT_CODE_NOT_APPLICABLE", r.problem());
+        jdbc.update("update carts set discount_code_id = ?, updated_at = now() where id = ? and tenant_id = ?", id, cart.id(), TenantContext.requireTenantId());
+        return view(cart.id());
+    }
+
+    @Transactional
+    public CartView removeCode(String token) {
+        CartRow cart = open(token);
+        jdbc.update("update carts set discount_code_id = null, updated_at = now() where id = ? and tenant_id = ?", cart.id(), TenantContext.requireTenantId());
+        return view(cart.id());
+    }
+
+    /** The code applied to a cart (null = none). */
+    UUID codeOf(UUID cartId) {
+        List<UUID> ids = jdbc.queryForList("select discount_code_id from carts where id = ? and tenant_id = ?", UUID.class,
+                cartId, TenantContext.requireTenantId());
+        return ids.isEmpty() ? null : ids.getFirst();
+    }
+
+    /** Available cart lines at current prices (timed promotions included), as discount codes see them. */
+    List<DiscountCodes.Line> discountLines(UUID cartId) {
+        List<Item> items = items(cartId);
+        Map<UUID, VariantSnapshot> variants = catalog.variants(items.stream().map(Item::variantId).toList());
+        boolean grossPrices = stores.currentSettings().pricesIncludeTax();
+        List<DiscountCodes.Line> out = new ArrayList<>();
+        for (Item item : items) {
+            VariantSnapshot v = variants.get(item.variantId());
+            if (v == null || v.status() != ProductStatus.ACTIVE || !v.released() || !v.canSell(item.quantity())) continue;
+            out.add(line(v, item.quantity(), grossPrices));
+        }
+        return out;
+    }
+
+    static DiscountCodes.Line line(VariantSnapshot v, int quantity, boolean grossPrices) {
+        return new DiscountCodes.Line(v.variantId(), v.productId(), quantity, OrderPlacement.grossUnitPrice(v, grossPrices),
+                v.compareAtMinor() != null && v.compareAtMinor() > v.priceMinor());
     }
 
     record Item(UUID variantId, int quantity) {
@@ -173,7 +221,13 @@ public class Carts {
                 ready = false;
             }
         }
-        return new CartView(currency, lines, count, subtotal, ready);
+        OrderModel.CartDiscount discount = null;
+        UUID code = codeOf(cartId);
+        if (code != null) {
+            DiscountCodes.Result r = codes.evaluate(code, discountLines(cartId), null);
+            discount = r.code() == null ? null : new OrderModel.CartDiscount(r.code(), r.label(), r.discountMinor(), r.freeShipping(), r.problem());
+        }
+        return new CartView(currency, lines, count, subtotal, ready, discount);
     }
 
     private static final java.time.format.DateTimeFormatter RELEASE_LABEL =

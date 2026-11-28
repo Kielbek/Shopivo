@@ -209,6 +209,39 @@ describe('checkout logos', () => {
   });
 });
 
+describe('discount codes at checkout', () => {
+  it('offer the code field, show the discount and the total after it, or why the code does not apply, in every template', async () => {
+    const checkout = toCheckout({ shippingMethods: [{ id: 's1', name: 'Kurier', description: null, type: 'COURIER', priceMinor: 1500, freeFromMinor: null,
+      requiresPickupPoint: false, brand: null }], paymentMethods: [{ method: 'COD', label: 'Za pobraniem', feeMinor: 0 }] });
+    const base = { currency: 'PLN', itemCount: 1, subtotalMinor: 13000, checkoutReady: true, lines: [{ variantId: 'v', productId: 'p', name: 'Buty',
+      variantTitle: null, quantity: 1, unitPriceMinor: 13000, lineTotalMinor: 13000, available: true, productSlug: 'buty', imageUrl: null, imageColor: null }] };
+    const withCode = toCart({ ...base, discount: { code: 'LATO10', label: '−10% na zamówienie', amountMinor: 1300, freeShipping: false, problem: null } } as never);
+    const freeDelivery = toCart({ ...base, discount: { code: 'DOSTAWA', label: 'Darmowa dostawa', amountMinor: 0, freeShipping: true, problem: null } } as never);
+    const broken = toCart({ ...base, discount: { code: 'LATO10', label: '−10% na zamówienie', amountMinor: 0, freeShipping: false, problem: 'Kod <LATO10> wygasł.' } } as never);
+    expect(withCode.total).toBe(11700);
+    expect(broken.total).toBe(13000);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (cart: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart: cart as never, head: '', footer: '' });
+      const none = await render(toCart(base as never));
+      expect(none, p.code).toContain('Masz kod rabatowy?');
+      expect(none, p.code).toContain('data-shop-discount-input');
+      expect(none, p.code).not.toMatch(/data-shop-discount-input[^>]*name=/); // not part of the order form data
+      const applied = await render(withCode);
+      expect(applied, p.code).toContain('data-discount="1300"');
+      expect(applied, p.code).toContain('shop-discount-line');
+      expect(applied, p.code).toMatch(/data-shop-total="total">117,00\s?zł/);
+      expect(applied, p.code).toContain('data-shop-discount-remove');
+      expect(await render(freeDelivery), p.code).toContain('data-free-shipping="1"');
+      const problem = await render(broken);
+      expect(problem, p.code).toContain('shop-discount__applied--problem');
+      expect(problem, p.code).toContain('Kod &lt;LATO10&gt; wygasł.');
+      expect(problem, p.code).toContain('data-discount="0"');
+      expect(problem, p.code).not.toContain('shop-discount-line');
+    }
+  });
+});
+
 describe('drops', () => {
   it('show a countdown instead of the buy form before the release, and a release badge on cards, in every template', async () => {
     const at = new Date(Date.now() + 3 * 86_400_000 + 3_600_000).toISOString();

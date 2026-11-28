@@ -91,6 +91,9 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             </div>
             <dl class="space-y-1.5 border-t border-line px-5 py-4 text-[13px]">
               <div class="flex justify-between"><dt class="text-ink-soft">Produkty</dt><dd class="tabular-nums">{{ o.subtotalMinor | svMoney }}</dd></div>
+              @if (o.discountMinor > 0) {
+                <div class="flex justify-between text-success-ink"><dt>Rabat{{ o.discountCode ? ' · kod ' + o.discountCode : '' }}</dt><dd class="tabular-nums">−{{ o.discountMinor | svMoney }}</dd></div>
+              }
               @if (o.shippingMethodName) {
                 <div class="flex justify-between"><dt class="text-ink-soft">Dostawa: {{ o.shippingMethodName }}</dt><dd class="tabular-nums">{{ o.shippingMinor | svMoney }}</dd></div>
               }

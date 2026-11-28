@@ -392,12 +392,15 @@
   function checkoutState(form) {
     const totals = form.querySelector('[data-shop-totals]');
     const subtotal = Number(totals?.dataset.subtotal || 0);
+    // a discount code applied by the server: amount off the products, or free delivery
+    const discount = Number(totals?.dataset.discount || 0);
+    const freeShipping = totals?.dataset.freeShipping === '1';
     const ship = form.querySelector('input[name="shippingMethodId"]:checked');
     const pay = form.querySelector('input[name="paymentMethod"]:checked');
     const freeFrom = ship && ship.dataset.freeFrom !== '' ? Number(ship.dataset.freeFrom) : null;
-    const shipping = ship ? (freeFrom !== null && subtotal >= freeFrom ? 0 : Number(ship.dataset.price || 0)) : null;
+    const shipping = ship ? (freeShipping || (freeFrom !== null && subtotal >= freeFrom) ? 0 : Number(ship.dataset.price || 0)) : null;
     const fee = pay ? Number(pay.dataset.fee || 0) : 0;
-    return { subtotal, ship, pay, shipping, fee, total: subtotal + (shipping || 0) + fee };
+    return { subtotal, discount, freeShipping, ship, pay, shipping, fee, total: subtotal - discount + (shipping || 0) + fee };
   }
 
   function updateCheckout(form) {
@@ -406,7 +409,7 @@
     form.querySelectorAll('input[name="shippingMethodId"]').forEach((input) => {
       const label = input.closest('label')?.querySelector('[data-shop-shipping-price]');
       if (!label) return;
-      const free = input.dataset.freeFrom !== '' && st.subtotal >= Number(input.dataset.freeFrom);
+      const free = st.freeShipping || (input.dataset.freeFrom !== '' && st.subtotal >= Number(input.dataset.freeFrom));
       label.textContent = free || Number(input.dataset.price) === 0 ? 'Gratis' : fmt(Number(input.dataset.price));
     });
     const set = (k, v) => { const el = form.querySelector(`[data-shop-total="${k}"]`); if (el) el.textContent = v; };
@@ -510,6 +513,45 @@
     try { sessionStorage.setItem('shopivo.lastOrder', token); } catch { /* the cookie is enough */ }
   }
 
+  /** Renders the checkout again (new totals from the server), keeping what the customer typed and showing a message. */
+  function reloadCheckout(form, notice) {
+    try {
+      if (notice) sessionStorage.setItem('shopivo.checkoutNotice', notice);
+      const fields = {};
+      for (const el of form.elements) {
+        if (!el.name || el.type === 'password' || el.type === 'hidden' || el.type === 'submit') continue;
+        if (el.type === 'radio') { if (el.checked) fields[el.name] = el.value; } else if (el.type === 'checkbox') fields[el.name] = el.checked;
+        else fields[el.name] = el.value;
+      }
+      sessionStorage.setItem('shopivo.checkoutFields', JSON.stringify(fields));
+    } catch { /* the reload still shows the new totals */ }
+    location.reload();
+  }
+
+  async function discountCode(form, box, remove) {
+    const error = box.querySelector('[data-shop-discount-error]');
+    const input = box.querySelector('[data-shop-discount-input]');
+    const button = box.querySelector(remove ? '[data-shop-discount-remove]' : '[data-shop-discount-apply]');
+    const code = remove ? '' : String(input?.value || '').trim();
+    if (!remove && !code) {
+      if (error) error.textContent = 'Wpisz kod rabatowy.';
+      input?.focus();
+      return;
+    }
+    const token = cartToken();
+    if (!token) return;
+    busy(button, true);
+    try {
+      await api(remove ? 'DELETE' : 'POST', '/cart/discount', remove ? undefined : { code }, token);
+      reloadCheckout(form, remove ? '' : null);
+    } catch (e) {
+      busy(button, false);
+      if (error) error.textContent = e.message;
+      else alert(e.message);
+      input?.focus();
+    }
+  }
+
   async function submitCheckout(form) {
     const error = form.querySelector('[data-shop-error]');
     const say = (t) => { if (error) error.textContent = t || ''; };
@@ -554,20 +596,9 @@
       if (config.demo) throw new Error('To podgląd szablonu — zamówienia działają w Twoim sklepie.');
       const res = await fetch(API + '/checkout', { method: 'POST', headers, body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
-      if (!res.ok && data && data.code === 'PRICES_CHANGED') {
+      if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID')) {
         // show the current prices: the page is rendered again, with the message on top
-        try {
-          sessionStorage.setItem('shopivo.checkoutNotice', data.detail);
-          // keep what the customer typed (address, choices) across the reload
-          const fields = {};
-          for (const el of form.elements) {
-            if (!el.name || el.type === 'password' || el.type === 'hidden' || el.type === 'submit') continue;
-            if (el.type === 'radio') { if (el.checked) fields[el.name] = el.value; } else if (el.type === 'checkbox') fields[el.name] = el.checked;
-            else fields[el.name] = el.value;
-          }
-          sessionStorage.setItem('shopivo.checkoutFields', JSON.stringify(fields));
-        } catch { /* the reload still shows new prices */ }
-        location.reload();
+        reloadCheckout(form, data.detail);
         return;
       }
       if (!res.ok) throw new Error((data && data.detail) || 'Nie udało się złożyć zamówienia. Spróbuj ponownie.');
@@ -612,6 +643,17 @@
     } catch { /* no storage: nothing to show */ }
     updateCheckout(form);
     form.addEventListener('change', () => updateCheckout(form));
+    const codeBox = form.querySelector('[data-shop-discount]');
+    if (codeBox) {
+      codeBox.addEventListener('click', (e) => {
+        if (e.target.closest('[data-shop-discount-apply]')) discountCode(form, codeBox, false);
+        else if (e.target.closest('[data-shop-discount-remove]')) discountCode(form, codeBox, true);
+      });
+      // Enter in the code field applies the code (instead of placing the order)
+      codeBox.querySelector('[data-shop-discount-input]')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); discountCode(form, codeBox, false); }
+      });
+    }
     form.addEventListener('input', (e) => {
       if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') e.target.setAttribute('aria-invalid', 'false');
     });

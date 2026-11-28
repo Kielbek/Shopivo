@@ -379,6 +379,8 @@ export interface Order {
   paymentMethod: OrderPaymentMethod; customerId: string | null; email: string; phone: string | null; firstName: string; lastName: string;
   shippingAddress: OrderAddress | null; billing: OrderBilling | null; shippingMethodName: string | null; shippingMinor: number;
   paymentFeeMinor: number; subtotalMinor: number; discountMinor: number; totalMinor: number; taxMinor: number; currency: string;
+  /** Discount code the customer used (its discount is discountMinor). */
+  discountCode?: string | null;
   customerNote: string | null; trackingNumber: string | null; items: OrderItem[]; events: OrderEvent[]; paidAt: string | null;
   shippedAt: string | null; completedAt: string | null; canceledAt: string | null; cancelReason: string | null; termsAcceptedAt: string | null; termsRevisionId: string | null; createdAt: string; version: number;
   pickupPoint: { carrier: string; code: string; name: string; address: string } | null; shippingCarrier: string | null;

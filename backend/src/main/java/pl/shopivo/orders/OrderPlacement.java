@@ -63,11 +63,13 @@ public class OrderPlacement {
     private final pl.shopivo.content.LegalDocuments legal;
     private final List<OnlinePayments> online;
     private final org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers;
+    private final DiscountCodes codes;
 
     OrderPlacement(JdbcTemplate jdbc, CatalogLookup catalog, Inventory inventory, ShippingMethods shippingMethods,
             PaymentSettings paymentSettings, Customers customers, Carts carts, Stores stores, List<UsageRecorder> usage,
             ApplicationEventPublisher events, JsonMapper json, pl.shopivo.content.LegalDocuments legal,
-            List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers) {
+            List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes) {
+        this.codes = codes;
         this.carriers = carriers;
         this.online = online;
         this.legal = legal;
@@ -117,7 +119,7 @@ public class OrderPlacement {
         if (customer.paymentMethod() == PaymentMethod.MANUAL) {
             throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Wybierz metodę płatności.");
         }
-        Placed placed = place(Source.STOREFRONT, lines, customer, null, true);
+        Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()));
         carts.markConverted(cart.id(), placed.orderId());
         return placed;
     }
@@ -125,10 +127,10 @@ public class OrderPlacement {
     /** Order entered by the merchant (phone/e-mail sale). */
     @Transactional
     public Placed manual(List<LineInput> lines, CustomerInput customer, UUID actor) {
-        return place(Source.PANEL, lines, customer, actor, false);
+        return place(Source.PANEL, lines, customer, actor, false, null);
     }
 
-    private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront) {
+    private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront, UUID codeId) {
         UUID tenant = TenantContext.requireTenantId();
         Map<UUID, Integer> lines = new LinkedHashMap<>();
         for (LineInput l : rawLines == null ? List.<LineInput>of() : rawLines) {
@@ -190,6 +192,18 @@ public class OrderPlacement {
             throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Wybrana metoda płatności jest niedostępna.");
         }
 
+        // Discount code from the cart: computed again now, from current prices, with the customer's e-mail (once per customer)
+        DiscountCodes.Result discount = null;
+        if (codeId != null) {
+            List<DiscountCodes.Line> dl = lines.entrySet().stream().map(e -> Carts.line(variants.get(e.getKey()), e.getValue(), grossPrices)).toList();
+            discount = codes.evaluate(codeId, dl, email);
+            if (!discount.ok()) {
+                throw new ConflictException("DISCOUNT_CODE_INVALID", discount.problem() + " Usuń kod albo zmień koszyk i złóż zamówienie ponownie.");
+            }
+            codes.use(codeId);
+        }
+        Map<UUID, Long> lineDiscounts = discount == null ? Map.of() : discount.perVariant();
+
         // Reserve stock line by line (atomic conditional updates).
         UUID orderId = UuidV7.generate();
         long subtotal = 0;
@@ -211,20 +225,22 @@ public class OrderPlacement {
             long unit = grossUnitPrice(v, grossPrices);
             long lineTotal = unit * qty;
             subtotal += lineTotal;
-            tax += includedVat(lineTotal, v.vatRateBps());
+            long lineDiscount = Math.min(lineTotal, lineDiscounts.getOrDefault(v.variantId(), 0L));
+            tax += includedVat(lineTotal - lineDiscount, v.vatRateBps());
             items.add(new Object[] {UuidV7.generate(), tenant, orderId, v.productId(), v.variantId(), v.productName(),
                     v.variantTitle().isEmpty() ? null : v.variantTitle(), v.sku(), qty, unit, v.vatRateBps(), lineTotal,
-                    reserved ? qty : 0, position++});
+                    reserved ? qty : 0, position++, lineDiscount});
         }
         // The customer confirms the prices shown at checkout: if they changed meanwhile (e.g. a timed promotion ended),
         // nothing is ordered (the stock reservations above roll back) and the checkout shows the new prices.
         if (storefront && c.expectedSubtotalMinor() != null && c.expectedSubtotalMinor() != subtotal) {
             throw new ConflictException("PRICES_CHANGED", "Ceny w koszyku zmieniły się (np. skończyła się promocja). Sprawdź nową kwotę i złóż zamówienie ponownie.");
         }
-        long shipping = method == null ? 0 : ShippingMethods.priceFor(method, subtotal);
+        long discountTotal = lineDiscounts.values().stream().mapToLong(Long::longValue).sum();
+        long shipping = method == null || (discount != null && discount.freeShipping()) ? 0 : ShippingMethods.priceFor(method, subtotal);
         long fee = payment == PaymentMethod.COD ? settings.codFeeMinor() : 0;
         tax += includedVat(shipping, SERVICE_VAT_BPS) + includedVat(fee, SERVICE_VAT_BPS);
-        long total = subtotal + shipping + fee;
+        long total = subtotal - discountTotal + shipping + fee;
         String currency = stores.current().defaultCurrency();
 
         UUID customerId = customers.upsertFromOrder(email, firstName, lastName, phone, c.marketingConsent(), address == null ? null
@@ -236,18 +252,19 @@ public class OrderPlacement {
                 insert into orders (id, tenant_id, number, public_token_hash, source, status, payment_status, payment_method, customer_id,
                     email, phone, first_name, last_name, shipping_address_json, billing_json, shipping_method_id, shipping_method_name,
                     shipping_minor, payment_fee_minor, subtotal_minor, total_minor, tax_minor, currency, customer_note, terms_accepted_at,
-                    terms_revision_id, created_at, updated_at, pickup_point_json, shipping_carrier)
-                values (?, ?, ?, ?, ?, 'NEW', 'UNPAID', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    terms_revision_id, created_at, updated_at, pickup_point_json, shipping_carrier, discount_minor, discount_code, discount_code_id)
+                values (?, ?, ?, ?, ?, 'NEW', 'UNPAID', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, orderId, tenant, number, Tokens.sha256(token), source.name(), payment.name(), customerId, email, phone, firstName,
                 lastName, address == null ? null : json.writeValueAsString(address), billing == null ? null : json.writeValueAsString(billing),
                 method == null ? null : method.id(), method == null ? null : method.name(), shipping, fee, subtotal, total, tax, currency,
                 note, storefront ? Timestamp.from(now) : null,
                 storefront ? legal.currentRevision(pl.shopivo.content.LegalKey.TERMS).orElse(null) : null, Timestamp.from(now), Timestamp.from(now),
-                pickupPoint == null ? null : json.writeValueAsString(pickupPoint), method == null ? null : method.carrier());
+                pickupPoint == null ? null : json.writeValueAsString(pickupPoint), method == null ? null : method.carrier(), discountTotal,
+                discount == null ? null : discount.code(), discount == null ? null : discount.codeId());
         jdbc.batchUpdate("""
                 insert into order_items (id, tenant_id, order_id, product_id, variant_id, name, variant_title, sku, quantity,
-                    unit_price_minor, vat_rate_bps, line_total_minor, reserved_qty, position)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    unit_price_minor, vat_rate_bps, line_total_minor, reserved_qty, position, discount_minor)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, items);
         Orders.event(jdbc, tenant, orderId, "CREATED", source == Source.PANEL ? "Zamówienie dodane w panelu" : "Zamówienie złożone w sklepie",
                 false, actor);

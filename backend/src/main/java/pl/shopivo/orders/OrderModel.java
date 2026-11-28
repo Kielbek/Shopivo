@@ -62,7 +62,19 @@ public final class OrderModel {
             String productSlug, String imageUrl, String imageColor) {
     }
 
-    public record CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady) {
+    public record CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
+            CartDiscount discount) {
+
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, null);
+        }
+    }
+
+    /**
+     * The discount code applied to a cart: what it gives now ({@code amountMinor} off the products, or free delivery), or
+     * why it does not apply ({@code problem}; the code stays in the cart until removed or until it applies again).
+     */
+    public record CartDiscount(String code, String label, long amountMinor, boolean freeShipping, String problem) {
     }
 
     public record OrderItemView(UUID id, UUID productId, UUID variantId, String name, String variantTitle, String sku,
@@ -78,7 +90,7 @@ public final class OrderModel {
             long subtotalMinor, long discountMinor, long totalMinor, long taxMinor, String currency, String customerNote,
             String trackingNumber, List<OrderItemView> items, List<OrderEventView> events, Instant paidAt, Instant shippedAt,
             Instant completedAt, Instant canceledAt, String cancelReason, Instant termsAcceptedAt, UUID termsRevisionId,
-            Instant createdAt, long version, PickupPoint pickupPoint, String shippingCarrier) {
+            Instant createdAt, long version, PickupPoint pickupPoint, String shippingCarrier, String discountCode) {
     }
 
     public record OrderRow(UUID id, long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,
@@ -92,6 +104,7 @@ public final class OrderModel {
     /** Public confirmation for the customer (no internal notes). */
     public record OrderConfirmation(long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,
             List<OrderItemView> items, long subtotalMinor, long shippingMinor, long paymentFeeMinor, long totalMinor,
-            String currency, String shippingMethodName, PaymentSettingsView bankTransfer, Instant createdAt, PickupPoint pickupPoint) {
+            String currency, String shippingMethodName, PaymentSettingsView bankTransfer, Instant createdAt, PickupPoint pickupPoint,
+            long discountMinor, String discountCode) {
     }
 }

@@ -36,6 +36,7 @@
 {%- for item in order.items %}<li class="flex justify-between gap-3"><span>{{ item.quantity }} × {{ item.name }}{% if item.variant_title != blank %} ({{ item.variant_title }}){% endif %}</span><span>{{ item.line_total | money: order.currency }}</span></li>{% endfor %}
 </ul>
 <dl class="mt-4 grid gap-2 text-sm">
+{%- if order.discount > 0 %}<div class="flex justify-between shop-discount-line"><dt>Rabat · {{ order.discount_code }}</dt><dd>−{{ order.discount | money: order.currency }}</dd></div>{% endif %}
 {%- if order.shipping_method %}<div class="flex justify-between"><dt>Dostawa: {{ order.shipping_method }}</dt><dd>{{ order.shipping | money: order.currency }}</dd></div>{% endif %}
 {%- if order.payment_fee > 0 %}<div class="flex justify-between"><dt>Opłata za pobranie</dt><dd>{{ order.payment_fee | money: order.currency }}</dd></div>{% endif %}
 <div class="flex justify-between nd-total"><dt>Razem</dt><dd>{{ order.total | money: order.currency }}</dd></div>

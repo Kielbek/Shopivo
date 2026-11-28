@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type IllustrationName = 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store';
+export type IllustrationName = 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts';
 
 /**
  * Flat spot illustrations for first-time empty states (original Shopivo artwork: soft grey disc, simple shapes,
@@ -43,6 +43,20 @@ export type IllustrationName = 'brands' | 'customers' | 'products' | 'orders' | 
       }
       @case ('inventory') {
         <rect x="62" y="40" width="6" height="118" rx="2" fill="#B9BDB6"/><rect x="172" y="40" width="6" height="118" rx="2" fill="#B9BDB6"/><rect x="62" y="84" width="116" height="6" rx="2" fill="#C8CCC5"/><rect x="62" y="132" width="116" height="6" rx="2" fill="#C8CCC5"/><rect x="74" y="56" width="30" height="28" rx="3" fill="#E9A54A"/><rect x="85" y="56" width="8" height="28" fill="#F6D29C"/><rect x="108" y="64" width="24" height="20" rx="3" fill="#F2B866"/><rect x="136" y="50" width="30" height="34" rx="3" fill="#36AE2C"/><rect x="141" y="56" width="20" height="5" rx="2.5" fill="#fff" fill-opacity=".6"/><rect x="74" y="104" width="40" height="28" rx="3" fill="#1E7F4F"/><rect x="118" y="110" width="22" height="22" rx="3" fill="#E9A54A"/><rect x="126" y="110" width="6" height="22" fill="#F6D29C"/><circle cx="160" cy="116" r="12" fill="#fff"/><path d="M154.5 116l4 4 7-8" fill="none" stroke="#36AE2C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      }
+      @case ('promotions') {
+        <path d="M84 116c-12-14-16-30-6-44" fill="none" stroke="#8E958D" stroke-width="2.5" stroke-linecap="round"/>
+        <g transform="rotate(-12 124 86)"><path d="M97 57h64a6 6 0 0 1 6 6v56a6 6 0 0 1-6 6H97l-22-34z" fill="#DDE0DA"/><path d="M92 52h64a6 6 0 0 1 6 6v56a6 6 0 0 1-6 6H92l-22-34z" fill="#F2A93B"/><circle cx="86" cy="86" r="5.5" fill="#EEF0EC"/><circle cx="114" cy="72" r="7" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="142" cy="100" r="7" fill="none" stroke="#fff" stroke-width="4.5"/><path d="M144 66l-32 40" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+        <rect x="64" y="128" width="58" height="28" rx="6" fill="#DDE0DA"/><rect x="60" y="124" width="58" height="28" rx="6" fill="#fff"/><rect x="68" y="131" width="26" height="4" rx="2" fill="#C8CCC5"/><path d="M66 133h30" stroke="#DD8A1E" stroke-width="2" stroke-linecap="round"/><rect x="68" y="140" width="34" height="6" rx="3" fill="#36AE2C"/>
+        <circle cx="168" cy="136" r="22" fill="#DDE0DA"/><circle cx="164" cy="132" r="22" fill="#fff"/><circle cx="164" cy="132" r="16" fill="none" stroke="#1E7F4F" stroke-width="4"/><path d="M164 132v-10M164 132l8 5" stroke="#1E7F4F" stroke-width="4" stroke-linecap="round"/>
+      }
+      @case ('discounts') {
+        <rect x="61" y="61" width="124" height="66" rx="8" fill="#DDE0DA"/><rect x="56" y="56" width="124" height="66" rx="8" fill="#fff"/><circle cx="56" cy="89" r="8" fill="#EEF0EC"/><circle cx="180" cy="89" r="8" fill="#EEF0EC"/>
+        <path d="M136 64v50" stroke="#C8CCC5" stroke-width="2.5" stroke-dasharray="4 4" stroke-linecap="round"/>
+        <circle cx="98" cy="89" r="21" fill="#36AE2C"/><circle cx="90" cy="81" r="4.5" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="106" cy="97" r="4.5" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M107 79l-18 20" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        <rect x="146" y="72" width="22" height="5" rx="2.5" fill="#8E958D"/><rect x="146" y="83" width="16" height="4" rx="2" fill="#C8CCC5"/><rect x="146" y="96" width="22" height="9" rx="3" fill="#F2A93B"/>
+        <rect x="84" y="136" width="76" height="24" rx="12" fill="#1E7F4F"/><rect x="98" y="146" width="48" height="4" rx="2" fill="#CFEFD0"/>
+        <path d="M188 44l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#F2A93B"/><path d="M58 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#36AE2C"/>
       }
       @case ('store') {
         <rect x="71" y="81" width="108" height="76" rx="3" fill="#DDE0DA"/><rect x="66" y="76" width="108" height="76" rx="3" fill="#fff"/><rect x="58" y="50" width="124" height="10" rx="3" fill="#1E7F4F"/><rect x="60" y="58" width="20" height="20" fill="#36AE2C"/><rect x="80" y="58" width="20" height="20" fill="#D7F0D3"/><rect x="100" y="58" width="20" height="20" fill="#36AE2C"/><rect x="120" y="58" width="20" height="20" fill="#D7F0D3"/><rect x="140" y="58" width="20" height="20" fill="#36AE2C"/><rect x="160" y="58" width="20" height="20" fill="#D7F0D3"/><path d="M60 78a10 10 0 0 0 20 0z" fill="#36AE2C"/><path d="M80 78a10 10 0 0 0 20 0z" fill="#D7F0D3"/><path d="M100 78a10 10 0 0 0 20 0z" fill="#36AE2C"/><path d="M120 78a10 10 0 0 0 20 0z" fill="#D7F0D3"/><path d="M140 78a10 10 0 0 0 20 0z" fill="#36AE2C"/><path d="M160 78a10 10 0 0 0 20 0z" fill="#D7F0D3"/><rect x="78" y="100" width="40" height="30" rx="3" fill="#CFEFD0"/><path d="M84 124l9-10 7 7 5-4 9 7" fill="none" stroke="#36AE2C" stroke-width="2" stroke-linejoin="round"/><rect x="128" y="100" width="34" height="52" rx="3" fill="#1E7F4F"/><circle cx="155" cy="128" r="2" fill="#F2A93B"/><rect x="128" y="88" width="34" height="7" rx="2" fill="#F2A93B"/>

@@ -233,7 +233,9 @@ public class Returns {
     private ReturnView map(ResultSet rs, int row) throws SQLException {
         UUID id = rs.getObject("id", UUID.class);
         List<Item> items = jdbc.query("""
-                select i.order_item_id, oi.name, oi.variant_title, i.quantity, oi.unit_price_minor
+                select i.order_item_id, oi.name, oi.variant_title, i.quantity,
+                       -- what the customer paid per piece (a discount code lowers it)
+                       round((oi.line_total_minor - oi.discount_minor)::numeric / oi.quantity)::bigint as unit_price_minor
                 from return_request_items i join order_items oi on oi.id = i.order_item_id
                 where i.return_id = ? order by oi.name
                 """, (r, i) -> new Item(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getInt(4), r.getLong(5)), id);

@@ -115,6 +115,7 @@ export interface ApiOrder {
   number: number; status: string; paymentStatus: string; paymentMethod: string;
   items: { name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number }[];
   subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; totalMinor: number; currency: string; shippingMethodName: string | null;
+  discountMinor?: number; discountCode?: string | null;
   bankTransfer: { bankAccountHolder: string; bankAccountNumber: string; bankName: string | null; unpaidCancelDays: number } | null;
   pickupPoint: { code: string; address: string } | null;
 }
@@ -142,6 +143,8 @@ export interface ApiProduct {
 }
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
+  /** The discount code in the cart: what it gives now, or why it does not apply (problem). */
+  discount?: { code: string; label: string; amountMinor: number; freeShipping: boolean; problem: string | null } | null;
   lines: { variantId: string; productId: string; productSlug?: string | null; name: string; variantTitle: string; quantity: number;
     unitPriceMinor: number; lineTotalMinor: number; available: boolean; imageUrl?: string | null; imageColor?: string | null }[];
 }
@@ -200,9 +203,13 @@ export function toProductDetail(p: ApiProduct) {
 }
 
 export function toCart(c: ApiCart | null) {
-  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency: 'PLN', checkout_ready: false };
+  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency: 'PLN', checkout_ready: false, discount: null, total: 0 };
   return {
     currency: c.currency, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
+    discount: c.discount ? { code: c.discount.code, label: c.discount.label, amount: c.discount.amountMinor, free_shipping: c.discount.freeShipping,
+      problem: c.discount.problem, active: !c.discount.problem } : null,
+    /** Products minus the code's discount (delivery and fees come at checkout). */
+    total: c.subtotalMinor - (c.discount && !c.discount.problem ? c.discount.amountMinor : 0),
     lines: c.lines.map((l) => ({
       variant_id: l.variantId, product_id: l.productId, name: l.name, variant_title: l.variantTitle, quantity: l.quantity,
       unit_price: l.unitPriceMinor, line_total: l.lineTotalMinor, available: l.available,
@@ -253,6 +260,7 @@ export function toOrder(o: ApiOrder) {
     awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
     items: o.items.map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor })),
     subtotal: o.subtotalMinor, shipping: o.shippingMinor, payment_fee: o.paymentFeeMinor, total: o.totalMinor, currency: o.currency,
+    discount: o.discountMinor ?? 0, discount_code: o.discountCode ?? null,
     shipping_method: o.shippingMethodName,
     bank_transfer: o.bankTransfer ? { holder: o.bankTransfer.bankAccountHolder, account: groupAccount(o.bankTransfer.bankAccountNumber),
       bank: o.bankTransfer.bankName, cancel_days: o.bankTransfer.unpaidCancelDays } : null,
