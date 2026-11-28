@@ -541,6 +541,8 @@
       shippingMethodId: shipping && st.ship ? st.ship.value : null, paymentMethod: st.pay.value,
       customerNote: v('customerNote') || null, termsAccepted: true, marketingConsent: !!form.elements['marketingConsent']?.checked,
       pickupPointCode: pickupCode(form) || null,
+      // the server refuses the order when prices changed since this page was shown (e.g. a promotion ended)
+      expectedSubtotalMinor: form.querySelector('[data-shop-totals]') ? st.subtotal : null,
     };
     const button = form.querySelector('[type="submit"]');
     busy(button, true);
@@ -552,6 +554,22 @@
       if (config.demo) throw new Error('To podgląd szablonu — zamówienia działają w Twoim sklepie.');
       const res = await fetch(API + '/checkout', { method: 'POST', headers, body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
+      if (!res.ok && data && data.code === 'PRICES_CHANGED') {
+        // show the current prices: the page is rendered again, with the message on top
+        try {
+          sessionStorage.setItem('shopivo.checkoutNotice', data.detail);
+          // keep what the customer typed (address, choices) across the reload
+          const fields = {};
+          for (const el of form.elements) {
+            if (!el.name || el.type === 'password' || el.type === 'hidden' || el.type === 'submit') continue;
+            if (el.type === 'radio') { if (el.checked) fields[el.name] = el.value; } else if (el.type === 'checkbox') fields[el.name] = el.checked;
+            else fields[el.name] = el.value;
+          }
+          sessionStorage.setItem('shopivo.checkoutFields', JSON.stringify(fields));
+        } catch { /* the reload still shows new prices */ }
+        location.reload();
+        return;
+      }
       if (!res.ok) throw new Error((data && data.detail) || 'Nie udało się złożyć zamówienia. Spróbuj ponownie.');
       rememberOrder(data.orderToken);
       saveCartToken(null);
@@ -573,6 +591,25 @@
   }
 
   document.querySelectorAll('form[data-shop-checkout]').forEach((form) => {
+    try {
+      const notice = sessionStorage.getItem('shopivo.checkoutNotice');
+      if (notice) {
+        sessionStorage.removeItem('shopivo.checkoutNotice');
+        const error = form.querySelector('[data-shop-error]');
+        if (error) error.textContent = notice;
+      }
+      const saved = JSON.parse(sessionStorage.getItem('shopivo.checkoutFields') || 'null');
+      sessionStorage.removeItem('shopivo.checkoutFields');
+      if (saved) {
+        for (const el of form.elements) {
+          if (!el.name || !(el.name in saved)) continue;
+          if (el.type === 'radio' || el.type === 'checkbox') {
+            el.checked = el.type === 'radio' ? el.value === saved[el.name] : !!saved[el.name];
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          } else if (el.type !== 'password' && el.type !== 'hidden') el.value = saved[el.name];
+        }
+      }
+    } catch { /* no storage: nothing to show */ }
     updateCheckout(form);
     form.addEventListener('change', () => updateCheckout(form));
     form.addEventListener('input', (e) => {

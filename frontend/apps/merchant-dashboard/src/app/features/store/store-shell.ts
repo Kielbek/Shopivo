@@ -29,6 +29,7 @@ const NAV: { title?: string; items: MerchantNavItem[] }[] = [
       { label: 'Produkty', icon: 'products', path: 'produkty', permission: 'PRODUCTS_READ' },
       { label: 'Kategorie i marki', icon: 'categories', path: 'kategorie', permission: 'PRODUCTS_READ' },
       { label: 'Magazyn', icon: 'inventory', path: 'magazyn', permission: 'PRODUCTS_READ' },
+      { label: 'Promocje', icon: 'discount', path: 'promocje', permission: 'PRODUCTS_READ' },
       { label: 'Klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ' },
       { label: 'Opinie', icon: 'star', path: 'opinie', permission: 'PRODUCTS_READ' },
     ],
@@ -39,7 +40,6 @@ const NAV: { title?: string; items: MerchantNavItem[] }[] = [
       { label: 'Analityka', icon: 'analytics', soon: true },
       { label: 'Newsletter', icon: 'mail', path: 'newsletter', permission: 'CUSTOMERS_READ' },
       { label: 'Marketing', icon: 'marketing', soon: true },
-      { label: 'Rabaty', icon: 'discount', soon: true },
     ],
   },
   {

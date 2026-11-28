@@ -96,7 +96,7 @@ class TemplateDemoController {
             String text = nl > 0 ? s.description().substring(0, nl + 1) + DEMO_TEXT : DEMO_TEXT;
             products.add(new PublicCatalog.PublicProduct(pid, slug(s.name()), s.name(), text, null, ProductType.PHYSICAL, 2300, "PLN",
                     s.sizes().isEmpty() ? List.of() : List.of(new CatalogViews.OptionView("Rozmiar", s.sizes())), variants,
-                    urls.isEmpty() ? List.of() : List.of(image), List.of(new PublicCatalog.Crumb(cat.name(), cat.slug())), null, null, Instant.EPOCH, null));
+                    urls.isEmpty() ? List.of() : List.of(image), List.of(new PublicCatalog.Crumb(cat.name(), cat.slug())), null, null, Instant.EPOCH, null, null));
             categoryOf.put(pid, s.category());
         }
         String name = code.equals("VERA") ? "Véra Studio" : preset.name();

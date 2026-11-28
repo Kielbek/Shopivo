@@ -16,3 +16,4 @@ export * from './shipping-api';
 export * from './newsletter-api';
 export * from './returns-api';
 export * from './google-sign-in-api';
+export * from './promotions-api';

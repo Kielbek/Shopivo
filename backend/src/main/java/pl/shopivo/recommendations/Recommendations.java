@@ -107,7 +107,7 @@ public class Recommendations {
             case DEALS -> """
                     select p.id from products p
                     join (select v.product_id, max((v.compare_at_minor - v.price_minor)::numeric / v.compare_at_minor) as off
-                          from product_variants v where v.tenant_id = ? and v.compare_at_minor > v.price_minor group by v.product_id) d on d.product_id = p.id
+                          from variant_prices v where v.tenant_id = ? and v.compare_at_minor > v.price_minor group by v.product_id) d on d.product_id = p.id
                     where p.tenant_id = ? and p.status = 'ACTIVE'%s order by d.off desc, p.id limit 100
                     """.formatted(inCategory);
             // Few pieces left (tracked stock, no backorders), most recently selling first

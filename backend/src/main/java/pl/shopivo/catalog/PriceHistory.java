@@ -43,20 +43,34 @@ public class PriceHistory {
 
     /**
      * Lowest price during the 30 days before the current price took effect (the "previous price" Omnibus refers to).
-     * If the variant had no other price in that window, the current price is returned.
+     * The current price is the variant's own price or, during a timed promotion, the promotional one (then the reduction
+     * started with the promotion). Prices of other promotions that applied in those 30 days count too. If the variant
+     * had no other price in that window, its base price is returned.
      */
     @Transactional(readOnly = true)
     public Map<UUID, Long> lowestBeforeCurrent(List<UUID> variantIds) {
         Map<UUID, Long> result = new HashMap<>();
         if (variantIds.isEmpty()) return result;
         jdbc.query("""
-                select cur.variant_id,
-                       coalesce((select min(h.price_minor) from variant_price_history h
-                           where h.tenant_id = cur.tenant_id and h.variant_id = cur.variant_id and h.id <> cur.id
-                             and h.valid_from < cur.valid_from and coalesce(h.valid_to, cur.valid_from) > cur.valid_from - make_interval(days => ?)),
-                           cur.price_minor) as lowest
-                from variant_price_history cur
-                where cur.tenant_id = ? and cur.valid_to is null and cur.variant_id = any(?)
+                with cur as (
+                    select vp.variant_id, vp.product_id, vp.tenant_id, vp.promotion_id, h.price_minor as base,
+                           coalesce(vp.promotion_starts_at, h.valid_from) as since,
+                           coalesce(vp.promotion_starts_at, h.valid_from) - make_interval(days => ?) as window_from
+                    from variant_prices vp
+                    join variant_price_history h on h.tenant_id = vp.tenant_id and h.variant_id = vp.variant_id and h.valid_to is null
+                    where vp.tenant_id = ? and vp.variant_id = any(?))
+                select cur.variant_id, coalesce(least(
+                    (select min(h.price_minor) from variant_price_history h
+                       where h.tenant_id = cur.tenant_id and h.variant_id = cur.variant_id
+                         and h.valid_from < cur.since and coalesce(h.valid_to, 'infinity') > cur.window_from),
+                    (select min(promotion_price(q.discount_type, q.discount_value, h.price_minor))
+                       from promotions q
+                       join variant_price_history h on h.tenant_id = q.tenant_id and h.variant_id = cur.variant_id
+                       where q.tenant_id = cur.tenant_id and q.id is distinct from cur.promotion_id
+                         and q.starts_at < cur.since and q.ends_at > cur.window_from and q.starts_at <= now()
+                         and h.valid_from < least(q.ends_at, cur.since) and coalesce(h.valid_to, 'infinity') > greatest(q.starts_at, cur.window_from)
+                         and promotion_covers(q.id, q.scope, cur.product_id))), cur.base) as lowest
+                from cur
                 """, rs -> {
                     result.put(rs.getObject(1, UUID.class), rs.getLong(2));
                 }, (int) WINDOW.toDays(), TenantContext.requireTenantId(), variantIds.toArray(UUID[]::new));

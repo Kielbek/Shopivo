@@ -60,6 +60,18 @@ export function toTplRelease(iso: string | null | undefined, now = Date.now()) {
   };
 }
 
+/**
+ * A timed promotion running on a product: its name, end (like a release) and whether it ends within 24 hours (the
+ * product page then shows a live countdown).
+ */
+export function toTplPromotion(p: { name: string; endsAt: string } | null | undefined, now = Date.now()) {
+  if (!p?.endsAt) return null;
+  const end = toTplRelease(p.endsAt, now);
+  if (!end) return null;
+  const left = Date.parse(p.endsAt) - now;
+  return { name: p.name, ...end, soon: left <= 86_400_000 };
+}
+
 export interface Schedule { from?: string; to?: string; }
 
 /** Whether a section with this schedule is shown at `now`: from inclusive, to exclusive; no schedule = always. */

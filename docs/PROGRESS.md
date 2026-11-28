@@ -1,6 +1,6 @@
 # Shopivo — postęp prac
 
-Ostatnia aktualizacja: 2026-11-27 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
+Ostatnia aktualizacja: 2026-11-28 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
 
 ## Wyniki testów (rzeczywiście uruchomione)
 
@@ -100,6 +100,27 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - kafelki z linkiem `https://` prowadzą do wszystkich produktów (obsługiwane są linki wewnętrzne);
   - pole „Wysokość” banera nie wpływa na układ „Magazyn”;
   - zdjęcia z HTML-a są z Unsplash — dobre jako start, ale sprzedawca powinien użyć własnych.
+
+## Promocje czasowe (2026-11-28)
+
+- **Panel → Promocje** (nowa pozycja menu w miejsce nieaktywnego „Rabaty”):
+  - lista w zakładkach Trwające / Zaplanowane / Zakończone: rabat, zakres, termin, pasek upływu czasu, „Zakończ teraz”;
+  - edytor w 3 krokach na jednym ekranie: **Rabat** (nazwa z podpowiedziami Black Friday / Black Week / …, procent z szybkim wyborem −10…−50% albo kwota), **Produkty** (cały sklep, kategorie z drzewa — z podkategoriami, albo wyszukiwane produkty), **Termin** (od razu albo zaplanowany start, koniec z szybkim wyborem: do końca dnia, do niedzieli, 3 dni, tydzień, 2 tygodnie; czas polski);
+  - podsumowanie obok: przykładowa cena przed/po, „Ceny spadną … i wrócą … — promocja potrwa …”, liczba objętych produktów;
+  - trwająca promocja: można zmienić nazwę i koniec, rabatu i produktów nie (zablokowane pola z wyjaśnieniem); zakończona: „Utwórz podobną”.
+- **Serwer (V28):** cena promocyjna liczona w bazie w chwili zapytania (widok `variant_prices`), więc zaczyna i kończy działać co do sekundy — w katalogu, koszyku i zamówieniu. Kilka promocji na produkt: wygrywa najniższa cena (bez sumowania). Rabat kwotowy nie robi produktu darmowym.
+- **Omnibus:** „najniższa cena z 30 dni” dla produktu w promocji liczy się od początku promocji i uwzględnia wcześniejsze promocje (także po ręcznej obniżce po promocji). Dlatego trwającej promocji nie da się „przepisać”, a zakończona zostaje 30 dni, zanim można ją usunąć.
+- **Ochrona przy zamówieniu:** checkout wysyła kwotę, którą klient widział (`expectedSubtotalMinor`). Jeśli ceny się zmieniły (np. promocja skończyła się w trakcie wypełniania), serwer odrzuca zamówienie (`409 PRICES_CHANGED`, rezerwacje cofnięte), a strona przeładowuje się z nowymi cenami, komunikatem i zachowanymi danymi formularza.
+- **Sklep (4 szablony):** pod ceną nazwa promocji i „promocja do …”; w ostatniej dobie licznik; po końcu komunikat. Lista „Promocje” (`?promocje=tak`) i kolekcja „promocje” obejmują produkty z promocji.
+- **Testy:**
+  - `PromotionsIT` (prawdziwy PostgreSQL): walidacja, zaplanowana nie zmienia cen, start → −25% w produkcie, liście i „promocjach”, podkategoria objęta, blokada zmiany trwającej, lepsza promocja wygrywa, kwota ≥ ceny ignorowana, `PRICES_CHANGED` bez zamówienia, koniec → zwykła cena i zamówienie 201, Omnibus po ręcznej obniżce = 70,00 (cena z promocji), usuwanie po 30 dniach, brak dostępu dla obcego konta;
+  - pełne `mvn verify` ✔ (98 testów integracyjnych); panel 78/78 (nowe: obliczenia ceny, etykiety, terminy), witryna 36/36 (notka promocji we wszystkich szablonach, escapowanie nazwy).
+- **E2E (Playwright, Nordivo):** pusta lista → nowa promocja (Black Week, −20%, Fotel Chester, tydzień) → podsumowanie „1519,20 zł / 1899,00 zł” → „Uruchom promocję” → lista „Trwające (1)” → edytor trwającej (rabat zablokowany, nazwa edytowalna) → sklep: 1519,20 zł, skreślone 1899 zł, Omnibus 1899,00 zł, „Black Week · promocja do 5 grudnia” → checkout, promocja kończy się w trakcie → komunikat, nowa kwota 1899,00 zł, dane zachowane, 0 zamówień; telefon bez poziomego przewijania, 0 błędów konsoli.
+- **Ograniczenia:**
+  - publiczne API katalogu ma cache do 30 s, więc wyświetlana cena może zmienić się do 30 s po starcie/końcu (koszyk i zamówienie liczą zawsze aktualnie, a kontrola kwoty chroni klienta);
+  - Omnibus wcześniejszych promocji liczy się wg obecnego przypisania produktu do kategorii;
+  - rabat kwotowy działa w tej samej konwencji co ceny sklepu (brutto albo netto);
+  - kody rabatowe — osobny, kolejny krok; baner kampanii nie jest jeszcze powiązany z promocją (ma własny termin).
 
 ## Premiery produktów — drop (2026-11-28)
 

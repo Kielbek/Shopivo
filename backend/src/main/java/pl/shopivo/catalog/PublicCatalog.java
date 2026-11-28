@@ -72,7 +72,11 @@ public class PublicCatalog {
     public record PublicProduct(UUID id, String slug, String name, String description, String brand, ProductType type,
             int vatRateBps, String currency, List<CatalogViews.OptionView> options, List<PublicVariant> variants,
             List<Media.ImageView> images, List<Crumb> breadcrumbs, String seoTitle, String seoDescription, Instant updatedAt,
-            Instant releaseAt) {
+            Instant releaseAt, PublicPromotion promotion) {
+    }
+
+    /** A timed promotion running now on (some variants of) the product: its name and end, shown next to the price. */
+    public record PublicPromotion(String name, Instant endsAt) {
     }
 
     public record SitemapEntry(String path, Instant lastModified) {
@@ -129,7 +133,7 @@ public class PublicCatalog {
             args.add(ids.toArray(UUID[]::new));
         }
         if (onSale) {
-            where.append(" and exists (select 1 from product_variants sv where sv.product_id = p.id and sv.compare_at_minor is not null and sv.compare_at_minor > sv.price_minor)");
+            where.append(" and exists (select 1 from variant_prices sv where sv.product_id = p.id and sv.compare_at_minor is not null and sv.compare_at_minor > sv.price_minor)");
         }
         if (categorySlug != null && !categorySlug.isBlank()) {
             String path = categories().stream().filter(c -> c.slug().equals(categorySlug)).findFirst()
@@ -148,10 +152,11 @@ public class PublicCatalog {
         }
         String from = """
                  from products p
-                 join lateral (select min(v.price_minor) as min_price, max(v.price_minor) as max_price, min(v.currency) as currency,
-                        (array_agg(v.id order by v.price_minor, v.position))[1] as cheapest,
+                 join lateral (select min(vp.price_minor) as min_price, max(vp.price_minor) as max_price, min(v.currency) as currency,
+                        (array_agg(v.id order by vp.price_minor, v.position))[1] as cheapest,
                         bool_or(not v.track_inventory or v.allow_backorder or coalesce(i.on_hand - i.reserved, 0) > 0) as available
-                        from product_variants v left join inventory_items i on i.variant_id = v.id where v.product_id = p.id) a on true
+                        from product_variants v join variant_prices vp on vp.variant_id = v.id
+                        left join inventory_items i on i.variant_id = v.id where v.product_id = p.id) a on true
                  left join brands b on b.id = p.brand_id
                 """;
         Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
@@ -180,7 +185,7 @@ public class PublicCatalog {
         Map<UUID, Long> compareAt = new HashMap<>();
         List<UUID> cheapest = raws.stream().map(Raw::cheapest).toList();
         if (!cheapest.isEmpty()) {
-            jdbc.query("select id, compare_at_minor from product_variants where tenant_id = ? and id = any(?) and compare_at_minor is not null",
+            jdbc.query("select variant_id, compare_at_minor from variant_prices where tenant_id = ? and variant_id = any(?) and compare_at_minor is not null",
                     rs -> {
                         compareAt.put(rs.getObject(1, UUID.class), rs.getLong(2));
                     }, tenant, cheapest.toArray(UUID[]::new));
@@ -214,15 +219,19 @@ public class PublicCatalog {
                 rs.getTimestamp("upcoming") == null ? null : rs.getTimestamp("upcoming").toInstant()), tenant, slug).stream().findFirst()
                 .orElseThrow(() -> new NotFoundException("Nie znaleziono produktu."));
         boolean gross = stores.currentSettings().pricesIncludeTax();
-        record V(UUID id, String values, String sku, long price, Long compareAt, boolean track, boolean backorder, Integer available, String currency) {
+        record V(UUID id, String values, String sku, long price, Long compareAt, boolean track, boolean backorder, Integer available, String currency,
+                String promotion, Instant promotionEndsAt) {
         }
         List<V> vs = jdbc.query("""
-                select v.*, i.on_hand - i.reserved as avail from product_variants v left join inventory_items i on i.variant_id = v.id
+                select v.*, vp.price_minor as sell_price, vp.compare_at_minor as sell_compare_at, vp.promotion_name, vp.promotion_ends_at,
+                       i.on_hand - i.reserved as avail
+                from product_variants v join variant_prices vp on vp.variant_id = v.id left join inventory_items i on i.variant_id = v.id
                 where v.tenant_id = ? and v.product_id = ? order by v.position
                 """, (rs, i) -> new V(rs.getObject("id", UUID.class), rs.getString("option_values_json"), rs.getString("sku"),
-                rs.getLong("price_minor"), rs.getObject("compare_at_minor") == null ? null : rs.getLong("compare_at_minor"),
+                rs.getLong("sell_price"), rs.getObject("sell_compare_at") == null ? null : rs.getLong("sell_compare_at"),
                 rs.getBoolean("track_inventory"), rs.getBoolean("allow_backorder"),
-                rs.getObject("avail") == null ? null : rs.getInt("avail"), rs.getString("currency")), tenant, h.id());
+                rs.getObject("avail") == null ? null : rs.getInt("avail"), rs.getString("currency"), rs.getString("promotion_name"),
+                rs.getTimestamp("promotion_ends_at") == null ? null : rs.getTimestamp("promotion_ends_at").toInstant()), tenant, h.id());
         Map<UUID, Long> lowest = prices.lowestBeforeCurrent(vs.stream().map(V::id).toList());
         List<PublicVariant> variants = vs.stream().map(v -> {
             Map<String, String> values = json.readValue(v.values(), new TypeReference<LinkedHashMap<String, String>>() { });
@@ -237,7 +246,8 @@ public class PublicCatalog {
                 vs.isEmpty() ? "PLN" : vs.getFirst().currency(),
                 json.readValue(h.options(), new TypeReference<List<CatalogViews.OptionView>>() { }), variants,
                 media.list(Products.IMAGE_OWNER, List.of(h.id())).getOrDefault(h.id(), List.of()), crumbs, h.seoTitle(),
-                h.seoDescription(), h.updatedAt(), h.releaseAt());
+                h.seoDescription(), h.updatedAt(), h.releaseAt(),
+                vs.stream().filter(v -> v.promotion() != null).findFirst().map(v -> new PublicPromotion(v.promotion(), v.promotionEndsAt())).orElse(null));
     }
 
     /** Path of the product's deepest visible category (for breadcrumbs and BreadcrumbList structured data). */

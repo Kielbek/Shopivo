@@ -122,3 +122,14 @@
 .shop-release__box p.shop-release__date{color:var(--shop-ink,#1d1d1b)}
 .shop-release__box p.shop-release__note{color:var(--shop-muted,#6b6b66)}
 .shop-release__box .shop-release__unit b{color:var(--shop-ink,#1d1d1b)}
+
+/* Timed promotion under the price (shop-promo-note) */
+.shop-promo-note{margin:10px 0 4px}
+.shop-promo-note p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:13px;line-height:1.4}
+.shop-promo-note p[data-shop-countdown-live]{color:var(--shop-ink,#1d1d1b)}
+.shop-promo-note__name{padding:3px 10px;border-radius:999px;background:var(--shop-accent,#1d1d1b);color:var(--shop-on-accent,#fff);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.shop-promo-note__end{font-weight:600}
+.shop-promo-note__left{font-variant-numeric:tabular-nums;font-weight:700;color:var(--shop-accent,#1d1d1b)}
+.shop-promo-note__left b{font-weight:800}
+.shop-promo-note p[data-shop-countdown-ended]{color:var(--shop-muted,#6b6b66)}
+.shop-promo-note a{color:inherit;text-decoration:underline}

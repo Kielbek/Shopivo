@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.shopivo.shared.tenancy.TenantContext;
 
-/** Read-only variant data for carts and orders (current tenant). */
+/** Read-only variant data for carts and orders (current tenant); prices include running timed promotions. */
 @Service
 public class CatalogLookup {
 
@@ -40,11 +40,12 @@ public class CatalogLookup {
         Map<UUID, VariantSnapshot> result = new HashMap<>();
         if (variantIds.isEmpty()) return result;
         jdbc.query("""
-                select v.id, p.id as product_id, p.name, p.slug, p.status, p.type, v.option_values_json, v.sku, v.price_minor,
-                       v.compare_at_minor, v.currency, p.vat_rate_bps, v.track_inventory, v.allow_backorder,
+                select v.id, p.id as product_id, p.name, p.slug, p.status, p.type, v.option_values_json, v.sku, vp.price_minor,
+                       vp.compare_at_minor, v.currency, p.vat_rate_bps, v.track_inventory, v.allow_backorder,
                        i.on_hand - i.reserved as available, v.weight_grams, p.release_at,
                        (p.release_at is null or p.release_at <= now()) as released
                 from product_variants v join products p on p.id = v.product_id
+                join variant_prices vp on vp.variant_id = v.id
                 left join inventory_items i on i.variant_id = v.id
                 where v.tenant_id = ? and v.id = any(?)
                 """, rs -> {

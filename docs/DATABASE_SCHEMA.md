@@ -148,6 +148,9 @@ Blokady zadań cyklicznych.
 | `product_categories` | Przypisania produkt ↔ kategoria |
 | `product_variants` | Wartości opcji (JSON), SKU (unikalne w sklepie, bez wielkości liter), EAN (GTIN), cena, cena przed obniżką, koszt, waga/wymiary, śledzenie stanu, sprzedaż na minusie |
 | `variant_price_history` | Okresy cen wariantu (Omnibus) |
+| `promotions` (V28) | Promocje czasowe: nazwa, rabat `PERCENT` (1–90%) lub `AMOUNT` (grosze), zakres `ALL`/`PRODUCTS`/`CATEGORIES`, `starts_at`–`ends_at`, `version`. Trwającej nie można zmienić rabatu, zakresu ani początku; usunąć można zaplanowaną albo 30 dni po końcu (Omnibus) |
+| `promotion_products`, `promotion_categories` (V28) | Produkty / kategorie promocji (kategoria obejmuje podkategorie, po `path`) |
+| widok `variant_prices` (V28, `security_invoker`) | Aktualna cena sprzedaży każdego wariantu: cena bazowa albo najniższa z trwających promocji (bez sumowania), `compare_at_minor` (cena przed obniżką) i dane promocji. Liczona przy zapytaniu (`now()`), więc działa co do sekundy; czytają ją katalog publiczny, koszyk, zamówienie i listy polecanych. Funkcje `promotion_price()` (zaokrąglenie do grosza; kwota ≥ ceny nie obniża) i `promotion_covers()` |
 | `inventory_items` | `on_hand`, `reserved`, próg niskiego stanu (jeden magazyn) |
 | `inventory_movements` | Dziennik ruchów — tylko INSERT dla aplikacji |
 | `customers` | Klienci (unikalny e-mail w sklepie), zgoda marketingowa z datą, statystyki zamówień |

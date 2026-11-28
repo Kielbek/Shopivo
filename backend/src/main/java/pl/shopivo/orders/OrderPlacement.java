@@ -89,7 +89,14 @@ public class OrderPlacement {
 
     public record CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress,
             Billing billing, UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted,
-            boolean marketingConsent, String pickupPointCode) {
+            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor) {
+
+        public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
+                UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
+                String pickupPointCode) {
+            this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
+                    marketingConsent, pickupPointCode, null);
+        }
     }
 
     /** {@code publicToken} is shown to the customer once (order status page); only its hash is stored. */
@@ -208,6 +215,11 @@ public class OrderPlacement {
             items.add(new Object[] {UuidV7.generate(), tenant, orderId, v.productId(), v.variantId(), v.productName(),
                     v.variantTitle().isEmpty() ? null : v.variantTitle(), v.sku(), qty, unit, v.vatRateBps(), lineTotal,
                     reserved ? qty : 0, position++});
+        }
+        // The customer confirms the prices shown at checkout: if they changed meanwhile (e.g. a timed promotion ended),
+        // nothing is ordered (the stock reservations above roll back) and the checkout shows the new prices.
+        if (storefront && c.expectedSubtotalMinor() != null && c.expectedSubtotalMinor() != subtotal) {
+            throw new ConflictException("PRICES_CHANGED", "Ceny w koszyku zmieniły się (np. skończyła się promocja). Sprawdź nową kwotę i złóż zamówienie ponownie.");
         }
         long shipping = method == null ? 0 : ShippingMethods.priceFor(method, subtotal);
         long fee = payment == PaymentMethod.COD ? settings.codFeeMinor() : 0;

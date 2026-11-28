@@ -230,6 +230,33 @@ describe('drops', () => {
   });
 });
 
+describe('timed promotions', () => {
+  it('show the promotion name and end under the price, with a countdown in its last day, in every template', async () => {
+    const base = { id: 'p1', slug: 'kubek', name: 'Kubek', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 7500, compareAtMinor: 10000, lowestPrice30dMinor: 10000, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null };
+    const soon = new Date(Date.now() + 5 * 3_600_000 - 90_000).toISOString(); // 4 h 58 min
+    const later = new Date(Date.now() + 4 * 86_400_000).toISOString();
+    const ending = toProductDetail({ ...base, promotion: { name: 'Black <Week>', endsAt: soon } });
+    expect(ending.promotion?.soon).toBe(true);
+    expect(ending.promotion?.remaining.h).toBe('04');
+    expect(toProductDetail({ ...base, promotion: { name: 'Stara', endsAt: new Date(Date.now() - 1000).toISOString() } }).promotion).toBeNull();
+    const week = toProductDetail({ ...base, promotion: { name: 'Black Week', endsAt: later } });
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (product: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const html = await render(ending);
+      expect(html, p.code).toContain(`class="shop-promo-note" data-shop-countdown="${new Date(soon).toISOString()}"`);
+      expect(html, p.code).toContain('Black &lt;Week&gt;'); // the merchant's name is escaped
+      expect(html, p.code).toContain('data-unit="h"');
+      const calm = await render(week);
+      expect(calm, p.code).toContain('shop-promo-note__end');
+      expect(calm, p.code).not.toContain('shop-promo-note__left');
+      expect(await render({ ...week, promotion: null }), p.code).not.toContain('shop-promo-note');
+    }
+  });
+});
+
 describe('store documents', () => {
   it('render the store order, settings and hidden sections, with editor markers only while editing', async () => {
     const p = packages.get('BAWILOO')!;

@@ -4,7 +4,7 @@
  * template contract (docs/TEMPLATE_FORMAT.md) stays stable when the API changes.
  */
 import { toBrand, type TplBrand } from './brands';
-import { toTplRelease } from './schedule';
+import { toTplPromotion, toTplRelease } from './schedule';
 
 export interface RequestInfo {
   host: string;
@@ -137,6 +137,8 @@ export interface ApiProduct {
   breadcrumbs: { name: string; slug: string }[];
   seoTitle: string | null; seoDescription: string | null;
   releaseAt?: string | null;
+  /** Timed promotion running now (its prices are already in the variants). */
+  promotion?: { name: string; endsAt: string } | null;
 }
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
@@ -193,6 +195,7 @@ export function toProductDetail(p: ApiProduct) {
     category_name: p.breadcrumbs.at(-1)?.name ?? null,
     seo_title: p.seoTitle, seo_description: p.seoDescription,
     release: toTplRelease(p.releaseAt),
+    promotion: toTplPromotion(p.promotion),
   };
 }
 

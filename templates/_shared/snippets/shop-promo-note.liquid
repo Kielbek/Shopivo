@@ -1,0 +1,11 @@
+{%- comment -%}
+  Timed promotion on the product page (under the price): its name and end; in the last 24 hours a live countdown.
+  When it ends the note says so (the server already charges the regular price). Param: product.
+{%- endcomment -%}
+{%- if product.promotion -%}
+<div class="shop-promo-note" data-shop-countdown="{{ product.promotion.iso }}" data-after="message">
+<p data-shop-countdown-live><span class="shop-promo-note__name">{{ product.promotion.name }}</span> <span class="shop-promo-note__end">promocja do {{ product.promotion.label }}</span>
+{%- if product.promotion.soon %} <span class="shop-promo-note__left" role="timer" aria-label="Do końca promocji">zostało <b data-unit="h">{{ product.promotion.remaining.h }}</b>:<b data-unit="m">{{ product.promotion.remaining.m }}</b>:<b data-unit="s">{{ product.promotion.remaining.s }}</b></span>{% endif %}</p>
+<p data-shop-countdown-ended hidden>Promocja „{{ product.promotion.name }}” właśnie się zakończyła. <a href="{{ product.url }}">Odśwież stronę</a>, aby zobaczyć aktualną cenę.</p>
+</div>
+{%- endif -%}
