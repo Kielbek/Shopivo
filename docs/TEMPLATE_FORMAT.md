@@ -157,6 +157,8 @@ Sekcje z `_shared/sections` są w każdym szablonie, na każdej stronie oraz w n
 
 Szablon dopasowuje je zmiennymi `--shop-ink --shop-bg --shop-muted --shop-accent --shop-on-accent --shop-radius --shop-font --shop-heading-font --shop-max --shop-gutter`. Własny plik `sections/<typ>.liquid` w szablonie zastępuje wspólny. Styl wspólny: `_shared/shared.css` (`/_shop/shared.css?v=…`, przed CSS szablonu). Odliczanie aktualizuje skrypt sklepu (`data-shop-countdown`, `data-after`).
 
+Poza zmiennymi każdy szablon może nadać sekcjom własny charakter samym CSS (klasy `shop-cd*`, `shop-campaign*`, `shop-scheme--dark|light|accent`) — jego arkusz ładuje się po wspólnym. Tak robią obecne szablony: Bawiloo — cyfry jak kolorowe klocki z cieniem 3D, konfetti i naklejki (Fredoka); Velmira — cienkie cyfry między liniami, łukowe zdjęcia, głęboka zieleń; Lullora — okrągłe „bąbelki”, chmurki, rabat w kole; Nordivo — edytorska siatka z liniami, numeracja produktów, terakota i kursywa szeryfowa. Uwaga przy `:nth-child`: w liczniku kampanii przed jednostkami stoi etykieta „Kończy się za”, więc jednostki to dzieci 2, 4, 6, 8 (w sekcji odliczania 1, 3, 5, 7).
+
 **Kodów rabatowych baner nie pokazuje:** sklep jeszcze ich nie obsługuje przy zamówieniu.
 
 ## Harmonogram sekcji („Pokazuj od–do”)

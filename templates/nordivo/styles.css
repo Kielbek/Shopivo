@@ -372,3 +372,46 @@ address{font-style:normal}
 .text-link{font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 /* Shared sections (countdown, campaign banner) in this template's colours, corners and fonts */
 :root{--shop-ink:#22221f;--shop-bg:#f7f5f1;--shop-muted:#6d6a64;--shop-accent:#1f201e;--shop-on-accent:#fff;--shop-radius:12px;--shop-font:Arial,Helvetica,sans-serif;--shop-max:1286px;--shop-gutter:clamp(20px,5vw,82px)}
+
+/* --- Countdown and campaign banner in the Nordivo style: editorial grid, hairlines, terracotta --- */
+.shop-cd{border-radius:12px}
+.shop-scheme--dark{background:#22221f;--_btn-bg:#a7683d;--_btn-ink:#fff}
+.shop-scheme--light{background:#f4f3ef;border:0}
+.shop-scheme--accent{background:#a7683d}
+.shop-cd .shop-eyebrow{display:flex;align-items:center;gap:12px;opacity:1;color:#d49a6f;letter-spacing:.22em}
+.shop-scheme--light .shop-eyebrow{color:#a7683d}
+.shop-cd .shop-eyebrow::after{content:"";flex:0 0 60px;height:1px;background:currentColor}
+.shop-cd .shop-h2{font-weight:700;letter-spacing:-.05em;font-size:clamp(34px,4.4vw,64px);line-height:.98}
+.shop-cd__timer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;max-width:520px;margin:24px 0 14px;border:1px solid #ffffff2b;border-radius:12px;overflow:hidden}
+.shop-scheme--light .shop-cd__timer{border-color:#22221f24}
+.shop-cd__sep{display:none}
+.shop-cd__unit{min-width:0;justify-items:start;padding:14px 16px 12px;border-radius:0;background:none}
+.shop-cd__unit+.shop-cd__sep+.shop-cd__unit{border-left:1px solid #ffffff2b}
+.shop-scheme--light .shop-cd__unit+.shop-cd__sep+.shop-cd__unit{border-color:#22221f24}
+.shop-cd__unit b{font-size:clamp(30px,3.8vw,54px);font-weight:700;letter-spacing:-.05em}
+.shop-cd__unit small{order:-1;font-size:10px;letter-spacing:.2em;color:#d49a6f;opacity:1}
+.shop-scheme--light .shop-cd__unit small,.shop-scheme--accent .shop-cd__unit small{color:inherit;opacity:.7}
+.shop-cd__date{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px}
+.shop-cd__product{justify-items:start;text-align:left;padding:0;background:none;border-radius:12px}
+.shop-cd__product img{max-width:none;border-radius:12px;background:#f4f3ef}
+.shop-cd__product-name{font-size:17px;letter-spacing:-.02em}
+.shop-cd__product-price{font-family:Georgia,'Times New Roman',serif;font-style:italic;color:#d49a6f;opacity:1}
+.shop-scheme--light .shop-cd__product-price{color:#a7683d}
+.shop-cd__image{border-radius:12px}
+/* campaign */
+.shop-campaign--block{border-radius:12px}
+.shop-campaign--template{--_c-bg:#f4f3ef;--_c-ink:#22221f;--_c-accent:#a7683d;--_c-on-accent:#fff}
+.shop-campaign__heading{font-weight:700;letter-spacing:-.05em}
+.shop-campaign__label{border-radius:4px;letter-spacing:.22em;font-size:11px}
+.shop-campaign--block .shop-campaign__badge{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;letter-spacing:-.03em;
+  padding-left:clamp(20px,3vw,48px);border-left:1px solid color-mix(in srgb,var(--_c-ink) 25%,transparent)}
+.shop-campaign__ends .shop-cd__unit{border-radius:4px}
+.shop-campaign__products{counter-reset:nd}
+.shop-campaign__products a{position:relative;padding:0;background:none;gap:8px;border-radius:12px}
+.shop-campaign__products a::before{counter-increment:nd;content:"0" counter(nd);position:absolute;top:10px;left:12px;z-index:1;font-size:11px;font-weight:700;letter-spacing:.14em;color:#22221f}
+.shop-campaign__products img{border-radius:12px;background:#f4f3ef}
+.shop-campaign__price{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;font-size:17px}
+.shop-campaign--strip .shop-campaign__label{border-radius:4px}
+@media(max-width:900px){.shop-campaign--block .shop-campaign__badge{padding-left:0;border-left:0}}
+@media(max-width:560px){.shop-cd__timer{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-cd__unit:nth-child(5){border-left:0!important}
+  .shop-cd__unit:nth-child(n+5){border-top:1px solid #ffffff2b}}

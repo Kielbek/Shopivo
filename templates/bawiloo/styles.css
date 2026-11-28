@@ -1758,3 +1758,55 @@ address{font-style:normal}
 .narrow-sm{max-width:24rem}
 /* Shared sections (countdown, campaign banner) in this template's colours, corners and fonts */
 :root{--shop-ink:#382319;--shop-bg:#fff8ee;--shop-muted:#6b625a;--shop-accent:#f8bf73;--shop-on-accent:#151513;--shop-radius:28px;--shop-font:'Nunito Sans',Arial,sans-serif;--shop-heading-font:'Fredoka',sans-serif;--shop-max:1200px;--shop-gutter:6vw}
+
+/* --- Countdown and campaign banner in the Bawiloo style: toy blocks, confetti, stickers --- */
+.shop-cd{position:relative;border-radius:36px}
+.shop-scheme--dark{background:#382319;--_btn-bg:#f8bf73;--_btn-ink:#382319}
+.shop-scheme--light{background:#fff8ee;border:2px dashed #f0d6b0}
+.shop-scheme--accent{background:#f8bf73;color:#382319;--_btn-bg:#382319;--_btn-ink:#fff}
+.shop-cd::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background:radial-gradient(circle at 8% 18%,#f8bf73 0 5px,transparent 6px),radial-gradient(circle at 22% 88%,#ff8fab 0 4px,transparent 5px),
+  radial-gradient(circle at 47% 10%,#7cd4f2 0 6px,transparent 7px),radial-gradient(circle at 56% 78%,#9be38a 0 4px,transparent 5px),
+  radial-gradient(circle at 93% 12%,#ff8fab 0 5px,transparent 6px),radial-gradient(circle at 88% 92%,#f8bf73 0 6px,transparent 7px)}
+.shop-cd__inner{position:relative}
+.shop-cd .shop-h2{font-family:Fredoka,Arial,sans-serif;font-weight:600;letter-spacing:-.01em}
+.shop-cd .shop-eyebrow{display:inline-block;padding:6px 14px;border-radius:999px;background:#ff8fab;color:#382319;opacity:1;transform:rotate(-3deg);letter-spacing:.12em}
+.shop-cd__timer{gap:clamp(8px,1.4vw,16px);margin:14px 0 14px}
+.shop-cd__sep{display:none}
+.shop-cd__unit{min-width:clamp(62px,7vw,92px);padding:14px 8px 10px;border-radius:20px;color:#382319;background:#f8bf73;box-shadow:0 7px 0 #c98a3a;transform:rotate(-2deg)}
+.shop-cd__unit:nth-child(3){background:#ff8fab;box-shadow:0 7px 0 #d9607f;transform:rotate(2deg)}
+.shop-cd__unit:nth-child(5){background:#7cd4f2;box-shadow:0 7px 0 #3ea3c6;transform:rotate(-1.5deg)}
+.shop-cd__unit:nth-child(7){background:#9be38a;box-shadow:0 7px 0 #5fb34d;transform:rotate(2.5deg)}
+.shop-cd__unit b{font-family:Fredoka,Arial,sans-serif;font-weight:600}
+.shop-cd__unit small{font-weight:800;opacity:.8}
+.shop-cd .shop-btn{font-family:Fredoka,Arial,sans-serif;font-size:16px;font-weight:600;box-shadow:0 5px 0 #0000003d}
+.shop-cd .shop-btn:hover{transform:translateY(2px);box-shadow:0 3px 0 #0000003d;opacity:1}
+.shop-cd__product{position:relative;background:#fff;color:#382319;border:3px dashed #f8bf73;border-radius:30px;transform:rotate(2deg)}
+.shop-cd__product::after{content:"★";position:absolute;top:-18px;right:-14px;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;
+  background:#ff8fab;color:#fff;font-size:28px;box-shadow:0 5px 0 #d9607f;transform:rotate(12deg)}
+.shop-cd__product-name{font-family:Fredoka,Arial,sans-serif;font-size:18px;font-weight:600}
+.shop-cd__product-price{display:inline-block;padding:4px 14px;border-radius:999px;background:#f8bf73;font-weight:800;opacity:1}
+.shop-cd__image{border-radius:30px;transform:rotate(1.5deg);box-shadow:0 10px 0 #0000001f}
+@media(max-width:760px){.shop-cd__unit{transform:none!important}.shop-cd__product{transform:none}.shop-cd__product::after{right:6px}}
+/* campaign */
+.shop-campaign--block{border-radius:36px}
+.shop-campaign__heading{font-family:Fredoka,Arial,sans-serif;font-weight:600;letter-spacing:-.01em}
+.shop-campaign__label{font-family:Fredoka,Arial,sans-serif;font-weight:600;letter-spacing:.08em;transform:rotate(-3deg);box-shadow:0 4px 0 #0000002e}
+.shop-campaign--block .shop-campaign__badge{font-family:Fredoka,Arial,sans-serif;font-weight:700;transform:rotate(-5deg);text-shadow:0 6px 0 #00000033}
+.shop-campaign__btn{font-family:Fredoka,Arial,sans-serif;font-size:16px;font-weight:600;box-shadow:0 5px 0 #0000004d}
+.shop-campaign__btn:hover{transform:translateY(2px);box-shadow:0 3px 0 #0000004d;opacity:1}
+.shop-campaign__ends .shop-cd__unit{padding:4px 7px;border-radius:10px;background:#f8bf73;color:#382319;box-shadow:0 3px 0 #c98a3a}
+.shop-campaign__ends .shop-cd__unit:nth-child(4){background:#ff8fab}.shop-campaign__ends .shop-cd__unit:nth-child(6){background:#7cd4f2}.shop-campaign__ends .shop-cd__unit:nth-child(8){background:#9be38a}
+.shop-campaign__ends .shop-cd__unit:nth-child(4){box-shadow:0 3px 0 #d9607f}
+.shop-campaign__ends .shop-cd__unit:nth-child(6){box-shadow:0 3px 0 #3ea3c6}
+.shop-campaign__ends .shop-cd__unit:nth-child(8){box-shadow:0 3px 0 #5fb34d}
+.shop-campaign__ends .shop-cd__sep{display:none}
+.shop-campaign__products a{background:#fff;color:#382319;border-radius:26px;transition:transform .2s}
+.shop-campaign__products li:nth-child(odd) a{transform:rotate(-1.2deg)}
+.shop-campaign__products li:nth-child(even) a{transform:rotate(1.2deg)}
+.shop-campaign__products a:hover{transform:rotate(0) translateY(-4px)}
+.shop-campaign__pname{font-family:Fredoka,Arial,sans-serif;font-weight:600;font-size:16px}
+.shop-campaign__price{justify-self:start;padding:3px 12px;border-radius:999px;background:var(--_c-accent);color:var(--_c-on-accent)}
+.shop-campaign__price del{color:inherit}
+.shop-campaign--strip .shop-campaign__heading{font-family:Fredoka,Arial,sans-serif;font-weight:600;font-size:16px}
+@media(max-width:900px){.shop-campaign__price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;justify-self:stretch;border-radius:14px;font-size:14px}}

@@ -101,6 +101,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - pole „Wysokość” banera nie wpływa na układ „Magazyn”;
   - zdjęcia z HTML-a są z Unsplash — dobre jako start, ale sprzedawca powinien użyć własnych.
 
+## Odliczanie i baner kampanii w stylu każdego szablonu (2026-11-28)
+
+- Bawiloo: cyfry jako kolorowe klocki z cieniem 3D, konfetti, naklejka z gwiazdką na produkcie, przechylone karty produktów, Fredoka.
+- Velmira: cienkie duże cyfry rozdzielone liniami, łukowe zdjęcia produktów, ciemna zieleń z poświatą, wersaliki z rozstrzałem.
+- Lullora: okrągłe „bąbelki” cyfr, chmurki w tle, rabat w kole, białe karty z miętowymi zdjęciami.
+- Nordivo: edytorska siatka licznika z liniami (2×2 na telefonie), numeracja 01–04, terakota, ceny kursywą szeryfową.
+- Sprawdzone zrzutami (komputer i telefon) w 4 sklepach; brak poziomego przewijania; testy witryny 34/34 ✔.
+
 ## Loga kurierów i operatorów płatności w zamówieniu (2026-11-28)
 
 - **Backend:** `/checkout/options` podaje `brand` sposobu dostawy (kurier usługi agregatora, np. `furgonetka:7001` → inpost, albo sam przewoźnik) i płatności online (operator) oraz `accepts` (BLIK/Visa/Mastercard — tylko to, co operator na pewno przyjmuje).
