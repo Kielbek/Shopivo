@@ -337,6 +337,8 @@ export interface Product {
   brand: Brand | null; vatRateBps: number; categories: { id: string; name: string }[]; seoTitle: string | null;
   seoDescription: string | null; options: ProductOption[]; variants: ProductVariant[]; images: ProductImage[]; publishedAt: string | null;
   createdAt: string; updatedAt: string; version: number;
+  /** Drop: on sale from `at`; before it shown with a countdown (`preview`) or hidden. */
+  release: { at: string; preview: boolean } | null;
 }
 export interface ProductRow {
   id: string; name: string; slug: string; status: ProductStatus; type: ProductType; variantCount: number; sku: string | null;

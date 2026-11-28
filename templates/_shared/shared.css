@@ -104,3 +104,21 @@
 .shop-accepts img,.shop-accepts span{height:1.2rem;width:auto;max-width:2.6rem;border:1px solid var(--shop-line,#e5e5e5);border-radius:.25rem;background:#fff;padding:.12rem .2rem;object-fit:contain;font-size:.62rem;font-weight:700;line-height:.95rem;color:#3a3a3a}
 .shop-campaign__ends .shop-cd__unit{min-width:2.4em}
 .shop-campaign__ends .shop-cd__unit small{letter-spacing:0}
+
+/* Drop on the product page and cards (shop-release-open / -badge) */
+.shop-release{width:100%}
+.shop-release__box{display:grid;gap:10px;justify-items:start;margin:24px 0 8px;padding:20px 22px;border:1px solid color-mix(in srgb,var(--shop-ink,#1d1d1b) 14%,transparent);
+  border-radius:var(--shop-radius,18px);background:color-mix(in srgb,var(--shop-accent,#1d1d1b) 7%,var(--shop-bg,#fff));color:var(--shop-ink,#1d1d1b)}
+.shop-release__eyebrow{margin:0;padding:4px 10px;border-radius:999px;background:var(--shop-accent,#1d1d1b);color:var(--shop-on-accent,#fff);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.shop-release__date{margin:0;font-family:var(--shop-heading-font,inherit);font-size:18px;font-weight:700;color:inherit}
+.shop-release__timer{display:flex;flex-wrap:wrap;gap:8px}
+.shop-release__unit{display:grid;justify-items:center;min-width:62px;padding:10px 8px;border-radius:calc(var(--shop-radius,18px) * .5);background:var(--shop-bg,#fff);border:1px solid color-mix(in srgb,var(--shop-ink,#1d1d1b) 12%,transparent)}
+.shop-release__unit b{font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.shop-release__unit small{margin-top:4px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.shop-release__note{margin:0;font-size:13px;line-height:1.5;color:var(--shop-muted,#6b6b66)}
+.shop-release-badge{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--shop-accent,#1d1d1b);
+  color:var(--shop-on-accent,#fff);font-size:12px;font-weight:800;line-height:1.2;text-decoration:none;white-space:nowrap}
+.shop-release__box p.shop-release__eyebrow{color:var(--shop-on-accent,#fff)}
+.shop-release__box p.shop-release__date{color:var(--shop-ink,#1d1d1b)}
+.shop-release__box p.shop-release__note{color:var(--shop-muted,#6b6b66)}
+.shop-release__box .shop-release__unit b{color:var(--shop-ink,#1d1d1b)}

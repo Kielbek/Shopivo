@@ -92,7 +92,32 @@ public class Products {
 
     public record ProductInput(String name, String slug, String description, ProductStatus status, ProductType type,
             UUID brandId, Integer vatRateBps, List<UUID> categoryIds, String seoTitle, String seoDescription,
-            List<OptionInput> options, List<VariantInput> variants, long version) {
+            List<OptionInput> options, List<VariantInput> variants, long version, ReleaseInput release) {
+
+        public ProductInput(String name, String slug, String description, ProductStatus status, ProductType type, UUID brandId,
+                Integer vatRateBps, List<UUID> categoryIds, String seoTitle, String seoDescription, List<OptionInput> options,
+                List<VariantInput> variants, long version) {
+            this(name, slug, description, status, type, brandId, vatRateBps, categoryIds, seoTitle, seoDescription, options, variants,
+                    version, null);
+        }
+    }
+
+    /**
+     * Drop: {@code at} is Polish local time "YYYY-MM-DDTHH:mm" (Europe/Warsaw, as typed in the panel); null or empty = no
+     * release time. {@code preview}: show the product before the release (with a countdown) or hide it.
+     */
+    public record ReleaseInput(String at, Boolean preview) {
+    }
+
+    static final java.time.ZoneId WARSAW = java.time.ZoneId.of("Europe/Warsaw");
+
+    private static Instant releaseAt(ReleaseInput in) {
+        if (in == null || in.at() == null || in.at().isBlank()) return null;
+        try {
+            return java.time.LocalDateTime.parse(in.at().strip()).atZone(WARSAW).toInstant();
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new BusinessRuleException("INVALID_RELEASE", "Podaj datę i godzinę premiery.");
+        }
     }
 
     public enum BulkAction { ACTIVATE, DRAFT, ARCHIVE, DELETE }
@@ -375,6 +400,15 @@ public class Products {
         }
         p.update(name, slug, description, type, in.brandId(), vat, json.writeValueAsString(options),
                 limit(in.seoTitle(), 160, "Tytuł SEO"), limit(in.seoDescription(), 320, "Opis SEO"));
+        Instant release = releaseAt(in.release());
+        if (release != null && release.isAfter(Instant.now().plus(java.time.Duration.ofDays(366)))) {
+            throw new BusinessRuleException("INVALID_RELEASE", "Premiera może być najwyżej rok naprzód.");
+        }
+        // An unchanged past release stays as it was (history); a new one must be in the future
+        if (release != null && !release.equals(p.getReleaseAt()) && release.isBefore(Instant.now().minusSeconds(60))) {
+            throw new BusinessRuleException("RELEASE_IN_PAST", "Godzina premiery już minęła — wybierz późniejszą albo wyłącz premierę.");
+        }
+        p.release(release, in.release() == null || in.release().preview() == null || in.release().preview());
         syncCategories(p.getId(), cats);
         syncVariants(p, options, in.variants(), type);
     }
@@ -520,7 +554,8 @@ public class Products {
         return new ProductView(p.getId(), p.getName(), p.getSlug(), p.getDescription(), p.getStatus(), p.getType(),
                 brands.find(p.getBrandId()).orElse(null), p.getVatRateBps(), cats, p.getSeoTitle(), p.getSeoDescription(),
                 options, variantViews, media.list(IMAGE_OWNER, List.of(p.getId())).getOrDefault(p.getId(), List.of()),
-                p.getPublishedAt(), p.getCreatedAt(), p.getUpdatedAt(), p.getVersion());
+                p.getPublishedAt(), p.getCreatedAt(), p.getUpdatedAt(), p.getVersion(),
+                p.getReleaseAt() == null ? null : new CatalogViews.Release(p.getReleaseAt(), p.isReleasePreview()));
     }
 
     private String uniqueSlug(String raw, UUID self, boolean explicit) {

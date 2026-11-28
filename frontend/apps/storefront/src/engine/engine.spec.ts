@@ -7,7 +7,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, groupAccount, toCart, toCheckout, toProduct } from './store-data';
+import { ApiError, StoreApi as Api, groupAccount, toCart, toCheckout, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -205,6 +205,27 @@ describe('checkout logos', () => {
       expect(html, p.code).toContain('data-submit-label="Zamawiam i płacę przez Przelewy24"');
       expect(html, p.code).toContain('shop-brand-icon'); // pickup and cash on delivery: neutral pictograms
       expect(html, p.code).not.toContain('a"><b');
+    }
+  });
+});
+
+describe('drops', () => {
+  it('show a countdown instead of the buy form before the release, and a release badge on cards, in every template', async () => {
+    const at = new Date(Date.now() + 3 * 86_400_000 + 3_600_000).toISOString();
+    const product = toProductDetail({ id: 'p1', slug: 'bluza', name: 'Bluza', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 9900, compareAtMinor: null, lowestPrice30dMinor: null, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null, releaseAt: at });
+    expect(product.release?.remaining.d).toBe('03');
+    expect(toProduct(card(1, { releaseAt: new Date(Date.now() - 1000).toISOString() })).release).toBeNull(); // already on sale
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [toProduct(card(1, { releaseAt: at }))] }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain(`data-shop-countdown="${new Date(at).toISOString()}" data-after="message"`);
+      expect(html, p.code).toMatch(/data-shop-countdown-ended hidden>\s*<form/);
+      expect(html, p.code).toContain('class="shop-release-badge');
+      const released = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: { ...product, release: null }, related: [] }, cart: toCart(null), head: '', footer: '' });
+      expect(released, p.code).not.toContain('shop-release');
+      expect(released, p.code).toContain('data-shop-add-form');
     }
   });
 });

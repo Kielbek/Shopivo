@@ -4,6 +4,7 @@
  * template contract (docs/TEMPLATE_FORMAT.md) stays stable when the API changes.
  */
 import { toBrand, type TplBrand } from './brands';
+import { toTplRelease } from './schedule';
 
 export interface RequestInfo {
   host: string;
@@ -125,6 +126,8 @@ export interface ApiPostCard { slug: string; title: string; excerpt: string | nu
 export interface ApiCard {
   id: string; slug: string; name: string; brand: string | null; priceMinor: number; maxPriceMinor: number; compareAtMinor: number | null;
   lowestPrice30dMinor: number | null; currency: string; available: boolean; imageUrl: string | null; imageAlt: string | null; imageColor?: string | null; summary?: string | null;
+  /** Drop not released yet: on sale from this instant. */
+  releaseAt?: string | null;
 }
 export interface ApiPage<T> { items: T[]; page: number; size: number; totalItems: number; totalPages: number; }
 export interface ApiProduct {
@@ -133,6 +136,7 @@ export interface ApiProduct {
   images: { alt: string | null; width: number; height: number; urls: Record<string, string>; color?: string | null }[];
   breadcrumbs: { name: string; slug: string }[];
   seoTitle: string | null; seoDescription: string | null;
+  releaseAt?: string | null;
 }
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
@@ -148,6 +152,8 @@ export interface TplProduct {
   id: string; slug: string; url: string; name: string; brand: string | null; price: number; has_range: boolean;
   compare_at: number | null; on_sale: boolean; discount: number; lowest_30d: number | null; currency: string;
   available: boolean; image: TplImage | null; color: string | null; summary: string | null;
+  /** Upcoming drop (null once on sale): {iso, label, short, remaining}. */
+  release: ReturnType<typeof toTplRelease>;
 }
 
 function variantUrl(url: string, from: string, to: string): string {
@@ -162,7 +168,7 @@ export function toProduct(c: ApiCard): TplProduct {
     discount: onSale ? Math.round((1 - c.priceMinor / c.compareAtMinor!) * 100) : 0, lowest_30d: onSale ? c.lowestPrice30dMinor : null,
     currency: c.currency, available: c.available,
     image: c.imageUrl ? { w400: c.imageUrl, w1200: variantUrl(c.imageUrl, 'w400', 'w1200'), alt: c.imageAlt ?? c.name } : null,
-    color: c.imageColor ?? null, summary: c.summary ?? null,
+    color: c.imageColor ?? null, summary: c.summary ?? null, release: toTplRelease(c.releaseAt),
   };
 }
 
@@ -186,6 +192,7 @@ export function toProductDetail(p: ApiProduct) {
     breadcrumbs: p.breadcrumbs,
     category_name: p.breadcrumbs.at(-1)?.name ?? null,
     seo_title: p.seoTitle, seo_description: p.seoDescription,
+    release: toTplRelease(p.releaseAt),
   };
 }
 

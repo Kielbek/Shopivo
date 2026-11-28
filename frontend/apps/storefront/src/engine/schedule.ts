@@ -45,6 +45,21 @@ export function toTplDate(local: unknown, now = Date.now()) {
   };
 }
 
+const SHORT = new Intl.DateTimeFormat('pl-PL', { timeZone: ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** A product's release (an instant from the API) for templates: like a date-time setting, plus a short label. */
+export function toTplRelease(iso: string | null | undefined, now = Date.now()) {
+  if (!iso) return null;
+  const at = Date.parse(iso);
+  if (Number.isNaN(at) || at <= now) return null;
+  const left = Math.floor((at - now) / 1000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return {
+    iso: new Date(at).toISOString(), past: false, label: LABEL.format(new Date(at)), short: SHORT.format(new Date(at)),
+    remaining: { d: two(Math.floor(left / 86_400)), h: two(Math.floor(left / 3600) % 24), m: two(Math.floor(left / 60) % 60), s: two(left % 60) },
+  };
+}
+
 export interface Schedule { from?: string; to?: string; }
 
 /** Whether a section with this schedule is shown at `now`: from inclusive, to exclusive; no schedule = always. */

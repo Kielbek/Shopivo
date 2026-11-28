@@ -144,7 +144,7 @@ Blokady zadań cyklicznych.
 |---|---|
 | `categories` | Drzewo: `parent_id` + zmaterializowana ścieżka `path` (`/id/id/`), `depth` ≤ 4, `slug` unikalny w sklepie |
 | `brands` | Marki |
-| `products` | Status (`DRAFT`/`ACTIVE`/`ARCHIVED`), typ (`PHYSICAL`/`DIGITAL`), stawka VAT (0/5/8/23%), opcje jako JSON (≤ 3), SEO, `version` |
+| `products` | Status (`DRAFT`/`ACTIVE`/`ARCHIVED`), typ (`PHYSICAL`/`DIGITAL`), stawka VAT (0/5/8/23%), opcje jako JSON (≤ 3), SEO, `version`; premiera (V27): `release_at` (sprzedaż od), `release_preview` (zapowiedź czy ukrycie przed premierą) |
 | `product_categories` | Przypisania produkt ↔ kategoria |
 | `product_variants` | Wartości opcji (JSON), SKU (unikalne w sklepie, bez wielkości liter), EAN (GTIN), cena, cena przed obniżką, koszt, waga/wymiary, śledzenie stanu, sprzedaż na minusie |
 | `variant_price_history` | Okresy cen wariantu (Omnibus) |

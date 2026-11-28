@@ -15,6 +15,8 @@ export interface ProductInput {
   name: string; slug: string | null; description: string | null; status: ProductStatus; type: ProductType; brandId: string | null;
   vatRateBps: number; categoryIds: string[]; seoTitle: string | null; seoDescription: string | null;
   options: { name: string; values: string[] }[]; variants: VariantInput[]; version: number;
+  /** Drop: Polish local "YYYY-MM-DDTHH:mm" (null = none) and whether the product shows before it. */
+  release?: { at: string | null; preview: boolean };
 }
 
 export interface CategoryInput {

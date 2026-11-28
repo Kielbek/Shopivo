@@ -101,6 +101,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - pole „Wysokość” banera nie wpływa na układ „Magazyn”;
   - zdjęcia z HTML-a są z Unsplash — dobre jako start, ale sprzedawca powinien użyć własnych.
 
+## Premiery produktów — drop (2026-11-28)
+
+- **Panel (edytor produktu):** karta „Premiera (drop)” z przełącznikiem „Zaplanuj premierę”; po włączeniu dzień i godzina (czas polski), szybkie wybory (jutro 20:00, piątek 20:00, sobota 10:00, za tydzień), tryb przed premierą: „Zapowiedź z odliczaniem” albo „Ukryty do premiery”, podsumowanie „Sprzedaż ruszy … — za …”.
+- **Backend (V27):** `products.release_at`, `release_preview`. Przed premierą serwer odrzuca dodanie do koszyka i złożenie zamówienia (`PRODUCT_NOT_RELEASED`, czas z zegara bazy, nie przeglądarki); linia w koszyku jest niedostępna, gdy premierę przesunięto. Produkt ukryty nie pojawia się w listach, wyszukiwarce, rekomendacjach, mapie strony ani pod swoim adresem (404). Premiera w przeszłości nie da się ustawić (poza niezmienioną, zapisaną wcześniej).
+- **Sklep:** zamiast formularza zakupu ramka „Premiera” z licznikiem; o czasie formularz pojawia się sam (bez odświeżania). Na kartach zamiast „Do koszyka” plakietka „Premiera 29 lis, 20:00”. Sekcja odliczania bez daty, z wybranym produktem — liczy do jego premiery.
+- **Testy:** `ProductReleaseIT` ✔ (zapowiedź, ukrycie, odmowa koszyka i zamówienia, przesunięta premiera, sprzedaż po czasie), test silnika (4 szablony), test panelu (czas warszawski zimą i latem). E2E (Playwright): zapis w panelu → zapowiedź w sklepie → odmowa koszyka → licznik dochodzi do zera i formularz się pojawia → dodanie do koszyka → tryb ukryty daje 404.
+
 ## Odliczanie i baner kampanii w stylu każdego szablonu (2026-11-28)
 
 - Bawiloo: cyfry jako kolorowe klocki z cieniem 3D, konfetti, naklejka z gwiazdką na produkcie, przechylone karty produktów, Fredoka.

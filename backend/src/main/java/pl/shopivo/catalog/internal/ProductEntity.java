@@ -44,6 +44,12 @@ public class ProductEntity extends BaseEntity {
     private String seoDescription;
     @Column(name = "published_at")
     private Instant publishedAt;
+    /** Drop: on sale only from this moment (null = on sale whenever active). */
+    @Column(name = "release_at")
+    private Instant releaseAt;
+    /** Before the release: shown as an announcement with a countdown (true) or hidden (false). */
+    @Column(name = "release_preview", nullable = false)
+    private boolean releasePreview = true;
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
     @Column(name = "updated_at", nullable = false)
@@ -81,6 +87,14 @@ public class ProductEntity extends BaseEntity {
      * Marks the aggregate as modified even if only its variants/categories changed, so the optimistic version is
      * bumped and concurrent edits of the same product are detected.
      */
+    public void release(Instant at, boolean preview) {
+        this.releaseAt = at;
+        this.releasePreview = preview;
+    }
+
+    public Instant getReleaseAt() { return releaseAt; }
+    public boolean isReleasePreview() { return releasePreview; }
+
     public void markEdited() {
         this.updatedAt = Instant.now();
     }

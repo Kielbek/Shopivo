@@ -2,10 +2,12 @@
   Countdown to a drop or a launch. The end time is a moment in Polish time; the server renders the time left (works
   without JavaScript) and the runtime ticks it. At zero the section shows its "after" message or disappears.
 {%- endcomment -%}
+{%- assign p = section.settings.product -%}
 {%- assign t = section.settings.target -%}
+{%- comment -%} No date set but the product is an upcoming drop: count down to its release {%- endcomment -%}
+{%- if t == nil and p and p.release -%}{%- assign t = p.release -%}{%- endif -%}
 {%- assign ended = false -%}{%- if t and t.past -%}{%- assign ended = true -%}{%- endif -%}
 {%- if t == nil and editing == false -%}{%- elsif ended and section.settings.after == 'hide' and editing == false -%}{%- else -%}
-{%- assign p = section.settings.product -%}
 <section class="shop-cd shop-scheme--{{ section.settings.scheme }}{% if p or section.settings.image %} shop-cd--media{% endif %}" aria-labelledby="cd-{{ section.id }}"{% if t %} data-shop-countdown="{{ t.iso }}" data-after="{{ section.settings.after }}"{% endif %}>
 <div class="shop-cd__inner">
 <div class="shop-cd__copy">
@@ -43,7 +45,7 @@
 {
   "name": "Odliczanie do dropu",
   "settings": [
-    { "id": "target", "type": "datetime", "label": "Koniec odliczania (czas polski)", "default": "", "info": "Np. start nowej kolekcji albo koniec promocji." },
+    { "id": "target", "type": "datetime", "label": "Koniec odliczania (czas polski)", "default": "", "info": "Np. start nowej kolekcji albo koniec promocji. Puste przy wybranym produkcie z premierą: odliczanie do jego premiery." },
     { "id": "eyebrow", "type": "text", "label": "Nadtytuł", "default": "Nowy drop", "max": 40 },
     { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Kolekcja startuje już wkrótce", "max": 100 },
     { "id": "text", "type": "textarea", "label": "Tekst", "default": "Zapisz datę — liczba sztuk jest ograniczona.", "max": 300 },

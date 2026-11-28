@@ -52,8 +52,18 @@ public class PublicCatalog {
 
     public record ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor,
             Long compareAtMinor, Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt,
-            String imageColor, String summary) {
+            String imageColor, String summary, Instant releaseAt) {
+
+        /** Cards built elsewhere (no drop). */
+        public ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor, Long compareAtMinor,
+                Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt, String imageColor, String summary) {
+            this(id, slug, name, brand, priceMinor, maxPriceMinor, compareAtMinor, lowestPrice30dMinor, currency, available, imageUrl, imageAlt,
+                    imageColor, summary, null);
+        }
     }
+
+    /** Products not released yet are visible only as announcements (release_preview); hidden ones appear at their release. */
+    static final String VISIBLE = "(p.release_at is null or p.release_at <= now() or p.release_preview)";
 
     public record PublicVariant(UUID id, Map<String, String> optionValues, String title, String sku, long priceMinor,
             Long compareAtMinor, Long lowestPrice30dMinor, boolean available, boolean lowStock) {
@@ -61,7 +71,8 @@ public class PublicCatalog {
 
     public record PublicProduct(UUID id, String slug, String name, String description, String brand, ProductType type,
             int vatRateBps, String currency, List<CatalogViews.OptionView> options, List<PublicVariant> variants,
-            List<Media.ImageView> images, List<Crumb> breadcrumbs, String seoTitle, String seoDescription, Instant updatedAt) {
+            List<Media.ImageView> images, List<Crumb> breadcrumbs, String seoTitle, String seoDescription, Instant updatedAt,
+            Instant releaseAt) {
     }
 
     public record SitemapEntry(String path, Instant lastModified) {
@@ -111,7 +122,7 @@ public class PublicCatalog {
 
     private Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, List<UUID> ids, Pageable pageable) {
         UUID tenant = TenantContext.requireTenantId();
-        StringBuilder where = new StringBuilder(" where p.tenant_id = ? and p.status = 'ACTIVE'");
+        StringBuilder where = new StringBuilder(" where p.tenant_id = ? and p.status = 'ACTIVE' and " + VISIBLE);
         List<Object> args = new ArrayList<>(List.of(tenant));
         if (ids != null) {
             where.append(" and p.id = any(?)");
@@ -155,14 +166,16 @@ public class PublicCatalog {
         pageArgs.add(pageable.getOffset());
         boolean gross = stores.currentSettings().pricesIncludeTax();
         record Raw(UUID id, String slug, String name, String brand, long min, long max, String currency, UUID cheapest, boolean available, int vat,
-                String summary) {
+                String summary, Instant releaseAt) {
         }
         // summary: the first line of the description (templates show it under the name, e.g. "Lekka konsystencja · 30 ml")
         List<Raw> raws = jdbc.query("select p.id, p.slug, p.name, p.vat_rate_bps, b.name as brand, "
-                + "left(split_part(coalesce(p.description, ''), E'\\n', 1), 120) as summary, a.*" + from + where
+                + "left(split_part(coalesce(p.description, ''), E'\\n', 1), 120) as summary, "
+                + "case when p.release_at > now() then p.release_at end as upcoming, a.*" + from + where
                 + " order by " + order + ", p.id limit ? offset ?", (rs, i) -> new Raw(rs.getObject("id", UUID.class), rs.getString("slug"),
                 rs.getString("name"), rs.getString("brand"), rs.getLong("min_price"), rs.getLong("max_price"), rs.getString("currency"),
-                rs.getObject("cheapest", UUID.class), rs.getBoolean("available"), rs.getInt("vat_rate_bps"), rs.getString("summary")), pageArgs.toArray());
+                rs.getObject("cheapest", UUID.class), rs.getBoolean("available"), rs.getInt("vat_rate_bps"), rs.getString("summary"),
+                rs.getTimestamp("upcoming") == null ? null : rs.getTimestamp("upcoming").toInstant()), pageArgs.toArray());
         Map<UUID, List<Media.ImageView>> images = media.list(Products.IMAGE_OWNER, raws.stream().map(Raw::id).toList());
         Map<UUID, Long> compareAt = new HashMap<>();
         List<UUID> cheapest = raws.stream().map(Raw::cheapest).toList();
@@ -180,7 +193,7 @@ public class PublicCatalog {
                     cmp == null ? null : gross(cmp, r.vat(), gross), cmp == null || lowest.get(r.cheapest()) == null ? null : gross(lowest.get(r.cheapest()), r.vat(), gross),
                     r.currency(), r.available(), img.isEmpty() ? null : img.getFirst().urls().get("w400"),
                     img.isEmpty() ? null : img.getFirst().alt(), img.isEmpty() ? null : img.getFirst().color(),
-                    r.summary() == null || r.summary().isBlank() ? null : r.summary().strip());
+                    r.summary() == null || r.summary().isBlank() ? null : r.summary().strip(), r.releaseAt());
         }).toList();
         return new PageImpl<>(cards, pageable, total == null ? 0 : total);
     }
@@ -189,15 +202,16 @@ public class PublicCatalog {
     public PublicProduct product(String slug) {
         UUID tenant = TenantContext.requireTenantId();
         record Head(UUID id, String slug, String name, String description, String brand, ProductType type, int vat, String options,
-                String seoTitle, String seoDescription, Instant updatedAt) {
+                String seoTitle, String seoDescription, Instant updatedAt, Instant releaseAt) {
         }
         Head h = jdbc.query("""
-                select p.*, b.name as brand from products p left join brands b on b.id = p.brand_id
-                where p.tenant_id = ? and p.slug = ? and p.status = 'ACTIVE'
-                """, (rs, i) -> new Head(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
+                select p.*, b.name as brand, case when p.release_at > now() then p.release_at end as upcoming
+                from products p left join brands b on b.id = p.brand_id
+                where p.tenant_id = ? and p.slug = ? and p.status = 'ACTIVE' and """ + VISIBLE, (rs, i) -> new Head(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
                 rs.getString("description"), rs.getString("brand"), ProductType.valueOf(rs.getString("type")), rs.getInt("vat_rate_bps"),
                 rs.getString("options_json"), rs.getString("seo_title"), rs.getString("seo_description"),
-                rs.getTimestamp("updated_at").toInstant()), tenant, slug).stream().findFirst()
+                rs.getTimestamp("updated_at").toInstant(),
+                rs.getTimestamp("upcoming") == null ? null : rs.getTimestamp("upcoming").toInstant()), tenant, slug).stream().findFirst()
                 .orElseThrow(() -> new NotFoundException("Nie znaleziono produktu."));
         boolean gross = stores.currentSettings().pricesIncludeTax();
         record V(UUID id, String values, String sku, long price, Long compareAt, boolean track, boolean backorder, Integer available, String currency) {
@@ -223,7 +237,7 @@ public class PublicCatalog {
                 vs.isEmpty() ? "PLN" : vs.getFirst().currency(),
                 json.readValue(h.options(), new TypeReference<List<CatalogViews.OptionView>>() { }), variants,
                 media.list(Products.IMAGE_OWNER, List.of(h.id())).getOrDefault(h.id(), List.of()), crumbs, h.seoTitle(),
-                h.seoDescription(), h.updatedAt());
+                h.seoDescription(), h.updatedAt(), h.releaseAt());
     }
 
     /** Path of the product's deepest visible category (for breadcrumbs and BreadcrumbList structured data). */
@@ -255,7 +269,7 @@ public class PublicCatalog {
     public List<SitemapEntry> sitemap() {
         List<SitemapEntry> entries = new ArrayList<>();
         categories().forEach(c -> entries.add(new SitemapEntry("/kategoria/" + c.slug(), null)));
-        jdbc.query("select slug, updated_at from products where tenant_id = ? and status = 'ACTIVE' order by updated_at desc limit 20000",
+        jdbc.query("select slug, updated_at from products p where tenant_id = ? and status = 'ACTIVE' and " + VISIBLE + " order by updated_at desc limit 20000",
                 rs -> {
                     entries.add(new SitemapEntry("/produkt/" + rs.getString(1), rs.getTimestamp(2).toInstant()));
                 }, TenantContext.requireTenantId());

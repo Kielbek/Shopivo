@@ -12,6 +12,7 @@
 <div class="bigprice" data-shop-price>{% if product.on_sale %}<del>{{ product.compare_at | money: product.currency }}</del>{% endif %}{% if product.has_range %}od {% endif %}{{ product.price | money: product.currency }}</div>
 {% render 'omnibus', product: product, classes: 'shop-muted' %}
 {%- if product.description != blank %}<p class="details-copy ll-pre">{{ product.description }}</p>{% endif %}
+{% render 'shop-release-open', product: product %}
 <form class="stack" data-shop-add-form data-product="{{ product.slug }}">
 {%- if product.variants.size > 1 %}
 <label>Wariant<select class="field" name="variant" required>{% for v in product.variants %}<option value="{{ v.id }}"{% unless v.available %} disabled{% endunless %}>{{ v.title }} — {{ v.price | money: product.currency }}{% unless v.available %} (niedostępny){% endunless %}</option>{% endfor %}</select></label>
@@ -20,6 +21,7 @@
 <button class="btn soft wish" type="button" aria-pressed="false" data-shop-fav="{{ product.id }}">{% render 'icon', name: 'heart' %} <span>Dodaj do ulubionych</span></button>
 <p class="shop-feedback" role="status" aria-live="polite" data-shop-status></p>
 </form>
+{% render 'shop-release-close', product: product %}
 <details open><summary>O produkcie</summary><p class="shop-muted">{% if product.category_name %}Kategoria: {{ product.category_name }}.{% endif %}{% if product.brand %} Marka: {{ product.brand }}.{% endif %}{% if product.variants.first.sku %} Kod: {{ product.variants.first.sku }}.{% endif %}</p></details>
 {%- if section.settings.shipping_text != blank %}<details><summary>Dostawa i zwroty</summary><p class="shop-muted">{{ section.settings.shipping_text }} <a class="shop-link" href="{{ 'legal:SHIPPING' | link }}">Szczegóły</a></p></details>{% endif %}
 <a class="shop-link" href="/produkty">← Wróć do produktów</a>

@@ -150,6 +150,7 @@ public class OrderPlacement {
             if (v == null || v.status() == ProductStatus.ARCHIVED || (storefront && v.status() != ProductStatus.ACTIVE)) {
                 throw new BusinessRuleException("PRODUCT_UNAVAILABLE", "Jeden z produktów nie jest już dostępny.");
             }
+            if (storefront && !v.released()) throw Carts.notReleased(v);
             physical |= v.type() == ProductType.PHYSICAL;
         }
 

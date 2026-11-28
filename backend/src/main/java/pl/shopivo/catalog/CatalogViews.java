@@ -33,7 +33,11 @@ public final class CatalogViews {
     public record ProductView(UUID id, String name, String slug, String description, ProductStatus status, ProductType type,
             BrandView brand, int vatRateBps, List<CategoryRef> categories, String seoTitle, String seoDescription,
             List<OptionView> options, List<VariantView> variants, List<pl.shopivo.media.Media.ImageView> images,
-            Instant publishedAt, Instant createdAt, Instant updatedAt, long version) {
+            Instant publishedAt, Instant createdAt, Instant updatedAt, long version, Release release) {
+    }
+
+    /** Drop of a product: on sale from {@code at}; before it shown with a countdown ({@code preview}) or hidden. */
+    public record Release(Instant at, boolean preview) {
     }
 
     public record ProductRow(UUID id, String name, String slug, ProductStatus status, ProductType type, int variantCount,

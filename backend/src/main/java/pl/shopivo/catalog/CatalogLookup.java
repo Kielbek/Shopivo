@@ -26,7 +26,8 @@ public class CatalogLookup {
      */
     public record VariantSnapshot(UUID variantId, UUID productId, String productName, String productSlug, ProductStatus status,
             ProductType type, String variantTitle, String sku, long priceMinor, Long compareAtMinor, String currency,
-            int vatRateBps, boolean trackInventory, boolean allowBackorder, Integer available, Integer weightGrams) {
+            int vatRateBps, boolean trackInventory, boolean allowBackorder, Integer available, Integer weightGrams,
+            java.time.Instant releaseAt, boolean released) {
 
         /** Can {@code quantity} be sold now? */
         public boolean canSell(int quantity) {
@@ -41,7 +42,8 @@ public class CatalogLookup {
         jdbc.query("""
                 select v.id, p.id as product_id, p.name, p.slug, p.status, p.type, v.option_values_json, v.sku, v.price_minor,
                        v.compare_at_minor, v.currency, p.vat_rate_bps, v.track_inventory, v.allow_backorder,
-                       i.on_hand - i.reserved as available, v.weight_grams
+                       i.on_hand - i.reserved as available, v.weight_grams, p.release_at,
+                       (p.release_at is null or p.release_at <= now()) as released
                 from product_variants v join products p on p.id = v.product_id
                 left join inventory_items i on i.variant_id = v.id
                 where v.tenant_id = ? and v.id = any(?)
@@ -57,7 +59,8 @@ public class CatalogLookup {
                             compareAt == null ? null : ((Number) compareAt).longValue(), rs.getString("currency"),
                             rs.getInt("vat_rate_bps"), track, rs.getBoolean("allow_backorder"),
                             track && available != null ? ((Number) available).intValue() : null,
-                            weight == null ? null : ((Number) weight).intValue()));
+                            weight == null ? null : ((Number) weight).intValue(),
+                            rs.getTimestamp("release_at") == null ? null : rs.getTimestamp("release_at").toInstant(), rs.getBoolean("released")));
                 }, TenantContext.requireTenantId(), variantIds.toArray(UUID[]::new));
         return result;
     }

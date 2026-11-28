@@ -1,0 +1,20 @@
+{%- comment -%}
+  Drop on the product page: wrap the buy form in shop-release-open … shop-release-close. Before the release the form
+  waits hidden behind a countdown and shows up by itself at the release time (the server refuses earlier orders anyway).
+  Param: product. Optional: note (line under the date).
+{%- endcomment -%}
+{%- if product.release -%}
+<div class="shop-release" data-shop-countdown="{{ product.release.iso }}" data-after="message">
+<div class="shop-release__box" data-shop-countdown-live>
+<p class="shop-release__eyebrow">Premiera</p>
+<p class="shop-release__date">{{ product.release.label }}</p>
+<div class="shop-release__timer" role="timer" aria-label="Do premiery: {{ product.release.label }}">
+<span class="shop-release__unit"><b data-unit="d">{{ product.release.remaining.d }}</b><small>dni</small></span>
+<span class="shop-release__unit"><b data-unit="h">{{ product.release.remaining.h }}</b><small>godz.</small></span>
+<span class="shop-release__unit"><b data-unit="m">{{ product.release.remaining.m }}</b><small>min</small></span>
+<span class="shop-release__unit"><b data-unit="s">{{ product.release.remaining.s }}</b><small>sek.</small></span>
+</div>
+<p class="shop-release__note">{{ note | default: 'Sprzedaż ruszy dokładnie o tej godzinie — przycisk zakupu pojawi się tutaj sam.' }}</p>
+</div>
+<div data-shop-countdown-ended hidden>
+{%- endif -%}

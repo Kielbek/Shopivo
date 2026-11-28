@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ProductReleaseComponent, ReleaseDraft, fromWarsaw, toWarsaw } from './product-release';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -47,7 +48,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [BackIconComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductReleaseComponent, BackIconComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -207,6 +208,10 @@ function emptyVariant(): VariantRow {
               <sv-select inputId="p-status" name="status" [options]="statusOptions" [(ngModel)]="status" ariaLabel="Status produktu" />
             </sv-card>
 
+            <sv-card heading="Premiera (drop)">
+              <sv-product-release [(value)]="release" [status]="status" [disabled]="!canWrite" [saved]="savedRelease" />
+            </sv-card>
+
             <sv-card heading="Organizacja">
               <div class="space-y-4">
                 <sv-field label="Typ produktu" for="p-type">
@@ -288,6 +293,8 @@ export class ProductEditPage implements OnInit {
   protected seoTitle = '';
   protected seoDescription = '';
   protected status: ProductStatus = 'DRAFT';
+  protected release: ReleaseDraft = { on: false, date: '', time: '', preview: true };
+  protected savedRelease: string | null = null;
   protected type: ProductType = 'PHYSICAL';
   protected vat = '2300';
   protected brandId = '';
@@ -347,6 +354,8 @@ export class ProductEditPage implements OnInit {
     this.seoTitle = p.seoTitle ?? '';
     this.seoDescription = p.seoDescription ?? '';
     this.status = p.status;
+    this.release = p.release ? { on: true, ...toWarsaw(p.release.at), preview: p.release.preview } : { on: false, date: '', time: '', preview: true };
+    this.savedRelease = p.release?.at ?? null;
     this.type = p.type;
     this.vat = String(p.vatRateBps);
     this.brandId = p.brand?.id ?? '';
@@ -476,7 +485,9 @@ export class ProductEditPage implements OnInit {
         initialStock: stock,
       });
     }
+    if (this.release.on && !fromWarsaw(this.release.date, this.release.time)) return 'Wybierz dzień i godzinę premiery albo ją wyłącz.';
     return {
+      release: { at: this.release.on ? `${this.release.date}T${this.release.time}` : null, preview: this.release.preview },
       name: this.name.trim(), slug: this.slug.trim() || null, description: this.description.trim() || null, status: this.status,
       type: this.type, brandId: this.brandId || null, vatRateBps: Number(this.vat), categoryIds: [...this.categoryIds()],
       seoTitle: this.seoTitle.trim() || null, seoDescription: this.seoDescription.trim() || null, options: opts, variants,

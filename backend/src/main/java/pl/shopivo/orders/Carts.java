@@ -95,6 +95,7 @@ public class Carts {
         if (v == null || v.status() != ProductStatus.ACTIVE) {
             throw new NotFoundException("Ten produkt nie jest dostępny.");
         }
+        if (!v.released()) throw notReleased(v);
         if (!v.canSell(quantity)) {
             throw new BusinessRuleException("INSUFFICIENT_STOCK", v.available() == null || v.available() <= 0
                     ? "Produkt „" + v.productName() + "” jest niedostępny."
@@ -156,7 +157,7 @@ public class Carts {
         for (Item item : items) {
             VariantSnapshot v = variants.get(item.variantId());
             if (v == null) continue;
-            boolean available = v.status() == ProductStatus.ACTIVE && v.canSell(item.quantity());
+            boolean available = v.status() == ProductStatus.ACTIVE && v.released() && v.canSell(item.quantity());
             long unit = OrderPlacement.grossUnitPrice(v, grossPrices);
             long line = unit * item.quantity();
             lines.add(new CartLine(v.variantId(), v.productId(), v.productName(), v.variantTitle(), v.sku(), item.quantity(), unit,
@@ -173,5 +174,14 @@ public class Carts {
             }
         }
         return new CartView(currency, lines, count, subtotal, ready);
+    }
+
+    private static final java.time.format.DateTimeFormatter RELEASE_LABEL =
+            java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", java.util.Locale.forLanguageTag("pl-PL")).withZone(java.time.ZoneId.of("Europe/Warsaw"));
+
+    /** A drop that has not started yet: the time comes from the server's clock, not the customer's. */
+    static BusinessRuleException notReleased(VariantSnapshot v) {
+        return new BusinessRuleException("PRODUCT_NOT_RELEASED", "„" + v.productName() + "” będzie dostępny od " + RELEASE_LABEL.format(v.releaseAt()) + ".",
+                Map.of("releaseAt", v.releaseAt().toString()));
     }
 }
