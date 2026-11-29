@@ -9,45 +9,44 @@ import {
   AlertComponent, AppShellComponent, AvatarComponent, BadgeComponent, ButtonComponent, LoadingComponent, LogoComponent,
   MenuComponent, MenuItemComponent, NavIconComponent, NavItem, NavSection, icons,
 } from '@shopivo/shared-ui';
-import { BackIconComponent } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
 import { StoreContext } from './store-context';
 
-type MerchantNavItem = NavItem & { path?: string; permission?: StorePermission };
+type MerchantNavItem = Omit<NavItem, 'children'> & { path?: string; permission?: StorePermission; children?: MerchantNavItem[] };
 
 /**
  * Merchant navigation. Items without `path` are planned modules (roadmap phases 2–8): they are shown
  * so the information architecture is complete, but are not links.
  */
 const NAV: { title?: string; items: MerchantNavItem[] }[] = [
-  { items: [{ label: 'Przegląd', icon: 'dashboard', path: '', exact: true, permission: 'STORE_READ' }] },
   {
-    title: 'Sprzedaż',
     items: [
-      { label: 'Zamówienia', icon: 'orders', path: 'zamowienia', permission: 'ORDERS_READ' },
-      { label: 'Zwroty i reklamacje', icon: 'undo', path: 'zwroty', permission: 'ORDERS_READ' },
-      { label: 'Produkty', icon: 'products', path: 'produkty', permission: 'PRODUCTS_READ' },
-      { label: 'Kategorie i marki', icon: 'categories', path: 'kategorie', permission: 'PRODUCTS_READ' },
-      { label: 'Magazyn', icon: 'inventory', path: 'magazyn', permission: 'PRODUCTS_READ' },
-      { label: 'Promocje', icon: 'discount', path: 'promocje', permission: 'PRODUCTS_READ' },
-      { label: 'Klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ' },
-      { label: 'Opinie', icon: 'star', path: 'opinie', permission: 'PRODUCTS_READ' },
-    ],
-  },
-  {
-    title: 'Rozwój',
-    items: [
+      { label: 'Przegląd', icon: 'dashboard', path: '', exact: true, permission: 'STORE_READ' },
+      { label: 'Zamówienia', icon: 'orders', path: 'zamowienia', permission: 'ORDERS_READ', children: [
+        { label: 'Zwroty i reklamacje', icon: 'undo', path: 'zwroty', permission: 'ORDERS_READ' },
+      ] },
+      { label: 'Produkty', icon: 'products', path: 'produkty', permission: 'PRODUCTS_READ', children: [
+        { label: 'Kategorie i marki', icon: 'categories', path: 'kategorie', permission: 'PRODUCTS_READ' },
+        { label: 'Magazyn', icon: 'inventory', path: 'magazyn', permission: 'PRODUCTS_READ' },
+        { label: 'Opinie', icon: 'star', path: 'opinie', permission: 'PRODUCTS_READ' },
+      ] },
+      { label: 'Klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ', children: [
+        { label: 'Newsletter', icon: 'mail', path: 'newsletter', permission: 'CUSTOMERS_READ' },
+      ] },
+      { label: 'Promocje', icon: 'discount', path: 'promocje', permission: 'PRODUCTS_READ', children: [
+        { label: 'Promocje czasowe', icon: 'discount', path: 'promocje', exact: true, permission: 'PRODUCTS_READ' },
+        { label: 'Rabaty i kody', icon: 'discount', path: 'promocje/kody', permission: 'PRODUCTS_READ' },
+      ] },
       { label: 'Analityka', icon: 'analytics', soon: true },
-      { label: 'Newsletter', icon: 'mail', path: 'newsletter', permission: 'CUSTOMERS_READ' },
-      { label: 'Marketing', icon: 'marketing', soon: true },
     ],
   },
   {
-    title: 'Sklep internetowy',
+    title: 'Kanały sprzedaży',
     items: [
-      { label: 'Wygląd sklepu', icon: 'appearance', path: 'wyglad', permission: 'STORE_READ' },
-      { label: 'Strony i blog', icon: 'pages', path: 'tresci', permission: 'STORE_READ' },
-      { label: 'Domeny', icon: 'domains', soon: true },
+      { label: 'Sklep online', icon: 'store', path: 'wyglad', permission: 'STORE_READ', children: [
+        { label: 'Szablon i wygląd', icon: 'appearance', path: 'wyglad', permission: 'STORE_READ' },
+        { label: 'Strony i blog', icon: 'pages', path: 'tresci', permission: 'STORE_READ' },
+      ] },
     ],
   },
 ];
@@ -80,7 +79,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 
 @Component({
   selector: 'sv-store-shell',
-  imports: [BackIconComponent, NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
+  imports: [NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
     MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,26 +96,19 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
       </div>
     } @else if (ctx.store(); as store) {
       <sv-app-shell [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu"
-        [rail]="inSettings()" [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
-        @if (inSettings()) {
-          <div shell-subnav>
-            <div class="flex h-16 items-center gap-2 px-3">
-              <a [routerLink]="base()" class="group flex items-center rounded-[8px] px-2 py-1.5 text-[14px] font-semibold text-nav-strong hover:bg-nav-hover" aria-label="Wróć do panelu sklepu">
-                <sv-back-icon icon="settings" label="Ustawienia" hoverLabel="Wróć" /></a>
-            </div>
-            <!-- Store switcher (with the store's status). -->
-            <div class="mx-3 mb-4">
-          <sv-menu class="block w-full" align="start" label="Wybierz sklep"
-            triggerClass="w-full gap-2.5 rounded-[12px] border border-nav-line bg-nav-field px-2.5 py-2 text-left hover:bg-nav-hover">
-            <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-neon text-[12px] font-bold text-on-neon">{{ initials() }}</span>
-              <span class="min-w-0 flex-1">
+        [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
+        <!-- Top bar, right: the store (switch, open it) and the account -->
+        <div shell-header-end class="flex min-w-0 items-center gap-1">
+          <sv-menu align="end" label="Wybierz sklep" triggerClass="min-w-0 gap-2 rounded-[10px] px-1.5 py-1 text-left hover:bg-nav-hover">
+            <span menu-trigger class="flex min-w-0 items-center gap-2">
+              <span class="flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-neon text-[11px] font-bold text-on-neon">{{ initials() }}</span>
+              <span class="hidden min-w-0 max-w-[180px] sm:block">
                 <span class="block truncate text-[13px] font-medium text-nav-strong">{{ store.name }}</span>
-                <span class="flex items-center gap-1.5 truncate text-[11.5px] text-nav-muted" [attr.title]="store.status === 'PUBLISHED' ? null : 'Sklep jest niewidoczny dla klientów do czasu publikacji'">
+                <span class="flex items-center gap-1.5 text-[11px] text-nav-muted">
                   <span class="size-1.5 rounded-full" [class]="store.status === 'PUBLISHED' ? 'bg-success' : 'bg-warning'"></span>
-                  {{ store.status === 'PUBLISHED' ? 'Sklep otwarty' : 'Szkic' }}</span>
+                  {{ store.status === 'PUBLISHED' ? 'Sklep otwarty' : 'Szkic — niewidoczny dla klientów' }}</span>
               </span>
-              <svg [lucideIcon]="icons.chevronsUpDown" [size]="15" class="shrink-0 text-nav-muted" />
+              <svg [lucideIcon]="icons.chevronsUpDown" [size]="14" class="hidden shrink-0 text-nav-muted sm:block" />
             </span>
             @if (store.status === 'PUBLISHED' && storeUrl()) {
               <a sv-menu-item [href]="storeUrl()" target="_blank" rel="noopener"><svg [lucideIcon]="icons.external" />Otwórz sklep
@@ -137,70 +129,44 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             <a sv-menu-item routerLink="/nowy-sklep"><svg [lucideIcon]="icons.plus" />Nowy sklep</a>
             <a sv-menu-item routerLink="/sklepy"><svg [lucideIcon]="icons.bag" />Wszystkie sklepy</a>
           </sv-menu>
-        </div>
-            <ul class="space-y-0.5 px-3">
-              @for (it of settingsNav(); track it.label) {
-                <li>
-                  @if (it.link) {
-                    <a [routerLink]="it.link" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
-                      [attr.aria-current]="rla.isActive ? 'page' : null"
-                      class="flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] transition-colors"
-                      [class]="rla.isActive ? 'bg-nav-active font-medium text-nav-active-text shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_1px_2px_rgba(0,0,0,0.4)]' : 'text-nav-text hover:bg-nav-hover hover:text-nav-strong'">
-                      <sv-nav-icon [name]="it.icon" [active]="rla.isActive" [size]="18" [class]="rla.isActive ? 'text-nav-active-text' : 'text-nav-muted'" />{{ it.label }}</a>
-                  } @else {
-                    <span class="flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] text-nav-muted/60" aria-disabled="true">
-                      <sv-nav-icon [name]="it.icon" [size]="18" class="text-nav-muted/50" />
-                      <span class="flex-1">{{ it.label }}<span class="sr-only"> (wkrótce)</span></span>
-                      <span class="rounded-full border border-nav-line px-1.5 text-[10px] text-nav-muted" aria-hidden="true">wkrótce</span></span>
-                  }
-                </li>
-              }
-            </ul>
-          </div>
-        }
-        @if (inSettings()) {
-          <!-- Account (opens upwards). -->
-          <div shell-subnav-bottom class="border-t border-nav-line px-3 py-3">
-          <sv-menu class="block w-full" align="start" side="top" label="Menu użytkownika"
-            triggerClass="w-full gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left hover:bg-nav-hover">
-            <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
-              <sv-avatar [name]="fullName()" size="sm" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-[13px] font-medium text-nav-strong">{{ fullName() }}</span>
-                <span class="block truncate text-[11.5px] text-nav-muted">{{ roleLabel() }}</span>
-              </span>
-              <span class="shrink-0 text-nav-muted"><svg [lucideIcon]="icons.chevronsUpDown" [size]="15" /></span>
-            </span>
+          <sv-menu align="end" label="Menu użytkownika" triggerClass="rounded-full p-0.5 hover:bg-nav-hover">
+            <span menu-trigger class="flex"><sv-avatar [name]="fullName()" size="sm" /></span>
             <div class="px-2.5 pb-2 pt-1.5">
               <p class="truncate text-[13px] font-medium text-ink">{{ fullName() }}</p>
-              <p class="truncate text-[12px] text-ink-muted">{{ session.user()?.email }}</p>
+              <p class="truncate text-[12px] text-ink-muted">{{ session.user()?.email }} · {{ roleLabel() }}</p>
             </div>
             <div class="my-1 h-px bg-line"></div>
             <a sv-menu-item routerLink="/konto"><svg [lucideIcon]="icons.user" />Ustawienia konta</a>
             <button sv-menu-item type="button" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
           </sv-menu>
         </div>
-        }
-
 
         @if (inSettings()) {
-          <!-- Phones: the settings sections as a scrollable strip. -->
-          <nav class="-mx-4 mb-5 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden" aria-label="Ustawienia">
-            <ul class="flex gap-2">
+          <!-- Settings: their own list in the side column -->
+          <div shell-subnav class="px-2.5">
+            <a [routerLink]="base()" class="mb-2 flex h-8 items-center gap-2 rounded-[8px] px-2.5 text-[13px] font-semibold text-side-strong hover:bg-side-hover" aria-label="Wróć do panelu sklepu">
+              <svg [lucideIcon]="icons.chevronLeft" [size]="15" />Ustawienia</a>
+            <ul class="space-y-px">
               @for (it of settingsNav(); track it.label) {
-                @if (it.link) {
-                  <li><a [routerLink]="it.link" routerLinkActive #rlm="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
-                    [attr.aria-current]="rlm.isActive ? 'page' : null"
-                    class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium"
-                    [class]="rlm.isActive ? 'border-night bg-night text-white' : 'border-line-strong bg-card text-ink-soft'">{{ it.label }}</a></li>
-                }
+                <li>
+                  @if (it.link) {
+                    <a [routerLink]="it.link" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
+                      [attr.aria-current]="rla.isActive ? 'page' : null"
+                      class="group flex h-8 items-center gap-2.5 rounded-[8px] px-2.5 text-[13px] transition-colors"
+                      [class]="rla.isActive ? 'bg-side-active font-semibold text-side-strong shadow-[0_1px_1px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]' : 'text-side-text hover:bg-side-hover hover:text-side-strong'">
+                      <sv-nav-icon [name]="it.icon" [active]="rla.isActive" [size]="17" [class]="rla.isActive ? 'text-side-strong' : 'text-side-muted group-hover:text-side-strong'" />{{ it.label }}</a>
+                  } @else {
+                    <span class="flex h-8 items-center gap-2.5 rounded-[8px] px-2.5 text-[13px] text-side-muted/70" aria-disabled="true">
+                      <sv-nav-icon [name]="it.icon" [size]="17" class="text-side-muted/60" />
+                      <span class="flex-1">{{ it.label }}<span class="sr-only"> (wkrótce)</span></span>
+                      <span class="rounded-full border border-side-line px-1.5 text-[10px]" aria-hidden="true">wkrótce</span></span>
+                  }
+                </li>
               }
-              <li><a routerLink="/sklepy" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft">Moje sklepy</a></li>
-              <li><a routerLink="/konto" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft">Konto</a></li>
-              <li><button type="button" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft" (click)="logout()">Wyloguj</button></li>
             </ul>
-          </nav>
+          </div>
         }
+
         @if (!onSubscriptionPage()) {
           <sv-subscription-banner [subscription]="ctx.subscription()" [link]="[...base(), 'subskrypcja']" />
         }
@@ -242,9 +208,14 @@ export class StoreShell {
       title: section.title,
       items: section.items
         .filter((i) => (i.soon ? nav === SETTINGS_NAV_GROUP : !i.permission || this.ctx.can(i.permission)))
-        .map((i) => ({ ...i, link: i.path === undefined ? undefined : [...this.base(), ...(i.path ? i.path.split('/') : [])] })),
+        .map((i) => this.linked(i)),
     })).filter((s) => s.items.length > 0);
   }
+  private linked(i: MerchantNavItem): NavItem {
+    const children = i.children?.filter((c) => !c.permission || this.ctx.can(c.permission)).map((c) => this.linked(c));
+    return { ...i, link: i.path === undefined ? undefined : [...this.base(), ...(i.path ? i.path.split('/') : [])], children };
+  }
+
   protected readonly fullName = computed(() => {
     const u = this.session.user();
     return u ? `${u.firstName} ${u.lastName}`.trim() || u.email : '';

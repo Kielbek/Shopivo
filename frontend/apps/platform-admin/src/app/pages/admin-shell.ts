@@ -58,11 +58,11 @@ const NAV_BOTTOM: NavSection[] = [
   template: `
     <sv-app-shell [sections]="nav" [bottomSections]="navBottom" logoSuffix="Admin" navLabel="Administracja platformy">
       <ng-container shell-header-end>
-        <sv-menu label="Menu użytkownika" triggerClass="gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-hover">
+        <sv-menu label="Menu użytkownika" triggerClass="gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-nav-hover">
           <span menu-trigger class="flex items-center gap-2">
             <sv-avatar [name]="fullName()" size="sm" />
-            <span class="hidden text-[13px] font-medium text-ink md:inline">{{ fullName() }}</span>
-            <svg [lucideIcon]="icons.chevronDown" [size]="14" class="hidden text-ink-muted md:block" />
+            <span class="hidden text-[13px] font-medium text-nav-strong md:inline">{{ fullName() }}</span>
+            <svg [lucideIcon]="icons.chevronDown" [size]="14" class="hidden text-nav-muted md:block" />
           </span>
           <div class="px-2.5 pb-2 pt-1.5">
             <p class="truncate text-[13px] font-medium text-ink">{{ fullName() }}</p>

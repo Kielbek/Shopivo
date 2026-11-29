@@ -41,6 +41,15 @@
   --color-nav-active: #2B2F2C;
   --color-nav-active-text: #FFFFFF;
 
+  /* Side navigation (light, quiet) and the dark top bar above it */
+  --color-side: #EBEBE8;
+  --color-side-text: #303331;
+  --color-side-strong: #161916;
+  --color-side-muted: #6E736D;
+  --color-side-hover: rgba(15, 18, 16, 0.05);
+  --color-side-line: rgba(15, 18, 16, 0.08);
+  --color-side-active: #FFFFFF;
+
   /* Accent */
   --color-neon: #41C336;
   --color-neon-deep: #36AE2C;
