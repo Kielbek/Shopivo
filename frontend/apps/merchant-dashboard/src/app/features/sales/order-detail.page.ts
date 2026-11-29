@@ -14,6 +14,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
 import { RichPreviewComponent } from '../content/rich-preview';
+import { OrderInvoiceComponent } from './order-invoice';
 import { OrderShipmentsComponent } from './order-shipments';
 
 type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
@@ -21,7 +22,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 @Component({
   selector: 'sv-order-detail-page',
   imports: [EditHeaderComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
-    LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent],
+    LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent, OrderInvoiceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (order.isLoading() && !order.value()) {
@@ -156,6 +157,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             <p class="text-[13px] text-ink">{{ methodLabels[o.paymentMethod] }}</p>
             @if (o.paidAt) {<p class="text-[13px] text-ink-soft">Opłacono {{ o.paidAt | svDate }}</p>}
           </sv-card>
+          <sv-order-invoice [orderId]="o.id" [canceled]="o.status === 'CANCELED'" [paidAt]="o.paidAt" />
           @if (o.billing; as b) {
             <sv-card heading="Faktura">
               <p class="text-[13px] font-medium text-ink">{{ b.companyName }}</p>

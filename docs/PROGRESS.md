@@ -22,6 +22,30 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Faktury do zamówień przez Fakturownię (2026-11-29)
+
+- **Połączenie (Integracje → „Faktury do zamówień — Fakturownia”):** adres konta (np. `mojafirma`; wklejony pełny adres też jest rozpoznawany) i token API. Token jest sprawdzany w Fakturowni, zapisywany zaszyfrowany i nigdy niezwracany; puste pole przy zmianie ustawień zostawia zapisany token.
+- **Kiedy:** automatycznie po opłaceniu zamówienia (płatność online lub „Oznacz jako opłacone”; za pobraniem — po realizacji) albo tylko ręcznie. **Dla kogo:** każde zamówienie albo tylko gdy klient prosi o fakturę firmową. Opcjonalnie Fakturownia wysyła fakturę klientowi e-mailem.
+- **Faktura VAT:**
+  - nabywca: firma z NIP albo osoba prywatna, adres z danych do faktury lub dostawy;
+  - pozycje: to, co klient zapłacił, brutto, z rabatem rozłożonym na pozycje, stawki VAT z produktów; dostawa i opłata za pobranie po 23%;
+  - forma płatności: przelew, pobranie albo karta (online); opłacone zamówienie dostaje status „opłacona”, nieopłacone termin 7 dni;
+  - numer zamówienia trafia jako `oid` z `oid_unique`, więc Fakturownia sama nie przyjmie drugiej faktury do tego samego zamówienia.
+- **Zamówienie w panelu:** karta „Faktura w Fakturowni” z numerem i linkami do podglądu oraz PDF, przyczyną nieudanej próby („Spróbuj ponownie”) albo przyciskiem „Wystaw fakturę teraz”.
+- **Backend:** moduł `invoicing`, nowe zdarzenie `OrderEvents.OrderPaid` (obie ścieżki opłacenia), nasłuch po zatwierdzeniu transakcji (asynchronicznie), migracja **V34** (konto, faktury zamówień; RLS).
+- **Testy:** `InvoicingIT` na atrapie API odpowiadającej formatom z dokumentacji (github.com/fakturownia/api). Sprawdza:
+  - zły adres i zły token;
+  - fakturę automatycznie po opłaceniu (firma z NIP, pozycje, dostawa, status „opłacona”) i wysyłkę e-mailem;
+  - blokadę drugiej faktury;
+  - tryb ręczny z pobraniem;
+  - izolację sklepów i odłączenie.
+
+  Pełne testy backendu, panel 93/93.
+- **Ograniczenia:**
+  - z prawdziwą Fakturownią nie sprawdzono (subdomeny `*.fakturownia.pl` są w tym środowisku zablokowane, potrzebne konto testowe);
+  - korekty faktur przy zwrotach robi się w Fakturowni;
+  - **inFakt nie jest zrobiony:** dokumentacja API (docs.infakt.pl) jest za zabezpieczeniem przed botami; z prawdziwego API potwierdzony jest tylko nagłówek `X-inFakt-ApiKey`.
+
 ## BaseLinker: produkty na Allegro, Amazon i inne kanały, sprzedaż zmniejsza stan w sklepie (2026-11-29)
 
 - **Połączenie:** w Integracjach sprzedawca wkleja token API BaseLinkera. Token jest sprawdzany w BaseLinkerze, zapisywany zaszyfrowany (AES-GCM, powiązany ze sklepem) i nigdy niezwracany. Potem sprzedawca wybiera katalog, grupę cenową i magazyn ze swojego konta; stan da się zapisać tylko w magazynach `bl_…`.

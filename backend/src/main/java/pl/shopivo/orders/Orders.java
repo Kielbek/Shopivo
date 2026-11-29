@@ -259,6 +259,7 @@ public class Orders {
         jdbc.update("update orders set payment_status = 'PAID', paid_at = now(), updated_at = now(), version = version + 1 where id = ?", id);
         event(jdbc, tenant, id, "PAYMENT", "Opłacono online (" + operator + ", " + reference + ")", false, null);
         auditLog.record(AuditEntry.tenant("order.paid.online", tenant, "order", id));
+        events.publishEvent(new OrderEvents.OrderPaid(tenant, id));
         return OnlinePaymentOutcome.PAID;
     }
 
@@ -309,6 +310,7 @@ public class Orders {
         jdbc.update("update orders set payment_status = 'PAID', paid_at = now(), updated_at = now(), version = version + 1 where id = ?", id);
         event(jdbc, TenantContext.requireTenantId(), id, "PAYMENT", "Oznaczono jako opłacone", false, actor);
         auditLog.record(AuditEntry.tenant("order.paid", TenantContext.requireTenantId(), "order", id));
+        events.publishEvent(new OrderEvents.OrderPaid(TenantContext.requireTenantId(), id));
         return get(id);
     }
 
