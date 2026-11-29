@@ -22,6 +22,22 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## BaseLinker: produkty na Allegro, Amazon i inne kanały, sprzedaż zmniejsza stan w sklepie (2026-11-29)
+
+- **Połączenie:** w Integracjach sprzedawca wkleja token API BaseLinkera. Token jest sprawdzany w BaseLinkerze, zapisywany zaszyfrowany (AES-GCM, powiązany ze sklepem) i nigdy niezwracany. Potem sprzedawca wybiera katalog, grupę cenową i magazyn ze swojego konta; stan da się zapisać tylko w magazynach `bl_…`.
+- **Synchronizacja** (co 15 min po włączeniu oraz przyciskiem „Synchronizuj teraz”):
+  1. **Sprzedaże z marketplace'ów:** potwierdzone zamówienia BaseLinkera (`getOrders` od ostatniej daty potwierdzenia) zmniejszają stan powiązanych wariantów w sklepie. Każda pozycja liczy się raz, ruch magazynowy ma notatkę „Sprzedaż przez BaseLinker (allegro)” i odnośnik `BL-<nr>`. Zamówienia sprzed połączenia są pomijane. Gdy wolny stan jest za mały, pozycja jest zapisana bez zmiany stanu.
+  2. **Produkty:** aktywne i po premierze trafiają do katalogu przez `addInventoryProduct`: nazwa, opis bez formatowania, marka, SKU, EAN, VAT, waga i do 16 zdjęć. Produkt z opcjami staje się rodzicem z wariantami. Ponownie wysyłane są tylko zmienione produkty (odcisk danych), najwyżej 60 zapisów na przebieg, reszta w następnym (limit API: 100 zapytań na minutę).
+  3. **Ceny i stany** wszystkich powiązanych wariantów zbiorczo (`updateInventoryProductsPrices/Stock`, do 1000 na raz): cena, którą płaci klient sklepu (brutto, z promocją), i wolny stan.
+- **Panel → Integracje → „Allegro, Amazon i inne — przez BaseLinker”:** instrukcja, połączenie, wybór katalogu, grupy cenowej i magazynu, włącznik automatycznej synchronizacji, wynik ostatniej synchronizacji (liczba produktów i sprzedaży), odłączenie.
+- **Moduł** `marketplaces` (Spring Modulith), migracja **V33** (konto, powiązania produktów, przetworzone pozycje zamówień; RLS).
+- **Testy:** `BaseLinkerIT` na atrapie API odpowiadającej formatami z dokumentacji. Sprawdza: zły token, wybór katalogu (błędny katalog i magazyn odrzucone), pierwszą wysyłkę (rodzic + 2 warianty + produkt prosty, bez szkiców), drugi przebieg bez ponownej wysyłki, sprzedaż z Allegro odejmowaną raz, stan odesłany do BaseLinkera, izolację sklepów i odłączenie. Moduły OK, panel 93/93. Z prawdziwym API sprawdzony format błędu tokenu (`ERROR_BAD_TOKEN`); karta w panelu pokazuje go czytelnie.
+- **Ograniczenia:**
+  - pełnej synchronizacji nie sprawdzono na prawdziwym koncie BaseLinkera (potrzebny token konta testowego);
+  - zamówienia z marketplace'ów obsługuje się w BaseLinkerze (do Shopivo trafia tylko zmiana stanu);
+  - kategorie i parametry ofert Allegro ustawia się w BaseLinkerze;
+  - zamówienia ze sklepu Shopivo nie są wysyłane do BaseLinkera.
+
 ## Porównywarki i reklamy: pliki produktów dla Google, Facebooka/Instagrama i Ceneo (2026-11-29)
 
 - **Adresy w każdym opublikowanym sklepie:** `https://<sklep>/feeds/google.xml` (Google Merchant Center; ten sam plik przyjmuje katalog Meta) i `https://<sklep>/feeds/ceneo.xml` (format Ceneo).

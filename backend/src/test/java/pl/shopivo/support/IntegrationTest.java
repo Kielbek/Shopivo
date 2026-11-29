@@ -47,12 +47,15 @@ public abstract class IntegrationTest {
     protected static final FakeCouriers COURIERS;
     /** Shared local Google token endpoint stand-in. */
     protected static final FakeGoogle GOOGLE;
+    /** Shared local BaseLinker API stand-in. */
+    protected static final FakeBaseLinker BASELINKER;
 
     static {
         try {
             STRIPE = new FakeStripe();
             COURIERS = new FakeCouriers();
             GOOGLE = new FakeGoogle();
+            BASELINKER = new FakeBaseLinker();
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
@@ -62,6 +65,7 @@ public abstract class IntegrationTest {
     static void containers(DynamicPropertyRegistry registry) {
         registry.add("shopivo.stripe.api-base", STRIPE::url);
         registry.add("shopivo.google.token-url", GOOGLE::tokenUrl);
+        registry.add("shopivo.baselinker.api-url", BASELINKER::url);
         registry.add("shopivo.stripe.secret-key", () -> FakeStripe.SECRET_KEY);
         registry.add("shopivo.stripe.connect-webhook-secret", () -> FakeStripe.WEBHOOK_SECRET);
         registry.add("shopivo.apaczka.api-url", () -> COURIERS.url() + "/apaczka/api/v2/");

@@ -80,7 +80,8 @@ Infrastruktura
 - [x] Płatności online sklepów: Przelewy24, PayU, Tpay, Stripe Connect · [ ] zwroty przez API, test na sandboxach
 - [x] Wysyłka: InPost ShipX, Furgonetka i Apaczka (wielu kurierów), wybór paczkomatu, etykiety, śledzenie, loga kurierów · [ ] test na sandboxach
 - [x] Pliki produktów: Google Merchant Center, katalog Meta (Facebook/Instagram), Ceneo
-- [ ] BaseLinker, Allegro, Fakturownia/inFakt (w toku)
+- [x] BaseLinker: katalog, ceny i stany do BaseLinkera, sprzedaże z marketplace'ów zmniejszają stan · [ ] test na prawdziwym koncie
+- [ ] Allegro bezpośrednio, Fakturownia/inFakt (w toku)
 
 ## Faza 6 — domeny i infrastruktura chmurowa
 - [ ] Domeny własne: rejestracja, weryfikacja DNS/własności, Cloudflare Custom Hostnames, SSL, status,
