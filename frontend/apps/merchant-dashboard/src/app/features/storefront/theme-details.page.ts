@@ -9,7 +9,7 @@ import { AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, Loa
 import { firstValueFrom } from 'rxjs';
 import { industryOf, storeIndustries } from '../catalog/industries';
 import { StoreContext } from '../store/store-context';
-import { storesLabel, themeChoice } from './theme-choice';
+import { storesLabel } from './theme-choice';
 import { STYLE_LABELS, isPreview, metaOf } from './theme-meta';
 
 type Device = 'desktop' | 'phone';
@@ -95,10 +95,6 @@ type Device = 'desktop' | 'phone';
           <ul class="mt-3 space-y-1.5 text-[13px] text-ink">
             @for (f of meta.features; track f) {<li class="flex gap-2"><svg [lucideIcon]="icons.check" [size]="15" class="mt-0.5 shrink-0 text-success-ink" />{{ f }}</li>}
           </ul>
-          <p class="mt-4 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">Strona główna</p>
-          <ol class="mt-1.5 list-inside list-decimal space-y-0.5 text-[13px] text-ink-soft">
-            @for (s of p.sections; track s.id) {<li>{{ sectionName(s.type) }}</li>}
-          </ol>
         </section>
         <section class="sv-card p-5" aria-labelledby="t-imgs">
           <h2 id="t-imgs" class="text-[15px] font-semibold text-ink">Zdjęcia szablonu</h2>
@@ -183,15 +179,11 @@ export class ThemeDetailsPage {
   }
 
   protected swatches(p: ThemePreset): string[] {
-    return [p.defaults['primary'], p.defaults['accent'], p.defaults['background'], p.defaults['surface'], p.defaults['text']];
+    return p.colors;
   }
 
   protected industryNames(ids: string[]): string {
     return ids.map((i) => industryOf(i as never)?.label).filter(Boolean).join(', ');
-  }
-
-  protected sectionName(type: string): string {
-    return (this.data.hasValue() ? this.data.value().sectionTypes.find((t) => t.type === type)?.name : null) ?? type;
   }
 
   protected async choose(p: ThemePreset): Promise<void> {
@@ -199,8 +191,7 @@ export class ThemeDetailsPage {
     if (!d) return;
     this.choosing.set(true);
     try {
-      const { settings, sections } = themeChoice(d, p);
-      await firstValueFrom(this.api.saveTheme(this.ctx.tenantId(), p.code, settings, d.state.version, sections));
+      await firstValueFrom(this.api.saveTheme(this.ctx.tenantId(), p.code, d.state.version));
       this.toast.success(`Wybrano szablon „${p.name}”. Dopasuj go w edytorze i opublikuj, gdy będzie gotowy.`);
       await this.router.navigate(['/sklep', this.ctx.tenantId(), 'edytor-wygladu']);
     } catch (e) {

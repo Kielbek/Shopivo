@@ -188,7 +188,7 @@
 .shop-ship__fill{display:block;height:100%;border-radius:inherit;background:currentColor;transition:width .4s ease}
 
 /* Editor only: why a section is hidden in the store and where to set it up */
-.shop-editor-notice{display:grid;gap:4px;width:min(100% - 2 * var(--shop-gutter,24px),var(--shop-max,1320px));margin:16px auto;padding:16px 18px;
+.shop-editor-notice{position:relative;z-index:5;display:grid;gap:4px;width:min(100% - 2 * var(--shop-gutter,24px),var(--shop-max,1320px));margin:16px auto;padding:16px 18px;
   border:1.5px dashed #b4690e;border-radius:12px;background:#fff8eb;color:#5c3700;font:14px/1.45 system-ui,sans-serif;text-align:left}
 .shop-editor-notice strong{font-size:14.5px}
 .shop-editor-notice small{font-size:12px;opacity:.75}

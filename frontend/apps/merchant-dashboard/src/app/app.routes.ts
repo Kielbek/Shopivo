@@ -24,7 +24,7 @@ export const routes: Routes = [
   { path: 'konto', canDeactivate: [unsavedChangesGuard], title: 'Ustawienia konta', canActivate: [authGuard], loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage) },
   {
     path: 'sklep/:tenantId/edytor-wygladu', title: 'Edytor wyglądu', canActivate: [authGuard],
-    loadComponent: () => import('./features/template-editor/editor-entry.page').then((m) => m.EditorEntryPage),
+    loadComponent: () => import('./features/template-editor/template-editor.page').then((m) => m.TemplateEditorPage),
   },
   {
     path: 'sklep/:tenantId',

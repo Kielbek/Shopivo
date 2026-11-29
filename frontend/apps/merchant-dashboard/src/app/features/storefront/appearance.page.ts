@@ -6,8 +6,7 @@ import { ApiError, StorefrontAdminApi } from '@shopivo/api-client';
 import { AlertComponent, BadgeComponent, ButtonComponent, DatePipe, IconName, LoadingComponent, ToastService, icons } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
-import { ThemeMockComponent } from './theme-mock';
-import { templateImageMap } from './theme-meta';
+import { templatePreview } from './theme-meta';
 
 function luminance(hex: string): number {
   const m = /^#([0-9a-f]{6})$/i.exec(hex ?? '');
@@ -28,7 +27,7 @@ export function contrast(a: string, b: string): number {
  */
 @Component({
   selector: 'sv-appearance-page',
-  imports: [RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent, ThemeMockComponent],
+  imports: [RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (data.isLoading() && !data.hasValue()) {
@@ -52,10 +51,11 @@ export function contrast(a: string, b: string): number {
         <a [routerLink]="['/sklep', ctx.tenantId(), 'edytor-wygladu']" class="group block overflow-hidden rounded-[12px] border border-line bg-canvas p-4" aria-label="Otwórz edytor wyglądu">
           <div class="relative mx-auto max-w-[92%]">
             <div class="overflow-hidden rounded-t-[10px] shadow-[0_6px_24px_rgba(15,18,16,0.12)] transition-transform group-hover:-translate-y-1">
-              <sv-theme-mock [settings]="d.state.draft.settings" [sections]="d.state.draft.sections" [storeName]="storeName()" [templateImages]="tplImages()" />
+              @if (previewOf(d.state.draft.code); as src) {<img [src]="src" alt="" class="block aspect-[16/10] w-full object-cover object-top" />}
+              @else {<span class="block aspect-[16/10] bg-card"></span>}
             </div>
             <div class="absolute -bottom-4 -right-3 w-[24%] overflow-hidden rounded-[12px] border-[3px] border-[#0F1210] shadow-lg">
-              <sv-theme-mock [settings]="d.state.draft.settings" [sections]="d.state.draft.sections" [storeName]="storeName()" [templateImages]="tplImages()" [phone]="true" />
+              @if (previewOf(d.state.draft.code, true); as src) {<img [src]="src" alt="" class="block aspect-[9/17] w-full object-cover object-top" />}
             </div>
           </div>
         </a>
@@ -64,8 +64,9 @@ export function contrast(a: string, b: string): number {
           <p class="mt-0.5 flex flex-wrap items-center gap-2 text-[22px] font-semibold text-ink">{{ preset()?.name }}<span class="text-[13px] font-semibold text-success-ink">Darmowy</span></p>
           <p class="mt-1 text-[13px] text-ink-soft">{{ preset()?.description }}</p>
           <div class="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-ink-muted">
-            @if (d.state.unpublishedChanges) {<sv-badge tone="info">Szkic czeka na publikację</sv-badge>} @else {<sv-badge tone="success">Opublikowany</sv-badge>}
-            @if (d.state.publishedAt) {<span>ostatnia publikacja {{ d.state.publishedAt | svDate }}</span>} @else {<span>jeszcze nie opublikowany</span>}
+            @let ts = tpl.value()?.state;
+            @if (ts?.unpublishedChanges ?? d.state.unpublishedChanges) {<sv-badge tone="info">Szkic czeka na publikację</sv-badge>} @else {<sv-badge tone="success">Opublikowany</sv-badge>}
+            @if (ts?.publishedAt ?? d.state.publishedAt; as at) {<span>ostatnia publikacja {{ at | svDate }}</span>} @else {<span>jeszcze nie opublikowany</span>}
           </div>
           <ul class="mt-5 divide-y divide-line rounded-[12px] border border-line">
             @for (row of summary(); track row.label) {
@@ -76,7 +77,7 @@ export function contrast(a: string, b: string): number {
               </li>
             }
           </ul>
-          @if (canWrite && d.state.unpublishedChanges) {
+          @if (canWrite && (tpl.value()?.state?.unpublishedChanges ?? d.state.unpublishedChanges)) {
             <div class="mt-auto flex items-center gap-3 pt-5">
               <p class="flex-1 text-[12px] text-ink-muted">Masz zapisany szkic, którego klienci jeszcze nie widzą.</p>
               <button sv-button variant="accent" [loading]="publishing()" (click)="publish()">Opublikuj</button>
@@ -94,9 +95,9 @@ export class AppearancePage {
   private readonly router = inject(Router);
   protected readonly icons = icons;
   protected readonly canWrite = this.ctx.can('THEMES_WRITE');
-  protected readonly storeName = computed(() => this.ctx.store()?.name ?? '');
   protected readonly data = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.theme(params) });
-  protected readonly tplImages = computed(() => templateImageMap(this.data.hasValue() ? this.data.value().templateImages : []));
+  /** The template document (sections, colours, publication) behind the overview. */
+  protected readonly tpl = rxResource({ params: () => this.ctx.tenantId() || undefined, stream: ({ params }) => this.api.template(params) });
   protected readonly publishing = signal(false);
 
   protected readonly preset = computed(() => {
@@ -105,17 +106,29 @@ export class AppearancePage {
     return d.presets.find((p) => p.code === d.state.draft.code) ?? null;
   });
 
+  protected previewOf(code: string, phone = false): string | null {
+    return templatePreview(this.data.hasValue() ? this.data.value().templateImages : [], code, phone);
+  }
+
+  /** What the merchant set up in the editor (their document, or the template's defaults where nothing is saved). */
   protected readonly summary = computed<{ icon: IconName; label: string; value: string }[]>(() => {
-    if (!this.data.hasValue()) return [];
-    const st = this.data.value().state.draft;
-    const sections = st.sections ?? [];
-    const s = st.settings;
+    if (!this.tpl.hasValue()) return [];
+    const t = this.tpl.value();
+    const doc = t.state.draft ?? {};
+    const shown = (d: { sections: Record<string, { disabled?: boolean }>; order: string[] } | undefined) =>
+      d ? d.order.filter((id) => !d.sections[id]?.disabled).length : 0;
+    const home = doc.pages?.['index'] ?? t.defaults['index'];
+    const header = doc.groups?.header ?? t.defaults['header'];
+    const footer = doc.groups?.footer ?? t.defaults['footer'];
+    const own = Object.values(doc.colors ?? {}).filter((c) => !!c).length;
+    const pages = Object.keys(doc.pages ?? {}).length;
+    const count = (n: number) => `${n} ${n === 1 ? 'sekcja' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'sekcje' : 'sekcji'}`;
     return [
-      { icon: 'dashboard', label: 'Strona główna', value: `${sections.filter((x) => x.enabled).length} sekcji` },
-      { icon: 'menu', label: 'Nawigacja w telefonie', value: s['mobileNav'] === 'bottom' ? 'dolny pasek' : 'menu boczne' },
-      { icon: 'cart', label: 'Koszyk', value: s['cartStyle'] === 'page' ? 'osobna strona' : 'wysuwany panel' },
-      { icon: 'image', label: 'Logo', value: s['logoImage'] ? 'dodane' : 'nazwa sklepu' },
-      { icon: 'mail', label: 'Newsletter w stopce', value: s['footerNewsletter'] === 'no' ? 'wyłączony' : 'włączony' },
+      { icon: 'dashboard', label: 'Strona główna', value: count(shown(home)) },
+      { icon: 'menu', label: 'Nagłówek', value: count(shown(header)) },
+      { icon: 'list', label: 'Stopka', value: count(shown(footer)) },
+      { icon: 'appearance', label: 'Kolory szablonu', value: own ? `${own} własne` : 'kolory szablonu' },
+      { icon: 'pages', label: 'Zmienione strony', value: pages ? String(pages) : 'żadna' },
     ];
   });
 
@@ -130,8 +143,10 @@ export class AppearancePage {
   protected async publish(): Promise<void> {
     this.publishing.set(true);
     try {
-      const state = await firstValueFrom(this.api.publishTheme(this.ctx.tenantId()));
-      this.data.update((d) => (d ? { ...d, state } : d));
+      // The template document goes live together with the template choice
+      await firstValueFrom(this.api.publishTemplate(this.ctx.tenantId()));
+      this.tpl.reload();
+      this.data.reload();
       this.toast.success('Opublikowano — klienci widzą nowy wygląd.');
     } catch (e) {
       this.toast.error(ApiError.from(e).message);

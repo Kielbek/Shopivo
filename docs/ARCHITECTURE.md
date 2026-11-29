@@ -10,7 +10,7 @@
                             │ app./admin.          │ {sklep}.shopivo.pl     │ cdn.shopivo.pl
                             ▼                      ▼ + domeny własne        ▼
               ┌──────────────────────┐  ┌──────────────────────────┐  ┌───────────────┐
-              │ merchant-dashboard / │  │ storefront (Angular SSR, │  │ S3-compatible │
+              │ merchant-dashboard / │  │ storefront (SSR, silnik │  │ S3-compatible │
               │ platform-admin       │  │ Node) — jedna instancja  │  │ object storage│
               │ (statyczne SPA)      │  │ obsługuje WSZYSTKIE sklepy│  └───────────────┘
               └─────────┬────────────┘  └────────────┬─────────────┘
@@ -115,11 +115,11 @@ rentowność” (przychód netto vs. szacowany koszt z konfigurowalnego modelu k
 (HINCRBY) i zrzucane do `tenant_usage` co 5 min. Ochrona techniczna przed nadmiernym ruchem (limity zapytań per IP,
 cache HTTP odpowiedzi storefrontu, w przyszłości CDN) działa niezależnie od planu.
 
-### ADR-006: Storefront jako jedna aplikacja Angular SSR
+### ADR-006: Storefront jako jeden serwer SSR (Node) dla wszystkich sklepów
 Jeden proces Node (Angular SSR) obsługuje wszystkie sklepy. Sklep rozpoznawany po nagłówku `Host`.
 SSR wywołuje backend `/api/v1/storefront/**`, przekazując `X-Forwarded-Host`. Backend ufa temu nagłówkowi
 **tylko** z zaufanych adresów proxy (konfiguracja `server.forward-headers-strategy` + lista zaufanych sieci).
-Motywy: patrz ADR-016 (zrealizowane jako presety ustawień jednego układu). Serwer SSR (`apps/storefront/src/server.ts`)
+Wygląd: od etapu 6 wyłącznie silnik szablonów (ADR-024); ADR-016 i ADR-023 są historyczne. Serwer SSR (`apps/storefront/src/server.ts`)
 proksuje `/api/v1/storefront/**`, `/api/v1/media/**`, `/sitemap.xml` i `/robots.txt` do backendu, ustawia nagłówki
 bezpieczeństwa (CSP) i zwraca prawdziwe kody HTTP (404 dla nieznanego sklepu/produktu/kategorii, 503 gdy backend nie
 odpowiada). Koszyk, checkout i potwierdzenie renderowane są tylko w przeglądarce (dane per klient).
@@ -215,7 +215,7 @@ paczki, domyślny typ produktu) żyje w panelu (`features/catalog/industries.ts`
 wymagają migracji ani wdrożenia backendu. Kategorie startowe są tworzone zwykłym API kategorii (te same uprawnienia,
 walidacja i audyt).
 
-### ADR-023: Sekcje strony głównej i edytor z podglądem na żywo
+### ADR-023: Sekcje strony głównej i edytor z podglądem na żywo (zastąpione przez ADR-024)
 Rozszerza ADR-016: motyw = ustawienia + uporządkowana lista sekcji (`SectionRegistry`: baner, zalety, kategorie,
 produkty, zdjęcie z tekstem, FAQ, newsletter, opinie, tekst, blog). Każdy typ ma schemat pól (tekst, wybór, link,
 zdjęcie, kategoria/e, powtarzalne elementy), z którego panel generuje formularz, a backend waliduje każdą wartość — do
@@ -224,6 +224,15 @@ pełnoekranowy; podgląd to prawdziwa witryna w `<iframe>` (link podglądu), kt�
 `postMessage` bez zapisu — witryna przyjmuje wiadomości tylko z adresu panelu podanego przez backend i tylko od ramki
 nadrzędnej. Zapis szkicu i publikacja działają jak dotąd (wersjonowanie, 409 przy konflikcie). Stare pola banera są
 automatycznie przenoszone do sekcji „Baner” przy odczycie.
+
+### ADR-024: Jeden silnik szablonów, stary silnik usunięty (etap 6, 2026-11-29)
+Każda strona sklepu jest renderowana przez silnik szablonów (`apps/storefront/src/engine`) z pakietu `templates/<nazwa>/`
+(sekcje Liquid, CSS, grafiki, schematy ustawień) i dokumentu sklepu (`store_templates`: sekcje, teksty, zdjęcia,
+paleta). `store_themes` przechowuje już tylko kod wybranego szablonu (migracja V32). Usunięto: strony i komponenty
+Angular witryny, ustawienia kolorów/fontów i sekcji motywu (`SectionRegistry`), stary edytor w panelu i szablon Véra.
+Aplikacja Angular w `apps/storefront` jest tylko punktem wejścia wymaganym przez builder do zbudowania serwera — nie
+jest serwowana. Strony bez szablonu (sklep w przygotowaniu, brak sklepu, brak strony, backend niedostępny) to proste
+strony stanu z silnika. CSP witryny: `script-src 'self'` + Turnstile, bez skryptów inline.
 
 ### ADR-017: Publikacja sklepu (Faza 4a)
 Sklep startuje jako szkic. Publikacja wymaga kompletu danych sprzedawcy wymaganych przy sprzedaży na odległość (firma,
@@ -279,7 +288,7 @@ Encje JPA nigdy nie opuszczają modułu ani nie są zwracane przez REST.
 /frontend               workspace Angular (jeden package.json, wspólne biblioteki)
    /apps/merchant-dashboard   SPA panelu sprzedawcy  (app.shopivo.pl)
    /apps/platform-admin       SPA panelu administratora (admin.shopivo.pl)
-   /apps/storefront           Angular SSR — witryny sklepów
+   /apps/storefront           serwer SSR witryn sklepów (silnik szablonów src/engine, pakiety w /templates)
    /libs/shared-ui            system projektowy (komponenty Tailwind)
    /libs/shared-models        typy DTO (docelowo generowane z OpenAPI)
    /libs/api-client           klient HTTP, interceptory, obsługa błędów

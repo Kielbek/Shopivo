@@ -1,39 +1,17 @@
-import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResponseToNodeResponse } from '@angular/ssr/node';
+import { createNodeRequestHandler, isMainModule } from '@angular/ssr/node';
 import express from 'express';
-import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { StorefrontRequestContext } from './app/api-origin';
 import { templateEngine } from './engine/routes';
+import { statusPage } from './engine/status-page';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 const apiOrigin = process.env['SHOPIVO_API_URL'] ?? 'http://localhost:8080';
-
-/**
- * CSP hashes of the static inline scripts that the build puts into the HTML templates (Angular's event-replay contract,
- * the stylesheet loader). Computed from the built files at startup, so they always match the deployed bundle; any other
- * inline script needs this response's nonce.
- */
-const STATIC_SCRIPT_HASHES = (() => {
-  const hashes = new Set<string>();
-  for (const file of [join(import.meta.dirname, 'index.server.html'), join(browserDistFolder, 'index.csr.html'), join(browserDistFolder, 'index.html')]) {
-    if (!existsSync(file)) continue;
-    const html = readFileSync(file, 'utf8');
-    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
-      const attrs = m[1] ?? '';
-      if (/\ssrc=/.test(attrs) || /type="application\/(ld\+)?json"/.test(attrs) || !m[2].trim()) continue;
-      hashes.add(`'sha256-${createHash('sha256').update(m[2]).digest('base64')}'`);
-    }
-  }
-  return [...hashes].join(' ');
-})();
 
 const app = express();
 app.disable('x-powered-by');
 // One instance serves every store: the visitor's host is forwarded to the backend, which resolves the store
 // (unknown hosts → 404). Proxy headers are trusted only from the platform's load balancer.
 app.set('trust proxy', process.env['SHOPIVO_TRUST_PROXY'] ?? 'loopback');
-const angularApp = new AngularNodeAppEngine();
 
 const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-requested-with', 'x-captcha-token'];
 /** The only cookie the storefront API ever sees: the customer session (HttpOnly, host-only). */
@@ -168,13 +146,10 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  // Scripts only from this origin, Cloudflare Turnstile and inline scripts carrying this response's nonce (Angular's
-  // SSR bootstrap). Merchant content is rendered without innerHTML, so this is defence in depth.
-  const nonce = randomBytes(16).toString('base64');
-  res.locals['cspNonce'] = nonce;
+  // Scripts only from this origin and Cloudflare Turnstile: store pages have no inline scripts (only JSON data blocks).
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' ${STATIC_SCRIPT_HASHES} https://challenges.cloudflare.com`,
+    "script-src 'self' https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
@@ -188,30 +163,27 @@ app.use((req, res, next) => {
   next();
 });
 
-// Stores on a template package (templates/<name>/) are rendered from the designer's HTML; the rest of the paths and
-// the other stores go on to the Angular storefront below.
+// Every store page is rendered by the template engine from the store's template package (templates/<name>/).
 app.use(templateEngine(apiOrigin).router);
 
+// Static files of the storefront (fonts shared by templates).
 app.use(express.static(browserDistFolder, { maxAge: '1y', index: false, redirect: false }));
 
+// Anything else (a missing file): a redirect the merchant set up for this path, otherwise "not found".
 app.use((req, res, next) => {
-  if ('podglad' in req.query) {
-    // Draft content for one merchant: never cached by a CDN/browser, never indexed.
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  }
-  angularApp
-    .handle(req, { clientIp: req.ip, cspNonce: res.locals['cspNonce'] } satisfies StorefrontRequestContext)
-    .then(async (response) => {
-      if (!response) return next();
-      // Only after a miss: a configured (or automatic, after a URL change) 301 for this path.
-      if (response.status === 404 && req.method === 'GET') {
+  void (async () => {
+    try {
+      if (req.method === 'GET') {
         const location = await redirectFor(req);
         if (location) return res.redirect(301, location);
       }
-      return writeResponseToNodeResponse(response, res);
-    })
-    .catch(next);
+      const page = statusPage('not_found');
+      res.status(page.status).setHeader('Cache-Control', 'private, no-cache');
+      res.type('html').send(page.html);
+    } catch (e) {
+      next(e);
+    }
+  })();
 });
 
 if (isMainModule(import.meta.url) || process.env['pm_id']) {

@@ -22,6 +22,28 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Etap 6: usunięty stary silnik sklepu i szablon Véra (2026-11-29)
+
+- **Sklep:** wszystkie strony renderuje silnik szablonów (`templates/<nazwa>/`). Usunięte strony, motywy i komponenty Angular witryny (`app/pages`, `app/themes`, `app/ui`, `app/core`), arkusz Tailwind witryny oraz fonty Véry. Paczka przeglądarkowa witryny ma 91 kB i nie jest serwowana (Angular zostaje tylko jako punkt wejścia buildera).
+- **Strony stanu w silniku** (bez skryptów, `noindex`): sklep w przygotowaniu (nazwa sklepu, 200), brak sklepu (404), brakujący plik (404 po sprawdzeniu przekierowań), backend niedostępny (503).
+- **CSP witryny:** `script-src 'self' https://challenges.cloudflare.com` — bez nonce i haszy, bo strony nie mają skryptów inline.
+- **Backend:**
+  - `ThemeRegistry` to lista 4 szablonów (Bawiloo, Velmira — domyślny, Lullora, Nordivo) z kolorami do galerii;
+  - usunięte pola ustawień motywu, `SectionRegistry`, Véra (preset, grafiki, przykładowe produkty) oraz grafiki „hero/about” starego Bawiloo;
+  - `PUT /theme` przyjmuje tylko `{code, version}`; `GET /theme` nie ma już `fields` ani `sectionTypes`;
+  - migracja **V32**: `store_themes` trzyma tylko kod szablonu, Véra i wycofane szablony bez odpowiednika przechodzą na Velmirę.
+- **Panel:**
+  - usunięty stary edytor sekcji; „Edytor wyglądu” otwiera zawsze nowy edytor;
+  - „Wygląd sklepu” pokazuje zrzut szablonu i stan z nowego edytora (sekcje strony głównej, nagłówka i stopki, własne kolory, publikacja dokumentu szablonu);
+  - galeria i szczegóły szablonu korzystają z prawdziwych zrzutów (dodane zrzuty Bawiloo) zamiast rysowanej makiety; filtry stylu pokazują tylko style, które mają szablony.
+- **Sklepy testowe:** w kodzie nie ma nic, co je zakłada; istnieją tylko w lokalnej bazie deweloperskiej (zakładane przez skrypty E2E), więc nie było czego usuwać z repozytorium.
+- **Testy:**
+  - backend: `ThemeIT` (zamiast `ThemeSectionsIT`), `StorefrontIT`, `TemplateDocsIT`, `ThemeRegistryTest`, migracja V32 na danych deweloperskich;
+  - storefront 31/31 (odpadły testy usuniętych komponentów, doszedł test stron stanu);
+  - panel 93/93, build panelu, administratora i witryny OK;
+  - E2E: 4 sklepy (strona główna, katalog, 404 z szablonu, brakujący plik), nieznany sklep, sklep nieopublikowany, panel (Wygląd sklepu, galeria, szczegóły szablonu, edytor) bez błędów w konsoli.
+- **Ograniczenie:** teksty ze starego silnika (stary baner, pasek informacyjny, ustawienia social media) nie zostały przeniesione do dokumentu szablonu — nowy edytor ma własne sekcje.
+
 ## Sekcje zależne od panelu: baner z promocji, odliczanie z premiery, pasek darmowej dostawy (2026-11-29)
 
 - **Zasada:** sekcje, które coś obiecują klientowi, biorą dane z panelu i nie da się w nich wpisać tych danych ręcznie. Schemat sekcji ma `"requires"` (`promotion`, `release`, `free_shipping`). Gdy danych brak, sekcja nie pojawia się w sklepie.

@@ -99,8 +99,7 @@ class TemplateDemoController {
                     urls.isEmpty() ? List.of() : List.of(image), List.of(new PublicCatalog.Crumb(cat.name(), cat.slug())), null, null, Instant.EPOCH, null, null));
             categoryOf.put(pid, s.category());
         }
-        String name = code.equals("VERA") ? "Véra Studio" : preset.name();
-        return new Demo(new Themes.ThemeConfig(code, preset.defaults(), preset.sections()), name, List.copyOf(cats.values()), List.copyOf(products),
+        return new Demo(new Themes.ThemeConfig(code), preset.name(), List.copyOf(cats.values()), List.copyOf(products),
                 Map.copyOf(categoryOf));
     }
 

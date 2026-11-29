@@ -11,7 +11,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { buildTree } from '../catalog/category-tree';
 import { StoreContext } from '../store/store-context';
-import { ImagePickerComponent } from '../theme-editor/image-picker';
+import { ImagePickerComponent } from './image-picker';
 import { ColorFieldComponent } from './color-field';
 import { SectionThumbComponent } from './section-thumb';
 import { CategoryOption, LinkOption, SettingFieldsComponent } from './setting-fields';

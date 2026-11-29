@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
+import { statusPage, type StatusKind } from './status-page';
 import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
@@ -171,11 +172,12 @@ export function templateEngine(apiOrigin: string) {
   }
 
   /** The store's template, when it is a package this engine has. */
-  async function storeFor(api: StoreApi): Promise<{ store: ApiStore; renderer: TemplateRenderer } | null> {
-    if (!renderers.size) return null;
+  async function storeFor(api: StoreApi): Promise<{ store: ApiStore; renderer: TemplateRenderer }> {
     const store = await api.get<ApiStore>('/store');
     const renderer = renderers.get((store.theme?.code ?? '').toUpperCase());
-    return renderer ? { store, renderer } : null;
+    // Every store is on a template package (the backend maps retired codes); a missing one is a deployment error
+    if (!renderer) throw new Error(`Brak pakietu szablonu ${store.theme?.code}`);
+    return { store, renderer };
   }
 
   type PageResult = { type: PageType; data: Record<string, unknown>; title: string; status: number; redirect?: string };
@@ -411,10 +413,8 @@ export function templateEngine(apiOrigin: string) {
   async function context(req: express.Request, route: Route, t: Target = { path: req.path, query: req.query }) {
     const info = requestInfo(req, t);
     const api = new StoreApi(apiOrigin, info);
-    const found = await storeFor(api);
-    if (!found) return null;
-    const { store, renderer } = found;
-    if (!store.open && !store.preview) return null; // closed store: the Angular app shows its maintenance page
+    const { store, renderer } = await storeFor(api);
+    if (!store.open && !store.preview) throw new StoreClosed(store.name);
     const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t), api.cart(),
       api.optional<{ code: string; doc: StoreDoc }>('/template', { code: '', doc: {} })]);
     const ctx: RenderContext = {
@@ -515,7 +515,6 @@ export function templateEngine(apiOrigin: string) {
         if (info.preview) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.send(html);
       } catch (e) {
-        if (e instanceof ApiError && e.status === 404) return next(); // unknown store: Angular shows its own page
         next(e);
       }
     })();
@@ -585,5 +584,24 @@ export function templateEngine(apiOrigin: string) {
     })();
   });
 
+  // Pages without a template: the store is being prepared, no store at this host, the store cannot be reached
+  router.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) return next(err);
+    const kind: StatusKind = err instanceof StoreClosed ? 'closed' : err instanceof ApiError && err.status === 404 ? 'no_store' : 'unavailable';
+    if (kind === 'unavailable') console.error('Strona sklepu:', req.method, req.path, err instanceof Error ? err.message : err);
+    const page = statusPage(kind, err instanceof StoreClosed ? err.storeName : undefined);
+    res.status(page.status).setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    if (req.path.startsWith('/_shop/')) return res.end();
+    res.type('html').send(page.html);
+  });
+
   return { router, packages };
+}
+
+/** The store exists but is not published (and this is not a preview). */
+class StoreClosed extends Error {
+  constructor(readonly storeName: string) {
+    super('Sklep nie jest opublikowany');
+  }
 }

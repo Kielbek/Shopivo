@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  ProductImage, PublishReadiness, Store, TemplateResponse, TemplateState, TemplateStoreDoc, ThemeResponse, ThemeState, ThemeSection,
+  ProductImage, PublishReadiness, Store, TemplateResponse, TemplateState, TemplateStoreDoc, ThemeResponse, ThemeState,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
@@ -70,12 +70,9 @@ export class StorefrontAdminApi {
     return this.http.post<{ created: number }>(`${this.base(t)}/theme/sample-products`, { code });
   }
 
-  saveTheme(t: string, code: string, settings: Record<string, string>, version: number, sections: ThemeSection[] | null = null): Observable<ThemeState> {
-    return this.http.put<ThemeState>(`${this.base(t)}/theme`, { code, settings, sections, version });
-  }
-
-  publishTheme(t: string): Observable<ThemeState> {
-    return this.http.post<ThemeState>(`${this.base(t)}/theme/publish`, null);
+  /** Switches the store to another template (its look is then edited in the template editor). */
+  saveTheme(t: string, code: string, version: number): Observable<ThemeState> {
+    return this.http.put<ThemeState>(`${this.base(t)}/theme`, { code, version });
   }
 
   uploadImage(t: string, productId: string, file: File, alt: string | null): Observable<ProductImage> {

@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /**
  * Images that ship with a template (its banner, tiles, editorial photos). They live next to the template's code
  * ({@code resources/themes/<template>/<name>-w400.jpg} and {@code -w1200.jpg}) and are shared by every store — a store
- * never gets a copy. Sections and settings point at them with a reference such as {@code tpl:vera/hero}; when the
+ * never gets a copy. Sections and settings point at them with a reference such as {@code tpl:bawiloo/p-robot-bolek}; when the
  * merchant picks their own photo, the reference is simply replaced by the id of an image from the store's library.
  * Sources and licences of every file: docs/THEME_ASSETS.md.
  */
@@ -39,27 +39,12 @@ public final class ThemeAssets {
     }
 
     public static final List<Asset> ALL = List.of(
-            asset("vera", "hero", "Baner — kampania"),
-            asset("vera", "women", "Kafelek — kobiety"),
-            asset("vera", "men", "Kafelek — mężczyźni"),
-            asset("vera", "accessories", "Kafelek — akcesoria"),
-            asset("vera", "atelier", "Baner — pracownia"),
-            asset("vera", "p-coat", "Produkt — płaszcz"),
-            asset("vera", "p-sweater", "Produkt — sweter"),
-            asset("vera", "p-blazer", "Produkt — marynarka"),
-            asset("vera", "p-bag", "Produkt — torebka"),
-            asset("vera", "p-shirt", "Produkt — koszula"),
-            asset("vera", "p-dress", "Produkt — sukienka"),
-            asset("vera", "p-chinos", "Produkt — spodnie"),
-            asset("vera", "p-jacket", "Produkt — kurtka"),
-            asset("bawiloo", "hero", "Baner — zabawki (przezroczyste tło)", "webp"),
             asset("bawiloo", "cat-pluszaki", "Kategoria — pluszaki"),
             asset("bawiloo", "cat-outdoor", "Kategoria — na dworze"),
             asset("bawiloo", "cat-kapiel", "Kategoria — do kąpieli"),
             asset("bawiloo", "cat-plastyczne", "Kategoria — plastyka"),
             asset("bawiloo", "cat-figurki", "Kategoria — figurki"),
             asset("bawiloo", "cat-ukladanki", "Kategoria — układanki"),
-            asset("bawiloo", "about", "O nas — sklep"),
             asset("bawiloo", "p-pingwin-lotek", "Produkt — pingwin"),
             asset("bawiloo", "p-kotka-kokardka", "Produkt — kotka"),
             asset("bawiloo", "p-dinozaur-gucio", "Produkt — dinozaur"),
@@ -94,6 +79,8 @@ public final class ThemeAssets {
             asset("lullora", "p-teether", "Produkt — gryzak"),
             asset("lullora", "p-bowl", "Produkt — miseczka"),
             // Gallery previews of v2 templates: screenshots of the template's demo (computer and phone)
+            asset("bawiloo", "preview", "Podgląd szablonu — komputer"),
+            asset("bawiloo", "preview-phone", "Podgląd szablonu — telefon"),
             asset("velmira", "preview", "Podgląd szablonu — komputer"),
             asset("velmira", "preview-phone", "Podgląd szablonu — telefon"),
             asset("lullora", "preview", "Podgląd szablonu — komputer"),

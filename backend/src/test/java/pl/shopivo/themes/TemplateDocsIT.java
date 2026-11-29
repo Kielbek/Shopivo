@@ -40,7 +40,7 @@ class TemplateDocsIT extends IntegrationTest {
         String host = slug + ".shopivo.test";
         String t = createStore(owner, "Szablon", slug);
         var theme = owner.get(base(t) + "/theme").json();
-        owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "settings", Map.of(), "version", theme.get("state").get("version").asLong()));
+        owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", theme.get("state").get("version").asLong()));
 
         var template = owner.get(base(t) + "/template");
         assertThat(template.status()).as(template.body()).isEqualTo(200);
@@ -134,7 +134,7 @@ class TemplateDocsIT extends IntegrationTest {
         ApiClient owner = registeredUser(uniqueEmail("nordivo"));
         String t = createStore(owner, "Nordivo", uniqueSlug("nordivo"));
         var theme = owner.get(base(t) + "/theme").json();
-        owner.put(base(t) + "/theme", Map.of("code", "NORDIVO", "settings", Map.of(), "version", theme.get("state").get("version").asLong()));
+        owner.put(base(t) + "/theme", Map.of("code", "NORDIVO", "version", theme.get("state").get("version").asLong()));
         java.util.function.Function<Object, Map<String, Object>> home = (mobile) -> {
             Map<String, Object> settings = new java.util.HashMap<>(Map.of("product", "komoda-rustic", "position", Map.of("x", 33.333, "y", 12)));
             settings.put("position_mobile", mobile);
@@ -161,7 +161,7 @@ class TemplateDocsIT extends IntegrationTest {
         ApiClient owner = registeredUser(uniqueEmail("kampania"));
         String t = createStore(owner, "Kampania", uniqueSlug("kampania"));
         var theme = owner.get(base(t) + "/theme").json();
-        owner.put(base(t) + "/theme", Map.of("code", "VELMIRA", "settings", Map.of(), "version", theme.get("state").get("version").asLong()));
+        owner.put(base(t) + "/theme", Map.of("code", "VELMIRA", "version", theme.get("state").get("version").asLong()));
         var tpl = owner.get(base(t) + "/template").json();
         assertThat(tpl.get("sections").get("countdown").get("shared").asBoolean()).isTrue();
         assertThat(tpl.get("sections").get("campaign-banner").get("shared").asBoolean()).isTrue();
@@ -232,9 +232,11 @@ class TemplateDocsIT extends IntegrationTest {
     }
 
     @Test
-    void templatesOfTheOldEngineHaveNoDocument() throws Exception {
-        ApiClient owner = registeredUser(uniqueEmail("vera"));
-        String t = createStore(owner, "Vera", uniqueSlug("vera"));
-        assertThat(owner.get(base(t) + "/template").code()).isEqualTo("NOT_A_TEMPLATE_PACKAGE");
+    void aNewStoreStartsOnTheDefaultTemplateWithItsDocument() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("nowy"));
+        String t = createStore(owner, "Nowy", uniqueSlug("nowy"));
+        var tpl = owner.get(base(t) + "/template");
+        assertThat(tpl.status()).as(tpl.body()).isEqualTo(200);
+        assertThat(tpl.json().get("code").asString()).isEqualTo(pl.shopivo.themes.ThemeRegistry.DEFAULT_CODE);
     }
 }

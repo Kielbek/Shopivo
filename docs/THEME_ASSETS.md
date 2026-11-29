@@ -1,33 +1,5 @@
 # Grafiki i fonty szablonów — źródła i licencje
 
-## Zdjęcia (backend/src/main/resources/themes/)
-
-Pobrane jednorazowo z Unsplash (2026-11-27) w dwóch szerokościach: 400 i 1200 px, JPEG.
-Na **licencji Unsplash** (https://unsplash.com/license) wolno je bezpłatnie kopiować, modyfikować i rozpowszechniać, także komercyjnie, bez obowiązku podawania autora. Nie wolno sprzedawać ich bez istotnej modyfikacji ani budować z nich konkurencyjnego serwisu ze zdjęciami. Tu są przykładowymi grafikami szablonu, które sprzedawca zastępuje własnymi.
-
-| Odnośnik | Plik | Źródło (Unsplash) |
-|---|---|---|
-| `tpl:vera/hero` | `vera/hero-w*.jpg` | `images.unsplash.com/photo-1490481651871-ab68de25d43d` |
-| `tpl:vera/women` | `vera/women-w*.jpg` | `images.unsplash.com/photo-1483985988355-763728e1935b` |
-| `tpl:vera/men` | `vera/men-w*.jpg` | `images.unsplash.com/photo-1617137968427-85924c800a22` |
-| `tpl:vera/accessories` | `vera/accessories-w*.jpg` | `images.unsplash.com/photo-1584917865442-de89df76afd3` |
-| `tpl:vera/atelier` | `vera/atelier-w*.jpg` | `images.unsplash.com/photo-1441984904996-e0b6ba687e04` |
-
-Zdjęcia przykładowych produktów (`tpl:vera/p-*`, kadr 3:4) — to samo źródło i ta sama licencja:
-
-| Odnośnik | Źródło (Unsplash) |
-|---|---|
-| `tpl:vera/p-coat` | `photo-1539533018447-63fcce2678e3` |
-| `tpl:vera/p-sweater` | `photo-1520903920243-00d872a2d1c9` |
-| `tpl:vera/p-blazer` | `photo-1593030761757-71fae45fa0e7` |
-| `tpl:vera/p-bag` | `photo-1591561954557-26941169b49e` |
-| `tpl:vera/p-shirt` | `photo-1596755094514-f87e34085b2c` |
-| `tpl:vera/p-dress` | `photo-1595777457583-95e059d581b8` |
-| `tpl:vera/p-chinos` | `photo-1473966968600-fa801b869a1a` |
-| `tpl:vera/p-jacket` | `photo-1544022613-e87ca75a784a` |
-
-Pominięto zdjęcie koszulki z cudzą grafiką/napisem z pierwotnego HTML-a, bo był na niej nadruk innej marki.
-
 ## Nordivo (templates/nordivo/assets/, backend/src/main/resources/themes/nordivo/)
 
 Zdjęcia z pliku projektu `nordivo-sklep-newsletter.html` dostarczonego przez właściciela projektu (2026-11-28):
@@ -53,7 +25,7 @@ Do przykładowych produktów i kategorii zapisano je jako JPEG (warianty `w400`,
 Grafiki dostarczone przez właściciela projektu razem z szablonem (paczka „bawiloo-kompletny-sklep(-premium)”, 2026-11-27):
 - banner z zabawkami, 6 grafik kategorii, zdjęcie sklepu „O nas”;
 - 16 zdjęć produktów;
-- ilustrowane ikony korzyści (SVG, w kodzie `ui/premium-icon.ts`).
+- ilustrowane ikony korzyści (SVG).
 
 Przetworzenie:
 - przeskalowano do wariantów 400/1200 px;
@@ -71,6 +43,9 @@ Wersja z 2026-11-28 (`bawiloo-sklep-jasny-premium.html`, silnik v2):
 - 16 zdjęć produktów z przezroczystym tłem leży jako `backend/src/main/resources/themes/bawiloo/*-sample.png`; trafiają do sklepu przy dodaniu przykładowych produktów;
 - biblioteka zdjęć zachowuje przezroczystość (warianty PNG) i zapisuje główny kolor zdjęcia, którym szablon barwi tło karty.
 
+Zdjęcia `hero` i `about` starego silnika usunięto w etapie 6 (szablon v2 ma własne w `templates/bawiloo/assets/`).
+`preview*.jpg` to zrzut demo szablonu do galerii (2026-11-29).
+
 Prawa do grafik — po stronie dostawcy szablonu.
 Uwaga: na zdjęciu „O nas” jest napis „Whimsy”; szablon przykrywa go szyldem z nazwą sklepu, ale tylko na tym jednym zdjęciu.
 
@@ -78,13 +53,13 @@ Uwaga: na zdjęciu „O nas” jest napis „Whimsy”; szablon przykrywa go szy
 
 | Krój | Pliki | Licencja | Źródło |
 |---|---|---|---|
-| Cormorant Garamond 500/600/700 | `cormorant-garamond-latin(-ext)-*.woff2` | SIL Open Font License 1.1 (`OFL-cormorant-garamond.txt`) | npm `@fontsource/cormorant-garamond@5.3.0` |
 | Baloo 2 (zmienna 400–800) | `baloo-2-latin(-ext)-wght-normal.woff2` | SIL OFL 1.1 (`OFL-baloo-2.txt`) | npm `@fontsource-variable/baloo-2@5.3.0` |
 | Nunito Sans (zmienna 200–1000) | `nunito-sans-latin(-ext)-wght-normal.woff2` | SIL OFL 1.1 (`OFL-nunito-sans.txt`) | npm `@fontsource-variable/nunito-sans@5.3.0` |
-| Plus Jakarta Sans (zmienna 200–800) | `plus-jakarta-sans-latin(-ext)-wght-normal.woff2` | SIL Open Font License 1.1 (`OFL-plus-jakarta-sans.txt`) | npm `@fontsource-variable/plus-jakarta-sans@5.3.0` |
 
 Fredoka z pierwotnego szablonu Bawiloo nie ma liter Ą, Ę ani Ż (sprawdzone w plikach fontu), więc zastąpiono go podobnym, zaokrąglonym Baloo 2 z pełnym polskim alfabetem. Każdy font szablonu trzeba sprawdzić pod kątem polskich znaków (ĄĆĘŁŃÓŚŹŻ), zanim trafi do sklepu.
 
 W silniku v2 nazwa rodziny „Fredoka” z projektu jest podpięta pod pliki Baloo 2 (`templates/bawiloo/styles.css`), więc CSS projektu działa bez zmian, a polskie litery wyświetlają się poprawnie.
 
 Fonty są serwowane przez witrynę sklepu, bez zapytań do Google Fonts (adres IP odwiedzającego nie trafia do podmiotów trzecich).
+
+Szablon Véra (zdjęcia z Unsplash, fonty Cormorant Garamond i Plus Jakarta Sans) usunięto w etapie 6 (2026-11-29) razem z plikami.

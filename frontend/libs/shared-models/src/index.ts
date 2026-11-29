@@ -433,21 +433,17 @@ export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethod, string> = { BANK_
 export const SHIPPING_TYPE_LABELS: Record<ShippingType, string> = { COURIER: 'Kurier', PARCEL_LOCKER: 'Paczkomat / automat', POST: 'Poczta', PICKUP: 'Odbiór osobisty', DIGITAL: 'Dostawa elektroniczna' };
 
 // ---------------------------------------------------------------- storefront & themes (Phase 4)
-export interface ThemeField { key: string; label: string; type: 'COLOR' | 'SELECT' | 'TEXT' | 'IMAGE' | 'URL'; options: string[] | null; maxLength: number; group: string; }
-export type SectionPropKind = 'TEXT' | 'TEXTAREA' | 'SELECT' | 'LINK' | 'IMAGE' | 'CATEGORY' | 'CATEGORIES' | 'ITEMS' | 'TOGGLE';
-export interface SectionProp { key: string; label: string; kind: SectionPropKind; options: string[] | null; max: number; itemProps: SectionProp[] | null; help: string | null; }
-export interface SectionType { type: string; name: string; description: string; props: SectionProp[]; }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export interface ThemeSection { id: string; type: string; enabled: boolean; data: Record<string, any>; }
-export interface ThemePreset { code: string; name: string; description: string; defaults: Record<string, string>; sections: ThemeSection[]; }
-export interface ThemeConfig { code: string; settings: Record<string, string>; sections: ThemeSection[]; }
+/** A store template (template package): `colors` are its main colours for the gallery swatches. */
+export interface ThemePreset { code: string; name: string; description: string; colors: string[]; }
+/** The template a store uses (draft and published); its look is the template document (TemplateStoreDoc). */
+export interface ThemeConfig { code: string; }
 export interface ThemeState { draft: ThemeConfig; published: ThemeConfig | null; publishedAt: string | null; unpublishedChanges: boolean; version: number; }
 /** An image that ships with a template, referenced as `tpl:<template>/<name>` until the merchant picks their own. */
 export interface TemplateImage { ref: string; template: string; label: string; urls: Record<string, string>; }
 /** Example product of a template (preview only, or added to the store on request). */
 export interface TemplateSampleProduct { name: string; category: string; priceMinor: number; compareAtMinor: number | null; imageUrl: string | null; }
 export interface ThemeResponse {
-  presets: ThemePreset[]; fields: ThemeField[]; sectionTypes: SectionType[]; state: ThemeState; templateImages: TemplateImage[];
+  presets: ThemePreset[]; state: ThemeState; templateImages: TemplateImage[];
   sampleProducts: Record<string, TemplateSampleProduct[]>;
   /** How many stores use each template (aggregate count only). */
   usage: Record<string, number>;

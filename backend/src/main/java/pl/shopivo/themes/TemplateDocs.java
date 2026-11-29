@@ -72,11 +72,11 @@ public class TemplateDocs {
         return json.createObjectNode();
     }
 
-    /** The template package the store's draft theme points at; only v2 templates have documents. */
+    /** The template package the store's draft theme points at (every template is one). */
     private TemplatePackages.Package active() {
         String code = themes.state().draft().code();
         return packages.get(code).orElseThrow(() -> new BusinessRuleException("NOT_A_TEMPLATE_PACKAGE",
-                "Ten szablon nie korzysta z nowego edytora."));
+                "Nie znaleziono plików szablonu."));
     }
 
     @Transactional(readOnly = true)

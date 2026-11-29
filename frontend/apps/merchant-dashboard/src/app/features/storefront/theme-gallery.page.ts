@@ -9,9 +9,8 @@ import { BackIconComponent } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { INDUSTRIES, industryLabels, industryOf, storeIndustries } from '../catalog/industries';
 import { StoreContext } from '../store/store-context';
-import { STYLE_LABELS, ThemeStyle, metaOf, templateImageMap, templatePreview } from './theme-meta';
-import { ThemeMockComponent } from './theme-mock';
-import { storesLabel, themeChoice } from './theme-choice';
+import { STYLE_LABELS, THEME_META, ThemeStyle, metaOf, templatePreview } from './theme-meta';
+import { storesLabel } from './theme-choice';
 
 /**
  * Template gallery: every template is free. Filters by industry and style, the store's own industry first, a details
@@ -19,7 +18,7 @@ import { storesLabel, themeChoice } from './theme-choice';
  */
 @Component({
   selector: 'sv-theme-gallery-page',
-  imports: [BackIconComponent, RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, LoadingComponent, ThemeMockComponent],
+  imports: [BackIconComponent, RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (chosen()) {
@@ -84,11 +83,10 @@ import { storesLabel, themeChoice } from './theme-choice';
                     <div class="relative mx-auto max-w-[92%]">
                       <div class="overflow-hidden rounded-t-[10px] shadow-[0_6px_24px_rgba(15,18,16,0.12)] transition-transform group-hover:-translate-y-1">
                         @if (previewOf(p.code); as src) {<img [src]="src" alt="" class="block aspect-[16/10] w-full object-cover object-top" loading="lazy" />}
-                        @else {<sv-theme-mock [settings]="p.defaults" [sections]="p.sections" [storeName]="storeName()" [templateImages]="tplImages()" [productImages]="samplesOf(p.code)" />}
+                        @else {<span class="block aspect-[16/10] bg-card"></span>}
                       </div>
                       <div class="absolute -bottom-0 -right-3 w-[24%] overflow-hidden rounded-t-[12px] border-[3px] border-b-0 border-[#0F1210] shadow-lg transition-transform group-hover:-translate-y-2">
                         @if (previewOf(p.code, true); as src) {<img [src]="src" alt="" class="block aspect-[9/17] w-full object-cover object-top" loading="lazy" />}
-                        @else {<sv-theme-mock [settings]="p.defaults" [sections]="p.sections" [storeName]="storeName()" [templateImages]="tplImages()" [phone]="true" [productImages]="samplesOf(p.code)" />}
                       </div>
                     </div>
                     @if (isCurrent(p)) {<span class="absolute left-3 top-3"><sv-badge tone="info">Twój szablon</sv-badge></span>}
@@ -135,7 +133,8 @@ export class ThemeGalleryPage {
   protected readonly icons = icons;
   protected readonly canWrite = this.ctx.can('THEMES_WRITE');
   protected readonly styleLabels = STYLE_LABELS;
-  protected readonly styles = Object.keys(STYLE_LABELS) as ThemeStyle[];
+  /** Only styles some template has (an empty filter would lead nowhere). */
+  protected readonly styles = (Object.keys(STYLE_LABELS) as ThemeStyle[]).filter((s) => Object.values(THEME_META).some((m) => m.style === s));
   protected readonly industries = INDUSTRIES;
 
   protected readonly data = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.theme(params) });
@@ -143,20 +142,13 @@ export class ThemeGalleryPage {
     return templatePreview(this.data.hasValue() ? this.data.value().templateImages : [], code, phone);
   }
 
-  protected readonly tplImages = computed(() => templateImageMap(this.data.hasValue() ? this.data.value().templateImages : []));
   protected readonly style = signal<ThemeStyle | null>(null);
   protected readonly industry = signal<StoreIndustry | null>(null);
   protected readonly choosing = signal<string | null>(null);
 
-  protected readonly storeName = computed(() => this.ctx.store()?.name ?? '');
   protected readonly storeIndustry = computed(() => industryLabels(storeIndustries(this.ctx.store())) || null);
   private readonly own = computed(() => storeIndustries(this.ctx.store()));
   /** A template counts as chosen once the store saved one (version ≥ 0). */
-  protected samplesOf(code: string): string[] {
-    const list = this.data.hasValue() ? this.data.value().sampleProducts?.[code] ?? [] : [];
-    return list.map((p) => p.imageUrl).filter((u): u is string => !!u);
-  }
-
   protected readonly chosen = computed(() => (this.data.hasValue() ? this.data.value().state.version >= 0 : false));
 
   protected readonly list = computed(() => {
@@ -181,7 +173,7 @@ export class ThemeGalleryPage {
   }
 
   protected swatches(p: ThemePreset): string[] {
-    return [p.defaults['primary'], p.defaults['accent'], p.defaults['background'], p.defaults['text']];
+    return p.colors;
   }
 
   protected usageOf(code: string): number {
@@ -201,8 +193,7 @@ export class ThemeGalleryPage {
     if (!d) return;
     this.choosing.set(p.code);
     try {
-      const { settings: next, sections } = themeChoice(d, p);
-      await firstValueFrom(this.api.saveTheme(this.ctx.tenantId(), p.code, next, d.state.version, sections));
+      await firstValueFrom(this.api.saveTheme(this.ctx.tenantId(), p.code, d.state.version));
       this.toast.success(`Wybrano szablon „${p.name}”. Dopasuj go w edytorze i opublikuj, gdy będzie gotowy.`);
       await this.router.navigate(['/sklep', this.ctx.tenantId(), 'edytor-wygladu']);
     } catch (e) {

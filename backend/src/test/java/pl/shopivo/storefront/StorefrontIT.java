@@ -119,7 +119,7 @@ public class StorefrontIT extends IntegrationTest {
         publishStore(owner, t);
         JsonNode store = json(sf(host, "/store", null));
         assertThat(store.get("open").asBoolean()).isTrue();
-        assertThat(store.get("theme").get("code").asString()).isEqualTo("VERA");
+        assertThat(store.get("theme").get("code").asString()).isEqualTo("VELMIRA");
         assertThat(store.get("seller").get("taxId").asString()).isEqualTo("5260001246");
         assertThat(store.get("categories").toString()).contains("Kubki").doesNotContain("Ukryta");
 
@@ -164,15 +164,10 @@ public class StorefrontIT extends IntegrationTest {
         owner.post(base(t) + "/products", product("Produkt", "ACTIVE", "P-1", 1000, 1, List.of()));
 
         var theme = owner.get(base(t) + "/theme").json();
-        assertThat(theme.get("presets").size()).isEqualTo(5);
-        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "settings", Map.of("primary", "red"), "version", -1)).code())
-                .isEqualTo("INVALID_THEME");
-        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "settings", Map.of("hack", "x"), "version", -1)).code())
-                .isEqualTo("INVALID_THEME");
-        var saved = owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "settings", Map.of("primary", "#7a5f30",
-                "heroTitle", "Złoto i srebro"), "version", -1));
+        assertThat(theme.get("presets").size()).isEqualTo(4);
+        assertThat(owner.put(base(t) + "/theme", Map.of("code", "VERA", "version", -1)).code()).isEqualTo("INVALID_THEME");
+        var saved = owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", -1));
         assertThat(saved.status()).as(saved.body()).isEqualTo(200);
-        assertThat(saved.json().get("draft").get("settings").get("primary").asString()).isEqualTo("#7A5F30");
         assertThat(saved.json().get("unpublishedChanges").asBoolean()).isTrue();
 
         String token = owner.post(base(t) + "/store/preview-token", Map.of()).json().get("token").asString();
@@ -185,14 +180,12 @@ public class StorefrontIT extends IntegrationTest {
         assertThat(previewStore.get("theme").get("code").asString()).isEqualTo("BAWILOO");
         assertThat(sf(host, "/store", token).getHeader("Cache-Control")).contains("no-store");
         // Public visitors still see the published (default) theme
-        assertThat(json(sf(host, "/store", null)).get("theme").get("code").asString()).isEqualTo("VERA");
+        assertThat(json(sf(host, "/store", null)).get("theme").get("code").asString()).isEqualTo("VELMIRA");
 
         owner.post(base(t) + "/theme/publish", Map.of());
-        // The old single-banner setting lands in the hero section; the storefront gets the sections and theme images
         JsonNode published = json(sf(host, "/store", null));
-        assertThat(published.get("theme").get("sections").get(0).get("type").asString()).isEqualTo("hero");
-        assertThat(published.get("theme").get("sections").get(0).get("data").get("heading").asString()).isEqualTo("Złoto i srebro");
-        assertThat(published.get("theme").get("settings").has("heroTitle")).isFalse();
+        assertThat(published.get("theme").get("code").asString()).isEqualTo("BAWILOO");
+        assertThat(published.get("theme").has("sections")).as("the look is the template document, not the old sections").isFalse();
         assertThat(published.get("themeImages").isObject()).isTrue();
 
         // A token of one store does not open another
@@ -248,11 +241,11 @@ public class StorefrontIT extends IntegrationTest {
         images.forEach(i -> positions.add(i.get("position").asInt()));
         assertThat(positions).containsExactlyInAnyOrder(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
 
-        var first = owner.put(base(t) + "/theme", Map.of("code", "VERA", "settings", Map.of(), "version", -1));
+        var first = owner.put(base(t) + "/theme", Map.of("code", "NORDIVO", "version", -1));
         assertThat(first.status()).isEqualTo(200);
-        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "settings", Map.of(), "version", -1)).status()).isEqualTo(409);
+        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", -1)).status()).isEqualTo(409);
         long v = first.json().get("version").asLong();
-        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "settings", Map.of(), "version", v)).status()).isEqualTo(200);
-        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "settings", Map.of(), "version", v)).status()).isEqualTo(409);
+        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", v)).status()).isEqualTo(200);
+        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", v)).status()).isEqualTo(409);
     }
 }

@@ -534,3 +534,18 @@ describe('template colours', () => {
     }
   });
 });
+
+describe('pages without a template', () => {
+  it('say why there is no store page, with the right status, escaped and never indexed', async () => {
+    const { statusPage } = await import('./status-page');
+    const closed = statusPage('closed', 'Sklep <Ola>');
+    expect(closed.status).toBe(200);
+    expect(closed.html).toContain('<h1>Sklep &lt;Ola&gt;</h1>');
+    expect(closed.html).toContain('Sklep jest w przygotowaniu');
+    expect(closed.html).toContain('<meta name="robots" content="noindex">');
+    expect(closed.html).not.toContain('<script');
+    expect(statusPage('no_store').status).toBe(404);
+    expect(statusPage('not_found').html).toContain('Nie znaleziono strony');
+    expect(statusPage('unavailable').status).toBe(503);
+  });
+});

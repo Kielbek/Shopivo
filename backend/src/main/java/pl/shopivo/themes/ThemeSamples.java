@@ -42,8 +42,6 @@ public class ThemeSamples {
 
     /** Categories of each template, in display order. Pictures are template images ({@link ThemeAssets}). */
     public static final Map<String, List<SampleCategory>> CATEGORIES = Map.of(
-            "VERA", List.of(new SampleCategory("Kobiety", "tpl:vera/women"), new SampleCategory("Mężczyźni", "tpl:vera/men"),
-                    new SampleCategory("Akcesoria", "tpl:vera/accessories")),
             "BAWILOO", List.of(new SampleCategory("Pluszaki", "tpl:bawiloo/cat-pluszaki"),
                     new SampleCategory("Zabawa na dworze", "tpl:bawiloo/cat-outdoor"),
                     new SampleCategory("Do kąpieli", "tpl:bawiloo/cat-kapiel"),
@@ -66,7 +64,7 @@ public class ThemeSamples {
      * Demo catalogue used by each template: several templates can share one (e.g. all fashion templates show the same
      * clothes). The catalogue is keyed by the template that owns its pictures.
      */
-    public static final Map<String, String> CATALOG_OF = Map.of("VERA", "VERA", "BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO");
+    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO");
 
     /** Example products shown in a template's demo (its catalogue). */
     public static List<Sample> productsFor(String template) {
@@ -91,17 +89,8 @@ public class ThemeSamples {
     }
 
     private static final String DESC = "Przykładowy produkt szablonu — zmień nazwę, opis, cenę i zdjęcia albo usuń go.";
-    private static final List<String> LETTERS = List.of("XS", "S", "M", "L", "XL");
 
-    public static final Map<String, List<Sample>> SAMPLES = Map.of("VERA", List.of(
-            new Sample("Płaszcz wełniany Oslo", "Kobiety", 64900, null, LETTERS, "tpl:vera/p-coat", DESC),
-            new Sample("Sweter z wełny merino", "Kobiety", 34900, 42900L, LETTERS, "tpl:vera/p-sweater", DESC),
-            new Sample("Marynarka lniana Milano", "Mężczyźni", 59900, null, List.of("48", "50", "52", "54"), "tpl:vera/p-blazer", DESC),
-            new Sample("Torebka skórzana Siena", "Akcesoria", 44900, null, List.of(), "tpl:vera/p-bag", DESC),
-            new Sample("Koszula z organicznej bawełny", "Mężczyźni", 19900, 24900L, List.of("S", "M", "L", "XL"), "tpl:vera/p-shirt", DESC),
-            new Sample("Sukienka maxi Lyon", "Kobiety", 38900, null, LETTERS, "tpl:vera/p-dress", DESC),
-            new Sample("Spodnie chino Torino", "Mężczyźni", 27900, null, List.of("30", "32", "34", "36"), "tpl:vera/p-chinos", DESC),
-            new Sample("Kurtka utility Bergen", "Kobiety", 52900, null, LETTERS, "tpl:vera/p-jacket", DESC)),
+    public static final Map<String, List<Sample>> SAMPLES = Map.of(
             "BAWILOO", List.of(
             toy("Pingwin Lotek", "Figurki", 1799, 2299L, "p-pingwin-lotek"),
             toy("Kotka Kokardka", "Figurki", 1499, 1979L, "p-kotka-kokardka"),

@@ -22,33 +22,10 @@ export const THEME_META: Record<string, ThemeMeta> = {
     features: ['Zdjęcie z wycięciami i kafelki pod banerem', 'Katalog z filtrem kategorii na stronie głównej', 'Osobne, spójne widoki koszyka, konta i zamówienia'] },
   NORDIVO: { industries: ['FURNITURE', 'HOME', 'GARDEN', 'HANDMADE'], style: 'minimal',
     features: ['Zdjęcie aranżacji z cenami produktów (przeciągasz je w edytorze)', 'Karuzela nowości i katalog z filtrem kategorii', 'Slider zestawów, którego tło dopasowuje się do zdjęcia'] },
-  VERA: { industries: ['FASHION', 'FOOTWEAR', 'ACCESSORIES', 'JEWELRY'], style: 'elegant',
-    features: ['Własne zdjęcia szablonu (do podmiany)', 'Kafelki działów i filtry produktów', 'Boczny koszyk z progiem darmowej dostawy'] },
 };
 
 export function metaOf(code: string): ThemeMeta {
   return THEME_META[code] ?? { industries: [], style: 'minimal', features: [] };
-}
-
-export const FONT_STACKS: Record<string, string> = {
-  sans: 'ui-sans-serif, system-ui, sans-serif', serif: 'ui-serif, Georgia, serif',
-  rounded: 'ui-rounded, "Segoe UI", system-ui, sans-serif', mono: 'ui-monospace, Menlo, monospace',
-  editorial: 'ui-sans-serif, system-ui, sans-serif',
-  playful: 'ui-rounded, "Segoe UI", system-ui, sans-serif',
-};
-
-/** Heading font of the miniature (editorial pairs a serif heading with a sans body). */
-export function displayStack(key: string | undefined): string {
-  return key === 'editorial' ? 'ui-serif, Georgia, serif' : key === 'playful' ? 'ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif' : fontStack(key);
-}
-
-/** Template image reference → its small variant URL, from the theme API response. */
-export function templateImageMap(list: { ref: string; urls: Record<string, string> }[] | undefined): Record<string, string> {
-  return Object.fromEntries((list ?? []).map((i) => [i.ref, i.urls['w400']]));
-}
-
-export function fontStack(key: string | undefined): string {
-  return FONT_STACKS[key ?? ''] ?? FONT_STACKS['sans'];
 }
 
 export function radiusOf(key: string | undefined, scale = 1): string {

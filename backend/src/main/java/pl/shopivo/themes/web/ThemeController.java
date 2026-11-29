@@ -45,25 +45,25 @@ class ThemeController {
         return new SamplesResponse(samples.importInto(request.code()));
     }
 
-    record ThemeResponse(List<ThemeRegistry.Preset> presets, List<ThemeRegistry.Field> fields, List<pl.shopivo.themes.SectionRegistry.SectionType> sectionTypes,
-            Themes.ThemeState state, List<pl.shopivo.themes.ThemeAssets.Asset> templateImages,
+    record ThemeResponse(List<ThemeRegistry.Preset> presets, Themes.ThemeState state, List<pl.shopivo.themes.ThemeAssets.Asset> templateImages,
             Map<String, List<pl.shopivo.themes.ThemeSamples.SampleCard>> sampleProducts, Map<String, Long> usage) {
     }
 
-    record DraftRequest(String code, Map<String, String> settings, List<pl.shopivo.themes.SectionRegistry.Section> sections, long version) {
+    /** The template to switch to (its look is edited in the template editor). */
+    record DraftRequest(String code, long version) {
     }
 
     @GetMapping
     @PreAuthorize("@tenantAccess.can('STORE_READ')")
     ThemeResponse get(@PathVariable UUID tenantId) {
-        return new ThemeResponse(ThemeRegistry.PRESETS, ThemeRegistry.FIELDS, pl.shopivo.themes.SectionRegistry.TYPES, themes.state(),
+        return new ThemeResponse(ThemeRegistry.PRESETS, themes.state(),
                 pl.shopivo.themes.ThemeAssets.ALL, pl.shopivo.themes.ThemeSamples.cards(), usage.counts());
     }
 
     @PutMapping
     @PreAuthorize("@tenantAccess.can('THEMES_WRITE')")
     Themes.ThemeState save(@PathVariable UUID tenantId, @RequestBody DraftRequest request) {
-        var state = themes.saveDraft(request.code(), request.settings(), request.sections(), request.version());
+        var state = themes.saveDraft(request.code(), request.version());
         usage.refresh();
         return state;
     }

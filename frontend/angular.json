@@ -178,9 +178,6 @@
                 "input": "apps/storefront/public"
               }
             ],
-            "styles": [
-              "apps/storefront/src/styles.css"
-            ],
             "server": "apps/storefront/src/main.server.ts",
             "outputMode": "server",
             "security": {
