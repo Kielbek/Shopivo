@@ -9,7 +9,7 @@ import {
   AlertComponent, ButtonComponent, CardComponent, FieldComponent, LoadingComponent, MoneyPipe, SelectComponent, SelectOption,
   ToastService, icons,
 } from '@shopivo/shared-ui';
-import { BackIconComponent } from '@shopivo/shared-ui';
+import { EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
@@ -18,18 +18,13 @@ interface Line { variantId: string; name: string; title: string; unitMinor: numb
 /** Order taken by phone/e-mail. Prices, stock and totals are computed by the server, exactly as for the storefront. */
 @Component({
   selector: 'sv-order-new-page',
-  imports: [BackIconComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, FieldComponent, LoadingComponent,
+  imports: [EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, FieldComponent, LoadingComponent,
     SelectComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form (ngSubmit)="save()" novalidate>
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-3">
-          <a sv-button variant="ghost" size="icon" class="group" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" aria-label="Wróć do zamówień" title="Wróć"><sv-back-icon icon="orders" /></a>
-          <h1 class="text-[24px] font-semibold tracking-[-0.02em] text-ink">Nowe zamówienie</h1>
-        </div>
-        <button sv-button type="submit" [loading]="saving()" [disabled]="!lines().length">Utwórz zamówienie</button>
-      </div>
+      <sv-unsaved-bar [dirty]="lines().length > 0" [saving]="saving()" label="Niezapisane zamówienie" saveLabel="Utwórz zamówienie" (save)="save()" (discard)="discard()" />
+      <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'zamowienia']" parent="Zamówienia" icon="orders" title="Nowe zamówienie" />
       @if (error(); as e) {<sv-alert tone="error" class="mt-5">{{ e }}</sv-alert>}
 
       <div class="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -133,7 +128,7 @@ interface Line { variantId: string; name: string; title: string; unitMinor: numb
     </form>
   `,
 })
-export class OrderNewPage {
+export class OrderNewPage implements HasUnsavedChanges {
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(OrdersApi);
   private readonly catalog = inject(CatalogApi);
@@ -195,6 +190,22 @@ export class OrderNewPage {
     this.lines.update((ls) => ls.filter((_, j) => j !== i));
   }
 
+  /** Set right before leaving on purpose (created or discarded). */
+  private leaving = false;
+
+  hasUnsavedChanges(): boolean {
+    return !this.leaving && this.lines().length > 0;
+  }
+
+  protected discard(): void {
+    void this.leave(['/sklep', this.ctx.tenantId(), 'zamowienia']);
+  }
+
+  private async leave(path: unknown[]): Promise<void> {
+    this.leaving = true;
+    if (!(await this.router.navigate(path))) this.leaving = false;
+  }
+
   protected async save(): Promise<void> {
     const c = this.c;
     this.saving.set(true);
@@ -211,7 +222,7 @@ export class OrderNewPage {
           termsAccepted: false, marketingConsent: false,
         }));
       this.toast.success(`Utworzono zamówienie #${order.number}.`);
-      await this.router.navigate(['/sklep', this.ctx.tenantId(), 'zamowienia', order.id]);
+      await this.leave(['/sklep', this.ctx.tenantId(), 'zamowienia', order.id]);
     } catch (e) {
       this.error.set(ApiError.from(e).message);
     } finally {

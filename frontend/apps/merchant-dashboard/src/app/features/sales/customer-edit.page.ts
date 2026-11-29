@@ -6,7 +6,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, OrdersApi } from '@shopivo/api-client';
 import { CONSENT_SOURCE_LABELS, Customer, CustomerAddress, CustomerInput, ORDER_STATUS_LABELS } from '@shopivo/shared-models';
 import {
-  AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DatePipe, FieldComponent, LoadingComponent, MoneyPipe, SelectComponent,
+  AlertComponent, BadgeComponent, EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent, ButtonComponent, DatePipe, FieldComponent, LoadingComponent, MoneyPipe, SelectComponent,
   SelectOption, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
@@ -27,26 +27,23 @@ const EMPTY: Form = {
 /** Add (`klienci/nowy`) or edit (`klienci/:customerId`) a customer — profile, consent, default address, notes, tags, orders. */
 @Component({
   selector: 'sv-customer-edit-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, BackIconComponent, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
+  imports: [FormsModule, RouterLink, LucideDynamicIcon, EditHeaderComponent, UnsavedBarComponent, BadgeComponent, AlertComponent, FieldComponent,
     LoadingComponent, SelectComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="../" class="group inline-flex items-center text-[13px] text-ink-muted hover:text-ink">
-      <sv-back-icon icon="users" [size]="14" label="Klienci" />
-    </a>
-
     @if (customerId() && customer.isLoading() && !customer.value()) {
       <sv-loading class="mt-2" variant="detail" />
     } @else if (customerId() && customer.error()) {
       <sv-alert tone="error" class="mt-6">Nie znaleziono klienta.</sv-alert>
     } @else {
-      <header class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 class="text-[24px] font-semibold tracking-[-0.02em] text-ink">{{ heading() }}</h1>
+      <sv-unsaved-bar [dirty]="canWrite && dirty()" [saving]="saving()" [label]="customerId() ? 'Niezapisane zmiany' : 'Nowy klient — niezapisany'"
+        [saveLabel]="customerId() ? 'Zapisz' : 'Dodaj klienta'" (save)="save()" (discard)="discard()" />
+      <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'klienci']" parent="Klienci" icon="users" [title]="heading()">
         @if (current(); as c) {
-          @if (c.accountCreatedAt) {<sv-badge tone="info">Konto w sklepie</sv-badge>}
-          @if (c.acceptsMarketing) {<sv-badge tone="success">Zasubskrybowano</sv-badge>}
+          @if (c.accountCreatedAt) {<sv-badge edit-badge tone="info">Konto w sklepie</sv-badge>}
+          @if (c.acceptsMarketing) {<sv-badge edit-badge tone="success">Zasubskrybowano</sv-badge>}
         }
-      </header>
+      </sv-edit-header>
       @if (current(); as c) {
         <p class="mt-1 text-[13.5px] text-ink-soft">{{ location(c) || 'Brak adresu' }} · klient od {{ c.createdAt | svDate: 'date' }}</p>
       }
@@ -178,20 +175,10 @@ const EMPTY: Form = {
         </aside>
       </form>
 
-      @if (canWrite && dirty()) {
-        <div class="sticky bottom-5 z-20 mt-8 flex justify-center" role="region" aria-label="Niezapisane zmiany">
-          <div class="flex items-center gap-3 rounded-full bg-night py-2 pl-5 pr-2 text-white shadow-[0_16px_40px_-12px_rgba(15,18,16,0.5)]">
-            <span class="size-2 rounded-full bg-neon" aria-hidden="true"></span>
-            <span class="text-[13.5px] font-medium">{{ customerId() ? 'Niezapisane zmiany' : 'Nowy klient' }}</span>
-            <button type="button" class="h-9 rounded-full px-4 text-[13px] font-medium text-white/75 hover:bg-white/10 hover:text-white" (click)="discard()">Odrzuć</button>
-            <button sv-button variant="accent" size="sm" type="submit" form="customer-form" [loading]="saving()" class="!h-9">Zapisz</button>
-          </div>
-        </div>
-      }
     }
   `,
 })
-export class CustomerEditPage {
+export class CustomerEditPage implements HasUnsavedChanges {
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(OrdersApi);
   private readonly toast = inject(ToastService);
@@ -283,8 +270,20 @@ export class CustomerEditPage {
     if (c) {
       this.load(c);
     } else {
-      void this.router.navigate(['/sklep', this.ctx.tenantId(), 'klienci']);
+      this.leave(['/sklep', this.ctx.tenantId(), 'klienci']);
     }
+  }
+
+  /** Set right before leaving on purpose (saved or discarded). */
+  private leaving = false;
+
+  hasUnsavedChanges(): boolean {
+    return this.canWrite && !this.leaving && this.dirty();
+  }
+
+  private leave(path: unknown[], replaceUrl = false): void {
+    this.leaving = true;
+    void this.router.navigate(path, { replaceUrl }).then((ok) => { if (!ok) this.leaving = false; });
   }
 
   protected async save(): Promise<void> {
@@ -317,7 +316,7 @@ export class CustomerEditPage {
         const created = await firstValueFrom(this.api.createCustomer(this.ctx.tenantId(), input));
         this.snapshot = JSON.stringify(this.form);
         this.toast.success('Dodano klienta.');
-        void this.router.navigate(['/sklep', this.ctx.tenantId(), 'klienci', created.id], { replaceUrl: true });
+        this.leave(['/sklep', this.ctx.tenantId(), 'klienci', created.id], true);
       }
       this.allTags.reload();
     } catch (e) {

@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Formularze panelu: jeden pasek „Niezapisane zmiany” i jeden nagłówek (2026-11-29)
+
+- **Pasek niezapisanych zmian** (`sv-unsaved-bar`, shared-ui) we wszystkich formularzach:
+  - produkt (nowy i edycja), promocja czasowa, rabat, klient, strona i wpis na blogu, Ustawienia (Ogólne, Dane firmy), Płatności, nowe zamówienie, konto użytkownika;
+  - pojawia się dopiero po zmianie (po otwarciu formularza go nie ma), ma przyciski „Odrzuć” i „Zapisz” (dla nowych: „Dodaj produkt”, „Utwórz zamówienie”…), zastąpił przyciski zapisu w nagłówkach i trzy różne paski, które były wcześniej.
+- **Nie da się wyjść bez zapisania albo odrzucenia:** strażnik trasy (`unsavedChangesGuard`, `canDeactivate`) blokuje linki, menu, przełączanie sklepu i przycisk „wstecz” przeglądarki (`canceledNavigationResolution: 'computed'` — historia zostaje na miejscu). Pasek wtedy trzęsie się i na czerwono prosi „Zapisz albo odrzuć zmiany, zanim wyjdziesz”. Zamknięcie karty z niezapisanymi zmianami pyta przeglądarka (`beforeunload`). Formularze z polami ngModel śledzi `FormChanges` (porównanie ze stanem po wczytaniu/zapisie).
+- **Wspólny nagłówek edycji** (`sv-edit-header`) jak w rabatach: przycisk wstecz, okruszki (ikona działu / lista / element), tytuł ze statusem i akcje (Duplikuj, Usuń…) — w produkcie, promocji, kliencie, stronie/wpisie, zamówieniu i nowym zamówieniu.
+- **Testy:** panel 88/88; E2E dla 7 formularzy: brak paska po otwarciu, pasek po zmianie, zablokowane wyjście z ostrzeżeniem, „Odrzuć” przywraca wartości; „wstecz” w przeglądarce zablokowane, po odrzuceniu działa; 0 błędów konsoli.
+
 ## Edytor szablonu: podglądy sekcji, spokojniejszy wygląd; dawny układ nawigacji (2026-11-29)
 
 - **„Dodaj sekcję” z podglądem:** szersze okno (3 kolumny), każda sekcja jako miniatura wyrenderowana przez sklep w stylu szablonu (z danymi sklepu i domyślną treścią, jaką szablon ma na swoich stronach), wyszukiwarka sekcji. Nowy adres SSR `/_shop/editor/section?type=…&podglad=<token>` (tylko z tokenem podglądu, bez nagłówka, stopki i nakładki edytora, `noindex`). Sekcje czekające na treść (np. odliczanie bez daty) pokazują się jak w edytorze.

@@ -14,10 +14,10 @@ import { ParcelFieldsComponent } from './parcel-fields';
 import { industryOf, storeIndustries } from './industries';
 import { StorefrontAdminApi } from '@shopivo/api-client';
 import {
-  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, FieldComponent, LoadingComponent, MoneyPipe,
-  SelectComponent, SelectOption, ToastService, icons, moneyInput, parseMoney,
+  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges, LoadingComponent,
+  MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney,
 } from '@shopivo/shared-ui';
-import { BackIconComponent } from '@shopivo/shared-ui';
+import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
@@ -48,7 +48,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductReleaseComponent, BackIconComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductReleaseComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,27 +58,18 @@ function emptyVariant(): VariantRow {
     } @else if (loadError(); as e) {
       <sv-alert tone="error" class="mt-6">{{ e }}</sv-alert>
     } @else {
-      <form (ngSubmit)="save()" novalidate>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div class="flex min-w-0 items-center gap-3">
-            <a sv-button variant="ghost" size="icon" class="group" [routerLink]="['/sklep', ctx.tenantId(), 'produkty']" aria-label="Wróć do produktów" title="Wróć">
-              <sv-back-icon icon="products" />
-            </a>
-            <div class="min-w-0">
-              <h1 class="truncate text-[22px] font-semibold tracking-[-0.01em] text-ink">{{ isNew() ? 'Nowy produkt' : (name || 'Produkt') }}</h1>
-              @if (!isNew()) {<sv-badge class="mt-1" [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>}
-            </div>
-          </div>
-          @if (canWrite) {
-            <div class="flex shrink-0 gap-2">
-              @if (!isNew()) {
-                <button sv-button type="button" variant="ghost" (click)="duplicate()" [loading]="duplicating()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
-                <button sv-button type="button" variant="ghost" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
-              }
-              <button sv-button type="submit" [loading]="saving()">{{ isNew() ? 'Dodaj produkt' : 'Zapisz zmiany' }}</button>
-            </div>
+      <form (ngSubmit)="save()" (input)="changes.touch()" (change)="changes.touch()" (click)="changes.touch()" novalidate>
+        <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisany produkt' : 'Niezapisane zmiany'"
+          [saveLabel]="isNew() ? 'Dodaj produkt' : 'Zapisz'" (save)="save()" (discard)="discard()" />
+        <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'produkty']" parent="Produkty" icon="products" [title]="isNew() ? 'Nowy produkt' : (name || 'Produkt')">
+          @if (!isNew()) {<sv-badge edit-badge [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>}
+          @if (canWrite && !isNew()) {
+            <ng-container edit-actions>
+              <button sv-button type="button" variant="secondary" size="sm" (click)="duplicate()" [loading]="duplicating()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
+              <button sv-button type="button" variant="secondary" size="sm" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
+            </ng-container>
           }
-        </div>
+        </sv-edit-header>
 
         @if (error(); as e) {<sv-alert tone="error" class="mt-5">{{ e }}</sv-alert>}
 
@@ -256,7 +247,7 @@ function emptyVariant(): VariantRow {
     </sv-dialog>
   `,
 })
-export class ProductEditPage implements OnInit {
+export class ProductEditPage implements OnInit, HasUnsavedChanges {
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(CatalogApi);
   private readonly media = inject(StorefrontAdminApi);
@@ -328,8 +319,12 @@ export class ProductEditPage implements OnInit {
 
   ngOnInit(): void {
     const id = this.productId();
-    if (id) void this.load(id);
-    else this.type = industryOf(this.industry())?.productType ?? 'PHYSICAL';
+    if (id) {
+      void this.load(id);
+    } else {
+      this.type = industryOf(this.industry())?.productType ?? 'PHYSICAL';
+      this.changes.markSaved();
+    }
   }
 
   protected brandName(): string | null {
@@ -375,6 +370,34 @@ export class ProductEditPage implements OnInit {
       onHand: v.trackInventory ? v.onHand : null, lowest: v.compareAtMinor ? v.lowestPrice30dMinor : null,
     })));
     this.combinations.set(this.variants().length);
+    this.saved = p;
+    this.changes.markSaved();
+  }
+
+  private saved: Product | null = null;
+  /** Everything the form holds (photos are saved on their own, except those waiting for a new product). */
+  protected readonly changes = new FormChanges(() => JSON.stringify([this.name, this.description, this.slug, this.seoTitle, this.seoDescription,
+    this.status, this.release, this.type, this.vat, this.brandId, this.newBrand, this.weight, this.length, this.width, this.height,
+    this.options(), this.variants(), this.categoryIds(), this.pendingImages().length]));
+  /** Set right before leaving on purpose (saved, deleted, discarded). */
+  private leaving = false;
+
+  hasUnsavedChanges(): boolean {
+    return this.canWrite && !this.leaving && this.changes.dirty();
+  }
+
+  protected discard(): void {
+    if (this.saved) {
+      this.fill(this.saved);
+      this.error.set(null);
+    } else {
+      void this.leave(['/sklep', this.ctx.tenantId(), 'produkty']);
+    }
+  }
+
+  private async leave(path: unknown[], replaceUrl = false): Promise<void> {
+    this.leaving = true;
+    if (!(await this.router.navigate(path, { replaceUrl }))) this.leaving = false;
   }
 
   private parsedOptions(): { name: string; values: string[] }[] {
@@ -513,7 +536,7 @@ export class ProductEditPage implements OnInit {
         this.fill(saved);
       } else {
         await this.uploadPending(tenant, saved.id);
-        await this.router.navigate(['/sklep', tenant, 'produkty', saved.id], { replaceUrl: true });
+        await this.leave(['/sklep', tenant, 'produkty', saved.id], true);
       }
     } catch (e) {
       const err = ApiError.from(e);
@@ -546,7 +569,7 @@ export class ProductEditPage implements OnInit {
     try {
       const copy = await firstValueFrom(this.api.duplicateProduct(this.ctx.tenantId(), this.productId()!));
       this.toast.success('Utworzono kopię jako szkic.');
-      await this.router.navigate(['/sklep', this.ctx.tenantId(), 'produkty', copy.id]);
+      await this.leave(['/sklep', this.ctx.tenantId(), 'produkty', copy.id]);
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
     } finally {
@@ -559,7 +582,7 @@ export class ProductEditPage implements OnInit {
     try {
       await firstValueFrom(this.api.deleteProduct(this.ctx.tenantId(), this.productId()!));
       this.toast.success('Usunięto produkt.');
-      await this.router.navigate(['/sklep', this.ctx.tenantId(), 'produkty']);
+      await this.leave(['/sklep', this.ctx.tenantId(), 'produkty']);
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
     } finally {

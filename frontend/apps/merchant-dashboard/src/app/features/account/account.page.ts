@@ -8,7 +8,7 @@ import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, FieldComponent, LoadingComponent,
   AvatarComponent, IconName, ToastService, controlError, describeUserAgent, icons,
 } from '@shopivo/shared-ui';
-import { BackIconComponent } from '@shopivo/shared-ui';
+import { BackIconComponent, HasUnsavedChanges, UnsavedBarComponent } from '@shopivo/shared-ui';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TopBar } from '../onboarding/top-bar';
 import { toDataURL } from 'qrcode';
@@ -23,7 +23,7 @@ interface Section { id: string; label: string; icon: IconName }
 @Component({
   selector: 'sv-account-page',
   host: { '(window:scroll)': 'onScroll()' },
-  imports: [BackIconComponent, ReactiveFormsModule, RouterLink, LucideDynamicIcon, TopBar, AvatarComponent, FieldComponent,
+  imports: [BackIconComponent, UnsavedBarComponent, ReactiveFormsModule, RouterLink, LucideDynamicIcon, TopBar, AvatarComponent, FieldComponent,
     ButtonComponent, AlertComponent, BadgeComponent, LoadingComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -270,16 +270,7 @@ interface Section { id: string; label: string; icon: IconName }
         </div>
       </div>
 
-      @if (profile.dirty) {
-        <div class="sticky bottom-5 z-20 mt-8 flex justify-center" role="region" aria-label="Niezapisane zmiany">
-          <div class="flex items-center gap-3 rounded-full bg-night py-2 pl-5 pr-2 text-white shadow-[0_16px_40px_-12px_rgba(15,18,16,0.5)]">
-            <span class="size-2 rounded-full bg-neon" aria-hidden="true"></span>
-            <span class="text-[13.5px] font-medium">Niezapisane zmiany</span>
-            <button type="button" class="h-9 rounded-full px-4 text-[13px] font-medium text-white/75 hover:bg-white/10 hover:text-white" (click)="resetProfile()">Odrzuć</button>
-            <button sv-button variant="accent" size="sm" type="submit" form="profile-form" [loading]="savingProfile()" class="!h-9">Zapisz</button>
-          </div>
-        </div>
-      }
+      <sv-unsaved-bar [dirty]="profile.dirty" [saving]="savingProfile()" (save)="saveProfile()" (discard)="resetProfile()" />
     </main>
   `,
   styles: `
@@ -287,7 +278,11 @@ interface Section { id: string; label: string; icon: IconName }
     .acc-p { margin-top: 0.15rem; font-size: 13px; line-height: 1.55; color: var(--color-ink-soft); }
   `,
 })
-export class AccountPage {
+export class AccountPage implements HasUnsavedChanges {
+  hasUnsavedChanges(): boolean {
+    return this.profile.dirty;
+  }
+
   protected readonly session = inject(SessionStore);
   private readonly api = inject(AccountApi);
   private readonly storesApi = inject(StoresApi);

@@ -6,7 +6,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import {
   ApiError, CatalogApi, DiscountCode, DiscountCodeInput, DiscountCodesApi, DiscountKind, DiscountMethod, DiscountScope, DiscountValueType,
 } from '@shopivo/api-client';
-import { AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, LoadingComponent, ToastService, icons, moneyInput, parseMoney } from '@shopivo/shared-ui';
+import { AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, HasUnsavedChanges, LoadingComponent, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { CategoryTreeSelectComponent } from '../catalog/category-tree';
 import { fromWarsaw, toWarsaw } from '../catalog/product-release';
@@ -26,7 +26,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
 @Component({
   selector: 'sv-discount-code-edit-page',
   imports: [FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent, DialogComponent,
-    CategoryTreeSelectComponent, ProductPickerComponent],
+    CategoryTreeSelectComponent, ProductPickerComponent, UnsavedBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .sec { margin-top: 28px; }
@@ -52,16 +52,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
     } @else if (loadError(); as e) {
       <sv-alert tone="error" class="mt-6">{{ e }}</sv-alert>
     } @else {
-      @if (canWrite && dirty()) {
-        <div class="fixed inset-x-0 top-3 z-40 flex justify-center px-4" role="region" aria-label="Niezapisane zmiany">
-          <div class="flex items-center gap-2 rounded-[12px] bg-night py-1.5 pl-4 pr-1.5 text-[13px] text-white shadow-[var(--shadow-pop)]">
-            <span class="mr-2">{{ isNew() ? 'Niezapisany rabat' : 'Niezapisane zmiany' }}</span>
-            <button type="button" class="rounded-[8px] px-3 py-1.5 font-medium text-white/85 hover:bg-white/10" (click)="discard()">Odrzuć</button>
-            <button type="button" class="rounded-[8px] bg-white px-3 py-1.5 font-semibold text-night hover:bg-white/90 disabled:opacity-60" [disabled]="saving()" (click)="save()">
-              {{ saving() ? 'Zapisywanie…' : 'Zapisz' }}</button>
-          </div>
-        </div>
-      }
+      <sv-unsaved-bar [dirty]="canWrite && dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisany rabat' : 'Niezapisane zmiany'" (save)="save()" (discard)="discard()" />
 
       <nav class="flex items-center gap-2 text-[13px] text-ink-muted" aria-label="Okruszki">
         <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" class="flex size-7 items-center justify-center rounded-full border border-line bg-card text-ink hover:bg-hover" aria-label="Wróć do rabatów">
@@ -319,7 +310,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
     </sv-dialog>
   `,
 })
-export class DiscountCodeEditPage implements OnInit {
+export class DiscountCodeEditPage implements OnInit, HasUnsavedChanges {
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(DiscountCodesApi);
   private readonly catalog = inject(CatalogApi);
@@ -428,7 +419,13 @@ export class DiscountCodeEditPage implements OnInit {
     this.getCategoryIds(), this.getProducts().map((p) => p.id), this.getValue(), this.maxPerOrder(), this.shipMaxOn(), this.shipMaxText(),
     this.minimum(), this.minText(), this.minQuantity(), this.limit(), this.once(), this.excludeSale(), this.startDate(), this.startTime(),
     this.endOn(), this.endDate(), this.endTime(), this.active()]));
-  protected readonly dirty = computed(() => this.isNew() || this.snapshot() !== this.initial());
+  protected readonly dirty = computed(() => this.snapshot() !== this.initial());
+  /** Set right before leaving on purpose (saved, deleted, discarded). */
+  private leaving = false;
+
+  hasUnsavedChanges(): boolean {
+    return this.canWrite && !this.leaving && this.dirty();
+  }
 
   ngOnInit(): void {
     const id = this.codeId();
@@ -525,7 +522,12 @@ export class DiscountCodeEditPage implements OnInit {
   protected discard(): void {
     const s = this.saved();
     if (s) this.fill(s);
-    else void this.router.navigate(['/sklep', this.ctx.tenantId(), 'promocje', 'kody']);
+    else this.leave(['/sklep', this.ctx.tenantId(), 'promocje', 'kody']);
+  }
+
+  private leave(path: unknown[]): void {
+    this.leaving = true;
+    void this.router.navigate(path).then((ok) => { if (!ok) this.leaving = false; });
   }
 
   private input(): DiscountCodeInput | null {
@@ -579,7 +581,7 @@ export class DiscountCodeEditPage implements OnInit {
       const c = await firstValueFrom(id ? this.api.update(this.ctx.tenantId(), id, input) : this.api.create(this.ctx.tenantId(), input));
       this.toast.success(id ? 'Zapisano rabat.' : c.method === 'CODE' ? `Kod ${c.code} gotowy — klienci wpiszą go przy kasie.` : `Rabat „${c.title}” działa w koszyku.`);
       if (id) this.fill(c);
-      else void this.router.navigate(['/sklep', this.ctx.tenantId(), 'promocje', 'kody', c.id]);
+      else this.leave(['/sklep', this.ctx.tenantId(), 'promocje', 'kody', c.id]);
     } catch (e) {
       this.error.set(ApiError.from(e).message);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -595,7 +597,7 @@ export class DiscountCodeEditPage implements OnInit {
     try {
       await firstValueFrom(this.api.remove(this.ctx.tenantId(), id));
       this.toast.success('Rabat usunięty.');
-      void this.router.navigate(['/sklep', this.ctx.tenantId(), 'promocje', 'kody']);
+      this.leave(['/sklep', this.ctx.tenantId(), 'promocje', 'kody']);
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
       this.confirmDelete.set(false);

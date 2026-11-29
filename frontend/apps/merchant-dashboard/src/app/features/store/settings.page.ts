@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,6 +7,7 @@ import { StoreIndustry, StoreSettings } from '@shopivo/shared-models';
 import {
   AlertComponent, ButtonComponent, FieldComponent, LoadingComponent, SelectComponent, SelectOption, ToastService,
   controlError, icons,
+  HasUnsavedChanges, UnsavedBarComponent,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';
@@ -43,7 +43,7 @@ const TIMEZONES: SelectOption[] = [
 
 @Component({
   selector: 'sv-settings-page',
-  imports: [IndustryPickerComponent, ReactiveFormsModule, NgTemplateOutlet, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
+  imports: [IndustryPickerComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -131,9 +131,7 @@ const TIMEZONES: SelectOption[] = [
         </div>
       </section>
 
-      @if (canEdit && general.dirty) {
-        <ng-container *ngTemplateOutlet="saveBar; context: { form: 'settings-general', busy: savingGeneral(), reset: resetGeneral.bind(this) }" />
-      }
+      <sv-unsaved-bar [dirty]="canEdit && general.dirty" [saving]="savingGeneral()" (save)="saveGeneral()" (discard)="resetGeneral()" />
     } @else {
       @if (settings.isLoading() && !settings.hasValue()) {
         <div class="mt-6"><sv-loading variant="form" /></div>
@@ -220,23 +218,10 @@ const TIMEZONES: SelectOption[] = [
             </div>
           </section>
         </form>
-        @if (canEdit && company.dirty) {
-          <ng-container *ngTemplateOutlet="saveBar; context: { form: 'settings-company', busy: savingCompany(), reset: resetCompany.bind(this) }" />
-        }
+        <sv-unsaved-bar [dirty]="canEdit && company.dirty" [saving]="savingCompany()" (save)="saveCompany()" (discard)="resetCompany()" />
       }
     }
 
-    <!-- Unsaved changes: one floating bar for the whole page (instead of a save button in every card). -->
-    <ng-template #saveBar let-form="form" let-busy="busy" let-reset="reset">
-      <div class="sticky bottom-5 z-20 mt-8 flex justify-center" role="region" aria-label="Niezapisane zmiany">
-        <div class="flex items-center gap-3 rounded-full bg-night py-2 pl-5 pr-2 text-white shadow-[0_16px_40px_-12px_rgba(15,18,16,0.5)]">
-          <span class="size-2 rounded-full bg-neon" aria-hidden="true"></span>
-          <span class="text-[13.5px] font-medium">Niezapisane zmiany</span>
-          <button type="button" class="h-9 rounded-full px-4 text-[13px] font-medium text-white/75 hover:bg-white/10 hover:text-white" (click)="reset()">Odrzuć</button>
-          <button sv-button variant="accent" size="sm" type="submit" [attr.form]="form" [loading]="busy" class="!h-9">Zapisz</button>
-        </div>
-      </div>
-    </ng-template>
   `,
   styles: `
     .settings-row { display: block; margin-top: 1.75rem; }
@@ -245,7 +230,11 @@ const TIMEZONES: SelectOption[] = [
     .settings-p { margin-top: 0.15rem; font-size: 13px; line-height: 1.55; color: var(--color-ink-soft); }
   `,
 })
-export class SettingsPage {
+export class SettingsPage implements HasUnsavedChanges {
+  hasUnsavedChanges(): boolean {
+    return this.canEdit && (this.tab() === 'company' ? this.company.dirty : this.general.dirty);
+  }
+
   protected readonly ctx = inject(StoreContext);
   protected readonly icons = icons;
   private readonly api = inject(TenantApi);

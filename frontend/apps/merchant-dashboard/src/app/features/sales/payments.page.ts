@@ -1,11 +1,13 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiError, OrdersApi } from '@shopivo/api-client';
 import {
   AlertComponent, ButtonComponent, FieldComponent, LoadingComponent, PageHeaderComponent, SectionComponent, ToastService, moneyInput,
   parseMoney,
+  HasUnsavedChanges, UnsavedBarComponent,
 } from '@shopivo/shared-ui';
+import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { OnlinePaymentsComponent } from './online-payments';
@@ -13,7 +15,7 @@ import { OnlinePaymentsComponent } from './online-payments';
 /** Payment methods: online operators (Stripe Connect, Przelewy24, PayU, Tpay) and offline ones (bank transfer, cash on delivery). */
 @Component({
   selector: 'sv-payments-page',
-  imports: [FormsModule, OnlinePaymentsComponent, PageHeaderComponent, SectionComponent, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent],
+  imports: [FormsModule, OnlinePaymentsComponent, PageHeaderComponent, SectionComponent, FieldComponent, AlertComponent, LoadingComponent, UnsavedBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Płatności" description="Metody płatności dostępne dla Twoich klientów." />
@@ -22,7 +24,8 @@ import { OnlinePaymentsComponent } from './online-payments';
     @if (settings.isLoading() && !settings.value()) {
       <sv-loading variant="form" />
     } @else {
-      <form (ngSubmit)="save()">
+      <form (ngSubmit)="save()" (input)="changes.touch()" (change)="changes.touch()" (click)="changes.touch()">
+        <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" (save)="save()" (discard)="discard()" />
         <fieldset [disabled]="!canWrite">
           <sv-section title="Przelew tradycyjny" description="Klient dostaje dane do przelewu w e-mailu z potwierdzeniem. Zamówienie oznaczasz jako opłacone po zaksięgowaniu.">
             <label class="flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="bt" [(ngModel)]="f.bankTransferEnabled" />Przyjmuj przelewy</label>
@@ -40,14 +43,11 @@ import { OnlinePaymentsComponent } from './online-payments';
           </sv-section>
         </fieldset>
         @if (error(); as e) {<sv-alert tone="error" class="mt-4">{{ e }}</sv-alert>}
-        @if (canWrite) {
-          <div class="mt-5 flex justify-end"><button sv-button type="submit" [loading]="saving()">Zapisz</button></div>
-        }
       </form>
     }
   `,
 })
-export class PaymentsPage {
+export class PaymentsPage implements HasUnsavedChanges {
   protected readonly ctx = inject(StoreContext);
   /** `?stripe=powrot|odswiez` — back from Stripe's onboarding. */
   readonly stripe = input<string>();
@@ -68,7 +68,24 @@ export class PaymentsPage {
       this.f = { bankTransferEnabled: s.bankTransferEnabled, bankAccountHolder: s.bankAccountHolder ?? '', bankAccountNumber: s.bankAccountNumber ?? '',
         bankName: s.bankName ?? '', codEnabled: s.codEnabled, unpaidCancelDays: s.unpaidCancelDays, version: s.version };
       this.fee = moneyInput(s.codFeeMinor);
+      untracked(() => this.changes.markSaved());
     });
+  }
+
+  protected readonly changes = new FormChanges(() => JSON.stringify([this.f, this.fee]));
+
+  hasUnsavedChanges(): boolean {
+    return this.canWrite && this.changes.dirty();
+  }
+
+  protected discard(): void {
+    const s = this.settings.value();
+    if (!s) return;
+    this.f = { bankTransferEnabled: s.bankTransferEnabled, bankAccountHolder: s.bankAccountHolder ?? '', bankAccountNumber: s.bankAccountNumber ?? '',
+      bankName: s.bankName ?? '', codEnabled: s.codEnabled, unpaidCancelDays: s.unpaidCancelDays, version: s.version };
+    this.fee = moneyInput(s.codFeeMinor);
+    this.error.set(null);
+    this.changes.markSaved();
   }
 
   protected async save(): Promise<void> {

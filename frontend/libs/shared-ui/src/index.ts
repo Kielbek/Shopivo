@@ -22,3 +22,5 @@ export * from './lib/back-icon';
 export * from './lib/nav-icon';
 export * from './lib/tooltip';
 export * from './lib/illustration';
+export * from './lib/unsaved';
+export * from './lib/edit-header';

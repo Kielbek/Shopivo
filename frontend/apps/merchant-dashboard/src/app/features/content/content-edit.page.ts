@@ -1,15 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
 import { ContentEntry, ContentInput, ContentKind, ContentStatus } from '@shopivo/shared-models';
 import {
-  AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, DialogComponent, FieldComponent, LoadingComponent, PageHeaderComponent,
+  AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, DialogComponent, FieldComponent, LoadingComponent,
   TabOption, TabsComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
-import { BackIconComponent } from '@shopivo/shared-ui';
+import { EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent } from '@shopivo/shared-ui';
+import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { RichPreviewComponent } from './rich-preview';
@@ -25,23 +26,23 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
 /** Editor of a page or blog post (route `tresci/nowa?rodzaj=` or `tresci/:id`). */
 @Component({
   selector: 'sv-content-edit-page',
-  imports: [BackIconComponent, DevicePreviewComponent, LegalDataFormComponent, FormsModule, RouterLink, DatePipe, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [EditHeaderComponent, UnsavedBarComponent, DevicePreviewComponent, LegalDataFormComponent, FormsModule, DatePipe, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, FieldComponent, DialogComponent, TabsComponent, RichPreviewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(input)': 'changes.touch()', '(change)': 'changes.touch()', '(click)': 'changes.touch()' },
   template: `
-    <a routerLink="../" [queryParams]="{ zakladka: kind() === 'POST' ? 'blog' : null }" class="group inline-flex items-center text-[13px] text-ink-muted hover:text-ink">
-      <sv-back-icon icon="pages" [size]="14" label="Strony i blog" />
-    </a>
     @if (id() && entry.isLoading() && !entry.value()) {
       <sv-loading class="mt-2" variant="detail" />
     } @else if (id() && entry.error()) {
       <sv-alert tone="error" class="mt-6">Nie znaleziono strony.</sv-alert>
     } @else {
-      <sv-page-header class="mt-3" [title]="heading()" [description]="kind() === 'POST' ? 'Wpis na blogu sklepu.' : 'Strona informacyjna sklepu.'">
+      <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="!!saving()" [label]="current() ? 'Niezapisane zmiany' : (kind() === 'POST' ? 'Niezapisany wpis' : 'Niezapisana strona')"
+        [saveLabel]="current()?.status === 'PUBLISHED' ? 'Zapisz i opublikuj' : 'Zapisz szkic'" (save)="save(current()?.status ?? 'DRAFT')" (discard)="discard()" />
+      <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'tresci']" [parent]="kind() === 'POST' ? 'Blog' : 'Strony'" [icon]="kind() === 'POST' ? 'pen' : 'pages'" [title]="heading()">
         @if (current(); as e) {
-          <sv-badge [tone]="e.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ e.status === 'PUBLISHED' ? 'Opublikowana' : 'Szkic' }}</sv-badge>
+          <sv-badge edit-badge [tone]="e.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ e.status === 'PUBLISHED' ? 'Opublikowana' : 'Szkic' }}</sv-badge>
         }
-      </sv-page-header>
+      </sv-edit-header>
 
       @if (current()?.systemKey) {
         <section class="sv-card mt-5 p-5" aria-labelledby="legal-panel">
@@ -202,8 +203,8 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
     </sv-dialog>
   `,
 })
-export class ContentEditPage {
-  private readonly ctx = inject(StoreContext);
+export class ContentEditPage implements OnInit, HasUnsavedChanges {
+  protected readonly ctx = inject(StoreContext);
   private readonly api = inject(ContentApi);
   private readonly admin = inject(StorefrontAdminApi);
   private readonly storesApi = inject(StoresApi);
@@ -294,9 +295,42 @@ export class ContentEditPage {
         this.loadedId = e.id;
         this.f = { title: e.title, slug: e.slug, excerpt: e.excerpt ?? '', body: e.body, showInFooter: e.showInFooter,
           seoTitle: e.seoTitle ?? '', seoDescription: e.seoDescription ?? '' };
-        untracked(() => this.bodyVersion.update((v) => v + 1));
+        untracked(() => {
+          this.bodyVersion.update((v) => v + 1);
+          this.changes.markSaved();
+        });
       }
     });
+  }
+
+  /** What the form holds, to tell whether anything changed since loading or saving. */
+  protected readonly changes = new FormChanges(() => JSON.stringify(this.f));
+  /** Set right before leaving on purpose (saved, deleted, discarded). */
+  private leaving = false;
+
+  ngOnInit(): void {
+    if (!this.id()) this.changes.markSaved();
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.canWrite && !this.leaving && this.changes.dirty();
+  }
+
+  protected discard(): void {
+    const e = this.current();
+    if (!e) {
+      void this.leave(['/sklep', this.ctx.tenantId(), 'tresci']);
+      return;
+    }
+    this.f = { title: e.title, slug: e.slug, excerpt: e.excerpt ?? '', body: e.body, showInFooter: e.showInFooter,
+      seoTitle: e.seoTitle ?? '', seoDescription: e.seoDescription ?? '' };
+    this.bodyVersion.update((v) => v + 1);
+    this.changes.markSaved();
+  }
+
+  private async leave(path: unknown[], extras: { replaceUrl?: boolean; queryParams?: Record<string, string | null> } = {}): Promise<void> {
+    this.leaving = true;
+    if (!(await this.router.navigate(path, extras))) this.leaving = false;
   }
 
   protected onBodyChange(): void {
@@ -318,8 +352,9 @@ export class ContentEditPage {
       this.loadedId = result.id;
       this.f.slug = result.slug;
       this.bodyVersion.update((v) => v + 1);
+      this.changes.markSaved();
       this.toast.success(status === 'PUBLISHED' ? 'Opublikowano.' : e?.status === 'PUBLISHED' ? 'Wycofano publikację.' : 'Zapisano szkic.');
-      if (!e) await this.router.navigate(['/sklep', this.ctx.tenantId(), 'tresci', result.id], { replaceUrl: true });
+      if (!e) await this.leave(['/sklep', this.ctx.tenantId(), 'tresci', result.id], { replaceUrl: true });
     } catch (err) {
       this.error.set(ApiError.from(err).message);
     } finally {
@@ -334,7 +369,7 @@ export class ContentEditPage {
     try {
       await firstValueFrom(this.api.delete(this.ctx.tenantId(), e.id));
       this.toast.success('Usunięto.');
-      await this.router.navigate(['/sklep', this.ctx.tenantId(), 'tresci'], { queryParams: { zakladka: e.kind === 'POST' ? 'blog' : null } });
+      await this.leave(['/sklep', this.ctx.tenantId(), 'tresci'], { queryParams: { zakladka: e.kind === 'POST' ? 'blog' : null } });
     } catch (err) {
       this.confirmDelete.set(false);
       this.error.set(ApiError.from(err).message);

@@ -9,7 +9,7 @@ import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, FieldComponent, LoadingComponent,
   MoneyPipe, ToastService, icons,
 } from '@shopivo/shared-ui';
-import { BackIconComponent } from '@shopivo/shared-ui';
+import { EditHeaderComponent } from '@shopivo/shared-ui';
 import { Observable, firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
@@ -20,7 +20,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 
 @Component({
   selector: 'sv-order-detail-page',
-  imports: [BackIconComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
+  imports: [EditHeaderComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
     LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -29,20 +29,11 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
     } @else if (order.error()) {
       <sv-alert tone="error" class="mt-6">Nie znaleziono zamówienia.</sv-alert>
     } @else if (order.value(); as o) {
-      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div class="flex min-w-0 items-center gap-3">
-          <a sv-button variant="ghost" size="icon" class="group" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" aria-label="Wróć do zamówień" title="Wróć"><sv-back-icon icon="orders" /></a>
-          <div class="min-w-0">
-            <h1 class="text-[24px] font-semibold tracking-[-0.02em] text-ink">Zamówienie #{{ o.number }}</h1>
-            <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-muted">
-              <sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge>
-              <sv-badge [tone]="paymentTone[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</sv-badge>
-              {{ o.createdAt | svDate }} · {{ o.source === 'PANEL' ? 'dodane w panelu' : 'sklep internetowy' }}
-            </p>
-          </div>
-        </div>
+      <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'zamowienia']" parent="Zamówienia" icon="orders" [title]="'Zamówienie #' + o.number">
+        <sv-badge edit-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge>
+        <sv-badge edit-badge [tone]="paymentTone[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</sv-badge>
         @if (canWrite) {
-          <div class="flex flex-wrap gap-2">
+          <div edit-actions class="flex flex-wrap gap-2">
             @if (o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
               <button sv-button variant="secondary" [loading]="busy()" (click)="run(api.markPaid(t(), o.id, o.version), 'Oznaczono jako opłacone.')">Oznacz jako opłacone</button>
             }
@@ -61,7 +52,8 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             }
           </div>
         }
-      </div>
+      </sv-edit-header>
+      <p class="mt-1 text-[13px] text-ink-muted">{{ o.createdAt | svDate }} · {{ o.source === 'PANEL' ? 'dodane w panelu' : 'sklep internetowy' }}</p>
 
       @if (o.status === 'CANCELED' && o.cancelReason) {
         <sv-alert tone="warning" class="mt-5">Anulowano: {{ o.cancelReason }}</sv-alert>

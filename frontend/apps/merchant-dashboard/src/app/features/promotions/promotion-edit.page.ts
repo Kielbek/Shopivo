@@ -5,8 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, CatalogApi, Promotion, PromotionInput, PromotionScope, PromotionType, PromotionsApi } from '@shopivo/api-client';
 import {
-  AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, FieldComponent, LoadingComponent,
-  ToastService, formatMoney, icons, moneyInput, parseMoney,
+  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges,
+  LoadingComponent, ToastService, UnsavedBarComponent, formatMoney, icons, moneyInput, parseMoney,
 } from '@shopivo/shared-ui';
 import { Subject, debounceTime, firstValueFrom, switchMap } from 'rxjs';
 import { CategoryTreeSelectComponent } from '../catalog/category-tree';
@@ -27,8 +27,8 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
  */
 @Component({
   selector: 'sv-promotion-edit-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, BackIconComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
-    FieldComponent, LoadingComponent, DialogComponent, CategoryTreeSelectComponent, OccasionCalendarComponent],
+  imports: [FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+    FieldComponent, LoadingComponent, DialogComponent, CategoryTreeSelectComponent, OccasionCalendarComponent, EditHeaderComponent, UnsavedBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -37,35 +37,27 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
       <sv-alert tone="error" class="mt-6">{{ e }}</sv-alert>
     } @else {
       <form (ngSubmit)="save()" novalidate>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div class="flex min-w-0 items-center gap-3">
-            <a sv-button variant="ghost" size="icon" class="group" [routerLink]="['/sklep', ctx.tenantId(), 'promocje']" aria-label="Wróć do promocji" title="Wróć">
-              <sv-back-icon icon="discount" />
-            </a>
-            <div class="min-w-0">
-              <h1 class="truncate text-[22px] font-semibold tracking-[-0.01em] text-ink">{{ isNew() ? 'Nowa promocja' : (name || 'Promocja') }}</h1>
-              @if (saved(); as s) {
-                <sv-badge class="mt-1" [tone]="s.status === 'ACTIVE' ? 'success' : s.status === 'SCHEDULED' ? 'info' : 'neutral'">
-                  {{ s.status === 'ACTIVE' ? 'Trwa' : s.status === 'SCHEDULED' ? 'Zaplanowana' : 'Zakończona' }}</sv-badge>
-              }
-            </div>
-          </div>
+        <sv-unsaved-bar [dirty]="canWrite && !ended() && dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisana promocja' : 'Niezapisane zmiany'"
+          [saveLabel]="isNew() ? (startNow ? 'Uruchom' : 'Zaplanuj') : 'Zapisz'" (save)="save()" (discard)="discard()" />
+        <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'promocje']" parent="Promocje" icon="schedule" [title]="isNew() ? 'Nowa promocja' : (name() || 'Promocja')">
+          @if (saved(); as s) {
+            <sv-badge edit-badge [tone]="s.status === 'ACTIVE' ? 'success' : s.status === 'SCHEDULED' ? 'info' : 'neutral'">
+              {{ s.status === 'ACTIVE' ? 'Trwa' : s.status === 'SCHEDULED' ? 'Zaplanowana' : 'Zakończona' }}</sv-badge>
+          }
           @if (canWrite) {
-            <div class="flex shrink-0 flex-wrap gap-2">
+            <ng-container edit-actions>
               @if (saved()?.status === 'ACTIVE') {
-                <button sv-button type="button" variant="ghost" (click)="confirmEnd.set(true)"><svg [lucideIcon]="icons.close" />Zakończ teraz</button>
+                <button sv-button type="button" variant="secondary" size="sm" (click)="confirmEnd.set(true)"><svg [lucideIcon]="icons.close" />Zakończ teraz</button>
               }
               @if (saved()?.deletable) {
-                <button sv-button type="button" variant="ghost" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
+                <button sv-button type="button" variant="secondary" size="sm" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
               }
-              @if (ended()) {
-                <button sv-button type="button" (click)="copy()"><svg [lucideIcon]="icons.copy" />Utwórz podobną</button>
-              } @else {
-                <button sv-button type="submit" [loading]="saving()">{{ isNew() ? (startNow ? 'Uruchom promocję' : 'Zaplanuj promocję') : 'Zapisz zmiany' }}</button>
+              @if (ended() || saved()) {
+                <button sv-button type="button" variant="secondary" size="sm" (click)="copy()"><svg [lucideIcon]="icons.copy" />Utwórz podobną</button>
               }
-            </div>
+            </ng-container>
           }
-        </div>
+        </sv-edit-header>
 
         @if (error(); as e) {<sv-alert tone="error" class="mt-5">{{ e }}</sv-alert>}
         @if (running()) {
@@ -105,12 +97,12 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                 </div>
 
                 <sv-field label="Nazwa promocji" for="pr-name" hint="Widać ją w sklepie przy cenie, np. „Black Week · promocja do 1 grudnia”.">
-                  <input id="pr-name" name="name" class="sv-input" maxlength="80" required [(ngModel)]="name" placeholder="np. Black Week" />
+                  <input id="pr-name" name="name" class="sv-input" maxlength="80" required [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="np. Black Week" />
                 </sv-field>
-                @if (!name.trim()) {
+                @if (!name().trim()) {
                   <div class="-mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Podpowiedzi nazwy">
                     @for (n of nameIdeas; track n) {
-                      <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:border-ink hover:text-ink" (click)="name = n">{{ n }}</button>
+                      <button type="button" class="rounded-full border border-line px-2.5 py-1 text-[12px] font-medium text-ink-soft hover:border-ink hover:text-ink" (click)="name.set(n)">{{ n }}</button>
                     }
                   </div>
                 }
@@ -293,7 +285,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
             <sv-card heading="Podsumowanie">
               <div class="space-y-4">
                 <div>
-                  <p class="truncate text-[14px] font-semibold text-ink">{{ name.trim() || 'Bez nazwy' }}</p>
+                  <p class="truncate text-[14px] font-semibold text-ink">{{ name().trim() || 'Bez nazwy' }}</p>
                   <p class="text-[12.5px] text-ink-soft"><b class="font-semibold tabular-nums text-ink">{{ rangeText() || '—' }}</b> · {{ scopeText() }}</p>
                 </div>
 
@@ -352,7 +344,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
       </ng-container>
     </sv-dialog>
     <sv-dialog heading="Usunąć promocję?" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
-      Promocja „{{ name }}” zostanie usunięta.
+      Promocja „{{ name() }}” zostanie usunięta.
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="confirmDelete.set(false)">Anuluj</button>
         <button sv-button variant="danger" type="button" [loading]="busy()" (click)="remove_()">Usuń</button>
@@ -360,7 +352,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
     </sv-dialog>
   `,
 })
-export class PromotionEditPage implements OnInit {
+export class PromotionEditPage implements OnInit, HasUnsavedChanges {
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(PromotionsApi);
   private readonly catalog = inject(CatalogApi);
@@ -397,7 +389,7 @@ export class PromotionEditPage implements OnInit {
   protected readonly occasionKey = signal<string | null>(null);
   protected readonly saved = signal<Promotion | null>(null);
 
-  protected name = '';
+  protected readonly name = signal('');
   protected startNow = true;
   protected readonly type = signal<PromotionType>('PERCENT');
   protected readonly valueText = signal('20');
@@ -533,6 +525,8 @@ export class PromotionEditPage implements OnInit {
     const tomorrow = toWarsaw(new Date(Date.now() + 86_400_000));
     this.startDate.set(tomorrow.date);
     this.startTime.set('00:00');
+    // A blank promotion is not "changed" yet; one started from the calendar or a copy is
+    this.initial.set(this.snapshot());
     const source = this.z();
     if (source) void this.copyFrom(source);
     const o = occasion(this.okazja());
@@ -544,7 +538,8 @@ export class PromotionEditPage implements OnInit {
     const previous = occasion(this.occasionKey());
     this.occasionKey.set(o.key);
     this.choosing.set(false);
-    if (!this.name.trim() || this.name === previous?.name || NAME_IDEAS.includes(this.name)) this.name = o.name;
+    const n = this.name();
+    if (!n.trim() || n === previous?.name || NAME_IDEAS.includes(n)) this.name.set(o.name);
     if (this.locked()) return;
     if (this.isNew() && this.type() === 'PERCENT' && (!previous || this.valueText() === String(previous.percent) || this.valueText() === '20')) {
       this.valueText.set(String(o.percent));
@@ -601,7 +596,7 @@ export class PromotionEditPage implements OnInit {
     const end = fromWarsaw(this.endDate(), this.endTime())?.getTime() ?? 0;
     const input = artFor({ occasion: this.occasionKey(), type: this.type(), valueMin: Math.min(...vs), valueMax: Math.max(...vs),
       startsAt: start, endsAt: end > start ? end : 0 }, this.ctx.membership()?.name);
-    const slug = (this.name.trim() || 'promocja').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l')
+    const slug = (this.name().trim() || 'promocja').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'promocja';
     try {
       await downloadArt(input, format, `${slug}-${format === 'wide' ? '1200x628' : '1080x1080'}.png`);
@@ -613,7 +608,7 @@ export class PromotionEditPage implements OnInit {
   private async copyFrom(id: string): Promise<void> {
     try {
       const p = await firstValueFrom(this.api.get(this.ctx.tenantId(), id));
-      this.name = p.name;
+      this.name.set(p.name);
       this.type.set(p.type);
       this.valueText.set(p.type === 'PERCENT' ? String(p.value) : moneyInput(p.value));
       this.scope.set(p.scope);
@@ -638,7 +633,7 @@ export class PromotionEditPage implements OnInit {
 
   private fill(p: Promotion): void {
     this.saved.set(p);
-    this.name = p.name;
+    this.name.set(p.name);
     this.type.set(p.type);
     this.valueText.set(p.type === 'PERCENT' ? String(p.value) : moneyInput(p.value));
     this.scope.set(p.scope);
@@ -652,6 +647,30 @@ export class PromotionEditPage implements OnInit {
     const end = toWarsaw(p.endsAt);
     this.endDate.set(end.date);
     this.endTime.set(end.time);
+    this.initial.set(this.snapshot());
+  }
+
+  /** Everything the form holds, to tell whether anything changed. */
+  private readonly snapshot = computed(() => JSON.stringify([this.name(), this.type(), this.valueText(), this.scope(), this.categoryIds(),
+    this.picked().map((p) => [p.id, p.value]), this.startNowSig(), this.startDate(), this.startTime(), this.endDate(), this.endTime(), this.occasionKey()]));
+  private readonly initial = signal('');
+  protected readonly dirty = computed(() => this.snapshot() !== this.initial());
+  /** Set right before leaving on purpose (saved, deleted, discarded). */
+  private leaving = false;
+
+  hasUnsavedChanges(): boolean {
+    return this.canWrite && !this.ended() && !this.leaving && this.dirty();
+  }
+
+  protected discard(): void {
+    const s = this.saved();
+    if (s) this.fill(s);
+    else this.leave(['/sklep', this.ctx.tenantId(), 'promocje']);
+  }
+
+  private leave(path: unknown[], extras?: { queryParams: Record<string, string> }): void {
+    this.leaving = true;
+    void this.router.navigate(path, extras).then((ok) => { if (!ok) this.leaving = false; });
   }
 
   protected setType(t: PromotionType): void {
@@ -702,7 +721,7 @@ export class PromotionEditPage implements OnInit {
 
   private input(): PromotionInput | null {
     const v = this.value();
-    if (!this.name.trim()) { this.error.set('Podaj nazwę promocji.'); return null; }
+    if (!this.name().trim()) { this.error.set('Podaj nazwę promocji.'); return null; }
     if (v === null || Number.isNaN(v) || this.valueError()) { this.error.set('Podaj poprawny rabat.'); return null; }
     if (this.scope() === 'CATEGORIES' && !this.categoryIds().length) { this.error.set('Wybierz kategorie objęte promocją.'); return null; }
     if (this.scope() === 'PRODUCTS' && !this.picked().length) { this.error.set('Dodaj produkty do promocji.'); return null; }
@@ -718,7 +737,7 @@ export class PromotionEditPage implements OnInit {
     const w = this.window();
     if ('problem' in w && w.problem) { this.error.set(w.problem); return null; }
     return {
-      name: this.name.trim(), type: this.type(), value: v, scope: this.scope(),
+      name: this.name().trim(), type: this.type(), value: v, scope: this.scope(),
       productIds: this.scope() === 'PRODUCTS' ? this.picked().map((p) => p.id) : [],
       categoryIds: this.scope() === 'CATEGORIES' ? this.categoryIds() : [],
       startsAt: this.startNow ? null : `${this.startDate()}T${this.startTime()}`,
@@ -740,7 +759,7 @@ export class PromotionEditPage implements OnInit {
       this.toast.success(p.status === 'ACTIVE' ? (id ? 'Zapisano zmiany.' : `Promocja „${p.name}” trwa — ceny w sklepie już są obniżone.`)
         : `Promocja „${p.name}” zaplanowana: ${longDate(p.startsAt)}.`);
       if (id) this.fill(p);
-      else void this.router.navigate(['/sklep', this.ctx.tenantId(), 'promocje']);
+      else this.leave(['/sklep', this.ctx.tenantId(), 'promocje']);
     } catch (e) {
       this.error.set(ApiError.from(e).message);
     } finally {
@@ -770,7 +789,7 @@ export class PromotionEditPage implements OnInit {
     try {
       await firstValueFrom(this.api.remove(this.ctx.tenantId(), id));
       this.toast.success('Promocja usunięta.');
-      void this.router.navigate(['/sklep', this.ctx.tenantId(), 'promocje']);
+      this.leave(['/sklep', this.ctx.tenantId(), 'promocje']);
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
       this.confirmDelete.set(false);

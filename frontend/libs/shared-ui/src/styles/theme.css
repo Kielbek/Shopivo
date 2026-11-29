@@ -392,3 +392,13 @@
 @media (prefers-reduced-motion: reduce) {
   .sv-shimmer, .sv-btn-busy::after { animation: none; }
 }
+
+/* The unsaved-changes bar when someone tries to leave without saving */
+@keyframes sv-shake {
+  0%, 100% { transform: translateX(0); }
+  15%, 55% { transform: translateX(-9px); }
+  35%, 75% { transform: translateX(9px); }
+  90% { transform: translateX(-3px); }
+}
+.sv-shake { animation: sv-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@media (prefers-reduced-motion: reduce) { .sv-shake { animation: none; } }
