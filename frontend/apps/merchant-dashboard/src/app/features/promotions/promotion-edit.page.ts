@@ -12,6 +12,7 @@ import { Subject, debounceTime, firstValueFrom, switchMap } from 'rxjs';
 import { CategoryTreeSelectComponent } from '../catalog/category-tree';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
 import { StoreContext } from '../store/store-context';
+import { ShowInStoreComponent } from '../storefront/show-in-store';
 import { OccasionCalendarComponent } from './occasion-calendar';
 import { Occasion, nextWindow, occasion } from './occasions';
 import { ArtFormat, artDataUrl, downloadArt } from './promo-art';
@@ -28,7 +29,8 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
 @Component({
   selector: 'sv-promotion-edit-page',
   imports: [FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
-    FieldComponent, LoadingComponent, DialogComponent, CategoryTreeSelectComponent, OccasionCalendarComponent, EditHeaderComponent, UnsavedBarComponent],
+    FieldComponent, LoadingComponent, DialogComponent, CategoryTreeSelectComponent, OccasionCalendarComponent, EditHeaderComponent, UnsavedBarComponent,
+    ShowInStoreComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -317,6 +319,9 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                 <p class="text-[12px] leading-snug text-ink-muted">Gdy na produkt działa kilka promocji, liczy się najniższa cena — rabaty się nie sumują.</p>
               </div>
             </sv-card>
+            @if (saved(); as s) {
+              @if (s.status !== 'ENDED') {<sv-show-in-store kind="PROMOTION" [ref]="s.id" [offer]="pokaz() === '1'" />}
+            }
             @if (art(); as a) {
               <sv-card heading="Grafika promocji">
                 <img [src]="a" alt="Grafika promocji" class="aspect-[1200/628] w-full rounded-[10px] border border-line" />
@@ -366,6 +371,8 @@ export class PromotionEditPage implements OnInit, HasUnsavedChanges {
   readonly z = input<string>();
   /** `?okazja=<key>`: a new promotion for an occasion of the calendar. */
   readonly okazja = input<string>();
+  /** `?pokaz=1`: just created — ask whether to show its banner in the store. */
+  readonly pokaz = input<string>();
 
   protected readonly nameIdeas = NAME_IDEAS;
   protected readonly percentPicks = PERCENT_PICKS;
@@ -759,7 +766,8 @@ export class PromotionEditPage implements OnInit, HasUnsavedChanges {
       this.toast.success(p.status === 'ACTIVE' ? (id ? 'Zapisano zmiany.' : `Promocja „${p.name}” trwa — ceny w sklepie już są obniżone.`)
         : `Promocja „${p.name}” zaplanowana: ${longDate(p.startsAt)}.`);
       if (id) this.fill(p);
-      else this.leave(['/sklep', this.ctx.tenantId(), 'promocje']);
+      // A new promotion opens with the question whether to show its banner in the store
+      else this.leave(['/sklep', this.ctx.tenantId(), 'promocje', p.id], { queryParams: { pokaz: '1' } });
     } catch (e) {
       this.error.set(ApiError.from(e).message);
     } finally {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -10,6 +10,7 @@ import {
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { ShowInStoreComponent } from '../storefront/show-in-store';
 import { CarrierAccountsComponent } from './carrier-accounts';
 
 interface Form { id: string | null; name: string; description: string; type: ShippingType; price: string; freeFrom: string; active: boolean; version: number; carrier: string; }
@@ -17,7 +18,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
 @Component({
   selector: 'sv-shipping-page',
   imports: [FormsModule, CarrierAccountsComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
-    LoadingComponent, DialogComponent, FieldComponent, SelectComponent, MoneyPipe],
+    LoadingComponent, DialogComponent, FieldComponent, SelectComponent, MoneyPipe, ShowInStoreComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Wysyłka i dostawa" description="Przewoźnicy i sposoby dostawy, które klient widzi przy zamówieniu." />
@@ -61,6 +62,10 @@ interface Form { id: string | null; name: string; description: string; type: Shi
           }
         </ul>
       }
+      @if (freeFrom() !== null) {
+        <!-- the threshold above, shown in the store if the merchant wants it -->
+        <sv-show-in-store class="mt-4" kind="FREE_SHIPPING" [offer]="offerBar()" />
+      }
     </section>
 
     <sv-dialog [heading]="form()?.id ? 'Edytuj sposób dostawy' : 'Nowy sposób dostawy'" [open]="!!form()" (closed)="form.set(null)">
@@ -103,6 +108,13 @@ export class ShippingPage {
   protected readonly typeOptions: SelectOption[] = (['COURIER', 'PARCEL_LOCKER', 'POST', 'PICKUP'] as ShippingType[])
     .map((t) => ({ value: t, label: SHIPPING_TYPE_LABELS[t] }));
   protected readonly methods = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.shippingMethods(params) });
+  /** The store's "darmowa dostawa od …": the lowest threshold of the active methods (as the store computes it). */
+  protected readonly freeFrom = computed(() => {
+    const t = (this.methods.value() ?? []).filter((m) => m.active && m.freeFromMinor !== null).map((m) => m.freeFromMinor!);
+    return t.length ? Math.min(...t) : null;
+  });
+  /** Set once a threshold was just saved: ask whether to show the bar in the store. */
+  protected readonly offerBar = signal(false);
   protected readonly form = signal<Form | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -159,6 +171,7 @@ export class ShippingPage {
     try {
       await firstValueFrom(f.id ? this.api.updateShipping(this.ctx.tenantId(), f.id, input) : this.api.createShipping(this.ctx.tenantId(), input));
       this.toast.success('Zapisano sposób dostawy.');
+      if (free !== null && input.active) this.offerBar.set(true);
       this.form.set(null);
       this.methods.reload();
     } catch (e) {

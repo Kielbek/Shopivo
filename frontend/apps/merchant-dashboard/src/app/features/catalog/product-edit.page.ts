@@ -21,6 +21,7 @@ import {
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { ShowInStoreComponent } from '../storefront/show-in-store';
 
 interface VariantRow {
   id: string | null;
@@ -49,7 +50,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductReleaseComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductReleaseComponent, ShowInStoreComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -225,6 +226,7 @@ function emptyVariant(): VariantRow {
 
             <sv-card heading="Premiera (drop)">
               <sv-product-release [(value)]="release" [status]="status" [disabled]="!canWrite" [saved]="savedRelease" />
+              @if (drop(); as d) {<sv-show-in-store class="mt-4" kind="DROP" [ref]="d.slug" [offer]="d.offer" />}
             </sv-card>
 
             <sv-card heading="Organizacja">
@@ -286,6 +288,8 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
 
   /** Route parameter; absent for "nowy". */
   readonly productId = input<string>();
+  /** `?pokaz=1`: just created with a release — ask whether to show its countdown in the store. */
+  readonly pokaz = input<string>();
 
   protected readonly statusOptions: SelectOption[] = [
     { value: 'DRAFT', label: 'Szkic', description: 'Niewidoczny w sklepie' },
@@ -313,6 +317,8 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   protected status: ProductStatus = 'DRAFT';
   protected release: ReleaseDraft = { on: false, date: '', time: '', preview: true };
   protected savedRelease: string | null = null;
+  /** An announced, upcoming drop of an active product can get a countdown on the home page; `offer` asks right after it was set. */
+  protected readonly drop = signal<{ slug: string; offer: boolean } | null>(null);
   protected type: ProductType = 'PHYSICAL';
   protected vat = '2300';
   protected brandId = '';
@@ -369,6 +375,9 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     }
   }
 
+  /** How many times the form was filled from the server (the first fill is loading, later ones are saves). */
+  private fills = 0;
+
   private fill(p: Product): void {
     this.name = p.name;
     this.description = p.description ?? '';
@@ -377,7 +386,11 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     this.seoDescription = p.seoDescription ?? '';
     this.status = p.status;
     this.release = p.release ? { on: true, ...toWarsaw(p.release.at), preview: p.release.preview } : { on: false, date: '', time: '', preview: true };
+    const newRelease = !!p.release && (this.fills > 0 ? p.release.at !== this.savedRelease : this.pokaz() === '1');
     this.savedRelease = p.release?.at ?? null;
+    this.fills++;
+    const upcoming = !!p.release && p.release.preview && Date.parse(p.release.at) > Date.now() && p.status === 'ACTIVE';
+    this.drop.set(upcoming ? { slug: p.slug, offer: newRelease } : null);
     this.type = p.type;
     this.vat = String(p.vatRateBps);
     this.brandId = p.brand?.id ?? '';
@@ -443,9 +456,9 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     }
   }
 
-  private async leave(path: unknown[], replaceUrl = false): Promise<void> {
+  private async leave(path: unknown[], replaceUrl = false, queryParams?: Record<string, string>): Promise<void> {
     this.leaving = true;
-    if (!(await this.router.navigate(path, { replaceUrl }))) this.leaving = false;
+    if (!(await this.router.navigate(path, { replaceUrl, queryParams }))) this.leaving = false;
   }
 
   private parsedOptions(): { name: string; values: string[] }[] {
@@ -584,7 +597,8 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
         this.fill(saved);
       } else {
         await this.uploadPending(tenant, saved.id);
-        await this.leave(['/sklep', tenant, 'produkty', saved.id], true);
+        // A new drop opens with the question whether to count down to it on the home page
+        await this.leave(['/sklep', tenant, 'produkty', saved.id], true, saved.release ? { pokaz: '1' } : undefined);
       }
     } catch (e) {
       const err = ApiError.from(e);

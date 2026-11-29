@@ -562,6 +562,10 @@ export interface TemplateSectionSchema { type: string; name: string; settings: T
   /** Store data the section depends on: without it the section does not show in the store (the editor explains where to set it). */
   requires?: TemplateRequirement | null; }
 export type TemplateRequirement = 'promotion' | 'release' | 'free_shipping';
+/** Sections switched on from other panel screens: a promotion's banner, the free-shipping bar, a drop's countdown. */
+export type QuickSectionKind = 'PROMOTION' | 'FREE_SHIPPING' | 'DROP';
+/** `live`: customers see the change at once (false while the store's template choice is unpublished). */
+export interface QuickSectionState { shown: boolean; live: boolean; }
 /** "Show from–to" of a section, in Polish local time ("2026-11-27T00:00"). */
 export interface TemplateSchedule { from?: string; to?: string; }
 export interface TemplateSectionDoc {

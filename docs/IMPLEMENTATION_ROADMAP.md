@@ -51,30 +51,34 @@ Infrastruktura
 - [ ] Test adapterów na sandboxach operatorów (wymaga kont testowych)
 
 ## Faza 3 — silnik e-commerce
-- [x] Produkty (szkic/aktywny/archiwum, fizyczne/cyfrowe), warianty i opcje, marki, SKU/EAN, wymiary, SEO
-- [x] Zdjęcia produktów (Faza 4a)
+- [x] Produkty (szkic/aktywny/archiwum, fizyczne/cyfrowe), warianty i opcje, marki, SKU/EAN, wymiary, SEO, opis z formatowaniem
+- [x] Zdjęcia produktów, premiery produktów (drop: zapowiedź z odliczaniem albo ukryty do premiery)
 - [x] Kategorie (drzewo), magazyn + ruchy, niskie stany
 - [x] Eksport CSV, akcje masowe · [ ] Import CSV
-- [x] Klienci sklepu (rejestr z zamówień), zgody, eksport zgód · [ ] konta klientów i adresy (Faza 4 — storefront)
-- [x] Koszyk gościa, VAT PL, koszty dostawy · [ ] rabaty (Faza 7 — marketing)
-- [x] Checkout gościa (zgody), zamówienia, statusy, historia, notatki, anulowanie · [ ] zwroty i reklamacje
+- [x] Klienci sklepu, zgody, eksport zgód, konta klientów i adresy
+- [x] Koszyk gościa, VAT PL, koszty dostawy z progiem darmowej dostawy
+- [x] Checkout, zamówienia, statusy, historia, notatki, anulowanie, zwroty i reklamacje
 - [x] Omnibus — historia cen
 - [x] Testy cyklu zamówienia, izolacji i współbieżności
 
-## Faza 4 — storefront i motywy
-- [x] Routing po hoście (SSR), cache konfiguracji sklepu (4a)
-- [x] Silnik motywów: rejestr pól i presetów (ADR-016), szkic/publikacja, podgląd tokenem (4a)
-- [x] 8 motywów: Fashion, Beauty, Electronics, Toys, Home, Sports, Automotive, Jewelry (4a)
-- [x] Publikacja sklepu z listą braków (4a)
-- [x] Strony: główna, katalog, kategoria, wyszukiwarka, produkt, koszyk, checkout, potwierdzenie (4a) · [x] strony CMS z dokumentami prawnymi, blog (4b) · [x] konto klienta (4d)
-- [x] SEO: meta, canonical, sitemap per sklep, robots.txt, JSON-LD (Product, Breadcrumb, Organization), OG (4a) · [x] przekierowania 301 (4b)
-- [x] Media: upload S3, warianty obrazów, limity (4a) · [x] EXIF (4b) · [ ] CDN (Faza 6), WebP/AVIF
-- [x] Opinie produktów od zweryfikowanych kupujących, moderacja (4c) · [x] konta klientów (4d) · [x] CAPTCHA, menu nawigacji (4e)
+## Faza 4 — sklep i szablony
+- [x] Routing po hoście (SSR), publikacja sklepu z listą braków, podgląd tokenem
+- [x] **Silnik szablonów** (pakiety Liquid w `templates/`, ADR-024) — etapy 0–6:
+  - [x] 0 analiza i format · 1 silnik + Bawiloo 1:1 · 2 zamówienie, konto, strony, blog w wyglądzie szablonu
+  - [x] 3 nowy edytor na podglądzie (sekcje, bloki, teksty w miejscu, zdjęcia, cofnij/ponów, szkic, publikacja, historia)
+  - [x] 4 Velmira, Lullora, Nordivo · 5 odliczanie, banery kampanii, „Pokazuj od–do”
+  - [x] 6 usunięcie starego silnika, Véry i starego edytora
+- [x] Kolory całego szablonu i każdej sekcji, gotowe podglądy sekcji w „Dodaj sekcję”
+- [x] Sekcje zależne od danych z panelu (baner z promocji, odliczanie z premiery, pasek darmowej dostawy) + pytanie „Pokazać w sklepie?” po ustawieniu
+- [x] Strony CMS, dokumenty prawne, blog, przekierowania 301, SEO (meta, sitemap, robots, JSON-LD)
+- [x] Opinie produktów, konta klientów (też logowanie Google), ulubione, CAPTCHA, menu, newsletter z double opt-in
+- [x] Media: upload S3, warianty obrazów, EXIF · [ ] CDN (Faza 6), WebP/AVIF ze zdjęć sprzedawcy
+- [ ] Kolejne szablony (każdy jako pakiet w `templates/`)
 
 ## Faza 5 — płatności i wysyłka sprzedawców
-- [x] Szyfrowane poświadczenia, test połączenia, statusy integracji (5a — płatności)
-- [x] Płatności online sklepów: Przelewy24, PayU, Tpay (konto sprzedawcy), webhooki, idempotencja (5a) · [ ] zwroty przez API, test na sandboxach
-- [x] Wysyłka InPost (Paczkomaty + kurier, konto sprzedawcy): wybór paczkomatu w checkoucie, przesyłki, etykiety, śledzenie, automatyczna realizacja po doręczeniu (5b) · [ ] test na sandboxie ShipX · [ ] DPD, DHL (5c)
+- [x] Szyfrowane poświadczenia, test połączenia, statusy integracji
+- [x] Płatności online sklepów: Przelewy24, PayU, Tpay, Stripe Connect · [ ] zwroty przez API, test na sandboxach
+- [x] Wysyłka: InPost ShipX, Furgonetka i Apaczka (wielu kurierów), wybór paczkomatu, etykiety, śledzenie, loga kurierów · [ ] test na sandboxach
 - [ ] Fakturownia, BaseLinker, Allegro (zakres do ustalenia)
 
 ## Faza 6 — domeny i infrastruktura chmurowa
@@ -83,9 +87,10 @@ Infrastruktura
 - [ ] IaC (Terraform), konfiguracja produkcyjna, HTTPS/HSTS
 
 ## Faza 7 — marketing, analityka, AI
-- [ ] Rabaty zaawansowane, darmowa dostawa, newsletter, porzucone koszyki, banery, rekomendacje
+- [x] Promocje czasowe (różne rabaty na produkty, kalendarz okazji, grafiki), kody rabatowe, rabaty automatyczne, darmowa dostawa
+- [x] Newsletter (zapis, eksport), polecanie produktów, przegląd sprzedaży (dowolny okres, porównanie, najlepiej sprzedające się)
+- [ ] Wysyłka newslettera z panelu, porzucone koszyki
 - [ ] GA4, GTM, Meta Pixel (z Consent Mode)
-- [ ] Analityka sklepu (agregaty dzienne), panel statystyk
 - [ ] AI: abstrakcja dostawcy, limity/koszty per dzierżawa, generowanie treści, tłumaczenia, asystent
 
 ## Faza 8 — utwardzanie i produkcja

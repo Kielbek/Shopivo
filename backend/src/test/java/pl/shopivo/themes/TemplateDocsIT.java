@@ -239,4 +239,57 @@ class TemplateDocsIT extends IntegrationTest {
         assertThat(tpl.status()).as(tpl.body()).isEqualTo(200);
         assertThat(tpl.json().get("code").asString()).isEqualTo(pl.shopivo.themes.ThemeRegistry.DEFAULT_CODE);
     }
+
+    /** "Pokazać w sklepie?" after setting up a promotion, free shipping or a drop: one click, live at once, draft kept. */
+    @Test
+    void sectionsShownFromOtherScreensGoLiveWithoutPublishingTheDraft() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("szybkie"));
+        String t = createStore(owner, "Szybkie", uniqueSlug("szybkie"));
+        String q = base(t) + "/template/quick-sections";
+        var before = owner.get(q + "?kind=FREE_SHIPPING").json();
+        assertThat(before.get("shown").asBoolean()).isFalse();
+        assertThat(before.get("live").asBoolean()).isTrue();
+
+        // An unpublished change of the merchant in the editor
+        var tpl = owner.get(base(t) + "/template").json();
+        var header = tpl.get("defaults").get("header");
+        long v = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("primary", "#8A2BE2")), "version", -1)).json().get("version").asLong();
+        assertThat(v).isGreaterThanOrEqualTo(0);
+
+        var shown = owner.post(q, Map.of("kind", "FREE_SHIPPING", "show", true));
+        assertThat(shown.status()).as(shown.body()).isEqualTo(200);
+        assertThat(shown.json().get("shown").asBoolean()).isTrue();
+        String promo = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
+        assertThat(owner.post(q, Map.of("kind", "PROMOTION", "ref", promo, "show", true)).status()).isEqualTo(200);
+        assertThat(owner.post(q, Map.of("kind", "DROP", "ref", "bluza-drop", "show", true)).status()).isEqualTo(200);
+        assertThat(owner.post(q, Map.of("kind", "FREE_SHIPPING", "show", true)).status()).as("idempotent").isEqualTo(200);
+
+        var state = owner.get(base(t) + "/template").json().get("state");
+        JsonNode published = state.get("published");
+        JsonNode liveHeader = published.get("groups").get("header");
+        assertThat(liveHeader.get("order").get(0).asString()).isEqualTo("promo-" + promo.replace("-", "").substring(20));
+        assertThat(liveHeader.get("order").get(1).asString()).isEqualTo("free-shipping");
+        assertThat(liveHeader.get("order").size()).isEqualTo(header.get("order").size() + 2);
+        assertThat(liveHeader.get("sections").get("promo-" + promo.replace("-", "").substring(20)).get("settings").get("promotion").asString()).isEqualTo(promo);
+        JsonNode home = published.get("pages").get("index");
+        assertThat(home.get("order").get(1).asString()).startsWith("drop-");
+        assertThat(published.has("colors")).as("the merchant's unpublished change stays unpublished").isFalse();
+        assertThat(state.get("draft").get("colors").get("primary").asString()).isEqualToIgnoringCase("#8A2BE2");
+        assertThat(state.get("draft").get("groups").get("header").get("sections").has("free-shipping")).isTrue();
+        assertThat(state.get("version").asLong()).as("an open editor reloads instead of overwriting").isGreaterThan(v);
+
+        // Hidden again: gone from both
+        assertThat(owner.post(q, Map.of("kind", "FREE_SHIPPING", "show", false)).json().get("shown").asBoolean()).isFalse();
+        var after = owner.get(base(t) + "/template").json().get("state");
+        assertThat(after.get("published").get("groups").get("header").get("sections").has("free-shipping")).isFalse();
+        assertThat(after.get("draft").get("groups").get("header").get("sections").has("free-shipping")).isFalse();
+        assertThat(owner.get(q + "?kind=PROMOTION&ref=" + promo).json().get("shown").asBoolean()).isTrue();
+
+        for (Map<String, Object> bad : List.<Map<String, Object>>of(Map.of("kind", "PROMOTION", "ref", "nie-uuid", "show", true),
+                Map.of("kind", "DROP", "ref", "../x", "show", true), Map.of("kind", "DROP", "show", true))) {
+            assertThat(owner.post(q, bad).code()).as(bad.toString()).isEqualTo("INVALID_REFERENCE");
+        }
+        ApiClient other = registeredUser(uniqueEmail("obcy-szybkie"));
+        assertThat(other.post(q, Map.of("kind", "FREE_SHIPPING", "show", true)).status()).isEqualTo(404);
+    }
 }

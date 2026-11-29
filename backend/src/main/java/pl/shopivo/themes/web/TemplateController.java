@@ -69,6 +69,25 @@ class TemplateController {
         return state;
     }
 
+    record QuickRequest(TemplateDocs.QuickKind kind, String ref, boolean show) {
+    }
+
+    /** Whether a section switched from another panel screen (promotion banner, free-shipping bar, drop countdown) is shown. */
+    @GetMapping("/quick-sections")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    TemplateDocs.QuickState quick(@PathVariable UUID tenantId, @org.springframework.web.bind.annotation.RequestParam TemplateDocs.QuickKind kind,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String ref) {
+        return docs.quickState(kind, ref);
+    }
+
+    /** Shows or hides it in the store at once (and in the editor's draft). */
+    @PostMapping("/quick-sections")
+    @PreAuthorize("@tenantAccess.can('THEMES_WRITE')")
+    TemplateDocs.QuickState setQuick(@PathVariable UUID tenantId, @RequestBody QuickRequest request) {
+        if (request.kind() == null) throw new pl.shopivo.shared.error.BusinessRuleException("INVALID_REFERENCE", "Brak rodzaju sekcji.");
+        return docs.setQuick(request.kind(), request.ref(), request.show());
+    }
+
     @PostMapping("/versions/{versionId}/restore")
     @PreAuthorize("@tenantAccess.can('THEMES_WRITE')")
     TemplateDocs.State restore(@PathVariable UUID tenantId, @PathVariable UUID versionId, @RequestBody RestoreRequest request) {

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
+  QuickSectionKind, QuickSectionState,
   ProductImage, PublishReadiness, Store, TemplateResponse, TemplateState, TemplateStoreDoc, ThemeResponse, ThemeState,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
@@ -68,6 +69,17 @@ export class StorefrontAdminApi {
   /** Adds the template's example products to the store as ordinary products; returns how many were created. */
   importSampleProducts(t: string, code: string): Observable<{ created: number }> {
     return this.http.post<{ created: number }>(`${this.base(t)}/theme/sample-products`, { code });
+  }
+
+  /** Whether the promotion banner / free-shipping bar / drop countdown is shown in the store. */
+  quickSection(t: string, kind: QuickSectionKind, ref: string | null = null): Observable<QuickSectionState> {
+    const params: Record<string, string> = ref ? { kind, ref } : { kind };
+    return this.http.get<QuickSectionState>(`${this.base(t)}/template/quick-sections`, { params });
+  }
+
+  /** Shows or hides it in the store at once (and in the editor's draft). */
+  setQuickSection(t: string, kind: QuickSectionKind, ref: string | null, show: boolean): Observable<QuickSectionState> {
+    return this.http.post<QuickSectionState>(`${this.base(t)}/template/quick-sections`, { kind, ref, show });
   }
 
   /** Switches the store to another template (its look is then edited in the template editor). */

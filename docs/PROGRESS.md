@@ -22,6 +22,20 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Pokazać w sklepie?” — baner promocji, pasek darmowej dostawy, odliczanie jednym kliknięciem (2026-11-29)
+
+- **Po ustawieniu panel pyta:**
+  - nowa promocja: „Pokazać baner tej promocji w sklepie?” (wąski pasek nad nagłówkiem na każdej stronie, z rabatem i odliczaniem, tylko w czasie promocji);
+  - zapisany próg „Darmowa od” w Wysyłce: „Pokazać pasek »Darmowa dostawa od …«?”;
+  - produkt z ustawioną premierą (zapowiedź, aktywny): „Dodać odliczanie do premiery na stronę główną?”.
+- **Przełącznik „W sklepie”** w tych samych miejscach (promocja, Wysyłka, karta „Premiera (drop)”): pokazuje stan i pozwala włączyć lub wyłączyć bez otwierania edytora; link „Dopasuj w edytorze”.
+- **Działa od razu:** sekcja trafia do opublikowanego wyglądu i do szkicu edytora; inne nieopublikowane zmiany z edytora zostają nieopublikowane. Otwarty edytor wczytuje nową wersję zamiast nadpisać zmianę. Gdy wybrany szablon nie jest jeszcze opublikowany, zmiana trafia do szkicu („pojawi się po opublikowaniu”).
+- **API:** `GET/POST /template/quick-sections` (`PROMOTION` + id, `FREE_SHIPPING`, `DROP` + slug); zmiana wymaga uprawnienia do wyglądu (`THEMES_WRITE`), wpis w dzienniku zdarzeń.
+- **Testy:** `TemplateDocsIT` (dodanie na żywo, idempotencja, ukrycie, nieopublikowany szkic nietknięty, błędne odwołania, inny sklep 404); panel 93/93; E2E na Velmirze: pytanie po utworzeniu promocji → baner w sklepie od razu, pasek „Darmowa dostawa od 150 zł”, ukrycie z panelu.
+- **Ograniczenia:**
+  - miejsce jest stałe (pasek nad nagłówkiem, odliczanie pod pierwszą sekcją strony głównej); zmienia się je w edytorze;
+  - pytanie przy produkcie pojawia się tylko dla „Zapowiedzi z odliczaniem” (produktu „Ukrytego do premiery” sklep nie może pokazać wcześniej).
+
 ## Etap 6: usunięty stary silnik sklepu i szablon Véra (2026-11-29)
 
 - **Sklep:** wszystkie strony renderuje silnik szablonów (`templates/<nazwa>/`). Usunięte strony, motywy i komponenty Angular witryny (`app/pages`, `app/themes`, `app/ui`, `app/core`), arkusz Tailwind witryny oraz fonty Véry. Paczka przeglądarkowa witryny ma 91 kB i nie jest serwowana (Angular zostaje tylko jako punkt wejścia buildera).
@@ -921,6 +935,7 @@ i indeksy zadań (migracja V6). Nowe testy: `ReviewRegressionIT` (5), `Backorder
 - Obrazy Docker Hub bywały limitowane (429) w środowisku deweloperskim — w CI nie jest to problem.
 
 ## Następny krok
-**Faza 5c**: DPD, zwroty płatności przez API operatorów; dalsze usprawnienia UX (lista produktów, zamówienia,
-kreator pierwszego produktu). Przed produkcją nadal: Q-06 (faktury/KSeF),
-test adapterów na sandboxach operatorów, cennik (Q-05), przegląd prawny wzorów (Q-08).
+Silnik szablonów (etapy 0–6) jest skończony. Do zrobienia wg `IMPLEMENTATION_ROADMAP.md`:
+**Faza 6** (domeny własne, SSL, infrastruktura produkcyjna), **Faza 7** (wysyłka newslettera, porzucone koszyki,
+GA4/Meta Pixel, AI), **Faza 8** (E2E w repozytorium, wydajność, monitoring, RODO, pentest). Przed produkcją nadal:
+Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach operatorów, cennik (Q-05), przegląd prawny wzorów (Q-08).

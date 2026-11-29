@@ -162,4 +162,137 @@ public class TemplateDocs {
         String doc = preview ? r.draft() : r.published();
         return new Storefront(code, doc == null ? empty() : json.readTree(doc));
     }
+
+    // ---- "Show it in the store?": sections switched on and off from the panel's other screens -------------------------
+
+    /**
+     * Sections a merchant can show in one click after setting something up elsewhere in the panel: the campaign banner of
+     * a promotion (a strip above the header, on every page), the free-shipping bar (above the header) and the countdown
+     * to a product's release (on the home page, under the first section).
+     */
+    public enum QuickKind { PROMOTION, FREE_SHIPPING, DROP }
+
+    /** {@code live}: the store's customers see the change already (false when the store's template is not yet published). */
+    public record QuickState(boolean shown, boolean live) {
+    }
+
+    private record Quick(String sectionId, String type, String place, int position, ObjectNode settings) {
+    }
+
+    private Quick quick(QuickKind kind, String ref) {
+        ObjectNode settings = json.createObjectNode();
+        return switch (kind) {
+            case PROMOTION -> {
+                UUID id;
+                try {
+                    id = UUID.fromString(ref == null ? "" : ref.strip());
+                } catch (IllegalArgumentException e) {
+                    throw new BusinessRuleException("INVALID_REFERENCE", "Nieprawidłowa promocja.");
+                }
+                settings.put("promotion", id.toString()).put("layout", "strip");
+                yield new Quick("promo-" + id.toString().replace("-", "").substring(20), "campaign-banner", "header", 0, settings);
+            }
+            case FREE_SHIPPING -> new Quick("free-shipping", "free-shipping-bar", "header", 0, settings);
+            case DROP -> {
+                String slug = ref == null ? "" : ref.strip();
+                if (!slug.matches("^[a-z0-9]+(-[a-z0-9]+)*$") || slug.length() > 200) {
+                    throw new BusinessRuleException("INVALID_REFERENCE", "Nieprawidłowy produkt.");
+                }
+                settings.put("product", slug);
+                yield new Quick("drop-" + Integer.toHexString(slug.hashCode()), "countdown", "index", 1, settings);
+            }
+        };
+    }
+
+    /** Whether the section is in the store as customers see it (or in the draft when nothing is published yet). */
+    @Transactional(readOnly = true)
+    public QuickState quickState(QuickKind kind, String ref) {
+        Quick q = quick(kind, ref);
+        TemplatePackages.Package pkg = active();
+        Row r = row();
+        boolean live = isLive(pkg);
+        // Customers' view when the template is live (nothing published yet = the template's defaults), else the draft
+        JsonNode doc = r == null || !r.code().equals(pkg.code()) ? empty()
+                : live ? (r.published() == null ? empty() : json.readTree(r.published())) : json.readTree(r.draft());
+        return new QuickState(contains(placeOf(pkg, doc, q.place()), q.sectionId()), live);
+    }
+
+    /**
+     * Shows or hides the section at once — in the published look (when this template is the live one) and in the draft,
+     * so the editor and the next publication keep it. Other unpublished changes in the draft stay unpublished.
+     */
+    @Transactional
+    public QuickState setQuick(QuickKind kind, String ref, boolean show) {
+        Quick q = quick(kind, ref);
+        TemplatePackages.Package pkg = active();
+        if (!pkg.sections().containsKey(q.type())) throw new BusinessRuleException("SECTION_NOT_AVAILABLE", "Ten szablon nie ma tej sekcji.");
+        UUID tenant = TenantContext.requireTenantId();
+        Row r = row();
+        boolean own = r != null && r.code().equals(pkg.code());
+        boolean live = isLive(pkg);
+        TemplateDocValidator validator = validator(pkg);
+        String draft = write(validator, apply(pkg, own ? json.readTree(r.draft()) : empty(), q, show));
+        String published = !live ? (r == null ? null : r.published())
+                : write(validator, apply(pkg, own && r.published() != null ? json.readTree(r.published()) : empty(), q, show));
+        if (r == null) {
+            jdbc.update("insert into store_templates (tenant_id, template_code, draft_json, published_json, published_at) values (?, ?, ?, ?, "
+                    + (published == null ? "null" : "now()") + ")", tenant, pkg.code(), draft, published);
+        } else {
+            // Bumping the version makes an open editor reload instead of overwriting this change
+            jdbc.update("update store_templates set template_code = ?, draft_json = ?, published_json = ?, published_at = case when ? then now() else published_at end, "
+                    + "updated_at = now(), version = version + 1 where tenant_id = ?", pkg.code(), draft, published, live, tenant);
+        }
+        auditLog.record(AuditEntry.tenant(show ? "template.section_shown" : "template.section_hidden", tenant, "template", null)
+                .with(Map.of("section", q.type())));
+        return new QuickState(show, live);
+    }
+
+    /** The store's live template is this one (its look can change at once). */
+    private boolean isLive(TemplatePackages.Package pkg) {
+        return themes.storefront(false).code().equals(pkg.code());
+    }
+
+    private String write(TemplateDocValidator validator, ObjectNode doc) {
+        try {
+            return json.writeValueAsString(validator.validate(doc));
+        } catch (IllegalArgumentException e) {
+            throw new BusinessRuleException("INVALID_TEMPLATE_DOC", e.getMessage());
+        }
+    }
+
+    /** The page or group as the store shows it: the merchant's version, otherwise the template's default. */
+    private JsonNode placeOf(TemplatePackages.Package pkg, JsonNode doc, String place) {
+        JsonNode own = TemplatePackages.GROUPS.contains(place) ? doc.path("groups").path(place) : doc.path("pages").path(place);
+        return own.isObject() ? own : pkg.defaults().get(place);
+    }
+
+    private static boolean contains(JsonNode place, String id) {
+        return place != null && place.path("sections").has(id);
+    }
+
+    private ObjectNode apply(TemplatePackages.Package pkg, JsonNode doc, Quick q, boolean show) {
+        ObjectNode out = doc.isObject() ? (ObjectNode) doc.deepCopy() : empty();
+        ObjectNode place = (ObjectNode) placeOf(pkg, out, q.place()).deepCopy();
+        ObjectNode sections = (ObjectNode) place.path("sections");
+        tools.jackson.databind.node.ArrayNode order = (tools.jackson.databind.node.ArrayNode) place.path("order");
+        boolean present = sections.has(q.sectionId());
+        if (show == present) {
+            // Already as asked; a hidden one ("Ukryj" in the editor) is shown again
+            if (show) ((ObjectNode) sections.get(q.sectionId())).remove("disabled");
+        } else if (show) {
+            ObjectNode s = sections.putObject(q.sectionId());
+            s.put("type", q.type());
+            s.set("settings", q.settings());
+            order.insert(Math.min(q.position(), order.size()), q.sectionId());
+        } else {
+            sections.remove(q.sectionId());
+            for (int i = order.size() - 1; i >= 0; i--) if (order.get(i).asString("").equals(q.sectionId())) order.remove(i);
+        }
+        if (TemplatePackages.GROUPS.contains(q.place())) {
+            (out.has("groups") ? (ObjectNode) out.get("groups") : out.putObject("groups")).set(q.place(), place);
+        } else {
+            (out.has("pages") ? (ObjectNode) out.get("pages") : out.putObject("pages")).set(q.place(), place);
+        }
+        return out;
+    }
 }
