@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Dodaj sekcję”: gotowe podglądy WebP (2026-11-29)
+
+- Kafelki okna „Dodaj sekcję” to teraz obrazki WebP dostarczane z szablonem (`templates/<nazwa>/assets/previews/`, 41 plików, ok. 15 KB każdy) — wczytują się od razu (~20–30 ms), bez renderowania kilkunastu stron naraz. Żywy podgląd zostaje tylko awaryjnie, gdy obrazka brak.
+- Obrazki generuje `frontend/tools/section-previews.mjs` z danych demo szablonu (`/_shop/editor/section` działa teraz także w trybie demo `?szablon=KOD`; konwersja do WebP w Chromium, bez dodatkowych bibliotek). Opis w `docs/TEMPLATE_FORMAT.md`.
+- **Testy:** E2E — 4 szablony, wszystkie kafelki obrazkami (8/9/14/10), 0 ramek, 0 błędów; panel i sklep budują się.
+
 ## Edytor produktu: opis z formatowaniem, cena z marżą, osobny magazyn (2026-11-29)
 
 - **Opis z formatowaniem** (`sv-rich-text-editor`): akapit / nagłówek / podtytuł, pogrubienie, kursywa, listy punktowana i numerowana, link, usuwanie formatowania; wklejany tekst bez formatowania. Zapisuje ten sam podzbiór Markdown co strony i blog (`toMarkdown`), więc nic wklejonego nie wstrzyknie znaczników.

@@ -252,7 +252,7 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
               <button type="button" class="group block w-full overflow-hidden rounded-[12px] border border-line bg-card text-left transition-[border-color,box-shadow] hover:border-ink-muted hover:shadow-[0_6px_20px_-12px_rgb(0_0_0/0.35)] focus-visible:border-ink"
                 (click)="addSection(t.type)">
                 @if (thumbUrl(t.type); as u) {
-                  <sv-section-thumb class="border-b border-line" [src]="u" />
+                  <sv-section-thumb class="border-b border-line" [src]="u" [image]="previewImage(t.type)" />
                 } @else {
                   <span class="block aspect-[16/9] border-b border-line bg-canvas"></span>
                 }
@@ -391,6 +391,12 @@ export class TemplateEditorPage {
       this.thumbs.set(key, url);
     }
     return url;
+  }
+
+  /** The prepared WebP of a section (templates/<name>/assets/previews/), served with the template's files. */
+  protected previewImage(type: string): string | null {
+    const t = this.tpl();
+    return t && this.origin() ? `${this.origin()}/_t/${t.code.toLowerCase()}/${t.templateVersion}/previews/${encodeURIComponent(type)}.webp` : null;
   }
 
   protected plural(n: number): string {

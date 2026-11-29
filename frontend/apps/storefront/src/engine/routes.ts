@@ -423,8 +423,9 @@ export function templateEngine(apiOrigin: string) {
     return { ctx, renderer, page, info };
   }
 
-  // Editor: one section of the template on its own, with its default content and the store's data — the thumbnails of
-  // "Dodaj sekcję" in the panel. Preview token required; no header, footer or editor overlay.
+  // Editor: one section of the template on its own, with its default content and the store's data — the live fallback
+  // of the "Dodaj sekcję" thumbnails (and the source of the WebP previews in templates/<name>/assets/previews/).
+  // Preview token or template demo required; no header, footer or editor overlay.
   router.get('/_shop/editor/section', (req, res, next) => {
     const type = typeof req.query['type'] === 'string' ? req.query['type'] : '';
     if (!/^[a-z0-9_-]{1,60}$/.test(type) || type.startsWith('main-')) {
@@ -434,7 +435,9 @@ export function templateEngine(apiOrigin: string) {
     void (async () => {
       try {
         const c = await context(req, { type: 'index' });
-        if (!c || !c.ctx.store.preview) {
+        // The merchant's own store (preview token) or a template's demo (?szablon=, public demo data — the previews
+        // shipped with the template are made from it)
+        if (!c || (!c.ctx.store.preview && !c.info.demo)) {
           res.status(403).end();
           return;
         }

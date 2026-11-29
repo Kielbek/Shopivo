@@ -173,6 +173,16 @@ Każda sekcja (poza stronami głównymi `main-…`) może mieć w dokumencie `sc
 
 Szablon v2 może mieć zrzuty swojego demo: `tpl:<kod>/preview` (komputer, 16:10) i `tpl:<kod>/preview-phone` (telefon, 9:17). Pliki leżą w `backend/src/main/resources/themes/<kod>/`. Galeria pokazuje je zamiast rysowanej miniatury. Zrzut robimy z `?szablon=KOD` po ukryciu paska podglądu.
 
+## Podglądy sekcji w „Dodaj sekcję” (`assets/previews/`)
+
+Okno „Dodaj sekcję” w edytorze pokazuje każdą sekcję jako obrazek `assets/previews/<typ-sekcji>.webp` (640 px szerokości, wycinek 1280 × 717 widoku komputera) — wczytuje się od razu, bez renderowania. Obrazki powstają z danych demo szablonu:
+
+```bash
+node frontend/tools/section-previews.mjs http://<dowolny-sklep>:4000 [bawiloo,velmira]
+```
+
+Skrypt otwiera `/_shop/editor/section?type=<typ>&szablon=<KOD>` (sekcja sama, z domyślną treścią z pierwszej strony szablonu, która jej używa, bez nagłówka i stopki) i zapisuje WebP. Uruchom go po dodaniu lub zmianie wyglądu sekcji. Gdy obrazka brak, panel pokazuje sekcję na żywo (ten sam adres z tokenem podglądu sklepu, z danymi sklepu).
+
 ## Zasady przenoszenia projektu 1:1
 
 1. CSS projektu kopiujemy bez zmian. Klasy dodane przez platformę muszą istnieć w CSS projektu. Inaczej trafiają do bloku „Shopivo additions”. Test `uses only classes its stylesheet defines` tego pilnuje.
