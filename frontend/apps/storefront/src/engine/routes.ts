@@ -9,7 +9,7 @@ import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
 } from './store-data';
-import { loadAll, loadShared, type PageDoc, type PageType, type TemplatePackage } from './template-package';
+import { loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
 /**
  * Storefront pages of stores whose template is a template package (templates/<name>/): rendered on the server from the
@@ -47,6 +47,14 @@ interface Route { type: PageType; slug?: string; post?: boolean; view?: string; 
 
 /** The store's template document (validated by the backend on save): pages and groups it changed. */
 interface StoreDoc { pages?: Partial<Record<PageType, PageDoc>>; groups?: { header?: PageDoc; footer?: PageDoc }; }
+
+/** A new section as the template's own pages use it (texts, pictures, elements), or bare defaults if no page has one. */
+export function sectionPreset(pkg: TemplatePackage, type: string): SectionDoc {
+  for (const doc of [...Object.values(pkg.pages), pkg.groups.header, pkg.groups.footer]) {
+    for (const s of Object.values(doc.sections)) if (s.type === type) return { ...s, disabled: undefined, schedule: undefined };
+  }
+  return { type, settings: {} };
+}
 
 function docsOf(doc: StoreDoc | null | undefined): RenderContext['docs'] {
   const ok = (d: unknown): d is PageDoc => !!d && typeof d === 'object' && Array.isArray((d as PageDoc).order)
@@ -414,6 +422,42 @@ export function templateEngine(apiOrigin: string) {
     };
     return { ctx, renderer, page, info };
   }
+
+  // Editor: one section of the template on its own, with its default content and the store's data — the thumbnails of
+  // "Dodaj sekcję" in the panel. Preview token required; no header, footer or editor overlay.
+  router.get('/_shop/editor/section', (req, res, next) => {
+    const type = typeof req.query['type'] === 'string' ? req.query['type'] : '';
+    if (!/^[a-z0-9_-]{1,60}$/.test(type) || type.startsWith('main-')) {
+      res.status(400).end();
+      return;
+    }
+    void (async () => {
+      try {
+        const c = await context(req, { type: 'index' });
+        if (!c || !c.ctx.store.preview) {
+          res.status(403).end();
+          return;
+        }
+        const { ctx, renderer } = c;
+        if (!renderer.pkg.sections.has(type)) {
+          res.status(404).end();
+          return;
+        }
+        const empty = { sections: {}, order: [] };
+        ctx.docs = { pages: { index: { sections: { preview: sectionPreset(renderer.pkg, type) }, order: ['preview'] } }, header: empty, footer: empty };
+        // As in the editor: a section waiting for its content (a countdown without a date…) shows a placeholder, not nothing
+        ctx.editing = true;
+        ctx.head = head(renderer.pkg, ctx.store, '', req, true, '<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>');
+        ctx.footer = footer(renderer.pkg, ctx.store, false);
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(await renderer.renderPage(ctx));
+      } catch (e) {
+        next(e);
+      }
+    })();
+  });
 
   // Pages
   router.get('/{*path}', (req, res, next) => {

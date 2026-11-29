@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Edytor szablonu: podglądy sekcji, spokojniejszy wygląd; dawny układ nawigacji (2026-11-29)
+
+- **„Dodaj sekcję” z podglądem:** szersze okno (3 kolumny), każda sekcja jako miniatura wyrenderowana przez sklep w stylu szablonu (z danymi sklepu i domyślną treścią, jaką szablon ma na swoich stronach), wyszukiwarka sekcji. Nowy adres SSR `/_shop/editor/section?type=…&podglad=<token>` (tylko z tokenem podglądu, bez nagłówka, stopki i nakładki edytora, `noindex`). Sekcje czekające na treść (np. odliczanie bez daty) pokazują się jak w edytorze.
+- **Edytor:** lista sekcji z ikoną rodzaju sekcji, uchwyt przeciągania widoczny po najechaniu, nagłówki grup (Nagłówek / strona / Stopka), spokojne „Dodaj sekcję” i „Dodaj: element”; w ustawieniach pasek ikon (wyżej, niżej, powiel, ukryj, usuń) zamiast tekstowych „↑ ↓”, wskazówki z ikonami.
+- **Nawigacja panelu:** na prośbę użytkownika wrócił dawny układ — przełącznik sklepu i konto tylko w Ustawieniach, a po wejściu w Ustawienia główny pasek zwęża się do ikon, obok kolumna ustawień. Zostały rozwijane podmenu z ikonami (Zamówienia, Produkty, Promocje, Klienci).
+- **Testy:** panel i sklep (wyniki niżej w commicie), E2E: okno dodawania sekcji we wszystkich 4 szablonach (8/9/14/10 podglądów, 0 błędów), nawigacja (komputer i telefon, bez poziomego przewijania).
+
 ## Promocje: kalendarz okazji, grafiki, różne rabaty na produkty (2026-11-29)
 
 - **Różne rabaty w jednej promocji:** przy „Wybranych produktach” każdy produkt może mieć własny rabat (np. −5%, −15%, −30%); puste pole = rabat domyślny promocji. Baza: `promotion_products.discount_value` + funkcja `promotion_value` (V31), używana przez widok `variant_prices` i przez cenę Omnibus. Trwającej promocji nie da się zmienić także w tych wartościach. API zwraca `valueMin`/`valueMax`, a sklep pokazuje w banerze kampanii „do −30%”.

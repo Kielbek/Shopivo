@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { DomSanitizer } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, CatalogApi, ContentApi, PromotionsApi, StorefrontAdminApi } from '@shopivo/api-client';
@@ -12,6 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import { buildTree } from '../catalog/category-tree';
 import { StoreContext } from '../store/store-context';
 import { ImagePickerComponent } from '../theme-editor/image-picker';
+import { SectionThumbComponent } from './section-thumb';
 import { CategoryOption, LinkOption, SettingFieldsComponent } from './setting-fields';
 import {
   Docs, History, Target, add, addBlock, canAddBlock, duplicate, duplicateBlock, fullDocs, isFixed, move, moveBlock, newSection, scheduleState, setSchedule,
@@ -56,7 +57,7 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
 @Component({
   selector: 'sv-template-editor-page',
   imports: [LucideDynamicIcon, AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, ToastOutletComponent,
-    ImagePickerComponent, SettingFieldsComponent],
+    ImagePickerComponent, SettingFieldsComponent, SectionThumbComponent],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex h-dvh flex-col bg-canvas', '(window:keydown)': 'keys($event)', '(window:message)': 'message($event)', '(window:beforeunload)': 'beforeUnload($event)' },
@@ -114,18 +115,21 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
           <div class="min-h-0 flex-1 overflow-y-auto p-2">
             @for (g of groupsInOrder; track g) {
               @let doc = docs()[g === 'page' ? page() : g];
-              @if (g === 'page') {<p class="px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{{ pageLabel() }}</p>}
-              <ul [attr.aria-label]="g === 'header' ? 'Nagłówek' : g === 'footer' ? 'Stopka' : 'Sekcje strony'" class="space-y-0.5">
+              <p class="px-2 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{{ g === 'header' ? 'Nagłówek' : g === 'footer' ? 'Stopka' : pageLabel() }}</p>
+              <ul [attr.aria-label]="g === 'header' ? 'Nagłówek' : g === 'footer' ? 'Stopka' : 'Sekcje strony'" class="space-y-px">
                 @for (id of doc.order; track id; let i = $index) {
                   @let s = doc.sections[id];
                   @let schema = schemas()[s.type];
                   @let isSel = sel()?.group === g && sel()?.section === id && !sel()?.block;
                   <li [class.opacity-50]="s.disabled">
-                    <div class="group flex items-center gap-1 rounded-[8px] pr-1 text-[13px]" [class]="isSel ? 'bg-primary-soft text-ink' : 'hover:bg-hover'"
+                    <div class="group relative flex items-center gap-1 rounded-[8px] pr-1 text-[13px] transition-colors" [class]="isSel ? 'bg-canvas text-ink ring-1 ring-line' : 'text-ink-soft hover:bg-hover hover:text-ink'"
                       [class.ring-2]="dropAt() === g + ':' + i" [attr.draggable]="!isFixed(s.type) && canWrite"
                       (dragstart)="drag = { group: g, id }" (dragover)="dragOver($event, g, i)" (drop)="dropSection($event, g, i)" (dragend)="drag = null; dropAt.set(null)">
-                      <span class="cursor-grab px-1 text-ink-muted" [class.invisible]="isFixed(s.type)" aria-hidden="true">⋮⋮</span>
-                      <button type="button" class="min-w-0 flex-1 truncate py-2 text-left font-medium" (click)="select({ group: g, section: id })">{{ schema?.name ?? s.type }}</button>
+                      <span class="grid w-5 shrink-0 cursor-grab place-items-center text-ink-muted opacity-0 transition-opacity group-hover:opacity-100" [class.invisible]="isFixed(s.type) || !canWrite" aria-hidden="true">
+                        <svg [lucideIcon]="icons.grip" [size]="14" /></span>
+                      <span class="grid size-6 shrink-0 place-items-center rounded-[6px]" [class]="isSel ? 'bg-ink text-white' : 'bg-canvas text-ink-soft'" aria-hidden="true">
+                        <svg [lucideIcon]="icons[sectionIcon(s.type)]" [size]="13" /></span>
+                      <button type="button" class="min-w-0 flex-1 truncate py-[7px] pl-1 text-left font-medium" (click)="select({ group: g, section: id })">{{ schema?.name ?? s.type }}</button>
                       @if (scheduleState(s.schedule); as st) {
                         <span class="grid size-6 place-items-center rounded" [class]="st === 'live' ? 'text-primary-strong' : 'text-ink-muted'"
                           [title]="st === 'upcoming' ? 'Zaplanowana — jeszcze niewidoczna' : st === 'ended' ? 'Czas wyświetlania minął' : 'Widoczna w zaplanowanym czasie'"
@@ -137,18 +141,18 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
                       }
                     </div>
                     @if (schema?.blocks?.length && (isSel || sel()?.section === id)) {
-                      <ul class="ml-6 space-y-0.5 border-l border-line pl-2">
+                      <ul class="mb-1 ml-[38px] space-y-px border-l border-line pl-2">
                         @for (bid of s.block_order ?? []; track bid; let j = $index) {
                           @let b = s.blocks![bid];
                           @let bSel = sel()?.section === id && sel()?.block === bid;
-                          <li class="flex items-center gap-1 rounded-[6px] text-[12px]" [class]="bSel ? 'bg-primary-soft' : 'hover:bg-hover'" [class.opacity-50]="b.disabled"
+                          <li class="group flex items-center gap-1 rounded-[6px] text-[12.5px]" [class]="bSel ? 'bg-canvas text-ink ring-1 ring-line' : 'text-ink-soft hover:bg-hover hover:text-ink'" [class.opacity-50]="b.disabled"
                             [attr.draggable]="canWrite" (dragstart)="drag = { group: g, id, block: bid }" (dragover)="dragOver($event, g, j, id)" (drop)="dropBlock($event, g, id, j)" (dragend)="drag = null; dropAt.set(null)">
-                            <span class="cursor-grab px-1 text-ink-muted" aria-hidden="true">⋮</span>
+                            <span class="grid w-4 shrink-0 cursor-grab place-items-center text-ink-muted opacity-0 group-hover:opacity-100" aria-hidden="true"><svg [lucideIcon]="icons.grip" [size]="12" /></span>
                             <button type="button" class="min-w-0 flex-1 truncate py-1.5 text-left" (click)="select({ group: g, section: id, block: bid })">{{ blockLabel(schema, b) }}</button>
                           </li>
                         }
                         @if (canWrite && canAddBlock(schema, s)) {
-                          @for (bt of schema!.blocks; track bt.type) {<li><button type="button" class="px-2 py-1.5 text-[12px] font-semibold text-primary-strong hover:underline" (click)="addBlockTo(g, id, bt.type)">+ {{ bt.name }}</button></li>}
+                          @for (bt of schema!.blocks; track bt.type) {<li><button type="button" class="flex items-center gap-1.5 rounded-[6px] px-2 py-1.5 text-[12.5px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="addBlockTo(g, id, bt.type)"><svg [lucideIcon]="icons.plus" [size]="13" />Dodaj: {{ bt.name.toLowerCase() }}</button></li>}
                         }
                       </ul>
                     }
@@ -156,11 +160,14 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
                 }
               </ul>
               @if (g === 'page' && canWrite) {
-                <button type="button" class="mt-2 w-full rounded-[8px] border border-dashed border-line px-3 py-2 text-[13px] font-semibold text-primary-strong hover:bg-hover" (click)="addTo.set('page'); adding.set(true)">+ Dodaj sekcję</button>
+                <button type="button" class="mt-1 flex w-full items-center gap-2 rounded-[8px] px-2 py-[7px] text-left text-[13px] font-medium text-ink hover:bg-hover" (click)="addTo.set('page'); adding.set(true)">
+                  <span class="grid size-6 place-items-center rounded-full border border-dashed border-ink-muted text-ink-soft"><svg [lucideIcon]="icons.plus" [size]="13" /></span>Dodaj sekcję</button>
               } @else if (canWrite && hasShared()) {
-                <button type="button" class="mt-1 w-full rounded-[8px] px-3 py-1.5 text-left text-[12px] font-semibold text-primary-strong hover:bg-hover" (click)="addTo.set(g); adding.set(true)">+ {{ g === 'header' ? 'Dodaj do nagłówka (np. pasek kampanii)' : 'Dodaj do stopki' }}</button>
+                <button type="button" class="mt-px flex w-full items-center gap-2 rounded-[8px] px-2 py-[7px] text-left text-[12.5px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="addTo.set(g); adding.set(true)"
+                  [title]="g === 'header' ? 'Np. pasek kampanii nad nagłówkiem' : ''">
+                  <span class="grid size-6 place-items-center rounded-full border border-dashed border-line text-ink-muted"><svg [lucideIcon]="icons.plus" [size]="13" /></span>{{ g === 'header' ? 'Dodaj do nagłówka' : 'Dodaj do stopki' }}</button>
               }
-              @if (g !== 'footer') {<hr class="my-2 border-line" />}
+              @if (g !== 'footer') {<hr class="mx-2 my-2 border-line" />}
             }
           </div>
         </aside>
@@ -183,15 +190,16 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
             <div class="mb-4 flex items-start justify-between gap-2">
               <div><p class="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{{ x.block ? x.sectionName : 'Sekcja' }}</p>
                 <h2 class="text-[16px] font-semibold text-ink">{{ x.title }}</h2></div>
-              <button type="button" class="rounded-[8px] p-1 text-ink-muted hover:bg-hover" aria-label="Zamknij ustawienia" (click)="select(null)">✕</button>
+              <button type="button" class="grid size-8 place-items-center rounded-[8px] text-ink-muted hover:bg-hover hover:text-ink" aria-label="Zamknij ustawienia" title="Zamknij" (click)="select(null)">
+                <svg [lucideIcon]="icons.close" [size]="16" /></button>
             </div>
             @if (canWrite && !x.fixed) {
-              <div class="mb-4 flex flex-wrap gap-1.5">
-                <button sv-button variant="secondary" size="sm" (click)="act('up')" aria-label="Przesuń wyżej">↑</button>
-                <button sv-button variant="secondary" size="sm" (click)="act('down')" aria-label="Przesuń niżej">↓</button>
-                <button sv-button variant="secondary" size="sm" (click)="act('duplicate')">Powiel</button>
-                <button sv-button variant="secondary" size="sm" (click)="act('hide')">{{ x.hidden ? 'Pokaż' : 'Ukryj' }}</button>
-                <button sv-button variant="ghost" size="sm" class="text-danger-ink" (click)="act('remove')">Usuń</button>
+              <div class="mb-4 flex items-center gap-0.5 rounded-[10px] border border-line p-0.5" role="toolbar" [attr.aria-label]="'Działania: ' + x.title">
+                @for (a of tools; track a.id) {
+                  <button type="button" class="grid h-8 flex-1 place-items-center rounded-[8px] text-ink-soft transition-colors hover:bg-hover hover:text-ink"
+                    [class.hover:text-danger-ink]="a.id === 'remove'" [title]="a.id === 'hide' ? (x.hidden ? 'Pokaż' : 'Ukryj') : a.label" [attr.aria-label]="a.id === 'hide' ? (x.hidden ? 'Pokaż' : 'Ukryj') : a.label" (click)="act(a.id)">
+                    <svg [lucideIcon]="icons[a.id === 'hide' && x.hidden ? 'eyeOff' : a.icon]" [size]="15" /></button>
+                }
               </div>
             }
             @if (canWrite && !x.block && !x.fixed) {
@@ -213,26 +221,56 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
             } @else {<p class="text-[13px] text-ink-muted">Ta część nie ma ustawień. Teksty zmienisz, klikając je na podglądzie.</p>}
           } @else {
             <h2 class="text-[15px] font-semibold text-ink">Edycja na podglądzie</h2>
-            <ul class="mt-3 space-y-2 text-[13px] text-ink-soft">
-              <li>Kliknij sekcję na podglądzie albo na liście, aby zobaczyć jej ustawienia.</li>
-              <li>Kliknij tekst, aby go poprawić od razu na stronie.</li>
-              <li>Kliknij zdjęcie, aby je wymienić.</li>
-              <li>Przeciągaj sekcje na liście po lewej, aby zmienić kolejność.</li>
-              <li>Zmiany zapisują się same jako szkic. Klienci zobaczą je po kliknięciu „Opublikuj”.</li>
+            <p class="mt-1 text-[13px] text-ink-soft">Wybierz sekcję na podglądzie albo na liście po lewej.</p>
+            <ul class="mt-4 space-y-3">
+              @for (h of hints; track h.text) {
+                <li class="flex gap-3 text-[13px] leading-snug text-ink-soft">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-[8px] bg-canvas text-ink-soft"><svg [lucideIcon]="icons[h.icon]" [size]="14" /></span>
+                  <span class="pt-1">{{ h.text }}</span>
+                </li>
+              }
             </ul>
           }
         </aside>
       </div>
     }
 
-    <sv-dialog [open]="adding()" heading="Dodaj sekcję" (closed)="adding.set(false)">
-      <ul class="grid gap-2 sm:grid-cols-2">
-        @for (t of addable(); track t.type) {
-          <li><button type="button" class="w-full rounded-[10px] border border-line p-3 text-left hover:border-primary hover:bg-hover" (click)="addSection(t.type)">
-            <span class="block text-[14px] font-semibold text-ink">{{ t.name }}</span>
-            <span class="block text-[12px] text-ink-muted">{{ t.settings.length }} ustawień{{ t.blocks.length ? ' · elementy: ' + t.blocks[0].name.toLowerCase() : '' }}</span></button></li>
-        }
-      </ul>
+    <sv-dialog [open]="adding()" [width]="1040" [heading]="addTo() === 'header' ? 'Dodaj do nagłówka' : addTo() === 'footer' ? 'Dodaj do stopki' : 'Dodaj sekcję'" (closed)="adding.set(false)">
+      @if (adding()) {
+        <div class="-mt-1 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-[13px] text-ink-soft">Tak sekcja wygląda w Twoim szablonie. Treści i zdjęcia zmienisz po dodaniu.</p>
+          @if (addable().length > 6) {
+            <label class="relative w-full sm:w-64">
+              <svg [lucideIcon]="icons.search" [size]="15" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+              <input type="search" class="sv-input !h-9 pl-9" placeholder="Szukaj sekcji…" aria-label="Szukaj sekcji" [value]="sectionQuery()" (input)="sectionQuery.set($any($event.target).value)" />
+            </label>
+          }
+        </div>
+        <ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          @for (t of addableShown(); track t.type) {
+            <li>
+              <button type="button" class="group block w-full overflow-hidden rounded-[12px] border border-line bg-card text-left transition-[border-color,box-shadow] hover:border-ink-muted hover:shadow-[0_6px_20px_-12px_rgb(0_0_0/0.35)] focus-visible:border-ink"
+                (click)="addSection(t.type)">
+                @if (thumbUrl(t.type); as u) {
+                  <sv-section-thumb class="border-b border-line" [src]="u" />
+                } @else {
+                  <span class="block aspect-[16/9] border-b border-line bg-canvas"></span>
+                }
+                <span class="flex items-center gap-2 px-3 py-2.5">
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[13.5px] font-semibold text-ink">{{ t.name }}</span>
+                    <span class="block truncate text-[12px] text-ink-muted">{{ t.blocks.length ? 'Z elementami: ' + t.blocks[0].name.toLowerCase() : plural(t.settings.length) }}</span>
+                  </span>
+                  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-canvas text-ink-soft transition-colors group-hover:bg-ink group-hover:text-white" aria-hidden="true">
+                    <svg [lucideIcon]="icons.plus" [size]="15" /></span>
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="col-span-full py-8 text-center text-[13px] text-ink-muted">Brak sekcji pasujących do „{{ sectionQuery() }}”.</li>
+          }
+        </ul>
+      }
     </sv-dialog>
 
     <sv-dialog [open]="historyOpen()" heading="Historia publikacji" (closed)="historyOpen.set(false)">
@@ -265,6 +303,27 @@ export class TemplateEditorPage {
   protected readonly devices = DEVICES;
   protected readonly pages = PAGES;
   protected readonly groupsInOrder = ['header', 'page', 'footer'];
+  protected readonly tools: { id: string; label: string; icon: IconName }[] = [
+    { id: 'up', label: 'Przesuń wyżej', icon: 'chevronUp' }, { id: 'down', label: 'Przesuń niżej', icon: 'chevronDown' },
+    { id: 'duplicate', label: 'Powiel', icon: 'copy' }, { id: 'hide', label: 'Ukryj', icon: 'eye' }, { id: 'remove', label: 'Usuń', icon: 'trash' },
+  ];
+  protected readonly hints: { icon: IconName; text: string }[] = [
+    { icon: 'pencil', text: 'Kliknij tekst na podglądzie, aby go poprawić od razu na stronie.' },
+    { icon: 'image', text: 'Kliknij zdjęcie, aby je wymienić.' },
+    { icon: 'grip', text: 'Przeciągaj sekcje na liście, aby zmienić ich kolejność.' },
+    { icon: 'plus', text: '„Dodaj sekcję” pokazuje, jak każda sekcja wygląda w Twoim szablonie.' },
+    { icon: 'eye', text: 'Zmiany zapisują się same jako szkic — klienci zobaczą je po „Opublikuj”.' },
+  ];
+
+  /** Icon of a section in the list, from its kind. */
+  protected sectionIcon(type: string): IconName {
+    const rules: [RegExp, IconName][] = [
+      [/header/, 'menu'], [/footer/, 'pages'], [/announcement|need-strip/, 'bell'], [/campaign|promo/, 'discount'], [/countdown/, 'schedule'],
+      [/newsletter/, 'mail'], [/faq/, 'help'], [/categor/, 'categories'], [/catalog|featured|arrivals|product|tabs/, 'products'],
+      [/hero|editorial|textures/, 'image'], [/combo|set/, 'box'], [/about|story|why|steps|benefits|features/, 'pages'], [/main-/, 'appearance'],
+    ];
+    return rules.find(([re]) => re.test(type))?.[1] ?? 'grid';
+  }
   protected readonly isFixed = isFixed;
   protected readonly canAddBlock = canAddBlock;
 
@@ -312,6 +371,31 @@ export class TemplateEditorPage {
   protected readonly addTo = signal<string>('page');
   protected readonly addable = computed(() => Object.values(this.schemas())
     .filter((s) => !isFixed(s.type) && (this.addTo() === 'page' || s.shared)).sort((a, b) => a.name.localeCompare(b.name, 'pl')));
+  protected readonly sectionQuery = signal('');
+  protected readonly addableShown = computed(() => {
+    const q = this.sectionQuery().trim().toLowerCase();
+    return q ? this.addable().filter((s) => s.name.toLowerCase().includes(q)) : this.addable();
+  });
+  private readonly thumbs = new Map<string, SafeResourceUrl>();
+  /** The section rendered on its own by the store (preview token), for the "Dodaj sekcję" tiles. */
+  protected thumbUrl(type: string): SafeResourceUrl | null {
+    const u = this.link.hasValue() ? this.link.value() : null;
+    if (!u || !this.origin()) return null;
+    const key = u.token + ':' + type;
+    let url = this.thumbs.get(key);
+    if (!url) {
+      const x = new URL('/_shop/editor/section', this.origin()!);
+      x.searchParams.set('type', type);
+      x.searchParams.set('podglad', u.token);
+      url = this.sanitizer.bypassSecurityTrustResourceUrl(x.toString());
+      this.thumbs.set(key, url);
+    }
+    return url;
+  }
+
+  protected plural(n: number): string {
+    return n === 1 ? '1 ustawienie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} ustawienia` : `${n} ustawień`;
+  }
   protected readonly hasShared = computed(() => Object.values(this.schemas()).some((s) => s.shared));
   protected readonly scheduleState = scheduleState;
   protected readonly deviceWidth = computed(() => DEVICES.find((d) => d.id === this.device())!.width);

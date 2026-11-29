@@ -62,6 +62,14 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         <ng-container *ngTemplateOutlet="sidebar" />
       </aside>
 
+      @if (hasSubnav()) {
+        <!-- Section navigation (settings…) next to the icon rail; on phones the page shows it inline instead. -->
+        <aside class="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-l border-nav-line [background:var(--nav-bg)] text-nav-text lg:flex" [attr.aria-label]="subnavLabel()">
+          <div class="min-h-0 flex-1 overflow-y-auto pr-2"><ng-content select="[shell-subnav]" /></div>
+          <div class="relative shrink-0 pr-2"><ng-content select="[shell-subnav-bottom]" /></div>
+        </aside>
+      }
+
       <div #panel class="flex min-w-0 flex-1 flex-col bg-card lg:my-2.5 lg:mr-2.5 lg:overflow-y-auto lg:rounded-[18px]">
         <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-card/95 px-4 backdrop-blur sm:px-6 lg:hidden">
           <button type="button" class="-ml-1 rounded-[8px] p-2 text-ink-soft hover:bg-hover lg:hidden" (click)="drawerOpen.set(true)"
@@ -94,10 +102,6 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         </button>
       </div>
 
-      @if (hasSubnav()) {
-        <div class="min-h-0 flex-1 overflow-y-auto pb-3 [scrollbar-width:thin]"><ng-content select="[shell-subnav]" /></div>
-        <div class="relative shrink-0 border-t border-nav-line px-3 py-3"><ng-content select="[shell-subnav-bottom]" /></div>
-      } @else {
       <div class="relative px-3" [class.lg:hidden]="rail()">
         <svg [lucideIcon]="icons.search" [size]="15" class="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-nav-muted" />
         <label for="sv-nav-search" class="sr-only">Szukaj w panelu</label>
@@ -157,7 +161,6 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
           <ng-content select="[shell-sidebar-bottom]" />
         </div>
       </nav>
-      }
     </ng-template>
 
     <ng-template #navItem let-item>
@@ -209,9 +212,9 @@ export class AppShellComponent {
   readonly homeLink = input<string | readonly unknown[]>('/');
   readonly logoSuffix = input<string>();
   readonly navLabel = input('Nawigacja główna');
-  /** Desktop: collapse the main navigation to an icon rail (focused tools). */
+  /** Desktop: collapse the main navigation to an icon rail (settings, focused tools). */
   readonly rail = input(false);
-  /** A section navigation (projected as [shell-subnav], e.g. settings) in place of the main one, in the same column. */
+  /** Desktop: a section navigation column next to the rail (projected as [shell-subnav]). */
   readonly hasSubnav = input(false);
   readonly subnavLabel = input('Nawigacja sekcji');
   /** Narrower reading column (forms, settings). */
