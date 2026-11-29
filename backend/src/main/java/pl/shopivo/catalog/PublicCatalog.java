@@ -119,20 +119,27 @@ public class PublicCatalog {
         return products(categorySlug, query, sort, onSale, null, promotion, pageable);
     }
 
-    /** A promotion as the store shows it (campaign banner): name, discount, window and whether it runs now. */
+    /**
+     * A promotion as the store shows it (campaign banner): name, discount, window and whether it runs now.
+     * {@code valueMax}: the largest discount it gives ("do −30%" when chosen products have their own).
+     */
     public record PromotionInfo(UUID id, String name, Promotions.DiscountType type, long value, Instant startsAt, Instant endsAt,
-            Promotions.Status status) {
+            Promotions.Status status, long valueMax, String occasion) {
     }
 
     @Transactional(readOnly = true)
     public PromotionInfo promotion(UUID id) {
         return jdbc.query("""
-                select id, name, discount_type, discount_value, starts_at, ends_at,
-                       case when starts_at > now() then 'SCHEDULED' when ends_at > now() then 'ACTIVE' else 'ENDED' end as status
+                select id, name, discount_type, discount_value, starts_at, ends_at, occasion,
+                       case when starts_at > now() then 'SCHEDULED' when ends_at > now() then 'ACTIVE' else 'ENDED' end as status,
+                       coalesce(case when scope = 'PRODUCTS' then (select max(coalesce(pp.discount_value, promotions.discount_value))
+                                                                    from promotion_products pp where pp.promotion_id = promotions.id) end,
+                                discount_value) as value_max
                 from promotions where tenant_id = ? and id = ?
                 """, (rs, i) -> new PromotionInfo(rs.getObject("id", UUID.class), rs.getString("name"),
                 Promotions.DiscountType.valueOf(rs.getString("discount_type")), rs.getLong("discount_value"),
-                rs.getTimestamp("starts_at").toInstant(), rs.getTimestamp("ends_at").toInstant(), Promotions.Status.valueOf(rs.getString("status"))),
+                rs.getTimestamp("starts_at").toInstant(), rs.getTimestamp("ends_at").toInstant(), Promotions.Status.valueOf(rs.getString("status")),
+                rs.getLong("value_max"), rs.getString("occasion")),
                 TenantContext.requireTenantId(), id).stream().findFirst().orElseThrow(() -> new NotFoundException("Nie znaleziono promocji."));
     }
 

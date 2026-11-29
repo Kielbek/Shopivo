@@ -1,6 +1,8 @@
 import { Promotion, PromotionScope, PromotionType } from '@shopivo/api-client';
 import { formatMoney, plural } from '@shopivo/shared-ui';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
+import { PLAIN_ART, artDates, occasion } from './occasions';
+import { ArtInput } from './promo-art';
 
 const ZONE = 'Europe/Warsaw';
 const SHORT = new Intl.DateTimeFormat('pl-PL', { timeZone: ZONE, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -20,7 +22,7 @@ export function discounted(type: PromotionType, value: number, priceMinor: numbe
   return value < priceMinor ? priceMinor - value : priceMinor;
 }
 
-export function scopeLabel(p: Pick<Promotion, 'scope' | 'products' | 'categories'>): string {
+export function scopeLabel(p: Pick<Promotion, 'scope'> & { products: { id: string; name: string }[]; categories: { id: string; name: string }[] }): string {
   if (p.scope === 'ALL') return 'Cały sklep';
   if (p.scope === 'CATEGORIES') {
     const names = p.categories.map((c) => c.name);
@@ -84,3 +86,20 @@ export function endPicks(startMs: number): { label: string; date: string; time: 
 /** Common promotion names in Polish shops (one click fills the name). */
 export const NAME_IDEAS = ['Black Friday', 'Black Week', 'Cyber Monday', 'Wyprzedaż', 'Weekend zniżek', 'Mikołajki', 'Last minute'];
 export const PERCENT_PICKS = [10, 15, 20, 30, 50];
+
+/** "−20%", or "−5% do −30%" when chosen products have different discounts. */
+export function rangeLabel(type: PromotionType, min: number, max: number): string {
+  return min === max ? discountLabel(type, max) : `${discountLabel(type, min)} do ${discountLabel(type, max)}`;
+}
+
+/** What the promotion's graphic shows: its occasion's style, the (largest) discount, dates and the store. */
+export function artFor(p: { occasion?: string | null; type: PromotionType; valueMin: number; valueMax: number; startsAt: number; endsAt: number },
+  store?: string): ArtInput {
+  return {
+    style: occasion(p.occasion)?.art ?? PLAIN_ART,
+    discount: discountLabel(p.type, p.valueMax).replace(',00', ''),
+    prefix: p.valueMin !== p.valueMax ? 'do' : undefined,
+    dates: p.startsAt && p.endsAt ? artDates(p.startsAt, p.endsAt) : undefined,
+    store,
+  };
+}

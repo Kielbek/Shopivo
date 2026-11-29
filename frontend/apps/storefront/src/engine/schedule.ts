@@ -75,10 +75,14 @@ export function toTplPromotion(p: { name: string; endsAt: string } | null | unde
 const PLN = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
 
 /** A promotion from the store API (campaign banner linked to it). */
-export interface ApiPromotionInfo { id: string; name: string; type: 'PERCENT' | 'AMOUNT'; value: number; startsAt: string; endsAt: string; status: 'SCHEDULED' | 'ACTIVE' | 'ENDED'; }
+export interface ApiPromotionInfo {
+  id: string; name: string; type: 'PERCENT' | 'AMOUNT'; value: number; startsAt: string; endsAt: string; status: 'SCHEDULED' | 'ACTIVE' | 'ENDED';
+  /** Largest discount (chosen products may have their own). */
+  valueMax?: number;
+}
 
 /**
- * What a template gets for a `promotion` setting: name, discount label ("−20%", "−30 zł"), whether it runs now, its end
+ * What a template gets for a `promotion` setting: name, discount label ("−20%", "−30 zł", "do −30%"), whether it runs now, its end
  * (like a date-time setting, for a countdown) and the link to its products.
  */
 export function toTplPromotionInfo(p: ApiPromotionInfo | null, now = Date.now()) {
@@ -88,7 +92,10 @@ export function toTplPromotionInfo(p: ApiPromotionInfo | null, now = Date.now())
   const running = start <= now && end > now;
   const left = Math.max(0, Math.floor((end - now) / 1000));
   const two = (n: number) => String(n).padStart(2, '0');
-  const discount = p.type === 'PERCENT' ? `−${p.value}%` : '−' + PLN.format(p.value / 100).replace(',00', '');
+  // Products with their own discounts: the banner promises the largest one ("do −30%")
+  const max = p.valueMax ?? p.value;
+  const label = (v: number) => (p.type === 'PERCENT' ? `−${v}%` : '−' + PLN.format(v / 100).replace(',00', ''));
+  const discount = max !== p.value ? `do ${label(max)}` : label(p.value);
   return {
     id: p.id, name: p.name, discount, running, scheduled: start > now, ended: end <= now,
     url: '/produkty?promocja=' + encodeURIComponent(p.id),

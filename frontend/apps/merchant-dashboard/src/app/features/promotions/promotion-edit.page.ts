@@ -12,9 +12,13 @@ import { Subject, debounceTime, firstValueFrom, switchMap } from 'rxjs';
 import { CategoryTreeSelectComponent } from '../catalog/category-tree';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
 import { StoreContext } from '../store/store-context';
-import { NAME_IDEAS, PERCENT_PICKS, SCOPE_TITLES, discountLabel, discounted, duration, endPicks, longDate } from './promotion-helpers';
+import { OccasionCalendarComponent } from './occasion-calendar';
+import { Occasion, nextWindow, occasion } from './occasions';
+import { ArtFormat, artDataUrl, downloadArt } from './promo-art';
+import { NAME_IDEAS, PERCENT_PICKS, SCOPE_TITLES, artFor, discountLabel, discounted, duration, endPicks, longDate, rangeLabel } from './promotion-helpers';
 
-interface Picked { id: string; name: string; priceMinor?: number; thumbnailUrl?: string | null; }
+/** A chosen product; {@code value}: its own discount as typed (empty: the promotion's). */
+interface Picked { id: string; name: string; priceMinor?: number | null; thumbnailUrl?: string | null; value: string; }
 
 /**
  * Create / edit a timed promotion in three steps on one screen: the discount, which products, and when. A summary
@@ -24,7 +28,7 @@ interface Picked { id: string; name: string; priceMinor?: number; thumbnailUrl?:
 @Component({
   selector: 'sv-promotion-edit-page',
   imports: [FormsModule, RouterLink, LucideDynamicIcon, BackIconComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
-    FieldComponent, LoadingComponent, DialogComponent, CategoryTreeSelectComponent],
+    FieldComponent, LoadingComponent, DialogComponent, CategoryTreeSelectComponent, OccasionCalendarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -75,6 +79,31 @@ interface Picked { id: string; name: string; priceMinor?: number; thumbnailUrl?:
           <fieldset class="min-w-0 space-y-4" [disabled]="!canWrite || ended()">
             <sv-card heading="1. Rabat">
               <div class="space-y-5">
+                <div>
+                  <p class="mb-2 text-[13px] font-medium text-ink">Okazja <span class="font-normal text-ink-muted">(opcjonalnie)</span></p>
+                  @if (occ(); as o) {
+                    <div class="flex items-center gap-3 rounded-[12px] border border-line p-2">
+                      <img [src]="occArt()" alt="" class="aspect-[1200/628] w-24 shrink-0 rounded-[8px]" />
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate text-[13.5px] font-semibold text-ink">{{ o.name }}</p>
+                        <p class="text-[12px] leading-snug text-ink-muted">{{ o.pitch }}</p>
+                      </div>
+                      @if (canWrite && !ended()) {
+                        <button sv-button type="button" size="sm" variant="secondary" (click)="choosing.set(true)">Zmień</button>
+                        <button sv-button type="button" size="icon" variant="ghost" aria-label="Bez okazji" title="Bez okazji" (click)="occasionKey.set(null)">
+                          <svg [lucideIcon]="icons.close" [size]="16" /></button>
+                      }
+                    </div>
+                  } @else {
+                    <button type="button" class="flex w-full items-center gap-3 rounded-[12px] border border-dashed border-line px-3 py-2.5 text-left hover:border-ink-muted"
+                      (click)="choosing.set(true)">
+                      <span class="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-canvas text-ink-soft"><svg [lucideIcon]="icons.calendar" [size]="17" /></span>
+                      <span class="min-w-0"><span class="block text-[13px] font-medium text-ink">Wybierz z kalendarza okazji</span>
+                        <span class="block text-[12px] text-ink-muted">Black Week, Mikołajki, Dzień Matki… — podpowie termin i doda grafikę.</span></span>
+                    </button>
+                  }
+                </div>
+
                 <sv-field label="Nazwa promocji" for="pr-name" hint="Widać ją w sklepie przy cenie, np. „Black Week · promocja do 1 grudnia”.">
                   <input id="pr-name" name="name" class="sv-input" maxlength="80" required [(ngModel)]="name" placeholder="np. Black Week" />
                 </sv-field>
@@ -99,7 +128,7 @@ interface Picked { id: string; name: string; priceMinor?: number; thumbnailUrl?:
                 </div>
 
                 <div class="flex flex-wrap items-end gap-3">
-                  <sv-field class="w-40" [label]="type() === 'PERCENT' ? 'Rabat (%)' : 'Rabat (zł)'" for="pr-value" [error]="valueError()">
+                  <sv-field class="w-40" [label]="(type() === 'PERCENT' ? 'Rabat (%)' : 'Rabat (zł)') + (scope() === 'PRODUCTS' ? ' domyślny' : '')" for="pr-value" [error]="valueError()">
                     <div class="relative">
                       <input id="pr-value" name="value" class="sv-input pr-10 tabular-nums" inputmode="decimal" [disabled]="locked()"
                         [ngModel]="valueText()" (ngModelChange)="valueText.set($event)" [placeholder]="type() === 'PERCENT' ? '20' : '30,00'" />
@@ -116,6 +145,9 @@ interface Picked { id: string; name: string; priceMinor?: number; thumbnailUrl?:
                     </div>
                   }
                 </div>
+                @if (scope() === 'PRODUCTS') {
+                  <p class="-mt-2 text-[12px] leading-snug text-ink-muted">Przy wybranych produktach każdy może mieć własny rabat (np. −5%, −15%, −30%) — ustawisz go w kroku 2.</p>
+                }
                 @if (type() === 'AMOUNT') {
                   <p class="-mt-2 text-[12px] leading-snug text-ink-muted">Kwota odejmowana od ceny każdej sztuki. Nie obniży produktów tańszych niż rabat — nic nie będzie za darmo.</p>
                 }
@@ -173,14 +205,34 @@ interface Picked { id: string; name: string; priceMinor?: number; thumbnailUrl?:
                     }
                   }
                   @if (picked().length) {
-                    <p class="text-[12px] font-medium text-ink-soft">W promocji: {{ picked().length }}</p>
-                    <ul class="flex flex-wrap gap-1.5" aria-label="Produkty w promocji">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                      <p class="text-[12px] font-medium text-ink-soft">W promocji: {{ picked().length }}</p>
+                      <p class="text-[12px] text-ink-muted">Puste pole = rabat domyślny ({{ discountText() || '—' }})</p>
+                    </div>
+                    <ul class="divide-y divide-line rounded-[10px] border border-line" aria-label="Produkty w promocji">
                       @for (p of picked(); track p.id) {
-                        <li class="inline-flex max-w-full items-center gap-1 rounded-full bg-primary-soft py-0.5 pl-2.5 pr-1 text-[12px] text-primary-strong">
-                          <span class="truncate">{{ p.name }}</span>
+                        <li class="flex flex-wrap items-center gap-3 px-3 py-2 sm:flex-nowrap">
+                          <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
+                            @if (p.thumbnailUrl) {<img [src]="p.thumbnailUrl" alt="" class="size-full object-cover" />} @else {<svg [lucideIcon]="icons.image" [size]="14" />}
+                          </span>
+                          <span class="min-w-0 flex-1">
+                            <span class="block truncate text-[13px] font-medium text-ink">{{ p.name }}</span>
+                            @if (p.priceMinor) {
+                              <span class="flex flex-wrap gap-x-1.5 text-[12px] tabular-nums text-ink-muted">
+                                @if (after(p); as a) {<b class="font-semibold text-ink">{{ money(a) }}</b><del>{{ money(p.priceMinor) }}</del>} @else {<span>{{ money(p.priceMinor) }}</span>}
+                              </span>
+                            }
+                          </span>
+                          <label class="relative w-28 shrink-0">
+                            <span class="sr-only">Rabat dla: {{ p.name }}</span>
+                            <input class="sv-input h-9 pr-9 text-right tabular-nums" inputmode="decimal" [name]="'v-' + p.id" [disabled]="locked()"
+                              [class.border-danger]="!!ownError(p)" [attr.aria-invalid]="!!ownError(p)" [title]="ownError(p) ?? ''"
+                              [placeholder]="defaultPlaceholder()" [ngModel]="p.value" (ngModelChange)="setOwn(p.id, $event)" />
+                            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">{{ type() === 'PERCENT' ? '%' : 'zł' }}</span>
+                          </label>
                           @if (!locked()) {
-                            <button type="button" class="rounded-full p-0.5 hover:bg-primary/15" [attr.aria-label]="'Usuń z promocji: ' + p.name" (click)="remove(p.id)">
-                              <svg [lucideIcon]="icons.close" [size]="12" /></button>
+                            <button type="button" class="shrink-0 rounded-[8px] p-1.5 text-ink-muted hover:bg-hover hover:text-ink" [attr.aria-label]="'Usuń z promocji: ' + p.name" (click)="remove(p.id)">
+                              <svg [lucideIcon]="icons.close" [size]="15" /></button>
                           }
                         </li>
                       }
@@ -240,12 +292,9 @@ interface Picked { id: string; name: string; priceMinor?: number; thumbnailUrl?:
           <aside class="min-w-0 space-y-4 xl:sticky xl:top-4 xl:self-start" aria-label="Podsumowanie promocji">
             <sv-card heading="Podsumowanie">
               <div class="space-y-4">
-                <div class="flex items-center gap-3">
-                  <span class="flex size-14 shrink-0 items-center justify-center rounded-[14px] bg-primary-soft text-[16px] font-bold tabular-nums text-primary-strong">{{ discountText() || '—' }}</span>
-                  <div class="min-w-0">
-                    <p class="truncate text-[14px] font-semibold text-ink">{{ name.trim() || 'Bez nazwy' }}</p>
-                    <p class="text-[12.5px] text-ink-soft">{{ scopeText() }}</p>
-                  </div>
+                <div>
+                  <p class="truncate text-[14px] font-semibold text-ink">{{ name.trim() || 'Bez nazwy' }}</p>
+                  <p class="text-[12.5px] text-ink-soft"><b class="font-semibold tabular-nums text-ink">{{ rangeText() || '—' }}</b> · {{ scopeText() }}</p>
                 </div>
 
                 @if (example(); as ex) {
@@ -276,11 +325,25 @@ interface Picked { id: string; name: string; priceMinor?: number; thumbnailUrl?:
                 <p class="text-[12px] leading-snug text-ink-muted">Gdy na produkt działa kilka promocji, liczy się najniższa cena — rabaty się nie sumują.</p>
               </div>
             </sv-card>
+            @if (art(); as a) {
+              <sv-card heading="Grafika promocji">
+                <img [src]="a" alt="Grafika promocji" class="aspect-[1200/628] w-full rounded-[10px] border border-line" />
+                <p class="mt-2 text-[12px] leading-snug text-ink-muted">Tworzy się sama z okazji, rabatu i terminu. Pobierz ją do social mediów albo newslettera.</p>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <button sv-button type="button" size="sm" variant="secondary" (click)="download('wide')"><svg [lucideIcon]="icons.download" />Baner 1200×628</button>
+                  <button sv-button type="button" size="sm" variant="secondary" (click)="download('square')"><svg [lucideIcon]="icons.download" />Post 1080×1080</button>
+                </div>
+              </sv-card>
+            }
           </aside>
         </div>
       </form>
     }
 
+    <sv-dialog heading="Kalendarz okazji" [width]="760" [open]="choosing()" (closed)="choosing.set(false)">
+      <p class="-mt-1 mb-1 text-[13px] text-ink-soft">Wybierz okazję — podpowiemy nazwę, najbliższy termin i dobierzemy grafikę. Wszystko możesz potem zmienić.</p>
+      <sv-occasion-calendar mode="pick" [selected]="occasionKey()" (picked)="applyOccasion($event)" />
+    </sv-dialog>
     <sv-dialog heading="Zakończyć promocję teraz?" [open]="confirmEnd()" (closed)="confirmEnd.set(false)">
       Ceny od razu wrócą do zwykłych. Tej promocji nie da się wznowić — możesz utworzyć nową.
       <ng-container dialog-actions>
@@ -309,6 +372,8 @@ export class PromotionEditPage implements OnInit {
   readonly promotionId = input<string>();
   /** `?z=<id>`: start a new promotion from an existing one's settings. */
   readonly z = input<string>();
+  /** `?okazja=<key>`: a new promotion for an occasion of the calendar. */
+  readonly okazja = input<string>();
 
   protected readonly nameIdeas = NAME_IDEAS;
   protected readonly percentPicks = PERCENT_PICKS;
@@ -328,6 +393,8 @@ export class PromotionEditPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly confirmEnd = signal(false);
   protected readonly confirmDelete = signal(false);
+  protected readonly choosing = signal(false);
+  protected readonly occasionKey = signal<string | null>(null);
   protected readonly saved = signal<Promotion | null>(null);
 
   protected name = '';
@@ -374,6 +441,34 @@ export class PromotionEditPage implements OnInit {
     const v = this.value();
     return v === null || Number.isNaN(v) || this.valueError() ? '' : discountLabel(this.type(), v);
   });
+  protected readonly defaultPlaceholder = computed(() => {
+    const v = this.value();
+    return v === null || Number.isNaN(v) ? '' : this.type() === 'PERCENT' ? String(v) : moneyInput(v);
+  });
+  /** Discounts actually given: the default, or each chosen product's own. */
+  private readonly values = computed<number[]>(() => {
+    const v = this.value();
+    if (v === null || Number.isNaN(v) || this.valueError()) return [];
+    if (this.scope() !== 'PRODUCTS' || !this.picked().length) return [v];
+    return this.picked().map((p) => this.own(p) ?? v).filter((x) => !Number.isNaN(x));
+  });
+  protected readonly rangeText = computed(() => {
+    const vs = this.values();
+    return vs.length ? rangeLabel(this.type(), Math.min(...vs), Math.max(...vs)) : '';
+  });
+  protected readonly occ = computed(() => occasion(this.occasionKey()));
+  protected readonly occArt = computed(() => {
+    const o = this.occ();
+    return o ? artDataUrl({ style: o.art, discount: this.discountText() || `−${o.percent}%` }) : '';
+  });
+  protected readonly art = computed(() => {
+    const vs = this.values();
+    if (!vs.length) return '';
+    const start = this.startMs() ?? 0;
+    const end = fromWarsaw(this.endDate(), this.endTime())?.getTime() ?? 0;
+    return artDataUrl(artFor({ occasion: this.occasionKey(), type: this.type(), valueMin: Math.min(...vs), valueMax: Math.max(...vs),
+      startsAt: start, endsAt: end > start ? end : 0 }, this.ctx.membership()?.name));
+  });
   protected readonly scopeText = computed(() => {
     if (this.scope() === 'ALL') return 'Cały sklep';
     if (this.scope() === 'CATEGORIES') {
@@ -389,7 +484,7 @@ export class PromotionEditPage implements OnInit {
     if (v === null || Number.isNaN(v) || this.valueError()) return null;
     const withPrice = this.picked().find((p) => p.priceMinor);
     const before = withPrice?.priceMinor ?? 10_000;
-    const after = discounted(this.type(), v, before);
+    const after = discounted(this.type(), (withPrice && this.own(withPrice)) || v, before);
     return { label: withPrice ? withPrice.name : 'Przykład: produkt za 100 zł', before, after };
   });
 
@@ -418,7 +513,7 @@ export class PromotionEditPage implements OnInit {
     })).subscribe({
       next: (page) => {
         this.searching.set(false);
-        this.results.set(page.items.map((r) => ({ id: r.id, name: r.name, priceMinor: r.minPriceMinor, thumbnailUrl: r.thumbnailUrl })));
+        this.results.set(page.items.map((r) => ({ id: r.id, name: r.name, priceMinor: r.minPriceMinor, thumbnailUrl: r.thumbnailUrl, value: '' })));
       },
       error: () => this.searching.set(false),
     });
@@ -440,6 +535,79 @@ export class PromotionEditPage implements OnInit {
     this.startTime.set('00:00');
     const source = this.z();
     if (source) void this.copyFrom(source);
+    const o = occasion(this.okazja());
+    if (o && !source) this.applyOccasion(o);
+  }
+
+  /** Occasion chosen: its name (unless the merchant typed one), next dates and typical discount for a new promotion. */
+  protected applyOccasion(o: Occasion): void {
+    const previous = occasion(this.occasionKey());
+    this.occasionKey.set(o.key);
+    this.choosing.set(false);
+    if (!this.name.trim() || this.name === previous?.name || NAME_IDEAS.includes(this.name)) this.name = o.name;
+    if (this.locked()) return;
+    if (this.isNew() && this.type() === 'PERCENT' && (!previous || this.valueText() === String(previous.percent) || this.valueText() === '20')) {
+      this.valueText.set(String(o.percent));
+    }
+    const w = nextWindow(o);
+    if (!w) return;
+    if (w.startsAt <= Date.now() + 60_000) {
+      this.setStartNow(true);
+    } else {
+      this.setStartNow(false);
+      this.startDate.set(w.window.startDate);
+      this.startTime.set(w.window.startTime);
+    }
+    this.endDate.set(w.window.endDate);
+    this.endTime.set(w.window.endTime);
+  }
+
+  private toPicked(p: Promotion): Picked[] {
+    return p.products.map((x) => ({ id: x.id, name: x.name, priceMinor: x.priceMinor, thumbnailUrl: x.thumbnailUrl,
+      value: x.value === null ? '' : p.type === 'PERCENT' ? String(x.value) : moneyInput(x.value) }));
+  }
+
+  /** A product's own discount (undefined: the default; NaN: not a valid value). */
+  protected own(p: Picked): number | undefined {
+    const t = p.value.trim();
+    if (!t) return undefined;
+    if (this.type() === 'PERCENT') {
+      const n = /^\d{1,2}$/.test(t) ? Number(t) : NaN;
+      return n >= 1 && n <= 90 ? n : NaN;
+    }
+    const m = parseMoney(t);
+    return m === undefined || m === null || m < 1 ? NaN : m;
+  }
+
+  protected ownError(p: Picked): string | null {
+    return Number.isNaN(this.own(p)) ? (this.type() === 'PERCENT' ? 'Od 1 do 90%.' : 'Podaj kwotę, np. 30,00.') : null;
+  }
+
+  protected after(p: Picked): number | null {
+    const v = this.own(p) ?? this.value();
+    if (!p.priceMinor || v === null || v === undefined || Number.isNaN(v)) return null;
+    const a = discounted(this.type(), v, p.priceMinor);
+    return a < p.priceMinor ? a : null;
+  }
+
+  protected setOwn(id: string, value: string): void {
+    this.picked.set(this.picked().map((p) => (p.id === id ? { ...p, value } : p)));
+  }
+
+  protected async download(format: ArtFormat): Promise<void> {
+    const vs = this.values();
+    if (!vs.length) return;
+    const start = this.startMs() ?? 0;
+    const end = fromWarsaw(this.endDate(), this.endTime())?.getTime() ?? 0;
+    const input = artFor({ occasion: this.occasionKey(), type: this.type(), valueMin: Math.min(...vs), valueMax: Math.max(...vs),
+      startsAt: start, endsAt: end > start ? end : 0 }, this.ctx.membership()?.name);
+    const slug = (this.name.trim() || 'promocja').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'promocja';
+    try {
+      await downloadArt(input, format, `${slug}-${format === 'wide' ? '1200x628' : '1080x1080'}.png`);
+    } catch {
+      this.toast.error('Nie udało się przygotować grafiki. Spróbuj ponownie.');
+    }
   }
 
   private async copyFrom(id: string): Promise<void> {
@@ -450,7 +618,8 @@ export class PromotionEditPage implements OnInit {
       this.valueText.set(p.type === 'PERCENT' ? String(p.value) : moneyInput(p.value));
       this.scope.set(p.scope);
       this.categoryIds.set(p.categories.map((c) => c.id));
-      this.picked.set(p.products.map((x) => ({ id: x.id, name: x.name })));
+      this.picked.set(this.toPicked(p));
+      this.occasionKey.set(p.occasion);
     } catch {
       // nothing to copy: an empty form
     }
@@ -474,7 +643,8 @@ export class PromotionEditPage implements OnInit {
     this.valueText.set(p.type === 'PERCENT' ? String(p.value) : moneyInput(p.value));
     this.scope.set(p.scope);
     this.categoryIds.set(p.categories.map((c) => c.id));
-    this.picked.set(p.products.map((x) => ({ id: x.id, name: x.name })));
+    this.picked.set(this.toPicked(p));
+    this.occasionKey.set(p.occasion);
     const start = toWarsaw(p.startsAt);
     this.startDate.set(start.date);
     this.startTime.set(start.time);
@@ -516,7 +686,7 @@ export class PromotionEditPage implements OnInit {
     this.picked.set(this.picked().filter((p) => p.id !== id));
   }
 
-  protected money(minor: number | undefined): string {
+  protected money(minor: number | null | undefined): string {
     return formatMoney(minor ?? null);
   }
 
@@ -536,6 +706,15 @@ export class PromotionEditPage implements OnInit {
     if (v === null || Number.isNaN(v) || this.valueError()) { this.error.set('Podaj poprawny rabat.'); return null; }
     if (this.scope() === 'CATEGORIES' && !this.categoryIds().length) { this.error.set('Wybierz kategorie objęte promocją.'); return null; }
     if (this.scope() === 'PRODUCTS' && !this.picked().length) { this.error.set('Dodaj produkty do promocji.'); return null; }
+    const productValues: Record<string, number> = {};
+    if (this.scope() === 'PRODUCTS') {
+      for (const p of this.picked()) {
+        const own = this.own(p);
+        if (own === undefined) continue;
+        if (Number.isNaN(own)) { this.error.set(`Popraw rabat produktu „${p.name}”.`); return null; }
+        productValues[p.id] = own;
+      }
+    }
     const w = this.window();
     if ('problem' in w && w.problem) { this.error.set(w.problem); return null; }
     return {
@@ -545,6 +724,7 @@ export class PromotionEditPage implements OnInit {
       startsAt: this.startNow ? null : `${this.startDate()}T${this.startTime()}`,
       endsAt: `${this.endDate()}T${this.endTime()}`,
       version: this.saved()?.version,
+      productValues, occasion: this.occasionKey(),
     };
   }
 

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { imageSize } from './image-size';
 import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
-import { isShown, toTplDate, warsawToUtc } from './schedule';
+import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
 import { ApiError, StoreApi as Api, groupAccount, toCart, toCheckout, toProduct, toProductDetail } from './store-data';
@@ -445,5 +445,14 @@ describe('schedules and countdowns (Polish time)', () => {
       expect((await r.renderDoc(ctx(api(promo(-86_400_000, -1000))), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
       expect((await r.renderDoc(ctx(api(null)), doc)).get('cb'), p.code).toContain('shop-campaign'); // deleted: an ordinary banner
     }
+  });
+});
+
+describe('promotion discount label', () => {
+  const base = { id: 'p', name: 'Black Week', type: 'PERCENT' as const, value: 15, startsAt: '2026-11-23T00:00:00Z', endsAt: '2026-12-01T00:00:00Z', status: 'ACTIVE' as const };
+  it('promises the largest discount when products have their own', () => {
+    expect(toTplPromotionInfo(base)!.discount).toBe('−15%');
+    expect(toTplPromotionInfo({ ...base, valueMax: 15 })!.discount).toBe('−15%');
+    expect(toTplPromotionInfo({ ...base, valueMax: 30 })!.discount).toBe('do −30%');
   });
 });

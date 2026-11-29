@@ -83,6 +83,68 @@ class PromotionsIT extends IntegrationTest {
     }
 
     @Test
+    void chosenProductsCanHaveTheirOwnDiscount() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("promo-own"));
+        String slug = uniqueSlug("promo-own");
+        String t = createStore(owner, "Sklep z rabatami", slug);
+        String host = slug + ".shopivo.test";
+        var a = owner.post(base(t) + "/products", product("Kubek", "A-1", 10_000, List.of())).json();
+        var b = owner.post(base(t) + "/products", product("Talerz", "B-1", 10_000, List.of())).json();
+        var c = owner.post(base(t) + "/products", product("Miska", "C-1", 10_000, List.of())).json();
+        var d = owner.post(base(t) + "/products", product("Dzbanek", "D-1", 10_000, List.of())).json();
+        String aId = a.get("id").asString(), bId = b.get("id").asString(), cId = c.get("id").asString();
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0));
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0, "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+
+        Map<String, Object> in = promo("Black Week", "PERCENT", 15, "PRODUCTS", List.of(aId, bId, cId), List.of(), null, inHours(30));
+        // Validation: values for products outside the promotion, out of range, unknown occasion
+        in.put("productValues", Map.of(d.get("id").asString(), 10));
+        assertThat(owner.post(base(t) + "/promotions", in).code()).isEqualTo("PRODUCT_NOT_IN_PROMOTION");
+        in.put("productValues", Map.of(aId, 95));
+        assertThat(owner.post(base(t) + "/promotions", in).code()).isEqualTo("INVALID_DISCOUNT");
+        in.put("productValues", Map.of(aId, 5));
+        in.put("occasion", "nie-ma-takiej");
+        assertThat(owner.post(base(t) + "/promotions", in).code()).isEqualTo("INVALID_OCCASION");
+
+        // −5% on the mug, −30% on the plate, the default −15% on the bowl (a value equal to the default is not stored)
+        in.put("occasion", "black_week");
+        in.put("productValues", Map.of(aId, 5, bId, 30, cId, 15));
+        var created = owner.post(base(t) + "/promotions", in);
+        assertThat(created.status()).isEqualTo(201);
+        JsonNode p = created.json();
+        assertThat(p.get("occasion").asString()).isEqualTo("black_week");
+        assertThat(p.get("valueMin").asLong()).isEqualTo(5);
+        assertThat(p.get("valueMax").asLong()).isEqualTo(30);
+        Map<String, JsonNode> refs = new HashMap<>();
+        p.get("products").forEach(r -> refs.put(r.get("id").asString(), r));
+        assertThat(refs.get(aId).get("value").asLong()).isEqualTo(5);
+        assertThat(refs.get(bId).get("value").asLong()).isEqualTo(30);
+        assertThat(refs.get(cId).get("value").isNull()).isTrue();
+        assertThat(refs.get(aId).get("priceMinor").asLong()).isEqualTo(10_000);
+
+        assertThat(variant(host, a.get("slug").asString()).get("variants").get(0).get("priceMinor").asLong()).isEqualTo(9_500);
+        assertThat(variant(host, b.get("slug").asString()).get("variants").get(0).get("priceMinor").asLong()).isEqualTo(7_000);
+        assertThat(variant(host, c.get("slug").asString()).get("variants").get(0).get("priceMinor").asLong()).isEqualTo(8_500);
+        assertThat(variant(host, d.get("slug").asString()).get("variants").get(0).get("priceMinor").asLong()).isEqualTo(10_000);
+        // The store's banner gets the largest discount ("do −30%")
+        JsonNode info = sf("GET", host, "/promotions/" + p.get("id").asString(), Map.of(), null).json();
+        assertThat(info.get("valueMax").asLong()).isEqualTo(30);
+        assertThat(info.get("occasion").asString()).isEqualTo("black_week");
+
+        // Running: the per-product discounts are fixed as well; the occasion (a label) may change
+        String id = p.get("id").asString();
+        Map<String, Object> changed = new HashMap<>(in);
+        changed.put("productValues", Map.of(aId, 6, bId, 30));
+        assertThat(owner.put(base(t) + "/promotions/" + id, changed).code()).isEqualTo("PROMOTION_RUNNING");
+        Map<String, Object> relabeled = new HashMap<>(in);
+        relabeled.put("occasion", "cyber_monday");
+        var ok = owner.put(base(t) + "/promotions/" + id, relabeled);
+        assertThat(ok.status()).isEqualTo(200);
+        assertThat(ok.json().get("occasion").asString()).isEqualTo("cyber_monday");
+    }
+
+    @Test
     void promotionsChangePricesOnlyInsideTheirWindow() throws Exception {
         ApiClient owner = registeredUser(uniqueEmail("promo"));
         String slug = uniqueSlug("promo");

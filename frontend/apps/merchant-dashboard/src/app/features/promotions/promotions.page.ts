@@ -5,12 +5,15 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, Promotion, PromotionStatus, PromotionsApi } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, LoadingComponent,
-  PageHeaderComponent, TabOption, TabsComponent, ToastService, icons,
+  PageHeaderComponent, TabOption, TabsComponent, ToastService, icons, plural,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { DiscountTabsComponent } from './discount-helpers';
-import { discountLabel, progress, scopeLabel, shortDate } from './promotion-helpers';
+import { OccasionCalendarComponent } from './occasion-calendar';
+import { occasion } from './occasions';
+import { artDataUrl } from './promo-art';
+import { artFor, progress, rangeLabel, scopeLabel, shortDate } from './promotion-helpers';
 
 const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
   ACTIVE: { label: 'Trwa', tone: 'success' }, SCHEDULED: { label: 'Zaplanowana', tone: 'info' }, ENDED: { label: 'Zakończona', tone: 'neutral' },
@@ -20,7 +23,7 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
 @Component({
   selector: 'sv-promotions-page',
   imports: [RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
-    LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, DiscountTabsComponent],
+    LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, DiscountTabsComponent, OccasionCalendarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Promocje" description="Obniżki na czas: ceny spadają same o wybranej godzinie i wracają po końcu promocji.">
@@ -45,15 +48,17 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
         @for (p of shown(); track p.id) {
           <li>
             <a [routerLink]="[p.id]" class="group flex flex-col gap-4 rounded-[var(--radius-card,16px)] border border-line bg-card p-4 transition-colors hover:border-ink-muted sm:flex-row sm:items-center sm:p-5">
-              <span class="flex size-16 shrink-0 items-center justify-center rounded-[14px] text-[17px] font-bold tabular-nums"
-                [class]="p.status === 'ENDED' ? 'bg-canvas text-ink-muted' : 'bg-primary-soft text-primary-strong'">{{ discount(p) }}</span>
+              <img [src]="art(p)" alt="" class="aspect-[1200/628] w-full shrink-0 rounded-[10px] sm:w-36" [class.grayscale]="p.status === 'ENDED'"
+                [class.opacity-60]="p.status === 'ENDED'" />
               <span class="min-w-0 flex-1">
                 <span class="flex flex-wrap items-center gap-2">
                   <span class="truncate text-[15px] font-semibold text-ink group-hover:text-primary-strong">{{ p.name }}</span>
                   <sv-badge [tone]="status[p.status].tone">{{ status[p.status].label }}</sv-badge>
                 </span>
+                <span class="mt-1 block text-[13px] font-semibold tabular-nums text-ink">{{ discount(p) }}
+                  @if (occasionName(p); as o) {<span class="font-normal text-ink-muted"> · {{ o }}</span>}</span>
                 <span class="mt-1 block text-[13px] text-ink-soft">{{ scope(p) }}
-                  @if (p.status !== 'ENDED') {· <span class="tabular-nums">{{ p.productCount }}</span> {{ p.productCount === 1 ? 'produkt' : 'produktów' }} w sprzedaży}</span>
+                  @if (p.status !== 'ENDED') {· <span class="tabular-nums">{{ count(p.productCount) }}</span> w sprzedaży}</span>
                 <span class="mt-1 block text-[12.5px] tabular-nums text-ink-muted">{{ date(p.startsAt) }} → {{ date(p.endsAt) }}</span>
               </span>
               <span class="w-full shrink-0 sm:w-48">
@@ -78,6 +83,10 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
         <svg [lucideIcon]="icons.info" [size]="15" class="mt-0.5 shrink-0" />
         Gdy na produkt działa kilka promocji, klient płaci najniższą cenę — rabaty się nie sumują. Zakończone promocje zostają tu 30 dni (są potrzebne do ceny Omnibus), potem możesz je usunąć.
       </p>
+    }
+
+    @if (list.value(); as all) {
+      <sv-card class="mt-6 block"><sv-occasion-calendar [promotions]="all" [canWrite]="canWrite" /></sv-card>
     }
 
     <sv-dialog heading="Zakończyć promocję teraz?" [open]="!!ending()" (closed)="ending.set(null)">
@@ -131,8 +140,29 @@ export class PromotionsPage {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
+  private readonly arts = new Map<string, string>();
+
   protected discount(p: Promotion): string {
-    return discountLabel(p.type, p.value);
+    return rangeLabel(p.type, p.valueMin, p.valueMax);
+  }
+
+  protected count(n: number): string {
+    return plural(n, 'produkt', 'produkty', 'produktów');
+  }
+
+  protected occasionName(p: Promotion): string | undefined {
+    return occasion(p.occasion)?.name;
+  }
+
+  /** The promotion's graphic (cached per version). */
+  protected art(p: Promotion): string {
+    const key = p.id + ':' + p.version;
+    let url = this.arts.get(key);
+    if (!url) {
+      url = artDataUrl(artFor({ ...p, startsAt: Date.parse(p.startsAt), endsAt: Date.parse(p.endsAt) }, this.ctx.membership()?.name));
+      this.arts.set(key, url);
+    }
+    return url;
   }
 
   protected scope(p: Promotion): string {

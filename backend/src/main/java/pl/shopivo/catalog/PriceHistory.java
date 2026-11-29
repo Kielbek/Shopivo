@@ -63,7 +63,7 @@ public class PriceHistory {
                     (select min(h.price_minor) from variant_price_history h
                        where h.tenant_id = cur.tenant_id and h.variant_id = cur.variant_id
                          and h.valid_from < cur.since and coalesce(h.valid_to, 'infinity') > cur.window_from),
-                    (select min(promotion_price(q.discount_type, q.discount_value, h.price_minor))
+                    (select min(promotion_price(q.discount_type, promotion_value(q.id, q.scope, q.discount_value, cur.product_id), h.price_minor))
                        from promotions q
                        join variant_price_history h on h.tenant_id = q.tenant_id and h.variant_id = cur.variant_id
                        where q.tenant_id = cur.tenant_id and q.id is distinct from cur.promotion_id

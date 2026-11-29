@@ -49,25 +49,44 @@ public class Promotions {
     static final Duration MAX_LENGTH = Duration.ofDays(366);
     static final Duration KEEP_AFTER_END = Duration.ofDays(30);
 
+    /** Occasions of the panel's promotion calendar (each has its own graphic there). */
+    static final Set<String> OCCASIONS = Set.of("black_week", "black_friday", "cyber_monday", "singles_day", "mikolajki", "christmas",
+            "after_christmas", "winter_sale", "grandparents", "valentines", "womens_day", "spring", "easter", "majowka", "mothers_day",
+            "childrens_day", "fathers_day", "summer_sale", "back_to_school", "boys_day", "halloween", "weekend", "flash", "birthday", "sale");
+
     /**
      * {@code startsAt}/{@code endsAt}: Polish local time "YYYY-MM-DDTHH:mm" (Europe/Warsaw, as typed in the panel);
-     * an empty start means "now". {@code value}: whole percent, or an amount in minor units.
+     * an empty start means "now". {@code value}: whole percent, or an amount in minor units — the default for every
+     * product. {@code productValues}: chosen products with a discount of their own (same unit). {@code occasion}: key of
+     * the calendar occasion (black_week, valentines, ...), optional.
      */
     public record PromotionInput(String name, DiscountType type, Long value, Scope scope, List<UUID> productIds,
-            List<UUID> categoryIds, String startsAt, String endsAt, Long version) {
+            List<UUID> categoryIds, String startsAt, String endsAt, Long version, Map<UUID, Long> productValues, String occasion) {
+
+        public PromotionInput(String name, DiscountType type, Long value, Scope scope, List<UUID> productIds,
+                List<UUID> categoryIds, String startsAt, String endsAt, Long version) {
+            this(name, type, value, scope, productIds, categoryIds, startsAt, endsAt, version, null, null);
+        }
     }
 
     public record Ref(UUID id, String name) {
     }
 
-    /** {@code productCount}: active products the promotion covers now (for the panel). */
-    public record PromotionView(UUID id, String name, DiscountType type, long value, Scope scope, List<Ref> products,
+    /** A chosen product: its own discount ({@code null}: the promotion's), lowest base price and photo (for the panel). */
+    public record ProductRef(UUID id, String name, Long value, Long priceMinor, String thumbnailUrl) {
+    }
+
+    /**
+     * {@code productCount}: active products the promotion covers now (for the panel). {@code valueMin}/{@code valueMax}:
+     * the smallest and largest discount it gives (they differ when chosen products have their own).
+     */
+    public record PromotionView(UUID id, String name, DiscountType type, long value, Scope scope, List<ProductRef> products,
             List<Ref> categories, Instant startsAt, Instant endsAt, Status status, long productCount, boolean deletable,
-            long version) {
+            long version, long valueMin, long valueMax, String occasion) {
     }
 
     private record Row(UUID id, String name, DiscountType type, long value, Scope scope, Instant startsAt, Instant endsAt,
-            Instant now, long version) {
+            Instant now, long version, String occasion) {
 
         Status status() {
             return startsAt.isAfter(now) ? Status.SCHEDULED : endsAt.isAfter(now) ? Status.ACTIVE : Status.ENDED;
@@ -76,10 +95,12 @@ public class Promotions {
 
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
+    private final pl.shopivo.media.Media media;
 
-    Promotions(JdbcTemplate jdbc, AuditLog auditLog) {
+    Promotions(JdbcTemplate jdbc, AuditLog auditLog, pl.shopivo.media.Media media) {
         this.jdbc = jdbc;
         this.auditLog = auditLog;
+        this.media = media;
     }
 
     @Transactional(readOnly = true)
@@ -105,9 +126,9 @@ public class Promotions {
         Valid v = validate(in, now, null);
         UUID id = UuidV7.generate();
         jdbc.update("""
-                insert into promotions (id, tenant_id, name, discount_type, discount_value, scope, starts_at, ends_at)
-                values (?, ?, ?, ?, ?, ?, ?, ?)
-                """, id, tenant, v.name, v.type.name(), v.value, v.scope.name(), Timestamp.from(v.startsAt), Timestamp.from(v.endsAt));
+                insert into promotions (id, tenant_id, name, discount_type, discount_value, scope, starts_at, ends_at, occasion)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, tenant, v.name, v.type.name(), v.value, v.scope.name(), Timestamp.from(v.startsAt), Timestamp.from(v.endsAt), v.occasion);
         saveTargets(tenant, id, v);
         auditLog.record(AuditEntry.tenant("catalog.promotion.created", tenant, "promotion", id));
         return get(id);
@@ -126,8 +147,9 @@ public class Promotions {
                 Valid v = validate(in, current.now(), null);
                 jdbc.update("""
                         update promotions set name = ?, discount_type = ?, discount_value = ?, scope = ?, starts_at = ?, ends_at = ?,
-                               updated_at = now(), version = version + 1 where tenant_id = ? and id = ?
-                        """, v.name, v.type.name(), v.value, v.scope.name(), Timestamp.from(v.startsAt), Timestamp.from(v.endsAt), tenant, id);
+                               occasion = ?, updated_at = now(), version = version + 1 where tenant_id = ? and id = ?
+                        """, v.name, v.type.name(), v.value, v.scope.name(), Timestamp.from(v.startsAt), Timestamp.from(v.endsAt), v.occasion,
+                        tenant, id);
                 jdbc.update("delete from promotion_products where tenant_id = ? and promotion_id = ?", tenant, id);
                 jdbc.update("delete from promotion_categories where tenant_id = ? and promotion_id = ?", tenant, id);
                 saveTargets(tenant, id, v);
@@ -136,12 +158,13 @@ public class Promotions {
                 Valid v = validate(in, current.now(), current.startsAt());
                 if (v.type != current.type() || v.value != current.value() || v.scope != current.scope()
                         || !v.productIds.equals(Set.copyOf(targets("promotion_products", "product_id", tenant, id)))
+                        || !v.productValues.equals(productValues(tenant, id))
                         || !v.categoryIds.equals(Set.copyOf(targets("promotion_categories", "category_id", tenant, id)))) {
                     throw new ConflictException("PROMOTION_RUNNING",
                             "Trwającej promocji nie można zmienić rabatu ani produktów (ceny już obowiązują). Zakończ ją i utwórz nową.");
                 }
-                jdbc.update("update promotions set name = ?, ends_at = ?, updated_at = now(), version = version + 1 where tenant_id = ? and id = ?",
-                        v.name, Timestamp.from(v.endsAt), tenant, id);
+                jdbc.update("update promotions set name = ?, ends_at = ?, occasion = ?, updated_at = now(), version = version + 1 where tenant_id = ? and id = ?",
+                        v.name, Timestamp.from(v.endsAt), v.occasion, tenant, id);
             }
         }
         auditLog.record(AuditEntry.tenant("catalog.promotion.updated", tenant, "promotion", id));
@@ -177,8 +200,9 @@ public class Promotions {
 
     // ---------------------------------------------------------------- validation
 
+    /** {@code productValues}: only products whose discount differs from the promotion's. */
     private record Valid(String name, DiscountType type, long value, Scope scope, Set<UUID> productIds, Set<UUID> categoryIds,
-            Instant startsAt, Instant endsAt) {
+            Instant startsAt, Instant endsAt, Map<UUID, Long> productValues, String occasion) {
     }
 
     /** {@code fixedStart}: the start of a running promotion (cannot change). */
@@ -189,12 +213,7 @@ public class Promotions {
         if (name.length() > 80) throw new BusinessRuleException("PROMOTION_NAME_TOO_LONG", "Nazwa może mieć najwyżej 80 znaków.");
         if (in.type() == null) throw new BusinessRuleException("PROMOTION_TYPE_REQUIRED", "Wybierz rodzaj rabatu.");
         long value = in.value() == null ? 0 : in.value();
-        if (in.type() == DiscountType.PERCENT && (value < 1 || value > 90)) {
-            throw new BusinessRuleException("INVALID_DISCOUNT", "Rabat procentowy: od 1 do 90%.");
-        }
-        if (in.type() == DiscountType.AMOUNT && (value < 1 || value > 100_000_000)) {
-            throw new BusinessRuleException("INVALID_DISCOUNT", "Podaj kwotę rabatu (od 0,01 zł).");
-        }
+        checkValue(in.type(), value, "");
         if (in.scope() == null) throw new BusinessRuleException("PROMOTION_SCOPE_REQUIRED", "Wybierz, których produktów dotyczy promocja.");
         Set<UUID> products = in.scope() == Scope.PRODUCTS ? ids(in.productIds()) : Set.of();
         Set<UUID> categories = in.scope() == Scope.CATEGORIES ? ids(in.categoryIds()) : Set.of();
@@ -207,6 +226,21 @@ public class Promotions {
             Integer found = jdbc.queryForObject("select count(*) from products where tenant_id = ? and id = any(?)", Integer.class,
                     tenant, products.toArray(UUID[]::new));
             if (found == null || found != products.size()) throw new BusinessRuleException("PRODUCT_NOT_FOUND", "Jeden z produktów nie istnieje.");
+        }
+        Map<UUID, Long> productValues = new HashMap<>();
+        if (in.scope() == Scope.PRODUCTS && in.productValues() != null) {
+            for (var e : in.productValues().entrySet()) {
+                if (e.getKey() == null || e.getValue() == null) continue;
+                if (!products.contains(e.getKey())) {
+                    throw new BusinessRuleException("PRODUCT_NOT_IN_PROMOTION", "Rabat podano dla produktu, którego nie ma w promocji.");
+                }
+                checkValue(in.type(), e.getValue(), " dla produktu");
+                if (e.getValue() != value) productValues.put(e.getKey(), e.getValue());
+            }
+        }
+        String occasion = in.occasion() == null || in.occasion().isBlank() ? null : in.occasion().strip();
+        if (occasion != null && !OCCASIONS.contains(occasion)) {
+            throw new BusinessRuleException("INVALID_OCCASION", "Nieznana okazja promocji.");
         }
         if (in.scope() == Scope.CATEGORIES) {
             if (categories.isEmpty()) throw new BusinessRuleException("PROMOTION_CATEGORIES_REQUIRED", "Wybierz kategorie objęte promocją.");
@@ -235,7 +269,16 @@ public class Promotions {
         if (end == null) throw new BusinessRuleException("PROMOTION_END_REQUIRED", "Podaj, kiedy promocja się kończy.");
         if (!end.isAfter(start) || !end.isAfter(now)) throw new BusinessRuleException("PROMOTION_END_BEFORE_START", "Koniec promocji musi być po jej początku i w przyszłości.");
         if (Duration.between(start, end).compareTo(MAX_LENGTH) > 0) throw new BusinessRuleException("PROMOTION_TOO_LONG", "Promocja może trwać najwyżej rok.");
-        return new Valid(name, in.type(), value, in.scope(), products, categories, start, end);
+        return new Valid(name, in.type(), value, in.scope(), products, categories, start, end, productValues, occasion);
+    }
+
+    private static void checkValue(DiscountType type, long value, String where) {
+        if (type == DiscountType.PERCENT && (value < 1 || value > 90)) {
+            throw new BusinessRuleException("INVALID_DISCOUNT", "Rabat procentowy" + where + ": od 1 do 90%.");
+        }
+        if (type == DiscountType.AMOUNT && (value < 1 || value > 100_000_000)) {
+            throw new BusinessRuleException("INVALID_DISCOUNT", "Podaj kwotę rabatu" + where + " (od 0,01 zł).");
+        }
     }
 
     private static Set<UUID> ids(List<UUID> list) {
@@ -257,7 +300,8 @@ public class Promotions {
 
     private void saveTargets(UUID tenant, UUID id, Valid v) {
         for (UUID p : v.productIds) {
-            jdbc.update("insert into promotion_products (promotion_id, product_id, tenant_id) values (?, ?, ?)", id, p, tenant);
+            jdbc.update("insert into promotion_products (promotion_id, product_id, tenant_id, discount_value) values (?, ?, ?, ?)",
+                    id, p, tenant, v.productValues.get(p));
         }
         for (UUID c : v.categoryIds) {
             jdbc.update("insert into promotion_categories (promotion_id, category_id, tenant_id) values (?, ?, ?)", id, c, tenant);
@@ -266,6 +310,15 @@ public class Promotions {
 
     private List<UUID> targets(String table, String column, UUID tenant, UUID id) {
         return jdbc.queryForList("select " + column + " from " + table + " where tenant_id = ? and promotion_id = ?", UUID.class, tenant, id);
+    }
+
+    private Map<UUID, Long> productValues(UUID tenant, UUID id) {
+        Map<UUID, Long> out = new HashMap<>();
+        jdbc.query("select product_id, discount_value from promotion_products where tenant_id = ? and promotion_id = ? and discount_value is not null",
+                rs -> {
+                    out.put(rs.getObject(1, UUID.class), rs.getLong(2));
+                }, tenant, id);
+        return out;
     }
 
     private Instant dbNow() {
@@ -285,7 +338,7 @@ public class Promotions {
     private static Row row(ResultSet rs, int i) throws SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getString("name"), DiscountType.valueOf(rs.getString("discount_type")),
                 rs.getLong("discount_value"), Scope.valueOf(rs.getString("scope")), rs.getTimestamp("starts_at").toInstant(),
-                rs.getTimestamp("ends_at").toInstant(), rs.getTimestamp("db_now").toInstant(), rs.getLong("version"));
+                rs.getTimestamp("ends_at").toInstant(), rs.getTimestamp("db_now").toInstant(), rs.getLong("version"), rs.getString("occasion"));
     }
 
     private static boolean deletable(Row r) {
@@ -296,14 +349,26 @@ public class Promotions {
         if (rows.isEmpty()) return List.of();
         UUID tenant = TenantContext.requireTenantId();
         UUID[] ids = rows.stream().map(Row::id).toArray(UUID[]::new);
-        Map<UUID, List<Ref>> products = new HashMap<>();
+        Map<UUID, List<ProductRef>> products = new HashMap<>();
         jdbc.query("""
-                select pp.promotion_id, p.id, p.name from promotion_products pp join products p on p.id = pp.product_id
+                select pp.promotion_id, p.id, p.name, pp.discount_value,
+                       (select min(v.price_minor) from product_variants v where v.tenant_id = p.tenant_id and v.product_id = p.id) as price
+                from promotion_products pp join products p on p.id = pp.product_id
                 where pp.tenant_id = ? and pp.promotion_id = any(?) order by lower(p.name)
                 """, rs -> {
+                    long own = rs.getLong(4);
+                    Long value = rs.wasNull() ? null : own;
+                    long price = rs.getLong(5);
                     products.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>())
-                            .add(new Ref(rs.getObject(2, UUID.class), rs.getString(3)));
+                            .add(new ProductRef(rs.getObject(2, UUID.class), rs.getString(3), value, rs.wasNull() ? null : price, null));
                 }, tenant, ids);
+        // The product's main photo, like in the product list
+        var images = media.list(Products.IMAGE_OWNER, products.values().stream().flatMap(List::stream).map(ProductRef::id).distinct().toList());
+        products.replaceAll((k, list) -> list.stream().map(p -> {
+            var photos = images.get(p.id());
+            return photos == null || photos.isEmpty() ? p
+                    : new ProductRef(p.id(), p.name(), p.value(), p.priceMinor(), photos.getFirst().urls().get("w400"));
+        }).toList());
         Map<UUID, List<Ref>> categories = new HashMap<>();
         jdbc.query("""
                 select pc.promotion_id, c.id, c.name from promotion_categories pc join categories c on c.id = pc.category_id
@@ -320,8 +385,20 @@ public class Promotions {
                 """, rs -> {
                     counts.put(rs.getObject(1, UUID.class), rs.getLong(2));
                 }, tenant, ids);
-        return rows.stream().map(r -> new PromotionView(r.id(), r.name(), r.type(), r.value(), r.scope(),
-                products.getOrDefault(r.id(), List.of()), categories.getOrDefault(r.id(), List.of()), r.startsAt(), r.endsAt(),
-                r.status(), counts.getOrDefault(r.id(), 0L), deletable(r), r.version())).toList();
+        return rows.stream().map(r -> {
+            List<ProductRef> chosen = products.getOrDefault(r.id(), List.of());
+            long min = r.value(), max = r.value();
+            if (r.scope() == Scope.PRODUCTS && !chosen.isEmpty()) {
+                min = Long.MAX_VALUE;
+                max = Long.MIN_VALUE;
+                for (ProductRef p : chosen) {
+                    long v = p.value() == null ? r.value() : p.value();
+                    min = Math.min(min, v);
+                    max = Math.max(max, v);
+                }
+            }
+            return new PromotionView(r.id(), r.name(), r.type(), r.value(), r.scope(), chosen, categories.getOrDefault(r.id(), List.of()),
+                    r.startsAt(), r.endsAt(), r.status(), counts.getOrDefault(r.id(), 0L), deletable(r), r.version(), min, max, r.occasion());
+        }).toList();
     }
 }
