@@ -1,4 +1,4 @@
-# Loga operatorów płatności i przewoźników
+# Loga operatorów płatności, przewoźników i integracji
 
 Pliki w `frontend/apps/merchant-dashboard/public/brands/`. Pokazujemy je wyłącznie informacyjnie (który operator / przewoźnik
 jest podłączony) — to znaki towarowe ich właścicieli. Nie rysujemy zamienników: marki bez pliku
@@ -30,5 +30,11 @@ nośnika płatności (BLIK, Visa, Mastercard) pojawia się tylko przy operatorze
 | `paypal.svg` | [File:PayPal.svg](https://commons.wikimedia.org/wiki/File:PayPal.svg) | PD-textlogo |
 | `fedex.svg` | [File:FedEx Express.svg](https://commons.wikimedia.org/wiki/File:FedEx_Express.svg) | PD-textlogo |
 | `tpay.png` | logo ze strony tpay.com (`/user/themes/tpay-trusted-payments/assets/footer/tpay-brand-logo-short.png`) | znak towarowy Tpay — użycie informacyjne |
+| `allegro.svg` | [File:Allegro.pl sklep.svg](https://commons.wikimedia.org/wiki/File:Allegro.pl_sklep.svg) | PD-textlogo |
+| `meta.svg` | [File:Meta Platforms Inc. logo.svg](https://commons.wikimedia.org/wiki/File:Meta_Platforms_Inc._logo.svg) | PD-textlogo |
+| `baselinker.svg` | logo ze strony base.com (`/assets/images/base-black.svg`; BaseLinker działa teraz jako Base) | znak towarowy Base/BaseLinker — użycie informacyjne |
+| `fakturownia.svg` | logo ze strony fakturownia.pl (`assets2.intum.net/1/cms/assets/fakturownia-logo.svg`) | znak towarowy Fakturownia — użycie informacyjne |
+| `ceneo.svg` | logo ze strony ceneo.pl (`/Content/img/icons/logo-ceneo-simple-orange.svg`) | znak towarowy Ceneo — użycie informacyjne |
+| `google-merchant.png` | ikona Google Merchant Center (`www.gstatic.com/images/branding/product/2x/merchant_center_64dp.png`) | znak towarowy Google — użycie informacyjne |
 
 Przed produkcją warto zastąpić je plikami z oficjalnych pakietów prasowych / wytycznych marki każdej firmy.

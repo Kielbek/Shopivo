@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { StoresApi } from '@shopivo/api-client';
 import { ToastService, icons } from '@shopivo/shared-ui';
+import { BrandLogoComponent } from './brand-logo';
 import { StoreContext } from '../store/store-context';
 
 interface Channel { id: string; name: string; file: 'google' | 'ceneo'; what: string; steps: string[]; link: string; }
@@ -28,7 +29,7 @@ const CHANNELS: Channel[] = [
  */
 @Component({
   selector: 'sv-product-feeds',
-  imports: [LucideDynamicIcon],
+  imports: [BrandLogoComponent, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-7" aria-labelledby="feeds-h">
@@ -41,7 +42,7 @@ const CHANNELS: Channel[] = [
       <ul class="mt-3 grid gap-3 lg:grid-cols-3">
         @for (c of channels; track c.id) {
           <li class="sv-card flex flex-col p-4">
-            <p class="text-[14px] font-semibold text-ink">{{ c.name }}</p>
+            <div class="flex items-center gap-3"><sv-brand-logo [brand]="c.id" [name]="c.name" class="h-10 w-20" /><p class="text-[14px] font-semibold leading-snug text-ink">{{ c.name }}</p></div>
             <p class="mt-0.5 text-[12.5px] text-ink-soft">{{ c.what }}</p>
             @if (urlOf(c); as u) {
               <div class="mt-3 flex items-center gap-1.5">

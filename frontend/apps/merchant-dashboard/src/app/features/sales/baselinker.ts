@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiError, BaseLinkerApi, BaseLinkerCatalogue, BaseLinkerSettings } from '@shopivo/api-client';
 import { AlertComponent, ButtonComponent, DatePipe, DialogComponent, FieldComponent, LoadingComponent, ToastService } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { BrandLogoComponent } from './brand-logo';
 import { StoreContext } from '../store/store-context';
 
 /**
@@ -13,7 +14,7 @@ import { StoreContext } from '../store/store-context';
  */
 @Component({
   selector: 'sv-baselinker',
-  imports: [FormsModule, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent],
+  imports: [BrandLogoComponent, FormsModule, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-7" aria-labelledby="bl-h">
@@ -28,8 +29,8 @@ import { StoreContext } from '../store/store-context';
       } @else if (settings.value(); as s) {
         <div class="sv-card mt-3 p-5">
           <div class="flex flex-wrap items-center gap-3">
-            <span class="grid size-9 place-items-center rounded-[8px] bg-[#002446] text-[13px] font-bold text-white" aria-hidden="true">BL</span>
-            <p class="flex-1 text-[14px] font-semibold text-ink">BaseLinker
+            <sv-brand-logo brand="baselinker" name="BaseLinker" class="h-10 w-24" />
+            <p class="flex-1 text-[14px] font-semibold text-ink">BaseLinker <span class="font-normal text-ink-muted">(teraz Base)</span>
               <span class="settings-pill ml-1" [class]="s.enabled ? '!bg-success-soft !text-success-ink' : ''">{{ s.enabled ? 'Synchronizacja włączona' : s.connected ? 'Połączono' : 'Nie połączono' }}</span></p>
           </div>
 

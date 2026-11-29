@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { ApiError, AllegroApi, AllegroSettings } from '@shopivo/api-client';
 import { AlertComponent, ButtonComponent, DatePipe, DialogComponent, LoadingComponent, ToastService } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { BrandLogoComponent } from './brand-logo';
 import { StoreContext } from '../store/store-context';
 
 /**
@@ -11,7 +12,7 @@ import { StoreContext } from '../store/store-context';
  */
 @Component({
   selector: 'sv-allegro',
-  imports: [ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent],
+  imports: [BrandLogoComponent, ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-7" id="allegro" aria-labelledby="al-h">
@@ -26,7 +27,7 @@ import { StoreContext } from '../store/store-context';
       } @else if (settings.value(); as s) {
         <div class="sv-card mt-3 p-5">
           <div class="flex flex-wrap items-center gap-3">
-            <span class="grid size-9 place-items-center rounded-[8px] bg-[#ff5a00] text-[13px] font-bold text-white" aria-hidden="true">a</span>
+            <sv-brand-logo brand="allegro" name="Allegro" class="h-10 w-24" />
             <p class="flex-1 text-[14px] font-semibold text-ink">Allegro
               <span class="settings-pill ml-1" [class]="s.connected ? '!bg-success-soft !text-success-ink' : ''">{{ s.connected ? 'Połączono: ' + s.login + (s.sandbox ? ' (sandbox)' : '') : 'Nie połączono' }}</span></p>
           </div>

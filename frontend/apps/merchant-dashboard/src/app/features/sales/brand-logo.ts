@@ -8,7 +8,8 @@ const LOGOS: Record<string, string> = {
   stripe: 'stripe.svg', przelewy24: 'przelewy24.png', blik: 'blik.jpg', inpost: 'inpost.svg', dpd: 'dpd.svg', dhl: 'dhl.svg', gls: 'gls.svg',
   ups: 'ups.svg', poczta: 'poczta.svg', orlen: 'orlen.svg', furgonetka: 'furgonetka.svg', apaczka: 'apaczka.png',
   tpay: 'tpay.png', payu: 'payu.svg', fedex: 'fedex.svg', googlepay: 'googlepay.svg', applepay: 'applepay.svg', visa: 'visa.svg',
-  mastercard: 'mastercard.svg', paypal: 'paypal.svg',
+  mastercard: 'mastercard.svg', paypal: 'paypal.svg', allegro: 'allegro.svg', baselinker: 'baselinker.svg', fakturownia: 'fakturownia.svg',
+  ceneo: 'ceneo.svg', meta: 'meta.svg', google: 'google-merchant.png',
 };
 
 const NAMES: Record<string, string> = {

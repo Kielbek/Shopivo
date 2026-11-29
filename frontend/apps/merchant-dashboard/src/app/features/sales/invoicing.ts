@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiError, InvoicingApi, InvoicingSettings } from '@shopivo/api-client';
 import { AlertComponent, ButtonComponent, DialogComponent, FieldComponent, LoadingComponent, ToastService } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { BrandLogoComponent } from './brand-logo';
 import { StoreContext } from '../store/store-context';
 
 /**
@@ -12,7 +13,7 @@ import { StoreContext } from '../store/store-context';
  */
 @Component({
   selector: 'sv-invoicing',
-  imports: [FormsModule, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent, DialogComponent],
+  imports: [BrandLogoComponent, FormsModule, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-7" id="faktury" aria-labelledby="inv-h">
@@ -27,7 +28,7 @@ import { StoreContext } from '../store/store-context';
       } @else if (settings.value(); as s) {
         <div class="sv-card mt-3 p-5">
           <div class="flex flex-wrap items-center gap-3">
-            <span class="grid size-9 place-items-center rounded-[8px] bg-[#1d6fdc] text-[12px] font-bold text-white" aria-hidden="true">FV</span>
+            <sv-brand-logo brand="fakturownia" name="Fakturownia" class="h-10 w-24" />
             <p class="flex-1 text-[14px] font-semibold text-ink">Fakturownia
               <span class="settings-pill ml-1" [class]="s.connected ? '!bg-success-soft !text-success-ink' : ''">{{ s.connected ? 'Połączono · wystawiono ' + s.issued : 'Nie połączono' }}</span></p>
           </div>
