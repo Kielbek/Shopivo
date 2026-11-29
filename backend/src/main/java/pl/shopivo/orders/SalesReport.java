@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.shopivo.catalog.Products;
 import pl.shopivo.media.Media;
+import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.tenancy.TenantContext;
 
 /** Sales figures for the store overview beyond the daily totals: the best-selling products of a period. */
@@ -37,22 +38,125 @@ public class SalesReport {
     /** Best sellers of the last {@code days} days (Polish calendar days, today included), by revenue; canceled orders excluded. */
     @Transactional(readOnly = true)
     public List<TopProduct> topProducts(int days, int limit) {
-        Timestamp from = Timestamp.from(LocalDate.now(ZONE).minusDays(days - 1L).atStartOfDay(ZONE).toInstant());
+        LocalDate today = LocalDate.now(ZONE);
+        return topProducts(today.minusDays(days - 1L), today, limit);
+    }
+
+    /** Best sellers of the Polish calendar days {@code from}–{@code to} (both included). */
+    @Transactional(readOnly = true)
+    public List<TopProduct> topProducts(LocalDate fromDay, LocalDate toDay, int limit) {
+        Range period = range(fromDay, toDay);
+        Timestamp from = period.start();
         List<TopProduct> rows = new ArrayList<>(jdbc.query("""
                 select i.product_id, coalesce(min(p.name), min(i.name)) as name, sum(i.quantity) as qty,
                        sum(i.line_total_minor - i.discount_minor) as revenue
                 from order_items i join orders o on o.id = i.order_id
                 left join products p on p.id = i.product_id
-                where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ?
+                where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
                 group by i.product_id, case when i.product_id is null then i.name end
                 order by revenue desc, qty desc, name
                 limit ?
                 """, (rs, i) -> new TopProduct(rs.getObject(1, UUID.class), rs.getString(2), rs.getLong(3), rs.getLong(4), null),
-                TenantContext.requireTenantId(), from, limit));
+                TenantContext.requireTenantId(), from, period.end(), limit));
         var images = media.list(Products.IMAGE_OWNER, rows.stream().map(TopProduct::productId).filter(java.util.Objects::nonNull).distinct().toList());
         return rows.stream().map(r -> {
             var list = r.productId() == null ? null : images.get(r.productId());
             return list == null || list.isEmpty() ? r : new TopProduct(r.productId(), r.name(), r.quantity(), r.revenueMinor(), list.getFirst().urls().get("w400"));
         }).toList();
+    }
+
+    // ---------------------------------------------------------------------------------------------- any period
+
+    /** The longest period one request may cover (two years, so a year can be compared with the one before). */
+    static final int MAX_DAYS = 731;
+
+    private record Range(Timestamp start, Timestamp end, LocalDate from, LocalDate to) {
+    }
+
+    private static Range range(LocalDate from, LocalDate to) {
+        if (from == null || to == null || to.isBefore(from)) {
+            throw new BusinessRuleException("INVALID_PERIOD", "Wybierz poprawny okres (początek przed końcem).");
+        }
+        if (java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1 > MAX_DAYS) {
+            throw new BusinessRuleException("PERIOD_TOO_LONG", "Okres może mieć najwyżej dwa lata.");
+        }
+        return new Range(Timestamp.from(from.atStartOfDay(ZONE).toInstant()), Timestamp.from(to.plusDays(1).atStartOfDay(ZONE).toInstant()), from, to);
+    }
+
+    public record Day(LocalDate day, long orders, long revenueMinor) {
+    }
+
+    /** Orders and gross revenue of every day of the period (days without sales included as zeros); canceled orders excluded. */
+    @Transactional(readOnly = true)
+    public List<Day> daily(LocalDate fromDay, LocalDate toDay) {
+        Range r = range(fromDay, toDay);
+        java.util.Map<LocalDate, long[]> days = new java.util.TreeMap<>();
+        for (LocalDate d = r.from(); !d.isAfter(r.to()); d = d.plusDays(1)) days.put(d, new long[] {0, 0});
+        jdbc.query("""
+                select (created_at at time zone 'Europe/Warsaw')::date, count(*), sum(total_minor)
+                from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ? group by 1
+                """, rs -> {
+                    long[] v = days.get(rs.getDate(1).toLocalDate());
+                    if (v != null) {
+                        v[0] = rs.getLong(2);
+                        v[1] = rs.getLong(3);
+                    }
+                }, TenantContext.requireTenantId(), r.start(), r.end());
+        return days.entrySet().stream().map(e -> new Day(e.getKey(), e.getValue()[0], e.getValue()[1])).toList();
+    }
+
+    public record Split(String key, long orders, long revenueMinor) {
+    }
+
+    /**
+     * Figures of a period: sales (gross, canceled orders excluded), units, discounts and shipping charged; customers
+     * (new = first order ever in this period, by e-mail); payment methods and sources; returns; carts that reached an
+     * order and carts left with products (open, untouched for an hour).
+     */
+    public record Summary(long revenueMinor, long orders, long units, long discountsMinor, long shippingMinor, long canceled,
+            long customers, long newCustomers, long returningCustomers, List<Split> byPayment, List<Split> bySource, long returns,
+            long cartsConverted, long cartsAbandoned) {
+    }
+
+    @Transactional(readOnly = true)
+    public Summary summary(LocalDate fromDay, LocalDate toDay) {
+        Range r = range(fromDay, toDay);
+        UUID tenant = TenantContext.requireTenantId();
+        long[] head = jdbc.queryForObject("""
+                select coalesce(sum(total_minor) filter (where status <> 'CANCELED'), 0), count(*) filter (where status <> 'CANCELED'),
+                       coalesce(sum(discount_minor) filter (where status <> 'CANCELED'), 0),
+                       coalesce(sum(shipping_minor) filter (where status <> 'CANCELED'), 0), count(*) filter (where status = 'CANCELED')
+                from orders where tenant_id = ? and created_at >= ? and created_at < ?
+                """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)}, tenant, r.start(), r.end());
+        Long units = jdbc.queryForObject("""
+                select coalesce(sum(i.quantity), 0) from order_items i join orders o on o.id = i.order_id
+                where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
+                """, Long.class, tenant, r.start(), r.end());
+        long[] people = jdbc.queryForObject("""
+                with buyers as (select distinct lower(email) as e from orders
+                                where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ?),
+                     firsts as (select lower(email) as e, min(created_at) as first from orders
+                                where tenant_id = ? and status <> 'CANCELED' and lower(email) in (select e from buyers) group by 1)
+                select count(*), count(*) filter (where first >= ?) from firsts
+                """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)}, tenant, r.start(), r.end(), tenant, r.start());
+        List<Split> byPayment = splits("payment_method", tenant, r);
+        List<Split> bySource = splits("source", tenant, r);
+        Long returns = jdbc.queryForObject("select count(*) from return_requests where tenant_id = ? and created_at >= ? and created_at < ?",
+                Long.class, tenant, r.start(), r.end());
+        long[] carts = jdbc.queryForObject("""
+                select count(*) filter (where c.status = 'CONVERTED'),
+                       count(*) filter (where c.status = 'OPEN' and c.updated_at < now() - interval '1 hour'
+                                        and exists (select 1 from cart_items i where i.cart_id = c.id))
+                from carts c where c.tenant_id = ? and c.created_at >= ? and c.created_at < ?
+                """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)}, tenant, r.start(), r.end());
+        return new Summary(head[0], head[1], units == null ? 0 : units, head[2], head[3], head[4], people[0], people[1], people[0] - people[1],
+                byPayment, bySource, returns == null ? 0 : returns, carts[0], carts[1]);
+    }
+
+    /** Orders and revenue of the period grouped by a fixed column (payment_method, source — never user input). */
+    private List<Split> splits(String column, UUID tenant, Range r) {
+        return jdbc.query("select " + column + ", count(*), sum(total_minor) from orders where tenant_id = ? and status <> 'CANCELED' "
+                + "and created_at >= ? and created_at < ? group by 1 order by 3 desc",
+                (rs, i) -> new Split(rs.getString(1), rs.getLong(2), rs.getLong(3)), tenant, r.start(), r.end());
     }
 }

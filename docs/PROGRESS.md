@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Przegląd: dowolny okres, porównanie okresów, szczegóły sprzedaży (2026-11-29)
+
+- **Okienko wyboru okresu** (`sv-period-picker`, shared-ui): gotowe zakresy (dziś, wczoraj, 7/30/90 dni, ten i poprzedni miesiąc, ten i poprzedni rok), dowolny zakres na kalendarzu albo wpisany, porównanie z poprzednim okresem tej samej długości, z tymi samymi dniami rok wcześniej albo bez porównania; „Zastosuj”. Okres zapamiętany (gotowe zakresy przesuwają się z kalendarzem). Najwyżej 2 lata.
+- **Raporty za dowolny okres** (`SalesReport`, dni polskie, oba końce włącznie, anulowane pominięte): `GET /reports/daily`, `/reports/summary`, `/reports/top-products` (`from`, `to`). Podsumowanie: przychód, zamówienia, sztuki, rabaty, wysyłka, anulowane, klienci (nowi = pierwsze zamówienie w historii sklepu przypada na okres; powracający), metody płatności, źródła zamówień, zwroty/reklamacje, koszyki z zamówieniem i porzucone (otwarte z produktami, bez ruchu od godziny).
+- **Przegląd:** karty i wykres liczą wybrany okres i porównanie (wykres tygodniowy powyżej 62 dni); nowe karty „Szczegóły okresu” (sztuki, rabaty, nowi klienci, koszyki z zamówieniem i porzucone, zwroty, anulowane — każda ze zmianą, przy „mniej = lepiej” kolory odwrócone; podział klientów nowi/powracający) oraz „Płatności i źródła” (udział w przychodzie).
+- **Testy:** `OrdersIT` (podsumowanie dnia z zamówieniem, pusty okres, długość dziennej serii, błędy okresu) ✔; panel 91/91 (zakresy, porównania, rok przestępny, etykiety); E2E: okienko, zakres z kalendarza + porównanie rok wcześniej, 90 dni, telefon bez poziomego przewijania, 0 błędów konsoli.
+- **Czego nie liczymy:** odwiedzin sklepu i współczynnika konwersji — sklep nie zbiera jeszcze statystyk ruchu (wymaga zgody cookies i osobnego modułu).
+
 ## Przegląd sklepu: wskaźniki z porównaniem, wykres, najlepiej sprzedające się (2026-11-29)
 
 - **Okres** 7 / 30 / 90 dni (zapamiętany w przeglądarce).

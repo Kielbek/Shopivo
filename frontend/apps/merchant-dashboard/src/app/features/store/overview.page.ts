@@ -5,9 +5,10 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import {
   CatalogApi, ContentApi, OnlinePaymentsApi, OrdersApi, ReturnsApi, ReviewsApi, SessionStore, StorefrontAdminApi, TenantApi,
 } from '@shopivo/api-client';
-import { DailySales, ORDER_STATUS_LABELS, OrderStatus } from '@shopivo/shared-models';
+import { DailySales, ORDER_STATUS_LABELS, OrderPaymentMethod, OrderStatus, PAYMENT_METHOD_LABELS, ReportSplit, ReportSummary } from '@shopivo/shared-models';
 import {
-  BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, LineChartComponent, MoneyPipe, formatMoney, icons, plural,
+  BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, LineChartComponent, MoneyPipe, PeriodPickerComponent, PeriodValue,
+  comparePeriod, daysBetween, formatMoney, icons, periodLabel, plural, refreshPeriod,
 } from '@shopivo/shared-ui';
 import { catchError, of } from 'rxjs';
 import { StoreContext } from './store-context';
@@ -30,7 +31,7 @@ type Metric = 'revenue' | 'orders' | 'aov' | 'todo';
 /** "+12%", "−5%", "nowe" (nothing before) — compared with the previous period of the same length. */
 function change(now: number, before: number, known: boolean): { tone: 'up' | 'down' | 'flat'; text: string } | null {
   if (!known) return null;
-  if (before === 0) return now === 0 ? { tone: 'flat', text: '0%' } : { tone: 'up', text: 'nowe' };
+  if (before === 0) return now === 0 ? null : { tone: 'up', text: 'nowe' };
   const pct = Math.round(((now - before) / before) * 100);
   return pct === 0 ? { tone: 'flat', text: '0%' } : { tone: pct > 0 ? 'up' : 'down', text: `${Math.abs(pct)}%` };
 }
@@ -47,7 +48,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
  */
 @Component({
   selector: 'sv-overview-page',
-  imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
+  imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="flex flex-wrap items-end justify-between gap-4">
@@ -56,15 +57,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         <h1 class="mt-1 text-[24px] font-semibold tracking-[-0.02em] text-ink">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        @if (canOrders) {
-          <div class="inline-flex rounded-[10px] bg-canvas p-0.5" role="radiogroup" aria-label="Okres">
-            @for (p of periods; track p.days) {
-              <button type="button" role="radio" [attr.aria-checked]="days() === p.days" (click)="days.set(p.days)"
-                class="h-8 rounded-[8px] px-3 text-[13px] font-medium transition-colors"
-                [class]="days() === p.days ? 'bg-card text-ink shadow-[var(--shadow-card)]' : 'text-ink-soft hover:text-ink'">{{ p.label }}</button>
-            }
-          </div>
-        }
+        @if (canOrders) {<sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />}
         @if (canProducts) {<a sv-button size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>}
       </div>
     </header>
@@ -134,7 +127,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             class="sv-card group relative min-w-0 overflow-hidden p-4 text-left transition-shadow"
              [class]="metric() === k.id ? 'ring-[1.5px] ring-ink' : 'hover:shadow-[var(--shadow-card),0_6px_16px_-10px_rgba(15,18,16,0.25)]'">
             <span class="block truncate text-[12.5px] font-medium text-ink-soft">{{ k.label }}</span>
-            @if (daily.isLoading() && !daily.hasValue()) {
+            @if (k.id !== 'todo' && summary.isLoading() && !summary.hasValue()) {
               <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
               <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
             } @else {
@@ -147,7 +140,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                     [class]="c.tone === 'up' ? 'bg-success-soft text-success-ink' : c.tone === 'down' ? 'bg-danger-soft text-danger-ink' : 'bg-canvas text-ink-soft'">
                     @if (c.tone !== 'flat') {<svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="12" [strokeWidth]="2.5" />}{{ c.text }}</span>
                 }
-                @if (k.id !== 'todo') {<span class="truncate text-ink-muted">vs poprzednie {{ periodLabel() }}</span>}
+                @if (k.id !== 'todo' && k.change) {<span class="truncate text-ink-muted">{{ vsText() }}</span>}
               </span>
             }
           </button>
@@ -162,15 +155,15 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
             <div>
               <h2 id="perf-h" class="text-[15px] font-semibold text-ink">{{ metricLabel() }}</h2>
-              <p class="mt-0.5 text-[12.5px] text-ink-muted">Ostatnie {{ periodLabel() }}, {{ days() >= 90 ? 'tydzień po tygodniu' : 'dzień po dniu' }}</p>
+              <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ rangeText() }}, {{ weekly() ? 'tydzień po tygodniu' : 'dzień po dniu' }}</p>
             </div>
             <div class="flex items-center gap-4 text-[12px] text-ink-soft" aria-hidden="true">
               <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-night"></span>Ten okres</span>
-              <span class="flex items-center gap-1.5"><span class="w-4 border-t-[1.5px] border-dashed border-[#A9AEA6]"></span>Poprzedni okres</span>
+              @if (compareRange(); as c) {<span class="flex items-center gap-1.5"><span class="w-4 border-t-[1.5px] border-dashed border-[#A9AEA6]"></span>{{ compareText(c) }}</span>}
             </div>
           </div>
           <div class="px-5 pb-4 pt-4">
-            <sv-line-chart [labels]="labels()" [series]="series()" [height]="270" [format]="axis()" [ariaLabel]="'Wykres: ' + metricLabel() + ', ostatnie ' + periodLabel()">
+            <sv-line-chart [labels]="labels()" [series]="series()" [height]="270" [format]="axis()" [ariaLabel]="'Wykres: ' + metricLabel() + ', ' + rangeText()">
               <div class="text-center">
                 <p class="text-[13px] font-medium text-ink">Brak sprzedaży w tym okresie</p>
                 <p class="mt-0.5 text-[12px] text-ink-muted">Wykres pojawi się po pierwszych zamówieniach.</p>
@@ -213,6 +206,75 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
       </section>
     </div>
 
+    @if (canOrders) {
+      <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <section class="sv-card min-w-0 overflow-hidden" aria-labelledby="detail-h">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-4">
+            <h2 id="detail-h" class="text-[15px] font-semibold text-ink">Szczegóły okresu</h2>
+            <span class="text-[12px] text-ink-muted">{{ rangeText() }}</span>
+          </div>
+          <dl class="mt-3 grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-3">
+            @for (d of details(); track d.label) {
+              <div class="min-w-0 bg-card px-5 py-3.5">
+                <dt class="flex items-center gap-1.5 truncate text-[12.5px] text-ink-soft"><svg [lucideIcon]="icons[d.icon]" [size]="14" class="shrink-0 text-ink-muted" /><span class="truncate">{{ d.label }}</span></dt>
+                <dd class="mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.01em] text-ink">{{ d.value }}</dd>
+                <dd class="mt-0.5 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
+                  @if (d.change; as c) {
+                    <span class="shrink-0 whitespace-nowrap font-semibold tabular-nums" [class]="c.tone === 'flat' ? 'text-ink-soft' : (c.tone === 'up') === !d.lowerIsBetter ? 'text-success-ink' : 'text-danger-ink'">
+                      {{ c.tone === 'up' ? '▲' : c.tone === 'down' ? '▼' : '' }} {{ c.text }}</span>
+                  }
+                  <span class="truncate">{{ d.note }}</span>
+                </dd>
+              </div>
+            }
+          </dl>
+          @if (summary.value(); as sm) {
+            @if (sm.customers) {
+              <div class="px-5 py-4">
+                <p class="flex items-center justify-between text-[12.5px] text-ink-soft"><span>Klienci w okresie: <b class="font-semibold text-ink">{{ sm.customers }}</b></span>
+                  <span>{{ pct(sm.returningCustomers, sm.customers) }}% wraca po kolejne zakupy</span></p>
+                <div class="mt-2 flex h-2 overflow-hidden rounded-full bg-canvas" role="img"
+                  [attr.aria-label]="'Nowi klienci: ' + sm.newCustomers + ', powracający: ' + sm.returningCustomers">
+                  <span class="h-full bg-night" [style.width.%]="pct(sm.newCustomers, sm.customers)"></span>
+                  <span class="h-full bg-[#A9C7A0]" [style.width.%]="pct(sm.returningCustomers, sm.customers)"></span>
+                </div>
+                <p class="mt-2 flex gap-4 text-[12px] text-ink-muted">
+                  <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-night"></span>Nowi: {{ sm.newCustomers }}</span>
+                  <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-[#A9C7A0]"></span>Powracający: {{ sm.returningCustomers }}</span>
+                </p>
+              </div>
+            }
+          }
+        </section>
+
+        <section class="sv-card self-start overflow-hidden" aria-labelledby="split-h">
+          <div class="px-5 pt-4"><h2 id="split-h" class="text-[15px] font-semibold text-ink">Płatności i źródła</h2></div>
+          @if (summary.value(); as sm) {
+            @if (!sm.orders) {
+              <p class="px-5 py-4 text-[13px] text-ink-muted">Brak zamówień w tym okresie.</p>
+            } @else {
+              @for (g of splits(); track g.title) {
+                <div class="px-5 pt-3 last:pb-4">
+                  <p class="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-ink-muted">{{ g.title }}</p>
+                  <ul class="mt-2 space-y-2.5">
+                    @for (r of g.rows; track r.key) {
+                      <li>
+                        <p class="flex items-baseline justify-between gap-2 text-[13px]"><span class="truncate text-ink">{{ r.label }}</span>
+                          <span class="shrink-0 tabular-nums text-ink-soft">{{ r.revenueMinor | svMoney }} · {{ r.share }}%</span></p>
+                        <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-canvas"><span class="block h-full rounded-full bg-night/80" [style.width.%]="r.share"></span></span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            }
+          } @else {
+            <div class="space-y-2 p-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-8 rounded-[8px]"></span>}</div>
+          }
+        </section>
+      </div>
+    }
+
     @if (canOrders || canProducts) {
       <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         @if (canOrders) {
@@ -250,7 +312,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             <section class="sv-card overflow-hidden" aria-labelledby="top-h">
               <div class="flex items-center justify-between px-5 py-4">
                 <h2 id="top-h" class="text-[15px] font-semibold text-ink">Najlepiej sprzedające się</h2>
-                <span class="text-[12px] text-ink-muted">{{ periodLabel() }}</span>
+                <span class="truncate text-[12px] text-ink-muted">{{ rangeText() }}</span>
               </div>
               @if (top.isLoading() && !top.hasValue()) {
                 <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-11 rounded-[10px]"></span>}</div>
@@ -343,15 +405,19 @@ export class OverviewPage {
   // --------------------------------------------------------------------------------------------- data
   private readonly t = computed(() => this.ctx.tenantId());
   protected readonly stats = rxResource({ params: () => (this.canOrders ? this.t() : undefined), stream: ({ params }) => this.ordersApi.stats(params) });
-  /** The chosen period and the one before it (for the comparison), in one request. */
-  protected readonly daily = rxResource({
-    params: () => (this.canOrders ? { t: this.t(), days: this.days() } : undefined),
-    stream: ({ params }) => this.ordersApi.daily(params.t, params.days * 2),
+  /** The chosen period (from the picker) and the one it is compared with. */
+  protected readonly period = signal<PeriodValue>(this.savedPeriod());
+  protected readonly compareRange = computed(() => comparePeriod(this.period()));
+  private readonly cur = computed(() => (this.canOrders ? { t: this.t(), from: this.period().from, to: this.period().to } : undefined));
+  private readonly cmp = computed(() => {
+    const c = this.compareRange();
+    return this.canOrders && c ? { t: this.t(), ...c } : undefined;
   });
-  protected readonly top = rxResource({
-    params: () => (this.canOrders ? { t: this.t(), days: this.days() } : undefined),
-    stream: ({ params }) => this.ordersApi.topProducts(params.t, params.days, 5),
-  });
+  protected readonly daily = rxResource({ params: () => this.cur(), stream: ({ params }) => this.ordersApi.reportDaily(params.t, params.from, params.to) });
+  private readonly dailyPrev = rxResource({ params: () => this.cmp(), stream: ({ params }) => this.ordersApi.reportDaily(params.t, params.from, params.to) });
+  protected readonly summary = rxResource({ params: () => this.cur(), stream: ({ params }) => this.ordersApi.reportSummary(params.t, params.from, params.to) });
+  private readonly summaryPrev = rxResource({ params: () => this.cmp(), stream: ({ params }) => this.ordersApi.reportSummary(params.t, params.from, params.to) });
+  protected readonly top = rxResource({ params: () => this.cur(), stream: ({ params }) => this.ordersApi.reportTop(params.t, params.from, params.to, 5) });
   protected readonly recent = rxResource({ params: () => (this.canOrders ? this.t() : undefined), stream: ({ params }) => this.ordersApi.orders(params, { page: 0, size: 6 }) });
   protected readonly catalog = rxResource({ params: () => (this.canProducts ? this.t() : undefined), stream: ({ params }) => this.catalogApi.stats(params) });
   protected readonly lowStock = rxResource({ params: () => (this.canProducts ? this.t() : undefined), stream: ({ params }) => this.catalogApi.inventory(params, '', true, 0, 6) });
@@ -416,45 +482,68 @@ export class OverviewPage {
   protected readonly openStep = signal<string | null>(null);
 
   // --------------------------------------------------------------------------------------------- performance
-  protected readonly periods = [{ days: 7, label: '7 dni' }, { days: 30, label: '30 dni' }, { days: 90, label: '90 dni' }];
-  protected readonly days = signal(this.savedPeriod());
-  protected readonly periodLabel = computed(() => `${this.days()} dni`);
   protected readonly metric = signal<Metric>('revenue');
-  /** Daily points of the chosen period and of the one before it. */
-  private readonly current = computed(() => (this.daily.value() ?? []).slice(-this.days()));
-  private readonly previous = computed(() => {
-    const d = this.daily.value() ?? [];
-    return d.length >= this.days() * 2 ? d.slice(0, this.days()) : [];
-  });
-  private sum(d: DailySales[], m: Metric): number {
-    const orders = d.reduce((n, x) => n + x.orders, 0);
-    const revenue = d.reduce((n, x) => n + x.revenueMinor, 0);
-    return m === 'orders' ? orders : m === 'revenue' ? revenue : orders ? Math.round(revenue / orders) : 0;
+  protected readonly rangeText = computed(() => periodLabel(this.period().from, this.period().to));
+  protected readonly vsText = computed(() => (this.period().compare === 'year' ? 'vs rok wcześniej' : 'vs poprzedni okres'));
+  protected compareText(c: { from: string; to: string }): string {
+    return periodLabel(c.from, c.to);
   }
+  private readonly current = computed(() => this.daily.value() ?? []);
+  private readonly previous = computed(() => (this.compareRange() ? this.dailyPrev.value() ?? [] : []));
   private value(d: DailySales, m: Metric): number {
     return m === 'orders' ? d.orders : m === 'revenue' ? d.revenueMinor / 100 : d.orders ? d.revenueMinor / 100 / d.orders : 0;
   }
   protected readonly kpis = computed(() => {
-    const cur = this.current();
-    const prev = this.previous();
+    const a = this.summary.value();
+    const b = this.compareRange() ? this.summaryPrev.value() : undefined;
+    const known = !!b;
+    const aov = (x?: ReportSummary) => (x && x.orders ? Math.round(x.revenueMinor / x.orders) : 0);
     const s = this.stats.value();
-    const figure = (id: Metric, label: string) => {
-      const a = this.sum(cur, id);
-      const b = this.sum(prev, id);
-      return { id, label, value: id === 'orders' ? a.toLocaleString('pl-PL') : formatMoney(a), change: change(a, b, prev.length > 0) };
-    };
     return [
-      figure('revenue', 'Przychód'),
-      figure('orders', 'Zamówienia'),
-      figure('aov', 'Średnia wartość zamówienia'),
+      { id: 'revenue' as Metric, label: 'Przychód', value: a ? formatMoney(a.revenueMinor) : '—', change: a ? change(a.revenueMinor, b?.revenueMinor ?? 0, known) : null },
+      { id: 'orders' as Metric, label: 'Zamówienia', value: a ? a.orders.toLocaleString('pl-PL') : '—', change: a ? change(a.orders, b?.orders ?? 0, known) : null },
+      { id: 'aov' as Metric, label: 'Średnia wartość zamówienia', value: a ? formatMoney(aov(a)) : '—', change: a ? change(aov(a), aov(b), known) : null },
       { id: 'todo' as Metric, label: 'Do realizacji', value: s ? String(s.newOrders + s.processing) : '—',
         change: s ? { tone: 'flat' as const, text: `${s.unpaid} czeka na płatność` } : null },
     ];
   });
+  /** More figures of the period, each with its comparison. */
+  protected readonly details = computed(() => {
+    const a = this.summary.value();
+    const b = this.compareRange() ? this.summaryPrev.value() : undefined;
+    const known = !!b;
+    const rate = (x?: ReportSummary) => (x && x.cartsConverted + x.cartsAbandoned ? Math.round((x.cartsConverted / (x.cartsConverted + x.cartsAbandoned)) * 100) : 0);
+    const row = (icon: IconName, label: string, now: number, before: number, text: string, note: string, lowerIsBetter = false) =>
+      ({ icon, label, value: a ? text : '—', change: a ? change(now, before, known) : null, note, lowerIsBetter });
+    return [
+      row('box', 'Sprzedane sztuki', a?.units ?? 0, b?.units ?? 0, (a?.units ?? 0).toLocaleString('pl-PL'), ''),
+      row('discount', 'Udzielone rabaty', a?.discountsMinor ?? 0, b?.discountsMinor ?? 0, formatMoney(a?.discountsMinor ?? 0), 'kody i rabaty automatyczne', true),
+      row('users', 'Nowi klienci', a?.newCustomers ?? 0, b?.newCustomers ?? 0, String(a?.newCustomers ?? 0), 'pierwsze zamówienie w okresie'),
+      row('cart', 'Koszyki z zamówieniem', rate(a), rate(b), a && a.cartsConverted + a.cartsAbandoned ? rate(a) + '%' : '—',
+        a ? `${a.cartsAbandoned} porzuconych` : ''),
+      row('undo', 'Zwroty i reklamacje', a?.returns ?? 0, b?.returns ?? 0, String(a?.returns ?? 0), '', true),
+      row('close', 'Anulowane zamówienia', a?.canceled ?? 0, b?.canceled ?? 0, String(a?.canceled ?? 0), '', true),
+    ];
+  });
+  protected readonly splits = computed(() => {
+    const a = this.summary.value();
+    if (!a) return [];
+    const rows = (list: ReportSplit[], label: (k: string) => string) => {
+      const total = Math.max(1, list.reduce((n, x) => n + x.revenueMinor, 0));
+      return list.map((x) => ({ ...x, label: label(x.key), share: Math.round((x.revenueMinor / total) * 100) }));
+    };
+    return [
+      { title: 'Metody płatności', rows: rows(a.byPayment, (k) => PAYMENT_METHOD_LABELS[k as OrderPaymentMethod] ?? k) },
+      { title: 'Źródło zamówień', rows: rows(a.bySource, (k) => (k === 'STOREFRONT' ? 'Sklep internetowy' : k === 'PANEL' ? 'Dodane w panelu' : k)) },
+    ];
+  });
+  protected pct(part: number, total: number): number {
+    return total ? Math.round((part / total) * 100) : 0;
+  }
   protected readonly metricLabel = computed(() => ({ revenue: 'Przychód', orders: 'Zamówienia', aov: 'Średnia wartość zamówienia', todo: 'Zamówienia' })[this.metric()]);
   /** Points of the chart: days, or weeks for 90 days (daily points would be mostly empty spikes). */
   private bucket(d: DailySales[]): DailySales[] {
-    if (this.days() < 90) return d;
+    if (!this.weekly()) return d;
     const out: DailySales[] = [];
     for (let i = 0; i < d.length; i += 7) {
       const w = d.slice(i, i + 7);
@@ -462,7 +551,8 @@ export class OverviewPage {
     }
     return out;
   }
-  protected readonly labels = computed(() => this.bucket(this.current()).map((d) => (this.days() >= 90 ? 'tydz. od ' : '') + DAY.format(new Date(d.day + 'T12:00:00'))));
+  protected readonly weekly = computed(() => daysBetween(this.period().from, this.period().to) > 62);
+  protected readonly labels = computed(() => this.bucket(this.current()).map((d) => (this.weekly() ? 'tydz. od ' : '') + DAY.format(new Date(d.day + 'T12:00:00'))));
   protected readonly series = computed<ChartSeries[]>(() => {
     const cur = this.current();
     const prev = this.previous();
@@ -470,7 +560,7 @@ export class OverviewPage {
     const m = this.metric() === 'todo' ? 'orders' : this.metric();
     return [
       { name: 'Ten okres', color: '#0F1210', values: this.bucket(cur).map((x) => this.value(x, m)) },
-      ...(prev.length ? [{ name: 'Poprzedni okres', color: '#A9AEA6', dashed: true, values: this.bucket(prev).map((x) => this.value(x, m)) }] : []),
+      ...(prev.length ? [{ name: this.period().compare === 'year' ? 'Rok wcześniej' : 'Poprzedni okres', color: '#A9AEA6', dashed: true, values: this.bucket(prev).map((x) => this.value(x, m)) }] : []),
     ];
   });
   protected readonly axis = computed(() => (this.metric() === 'orders' || this.metric() === 'todo'
@@ -486,16 +576,23 @@ export class OverviewPage {
     void this.router.navigate(['/sklep', this.t(), 'zamowienia']);
   }
 
-  private savedPeriod(): number {
+  /** The last period chosen (presets move with the calendar), or the last 30 days. */
+  private savedPeriod(): PeriodValue {
+    const fallback = refreshPeriod({ from: '', to: '', compare: 'previous', preset: '30d' });
     try {
-      const v = Number(localStorage.getItem('sv-overview-days'));
-      return [7, 30, 90].includes(v) ? v : 30;
+      const v = JSON.parse(localStorage.getItem('sv-overview-period') ?? 'null') as PeriodValue | null;
+      if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v.from) || !/^\d{4}-\d{2}-\d{2}$/.test(v.to) || !['previous', 'year', 'none'].includes(v.compare)) return fallback;
+      return refreshPeriod(v);
     } catch {
-      return 30;
+      return fallback;
     }
   }
 
-  // --------------------------------------------------------------------------------------------- to do
+  protected setPeriod(v: PeriodValue): void {
+    this.period.set(v);
+    try { localStorage.setItem('sv-overview-period', JSON.stringify(v)); } catch { /* private mode */ }
+  }
+
   protected readonly todos = computed<Todo[]>(() => {
     const base = ['/sklep', this.t()];
     const s = this.stats.value();
@@ -512,10 +609,6 @@ export class OverviewPage {
   protected readonly todosLoading = computed(() => (this.canOrders && this.stats.isLoading()) || (this.canProducts && this.catalog.isLoading()));
 
   constructor() {
-    effect(() => {
-      const d = this.days();
-      try { localStorage.setItem('sv-overview-days', String(d)); } catch { /* private mode */ }
-    });
     // The first unfinished step starts expanded.
     effect(() => {
       if (this.openStep() === null && this.checksLoaded()) {

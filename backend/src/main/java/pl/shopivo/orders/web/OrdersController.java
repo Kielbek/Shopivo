@@ -93,6 +93,26 @@ class OrdersController {
                 .map(e -> new DailyPoint(e.getKey(), e.getValue()[0], e.getValue()[1])).toList();
     }
 
+    /** Figures of any period (Polish calendar days, both included): sales, customers, payments, sources, carts. */
+    @GetMapping("/reports/summary")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    SalesReport.Summary summary(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        return sales.summary(from, to);
+    }
+
+    @GetMapping("/reports/daily")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    List<SalesReport.Day> reportDaily(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        return sales.daily(from, to);
+    }
+
+    @GetMapping("/reports/top-products")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    List<SalesReport.TopProduct> reportTop(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to,
+            @RequestParam(defaultValue = "5") int limit) {
+        return sales.topProducts(from, to, Math.clamp(limit, 1, 20));
+    }
+
     /** Best-selling products of the last {@code days} days (overview). */
     @GetMapping("/orders/top-products")
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")

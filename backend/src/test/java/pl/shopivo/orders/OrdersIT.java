@@ -220,6 +220,26 @@ class OrdersIT extends IntegrationTest {
         }
         assertThat(sold).isEqualTo(order.get("subtotalMinor").asLong());
         assertThat(top.get(0).get("revenueMinor").asLong()).isGreaterThanOrEqualTo(top.get(top.size() - 1).get("revenueMinor").asLong());
+
+        // Reports of any period: today has the order, last month nothing; invalid and too long periods are refused
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).toString();
+        String monthAgo = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).minusDays(40).toString();
+        String weekAgo = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).minusDays(6).toString();
+        JsonNode sum = s.owner().get(base(s.tenant()) + "/reports/summary?from=" + today + "&to=" + today).json();
+        assertThat(sum.get("orders").asLong()).isEqualTo(1);
+        assertThat(sum.get("revenueMinor").asLong()).isEqualTo(order.get("totalMinor").asLong());
+        assertThat(sum.get("units").asLong()).isPositive();
+        assertThat(sum.get("customers").asLong()).isEqualTo(1);
+        assertThat(sum.get("newCustomers").asLong()).isEqualTo(1);
+        assertThat(sum.get("returningCustomers").asLong()).isZero();
+        assertThat(sum.get("bySource").get(0).get("key").asString()).isEqualTo("STOREFRONT");
+        assertThat(sum.get("cartsConverted").asLong()).isEqualTo(1);
+        JsonNode empty = s.owner().get(base(s.tenant()) + "/reports/summary?from=" + monthAgo + "&to=" + weekAgo).json();
+        assertThat(empty.get("orders").asLong()).isZero();
+        assertThat(s.owner().get(base(s.tenant()) + "/reports/daily?from=" + weekAgo + "&to=" + today).json().size()).isEqualTo(7);
+        assertThat(s.owner().get(base(s.tenant()) + "/reports/top-products?from=" + today + "&to=" + today).json().size()).isEqualTo(top.size());
+        assertThat(s.owner().get(base(s.tenant()) + "/reports/summary?from=" + today + "&to=" + weekAgo).code()).isEqualTo("INVALID_PERIOD");
+        assertThat(s.owner().get(base(s.tenant()) + "/reports/daily?from=2020-01-01&to=" + today).code()).isEqualTo("PERIOD_TOO_LONG");
     }
 
     @Test

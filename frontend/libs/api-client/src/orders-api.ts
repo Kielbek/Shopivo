@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  Customer, CustomerImportResult, CustomerInput, DailySales, TopProduct, Order, OrderAddress, OrderBilling, OrderPaymentMethod, OrderPaymentStatus, OrderRow, OrderStats, OrderStatus,
+  Customer, CustomerImportResult, CustomerInput, DailySales, ReportSummary, TopProduct, Order, OrderAddress, OrderBilling, OrderPaymentMethod, OrderPaymentStatus, OrderRow, OrderStats, OrderStatus,
   Page, ShippingMethod, ShippingType, StorePaymentSettings,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
@@ -42,6 +42,19 @@ export class OrdersApi {
 
   daily(t: string, days: number): Observable<DailySales[]> {
     return this.http.get<DailySales[]>(`${this.base(t)}/orders/daily`, { params: { days } });
+  }
+
+  /** Figures of any period (Polish calendar days "YYYY-MM-DD", both included). */
+  reportSummary(t: string, from: string, to: string): Observable<ReportSummary> {
+    return this.http.get<ReportSummary>(`${this.base(t)}/reports/summary`, { params: { from, to } });
+  }
+
+  reportDaily(t: string, from: string, to: string): Observable<DailySales[]> {
+    return this.http.get<DailySales[]>(`${this.base(t)}/reports/daily`, { params: { from, to } });
+  }
+
+  reportTop(t: string, from: string, to: string, limit = 5): Observable<TopProduct[]> {
+    return this.http.get<TopProduct[]>(`${this.base(t)}/reports/top-products`, { params: { from, to, limit } });
   }
 
   /** Best sellers of the last `days` days, by revenue. */

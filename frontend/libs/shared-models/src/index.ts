@@ -393,6 +393,14 @@ export interface OrderRow {
 }
 export interface OrderStats { newOrders: number; processing: number; unpaid: number; ordersToday: number; revenueTodayMinor: number; revenue30dMinor: number; orders30d: number; currency: string; }
 export interface DailySales { day: string; orders: number; revenueMinor: number; }
+/** Orders and revenue of one group of a report (a payment method, an order source). */
+export interface ReportSplit { key: string; orders: number; revenueMinor: number; }
+/** Figures of a period (GET /reports/summary). New customers placed their first order ever in the period. */
+export interface ReportSummary {
+  revenueMinor: number; orders: number; units: number; discountsMinor: number; shippingMinor: number; canceled: number;
+  customers: number; newCustomers: number; returningCustomers: number; byPayment: ReportSplit[]; bySource: ReportSplit[]; returns: number;
+  cartsConverted: number; cartsAbandoned: number;
+}
 /** A best-selling product of a period (overview); productId is null for a product deleted since. */
 export interface TopProduct { productId: string | null; name: string; quantity: number; revenueMinor: number; thumbnailUrl: string | null; }
 export interface ShippingMethod { id: string; name: string; description: string | null; type: ShippingType; priceMinor: number; freeFromMinor: number | null; active: boolean; position: number; version: number; carrier: string | null; requiresPickupPoint: boolean; }
