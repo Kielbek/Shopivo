@@ -11,8 +11,8 @@ import { icons } from './icons';
   imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog (close)="closed.emit()" (cancel)="closed.emit()"
-      class="m-auto w-[calc(100%-2rem)] max-w-[440px] rounded-[20px] border border-line bg-card p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-night/40 backdrop:backdrop-blur-[1px]"
+    <dialog #dialog (close)="closed.emit()" (cancel)="closed.emit()" autofocus tabindex="-1" [style.max-width.px]="width()"
+      class="m-auto w-[calc(100%-2rem)] rounded-[20px] outline-none border border-line bg-card p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-night/40 backdrop:backdrop-blur-[1px]"
       [attr.aria-labelledby]="titleId">
       <div class="flex items-start justify-between gap-4 px-6 pt-5">
         <h2 [id]="titleId" class="text-[16px] font-semibold">{{ heading() }}</h2>
@@ -33,6 +33,8 @@ export class DialogComponent {
   protected readonly close = icons.close;
   readonly heading = input.required<string>();
   readonly open = input(false);
+  /** Maximum width in px (default 440). */
+  readonly width = input(440);
   readonly closed = output<void>();
   protected readonly titleId = `sv-dialog-${++DialogComponent.counter}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

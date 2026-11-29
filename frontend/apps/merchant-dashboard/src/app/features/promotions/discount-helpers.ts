@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { DiscountCode, DiscountCodeStatus, DiscountKind, DiscountValueType } from '@shopivo/api-client';
+import { DiscountCodeStatus, DiscountKind, DiscountMethod, DiscountScope, DiscountValueType } from '@shopivo/api-client';
 import { BadgeTone, IconName, formatMoney } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 
 /** The four kinds of discount, as the merchant picks them ("Wybierz typ rabatu"). */
-export const KINDS: { kind: DiscountKind; title: string; text: string; icon: IconName }[] = [
-  { kind: 'PRODUCTS', title: 'Obniżka kwoty produktów', text: 'Rabat na określone produkty lub kategorie produktów', icon: 'tag' },
-  { kind: 'BUY_X_GET_Y', title: 'Kup X, odbierz Y', text: 'Np. „2 + 1 gratis” — najtańsze sztuki taniej lub za darmo', icon: 'gift' },
-  { kind: 'ORDER', title: 'Obniżka kwoty zamówienia', text: 'Rabat na całkowitą kwotę zamówienia', icon: 'receipt' },
-  { kind: 'FREE_SHIPPING', title: 'Darmowa wysyłka', text: 'Zaoferuj darmową wysyłkę zamówienia', icon: 'shipping' },
+export const KINDS: { kind: DiscountKind; title: string; text: string; icon: IconName; target: string }[] = [
+  { kind: 'PRODUCTS', title: 'Obniżka kwoty produktów', text: 'Rabat na wybrane produkty lub kategorie', icon: 'tag', target: 'Rabat na produkt' },
+  { kind: 'BUY_X_GET_Y', title: 'Kup X, otrzymaj Y', text: 'Np. „2 + 1 gratis” albo prezent przy zakupie', icon: 'gift', target: 'Rabat na produkt' },
+  { kind: 'ORDER', title: 'Obniżka kwoty zamówienia', text: 'Rabat na całkowitą kwotę zamówienia', icon: 'receipt', target: 'Rabat na zamówienie' },
+  { kind: 'FREE_SHIPPING', title: 'Darmowa wysyłka', text: 'Darmowa dostawa zamówienia', icon: 'shipping', target: 'Rabat na wysyłkę' },
 ];
 
 export const KIND_TITLES: Record<DiscountKind, string> = Object.fromEntries(KINDS.map((k) => [k.kind, k.title])) as Record<DiscountKind, string>;
@@ -19,33 +19,52 @@ export const CODE_STATUS: Record<DiscountCodeStatus, { label: string; tone: Badg
   EXPIRED: { label: 'Wygasł', tone: 'neutral' }, USED_UP: { label: 'Wykorzystany', tone: 'warning' }, DISABLED: { label: 'Wyłączony', tone: 'neutral' },
 };
 
-function zl(minor: number): string {
+export function zl(minor: number): string {
   return formatMoney(minor).replace(/,00(?=\s?zł)/, '');
 }
 
-/** What the customer reads next to the code — the same words the server uses. */
-export function discountLabel(kind: DiscountKind, type: DiscountValueType | null, value: number, buy: number | null, get: number | null): string {
+/** What the customer reads next to the discount — the same words the server uses. */
+export function discountLabel(kind: DiscountKind, type: DiscountValueType | null, value: number, buy: number | null, buyAmount: number | null,
+  get: number | null): string {
   const v = type === 'PERCENT' ? `−${value}%` : `−${zl(value)}`;
   switch (kind) {
     case 'PRODUCTS': return v + (type === 'AMOUNT' ? ' na każdy produkt' : ' na produkty');
     case 'ORDER': return v + ' na zamówienie';
-    case 'BUY_X_GET_Y': return `Kup ${buy}, ${get === 1 ? 'kolejny' : `kolejne ${get}`}${value === 100 ? ' gratis' : ` ${value}% taniej`}`;
+    case 'BUY_X_GET_Y': {
+      const condition = buyAmount != null ? `Przy zakupie za ${zl(buyAmount)}` : `Kup ${buy}`;
+      const gift = type === 'PERCENT' && value === 100 ? 'gratis' : type === 'PERCENT' ? `${value}% taniej` : `${zl(value)} taniej`;
+      const pieces = buyAmount != null ? `${get} szt. ` : get === 1 ? 'kolejny ' : `kolejne ${get} `;
+      return `${condition}, ${pieces}${gift}`;
+    }
     case 'FREE_SHIPPING': return 'Darmowa dostawa';
   }
 }
 
-/** Conditions in plain words, for the list and the summary. */
-export function conditions(c: Pick<DiscountCode, 'kind' | 'scope' | 'products' | 'categories' | 'minSubtotalMinor' | 'excludeSale' | 'usageLimit' | 'oncePerCustomer'>): string[] {
+export interface DetailsInput {
+  method: DiscountMethod; kind: DiscountKind; scope: DiscountScope; productCount: number; categoryNames: string[];
+  minSubtotalMinor: number | null; minQuantity: number | null; excludeSale: boolean; usageLimit: number | null; oncePerCustomer: boolean;
+  maxPerOrder: number | null; freeShippingMaxMinor: number | null; startsAt: Date | null; endsAt: Date | null;
+}
+
+const DAY = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short' });
+
+/** The discount's conditions in plain words (summary next to the form, and the list). */
+export function details(d: DetailsInput, now = Date.now()): string[] {
   const out: string[] = [];
-  if (c.kind === 'PRODUCTS' || c.kind === 'BUY_X_GET_Y') {
-    if (c.scope === 'CATEGORIES') out.push('Kategorie: ' + c.categories.map((x) => x.name).join(', '));
-    else if (c.scope === 'PRODUCTS') out.push(c.products.length === 1 ? 'Produkt: ' + c.products[0].name : `${c.products.length} wybranych produktów`);
-    else out.push('Wszystkie produkty');
+  if (d.kind === 'PRODUCTS') {
+    out.push(d.scope === 'CATEGORIES' ? `Kategorie: ${d.categoryNames.join(', ') || '—'}`
+      : d.scope === 'PRODUCTS' ? (d.productCount === 1 ? '1 produkt' : `${d.productCount} produktów`) : 'Wszystkie produkty');
   }
-  if (c.minSubtotalMinor) out.push('Zamówienie od ' + zl(c.minSubtotalMinor));
-  if (c.excludeSale) out.push('Bez produktów już przecenionych');
-  if (c.usageLimit) out.push(`Łącznie ${c.usageLimit} ${c.usageLimit === 1 ? 'użycie' : 'użyć'}`);
-  if (c.oncePerCustomer) out.push('Raz na klienta');
+  if (d.kind === 'FREE_SHIPPING') out.push(d.freeShippingMaxMinor ? `Stawki wysyłki do ${zl(d.freeShippingMaxMinor)}` : 'Wszystkie stawki wysyłki');
+  if (d.kind !== 'BUY_X_GET_Y') {
+    out.push(d.minSubtotalMinor ? `Zakup od ${zl(d.minSubtotalMinor)}` : d.minQuantity ? `Co najmniej ${d.minQuantity} szt. w koszyku` : 'Brak wymogu minimalnego zakupu');
+  }
+  if (d.kind === 'BUY_X_GET_Y' && d.maxPerOrder) out.push(`Najwyżej ${d.maxPerOrder}× na zamówienie`);
+  const limits = [d.usageLimit ? `Łącznie ${d.usageLimit} ${d.usageLimit === 1 ? 'użycie' : 'użyć'}` : '', d.oncePerCustomer ? 'raz na klienta' : ''].filter(Boolean);
+  out.push(limits.length ? limits.join(', ').replace(/^r/, 'R') : 'Brak limitów wykorzystania');
+  if (d.kind !== 'FREE_SHIPPING') out.push(d.excludeSale ? 'Nie obejmuje produktów przecenionych' : 'Łączy się z promocjami czasowymi');
+  const start = d.startsAt && d.startsAt.getTime() > now ? `Aktywny od ${DAY.format(d.startsAt)}` : 'Aktywny od dzisiaj';
+  out.push(d.endsAt ? `${start} do ${DAY.format(d.endsAt)}` : start);
   return out;
 }
 
@@ -70,11 +89,11 @@ export const CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,39}$/;
   imports: [RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="mt-5 inline-flex rounded-[12px] border border-line bg-surface p-1" aria-label="Rodzaje rabatów">
-      <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje']" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="!bg-ink !text-white"
-        ariaCurrentWhenActive="page" class="rounded-[9px] px-3.5 py-1.5 text-[13px] font-medium text-ink-soft hover:text-ink">Promocje czasowe</a>
-      <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" routerLinkActive="!bg-ink !text-white" ariaCurrentWhenActive="page"
-        class="rounded-[9px] px-3.5 py-1.5 text-[13px] font-medium text-ink-soft hover:text-ink">Kody rabatowe</a>
+    <nav class="mt-4 flex gap-5 border-b border-line text-[13px]" aria-label="Rodzaje rabatów">
+      <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje']" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="!border-ink !text-ink"
+        ariaCurrentWhenActive="page" class="-mb-px border-b-2 border-transparent pb-2.5 font-medium text-ink-muted hover:text-ink">Promocje czasowe</a>
+      <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" routerLinkActive="!border-ink !text-ink" ariaCurrentWhenActive="page"
+        class="-mb-px border-b-2 border-transparent pb-2.5 font-medium text-ink-muted hover:text-ink">Rabaty i kody</a>
     </nav>
   `,
 })

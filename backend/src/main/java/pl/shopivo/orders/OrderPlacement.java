@@ -91,13 +91,13 @@ public class OrderPlacement {
 
     public record CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress,
             Billing billing, UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted,
-            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor) {
+            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor) {
 
         public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
                 UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
                 String pickupPointCode) {
             this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
-                    marketingConsent, pickupPointCode, null);
+                    marketingConsent, pickupPointCode, null, null);
         }
     }
 
@@ -193,14 +193,15 @@ public class OrderPlacement {
         }
 
         // Discount code from the cart: computed again now, from current prices, with the customer's e-mail (once per customer)
+        // (or, without a code, the store's best automatic discount — only for orders from the store)
         DiscountCodes.Result discount = null;
-        if (codeId != null) {
+        if (storefront) {
             List<DiscountCodes.Line> dl = lines.entrySet().stream().map(e -> Carts.line(variants.get(e.getKey()), e.getValue(), grossPrices)).toList();
-            discount = codes.evaluate(codeId, dl, email);
-            if (!discount.ok()) {
+            discount = codes.best(codeId, dl, email);
+            if (discount != null && !discount.ok()) {
                 throw new ConflictException("DISCOUNT_CODE_INVALID", discount.problem() + " Usuń kod albo zmień koszyk i złóż zamówienie ponownie.");
             }
-            codes.use(codeId);
+            if (discount != null) codes.use(discount.codeId());
         }
         Map<UUID, Long> lineDiscounts = discount == null ? Map.of() : discount.perVariant();
 
@@ -237,7 +238,12 @@ public class OrderPlacement {
             throw new ConflictException("PRICES_CHANGED", "Ceny w koszyku zmieniły się (np. skończyła się promocja). Sprawdź nową kwotę i złóż zamówienie ponownie.");
         }
         long discountTotal = lineDiscounts.values().stream().mapToLong(Long::longValue).sum();
-        long shipping = method == null || (discount != null && discount.freeShipping()) ? 0 : ShippingMethods.priceFor(method, subtotal);
+        long shipping = method == null ? 0 : ShippingMethods.priceFor(method, subtotal);
+        if (discount != null && discount.freeFor(shipping)) shipping = 0;
+        // The discount the customer saw at checkout (an automatic one may not apply to this e-mail, a limit may run out)
+        if (storefront && c.expectedDiscountMinor() != null && c.expectedDiscountMinor() != discountTotal) {
+            throw new ConflictException("PRICES_CHANGED", "Rabat w koszyku zmienił się. Sprawdź nową kwotę i złóż zamówienie ponownie.");
+        }
         long fee = payment == PaymentMethod.COD ? settings.codFeeMinor() : 0;
         tax += includedVat(shipping, SERVICE_VAT_BPS) + includedVat(fee, SERVICE_VAT_BPS);
         long total = subtotal - discountTotal + shipping + fee;
@@ -260,7 +266,7 @@ public class OrderPlacement {
                 note, storefront ? Timestamp.from(now) : null,
                 storefront ? legal.currentRevision(pl.shopivo.content.LegalKey.TERMS).orElse(null) : null, Timestamp.from(now), Timestamp.from(now),
                 pickupPoint == null ? null : json.writeValueAsString(pickupPoint), method == null ? null : method.carrier(), discountTotal,
-                discount == null ? null : discount.code(), discount == null ? null : discount.codeId());
+                discount == null ? null : discount.name(), discount == null ? null : discount.codeId());
         jdbc.batchUpdate("""
                 insert into order_items (id, tenant_id, order_id, product_id, variant_id, name, variant_title, sku, quantity,
                     unit_price_minor, vat_rate_bps, line_total_minor, reserved_qty, position, discount_minor)

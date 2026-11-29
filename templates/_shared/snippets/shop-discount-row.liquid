@@ -1,4 +1,4 @@
 {%- comment -%} The code's discount in the checkout totals (data-shop-totals). Param: cart {%- endcomment -%}
 {%- if cart.discount and cart.discount.active and cart.discount.amount > 0 -%}
-<div class="shop-discount-line"><span>Rabat · {{ cart.discount.code }}</span><span>−{{ cart.discount.amount | money: cart.currency }}</span></div>
+<div class="shop-discount-line"><span>Rabat · {{ cart.discount.name }}</span><span>−{{ cart.discount.amount | money: cart.currency }}</span></div>
 {%- endif -%}

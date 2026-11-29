@@ -395,12 +395,14 @@
     // a discount code applied by the server: amount off the products, or free delivery
     const discount = Number(totals?.dataset.discount || 0);
     const freeShipping = totals?.dataset.freeShipping === '1';
+    const freeShippingMax = totals?.dataset.freeShippingMax ? Number(totals.dataset.freeShippingMax) : null;
     const ship = form.querySelector('input[name="shippingMethodId"]:checked');
     const pay = form.querySelector('input[name="paymentMethod"]:checked');
     const freeFrom = ship && ship.dataset.freeFrom !== '' ? Number(ship.dataset.freeFrom) : null;
-    const shipping = ship ? (freeShipping || (freeFrom !== null && subtotal >= freeFrom) ? 0 : Number(ship.dataset.price || 0)) : null;
+    const freeFor = (price) => freeShipping && (freeShippingMax === null || price <= freeShippingMax);
+    const shipping = ship ? (freeFor(Number(ship.dataset.price || 0)) || (freeFrom !== null && subtotal >= freeFrom) ? 0 : Number(ship.dataset.price || 0)) : null;
     const fee = pay ? Number(pay.dataset.fee || 0) : 0;
-    return { subtotal, discount, freeShipping, ship, pay, shipping, fee, total: subtotal - discount + (shipping || 0) + fee };
+    return { subtotal, discount, freeFor, ship, pay, shipping, fee, total: subtotal - discount + (shipping || 0) + fee };
   }
 
   function updateCheckout(form) {
@@ -409,7 +411,7 @@
     form.querySelectorAll('input[name="shippingMethodId"]').forEach((input) => {
       const label = input.closest('label')?.querySelector('[data-shop-shipping-price]');
       if (!label) return;
-      const free = st.freeShipping || (input.dataset.freeFrom !== '' && st.subtotal >= Number(input.dataset.freeFrom));
+      const free = st.freeFor(Number(input.dataset.price || 0)) || (input.dataset.freeFrom !== '' && st.subtotal >= Number(input.dataset.freeFrom));
       label.textContent = free || Number(input.dataset.price) === 0 ? 'Gratis' : fmt(Number(input.dataset.price));
     });
     const set = (k, v) => { const el = form.querySelector(`[data-shop-total="${k}"]`); if (el) el.textContent = v; };
@@ -585,6 +587,7 @@
       pickupPointCode: pickupCode(form) || null,
       // the server refuses the order when prices changed since this page was shown (e.g. a promotion ended)
       expectedSubtotalMinor: form.querySelector('[data-shop-totals]') ? st.subtotal : null,
+      expectedDiscountMinor: form.querySelector('[data-shop-totals]') ? st.discount : null,
     };
     const button = form.querySelector('[type="submit"]');
     busy(button, true);

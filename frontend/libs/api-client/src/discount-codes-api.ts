@@ -7,21 +7,37 @@ export type DiscountValueType = 'PERCENT' | 'AMOUNT';
 export type DiscountScope = 'ALL' | 'PRODUCTS' | 'CATEGORIES';
 export type DiscountCodeStatus = 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'USED_UP' | 'DISABLED';
 
-/** A discount code customers type at checkout; the server computes the discount. */
+export type DiscountMethod = 'CODE' | 'AUTOMATIC';
+export interface DiscountRef { id: string; name: string; }
+
+/** A discount: a code customers type at checkout, or an automatic one; the server computes it. */
 export interface DiscountCode {
-  id: string; code: string; kind: DiscountKind; valueType: DiscountValueType | null;
+  id: string; method: DiscountMethod;
+  /** The code (CODE), or null (AUTOMATIC: shown by its title). */
+  code: string | null; title: string | null;
+  kind: DiscountKind; valueType: DiscountValueType | null;
   /** Whole percent, or minor units (0 for free delivery). */
   value: number;
-  scope: DiscountScope; products: { id: string; name: string }[]; categories: { id: string; name: string }[];
-  buyQuantity: number | null; getQuantity: number | null; excludeSale: boolean; minSubtotalMinor: number | null;
+  /** Products the discount applies to; for buy X get Y: the items the customer buys. */
+  scope: DiscountScope; products: DiscountRef[]; categories: DiscountRef[];
+  buyQuantity: number | null; buyAmountMinor: number | null; getQuantity: number | null;
+  /** Buy X get Y: the items the customer gets. */
+  getScope: DiscountScope; getProducts: DiscountRef[]; getCategories: DiscountRef[]; maxPerOrder: number | null;
+  excludeSale: boolean; minSubtotalMinor: number | null; minQuantity: number | null; freeShippingMaxMinor: number | null;
   startsAt: string | null; endsAt: string | null; usageLimit: number | null; oncePerCustomer: boolean; usedCount: number;
-  active: boolean; status: DiscountCodeStatus; version: number;
+  active: boolean; status: DiscountCodeStatus;
+  /** What the customer reads, e.g. "−10% na zamówienie". */
+  label: string;
+  version: number;
 }
 
 /** startsAt/endsAt: Polish local time "YYYY-MM-DDTHH:mm" or null (no limit). */
 export interface DiscountCodeInput {
-  code: string; kind: DiscountKind; valueType: DiscountValueType | null; value: number; scope: DiscountScope; productIds: string[];
-  categoryIds: string[]; buyQuantity: number | null; getQuantity: number | null; excludeSale: boolean; minSubtotalMinor: number | null;
+  method: DiscountMethod; code: string | null; title: string | null; kind: DiscountKind; valueType: DiscountValueType | null; value: number;
+  scope: DiscountScope; productIds: string[]; categoryIds: string[];
+  buyQuantity: number | null; buyAmountMinor: number | null; getQuantity: number | null;
+  getScope: DiscountScope; getProductIds: string[]; getCategoryIds: string[]; maxPerOrder: number | null;
+  excludeSale: boolean; minSubtotalMinor: number | null; minQuantity: number | null; freeShippingMaxMinor: number | null;
   startsAt: string | null; endsAt: string | null; usageLimit: number | null; oncePerCustomer: boolean; active: boolean; version?: number;
 }
 

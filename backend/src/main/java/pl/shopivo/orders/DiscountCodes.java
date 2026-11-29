@@ -33,14 +33,17 @@ import pl.shopivo.shared.persistence.UuidV7;
 import pl.shopivo.shared.tenancy.TenantContext;
 
 /**
- * Discount codes a customer types at checkout. Four kinds, as merchants know them: off products, off the order,
- * "buy X, get Y" and free delivery. The discount is computed here, on the server, from catalogue prices (timed
- * promotions included); the browser only sends the code.
+ * Discounts of a store, as merchants know them: off products, off the order, "buy X, get Y" and free delivery. Each is
+ * either a code the customer types at checkout or an automatic discount that applies to every cart that qualifies.
+ * The discount is computed here, on the server, from catalogue prices (timed promotions included); the browser only
+ * sends the code. A cart gets one discount: the typed code, or else the automatic discount that gives the most.
  */
 @Service
 public class DiscountCodes {
 
     public enum Kind { PRODUCTS, ORDER, BUY_X_GET_Y, FREE_SHIPPING }
+
+    public enum Method { CODE, AUTOMATIC }
 
     public enum ValueType { PERCENT, AMOUNT }
 
@@ -54,19 +57,25 @@ public class DiscountCodes {
 
     /**
      * {@code startsAt}/{@code endsAt}: Polish local time "YYYY-MM-DDTHH:mm" or empty (no limit). {@code value}: whole
-     * percent or minor units (ignored for free delivery).
+     * percent or minor units (ignored for free delivery). Buy X get Y: {@code scope}/{@code productIds}/{@code categoryIds}
+     * are the "buy" items, {@code getScope}/{@code getProductIds}/{@code getCategoryIds} the discounted ones; the
+     * condition is {@code buyQuantity} items or {@code buyAmountMinor} worth of "buy" items.
      */
-    public record DiscountCodeInput(String code, Kind kind, ValueType valueType, Long value, Scope scope, List<UUID> productIds,
-            List<UUID> categoryIds, Integer buyQuantity, Integer getQuantity, boolean excludeSale, Long minSubtotalMinor, String startsAt,
-            String endsAt, Integer usageLimit, boolean oncePerCustomer, boolean active, Long version) {
+    public record DiscountCodeInput(Method method, String code, String title, Kind kind, ValueType valueType, Long value, Scope scope,
+            List<UUID> productIds, List<UUID> categoryIds, Integer buyQuantity, Long buyAmountMinor, Integer getQuantity, Scope getScope,
+            List<UUID> getProductIds, List<UUID> getCategoryIds, Integer maxPerOrder, boolean excludeSale, Long minSubtotalMinor,
+            Integer minQuantity, Long freeShippingMaxMinor, String startsAt, String endsAt, Integer usageLimit, boolean oncePerCustomer,
+            boolean active, Long version) {
     }
 
     public record Ref(UUID id, String name) {
     }
 
-    public record DiscountCodeView(UUID id, String code, Kind kind, ValueType valueType, long value, Scope scope, List<Ref> products,
-            List<Ref> categories, Integer buyQuantity, Integer getQuantity, boolean excludeSale, Long minSubtotalMinor, Instant startsAt,
-            Instant endsAt, Integer usageLimit, boolean oncePerCustomer, int usedCount, boolean active, Status status, long version) {
+    public record DiscountCodeView(UUID id, Method method, String code, String title, Kind kind, ValueType valueType, long value, Scope scope,
+            List<Ref> products, List<Ref> categories, Integer buyQuantity, Long buyAmountMinor, Integer getQuantity, Scope getScope,
+            List<Ref> getProducts, List<Ref> getCategories, Integer maxPerOrder, boolean excludeSale, Long minSubtotalMinor, Integer minQuantity,
+            Long freeShippingMaxMinor, Instant startsAt, Instant endsAt, Integer usageLimit, boolean oncePerCustomer, int usedCount,
+            boolean active, Status status, String label, long version) {
     }
 
     /** A cart line as the discount sees it: gross prices, and whether the product is already reduced. */
@@ -77,17 +86,29 @@ public class DiscountCodes {
     }
 
     /**
-     * The outcome for a cart: the discount per variant (sums to {@code discountMinor}), free delivery, a label for the
-     * customer — or the reason the code does not apply now ({@code problem}).
+     * The outcome for a cart: the discount per variant (sums to {@code discountMinor}), free delivery (for rates up to
+     * {@code freeShippingMaxMinor}, null = any), a name and a label for the customer — or the reason the discount does
+     * not apply now ({@code problem}). {@code code} is null for an automatic discount ({@code name} is its title).
      */
-    record Result(UUID codeId, String code, long discountMinor, boolean freeShipping, Map<UUID, Long> perVariant, String label, String problem) {
+    record Result(UUID codeId, String code, String name, long discountMinor, boolean freeShipping, Long freeShippingMaxMinor,
+            Map<UUID, Long> perVariant, String label, String problem) {
         boolean ok() {
             return problem == null;
         }
+
+        boolean automatic() {
+            return code == null;
+        }
+
+        /** Free delivery for this shipping price? */
+        boolean freeFor(long shippingMinor) {
+            return freeShipping && (freeShippingMaxMinor == null || shippingMinor <= freeShippingMaxMinor);
+        }
     }
 
-    private record Row(UUID id, String code, Kind kind, ValueType valueType, long value, Scope scope, Integer buy, Integer get,
-            boolean excludeSale, Long minSubtotal, Instant startsAt, Instant endsAt, Integer usageLimit, boolean oncePerCustomer,
+    private record Row(UUID id, Method method, String code, String title, Kind kind, ValueType valueType, long value, Scope scope,
+            Integer buy, Long buyAmount, Integer get, Scope getScope, Integer maxPerOrder, boolean excludeSale, Long minSubtotal,
+            Integer minQuantity, Long freeShippingMax, Instant startsAt, Instant endsAt, Integer usageLimit, boolean oncePerCustomer,
             int usedCount, boolean active, Instant now, long version) {
 
         Status status() {
@@ -96,6 +117,11 @@ public class DiscountCodes {
             if (usageLimit != null && usedCount >= usageLimit) return Status.USED_UP;
             if (startsAt != null && startsAt.isAfter(now)) return Status.SCHEDULED;
             return Status.ACTIVE;
+        }
+
+        /** How the customer sees it: the code, or the automatic discount's title. */
+        String name() {
+            return method == Method.CODE ? code : title;
         }
     }
 
@@ -127,11 +153,13 @@ public class DiscountCodes {
         UUID id = UuidV7.generate();
         try {
             jdbc.update("""
-                    insert into discount_codes (id, tenant_id, code, kind, value_type, value, scope, buy_quantity, get_quantity, exclude_sale,
-                        min_subtotal_minor, starts_at, ends_at, usage_limit, once_per_customer, active)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, id, tenant, v.code, v.kind.name(), v.valueType == null ? null : v.valueType.name(), v.value, v.scope.name(), v.buy, v.get,
-                    v.excludeSale, v.minSubtotal, ts(v.startsAt), ts(v.endsAt), v.usageLimit, v.oncePerCustomer, v.active);
+                    insert into discount_codes (id, tenant_id, method, code, title, kind, value_type, value, scope, buy_quantity, buy_amount_minor,
+                        get_quantity, get_scope, max_per_order, exclude_sale, min_subtotal_minor, min_quantity, free_shipping_max_minor,
+                        starts_at, ends_at, usage_limit, once_per_customer, active)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, id, tenant, v.method.name(), v.code, v.title, v.kind.name(), v.valueType == null ? null : v.valueType.name(), v.value,
+                    v.scope.name(), v.buy, v.buyAmount, v.get, v.getScope.name(), v.maxPerOrder, v.excludeSale, v.minSubtotal, v.minQuantity,
+                    v.freeShippingMax, ts(v.startsAt), ts(v.endsAt), v.usageLimit, v.oncePerCustomer, v.active);
         } catch (DuplicateKeyException e) {
             throw new ConflictException("DISCOUNT_CODE_EXISTS", "Kod " + v.code + " już istnieje w sklepie.");
         }
@@ -145,28 +173,31 @@ public class DiscountCodes {
         UUID tenant = TenantContext.requireTenantId();
         Row current = require(id, true);
         if (in.version() != null && in.version() != current.version()) {
-            throw new ConflictException("VERSION_CONFLICT", "Kod został w międzyczasie zmieniony. Odśwież stronę.");
+            throw new ConflictException("VERSION_CONFLICT", "Rabat został w międzyczasie zmieniony. Odśwież stronę.");
         }
         Valid v = validate(in);
         try {
             jdbc.update("""
-                    update discount_codes set code = ?, kind = ?, value_type = ?, value = ?, scope = ?, buy_quantity = ?, get_quantity = ?,
-                        exclude_sale = ?, min_subtotal_minor = ?, starts_at = ?, ends_at = ?, usage_limit = ?, once_per_customer = ?, active = ?,
-                        updated_at = now(), version = version + 1
+                    update discount_codes set method = ?, code = ?, title = ?, kind = ?, value_type = ?, value = ?, scope = ?, buy_quantity = ?,
+                        buy_amount_minor = ?, get_quantity = ?, get_scope = ?, max_per_order = ?, exclude_sale = ?, min_subtotal_minor = ?,
+                        min_quantity = ?, free_shipping_max_minor = ?, starts_at = ?, ends_at = ?, usage_limit = ?, once_per_customer = ?,
+                        active = ?, updated_at = now(), version = version + 1
                     where tenant_id = ? and id = ?
-                    """, v.code, v.kind.name(), v.valueType == null ? null : v.valueType.name(), v.value, v.scope.name(), v.buy, v.get,
-                    v.excludeSale, v.minSubtotal, ts(v.startsAt), ts(v.endsAt), v.usageLimit, v.oncePerCustomer, v.active, tenant, id);
+                    """, v.method.name(), v.code, v.title, v.kind.name(), v.valueType == null ? null : v.valueType.name(), v.value, v.scope.name(),
+                    v.buy, v.buyAmount, v.get, v.getScope.name(), v.maxPerOrder, v.excludeSale, v.minSubtotal, v.minQuantity, v.freeShippingMax,
+                    ts(v.startsAt), ts(v.endsAt), v.usageLimit, v.oncePerCustomer, v.active, tenant, id);
         } catch (DuplicateKeyException e) {
             throw new ConflictException("DISCOUNT_CODE_EXISTS", "Kod " + v.code + " już istnieje w sklepie.");
         }
-        jdbc.update("delete from discount_code_products where tenant_id = ? and discount_code_id = ?", tenant, id);
-        jdbc.update("delete from discount_code_categories where tenant_id = ? and discount_code_id = ?", tenant, id);
+        for (String table : List.of("discount_code_products", "discount_code_categories", "discount_code_get_products", "discount_code_get_categories")) {
+            jdbc.update("delete from " + table + " where tenant_id = ? and discount_code_id = ?", tenant, id);
+        }
         saveTargets(tenant, id, v);
         auditLog.record(AuditEntry.tenant("orders.discount_code.updated", tenant, "discount_code", id));
         return get(id);
     }
 
-    /** Orders keep the code's text and amount; carts that hold it simply lose it. */
+    /** Orders keep the discount's name and amount; carts that hold it simply lose it. */
     @Transactional
     public void delete(UUID id) {
         UUID tenant = TenantContext.requireTenantId();
@@ -181,36 +212,60 @@ public class DiscountCodes {
     UUID find(String typed) {
         String code = normalize(typed);
         if (code == null) return null;
-        return jdbc.query("select id from discount_codes where tenant_id = ? and code = ?", (rs, i) -> rs.getObject(1, UUID.class),
+        return jdbc.query("select id from discount_codes where tenant_id = ? and method = 'CODE' and code = ?", (rs, i) -> rs.getObject(1, UUID.class),
                 TenantContext.requireTenantId(), code).stream().findFirst().orElse(null);
+    }
+
+    /**
+     * The discount a cart gets: the typed code (also when it does not apply now — the result says why), or else the
+     * automatic discount that gives the most; null when there is neither.
+     */
+    Result best(UUID typedCode, List<Line> lines, String email) {
+        if (typedCode != null) return evaluate(typedCode, lines, email);
+        Result best = null;
+        for (UUID id : jdbc.queryForList("select id from discount_codes where tenant_id = ? and method = 'AUTOMATIC' and active", UUID.class,
+                TenantContext.requireTenantId())) {
+            Result r = evaluate(id, lines, email);
+            if (!r.ok()) continue;
+            if (best == null || r.discountMinor() > best.discountMinor() || (r.discountMinor() == best.discountMinor() && r.freeShipping() && !best.freeShipping())) {
+                best = r;
+            }
+        }
+        return best;
     }
 
     /** {@code email}: checks "once per customer" when known (at checkout). */
     Result evaluate(UUID codeId, List<Line> lines, String email) {
         Row c = jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.id = ?", DiscountCodes::row,
                 TenantContext.requireTenantId(), codeId).stream().findFirst().orElse(null);
-        if (c == null) return new Result(codeId, null, 0, false, Map.of(), null, "Ten kod nie jest już dostępny.");
+        if (c == null) return new Result(codeId, null, null, 0, false, null, Map.of(), null, "Ten kod nie jest już dostępny.");
         String label = label(c);
-        java.util.function.Function<String, Result> fail = p -> new Result(c.id(), c.code(), 0, false, Map.of(), label, p);
+        String who = c.method() == Method.CODE ? "Kod " + c.code() : "Rabat „" + c.title() + "”";
+        java.util.function.Function<String, Result> fail = p -> new Result(c.id(), c.code(), c.name(), 0, false, null, Map.of(), label, p);
         switch (c.status()) {
-            case DISABLED -> { return fail.apply("Kod " + c.code() + " jest nieaktywny."); }
-            case EXPIRED -> { return fail.apply("Kod " + c.code() + " wygasł."); }
-            case USED_UP -> { return fail.apply("Kod " + c.code() + " został już wykorzystany."); }
-            case SCHEDULED -> { return fail.apply("Kod " + c.code() + " zadziała od " + LABEL.format(c.startsAt()) + "."); }
+            case DISABLED -> { return fail.apply(who + " jest nieaktywny."); }
+            case EXPIRED -> { return fail.apply(who + " wygasł."); }
+            case USED_UP -> { return fail.apply(who + " został już wykorzystany."); }
+            case SCHEDULED -> { return fail.apply(who + " zadziała od " + LABEL.format(c.startsAt()) + "."); }
             case ACTIVE -> { }
         }
         long subtotal = lines.stream().mapToLong(Line::total).sum();
+        int items = lines.stream().mapToInt(Line::quantity).sum();
         if (c.minSubtotal() != null && subtotal < c.minSubtotal()) {
-            return fail.apply("Kod " + c.code() + " działa przy zamówieniu od " + money(c.minSubtotal()) + " — brakuje " + money(c.minSubtotal() - subtotal) + ".");
+            return fail.apply(who + " działa przy zamówieniu od " + money(c.minSubtotal()) + " — brakuje " + money(c.minSubtotal() - subtotal) + ".");
+        }
+        if (c.minQuantity() != null && items < c.minQuantity()) {
+            return fail.apply(who + " działa przy zakupie co najmniej " + c.minQuantity() + " szt. — dodaj jeszcze " + (c.minQuantity() - items) + ".");
         }
         if (c.oncePerCustomer() && email != null && Boolean.TRUE.equals(jdbc.queryForObject("""
                 select exists(select 1 from orders where tenant_id = ? and discount_code_id = ? and lower(email) = lower(?) and status <> 'CANCELED')
                 """, Boolean.class, TenantContext.requireTenantId(), c.id(), email))) {
-            return fail.apply("Kod " + c.code() + " można użyć tylko raz — na ten adres e-mail został już wykorzystany.");
+            return fail.apply(who + " można użyć tylko raz — na ten adres e-mail został już wykorzystany.");
         }
-        if (c.kind() == Kind.FREE_SHIPPING) return new Result(c.id(), c.code(), 0, true, Map.of(), label, null);
+        if (c.kind() == Kind.FREE_SHIPPING) return new Result(c.id(), c.code(), c.name(), 0, true, c.freeShippingMax(), Map.of(), label, null);
 
-        Set<UUID> covered = covered(c, lines.stream().map(Line::productId).distinct().toList());
+        List<UUID> productIds = lines.stream().map(Line::productId).distinct().toList();
+        Set<UUID> covered = covered(c.id(), c.scope(), "discount_code_products", "discount_code_categories", productIds);
         List<Line> eligible = lines.stream().filter(l -> covered.contains(l.productId()) && !(c.excludeSale() && l.onSale())).toList();
         Map<UUID, Long> per = new LinkedHashMap<>();
         switch (c.kind()) {
@@ -226,32 +281,83 @@ public class DiscountCodes {
                 spread(d, eligible, per);
             }
             case BUY_X_GET_Y -> {
-                List<long[]> units = new ArrayList<>(); // {unit price, index of line}
-                for (int i = 0; i < eligible.size(); i++) {
-                    for (int q = 0; q < eligible.get(i).quantity(); q++) units.add(new long[] {eligible.get(i).unitMinor(), i});
-                }
-                units.sort(Comparator.comparingLong((long[] u) -> u[0]).reversed());
-                int group = c.buy() + c.get();
-                int free = units.size() / group * c.get();
-                if (free == 0) {
-                    int missing = group - units.size() % group;
-                    return fail.apply(eligible.isEmpty() ? "Kod " + c.code() + " nie obejmuje produktów w koszyku."
-                            : "Dodaj jeszcze " + missing + " szt. produktów objętych kodem " + c.code() + ", aby z niego skorzystać.");
-                }
-                for (int k = units.size() - free; k < units.size(); k++) {
-                    long[] u = units.get(k);
-                    per.merge(eligible.get((int) u[1]).variantId(), Math.round(u[0] * c.value() / 100.0), Long::sum);
-                }
+                Set<UUID> gets = covered(c.id(), c.getScope(), "discount_code_get_products", "discount_code_get_categories", productIds);
+                String problem = buyXGetY(c, eligible, lines.stream().filter(l -> gets.contains(l.productId()) && !(c.excludeSale() && l.onSale())).toList(), per);
+                if (problem != null) return fail.apply(problem);
             }
             case FREE_SHIPPING -> { }
         }
         long total = per.values().stream().mapToLong(Long::longValue).sum();
         if (total <= 0) {
             return fail.apply(c.excludeSale() && !lines.isEmpty() && eligible.isEmpty() && !covered.isEmpty()
-                    ? "Kod " + c.code() + " nie obejmuje produktów już przecenionych."
-                    : "Kod " + c.code() + " nie obejmuje produktów w koszyku.");
+                    ? who + " nie obejmuje produktów już przecenionych."
+                    : who + " nie obejmuje produktów w koszyku.");
         }
-        return new Result(c.id(), c.code(), total, false, per, label, null);
+        return new Result(c.id(), c.code(), c.name(), total, false, null, per, label, null);
+    }
+
+    /**
+     * Buy X get Y. Each application takes the Y cheapest "get" pieces and — for a quantity condition — X of the most
+     * expensive "buy" pieces not already used (a piece never counts twice); an amount condition is met once by the value
+     * of the "buy" pieces. Applications stop at {@code max_per_order}. Returns why it does not apply, or null.
+     */
+    private static String buyXGetY(Row c, List<Line> buyLines, List<Line> getLines, Map<UUID, Long> per) {
+        record Unit(UUID variant, long price, int id) {
+        }
+        List<Unit> getUnits = new ArrayList<>();
+        Map<UUID, List<Unit>> byVariant = new HashMap<>();
+        int n = 0;
+        for (Line l : getLines) {
+            for (int q = 0; q < l.quantity(); q++) {
+                Unit u = new Unit(l.variantId(), l.unitMinor(), n++);
+                getUnits.add(u);
+                byVariant.computeIfAbsent(l.variantId(), k -> new ArrayList<>()).add(u);
+            }
+        }
+        // "buy" pieces: the same unit objects when a line is both "buy" and "get", so a piece is used once
+        List<Unit> buyUnits = new ArrayList<>();
+        for (Line l : buyLines) {
+            List<Unit> shared = byVariant.getOrDefault(l.variantId(), List.of());
+            for (int q = 0; q < l.quantity(); q++) buyUnits.add(q < shared.size() ? shared.get(q) : new Unit(l.variantId(), l.unitMinor(), n++));
+        }
+        getUnits.sort(Comparator.comparingLong(Unit::price));
+        buyUnits.sort(Comparator.comparingLong(Unit::price).reversed());
+        Set<Integer> used = new HashSet<>();
+        int applications = 0;
+        int cap = c.maxPerOrder() == null ? Integer.MAX_VALUE : c.maxPerOrder();
+        String who = c.method() == Method.CODE ? "kodu " + c.code() : "rabatu „" + c.title() + "”";
+        if (c.buyAmount() != null) {
+            long value = buyUnits.stream().mapToLong(Unit::price).sum();
+            if (value < c.buyAmount()) {
+                return "Do " + who + " brakuje " + money(c.buyAmount() - value) + " zakupów z objętych produktów.";
+            }
+            cap = Math.min(cap, 1);
+        }
+        while (applications < cap) {
+            List<Unit> gets = getUnits.stream().filter(u -> !used.contains(u.id())).limit(c.get()).toList();
+            if (gets.size() < c.get()) break;
+            if (c.buyAmount() == null) {
+                Set<Integer> getIds = new HashSet<>(gets.stream().map(Unit::id).toList());
+                List<Unit> buys = buyUnits.stream().filter(u -> !used.contains(u.id()) && !getIds.contains(u.id())).limit(c.buy()).toList();
+                if (buys.size() < c.buy()) break;
+                buys.forEach(u -> used.add(u.id()));
+            }
+            gets.forEach(u -> used.add(u.id()));
+            for (Unit u : gets) {
+                long d = c.valueType() == ValueType.AMOUNT ? Math.min(c.value(), u.price()) : Math.round(u.price() * c.value() / 100.0);
+                if (d > 0) per.merge(u.variant(), d, Long::sum);
+            }
+            applications++;
+        }
+        if (applications == 0) {
+            if (getUnits.isEmpty() && !buyUnits.isEmpty()) return "Dodaj do koszyka produkt objęty " + who + " — " + c.get() + " szt. będzie taniej.";
+            if (c.buyAmount() != null) return "Dodaj do koszyka produkt objęty " + who + ".";
+            long have = buyUnits.size();
+            long need = c.buy() + (c.getScope() == c.scope() ? c.get() : 0);
+            return have == 0 ? "Dodaj do koszyka produkty objęte warunkiem " + who + " (kup " + c.buy() + " szt.), aby z niego skorzystać."
+                    : "Dodaj jeszcze " + Math.max(1, need - have) + " szt. produktów objętych " + who + ", aby z niego skorzystać.";
+        }
+        return null;
     }
 
     /** Counts a use when an order is placed; refuses when the limit was reached meanwhile. */
@@ -260,7 +366,7 @@ public class DiscountCodes {
                 update discount_codes set used_count = used_count + 1
                 where tenant_id = ? and id = ? and (usage_limit is null or used_count < usage_limit)
                 """, TenantContext.requireTenantId(), codeId);
-        if (n == 0) throw new ConflictException("DISCOUNT_CODE_INVALID", "Kod został już wykorzystany. Usuń go i złóż zamówienie ponownie.");
+        if (n == 0) throw new ConflictException("DISCOUNT_CODE_INVALID", "Rabat został już wykorzystany. Złóż zamówienie ponownie.");
     }
 
     /** Spreads an order discount over lines in proportion to their value (VAT is then computed per line). */
@@ -278,35 +384,39 @@ public class DiscountCodes {
         if (discount > given) per.merge(largest.variantId(), discount - given, Long::sum);
     }
 
-    private Set<UUID> covered(Row c, List<UUID> productIds) {
+    private Set<UUID> covered(UUID id, Scope scope, String productTable, String categoryTable, List<UUID> productIds) {
         if (productIds.isEmpty()) return Set.of();
-        if (c.scope() == Scope.ALL) return new HashSet<>(productIds);
+        if (scope == Scope.ALL) return new HashSet<>(productIds);
         UUID tenant = TenantContext.requireTenantId();
-        String sql = c.scope() == Scope.PRODUCTS
-                ? "select product_id from discount_code_products where tenant_id = ? and discount_code_id = ? and product_id = any(?)"
+        String sql = scope == Scope.PRODUCTS
+                ? "select product_id from " + productTable + " where tenant_id = ? and discount_code_id = ? and product_id = any(?)"
                 : """
-                  select distinct x.product_id from discount_code_categories dc
+                  select distinct x.product_id from %s dc
                   join categories c on c.id = dc.category_id
-                  join categories c2 on c2.tenant_id = dc.tenant_id and c2.path like c.path || '%'
+                  join categories c2 on c2.tenant_id = dc.tenant_id and c2.path like c.path || '%%'
                   join product_categories x on x.category_id = c2.id
                   where dc.tenant_id = ? and dc.discount_code_id = ? and x.product_id = any(?)
-                  """;
-        return new HashSet<>(jdbc.queryForList(sql, UUID.class, tenant, c.id(), productIds.toArray(UUID[]::new)));
+                  """.formatted(categoryTable);
+        return new HashSet<>(jdbc.queryForList(sql, UUID.class, tenant, id, productIds.toArray(UUID[]::new)));
     }
 
-    /** What the customer reads next to the code, e.g. "−10% na zamówienie", "Kup 2, trzeci gratis". */
-    static String label(Kind kind, ValueType type, long value, Integer buy, Integer get) {
+    /** What the customer reads next to the discount, e.g. "−10% na zamówienie", "Kup 2, kolejny gratis". */
+    static String label(Kind kind, ValueType type, long value, Integer buy, Long buyAmount, Integer get) {
         String v = type == ValueType.PERCENT ? "−" + value + "%" : "−" + money(value);
         return switch (kind) {
             case PRODUCTS -> v + (type == ValueType.AMOUNT ? " na każdy produkt" : " na produkty");
             case ORDER -> v + " na zamówienie";
-            case BUY_X_GET_Y -> "Kup " + buy + ", " + (get == 1 ? "kolejny" : "kolejne " + get) + (value == 100 ? " gratis" : " " + value + "% taniej");
+            case BUY_X_GET_Y -> {
+                String condition = buyAmount != null ? "Przy zakupie za " + money(buyAmount) : "Kup " + buy;
+                String gift = type == ValueType.PERCENT && value == 100 ? "gratis" : type == ValueType.PERCENT ? value + "% taniej" : money(value) + " taniej";
+                yield condition + ", " + (buyAmount != null ? (get == 1 ? "1 szt. " : get + " szt. ") : (get == 1 ? "kolejny " : "kolejne " + get + " ")) + gift;
+            }
             case FREE_SHIPPING -> "Darmowa dostawa";
         };
     }
 
     private static String label(Row c) {
-        return label(c.kind(), c.valueType(), c.value(), c.buy(), c.get());
+        return label(c.kind(), c.valueType(), c.value(), c.buy(), c.buyAmount(), c.get());
     }
 
     static String money(long minor) {
@@ -322,62 +432,84 @@ public class DiscountCodes {
 
     // ---------------------------------------------------------------- validation
 
-    private record Valid(String code, Kind kind, ValueType valueType, long value, Scope scope, Set<UUID> productIds, Set<UUID> categoryIds,
-            Integer buy, Integer get, boolean excludeSale, Long minSubtotal, Instant startsAt, Instant endsAt, Integer usageLimit,
-            boolean oncePerCustomer, boolean active) {
+    private record Valid(Method method, String code, String title, Kind kind, ValueType valueType, long value, Scope scope, Set<UUID> productIds,
+            Set<UUID> categoryIds, Integer buy, Long buyAmount, Integer get, Scope getScope, Set<UUID> getProductIds, Set<UUID> getCategoryIds,
+            Integer maxPerOrder, boolean excludeSale, Long minSubtotal, Integer minQuantity, Long freeShippingMax, Instant startsAt, Instant endsAt,
+            Integer usageLimit, boolean oncePerCustomer, boolean active) {
     }
 
     private Valid validate(DiscountCodeInput in) {
-        if (in == null) throw new BusinessRuleException("INVALID_DISCOUNT_CODE", "Uzupełnij kod rabatowy.");
-        String code = normalize(in.code());
-        if (code == null || !CODE.matcher(code).matches()) {
-            throw new BusinessRuleException("INVALID_CODE", "Kod: 3–40 znaków — litery A–Z, cyfry, myślnik lub podkreślenie.");
+        if (in == null) throw new BusinessRuleException("INVALID_DISCOUNT_CODE", "Uzupełnij rabat.");
+        Method method = in.method() == null ? Method.CODE : in.method();
+        String code = null;
+        String title = in.title() == null || in.title().isBlank() ? null : in.title().strip();
+        if (title != null && title.length() > 80) throw new BusinessRuleException("TITLE_TOO_LONG", "Nazwa rabatu: najwyżej 80 znaków.");
+        if (method == Method.CODE) {
+            code = normalize(in.code());
+            if (code == null || !CODE.matcher(code).matches()) {
+                throw new BusinessRuleException("INVALID_CODE", "Kod: 3–40 znaków — litery A–Z, cyfry, myślnik lub podkreślenie.");
+            }
+        } else if (title == null) {
+            throw new BusinessRuleException("TITLE_REQUIRED", "Podaj nazwę rabatu — klienci zobaczą ją w koszyku.");
         }
         Kind kind = in.kind();
         if (kind == null) throw new BusinessRuleException("DISCOUNT_KIND_REQUIRED", "Wybierz rodzaj rabatu.");
-        ValueType type = switch (kind) {
-            case FREE_SHIPPING -> null;
-            case BUY_X_GET_Y -> ValueType.PERCENT;
-            default -> in.valueType();
-        };
+        ValueType type = kind == Kind.FREE_SHIPPING ? null : in.valueType();
         long value = kind == Kind.FREE_SHIPPING ? 0 : in.value() == null ? 0 : in.value();
-        if (kind == Kind.PRODUCTS || kind == Kind.ORDER) {
+        if (kind != Kind.FREE_SHIPPING) {
             if (type == null) throw new BusinessRuleException("DISCOUNT_TYPE_REQUIRED", "Wybierz: procent czy kwota.");
             if (type == ValueType.PERCENT && (value < 1 || value > 100)) throw new BusinessRuleException("INVALID_DISCOUNT", "Rabat procentowy: od 1 do 100%.");
             if (type == ValueType.AMOUNT && (value < 1 || value > 100_000_000)) throw new BusinessRuleException("INVALID_DISCOUNT", "Podaj kwotę rabatu (od 0,01 zł).");
         }
-        Integer buy = null, get = null;
+        Integer buy = null, get = null, maxPerOrder = null;
+        Long buyAmount = null;
+        Scope getScope = Scope.ALL;
         if (kind == Kind.BUY_X_GET_Y) {
-            buy = in.buyQuantity();
             get = in.getQuantity();
-            if (buy == null || buy < 1 || buy > 50 || get == null || get < 1 || get > 50) {
-                throw new BusinessRuleException("INVALID_QUANTITIES", "Podaj, ile sztuk klient kupuje (1–50) i ile dostaje (1–50).");
+            if (get == null || get < 1 || get > 50) throw new BusinessRuleException("INVALID_QUANTITIES", "Podaj, ile sztuk klient otrzymuje (1–50).");
+            if (in.buyAmountMinor() != null) {
+                buyAmount = in.buyAmountMinor();
+                if (buyAmount < 1 || buyAmount > 100_000_000) throw new BusinessRuleException("INVALID_QUANTITIES", "Podaj minimalną kwotę zakupu.");
+            } else {
+                buy = in.buyQuantity();
+                if (buy == null || buy < 1 || buy > 50) throw new BusinessRuleException("INVALID_QUANTITIES", "Podaj, ile sztuk klient kupuje (1–50).");
             }
-            if (value < 1 || value > 100) throw new BusinessRuleException("INVALID_DISCOUNT", "Rabat na odbierane sztuki: od 1 do 100% (100% = gratis).");
+            getScope = in.getScope() == null ? Scope.ALL : in.getScope();
+            maxPerOrder = in.maxPerOrder();
+            if (maxPerOrder != null && (maxPerOrder < 1 || maxPerOrder > 100)) throw new BusinessRuleException("INVALID_MAX_PER_ORDER", "Maksymalna liczba użyć na zamówienie: od 1 do 100.");
         }
         Scope scope = kind == Kind.PRODUCTS || kind == Kind.BUY_X_GET_Y ? (in.scope() == null ? Scope.ALL : in.scope()) : Scope.ALL;
-        UUID tenant = TenantContext.requireTenantId();
-        Set<UUID> products = scope == Scope.PRODUCTS ? ids(in.productIds()) : Set.of();
-        Set<UUID> categories = scope == Scope.CATEGORIES ? ids(in.categoryIds()) : Set.of();
-        if (scope == Scope.PRODUCTS) {
-            if (products.isEmpty() || products.size() > 500) throw new BusinessRuleException("DISCOUNT_PRODUCTS_REQUIRED", "Wybierz od 1 do 500 produktów.");
-            Integer found = jdbc.queryForObject("select count(*) from products where tenant_id = ? and id = any(?)", Integer.class, tenant, products.toArray(UUID[]::new));
-            if (found == null || found != products.size()) throw new BusinessRuleException("PRODUCT_NOT_FOUND", "Jeden z produktów nie istnieje.");
-        }
-        if (scope == Scope.CATEGORIES) {
-            if (categories.isEmpty() || categories.size() > 100) throw new BusinessRuleException("DISCOUNT_CATEGORIES_REQUIRED", "Wybierz od 1 do 100 kategorii.");
-            Integer found = jdbc.queryForObject("select count(*) from categories where tenant_id = ? and id = any(?)", Integer.class, tenant, categories.toArray(UUID[]::new));
-            if (found == null || found != categories.size()) throw new BusinessRuleException("CATEGORY_NOT_FOUND", "Jedna z kategorii nie istnieje.");
-        }
+        Set<UUID> products = targets(scope == Scope.PRODUCTS, in.productIds(), "products", "produktów");
+        Set<UUID> categories = targets(scope == Scope.CATEGORIES, in.categoryIds(), "categories", "kategorii");
+        Set<UUID> getProducts = targets(kind == Kind.BUY_X_GET_Y && getScope == Scope.PRODUCTS, in.getProductIds(), "products", "produktów, które klient otrzymuje");
+        Set<UUID> getCategories = targets(kind == Kind.BUY_X_GET_Y && getScope == Scope.CATEGORIES, in.getCategoryIds(), "categories", "kategorii, z których klient otrzymuje");
         Long min = in.minSubtotalMinor();
-        if (min != null && (min < 1 || min > 100_000_000)) throw new BusinessRuleException("INVALID_MIN_SUBTOTAL", "Minimalna wartość zamówienia: od 0,01 zł.");
+        if (min != null && (min < 1 || min > 100_000_000)) throw new BusinessRuleException("INVALID_MIN_SUBTOTAL", "Minimalna kwota zakupu: od 0,01 zł.");
+        Integer minQuantity = in.minQuantity();
+        if (minQuantity != null && (minQuantity < 1 || minQuantity > 1000)) throw new BusinessRuleException("INVALID_MIN_QUANTITY", "Minimalna liczba sztuk: od 1.");
+        if (min != null && minQuantity != null) throw new BusinessRuleException("ONE_MINIMUM", "Wybierz jedno minimalne wymaganie: kwotę albo liczbę sztuk.");
+        Long freeMax = kind == Kind.FREE_SHIPPING ? in.freeShippingMaxMinor() : null;
+        if (freeMax != null && (freeMax < 1 || freeMax > 100_000_000)) throw new BusinessRuleException("INVALID_SHIPPING_MAX", "Podaj maksymalną stawkę wysyłki.");
         Instant start = warsaw(in.startsAt(), "Początek");
         Instant end = warsaw(in.endsAt(), "Koniec");
-        if (start != null && end != null && !end.isAfter(start)) throw new BusinessRuleException("INVALID_WINDOW", "Koniec ważności musi być po początku.");
+        if (start != null && end != null && !end.isAfter(start)) throw new BusinessRuleException("INVALID_WINDOW", "Data zakończenia musi być po dacie rozpoczęcia.");
         Integer limit = in.usageLimit();
-        if (limit != null && (limit < 1 || limit > 1_000_000)) throw new BusinessRuleException("INVALID_USAGE_LIMIT", "Limit użyć: od 1.");
-        return new Valid(code, kind, type, value, scope, products, categories, buy, get, kind != Kind.FREE_SHIPPING && in.excludeSale(), min,
-                start, end, limit, in.oncePerCustomer(), in.active());
+        if (limit != null && (limit < 1 || limit > 1_000_000)) throw new BusinessRuleException("INVALID_USAGE_LIMIT", "Limit wykorzystań: od 1.");
+        return new Valid(method, code, title, kind, type, value, scope, products, categories, buy, buyAmount, get, getScope, getProducts, getCategories,
+                maxPerOrder, kind != Kind.FREE_SHIPPING && in.excludeSale(), min, minQuantity, freeMax, start, end, limit, in.oncePerCustomer(), in.active());
+    }
+
+    private Set<UUID> targets(boolean needed, List<UUID> list, String table, String what) {
+        if (!needed) return Set.of();
+        Set<UUID> ids = ids(list);
+        int max = table.equals("products") ? 500 : 100;
+        if (ids.isEmpty() || ids.size() > max) throw new BusinessRuleException("DISCOUNT_TARGETS_REQUIRED", "Wybierz od 1 do " + max + " " + what + ".");
+        Integer found = jdbc.queryForObject("select count(*) from " + table + " where tenant_id = ? and id = any(?)", Integer.class,
+                TenantContext.requireTenantId(), ids.toArray(UUID[]::new));
+        if (found == null || found != ids.size()) {
+            throw new BusinessRuleException(table.equals("products") ? "PRODUCT_NOT_FOUND" : "CATEGORY_NOT_FOUND", "Jeden z wybranych elementów nie istnieje.");
+        }
+        return ids;
     }
 
     private static Instant warsaw(String value, String what) {
@@ -385,7 +517,7 @@ public class DiscountCodes {
         try {
             return LocalDateTime.parse(value.strip()).atZone(WARSAW).toInstant();
         } catch (DateTimeParseException e) {
-            throw new BusinessRuleException("INVALID_DATE", what + " ważności: podaj datę i godzinę.");
+            throw new BusinessRuleException("INVALID_DATE", what + ": podaj datę i godzinę.");
         }
     }
 
@@ -402,51 +534,59 @@ public class DiscountCodes {
     // ---------------------------------------------------------------- persistence
 
     private void saveTargets(UUID tenant, UUID id, Valid v) {
-        for (UUID p : v.productIds) {
-            jdbc.update("insert into discount_code_products (discount_code_id, product_id, tenant_id) values (?, ?, ?)", id, p, tenant);
-        }
-        for (UUID c : v.categoryIds) {
-            jdbc.update("insert into discount_code_categories (discount_code_id, category_id, tenant_id) values (?, ?, ?)", id, c, tenant);
+        insert("discount_code_products", "product_id", tenant, id, v.productIds);
+        insert("discount_code_categories", "category_id", tenant, id, v.categoryIds);
+        insert("discount_code_get_products", "product_id", tenant, id, v.getProductIds);
+        insert("discount_code_get_categories", "category_id", tenant, id, v.getCategoryIds);
+    }
+
+    private void insert(String table, String column, UUID tenant, UUID id, Set<UUID> targets) {
+        for (UUID t : targets) {
+            jdbc.update("insert into " + table + " (discount_code_id, " + column + ", tenant_id) values (?, ?, ?)", id, t, tenant);
         }
     }
 
     private Row require(UUID id, boolean lock) {
         return jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.id = ?" + (lock ? " for update" : ""),
                 DiscountCodes::row, TenantContext.requireTenantId(), id).stream().findFirst()
-                .orElseThrow(() -> new NotFoundException("Nie znaleziono kodu rabatowego."));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono rabatu."));
     }
 
     private static Row row(ResultSet rs, int i) throws SQLException {
         Timestamp s = rs.getTimestamp("starts_at"), e = rs.getTimestamp("ends_at");
-        return new Row(rs.getObject("id", UUID.class), rs.getString("code"), Kind.valueOf(rs.getString("kind")),
-                rs.getString("value_type") == null ? null : ValueType.valueOf(rs.getString("value_type")), rs.getLong("value"),
-                Scope.valueOf(rs.getString("scope")), (Integer) rs.getObject("buy_quantity"), (Integer) rs.getObject("get_quantity"),
-                rs.getBoolean("exclude_sale"), rs.getObject("min_subtotal_minor") == null ? null : rs.getLong("min_subtotal_minor"),
+        return new Row(rs.getObject("id", UUID.class), Method.valueOf(rs.getString("method")), rs.getString("code"), rs.getString("title"),
+                Kind.valueOf(rs.getString("kind")), rs.getString("value_type") == null ? null : ValueType.valueOf(rs.getString("value_type")),
+                rs.getLong("value"), Scope.valueOf(rs.getString("scope")), (Integer) rs.getObject("buy_quantity"),
+                rs.getObject("buy_amount_minor") == null ? null : rs.getLong("buy_amount_minor"), (Integer) rs.getObject("get_quantity"),
+                Scope.valueOf(rs.getString("get_scope")), (Integer) rs.getObject("max_per_order"), rs.getBoolean("exclude_sale"),
+                rs.getObject("min_subtotal_minor") == null ? null : rs.getLong("min_subtotal_minor"), (Integer) rs.getObject("min_quantity"),
+                rs.getObject("free_shipping_max_minor") == null ? null : rs.getLong("free_shipping_max_minor"),
                 s == null ? null : s.toInstant(), e == null ? null : e.toInstant(), (Integer) rs.getObject("usage_limit"),
                 rs.getBoolean("once_per_customer"), rs.getInt("used_count"), rs.getBoolean("active"), rs.getTimestamp("db_now").toInstant(),
                 rs.getLong("version"));
+    }
+
+    private Map<UUID, List<Ref>> refs(String table, String column, String joinTable, String order, UUID tenant, UUID[] ids) {
+        Map<UUID, List<Ref>> out = new HashMap<>();
+        jdbc.query("select x.discount_code_id, t.id, t.name from " + table + " x join " + joinTable + " t on t.id = x." + column
+                + " where x.tenant_id = ? and x.discount_code_id = any(?) order by " + order, rs -> {
+                    out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(new Ref(rs.getObject(2, UUID.class), rs.getString(3)));
+                }, tenant, ids);
+        return out;
     }
 
     private List<DiscountCodeView> views(List<Row> rows) {
         if (rows.isEmpty()) return List.of();
         UUID tenant = TenantContext.requireTenantId();
         UUID[] ids = rows.stream().map(Row::id).toArray(UUID[]::new);
-        Map<UUID, List<Ref>> products = new HashMap<>();
-        jdbc.query("""
-                select x.discount_code_id, p.id, p.name from discount_code_products x join products p on p.id = x.product_id
-                where x.tenant_id = ? and x.discount_code_id = any(?) order by lower(p.name)
-                """, rs -> {
-                    products.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(new Ref(rs.getObject(2, UUID.class), rs.getString(3)));
-                }, tenant, ids);
-        Map<UUID, List<Ref>> categories = new HashMap<>();
-        jdbc.query("""
-                select x.discount_code_id, c.id, c.name from discount_code_categories x join categories c on c.id = x.category_id
-                where x.tenant_id = ? and x.discount_code_id = any(?) order by c.path
-                """, rs -> {
-                    categories.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(new Ref(rs.getObject(2, UUID.class), rs.getString(3)));
-                }, tenant, ids);
-        return rows.stream().map(r -> new DiscountCodeView(r.id(), r.code(), r.kind(), r.valueType(), r.value(), r.scope(),
-                products.getOrDefault(r.id(), List.of()), categories.getOrDefault(r.id(), List.of()), r.buy(), r.get(), r.excludeSale(),
-                r.minSubtotal(), r.startsAt(), r.endsAt(), r.usageLimit(), r.oncePerCustomer(), r.usedCount(), r.active(), r.status(), r.version())).toList();
+        var products = refs("discount_code_products", "product_id", "products", "lower(t.name)", tenant, ids);
+        var categories = refs("discount_code_categories", "category_id", "categories", "t.path", tenant, ids);
+        var getProducts = refs("discount_code_get_products", "product_id", "products", "lower(t.name)", tenant, ids);
+        var getCategories = refs("discount_code_get_categories", "category_id", "categories", "t.path", tenant, ids);
+        return rows.stream().map(r -> new DiscountCodeView(r.id(), r.method(), r.code(), r.title(), r.kind(), r.valueType(), r.value(), r.scope(),
+                products.getOrDefault(r.id(), List.of()), categories.getOrDefault(r.id(), List.of()), r.buy(), r.buyAmount(), r.get(), r.getScope(),
+                getProducts.getOrDefault(r.id(), List.of()), getCategories.getOrDefault(r.id(), List.of()), r.maxPerOrder(), r.excludeSale(),
+                r.minSubtotal(), r.minQuantity(), r.freeShippingMax(), r.startsAt(), r.endsAt(), r.usageLimit(), r.oncePerCustomer(), r.usedCount(),
+                r.active(), r.status(), label(r), r.version())).toList();
     }
 }

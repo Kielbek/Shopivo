@@ -222,10 +222,11 @@ public class Carts {
             }
         }
         OrderModel.CartDiscount discount = null;
-        UUID code = codeOf(cartId);
-        if (code != null) {
-            DiscountCodes.Result r = codes.evaluate(code, discountLines(cartId), null);
-            discount = r.code() == null ? null : new OrderModel.CartDiscount(r.code(), r.label(), r.discountMinor(), r.freeShipping(), r.problem());
+        // The typed code, or else the automatic discount that gives the most
+        DiscountCodes.Result r = codes.best(codeOf(cartId), discountLines(cartId), null);
+        if (r != null && r.name() != null) {
+            discount = new OrderModel.CartDiscount(r.code(), r.label(), r.discountMinor(), r.freeShipping(), r.problem(), r.automatic(), r.name(),
+                    r.freeShippingMaxMinor());
         }
         return new CartView(currency, lines, count, subtotal, ready, discount);
     }

@@ -74,7 +74,8 @@ public final class OrderModel {
      * The discount code applied to a cart: what it gives now ({@code amountMinor} off the products, or free delivery), or
      * why it does not apply ({@code problem}; the code stays in the cart until removed or until it applies again).
      */
-    public record CartDiscount(String code, String label, long amountMinor, boolean freeShipping, String problem) {
+    public record CartDiscount(String code, String label, long amountMinor, boolean freeShipping, String problem, boolean automatic,
+            String name, Long freeShippingMaxMinor) {
     }
 
     public record OrderItemView(UUID id, UUID productId, UUID variantId, String name, String variantTitle, String sku,

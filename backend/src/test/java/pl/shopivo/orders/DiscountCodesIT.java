@@ -65,9 +65,10 @@ class DiscountCodesIT extends IntegrationTest {
     }
 
     private static Map<String, Object> code(String code, String kind, String valueType, long value) {
-        Map<String, Object> m = new HashMap<>(Map.of("code", code, "kind", kind, "value", value, "scope", "ALL", "productIds", List.of(),
+        Map<String, Object> m = new HashMap<>(Map.of("kind", kind, "value", value, "scope", "ALL", "productIds", List.of(),
                 "categoryIds", List.of(), "excludeSale", false, "oncePerCustomer", false, "active", true));
         if (valueType != null) m.put("valueType", valueType);
+        if (code != null) m.put("code", code);
         return m;
     }
 
@@ -126,7 +127,7 @@ class DiscountCodesIT extends IntegrationTest {
         shoes20.put("scope", "CATEGORIES");
         shoes20.put("categoryIds", List.of(cat));
         owner.post(base(t) + "/discount-codes", shoes20);
-        Map<String, Object> threeForTwo = code("2PLUS1", "BUY_X_GET_Y", null, 100);
+        Map<String, Object> threeForTwo = code("2PLUS1", "BUY_X_GET_Y", "PERCENT", 100);
         threeForTwo.put("buyQuantity", 2);
         threeForTwo.put("getQuantity", 1);
         owner.post(base(t) + "/discount-codes", threeForTwo);
@@ -207,6 +208,67 @@ class DiscountCodesIT extends IntegrationTest {
         assertThat(refused.status()).isEqualTo(409);
         assertThat(refused.code()).isEqualTo("DISCOUNT_CODE_INVALID");
         assertThat(sf("GET", host, "/cart", Map.of("X-Cart-Token", c7), null).json().get("discount").get("problem").asString()).contains("nieaktywny");
+
+        // Automatic discount: no code, applies by itself to a cart that qualifies (here: from 3 items), shown by its title
+        TenantContext.runInTenant(UUID.fromString(t), () -> jdbc.update("update discount_codes set active = false where tenant_id = ?", UUID.fromString(t)));
+        Map<String, Object> auto = code(null, "ORDER", "PERCENT", 5);
+        auto.put("method", "AUTOMATIC");
+        auto.put("title", "Trzy sztuki taniej");
+        auto.put("minQuantity", 3);
+        var autoCreated = owner.post(base(t) + "/discount-codes", auto);
+        assertThat(autoCreated.status()).isEqualTo(201);
+        assertThat(autoCreated.json().get("code").isNull()).isTrue();
+        assertThat(sf("GET", host, "/cart", Map.of("X-Cart-Token", cart(Map.of(socks, 2))), null).json().get("discount").isNull()).isTrue();
+        String c8 = cart(Map.of(socks, 3));
+        JsonNode autoCart = sf("GET", host, "/cart", Map.of("X-Cart-Token", c8), null).json().get("discount");
+        assertThat(autoCart.get("automatic").asBoolean()).isTrue();
+        assertThat(autoCart.get("name").asString()).isEqualTo("Trzy sztuki taniej");
+        assertThat(autoCart.get("amountMinor").asLong()).isEqualTo(450);
+        Map<String, Object> autoOrder = new HashMap<>(Map.of("email", "auto@example.com", "phone", "600100200", "firstName", "Ola", "lastName", "Auto",
+                "paymentMethod", "COD", "shippingMethodId", shipping, "termsAccepted", true, "marketingConsent", false,
+                "shippingAddress", Map.of("name", "Ola Auto", "line1", "ul. Krótka 1", "postalCode", "00-001", "city", "Warszawa", "countryCode", "PL")));
+        autoOrder.put("expectedDiscountMinor", 450);
+        Res autoPlaced = sf("POST", host, "/checkout", Map.of("X-Cart-Token", c8), autoOrder);
+        assertThat(autoPlaced.status()).isEqualTo(201);
+        assertThat(order(t, autoPlaced.json().get("number").asLong()).get("discount_code")).isEqualTo("Trzy sztuki taniej");
+        // The customer saw a different discount (e.g. it ran out meanwhile) → nothing is ordered
+        String c9 = cart(Map.of(socks, 3));
+        autoOrder.put("expectedDiscountMinor", 999);
+        assertThat(sf("POST", host, "/checkout", Map.of("X-Cart-Token", c9), autoOrder).code()).isEqualTo("PRICES_CHANGED");
+        TenantContext.runInTenant(UUID.fromString(t), () -> jdbc.update("update discount_codes set active = false where tenant_id = ?", UUID.fromString(t)));
+
+        // Buy shoes, get socks: buy and get items differ; 50% off each "get" piece; at most once per order
+        Map<String, Object> bxgy = code("BUTYSKARPETY", "BUY_X_GET_Y", "PERCENT", 50);
+        bxgy.put("scope", "CATEGORIES");
+        bxgy.put("categoryIds", List.of(cat));
+        bxgy.put("buyQuantity", 1);
+        bxgy.put("getQuantity", 1);
+        bxgy.put("getScope", "PRODUCTS");
+        bxgy.put("getProductIds", List.of(owner.get(base(t) + "/products?page=0&size=10&q=Skarpety").json().get("items").get(0).get("id").asString()));
+        bxgy.put("maxPerOrder", 1);
+        assertThat(owner.post(base(t) + "/discount-codes", bxgy).status()).isEqualTo(201);
+        assertThat(apply(cart(Map.of(socks, 2)), "BUTYSKARPETY").detail()).contains("objęte warunkiem");
+        assertThat(apply(cart(Map.of(shoes, 1)), "BUTYSKARPETY").detail()).contains("Dodaj do koszyka produkt");
+        // 2 pairs of shoes + 2 socks: once per order → one sock at −50%
+        assertThat(apply(cart(Map.of(shoes, 2, socks, 2)), "BUTYSKARPETY").json().get("discount").get("amountMinor").asLong()).isEqualTo(1_500);
+        // Amount condition: for 150 zł of shoes, one sock free
+        bxgy.put("code", "ZAKUPY150");
+        bxgy.remove("buyQuantity");
+        bxgy.put("buyAmountMinor", 15_000);
+        bxgy.put("value", 100);
+        owner.post(base(t) + "/discount-codes", bxgy);
+        assertThat(apply(cart(Map.of(shoes, 1, socks, 1)), "ZAKUPY150").detail()).contains("brakuje 50 zł");
+        JsonNode gift = apply(cart(Map.of(shoes, 2, socks, 1)), "ZAKUPY150").json().get("discount");
+        assertThat(gift.get("amountMinor").asLong()).isEqualTo(3_000);
+        assertThat(gift.get("label").asString()).isEqualTo("Przy zakupie za 150 zł, 1 szt. gratis");
+
+        // Free delivery only for rates up to 5 zł: the 10 zł courier is paid
+        Map<String, Object> cheapShip = code("TANIAWYSYLKA", "FREE_SHIPPING", null, 0);
+        cheapShip.put("freeShippingMaxMinor", 500);
+        owner.post(base(t) + "/discount-codes", cheapShip);
+        String c10 = cart(Map.of(socks, 1));
+        apply(c10, "taniawysylka");
+        assertThat(checkout(c10, "w@example.com").json().get("totalMinor").asLong()).isEqualTo(3_000 + 1_000);
 
         // Another account cannot see the store's codes
         assertThat(registeredUser(uniqueEmail("obcy")).get(base(t) + "/discount-codes").status()).isIn(403, 404);

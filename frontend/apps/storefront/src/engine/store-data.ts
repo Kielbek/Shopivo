@@ -144,7 +144,8 @@ export interface ApiProduct {
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
   /** The discount code in the cart: what it gives now, or why it does not apply (problem). */
-  discount?: { code: string; label: string; amountMinor: number; freeShipping: boolean; problem: string | null } | null;
+  discount?: { code: string | null; label: string; amountMinor: number; freeShipping: boolean; problem: string | null;
+    automatic?: boolean; name?: string; freeShippingMaxMinor?: number | null } | null;
   lines: { variantId: string; productId: string; productSlug?: string | null; name: string; variantTitle: string; quantity: number;
     unitPriceMinor: number; lineTotalMinor: number; available: boolean; imageUrl?: string | null; imageColor?: string | null }[];
 }
@@ -207,7 +208,9 @@ export function toCart(c: ApiCart | null) {
   return {
     currency: c.currency, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
     discount: c.discount ? { code: c.discount.code, label: c.discount.label, amount: c.discount.amountMinor, free_shipping: c.discount.freeShipping,
-      problem: c.discount.problem, active: !c.discount.problem } : null,
+      problem: c.discount.problem, active: !c.discount.problem, automatic: !!c.discount.automatic,
+      /** The code, or the automatic discount's title */
+      name: c.discount.name ?? c.discount.code, free_shipping_max: c.discount.freeShippingMaxMinor ?? null } : null,
     /** Products minus the code's discount (delivery and fees come at checkout). */
     total: c.subtotalMinor - (c.discount && !c.discount.problem ? c.discount.amountMinor : 0),
     lines: c.lines.map((l) => ({

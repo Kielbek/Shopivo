@@ -68,7 +68,7 @@
 {%- for line in cart.lines %}<li class="flex justify-between gap-3"><span>{{ line.quantity }} × {{ line.name }}{% if line.variant_title != blank and line.variant_title != line.name %} ({{ line.variant_title }}){% endif %}</span><strong>{{ line.line_total | money: cart.currency }}</strong></li>{% endfor %}
 </ul>
 {% render 'shop-discount-code', cart: cart %}
-<div class="mt-5 grid gap-2 ll-rule pt-5 text-sm" data-subtotal="{{ cart.subtotal }}" data-discount="{% if cart.discount.active %}{{ cart.discount.amount }}{% else %}0{% endif %}" data-free-shipping="{% if cart.discount.active and cart.discount.free_shipping %}1{% endif %}" data-currency="{{ cart.currency }}" data-shop-totals>
+<div class="mt-5 grid gap-2 ll-rule pt-5 text-sm" data-subtotal="{{ cart.subtotal }}" data-discount="{% if cart.discount.active %}{{ cart.discount.amount }}{% else %}0{% endif %}" data-free-shipping="{% if cart.discount.active and cart.discount.free_shipping %}1{% endif %}" data-free-shipping-max="{% if cart.discount.active and cart.discount.free_shipping %}{{ cart.discount.free_shipping_max }}{% endif %}" data-currency="{{ cart.currency }}" data-shop-totals>
 <div class="flex justify-between"><span>Produkty</span><strong>{{ cart.subtotal | money: cart.currency }}</strong></div>
 {% render 'shop-discount-row', cart: cart %}
 {%- if checkout.shipping_methods.size > 0 %}<div class="flex justify-between"><span>Dostawa</span><span data-shop-total="shipping">—</span></div>{% endif %}

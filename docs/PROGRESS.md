@@ -101,6 +101,17 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - pole „Wysokość” banera nie wpływa na układ „Magazyn”;
   - zdjęcia z HTML-a są z Unsplash — dobre jako start, ale sprzedawca powinien użyć własnych.
 
+## Rabaty: rabat automatyczny, nowe warunki i spokojniejszy panel (2026-11-29)
+
+- **Rabat automatyczny** (V30): bez kodu, z tytułem widocznym dla klienta; nalicza się sam w koszyku, który spełnia warunki. W koszyku działa jeden rabat: wpisany kod albo najkorzystniejszy rabat automatyczny. Klient może wpisać kod, który go zastąpi.
+- **Nowe warunki:** minimalna liczba pozycji (obok minimalnej kwoty); „Kup X, otrzymaj Y” z osobnymi produktami „kupuje” i „otrzymuje”, warunkiem w sztukach albo w kwocie, rabatem procentowym, kwotowym od sztuki albo „za darmo” i limitem użyć na zamówienie (sztuka nigdy nie liczy się podwójnie); darmowa wysyłka tylko dla stawek do określonej kwoty.
+- **Ochrona przy zamówieniu:** checkout wysyła też kwotę rabatu, którą klient widział — gdy rabat się zmienił (np. limit się wyczerpał), zamówienie nie powstaje (`PRICES_CHANGED`).
+- **Panel (w duchu Shopify, nie kopia):** okno „Wybierz typ rabatu” — mniejsze, ciche wiersze, bez zielonej ramki fokusu na krzyżyku (fokus na samym oknie); lista jako spokojna tabela (tytuł, status, metoda, typ, wykorzystanie); edytor z okruszkami, sekcjami (Metoda kod/automatyczny, Wartość rabatu, Minimalne wymagania, Maksymalna liczba wykorzystań, Kombinacje, Harmonogram z „Ustaw datę zakończenia”), podsumowaniem z boku bez ramek (kod, typ, szczegóły, wykorzystanie, „Aktywny”) i paskiem „Niezapisany rabat — Odrzuć / Zapisz”.
+- **Sklep:** rabat automatyczny w podsumowaniu zamówienia z tytułem i dopiskiem „naliczony automatycznie”, bez „Usuń”, z polem na kod pod spodem.
+- **Testy:** `DiscountCodesIT` rozszerzony (automatyczny od 3 szt. z tytułem w zamówieniu, zmiana rabatu → 409, kup buty — otrzymaj skarpety −50% raz na zamówienie, warunek kwotowy „Przy zakupie za 150 zł, 1 szt. gratis”, darmowa wysyłka do 5 zł nie obejmuje kuriera za 10 zł); pełne `mvn verify` ✔; panel 81/81; witryna 39/39.
+- **E2E:** okno typów → „Kup X, otrzymaj Y” (pasek niezapisanych zmian → Zapisz → przejście do zapisanego rabatu) → automatyczna darmowa dostawa od 200 zł z datą końca (podsumowanie: „Zakup od 200 zł | … | Aktywny od dzisiaj do 6 gru”) → kod LATO10 → tabela 3 rabatów; sklep: koszyk za 1519,20 zł pokazuje „Darmowa dostawa od 200 zł · naliczony automatycznie”, dostawa „Gratis”; telefon bez poziomego przewijania; 0 błędów konsoli.
+- **Dalej (na prośbę użytkownika, później):** nowa, ładniejsza nawigacja panelu.
+
 ## Promocje w stylu każdego szablonu (2026-11-28)
 
 - Baner kampanii: kolorowy panel + pod nim **karty produktów danego szablonu** (serduszko, dodawanie do koszyka, Omnibus) w jego siatce; liczba kolumn = liczba produktów (do 4). Naprawiony limit liczby produktów (ustawienie `count` nie docierało do szablonu).
