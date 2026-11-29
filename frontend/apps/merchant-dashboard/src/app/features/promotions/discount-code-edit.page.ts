@@ -31,7 +31,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
   styles: `
     .sec { margin-top: 28px; }
     .sec > h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--color-ink); }
-    .crd { border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); padding: 16px; font-size: 13px; color: var(--color-ink); }
+    .crd { border-radius: 12px; background: var(--color-card); box-shadow: var(--shadow-card); padding: 16px; font-size: 13px; color: var(--color-ink); }
     .lbl { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--color-ink); }
     .hlp { margin-top: 6px; font-size: 12px; color: var(--color-ink-muted); }
     .opt { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
@@ -43,8 +43,9 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
     input[type='radio'] { width: 15px; height: 15px; accent-color: var(--color-ink); }
     .divider { margin: 16px -16px; border-top: 1px solid var(--color-line); }
     .side h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--color-ink); }
-    .side section { padding: 16px 0; border-bottom: 1px solid var(--color-line); }
-    .side section:first-child { padding-top: 0; }
+    .side { border-radius: 12px; background: var(--color-card); box-shadow: var(--shadow-card); padding: 4px 16px; }
+    .side section { padding: 14px 0; border-bottom: 1px solid var(--color-line); }
+    .side section:last-child { border-bottom: 0; }
   `,
   template: `
     @if (loading()) {
@@ -268,7 +269,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
           }
         </fieldset>
 
-        <aside class="side min-w-0 text-[13px] lg:sticky lg:top-6 lg:self-start" aria-label="Podsumowanie rabatu">
+        <aside class="side mt-[52px] min-w-0 text-[13px] lg:sticky lg:top-6 lg:self-start" aria-label="Podsumowanie rabatu">
           <section>
             <p class="font-semibold text-ink">{{ method() === 'CODE' ? (normalize(code()) || 'Brak kodu rabatowego') : (title().trim() || 'Brak tytułu') }}</p>
             <p class="text-ink-muted">{{ method() === 'CODE' ? 'Kod' : 'Rabat automatyczny' }}</p>
