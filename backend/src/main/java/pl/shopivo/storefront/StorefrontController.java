@@ -274,6 +274,23 @@ class StorefrontController {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic()).body(xml.toString());
     }
 
+    /**
+     * Product feeds for Google Merchant Center / Meta catalogue (google.xml) and Ceneo (ceneo.xml): what customers can
+     * buy now, at today's prices. Only published stores; refreshed by the services a few times a day, cached for 30 min.
+     */
+    @GetMapping(value = "/feeds/{name}.xml", produces = MediaType.APPLICATION_XML_VALUE)
+    ResponseEntity<String> feed(HttpServletRequest request, @PathVariable String name) {
+        if (!name.equals("google") && !name.equals("ceneo")) throw new NotFoundException();
+        UUID tenant = storefront.resolvePublished(request);
+        if (storefront.isPreview(request, tenant)) throw new NotFoundException();
+        String base = base(request);
+        String body = inTenant(tenant, () -> {
+            var items = catalog.feed();
+            return name.equals("google") ? ProductFeeds.google(stores.current().name(), base, items) : ProductFeeds.ceneo(base, items);
+        });
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(30)).cachePublic()).body(body);
+    }
+
     /** Unpublished stores ask crawlers to stay away. */
     @GetMapping(value = "/robots.txt", produces = MediaType.TEXT_PLAIN_VALUE)
     ResponseEntity<String> robots(HttpServletRequest request) {

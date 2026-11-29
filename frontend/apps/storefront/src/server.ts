@@ -123,6 +123,12 @@ app.get('/api/v1/theme-assets/{*path}', (req, res, next) => void proxy(req, res,
 // Per-store sitemap and robots.txt.
 app.get('/sitemap.xml', (req, res, next) => void proxy(req, res, next, '/api/v1/storefront/sitemap.xml'));
 app.get('/robots.txt', (req, res, next) => void proxy(req, res, next, '/api/v1/storefront/robots.txt'));
+// Product feeds for Google Merchant Center / Meta (google.xml) and Ceneo (ceneo.xml).
+app.get('/feeds/:name.xml', (req, res, next) => {
+  const name = req.params['name'];
+  if (name !== 'google' && name !== 'ceneo') return next();
+  void proxy(req, res, next, `/api/v1/storefront/feeds/${name}.xml`);
+});
 
 /**
  * Origins of the merchant panel (comma-separated, e.g. https://panel.shopivo.pl). Only preview responses (`?podglad=`,

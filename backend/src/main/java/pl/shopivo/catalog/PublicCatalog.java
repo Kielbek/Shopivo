@@ -322,6 +322,83 @@ public class PublicCatalog {
         return entries;
     }
 
+    /**
+     * One purchasable variant for product feeds (Google Merchant Center, Meta catalogue, Ceneo). Prices are what the
+     * customer pays (promotions included, gross); {@code regularPrice} is set only while the variant is reduced.
+     */
+    public record FeedItem(UUID productId, UUID variantId, String slug, String name, String variantTitle, Map<String, String> options,
+            String description, String brand, String sku, String ean, long price, Long regularPrice, String currency, boolean available,
+            Integer stock, Integer weightGrams, List<String> images, List<String> categoryPath, boolean physical) {
+    }
+
+    static final int FEED_LIMIT = 20_000;
+
+    /** Every variant a customer can buy now (active, visible, released), at most {@value #FEED_LIMIT}. */
+    @Transactional(readOnly = true)
+    public List<FeedItem> feed() {
+        UUID tenant = TenantContext.requireTenantId();
+        boolean gross = stores.currentSettings().pricesIncludeTax();
+        record Row(UUID productId, UUID variantId, String slug, String name, String values, String description, String brand, String sku,
+                String ean, long price, Long compareAt, String currency, boolean track, boolean backorder, Integer stock, Integer weight,
+                int vat, boolean physical) {
+        }
+        List<Row> rows = jdbc.query("""
+                select p.id as product_id, v.id as variant_id, p.slug, p.name, v.option_values_json, p.description, b.name as brand,
+                       v.sku, v.ean, vp.price_minor as sell_price, vp.compare_at_minor as sell_compare_at, v.currency, v.track_inventory,
+                       v.allow_backorder, i.on_hand - i.reserved as avail, v.weight_grams, p.vat_rate_bps, p.type
+                from products p
+                join product_variants v on v.product_id = p.id
+                join variant_prices vp on vp.variant_id = v.id
+                left join inventory_items i on i.variant_id = v.id
+                left join brands b on b.id = p.brand_id
+                where p.tenant_id = ? and p.status = 'ACTIVE' and (p.release_at is null or p.release_at <= now())
+                order by p.updated_at desc, p.id, v.position
+                limit ?
+                """, (rs, i) -> new Row(rs.getObject("product_id", UUID.class), rs.getObject("variant_id", UUID.class), rs.getString("slug"),
+                rs.getString("name"), rs.getString("option_values_json"), rs.getString("description"), rs.getString("brand"), rs.getString("sku"),
+                rs.getString("ean"), rs.getLong("sell_price"), rs.getObject("sell_compare_at") == null ? null : rs.getLong("sell_compare_at"),
+                rs.getString("currency"), rs.getBoolean("track_inventory"), rs.getBoolean("allow_backorder"),
+                rs.getObject("avail") == null ? null : rs.getInt("avail"), rs.getObject("weight_grams") == null ? null : rs.getInt("weight_grams"),
+                rs.getInt("vat_rate_bps"), "PHYSICAL".equals(rs.getString("type"))), tenant, FEED_LIMIT);
+        List<UUID> productIds = rows.stream().map(Row::productId).distinct().toList();
+        Map<UUID, List<Media.ImageView>> images = productIds.isEmpty() ? Map.of() : media.list(Products.IMAGE_OWNER, productIds);
+        Map<UUID, List<String>> categoryPaths = categoryPaths();
+        return rows.stream().map(r -> {
+            Map<String, String> values = json.readValue(r.values(), new TypeReference<LinkedHashMap<String, String>>() { });
+            boolean available = !r.track() || r.backorder() || (r.stock() != null && r.stock() > 0);
+            long price = gross(r.price(), r.vat(), gross);
+            Long regular = r.compareAt() != null && r.compareAt() > r.price() ? gross(r.compareAt(), r.vat(), gross) : null;
+            List<String> urls = images.getOrDefault(r.productId(), List.of()).stream().map(im -> im.urls().get("w1200"))
+                    .filter(u -> u != null).limit(10).toList();
+            return new FeedItem(r.productId(), r.variantId(), r.slug(), r.name(), String.join(" / ", values.values()), values,
+                    r.description(), r.brand(), r.sku(), r.ean(), price, regular, r.currency(), available,
+                    r.track() ? r.stock() : null, r.weight(), urls, categoryPaths.getOrDefault(r.productId(), List.of()), r.physical());
+        }).toList();
+    }
+
+    /** Each product's deepest visible category, as names from the top ("Zabawki", "Pluszaki"). */
+    private Map<UUID, List<String>> categoryPaths() {
+        Map<UUID, PublicCategory> visible = new HashMap<>();
+        categories().forEach(c -> visible.put(c.id(), c));
+        Map<UUID, List<String>> out = new HashMap<>();
+        jdbc.query("""
+                select pc.product_id, c.path from product_categories pc join categories c on c.id = pc.category_id
+                where pc.tenant_id = ? order by pc.product_id, c.depth desc, c.path
+                """, rs -> {
+            UUID product = rs.getObject(1, UUID.class);
+            if (out.containsKey(product)) return;
+            List<String> names = new ArrayList<>();
+            for (String id : rs.getString(2).split("/")) {
+                if (id.isEmpty()) continue;
+                PublicCategory c = visible.get(UUID.fromString(id));
+                if (c == null) return; // a hidden category on the way: try the product's next one
+                names.add(c.name());
+            }
+            if (!names.isEmpty()) out.put(product, names);
+        }, TenantContext.requireTenantId());
+        return out;
+    }
+
     static long gross(Long amount, int vatBps, boolean pricesIncludeTax) {
         if (amount == null) return 0;
         return pricesIncludeTax ? amount : Math.round(amount * (10_000 + vatBps) / 10_000.0);

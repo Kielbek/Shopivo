@@ -14,7 +14,7 @@
 {% render 'shop-release-open', product: product %}
 <form class="nd-buy" data-shop-add-form data-product="{{ product.slug }}">
 {%- if product.variants.size > 1 %}
-<label class="nd-label">Wariant<select class="field" name="variant" required>{% for v in product.variants %}<option value="{{ v.id }}"{% unless v.available %} disabled{% endunless %}>{{ v.title }} — {{ v.price | money: product.currency }}{% unless v.available %} (niedostępny){% endunless %}</option>{% endfor %}</select></label>
+<label class="nd-label">Wariant<select class="field" name="variant" required>{% for v in product.variants %}<option value="{{ v.id }}"{% unless v.available %} disabled{% endunless %}{% if v.selected %} selected{% endif %}>{{ v.title }} — {{ v.price | money: product.currency }}{% unless v.available %} (niedostępny){% endunless %}</option>{% endfor %}</select></label>
 {%- else %}
 <input type="hidden" name="variant" value="{{ product.variants.first.id }}">
 {%- endif %}

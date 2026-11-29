@@ -317,7 +317,9 @@ export function templateEngine(apiOrigin: string) {
           throw e;
         }
         const related = await api.optional<ApiCard[]>(`/products/${encodeURIComponent(product.slug)}/similar?limit=4`, []);
-        return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: toProductDetail(product), related: related.map(toProduct) } };
+        // ?wariant=<id> (links from Google Shopping, Ceneo, Meta): that variant is chosen on the page
+        const wanted = typeof t.query['wariant'] === 'string' && UUID.test(t.query['wariant']) ? t.query['wariant'] : null;
+        return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: toProductDetail(product, wanted), related: related.map(toProduct) } };
       }
       case 'favorites': {
         const ids = (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(0, 60);

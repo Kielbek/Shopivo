@@ -180,9 +180,12 @@ export function toProduct(c: ApiCard): TplProduct {
   };
 }
 
-export function toProductDetail(p: ApiProduct) {
-  const cheapest = [...p.variants].sort((a, b) => a.priceMinor - b.priceMinor)[0];
-  const max = Math.max(...p.variants.map((v) => v.priceMinor));
+/** `selected`: the variant to preselect (a variant link from a product feed); unknown ids are ignored. */
+export function toProductDetail(p: ApiProduct, selected: string | null = null) {
+  const chosen = selected ? p.variants.find((v) => v.id === selected) ?? null : null;
+  // The price shown: the chosen variant's, otherwise the cheapest ("od …" when variants differ)
+  const cheapest = chosen ?? [...p.variants].sort((a, b) => a.priceMinor - b.priceMinor)[0];
+  const max = chosen ? chosen.priceMinor : Math.max(...p.variants.map((v) => v.priceMinor));
   const onSale = !!cheapest?.compareAtMinor && cheapest.compareAtMinor > cheapest.priceMinor;
   const img = p.images[0];
   return {
@@ -196,7 +199,8 @@ export function toProductDetail(p: ApiProduct) {
     image: img ? { w400: img.urls['w400'], w1200: img.urls['w1200'], alt: img.alt ?? p.name, width: img.width, height: img.height } : null,
     images: p.images.map((i) => ({ w400: i.urls['w400'], w1200: i.urls['w1200'], alt: i.alt ?? p.name, width: i.width, height: i.height })),
     color: img?.color ?? null,
-    variants: p.variants.map((v) => ({ id: v.id, title: v.title, sku: v.sku, price: v.priceMinor, compare_at: v.compareAtMinor, available: v.available })),
+    variants: p.variants.map((v) => ({ id: v.id, title: v.title, sku: v.sku, price: v.priceMinor, compare_at: v.compareAtMinor, available: v.available,
+      selected: v.id === selected })),
     breadcrumbs: p.breadcrumbs,
     category_name: p.breadcrumbs.at(-1)?.name ?? null,
     seo_title: p.seoTitle, seo_description: p.seoDescription,

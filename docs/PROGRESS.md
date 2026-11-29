@@ -22,6 +22,25 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Porównywarki i reklamy: pliki produktów dla Google, Facebooka/Instagrama i Ceneo (2026-11-29)
+
+- **Adresy w każdym opublikowanym sklepie:** `https://<sklep>/feeds/google.xml` (Google Merchant Center; ten sam plik przyjmuje katalog Meta) i `https://<sklep>/feeds/ceneo.xml` (format Ceneo).
+- **Zawartość:** każdy wariant, który klient może kupić teraz: produkt aktywny i po premierze; szkice i zapowiedzi pominięte. Pliki zawierają:
+  - cenę z promocją (`g:price` + `g:sale_price` przy obniżce), dostępność i stan;
+  - EAN (`g:gtin`), markę, SKU (`g:mpn`), kolor i rozmiar z opcji;
+  - wagę, kategorię (ścieżka) i do 10 zdjęć;
+  - opis bez formatowania Markdown.
+
+  Ceneo dostaje tylko dostępne warianty.
+- **Link do wariantu:** `/produkt/<slug>?wariant=<id>` — strona produktu w każdym szablonie ma ten wariant wybrany i pokazuje jego cenę (wymóg Google).
+- **Panel → Integracje → „Porównywarki i reklamy”:** link do skopiowania i krótka instrukcja dla Google, Meta i Ceneo; ostrzeżenie, gdy sklep nie jest opublikowany.
+- **Bezpieczeństwo:** tylko publiczne dane katalogu, wszystko escapowane (także znaki niedozwolone w XML), sklep nieopublikowany i podgląd → 404, cache 30 min.
+- **Testy:** `ProductFeedsIT` (zawartość obu plików, pominięte szkice i zapowiedzi, ceny, EAN, kategorie, opis, sklep nieopublikowany 404); storefront 33/33 (wybór wariantu z linku, każdy szablon); panel 93/93; ręcznie na sklepie Velmira przez domenę sklepu (4 produkty w obu plikach).
+- **Ograniczenia:**
+  - koszty dostawy ustawia się w Merchant Center (plik ich nie podaje);
+  - limit 20 000 wariantów na plik;
+  - kategorie sklepu nie są mapowane na taksonomię Google ani Ceneo (robi się to w ich panelach).
+
 ## „Pokazać w sklepie?” — baner promocji, pasek darmowej dostawy, odliczanie jednym kliknięciem (2026-11-29)
 
 - **Po ustawieniu panel pyta:**

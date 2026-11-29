@@ -549,3 +549,29 @@ describe('pages without a template', () => {
     expect(statusPage('unavailable').status).toBe(503);
   });
 });
+
+describe('variant links (product feeds)', () => {
+  it('preselect the linked variant and show its price; unknown ids change nothing', () => {
+    const api = { id: 'p1', slug: 'koszulka', name: 'Koszulka', description: null, brand: null, currency: 'PLN', images: [], breadcrumbs: [],
+      seoTitle: null, seoDescription: null,
+      variants: [
+        { id: 'v-s', title: 'S', sku: null, priceMinor: 7900, compareAtMinor: null, lowestPrice30dMinor: null, available: true },
+        { id: 'v-xl', title: 'XL', sku: null, priceMinor: 9900, compareAtMinor: 12900, lowestPrice30dMinor: 9900, available: true }] };
+    const chosen = toProductDetail(api, 'v-xl');
+    expect(chosen.price).toBe(9900);
+    expect(chosen.has_range).toBe(false);
+    expect(chosen.compare_at).toBe(12900);
+    expect(chosen.variants.map((v) => v.selected)).toEqual([false, true]);
+    const plain = toProductDetail(api, 'v-nope');
+    expect(plain.price).toBe(7900);
+    expect(plain.has_range).toBe(true);
+    expect(plain.variants.some((v) => v.selected)).toBe(false);
+  });
+
+  it('every template marks the selected variant in its variant list', () => {
+    for (const p of packages.values()) {
+      const src = readFileSync(join(p.dir, 'sections', 'main-product.liquid'), 'utf8');
+      expect(src, p.code).toContain('{% if v.selected %} selected{% endif %}');
+    }
+  });
+});
