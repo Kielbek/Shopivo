@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
-import { parseRichText } from '@shopivo/shared-models';
+import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
@@ -485,12 +485,12 @@ export function templateEngine(apiOrigin: string) {
         if (page.type === 'product') {
           const p = page.data['product'] as ReturnType<typeof toProductDetail>;
           ld = `<script type="application/ld+json">${JSON.stringify({
-            '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.description.slice(0, 5000),
+            '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: plainText(p.description, 5000),
             image: p.images.map((i) => `${req.protocol}://${req.hostname}${i.w1200}`),
             offers: { '@type': 'Offer', priceCurrency: p.currency, price: (p.price / 100).toFixed(2),
               availability: p.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
           }).replace(/</g, '\\u003c')}</script>`;
-          const desc = (p.seo_description || p.description || p.name).slice(0, 300);
+          const desc = (p.seo_description || plainText(p.description, 300) || p.name).slice(0, 300);
           ld += `\n<meta name="description" content="${escapeHtml(desc)}">`;
         }
         const noindex = !!info.preview || !!info.demo || page.status === 404 || (page.type === 'catalog' && !!req.query['q'])

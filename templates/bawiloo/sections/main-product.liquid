@@ -10,7 +10,7 @@
 <p class="text-3xl font-bold text-[#92520d]" data-shop-price>{% render 'price', product: product, del_class: 'ml-2 text-lg font-semibold text-black/50' %}</p>
 {% render 'omnibus', product: product, classes: 'product-omnibus' %}
 {% render 'shop-promo-note', product: product %}
-{%- if product.description != blank %}<p class="product-description mt-6 max-w-xl leading-relaxed text-[#61574f]">{{ product.description }}</p>{% endif %}
+{%- if product.description != blank %}<div class="product-description mt-6 max-w-xl leading-relaxed text-[#61574f] shop-rich">{{ product.description | rich }}</div>{% endif %}
 {% render 'shop-release-open', product: product %}
 <form class="mt-8 flex flex-wrap items-end gap-3" data-shop-add-form data-product="{{ product.slug }}">
 {%- if product.variants.size > 1 %}

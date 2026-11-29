@@ -456,3 +456,16 @@ describe('promotion discount label', () => {
     expect(toTplPromotionInfo({ ...base, valueMax: 30 })!.discount).toBe('do −30%');
   });
 });
+
+describe('formatted descriptions', () => {
+  it('renders the Markdown subset escaped, with safe links only', async () => {
+    const { richTextHtml } = await import('@shopivo/shared-models');
+    const html = richTextHtml('## Wymiary\n\n- 20 cm\n- **miękki** i *lekki*\n\nZobacz [regulamin](/strona/regulamin) i [to](javascript:alert(1))\n\n<script>x</script>');
+    expect(html).toContain('<h2>Wymiary</h2>');
+    expect(html).toContain('<ul><li>20 cm</li><li><strong>miękki</strong> i <em>lekki</em></li></ul>');
+    expect(html).toContain('<a href="/strona/regulamin">regulamin</a>');
+    expect(html).not.toContain('href="javascript');
+    expect(html).toContain('to (javascript:alert(1))');
+    expect(html).toContain('&lt;script&gt;');
+  });
+});

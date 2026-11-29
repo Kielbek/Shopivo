@@ -5,14 +5,15 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, CatalogApi, ProductInput, VariantInput } from '@shopivo/api-client';
-import { PRODUCT_STATUS_LABELS, Product, ProductImage, ProductStatus, ProductType, VAT_RATES } from '@shopivo/shared-models';
+import { PRODUCT_STATUS_LABELS, plainText, Product, ProductImage, ProductStatus, ProductType, VAT_RATES } from '@shopivo/shared-models';
 import { PendingImage, ProductImagesComponent } from './product-images';
 import { CategoryTreeSelectComponent } from './category-tree';
 import { OptionRow, VariantOptionsComponent } from './variant-options';
 import { SeoPanelComponent } from './seo-panel';
 import { ParcelFieldsComponent } from './parcel-fields';
 import { industryOf, storeIndustries } from './industries';
-import { StorefrontAdminApi } from '@shopivo/api-client';
+import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
+import { RichTextEditorComponent } from './rich-text-editor';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges, LoadingComponent,
   MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney,
@@ -48,7 +49,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductReleaseComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductReleaseComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +66,7 @@ function emptyVariant(): VariantRow {
           @if (!isNew()) {<sv-badge edit-badge [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>}
           @if (canWrite && !isNew()) {
             <ng-container edit-actions>
+              @if (productUrl(); as u) {<a sv-button variant="secondary" size="sm" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
               <button sv-button type="button" variant="secondary" size="sm" (click)="duplicate()" [loading]="duplicating()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
               <button sv-button type="button" variant="secondary" size="sm" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
             </ng-container>
@@ -80,9 +82,12 @@ function emptyVariant(): VariantRow {
                 <sv-field label="Nazwa produktu" for="p-name" info="Krótko i konkretnie: co to jest + najważniejsza cecha. Tak klienci szukają w Google, np. „Kubek ceramiczny 350 ml oliwkowy”.">
                   <input id="p-name" name="name" class="sv-input" maxlength="200" required [(ngModel)]="name" placeholder="np. Koszulka z bawełny organicznej" />
                 </sv-field>
-                <sv-field label="Opis" for="p-desc" [optional]="true" hint="Materiał, wymiary, zastosowanie, pielęgnacja. Pierwsze zdania pokażą się też w Google.">
-                  <textarea id="p-desc" name="description" class="sv-input min-h-36 py-2.5" maxlength="20000" [(ngModel)]="description"></textarea>
-                </sv-field>
+                <div>
+                  <p class="sv-label mb-1.5">Opis <span class="font-normal text-ink-muted">(opcjonalnie)</span></p>
+                  <sv-rich-text-editor label="Opis produktu" placeholder="Materiał, wymiary, zastosowanie, pielęgnacja…" [value]="description" [disabled]="!canWrite"
+                    (valueChange)="description = $event; changes.touch()" />
+                  <p class="mt-1.5 text-[12px] text-ink-muted">Nagłówki i listy pomagają klientom szybko znaleźć ważne informacje. Pierwsze zdania pokażą się też w Google.</p>
+                </div>
               </div>
             </sv-card>
 
@@ -90,41 +95,52 @@ function emptyVariant(): VariantRow {
 
             @if (!hasOptions()) {
               @let v = variants()[0];
-              <sv-card heading="Cena i magazyn">
-                <div class="grid gap-4 sm:grid-cols-3">
+              <sv-card heading="Cena">
+                <div class="grid gap-4 sm:grid-cols-2">
                   <sv-field label="Cena (brutto)" for="v0-price">
-                    <input id="v0-price" name="v0-price" class="sv-input" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.price" />
+                    <div class="relative"><input id="v0-price" name="v0-price" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.price" />
+                      <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
                   </sv-field>
-                  <sv-field label="Cena przed obniżką" for="v0-compare" [optional]="true" hint="Przekreślona cena w sklepie"
+                  <sv-field label="Cena przed obniżką" for="v0-compare" [optional]="true"
                     info="Wpisz, gdy produkt jest w promocji — klient zobaczy przekreśloną starą cenę. Zgodnie z dyrektywą Omnibus sklep pokaże też najniższą cenę z 30 dni przed obniżką (liczymy ją sami).">
-                    <input id="v0-compare" name="v0-compare" class="sv-input" inputmode="decimal" [(ngModel)]="v.compareAt" />
-                  </sv-field>
-                  <sv-field label="Koszt zakupu" for="v0-cost" [optional]="true" hint="Widoczny tylko dla Ciebie">
-                    <input id="v0-cost" name="v0-cost" class="sv-input" inputmode="decimal" [(ngModel)]="v.cost" />
+                    <div class="relative"><input id="v0-compare" name="v0-compare" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.compareAt" />
+                      <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
                   </sv-field>
                 </div>
                 @if (v.compareAt && v.lowest !== null) {
-                  <p class="mt-3 text-[12px] text-ink-muted">Omnibus: najniższa cena z 30 dni przed obniżką — <strong class="font-medium text-ink">{{ v.lowest | svMoney }}</strong>.</p>
+                  <p class="mt-3 flex items-center gap-1.5 text-[12px] text-ink-muted"><svg [lucideIcon]="icons.info" [size]="13" />Omnibus: najniższa cena z 30 dni przed obniżką — <strong class="font-medium text-ink">{{ v.lowest | svMoney }}</strong></p>
                 }
-                <div class="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
-                  <sv-field label="SKU" for="v0-sku" [optional]="true" info="Twój wewnętrzny kod produktu, np. KUB-350-OLI. Ułatwia magazyn i zamówienia. Widzisz go tylko Ty."><input id="v0-sku" name="v0-sku" class="sv-input" maxlength="64" [(ngModel)]="v.sku" /></sv-field>
-                  <sv-field label="Kod EAN / GTIN" for="v0-ean" [optional]="true" info="Kod kreskowy z opakowania producenta (8–14 cyfr). Pomaga w Google Shopping i porównywarkach. Nie masz — zostaw puste."><input id="v0-ean" name="v0-ean" class="sv-input" inputmode="numeric" maxlength="14" [(ngModel)]="v.ean" /></sv-field>
-                  @if (v.trackInventory) {
-                    @if (v.onHand === null) {
-                      <sv-field label="Stan początkowy" for="v0-stock"><input id="v0-stock" name="v0-stock" class="sv-input" type="number" min="0" [(ngModel)]="v.stock" /></sv-field>
-                    } @else {
-                      <div>
-                        <p class="sv-label">Stan magazynowy</p>
-                        <p class="mt-2 text-[14px] font-medium text-ink">{{ v.onHand }} szt.</p>
-                        <a class="sv-link text-[12px]" [routerLink]="['/sklep', ctx.tenantId(), 'magazyn']" [queryParams]="{ q: v.sku || name }">Zmień w magazynie</a>
-                      </div>
-                    }
-                  }
+                <div class="-mx-5 mt-4 grid gap-4 border-t border-line px-5 pt-4 sm:grid-cols-3">
+                  <sv-field label="Koszt zakupu" for="v0-cost" [optional]="true" info="Ile płacisz dostawcy za sztukę. Widzisz go tylko Ty — służy do liczenia zysku i marży.">
+                    <div class="relative"><input id="v0-cost" name="v0-cost" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.cost" />
+                      <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
+                  </sv-field>
+                  @let pm = profit(v.price, v.cost);
+                  <div><p class="sv-label">Zysk</p><p class="mt-2.5 text-[14px] tabular-nums" [class]="pm ? (pm.profit < 0 ? 'font-medium text-danger-ink' : 'font-medium text-ink') : 'text-ink-muted'">{{ pm ? (pm.profit | svMoney) : '—' }}</p></div>
+                  <div><p class="sv-label">Marża</p><p class="mt-2.5 text-[14px] tabular-nums" [class]="pm ? (pm.margin < 0 ? 'font-medium text-danger-ink' : 'font-medium text-ink') : 'text-ink-muted'">{{ pm ? pm.margin + '%' : '—' }}</p></div>
                 </div>
-                <div class="mt-4 flex flex-wrap gap-x-6 gap-y-3">
+              </sv-card>
+
+              <sv-card heading="Magazyn">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <sv-field label="SKU" for="v0-sku" [optional]="true" info="Twój wewnętrzny kod produktu, np. KUB-350-OLI. Ułatwia magazyn i zamówienia. Widzisz go tylko Ty."><input id="v0-sku" name="v0-sku" class="sv-input" maxlength="64" [(ngModel)]="v.sku" /></sv-field>
+                  <sv-field label="Kod kreskowy (EAN / GTIN)" for="v0-ean" [optional]="true" info="Kod kreskowy z opakowania producenta (8–14 cyfr). Pomaga w Google Shopping i porównywarkach. Nie masz — zostaw puste."><input id="v0-ean" name="v0-ean" class="sv-input" inputmode="numeric" maxlength="14" [(ngModel)]="v.ean" /></sv-field>
+                </div>
+                <div class="-mx-5 mt-4 border-t border-line px-5 pt-4">
                   <label class="flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="v0-track" [(ngModel)]="v.trackInventory" />Śledź stan magazynowy</label>
                   @if (v.trackInventory) {
-                    <label class="flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="v0-back" [(ngModel)]="v.allowBackorder" />Sprzedawaj, gdy brak w magazynie</label>
+                    <div class="mt-4 flex flex-wrap items-end justify-between gap-4 rounded-[10px] bg-canvas px-4 py-3">
+                      @if (v.onHand === null) {
+                        <sv-field label="Stan początkowy" for="v0-stock" class="w-40"><input id="v0-stock" name="v0-stock" class="sv-input" type="number" min="0" [(ngModel)]="v.stock" /></sv-field>
+                      } @else {
+                        <div>
+                          <p class="text-[12.5px] text-ink-soft">Dostępne</p>
+                          <p class="text-[20px] font-semibold tabular-nums text-ink">{{ v.onHand }} <span class="text-[13px] font-normal text-ink-muted">szt.</span></p>
+                        </div>
+                        <a sv-button size="sm" variant="secondary" [routerLink]="['/sklep', ctx.tenantId(), 'magazyn']" [queryParams]="{ q: v.sku || name }">Zmień stan</a>
+                      }
+                    </div>
+                    <label class="mt-3 flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="v0-back" [(ngModel)]="v.allowBackorder" />Sprzedawaj, gdy brak w magazynie</label>
                   }
                 </div>
               </sv-card>
@@ -186,17 +202,25 @@ function emptyVariant(): VariantRow {
             </sv-card>
 
             @if (type === 'PHYSICAL') {
-              <sv-parcel-fields [(weight)]="weight" [(length)]="length" [(width)]="width" [(height)]="height" [industry]="industry()"
+              <sv-parcel-fields class="block" [(weight)]="weight" [(length)]="length" [(width)]="width" [(height)]="height" [industry]="industry()"
                 [disabled]="!canWrite" [variantsNote]="hasOptions()" />
             }
 
-            <sv-seo-panel [name]="name" [text]="description" [brand]="brandName()" [storeName]="ctx.store()?.name ?? ''" [host]="ctx.store()?.primaryHostname ?? ''"
+            <sv-seo-panel [name]="name" [text]="plain(description)" [brand]="brandName()" [storeName]="ctx.store()?.name ?? ''" [host]="ctx.store()?.primaryHostname ?? ''"
               [(slug)]="slug" [(title)]="seoTitle" [(description)]="seoDescription" [disabled]="!canWrite" />
           </div>
 
           <div class="min-w-0 space-y-4">
             <sv-card heading="Status">
               <sv-select inputId="p-status" name="status" [options]="statusOptions" [(ngModel)]="status" ariaLabel="Status produktu" />
+              <p class="mt-3 flex items-start gap-2 text-[12.5px] leading-snug text-ink-soft">
+                <span class="mt-1 size-2 shrink-0 rounded-full" [class]="status === 'ACTIVE' ? 'bg-success' : status === 'ARCHIVED' ? 'bg-warning' : 'bg-ink-muted'"></span>
+                {{ status === 'ACTIVE' ? 'Widoczny w sklepie internetowym i dostępny do kupienia.' : status === 'ARCHIVED' ? 'Ukryty w sklepie; zostaje w historii zamówień.' : 'Szkic — klienci go nie widzą, dopóki nie ustawisz „Aktywny”.' }}
+              </p>
+              @if (productUrl(); as u) {
+                <a [href]="u" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary-strong hover:underline">
+                  <svg [lucideIcon]="icons.external" [size]="13" />Zobacz w sklepie</a>
+              }
             </sv-card>
 
             <sv-card heading="Premiera (drop)">
@@ -229,7 +253,9 @@ function emptyVariant(): VariantRow {
                 <p class="px-5 pb-5 text-[13px] text-ink-muted">Nie masz jeszcze kategorii — pomagają klientom znaleźć produkt.
                   <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'kategorie']">Utwórz kategorie</a></p>
               } @else {
-                <sv-category-tree-select [categories]="categories.value() ?? []" [value]="categoryIds()" (valueChange)="categoryIds.set($event)" [disabled]="!canWrite" />
+                <div class="max-h-80 overflow-y-auto border-t border-line">
+                  <sv-category-tree-select [categories]="categories.value() ?? []" [value]="categoryIds()" (valueChange)="categoryIds.set($event)" [disabled]="!canWrite" />
+                </div>
               }
             </sv-card>
           </div>
@@ -253,6 +279,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   private readonly media = inject(StorefrontAdminApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly storesApi = inject(StoresApi);
   protected readonly icons = icons;
   protected readonly statusLabels = PRODUCT_STATUS_LABELS;
   protected readonly canWrite = this.ctx.can('PRODUCTS_WRITE');
@@ -375,6 +402,27 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   }
 
   private saved: Product | null = null;
+  private readonly config = rxResource({ stream: () => this.storesApi.config() });
+  /** The product's page in the store (saved, active and the store published). */
+  protected readonly productUrl = computed(() => {
+    this.changes.dirty();
+    const host = this.ctx.store()?.primaryHostname;
+    const tpl = this.config.value()?.storefrontUrlTemplate;
+    if (!this.saved || this.saved.status !== 'ACTIVE' || !host || !tpl || this.ctx.store()?.status !== 'PUBLISHED') return null;
+    return tpl.replace('{host}', host) + '/produkt/' + encodeURIComponent(this.saved.slug);
+  });
+
+  protected plain(md: string): string {
+    return plainText(md, 5000);
+  }
+
+  /** Profit per unit and margin (of the gross price), when both prices are typed. */
+  protected profit(price: string, cost: string): { profit: number; margin: number } | null {
+    const p = parseMoney(price ?? '');
+    const c = parseMoney(cost ?? '');
+    if (p === undefined || p === null || c === undefined || c === null || !p || !cost?.trim()) return null;
+    return { profit: p - c, margin: Math.round(((p - c) / p) * 100) };
+  }
   /** Everything the form holds (photos are saved on their own, except those waiting for a new product). */
   protected readonly changes = new FormChanges(() => JSON.stringify([this.name, this.description, this.slug, this.seoTitle, this.seoDescription,
     this.status, this.release, this.type, this.vat, this.brandId, this.newBrand, this.weight, this.length, this.width, this.height,

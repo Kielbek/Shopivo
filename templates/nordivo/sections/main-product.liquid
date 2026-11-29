@@ -10,7 +10,7 @@
 <div class="bigprice" data-shop-price>{% render 'price', product: product %}{% if product.on_sale %} <del class="tiny">{{ product.compare_at | money: product.currency | remove: ',00' }}</del>{% endif %}</div>
 {% render 'omnibus', product: product, classes: 'tiny' %}
 {% render 'shop-promo-note', product: product %}
-{%- if product.description != blank %}<p class="nd-description">{{ product.description }}</p>{% endif %}
+{%- if product.description != blank %}<div class="nd-description shop-rich">{{ product.description | rich }}</div>{% endif %}
 {% render 'shop-release-open', product: product %}
 <form class="nd-buy" data-shop-add-form data-product="{{ product.slug }}">
 {%- if product.variants.size > 1 %}

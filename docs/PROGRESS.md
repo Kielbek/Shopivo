@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Edytor produktu: opis z formatowaniem, cena z marżą, osobny magazyn (2026-11-29)
+
+- **Opis z formatowaniem** (`sv-rich-text-editor`): akapit / nagłówek / podtytuł, pogrubienie, kursywa, listy punktowana i numerowana, link, usuwanie formatowania; wklejany tekst bez formatowania. Zapisuje ten sam podzbiór Markdown co strony i blog (`toMarkdown`), więc nic wklejonego nie wstrzyknie znaczników.
+- **Sklep:** filtr Liquid `rich` (`richTextHtml` w shared-models: tekst escapowany, linki tylko http(s)/mailto/tel/względne) — opis w 4 szablonach jako `.shop-rich` (nagłówki, listy, linki w stylu szablonu, `_shared/shared.css`); meta description i JSON-LD z czystego tekstu (`plainText`). Stare opisy (zwykły tekst) wyglądają jak wcześniej.
+- **Cena:** osobna karta — cena, cena przed obniżką (z notą Omnibus), koszt zakupu, a obok wyliczony **zysk i marża** (ujemne na czerwono).
+- **Magazyn:** osobna karta — SKU, kod kreskowy, śledzenie stanu z wyraźnym „Dostępne N szt. · Zmień stan”, sprzedaż przy braku.
+- **Status:** opis, co oznacza wybrany status, i „Zobacz w sklepie”; w nagłówku „Podgląd” (aktywny produkt w opublikowanym sklepie). Kategorie w przewijanej liście; poprawiony odstęp kart Paczka/SEO.
+- **Testy:** panel 93/93 (Markdown z edytora, lista w akapicie z Chrome, obieg tam i z powrotem), sklep 41/41 (escapowanie, niebezpieczny link zostaje tekstem); E2E: nagłówek + pogrubienie + lista wpisane w edytorze → zapis → ten sam opis w sklepie Bawiloo, marża 53% dla 17,99/8,50 zł, 0 błędów konsoli.
+
 ## Przegląd: dowolny okres, porównanie okresów, szczegóły sprzedaży (2026-11-29)
 
 - **Okienko wyboru okresu** (`sv-period-picker`, shared-ui): gotowe zakresy (dziś, wczoraj, 7/30/90 dni, ten i poprzedni miesiąc, ten i poprzedni rok), dowolny zakres na kalendarzu albo wpisany, porównanie z poprzednim okresem tej samej długości, z tymi samymi dniami rok wcześniej albo bez porównania; „Zastosuj”. Okres zapamiętany (gotowe zakresy przesuwają się z kalendarzem). Najwyżej 2 lata.

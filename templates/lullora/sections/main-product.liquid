@@ -12,7 +12,7 @@
 <div class="bigprice" data-shop-price>{% if product.on_sale %}<del>{{ product.compare_at | money: product.currency }}</del>{% endif %}{% if product.has_range %}od {% endif %}{{ product.price | money: product.currency }}</div>
 {% render 'omnibus', product: product, classes: 'shop-muted' %}
 {% render 'shop-promo-note', product: product %}
-{%- if product.description != blank %}<p class="details-copy ll-pre">{{ product.description }}</p>{% endif %}
+{%- if product.description != blank %}<div class="details-copy shop-rich">{{ product.description | rich }}</div>{% endif %}
 {% render 'shop-release-open', product: product %}
 <form class="stack" data-shop-add-form data-product="{{ product.slug }}">
 {%- if product.variants.size > 1 %}

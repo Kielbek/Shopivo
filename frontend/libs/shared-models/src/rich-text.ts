@@ -108,3 +108,32 @@ export function plainText(source: string | null | undefined, max = 300): string 
     .trim();
   return text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text;
 }
+
+const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c]);
+
+function inlinesHtml(inlines: Inline[]): string {
+  return inlines.map((i) => {
+    if (i.br) return '<br>';
+    let t = esc(i.text);
+    if (i.bold) t = `<strong>${t}</strong>`;
+    if (i.italic) t = `<em>${t}</em>`;
+    if (i.route) return `<a href="${esc(i.route)}">${t}</a>`;
+    if (i.href) return `<a href="${esc(i.href)}" target="_blank" rel="noopener nofollow">${t}</a>`;
+    return t;
+  }).join('');
+}
+
+/**
+ * The Markdown subset as HTML. Every text is escaped and only the parser's allow-listed links get an href, so the
+ * result is safe to insert (product descriptions in the store, the editor in the panel).
+ */
+export function richTextHtml(source: string | null | undefined): string {
+  return parseRichText(source).map((b) => {
+    switch (b.type) {
+      case 'hr': return '<hr>';
+      case 'ul': case 'ol': return `<${b.type}>${b.items.map((it) => `<li>${inlinesHtml(it)}</li>`).join('')}</${b.type}>`;
+      default: return `<${b.type}>${inlinesHtml(b.inlines)}</${b.type}>`;
+    }
+  }).join('');
+}

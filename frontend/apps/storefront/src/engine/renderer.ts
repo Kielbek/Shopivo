@@ -1,3 +1,4 @@
+import { richTextHtml } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
@@ -72,6 +73,8 @@ export class TemplateRenderer {
     l.registerFilter('money', (v: unknown, currency: unknown) => formatMoney(v, currency));
     // Escapes, then turns line breaks into <br> (merchant text in multi-line fields)
     l.registerFilter('lines', { handler: (v: unknown) => escapeHtml(v).replace(/\r?\n/g, '<br/>'), raw: true });
+    // Formatted text (product descriptions): the Markdown subset as escaped HTML with allow-listed links
+    l.registerFilter('rich', { handler: (v: unknown) => richTextHtml(typeof v === 'string' ? v : ''), raw: true });
     l.registerFilter('link', function (this: { context: { getSync(path: string[]): unknown } }, v: unknown) {
       return resolveLink(v, (this.context.getSync(['shop', 'legal_links']) ?? []) as { url: string; key: string }[]);
     });
