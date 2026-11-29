@@ -210,6 +210,16 @@ class OrdersIT extends IntegrationTest {
         assertThat(customers.get(0).get("address").get("city").asString()).isEqualTo("Łódź");
         assertThat(s.owner().get(base(s.tenant()) + "/customers/marketing-export.csv").body()).contains("anna@example.com");
         assertThat(s.owner().get(base(s.tenant()) + "/orders/stats").json().get("orders30d").asInt()).isEqualTo(1);
+        // Best sellers of the period (overview): the order's lines, by revenue
+        JsonNode top = s.owner().get(base(s.tenant()) + "/orders/top-products?days=30").json();
+        assertThat(top.size()).isEqualTo(order.get("items").size());
+        long sold = 0;
+        for (JsonNode t : top) {
+            assertThat(t.get("quantity").asLong()).isPositive();
+            sold += t.get("revenueMinor").asLong();
+        }
+        assertThat(sold).isEqualTo(order.get("subtotalMinor").asLong());
+        assertThat(top.get(0).get("revenueMinor").asLong()).isGreaterThanOrEqualTo(top.get(top.size() - 1).get("revenueMinor").asLong());
     }
 
     @Test

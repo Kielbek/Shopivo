@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Przegląd sklepu: wskaźniki z porównaniem, wykres, najlepiej sprzedające się (2026-11-29)
+
+- **Okres** 7 / 30 / 90 dni (zapamiętany w przeglądarce).
+- **Karty wskaźników:** przychód, zamówienia, średnia wartość zamówienia — każda ze zmianą względem poprzedniego okresu tej samej długości (▲/▼ %, „nowe”, gdy wcześniej nic nie było); kliknięcie zmienia wykres. Czwarta karta: zamówienia do realizacji (prowadzi do listy) i ile czeka na płatność.
+- **Wykres** wybranego wskaźnika z przerywaną linią poprzedniego okresu (dla 90 dni tygodniowo). Jedno zapytanie `orders/daily?days=2×okres`.
+- **Najlepiej sprzedające się** produkty okresu (nowy endpoint `GET /orders/top-products?days=&limit=`, `SalesReport`: przychód po rabatach, sztuki, zdjęcie; anulowane pominięte) ze zdjęciem i paskiem udziału; **Ostatnie zamówienia** jako tabela z nagłówkami; **Niski stan** ze zdjęciami.
+- Przewodnik konfiguracji pokazuje tylko nieukończone kroki („Pokaż ukończone”), „Do zrobienia” ma dzisiejszą sprzedaż w nagłówku.
+- **Testy:** `OrdersIT` (top-products: suma = wartość zamówienia, kolejność) ✔, panel ✔; zrzuty z danymi testowymi (zamówienia utworzone przez API w lokalnej bazie), telefon bez poziomego przewijania, 0 błędów konsoli.
+
 ## Formularze panelu: jeden pasek „Niezapisane zmiany” i jeden nagłówek (2026-11-29)
 
 - **Pasek niezapisanych zmian** (`sv-unsaved-bar`, shared-ui) we wszystkich formularzach:

@@ -393,6 +393,8 @@ export interface OrderRow {
 }
 export interface OrderStats { newOrders: number; processing: number; unpaid: number; ordersToday: number; revenueTodayMinor: number; revenue30dMinor: number; orders30d: number; currency: string; }
 export interface DailySales { day: string; orders: number; revenueMinor: number; }
+/** A best-selling product of a period (overview); productId is null for a product deleted since. */
+export interface TopProduct { productId: string | null; name: string; quantity: number; revenueMinor: number; thumbnailUrl: string | null; }
 export interface ShippingMethod { id: string; name: string; description: string | null; type: ShippingType; priceMinor: number; freeFromMinor: number | null; active: boolean; position: number; version: number; carrier: string | null; requiresPickupPoint: boolean; }
 export interface StorePaymentSettings { bankTransferEnabled: boolean; bankAccountHolder: string | null; bankAccountNumber: string | null; bankName: string | null; codEnabled: boolean; codFeeMinor: number; unpaidCancelDays: number; version: number; }
 export interface CustomerAddress {

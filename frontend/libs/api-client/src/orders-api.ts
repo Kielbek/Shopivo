@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  Customer, CustomerImportResult, CustomerInput, DailySales, Order, OrderAddress, OrderBilling, OrderPaymentMethod, OrderPaymentStatus, OrderRow, OrderStats, OrderStatus,
+  Customer, CustomerImportResult, CustomerInput, DailySales, TopProduct, Order, OrderAddress, OrderBilling, OrderPaymentMethod, OrderPaymentStatus, OrderRow, OrderStats, OrderStatus,
   Page, ShippingMethod, ShippingType, StorePaymentSettings,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
@@ -42,6 +42,11 @@ export class OrdersApi {
 
   daily(t: string, days: number): Observable<DailySales[]> {
     return this.http.get<DailySales[]>(`${this.base(t)}/orders/daily`, { params: { days } });
+  }
+
+  /** Best sellers of the last `days` days, by revenue. */
+  topProducts(t: string, days: number, limit = 5): Observable<TopProduct[]> {
+    return this.http.get<TopProduct[]>(`${this.base(t)}/orders/top-products`, { params: { days, limit } });
   }
 
   order(t: string, id: string): Observable<Order> {

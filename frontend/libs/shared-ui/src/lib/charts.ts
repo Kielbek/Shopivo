@@ -6,6 +6,8 @@ export interface ChartSeries {
   name: string;
   color: string;
   values: number[];
+  /** Comparison line (e.g. the previous period): dashed, without the area fill. */
+  dashed?: boolean;
 }
 
 export interface ChartPoint {
@@ -96,8 +98,9 @@ let gradientCounter = 0;
       }
       @if (hasData()) {
         @for (s of plotted(); track s.name; let i = $index) {
-          <path [attr.d]="s.area" [attr.fill]="'url(#' + gradientId + i + ')'" />
-          <path [attr.d]="s.line" fill="none" [attr.stroke]="s.color" stroke-width="2.25" stroke-linecap="round" />
+          @if (!s.dashed) {<path [attr.d]="s.area" [attr.fill]="'url(#' + gradientId + i + ')'" />}
+          <path [attr.d]="s.line" fill="none" [attr.stroke]="s.color" [attr.stroke-width]="s.dashed ? 1.75 : 2.25" stroke-linecap="round"
+            [attr.stroke-dasharray]="s.dashed ? '5 5' : null" />
         }
         @if (hover(); as h) {
           <line [attr.x1]="xAt(h)" [attr.x2]="xAt(h)" [attr.y1]="pad.top" [attr.y2]="height() - pad.bottom"
@@ -156,7 +159,7 @@ export class LineChartComponent {
       const baseline = this.height() - PAD.bottom;
       const area = points.length
         ? `${line} L${points[points.length - 1].x},${baseline} L${points[0].x},${baseline} Z` : '';
-      return { name: s.name, color: s.color, points, line, area };
+      return { name: s.name, color: s.color, dashed: !!s.dashed, points, line, area };
     }));
 
   constructor() {

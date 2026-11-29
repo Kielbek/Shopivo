@@ -29,6 +29,7 @@ import pl.shopivo.orders.OrderModel.PaymentStatus;
 import pl.shopivo.orders.OrderModel.ShippingMethodView;
 import pl.shopivo.orders.OrderPlacement;
 import pl.shopivo.orders.Orders;
+import pl.shopivo.orders.SalesReport;
 import pl.shopivo.orders.PaymentSettings;
 import pl.shopivo.orders.ShippingMethods;
 import pl.shopivo.shared.security.SecurityUtils;
@@ -43,9 +44,11 @@ class OrdersController {
     private final OrderPlacement placement;
     private final ShippingMethods shipping;
     private final PaymentSettings payments;
+    private final SalesReport sales;
 
-    OrdersController(Orders orders, OrderPlacement placement, ShippingMethods shipping, PaymentSettings payments) {
+    OrdersController(Orders orders, OrderPlacement placement, ShippingMethods shipping, PaymentSettings payments, SalesReport sales) {
         this.orders = orders;
+        this.sales = sales;
         this.placement = placement;
         this.shipping = shipping;
         this.payments = payments;
@@ -88,6 +91,14 @@ class OrdersController {
     List<DailyPoint> daily(@PathVariable UUID tenantId, @RequestParam(defaultValue = "30") int days) {
         return orders.daily(Math.clamp(days, 1, 366)).entrySet().stream()
                 .map(e -> new DailyPoint(e.getKey(), e.getValue()[0], e.getValue()[1])).toList();
+    }
+
+    /** Best-selling products of the last {@code days} days (overview). */
+    @GetMapping("/orders/top-products")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    List<SalesReport.TopProduct> topProducts(@PathVariable UUID tenantId, @RequestParam(defaultValue = "30") int days,
+            @RequestParam(defaultValue = "5") int limit) {
+        return sales.topProducts(Math.clamp(days, 1, 366), Math.clamp(limit, 1, 20));
     }
 
     @GetMapping("/orders/{id}")
