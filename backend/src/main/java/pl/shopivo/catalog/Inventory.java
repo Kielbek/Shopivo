@@ -31,10 +31,12 @@ public class Inventory {
 
     private final JdbcTemplate jdbc;
     private final JsonMapper json;
+    private final pl.shopivo.media.Media media;
 
-    Inventory(JdbcTemplate jdbc, JsonMapper json) {
+    Inventory(JdbcTemplate jdbc, JsonMapper json, pl.shopivo.media.Media media) {
         this.jdbc = jdbc;
         this.json = json;
+        this.media = media;
     }
 
     public enum Mode { DELTA, SET }
@@ -213,8 +215,16 @@ public class Inventory {
                     return new InventoryRow(rs.getObject("variant_id", UUID.class), rs.getObject("product_id", UUID.class),
                             rs.getString("name"), variantTitle(rs.getString("option_values_json")), rs.getString("sku"),
                             ProductStatus.valueOf(rs.getString("status")), onHand, reserved, onHand - reserved, threshold,
-                            onHand - reserved <= threshold, rs.getTimestamp("updated_at").toInstant());
+                            onHand - reserved <= threshold, rs.getTimestamp("updated_at").toInstant(), null);
                 }, pageArgs.toArray());
+        // The product's main photo, like in the product list
+        var images = media.list(Products.IMAGE_OWNER, rows.stream().map(InventoryRow::productId).distinct().toList());
+        rows = rows.stream().map(r -> {
+            var list = images.get(r.productId());
+            return list == null || list.isEmpty() ? r : new InventoryRow(r.variantId(), r.productId(), r.productName(), r.variantTitle(), r.sku(),
+                    r.productStatus(), r.onHand(), r.reserved(), r.available(), r.lowStockThreshold(), r.low(), r.updatedAt(),
+                    list.getFirst().urls().get("w400"));
+        }).toList();
         return new PageImpl<>(rows, pageable, total == null ? 0 : total);
     }
 

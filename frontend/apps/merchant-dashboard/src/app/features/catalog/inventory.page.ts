@@ -50,8 +50,18 @@ const MANUAL_REASONS: MovementReason[] = ['RECEIPT', 'ADJUSTMENT', 'CORRECTION',
             <tbody>
               @for (r of rows.value()!.items; track r.variantId) {
                 <tr>
-                  <td><a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', r.productId]">{{ r.productName }}</a>
-                    @if (r.variantTitle) {<p class="text-[12px] text-ink-muted">{{ r.variantTitle }}</p>}</td>
+                  <td>
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
+                        @if (r.thumbnailUrl) {<img [src]="r.thumbnailUrl" alt="" class="size-full object-cover" loading="lazy" />}
+                        @else {<svg [lucideIcon]="icons.image" [size]="16" />}
+                      </span>
+                      <div class="min-w-0">
+                        <a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', r.productId]">{{ r.productName }}</a>
+                        @if (r.variantTitle) {<p class="text-[12px] text-ink-muted">{{ r.variantTitle }}</p>}
+                      </div>
+                    </div>
+                  </td>
                   <td class="text-ink-soft">{{ r.sku || '—' }}</td>
                   <td class="text-right tabular-nums">{{ r.onHand }}</td>
                   <td class="text-right tabular-nums text-ink-muted">{{ r.reserved }}</td>

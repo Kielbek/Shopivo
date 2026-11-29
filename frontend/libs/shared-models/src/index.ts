@@ -348,6 +348,8 @@ export interface ProductRow {
 export interface InventoryRow {
   variantId: string; productId: string; productName: string; variantTitle: string; sku: string | null; productStatus: ProductStatus;
   onHand: number; reserved: number; available: number; lowStockThreshold: number; low: boolean; updatedAt: string;
+  /** The product's main photo (small), or null. */
+  thumbnailUrl: string | null;
 }
 export interface StockMovement {
   id: string; delta: number; onHandAfter: number; reason: MovementReason; note: string | null; reference: string | null;

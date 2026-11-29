@@ -101,14 +101,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - pole „Wysokość” banera nie wpływa na układ „Magazyn”;
   - zdjęcia z HTML-a są z Unsplash — dobre jako start, ale sprzedawca powinien użyć własnych.
 
-## Nowa nawigacja panelu (2026-11-29)
+## Nawigacja panelu: porządek w menu, zdjęcia w Magazynie (2026-11-29)
 
-- **Górny pasek** (ciemny, cała szerokość): logo, wyszukiwarka pośrodku (skrót „/”, znajduje też podstrony), po prawej przełącznik sklepu (status „Sklep otwarty” / szkic, otwarcie sklepu, inne sklepy) i menu konta — wcześniej dostępne tylko w ustawieniach.
-- **Jasny, cichy pasek boczny:** mniejsze pozycje, aktywna jako biała „pigułka”; **podmenu rozwija się** pod otwartą pozycją: Zamówienia → Zwroty i reklamacje; Produkty → Kategorie i marki, Magazyn, Opinie; Klienci → Newsletter; Promocje → Promocje czasowe, Rabaty i kody; „Kanały sprzedaży” → Sklep online → Szablon i wygląd, Strony i blog. Ustawienia przypięte na dole.
-- **Ustawienia:** zamiast osobnej kolumny obok ikon — lista ustawień w tym samym pasku bocznym z „← Ustawienia”.
-- Treść na jasnoszarym tle, karty białe; na telefonie pasek boczny jako wysuwana szuflada (przeciąganie, Esc).
-- Wspólna powłoka także dla panelu administratora (górny pasek z kontem).
-- **Testy:** panel 81/81, admin 3/3; zrzuty (Przegląd, Magazyn z rozwiniętymi Produktami, Rabaty i kody, Ustawienia, wyszukiwarka, menu sklepu, telefon z szufladą) — aktywne pozycje poprawne, bez poziomego przewijania, 0 błędów konsoli.
+- Wrócił poprzedni, ciemny pasek boczny (na prośbę użytkownika; wersja jasna z górnym paskiem była tylko chwilę). Z nowej wersji zostało:
+  - **rozwijane podmenu z ikonami** (otwiera się po kliknięciu pozycji): Zamówienia → Wszystkie zamówienia, Zwroty i reklamacje; Produkty → Wszystkie produkty, Kategorie i marki, Magazyn, Opinie; Promocje → Promocje czasowe, Rabaty i kody; Klienci → Wszyscy klienci, Newsletter; „Sklep internetowy” bez zmian;
+  - przełącznik sklepu (status, otwarcie sklepu, inne sklepy) zawsze na górze paska, konto na dole — wcześniej tylko w ustawieniach;
+  - ustawienia w tej samej kolumnie (zamiast wąskiej kolumny ikon i drugiej kolumny), z „← Ustawienia”;
+  - wyszukiwarka znajduje też podstrony.
+- **Magazyn:** miniatura zdjęcia produktu przy każdym wariancie (API `inventory` zwraca `thumbnailUrl`).
+- **Testy:** panel 81/81, admin 3/3, `CatalogIT` ✔; zrzuty (Magazyn z rozwiniętymi Produktami i zdjęciami, Rabaty i kody, Promocje czasowe, Ustawienia, telefon) — aktywne pozycje poprawne, bez poziomego przewijania, 0 błędów konsoli.
 
 ## Rabaty: rabat automatyczny, nowe warunki i spokojniejszy panel (2026-11-29)
 

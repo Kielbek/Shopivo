@@ -47,7 +47,7 @@ public final class CatalogViews {
 
     public record InventoryRow(UUID variantId, UUID productId, String productName, String variantTitle, String sku,
             ProductStatus productStatus, int onHand, int reserved, int available, int lowStockThreshold, boolean low,
-            Instant updatedAt) {
+            Instant updatedAt, String thumbnailUrl) {
     }
 
     public record MovementView(UUID id, int delta, int onHandAfter, MovementReason reason, String note, String reference,
