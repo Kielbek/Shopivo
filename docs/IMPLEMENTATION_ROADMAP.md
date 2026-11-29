@@ -82,7 +82,7 @@ Infrastruktura
 - [x] Pliki produktów: Google Merchant Center, katalog Meta (Facebook/Instagram), Ceneo
 - [x] BaseLinker: katalog, ceny i stany do BaseLinkera, sprzedaże z marketplace'ów zmniejszają stan · [ ] test na prawdziwym koncie
 - [x] Fakturownia: faktury VAT do zamówień (automatycznie po opłaceniu lub ręcznie) · [ ] inFakt (brak dostępu do dokumentacji) · [ ] test na prawdziwym koncie
-- [ ] Allegro bezpośrednio (wymaga rejestracji aplikacji Shopivo w Allegro Developer)
+- [x] Allegro bezpośrednio: logowanie OAuth, oferty po EAN z katalogu Allegro, ceny i stany, sprzedaż zmniejsza stan · [ ] rejestracja aplikacji Shopivo w Allegro Developer i test na sandboksie
 
 ## Faza 6 — domeny i infrastruktura chmurowa
 - [ ] Domeny własne: rejestracja, weryfikacja DNS/własności, Cloudflare Custom Hostnames, SSL, status,

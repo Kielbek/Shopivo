@@ -18,5 +18,6 @@ export * from './returns-api';
 export * from './google-sign-in-api';
 export * from './baselinker-api';
 export * from './invoicing-api';
+export * from './allegro-api';
 export * from './promotions-api';
 export * from './discount-codes-api';

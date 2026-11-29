@@ -22,6 +22,7 @@ import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { ShowInStoreComponent } from '../storefront/show-in-store';
+import { ProductAllegroComponent } from './product-allegro';
 
 interface VariantRow {
   id: string | null;
@@ -50,7 +51,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductReleaseComponent, ShowInStoreComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -228,6 +229,10 @@ function emptyVariant(): VariantRow {
               <sv-product-release [(value)]="release" [status]="status" [disabled]="!canWrite" [saved]="savedRelease" />
               @if (drop(); as d) {<sv-show-in-store class="mt-4" kind="DROP" [ref]="d.slug" [offer]="d.offer" />}
             </sv-card>
+
+            @if (productId(); as pid) {
+              <sv-card heading="Allegro"><sv-product-allegro [productId]="pid" /></sv-card>
+            }
 
             <sv-card heading="Organizacja">
               <div class="space-y-4">

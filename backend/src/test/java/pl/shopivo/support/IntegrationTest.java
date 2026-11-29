@@ -51,6 +51,8 @@ public abstract class IntegrationTest {
     protected static final FakeBaseLinker BASELINKER;
     /** Shared local Fakturownia API stand-in. */
     protected static final FakeFakturownia FAKTUROWNIA;
+    /** Shared local Allegro (auth + REST API) stand-in. */
+    protected static final FakeAllegro ALLEGRO;
 
     static {
         try {
@@ -59,6 +61,7 @@ public abstract class IntegrationTest {
             GOOGLE = new FakeGoogle();
             BASELINKER = new FakeBaseLinker();
             FAKTUROWNIA = new FakeFakturownia();
+            ALLEGRO = new FakeAllegro();
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
@@ -70,6 +73,11 @@ public abstract class IntegrationTest {
         registry.add("shopivo.google.token-url", GOOGLE::tokenUrl);
         registry.add("shopivo.baselinker.api-url", BASELINKER::url);
         registry.add("shopivo.fakturownia.url-template", FAKTUROWNIA::urlTemplate);
+        registry.add("shopivo.allegro.client-id", () -> FakeAllegro.CLIENT_ID);
+        registry.add("shopivo.allegro.client-secret", () -> FakeAllegro.CLIENT_SECRET);
+        registry.add("shopivo.allegro.sandbox", () -> "true");
+        registry.add("shopivo.allegro.auth-url", ALLEGRO::url);
+        registry.add("shopivo.allegro.api-url", ALLEGRO::url);
         registry.add("shopivo.stripe.secret-key", () -> FakeStripe.SECRET_KEY);
         registry.add("shopivo.stripe.connect-webhook-secret", () -> FakeStripe.WEBHOOK_SECRET);
         registry.add("shopivo.apaczka.api-url", () -> COURIERS.url() + "/apaczka/api/v2/");

@@ -22,6 +22,29 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Allegro bezpośrednio (2026-11-29)
+
+- **Połączenie (Integracje → „Allegro — bezpośrednio”):** sprzedawca klika „Połącz z Allegro” i loguje się na swoje konto sprzedawcy — bez kopiowania kluczy. Działa przez jedną aplikację Shopivo zarejestrowaną w Allegro Developer (OAuth, `state` jednorazowy w Redisie, 15 min). Tokeny dostępu i odświeżania są zapisywane zaszyfrowane (AES-GCM, powiązane ze sklepem) i odświeżane automatycznie.
+- **Wystawianie (strona produktu → karta „Allegro”):** „Wystaw na Allegro” dla wariantów z kodem EAN i wolnymi sztukami. Oferta jest łączona z katalogiem produktów Allegro po EAN (kategoria i parametry z katalogu), z ceną brutto i stanem ze sklepu. Gdy Allegro odmówi, karta pokazuje komunikat z Allegro (np. brak produktu o tym EAN) i można spróbować ponownie.
+- **Synchronizacja co 15 minut (albo „Synchronizuj teraz”):**
+  - zmienione ceny i stany idą do ofert;
+  - zamówienia z Allegro (dziennik zdarzeń `READY_FOR_PROCESSING`) zmniejszają stan w sklepie — każda pozycja tylko raz.
+- **Bez aplikacji Shopivo w Allegro** (brak `shopivo.allegro.client-id`/`client-secret`) karta mówi wprost, że integracja czeka na włączenie, i odsyła do BaseLinkera; produkt pokazuje to samo.
+- **Backend:** `marketplaces/Allegro`, `AllegroClient`, `AllegroJobs` (`@SchedulerLock`), `AllegroController`; publiczny adres powrotu `GET /api/v1/oauth/allegro/callback`; migracja **V35** (konto, oferty, przetworzone pozycje zamówień; RLS).
+- **Testy:** `AllegroIT` na atrapie API Allegro odpowiadającej formatom z dokumentacji (developer.allegro.pl). Sprawdza:
+  - połączenie przez OAuth i odrzucenie nieznanego `state`;
+  - ofertę z katalogu po EAN i komunikat Allegro dla nieznanego EAN;
+  - zdarzenie sprzedaży zmniejsza stan jeden raz, a aktualizacja oferty wysyła nowy stan;
+  - izolację sklepów i odłączenie.
+
+  Pełne testy backendu przechodzą; panel 93/93. Karta w panelu sprawdzona w przeglądarce (stan „czeka na włączenie”).
+- **Ograniczenia:**
+  - nie sprawdzono z prawdziwym Allegro — potrzebna rejestracja aplikacji Shopivo (client id i secret) i konto w sandboksie Allegro;
+  - produkt bez śledzenia stanu trafia na Allegro z ilością 10 (Allegro wymaga liczby);
+  - dostawa, zwroty i reklamacje biorą domyślne ustawienia sprzedawcy z Allegro (muszą być tam ustawione);
+  - zamówienia z Allegro tylko zmniejszają stan — nie są kopiowane do zamówień sklepu (do tego jest BaseLinker);
+  - produkty bez EAN lub spoza katalogu Allegro nie zostaną wystawione.
+
 ## Faktury do zamówień przez Fakturownię (2026-11-29)
 
 - **Połączenie (Integracje → „Faktury do zamówień — Fakturownia”):** adres konta (np. `mojafirma`; wklejony pełny adres też jest rozpoznawany) i token API. Token jest sprawdzany w Fakturowni, zapisywany zaszyfrowany i nigdy niezwracany; puste pole przy zmianie ustawień zostawia zapisany token.
