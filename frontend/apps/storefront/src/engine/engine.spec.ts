@@ -391,24 +391,59 @@ describe('schedules and countdowns (Polish time)', () => {
     expect(toTplDate('2026-12-01T00:00', now)).toMatchObject({ past: true, remaining: { d: '00', h: '00', m: '00', s: '00' } });
   });
 
-  it('render the shared countdown in every template, hidden when over and set to hide', async () => {
-    for (const p of packages.values()) expect(p.sections.has('countdown') && p.sections.has('campaign-banner')).toBe(true);
+  it('count down to the chosen product release (set in the panel), with the editor saying what is missing', async () => {
+    for (const p of packages.values()) expect(['countdown', 'campaign-banner', 'free-shipping-bar'].every((t) => p.sections.has(t))).toBe(true);
     const p = packages.get('VELMIRA')!;
     const r = new TemplateRenderer(p, '/_t/v/1');
+    const at = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const detail = (releaseAt: string | null) => ({ id: 'p1', slug: 'bluza', name: 'Bluza Drop', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 9900, compareAtMinor: null, lowestPrice30dMinor: null, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null, releaseAt });
+    const api = (product: object | null) => ({ get: async () => [], optional: async (path: string, fallback: unknown) => (path.startsWith('/products/') ? product ?? fallback : fallback),
+      cart: async () => null }) as unknown as StoreApi;
     const doc = (settings: Record<string, unknown>, schedule?: object) => ({ order: ['cd'], sections: { cd: { type: 'countdown', settings, ...(schedule ? { schedule } : {}) } } });
-    const ctx = { pkg: p, api: fakeApi([]), store, pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' };
-    const future = (await r.renderDoc(ctx, doc({ target: '2099-01-01T00:00', heading: 'Drop' }))).get('cd')!;
-    expect(future).toContain('data-shop-countdown="2098-12-31T23:00:00.000Z"');
+    const ctx = (product: object | null, editing = false) => ({ pkg: p, api: api(product), store, pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', editing });
+    const future = (await r.renderDoc(ctx(detail(at)), doc({ product: 'bluza' }))).get('cd')!;
+    expect(future).toContain(`data-shop-countdown="${at}"`);
+    expect(future).toContain('Bluza Drop'); // empty heading = the product's name
     expect(future).toContain('data-unit="d"');
-    const over = await r.renderDoc(ctx, doc({ target: '2020-01-01T00:00', after: 'hide' }));
-    expect(over.get('cd')).not.toContain('shop-cd');
-    const overMessage = (await r.renderDoc(ctx, doc({ target: '2020-01-01T00:00', ended_heading: 'Już jest!' }))).get('cd')!;
-    expect(overMessage).toMatch(/data-shop-countdown-live hidden/);
-    expect(overMessage).toContain('Już jest!');
+    expect(future).not.toContain('shop-editor-notice');
+    // No product chosen (or a hidden one): nothing for customers, a reason and a way out in the editor
+    const none = (await r.renderDoc(ctx(null), doc({ product: 'bluza' }))).get('cd') ?? '';
+    expect(none).not.toContain('shop-cd');
+    expect(none).not.toContain('shop-editor-notice');
+    const missing = (await r.renderDoc(ctx(null, true), doc({ product: '' }))).get('cd')!;
+    expect(missing).toContain('shop-editor-notice');
+    expect(missing).toContain('Produkty → produkt → „Premiera”');
+    // No upcoming release (on sale already): nothing for customers; the editor shows it with the reason
+    expect((await r.renderDoc(ctx(detail(null)), doc({ product: 'bluza' }))).get('cd') ?? '').not.toContain('shop-cd');
+    const over = (await r.renderDoc(ctx(detail(null), true), doc({ product: 'bluza', ended_heading: 'Już jest!' }))).get('cd')!;
+    expect(over).toMatch(/data-shop-countdown-live hidden/);
+    expect(over).toContain('Już jest!');
+    expect(over).toContain('ten produkt nie ma zaplanowanej premiery');
     // scheduled for later: not rendered for customers, shown (and labelled) in the editor
-    expect((await r.renderDoc(ctx, doc({ target: '2099-01-01T00:00' }, { from: '2099-01-01T00:00' }))).has('cd')).toBe(false);
-    const editing = (await r.renderDoc({ ...ctx, editing: true }, doc({ target: '2099-01-01T00:00' }, { from: '2099-01-01T00:00' }))).get('cd')!;
+    expect((await r.renderDoc(ctx(detail(at)), doc({ product: 'bluza' }, { from: '2099-01-01T00:00' }))).has('cd')).toBe(false);
+    const editing = (await r.renderDoc(ctx(detail(at), true), doc({ product: 'bluza' }, { from: '2099-01-01T00:00' }))).get('cd')!;
     expect(editing).toContain('data-shop-scheduled="Teraz ukryta · widoczna od 1 stycznia 2099');
+  });
+
+  it('show "darmowa dostawa od …" only with a threshold from the shipping settings, and what is missing in the cart', async () => {
+    const doc = { order: ['fs'], sections: { fs: { type: 'free-shipping-bar', settings: {} } } };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const ctx = (from: number | null, cart = toCart(null), editing = false) => ({ pkg: p, api: fakeApi([]), store: { ...store, freeShippingFromMinor: from },
+        pageType: 'index' as const, page: {}, cart, head: '', footer: '', editing });
+      const idle = (await r.renderDoc(ctx(19_900), doc)).get('fs')!;
+      expect(idle, p.code).toContain('data-shop-free-shipping="19900"');
+      expect(idle, p.code).toMatch(/Darmowa dostawa od 199\s?zł/);
+      const cart = toCart({ currency: 'PLN', itemCount: 1, subtotalMinor: 12_000, checkoutReady: true, lines: [] } as never);
+      expect((await r.renderDoc(ctx(19_900, cart), doc)).get('fs'), p.code).toMatch(/Brakuje Ci 79\s?zł do darmowej dostawy/);
+      const done = toCart({ currency: 'PLN', itemCount: 2, subtotalMinor: 25_000, checkoutReady: true, lines: [] } as never);
+      expect((await r.renderDoc(ctx(19_900, done), doc)).get('fs'), p.code).toContain('Masz darmową dostawę!');
+      // No threshold: nothing in the store; the editor says where to set it
+      expect((await r.renderDoc(ctx(null), doc)).get('fs') ?? '', p.code).not.toContain('shop-ship');
+      expect((await r.renderDoc(ctx(null, toCart(null), true), doc)).get('fs'), p.code).toContain('Ustawienia → Wysyłka');
+    }
   });
 
   it('link the campaign banner to a timed promotion: shown only while it runs, with its end, discount and products', async () => {
@@ -426,7 +461,7 @@ describe('schedules and countdowns (Polish time)', () => {
       },
       cart: async () => null,
     }) as unknown as StoreApi;
-    const doc = { order: ['cb'], sections: { cb: { type: 'campaign-banner', settings: { promotion: id, badge: '', layout: 'block' } } } };
+    const doc = { order: ['cb'], sections: { cb: { type: 'campaign-banner', settings: { promotion: id, layout: 'block' } } } };
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const ctx = (a: StoreApi) => ({ pkg: p, api: a, store, pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' });
@@ -440,10 +475,18 @@ describe('schedules and countdowns (Polish time)', () => {
       expect(running, p.code).toContain('Zabawka &lt;7&gt;');
       const amount = (await r.renderDoc(ctx(api(promo(-3_600_000, 86_400_000, 'AMOUNT', 3000))), doc)).get('cb')!;
       expect(amount, p.code).toMatch(/>−30\s?zł<\/span>/);
+      expect(running, p.code).toContain('>Black Week</span>'); // empty label = the promotion's name
       // not started yet, already over, or deleted: no banner for customers
       expect((await r.renderDoc(ctx(api(promo(3_600_000, 86_400_000))), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
       expect((await r.renderDoc(ctx(api(promo(-86_400_000, -1000))), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
-      expect((await r.renderDoc(ctx(api(null)), doc)).get('cb'), p.code).toContain('shop-campaign'); // deleted: an ordinary banner
+      expect((await r.renderDoc(ctx(api(null)), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
+      // … and in the editor, why and where to set it up
+      expect((await r.renderDoc({ ...ctx(api(null)), editing: true }, doc)).get('cb'), p.code).toContain('Marketing → Promocje');
+      // Before the start, as a teaser: counting down to the start, then the page renders it again
+      const teaserDoc = { order: ['cb'], sections: { cb: { type: 'campaign-banner', settings: { promotion: id, before: 'countdown' } } } };
+      const teaser = (await r.renderDoc(ctx(api(promo(3_600_000, 86_400_000))), teaserDoc)).get('cb')!;
+      expect(teaser, p.code).toContain(`data-shop-countdown="${new Date(now + 3_600_000).toISOString()}" data-after="reload"`);
+      expect(teaser, p.code).toContain('Startuje za');
     }
   });
 });

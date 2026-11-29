@@ -166,10 +166,15 @@ class TemplateDocsIT extends IntegrationTest {
         assertThat(tpl.get("sections").get("countdown").get("shared").asBoolean()).isTrue();
         assertThat(tpl.get("sections").get("campaign-banner").get("shared").asBoolean()).isTrue();
         assertThat(tpl.get("sections").get("hero-slider").get("shared").asBoolean()).isFalse();
+        // Sections driven by panel data say what they need (the editor explains where to set it up)
+        assertThat(tpl.get("sections").get("campaign-banner").get("requires").asString()).isEqualTo("promotion");
+        assertThat(tpl.get("sections").get("countdown").get("requires").asString()).isEqualTo("release");
+        assertThat(tpl.get("sections").get("free-shipping-bar").get("requires").asString()).isEqualTo("free_shipping");
+        assertThat(tpl.get("sections").get("hero-slider").path("requires").asString("")).isEmpty();
 
         var header = tpl.get("defaults").get("header");
         java.util.function.BiFunction<Object, Object, Map<String, Object>> doc = (schedule, target) -> {
-            Map<String, Object> strip = new java.util.HashMap<>(Map.of("type", "campaign-banner", "settings", Map.of("layout", "strip", "ends", target)));
+            Map<String, Object> strip = new java.util.HashMap<>(Map.of("type", "campaign-banner", "settings", Map.of("layout", "strip", "label", target, "ends", "2026-12-01T23:59")));
             if (schedule != null) strip.put("schedule", schedule);
             Map<String, Object> sections = new java.util.LinkedHashMap<>();
             header.get("sections").properties().forEach(e -> sections.put(e.getKey(), MAPPER.convertValue(e.getValue(), Map.class)));
@@ -182,12 +187,13 @@ class TemplateDocsIT extends IntegrationTest {
         assertThat(saved.status()).isEqualTo(200);
         var bw = saved.json().get("draft").get("groups").get("header").get("sections").get("bw");
         assertThat(bw.get("schedule").get("from").asString()).isEqualTo("2026-11-27T00:00");
-        assertThat(bw.get("settings").get("ends").asString()).isEqualTo("2026-12-01T23:59");
+        assertThat(bw.get("settings").get("label").asString()).isEqualTo("2026-12-01T23:59");
+        // The end date comes from the promotion now: an old manual "ends" is dropped, not refused
+        assertThat(bw.get("settings").has("ends")).isFalse();
         long v = saved.json().get("version").asLong();
         for (Object bad : List.of(Map.of("from", "2026-12-02T00:00", "to", "2026-12-01T00:00"), Map.of("from", "jutro"), Map.of("od", "2026-12-01T00:00"))) {
             assertThat(owner.put(base(t) + "/template/draft", Map.of("doc", doc.apply(bad, ""), "version", v)).code()).as(bad.toString()).isEqualTo("INVALID_TEMPLATE_DOC");
         }
-        assertThat(owner.put(base(t) + "/template/draft", Map.of("doc", doc.apply(null, "2026-13-40T99:00"), "version", v)).code()).isEqualTo("INVALID_TEMPLATE_DOC");
         // Colours: the template's roles for the whole store and for one section; empty = the template's own
         JsonNode roles = owner.get(base(t) + "/template").json().get("colors");
         assertThat(roles.size()).isGreaterThan(3);

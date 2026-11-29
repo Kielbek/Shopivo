@@ -89,6 +89,8 @@ export interface ApiStore {
   /** The store has its own Google OAuth keys and sign-in with Google is on. */
   googleSignIn?: boolean;
   blog?: boolean;
+  /** Lowest free-shipping threshold of the active shipping methods (minor units); null when none ships free. */
+  freeShippingFromMinor?: number | null;
 }
 export interface ApiAccount { email: string; firstName: string; lastName: string; phone: string | null; }
 export interface ApiAccountFull extends ApiAccount { id: string; emailVerified: boolean; }

@@ -97,10 +97,9 @@ const SOURCES: { value: string; label: string }[] = [
                 }
                 @case ('promotion') {
                   <select [id]="fid" class="sv-input" (change)="emit(s, $any($event.target).value)">
-                    <option value="" [selected]="!v">— bez promocji —</option>
+                    <option value="" [selected]="!v">— wybierz promocję —</option>
                     @for (o of promotions(); track o.value) {<option [value]="o.value" [selected]="o.value === v">{{ o.label }}</option>}
                   </select>
-                  @if (!promotions().length) {<p class="mt-1 text-[11px] text-ink-muted">Nie masz jeszcze promocji — utworzysz je w „Promocje”.</p>}
                 }
                 @case ('product_list') {
                   @let p = $any(v) ?? {};

@@ -42,7 +42,9 @@ public final class CatalogViews {
 
     public record ProductRow(UUID id, String name, String slug, ProductStatus status, ProductType type, int variantCount,
             String sku, long minPriceMinor, long maxPriceMinor, String currency, Integer stock, boolean lowStock,
-            List<String> categories, String thumbnailUrl, Instant updatedAt) {
+            List<String> categories, String thumbnailUrl, Instant updatedAt,
+            /** Upcoming release (drop), null when on sale already or without one. */
+            Instant releaseAt) {
     }
 
     public record InventoryRow(UUID variantId, UUID productId, String productName, String variantTitle, String sku,

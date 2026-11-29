@@ -242,6 +242,8 @@ export class TemplateRenderer {
         categories: s.categories.map(toCategory).filter((c) => c.depth === 0),
         all_categories: s.categories.map(toCategory),
         legal_links: s.footerLinks.filter((l) => l.systemKey).map((l) => ({ title: l.title, url: l.path, key: l.systemKey })),
+        // The lowest free-shipping threshold of the active shipping methods (minor units), null when nothing ships free
+        free_shipping_from: s.freeShippingFromMinor ?? null,
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

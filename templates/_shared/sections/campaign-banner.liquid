@@ -1,38 +1,48 @@
 {%- comment -%}
-  Campaign banner (Black Week, sale, new season). Two layouts: a thin strip or a large block with optional reduced
-  products. An optional end time shows how long the campaign lasts; once it is over the banner disappears.
-  Linked to a timed promotion, the banner shows only while it runs and takes its end, discount and products.
+  Campaign banner (Black Week, sale, new season) of a timed promotion set up in the panel (Marketing → Promocje). The
+  promotion decides everything that has to be true: when the banner shows (only while it runs), the discount, the
+  countdown to its end and the reduced products. The texts are the merchant's own. Two layouts: a thin strip or a large
+  block with the promotion's products.
 {%- endcomment -%}
 {%- assign promo = section.settings.promotion -%}
-{%- assign ends = section.settings.ends -%}
-{%- assign hide = false -%}
-{%- if promo -%}
-{%- assign ends = promo.ends -%}
-{%- unless promo.running %}{% assign hide = true %}{% endunless -%}
+{%- if promo == nil -%}
+{%- render 'shop-editor-notice', title: 'Baner kampanii jest ukryty — nie wybrano promocji', text: 'Baner pokazuje promocję czasową ze sklepu: jej rabat, odliczanie do końca i produkty. Utwórz ją w Marketing → Promocje (np. z kalendarza okazji), a potem wybierz w ustawieniach tej sekcji.' -%}
+{%- comment -%} Before the start: hidden, or a teaser counting down to the start {%- endcomment -%}
+{%- elsif promo.scheduled and section.settings.before != 'countdown' and editing == false -%}
+{%- elsif promo.ended and editing == false -%}
+{%- else -%}
+{%- assign teaser = false -%}
+{%- if promo.scheduled and section.settings.before == 'countdown' %}{% assign teaser = true %}{% endif -%}
+{%- if promo.scheduled -%}
+{%- if teaser -%}{%- capture note %}Do {{ promo.starts.label }} klienci widzą odliczanie do startu, potem baner z rabatem i produktami.{% endcapture -%}
+{%- else -%}{%- capture note %}Baner pokaże się w sklepie sam od {{ promo.starts.label }} i zniknie po końcu promocji. Poniżej podgląd.{% endcapture -%}{%- endif -%}
+{%- render 'shop-editor-notice', title: 'Promocja jeszcze się nie zaczęła', text: note -%}
+{%- elsif promo.ended -%}
+{%- render 'shop-editor-notice', title: 'Promocja już się zakończyła — baner jest ukryty', text: 'Wybierz inną promocję albo zaplanuj nową w Marketing → Promocje.' -%}
 {%- endif -%}
-{%- if ends and ends.past %}{% assign hide = true %}{% endif -%}
-{%- assign badge = section.settings.badge -%}
-{%- if badge == blank and promo %}{% assign badge = promo.discount %}{% endif -%}
-{%- if hide and editing == false -%}{%- else -%}
-{%- comment -%} One style — the template's own; each element may get its own colour (empty = the template's) {%- endcomment -%}
+{%- assign ends = promo.ends -%}
+{%- if teaser %}{% assign ends = promo.starts %}{% endif -%}
+{%- if promo.ended %}{% assign ends = nil %}{% endif -%}
+{%- assign badge = promo.discount -%}
+{%- assign label = section.settings.label | default: promo.name -%}
 {%- assign cs = section.settings -%}
 {%- capture colors -%}{% if cs.color_bg != blank %}--_c-bg:{{ cs.color_bg }};{% endif %}{% if cs.color_text != blank %}--_c-ink:{{ cs.color_text }};{% endif %}{% if cs.color_accent != blank %}--_c-accent:{{ cs.color_accent }};{% endif %}{% if cs.color_label_text != blank %}--_c-on-accent:{{ cs.color_label_text }};{% endif %}{% if cs.color_button != blank %}--_c-btn-bg:{{ cs.color_button }};{% endif %}{% if cs.color_button_text != blank %}--_c-btn-ink:{{ cs.color_button_text }};{% endif %}{%- endcapture -%}
-<section class="shop-campaign shop-campaign--{{ section.settings.layout }} shop-campaign--template"{% if colors != blank %} style="{{ colors }}"{% endif %} aria-label="{{ section.settings.label | default: section.settings.heading }}"{% if ends %} data-shop-countdown="{{ ends.iso }}" data-after="hide"{% endif %}>
+<section class="shop-campaign shop-campaign--{{ section.settings.layout }} shop-campaign--template"{% if colors != blank %} style="{{ colors }}"{% endif %} aria-label="{{ label | default: section.settings.heading }}"{% if ends %} data-shop-countdown="{{ ends.iso }}" data-after="{% if teaser %}reload{% else %}hide{% endif %}"{% endif %}>
 <div class="shop-campaign__panel">
 <div class="shop-campaign__inner">
-{%- if section.settings.label != blank %}<span class="shop-campaign__label"{{ section | edit: 'label' }}>{{ section.settings.label }}</span>{% endif %}
+{%- if label != blank %}<span class="shop-campaign__label"{{ section | edit: 'label' }}>{{ label }}</span>{% endif %}
 <div class="shop-campaign__copy">
 <h2 class="shop-campaign__heading"{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
 {%- if section.settings.text != blank %}<p class="shop-campaign__text"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
 </div>
-{%- if badge != blank %}<span class="shop-campaign__badge"{{ section | edit: 'badge' }}>{{ badge }}</span>{% endif %}
-{%- if ends %}<span class="shop-campaign__ends" role="timer" aria-label="Do końca: {{ ends.label }}"><span>Kończy się za</span> {% render 'shop-countdown-units', date: ends %}</span>{% endif %}
-{%- if section.settings.button_label != blank %}<a class="shop-campaign__btn {% render 'shop-button-class' %}" href="{% if promo and section.settings.button_url == '/produkty?promocje=tak' %}{{ promo.url }}{% else %}{{ section.settings.button_url | link }}{% endif %}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
+{%- if badge != blank and section.settings.show_discount %}<span class="shop-campaign__badge">{{ badge }}</span>{% endif %}
+{%- if ends %}<span class="shop-campaign__ends" role="timer" aria-label="Do końca: {{ ends.label }}"><span>{% if teaser %}Startuje za{% else %}Kończy się za{% endif %}</span> {% render 'shop-countdown-units', date: ends %}</span>{% endif %}
+{%- if section.settings.button_label != blank %}<a class="shop-campaign__btn {% render 'shop-button-class' %}" href="{% if section.settings.button_url == blank or section.settings.button_url == '/produkty?promocje=tak' %}{{ promo.url }}{% else %}{{ section.settings.button_url | link }}{% endif %}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
 </div>
 </div>
 {%- comment -%} Below the panel, on the page background: the template's own product cards (heart, add to cart, Omnibus) {%- endcomment -%}
 {%- if section.settings.layout == 'block' and section.settings.show_products %}
-{%- if promo %}{% assign items = promo.items | slice: 0, section.settings.products.count %}{% else %}{% assign items = section.settings.products.items %}{% endif -%}
+{%- assign items = promo.items | slice: 0, section.settings.product_count -%}
 {%- if items.size > 0 %}
 <div class="shop-campaign__shelf" data-count="{{ items.size }}">{% render 'product-grid', products: items %}</div>
 {%- endif %}
@@ -43,19 +53,21 @@
 {% schema %}
 {
   "name": "Baner kampanii",
+  "requires": "promotion",
   "settings": [
+    { "id": "promotion", "type": "promotion", "label": "Promocja", "default": "", "info": "Baner pokazuje się tylko, gdy ta promocja trwa. Rabat, odliczanie do końca i produkty bierzemy z niej." },
+    { "id": "before", "type": "select", "label": "Przed startem promocji", "default": "hide", "options": [
+      { "value": "hide", "label": "Nie pokazuj banera" }, { "value": "countdown", "label": "Zapowiedź z odliczaniem do startu" } ] },
     { "id": "layout", "type": "select", "label": "Układ", "default": "block", "options": [
       { "value": "block", "label": "Duży blok" }, { "value": "strip", "label": "Wąski pasek" } ] },
-    { "id": "promotion", "type": "promotion", "label": "Promocja (opcjonalnie)", "default": "", "info": "Baner pokaże się tylko, gdy ta promocja trwa: weźmie jej koniec do odliczania, rabat i produkty." },
-    { "id": "label", "type": "text", "label": "Etykieta", "default": "BLACK WEEK", "max": 30 },
+    { "id": "label", "type": "text", "label": "Etykieta", "default": "", "max": 30, "info": "Puste = nazwa promocji." },
     { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Rabaty na setki produktów", "max": 100 },
     { "id": "text", "type": "textarea", "label": "Tekst", "default": "Tylko przez kilka dni. Sprawdź, co przecenione.", "max": 240 },
-    { "id": "badge", "type": "text", "label": "Wyróżnienie (np. do −40%)", "default": "", "max": 20, "info": "Podaj rabat, który naprawdę obowiązuje w sklepie." },
-    { "id": "ends", "type": "datetime", "label": "Koniec kampanii (opcjonalnie)", "default": "", "info": "Pokazuje odliczanie; po tym czasie baner znika sam. Przy wybranej promocji liczy się jej koniec." },
+    { "id": "show_discount", "type": "checkbox", "label": "Pokaż rabat promocji (np. −20% albo do −30%)", "default": true },
     { "id": "button_label", "type": "text", "label": "Tekst przycisku", "default": "Zobacz promocje", "max": 30 },
-    { "id": "button_url", "type": "url", "label": "Link przycisku", "default": "/produkty?promocje=tak" },
-    { "id": "show_products", "type": "checkbox", "label": "Pokaż produkty w promocji (duży blok)", "default": true },
-    { "id": "products", "type": "product_list", "label": "Produkty", "default": { "source": "sale", "count": 4 } },
+    { "id": "button_url", "type": "url", "label": "Link przycisku", "default": "", "info": "Puste = produkty tej promocji." },
+    { "id": "show_products", "type": "checkbox", "label": "Pokaż produkty z promocji (duży blok)", "default": true },
+    { "id": "product_count", "type": "number", "label": "Ile produktów", "default": 4, "min": 1, "max": 8 },
     { "id": "color_bg", "type": "color", "label": "Kolor tła", "default": "", "info": "Puste = kolory szablonu." },
     { "id": "color_text", "type": "color", "label": "Kolor tekstu", "default": "" },
     { "id": "color_accent", "type": "color", "label": "Kolor etykiety i wyróżnienia", "default": "" },

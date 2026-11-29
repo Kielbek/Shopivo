@@ -19,7 +19,7 @@ export interface SettingSchema {
   products_per_category?: number;
 }
 export interface BlockSchema { type: string; name: string; settings: SettingSchema[]; }
-export interface SectionSchema { name: string; settings: SettingSchema[]; blocks?: BlockSchema[]; max_blocks?: number; }
+export interface SectionSchema { name: string; settings: SettingSchema[]; blocks?: BlockSchema[]; max_blocks?: number; requires?: string; }
 export interface SectionSource { type: string; source: string; schema: SectionSchema; }
 
 export interface SectionDoc {

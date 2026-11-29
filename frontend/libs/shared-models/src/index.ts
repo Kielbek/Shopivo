@@ -344,6 +344,8 @@ export interface ProductRow {
   id: string; name: string; slug: string; status: ProductStatus; type: ProductType; variantCount: number; sku: string | null;
   minPriceMinor: number; maxPriceMinor: number; currency: string; stock: number | null; lowStock: boolean; categories: string[];
   thumbnailUrl: string | null; updatedAt: string;
+  /** Upcoming release (drop); null when on sale already or without one. */
+  releaseAt?: string | null;
 }
 export interface InventoryRow {
   variantId: string; productId: string; productName: string; variantTitle: string; sku: string | null; productStatus: ProductStatus;
@@ -560,7 +562,10 @@ export interface TemplateSetting {
 }
 export interface TemplateBlockSchema { type: string; name: string; settings: TemplateSetting[]; }
 /** {@code shared}: a section every template offers (countdown, campaign banner), also in the header and footer. */
-export interface TemplateSectionSchema { type: string; name: string; settings: TemplateSetting[]; blocks: TemplateBlockSchema[]; maxBlocks: number | null; shared?: boolean; }
+export interface TemplateSectionSchema { type: string; name: string; settings: TemplateSetting[]; blocks: TemplateBlockSchema[]; maxBlocks: number | null; shared?: boolean;
+  /** Store data the section depends on: without it the section does not show in the store (the editor explains where to set it). */
+  requires?: TemplateRequirement | null; }
+export type TemplateRequirement = 'promotion' | 'release' | 'free_shipping';
 /** "Show from–to" of a section, in Polish local time ("2026-11-27T00:00"). */
 export interface TemplateSchedule { from?: string; to?: string; }
 export interface TemplateSectionDoc {

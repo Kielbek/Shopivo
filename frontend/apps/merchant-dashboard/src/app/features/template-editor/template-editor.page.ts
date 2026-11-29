@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, CatalogApi, ContentApi, PromotionsApi, StorefrontAdminApi } from '@shopivo/api-client';
-import { ProductImage, TemplatePageDoc, TemplateResponse, TemplateSectionSchema } from '@shopivo/shared-models';
+import { ApiError, CatalogApi, ContentApi, OrdersApi, PromotionsApi, StorefrontAdminApi } from '@shopivo/api-client';
+import { ProductImage, TemplatePageDoc, TemplateRequirement, TemplateResponse, TemplateSectionSchema } from '@shopivo/shared-models';
 import {
   AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, IconName, ToastOutletComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
@@ -48,6 +48,10 @@ const PAGES: { id: string; label: string; path: string }[] = [
 
 type Selection = (Target & { group: string }) | null;
 type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
+/** What a section needs from the panel: present (ok) or missing — with why and where to set it up. */
+interface Requirement { ok: boolean; title?: string; text: string; link: string; linkLabel: string; }
+const PLN = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
+const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /**
  * Editor of a template package (engine v2): the real storefront in the middle, edited in place (click to select, type
@@ -266,8 +270,24 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
                 </div>
               </details>
             }
+            @if (x.requires; as r) {
+              @let need = requirements()[r];
+              @if (need.ok) {
+                <p class="mb-4 flex gap-2 rounded-[10px] bg-canvas px-3 py-2.5 text-[12px] leading-snug text-ink-soft">
+                  <svg class="mt-px shrink-0 text-success-ink" [lucideIcon]="icons.check" [size]="14" />
+                  <span>{{ need.text }} <a class="font-medium text-primary-strong hover:underline" [href]="need.link" target="_blank" rel="noopener">{{ need.linkLabel }}</a></span></p>
+              } @else {
+                <div class="mb-4 rounded-[10px] border border-warning-ink/30 bg-warning-soft px-3 py-3 text-[12.5px] leading-snug text-warning-ink" role="status">
+                  <p class="font-semibold">{{ need.title }}</p>
+                  <p class="mt-1">{{ need.text }}</p>
+                  <a class="mt-2 inline-flex items-center gap-1 rounded-[8px] bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-white hover:opacity-90" [href]="need.link" target="_blank" rel="noopener">
+                    {{ need.linkLabel }}<svg [lucideIcon]="icons.external" [size]="13" /></a>
+                  <p class="mt-2 text-[11.5px] opacity-80">Otworzy się w nowej karcie. Po powrocie podgląd odświeży się sam.</p>
+                </div>
+              }
+            }
             @if (x.settings.length) {
-              <sv-setting-fields [settings]="x.settings" [values]="x.values" [idPrefix]="x.key" [links]="linkOptions()" [categories]="categoryOptions()" [products]="productOptions()" [promotions]="promotionOptions()"
+              <sv-setting-fields [settings]="x.settings" [values]="x.values" [idPrefix]="x.key" [links]="linkOptions()" [categories]="categoryOptions()" [products]="x.requires === 'release' ? releaseOptions() : productOptions()" [promotions]="promotionOptions()"
                 [imageUrl]="imageUrlFn" (changed)="changeSetting($event.id, $event.value)" (pickImage)="picking.set($event)" />
             } @else {<p class="text-[13px] text-ink-muted">Ta część nie ma ustawień. Teksty zmienisz, klikając je na podglądzie.</p>}
           } @else {
@@ -310,7 +330,11 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
                 <span class="flex items-center gap-2 px-3 py-2.5">
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-[13.5px] font-semibold text-ink">{{ t.name }}</span>
-                    <span class="block truncate text-[12px] text-ink-muted">{{ t.blocks.length ? 'Z elementami: ' + t.blocks[0].name.toLowerCase() : plural(t.settings.length) }}</span>
+                    @if (t.requires && !requirements()[t.requires].ok) {
+                      <span class="block truncate text-[12px] font-medium text-warning-ink">{{ requirements()[t.requires].title }}</span>
+                    } @else {
+                      <span class="block truncate text-[12px] text-ink-muted">{{ t.blocks.length ? 'Z elementami: ' + t.blocks[0].name.toLowerCase() : plural(t.settings.length) }}</span>
+                    }
                   </span>
                   <span class="grid size-7 shrink-0 place-items-center rounded-full bg-canvas text-ink-soft transition-colors group-hover:bg-ink group-hover:text-white" aria-hidden="true">
                     <svg [lucideIcon]="icons.plus" [size]="15" /></span>
@@ -346,6 +370,7 @@ export class TemplateEditorPage {
   private readonly api = inject(StorefrontAdminApi);
   private readonly catalog = inject(CatalogApi);
   private readonly promotionsApi = inject(PromotionsApi);
+  private readonly orders = inject(OrdersApi);
   private readonly content = inject(ContentApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -505,11 +530,53 @@ export class TemplateEditorPage {
       const bs = schema?.blocks.find((x) => x.type === b?.type);
       if (!b || !bs) return null;
       return { title: this.blockLabel(schema, b), sectionName: schema?.name ?? '', block: true, fixed: false, hidden: !!b.disabled,
-        settings: bs.settings, values: b.settings, key: `${s.section}-${s.block}`, schedule: undefined, colors: {} as Record<string, string> };
+        settings: bs.settings, values: b.settings, key: `${s.section}-${s.block}`, schedule: undefined, colors: {} as Record<string, string>,
+        requires: null as TemplateRequirement | null };
     }
     return { title: schema?.name ?? section.type, sectionName: '', block: false, fixed: isFixed(section.type), hidden: !!section.disabled,
-      settings: schema?.settings ?? [], values: section.settings, key: s.section, schedule: section.schedule, colors: section.colors ?? {} };
+      settings: schema?.settings ?? [], values: section.settings, key: s.section, schedule: section.schedule, colors: section.colors ?? {},
+      requires: schema?.requires ?? null };
   });
+
+  // ---- store data some sections depend on (promotion, product release, free-shipping threshold) ---------------------
+  private readonly shippingRes = rxResource({ params: () => this.ctx.tenantId() || undefined, stream: ({ params }) => this.orders.shippingMethods(params) });
+  /** Products with an upcoming release (drops), for the countdown. */
+  protected readonly releaseOptions = computed<CategoryOption[]>(() => (this.productRes.hasValue() ? this.productRes.value().items : [])
+    .filter((p) => p.releaseAt && Date.parse(p.releaseAt) > Date.now())
+    .map((p) => ({ slug: p.slug, label: `${p.name} — premiera ${RELEASE_LABEL.format(new Date(p.releaseAt!))}` })));
+  /** Whether the panel has what a section needs; if not, why and where to set it up. */
+  protected readonly requirements = computed<Record<TemplateRequirement, Requirement>>(() => {
+    const t = this.ctx.tenantId();
+    const base = `/sklep/${t}`;
+    const promos = (this.promotionList.value() ?? []).filter((p) => p.status !== 'ENDED');
+    const releases = this.releaseOptions();
+    const free = (this.shippingRes.value() ?? []).filter((m) => m.active && m.freeFromMinor != null).map((m) => m.freeFromMinor!);
+    const min = free.length ? Math.min(...free) : null;
+    return {
+      promotion: promos.length
+        ? { ok: true, text: `Promocje do wyboru: ${promos.length}. Baner pokazuje się tylko w czasie wybranej promocji.`, link: base + '/promocje', linkLabel: 'Promocje' }
+        : { ok: false, title: 'Brak promocji czasowej', text: 'Baner pokazuje rabat, odliczanie i produkty promocji z panelu, więc bez niej nie pojawi się w sklepie. Zaplanuj promocję — np. z kalendarza okazji (Black Week, Mikołajki…).',
+          link: base + '/promocje/nowa', linkLabel: 'Zaplanuj promocję' },
+      release: releases.length
+        ? { ok: true, text: `Produkty z premierą: ${releases.length}. Odliczanie liczy do daty premiery z karty produktu.`, link: base + '/produkty', linkLabel: 'Produkty' }
+        : { ok: false, title: 'Żaden produkt nie ma zaplanowanej premiery', text: 'Odliczanie liczy do premiery produktu (drop), więc bez niej nie pojawi się w sklepie. Otwórz produkt i w karcie „Premiera (drop)” ustaw datę oraz „Zapowiedź z odliczaniem”.',
+          link: base + '/produkty', linkLabel: 'Przejdź do produktów' },
+      free_shipping: min != null
+        ? { ok: true, text: `Próg z ustawień wysyłki: ${PLN.format(min / 100).replace(',00', '')}. Zmienisz go w Wysyłce — pasek zaktualizuje się sam.`, link: base + '/wysylka', linkLabel: 'Wysyłka' }
+        : { ok: false, title: 'Brak progu darmowej dostawy', text: 'Kwota na pasku pochodzi z ustawień wysyłki, nie wpisuje się jej tutaj. Żadna aktywna metoda dostawy nie ma progu „Darmowa od”, więc pasek nie pojawi się w sklepie.',
+          link: base + '/wysylka', linkLabel: 'Ustaw próg w Wysyłce' },
+    };
+  });
+
+  /** Back from setting something up in another tab: fresh lists, and the preview renders again with the new data. */
+  @HostListener('window:focus')
+  protected refreshStoreData(): void {
+    if (!this.tpl()) return;
+    this.promotionList.reload();
+    this.productRes.reload();
+    this.shippingRes.reload();
+    this.renderPreview();
+  }
 
   protected readonly categoryOptions = computed<CategoryOption[]>(() =>
     buildTree(this.categoriesRes.hasValue() ? this.categoriesRes.value() : []).map((n) => ({ slug: n.category.slug, label: n.path.join(' › ') })));

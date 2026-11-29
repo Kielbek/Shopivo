@@ -175,6 +175,7 @@ public class Products {
         pageArgs.add(pageable.getOffset());
         List<ProductRow> rows = jdbc.query("""
                 select p.id, p.name, p.slug, p.status, p.type, p.updated_at, a.*,
+                       case when p.release_at > now() then p.release_at end as upcoming,
                        (select string_agg(c.name, '|' order by c.name) from product_categories pc join categories c on c.id = pc.category_id
                         where pc.product_id = p.id) as category_names
                 """ + agg + where + " order by " + order + ", p.id limit ? offset ?", (rs, i) -> {
@@ -186,14 +187,15 @@ public class Products {
                             rs.getString("currency"), stock == null ? null : ((Number) stock).intValue(), rs.getBoolean("low"),
                             cats == null ? List.of() : List.of(cats.split("\\|")),
                             null,
-                            rs.getTimestamp("updated_at").toInstant());
+                            rs.getTimestamp("updated_at").toInstant(),
+                            rs.getTimestamp("upcoming") == null ? null : rs.getTimestamp("upcoming").toInstant());
                 }, pageArgs.toArray());
         var images = media.list(IMAGE_OWNER, rows.stream().map(ProductRow::id).toList());
         rows = rows.stream().map(r -> {
             var list = images.get(r.id());
             return list == null || list.isEmpty() ? r : new ProductRow(r.id(), r.name(), r.slug(), r.status(), r.type(), r.variantCount(),
                     r.sku(), r.minPriceMinor(), r.maxPriceMinor(), r.currency(), r.stock(), r.lowStock(), r.categories(),
-                    list.getFirst().urls().get("w400"), r.updatedAt());
+                    list.getFirst().urls().get("w400"), r.updatedAt(), r.releaseAt());
         }).toList();
         return new PageImpl<>(rows, pageable, total == null ? 0 : total);
     }

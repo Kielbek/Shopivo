@@ -44,6 +44,16 @@ public class ShippingMethods {
                 + " order by position, lower(name)", MAPPER, TenantContext.requireTenantId());
     }
 
+    /**
+     * The lowest free-shipping threshold among active methods ("darmowa dostawa od …" in the store), or null when no
+     * active method ships for free.
+     */
+    @Transactional(readOnly = true)
+    public Long freeShippingFrom() {
+        return jdbc.queryForObject("select min(free_from_minor) from shipping_methods where tenant_id = ? and active",
+                Long.class, TenantContext.requireTenantId());
+    }
+
     @Transactional(readOnly = true)
     public ShippingMethodView get(UUID id) {
         return jdbc.query("select * from shipping_methods where id = ? and tenant_id = ?", MAPPER, id, TenantContext.requireTenantId())

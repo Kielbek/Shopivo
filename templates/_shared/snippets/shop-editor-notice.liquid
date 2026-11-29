@@ -1,0 +1,7 @@
+{%- comment -%}
+  Shown only in the editor's preview: why a section stays hidden in the store (data missing in the panel) and where to
+  set it up. Parameters: title, text.
+{%- endcomment -%}
+{%- if editing -%}
+<div class="shop-editor-notice" role="note"><strong>{{ title }}</strong><span>{{ text }}</span><small>Ta informacja jest widoczna tylko w edytorze.</small></div>
+{%- endif -%}

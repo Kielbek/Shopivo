@@ -42,7 +42,12 @@ public class TemplatePackages {
     }
 
     /** {@code shared}: from templates/_shared — offered by every template, on pages and in the header and footer. */
-    public record Section(String type, String name, List<Setting> settings, List<Block> blocks, Integer maxBlocks, boolean shared) {
+    /**
+     * {@code requires}: store data the section depends on ("promotion", "release", "free_shipping") — without it the
+     * section does not show in the store, and the editor says where to set it up.
+     */
+    public record Section(String type, String name, List<Setting> settings, List<Block> blocks, Integer maxBlocks, boolean shared,
+            String requires) {
         /** Page sections ("main-…") belong to their page: they cannot be added, duplicated or removed in the editor. */
         public boolean main() {
             return type.startsWith("main-");
@@ -129,7 +134,8 @@ public class TemplatePackages {
             List<Block> blocks = new ArrayList<>();
             for (JsonNode b : s.path("blocks")) blocks.add(new Block(b.get("type").asString(), b.path("name").asString(""), settings(b.path("settings"))));
             sections.put(type, new Section(type, s.path("name").asString(type), settings(s.path("settings")), blocks,
-                    s.has("max_blocks") ? s.get("max_blocks").asInt() : null, shared));
+                    s.has("max_blocks") ? s.get("max_blocks").asInt() : null, shared,
+                    s.has("requires") ? s.get("requires").asString() : null));
         }
         return sections;
     }

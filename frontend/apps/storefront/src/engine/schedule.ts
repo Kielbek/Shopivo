@@ -85,6 +85,14 @@ export interface ApiPromotionInfo {
  * What a template gets for a `promotion` setting: name, discount label ("−20%", "−30 zł", "do −30%"), whether it runs now, its end
  * (like a date-time setting, for a countdown) and the link to its products.
  */
+/** An instant for templates: like a date-time setting (iso, past, label, time left at render). */
+function instant(at: number, now: number) {
+  const left = Math.max(0, Math.floor((at - now) / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  return { iso: new Date(at).toISOString(), past: at <= now, label: LABEL.format(new Date(at)),
+    remaining: { d: two(Math.floor(left / 86_400)), h: two(Math.floor(left / 3600) % 24), m: two(Math.floor(left / 60) % 60), s: two(left % 60) } };
+}
+
 export function toTplPromotionInfo(p: ApiPromotionInfo | null, now = Date.now()) {
   if (!p) return null;
   const end = Date.parse(p.endsAt);
@@ -101,7 +109,7 @@ export function toTplPromotionInfo(p: ApiPromotionInfo | null, now = Date.now())
     url: '/produkty?promocja=' + encodeURIComponent(p.id),
     ends: { iso: new Date(end).toISOString(), past: end <= now, label: LABEL.format(new Date(end)),
       remaining: { d: two(Math.floor(left / 86_400)), h: two(Math.floor(left / 3600) % 24), m: two(Math.floor(left / 60) % 60), s: two(left % 60) } },
-    starts: { iso: new Date(start).toISOString(), label: LABEL.format(new Date(start)) },
+    starts: instant(start, now),
     items: [] as unknown[],
   };
 }

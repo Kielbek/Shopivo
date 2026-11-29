@@ -52,6 +52,8 @@ Sklep korzysta z silnika v2, gdy kod jego szablonu (`theme.code`) odpowiada kodo
 {% endschema %}
 ```
 
+`"requires"` (opcjonalnie: `promotion`, `release`, `free_shipping`) — dane z panelu, bez których sekcja nie ma sensu. Edytor pokazuje wtedy, co i gdzie ustawić; sama sekcja w trybie edycji rysuje `{% render 'shop-editor-notice', title: …, text: … %}` (widoczne tylko w edytorze), a klientom nie pokazuje nic.
+
 ### Typy ustawień
 
 | Typ | Wartość zapisana | W szablonie |
@@ -72,7 +74,7 @@ Zapisana wartość, która nie pasuje do schematu (np. po zmianie szablonu), jes
 
 ### Obiekty w szablonie
 
-- `shop`: `name`, `currency`, `categories` (główne), `all_categories`, `legal_links`.
+- `shop`: `name`, `currency`, `categories` (główne), `all_categories`, `legal_links`, `free_shipping_from` (najniższy próg darmowej dostawy aktywnych metod, w groszach, albo `nil`).
 - `cart`: `item_count`, `subtotal`, `lines[]` (`name`, `variant_title`, `quantity`, `unit_price`, `line_total`, `url`, `image`, `color`, `available`), `checkout_ready`.
 - **produkt:** `id`, `slug`, `url`, `name`, `price`, `has_range`, `compare_at`, `on_sale`, `discount` (%), `lowest_30d` (Omnibus), `available`, `image`, `color`.
   - `color` to główny kolor zdjęcia, liczony przy wgrywaniu. Tła kart są przyciemniane tym kolorem.
@@ -147,17 +149,21 @@ Skrypt szablonu (`assets/template.js`) zawiera tylko zachowania z projektu, np. 
 ## Sekcje wspólne (`templates/_shared/`)
 
 Sekcje z `_shared/sections` są w każdym szablonie, na każdej stronie oraz w nagłówku i stopce:
-- **„Odliczanie do dropu” (`countdown`):**
-  - data końca;
-  - opcjonalny produkt dropu (zdjęcie, nazwa, cena);
-  - po końcu: komunikat albo ukrycie;
+- **„Odliczanie do dropu” (`countdown`, `requires: release`):**
+  - liczy do premiery wybranego produktu (data z karty produktu, nie z sekcji);
+  - pokazuje kartę produktu albo własne zdjęcie;
+  - bez nadchodzącej premiery sekcja jest ukryta;
   - kolorystyka ciemna, jasna albo akcent.
-- **„Baner kampanii” (`campaign-banner`):**
-  - style: Black Week, wyprzedaż, kolory szablonu, własne;
-  - układy: duży blok albo wąski pasek;
-  - opcjonalne wyróżnienie rabatu;
-  - opcjonalny koniec kampanii z odliczaniem — po nim baner znika sam;
-  - opcjonalne produkty w promocji, z ceną Omnibus.
+- **„Baner kampanii” (`campaign-banner`, `requires: promotion`):**
+  - pokazuje promocję czasową: rabat, odliczanie do końca, produkty (z ceną Omnibus);
+  - etykieta domyślnie to nazwa promocji;
+  - przed startem: ukryty albo zapowiedź z odliczaniem do startu (`data-after="reload"` — o czasie sekcja renderuje się od nowa);
+  - po końcu znika sam;
+  - układy: duży blok albo wąski pasek; kolory elementów można zmieniać.
+- **„Pasek darmowej dostawy” (`free-shipping-bar`, `requires: free_shipping`):**
+  - kwota pochodzi z ustawień wysyłki (`shop.free_shipping_from`);
+  - teksty z `{kwota}` i `{brakuje}` oraz pasek postępu z koszyka;
+  - skrypt sklepu aktualizuje go po zmianie koszyka (`data-shop-free-shipping`).
 
 Szablon dopasowuje je zmiennymi `--shop-ink --shop-bg --shop-muted --shop-accent --shop-on-accent --shop-radius --shop-font --shop-heading-font --shop-max --shop-gutter`. Własny plik `sections/<typ>.liquid` w szablonie zastępuje wspólny. Styl wspólny: `_shared/shared.css` (`/_shop/shared.css?v=…`, przed CSS szablonu). Odliczanie aktualizuje skrypt sklepu (`data-shop-countdown`, `data-after`).
 

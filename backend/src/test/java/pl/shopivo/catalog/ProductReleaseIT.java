@@ -98,6 +98,19 @@ class ProductReleaseIT extends IntegrationTest {
         assertThat(sf("GET", host, "/products/" + hidden.get("slug").asString(), Map.of(), null).status()).isEqualTo(404);
         assertThat(sf("GET", host, "/products?size=50", Map.of(), null).json().toString()).doesNotContain("Sekretna czapka");
 
+        // The panel's product list knows the upcoming drops (the template editor offers them for a countdown)
+        var rows = owner.get(base(t) + "/products?size=50").json().get("items");
+        java.util.Map<String, String> release = new java.util.HashMap<>();
+        rows.forEach(r -> release.put(r.get("name").asString(), r.path("releaseAt").isNull() ? null : r.get("releaseAt").asString()));
+        assertThat(release.get("Bluza Drop")).isNotNull();
+        assertThat(release.get("Zwykły kubek")).isNull();
+
+        // "Darmowa dostawa od …": the lowest threshold of the active methods, none = null
+        assertThat(sf("GET", host, "/store", Map.of(), null).json().path("freeShippingFromMinor").isNumber()).isFalse();
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Paczkomat", "type", "COURIER", "priceMinor", 1200, "freeFromMinor", 19900, "active", true, "version", 0));
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Stary", "type", "COURIER", "priceMinor", 900, "freeFromMinor", 5000, "active", false, "version", 0));
+        assertThat(sf("GET", host, "/store", Map.of(), null).json().get("freeShippingFromMinor").asLong()).isEqualTo(19900);
+
         // The release time comes (moved to the past here): on sale, also the hidden one
         TenantContext.runInTenant(UUID.fromString(t), () -> jdbc.update(
                 "update products set release_at = now() - interval '1 minute' where tenant_id = ?", UUID.fromString(t)));

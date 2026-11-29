@@ -22,6 +22,40 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Sekcje zależne od panelu: baner z promocji, odliczanie z premiery, pasek darmowej dostawy (2026-11-29)
+
+- **Zasada:** sekcje, które coś obiecują klientowi, biorą dane z panelu i nie da się w nich wpisać tych danych ręcznie. Schemat sekcji ma `"requires"` (`promotion`, `release`, `free_shipping`). Gdy danych brak, sekcja nie pojawia się w sklepie.
+- **Komunikaty w edytorze:**
+  - w podglądzie: ramka z powodem (widoczna tylko w edytorze);
+  - w ustawieniach sekcji: komunikat, co ustawić, z przyciskiem do Promocji, Produktów albo Wysyłki (otwiera się w nowej karcie, a po powrocie listy i podgląd odświeżają się same);
+  - w „Dodaj sekcję”: ostrzeżenie pod nazwą, np. „Brak promocji czasowej”.
+- **Baner kampanii:**
+  - wymaga promocji czasowej;
+  - rabat (także „do −30%” przy różnych rabatach), odliczanie do końca i produkty pochodzą z promocji, a etykieta domyślnie to jej nazwa;
+  - nowa opcja „Przed startem promocji”: nie pokazuj albo zapowiedź z odliczaniem do startu — o czasie sekcja sama renderuje się od nowa już z rabatem;
+  - usunięte ręczne pola „Koniec kampanii” i „Wyróżnienie”; stare wartości w dokumentach są pomijane.
+- **Odliczanie do dropu:**
+  - liczy wyłącznie do premiery wybranego produktu (Produkty → „Premiera (drop)”); ręczna data usunięta;
+  - lista produktów w edytorze pokazuje tylko produkty z nadchodzącą premierą, z datą;
+  - pusty nagłówek oznacza nazwę produktu;
+  - produkt już w sprzedaży albo bez premiery: sekcja ukryta (komunikat „Gdy odliczanie dobiegnie końca” działa na otwartej stronie).
+- **Pasek darmowej dostawy (nowa sekcja wspólna, każdy szablon):**
+  - próg to najniższy „Darmowa od” wśród aktywnych metod dostawy (`GET /storefront/store` → `freeShippingFromMinor`, w szablonie `shop.free_shipping_from`);
+  - teksty z `{kwota}` / `{brakuje}`: pusty koszyk, brakuje do progu (z paskiem postępu), próg osiągnięty;
+  - skrypt sklepu przelicza je po każdej zmianie koszyka.
+- **Backend:**
+  - `ProductRow.releaseAt` na liście produktów w panelu;
+  - `ShippingMethods.freeShippingFrom()`;
+  - `TemplatePackages.Section.requires`.
+- **Testy:**
+  - ProductReleaseIT, TemplateDocsIT, ModularityTests — zielone;
+  - storefront 44/44, panel 93/93, build panelu OK;
+  - E2E edytora na Velmirze: komunikaty, ostrzeżenie w „Dodaj sekcję”, pasek „Darmowa dostawa od 150 zł”, brak komunikatów i banera na żywym sklepie.
+- **Ograniczenia:**
+  - lista produktów z premierą w edytorze bierze 100 ostatnio zmienionych aktywnych produktów;
+  - podgląd odświeża dane po powrocie do karty edytora (nie na bieżąco);
+  - kalendarz okazji działa przez promocje: baner pokazuje promocję zaplanowaną z kalendarza, nie samą okazję.
+
 ## Kolory całego szablonu i każdej sekcji; baner w stylu szablonu (2026-11-29)
 
 - **Baner kampanii:** jeden styl — szablonu (bez „Black Week / Wyprzedaż / własne”); kolory każdego elementu osobno: tło, tekst, etykieta i wyróżnienie, tekst etykiety, przycisk, tekst przycisku (puste = kolory szablonu). Nowe pole koloru w edytorze: próbnik, kod HEX, „Szablonu”.

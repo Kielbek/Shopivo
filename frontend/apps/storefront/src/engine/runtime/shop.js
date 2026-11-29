@@ -125,7 +125,27 @@
     toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
   }
 
-  function setCounts(cartCount) {
+  /** "Darmowa dostawa od …" bars: what is missing to the threshold for the cart's value. */
+  function syncFreeShipping(subtotal) {
+    document.querySelectorAll('[data-shop-free-shipping]').forEach((bar) => {
+      const from = Number(bar.dataset.shopFreeShipping);
+      if (!(from > 0)) return;
+      const fmt = (v) => moneyFormat.format(v / 100).replace(',00', '');
+      const missing = from - subtotal;
+      const template = subtotal <= 0 ? bar.dataset.idle : missing > 0 ? bar.dataset.missing : bar.dataset.done;
+      const text = bar.querySelector('[data-shop-free-shipping-text]');
+      if (text) text.textContent = (template || '').replace('{kwota}', fmt(from)).replace('{brakuje}', fmt(Math.max(0, missing)));
+      const track = bar.querySelector('.shop-ship__track');
+      if (track) {
+        track.hidden = subtotal <= 0;
+        const fill = track.querySelector('.shop-ship__fill');
+        if (fill) fill.style.width = Math.min(100, Math.floor((subtotal * 100) / from)) + '%';
+      }
+    });
+  }
+
+  function setCounts(cartCount, cart) {
+    if (cart && typeof cart.subtotalMinor === 'number') syncFreeShipping(cart.subtotalMinor);
     if (typeof cartCount === 'number') {
       document.querySelectorAll('[data-shop-cart-count]').forEach((el) => { el.textContent = String(cartCount); el.dataset.count = String(cartCount); });
       document.querySelectorAll('[data-shop-cart-label]').forEach((el) => {
@@ -192,7 +212,7 @@
         return;
       }
       const cart = await addToCart(available[0].id, 1);
-      setCounts(cart.itemCount);
+      setCounts(cart.itemCount, cart);
       toast('Dodano do koszyka');
     } catch (e) {
       toast(e.message);
@@ -225,7 +245,7 @@
     button.disabled = true;
     try {
       const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variant), { quantity }, token);
-      setCounts(cart.itemCount);
+      setCounts(cart.itemCount, cart);
       const section = sectionOf(button);
       if (section) await refreshSections([section]);
     } catch (e) {
@@ -275,7 +295,7 @@
       if (button) button.disabled = true;
       addToCart(variant, quantity)
         .then((cart) => {
-          setCounts(cart.itemCount);
+          setCounts(cart.itemCount, cart);
           say('');
           toast('Dodano do koszyka');
         })
@@ -963,6 +983,12 @@
         if (!editingPreview) el.hidden = true;
         return;
       }
+      // A teaser whose promotion has just started: render the section again (now with the discount and products)
+      if (el.dataset.after === 'reload') {
+        const section = sectionOf(el);
+        if (section && !editingPreview) setTimeout(() => refreshSections([section]).catch(() => {}), 1500);
+        return;
+      }
       el.querySelectorAll('[data-shop-countdown-live]').forEach((x) => { x.hidden = true; });
       el.querySelectorAll('[data-shop-countdown-ended]').forEach((x) => { x.hidden = false; });
     });
@@ -979,7 +1005,7 @@
   // A cart started on the checkout pages: show its count here too
   if (!getCookie(CART_COOKIE) && local(CART_KEY)) {
     const token = cartToken();
-    api('GET', '/cart', undefined, token).then((cart) => setCounts(cart.itemCount)).catch(() => saveCartToken(null));
+    api('GET', '/cart', undefined, token).then((cart) => setCounts(cart.itemCount, cart)).catch(() => saveCartToken(null));
   }
   window.Shopivo = Object.freeze({ toast, refreshSections });
 })();
