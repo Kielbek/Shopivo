@@ -37,7 +37,8 @@ class TemplateController {
 
     /** Everything the editor needs: section schemas (forms), template defaults (pages left as they come) and the store's state. */
     record TemplateResponse(String code, String name, String templateVersion, Map<String, TemplatePackages.Section> sections,
-            Map<String, JsonNode> defaults, TemplateDocs.State state, List<TemplateDocs.VersionView> versions) {
+            Map<String, JsonNode> defaults, TemplateDocs.State state, List<TemplateDocs.VersionView> versions,
+            List<TemplatePackages.ColorRole> colors) {
     }
 
     record DraftRequest(JsonNode doc, long version) {
@@ -51,7 +52,7 @@ class TemplateController {
     TemplateResponse get(@PathVariable UUID tenantId) {
         TemplateDocs.State state = docs.state();
         TemplatePackages.Package p = packages.get(state.code()).orElseThrow(NotFoundException::new);
-        return new TemplateResponse(p.code(), p.name(), p.version(), p.sections(), p.defaults(), state, docs.versions());
+        return new TemplateResponse(p.code(), p.name(), p.version(), p.sections(), p.defaults(), state, docs.versions(), p.colors());
     }
 
     @PutMapping("/draft")

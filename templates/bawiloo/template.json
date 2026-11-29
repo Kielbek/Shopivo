@@ -36,5 +36,323 @@
     "account_order": "pages/account_order.json",
     "newsletter": "pages/newsletter.json",
     "review": "pages/review.json"
-  }
+  },
+  "colors": [
+    {
+      "id": "page",
+      "label": "Tło strony",
+      "default": "#ffffff",
+      "hexes": [
+        "#ffffff"
+      ],
+      "vars": []
+    },
+    {
+      "id": "surface",
+      "label": "Tło sekcji (krem)",
+      "default": "#fff8ee",
+      "hexes": [
+        "#fff8ee",
+        "#fffaf4",
+        "#fff8ed",
+        "#fff7e6",
+        "#fff0d6"
+      ],
+      "vars": [
+        "--cream",
+        "--shop-bg"
+      ]
+    },
+    {
+      "id": "text",
+      "label": "Tekst",
+      "default": "#382319",
+      "hexes": [
+        "#382319"
+      ],
+      "vars": [
+        "--ink",
+        "--shop-ink"
+      ]
+    },
+    {
+      "id": "dark",
+      "label": "Tekst na kolorze głównym i ciemne elementy",
+      "default": "#151513",
+      "hexes": [
+        "#151513"
+      ],
+      "vars": [
+        "--shop-on-accent"
+      ]
+    },
+    {
+      "id": "muted",
+      "label": "Tekst pomocniczy",
+      "default": "#675b50",
+      "hexes": [
+        "#675b50",
+        "#6b625a"
+      ],
+      "vars": [
+        "--muted",
+        "--shop-muted"
+      ]
+    },
+    {
+      "id": "primary",
+      "label": "Kolor główny (złoty) — przyciski i nagłówek",
+      "default": "#f8bf73",
+      "hexes": [
+        "#f8bf73",
+        "#f8bd57",
+        "#f9c04d"
+      ],
+      "vars": [
+        "--gold",
+        "--shop-accent"
+      ]
+    },
+    {
+      "id": "amber",
+      "label": "Brąz — ceny i linki",
+      "default": "#92520d",
+      "hexes": [
+        "#92520d",
+        "#a8491a"
+      ],
+      "vars": [
+        "--amber"
+      ]
+    },
+    {
+      "id": "pink",
+      "label": "Róż",
+      "default": "#ff8fab",
+      "hexes": [
+        "#ff8fab",
+        "#d9607f"
+      ],
+      "vars": []
+    },
+    {
+      "id": "blue",
+      "label": "Błękit",
+      "default": "#7cd4f2",
+      "hexes": [
+        "#7cd4f2",
+        "#3ea3c6"
+      ],
+      "vars": []
+    },
+    {
+      "id": "green",
+      "label": "Zieleń",
+      "default": "#9be38a",
+      "hexes": [
+        "#9be38a",
+        "#5fb34d"
+      ],
+      "vars": []
+    },
+    {
+      "id": "line",
+      "label": "Linie i obramowania",
+      "default": "#eee2d5",
+      "hexes": [
+        "#eee2d5",
+        "#ecdfd0",
+        "#e7ddd0",
+        "#e4d1ba",
+        "#dfcbb5"
+      ],
+      "vars": [
+        "--line"
+      ]
+    }
+  ],
+  "shades": [
+    {
+      "var": "--c-amber-1",
+      "role": "amber",
+      "toward": "black",
+      "amount": 86,
+      "original": "#78400d"
+    },
+    {
+      "var": "--c-amber-2",
+      "role": "amber",
+      "toward": "white",
+      "amount": 91,
+      "original": "#a55b16"
+    },
+    {
+      "var": "--c-amber-3",
+      "role": "amber",
+      "toward": "black",
+      "amount": 100,
+      "original": "#93521d"
+    },
+    {
+      "var": "--c-amber-4",
+      "role": "amber",
+      "toward": "white",
+      "amount": 89,
+      "original": "#ac5d13"
+    },
+    {
+      "var": "--c-amber-5",
+      "role": "amber",
+      "toward": "white",
+      "amount": 90,
+      "original": "#a75c17"
+    },
+    {
+      "var": "--c-amber-6",
+      "role": "amber",
+      "toward": "white",
+      "amount": 68,
+      "original": "#c9802c"
+    },
+    {
+      "var": "--c-amber-7",
+      "role": "amber",
+      "toward": "white",
+      "amount": 92,
+      "original": "#a45b18"
+    },
+    {
+      "var": "--c-dark-1",
+      "role": "dark",
+      "toward": "white",
+      "amount": 84,
+      "original": "#39332b"
+    },
+    {
+      "var": "--c-dark-2",
+      "role": "dark",
+      "toward": "white",
+      "amount": 84,
+      "original": "#3d322b"
+    },
+    {
+      "var": "--c-line-1",
+      "role": "line",
+      "toward": "black",
+      "amount": 100,
+      "original": "#eee4d8"
+    },
+    {
+      "var": "--c-muted-1",
+      "role": "muted",
+      "toward": "black",
+      "amount": 97,
+      "original": "#61574f"
+    },
+    {
+      "var": "--c-muted-2",
+      "role": "muted",
+      "toward": "white",
+      "amount": 91,
+      "original": "#74695f"
+    },
+    {
+      "var": "--c-muted-3",
+      "role": "muted",
+      "toward": "white",
+      "amount": 90,
+      "original": "#766a5e"
+    },
+    {
+      "var": "--c-muted-4",
+      "role": "muted",
+      "toward": "white",
+      "amount": 83,
+      "original": "#81756a"
+    },
+    {
+      "var": "--c-primary-1",
+      "role": "primary",
+      "toward": "black",
+      "amount": 90,
+      "original": "#dca458"
+    },
+    {
+      "var": "--c-primary-2",
+      "role": "primary",
+      "toward": "black",
+      "amount": 94,
+      "original": "#edaa58"
+    },
+    {
+      "var": "--c-primary-3",
+      "role": "primary",
+      "toward": "black",
+      "amount": 81,
+      "original": "#c98a3a"
+    },
+    {
+      "var": "--c-surface-1",
+      "role": "surface",
+      "toward": "black",
+      "amount": 100,
+      "original": "#fff5e7"
+    },
+    {
+      "var": "--c-text-1",
+      "role": "text",
+      "toward": "white",
+      "amount": 12,
+      "original": "#efdfc8"
+    },
+    {
+      "var": "--c-text-2",
+      "role": "text",
+      "toward": "white",
+      "amount": 11,
+      "original": "#f0e2d0"
+    },
+    {
+      "var": "--c-text-3",
+      "role": "text",
+      "toward": "white",
+      "amount": 4,
+      "original": "#fff4df"
+    },
+    {
+      "var": "--c-text-4",
+      "role": "text",
+      "toward": "white",
+      "amount": 22,
+      "original": "#d9c8b3"
+    },
+    {
+      "var": "--c-text-5",
+      "role": "text",
+      "toward": "white",
+      "amount": 21,
+      "original": "#e4caa7"
+    },
+    {
+      "var": "--c-text-6",
+      "role": "text",
+      "toward": "white",
+      "amount": 85,
+      "original": "#544032"
+    },
+    {
+      "var": "--c-text-7",
+      "role": "text",
+      "toward": "white",
+      "amount": 5,
+      "original": "#fff2df"
+    },
+    {
+      "var": "--c-text-8",
+      "role": "text",
+      "toward": "white",
+      "amount": 16,
+      "original": "#f0d6b0"
+    }
+  ]
 }

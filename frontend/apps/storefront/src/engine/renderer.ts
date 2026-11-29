@@ -4,7 +4,7 @@ import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
   toCategory, toProduct, toProductDetail, type ApiCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
-import type { PageDoc, PageType, SectionDoc, SettingSchema, TemplatePackage } from './template-package';
+import { colorVars, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
 
 const ESCAPE: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -42,7 +42,7 @@ export interface RenderContext {
   page: Record<string, unknown>;
   cart: unknown;
   /** Draft documents from the editor; template defaults otherwise. */
-  docs?: { pages?: Partial<Record<PageType, PageDoc>>; header?: PageDoc; footer?: PageDoc };
+  docs?: { pages?: Partial<Record<PageType, PageDoc>>; header?: PageDoc; footer?: PageDoc; colors?: Record<string, string> };
   editing?: boolean;
   head: string;
   footer: string;
@@ -260,7 +260,10 @@ export class TemplateRenderer {
       const section = { ...sec, blocks: sec.blocks.map((b) => ({ ...b, section_id: sec.id, section_type: sec.type })) };
       const html = await this.liquid.render(this.template('section:' + sec.type, def.source), { section }, { globals });
       const attrs = ctx.editing ? ` data-shop-section-type="${escapeHtml(sec.type)}"${sec.scheduled ? ` data-shop-scheduled="${escapeHtml(sec.scheduled)}"` : ''}` : '';
-      out.set(sec.id, `<div id="shop-section-${escapeHtml(sec.id)}" data-shop-section="${escapeHtml(sec.id)}"${attrs} style="display:contents">${html}</div>`);
+      // Colours of this section only: the palette's variables redefined for everything inside it
+      const colors = colorVars(this.pkg.colors, doc.sections[sec.id]?.colors, this.pkg.shades);
+      const bg = colors && doc.sections[sec.id]?.colors?.['page'] ? ' data-shop-bg' : '';
+      out.set(sec.id, `<div id="shop-section-${escapeHtml(sec.id)}" data-shop-section="${escapeHtml(sec.id)}"${attrs}${bg} style="display:contents${colors ? ';' + colors : ''}">${html}</div>`);
     }));
     return out;
   }
@@ -280,10 +283,16 @@ export class TemplateRenderer {
     };
   }
 
+  /** The store's palette as a style element (after the template's stylesheet), or nothing when no colour was chosen. */
+  colorStyle(ctx: RenderContext): string {
+    const vars = colorVars(this.pkg.colors, ctx.docs?.colors, this.pkg.shades);
+    return `<style id="shop-colors">${vars ? `:root{${vars}}` : ''}</style>`;
+  }
+
   /** Every section of the page, by group (the editor rebuilds the page from it after a change). */
-  async renderGroups(ctx: RenderContext): Promise<Record<string, { order: string[]; html: Record<string, string> }>> {
+  async renderGroups(ctx: RenderContext): Promise<Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string }> {
     const d = this.docsOf(ctx);
-    const out: Record<string, { order: string[]; html: Record<string, string> }> = {};
+    const out = { colors: colorVars(this.pkg.colors, ctx.docs?.colors, this.pkg.shades) } as Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string };
     await Promise.all((['page', 'header', 'footer'] as const).map(async (g) => {
       const html = await this.renderDoc(ctx, d[g]);
       out[g] = { order: d[g].order.filter((id) => html.has(id)), html: Object.fromEntries(html) };

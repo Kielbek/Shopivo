@@ -14,8 +14,10 @@
 {%- assign badge = section.settings.badge -%}
 {%- if badge == blank and promo %}{% assign badge = promo.discount %}{% endif -%}
 {%- if hide and editing == false -%}{%- else -%}
-{%- capture colors -%}{% if section.settings.style == 'custom' %}--shop-c-bg:{{ section.settings.background }};--shop-c-ink:{{ section.settings.text_color }};--shop-c-accent:{{ section.settings.accent }}{% endif %}{%- endcapture -%}
-<section class="shop-campaign shop-campaign--{{ section.settings.layout }} shop-campaign--{{ section.settings.style }}"{% if colors != blank %} style="{{ colors }}"{% endif %} aria-label="{{ section.settings.label | default: section.settings.heading }}"{% if ends %} data-shop-countdown="{{ ends.iso }}" data-after="hide"{% endif %}>
+{%- comment -%} One style — the template's own; each element may get its own colour (empty = the template's) {%- endcomment -%}
+{%- assign cs = section.settings -%}
+{%- capture colors -%}{% if cs.color_bg != blank %}--_c-bg:{{ cs.color_bg }};{% endif %}{% if cs.color_text != blank %}--_c-ink:{{ cs.color_text }};{% endif %}{% if cs.color_accent != blank %}--_c-accent:{{ cs.color_accent }};{% endif %}{% if cs.color_label_text != blank %}--_c-on-accent:{{ cs.color_label_text }};{% endif %}{% if cs.color_button != blank %}--_c-btn-bg:{{ cs.color_button }};{% endif %}{% if cs.color_button_text != blank %}--_c-btn-ink:{{ cs.color_button_text }};{% endif %}{%- endcapture -%}
+<section class="shop-campaign shop-campaign--{{ section.settings.layout }} shop-campaign--template"{% if colors != blank %} style="{{ colors }}"{% endif %} aria-label="{{ section.settings.label | default: section.settings.heading }}"{% if ends %} data-shop-countdown="{{ ends.iso }}" data-after="hide"{% endif %}>
 <div class="shop-campaign__panel">
 <div class="shop-campaign__inner">
 {%- if section.settings.label != blank %}<span class="shop-campaign__label"{{ section | edit: 'label' }}>{{ section.settings.label }}</span>{% endif %}
@@ -42,9 +44,6 @@
 {
   "name": "Baner kampanii",
   "settings": [
-    { "id": "style", "type": "select", "label": "Styl", "default": "black_week", "options": [
-      { "value": "black_week", "label": "Black Week (czarny i żółty)" }, { "value": "sale", "label": "Wyprzedaż (czerwony)" },
-      { "value": "template", "label": "Kolory szablonu" }, { "value": "custom", "label": "Własne kolory" } ] },
     { "id": "layout", "type": "select", "label": "Układ", "default": "block", "options": [
       { "value": "block", "label": "Duży blok" }, { "value": "strip", "label": "Wąski pasek" } ] },
     { "id": "promotion", "type": "promotion", "label": "Promocja (opcjonalnie)", "default": "", "info": "Baner pokaże się tylko, gdy ta promocja trwa: weźmie jej koniec do odliczania, rabat i produkty." },
@@ -57,9 +56,12 @@
     { "id": "button_url", "type": "url", "label": "Link przycisku", "default": "/produkty?promocje=tak" },
     { "id": "show_products", "type": "checkbox", "label": "Pokaż produkty w promocji (duży blok)", "default": true },
     { "id": "products", "type": "product_list", "label": "Produkty", "default": { "source": "sale", "count": 4 } },
-    { "id": "background", "type": "color", "label": "Tło (własne kolory)", "default": "#111111" },
-    { "id": "text_color", "type": "color", "label": "Tekst (własne kolory)", "default": "#ffffff" },
-    { "id": "accent", "type": "color", "label": "Akcent (własne kolory)", "default": "#ffd400" }
+    { "id": "color_bg", "type": "color", "label": "Kolor tła", "default": "", "info": "Puste = kolory szablonu." },
+    { "id": "color_text", "type": "color", "label": "Kolor tekstu", "default": "" },
+    { "id": "color_accent", "type": "color", "label": "Kolor etykiety i wyróżnienia", "default": "" },
+    { "id": "color_label_text", "type": "color", "label": "Kolor tekstu na etykiecie", "default": "" },
+    { "id": "color_button", "type": "color", "label": "Kolor przycisku", "default": "" },
+    { "id": "color_button_text", "type": "color", "label": "Kolor tekstu przycisku", "default": "" }
   ]
 }
 {% endschema %}

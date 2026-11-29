@@ -63,8 +63,27 @@ final class TemplateDocValidator {
             if (!TemplatePackages.GROUPS.contains(e.getKey())) throw new IllegalArgumentException("Nieznana część strony: " + e.getKey());
             groups.set(e.getKey(), page(e.getKey(), e.getValue()));
         }
+        JsonNode colors = doc.path("colors");
+        if (!colors.isMissingNode() && !colors.isNull()) {
+            ObjectNode c = colors(colors);
+            if (!c.isEmpty()) out.set("colors", c);
+        }
         for (String k : doc.propertyNames()) {
-            if (!k.equals("pages") && !k.equals("groups")) throw new IllegalArgumentException("Nieznane pole: " + k);
+            if (!k.equals("pages") && !k.equals("groups") && !k.equals("colors")) throw new IllegalArgumentException("Nieznane pole: " + k);
+        }
+        return out;
+    }
+
+    /** Colours chosen for the template's roles (the whole store, or one section): only its roles, #rrggbb each. */
+    private ObjectNode colors(JsonNode v) {
+        if (!v.isObject()) throw new IllegalArgumentException("Nieprawidłowe kolory.");
+        ObjectNode out = json.createObjectNode();
+        for (var e : v.properties()) {
+            if (pkg.colors().stream().noneMatch(r -> r.id().equals(e.getKey()))) throw new IllegalArgumentException("Nieznany kolor szablonu: " + e.getKey());
+            String value = e.getValue().asString("");
+            if (value.isEmpty()) continue;
+            if (!COLOR.matcher(value).matches()) throw new IllegalArgumentException("Kolor w formacie #RRGGBB.");
+            out.put(e.getKey(), value.toLowerCase(java.util.Locale.ROOT));
         }
         return out;
     }
@@ -154,6 +173,11 @@ final class TemplateDocValidator {
         }
         JsonNode schedule = s.path("schedule");
         if (!schedule.isMissingNode() && !schedule.isNull()) out.set("schedule", schedule(schedule));
+        JsonNode colors = s.path("colors");
+        if (!colors.isMissingNode() && !colors.isNull()) {
+            ObjectNode c = colors(colors);
+            if (!c.isEmpty()) out.set("colors", c);
+        }
         out.set("settings", settings(schema.settings(), s.path("settings")));
         JsonNode order = s.path("block_order");
         JsonNode blocks = s.path("blocks");
@@ -187,9 +211,14 @@ final class TemplateDocValidator {
         if (values.isMissingNode() || values.isNull()) return out;
         if (!values.isObject()) throw new IllegalArgumentException("Nieprawidłowe ustawienia.");
         for (String key : values.propertyNames()) {
-            var s = schema.stream().filter(x -> x.id().equals(key)).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Nieznane ustawienie: " + key));
-            out.set(key, value(s, values.get(key)));
+            // A setting the template no longer has (removed in an update) is dropped, not refused: stores saved with
+            // the previous version must still be able to save. Only the template's own settings are ever stored.
+            var s = schema.stream().filter(x -> x.id().equals(key)).findFirst();
+            if (s.isEmpty()) {
+                if (!ID.matcher(key).matches()) throw new IllegalArgumentException("Nieprawidłowe ustawienie.");
+                continue;
+            }
+            out.set(key, value(s.get(), values.get(key)));
         }
         return out;
     }
@@ -242,6 +271,8 @@ final class TemplateDocValidator {
                 return v;
             }
             case "color" -> {
+                // An empty colour means "the template's own"
+                if (v.isString() && v.asString().isEmpty()) return json.getNodeFactory().stringNode("");
                 if (!v.isString() || !COLOR.matcher(v.asString()).matches()) throw new IllegalArgumentException(label + ": kolor w formacie #RRGGBB.");
                 return json.getNodeFactory().stringNode(v.asString().toLowerCase(java.util.Locale.ROOT));
             }

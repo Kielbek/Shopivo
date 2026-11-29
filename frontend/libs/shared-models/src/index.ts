@@ -565,10 +565,18 @@ export interface TemplateSectionSchema { type: string; name: string; settings: T
 export interface TemplateSchedule { from?: string; to?: string; }
 export interface TemplateSectionDoc {
   type: string; disabled?: boolean; schedule?: TemplateSchedule; settings: Record<string, unknown>;
+  /** Colours of this section only (role id → #rrggbb). */
+  colors?: Record<string, string>;
   blocks?: Record<string, { type: string; disabled?: boolean; settings: Record<string, unknown> }>; block_order?: string[];
 }
 export interface TemplatePageDoc { sections: Record<string, TemplateSectionDoc>; order: string[]; }
-export interface TemplateStoreDoc { pages?: Record<string, TemplatePageDoc>; groups?: { header?: TemplatePageDoc; footer?: TemplatePageDoc }; }
+export interface TemplateStoreDoc {
+  pages?: Record<string, TemplatePageDoc>; groups?: { header?: TemplatePageDoc; footer?: TemplatePageDoc };
+  /** The store's palette: colours chosen for the template's roles (role id → #rrggbb); missing = the template's. */
+  colors?: Record<string, string>;
+}
+/** A colour role of a template ("Tekst", "Kolor główny"…) with its default. */
+export interface TemplateColorRole { id: string; label: string; defaultValue: string; vars: string[]; }
 export interface TemplateState {
   code: string; draft: TemplateStoreDoc; published: TemplateStoreDoc | null; publishedAt: string | null; unpublishedChanges: boolean; version: number;
 }
@@ -577,4 +585,6 @@ export interface TemplateResponse {
   /** Template defaults per page type and group ("header", "footer"). */
   defaults: Record<string, TemplatePageDoc>;
   state: TemplateState; versions: { id: string; createdAt: string }[];
+  /** Colour roles of the template (empty for templates without them). */
+  colors: TemplateColorRole[];
 }

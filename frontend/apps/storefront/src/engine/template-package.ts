@@ -27,6 +27,8 @@ export interface SectionDoc {
   disabled?: boolean;
   /** Shown only from–to (Polish local time "YYYY-MM-DDTHH:mm"); either end may be missing. */
   schedule?: { from?: string; to?: string };
+  /** Colours of this section only (role id → #rrggbb), over the store's palette. */
+  colors?: Record<string, string>;
   settings: Record<string, unknown>;
   blocks?: Record<string, { type: string; disabled?: boolean; settings: Record<string, unknown> }>;
   block_order?: string[];
@@ -57,6 +59,33 @@ export interface TemplatePackage {
   assets: Map<string, { width: number; height: number } | null>;
   /** Types of the sections that come from templates/_shared (offered by every template). */
   shared: Set<string>;
+  /** Colour roles (template.json "colors"): each sets --c-<id> and the template's own variables listed in vars. */
+  colors: ColorRole[];
+  /** Shades of the roles used by the template's CSS (var(--c-<role>-<n>,#original)), recomputed from a chosen colour. */
+  shades: ColorShade[];
+}
+
+export interface ColorRole { id: string; label: string; default: string; vars: string[]; }
+export interface ColorShade { var: string; role: string; toward: 'black' | 'white'; amount: number; }
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/**
+ * CSS custom properties of chosen colours (role id → #rrggbb): --c-<id> and the role's own variables. Unknown roles and
+ * anything but a hex colour are dropped, so a stored value can never break out of the declaration.
+ */
+export function colorVars(roles: ColorRole[], chosen: Record<string, unknown> | null | undefined, shades: ColorShade[] = []): string {
+  if (!chosen) return '';
+  const out: string[] = [];
+  for (const r of roles) {
+    const v = chosen[r.id];
+    if (typeof v !== 'string' || !HEX.test(v)) continue;
+    const c = v.toLowerCase();
+    for (const name of ['--c-' + r.id, ...r.vars]) out.push(`${name}:${c}`);
+    // the template's darker/lighter variants of this role follow the new colour
+    for (const s of shades) if (s.role === r.id) out.push(`${s.var}:${s.amount >= 100 ? c : `color-mix(in oklab,${c} ${s.amount}%,${s.toward})`}`);
+  }
+  return out.join(';');
 }
 
 /** Sections and snippets every template offers (countdown, campaign banner…), from `templates/_shared/`. */
@@ -80,6 +109,8 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
   const manifest = json<{
     code: string; name: string; version: string; description?: string; styles?: string[]; scripts?: string[];
     pages: Record<string, string>; groups: { header: string; footer: string };
+    colors?: { id: string; label?: string; default?: string; vars?: string[] }[];
+    shades?: { var: string; role: string; toward: string; amount: number }[];
   }>(join(dir, 'template.json'));
   if (!/^[A-Z][A-Z0-9_]{1,30}$/.test(manifest.code)) throw new Error(`${dir}: invalid template code`);
   if (!/^\d+\.\d+\.\d+$/.test(manifest.version)) throw new Error(`${dir}: version must be x.y.z`);
@@ -121,6 +152,12 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
     code: manifest.code, name: manifest.name, version: manifest.version, description: manifest.description ?? '', dir,
     layout: readFileSync(join(dir, 'layout', 'theme.liquid'), 'utf8'), sections, snippets, pages, groups,
     styles: manifest.styles ?? [], scripts: manifest.scripts ?? [], assets, shared,
+    colors: (manifest.colors ?? []).filter((c) => /^[a-z][a-z0-9_]{0,30}$/.test(c.id)).map((c) => ({
+      id: c.id, label: c.label ?? c.id, default: c.default ?? '#000000',
+      vars: (c.vars ?? []).filter((v) => /^--[a-z][a-z0-9-]{0,40}$/.test(v)),
+    })),
+    shades: (manifest.shades ?? []).filter((s) => /^--c-[a-z0-9_]+-\d{1,3}$/.test(s.var) && (s.toward === 'black' || s.toward === 'white')
+      && Number.isInteger(s.amount) && s.amount >= 1 && s.amount <= 100).map((s) => ({ var: s.var, role: s.role, toward: s.toward as 'black' | 'white', amount: s.amount })),
   };
 }
 

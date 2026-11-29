@@ -469,3 +469,25 @@ describe('formatted descriptions', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 });
+
+describe('template colours', () => {
+  it('turns chosen colours into custom properties, nothing else', async () => {
+    const { colorVars } = await import('./template-package');
+    const roles = [{ id: 'primary', label: 'Główny', default: '#28372b', vars: ['--shop-accent'] }, { id: 'text', label: 'Tekst', default: '#222222', vars: ['--ink'] }];
+    expect(colorVars(roles, { primary: '#8A2BE2', text: 'red;}body{display:none', other: '#000000' })).toBe('--c-primary:#8a2be2;--shop-accent:#8a2be2');
+    expect(colorVars(roles, undefined)).toBe('');
+    // shades of a role follow the chosen colour
+    expect(colorVars(roles, { primary: '#336699' }, [{ var: '--c-primary-1', role: 'primary', toward: 'black', amount: 80 }, { var: '--c-text-1', role: 'text', toward: 'white', amount: 50 }]))
+      .toBe('--c-primary:#336699;--shop-accent:#336699;--c-primary-1:color-mix(in oklab,#336699 80%,black)');
+  });
+
+  it('templates make their colours editable', () => {
+    for (const code of ['BAWILOO', 'VELMIRA', 'NORDIVO', 'LULLORA']) {
+      const pkg = packages.get(code)!;
+      expect(pkg.colors.length, code).toBeGreaterThan(5);
+      const css = readFileSync(join(pkg.dir, 'styles.css'), 'utf8');
+      for (const role of pkg.colors.filter((c) => c.id !== 'page')) expect(css, `${code} ${role.id}`).toContain(`var(--c-${role.id},`);
+      expect(css, code).toContain('var(--c-page,#fff)');
+    }
+  });
+});

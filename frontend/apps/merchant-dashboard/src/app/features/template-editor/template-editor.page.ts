@@ -12,10 +12,11 @@ import { firstValueFrom } from 'rxjs';
 import { buildTree } from '../catalog/category-tree';
 import { StoreContext } from '../store/store-context';
 import { ImagePickerComponent } from '../theme-editor/image-picker';
+import { ColorFieldComponent } from './color-field';
 import { SectionThumbComponent } from './section-thumb';
 import { CategoryOption, LinkOption, SettingFieldsComponent } from './setting-fields';
 import {
-  Docs, History, Target, add, addBlock, canAddBlock, duplicate, duplicateBlock, fullDocs, isFixed, move, moveBlock, newSection, scheduleState, setSchedule,
+  Docs, History, Target, add, addBlock, setColors, canAddBlock, duplicate, duplicateBlock, fullDocs, isFixed, move, moveBlock, newSection, scheduleState, setSchedule,
   ownKeys, remove, removeBlock, setSetting, step, stepBlock, storeDoc, toggleBlockHidden, toggleHidden,
 } from './template-doc';
 
@@ -57,7 +58,7 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
 @Component({
   selector: 'sv-template-editor-page',
   imports: [LucideDynamicIcon, AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, ToastOutletComponent,
-    ImagePickerComponent, SettingFieldsComponent, SectionThumbComponent],
+    ImagePickerComponent, SettingFieldsComponent, SectionThumbComponent, ColorFieldComponent],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex h-dvh flex-col bg-canvas', '(window:keydown)': 'keys($event)', '(window:message)': 'message($event)', '(window:beforeunload)': 'beforeUnload($event)' },
@@ -113,6 +114,20 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
             </select>
           </div>
           <div class="min-h-0 flex-1 overflow-y-auto p-2">
+            @if (tpl()?.colors?.length) {
+              <button type="button" class="mb-1 flex w-full items-center gap-2 rounded-[8px] px-2 py-[7px] text-left text-[13px] font-medium transition-colors"
+                [class]="colorsOpen() ? 'bg-canvas text-ink ring-1 ring-line' : 'text-ink-soft hover:bg-hover hover:text-ink'" [attr.aria-pressed]="colorsOpen()"
+                (click)="openColors()">
+                <span class="flex -space-x-1.5" aria-hidden="true">
+                  @for (c of tpl()!.colors.slice(0, 4); track c.id) {
+                    <span class="size-4 rounded-full ring-2 ring-card" [style.background]="paletteValue(c.id) || c.defaultValue"></span>
+                  }
+                </span>
+                <span class="flex-1">Kolory szablonu</span>
+                @if (paletteCount()) {<span class="rounded-full bg-canvas px-1.5 text-[11px] tabular-nums text-ink-soft">{{ paletteCount() }} zmian</span>}
+              </button>
+              <hr class="mx-2 mb-1 border-line" />
+            }
             @for (g of groupsInOrder; track g) {
               @let doc = docs()[g === 'page' ? page() : g];
               <p class="px-2 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{{ g === 'header' ? 'Nagłówek' : g === 'footer' ? 'Stopka' : pageLabel() }}</p>
@@ -186,7 +201,26 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
 
         <!-- Right: settings of the selection -->
         <aside class="w-[320px] shrink-0 overflow-y-auto border-l border-line bg-card p-4" aria-label="Ustawienia">
-          @if (selected(); as x) {
+          @if (colorsOpen()) {
+            <div class="mb-4 flex items-start justify-between gap-2">
+              <div><p class="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Cały sklep</p>
+                <h2 class="text-[16px] font-semibold text-ink">Kolory szablonu</h2></div>
+              <button type="button" class="grid size-8 place-items-center rounded-[8px] text-ink-muted hover:bg-hover hover:text-ink" aria-label="Zamknij kolory" (click)="colorsOpen.set(false)">
+                <svg [lucideIcon]="icons.close" [size]="16" /></button>
+            </div>
+            <p class="mb-4 text-[12.5px] leading-snug text-ink-soft">Kolor zmienia się na całej stronie: w nagłówku, sekcjach, kartach produktów, przyciskach i w koszyku. Pojedynczej sekcji nadasz inne kolory w jej ustawieniach.</p>
+            <div class="space-y-3.5">
+              @for (c of tpl()?.colors ?? []; track c.id) {
+                <div>
+                  <p class="mb-1.5 text-[12.5px] font-medium text-ink">{{ c.label }}</p>
+                  <sv-color-field [label]="c.label" [value]="paletteValue(c.id)" [fallback]="c.defaultValue" [disabled]="!canWrite" (valueChange)="changePalette(c.id, $event)" />
+                </div>
+              }
+            </div>
+            @if (canWrite && paletteCount()) {
+              <button type="button" class="mt-5 text-[12.5px] font-semibold text-ink-soft hover:text-ink hover:underline" (click)="resetPalette()">Przywróć kolory szablonu</button>
+            }
+          } @else if (selected(); as x) {
             <div class="mb-4 flex items-start justify-between gap-2">
               <div><p class="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{{ x.block ? x.sectionName : 'Sekcja' }}</p>
                 <h2 class="text-[16px] font-semibold text-ink">{{ x.title }}</h2></div>
@@ -212,6 +246,23 @@ type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
                   <label class="block">Do<input type="datetime-local" class="sv-input mt-1" [value]="sc.to ?? ''" [attr.min]="sc.from || null" (change)="changeSchedule({ ...sc, to: $any($event.target).value })" /></label>
                   <p class="text-[11px] text-ink-muted">Czas polski. Poza tym czasem klienci nie widzą sekcji; w edytorze zostaje widoczna z opisem terminu. Puste pole = bez ograniczenia.</p>
                   @if (x.schedule) {<button type="button" class="text-[12px] font-semibold text-ink-soft hover:underline" (click)="changeSchedule(null)">Pokazuj zawsze</button>}
+                </div>
+              </details>
+            }
+            @if (canWrite && !x.block && tpl()?.colors?.length) {
+              @let own = sectionColorCount(x.colors);
+              <details class="mb-4 rounded-[10px] border border-line" [open]="own > 0">
+                <summary class="flex cursor-pointer items-center gap-2 px-3 py-2 text-[13px] font-semibold text-ink">
+                  <svg [lucideIcon]="icons.appearance" [size]="14" />Kolory tej sekcji
+                  @if (own) {<span class="ml-auto text-[11px] font-normal text-ink-muted">{{ own }} własne</span>}</summary>
+                <div class="space-y-3 border-t border-line p-3">
+                  <p class="text-[11.5px] leading-snug text-ink-muted">Puste pole = kolor ze sklepu („Kolory szablonu”).</p>
+                  @for (c of tpl()!.colors; track c.id) {
+                    <div>
+                      <p class="mb-1 text-[12px] font-medium text-ink-soft">{{ c.label }}</p>
+                      <sv-color-field [label]="c.label" [value]="x.colors[c.id] ?? ''" [fallback]="paletteValue(c.id) || c.defaultValue" (valueChange)="changeSectionColor(c.id, $event)" />
+                    </div>
+                  }
                 </div>
               </details>
             }
@@ -342,6 +393,9 @@ export class TemplateEditorPage {
   protected readonly tpl = signal<TemplateResponse | null>(null);
   protected readonly docs = signal<Docs>({});
   private own = new Set<string>();
+  /** The store's palette (role id → #rrggbb); roles not here keep the template's colour. */
+  protected readonly palette = signal<Record<string, string>>({});
+  protected readonly colorsOpen = signal(false);
   private version = -1;
   protected readonly page = signal('index');
   protected readonly sel = signal<Selection>(null);
@@ -355,7 +409,7 @@ export class TemplateEditorPage {
   protected readonly device = signal<Device>('desktop');
   protected readonly dropAt = signal<string | null>(null);
   protected drag: { group: string; id: string; block?: string } | null = null;
-  private readonly history = new History<{ docs: Docs; own: string[] }>();
+  private readonly history = new History<{ docs: Docs; own: string[]; palette: Record<string, string> }>();
   protected readonly canUndo = signal(false);
   protected readonly canRedo = signal(false);
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -451,10 +505,10 @@ export class TemplateEditorPage {
       const bs = schema?.blocks.find((x) => x.type === b?.type);
       if (!b || !bs) return null;
       return { title: this.blockLabel(schema, b), sectionName: schema?.name ?? '', block: true, fixed: false, hidden: !!b.disabled,
-        settings: bs.settings, values: b.settings, key: `${s.section}-${s.block}`, schedule: undefined };
+        settings: bs.settings, values: b.settings, key: `${s.section}-${s.block}`, schedule: undefined, colors: {} as Record<string, string> };
     }
     return { title: schema?.name ?? section.type, sectionName: '', block: false, fixed: isFixed(section.type), hidden: !!section.disabled,
-      settings: schema?.settings ?? [], values: section.settings, key: s.section, schedule: section.schedule };
+      settings: schema?.settings ?? [], values: section.settings, key: s.section, schedule: section.schedule, colors: section.colors ?? {} };
   });
 
   protected readonly categoryOptions = computed<CategoryOption[]>(() =>
@@ -504,6 +558,7 @@ export class TemplateEditorPage {
     this.tpl.set(t);
     this.docs.set(fullDocs(t.defaults, t.state.draft));
     this.own = ownKeys(t.state.draft);
+    this.palette.set({ ...(t.state.draft.colors ?? {}) });
     this.version = t.state.version;
     this.unpublished.set(t.state.unpublishedChanges);
     this.status.set('saved');
@@ -536,11 +591,64 @@ export class TemplateEditorPage {
     return group === 'page' ? this.page() : group;
   }
 
+  private snapshot(): { docs: Docs; own: string[]; palette: Record<string, string> } {
+    return { docs: this.docs(), own: [...this.own], palette: this.palette() };
+  }
+
+  protected readonly paletteCount = computed(() => Object.keys(this.palette()).length);
+
+  protected sectionColorCount(c: Record<string, string>): number {
+    return Object.keys(c ?? {}).length;
+  }
+
+  protected openColors(): void {
+    this.select(null);
+    this.colorsOpen.set(!this.colorsOpen());
+  }
+
+  /** The store's colour for a role (the template's when not chosen). */
+  protected paletteValue(id: string): string {
+    return this.palette()[id] ?? '';
+  }
+
+  protected roleDefault(id: string): string {
+    return this.tpl()?.colors?.find((c) => c.id === id)?.defaultValue ?? '';
+  }
+
+  /** A colour of the whole store's palette ("" = back to the template's). */
+  protected changePalette(id: string, value: string): void {
+    if (!this.canWrite) return;
+    this.history.push(this.snapshot(), 'palette:' + id);
+    this.palette.update((p) => {
+      const next = { ...p };
+      if (value) next[id] = value; else delete next[id];
+      return next;
+    });
+    this.afterChange(true);
+  }
+
+  protected resetPalette(): void {
+    if (!this.canWrite || !Object.keys(this.palette()).length) return;
+    this.history.push(this.snapshot(), null);
+    this.palette.set({});
+    this.afterChange(true);
+  }
+
+  /** A colour of the selected section only ("" = the store's palette). */
+  protected changeSectionColor(id: string, value: string): void {
+    const s = this.sel();
+    if (!s || s.block) return;
+    const doc = this.docs()[this.keyOf(s.group)];
+    const current = { ...(doc.sections[s.section]?.colors ?? {}) };
+    if (value) current[id] = value; else delete current[id];
+    this.change(s.group, setColors(doc, s.section, current), { mergeKey: `${s.section}:color:${id}` });
+  }
+
   /** One change to one page/group: undo point, draft save, preview update. */
   private change(group: string, next: TemplatePageDoc, opts: { mergeKey?: string; render?: boolean } = {}): void {
     if (!this.canWrite) return;
     const key = this.keyOf(group);
-    this.history.push({ docs: this.docs(), own: [...this.own] }, opts.mergeKey ?? null);
+    this.history.push(this.snapshot(), opts.mergeKey ?? null);
     this.docs.update((d) => ({ ...d, [key]: next }));
     this.own.add(key);
     this.afterChange(opts.render !== false);
@@ -556,18 +664,20 @@ export class TemplateEditorPage {
   }
 
   protected undo(): void {
-    const prev = this.history.undo({ docs: this.docs(), own: [...this.own] });
+    const prev = this.history.undo(this.snapshot());
     if (!prev) return;
     this.docs.set(prev.docs);
     this.own = new Set(prev.own);
+    this.palette.set(prev.palette);
     this.afterChange(true);
   }
 
   protected redo(): void {
-    const next = this.history.redo({ docs: this.docs(), own: [...this.own] });
+    const next = this.history.redo(this.snapshot());
     if (!next) return;
     this.docs.set(next.docs);
     this.own = new Set(next.own);
+    this.palette.set(next.palette);
     this.afterChange(true);
   }
 
@@ -579,7 +689,7 @@ export class TemplateEditorPage {
     }
     this.status.set('saving');
     try {
-      const state = await firstValueFrom(this.api.saveTemplateDraft(this.ctx.tenantId(), storeDoc(this.docs(), this.own), this.version));
+      const state = await firstValueFrom(this.api.saveTemplateDraft(this.ctx.tenantId(), storeDoc(this.docs(), this.own, this.palette()), this.version));
       this.version = state.version;
       this.unpublished.set(state.unpublishedChanges);
       if (this.status() === 'saving') this.status.set('saved');
@@ -707,6 +817,7 @@ export class TemplateEditorPage {
   // ---- selection, pages ----------------------------------------------------------------------------------------------
 
   protected select(s: Selection): void {
+    if (s) this.colorsOpen.set(false);
     this.sel.set(s);
     this.post({ type: 'shop:selected', section: s?.section ?? null, block: s?.block ?? null });
   }
@@ -730,7 +841,7 @@ export class TemplateEditorPage {
     clearTimeout(this.renderTimer);
     this.renderTimer = setTimeout(() => {
       const d = this.docs();
-      this.post({ type: 'shop:render', doc: { pages: { [this.page()]: d[this.page()] }, groups: { header: d['header'], footer: d['footer'] } } });
+      this.post({ type: 'shop:render', doc: { pages: { [this.page()]: d[this.page()] }, groups: { header: d['header'], footer: d['footer'] }, colors: this.palette() } });
     }, 120);
   }
 
@@ -750,7 +861,7 @@ export class TemplateEditorPage {
       case 'shop:ready':
         this.frameReady.set(true);
         this.post({ type: 'shop:names', sections: Object.fromEntries(Object.values(this.schemas()).map((s) => [s.type, s.name])) });
-        if (this.own.size || this.status() !== 'saved') this.renderPreview();
+        if (this.own.size || Object.keys(this.palette()).length || this.status() !== 'saved') this.renderPreview();
         if (this.sel()) this.select(this.sel());
         break;
       case 'shop:select':

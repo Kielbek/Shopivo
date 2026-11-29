@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TemplateSetting } from '@shopivo/shared-models';
+import { ColorFieldComponent } from './color-field';
 import { valueOf } from './template-doc';
 
 export interface LinkOption { value: string; label: string; }
@@ -18,6 +19,7 @@ const SOURCES: { value: string; label: string }[] = [
  */
 @Component({
   selector: 'sv-setting-fields',
+  imports: [ColorFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
@@ -64,8 +66,7 @@ const SOURCES: { value: string; label: string }[] = [
                     (change)="emitNumber(s, $any($event.target).value)" />
                 }
                 @case ('color') {
-                  <div class="flex items-center gap-2"><input [id]="fid" type="color" class="h-9 w-12 rounded-[8px] border border-line" [value]="v || '#000000'" (input)="emit(s, $any($event.target).value)" />
-                    <span class="font-mono text-[12px] text-ink-soft">{{ v }}</span></div>
+                  <sv-color-field [inputId]="fid" [label]="s.label" [value]="$any(v) || ''" [fallback]="$any(s.defaultValue) || null" (valueChange)="emit(s, $event)" />
                 }
                 @case ('datetime') {
                   <div class="flex items-center gap-2"><input [id]="fid" type="datetime-local" class="sv-input" [value]="v ?? ''" (change)="emit(s, $any($event.target).value)" />

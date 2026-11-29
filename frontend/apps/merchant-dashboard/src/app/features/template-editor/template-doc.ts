@@ -25,8 +25,8 @@ export function fullDocs(defaults: Record<string, TemplatePageDoc>, draft: Templ
   return out;
 }
 
-/** The document to save: only pages and groups the store has its own version of. */
-export function storeDoc(docs: Docs, own: Set<string>): TemplateStoreDoc {
+/** The document to save: only pages and groups the store has its own version of, and the colours it chose. */
+export function storeDoc(docs: Docs, own: Set<string>, colors: Record<string, string> = {}): TemplateStoreDoc {
   const pages: Record<string, TemplatePageDoc> = {};
   const groups: { header?: TemplatePageDoc; footer?: TemplatePageDoc } = {};
   for (const key of own) {
@@ -34,7 +34,16 @@ export function storeDoc(docs: Docs, own: Set<string>): TemplateStoreDoc {
     if (key === 'header' || key === 'footer') groups[key] = docs[key];
     else pages[key] = docs[key];
   }
-  return { pages, groups };
+  const chosen = Object.fromEntries(Object.entries(colors).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(v)));
+  return Object.keys(chosen).length ? { pages, groups, colors: chosen } : { pages, groups };
+}
+
+/** Colours of one section (empty values dropped; no colours = the store's palette). */
+export function setColors(doc: TemplatePageDoc, id: string, colors: Record<string, string>): TemplatePageDoc {
+  const s = { ...doc.sections[id] };
+  const clean = Object.fromEntries(Object.entries(colors).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(v)));
+  if (Object.keys(clean).length) s.colors = clean; else delete s.colors;
+  return { ...doc, sections: { ...doc.sections, [id]: s } };
 }
 
 /** Which keys of the saved draft are the store's own (the rest follow the template). */

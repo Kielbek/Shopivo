@@ -32,10 +32,7 @@
 .shop-cd__card>*{width:100%;max-width:none;margin:0}
 @media(max-width:760px){.shop-cd--media .shop-cd__inner{grid-template-columns:1fr}.shop-cd__unit{min-width:0;flex:1}.shop-cd__sep{display:none}}
 /* Campaign banner */
-.shop-campaign--black_week{--_c-bg:#0b0b0b;--_c-ink:#fff;--_c-accent:#ffd400;--_c-on-accent:#0b0b0b}
-.shop-campaign--sale{--_c-bg:#d7262e;--_c-ink:#fff;--_c-accent:#fff;--_c-on-accent:#d7262e}
 .shop-campaign--template{--_c-bg:var(--_accent);--_c-ink:var(--_on-accent);--_c-accent:var(--_on-accent);--_c-on-accent:var(--_accent)}
-.shop-campaign--custom{--_c-bg:var(--shop-c-bg);--_c-ink:var(--shop-c-ink);--_c-accent:var(--shop-c-accent);--_c-on-accent:var(--shop-c-bg)}
 .shop-campaign{color:var(--_c-ink)}
 /* Colour only on the panel; the product shelf below sits on the page, with the template's own cards */
 .shop-campaign__panel{background:var(--_c-bg);color:var(--_c-ink);border-radius:inherit}
@@ -44,11 +41,11 @@
 .shop-campaign__heading{margin:0;font-family:var(--shop-heading-font,inherit);font-weight:800;letter-spacing:-.03em;line-height:1.05}
 .shop-campaign__text{margin:6px 0 0;opacity:.85;line-height:1.5}
 .shop-campaign__badge{font-size:clamp(28px,4vw,56px);font-weight:900;line-height:1;color:var(--_c-accent);letter-spacing:-.04em;white-space:nowrap}
-.shop-campaign__btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 24px;border-radius:999px;background:var(--_c-accent);color:var(--_c-on-accent);font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
+.shop-campaign__btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 24px;border-radius:999px;background:var(--_c-btn-bg,var(--_c-accent));color:var(--_c-btn-ink,var(--_c-on-accent));font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
 .shop-campaign__btn:hover{opacity:.9}
 /* The template's button gives the shape and type; the colours come from the section's scheme / campaign style,
    so the button always stands out on the panel (dark, light, accent, Black Week…) */
-.shop-campaign.shop-campaign .shop-campaign__btn.shop-campaign__btn{background:var(--_c-accent);color:var(--_c-on-accent);border-color:transparent}
+.shop-campaign.shop-campaign .shop-campaign__btn.shop-campaign__btn{background:var(--_c-btn-bg,var(--_c-accent));color:var(--_c-btn-ink,var(--_c-on-accent));border-color:transparent}
 .shop-cd.shop-cd .shop-cd__btn.shop-cd__btn{background:var(--_btn-bg);color:var(--_btn-ink);border-color:transparent}
 .shop-cd .shop-cd__btn:hover,.shop-campaign .shop-campaign__btn:hover{filter:brightness(1.06)}
 /* Texts follow the panel's colour, whatever a template sets for paragraphs */
@@ -178,3 +175,6 @@
 .shop-rich :where(li) { margin: 0.2em 0; }
 .shop-rich :where(a) { text-decoration: underline; text-underline-offset: 2px; }
 .shop-rich :where(hr) { margin: 1.2em 0; border: 0; border-top: 1px solid currentColor; opacity: 0.15; }
+
+/* A section with its own page colour: the colour behind it (the wrapper is display:contents, its first child is the section) */
+[data-shop-bg]>:first-child{background-color:var(--c-page)}

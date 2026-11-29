@@ -46,7 +46,7 @@ export function cookie(header: string | undefined, name: string): string | null 
 interface Route { type: PageType; slug?: string; post?: boolean; view?: string; number?: number; }
 
 /** The store's template document (validated by the backend on save): pages and groups it changed. */
-interface StoreDoc { pages?: Partial<Record<PageType, PageDoc>>; groups?: { header?: PageDoc; footer?: PageDoc }; }
+interface StoreDoc { pages?: Partial<Record<PageType, PageDoc>>; groups?: { header?: PageDoc; footer?: PageDoc }; colors?: Record<string, string>; }
 
 /** A new section as the template's own pages use it (texts, pictures, elements), or bare defaults if no page has one. */
 export function sectionPreset(pkg: TemplatePackage, type: string): SectionDoc {
@@ -61,7 +61,8 @@ function docsOf(doc: StoreDoc | null | undefined): RenderContext['docs'] {
     && !!(d as PageDoc).sections && typeof (d as PageDoc).sections === 'object';
   const pages: Partial<Record<PageType, PageDoc>> = {};
   for (const [k, v] of Object.entries(doc?.pages ?? {})) if (ok(v)) pages[k as PageType] = v;
-  return { pages, header: ok(doc?.groups?.header) ? doc.groups.header : undefined, footer: ok(doc?.groups?.footer) ? doc.groups.footer : undefined };
+  const colors = doc?.colors && typeof doc.colors === 'object' ? doc.colors : undefined;
+  return { pages, header: ok(doc?.groups?.header) ? doc.groups.header : undefined, footer: ok(doc?.groups?.footer) ? doc.groups.footer : undefined, colors };
 }
 
 /** Account pages: path → view of the "auth" page (sign-in forms; signed-in customers go to /konto). */
@@ -447,10 +448,11 @@ export function templateEngine(apiOrigin: string) {
           return;
         }
         const empty = { sections: {}, order: [] };
-        ctx.docs = { pages: { index: { sections: { preview: sectionPreset(renderer.pkg, type) }, order: ['preview'] } }, header: empty, footer: empty };
+        ctx.docs = { pages: { index: { sections: { preview: sectionPreset(renderer.pkg, type) }, order: ['preview'] } }, header: empty, footer: empty,
+          colors: ctx.docs?.colors };
         // As in the editor: a section waiting for its content (a countdown without a date…) shows a placeholder, not nothing
         ctx.editing = true;
-        ctx.head = head(renderer.pkg, ctx.store, '', req, true, '<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>');
+        ctx.head = head(renderer.pkg, ctx.store, '', req, true, '<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>') + renderer.colorStyle(ctx);
         ctx.footer = footer(renderer.pkg, ctx.store, false);
         res.setHeader('Cache-Control', 'private, no-store');
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -503,7 +505,7 @@ export function templateEngine(apiOrigin: string) {
           const desc = e.seo_description || e.excerpt;
           if (desc) ld += `\n<meta name="description" content="${escapeHtml(desc.slice(0, 300))}">`;
         }
-        ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld);
+        ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld) + renderer.colorStyle(ctx);
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null);
         const html = await renderer.renderPage(ctx);
         keepDemo(req, res, info);

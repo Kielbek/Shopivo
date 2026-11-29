@@ -173,6 +173,16 @@ Każda sekcja (poza stronami głównymi `main-…`) może mieć w dokumencie `sc
 
 Szablon v2 może mieć zrzuty swojego demo: `tpl:<kod>/preview` (komputer, 16:10) i `tpl:<kod>/preview-phone` (telefon, 9:17). Pliki leżą w `backend/src/main/resources/themes/<kod>/`. Galeria pokazuje je zamiast rysowanej miniatury. Zrzut robimy z `?szablon=KOD` po ukryciu paska podglądu.
 
+## Kolory szablonu (`colors`, `shades` w `template.json`)
+
+Sprzedawca zmienia kolory w edytorze: dla całego sklepu („Kolory szablonu”) i dla pojedynczej sekcji („Kolory tej sekcji”).
+
+- `colors`: role, np. `{ "id": "primary", "label": "Kolor główny — przyciski i ciemne tła", "default": "#28372b", "hexes": ["#28372b"], "vars": ["--shop-accent"] }`. Kolory z `hexes` w CSS szablonu to `var(--c-primary,#28372b)`; `vars` to własne zmienne szablonu ustawiane razem z rolą (np. `--ink`, `--shop-ink` dla sekcji wspólnych). Rola `page` to tło strony (`body`).
+- `shades`: odcienie ról (np. ciemniejsza zieleń w gradiencie) — `var(--c-primary-6,#3d5140)`; po zmianie koloru roli sklep liczy je `color-mix(in oklab, <kolor> N%, black|white)`, więc proporcje zostają.
+- Generuje i uaktualnia to `node frontend/tools/template-colors.mjs` (przypisuje odcienie do najbliższej roli w OKLab; idempotentny). Bez wybranych kolorów sklep wygląda dokładnie jak oryginał.
+- Dokument sklepu: `colors` (paleta) i `sections.<id>.colors` (kolory jednej sekcji) — tylko role szablonu, `#rrggbb`. Silnik wstawia `<style id="shop-colors">:root{…}</style>` po arkuszu szablonu, a kolory sekcji jako zmienne na jej opakowaniu (`data-shop-bg` daje sekcji tło roli `page`).
+- Baner kampanii ma jeden styl — szablonu — i własne kolory elementów (tło, tekst, etykieta, przycisk). Ustawienie usunięte z sekcji w aktualizacji szablonu (np. dawne „Styl”) jest przy zapisie pomijane, nie blokuje sklepu.
+
 ## Podglądy sekcji w „Dodaj sekcję” (`assets/previews/`)
 
 Okno „Dodaj sekcję” w edytorze pokazuje każdą sekcję jako obrazek `assets/previews/<typ-sekcji>.webp` (640 px szerokości, wycinek 1280 × 717 widoku komputera) — wczytuje się od razu, bez renderowania. Obrazki powstają z danych demo szablonu:

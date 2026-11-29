@@ -49,8 +49,20 @@ public class TemplatePackages {
         }
     }
 
-    /** One package: its sections and default documents (page/group name → document). */
-    public record Package(String code, String name, String version, Map<String, Section> sections, Map<String, JsonNode> defaults) {
+    /**
+     * A colour role of the template (template.json "colors"): what it colours, its default and the CSS custom properties
+     * it sets besides {@code --c-<id>} (the template's own variables, e.g. --ink, --shop-ink).
+     */
+    public record ColorRole(String id, String label, String defaultValue, List<String> vars) {
+    }
+
+    /** One package: its sections, default documents (page/group name → document) and colour roles. */
+    public record Package(String code, String name, String version, Map<String, Section> sections, Map<String, JsonNode> defaults,
+            List<ColorRole> colors) {
+
+        public Package(String code, String name, String version, Map<String, Section> sections, Map<String, JsonNode> defaults) {
+            this(code, name, version, sections, defaults, List.of());
+        }
     }
 
     private final Map<String, Package> packages = new LinkedHashMap<>();
@@ -94,7 +106,15 @@ public class TemplatePackages {
         Map<String, JsonNode> defaults = new LinkedHashMap<>();
         for (String page : PAGES) defaults.put(page, json.readTree(read(resolver.getResource(base + manifest.path("pages").path(page).asString()))));
         for (String group : GROUPS) defaults.put(group, json.readTree(read(resolver.getResource(base + manifest.path("groups").path(group).asString()))));
-        return new Package(code, manifest.path("name").asString(code), manifest.path("version").asString(""), Map.copyOf(sections), defaults);
+        List<ColorRole> colors = new ArrayList<>();
+        for (JsonNode c : manifest.path("colors")) {
+            List<String> vars = new ArrayList<>();
+            c.path("vars").forEach(v -> vars.add(v.asString()));
+            colors.add(new ColorRole(c.get("id").asString(), c.path("label").asString(""), c.path("default").asString("#000000").toLowerCase(java.util.Locale.ROOT),
+                    List.copyOf(vars)));
+        }
+        return new Package(code, manifest.path("name").asString(code), manifest.path("version").asString(""), Map.copyOf(sections), defaults,
+                List.copyOf(colors));
     }
 
     private static Map<String, Section> sections(JsonMapper json, PathMatchingResourcePatternResolver resolver, String base, boolean shared)

@@ -74,14 +74,15 @@ class TemplateDocsIT extends IntegrationTest {
         assertThat(preview.get("doc").get("pages").get("index").get("order").get(0).asString()).isEqualTo("about");
         assertThat(sf(host, "/template", token).getHeader("Cache-Control")).contains("no-store");
 
-        // Rejected: unknown sections, a page losing its own section, unsafe links, foreign images, unknown settings…
+        // Rejected: unknown sections, a page losing its own section, unsafe links, foreign images, malformed setting keys…
+        // (a well-formed setting the template no longer has is dropped instead — see the banner below)
         for (Object bad : List.of(
                 Map.of("pages", Map.of("index", Map.of("sections", Map.of("x", Map.of("type", "nie-ma")), "order", List.of("x")))),
                 Map.of("pages", Map.of("product", Map.of("sections", Map.of(), "order", List.of()))),
                 Map.of("pages", Map.of("index", Map.of("sections", Map.of("h", Map.of("type", "header")), "order", List.of("h")))),
                 Map.of("pages", Map.of("index", Map.of("sections", Map.of("h", Map.of("type", "hero", "settings", Map.of("button_url", "javascript:alert(1)"))), "order", List.of("h")))),
                 Map.of("pages", Map.of("index", Map.of("sections", Map.of("h", Map.of("type", "hero", "settings", Map.of("image", "8f6c3f0e-1111-4111-8111-111111111111"))), "order", List.of("h")))),
-                Map.of("pages", Map.of("index", Map.of("sections", Map.of("h", Map.of("type", "hero", "settings", Map.of("hack", "x"))), "order", List.of("h")))),
+                Map.of("pages", Map.of("index", Map.of("sections", Map.of("h", Map.of("type", "hero", "settings", Map.of("<script>", "x"))), "order", List.of("h")))),
                 Map.of("pages", Map.of("index", Map.of("sections", Map.of("h", Map.of("type", "hero")), "order", List.of()))),
                 Map.of("pages", Map.of("index", Map.of("sections", Map.of("f", Map.of("type", "featured-products", "settings",
                         Map.of("products", Map.of("source", "category", "count", 6)))), "order", List.of("f")))),
@@ -187,6 +188,41 @@ class TemplateDocsIT extends IntegrationTest {
             assertThat(owner.put(base(t) + "/template/draft", Map.of("doc", doc.apply(bad, ""), "version", v)).code()).as(bad.toString()).isEqualTo("INVALID_TEMPLATE_DOC");
         }
         assertThat(owner.put(base(t) + "/template/draft", Map.of("doc", doc.apply(null, "2026-13-40T99:00"), "version", v)).code()).isEqualTo("INVALID_TEMPLATE_DOC");
+        // Colours: the template's roles for the whole store and for one section; empty = the template's own
+        JsonNode roles = owner.get(base(t) + "/template").json().get("colors");
+        assertThat(roles.size()).isGreaterThan(3);
+        assertThat(roles.toString()).contains("\"id\":\"primary\"", "\"defaultValue\":\"#28372b\"");
+        Map<String, Object> colored = new java.util.HashMap<>(doc.apply(null, ""));
+        colored.put("colors", Map.of("primary", "#8A2BE2", "text", "", "surface", "#ffeedd"));
+        @SuppressWarnings("unchecked")
+        var groups = (Map<String, Object>) colored.get("groups");
+        @SuppressWarnings("unchecked")
+        var hdr = (Map<String, Object>) groups.get("header");
+        @SuppressWarnings("unchecked")
+        var secs = (Map<String, Object>) hdr.get("sections");
+        @SuppressWarnings("unchecked")
+        var strip = new java.util.HashMap<>((Map<String, Object>) secs.get("bw"));
+        strip.put("colors", Map.of("page", "#101010"));
+        // "style" was removed from the banner in a template update: a store that still has it can save, the value is dropped
+        strip.put("settings", Map.of("layout", "strip", "color_button", "#ff0000", "color_bg", "", "style", "black_week"));
+        secs.put("bw", strip);
+        var withColors = owner.put(base(t) + "/template/draft", Map.of("doc", colored, "version", v));
+        assertThat(withColors.status()).as(withColors.body()).isEqualTo(200);
+        JsonNode palette = withColors.json().get("draft").get("colors");
+        assertThat(palette.size()).isEqualTo(2);
+        assertThat(palette.get("primary").asString()).isEqualTo("#8a2be2");
+        assertThat(palette.get("surface").asString()).isEqualTo("#ffeedd");
+        var bwColors = withColors.json().get("draft").get("groups").get("header").get("sections").get("bw");
+        assertThat(bwColors.get("colors").get("page").asString()).isEqualTo("#101010");
+        assertThat(bwColors.get("settings").get("color_button").asString()).isEqualTo("#ff0000");
+        assertThat(bwColors.get("settings").get("color_bg").asString()).isEmpty();
+        assertThat(bwColors.get("settings").has("style")).isFalse();
+        long v2 = withColors.json().get("version").asLong();
+        for (Object bad : List.of(Map.of("nieznany", "#000000"), Map.of("primary", "red"), Map.of("primary", "#12345"))) {
+            Map<String, Object> d = new java.util.HashMap<>(doc.apply(null, ""));
+            d.put("colors", bad);
+            assertThat(owner.put(base(t) + "/template/draft", Map.of("doc", d, "version", v2)).code()).as(bad.toString()).isEqualTo("INVALID_TEMPLATE_DOC");
+        }
     }
 
     @Test

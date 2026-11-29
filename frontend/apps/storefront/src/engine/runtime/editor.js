@@ -308,6 +308,16 @@
     if (!res.ok || ticket !== rendering) return;
     const groups = await res.json();
     for (const g of ['header', 'page', 'footer']) if (groups[g]) replaceGroup(g, groups[g]);
+    // The store's palette (custom properties only, built and checked by the server)
+    if (typeof groups.colors === 'string') {
+      let style = document.getElementById('shop-colors');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'shop-colors';
+        document.head.append(style);
+      }
+      style.textContent = groups.colors ? `:root{${groups.colors}}` : '';
+    }
     drawSelection();
     send('shop:rendered');
   }

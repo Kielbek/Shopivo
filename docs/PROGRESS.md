@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Kolory całego szablonu i każdej sekcji; baner w stylu szablonu (2026-11-29)
+
+- **Baner kampanii:** jeden styl — szablonu (bez „Black Week / Wyprzedaż / własne”); kolory każdego elementu osobno: tło, tekst, etykieta i wyróżnienie, tekst etykiety, przycisk, tekst przycisku (puste = kolory szablonu). Nowe pole koloru w edytorze: próbnik, kod HEX, „Szablonu”.
+- **Kolory szablonu (cały sklep):** w edytorze „Kolory szablonu” — role każdego szablonu (Velmira 10, Nordivo 8, Lullora 9, Bawiloo 11: tło strony, tło sekcji, tekst, tekst pomocniczy, kolor główny, akcenty, linie, cena promocyjna…). Zmiana działa w całym sklepie: nagłówek, sekcje, karty produktów, przyciski, koszyk, zamówienie; podgląd na żywo, cofanie, szkic i publikacja jak reszta edytora.
+- **Kolory tej sekcji:** te same role dla jednej sekcji (np. granatowe „Odliczanie do dropu” przy zielonym sklepie).
+- **Szablony:** CSS 4 szablonów przepisany na zmienne (`tools/template-colors.mjs`): role + 186 odcieni (gradienty, najechania, tła) liczonych z koloru roli; bez zmian kolorów wygląd 1:1 jak wcześniej.
+- **Backend:** role w paczce szablonu i w odpowiedzi edytora, walidacja `colors` sklepu i sekcji (tylko role szablonu, `#rrggbb`), puste kolory w ustawieniach; ustawienia usunięte z szablonu są pomijane zamiast blokować zapis (sklepy z dawnym „Styl” banera).
+- **Testy:** `TemplateDocsIT` ✔ (paleta, kolory sekcji, puste kolory, odrzucenia, pominięte stare ustawienie), sklep 43/43 (zmienne, odcienie, każda rola obecna w CSS, wstrzyknięcie odrzucone), panel ✔; E2E na sklepie Velmira: paleta (kolor główny i tło sekcji) zmienia baner, przyciski i karty; sekcja z własnymi kolorami; zapis szkicu, 0 błędów.
+
 ## „Dodaj sekcję”: gotowe podglądy WebP (2026-11-29)
 
 - Kafelki okna „Dodaj sekcję” to teraz obrazki WebP dostarczane z szablonem (`templates/<nazwa>/assets/previews/`, 41 plików, ok. 15 KB każdy) — wczytują się od razu (~20–30 ms), bez renderowania kilkunastu stron naraz. Żywy podgląd zostaje tylko awaryjnie, gdy obrazka brak.
