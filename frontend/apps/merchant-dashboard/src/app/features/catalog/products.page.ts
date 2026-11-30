@@ -1,3 +1,4 @@
+import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
 @Component({
   selector: 'sv-products-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent, StatCardComponent,
     DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +30,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
         <a sv-button routerLink="nowy"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>
       }
     </sv-page-header>
+    <sv-section-tabs section="produkty" />
 
     <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <sv-stat-card [loading]="stats.isLoading()" label="Produkty" icon="products" tone="blue" [value]="stat('products')" caption="Bez zarchiwizowanych" />

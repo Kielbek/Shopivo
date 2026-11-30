@@ -1,3 +1,4 @@
+import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
 
 @Component({
   selector: 'sv-customers-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, SelectComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -34,6 +35,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <a sv-button routerLink="nowy"><svg [lucideIcon]="icons.userPlus" />Dodaj klienta</a>
       }
     </sv-page-header>
+    <sv-section-tabs section="klienci" />
 
     <sv-card class="mt-6" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5 lg:flex-row lg:items-center">

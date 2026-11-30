@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { SectionTabsComponent } from '../store/section-tabs';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { DiscountCodeStatus, DiscountKind, DiscountMethod, DiscountScope, DiscountValueType } from '@shopivo/api-client';
 import { BadgeTone, IconName, formatMoney } from '@shopivo/shared-ui';
-import { StoreContext } from '../store/store-context';
 
 /** The four kinds of discount, as the merchant picks them ("Wybierz typ rabatu"). */
 export const KINDS: { kind: DiscountKind; title: string; text: string; icon: IconName; target: string }[] = [
@@ -86,17 +85,8 @@ export const CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,39}$/;
 /** "Promocje czasowe | Kody rabatowe" — the two kinds of discounts, one area of the panel. */
 @Component({
   selector: 'sv-discount-tabs',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [SectionTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <nav class="mt-4 flex gap-5 border-b border-line text-[13px]" aria-label="Rodzaje rabatów">
-      <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje']" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="!border-ink !text-ink"
-        ariaCurrentWhenActive="page" class="-mb-px border-b-2 border-transparent pb-2.5 font-medium text-ink-muted hover:text-ink">Promocje czasowe</a>
-      <a [routerLink]="['/sklep', ctx.tenantId(), 'promocje', 'kody']" routerLinkActive="!border-ink !text-ink" ariaCurrentWhenActive="page"
-        class="-mb-px border-b-2 border-transparent pb-2.5 font-medium text-ink-muted hover:text-ink">Rabaty i kody</a>
-    </nav>
-  `,
+  template: `<sv-section-tabs section="promocje" />`,
 })
-export class DiscountTabsComponent {
-  protected readonly ctx = inject(StoreContext);
-}
+export class DiscountTabsComponent {}

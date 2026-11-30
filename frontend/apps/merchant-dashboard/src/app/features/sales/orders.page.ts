@@ -1,3 +1,4 @@
+import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -16,13 +17,14 @@ import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, StatCardComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Zamówienia" description="Zamówienia ze sklepu i dodane ręcznie w panelu.">
       @if (canWrite) {<a sv-button routerLink="nowe"><svg [lucideIcon]="icons.plus" />Dodaj zamówienie</a>}
     </sv-page-header>
+    <sv-section-tabs section="zamowienia" />
 
     <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <sv-stat-card [loading]="stats.isLoading()" label="Nowe" icon="orders" tone="violet" [value]="stat('newOrders')" caption="Czekają na realizację" />

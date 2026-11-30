@@ -13,13 +13,13 @@ import { BackIconComponent } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
 import { StoreContext } from './store-context';
 
-type MerchantNavItem = Omit<NavItem, 'children'> & { path?: string; permission?: StorePermission; children?: MerchantNavItem[] };
+export type MerchantNavItem = Omit<NavItem, 'children'> & { path?: string; permission?: StorePermission; children?: MerchantNavItem[] };
 
 /**
  * Merchant navigation. Items without `path` are planned modules (roadmap phases 2–8): they are shown
  * so the information architecture is complete, but are not links.
  */
-const NAV: { title?: string; items: MerchantNavItem[] }[] = [
+export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
   { items: [{ label: 'Przegląd', icon: 'dashboard', path: '', exact: true, permission: 'STORE_READ' }] },
   {
     title: 'Sprzedaż',
@@ -49,7 +49,12 @@ const NAV: { title?: string; items: MerchantNavItem[] }[] = [
     title: 'Sklep internetowy',
     items: [
       { label: 'Wygląd sklepu', icon: 'appearance', path: 'wyglad', permission: 'STORE_READ' },
-      { label: 'Strony i blog', icon: 'pages', path: 'tresci', permission: 'STORE_READ' },
+      { label: 'Strony i blog', icon: 'pages', path: 'tresci', permission: 'STORE_READ', children: [
+        { label: 'Strony', icon: 'pages', path: 'tresci', permission: 'STORE_READ' },
+        { label: 'Blog', icon: 'pen', path: 'blog', permission: 'STORE_READ' },
+        { label: 'Menu sklepu', icon: 'menu', path: 'menu-sklepu', permission: 'STORE_READ' },
+        { label: 'Przekierowania', icon: 'redirect', path: 'przekierowania', permission: 'STORE_READ' },
+      ] },
     ],
   },
 ];

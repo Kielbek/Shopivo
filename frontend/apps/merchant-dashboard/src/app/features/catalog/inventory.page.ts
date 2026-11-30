@@ -1,3 +1,4 @@
+import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -17,11 +18,12 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
 
 @Component({
   selector: 'sv-inventory-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Magazyn" description="Stany wariantów. Każda zmiana jest zapisywana w historii z autorem i powodem." />
+    <sv-section-tabs section="produkty" />
 
     <sv-card class="mt-6" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-center">

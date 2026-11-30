@@ -76,7 +76,12 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
             </a>
           </li>
         } @empty {
-          <li><sv-card><p class="py-6 text-center text-[13px] text-ink-muted">{{ emptyText() }}</p></sv-card></li>
+          <li><sv-card>
+            <sv-empty-state icon="discount" illustration="promotions" [title]="emptyText()"
+              [description]="tab() === 'ENDED' ? 'Zakończone promocje pojawią się tu na 30 dni.' : 'Zaplanuj obniżkę z wyprzedzeniem — ceny zmienią się same o wybranej godzinie.'">
+              @if (canWrite && tab() !== 'ENDED') {<a sv-button routerLink="nowa"><svg [lucideIcon]="icons.plus" />Nowa promocja</a>}
+            </sv-empty-state>
+          </sv-card></li>
         }
       </ul>
       <p class="mt-4 flex items-start gap-2 text-[12.5px] leading-snug text-ink-muted">

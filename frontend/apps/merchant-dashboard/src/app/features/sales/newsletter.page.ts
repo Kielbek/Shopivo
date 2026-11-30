@@ -1,3 +1,4 @@
+import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,7 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: 'success' | 'info'
  */
 @Component({
   selector: 'sv-newsletter-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, InfoTipComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -33,6 +34,7 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: 'success' | 'info'
         <button sv-button variant="secondary" [disabled]="!(counts()['CONFIRMED'] ?? 0)" (click)="export()"><svg [lucideIcon]="icons.download" />Eksport potwierdzonych (CSV)</button>
       }
     </sv-page-header>
+    <sv-section-tabs section="klienci" />
 
     <div class="mt-6 grid gap-3 sm:grid-cols-3">
       @for (s of tiles; track s.status) {

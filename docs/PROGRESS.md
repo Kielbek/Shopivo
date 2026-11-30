@@ -22,6 +22,22 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Jedna nawigacja sekcji: podmenu w pasku bocznym + zakładki nad stroną (2026-11-30)
+
+- **Nowy wspólny komponent `sv-section-tabs`:** zakładki z podkreśleniem pod tytułem strony, tworzone z tego samego menu co pasek boczny, więc oba zawsze się zgadzają. Uwzględnia uprawnienia.
+- **Zakładki pokazują się w sekcjach:**
+  - Zamówienia: Wszystkie zamówienia, Zwroty i reklamacje;
+  - Produkty: Wszystkie produkty, Kategorie i marki, Magazyn, Opinie;
+  - Promocje: Promocje czasowe, Rabaty i kody;
+  - Klienci: Wszyscy klienci, Newsletter;
+  - Strony i blog: Strony, Blog, Menu sklepu, Przekierowania.
+- **Strony i blog:** dostały podmenu w pasku bocznym i własne adresy (`/blog`, `/menu-sklepu`, `/przekierowania`) zamiast `?zakladka=` (stare linki nadal działają). Powrót z wpisu prowadzi do Bloga.
+- **Puste stany:**
+  - nowa ilustracja promocji (czytelna metka z % i zegarem);
+  - nowa ilustracja zespołu;
+  - pusta zakładka promocji i brak zaproszeń w Zespole mają ilustrację, opis i przycisk akcji.
+- **Testy:** panel 96/96; w przeglądarce sprawdzone 14 podstron (aktywna zakładka i pozycja w pasku bocznym), 0 błędów konsoli.
+
 ## Strony i blog — edytor jak w edytorze tekstu (2026-11-30)
 
 - **Edycja strony i wpisu:**

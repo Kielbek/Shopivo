@@ -39,7 +39,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
     } @else {
       <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="!!saving()" [label]="current() ? 'Niezapisane zmiany' : (kind() === 'POST' ? 'Niezapisany wpis' : 'Niezapisana strona')"
         [saveLabel]="current()?.status === 'PUBLISHED' ? 'Zapisz i opublikuj' : 'Zapisz szkic'" (save)="save(current()?.status ?? 'DRAFT')" (discard)="discard()" />
-      <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'tresci']" [parent]="kind() === 'POST' ? 'Blog' : 'Strony'" [icon]="kind() === 'POST' ? 'pen' : 'pages'" [title]="heading()">
+      <sv-edit-header [back]="['/sklep', ctx.tenantId(), kind() === 'POST' ? 'blog' : 'tresci']" [parent]="kind() === 'POST' ? 'Blog' : 'Strony'" [icon]="kind() === 'POST' ? 'pen' : 'pages'" [title]="heading()">
         @if (current(); as e) {
           <sv-badge edit-badge [tone]="e.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ pubLabel(e.status) }}</sv-badge>
         }
@@ -303,7 +303,7 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
   protected discard(): void {
     const e = this.current();
     if (!e) {
-      void this.leave(['/sklep', this.ctx.tenantId(), 'tresci']);
+      void this.leave(['/sklep', this.ctx.tenantId(), this.kind() === 'POST' ? 'blog' : 'tresci']);
       return;
     }
     this.f = { title: e.title, slug: e.slug, excerpt: e.excerpt ?? '', body: e.body, showInFooter: e.showInFooter,
@@ -376,7 +376,7 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
     try {
       await firstValueFrom(this.api.delete(this.ctx.tenantId(), e.id));
       this.toast.success('Usunięto.');
-      await this.leave(['/sklep', this.ctx.tenantId(), 'tresci'], { queryParams: { zakladka: e.kind === 'POST' ? 'blog' : null } });
+      await this.leave(['/sklep', this.ctx.tenantId(), e.kind === 'POST' ? 'blog' : 'tresci']);
     } catch (err) {
       this.confirmDelete.set(false);
       this.error.set(ApiError.from(err).message);

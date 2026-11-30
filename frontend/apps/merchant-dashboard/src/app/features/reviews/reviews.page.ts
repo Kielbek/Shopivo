@@ -1,3 +1,4 @@
+import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -16,11 +17,12 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', AP
 /** Moderation of product reviews written by verified buyers. */
 @Component({
   selector: 'sv-reviews-page',
-  imports: [FormsModule, RouterLink, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, TabsComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Opinie" description="Opinie wystawiają wyłącznie klienci, którzy kupili produkt — zaproszenie wysyłamy e-mailem po zrealizowaniu zamówienia. W sklepie pojawiają się po Twojej akceptacji." />
+    <sv-section-tabs section="produkty" />
     <sv-alert tone="info" class="mt-5">Odrzucaj tylko opinie niezgodne z zasadami (np. obraźliwe, niedotyczące produktu, z danymi osobowymi).
       Ukrywanie opinii tylko dlatego, że są negatywne, jest niedozwoloną praktyką rynkową.</sv-alert>
     <sv-tabs class="mt-5" label="Status opinii" [tabs]="tabs" [active]="tab()" (activeChange)="setTab($any($event))" />

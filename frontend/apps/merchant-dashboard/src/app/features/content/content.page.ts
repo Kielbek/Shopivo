@@ -15,25 +15,26 @@ import { StoreContext } from '../store/store-context';
 import { NavigationEditorComponent } from './navigation-editor';
 import { LegalDocumentsComponent } from './legal-documents';
 import { StarterPagesComponent } from './starter-pages';
+import { SectionTabsComponent } from '../store/section-tabs';
 
 type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
 
 /** Pages (with the legal documents checklist), blog posts and redirects. */
 @Component({
   selector: 'sv-content-page',
-  imports: [FormsModule, RouterLink, DatePipe, NgTemplateOutlet, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, DatePipe, NgTemplateOutlet, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Strony i blog" description="Regulamin, polityka prywatności i inne strony informacyjne, wpisy na blogu, menu sklepu oraz przekierowania starych adresów.">
       @if (canWrite && (tab() === 'strony' || tab() === 'blog')) {
-        <a sv-button [routerLink]="['nowa']" [queryParams]="{ rodzaj: tab() === 'blog' ? 'POST' : 'PAGE' }">
+        <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: tab() === 'blog' ? 'POST' : 'PAGE' }">
           <svg [lucideIcon]="icons.plus" />{{ tab() === 'blog' ? 'Nowy wpis' : 'Nowa strona' }}
         </a>
       }
     </sv-page-header>
 
-    <sv-tabs class="mt-6" label="Rodzaj treści" [tabs]="tabs" [active]="tab()" (activeChange)="setTab($any($event))" />
+    <sv-section-tabs section="tresci" />
 
     @if (tab() === 'strony') {
       <div role="tabpanel" id="panel-strony" aria-labelledby="tab-strony">
@@ -101,7 +102,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
           [title]="query() || status() !== 'all' ? 'Brak wyników' : tab() === 'blog' ? 'Brak wpisów' : 'Brak stron'"
           [description]="query() || status() !== 'all' ? 'Zmień wyszukiwanie lub filtr.' : tab() === 'blog' ? 'Wpisy na blogu pomagają klientom i wyszukiwarkom — opisz nowości, porady, kulisy pracy.' : 'Dodaj np. stronę „O nas” lub „Kontakt” — albo wybierz gotowy wzór powyżej.'">
           @if (canWrite && !query() && status() === 'all' && tab() === 'blog') {
-            <a sv-button [routerLink]="['nowa']" [queryParams]="{ rodzaj: 'POST' }"><svg [lucideIcon]="icons.plus" />Napisz pierwszy wpis</a>
+            <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: 'POST' }"><svg [lucideIcon]="icons.plus" />Napisz pierwszy wpis</a>
           }
         </sv-empty-state>
       } @else {
@@ -111,7 +112,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
               <span class="hidden size-10 shrink-0 place-items-center rounded-[10px] bg-canvas text-ink-soft sm:grid" aria-hidden="true">
                 <svg [lucideIcon]="tab() === 'blog' ? icons.pen : icons.pages" [size]="17" /></span>
               <div class="min-w-0 flex-1">
-                <a [routerLink]="[e.id]" class="font-medium text-ink after:absolute after:inset-0 hover:underline">{{ e.title }}</a>
+                <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="font-medium text-ink after:absolute after:inset-0 hover:underline">{{ e.title }}</a>
                 @if (tab() === 'blog' && e.excerpt) {<p class="mt-0.5 line-clamp-1 text-[12.5px] text-ink-soft">{{ e.excerpt }}</p>}
                 <p class="mt-0.5 truncate text-[12px] text-ink-muted">{{ e.path }} ·
                   {{ e.status === 'PUBLISHED' && e.publishedAt ? 'opublikowano ' + (e.publishedAt | svDate) : 'zmieniono ' + (e.updatedAt | svDate) }}</p>
@@ -127,7 +128,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
   `,
 })
 export class ContentPage {
-  private readonly ctx = inject(StoreContext);
+  protected readonly ctx = inject(StoreContext);
   private readonly api = inject(ContentApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -135,9 +136,9 @@ export class ContentPage {
   protected readonly icons = icons;
   protected readonly canWrite = this.ctx.can('CONTENT_WRITE');
   protected readonly canSeo = this.ctx.can('SEO_WRITE');
-  protected readonly tabs: TabOption[] = [{ id: 'strony', label: 'Strony' }, { id: 'blog', label: 'Blog' }, { id: 'menu', label: 'Menu' }, { id: 'przekierowania', label: 'Przekierowania' }];
 
-  protected readonly tab = signal<Tab>((this.route.snapshot.queryParamMap.get('zakladka') as Tab) || 'strony');
+  /** The sub-page (route data); old links with ?zakladka= still open the right one. */
+  protected readonly tab = signal<Tab>((this.route.snapshot.data['tab'] as Tab) || (this.route.snapshot.queryParamMap.get('zakladka') as Tab) || 'strony');
   protected readonly query = signal('');
   protected from = '';
   protected to = '';
@@ -171,12 +172,6 @@ export class ContentPage {
     return this.tab() === 'blog' ? 'Opublikowany' : 'Opublikowana';
   }
 
-  protected setTab(tab: Tab): void {
-    this.tab.set(tab);
-    this.status.set('all');
-    this.query.set('');
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { zakladka: tab === 'strony' ? null : tab }, replaceUrl: true });
-  }
 
   protected async addRedirect(): Promise<void> {
     this.redirectError.set(null);

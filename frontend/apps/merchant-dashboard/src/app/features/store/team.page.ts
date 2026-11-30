@@ -79,7 +79,10 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
         @if (invitations.isLoading()) {
           <sv-loading />
         } @else if (!invitations.value()?.length) {
-          <sv-empty-state icon="mail" title="Brak oczekujących zaproszeń" />
+          <sv-empty-state icon="mail" illustration="team" title="Brak oczekujących zaproszeń"
+            description="Zaproś wspólnika lub pracownika — każdy dostanie własne konto i uprawnienia wynikające z wybranej roli, np. obsługa zamówień.">
+            <button sv-button variant="secondary" (click)="inviteOpen.set(true)"><svg [lucideIcon]="icons.userPlus" />Zaproś osobę</button>
+          </sv-empty-state>
         } @else {
           <div class="overflow-x-auto px-5 pb-3">
             <table class="sv-table min-w-[560px]">

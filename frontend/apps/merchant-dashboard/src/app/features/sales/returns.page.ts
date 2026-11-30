@@ -1,3 +1,4 @@
+import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -27,11 +28,12 @@ type Filter = 'open' | ReturnStatus | 'all';
  */
 @Component({
   selector: 'sv-returns-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, TabsComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Zwroty i reklamacje" description="Zgłoszenia klientów z kont w sklepie. Klient dostaje e-mail przy każdej zmianie statusu." />
+    <sv-section-tabs section="zamowienia" />
 
     <sv-tabs class="mt-6" label="Status zgłoszeń" [tabs]="tabs" [active]="filter()" (activeChange)="setFilter($any($event))" />
 

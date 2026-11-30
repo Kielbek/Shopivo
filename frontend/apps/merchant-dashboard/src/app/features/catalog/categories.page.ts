@@ -1,3 +1,4 @@
+import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -24,13 +25,14 @@ interface CategoryForm {
 
 @Component({
   selector: 'sv-categories-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, SelectComponent, SeoPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Kategorie i marki" description="Drzewo kategorii (do 5 poziomów) porządkuje katalog i nawigację sklepu.">
       @if (canWrite) {<button sv-button (click)="open(null, null)"><svg [lucideIcon]="icons.folderPlus" />Nowa kategoria</button>}
     </sv-page-header>
+    <sv-section-tabs section="produkty" />
 
     @if (canWrite && starter(); as st) {
       @if (st.missing.length) {
