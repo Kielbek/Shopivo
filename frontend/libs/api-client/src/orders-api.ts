@@ -12,6 +12,8 @@ export interface OrderCustomerInput {
   termsAccepted: boolean; marketingConsent: boolean;
 }
 
+export interface FreeShippingRule { fromMinor: number | null; methodIds: string[]; }
+
 export interface ShippingInput {
   name: string; description: string | null; type: ShippingType; priceMinor: number; freeFromMinor: number | null; active: boolean;
   position: number | null; version: number; carrier: string | null;
@@ -89,6 +91,15 @@ export class OrdersApi {
 
   shippingMethods(t: string): Observable<ShippingMethod[]> {
     return this.http.get<ShippingMethod[]>(`${this.base(t)}/shipping-methods`);
+  }
+
+  /** The store's free-shipping rule: one threshold (null = off) for the listed methods. */
+  freeShipping(t: string): Observable<FreeShippingRule> {
+    return this.http.get<FreeShippingRule>(`${this.base(t)}/shipping-methods/free-shipping`);
+  }
+
+  setFreeShipping(t: string, rule: FreeShippingRule): Observable<FreeShippingRule> {
+    return this.http.put<FreeShippingRule>(`${this.base(t)}/shipping-methods/free-shipping`, rule);
   }
 
   createShipping(t: string, input: ShippingInput): Observable<ShippingMethod> {

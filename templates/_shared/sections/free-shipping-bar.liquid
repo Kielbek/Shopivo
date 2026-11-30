@@ -5,7 +5,7 @@
 {%- endcomment -%}
 {%- assign from = shop.free_shipping_from -%}
 {%- if from == nil -%}
-{%- render 'shop-editor-notice', title: 'Pasek darmowej dostawy jest ukryty', text: 'Żadna aktywna metoda dostawy nie ma progu darmowej dostawy. Ustaw go w Ustawienia → Wysyłka („Darmowa od”), a pasek pokaże się sam z właściwą kwotą.' -%}
+{%- render 'shop-editor-notice', title: 'Pasek darmowej dostawy jest ukryty', text: 'Sklep nie ma progu darmowej dostawy. Ustaw go w Ustawienia → Wysyłka → Darmowa dostawa, a pasek pokaże się sam z właściwą kwotą.' -%}
 {%- else -%}
 {%- assign s = section.settings -%}
 {%- assign subtotal = cart.subtotal | default: 0 -%}

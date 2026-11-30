@@ -11,7 +11,7 @@ import { BrandLogoComponent } from './brand-logo';
 
 interface Draft { values: Record<string, string>; sandbox: boolean; }
 /** One delivery kind of a service in the picker: ticked or not, with its price. */
-interface Pick { on: boolean; price: string; freeFrom: string; name: string; }
+interface Pick { on: boolean; price: string; name: string; }
 
 /**
  * Carrier connections. Aggregators (Furgonetka — sign-in, Apaczka — App ID/Secret) give many couriers at once: after
@@ -133,7 +133,7 @@ interface Pick { on: boolean; price: string; freeFrom: string; name: string; }
               @if (!only()) {<sv-brand-logo [brand]="c.id" [name]="c.name" class="h-9 w-20" />}
               <div class="min-w-0 flex-1">
                 <h3 class="text-[14px] font-semibold text-ink">Kurierzy z konta {{ c.name }}</h3>
-                <p class="text-[12.5px] text-ink-muted">Zaznacz, z czego korzystasz, i podaj cenę dla klienta (brutto). Każda pozycja to gotowy sposób dostawy w sklepie.</p>
+                <p class="text-[12.5px] text-ink-muted">Zaznacz, z czego korzystasz, i podaj cenę dla klienta (brutto). Każda pozycja to gotowy sposób dostawy w sklepie; darmową dostawę od kwoty ustawiasz raz w Wysyłce.</p>
               </div>
               <button type="button" class="text-[13px] text-ink-muted hover:text-ink" (click)="openId.set(null)">Zamknij</button>
             </div>
@@ -159,12 +159,10 @@ interface Pick { on: boolean; price: string; freeFrom: string; name: string; }
                           </label>
                           @if (p.on) {
                             <div class="mt-3 grid grid-cols-2 gap-2">
-                              <sv-field label="Cena" [for]="'p-' + v.service.id + type">
-                                <input [id]="'p-' + v.service.id + type" class="sv-input" inputmode="decimal" placeholder="0,00" [ngModel]="p.price"
-                                  (ngModelChange)="setPick(v.service.id, type, { price: $event })" /></sv-field>
-                              <sv-field label="Darmowa od" [for]="'f-' + v.service.id + type" [optional]="true">
-                                <input [id]="'f-' + v.service.id + type" class="sv-input" inputmode="decimal" placeholder="np. 200,00" [ngModel]="p.freeFrom"
-                                  (ngModelChange)="setPick(v.service.id, type, { freeFrom: $event })" /></sv-field>
+                              <sv-field label="Cena (brutto)" [for]="'p-' + v.service.id + type">
+                                <div class="relative"><input [id]="'p-' + v.service.id + type" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [ngModel]="p.price"
+                                  (ngModelChange)="setPick(v.service.id, type, { price: $event })" />
+                                  <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div></sv-field>
                               <sv-field class="col-span-2" label="Nazwa w sklepie" [for]="'n-' + v.service.id + type">
                                 <input [id]="'n-' + v.service.id + type" class="sv-input" maxlength="100" [ngModel]="p.name"
                                   (ngModelChange)="setPick(v.service.id, type, { name: $event })" /></sv-field>
@@ -323,8 +321,8 @@ export class CarrierAccountsComponent {
         for (const type of v.service.types) {
           const m = v.methods.find((x) => x.type === type && x.active);
           picks[key(v.service.id, type)] = m
-            ? { on: true, price: moneyInput(m.priceMinor), freeFrom: m.freeFromMinor === null ? '' : moneyInput(m.freeFromMinor), name: m.name }
-            : { on: false, price: '', freeFrom: '', name: type === 'PARCEL_LOCKER' ? `${v.service.name} — odbiór w punkcie` : `${v.service.name} — kurier` };
+            ? { on: true, price: moneyInput(m.priceMinor), name: m.name }
+            : { on: false, price: '', name: type === 'PARCEL_LOCKER' ? `${v.service.name} — odbiór w punkcie` : `${v.service.name} — kurier` };
         }
       }
       this.picks.set(picks);
@@ -337,7 +335,7 @@ export class CarrierAccountsComponent {
   }
 
   protected pick(serviceId: string, type: ShippingType): Pick {
-    return this.picks()[key(serviceId, type)] ?? { on: false, price: '', freeFrom: '', name: '' };
+    return this.picks()[key(serviceId, type)] ?? { on: false, price: '', name: '' };
   }
 
   protected setPick(serviceId: string, type: ShippingType, change: Partial<Pick>): void {
@@ -351,12 +349,11 @@ export class CarrierAccountsComponent {
         const p = this.pick(v.service.id, type);
         if (!p.on) continue;
         const price = parseMoney(p.price);
-        const free = p.freeFrom.trim() ? parseMoney(p.freeFrom) : null;
-        if (price === undefined || price === null || free === undefined) {
+        if (price === undefined || price === null) {
           this.errors.update((e) => ({ ...e, [c.id]: `Podaj poprawną cenę dla „${p.name || v.service.name}”.` }));
           return;
         }
-        choices.push({ serviceId: v.service.id, type, name: p.name.trim() || null, priceMinor: price, freeFromMinor: free });
+        choices.push({ serviceId: v.service.id, type, name: p.name.trim() || null, priceMinor: price });
       }
     }
     await this.run(c.id, 'services', async () => {

@@ -22,6 +22,35 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Darmowa dostawa w jednym miejscu, nowe okna sposobu dostawy i zmiany stanu (2026-11-30)
+
+- **Darmowa dostawa — jeden próg dla sklepu (Wysyłka → „Darmowa dostawa”):**
+  - przełącznik, kwota i lista sposobów dostawy, których dotyczy (domyślnie płatne, bez odbioru osobistego);
+  - zapis jednym żądaniem `PUT /tenants/{t}/shipping-methods/free-shipping` (`GET` czyta regułę), w transakcji; próg zostaje na metodach, więc koszyk, checkout i pasek w sklepie liczą tak samo jak dotąd;
+  - nowy sposób dostawy (ręczny i z wyboru kurierów w Integracjach) dostaje próg sklepu sam;
+  - zniknęły osobne pola „Darmowa od” w oknie sposobu dostawy i przy kurierach;
+  - darmowa dostawa czasowa i z kodem zostaje w Rabatach (link w sekcji).
+- **Okno „Nowy sposób dostawy”:**
+  - rodzaj jako kafelki z ikonami, nazwa z podpowiedzią dla rodzaju, cena z „zł”, czas dostawy zamiast ogólnego „opisu”;
+  - przewoźnik tylko gdy jest połączony — inaczej link do Integracji (był nieaktualny tekst „połącz przewoźnika wyżej na tej stronie”);
+  - opcja „Darmowa od X zł (próg sklepu)”.
+- **Okno zmiany stanu w Magazynie:**
+  - stan i dostępne sztuki na górze;
+  - wybór „Przyjmij / Wydaj / Ustaw stan” z opisem, przyciski −/+ i podgląd „10 → 15”;
+  - ostrzeżenie przy wydaniu ponad stan lub poniżej rezerwacji;
+  - powody pasujące do rodzaju zmiany (ustawienie stanu = inwentaryzacja);
+  - próg niskiego stanu jako zwinięta opcja „Alert o niskim stanie” z prawdziwym opisem (dostępne ≤ próg).
+- **Przegląd innych miejsc:**
+  - nieaktualne komunikaty backendu „Wysyłka → Przewoźnicy” → „Ustawienia → Integracje”;
+  - podpowiedź w pasku darmowej dostawy w edytorze;
+  - DEPLOYMENT.md;
+  - podgląd Google w oknie kategorii pokazywał „Nazwa produktu / Produkt” — teraz „Nazwa kategorii / Kategoria”;
+  - szersze okna kategorii (560 px), sposobu dostawy (520 px) i danych do dokumentów prawnych (600 px).
+- **Testy:**
+  - `OrdersIT.freeShippingIsOneRuleForChosenMethods` (próg dla wybranych metod, odmowa bez metod, metoda innego sklepu = 404, wyłączenie, izolacja); `CourierAggregatorsIT` i `ProductReleaseIT` przechodzą;
+  - panel 96/96, witryna 33/33;
+  - zrzuty okien i zapis progu sprawdzone w przeglądarce, 0 błędów konsoli.
+
 ## Integracje jako katalog (2026-11-30)
 
 - **Katalog (`/sklep/{id}/integracje`):**

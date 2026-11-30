@@ -27,7 +27,7 @@ interface Form {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Data used by the templates -->
-    <sv-dialog heading="Dane w dokumentach prawnych" [open]="!!form()" (closed)="closeForm()">
+    <sv-dialog heading="Dane w dokumentach prawnych" [width]="600" [open]="!!form()" (closed)="closeForm()">
       @if (form(); as f) {
         <form id="legal-form" class="space-y-6" (submit)="$event.preventDefault(); saveForm()" novalidate>
           @if (formError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}

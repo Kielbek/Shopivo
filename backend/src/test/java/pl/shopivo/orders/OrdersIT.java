@@ -300,6 +300,35 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void freeShippingIsOneRuleForChosenMethods() throws Exception {
+        Shop a = shop(3);
+        Shop b = shop(3);
+        var pickup = a.owner().post(base(a.tenant()) + "/shipping-methods", Map.of("name", "Odbiór osobisty", "type", "PICKUP", "priceMinor", 0,
+                "active", true, "version", 0));
+        String pickupId = pickup.json().get("id").asString();
+        // The courier keeps its threshold, the pickup gets none; the rule reads back as one threshold
+        var set = a.owner().put(base(a.tenant()) + "/shipping-methods/free-shipping", Map.of("fromMinor", 20000, "methodIds", List.of(a.shippingId())));
+        assertThat(set.status()).as(set.body()).isEqualTo(200);
+        assertThat(set.json().get("fromMinor").asLong()).isEqualTo(20000);
+        assertThat(set.json().get("methodIds").get(0).asString()).isEqualTo(a.shippingId());
+        var methods = a.owner().get(base(a.tenant()) + "/shipping-methods").json();
+        for (var m : methods) {
+            if (m.get("id").asString().equals(a.shippingId())) assertThat(m.get("freeFromMinor").asLong()).isEqualTo(20000);
+            if (m.get("id").asString().equals(pickupId)) assertThat(m.get("freeFromMinor").isNull()).isTrue();
+        }
+        // No methods with a threshold is refused; another store's method is unknown
+        assertThat(a.owner().put(base(a.tenant()) + "/shipping-methods/free-shipping", Map.of("fromMinor", 1000, "methodIds", List.of())).status()).isEqualTo(422);
+        assertThat(a.owner().put(base(a.tenant()) + "/shipping-methods/free-shipping",
+                Map.of("fromMinor", 1000, "methodIds", List.of(b.shippingId()))).status()).isEqualTo(404);
+        // Switched off: no method ships free
+        var off = new java.util.HashMap<String, Object>();
+        off.put("fromMinor", null);
+        off.put("methodIds", List.of());
+        assertThat(a.owner().put(base(a.tenant()) + "/shipping-methods/free-shipping", off).json().get("fromMinor").isNull()).isTrue();
+        assertThat(b.owner().get(base(b.tenant()) + "/shipping-methods/free-shipping").json().get("fromMinor").asLong()).isEqualTo(50000);
+    }
+
+    @Test
     void ordersAndCartsAreIsolatedBetweenStores() throws Exception {
         Shop a = shop(3);
         Shop b = shop(3);

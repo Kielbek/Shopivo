@@ -214,7 +214,7 @@ public class CarrierAccounts {
     }
 
     /** One ticked delivery: a service in one delivery kind, with its price in the store. */
-    public record ServiceChoice(String serviceId, pl.shopivo.orders.OrderModel.ShippingType type, String name, long priceMinor, Long freeFromMinor) {
+    public record ServiceChoice(String serviceId, pl.shopivo.orders.OrderModel.ShippingType type, String name, long priceMinor) {
     }
 
     /** Services available on the connected account (live from the carrier) and the store's shipping methods for them. */
@@ -281,7 +281,9 @@ public class CarrierAccounts {
                 String ref = adapter.id() + ":" + c.serviceId();
                 String name = c.name() == null || c.name().isBlank() ? defaultName(byId.get(c.serviceId()), c.type()) : c.name().strip();
                 var match = methods.list(false).stream().filter(m -> ref.equals(m.carrier()) && m.type() == c.type()).findFirst();
-                var input = new ShippingMethods.ShippingInput(name, null, c.type(), c.priceMinor(), c.freeFromMinor(), true,
+                // free shipping is the store's rule (Wysyłka → Darmowa dostawa): kept on update, applied to a new courier
+                Long freeFrom = match.isPresent() ? match.get().freeFromMinor() : methods.freeShipping().fromMinor();
+                var input = new ShippingMethods.ShippingInput(name, null, c.type(), c.priceMinor(), freeFrom, true,
                         match.map(pl.shopivo.orders.OrderModel.ShippingMethodView::position).orElse(null),
                         match.map(pl.shopivo.orders.OrderModel.ShippingMethodView::version).orElse(0L), ref);
                 if (match.isPresent()) methods.update(match.get().id(), input);

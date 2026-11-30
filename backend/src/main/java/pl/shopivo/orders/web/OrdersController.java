@@ -175,6 +175,18 @@ class OrdersController {
         return shipping.create(input);
     }
 
+    @GetMapping("/shipping-methods/free-shipping")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    ShippingMethods.FreeShipping freeShipping(@PathVariable UUID tenantId) {
+        return shipping.freeShipping();
+    }
+
+    @PutMapping("/shipping-methods/free-shipping")
+    @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
+    ShippingMethods.FreeShipping setFreeShipping(@PathVariable UUID tenantId, @RequestBody ShippingMethods.FreeShipping input) {
+        return shipping.setFreeShipping(input);
+    }
+
     @PutMapping("/shipping-methods/{id}")
     @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
     ShippingMethodView updateShipping(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody ShippingMethods.ShippingInput input) {

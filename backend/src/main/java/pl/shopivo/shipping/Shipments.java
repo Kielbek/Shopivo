@@ -82,7 +82,7 @@ public class Shipments {
             throw new BusinessRuleException("NO_CARRIER", "Sposób dostawy tego zamówienia nie jest powiązany z przewoźnikiem.");
         }
         var active = tx.execute(s -> accounts.active(order.shippingCarrier()))
-                .orElseThrow(() -> new BusinessRuleException("CARRIER_DISABLED", "Konto przewoźnika jest wyłączone (Wysyłka → Przewoźnicy)."));
+                .orElseThrow(() -> new BusinessRuleException("CARRIER_DISABLED", "Konto przewoźnika jest wyłączone — włączysz je w Ustawienia → Integracje."));
         boolean locker = order.pickupPoint() != null;
         if (!locker && order.shippingAddress() == null) throw new BusinessRuleException("NO_ADDRESS", "Zamówienie nie ma adresu dostawy.");
         ShippingType type = locker ? ShippingType.PARCEL_LOCKER : ShippingType.COURIER;

@@ -160,7 +160,7 @@ interface CategoryForm {
       </ng-container>
     </sv-dialog>
 
-    <sv-dialog [heading]="form()?.id ? 'Edytuj kategorię' : 'Nowa kategoria'" [open]="!!form()" (closed)="close()">
+    <sv-dialog [heading]="form()?.id ? 'Edytuj kategorię' : 'Nowa kategoria'" [width]="560" [open]="!!form()" (closed)="close()">
       @if (form(); as f) {
         <form id="category-form" class="space-y-4" (ngSubmit)="save()">
           @if (error(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}

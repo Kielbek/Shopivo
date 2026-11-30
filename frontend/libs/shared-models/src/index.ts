@@ -514,7 +514,7 @@ export interface CarrierAccount {
 }
 export interface CarrierServiceLinkedMethod { id: string; type: ShippingType; name: string; priceMinor: number; freeFromMinor: number | null; active: boolean; }
 export interface CarrierServiceView { service: CarrierService; methods: CarrierServiceLinkedMethod[]; }
-export interface CarrierServiceChoice { serviceId: string; type: ShippingType; name: string | null; priceMinor: number; freeFromMinor: number | null; }
+export interface CarrierServiceChoice { serviceId: string; type: ShippingType; name: string | null; priceMinor: number; }
 /** Stripe Connect status of the store (platform readiness + the connected account as Stripe reports it). */
 export interface StripeConnectStatus {
   platformConfigured: boolean; testMode: boolean; connected: boolean; chargesEnabled: boolean; payoutsEnabled: boolean; detailsSubmitted: boolean;

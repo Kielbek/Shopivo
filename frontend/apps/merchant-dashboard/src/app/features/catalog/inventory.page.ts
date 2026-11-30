@@ -7,17 +7,18 @@ import { ApiError, CatalogApi } from '@shopivo/api-client';
 import { InventoryRow, MOVEMENT_REASON_LABELS, MovementReason } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, FieldComponent,
-  LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, icons,
+  LoadingComponent, PageHeaderComponent, IconName, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
-const MANUAL_REASONS: MovementReason[] = ['RECEIPT', 'ADJUSTMENT', 'CORRECTION', 'DAMAGE', 'RETURN'];
+type Mode = 'ADD' | 'REMOVE' | 'SET';
+const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'ADJUSTMENT'], REMOVE: ['DAMAGE', 'ADJUSTMENT'], SET: ['CORRECTION'] };
 
 @Component({
   selector: 'sv-inventory-page',
   imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, SelectComponent, TabsComponent, DatePipe],
+    AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Magazyn" description="Stany wariantów. Każda zmiana jest zapisywana w historii z autorem i powodem." />
@@ -92,23 +93,71 @@ const MANUAL_REASONS: MovementReason[] = ['RECEIPT', 'ADJUSTMENT', 'CORRECTION',
 
     <sv-dialog [heading]="'Zmiana stanu: ' + (adjusting()?.productName ?? '')" [open]="!!adjusting()" (closed)="adjusting.set(null)">
       @if (adjusting(); as r) {
-        <form id="adjust-form" class="space-y-4" (ngSubmit)="adjust()">
-          <p class="text-[13px] text-ink-soft">{{ r.variantTitle || 'Wariant domyślny' }} · teraz na stanie: <strong class="text-ink">{{ r.onHand }}</strong>
-            @if (r.reserved) {, zarezerwowane: {{ r.reserved }}}</p>
-          <sv-tabs label="Rodzaj zmiany" [tabs]="modes" [(active)]="mode" />
-          <div class="grid gap-4 sm:grid-cols-2">
-            <sv-field [label]="mode() === 'SET' ? 'Nowy stan' : 'Ilość'" for="adj-qty">
-              <input id="adj-qty" name="qty" type="number" min="0" class="sv-input" required [(ngModel)]="quantity" />
-            </sv-field>
-            <sv-field label="Powód" for="adj-reason">
-              <sv-select inputId="adj-reason" name="reason" [options]="reasonOptions" [(ngModel)]="reason" ariaLabel="Powód" />
-            </sv-field>
+        <form id="adjust-form" class="space-y-5 pb-1" (ngSubmit)="adjust()">
+          <div class="flex items-center gap-4 rounded-[14px] bg-canvas px-4 py-3">
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[13px] font-medium text-ink">{{ r.variantTitle || 'Wariant domyślny' }}</p>
+              <p class="text-[12px] text-ink-muted">@if (r.reserved) {Zarezerwowane w zamówieniach: {{ r.reserved }} · }Dostępne do sprzedaży: {{ r.onHand - r.reserved }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11.5px] uppercase tracking-[0.05em] text-ink-muted">Na stanie</p>
+              <p class="text-[22px] font-semibold tabular-nums leading-7 text-ink">{{ r.onHand }}</p>
+            </div>
           </div>
-          <sv-field label="Notatka" for="adj-note" [optional]="true"><input id="adj-note" name="note" class="sv-input" maxlength="300" placeholder="np. faktura FV/12/2026" [(ngModel)]="note" /></sv-field>
-          <p class="text-[13px] text-ink-soft">Po zmianie: <strong class="text-ink tabular-nums">{{ resultFor(adjusting()!) }}</strong> szt.</p>
-          <sv-field label="Próg niskiego stanu" for="adj-threshold" hint="Poniżej tej liczby wariant trafi na listę do uzupełnienia.">
-            <input id="adj-threshold" name="threshold" type="number" min="0" class="sv-input sm:w-40" [(ngModel)]="threshold" />
-          </sv-field>
+
+          <fieldset>
+            <legend class="mb-2 text-[13px] font-medium text-ink">Co chcesz zrobić?</legend>
+            <div class="grid grid-cols-3 gap-2">
+              @for (m of modeCards; track m.id) {
+                <label class="flex cursor-pointer flex-col items-start gap-1 rounded-[12px] border px-3 py-2.5 transition-colors"
+                  [class]="mode() === m.id ? 'border-ink bg-[#FAFBF9]' : 'border-line hover:border-ink/30'">
+                  <input type="radio" class="sr-only" name="mode" [value]="m.id" [checked]="mode() === m.id" (change)="setMode(m.id)" />
+                  <span class="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><svg [lucideIcon]="icons[m.icon]" [size]="15" />{{ m.label }}</span>
+                  <span class="text-[11.5px] leading-4 text-ink-muted">{{ m.hint }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <div>
+            <label for="adj-qty" class="text-[13px] font-medium text-ink">{{ mode() === 'SET' ? 'Ile sztuk jest naprawdę?' : mode() === 'ADD' ? 'Ile sztuk przyjmujesz?' : 'Ile sztuk wydajesz?' }}</label>
+            <div class="mt-2 flex items-center gap-3">
+              <div class="flex items-center rounded-[12px] border border-line">
+                <button type="button" class="grid size-10 place-items-center text-ink-soft hover:text-ink disabled:opacity-40" aria-label="Mniej" [disabled]="(+quantity! || 0) <= 0" (click)="step(-1)"><svg [lucideIcon]="icons.minus" [size]="16" /></button>
+                <input id="adj-qty" name="qty" type="number" min="0" inputmode="numeric" class="h-10 w-20 border-x border-line bg-transparent text-center text-[15px] font-semibold tabular-nums outline-none" placeholder="0" [(ngModel)]="quantity" />
+                <button type="button" class="grid size-10 place-items-center text-ink-soft hover:text-ink" aria-label="Więcej" (click)="step(1)"><svg [lucideIcon]="icons.plus" [size]="16" /></button>
+              </div>
+              <p class="text-[13px] text-ink-soft" aria-live="polite">Stan: <span class="tabular-nums">{{ r.onHand }}</span> →
+                <strong class="tabular-nums" [class]="resultFor(r) < 0 ? 'text-danger-ink' : resultFor(r) === r.onHand ? 'text-ink' : resultFor(r) > r.onHand ? 'text-success-ink' : 'text-warning-ink'">{{ resultFor(r) }}</strong> szt.</p>
+            </div>
+            @if (resultFor(r) < 0) {<p class="mt-1.5 text-[12px] text-danger-ink">Nie możesz wydać więcej, niż jest na stanie ({{ r.onHand }}).</p>}
+            @else if (resultFor(r) < r.reserved) {<p class="mt-1.5 text-[12px] text-warning-ink">Stan będzie niższy niż sztuki zarezerwowane w zamówieniach ({{ r.reserved }}).</p>}
+          </div>
+
+          @if (mode() !== 'SET') {
+            <fieldset>
+              <legend class="mb-2 text-[13px] font-medium text-ink">Powód</legend>
+              <div class="flex flex-wrap gap-1.5">
+                @for (o of reasonsFor(); track o) {
+                  <label class="cursor-pointer rounded-full border px-3 py-1.5 text-[12.5px] transition-colors"
+                    [class]="reason === o ? 'border-ink bg-ink text-white' : 'border-line text-ink-soft hover:border-ink/30'">
+                    <input type="radio" class="sr-only" name="reason" [value]="o" [(ngModel)]="reason" />{{ reasons[o] }}</label>
+                }
+              </div>
+            </fieldset>
+          }
+          <sv-field label="Notatka" for="adj-note" [optional]="true"><input id="adj-note" name="note" class="sv-input" maxlength="300" [placeholder]="mode() === 'ADD' ? 'np. faktura FV/12/2026' : mode() === 'REMOVE' ? 'np. pęknięte opakowanie' : 'np. inwentaryzacja 30.11'" [(ngModel)]="note" /></sv-field>
+
+          <details class="group rounded-[12px] border border-line px-4 py-3" [open]="thresholdOpen">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-[13px] text-ink">
+              <span class="flex items-center gap-2"><svg [lucideIcon]="icons.bell" [size]="15" class="text-ink-muted" />Alert o niskim stanie</span>
+              <span class="text-[12.5px] text-ink-muted">przy {{ threshold }} szt. i mniej</span>
+            </summary>
+            <div class="mt-3 flex items-center gap-3">
+              <input id="adj-threshold" name="threshold" type="number" min="0" class="sv-input w-24" aria-label="Próg niskiego stanu" [(ngModel)]="threshold" />
+              <p class="text-[12px] text-ink-muted">Gdy dostępnych sztuk będzie tyle lub mniej, wariant pojawi się na liście „Niski stan” i na pulpicie.</p>
+            </div>
+          </details>
           @if (adjustError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
         </form>
       }
@@ -156,15 +205,19 @@ export class InventoryPage implements OnInit {
   /** Optional `?q=` from the product editor link. */
   readonly q = input<string>();
 
-  protected readonly modes: TabOption[] = [{ id: 'ADD', label: 'Przyjmij' }, { id: 'REMOVE', label: 'Wydaj' }, { id: 'SET', label: 'Ustaw stan' }];
-  protected readonly reasonOptions: SelectOption[] = MANUAL_REASONS.map((r) => ({ value: r, label: MOVEMENT_REASON_LABELS[r] }));
+  protected readonly modeCards: { id: Mode; label: string; hint: string; icon: IconName }[] = [
+    { id: 'ADD', label: 'Przyjmij', hint: 'Dostawa, zwrot', icon: 'plus' },
+    { id: 'REMOVE', label: 'Wydaj', hint: 'Uszkodzenie, strata', icon: 'minus' },
+    { id: 'SET', label: 'Ustaw stan', hint: 'Po policzeniu', icon: 'check' },
+  ];
 
   protected readonly query = signal('');
   protected readonly lowOnly = signal(false);
   protected readonly page = signal(0);
   protected readonly adjusting = signal<InventoryRow | null>(null);
   protected readonly historyOf = signal<InventoryRow | null>(null);
-  protected readonly mode = signal('ADD');
+  protected readonly mode = signal<Mode>('ADD');
+  protected thresholdOpen = false;
   protected readonly busy = signal(false);
   protected readonly adjustError = signal<string | null>(null);
   protected quantity: number | null = null;
@@ -190,7 +243,22 @@ export class InventoryPage implements OnInit {
     return this.mode() === 'SET' ? q : this.mode() === 'ADD' ? r.onHand + q : r.onHand - q;
   }
 
+  /** Reasons that fit the kind of change (setting the counted stock is always a stocktake). */
+  protected reasonsFor(): MovementReason[] {
+    return REASONS[this.mode()];
+  }
+
+  protected setMode(m: Mode): void {
+    this.mode.set(m);
+    this.reason = REASONS[m][0];
+  }
+
+  protected step(d: number): void {
+    this.quantity = Math.max(0, (Number(this.quantity) || 0) + d);
+  }
+
   protected openAdjust(r: InventoryRow): void {
+    this.thresholdOpen = false;
     this.quantity = null;
     this.note = '';
     this.mode.set('ADD');
@@ -223,7 +291,11 @@ export class InventoryPage implements OnInit {
       const t = this.ctx.tenantId();
       if (this.quantity !== null && String(this.quantity) !== '') {
         const delta = this.mode() === 'SET' ? q : this.mode() === 'ADD' ? q : -q;
-        await firstValueFrom(this.api.adjust(t, r.variantId, this.mode() === 'SET' ? 'SET' : 'DELTA', delta, this.reason, this.note.trim() || null));
+        if (this.resultFor(r) < 0) {
+          this.adjustError.set(`Na stanie jest ${r.onHand} szt. — nie możesz wydać więcej.`);
+          return;
+        }
+        await firstValueFrom(this.api.adjust(t, r.variantId, this.mode() === 'SET' ? 'SET' : 'DELTA', delta, this.mode() === 'SET' ? 'CORRECTION' : this.reason, this.note.trim() || null));
       }
       if (thresholdChanged) await firstValueFrom(this.api.setThreshold(t, r.variantId, Number(this.threshold)));
       this.toast.success('Zapisano stan magazynowy.');

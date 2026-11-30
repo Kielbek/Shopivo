@@ -91,6 +91,43 @@ public class ShippingMethods {
         return get(id);
     }
 
+    /** The store's free-shipping rule: one threshold and the methods it covers. */
+    public record FreeShipping(Long fromMinor, List<UUID> methodIds) {
+    }
+
+    /**
+     * Free shipping is one rule for the store: the threshold (null = off) applies to the listed methods and no other
+     * (pickup is usually free anyway, a pallet courier may never be). Stored on each method, which is what checkout reads.
+     */
+    @Transactional
+    public FreeShipping setFreeShipping(FreeShipping in) {
+        Long from = in.fromMinor();
+        if (from != null && (from < 0 || from > 100_000_000)) throw new BusinessRuleException("INVALID_PRICE", "Nieprawidłowa kwota darmowej dostawy.");
+        List<UUID> ids = in.methodIds() == null ? List.of() : in.methodIds().stream().distinct().toList();
+        if (from != null && ids.isEmpty()) throw new BusinessRuleException("NO_METHODS", "Zaznacz co najmniej jeden sposób dostawy.");
+        UUID tenant = TenantContext.requireTenantId();
+        List<UUID> own = jdbc.queryForList("select id from shipping_methods where tenant_id = ?", UUID.class, tenant);
+        if (!own.containsAll(ids)) throw new NotFoundException("Nie znaleziono metody dostawy.");
+        for (UUID id : own) {
+            Long value = from != null && ids.contains(id) ? from : null;
+            jdbc.update("""
+                    update shipping_methods set free_from_minor = ?, version = version + 1
+                    where id = ? and tenant_id = ? and free_from_minor is distinct from ?
+                    """, value, id, tenant, value);
+        }
+        return freeShipping();
+    }
+
+    /** The current rule: the lowest threshold in use and the methods that have one. */
+    @Transactional(readOnly = true)
+    public FreeShipping freeShipping() {
+        UUID tenant = TenantContext.requireTenantId();
+        Long from = jdbc.queryForObject("select min(free_from_minor) from shipping_methods where tenant_id = ?", Long.class, tenant);
+        List<UUID> ids = jdbc.queryForList("select id from shipping_methods where tenant_id = ? and free_from_minor is not null order by position",
+                UUID.class, tenant);
+        return new FreeShipping(from, ids);
+    }
+
     @Transactional
     public void delete(UUID id) {
         if (jdbc.update("delete from shipping_methods where id = ? and tenant_id = ?", id, TenantContext.requireTenantId()) == 0) {
@@ -109,7 +146,7 @@ public class ShippingMethods {
         if (carrier != null) {
             ShippingCarriers c = carriers.getIfAvailable();
             if (c == null || !c.enabled().containsKey(carrier)) {
-                throw new BusinessRuleException("CARRIER_NOT_CONNECTED", "Najpierw podłącz i włącz konto przewoźnika (Wysyłka → Przewoźnicy).");
+                throw new BusinessRuleException("CARRIER_NOT_CONNECTED", "Najpierw połącz i włącz konto przewoźnika (Ustawienia → Integracje).");
             }
             if (!c.supports(carrier, in.type())) {
                 throw new BusinessRuleException("CARRIER_UNSUPPORTED", "Ten przewoźnik nie obsługuje wybranego rodzaju dostawy.");

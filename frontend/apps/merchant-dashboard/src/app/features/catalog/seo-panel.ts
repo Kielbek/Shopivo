@@ -128,10 +128,12 @@ export class SeoPanelComponent {
   readonly description = model('');
   protected readonly expanded = signal(false);
 
-  protected readonly autoTitle = computed(() => this.name().trim() || 'Nazwa produktu');
+  /** Placeholder until the merchant types a name — matches what is being edited. */
+  private readonly placeholderName = computed(() => (this.kind() === 'category' ? 'Nazwa kategorii' : 'Nazwa produktu'));
+  protected readonly autoTitle = computed(() => this.name().trim() || this.placeholderName());
   protected readonly autoDescription = computed(() => {
     const own = plain(this.text());
-    return own ? clip(own, 300) : suggestDescription(this.name().trim() || 'Produkt', '', this.storeName(), this.kind());
+    return own ? clip(own, 300) : suggestDescription(this.name().trim() || (this.kind() === 'category' ? 'Kategoria' : 'Produkt'), '', this.storeName(), this.kind());
   });
   protected readonly autoSlug = computed(() => slugify(this.name()) || 'adres-tworzony-z-nazwy');
   protected readonly effectiveTitle = computed(() => this.title().trim() || this.autoTitle());

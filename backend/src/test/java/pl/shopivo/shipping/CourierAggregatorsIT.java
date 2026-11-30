@@ -78,10 +78,10 @@ class CourierAggregatorsIT extends IntegrationTest {
         assertThat(s.owner().put(base(t) + "/carriers/apaczka/services", Map.of("services", List.of(
                 Map.of("serviceId", "21", "type", "PARCEL_LOCKER", "priceMinor", 999)))).code()).isEqualTo("UNSUPPORTED_TYPE");
 
-        // Tick: DPD courier 15,99 zł and InPost lockers 11,99 zł (free from 200 zł) → two ready shipping methods
+        // Tick: DPD courier 15,99 zł and InPost lockers 11,99 zł → two ready shipping methods (free shipping: the store's rule)
         var ticked = s.owner().put(base(t) + "/carriers/apaczka/services", Map.of("services", List.of(
                 Map.of("serviceId", "21", "type", "COURIER", "priceMinor", 1599),
-                new HashMap<>(Map.of("serviceId", "41", "type", "PARCEL_LOCKER", "priceMinor", 1199, "freeFromMinor", 20000, "name", "Paczkomat InPost")))));
+                new HashMap<>(Map.of("serviceId", "41", "type", "PARCEL_LOCKER", "priceMinor", 1199, "name", "Paczkomat InPost")))));
         assertThat(ticked.status()).as(ticked.body()).isEqualTo(200);
         JsonNode methods = s.owner().get(base(t) + "/shipping-methods").json();
         assertThat(methods.toString()).contains("\"carrier\":\"apaczka:21\"", "\"carrier\":\"apaczka:41\"", "Paczkomat InPost", "DPD Classic — kurier");
