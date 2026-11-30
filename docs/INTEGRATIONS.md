@@ -11,7 +11,7 @@ Wszystkie integracje są przetestowane na lokalnych zamiennikach API (`FakeStrip
 ## Płatności — Stripe Connect (platforma Shopivo)
 - Sklep = konto połączone (country PL, pełny panel Stripe; opłaty Stripe płaci sklep, ryzyko ujemnego salda — Stripe:
   domyślne `controller`). Wnioskowane możliwości: karty, transfers, BLIK, Przelewy24.
-- Kreator: `POST /tenants/{t}/online-payments/stripe/connect` → link `account_onboarding` (powrót `…/platnosci?stripe=powrot`,
+- Kreator: `POST /tenants/{t}/online-payments/stripe/connect` → link `account_onboarding` (powrót `…/integracje/stripe?stripe=powrot`,
   wygasły link `?stripe=odswiez` odnawia się sam). Status: `GET …/stripe`, `POST …/stripe/refresh`.
 - Płatność: Checkout Session jako *direct charge* (nagłówek `Stripe-Account`), `client_reference_id` = id próby płatności;
   opcjonalna prowizja platformy `payment_intent_data[application_fee_amount]` (`SHOPIVO_STRIPE_APPLICATION_FEE_BPS`).

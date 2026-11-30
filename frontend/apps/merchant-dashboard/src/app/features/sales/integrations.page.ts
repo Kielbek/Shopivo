@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,7 +11,7 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL } from './integratio
 
 /**
  * Integrations catalogue: every service the store can connect, as tiles with their logo and status, filtered by category
- * or searched. Each tile opens the integration's own page (payments and carriers: their settings pages).
+ * or searched. Each tile opens the integration's own page.
  */
 @Component({
   selector: 'sv-integrations-page',
@@ -78,6 +78,15 @@ export class IntegrationsPage {
   protected readonly pill = STATE_PILL;
   protected readonly category = signal<string>('all');
   protected readonly query = signal('');
+  /** `?kategoria=platnosci|wysylka|…` — opens the catalogue on one category (links from Payments, Shipping). */
+  readonly kategoria = input<string>();
+
+  constructor() {
+    effect(() => {
+      const c = Object.entries(QUERY_CATEGORY).find(([k]) => k === this.kategoria())?.[1];
+      if (c) this.category.set(c);
+    });
+  }
 
   protected readonly statuses = rxResource({
     params: () => ({ t: this.ctx.tenantId(), published: this.ctx.store()?.status === 'PUBLISHED' }),
@@ -104,16 +113,20 @@ export class IntegrationsPage {
   }
 
   protected linkOf(i: IntegrationDef): unknown[] {
-    return ['/sklep', this.ctx.tenantId(), ...(i.route ? [i.route] : ['integracje', i.slug])];
+    return ['/sklep', this.ctx.tenantId(), 'integracje', i.slug];
   }
 
   protected action(i: IntegrationDef, st: IntegrationStatus | null): string {
     if (i.category === 'marketing') return 'Pokaż link do pliku';
     if (st?.state === 'unavailable') return 'Szczegóły';
     if (st?.state === 'on' || st?.state === 'set') return 'Zarządzaj';
-    return i.route === 'platnosci' ? 'Połącz w Płatnościach' : i.route === 'wysylka' ? 'Połącz w Wysyłce' : 'Połącz';
+    return 'Połącz';
   }
 }
+
+const QUERY_CATEGORY: Record<string, IntegrationCategory> = {
+  platnosci: 'payments', wysylka: 'shipping', marketplace: 'marketplaces', ksiegowosc: 'accounting', marketing: 'marketing', klienci: 'customers',
+};
 
 const TAB_LABELS: Record<IntegrationCategory, string> = { ...CATEGORY_LABELS, marketing: 'Marketing' };
 

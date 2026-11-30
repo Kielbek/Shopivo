@@ -339,7 +339,7 @@ public class CarrierAccounts {
         String[] parts = value.split("\\|");
         UUID tenant = UUID.fromString(parts[0]);
         boolean sandbox = Boolean.parseBoolean(parts[2]);
-        String back = properties.appUrl() + "/sklep/" + tenant + "/wysylka";
+        String back = properties.appUrl() + "/sklep/" + tenant + "/integracje/" + parts[1];
         if (!parts[1].equals(carrierId)) return back + "?blad=polaczenie";
         if (error != null || code == null || code.isBlank()) return back + "?blad=anulowano";
         CarrierAdapter adapter = adapter(carrierId);

@@ -87,7 +87,7 @@ public class StoreStripeConnect {
                 tx.executeWithoutResult(s -> saveAccount(tenant, created));
                 auditLog.record(AuditEntry.tenant("store.payments.stripe.account_created", tenant, "payment_provider", null));
             }
-            String base = properties.appUrl() + "/sklep/" + tenant + "/platnosci";
+            String base = properties.appUrl() + "/sklep/" + tenant + "/integracje/stripe";
             return new OnboardingLink(stripe.onboardingLink(accountId, base + "?stripe=odswiez", base + "?stripe=powrot"));
         } catch (GatewayException e) {
             throw new BusinessRuleException("STRIPE_ERROR", "Stripe: " + e.getMessage());

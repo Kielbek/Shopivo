@@ -7,6 +7,8 @@ import { StoreContext } from '../store/store-context';
 import { AllegroComponent } from './allegro';
 import { BaseLinkerComponent } from './baselinker';
 import { BrandLogoComponent } from './brand-logo';
+import { CarrierAccountsComponent } from './carrier-accounts';
+import { OnlinePaymentsComponent } from './online-payments';
 import { GoogleSignInComponent } from './google-sign-in';
 import { CATEGORY_LABELS, integrationBySlug } from './integration-catalog';
 import { InvoicingComponent } from './invoicing';
@@ -16,7 +18,7 @@ import { ProductFeedsComponent } from './product-feeds';
 @Component({
   selector: 'sv-integration-detail-page',
   imports: [EditHeaderComponent, BrandLogoComponent, RouterLink, LucideDynamicIcon,
-    AllegroComponent, BaseLinkerComponent, InvoicingComponent, ProductFeedsComponent, GoogleSignInComponent],
+    OnlinePaymentsComponent, CarrierAccountsComponent, AllegroComponent, BaseLinkerComponent, InvoicingComponent, ProductFeedsComponent, GoogleSignInComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (def(); as d) {
@@ -34,6 +36,13 @@ import { ProductFeedsComponent } from './product-feeds';
 
           <div class="mt-5">
             @switch (d.slug) {
+              @case ('stripe') {<sv-online-payments only="stripe" [stripeReturn]="stripe() ?? null" />}
+              @case ('przelewy24') {<sv-online-payments only="przelewy24" />}
+              @case ('payu') {<sv-online-payments only="payu" />}
+              @case ('tpay') {<sv-online-payments only="tpay" />}
+              @case ('inpost') {<sv-carrier-accounts only="inpost" />}
+              @case ('furgonetka') {<sv-carrier-accounts only="furgonetka" [connected]="polaczono() ?? null" [connectError]="blad() ?? null" />}
+              @case ('apaczka') {<sv-carrier-accounts only="apaczka" />}
               @case ('allegro') {<sv-allegro [heading]="false" [result]="allegro() ?? null" />}
               @case ('baselinker') {<sv-baselinker [heading]="false" />}
               @case ('fakturownia') {<sv-invoicing [heading]="false" />}
@@ -78,10 +87,14 @@ export class IntegrationDetailPage {
   readonly slug = input<string>();
   /** ?allegro= after the Allegro sign-in. */
   readonly allegro = input<string>();
+  /** ?stripe=powrot|odswiez after Stripe's onboarding. */
+  readonly stripe = input<string>();
+  /** ?polaczono= / ?blad= after a carrier's sign-in (Furgonetka). */
+  readonly polaczono = input<string>();
+  readonly blad = input<string>();
 
   protected readonly def = computed(() => {
-    const d = integrationBySlug(this.slug());
-    return d && !d.route ? d : null;
+    return integrationBySlug(this.slug());
   });
 
   constructor() {

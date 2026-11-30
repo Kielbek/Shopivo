@@ -18,10 +18,12 @@ import { BrandLogoComponent } from './brand-logo';
   imports: [FormsModule, LucideDynamicIcon, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent, BrandLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mt-7" aria-labelledby="online-pay-h">
+    <section [class.mt-7]="!only()" [attr.aria-labelledby]="only() ? null : 'online-pay-h'">
+      @if (!only()) {
       <h2 id="online-pay-h" class="text-[14.5px] font-semibold text-ink">Płatności online</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">BLIK, karty i szybkie przelewy. Pieniądze trafiają prosto na Twoje konto u operatora —
         Shopivo ich nie przechowuje. Sklep ma jednego operatora; wybór innego zastępuje poprzedniego.</p>
+      }
 
       @if (overview.isLoading() && !overview.value()) {
         <div class="mt-3"><sv-loading variant="form" /></div>
@@ -30,10 +32,11 @@ import { BrandLogoComponent } from './brand-logo';
       } @else {
         <!-- Current operator -->
         @if (state(); as s) {
-          <div class="sv-card mt-3 flex flex-wrap items-center gap-4 px-5 py-4">
-            <sv-brand-logo [brand]="s.providerId" [name]="s.providerName" class="h-11 w-24" />
+          @if (!only() || s.providerId === only()) {
+          <div class="sv-card flex flex-wrap items-center gap-4 px-5 py-4">
+            @if (!only()) {<sv-brand-logo [brand]="s.providerId" [name]="s.providerName" class="h-11 w-24" />}
             <div class="min-w-0 flex-1">
-              <p class="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">{{ s.providerName }}
+              <p class="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">{{ only() ? 'Połączenie' : s.providerName }}
                 <span class="settings-pill" [class]="s.enabled ? '!bg-success-soft !text-success-ink' : ''">{{ statusLabel(s) }}</span>
                 @if (s.sandbox) {<span class="settings-pill !bg-warning-soft !text-warning-ink">Tryb testowy</span>}
               </p>
@@ -49,14 +52,19 @@ import { BrandLogoComponent } from './brand-logo';
               }
             }
           </div>
+          } @else {
+            <p class="rounded-[10px] bg-canvas px-4 py-3 text-[13px] text-ink-soft">Twój obecny operator to <b class="text-ink">{{ s.providerName }}</b>. Sklep ma jednego operatora — połączenie tego zastąpi obecnego.</p>
+          }
         }
         @if (error(); as e) {<sv-alert tone="error" class="mt-3">{{ e }}</sv-alert>}
 
         <!-- Operators -->
-        <div class="mt-3 grid gap-3 md:grid-cols-2">
+        <div class="grid gap-3" [class.mt-3]="!!state()" [class.md:grid-cols-2]="!only()">
           @for (op of operators(); track op.id) {
             @let current = state()?.providerId === op.id;
-            <article class="sv-card relative flex flex-col p-5" [class.ring-2]="selected() === op.id" [class.ring-ink]="selected() === op.id">
+            @if (!only() || op.connect) {
+            <article class="sv-card relative flex flex-col p-5" [class.ring-2]="!only() && selected() === op.id" [class.ring-ink]="!only() && selected() === op.id">
+              @if (!only()) {
               <div class="flex items-start gap-3">
                 <sv-brand-logo [brand]="op.id" [name]="op.name" class="h-11 w-24" />
                 <div class="min-w-0 flex-1">
@@ -67,12 +75,13 @@ import { BrandLogoComponent } from './brand-logo';
                   <p class="mt-1 text-[12.5px] leading-5 text-ink-soft">{{ op.description }}</p>
                 </div>
               </div>
+              }
               @if (op.id === 'stripe') {
-                <div class="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Metody płatności przez Stripe">
+                <div class="flex flex-wrap items-center gap-1.5" [class.mt-3]="!only()" aria-label="Metody płatności przez Stripe">
                   @for (m of stripeMethods; track m) {<sv-brand-logo [brand]="m" class="h-7 w-14" />}
                 </div>
               }
-              <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+              <div class="flex flex-wrap items-center gap-2" [class]="only() ? 'mt-4' : 'mt-4 border-t border-line pt-4'">
                 @if (op.connect) {
                   @if (!op.available) {
                     <p class="text-[12.5px] text-ink-muted">Wymaga włączenia Stripe Connect na platformie Shopivo (klucz platformy po stronie serwera).</p>
@@ -91,6 +100,7 @@ import { BrandLogoComponent } from './brand-logo';
                 }
               </div>
             </article>
+            }
           }
         </div>
 
@@ -98,9 +108,10 @@ import { BrandLogoComponent } from './brand-logo';
         @if (selectedOperator(); as op) {
           <form class="sv-card mt-3 p-5" (ngSubmit)="save()" aria-labelledby="keys-h">
             <div class="flex items-center gap-3">
-              <sv-brand-logo [brand]="op.id" [name]="op.name" class="h-9 w-20" />
+              @if (!only()) {<sv-brand-logo [brand]="op.id" [name]="op.name" class="h-9 w-20" />}
               <h3 id="keys-h" class="flex-1 text-[14px] font-semibold text-ink">Dane konta {{ op.name }}</h3>
-              <button type="button" class="text-[13px] text-ink-muted hover:text-ink" (click)="selected.set(null)">Zamknij</button>
+              @if (!only()) {<button type="button" class="text-[13px] text-ink-muted hover:text-ink" (click)="selected.set(null)">Zamknij</button>}
+              @else if (op.docsUrl) {<a class="text-[12.5px] text-ink-muted hover:text-ink" [href]="op.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
             </div>
             @if (state() && state()!.providerId !== op.id) {
               <sv-alert tone="warning" class="mt-3">Zapisanie zastąpi obecnego operatora ({{ state()!.providerName }}). Płatności będą wyłączone do czasu sprawdzenia połączenia.</sv-alert>
@@ -139,7 +150,10 @@ export class OnlinePaymentsComponent {
   protected readonly canWrite = this.ctx.can('STORE_SETTINGS_WRITE');
   protected readonly stripeMethods = ['visa', 'mastercard', 'blik', 'przelewy24', 'applepay', 'googlepay'];
 
-  /** `?stripe=powrot|odswiez` after Stripe's onboarding (set by the payments page). */
+  /** One operator only (its own integration page): its status, and for key-based operators the keys form straight away. */
+  readonly only = input<string | null>(null);
+
+  /** `?stripe=powrot|odswiez` after Stripe's onboarding (set by the integration page). */
   readonly stripeReturn = input<string | null>(null);
 
   protected readonly overview = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.overview(params) });
@@ -153,6 +167,7 @@ export class OnlinePaymentsComponent {
 
   /** Stripe first (recommended), the dev simulator last. */
   protected readonly operators = computed<OperatorDescriptor[]>(() => [...(this.overview.value()?.operators ?? [])]
+    .filter((o) => !this.only() || o.id === this.only())
     .sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name)));
   protected readonly selectedOperator = computed(() => this.operators().find((o) => o.id === this.selected() && !o.connect) ?? null);
 
@@ -163,6 +178,16 @@ export class OnlinePaymentsComponent {
       untracked(() => {
         this.state.set(o.current);
         if (o.current) this.sandbox.set(o.current.sandbox);
+      });
+    });
+    // Own page of a key-based operator: the keys form is the page.
+    effect(() => {
+      const op = this.operators()[0];
+      if (!this.only() || !op || op.connect || !this.overview.hasValue()) return;
+      const cur = this.overview.value()?.current;
+      untracked(() => {
+        this.selected.set(op.id);
+        this.sandbox.set(cur?.providerId === op.id ? cur.sandbox : true);
       });
     });
     effect(() => {

@@ -24,11 +24,24 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 ## Integracje jako katalog (2026-11-30)
 
-- **Katalog (`/sklep/{id}/integracje`):** kafelki 14 integracji z prawdziwymi logami, krótkim opisem i statusem (Włączone / Połączono — wyłączone / Nie połączono / Niedostępne). Statusy są czytane z ustawień każdego modułu, a błąd jednego z nich nie psuje strony. Nad kafelkami jest pasek „Działające w Twoim sklepie”, zakładki kategorii (Płatności, Wysyłka, Marketplace'y, Księgowość, Marketing, Klienci) i wyszukiwarka (bez polskich znaków też znajduje).
-- **Strona każdej integracji (`/integracje/{allegro|baselinker|fakturownia|google-merchant|meta|ceneo|logowanie-google}`):** okruszki i nagłówek; obok połączenia i ustawień pasek „Co zyskujesz” i „Czego potrzebujesz” z linkiem do strony serwisu. Nieznany adres pokazuje komunikat z powrotem do katalogu.
-- Płatności (Stripe, Przelewy24, PayU, Tpay) i przewoźnicy (InPost, Furgonetka, Apaczka) mają kafelki w katalogu, a ustawia się je jak dotąd w Płatnościach i Wysyłce — bez dwóch miejsc do konfiguracji.
-- Powrót z logowania Allegro trafia na `/integracje/allegro`; linki z produktu (Allegro) i zamówienia (faktura) prowadzą na strony integracji.
-- **Testy:** `integration-catalog.spec.ts` (unikalne adresy, kategorie, logo każdej integracji); panel 96/96; `AllegroIT` z nowym adresem powrotu. Sprawdzone w przeglądarce: filtry, wyszukiwarka, strony integracji, telefon 390 px bez poziomego przewijania, 0 błędów konsoli.
+- **Katalog (`/sklep/{id}/integracje`):**
+  - kafelki 14 integracji z prawdziwymi logami, krótkim opisem i statusem (Włączone / Połączono — wyłączone / Nie połączono / Niedostępne);
+  - statusy są czytane z ustawień każdego modułu, a błąd jednego z nich nie psuje strony;
+  - pasek „Działające w Twoim sklepie”, zakładki kategorii (Płatności, Wysyłka, Marketplace'y, Księgowość, Marketing, Klienci) i wyszukiwarka (działa też bez polskich znaków);
+  - `?kategoria=platnosci|wysylka|…` otwiera katalog na jednej kategorii.
+- **Strona każdej integracji (`/integracje/{slug}`) — jedyne miejsce wpisywania kluczy i łączenia kont:**
+  - Stripe (kreator Stripe), Przelewy24, PayU, Tpay — formularz kluczy otwarty od razu i ostrzeżenie, że połączenie zastąpi obecnego operatora;
+  - InPost (ID organizacji, token ShipX), Furgonetka (logowanie), Apaczka (App ID/Secret) — dane konta, wybór kurierów i cen;
+  - Allegro, BaseLinker, Fakturownia, Google Zakupy, Facebook i Instagram, Ceneo, logowanie przez Google.
+
+  Obok połączenia jest pasek „Co zyskujesz” i „Czego potrzebujesz” z linkiem do strony serwisu. Nieznany adres pokazuje komunikat z powrotem do katalogu.
+- **Płatności i Wysyłka bez powtórzeń:** zamiast formularzy operatorów i kurierów jest krótka lista z logo, statusem i linkiem „Połącz / Zarządzaj” do strony integracji. Na tych stronach zostały tylko przelew tradycyjny i pobranie (Płatności) oraz sposoby dostawy (Wysyłka).
+- **Powroty z zewnętrznych serwisów trafiają na stronę integracji:** Stripe (`/integracje/stripe?stripe=…`), Furgonetka (`/integracje/furgonetka?polaczono=…`), Allegro (`/integracje/allegro?allegro=…`). Linki z produktu (Allegro) i zamówienia (faktura) też prowadzą na strony integracji.
+- **Testy:**
+  - panel 96/96, w tym `integration-catalog.spec.ts` (unikalne adresy, kategorie, logo każdej integracji);
+  - `StripeConnectIT`, `CourierAggregatorsIT` i `AllegroIT` z nowymi adresami powrotu; `ModularityTests`.
+
+  W przeglądarce sprawdziłem katalog, filtry, wyszukiwarkę, strony integracji płatności i kurierów oraz strony Płatności i Wysyłka; telefon 390 px bez poziomego przewijania, 0 błędów konsoli.
 
 ## Allegro bezpośrednio (2026-11-29)
 

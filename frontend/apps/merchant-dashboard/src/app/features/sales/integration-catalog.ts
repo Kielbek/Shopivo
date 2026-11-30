@@ -1,6 +1,6 @@
 /**
- * The integrations the store can use, for the catalogue (Integracje) and each integration's own page. Payments and
- * carriers are configured on their own settings pages (Płatności, Wysyłka) — their tiles lead there.
+ * The integrations the store can use, for the catalogue (Integracje) and each integration's own page, where it is
+ * connected and set up (keys, sign-in, options). Payments and Shipping only summarise them and link here.
  */
 export type IntegrationCategory = 'payments' | 'shipping' | 'marketplaces' | 'accounting' | 'marketing' | 'customers';
 
@@ -19,8 +19,6 @@ export interface IntegrationDef {
   requires: string;
   /** The service's own site. */
   website: string;
-  /** Configured elsewhere in the panel (payments, shipping) — the tile leads there. */
-  route?: 'platnosci' | 'wysylka';
 }
 
 export const CATEGORY_LABELS: Record<IntegrationCategory, string> = {
@@ -36,43 +34,43 @@ export const CATEGORY_ORDER: IntegrationCategory[] = ['payments', 'shipping', 'm
 
 export const INTEGRATIONS: IntegrationDef[] = [
   {
-    slug: 'stripe', name: 'Stripe', brand: 'stripe', category: 'payments', route: 'platnosci', website: 'https://stripe.com/pl',
+    slug: 'stripe', name: 'Stripe', brand: 'stripe', category: 'payments', website: 'https://stripe.com/pl',
     summary: 'Karty, BLIK, Przelewy24, Apple Pay i Google Pay — konto zakładasz w kreatorze, bez kluczy.',
     features: ['Karty, BLIK, szybkie przelewy, Apple Pay i Google Pay', 'Pieniądze trafiają prosto na Twoje konto Stripe', 'Status płatności w zamówieniu aktualizuje się sam'],
     requires: 'Konto firmowe w Stripe (zakładasz je w trakcie łączenia).',
   },
   {
-    slug: 'przelewy24', name: 'Przelewy24', brand: 'przelewy24', category: 'payments', route: 'platnosci', website: 'https://www.przelewy24.pl',
+    slug: 'przelewy24', name: 'Przelewy24', brand: 'przelewy24', category: 'payments', website: 'https://www.przelewy24.pl',
     summary: 'BLIK, przelewy online, karty i raty przez Twoje konto Przelewy24.',
     features: ['BLIK, przelewy online, karty i raty', 'Środki na Twoim koncie Przelewy24', 'Status płatności w zamówieniu aktualizuje się sam'],
     requires: 'Konto sprzedawcy w Przelewy24 i klucze z jego panelu.',
   },
   {
-    slug: 'payu', name: 'PayU', brand: 'payu', category: 'payments', route: 'platnosci', website: 'https://poland.payu.com',
+    slug: 'payu', name: 'PayU', brand: 'payu', category: 'payments', website: 'https://poland.payu.com',
     summary: 'BLIK, przelewy, karty, PayPo i raty przez Twoje konto PayU.',
     features: ['BLIK, przelewy, karty, PayPo i raty', 'Środki na Twoim koncie PayU', 'Status płatności w zamówieniu aktualizuje się sam'],
     requires: 'Konto sprzedawcy w PayU i klucze punktu płatności.',
   },
   {
-    slug: 'tpay', name: 'Tpay', brand: 'tpay', category: 'payments', route: 'platnosci', website: 'https://tpay.com',
+    slug: 'tpay', name: 'Tpay', brand: 'tpay', category: 'payments', website: 'https://tpay.com',
     summary: 'BLIK, przelewy, karty, Google Pay i Apple Pay przez Twoje konto Tpay.',
     features: ['BLIK, przelewy, karty, Google Pay i Apple Pay', 'Środki na Twoim koncie Tpay', 'Status płatności w zamówieniu aktualizuje się sam'],
     requires: 'Konto sprzedawcy w Tpay i klucze API.',
   },
   {
-    slug: 'inpost', name: 'InPost', brand: 'inpost', category: 'shipping', route: 'wysylka', website: 'https://inpost.pl',
+    slug: 'inpost', name: 'InPost', brand: 'inpost', category: 'shipping', website: 'https://inpost.pl',
     summary: 'Paczkomaty i kurier InPost bezpośrednio — wybór paczkomatu na mapie, etykiety i śledzenie.',
     features: ['Klient wybiera paczkomat na mapie w koszyku', 'Przesyłka i etykieta jednym kliknięciem w zamówieniu', 'Śledzenie przesyłki dla Ciebie i klienta'],
     requires: 'Konto w Managerze Paczek InPost — ID organizacji i token API ShipX (Moje konto → API).',
   },
   {
-    slug: 'furgonetka', name: 'Furgonetka', brand: 'furgonetka', category: 'shipping', route: 'wysylka', website: 'https://furgonetka.pl',
+    slug: 'furgonetka', name: 'Furgonetka', brand: 'furgonetka', category: 'shipping', website: 'https://furgonetka.pl',
     summary: 'Wielu kurierów z jednego konta: InPost, DPD, DHL, GLS, UPS, FedEx, Poczta Polska, ORLEN Paczka.',
     features: ['Jedno konto — wielu kurierów i punkty odbioru', 'Zaznaczasz usługi i ceny, a sposoby dostawy tworzą się same', 'Etykiety i śledzenie w zamówieniu'],
     requires: 'Konto w Furgonetce (łączysz logując się — bez kluczy).',
   },
   {
-    slug: 'apaczka', name: 'Apaczka', brand: 'apaczka', category: 'shipping', route: 'wysylka', website: 'https://www.apaczka.pl',
+    slug: 'apaczka', name: 'Apaczka', brand: 'apaczka', category: 'shipping', website: 'https://www.apaczka.pl',
     summary: 'Wielu kurierów z jednego konta i bez umów z każdym przewoźnikiem.',
     features: ['Jedno konto — wielu kurierów i punkty odbioru', 'Zaznaczasz usługi i ceny, a sposoby dostawy tworzą się same', 'Etykiety i śledzenie w zamówieniu'],
     requires: 'Konto w Apaczce oraz App ID i App Secret z jej panelu.',

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -11,24 +11,25 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { ShowInStoreComponent } from '../storefront/show-in-store';
-import { CarrierAccountsComponent } from './carrier-accounts';
+import { IntegrationsSummaryComponent } from './integrations-summary';
 
 interface Form { id: string | null; name: string; description: string; type: ShippingType; price: string; freeFrom: string; active: boolean; version: number; carrier: string; }
 
 @Component({
   selector: 'sv-shipping-page',
-  imports: [FormsModule, CarrierAccountsComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
+  imports: [FormsModule, IntegrationsSummaryComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
     LoadingComponent, DialogComponent, FieldComponent, SelectComponent, MoneyPipe, ShowInStoreComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Wysyłka i dostawa" description="Przewoźnicy i sposoby dostawy, które klient widzi przy zamówieniu." />
-    <sv-carrier-accounts [connected]="polaczono() ?? null" [connectError]="blad() ?? null" (methodsChanged)="methods.reload(); carrierData.reload()" />
+    <sv-integrations-summary category="shipping" heading="Przewoźnicy"
+      description="Konta kurierów — etykiety i śledzenie w zamówieniu. Połączysz je i wybierzesz kurierów w Integracjach; zaznaczeni pojawią się niżej jako sposoby dostawy." />
 
     <section class="mt-7" aria-labelledby="ship-methods">
       <div class="mb-3 flex items-end justify-between gap-3">
         <div>
           <h2 id="ship-methods" class="text-[14.5px] font-semibold text-ink">Sposoby dostawy</h2>
-          <p class="mt-0.5 text-[13px] text-ink-soft">Ceny brutto. Kurierzy zaznaczeni wyżej pojawiają się tu sami; możesz też dodać własny sposób, np. odbiór osobisty.</p>
+          <p class="mt-0.5 text-[13px] text-ink-soft">Ceny brutto. Kurierzy zaznaczeni w Integracjach pojawiają się tu sami; możesz też dodać własny sposób, np. odbiór osobisty.</p>
         </div>
         @if (canWrite && methods.value()?.length) {<button sv-button variant="tonal" size="sm" (click)="open(null)"><svg [lucideIcon]="icons.plus" />Dodaj</button>}
       </div>
@@ -96,9 +97,6 @@ interface Form { id: string | null; name: string; description: string; type: Shi
 })
 export class ShippingPage {
   protected readonly ctx = inject(StoreContext);
-  /** `?polaczono=<carrier>` / `?blad=…` — back from a carrier's sign-in. */
-  readonly polaczono = input<string>();
-  readonly blad = input<string>();
   private readonly api = inject(OrdersApi);
   private readonly shipping = inject(ShippingApi);
   private readonly toast = inject(ToastService);

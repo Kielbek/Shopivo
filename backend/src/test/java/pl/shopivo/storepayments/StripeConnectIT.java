@@ -79,7 +79,7 @@ class StripeConnectIT extends IntegrationTest {
                 .containsEntry("capabilities[p24_payments][requested]", "true").containsEntry("controller[stripe_dashboard][type]", "full");
         assertThat(accountCall.version()).isEqualTo(StripeConnect.API_VERSION);
         String account = link.json().get("url").asString().split("/")[5];
-        assertThat(STRIPE.calls("/v1/account_links").getLast().form().get("return_url")).endsWith("/sklep/" + t + "/platnosci?stripe=powrot");
+        assertThat(STRIPE.calls("/v1/account_links").getLast().form().get("return_url")).endsWith("/sklep/" + t + "/integracje/stripe?stripe=powrot");
         // Connecting again reuses the same account
         owner.post(base(t) + "/online-payments/stripe/connect", Map.of());
         assertThat(STRIPE.calls("/v1/accounts").stream().filter(c -> c.form().getOrDefault("metadata[shopivo_tenant_id]", "").equals(t)).count()).isEqualTo(1);

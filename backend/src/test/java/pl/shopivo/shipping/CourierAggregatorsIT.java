@@ -138,7 +138,7 @@ class CourierAggregatorsIT extends IntegrationTest {
         // Wrong code → back to the panel with an error; the state is spent
         var bad = mvc.perform(get("/api/v1/oauth/carriers/furgonetka/callback").param("state", state).param("code", "zly")).andReturn().getResponse();
         assertThat(bad.getStatus()).isEqualTo(302);
-        assertThat(bad.getHeader("Location")).endsWith("/sklep/" + t + "/wysylka?blad=polaczenie");
+        assertThat(bad.getHeader("Location")).endsWith("/sklep/" + t + "/integracje/furgonetka?blad=polaczenie");
         var reused = mvc.perform(get("/api/v1/oauth/carriers/furgonetka/callback").param("state", state).param("code", "good-code")).andReturn().getResponse();
         assertThat(reused.getHeader("Location")).contains("blad=polaczenie-wygaslo");
 
@@ -146,7 +146,7 @@ class CourierAggregatorsIT extends IntegrationTest {
         String url2 = s.owner().post(base(t) + "/carriers/furgonetka/connect", Map.of("sandbox", true)).json().get("url").asString();
         String state2 = java.net.URLDecoder.decode(url2.replaceAll(".*state=", ""), java.nio.charset.StandardCharsets.UTF_8);
         var ok = mvc.perform(get("/api/v1/oauth/carriers/furgonetka/callback").param("state", state2).param("code", "good-code")).andReturn().getResponse();
-        assertThat(ok.getHeader("Location")).endsWith("/sklep/" + t + "/wysylka?polaczono=furgonetka");
+        assertThat(ok.getHeader("Location")).endsWith("/sklep/" + t + "/integracje/furgonetka?polaczono=furgonetka");
         JsonNode account = s.owner().get(base(t) + "/carriers").json().get("accounts").get(0);
         assertThat(account.get("verifiedAt").isNull()).isFalse();
         assertThat(s.owner().get(base(t) + "/carriers").body()).doesNotContain("furg-access-1", "def-refresh");

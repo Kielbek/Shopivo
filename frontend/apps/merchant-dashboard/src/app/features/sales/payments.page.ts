@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiError, OrdersApi } from '@shopivo/api-client';
@@ -10,16 +10,17 @@ import {
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
-import { OnlinePaymentsComponent } from './online-payments';
+import { IntegrationsSummaryComponent } from './integrations-summary';
 
-/** Payment methods: online operators (Stripe Connect, Przelewy24, PayU, Tpay) and offline ones (bank transfer, cash on delivery). */
+/** Payment methods: bank transfer and cash on delivery; online operators are summarised (set up in Integracje). */
 @Component({
   selector: 'sv-payments-page',
-  imports: [FormsModule, OnlinePaymentsComponent, PageHeaderComponent, SectionComponent, FieldComponent, AlertComponent, LoadingComponent, UnsavedBarComponent],
+  imports: [FormsModule, IntegrationsSummaryComponent, PageHeaderComponent, SectionComponent, FieldComponent, AlertComponent, LoadingComponent, UnsavedBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Płatności" description="Metody płatności dostępne dla Twoich klientów." />
-    <sv-online-payments [stripeReturn]="stripe() ?? null" />
+    <sv-integrations-summary category="payments" heading="Płatności online"
+      description="BLIK, karty i szybkie przelewy przez operatora. Sklep ma jednego operatora — połączysz go i ustawisz w Integracjach." />
     <h2 class="mt-9 text-[14.5px] font-semibold text-ink">Płatności tradycyjne</h2>
     @if (settings.isLoading() && !settings.value()) {
       <sv-loading variant="form" />
@@ -49,8 +50,6 @@ import { OnlinePaymentsComponent } from './online-payments';
 })
 export class PaymentsPage implements HasUnsavedChanges {
   protected readonly ctx = inject(StoreContext);
-  /** `?stripe=powrot|odswiez` — back from Stripe's onboarding. */
-  readonly stripe = input<string>();
   private readonly api = inject(OrdersApi);
   private readonly toast = inject(ToastService);
   protected readonly canWrite = this.ctx.can('STORE_SETTINGS_WRITE');

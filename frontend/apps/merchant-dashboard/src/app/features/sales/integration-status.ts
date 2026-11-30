@@ -35,8 +35,8 @@ export class IntegrationStatuses {
             if (!d.payments) break;
             const op = d.payments.operators.find((o) => o.id === i.slug);
             const cur = d.payments.current?.providerId === i.slug ? d.payments.current : null;
-            s = !op || (op.connect && op.available === false) ? { state: 'unavailable', label: 'Niedostępne' }
-              : cur?.enabled ? { state: 'on', label: 'Włączone' }
+            s = cur?.enabled ? { state: 'on', label: 'Włączone' }
+              : !op || (op.connect && op.available === false && !cur) ? { state: 'unavailable', label: 'Niedostępne' }
               : cur ? { state: 'set', label: cur.verifiedAt ? 'Połączono — wyłączone' : 'Do dokończenia' }
               : { state: 'off', label: 'Nie połączono' };
             break;

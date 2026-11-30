@@ -23,32 +23,36 @@ interface Pick { on: boolean; price: string; freeFrom: string; name: string; }
   imports: [FormsModule, LucideDynamicIcon, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent, BrandLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mt-7" aria-labelledby="carriers-h">
+    <section [class.mt-7]="!only()" [attr.aria-labelledby]="only() ? null : 'carriers-h'">
+      @if (!only()) {
       <h2 id="carriers-h" class="text-[14.5px] font-semibold text-ink">Przewoźnicy</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Połącz konto, zaznacz kurierów, z których korzystasz, i ustal ceny — resztą zajmiemy się my:
         klient wybierze dostawę lub paczkomat, a Ty utworzysz przesyłkę i etykietę jednym kliknięciem w zamówieniu.</p>
+      }
 
       @if (overview.isLoading() && !overview.value()) {
         <div class="mt-3"><sv-loading variant="form" /></div>
       } @else if (overview.error()) {
         <sv-alert tone="error" class="mt-3">Nie udało się wczytać przewoźników.</sv-alert>
       } @else {
-        <div class="mt-3 grid gap-3 md:grid-cols-2">
+        <div class="grid gap-3" [class.mt-3]="!only()" [class.md:grid-cols-2]="!only()">
           @for (c of carriers(); track c.id) {
             @let acc = account(c.id);
-            <article class="sv-card flex flex-col p-5" [class.ring-2]="openId() === c.id" [class.ring-ink]="openId() === c.id">
+            @if (!only() || acc || c.oauth) {
+            <article class="sv-card flex flex-col p-5" [class.ring-2]="!only() && openId() === c.id" [class.ring-ink]="!only() && openId() === c.id">
               <div class="flex items-start gap-3">
-                <sv-brand-logo [brand]="c.id" [name]="c.name" class="h-11 w-24" />
+                @if (!only()) {<sv-brand-logo [brand]="c.id" [name]="c.name" class="h-11 w-24" />}
                 <div class="min-w-0 flex-1">
-                  <h3 class="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">{{ c.name }}
-                    @if (c.aggregator) {<span class="settings-pill !bg-neon-soft !text-[#2E6B0F]">Wielu kurierów</span>}
+                  <h3 class="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">{{ only() ? 'Połączenie' : c.name }}
+                    @if (c.aggregator && !only()) {<span class="settings-pill !bg-neon-soft !text-[#2E6B0F]">Wielu kurierów</span>}
                     @if (acc) {
                       <span class="settings-pill" [class]="acc.enabled ? '!bg-success-soft !text-success-ink' : ''">
                         {{ acc.enabled ? 'Połączony' : acc.verifiedAt ? 'Połączony — wyłączony' : 'Do sprawdzenia' }}</span>
                     }
                     @if (acc?.sandbox) {<span class="settings-pill !bg-warning-soft !text-warning-ink">Sandbox</span>}
+                    @if (!acc && only()) {<span class="settings-pill">Nie połączono</span>}
                   </h3>
-                  <p class="mt-1 text-[12.5px] leading-5 text-ink-soft">{{ c.description }}</p>
+                  @if (!only()) {<p class="mt-1 text-[12.5px] leading-5 text-ink-soft">{{ c.description }}</p>}
                 </div>
               </div>
               @if (c.aggregator) {
@@ -71,7 +75,7 @@ interface Pick { on: boolean; price: string; freeFrom: string; name: string; }
                     <label class="flex items-center gap-1.5 text-[12px] text-ink-muted">
                       <input type="checkbox" class="sv-checkbox" [ngModel]="draft(c.id).sandbox" (ngModelChange)="setSandbox(c.id, $event)" />Konto testowe</label>
                   }
-                } @else {
+                } @else if (!only()) {
                   <button sv-button size="sm" [variant]="acc ? 'secondary' : 'primary'" (click)="toggleOpen(c.id, 'keys')">{{ acc ? 'Dane konta' : 'Połącz' }}</button>
                 }
                 @if (c.aggregator && acc?.verifiedAt && canWrite) {
@@ -88,6 +92,7 @@ interface Pick { on: boolean; price: string; freeFrom: string; name: string; }
                 @if (c.docsUrl) {<a class="ml-auto text-[12px] text-ink-muted hover:text-ink" [href]="c.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
               </div>
             </article>
+            }
           }
         </div>
         @if (errors()['_']; as e) {<sv-alert tone="error" class="mt-3">{{ e }}</sv-alert>}
@@ -95,11 +100,12 @@ interface Pick { on: boolean; price: string; freeFrom: string; name: string; }
         <!-- Keys (Apaczka, InPost) -->
         @if (openId() && mode() === 'keys' && carrier(openId()!); as c) {
           @let acc = account(c.id);
-          <form class="sv-card mt-3 p-5" (ngSubmit)="save(c)" [attr.aria-label]="'Dane konta ' + c.name">
+          <form class="sv-card p-5" [class.mt-3]="!only() || !!acc" (ngSubmit)="save(c)" [attr.aria-label]="'Dane konta ' + c.name">
             <div class="flex items-center gap-3">
-              <sv-brand-logo [brand]="c.id" [name]="c.name" class="h-9 w-20" />
+              @if (!only()) {<sv-brand-logo [brand]="c.id" [name]="c.name" class="h-9 w-20" />}
               <h3 class="flex-1 text-[14px] font-semibold text-ink">Dane konta {{ c.name }}</h3>
-              <button type="button" class="text-[13px] text-ink-muted hover:text-ink" (click)="openId.set(null)">Zamknij</button>
+              @if (!only()) {<button type="button" class="text-[13px] text-ink-muted hover:text-ink" (click)="openId.set(null)">Zamknij</button>}
+              @else if (c.docsUrl) {<a class="text-[12.5px] text-ink-muted hover:text-ink" [href]="c.docsUrl" target="_blank" rel="noopener">Dokumentacja ↗</a>}
             </div>
             <fieldset class="mt-4 grid gap-4 sm:grid-cols-2">
               @for (f of c.credentials; track f.key) {
@@ -124,7 +130,7 @@ interface Pick { on: boolean; price: string; freeFrom: string; name: string; }
         @if (openId() && mode() === 'services' && carrier(openId()!); as c) {
           <section class="sv-card mt-3 overflow-hidden p-0" [attr.aria-label]="'Kurierzy w ' + c.name">
             <div class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
-              <sv-brand-logo [brand]="c.id" [name]="c.name" class="h-9 w-20" />
+              @if (!only()) {<sv-brand-logo [brand]="c.id" [name]="c.name" class="h-9 w-20" />}
               <div class="min-w-0 flex-1">
                 <h3 class="text-[14px] font-semibold text-ink">Kurierzy z konta {{ c.name }}</h3>
                 <p class="text-[12.5px] text-ink-muted">Zaznacz, z czego korzystasz, i podaj cenę dla klienta (brutto). Każda pozycja to gotowy sposób dostawy w sklepie.</p>
@@ -190,6 +196,9 @@ export class CarrierAccountsComponent {
   protected readonly canWrite = this.ctx.can('STORE_SETTINGS_WRITE');
   protected readonly couriers = ['inpost', 'dpd', 'dhl', 'gls', 'ups', 'fedex', 'poczta', 'orlen'];
 
+  /** One carrier only (its own integration page); key-based carriers show the keys form straight away. */
+  readonly only = input<string | null>(null);
+
   /** `?polaczono=<carrier>` / `?blad=…` after the carrier's sign-in (set by the page). */
   readonly connected = input<string | null>(null);
   readonly connectError = input<string | null>(null);
@@ -208,6 +217,7 @@ export class CarrierAccountsComponent {
 
   /** Aggregators first (easiest start), dev simulator last. */
   protected readonly carriers = computed<CarrierDescriptor[]>(() => [...(this.overview.value()?.carriers ?? [])]
+    .filter((c) => !this.only() || c.id === this.only())
     .sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name)));
   protected readonly pickedCount = computed(() => Object.values(this.picks()).filter((p) => p.on).length);
 
@@ -215,6 +225,11 @@ export class CarrierAccountsComponent {
   private readonly pendingServices = signal<string | null>(null);
 
   constructor() {
+    // Own page of a key-based carrier: its keys form is open (unless the courier picker is).
+    effect(() => {
+      const c = this.carriers()[0];
+      if (this.only() && c && !c.oauth && this.openId() === null) untracked(() => { this.mode.set('keys'); this.openId.set(c.id); });
+    });
     effect(() => {
       const id = this.connected();
       if (!id) return;
