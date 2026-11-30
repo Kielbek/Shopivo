@@ -1,3 +1,4 @@
+import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -27,12 +28,12 @@ type Filter = 'open' | ReturnStatus | 'all';
  * completed once the goods are back and the money is refunded.
  */
 const HOW = 'Klienci zgłaszają zwroty (14 dni od otrzymania) i reklamacje ze swojego konta, na stronie zamówienia.';
-const EMPTY: Record<string, { title: string; text: string }> = {
-  open: { title: 'Nic do rozpatrzenia', text: HOW },
-  ACCEPTED: { title: 'Brak przyjętych zgłoszeń', text: 'Przyjęte zwroty i reklamacje czekają tu, aż odbierzesz towar i rozliczysz się z klientem.' },
-  COMPLETED: { title: 'Brak zakończonych zgłoszeń', text: 'Rozliczone zwroty i reklamacje zostają tu jako historia.' },
-  REJECTED: { title: 'Brak odrzuconych zgłoszeń', text: 'Tu znajdziesz zgłoszenia, które odrzucisz — klient dostaje e-mail z Twoim wyjaśnieniem.' },
-  all: { title: 'Brak zgłoszeń', text: HOW },
+const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName }> = {
+  open: { title: 'Nic do rozpatrzenia', text: HOW, ill: 'returns-open' },
+  ACCEPTED: { title: 'Brak przyjętych zgłoszeń', text: 'Przyjęte zwroty i reklamacje czekają tu, aż odbierzesz towar i rozliczysz się z klientem.', ill: 'returns-accepted' },
+  COMPLETED: { title: 'Brak zakończonych zgłoszeń', text: 'Rozliczone zwroty i reklamacje zostają tu jako historia.', ill: 'returns-completed' },
+  REJECTED: { title: 'Brak odrzuconych zgłoszeń', text: 'Tu znajdziesz zgłoszenia, które odrzucisz — klient dostaje e-mail z Twoim wyjaśnieniem.', ill: 'returns-rejected' },
+  all: { title: 'Brak zgłoszeń', text: HOW, ill: 'returns' },
 };
 
 @Component({
@@ -52,7 +53,7 @@ const EMPTY: Record<string, { title: string; text: string }> = {
       } @else if (rows.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zgłoszeń.</sv-alert></div>
       } @else if (!items().length) {
-        <sv-empty-state icon="undo" illustration="returns" [title]="empty().title" [description]="empty().text" />
+        <sv-empty-state icon="undo" [illustration]="empty().ill" [title]="empty().title" [description]="empty().text" />
       } @else {
         <ul>
           @for (r of items(); track r.id) {

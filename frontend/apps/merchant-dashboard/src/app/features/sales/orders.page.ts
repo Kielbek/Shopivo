@@ -1,3 +1,4 @@
+import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -15,13 +16,13 @@ import {
 import { StoreContext } from '../store/store-context';
 import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
 
-const ORDERS_EMPTY: Record<string, { title: string; text: string }> = {
-  '': { title: 'Brak zamówień', text: 'Zamówienia ze sklepu pojawią się tutaj. Możesz też dodać zamówienie telefoniczne ręcznie.' },
-  NEW: { title: 'Brak nowych zamówień', text: 'Nowe zamówienia ze sklepu pojawią się tu od razu po złożeniu.' },
-  PROCESSING: { title: 'Nic w realizacji', text: 'Tu trafiają zamówienia, które przyjmiesz do przygotowania i spakowania.' },
-  SHIPPED: { title: 'Brak wysłanych zamówień', text: 'Wysłane zamówienia są tu, dopóki nie dotrą do klienta — z numerem przesyłki.' },
-  COMPLETED: { title: 'Brak zrealizowanych zamówień', text: 'Doręczone i zamknięte zamówienia zostają tu jako historia sprzedaży.' },
-  CANCELED: { title: 'Brak anulowanych zamówień', text: 'Anulowane zamówienia — zarezerwowane produkty wracają wtedy do sprzedaży.' },
+const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: IllustrationName }> = {
+  '': { title: 'Brak zamówień', text: 'Zamówienia ze sklepu pojawią się tutaj. Możesz też dodać zamówienie telefoniczne ręcznie.', ill: 'orders' },
+  NEW: { title: 'Brak nowych zamówień', text: 'Nowe zamówienia ze sklepu pojawią się tu od razu po złożeniu.', ill: 'orders-new' },
+  PROCESSING: { title: 'Nic w realizacji', text: 'Tu trafiają zamówienia, które przyjmiesz do przygotowania i spakowania.', ill: 'orders-processing' },
+  SHIPPED: { title: 'Brak wysłanych zamówień', text: 'Wysłane zamówienia są tu, dopóki nie dotrą do klienta — z numerem przesyłki.', ill: 'orders-shipped' },
+  COMPLETED: { title: 'Brak zrealizowanych zamówień', text: 'Doręczone i zamknięte zamówienia zostają tu jako historia sprzedaży.', ill: 'orders-completed' },
+  CANCELED: { title: 'Brak anulowanych zamówień', text: 'Anulowane zamówienia — zarezerwowane produkty wracają wtedy do sprzedaży.', ill: 'orders-canceled' },
 };
 
 @Component({
@@ -59,7 +60,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string }> = {
       } @else if (rows.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zamówień.</sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
-        <sv-empty-state icon="orders" [illustration]="searched() ? undefined : 'orders'" [title]="empty().title" [description]="empty().text" />
+        <sv-empty-state icon="orders" [illustration]="searched() ? undefined : empty().ill" [title]="empty().title" [description]="empty().text" />
       } @else {
         <div class="overflow-x-auto px-5 py-3">
           <table class="sv-table min-w-[820px]">
@@ -124,7 +125,7 @@ export class OrdersPage {
   protected readonly filtered = computed(() => !!this.tab() || !!this.query().trim() || !!this.payment());
   /** Search or payment filter: "no results"; a status tab: what that tab is for. */
   protected readonly searched = computed(() => !!this.query().trim() || !!this.payment());
-  protected readonly empty = computed(() => this.searched() ? { title: 'Brak wyników', text: 'Zmień wyszukiwanie lub filtr płatności.' } : ORDERS_EMPTY[this.tab()] ?? ORDERS_EMPTY['']);
+  protected readonly empty = computed(() => this.searched() ? { title: 'Brak wyników', text: 'Zmień wyszukiwanie lub filtr płatności.', ill: 'orders' as IllustrationName } : ORDERS_EMPTY[this.tab()] ?? ORDERS_EMPTY['']);
   protected readonly revenue = computed(() => (this.stats.value() ? formatMoney(this.stats.value()!.revenue30dMinor) : null));
   protected readonly ordersCaption = computed(() => (this.stats.value() ? plural(this.stats.value()!.orders30d, 'zamówienie', 'zamówienia', 'zamówień') : ''));
 
