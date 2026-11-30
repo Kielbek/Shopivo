@@ -1,3 +1,4 @@
+import { formatDate } from '@shopivo/shared-ui';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -649,7 +650,7 @@ export class TemplateEditorPage {
   }
 
   protected date(iso: string): string {
-    return new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+    return formatDate(iso);
   }
 
   // ---- changes -------------------------------------------------------------------------------------------------------

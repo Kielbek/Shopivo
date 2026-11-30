@@ -16,24 +16,24 @@ import { CODE_STATUS, DiscountTabsComponent, KINDS, KIND_TITLES } from './discou
     EmptyStateComponent, DialogComponent, DiscountTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Promocje" description="Rabaty wpisywane kodem przy kasie albo naliczane automatycznie w koszyku.">
+    <sv-page-header title="Promocje" description="Kody rabatowe i rabaty naliczane automatycznie w koszyku.">
       @if (canWrite) {<button sv-button type="button" (click)="choosing.set(true)">Utwórz rabat</button>}
     </sv-page-header>
     <sv-discount-tabs />
 
     @if (list.isLoading() && !list.value()) {
-      <sv-loading class="mt-5" variant="table" [rows]="4" />
+      <sv-loading class="mt-6" variant="table" [rows]="4" />
     } @else if (list.error()) {
-      <sv-alert tone="error" class="mt-5">Nie udało się wczytać rabatów.</sv-alert>
+      <sv-alert tone="error" class="mt-6">Nie udało się wczytać rabatów.</sv-alert>
     } @else if (!list.value()?.length) {
-      <div class="mt-5 rounded-[12px] border border-line bg-card">
+      <div class="mt-6 rounded-[12px] border border-line bg-card">
         <sv-empty-state icon="discount" illustration="discounts" title="Nie masz jeszcze rabatów"
           description="Kod LATO10 na −10% zamówienia, 2 + 1 gratis albo darmowa dostawa od 200 zł — kodem przy kasie albo automatycznie.">
           @if (canWrite) {<button sv-button type="button" class="mt-4" (click)="choosing.set(true)">Utwórz rabat</button>}
         </sv-empty-state>
       </div>
     } @else {
-      <div class="mt-5 overflow-x-auto rounded-[12px] border border-line bg-card">
+      <div class="mt-6 overflow-x-auto rounded-[12px] border border-line bg-card">
         <table class="w-full min-w-[720px] text-left text-[13px]">
           <thead class="border-b border-line bg-canvas/60 text-[12px] text-ink-muted">
             <tr><th scope="col" class="px-4 py-2.5 font-medium">Tytuł</th><th scope="col" class="px-4 py-2.5 font-medium">Status</th>

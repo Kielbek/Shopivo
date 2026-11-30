@@ -1,3 +1,4 @@
+import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -22,11 +23,11 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
 
 @Component({
   selector: 'sv-customers-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, SelectComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Klienci" description="Kupujący w Twoim sklepie. Karty powstają same przy zamówieniach — możesz też dodać klienta ręcznie lub zaimportować listę.">
+    <sv-page-header title="Klienci" description="Kupujący w Twoim sklepie — karty klientów powstają same przy zamówieniach.">
       @if (canWrite || canExportMarketing) {
         <button sv-button variant="secondary" (click)="exportOpen.set(true)"><svg [lucideIcon]="icons.download" />Eksportuj</button>
       }
@@ -83,7 +84,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
           </sv-empty-state>
         }
       } @else {
-        <div class="overflow-x-auto px-5 py-3">
+        <div class="sv-table-scroll mx-5 my-3" svListKeys>
           <table class="sv-table min-w-[760px]">
             <thead>
               <tr>
@@ -95,7 +96,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             </thead>
             <tbody>
               @for (c of rows.value()!.items; track c.id) {
-                <tr class="cursor-pointer hover:bg-hover" (click)="open(c)">
+                <tr class="cursor-pointer" data-row tabindex="0" (click)="open(c)">
                   <td (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
                     [checked]="selected().has(c.id)" (change)="toggle(c.id, $any($event.target).checked)" /></td>
                   <td>
@@ -116,7 +117,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
           </table>
         </div>
         <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>{{ rows.value()!.totalItems }} {{ plural(rows.value()!.totalItems) }}</span>
+          <span class="flex items-center gap-5">{{ rows.value()!.totalItems }} {{ plural(rows.value()!.totalItems) }}<sv-list-keys-hint [select]="canWrite" /></span>
           <div class="flex gap-2">
             <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
             <button sv-button size="sm" variant="secondary" [disabled]="page() + 1 >= (rows.value()?.totalPages ?? 1)" (click)="page.set(page() + 1)">Następna</button>

@@ -1,3 +1,4 @@
+import { formatDate } from '@shopivo/shared-ui';
 import { Promotion, PromotionScope, PromotionType } from '@shopivo/api-client';
 import { formatMoney, plural } from '@shopivo/shared-ui';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
@@ -5,7 +6,6 @@ import { PLAIN_ART, artDates, occasion } from './occasions';
 import { ArtInput } from './promo-art';
 
 const ZONE = 'Europe/Warsaw';
-const SHORT = new Intl.DateTimeFormat('pl-PL', { timeZone: ZONE, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const LONG = new Intl.DateTimeFormat('pl-PL', { timeZone: ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 /** "−20%" / "−30,00 zł" */
@@ -35,7 +35,7 @@ export function scopeLabel(p: Pick<Promotion, 'scope'> & { products: { id: strin
 export const SCOPE_TITLES: Record<PromotionScope, string> = { ALL: 'Cały sklep', CATEGORIES: 'Wybrane kategorie', PRODUCTS: 'Wybrane produkty' };
 
 export function shortDate(iso: string | Date): string {
-  return SHORT.format(new Date(iso));
+  return formatDate(iso);
 }
 
 export function longDate(iso: string | Date): string {

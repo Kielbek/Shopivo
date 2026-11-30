@@ -29,7 +29,7 @@ interface CategoryForm {
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, SelectComponent, SeoPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Kategorie i marki" description="Drzewo kategorii (do 5 poziomów) porządkuje katalog i nawigację sklepu.">
+    <sv-page-header title="Kategorie i marki" description="Kategorie porządkują katalog i menu sklepu, marki opisują producentów.">
       @if (canWrite) {<button sv-button (click)="open(null, null)"><svg [lucideIcon]="icons.folderPlus" />Nowa kategoria</button>}
     </sv-page-header>
     <sv-section-tabs section="produkty" />

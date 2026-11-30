@@ -266,6 +266,24 @@
   .sv-table tbody tr {
     @apply transition-colors hover:bg-[#FAFAF8];
   }
+
+  /* Long lists: the list scrolls inside the card and its header stays visible. */
+  .sv-table-scroll {
+    max-height: max(420px, calc(100dvh - 260px));
+    overflow: auto;
+  }
+  .sv-table-scroll .sv-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  /* Keyboard navigation (J/K): the focused row is marked, not outlined */
+  .sv-table tbody tr[data-row]:focus-visible {
+    outline: none;
+    background: #F1F3EE;
+    box-shadow: inset 3px 0 0 var(--color-primary);
+  }
 }
 
 /* ---------------------------------------------------------------- sv-select panel (Popover API, top layer) */

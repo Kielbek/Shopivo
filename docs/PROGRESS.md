@@ -22,6 +22,23 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Profesjonalny wygląd: nagłówki, tabele, daty, skróty (2026-11-30)
+
+- **Nagłówki i odstępy:**
+  - opisy pod tytułami skrócone do jednego zdania (Opinie, Integracje, Klienci, Strony i blog, Newsletter, Zwroty, Kategorie, Magazyn, Promocje; Zespół dostał opis);
+  - ten sam odstęp (24 px) od zakładek sekcji do treści na każdej stronie.
+- **Tabele (Zamówienia, Produkty, Klienci):**
+  - lista przewija się w karcie, a nagłówek kolumn zostaje u góry (`.sv-table-scroll`);
+  - kwoty i daty wyrównane do prawej.
+- **Zamówienia:**
+  - zaznaczanie wielu i akcje zbiorcze: przyjmij do realizacji, oznacz jako opłacone, wysłane, zrealizowane. Każde zamówienie przechodzi przez te same reguły co na swojej stronie, a niepowodzenia są wypisane z numerem;
+  - podgląd zawartości po najechaniu (lub fokusie) na numer: produkty, dostawa, miasto, uwagi klienta.
+- **Daty:** jeden format w całym panelu — „30 lis 2026, 17:47” / „30 lis 2026”, zawsze czas polski (`formatDate`, `svDate`); promocje i edytor wyglądu przestały używać własnych formatów (np. „niedz., 29 lis, 22:52”).
+- **Skróty klawiszowe w listach (`svListKeys`):** J/K — wiersze, Enter — otwórz, X — zaznacz; ignorowane przy pisaniu i w oknach. Podpowiedź skrótów pod listą, zaznaczony wiersz wyróżniony paskiem.
+- **Testy:**
+  - panel 96/96;
+  - w przeglądarce: podgląd zamówienia, J/J/X/K/X zaznacza 2 zamówienia, „Przyjmij do realizacji” zmienia oba na „W realizacji”, Enter otwiera zamówienie, nagłówek tabeli produktów zostaje przy przewijaniu; 0 błędów konsoli.
+
 ## Jedna nawigacja sekcji: podmenu w pasku bocznym + zakładki nad stroną (2026-11-30)
 
 - **Nowy wspólny komponent `sv-section-tabs`:** zakładki z podkreśleniem pod tytułem strony, tworzone z tego samego menu co pasek boczny, więc oba zawsze się zgadzają. Uwzględnia uprawnienia.

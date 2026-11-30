@@ -22,7 +22,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Magazyn" description="Stany wariantów. Każda zmiana jest zapisywana w historii z autorem i powodem." />
+    <sv-page-header title="Magazyn" description="Stany wariantów z historią każdej zmiany." />
     <sv-section-tabs section="produkty" />
 
     <sv-card class="mt-6" [flush]="true">

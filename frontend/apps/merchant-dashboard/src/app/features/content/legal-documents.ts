@@ -17,7 +17,7 @@ import { StoreContext } from '../store/store-context';
   imports: [RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, InfoTipComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="sv-card mt-5" aria-labelledby="legal-heading">
+    <section class="sv-card mt-6" aria-labelledby="legal-heading">
       <div class="flex flex-wrap items-start gap-3 px-5 pb-3 pt-5">
         <div class="min-w-0 flex-1">
           <h2 id="legal-heading" class="flex items-center gap-1 text-[15px] font-semibold text-ink">Dokumenty prawne

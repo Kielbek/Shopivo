@@ -26,7 +26,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Strony i blog" description="Regulamin, polityka prywatności i inne strony informacyjne, wpisy na blogu, menu sklepu oraz przekierowania starych adresów.">
+    <sv-page-header title="Strony i blog" description="Dokumenty prawne, strony informacyjne, blog i menu sklepu.">
       @if (canWrite && (tab() === 'strony' || tab() === 'blog')) {
         <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: tab() === 'blog' ? 'POST' : 'PAGE' }">
           <svg [lucideIcon]="icons.plus" />{{ tab() === 'blog' ? 'Nowy wpis' : 'Nowa strona' }}
@@ -46,13 +46,13 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
       </div>
     } @else if (tab() === 'blog') {
       <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog">
-        <sv-card class="mt-5" [flush]="true"><ng-container *ngTemplateOutlet="list" /></sv-card>
+        <sv-card class="mt-6" [flush]="true"><ng-container *ngTemplateOutlet="list" /></sv-card>
       </div>
     } @else if (tab() === 'menu') {
       <div role="tabpanel" id="panel-menu" aria-labelledby="tab-menu"><sv-navigation-editor /></div>
     } @else {
       <div role="tabpanel" id="panel-przekierowania" aria-labelledby="tab-przekierowania">
-        <sv-card class="mt-5" heading="Przekierowania 301" subheading="Gdy klient lub wyszukiwarka wejdzie na nieistniejący adres, zostanie przeniesiony pod nowy. Zmiana adresu produktu, kategorii, strony lub wpisu dodaje przekierowanie automatycznie.">
+        <sv-card class="mt-6" heading="Przekierowania 301" subheading="Gdy klient lub wyszukiwarka wejdzie na nieistniejący adres, zostanie przeniesiony pod nowy. Zmiana adresu produktu, kategorii, strony lub wpisu dodaje przekierowanie automatycznie.">
           @if (canSeo) {
             <form class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" (ngSubmit)="addRedirect()">
               <sv-field label="Stary adres" for="r-from"><input id="r-from" name="from" class="sv-input" placeholder="/stary-sklep/kubki" maxlength="300" [(ngModel)]="from" /></sv-field>

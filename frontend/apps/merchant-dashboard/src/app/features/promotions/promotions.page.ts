@@ -26,24 +26,24 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
     LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, DiscountTabsComponent, OccasionCalendarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Promocje" description="Obniżki na czas: ceny spadają same o wybranej godzinie i wracają po końcu promocji.">
+    <sv-page-header title="Promocje" description="Obniżki na czas — ceny zmieniają się same o wybranej godzinie.">
       @if (canWrite) {<a sv-button routerLink="nowa"><svg [lucideIcon]="icons.plus" />Nowa promocja</a>}
     </sv-page-header>
     <sv-discount-tabs />
 
     @if (list.isLoading() && !list.value()) {
-      <sv-loading class="mt-5" variant="table" [rows]="4" />
+      <sv-loading class="mt-6" variant="table" [rows]="4" />
     } @else if (list.error()) {
-      <sv-alert tone="error" class="mt-5">Nie udało się wczytać promocji.</sv-alert>
+      <sv-alert tone="error" class="mt-6">Nie udało się wczytać promocji.</sv-alert>
     } @else if (!list.value()?.length) {
-      <sv-card class="mt-5">
+      <sv-card class="mt-6">
         <sv-empty-state icon="discount" illustration="promotions" title="Nie masz jeszcze promocji"
           description="Ustaw rabat, wybierz produkty i termin — ceny w sklepie zmienią się same i same wrócą po końcu. Cena Omnibus liczy się automatycznie.">
           @if (canWrite) {<a sv-button routerLink="nowa" class="mt-4"><svg [lucideIcon]="icons.plus" />Utwórz pierwszą promocję</a>}
         </sv-empty-state>
       </sv-card>
     } @else {
-      <sv-tabs class="mt-5 block" label="Promocje" [tabs]="tabs()" [active]="tab()" (activeChange)="tab.set($event)" />
+      <sv-tabs class="mt-6 block" label="Promocje" [tabs]="tabs()" [active]="tab()" (activeChange)="tab.set($event)" />
       <ul class="mt-4 grid gap-3">
         @for (p of shown(); track p.id) {
           <li>

@@ -42,7 +42,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
     LoadingComponent, EmptyStateComponent, DialogComponent, TabsComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Zwroty i reklamacje" description="Zgłoszenia klientów z kont w sklepie. Klient dostaje e-mail przy każdej zmianie statusu." />
+    <sv-page-header title="Zwroty i reklamacje" description="Zgłoszenia klientów — przy każdej zmianie statusu klient dostaje e-mail." />
     <sv-section-tabs section="zamowienia" />
 
     <sv-tabs class="mt-6" label="Status zgłoszeń" [tabs]="tabs" [active]="filter()" (activeChange)="setFilter($any($event))" />

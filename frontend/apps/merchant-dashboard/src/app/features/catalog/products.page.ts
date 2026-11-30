@@ -1,3 +1,4 @@
+import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -19,7 +20,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
 @Component({
   selector: 'sv-products-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent, StatCardComponent,
     DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,7 +83,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
           </sv-empty-state>
         }
       } @else {
-        <div class="overflow-x-auto px-5 py-3">
+        <div class="sv-table-scroll mx-5 my-3" svListKeys>
           <table class="sv-table min-w-[860px]">
             <thead>
               <tr>
@@ -96,7 +97,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
             </thead>
             <tbody>
               @for (p of rows.value()!.items; track p.id) {
-                <tr class="cursor-pointer hover:bg-hover" (click)="open(p)">
+                <tr class="cursor-pointer" data-row tabindex="0" (click)="open(p)">
                   @if (canWrite) {
                     <td (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + p.name"
                       [checked]="selected().has(p.id)" (change)="toggle(p.id, $any($event.target).checked)" /></td>
@@ -131,7 +132,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
           </table>
         </div>
         <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>{{ rangeLabel() }}</span>
+          <span class="flex items-center gap-5">{{ rangeLabel() }}<sv-list-keys-hint [select]="canWrite" /></span>
           <div class="flex gap-2">
             <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
             <button sv-button size="sm" variant="secondary" [disabled]="page() + 1 >= (rows.value()?.totalPages ?? 1)" (click)="page.set(page() + 1)">Następna</button>

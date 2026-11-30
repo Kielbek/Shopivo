@@ -29,7 +29,7 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: 'success' | 'info'
     LoadingComponent, EmptyStateComponent, DialogComponent, InfoTipComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Newsletter" description="Adresy zapisane przez formularz w sklepie. Zapis wymaga potwierdzenia linkiem z e-maila (double opt-in).">
+    <sv-page-header title="Newsletter" description="Adresy zapisane w sklepie i potwierdzone linkiem z e-maila.">
       @if (canExport) {
         <button sv-button variant="secondary" [disabled]="!(counts()['CONFIRMED'] ?? 0)" (click)="export()"><svg [lucideIcon]="icons.download" />Eksport potwierdzonych (CSV)</button>
       }

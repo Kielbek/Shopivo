@@ -18,7 +18,7 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL } from './integratio
   imports: [PageHeaderComponent, TabsComponent, BrandLogoComponent, RouterLink, FormsModule, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Integracje" description="Połącz sklep z płatnościami, kurierami, marketplace'ami, księgowością i marketingiem. Dane dostępowe zapisujemy zaszyfrowane i nigdy ich nie pokazujemy." />
+    <sv-page-header title="Integracje" description="Płatności, kurierzy, marketplace'y, księgowość i marketing — dane dostępowe przechowujemy zaszyfrowane." />
 
     @if (active().length) {
       <section class="mt-6" aria-labelledby="active-h">

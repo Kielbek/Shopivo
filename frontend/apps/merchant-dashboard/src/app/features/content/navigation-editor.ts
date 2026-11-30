@@ -18,7 +18,7 @@ const MAX_ITEMS = 12;
   imports: [FormsModule, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, LoadingComponent, FieldComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-card class="mt-5" heading="Menu w nagłówku sklepu"
+    <sv-card class="mt-6" heading="Menu w nagłówku sklepu"
       subheading="Bez własnego menu sklep pokazuje główne kategorie. Linki mogą prowadzić tylko do stron w Twoim sklepie.">
       @if (menu.isLoading() && !menu.value()) {
         <sv-loading />

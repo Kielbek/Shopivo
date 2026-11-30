@@ -20,7 +20,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     DatePipe, DialogComponent, EmptyStateComponent, FieldComponent, LoadingComponent, CardComponent, AvatarComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Zespół">
+    <sv-page-header title="Zespół" description="Osoby z dostępem do panelu i ich role.">
       @if (canManage) {
         <button sv-button (click)="inviteOpen.set(true)"><svg [lucideIcon]="icons.userPlus" />Zaproś osobę</button>
       }

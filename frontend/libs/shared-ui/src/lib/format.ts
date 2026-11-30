@@ -1,7 +1,19 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-const DATE_TIME = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' });
-const DATE = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' });
+/**
+ * One date format for the whole panel, always in Polish time: "30 lis 2026, 11:25" (with time) and "30 lis 2026" (date).
+ * Use `formatDate` / the `svDate` pipe instead of own Intl formats, so lists, details and summaries read the same.
+ */
+const ZONE = 'Europe/Warsaw';
+const DATE_TIME = new Intl.DateTimeFormat('pl-PL', { timeZone: ZONE, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const DATE = new Intl.DateTimeFormat('pl-PL', { timeZone: ZONE, day: 'numeric', month: 'short', year: 'numeric' });
+
+export function formatDate(value: string | Date | null | undefined, mode: 'datetime' | 'date' = 'datetime'): string {
+  if (!value) return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return (mode === 'date' ? DATE : DATE_TIME).format(date);
+}
 const RELATIVE = new Intl.RelativeTimeFormat('pl-PL', { numeric: 'auto' });
 
 @Pipe({ name: 'svDate' })

@@ -21,11 +21,11 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', AP
     LoadingComponent, EmptyStateComponent, TabsComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Opinie" description="Opinie wystawiają wyłącznie klienci, którzy kupili produkt — zaproszenie wysyłamy e-mailem po zrealizowaniu zamówienia. W sklepie pojawiają się po Twojej akceptacji." />
+    <sv-page-header title="Opinie" description="Opinie klientów, którzy kupili produkt — w sklepie pojawiają się po Twojej akceptacji." />
     <sv-section-tabs section="produkty" />
-    <sv-alert tone="info" class="mt-5">Odrzucaj tylko opinie niezgodne z zasadami (np. obraźliwe, niedotyczące produktu, z danymi osobowymi).
+    <sv-alert tone="info" class="mt-6">Odrzucaj tylko opinie niezgodne z zasadami (np. obraźliwe, niedotyczące produktu, z danymi osobowymi).
       Ukrywanie opinii tylko dlatego, że są negatywne, jest niedozwoloną praktyką rynkową.</sv-alert>
-    <sv-tabs class="mt-5" label="Status opinii" [tabs]="tabs" [active]="tab()" (activeChange)="setTab($any($event))" />
+    <sv-tabs class="mt-4" label="Status opinii" [tabs]="tabs" [active]="tab()" (activeChange)="setTab($any($event))" />
     <sv-card class="mt-5" [flush]="true">
       <div role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
         @if (reviews.isLoading() && !reviews.value()) {

@@ -5,13 +5,15 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { OrdersApi } from '@shopivo/api-client';
+import { ApiError, OrdersApi } from '@shopivo/api-client';
+import { firstValueFrom } from 'rxjs';
+import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys';
 import {
-  ORDER_STATUS_LABELS, OrderPaymentStatus, OrderRow, OrderStatus, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS,
+  ORDER_STATUS_LABELS, Order, OrderPaymentStatus, OrderRow, OrderStatus, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS,
 } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, MoneyPipe,
-  PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent, formatMoney, icons, plural,
+  PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent, ToastService, formatMoney, icons, plural,
 } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
@@ -28,7 +30,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 @Component({
   selector: 'sv-orders-page',
   imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, StatCardComponent, DatePipe, MoneyPipe],
+    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, StatCardComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Zamówienia" description="Zamówienia ze sklepu i dodane ręcznie w panelu.">
@@ -62,28 +64,69 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
       } @else if (!rows.value()?.items?.length) {
         <sv-empty-state icon="orders" [illustration]="searched() ? undefined : empty().ill" [title]="empty().title" [description]="empty().text" />
       } @else {
-        <div class="overflow-x-auto px-5 py-3">
-          <table class="sv-table min-w-[820px]">
-            <thead><tr><th scope="col">Zamówienie</th><th scope="col">Klient</th><th scope="col">Status</th><th scope="col">Płatność</th>
-              <th scope="col" class="text-right">Kwota</th><th scope="col">Data</th></tr></thead>
+        @if (selected().size > 0 && canWrite) {
+          <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
+            <span class="font-medium text-primary-strong">Zaznaczono: {{ selected().size }}</span>
+            <button type="button" class="text-[12.5px] text-ink-soft underline-offset-2 hover:underline" (click)="toggleAll(false)">Odznacz</button>
+            <span class="flex-1"></span>
+            <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'PROCESSING'" (click)="bulk('PROCESSING')">Przyjmij do realizacji</button>
+            <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'PAID'" (click)="bulk('PAID')">Oznacz jako opłacone</button>
+            <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'SHIPPED'" (click)="bulk('SHIPPED')">Oznacz jako wysłane</button>
+            <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'COMPLETED'" (click)="bulk('COMPLETED')">Oznacz jako zrealizowane</button>
+          </div>
+        }
+        <div class="sv-table-scroll mx-5 my-3" svListKeys>
+          <table class="sv-table min-w-[860px]">
+            <thead><tr>
+              @if (canWrite) {<th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
+                [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>}
+              <th scope="col">Zamówienie</th><th scope="col">Klient</th><th scope="col">Status</th><th scope="col">Płatność</th>
+              <th scope="col" class="text-right">Kwota</th><th scope="col" class="text-right">Data</th></tr></thead>
             <tbody>
               @for (o of rows.value()!.items; track o.id) {
-                <tr class="cursor-pointer hover:bg-hover" (click)="open(o)">
-                  <td><a class="font-medium text-ink hover:text-primary-strong" [routerLink]="[o.id]" (click)="$event.stopPropagation()">#{{ o.number }}</a>
-                    <p class="text-[12px] text-ink-muted">{{ o.itemCount }} szt.</p></td>
+                <tr class="cursor-pointer" data-row tabindex="0" [class.!bg-primary-soft]="selected().has(o.id)" (click)="open(o)" [attr.aria-label]="'Zamówienie #' + o.number">
+                  @if (canWrite) {<td (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
+                    [checked]="selected().has(o.id)" (change)="toggle(o.id, $any($event.target).checked)" /></td>}
+                  <td (mouseenter)="hover(o, $event)" (mouseleave)="unhover()">
+                    <a class="font-medium text-ink hover:text-primary-strong" [routerLink]="[o.id]" (click)="$event.stopPropagation()" (focus)="hover(o, $event)" (blur)="unhover()">#{{ o.number }}</a>
+                    <p class="text-[12px] text-ink-muted">{{ o.itemCount }} szt.</p>
+                  </td>
                   <td><p class="text-ink">{{ o.customerName }}</p><p class="text-[12px] text-ink-muted">{{ o.email }}</p></td>
                   <td><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></td>
                   <td><sv-badge [tone]="paymentTone[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</sv-badge>
                     <p class="mt-0.5 text-[11px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}</p></td>
                   <td class="whitespace-nowrap text-right font-medium tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</td>
-                  <td class="whitespace-nowrap text-ink-muted">{{ o.createdAt | svDate }}</td>
+                  <td class="whitespace-nowrap text-right tabular-nums text-ink-muted">{{ o.createdAt | svDate }}</td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+        @if (preview(); as pv) {
+          <div class="fixed z-50 w-[320px] rounded-[14px] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
+            @if (previewOrder(); as d) {
+              <p class="text-[12px] font-medium uppercase tracking-[0.05em] text-ink-muted">Zawartość</p>
+              <ul class="mt-2 space-y-1.5">
+                @for (it of d.items.slice(0, 5); track it.id) {
+                  <li class="flex gap-2 text-[12.5px]"><span class="tabular-nums text-ink-muted">{{ it.quantity }}×</span>
+                    <span class="min-w-0 flex-1 truncate text-ink">{{ it.name }}@if (it.variantTitle) {<span class="text-ink-muted"> · {{ it.variantTitle }}</span>}</span>
+                    <span class="tabular-nums text-ink-soft">{{ it.lineTotalMinor | svMoney: d.currency }}</span></li>
+                }
+                @if (d.items.length > 5) {<li class="text-[12px] text-ink-muted">i {{ d.items.length - 5 }} więcej…</li>}
+              </ul>
+              <dl class="mt-3 space-y-1 border-t border-line pt-3 text-[12.5px]">
+                @if (d.shippingMethodName) {<div class="flex justify-between gap-3"><dt class="text-ink-muted">Dostawa</dt><dd class="truncate text-ink">{{ d.shippingMethodName }}</dd></div>}
+                @if (d.shippingAddress) {<div class="flex justify-between gap-3"><dt class="text-ink-muted">Do</dt><dd class="truncate text-ink">{{ d.shippingAddress.city }}</dd></div>}
+                @if (d.customerNote) {<div class="flex justify-between gap-3"><dt class="text-ink-muted">Uwagi</dt><dd class="truncate text-ink">{{ d.customerNote }}</dd></div>}
+              </dl>
+            } @else {
+              <p class="text-[12.5px] text-ink-muted">Wczytywanie…</p>
+            }
+          </div>
+        }
+
         <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>{{ ordersCount() }}</span>
+          <span class="flex items-center gap-5">{{ ordersCount() }}<sv-list-keys-hint [select]="canWrite" /></span>
           <div class="flex gap-2">
             <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
             <button sv-button size="sm" variant="secondary" [disabled]="page() + 1 >= (rows.value()?.totalPages ?? 1)" (click)="page.set(page() + 1)">Następna</button>
@@ -97,6 +140,7 @@ export class OrdersPage {
   private readonly ctx = inject(StoreContext);
   private readonly api = inject(OrdersApi);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   protected readonly icons = icons;
   protected readonly statusLabels = ORDER_STATUS_LABELS;
   protected readonly paymentLabels = PAYMENT_STATUS_LABELS;
@@ -136,6 +180,81 @@ export class OrdersPage {
   protected stat(key: 'newOrders' | 'processing' | 'unpaid'): string | null {
     const s = this.stats.value();
     return s ? String(s[key]) : null;
+  }
+
+  /** Ticked orders (this page) and bulk actions on them — each order goes through the same rules as on its own page. */
+  protected readonly selected = signal(new Set<string>());
+  protected readonly bulkBusy = signal<'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED' | null>(null);
+  protected readonly allSelected = computed(() => {
+    const items = this.rows.value()?.items ?? [];
+    return items.length > 0 && items.every((o) => this.selected().has(o.id));
+  });
+
+  protected toggle(id: string, on: boolean): void {
+    const next = new Set(this.selected());
+    if (on) next.add(id); else next.delete(id);
+    this.selected.set(next);
+  }
+
+  protected toggleAll(on: boolean): void {
+    this.selected.set(on ? new Set((this.rows.value()?.items ?? []).map((o) => o.id)) : new Set());
+  }
+
+  protected async bulk(action: 'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED'): Promise<void> {
+    const ids = [...this.selected()];
+    const rows = (this.rows.value()?.items ?? []).filter((o) => ids.includes(o.id));
+    const t = this.ctx.tenantId();
+    this.bulkBusy.set(action);
+    const failed: string[] = [];
+    let done = 0;
+    for (const row of rows) {
+      try {
+        const o = await firstValueFrom(this.api.order(t, row.id));
+        if (action === 'PAID') await firstValueFrom(this.api.markPaid(t, o.id, o.version));
+        else await firstValueFrom(this.api.changeStatus(t, o.id, action, o.version));
+        done++;
+      } catch (e) {
+        failed.push(`#${row.number}: ${ApiError.from(e).message}`);
+      }
+    }
+    this.bulkBusy.set(null);
+    this.selected.set(new Set());
+    this.rows.reload();
+    this.stats.reload();
+    if (done) this.toast.success(`Zmieniono ${plural(done, 'zamówienie', 'zamówienia', 'zamówień')}.`);
+    if (failed.length) this.toast.error(`Nie zmieniono ${failed.length}: ${failed.slice(0, 3).join(' · ')}${failed.length > 3 ? '…' : ''}`);
+  }
+
+  /** Hover preview of an order's contents (fetched once per order, after a short pause). */
+  protected readonly preview = signal<{ id: string; top: number; left: number } | null>(null);
+  private readonly details = signal<Record<string, Order>>({});
+  protected readonly previewOrder = computed(() => (this.preview() ? this.details()[this.preview()!.id] ?? null : null));
+  private hoverTimer: ReturnType<typeof setTimeout> | null = null;
+
+  protected hover(o: OrderRow, e: Event): void {
+    if (this.hoverTimer) clearTimeout(this.hoverTimer);
+    const cell = (e.currentTarget as HTMLElement).closest('td') ?? (e.currentTarget as HTMLElement);
+    const r = cell.getBoundingClientRect();
+    // below the cell, or above it near the bottom of the window
+    const top = r.bottom + 220 > window.innerHeight ? Math.max(8, r.top - 228) : r.bottom - 4;
+    this.hoverTimer = setTimeout(() => {
+      this.preview.set({ id: o.id, top, left: Math.max(8, r.left + 8) });
+      if (!this.details()[o.id]) {
+        firstValueFrom(this.api.order(this.ctx.tenantId(), o.id))
+          .then((d) => this.details.update((all) => ({ ...all, [o.id]: d })))
+          .catch(() => this.preview.set(null));
+      }
+    }, 350);
+  }
+
+  protected unhover(): void {
+    if (this.hoverTimer) clearTimeout(this.hoverTimer);
+    // a moment to move the pointer onto the preview itself
+    this.hoverTimer = setTimeout(() => this.preview.set(null), 120);
+  }
+
+  protected keep(): void {
+    if (this.hoverTimer) clearTimeout(this.hoverTimer);
   }
 
   protected open(o: OrderRow): void {
