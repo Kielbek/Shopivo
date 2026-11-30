@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ShippingApi } from '@shopivo/api-client';
 import { Order, SHIPMENT_STATUS_LABELS, Shipment, ShipmentInput, ShipmentStatus } from '@shopivo/shared-models';
 import {
-  AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, FieldComponent, LoadingComponent, SelectComponent, SelectOption,
+  AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, DatePipe, icons, FieldComponent, LoadingComponent, SelectComponent, SelectOption,
   ToastService, downloadBlob,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
@@ -17,10 +18,18 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
 /** Shipments of an order whose delivery method is linked to a carrier: create the parcel, download the label, follow tracking. */
 @Component({
   selector: 'sv-order-shipments',
-  imports: [FormsModule, CardComponent, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent, LoadingComponent, SelectComponent, DatePipe],
+  imports: [FormsModule, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent, LoadingComponent, SelectComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-card heading="Przesyłka">
+    <section class="sv-card overflow-hidden" aria-labelledby="ship-h">
+      <header class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
+        <span class="grid size-9 place-items-center rounded-full bg-info-soft text-info-ink"><svg [lucideIcon]="icons.receipt" [size]="17" /></span>
+        <div class="min-w-0 flex-1">
+          <h2 id="ship-h" class="text-[15px] font-semibold text-ink">Przesyłka i etykieta</h2>
+          <p class="text-[12.5px] text-ink-muted">{{ shipments().length ? 'Etykieta PDF i śledzenie od przewoźnika' : 'Utwórz przesyłkę u przewoźnika — etykietę pobierzesz od razu' }}</p>
+        </div>
+      </header>
+      <div class="px-5 py-4">
       @if (list.isLoading() && !list.hasValue()) {
         <sv-loading />
       } @else if (list.error()) {
@@ -41,7 +50,7 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
             @if (canWrite && s.status !== 'FAILED' && s.status !== 'CANCELED') {
               <div class="mt-2 flex flex-wrap gap-2">
                 @if (s.labelAvailable) {
-                  <button sv-button size="sm" variant="secondary" [loading]="busy() === s.id + ':label'" (click)="label(s)">Pobierz etykietę</button>
+                  <button sv-button size="sm" [loading]="busy() === s.id + ':label'" (click)="label(s)"><svg [lucideIcon]="icons.download" />Pobierz etykietę PDF</button>
                 }
                 @if (s.status !== 'DELIVERED') {
                   <button sv-button size="sm" variant="ghost" [loading]="busy() === s.id + ':refresh'" (click)="refresh(s)">Odśwież status</button>
@@ -51,14 +60,14 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
           </div>
         }
         @if (canCreate()) {
-          <form class="grid gap-3" (ngSubmit)="create()">
+          <form class="grid gap-4 sm:grid-cols-2" (ngSubmit)="create()">
             @if (locker()) {
               <sv-field label="Gabaryt" for="sh-tpl">
                 <sv-select inputId="sh-tpl" name="tpl" ariaLabel="Gabaryt paczki" [options]="templates" [(ngModel)]="template" />
               </sv-field>
             } @else {
               <sv-field label="Waga (kg)" for="sh-w"><input id="sh-w" name="w" class="sv-input" inputmode="decimal" [(ngModel)]="weightKg" /></sv-field>
-              <div class="grid grid-cols-3 gap-2">
+              <div class="grid grid-cols-3 gap-2 sm:col-span-1">
                 <sv-field label="Dł. (cm)" for="sh-l"><input id="sh-l" name="l" class="sv-input" inputmode="numeric" [(ngModel)]="lengthCm" /></sv-field>
                 <sv-field label="Szer. (cm)" for="sh-wd"><input id="sh-wd" name="wd" class="sv-input" inputmode="numeric" [(ngModel)]="widthCm" /></sv-field>
                 <sv-field label="Wys. (cm)" for="sh-h"><input id="sh-h" name="h" class="sv-input" inputmode="numeric" [(ngModel)]="heightCm" /></sv-field>
@@ -67,20 +76,24 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
             <sv-field label="Nadanie" for="sh-send">
               <sv-select inputId="sh-send" name="send" ariaLabel="Sposób nadania" [options]="sendingOptions" [(ngModel)]="sendingMethod" />
             </sv-field>
-            @if (error(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
-            <button sv-button type="submit" [loading]="busy() === 'create'">{{ shipments().length ? 'Utwórz nową przesyłkę' : 'Utwórz przesyłkę' }}</button>
-            @if (order().paymentMethod === 'COD' && order().paymentStatus === 'UNPAID') {
-              <p class="text-[12px] text-ink-muted">Przesyłka zostanie nadana za pobraniem na kwotę zamówienia.</p>
-            }
+            @if (error(); as e) {<sv-alert tone="error" class="sm:col-span-2">{{ e }}</sv-alert>}
+            <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4 sm:col-span-2">
+              <button sv-button type="submit" [loading]="busy() === 'create'"><svg [lucideIcon]="icons.receipt" />{{ shipments().length ? 'Utwórz nową przesyłkę' : 'Utwórz przesyłkę i etykietę' }}</button>
+              @if (order().paymentMethod === 'COD' && order().paymentStatus === 'UNPAID') {
+                <span class="text-[12.5px] text-ink-muted">Za pobraniem na kwotę zamówienia.</span>
+              }
+            </div>
           </form>
         } @else if (!shipments().length) {
           <p class="text-[13px] text-ink-muted">Brak przesyłki.</p>
         }
       }
-    </sv-card>
+      </div>
+    </section>
   `,
 })
 export class OrderShipmentsComponent {
+  protected readonly icons = icons;
   private readonly ctx = inject(StoreContext);
   private readonly api = inject(ShippingApi);
   private readonly toast = inject(ToastService);

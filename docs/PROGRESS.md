@@ -22,6 +22,24 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strona zamówienia w układzie panelu sklepowego (2026-11-30)
+
+- **Nagłówek:**
+  - jedna główna akcja zależna od statusu (Przyjmij do realizacji → Oznacz jako wysłane → Oznacz jako zrealizowane);
+  - „Drukuj”;
+  - menu „Więcej” (oznacz jako opłacone, zwrot pieniędzy, anuluj);
+  - pod tytułem data, źródło i kwota.
+- **Karta realizacji:** stan paczki („Do wysłania” / „Wysłane” / „Doręczone” / „Anulowane”), sposób dostawy, numer przesyłki i logo przewoźnika. Produkty ze zdjęciami, ceną × ilością (ilość > 1 wyróżniona) i kwotą. Bez kuriera — wskazówka i link „Połącz kuriera”.
+- **Przesyłka i etykieta (z kurierem):** karta w tym samym stylu; formularz paczki w dwóch kolumnach, „Utwórz przesyłkę i etykietę”, „Pobierz etykietę PDF”.
+- **Płatność:** status w nagłówku karty („Opłacone” / „Oczekuje na płatność” / „Zwrócone”), metoda, data, przycisk „Oznacz jako opłacone”, podsumowanie kwot i „Zapłacone przez klienta”.
+- **Historia:** pole notatki na górze („klient nie widzi notatek”) i oś czasu od najnowszych.
+- **Panel boczny:**
+  - wyróżnione „Uwagi klienta”;
+  - klient z inicjałami, liczbą zamówień i wydaną kwotą (karta klienta), e-mail i telefon z kopiowaniem;
+  - adres dostawy z „Kopiuj” i „Pokaż na mapie”;
+  - dane do faktury i faktura (Fakturownia) w tym samym stylu;
+  - informacja o zaakceptowanym regulaminie.
+
 ## Strona zamówienia: zdjęcia, postęp, przesyłka, wydruk (2026-11-30)
 
 - **Produkty ze zdjęciami:**

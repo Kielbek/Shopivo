@@ -6,8 +6,8 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi, OrdersApi } from '@shopivo/api-client';
 import { ContentRevision, ORDER_STATUS_LABELS, Order, OrderAddress, OrderStatus, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '@shopivo/shared-models';
 import {
-  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, FieldComponent, LoadingComponent,
-  MoneyPipe, ToastService, icons,
+  AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, FieldComponent, LoadingComponent,
+  MoneyPipe, ToastService, icons, MenuComponent, MenuItemComponent, AvatarComponent,
 } from '@shopivo/shared-ui';
 import { EditHeaderComponent } from '@shopivo/shared-ui';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -16,13 +16,15 @@ import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
 import { RichPreviewComponent } from '../content/rich-preview';
 import { OrderInvoiceComponent } from './order-invoice';
 import { OrderShipmentsComponent } from './order-shipments';
+import { BrandLogoComponent } from './brand-logo';
 
 type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 
 @Component({
   selector: 'sv-order-detail-page',
-  imports: [EditHeaderComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
-    LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent, OrderInvoiceComponent],
+  imports: [EditHeaderComponent, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
+    LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent, OrderInvoiceComponent, BrandLogoComponent,
+    MenuComponent, MenuItemComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (order.isLoading() && !order.value()) {
@@ -33,29 +35,36 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
       <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'zamowienia']" parent="Zamówienia" icon="orders" [title]="'Zamówienie #' + o.number">
         <sv-badge edit-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge>
         <sv-badge edit-badge [tone]="paymentTone[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</sv-badge>
-        <div edit-actions class="flex flex-wrap gap-2">
-          <button sv-button variant="ghost" (click)="print()" title="Lista do spakowania z adresem i produktami"><svg [lucideIcon]="icons.printer" />Drukuj</button>
-        @if (canWrite) {
-            @if (o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
-              <button sv-button variant="secondary" [loading]="busy()" (click)="run(api.markPaid(t(), o.id, o.version), 'Oznaczono jako opłacone.')">Oznacz jako opłacone</button>
+        <div edit-actions class="flex flex-wrap items-center gap-2">
+          <button sv-button variant="secondary" (click)="print()"><svg [lucideIcon]="icons.printer" />Drukuj</button>
+          @if (canWrite && (o.status !== 'COMPLETED' || o.paymentStatus === 'UNPAID')) {
+            <sv-menu label="Więcej akcji" triggerClass="h-10 gap-1.5 rounded-full border border-line-strong bg-card px-4 text-[13.5px] font-medium text-ink hover:bg-hover">
+              <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
+              @if (o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
+                <button sv-menu-item type="button" (click)="run(api.markPaid(t(), o.id, o.version), 'Oznaczono jako opłacone.')"><svg [lucideIcon]="icons.payments" />Oznacz jako opłacone</button>
+              }
+              @if (o.paymentStatus === 'PAID' && o.status === 'CANCELED') {
+                <button sv-menu-item type="button" (click)="run(api.markRefunded(t(), o.id, o.version), 'Oznaczono zwrot pieniędzy.')"><svg [lucideIcon]="icons.undo" />Oznacz zwrot pieniędzy</button>
+              }
+              @if (o.status === 'NEW' || o.status === 'PROCESSING') {
+                <button sv-menu-item type="button" class="!text-danger-ink" (click)="pending.set({ kind: 'cancel' })"><svg [lucideIcon]="icons.close" />Anuluj zamówienie</button>
+              }
+            </sv-menu>
+          }
+          @if (canWrite) {
+            @switch (o.status) {
+              @case ('NEW') {<button sv-button [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'PROCESSING', o.version), 'Przyjęto do realizacji.')"><svg [lucideIcon]="icons.check" />Przyjmij do realizacji</button>}
+              @case ('PROCESSING') {<button sv-button (click)="pending.set({ kind: 'ship' })"><svg [lucideIcon]="icons.shipping" />Oznacz jako wysłane</button>}
+              @case ('SHIPPED') {<button sv-button [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'COMPLETED', o.version), 'Zamówienie zrealizowane.')"><svg [lucideIcon]="icons.check" />Oznacz jako zrealizowane</button>}
             }
-            @if (o.paymentStatus === 'PAID' && o.status === 'CANCELED') {
-              <button sv-button variant="secondary" [loading]="busy()" (click)="run(api.markRefunded(t(), o.id, o.version), 'Oznaczono zwrot pieniędzy.')">Oznacz zwrot pieniędzy</button>
-            }
-            @if (o.status === 'NEW') {
-              <button sv-button variant="secondary" [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'PROCESSING', o.version), 'Przekazano do realizacji.')">Do realizacji</button>
-            }
-            @if (o.status === 'NEW' || o.status === 'PROCESSING') {
-              <button sv-button variant="ghost" (click)="pending.set({ kind: 'cancel' })">Anuluj</button>
-              <button sv-button (click)="pending.set({ kind: 'ship' })"><svg [lucideIcon]="icons.shipping" />Wyślij</button>
-            }
-            @if (o.status === 'SHIPPED') {
-              <button sv-button [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'COMPLETED', o.version), 'Zamówienie zrealizowane.')">Oznacz jako zrealizowane</button>
-            }
-        }
+          }
         </div>
       </sv-edit-header>
-      <p class="mt-1 text-[13px] text-ink-muted">{{ o.createdAt | svDate }} · {{ o.source === 'PANEL' ? 'dodane w panelu' : 'sklep internetowy' }}</p>
+      <p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-muted">
+        <span>{{ o.createdAt | svDate }}</span><span aria-hidden="true">·</span>
+        <span>{{ o.source === 'PANEL' ? 'Dodane w panelu' : 'Sklep internetowy' }}</span><span aria-hidden="true">·</span>
+        <span class="font-medium text-ink">{{ o.totalMinor | svMoney: o.currency }}</span>
+      </p>
 
       @if (o.status === 'CANCELED') {
         <sv-alert tone="warning" class="mt-5">Zamówienie anulowane {{ o.canceledAt | svDate }}@if (o.cancelReason) {: {{ o.cancelReason }}}</sv-alert>
@@ -78,133 +87,171 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
         </ol>
       }
 
-      <div class="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div class="min-w-0 space-y-4">
-          <sv-card heading="Produkty" [flush]="true">
-            <div class="overflow-x-auto px-5">
-              <table class="sv-table min-w-[560px]">
-                <thead><tr><th scope="col">Produkt</th><th scope="col" class="text-right">Cena</th><th scope="col" class="text-right">Ilość</th><th scope="col" class="text-right">Razem</th></tr></thead>
-                <tbody>
-                  @for (i of o.items; track i.id) {
-                    <tr>
-                      <td>
-                        <div class="flex items-center gap-3">
-                          <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-canvas">
-                            @if (i.imageUrl) {<img [src]="i.imageUrl" alt="" class="size-full object-cover" loading="lazy" />}
-                            @else {<svg [lucideIcon]="icons.products" [size]="18" class="text-ink-muted" />}
-                          </span>
-                          <div class="min-w-0">
-                            @if (i.productId) {<a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', t(), 'produkty', i.productId]">{{ i.name }}</a>}
-                            @else {<span class="font-medium text-ink">{{ i.name }}</span>}
-                            <p class="text-[12px] text-ink-muted">{{ i.variantTitle }}@if (i.variantTitle && i.sku) { · }{{ i.sku ? 'SKU ' + i.sku : '' }}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td class="whitespace-nowrap text-right tabular-nums">{{ i.unitPriceMinor | svMoney }}</td>
-                      <td class="text-right tabular-nums"><span [class]="i.quantity > 1 ? 'rounded-[6px] bg-warning-soft px-1.5 py-0.5 font-semibold text-warning-ink' : ''">{{ i.quantity }}</span></td>
-                      <td class="whitespace-nowrap text-right font-medium tabular-nums">{{ i.lineTotalMinor | svMoney }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-            <dl class="space-y-1.5 border-t border-line px-5 py-4 text-[13px]">
-              <div class="flex justify-between"><dt class="text-ink-soft">Produkty</dt><dd class="tabular-nums">{{ o.subtotalMinor | svMoney }}</dd></div>
+      <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="min-w-0 space-y-5">
+          <!-- Fulfilment: what goes into the parcel, how it travels -->
+          <section class="sv-card overflow-hidden" aria-labelledby="ful-h">
+            <header class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
+              <span class="grid size-9 place-items-center rounded-full" [class]="fulfil(o).tone"><svg [lucideIcon]="icons[fulfil(o).icon]" [size]="17" /></span>
+              <div class="min-w-0 flex-1">
+                <h2 id="ful-h" class="text-[15px] font-semibold text-ink">{{ fulfil(o).title }} <span class="font-normal text-ink-muted">· {{ itemCount(o) }} szt.</span></h2>
+                <p class="text-[12.5px] text-ink-muted">{{ o.shippingMethodName || 'Bez dostawy' }}@if (o.trackingNumber) { · nr {{ o.trackingNumber }}}</p>
+              </div>
+              @if (carrierBrand(o); as brand) {<sv-brand-logo [brand]="brand" class="h-9 w-20" />}
+            </header>
+            <ul class="divide-y divide-line">
+              @for (i of o.items; track i.id) {
+                <li class="flex items-center gap-4 px-5 py-3.5">
+                  <span class="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px] border border-line bg-canvas">
+                    @if (i.imageUrl) {<img [src]="i.imageUrl" alt="" class="size-full object-cover" loading="lazy" />}
+                    @else {<svg [lucideIcon]="icons.products" [size]="20" class="text-ink-muted" />}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    @if (i.productId) {<a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', t(), 'produkty', i.productId]">{{ i.name }}</a>}
+                    @else {<span class="font-medium text-ink">{{ i.name }}</span>}
+                    <p class="mt-0.5 text-[12.5px] text-ink-muted">@if (i.variantTitle) {{{ i.variantTitle }}}@if (i.variantTitle && i.sku) { · }@if (i.sku) {SKU {{ i.sku }}}</p>
+                  </div>
+                  <span class="hidden whitespace-nowrap text-[13px] tabular-nums text-ink-soft sm:block">{{ i.unitPriceMinor | svMoney }} ×
+                    <span [class]="i.quantity > 1 ? 'rounded-[6px] bg-warning-soft px-1.5 py-0.5 font-semibold text-warning-ink' : 'text-ink'">{{ i.quantity }}</span></span>
+                  <span class="w-24 text-right text-[13.5px] font-medium tabular-nums text-ink">{{ i.lineTotalMinor | svMoney }}</span>
+                </li>
+              }
+            </ul>
+            @if (o.status !== 'CANCELED' && (o.shippingAddress || o.pickupPoint) && !o.shippingCarrier && !o.trackingNumber) {
+              <footer class="flex flex-wrap items-center gap-3 border-t border-line bg-[#FAFBF9] px-5 py-3.5 text-[12.5px] text-ink-soft">
+                <svg [lucideIcon]="icons.info" [size]="15" class="shrink-0 text-ink-muted" />
+                <span class="min-w-0 flex-1">Ten sposób dostawy nie jest połączony z kurierem — etykietę zrobisz u przewoźnika, numer wpiszesz przy wysyłce.</span>
+                <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', t(), 'integracje']" [queryParams]="{ kategoria: 'wysylka' }">Połącz kuriera</a>
+              </footer>
+            }
+          </section>
+
+          @if (o.shippingCarrier) {
+            <sv-order-shipments class="block" [order]="o" (changed)="order.reload()" />
+          }
+
+          <!-- Payment -->
+          <section class="sv-card overflow-hidden" aria-labelledby="pay-h">
+            <header class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
+              <span class="grid size-9 place-items-center rounded-full" [class]="o.paymentStatus === 'PAID' ? 'bg-success-soft text-success-ink' : 'bg-warning-soft text-warning-ink'">
+                <svg [lucideIcon]="icons.payments" [size]="17" /></span>
+              <div class="min-w-0 flex-1">
+                <h2 id="pay-h" class="text-[15px] font-semibold text-ink">{{ o.paymentStatus === 'PAID' ? 'Opłacone' : o.paymentStatus === 'REFUNDED' ? 'Zwrócone' : 'Oczekuje na płatność' }}</h2>
+                <p class="text-[12.5px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}@if (o.paidAt) { · {{ o.paidAt | svDate }}}</p>
+              </div>
+              @if (canWrite && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
+                <button sv-button size="sm" variant="secondary" [loading]="busy()" (click)="run(api.markPaid(t(), o.id, o.version), 'Oznaczono jako opłacone.')">Oznacz jako opłacone</button>
+              }
+            </header>
+            <dl class="space-y-2 px-5 py-4 text-[13px]">
+              <div class="flex justify-between gap-4"><dt class="text-ink-soft">Produkty <span class="text-ink-muted">· {{ itemCount(o) }} szt.</span></dt><dd class="tabular-nums">{{ o.subtotalMinor | svMoney }}</dd></div>
               @if (o.discountMinor > 0) {
-                <div class="flex justify-between text-success-ink"><dt>Rabat{{ o.discountCode ? ' · kod ' + o.discountCode : '' }}</dt><dd class="tabular-nums">−{{ o.discountMinor | svMoney }}</dd></div>
+                <div class="flex justify-between gap-4 text-success-ink"><dt>Rabat{{ o.discountCode ? ' · kod ' + o.discountCode : '' }}</dt><dd class="tabular-nums">−{{ o.discountMinor | svMoney }}</dd></div>
               }
               @if (o.shippingMethodName) {
-                <div class="flex justify-between"><dt class="text-ink-soft">Dostawa: {{ o.shippingMethodName }}</dt><dd class="tabular-nums">{{ o.shippingMinor | svMoney }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-ink-soft">Dostawa <span class="text-ink-muted">· {{ o.shippingMethodName }}</span></dt><dd class="tabular-nums">{{ o.shippingMinor ? (o.shippingMinor | svMoney) : 'bezpłatna' }}</dd></div>
               }
               @if (o.paymentFeeMinor) {
-                <div class="flex justify-between"><dt class="text-ink-soft">Opłata za pobranie</dt><dd class="tabular-nums">{{ o.paymentFeeMinor | svMoney }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-ink-soft">Opłata za pobranie</dt><dd class="tabular-nums">{{ o.paymentFeeMinor | svMoney }}</dd></div>
               }
-              <div class="flex justify-between border-t border-line pt-2 text-[15px] font-semibold text-ink"><dt>Razem</dt><dd class="tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
-              <div class="flex justify-between text-[12px] text-ink-muted"><dt>w tym VAT</dt><dd class="tabular-nums">{{ o.taxMinor | svMoney }}</dd></div>
+              <div class="flex justify-between gap-4 border-t border-line pt-3 text-[15px] font-semibold text-ink"><dt>Razem</dt><dd class="tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
+              <div class="flex justify-between gap-4 text-[12px] text-ink-muted"><dt>w tym VAT</dt><dd class="tabular-nums">{{ o.taxMinor | svMoney }}</dd></div>
+              <div class="flex justify-between gap-4 border-t border-line pt-3"><dt class="text-ink-soft">Zapłacone przez klienta</dt>
+                <dd class="font-medium tabular-nums" [class]="o.paymentStatus === 'PAID' ? 'text-success-ink' : 'text-ink'">{{ (o.paymentStatus === 'PAID' ? o.totalMinor : 0) | svMoney }}</dd></div>
             </dl>
-          </sv-card>
+          </section>
 
-          <sv-card heading="Historia i notatki">
-            <ol class="space-y-3">
-              @for (e of o.events; track $index) {
-                <li class="flex gap-3 text-[13px]">
-                  <span class="mt-1.5 size-2 shrink-0 rounded-full" [class]="e.type === 'NOTE' ? 'bg-violet' : 'bg-primary'"></span>
-                  <div class="min-w-0">
-                    <p class="text-ink" [class.rounded-[8px]]="e.type === 'NOTE'" [class.bg-canvas]="e.type === 'NOTE'" [class.px-3]="e.type === 'NOTE'" [class.py-2]="e.type === 'NOTE'">{{ e.message }}</p>
-                    <p class="mt-0.5 text-[12px] text-ink-muted">{{ e.createdAt | svDate }}@if (e.actorName) { · {{ e.actorName }}}@if (e.type === 'NOTE') { · notatka wewnętrzna}</p>
+          <!-- Timeline -->
+          <section class="sv-card" aria-labelledby="tl-h">
+            <h2 id="tl-h" class="px-5 pt-5 text-[15px] font-semibold text-ink">Historia</h2>
+            @if (canWrite) {
+              <form class="mx-5 mt-4 rounded-[12px] border border-line-strong bg-card focus-within:border-ink" (ngSubmit)="addNote()">
+                <label class="sr-only" for="o-note">Notatka</label>
+                <textarea id="o-note" name="note" rows="2" maxlength="1000" class="block w-full resize-none rounded-t-[12px] bg-transparent px-3.5 py-3 text-[13.5px] outline-none placeholder:text-ink-muted"
+                  placeholder="Dodaj notatkę — widzi ją tylko Twój zespół" [(ngModel)]="note"></textarea>
+                <div class="flex items-center justify-between gap-3 border-t border-line px-3 py-2">
+                  <span class="text-[12px] text-ink-muted">Klient nie widzi notatek.</span>
+                  <button sv-button size="sm" type="submit" [disabled]="!note.trim()">Dodaj</button>
+                </div>
+              </form>
+            }
+            <ol class="relative mx-5 mb-5 mt-5 space-y-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-line">
+              @for (e of timeline(o); track $index) {
+                <li class="relative flex gap-3.5 text-[13px]">
+                  <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.type === 'NOTE' ? 'bg-violet' : e.type === 'STATUS' ? 'bg-primary' : 'bg-[#B9BDB6]'"></span>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-ink" [class]="e.type === 'NOTE' ? 'rounded-[10px] bg-canvas px-3 py-2' : ''">{{ e.message }}</p>
+                    <p class="mt-0.5 text-[12px] text-ink-muted">{{ e.createdAt | svDate }}@if (e.actorName) { · {{ e.actorName }}}@if (e.type === 'NOTE') { · notatka}</p>
                   </div>
                 </li>
               }
             </ol>
-            @if (canWrite) {
-              <form class="mt-4 flex gap-2 border-t border-line pt-4" (ngSubmit)="addNote()">
-                <input class="sv-input" name="note" maxlength="1000" placeholder="Dodaj notatkę (widoczną tylko dla zespołu)" aria-label="Notatka" [(ngModel)]="note" />
-                <button sv-button type="submit" variant="secondary" [disabled]="!note.trim()">Dodaj</button>
-              </form>
-            }
-          </sv-card>
+          </section>
         </div>
 
-        <div class="min-w-0 space-y-4">
-          <sv-card heading="Klient">
-            <p class="font-medium text-ink">{{ o.firstName }} {{ o.lastName }}</p>
-            <p class="text-[13px] text-ink-soft"><a class="sv-link" [href]="'mailto:' + o.email">{{ o.email }}</a></p>
-            @if (o.phone) {<p class="text-[13px] text-ink-soft">{{ o.phone }}</p>}
-            @if (o.customerId) {
-              <a class="sv-link mt-2 inline-block text-[13px]" [routerLink]="['/sklep', t(), 'klienci', o.customerId]">Karta klienta</a>
-            }
-            @if (o.customerNote) {
-              <div class="mt-3 rounded-[8px] bg-canvas px-3 py-2 text-[13px]"><p class="text-[12px] font-medium text-ink-muted">Uwagi klienta</p>{{ o.customerNote }}</div>
-            }
-            @if (o.termsAcceptedAt) {
-              <p class="mt-3 text-[12px] text-ink-muted">Regulamin zaakceptowany {{ o.termsAcceptedAt | svDate }}
-                @if (o.termsRevisionId) {· <button type="button" class="sv-link" (click)="showTerms(o.termsRevisionId)">pokaż tę wersję</button>}
-              </p>
-            }
-          </sv-card>
+        <div class="min-w-0 space-y-5">
+          @if (o.customerNote) {
+            <section class="rounded-[var(--radius-card,16px)] border border-warning/40 bg-warning-soft px-5 py-4" aria-label="Uwagi klienta">
+              <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-warning-ink"><svg [lucideIcon]="icons.info" [size]="14" />Uwagi klienta</p>
+              <p class="mt-1.5 text-[13.5px] leading-5 text-ink">{{ o.customerNote }}</p>
+            </section>
+          }
+
+          <section class="sv-card p-5" aria-labelledby="cus-h">
+            <h2 id="cus-h" class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">Klient</h2>
+            <div class="mt-3 flex items-center gap-3">
+              <sv-avatar [name]="o.firstName + ' ' + o.lastName" />
+              <div class="min-w-0">
+                @if (o.customerId) {<a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', t(), 'klienci', o.customerId]">{{ o.firstName }} {{ o.lastName }}</a>}
+                @else {<p class="font-medium text-ink">{{ o.firstName }} {{ o.lastName }}</p>}
+                @if (customer.value(); as c) {<p class="text-[12.5px] text-ink-muted">{{ c.ordersCount === 1 ? 'Pierwsze zamówienie' : c.ordersCount + ' zamówień · ' + (c.totalSpentMinor | svMoney) }}</p>}
+              </div>
+            </div>
+            <ul class="mt-4 space-y-1.5 text-[13px]">
+              <li class="group flex items-center gap-2.5"><svg [lucideIcon]="icons.mail" [size]="15" class="shrink-0 text-ink-muted" />
+                <a class="min-w-0 flex-1 truncate text-ink hover:text-primary-strong" [href]="'mailto:' + o.email">{{ o.email }}</a>
+                <button type="button" class="grid size-7 place-items-center rounded-[8px] text-ink-muted opacity-0 hover:bg-hover hover:text-ink focus-visible:opacity-100 group-hover:opacity-100" aria-label="Kopiuj e-mail" (click)="copy(o.email, 'E-mail')"><svg [lucideIcon]="icons.copy" [size]="14" /></button></li>
+              @if (o.phone) {
+                <li class="group flex items-center gap-2.5"><svg [lucideIcon]="icons.smartphone" [size]="15" class="shrink-0 text-ink-muted" />
+                  <a class="min-w-0 flex-1 truncate text-ink hover:text-primary-strong" [href]="'tel:' + o.phone">{{ o.phone }}</a>
+                  <button type="button" class="grid size-7 place-items-center rounded-[8px] text-ink-muted opacity-0 hover:bg-hover hover:text-ink focus-visible:opacity-100 group-hover:opacity-100" aria-label="Kopiuj telefon" (click)="copy(o.phone, 'Telefon')"><svg [lucideIcon]="icons.copy" [size]="14" /></button></li>
+              }
+            </ul>
+          </section>
+
           @if (o.shippingAddress || o.pickupPoint) {
-            <sv-card heading="Dostawa">
+            <section class="sv-card p-5" aria-labelledby="addr-h">
+              <div class="flex items-center justify-between gap-3">
+                <h2 id="addr-h" class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">{{ o.pickupPoint ? 'Odbiór w punkcie' : 'Adres dostawy' }}</h2>
+                <button type="button" class="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-ink-muted hover:bg-hover hover:text-ink" (click)="copy(addressText(o), 'Adres')"><svg [lucideIcon]="icons.copy" [size]="13" />Kopiuj</button>
+              </div>
               @if (o.pickupPoint; as p) {
-                <p class="text-[13px] font-medium text-ink">Paczkomat {{ p.code }}</p>
+                <p class="mt-3 text-[13.5px] font-medium text-ink">{{ p.code }}</p>
                 <p class="text-[13px] text-ink-soft">{{ p.address }}</p>
-                @if (p.name && p.name !== p.code) {<p class="text-[12px] text-ink-muted">{{ p.name }}</p>}
               }
               @if (o.shippingAddress; as a) {
-                <address class="whitespace-pre-line text-[13px] not-italic leading-5 text-ink-soft" [class.mt-2]="!!o.pickupPoint">{{ lines(a) }}</address>
+                <address class="mt-3 whitespace-pre-line text-[13.5px] not-italic leading-6 text-ink">{{ lines(a) }}</address>
+                <a class="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-primary-strong hover:underline" target="_blank" rel="noopener"
+                  [href]="'https://www.google.com/maps/search/?api=1&query=' + mapQuery(a)">Pokaż na mapie<svg [lucideIcon]="icons.external" [size]="12" /></a>
               }
-              @if (o.shippingMethodName) {<p class="mt-2 text-[13px] text-ink">{{ o.shippingMethodName }}</p>}
-              @if (o.trackingNumber) {<p class="text-[13px] text-ink-soft">Nr przesyłki: <span class="font-medium text-ink">{{ o.trackingNumber }}</span></p>}
-            </sv-card>
+            </section>
           }
-          @if (o.shippingCarrier) {
-            <sv-order-shipments [order]="o" (changed)="order.reload()" />
-          } @else if (o.shippingAddress || o.pickupPoint) {
-            <sv-card heading="Przesyłka i etykieta">
-              @if (o.trackingNumber) {
-                <p class="text-[13px] text-ink-soft">Nr przesyłki: <span class="font-medium text-ink">{{ o.trackingNumber }}</span></p>
-              } @else {
-                <p class="text-[13px] leading-5 text-ink-soft">„{{ o.shippingMethodName || 'Ten sposób dostawy' }}” nie jest połączony z kurierem, więc etykietę przygotujesz w panelu przewoźnika,
-                  a numer przesyłki wpiszesz przy „Wyślij”.</p>
-                <p class="mt-3 text-[13px] leading-5 text-ink-soft">Połącz kuriera, a przesyłkę i etykietę PDF utworzysz tu jednym kliknięciem — ze śledzeniem dla klienta.</p>
-                <div class="mt-3 flex flex-wrap gap-2">
-                  <a sv-button size="sm" variant="secondary" [routerLink]="['/sklep', t(), 'integracje']" [queryParams]="{ kategoria: 'wysylka' }">Połącz kuriera</a>
-                  <a sv-button size="sm" variant="ghost" [routerLink]="['/sklep', t(), 'wysylka']">Sposoby dostawy</a>
-                </div>
-              }
-            </sv-card>
-          }
-          <sv-card heading="Płatność">
-            <p class="text-[13px] text-ink">{{ methodLabels[o.paymentMethod] }}</p>
-            @if (o.paidAt) {<p class="text-[13px] text-ink-soft">Opłacono {{ o.paidAt | svDate }}</p>}
-          </sv-card>
-          <sv-order-invoice [orderId]="o.id" [canceled]="o.status === 'CANCELED'" [paidAt]="o.paidAt" />
+
           @if (o.billing; as b) {
-            <sv-card heading="Faktura">
-              <p class="text-[13px] font-medium text-ink">{{ b.companyName }}</p>
+            <section class="sv-card p-5" aria-labelledby="bill-h">
+              <h2 id="bill-h" class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">Dane do faktury</h2>
+              <p class="mt-3 text-[13.5px] font-medium text-ink">{{ b.companyName }}</p>
               <p class="text-[13px] text-ink-soft">NIP {{ b.taxId }}</p>
               @if (b.address) {<address class="mt-1 whitespace-pre-line text-[13px] not-italic text-ink-soft">{{ lines(b.address) }}</address>}
               @else {<p class="text-[12px] text-ink-muted">Adres jak do dostawy</p>}
-            </sv-card>
+            </section>
+          }
+
+          <sv-order-invoice class="block" [orderId]="o.id" [canceled]="o.status === 'CANCELED'" [paidAt]="o.paidAt" />
+
+          @if (o.termsAcceptedAt) {
+            <p class="px-1 text-[12px] text-ink-muted">Regulamin zaakceptowany {{ o.termsAcceptedAt | svDate }}
+              @if (o.termsRevisionId) {· <button type="button" class="sv-link" (click)="showTerms(o.termsRevisionId)">pokaż tę wersję</button>}</p>
           }
         </div>
       </div>
@@ -318,6 +365,53 @@ export class OrderDetailPage {
   }
 
   /** Packing slip in a clean print window (the panel's navigation stays off the paper). */
+  protected readonly customer = rxResource({
+    params: () => { const o = this.order.value(); return o?.customerId ? { t: this.t(), id: o.customerId } : undefined; },
+    stream: ({ params }) => this.api.customer(params.t, params.id),
+  });
+
+  protected itemCount(o: Order): number {
+    return o.items.reduce((n, i) => n + i.quantity, 0);
+  }
+
+  /** The parcel's state, in the fulfilment card's header. */
+  protected fulfil(o: Order): { title: string; tone: string; icon: 'box' | 'shipping' | 'check' | 'close' } {
+    switch (o.status) {
+      case 'SHIPPED': return { title: 'Wysłane', tone: 'bg-info-soft text-info-ink', icon: 'shipping' };
+      case 'COMPLETED': return { title: 'Doręczone', tone: 'bg-success-soft text-success-ink', icon: 'check' };
+      case 'CANCELED': return { title: 'Anulowane', tone: 'bg-canvas text-ink-muted', icon: 'close' };
+      default: return { title: 'Do wysłania', tone: 'bg-warning-soft text-warning-ink', icon: 'box' };
+    }
+  }
+
+  /** Logo of the carrier behind the delivery method ("apaczka:21" → apaczka). */
+  protected carrierBrand(o: Order): string | null {
+    return o.shippingCarrier ? o.shippingCarrier.split(':')[0] : o.pickupPoint?.carrier ?? null;
+  }
+
+  /** Newest first, like an activity feed. */
+  protected timeline(o: Order) {
+    return [...o.events].reverse();
+  }
+
+  protected addressText(o: Order): string {
+    const parts = [o.pickupPoint ? `${o.pickupPoint.code}, ${o.pickupPoint.address}` : '', o.shippingAddress ? this.lines(o.shippingAddress) : ''];
+    return parts.filter(Boolean).join('\n');
+  }
+
+  protected mapQuery(a: OrderAddress): string {
+    return encodeURIComponent([a.line1, a.line2, a.postalCode, a.city].filter(Boolean).join(', '));
+  }
+
+  protected async copy(text: string, what: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast.success(`${what} skopiowany.`);
+    } catch {
+      this.toast.error('Nie udało się skopiować — zaznacz tekst ręcznie.');
+    }
+  }
+
   protected print(): void {
     const slip = document.querySelector('.print-slip');
     const win = window.open('', '_blank', 'width=820,height=900');

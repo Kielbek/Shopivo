@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untr
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ApiError, InvoicingApi } from '@shopivo/api-client';
-import { ButtonComponent, CardComponent, DatePipe, ToastService } from '@shopivo/shared-ui';
+import { ButtonComponent, DatePipe, ToastService } from '@shopivo/shared-ui';
+import { BrandLogoComponent } from './brand-logo';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
@@ -12,10 +13,13 @@ import { StoreContext } from '../store/store-context';
  */
 @Component({
   selector: 'sv-order-invoice',
-  imports: [RouterLink, CardComponent, ButtonComponent, DatePipe],
+  imports: [RouterLink, BrandLogoComponent, ButtonComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-card heading="Faktura w Fakturowni">
+    <section class="sv-card p-5" aria-label="Faktura w Fakturowni">
+      <h2 class="flex items-center justify-between gap-2 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">Faktura
+        <sv-brand-logo brand="fakturownia" name="Fakturownia" class="h-7 w-20" /></h2>
+      <div class="mt-3 text-[13px]">
       @if (account.value(); as a) {
         @if (!a.connected) {
           <p class="text-[12.5px] text-ink-soft">Połącz Fakturownię, a faktury będą się wystawiać same po opłaceniu zamówienia.
@@ -37,7 +41,8 @@ import { StoreContext } from '../store/store-context';
           @if (canWrite && !canceled()) {<button sv-button size="sm" variant="secondary" class="mt-2" [loading]="busy()" (click)="issue()">Wystaw fakturę teraz</button>}
         }
       }
-    </sv-card>
+      </div>
+    </section>
   `,
 })
 export class OrderInvoiceComponent {
