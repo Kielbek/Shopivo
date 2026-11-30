@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Integracje jako katalog (2026-11-30)
+
+- **Katalog (`/sklep/{id}/integracje`):** kafelki 14 integracji z prawdziwymi logami, krótkim opisem i statusem (Włączone / Połączono — wyłączone / Nie połączono / Niedostępne). Statusy są czytane z ustawień każdego modułu, a błąd jednego z nich nie psuje strony. Nad kafelkami jest pasek „Działające w Twoim sklepie”, zakładki kategorii (Płatności, Wysyłka, Marketplace'y, Księgowość, Marketing, Klienci) i wyszukiwarka (bez polskich znaków też znajduje).
+- **Strona każdej integracji (`/integracje/{allegro|baselinker|fakturownia|google-merchant|meta|ceneo|logowanie-google}`):** okruszki i nagłówek; obok połączenia i ustawień pasek „Co zyskujesz” i „Czego potrzebujesz” z linkiem do strony serwisu. Nieznany adres pokazuje komunikat z powrotem do katalogu.
+- Płatności (Stripe, Przelewy24, PayU, Tpay) i przewoźnicy (InPost, Furgonetka, Apaczka) mają kafelki w katalogu, a ustawia się je jak dotąd w Płatnościach i Wysyłce — bez dwóch miejsc do konfiguracji.
+- Powrót z logowania Allegro trafia na `/integracje/allegro`; linki z produktu (Allegro) i zamówienia (faktura) prowadzą na strony integracji.
+- **Testy:** `integration-catalog.spec.ts` (unikalne adresy, kategorie, logo każdej integracji); panel 96/96; `AllegroIT` z nowym adresem powrotu. Sprawdzone w przeglądarce: filtry, wyszukiwarka, strony integracji, telefon 390 px bez poziomego przewijania, 0 błędów konsoli.
+
 ## Allegro bezpośrednio (2026-11-29)
 
 - **Połączenie (Integracje → „Allegro — bezpośrednio”):** sprzedawca klika „Połącz z Allegro” i loguje się na swoje konto sprzedawcy — bez kopiowania kluczy. Działa przez jedną aplikację Shopivo zarejestrowaną w Allegro Developer (OAuth, `state` jednorazowy w Redisie, 15 min). Tokeny dostępu i odświeżania są zapisywane zaszyfrowane (AES-GCM, powiązane ze sklepem) i odświeżane automatycznie.

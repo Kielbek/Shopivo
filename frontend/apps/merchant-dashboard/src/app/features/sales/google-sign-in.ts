@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiError, GoogleSignInApi, GoogleSignInSettings } from '@shopivo/api-client';
 import { AlertComponent, ButtonComponent, FieldComponent, LoadingComponent, ToastService } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { BrandLogoComponent } from './brand-logo';
 import { StoreContext } from '../store/store-context';
 
 /**
@@ -12,13 +13,15 @@ import { StoreContext } from '../store/store-context';
  */
 @Component({
   selector: 'sv-google-sign-in',
-  imports: [FormsModule, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent],
+  imports: [BrandLogoComponent, FormsModule, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mt-7" aria-labelledby="google-h">
+    <section [class.mt-7]="heading()" [attr.aria-labelledby]="heading() ? 'google-h' : null">
+      @if (heading()) {
       <h2 id="google-h" class="text-[14.5px] font-semibold text-ink">Logowanie klientów przez Google</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Przycisk „Zaloguj się przez Google” na stronach logowania i rejestracji Twojego sklepu.
         Używa Twojego własnego projektu w Google Cloud — klienci widzą nazwę Twojego sklepu, a dane logowania trafiają tylko do Ciebie.</p>
+      }
 
       @if (settings.isLoading() && !settings.value()) {
         <div class="mt-3"><sv-loading variant="form" /></div>
@@ -27,8 +30,8 @@ import { StoreContext } from '../store/store-context';
       } @else if (settings.value(); as s) {
         <div class="sv-card mt-3 p-5">
           <div class="flex flex-wrap items-center gap-3">
-            <svg aria-hidden="true" viewBox="0 0 48 48" width="28" height="28"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.82 7.18l7.73 6C44.36 38.04 46.98 31.9 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59a14.41 14.41 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6C30.02 37.64 27.25 38.5 24 38.5c-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-            <p class="flex-1 text-[14px] font-semibold text-ink">Google
+            @if (heading()) {<sv-brand-logo brand="google" name="Google" class="h-10 w-16" />}
+            <p class="flex-1 text-[14px] font-semibold text-ink">{{ heading() ? 'Google' : 'Połączenie' }}
               <span class="settings-pill ml-1" [class]="s.enabled ? '!bg-success-soft !text-success-ink' : ''">{{ s.enabled ? 'Włączone w sklepie' : s.secretSet ? 'Wyłączone' : 'Nie skonfigurowano' }}</span></p>
           </div>
 
@@ -79,6 +82,8 @@ import { StoreContext } from '../store/store-context';
   `,
 })
 export class GoogleSignInComponent {
+  /** Section title and intro (off on the integration\'s own page, which has its own header). */
+  readonly heading = input(true);
   private readonly ctx = inject(StoreContext);
   private readonly api = inject(GoogleSignInApi);
   private readonly toast = inject(ToastService);

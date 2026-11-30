@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { ApiError, AllegroApi, AllegroSettings } from '@shopivo/api-client';
 import { AlertComponent, ButtonComponent, DatePipe, DialogComponent, LoadingComponent, ToastService } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
@@ -12,13 +13,15 @@ import { StoreContext } from '../store/store-context';
  */
 @Component({
   selector: 'sv-allegro',
-  imports: [BrandLogoComponent, ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent],
+  imports: [RouterLink, BrandLogoComponent, ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mt-7" id="allegro" aria-labelledby="al-h">
+    <section [class.mt-7]="heading()" id="allegro" [attr.aria-labelledby]="heading() ? 'al-h' : null">
+      @if (heading()) {
       <h2 id="al-h" class="text-[14.5px] font-semibold text-ink">Allegro — bezpośrednio</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Zaloguj się na swoje konto Allegro i wystawiaj produkty jednym przyciskiem na stronie produktu.
         Oferta łączy się z katalogiem Allegro po kodzie EAN; cena i stan idą ze sklepu, a sprzedaż na Allegro zmniejsza stan w sklepie.</p>
+      }
 
       @if (settings.isLoading() && !settings.value()) {
         <div class="mt-3"><sv-loading variant="form" /></div>
@@ -27,15 +30,16 @@ import { StoreContext } from '../store/store-context';
       } @else if (settings.value(); as s) {
         <div class="sv-card mt-3 p-5">
           <div class="flex flex-wrap items-center gap-3">
-            <sv-brand-logo brand="allegro" name="Allegro" class="h-10 w-24" />
-            <p class="flex-1 text-[14px] font-semibold text-ink">Allegro
+            @if (heading()) {<sv-brand-logo brand="allegro" name="Allegro" class="h-10 w-24" />}
+            <p class="flex-1 text-[14px] font-semibold text-ink">{{ heading() ? 'Allegro' : 'Połączenie' }}
               <span class="settings-pill ml-1" [class]="s.connected ? '!bg-success-soft !text-success-ink' : ''">{{ s.connected ? 'Połączono: ' + s.login + (s.sandbox ? ' (sandbox)' : '') : 'Nie połączono' }}</span></p>
           </div>
           @if (result() === 'anulowano') {<sv-alert tone="warning" class="mt-3">Logowanie do Allegro przerwano — konto nie zostało połączone.</sv-alert>}
           @if (result() === 'blad') {<sv-alert tone="error" class="mt-3">Allegro nie wydało dostępu. Spróbuj połączyć jeszcze raz.</sv-alert>}
           @if (!s.available) {
             <p class="mt-4 rounded-[10px] bg-canvas px-4 py-3 text-[13px] text-ink-soft">Integracja z Allegro czeka na włączenie na platformie Shopivo (rejestracja aplikacji Shopivo w Allegro).
-              Do tego czasu możesz sprzedawać na Allegro przez BaseLinkera — poniżej.</p>
+              Do tego czasu możesz sprzedawać na Allegro przez
+              <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje', 'baselinker']">BaseLinkera</a>.</p>
           } @else if (!s.connected) {
             <ol class="mt-4 list-decimal space-y-1.5 pl-5 text-[13px] text-ink-soft">
               <li>Kliknij „Połącz z Allegro” i zaloguj się na konto sprzedawcy.</li>
@@ -79,9 +83,11 @@ import { StoreContext } from '../store/store-context';
   `,
 })
 export class AllegroComponent {
+  /** Section title and intro (off on the integration\'s own page, which has its own header). */
+  readonly heading = input(true);
   /** ?allegro= after coming back from Allegro's sign-in. */
   readonly result = input<string | null>(null);
-  private readonly ctx = inject(StoreContext);
+  protected readonly ctx = inject(StoreContext);
   private readonly api = inject(AllegroApi);
   private readonly toast = inject(ToastService);
   protected readonly canWrite = this.ctx.can('STORE_SETTINGS_WRITE');

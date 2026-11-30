@@ -69,7 +69,7 @@ class AllegroIT extends IntegrationTest {
         assertThat(callback("state=wymyslony&code=" + FakeAllegro.CODE).getHeader("Location")).endsWith("/sklepy?blad=polaczenie-wygaslo");
         var back = callback("state=" + state + "&code=" + FakeAllegro.CODE);
         assertThat(back.getStatus()).isEqualTo(302);
-        assertThat(back.getHeader("Location")).endsWith("/sklep/" + t + "/integracje?allegro=polaczono");
+        assertThat(back.getHeader("Location")).endsWith("/sklep/" + t + "/integracje/allegro?allegro=polaczono");
         assertThat(callback("state=" + state + "&code=" + FakeAllegro.CODE).getHeader("Location")).as("state works once").endsWith("blad=polaczenie-wygaslo");
         JsonNode connected = owner.get(al).json();
         assertThat(connected.get("connected").asBoolean()).isTrue();

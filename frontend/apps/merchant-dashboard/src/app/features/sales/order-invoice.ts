@@ -19,7 +19,7 @@ import { StoreContext } from '../store/store-context';
       @if (account.value(); as a) {
         @if (!a.connected) {
           <p class="text-[12.5px] text-ink-soft">Połącz Fakturownię, a faktury będą się wystawiać same po opłaceniu zamówienia.
-            <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje']" fragment="faktury">Integracje</a></p>
+            <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje', 'fakturownia']">Integracje</a></p>
         } @else if (invoice.value(); as inv) {
           @if (inv.status === 'ISSUED') {
             <p class="text-[13.5px] font-semibold text-ink">{{ inv.number }}</p>

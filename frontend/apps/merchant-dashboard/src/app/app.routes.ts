@@ -44,6 +44,7 @@ export const routes: Routes = [
       { path: 'klienci/:customerId', canDeactivate: [unsavedChangesGuard], title: 'Klient', loadComponent: () => import('./features/sales/customer-edit.page').then((m) => m.CustomerEditPage) },
       { path: 'wysylka', canDeactivate: [unsavedChangesGuard], title: 'Wysyłka', loadComponent: () => import('./features/sales/shipping.page').then((m) => m.ShippingPage) },
       { path: 'integracje', title: 'Integracje', loadComponent: () => import('./features/sales/integrations.page').then((m) => m.IntegrationsPage) },
+      { path: 'integracje/:slug', title: 'Integracje', loadComponent: () => import('./features/sales/integration-detail.page').then((m) => m.IntegrationDetailPage) },
       { path: 'platnosci', canDeactivate: [unsavedChangesGuard], title: 'Płatności', loadComponent: () => import('./features/sales/payments.page').then((m) => m.PaymentsPage) },
       { path: 'produkty', title: 'Produkty', loadComponent: () => import('./features/catalog/products.page').then((m) => m.ProductsPage) },
       { path: 'produkty/nowy', canDeactivate: [unsavedChangesGuard], title: 'Nowy produkt', loadComponent: () => import('./features/catalog/product-edit.page').then((m) => m.ProductEditPage) },

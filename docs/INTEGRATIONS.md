@@ -40,7 +40,7 @@ Wszystkie integracje są przetestowane na lokalnych zamiennikach API (`FakeStrip
 - OAuth2 authorization code przez jedną aplikację Shopivo w Allegro Developer: `POST /tenants/{t}/integrations/allegro/connect`
   → logowanie na Allegro → `GET /api/v1/oauth/allegro/callback` (jednorazowy `state` w Redisie, 15 min) → tokeny szyfrowane
   (AES-GCM, aad = sklep), odświeżane automatycznie. Konfiguracja: `shopivo.allegro.client-id`, `shopivo.allegro.client-secret`,
-  `shopivo.allegro.sandbox` (`allegrosandbox.pl`); adres powrotu do zarejestrowania: `{public-api-url}/api/v1/oauth/allegro/callback`.
+  `shopivo.allegro.sandbox` (`allegrosandbox.pl`); adres powrotu do zarejestrowania: `{public-api-url}/api/v1/oauth/allegro/callback` (po nim panel wraca na `/sklep/{t}/integracje/allegro`).
   Bez kluczy integracja jest niedostępna, a panel mówi o tym wprost.
 - Oferty: `POST /tenants/{t}/products/{id}/allegro` — wariant z EAN i stanem > 0 → `POST /sale/product-offers`
   (`productSet[].product` = EAN, `idType: GTIN`; cena brutto, stan, `external.id` = wariant). Dostawa, zwroty i reklamacje: domyślne ustawienia konta.

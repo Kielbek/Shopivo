@@ -14,8 +14,8 @@ import { StoreContext } from '../store/store-context';
   template: `
     @if (account.value(); as a) {
       @if (!a.available || !a.connected) {
-        <p class="text-[12.5px] text-ink-soft">{{ a.available ? 'Połącz konto Allegro, aby wystawiać produkty jednym przyciskiem.' : 'Na Allegro sprzedasz przez BaseLinkera (Integracje).' }}
-          <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje']" fragment="allegro">Integracje</a></p>
+        <p class="text-[12.5px] text-ink-soft">{{ a.available ? 'Połącz konto Allegro, aby wystawiać produkty jednym przyciskiem.' : 'Do czasu włączenia Allegro na platformie sprzedasz tam przez BaseLinkera.' }}
+          <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje', a.available ? 'allegro' : 'baselinker']">{{ a.available ? 'Połącz Allegro' : 'Ustaw BaseLinkera' }}</a></p>
       } @else if (offers.value(); as rows) {
         <ul class="space-y-2">
           @for (o of rows; track o.variantId) {

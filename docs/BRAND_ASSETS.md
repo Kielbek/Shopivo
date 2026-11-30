@@ -35,6 +35,7 @@ nośnika płatności (BLIK, Visa, Mastercard) pojawia się tylko przy operatorze
 | `baselinker.svg` | logo ze strony base.com (`/assets/images/base-black.svg`; BaseLinker działa teraz jako Base) | znak towarowy Base/BaseLinker — użycie informacyjne |
 | `fakturownia.svg` | logo ze strony fakturownia.pl (`assets2.intum.net/1/cms/assets/fakturownia-logo.svg`) | znak towarowy Fakturownia — użycie informacyjne |
 | `ceneo.svg` | logo ze strony ceneo.pl (`/Content/img/icons/logo-ceneo-simple-orange.svg`) | znak towarowy Ceneo — użycie informacyjne |
+| `google.png` | logo Google („G”) z `www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_128dp.png` | znak towarowy Google — użycie informacyjne |
 | `google-merchant.png` | ikona Google Merchant Center (`www.gstatic.com/images/branding/product/2x/merchant_center_64dp.png`) | znak towarowy Google — użycie informacyjne |
 
 Przed produkcją warto zastąpić je plikami z oficjalnych pakietów prasowych / wytycznych marki każdej firmy.

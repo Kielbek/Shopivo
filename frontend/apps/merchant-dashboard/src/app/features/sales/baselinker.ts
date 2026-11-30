@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiError, BaseLinkerApi, BaseLinkerCatalogue, BaseLinkerSettings } from '@shopivo/api-client';
@@ -17,10 +17,12 @@ import { StoreContext } from '../store/store-context';
   imports: [BrandLogoComponent, FormsModule, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent, DatePipe, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mt-7" aria-labelledby="bl-h">
+    <section [class.mt-7]="heading()" [attr.aria-labelledby]="heading() ? 'bl-h' : null">
+      @if (heading()) {
       <h2 id="bl-h" class="text-[14.5px] font-semibold text-ink">Allegro, Amazon i inne — przez BaseLinker</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Twoje produkty, ceny (z promocjami) i stany trafiają do katalogu BaseLinkera, skąd wystawisz je na marketplace'ach.
         Gdy coś się tam sprzeda, stan w sklepie zmniejsza się sam — bez sprzedawania dwa razy tej samej sztuki.</p>
+      }
 
       @if (settings.isLoading() && !settings.value()) {
         <div class="mt-3"><sv-loading variant="form" /></div>
@@ -29,8 +31,8 @@ import { StoreContext } from '../store/store-context';
       } @else if (settings.value(); as s) {
         <div class="sv-card mt-3 p-5">
           <div class="flex flex-wrap items-center gap-3">
-            <sv-brand-logo brand="baselinker" name="BaseLinker" class="h-10 w-24" />
-            <p class="flex-1 text-[14px] font-semibold text-ink">BaseLinker <span class="font-normal text-ink-muted">(teraz Base)</span>
+            @if (heading()) {<sv-brand-logo brand="baselinker" name="BaseLinker" class="h-10 w-24" />}
+            <p class="flex-1 text-[14px] font-semibold text-ink">{{ heading() ? 'BaseLinker' : 'Połączenie' }} @if (heading()) {<span class="font-normal text-ink-muted">(teraz Base)</span>}
               <span class="settings-pill ml-1" [class]="s.enabled ? '!bg-success-soft !text-success-ink' : ''">{{ s.enabled ? 'Synchronizacja włączona' : s.connected ? 'Połączono' : 'Nie połączono' }}</span></p>
           </div>
 
@@ -112,6 +114,8 @@ import { StoreContext } from '../store/store-context';
   `,
 })
 export class BaseLinkerComponent {
+  /** Section title and intro (off on the integration\'s own page, which has its own header). */
+  readonly heading = input(true);
   private readonly ctx = inject(StoreContext);
   private readonly api = inject(BaseLinkerApi);
   private readonly toast = inject(ToastService);

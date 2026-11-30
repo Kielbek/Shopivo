@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiError, InvoicingApi, InvoicingSettings } from '@shopivo/api-client';
@@ -16,10 +16,12 @@ import { StoreContext } from '../store/store-context';
   imports: [BrandLogoComponent, FormsModule, FieldComponent, ButtonComponent, AlertComponent, LoadingComponent, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mt-7" id="faktury" aria-labelledby="inv-h">
+    <section [class.mt-7]="heading()" id="faktury" [attr.aria-labelledby]="heading() ? 'inv-h' : null">
+      @if (heading()) {
       <h2 id="inv-h" class="text-[14.5px] font-semibold text-ink">Faktury do zamówień — Fakturownia</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">Faktury VAT wystawiają się same w Twoim koncie Fakturowni, gdy zamówienie zostanie opłacone,
         i trafiają do klienta e-mailem. Do każdego zamówienia najwyżej jedna faktura. KSeF obsługuje Fakturownia, jeśli masz go tam włączonego.</p>
+      }
 
       @if (settings.isLoading() && !settings.value()) {
         <div class="mt-3"><sv-loading variant="form" /></div>
@@ -28,8 +30,8 @@ import { StoreContext } from '../store/store-context';
       } @else if (settings.value(); as s) {
         <div class="sv-card mt-3 p-5">
           <div class="flex flex-wrap items-center gap-3">
-            <sv-brand-logo brand="fakturownia" name="Fakturownia" class="h-10 w-24" />
-            <p class="flex-1 text-[14px] font-semibold text-ink">Fakturownia
+            @if (heading()) {<sv-brand-logo brand="fakturownia" name="Fakturownia" class="h-10 w-24" />}
+            <p class="flex-1 text-[14px] font-semibold text-ink">{{ heading() ? 'Fakturownia' : 'Połączenie' }}
               <span class="settings-pill ml-1" [class]="s.connected ? '!bg-success-soft !text-success-ink' : ''">{{ s.connected ? 'Połączono · wystawiono ' + s.issued : 'Nie połączono' }}</span></p>
           </div>
           @if (!s.connected) {
@@ -90,6 +92,8 @@ import { StoreContext } from '../store/store-context';
   `,
 })
 export class InvoicingComponent {
+  /** Section title and intro (off on the integration\'s own page, which has its own header). */
+  readonly heading = input(true);
   private readonly ctx = inject(StoreContext);
   private readonly api = inject(InvoicingApi);
   private readonly toast = inject(ToastService);

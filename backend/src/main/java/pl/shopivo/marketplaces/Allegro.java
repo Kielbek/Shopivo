@@ -121,7 +121,7 @@ public class Allegro {
         String tenantText = state == null || state.length() > 100 ? null : redis.opsForValue().getAndDelete("allegro-oauth:" + state);
         if (tenantText == null) return properties.appUrl() + "/sklepy?blad=polaczenie-wygaslo";
         UUID tenant = UUID.fromString(tenantText);
-        String back = properties.appUrl() + "/sklep/" + tenant + "/integracje";
+        String back = properties.appUrl() + "/sklep/" + tenant + "/integracje/allegro";
         if (error != null || code == null || code.isBlank()) return back + "?allegro=anulowano";
         Tokens tokens;
         String login;
