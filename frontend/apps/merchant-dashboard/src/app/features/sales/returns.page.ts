@@ -26,6 +26,15 @@ type Filter = 'open' | ReturnStatus | 'all';
  * Returns and complaints from customer accounts: accept or reject (with a message for the customer), then mark as
  * completed once the goods are back and the money is refunded.
  */
+const HOW = 'Klienci zgłaszają zwroty (14 dni od otrzymania) i reklamacje ze swojego konta, na stronie zamówienia.';
+const EMPTY: Record<string, { title: string; text: string }> = {
+  open: { title: 'Nic do rozpatrzenia', text: HOW },
+  ACCEPTED: { title: 'Brak przyjętych zgłoszeń', text: 'Przyjęte zwroty i reklamacje czekają tu, aż odbierzesz towar i rozliczysz się z klientem.' },
+  COMPLETED: { title: 'Brak zakończonych zgłoszeń', text: 'Rozliczone zwroty i reklamacje zostają tu jako historia.' },
+  REJECTED: { title: 'Brak odrzuconych zgłoszeń', text: 'Tu znajdziesz zgłoszenia, które odrzucisz — klient dostaje e-mail z Twoim wyjaśnieniem.' },
+  all: { title: 'Brak zgłoszeń', text: HOW },
+};
+
 @Component({
   selector: 'sv-returns-page',
   imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
@@ -43,8 +52,7 @@ type Filter = 'open' | ReturnStatus | 'all';
       } @else if (rows.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zgłoszeń.</sv-alert></div>
       } @else if (!items().length) {
-        <sv-empty-state icon="undo" illustration="returns" [title]="filter() === 'open' ? 'Nic do rozpatrzenia' : 'Brak zgłoszeń'"
-          description="Klienci zgłaszają zwroty (14 dni od otrzymania) i reklamacje ze swojego konta, na stronie zamówienia." />
+        <sv-empty-state icon="undo" illustration="returns" [title]="empty().title" [description]="empty().text" />
       } @else {
         <ul>
           @for (r of items(); track r.id) {
@@ -132,6 +140,8 @@ export class ReturnsPage {
     { id: 'REJECTED', label: 'Odrzucone' }, { id: 'all', label: 'Wszystkie' },
   ];
   protected readonly filter = signal<Filter>('open');
+  /** Empty list: what this tab is for, so every tab says something of its own. */
+  protected readonly empty = computed(() => EMPTY[this.filter()] ?? EMPTY['all']);
   protected readonly page = signal(0);
   protected readonly selected = signal<ReturnRequest | null>(null);
   protected readonly busy = signal<'accept' | 'reject' | 'complete' | null>(null);

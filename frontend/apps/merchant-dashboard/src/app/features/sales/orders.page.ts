@@ -15,6 +15,15 @@ import {
 import { StoreContext } from '../store/store-context';
 import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
 
+const ORDERS_EMPTY: Record<string, { title: string; text: string }> = {
+  '': { title: 'Brak zamówień', text: 'Zamówienia ze sklepu pojawią się tutaj. Możesz też dodać zamówienie telefoniczne ręcznie.' },
+  NEW: { title: 'Brak nowych zamówień', text: 'Nowe zamówienia ze sklepu pojawią się tu od razu po złożeniu.' },
+  PROCESSING: { title: 'Nic w realizacji', text: 'Tu trafiają zamówienia, które przyjmiesz do przygotowania i spakowania.' },
+  SHIPPED: { title: 'Brak wysłanych zamówień', text: 'Wysłane zamówienia są tu, dopóki nie dotrą do klienta — z numerem przesyłki.' },
+  COMPLETED: { title: 'Brak zrealizowanych zamówień', text: 'Doręczone i zamknięte zamówienia zostają tu jako historia sprzedaży.' },
+  CANCELED: { title: 'Brak anulowanych zamówień', text: 'Anulowane zamówienia — zarezerwowane produkty wracają wtedy do sprzedaży.' },
+};
+
 @Component({
   selector: 'sv-orders-page',
   imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
@@ -50,8 +59,7 @@ import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
       } @else if (rows.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zamówień.</sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
-        <sv-empty-state icon="orders" [illustration]="filtered() ? undefined : 'orders'" [title]="filtered() ? 'Brak wyników' : 'Brak zamówień'"
-          [description]="filtered() ? 'Zmień filtry.' : 'Zamówienia ze sklepu pojawią się tutaj. Możesz też dodać zamówienie telefoniczne ręcznie.'" />
+        <sv-empty-state icon="orders" [illustration]="searched() ? undefined : 'orders'" [title]="empty().title" [description]="empty().text" />
       } @else {
         <div class="overflow-x-auto px-5 py-3">
           <table class="sv-table min-w-[820px]">
@@ -114,6 +122,9 @@ export class OrdersPage {
   });
 
   protected readonly filtered = computed(() => !!this.tab() || !!this.query().trim() || !!this.payment());
+  /** Search or payment filter: "no results"; a status tab: what that tab is for. */
+  protected readonly searched = computed(() => !!this.query().trim() || !!this.payment());
+  protected readonly empty = computed(() => this.searched() ? { title: 'Brak wyników', text: 'Zmień wyszukiwanie lub filtr płatności.' } : ORDERS_EMPTY[this.tab()] ?? ORDERS_EMPTY['']);
   protected readonly revenue = computed(() => (this.stats.value() ? formatMoney(this.stats.value()!.revenue30dMinor) : null));
   protected readonly ordersCaption = computed(() => (this.stats.value() ? plural(this.stats.value()!.orders30d, 'zamówienie', 'zamówienia', 'zamówień') : ''));
 
