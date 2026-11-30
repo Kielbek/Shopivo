@@ -376,7 +376,7 @@ export type ShippingType = 'COURIER' | 'PARCEL_LOCKER' | 'POST' | 'PICKUP' | 'DI
 
 export interface OrderAddress { name: string; company: string | null; line1: string; line2: string | null; postalCode: string; city: string; countryCode: string; phone: string | null; }
 export interface OrderBilling { invoice: boolean; companyName: string; taxId: string; address: OrderAddress | null; }
-export interface OrderItem { id: string; productId: string | null; variantId: string | null; name: string; variantTitle: string | null; sku: string | null; quantity: number; unitPriceMinor: number; vatRateBps: number; lineTotalMinor: number; }
+export interface OrderItem { id: string; productId: string | null; variantId: string | null; name: string; variantTitle: string | null; sku: string | null; quantity: number; unitPriceMinor: number; vatRateBps: number; lineTotalMinor: number; imageUrl?: string | null; }
 export interface OrderEvent { type: string; message: string; internal: boolean; actorName: string | null; createdAt: string; }
 export interface Order {
   id: string; number: number; source: 'STOREFRONT' | 'PANEL'; status: OrderStatus; paymentStatus: OrderPaymentStatus;

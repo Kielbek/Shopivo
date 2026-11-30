@@ -54,9 +54,11 @@ public class Orders {
     private final ApplicationEventPublisher events;
     private final AuditLog auditLog;
     private final JsonMapper json;
+    private final pl.shopivo.media.Media media;
 
     Orders(JdbcTemplate jdbc, Inventory inventory, Customers customers, PaymentSettings paymentSettings,
-            ApplicationEventPublisher events, AuditLog auditLog, JsonMapper json) {
+            ApplicationEventPublisher events, AuditLog auditLog, JsonMapper json, pl.shopivo.media.Media media) {
+        this.media = media;
         this.jdbc = jdbc;
         this.inventory = inventory;
         this.customers = customers;
@@ -409,11 +411,20 @@ public class Orders {
     }
 
     private List<OrderItemView> items(UUID orderId) {
-        return jdbc.query("select * from order_items where order_id = ? and tenant_id = ? order by position", (rs, i) -> new OrderItemView(
+        List<OrderItemView> items = jdbc.query("select * from order_items where order_id = ? and tenant_id = ? order by position", (rs, i) -> new OrderItemView(
                 rs.getObject("id", UUID.class), rs.getObject("product_id", UUID.class), rs.getObject("variant_id", UUID.class),
                 rs.getString("name"), rs.getString("variant_title"), rs.getString("sku"), rs.getInt("quantity"),
-                rs.getLong("unit_price_minor"), rs.getInt("vat_rate_bps"), rs.getLong("line_total_minor")),
+                rs.getLong("unit_price_minor"), rs.getInt("vat_rate_bps"), rs.getLong("line_total_minor"), null),
                 orderId, TenantContext.requireTenantId());
+        // The product's main photo, like in the product list (packing is faster when you see the product)
+        var ids = items.stream().map(OrderItemView::productId).filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return items;
+        var images = media.list(pl.shopivo.catalog.Products.IMAGE_OWNER, ids);
+        return items.stream().map(it -> {
+            var list = it.productId() == null ? null : images.get(it.productId());
+            return list == null || list.isEmpty() ? it : new OrderItemView(it.id(), it.productId(), it.variantId(), it.name(), it.variantTitle(),
+                    it.sku(), it.quantity(), it.unitPriceMinor(), it.vatRateBps(), it.lineTotalMinor(), list.getFirst().urls().get("w400"));
+        }).toList();
     }
 
     private List<OrderEventView> events(UUID orderId) {

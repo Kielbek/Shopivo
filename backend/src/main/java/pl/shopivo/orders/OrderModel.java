@@ -78,8 +78,9 @@ public final class OrderModel {
             String name, Long freeShippingMaxMinor) {
     }
 
+    /** {@code imageUrl}: the product's current main photo (null when it has none or was deleted). */
     public record OrderItemView(UUID id, UUID productId, UUID variantId, String name, String variantTitle, String sku,
-            int quantity, long unitPriceMinor, int vatRateBps, long lineTotalMinor) {
+            int quantity, long unitPriceMinor, int vatRateBps, long lineTotalMinor, String imageUrl) {
     }
 
     public record OrderEventView(String type, String message, boolean internal, String actorName, Instant createdAt) {

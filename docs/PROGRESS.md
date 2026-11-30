@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strona zamówienia: zdjęcia, postęp, przesyłka, wydruk (2026-11-30)
+
+- **Produkty ze zdjęciami:**
+  - każda pozycja ma miniaturę głównego zdjęcia produktu (backend: `OrderItemView.imageUrl`, wersja `w400` z biblioteki mediów; brak zdjęcia = ikona);
+  - ilość większa niż 1 jest wyróżniona, żeby nie pomylić się przy pakowaniu.
+- **Postęp zamówienia:** Złożone → W realizacji → Wysłane → Zrealizowane, z datami; anulowane pokazuje datę i powód.
+- **Przesyłka i etykieta:**
+  - gdy sposób dostawy jest powiązany z kurierem (InPost, Furgonetka, Apaczka): formularz paczki (gabaryt albo waga i wymiary, sposób nadania), „Utwórz przesyłkę”, „Pobierz etykietę” (PDF od przewoźnika), śledzenie — jak dotąd;
+  - gdy nie jest: karta wyjaśnia, że etykietę robi się u przewoźnika, a numer wpisuje przy „Wyślij”, z linkami do Integracji i Sposobów dostawy.
+- **Drukuj:** lista do spakowania w osobnym oknie wydruku — odbiorca (adres lub paczkomat, telefon, e-mail), uwagi klienta, produkty z SKU, ilością i polem do odhaczenia, sposób dostawy i płatności.
+- **Testy:** `OrdersIT` i `ModularityTests` przechodzą, panel 96/96. W przeglądarce sprawdzone zamówienie z kurierem DPD (Apaczka) i bez kuriera oraz okno wydruku; 0 błędów konsoli.
+
 ## Profesjonalny wygląd: nagłówki, tabele, daty, skróty (2026-11-30)
 
 - **Nagłówki i odstępy:**
