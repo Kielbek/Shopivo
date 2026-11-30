@@ -54,7 +54,7 @@ public class Content {
     }
 
     public record EntrySummary(UUID id, ContentKind kind, LegalKey systemKey, String slug, String path, String title, Status status,
-            boolean showInFooter, Instant publishedAt, Instant updatedAt) {
+            boolean showInFooter, Instant publishedAt, Instant updatedAt, String excerpt) {
     }
 
     public record EntryView(UUID id, ContentKind kind, LegalKey systemKey, String slug, String path, String title, String excerpt,
@@ -270,7 +270,7 @@ public class Content {
         String key = rs.getString("system_key");
         return new EntrySummary(rs.getObject("id", UUID.class), kind, key == null ? null : LegalKey.valueOf(key), rs.getString("slug"),
                 kind.pathPrefix() + rs.getString("slug"), rs.getString("title"), Status.valueOf(rs.getString("status")),
-                rs.getBoolean("show_in_footer"), instant(rs, "published_at"), instant(rs, "updated_at"));
+                rs.getBoolean("show_in_footer"), instant(rs, "published_at"), instant(rs, "updated_at"), rs.getString("excerpt"));
     }
 
     private static EntryView view(ResultSet rs) throws SQLException {

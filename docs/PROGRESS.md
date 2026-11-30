@@ -22,6 +22,33 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strony i blog — edytor jak w edytorze tekstu (2026-11-30)
+
+- **Edycja strony i wpisu:**
+  - zamiast pola ze znacznikami (`## …`, `**…**`) jest edytor z paskiem: akapit, nagłówek, podtytuł, pogrubienie, kursywa, listy, link, linia oddzielająca, usuń formatowanie;
+  - pasek trzyma się u góry przy długich dokumentach (regulamin);
+  - zapisuje ten sam bezpieczny podzbiór Markdown co dotąd, więc sklep i dokumenty prawne działają bez zmian;
+  - wklejony tekst trafia bez formatowania.
+- **Układ:**
+  - duży tytuł jak w edytorze tekstu i adres strony pod nim;
+  - przy wpisach zajawka z licznikiem znaków;
+  - licznik słów i czas czytania;
+  - zakładki „Edycja / Podgląd w sklepie”;
+  - panel „Wygląd w Google” z podglądem wyniku (tytuł, opis, adres), taki sam jak przy produktach i kategoriach. Automatyczny opis bierze zajawkę albo treść bez nagłówków.
+- **Lista stron i wpisów:**
+  - wyszukiwarka z ikoną i filtr Wszystkie / Opublikowane / Szkice z liczbami;
+  - wpisy z zajawką i datą publikacji (backend zwraca `excerpt` w liście);
+  - przycisk „Napisz pierwszy wpis” w pustym blogu.
+- **Poprawki tekstów:**
+  - wpis jest „Opublikowany”, strona „Opublikowana”;
+  - „Usunąć wpis?” przy wpisach;
+  - w panelu SEO informacja, że stary adres sam przekierowuje na nowy (backend robi to automatycznie — poprzedni tekst mówił, że trzeba ręcznie).
+- **Integracje:** status na kafelku nie wychodzi już poza ramkę (zawija się pod logo; krótsze etykiety). Sprawdzone przy 390, 1024, 1280 i 1440 px.
+- **Testy:**
+  - panel 96/96; `ContentIT`, `StorefrontIT` i pozostałe testy witryny przechodzą;
+  - w przeglądarce: nowy wpis napisany w edytorze (akapit, nagłówek, lista) → opublikowany → na liście z zajawką → w sklepie z nagłówkiem, listą i opisem z zajawki;
+  - regulamin (735 słów) otwiera się w nowym edytorze bez zmian treści.
+
 ## Darmowa dostawa w jednym miejscu, nowe okna sposobu dostawy i zmiany stanu (2026-11-30)
 
 - **Darmowa dostawa — jeden próg dla sklepu (Wysyłka → „Darmowa dostawa”):**

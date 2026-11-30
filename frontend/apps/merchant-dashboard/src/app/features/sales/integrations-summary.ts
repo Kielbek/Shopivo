@@ -36,7 +36,7 @@ import { IntegrationStatuses, STATE_PILL } from './integration-status';
                 <span class="block text-[13.5px] font-medium text-ink">{{ i.name }}</span>
                 <span class="block truncate text-[12px] text-ink-muted">{{ i.summary }}</span>
               </span>
-              @if (st) {<span class="settings-pill shrink-0" [class]="pill[st.state]">{{ st.label }}</span>}
+              @if (st) {<span class="settings-pill shrink-0 whitespace-nowrap" [class]="pill[st.state]">{{ st.label }}</span>}
               <span class="hidden text-[12.5px] font-medium text-primary-strong sm:inline">{{ st?.state === 'on' || st?.state === 'set' ? 'Zarządzaj' : st?.state === 'unavailable' ? 'Szczegóły' : 'Połącz' }}</span>
               <svg [lucideIcon]="icons.chevronRight" [size]="16" class="shrink-0 text-ink-muted" />
             </a>

@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi } from '@shopivo/api-client';
-import { ContentKind, Redirect } from '@shopivo/shared-models';
+import { ContentKind, ContentStatus, Redirect } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, EmptyStateComponent, FieldComponent, LoadingComponent,
   PageHeaderComponent, TabOption, TabsComponent, ToastService, icons,
@@ -84,29 +84,41 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
     }
 
     <ng-template #list>
-      <div class="border-b border-line px-5 py-3">
-        <label class="sr-only" for="c-q">Szukaj</label>
-        <input id="c-q" type="search" class="sv-input max-w-xs" [placeholder]="tab() === 'blog' ? 'Szukaj wpisów…' : 'Szukaj stron…'" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+      <div class="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative sm:w-72">
+          <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <label class="sr-only" for="c-q">Szukaj</label>
+          <input id="c-q" type="search" class="sv-input pl-9" [placeholder]="tab() === 'blog' ? 'Szukaj wpisów…' : 'Szukaj stron…'" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </div>
+        <sv-tabs label="Status" [tabs]="statusTabs()" [active]="status()" (activeChange)="status.set($any($event))" />
       </div>
       @if (entries.isLoading() && !entries.value()) {
         <sv-loading />
       } @else if (entries.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać listy.</sv-alert></div>
-      } @else if (!items().length) {
-        <sv-empty-state [icon]="'pages'" [illustration]="query() ? undefined : 'pages'" [title]="query() ? 'Brak wyników' : tab() === 'blog' ? 'Brak wpisów' : 'Brak stron'"
-          [description]="tab() === 'blog' ? 'Wpisy na blogu pomagają klientom i wyszukiwarkom — opisz nowości, porady, kulisy pracy.' : 'Dodaj np. stronę „O nas” lub „Kontakt”.'" />
+      } @else if (!shown().length) {
+        <sv-empty-state [icon]="'pages'" [illustration]="query() || status() !== 'all' ? undefined : 'pages'"
+          [title]="query() || status() !== 'all' ? 'Brak wyników' : tab() === 'blog' ? 'Brak wpisów' : 'Brak stron'"
+          [description]="query() || status() !== 'all' ? 'Zmień wyszukiwanie lub filtr.' : tab() === 'blog' ? 'Wpisy na blogu pomagają klientom i wyszukiwarkom — opisz nowości, porady, kulisy pracy.' : 'Dodaj np. stronę „O nas” lub „Kontakt” — albo wybierz gotowy wzór powyżej.'">
+          @if (canWrite && !query() && status() === 'all' && tab() === 'blog') {
+            <a sv-button [routerLink]="['nowa']" [queryParams]="{ rodzaj: 'POST' }"><svg [lucideIcon]="icons.plus" />Napisz pierwszy wpis</a>
+          }
+        </sv-empty-state>
       } @else {
         <ul>
-          @for (e of items(); track e.id) {
-            <li class="relative flex flex-wrap items-center gap-3 border-b border-line px-5 py-3.5 last:border-b-0 hover:bg-hover">
+          @for (e of shown(); track e.id) {
+            <li class="relative flex items-center gap-4 border-b border-line px-5 py-4 last:border-b-0 hover:bg-hover">
+              <span class="hidden size-10 shrink-0 place-items-center rounded-[10px] bg-canvas text-ink-soft sm:grid" aria-hidden="true">
+                <svg [lucideIcon]="tab() === 'blog' ? icons.pen : icons.pages" [size]="17" /></span>
               <div class="min-w-0 flex-1">
                 <a [routerLink]="[e.id]" class="font-medium text-ink after:absolute after:inset-0 hover:underline">{{ e.title }}</a>
-                <p class="truncate text-[12px] text-ink-muted">{{ e.path }} · zmieniono {{ e.updatedAt | svDate }}</p>
+                @if (tab() === 'blog' && e.excerpt) {<p class="mt-0.5 line-clamp-1 text-[12.5px] text-ink-soft">{{ e.excerpt }}</p>}
+                <p class="mt-0.5 truncate text-[12px] text-ink-muted">{{ e.path }} ·
+                  {{ e.status === 'PUBLISHED' && e.publishedAt ? 'opublikowano ' + (e.publishedAt | svDate) : 'zmieniono ' + (e.updatedAt | svDate) }}</p>
               </div>
-              @if (e.systemKey) {<sv-badge tone="info">Dokument prawny</sv-badge>}
-              @if (e.showInFooter && !e.systemKey) {<sv-badge>W stopce</sv-badge>}
-              <sv-badge [tone]="e.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ e.status === 'PUBLISHED' ? 'Opublikowana' : 'Szkic' }}</sv-badge>
-              <svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted" aria-hidden="true" />
+              @if (e.showInFooter && !e.systemKey) {<sv-badge class="hidden sm:inline-flex">W stopce</sv-badge>}
+              <sv-badge [tone]="e.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ statusLabel(e.status) }}</sv-badge>
+              <svg [lucideIcon]="icons.chevronRight" [size]="16" class="shrink-0 text-ink-muted" aria-hidden="true" />
             </li>
           }
         </ul>
@@ -144,8 +156,24 @@ export class ContentPage {
     stream: ({ params }) => this.api.redirects(params),
   });
 
+  /** Status filter of the list (the API lists every status; filtered here). */
+  protected readonly status = signal<'all' | 'PUBLISHED' | 'DRAFT'>('all');
+  protected readonly shown = computed(() => this.items().filter((e) => this.status() === 'all' || e.status === this.status()));
+  protected readonly statusTabs = computed<TabOption[]>(() => {
+    const list = this.items();
+    const pub = list.filter((e) => e.status === 'PUBLISHED').length;
+    return [{ id: 'all', label: `Wszystkie (${list.length})` }, { id: 'PUBLISHED', label: `Opublikowane (${pub})` },
+      { id: 'DRAFT', label: `Szkice (${list.length - pub})` }];
+  });
+
+  protected statusLabel(s: ContentStatus): string {
+    if (s === 'DRAFT') return 'Szkic';
+    return this.tab() === 'blog' ? 'Opublikowany' : 'Opublikowana';
+  }
+
   protected setTab(tab: Tab): void {
     this.tab.set(tab);
+    this.status.set('all');
     this.query.set('');
     void this.router.navigate([], { relativeTo: this.route, queryParams: { zakladka: tab === 'strony' ? null : tab }, replaceUrl: true });
   }

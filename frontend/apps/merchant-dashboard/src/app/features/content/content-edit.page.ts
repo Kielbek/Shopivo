@@ -6,14 +6,15 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
 import { ContentEntry, ContentInput, ContentKind, ContentStatus } from '@shopivo/shared-models';
 import {
-  AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, DialogComponent, FieldComponent, LoadingComponent,
-  TabOption, TabsComponent, ToastService, icons,
+  AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, DialogComponent, LoadingComponent,
+  TabOption, TabsComponent, ToastService, icons, slugify,
 } from '@shopivo/shared-ui';
 import { EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
-import { RichPreviewComponent } from './rich-preview';
+import { RichTextEditorComponent } from '../catalog/rich-text-editor';
+import { SeoPanelComponent } from '../catalog/seo-panel';
 import { DevicePreviewComponent } from './device-preview';
 import { LegalDataFormComponent } from './legal-data-form';
 
@@ -27,7 +28,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
 @Component({
   selector: 'sv-content-edit-page',
   imports: [EditHeaderComponent, UnsavedBarComponent, DevicePreviewComponent, LegalDataFormComponent, FormsModule, DatePipe, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, FieldComponent, DialogComponent, TabsComponent, RichPreviewComponent],
+    AlertComponent, LoadingComponent, DialogComponent, TabsComponent, RichTextEditorComponent, SeoPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'changes.touch()', '(change)': 'changes.touch()', '(click)': 'changes.touch()' },
   template: `
@@ -40,7 +41,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
         [saveLabel]="current()?.status === 'PUBLISHED' ? 'Zapisz i opublikuj' : 'Zapisz szkic'" (save)="save(current()?.status ?? 'DRAFT')" (discard)="discard()" />
       <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'tresci']" [parent]="kind() === 'POST' ? 'Blog' : 'Strony'" [icon]="kind() === 'POST' ? 'pen' : 'pages'" [title]="heading()">
         @if (current(); as e) {
-          <sv-badge edit-badge [tone]="e.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ e.status === 'PUBLISHED' ? 'Opublikowana' : 'Szkic' }}</sv-badge>
+          <sv-badge edit-badge [tone]="e.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ pubLabel(e.status) }}</sv-badge>
         }
       </sv-edit-header>
 
@@ -81,65 +82,56 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
       @if (error(); as e) {<sv-alert tone="error" class="mt-5">{{ e }}</sv-alert>}
 
       <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div class="space-y-6">
-          <sv-card>
-            <div class="grid gap-4">
-              <sv-field label="Tytuł" for="c-title"><input id="c-title" name="title" class="sv-input" maxlength="200" [disabled]="!canWrite" [(ngModel)]="f.title" /></sv-field>
-              <sv-field label="Adres" for="c-slug" [hint]="'Adres w sklepie: ' + prefix() + (f.slug || 'tworzony z tytułu')" [optional]="!id()">
-                <input id="c-slug" name="slug" class="sv-input" maxlength="140" [disabled]="!canWrite" [(ngModel)]="f.slug" placeholder="np. o-nas" />
-              </sv-field>
-              @if (kind() === 'POST') {
-                <sv-field label="Zajawka" for="c-excerpt" hint="Krótki opis na liście wpisów (do 300 znaków)." [optional]="true">
-                  <textarea id="c-excerpt" name="excerpt" class="sv-input !h-20 py-2" maxlength="300" [disabled]="!canWrite" [(ngModel)]="f.excerpt"></textarea>
-                </sv-field>
-              }
-            </div>
-          </sv-card>
+        <div class="min-w-0 space-y-6">
+          <section class="sv-card p-5 sm:p-7" aria-label="Treść">
+            <label class="sr-only" for="c-title">Tytuł</label>
+            <input id="c-title" name="title" class="w-full bg-transparent text-[26px] font-semibold leading-tight tracking-[-0.01em] text-ink outline-none placeholder:text-ink-muted/50"
+              maxlength="200" autocomplete="off" [placeholder]="kind() === 'POST' ? 'Tytuł wpisu' : 'Tytuł strony'" [disabled]="!canWrite" [(ngModel)]="f.title" />
+            <p class="mt-1.5 truncate text-[12.5px] text-ink-muted">{{ host() }}{{ prefix() }}<span class="text-ink-soft">{{ f.slug || slugPreview() }}</span></p>
 
-          <sv-card>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <h2 class="text-[15px] font-semibold text-ink">Treść</h2>
-              <sv-tabs label="Widok treści" [tabs]="viewTabs" [active]="view()" (activeChange)="view.set($any($event))" />
-            </div>
-            @if (view() === 'edycja') {
-              <div role="tabpanel" id="panel-edycja" aria-labelledby="tab-edycja" class="mt-4">
-                <label class="sr-only" for="c-body">Treść</label>
-                <textarea id="c-body" name="body" class="sv-input !h-[480px] py-3 font-mono text-[13px] leading-relaxed" maxlength="100000"
-                  [disabled]="!canWrite" [(ngModel)]="f.body" (ngModelChange)="onBodyChange()"></textarea>
-                <details class="mt-3 text-[12px] text-ink-muted">
-                  <summary class="cursor-pointer select-none font-medium text-ink">Formatowanie</summary>
-                  <ul class="mt-2 grid gap-1 sm:grid-cols-2">
-                    <li><code>## Nagłówek</code>, <code>### Podtytuł</code></li>
-                    <li><code>**pogrubienie**</code>, <code>*kursywa*</code></li>
-                    <li><code>- punkt</code> lub <code>1. punkt</code></li>
-                    <li><code>[tekst](/strona/regulamin)</code> lub <code>[tekst](https://…)</code></li>
-                    <li>pusta linia = nowy akapit, <code>---</code> = linia</li>
-                  </ul>
-                </details>
-              </div>
-            } @else if (view() === 'sklep') {
-              <div role="tabpanel" id="panel-sklep" aria-labelledby="tab-sklep" class="mt-4">
-                @if (current(); as e) {
-                  <p class="mb-3 text-[12px] text-ink-muted">Tak stronę widzą klienci (z wyglądem Twojego sklepu). Pokazuje zapisaną wersję — zapisz zmiany i kliknij „Odśwież”.</p>
-                  <sv-device-preview [url]="previewUrl()" [title]="'Podgląd: ' + e.title" />
-                } @else {
-                  <p class="text-[13px] text-ink-muted">Zapisz stronę, aby zobaczyć ją w wyglądzie sklepu.</p>
-                }
-              </div>
-            } @else {
-              <div role="tabpanel" id="panel-podglad" aria-labelledby="tab-podglad" class="mt-4 rounded-[10px] border border-line p-5">
-                <h1 class="mb-4 text-[22px] font-semibold text-ink">{{ f.title || 'Bez tytułu' }}</h1>
-                <sv-rich-preview [source]="f.body" />
+            @if (kind() === 'POST') {
+              <div class="mt-5">
+                <div class="flex items-baseline justify-between gap-3">
+                  <label for="c-excerpt" class="text-[13px] font-medium text-ink">Zajawka <span class="font-normal text-ink-muted">(opcjonalnie)</span></label>
+                  <span class="text-[12px] tabular-nums text-ink-muted">{{ f.excerpt.length }} / 300</span>
+                </div>
+                <textarea id="c-excerpt" name="excerpt" class="sv-input mt-1.5 !h-[72px] py-2" maxlength="300" placeholder="Dwa zdania zachęty — pokażemy je na liście wpisów i w Google."
+                  [disabled]="!canWrite" [(ngModel)]="f.excerpt"></textarea>
               </div>
             }
-          </sv-card>
+
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <sv-tabs label="Widok treści" [tabs]="viewTabs" [active]="view()" (activeChange)="view.set($any($event))" />
+              <span class="text-[12px] tabular-nums text-ink-muted">{{ stats().words }} słów · ok. {{ stats().minutes }} min czytania</span>
+            </div>
+            @if (view() === 'edycja') {
+              <div role="tabpanel" id="panel-edycja" aria-labelledby="tab-edycja" class="mt-3">
+                <sv-rich-text-editor [long]="true" label="Treść" [placeholder]="kind() === 'POST' ? 'Zacznij pisać wpis…' : 'Treść strony…'"
+                  [disabled]="!canWrite" [value]="f.body" (valueChange)="onBody($event)" />
+                <p class="mt-2 text-[12px] text-ink-muted">Wklejony tekst trafia bez formatowania — użyj paska, aby dodać nagłówki, listy i linki (np. <code>/strona/regulamin</code>).</p>
+              </div>
+            } @else {
+              <div role="tabpanel" id="panel-sklep" aria-labelledby="tab-sklep" class="mt-3">
+                @if (current(); as e) {
+                  <p class="mb-3 text-[12px] text-ink-muted">Tak {{ kind() === 'POST' ? 'wpis widzą' : 'stronę widzą' }} klienci — w wyglądzie Twojego sklepu. Pokazuje zapisaną wersję; po zmianach zapisz i kliknij „Odśwież”.</p>
+                  <sv-device-preview [url]="previewUrl()" [title]="'Podgląd: ' + e.title" />
+                } @else {
+                  <p class="rounded-[10px] bg-canvas px-4 py-6 text-center text-[13px] text-ink-muted">Zapisz {{ kind() === 'POST' ? 'wpis' : 'stronę' }} jako szkic, aby zobaczyć {{ kind() === 'POST' ? 'go' : 'ją' }} w wyglądzie sklepu.</p>
+                }
+              </div>
+            }
+          </section>
+
+          <sv-seo-panel idPrefix="c" [kind]="kind() === 'POST' ? 'post' : 'page'" [pathPrefix]="prefix()" [name]="f.title" [text]="seoText()"
+            [storeName]="ctx.store()?.name ?? ''" [host]="ctx.store()?.primaryHostname ?? ''" [disabled]="!canWrite"
+            [(slug)]="f.slug" [(title)]="f.seoTitle" [(description)]="f.seoDescription" />
         </div>
 
         <div class="space-y-6">
           <sv-card heading="Publikacja">
             @if (current(); as e) {
               <dl class="space-y-1.5 text-[13px]">
-                <div class="flex justify-between gap-2"><dt class="text-ink-muted">Status</dt><dd class="font-medium text-ink">{{ e.status === 'PUBLISHED' ? 'Opublikowana' : 'Szkic' }}</dd></div>
+                <div class="flex justify-between gap-2"><dt class="text-ink-muted">Status</dt><dd class="font-medium text-ink">{{ pubLabel(e.status) }}</dd></div>
                 @if (e.publishedAt) {<div class="flex justify-between gap-2"><dt class="text-ink-muted">Pierwsza publikacja</dt><dd class="text-ink">{{ e.publishedAt | svDate: 'date' }}</dd></div>}
                 @if (e.publishedRevision) {<div class="flex justify-between gap-2"><dt class="text-ink-muted">Wersja</dt><dd class="text-ink">{{ e.publishedRevision }}</dd></div>}
               </dl>
@@ -147,7 +139,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
                 <p class="mt-3 text-[12px] text-ink-muted">Każda opublikowana zmiana tworzy nową wersję. Przy zamówieniu zapisujemy, którą wersję regulaminu zaakceptował klient.</p>
               }
             } @else {
-              <p class="text-[13px] text-ink-muted">Nowa {{ kind() === 'POST' ? 'treść wpisu' : 'strona' }} — zapisz jako szkic lub od razu opublikuj.</p>
+              <p class="text-[13px] text-ink-muted">{{ kind() === 'POST' ? 'Nowy wpis' : 'Nowa strona' }} — zapisz jako szkic lub od razu opublikuj.</p>
             }
             @if (canWrite) {
               <div class="mt-4 flex flex-col gap-2">
@@ -182,19 +174,11 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
             </sv-card>
           }
 
-          <sv-card heading="Wyszukiwarki (SEO)">
-            <div class="grid gap-4">
-              <sv-field label="Tytuł strony" for="c-seo-t" [optional]="true" hint="Domyślnie: tytuł."><input id="c-seo-t" name="seoTitle" class="sv-input" maxlength="200" [disabled]="!canWrite" [(ngModel)]="f.seoTitle" /></sv-field>
-              <sv-field label="Opis" for="c-seo-d" [optional]="true" hint="Domyślnie: początek treści.">
-                <textarea id="c-seo-d" name="seoDescription" class="sv-input !h-24 py-2" maxlength="320" [disabled]="!canWrite" [(ngModel)]="f.seoDescription"></textarea>
-              </sv-field>
-            </div>
-          </sv-card>
         </div>
       </div>
     }
 
-    <sv-dialog heading="Usunąć stronę?" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
+    <sv-dialog [heading]="kind() === 'POST' ? 'Usunąć wpis?' : 'Usunąć stronę?'" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
       „{{ f.title }}” zniknie ze sklepu. Tej operacji nie można cofnąć.
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="confirmDelete.set(false)">Anuluj</button>
@@ -213,7 +197,7 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
   protected readonly icons = icons;
   protected readonly canWrite = this.ctx.can('CONTENT_WRITE');
   protected readonly canPreview = this.ctx.can('THEMES_WRITE');
-  protected readonly viewTabs: TabOption[] = [{ id: 'edycja', label: 'Edycja' }, { id: 'podglad', label: 'Podgląd tekstu' }, { id: 'sklep', label: 'W sklepie' }];
+  protected readonly viewTabs: TabOption[] = [{ id: 'edycja', label: 'Edycja' }, { id: 'sklep', label: 'Podgląd w sklepie' }];
 
   /** Route param (absent for a new entry). */
   readonly id = input<string>();
@@ -221,7 +205,7 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
   readonly rodzaj = input<string>();
 
   protected f: Form = { title: '', slug: '', excerpt: '', body: '', showInFooter: false, seoTitle: '', seoDescription: '' };
-  protected readonly view = signal<'edycja' | 'podglad' | 'sklep'>('edycja');
+  protected readonly view = signal<'edycja' | 'sklep'>('edycja');
   private readonly previewLink = rxResource({
     params: () => (this.view() === 'sklep' ? this.ctx.tenantId() : undefined),
     stream: ({ params }) => this.admin.previewLink(params),
@@ -273,7 +257,7 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
       this.f.body = (await firstValueFrom(this.api.legalTemplate(this.ctx.tenantId(), key))).body;
       this.bodyVersion.update((v) => v + 1);
       this.confirmTemplate.set(false);
-      this.view.set('podglad');
+      this.view.set('edycja');
       this.toast.success('Wstawiono wzór — sprawdź treść i zapisz lub opublikuj.');
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
@@ -333,8 +317,31 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
     if (!(await this.router.navigate(path, extras))) this.leaving = false;
   }
 
-  protected onBodyChange(): void {
+  protected onBody(md: string): void {
+    this.f.body = md;
     this.bodyVersion.update((v) => v + 1);
+  }
+
+  /** Words and reading time of the text (about 200 words a minute). */
+  protected readonly stats = computed(() => {
+    this.bodyVersion();
+    const words = this.f.body.replace(/[#*\[\]()_>-]+/g, ' ').split(/\s+/).filter((w) => /\p{L}|\d/u.test(w)).length;
+    return { words, minutes: Math.max(1, Math.round(words / 200)) };
+  });
+  protected readonly host = computed(() => this.ctx.store()?.primaryHostname ?? '');
+
+  protected pubLabel(s: ContentStatus): string {
+    return s === 'DRAFT' ? 'Szkic' : this.kind() === 'POST' ? 'Opublikowany' : 'Opublikowana';
+  }
+
+  /** Text for the automatic Google description: the excerpt, or the body without headings and list markers. */
+  protected seoText(): string {
+    if (this.f.excerpt.trim()) return this.f.excerpt;
+    return this.f.body.split('\n').filter((l) => !/^#{1,6}\s/.test(l) && l.trim() !== '---')
+      .map((l) => l.replace(/^\s*(-|\d+\.)\s+/, '')).join(' ');
+  }
+  protected slugPreview(): string {
+    return slugify(this.f.title) || (this.kind() === 'POST' ? 'adres-z-tytulu-wpisu' : 'adres-z-tytulu');
   }
 
   protected async save(status: ContentStatus): Promise<void> {

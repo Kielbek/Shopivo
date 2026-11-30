@@ -51,7 +51,7 @@ export class IntegrationStatuses {
             break;
           }
           case 'marketing':
-            s = published ? { state: 'on', label: 'Plik gotowy' } : { state: 'off', label: 'Po publikacji sklepu' };
+            s = published ? { state: 'on', label: 'Plik gotowy' } : { state: 'off', label: 'Po publikacji' };
             break;
           default:
             s = this.other(i.slug, d);
@@ -73,18 +73,18 @@ export class IntegrationStatuses {
         if (!d.allegro) return null;
         if (!d.allegro.available) return { state: 'unavailable', label: 'Wkrótce' };
         return !d.allegro.connected ? { state: 'off', label: 'Nie połączono' }
-          : d.allegro.enabled ? { state: 'on', label: 'Włączone' } : { state: 'set', label: 'Połączono — synchronizacja wyłączona' };
+          : d.allegro.enabled ? { state: 'on', label: 'Włączone' } : { state: 'set', label: 'Połączono — wyłączone' };
       case 'baselinker':
         if (!d.baselinker) return null;
         return !d.baselinker.connected ? { state: 'off', label: 'Nie połączono' }
-          : d.baselinker.enabled ? { state: 'on', label: 'Włączone' } : { state: 'set', label: 'Połączono — do skonfigurowania' };
+          : d.baselinker.enabled ? { state: 'on', label: 'Włączone' } : { state: 'set', label: 'Do skonfigurowania' };
       case 'fakturownia':
         if (!d.invoicing) return null;
         return d.invoicing.connected ? { state: 'on', label: 'Połączono' } : { state: 'off', label: 'Nie połączono' };
       case 'logowanie-google':
         if (!d.google) return null;
         return d.google.enabled ? { state: 'on', label: 'Włączone' }
-          : d.google.secretSet ? { state: 'set', label: 'Skonfigurowano — wyłączone' } : { state: 'off', label: 'Nie skonfigurowano' };
+          : d.google.secretSet ? { state: 'set', label: 'Wyłączone' } : { state: 'off', label: 'Nie skonfigurowano' };
       default:
         return null;
     }

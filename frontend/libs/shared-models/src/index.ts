@@ -457,7 +457,7 @@ export type ContentStatus = 'DRAFT' | 'PUBLISHED';
 export type LegalKey = 'TERMS' | 'PRIVACY' | 'RETURNS' | 'SHIPPING';
 export interface ContentSummary {
   id: string; kind: ContentKind; systemKey: LegalKey | null; slug: string; path: string; title: string; status: ContentStatus;
-  showInFooter: boolean; publishedAt: string | null; updatedAt: string;
+  showInFooter: boolean; publishedAt: string | null; updatedAt: string; excerpt: string | null;
 }
 export interface ContentEntry extends ContentSummary {
   excerpt: string | null; body: string; seoTitle: string | null; seoDescription: string | null; publishedRevision: number; version: number;

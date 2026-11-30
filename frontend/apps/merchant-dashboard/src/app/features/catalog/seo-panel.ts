@@ -20,12 +20,15 @@ export function clip(text: string, max: number): string {
 }
 
 /** Suggested meta description: the item's own description, or a neutral sentence built from its name. */
-export function suggestDescription(name: string, description: string, storeName: string, kind: 'product' | 'category'): string {
+export type SeoKind = 'product' | 'category' | 'page' | 'post';
+
+export function suggestDescription(name: string, description: string, storeName: string, kind: SeoKind): string {
   const own = plain(description);
   if (own.length >= 50) return clip(own, SEO_DESC_IDEAL[1]);
-  const base = kind === 'product'
-    ? `${name} w sklepie ${storeName}. Sprawdź cenę, dostępne warianty i opcje dostawy.`
-    : `${name} – przeglądaj produkty w sklepie ${storeName}. Sprawdź ceny i dostępność.`;
+  const base = kind === 'product' ? `${name} w sklepie ${storeName}. Sprawdź cenę, dostępne warianty i opcje dostawy.`
+    : kind === 'category' ? `${name} – przeglądaj produkty w sklepie ${storeName}. Sprawdź ceny i dostępność.`
+    : kind === 'post' ? `${name} – wpis na blogu sklepu ${storeName}.`
+    : `${name} – sklep ${storeName}.`;
   return clip(own ? `${own} ${base}` : base, SEO_DESC_IDEAL[1]);
 }
 
@@ -34,6 +37,13 @@ export function suggestTitle(name: string, brand: string | null): string {
   const n = name.trim();
   return brand && !n.toLowerCase().includes(brand.toLowerCase()) && n.length + brand.length + 3 <= SEO_TITLE_IDEAL[1] ? `${n} – ${brand}` : clip(n, SEO_TITLE_IDEAL[1]);
 }
+
+const NAMES: Record<SeoKind, { placeholder: string; fallback: string; empty: string; emptyText: string }> = {
+  product: { placeholder: 'Nazwa produktu', fallback: 'Produkt', empty: 'nazwa produktu', emptyText: 'fragment opisu' },
+  category: { placeholder: 'Nazwa kategorii', fallback: 'Kategoria', empty: 'nazwa kategorii', emptyText: 'fragment opisu' },
+  page: { placeholder: 'Tytuł strony', fallback: 'Strona', empty: 'tytuł strony', emptyText: 'początek treści' },
+  post: { placeholder: 'Tytuł wpisu', fallback: 'Wpis', empty: 'tytuł wpisu', emptyText: 'zajawka lub początek treści' },
+};
 
 /**
  * Search-engine settings explained for non-experts: a live Google-style preview, automatic values used when fields are
@@ -49,7 +59,7 @@ export function suggestTitle(name: string, brand: string | null): string {
         <div>
           <h2 class="flex items-center gap-1 text-[15px] font-semibold text-ink">Wygląd w Google (SEO)
             <sv-info-tip label="Co to jest SEO?" title="SEO — pozycjonowanie w wyszukiwarkach"
-              text="To, jak strona wygląda w wynikach Google i innych wyszukiwarek: niebieski tytuł, adres i krótki opis pod nim. Dobry tytuł i opis zachęcają do kliknięcia. Jeśli nic tu nie wpiszesz, uzupełnimy to automatycznie z nazwy i opisu." /></h2>
+              text="To, jak strona wygląda w wynikach Google i innych wyszukiwarek: niebieski tytuł, adres i krótki opis pod nim. Dobry tytuł i opis zachęcają do kliknięcia. Jeśli nic tu nie wpiszesz, uzupełnimy to automatycznie z tytułu i treści." /></h2>
           <p class="mt-0.5 text-[12px] text-ink-muted">Uzupełnia się samo — zmień tylko, jeśli chcesz.</p>
         </div>
         @if (!disabled()) {
@@ -82,21 +92,21 @@ export function suggestTitle(name: string, brand: string | null): string {
             <input [id]="idPrefix() + '-seo-title'" [name]="idPrefix() + '-seo-title'" class="sv-input" maxlength="160" [placeholder]="autoTitle()"
               [ngModel]="title()" (ngModelChange)="title.set($event)" />
             <p class="mt-1.5 flex justify-between gap-3 text-[12px]">
-              <span class="text-ink-muted">{{ title() ? '' : 'Puste = nazwa produktu.' }}</span>
+              <span class="text-ink-muted">{{ title() ? '' : 'Puste = ' + words().empty + '.' }}</span>
               <span [class]="lengthTone(effectiveTitle().length, titleIdeal)">{{ effectiveTitle().length }} / {{ titleIdeal[1] }} znaków</span>
             </p>
           </sv-field>
           <sv-field label="Opis w Google" [for]="idPrefix() + '-seo-desc'" [optional]="true"
-            info="Szary tekst pod tytułem. Napisz w 1–2 zdaniach, co to jest i dlaczego warto kupić. Najlepiej 70–160 znaków — dłuższy Google utnie.">
+            info="Szary tekst pod tytułem. Napisz w 1–2 zdaniach, co tu jest i dlaczego warto kliknąć. Najlepiej 70–160 znaków — dłuższy Google utnie.">
             <textarea [id]="idPrefix() + '-seo-desc'" [name]="idPrefix() + '-seo-desc'" class="sv-input min-h-20 py-2.5" maxlength="320" [placeholder]="autoDescription()"
               [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea>
             <p class="mt-1.5 flex justify-between gap-3 text-[12px]">
-              <span class="text-ink-muted">{{ description() ? '' : 'Puste = fragment opisu.' }}</span>
+              <span class="text-ink-muted">{{ description() ? '' : 'Puste = ' + words().emptyText + '.' }}</span>
               <span [class]="lengthTone(effectiveDescription().length, descIdeal)">{{ effectiveDescription().length }} / {{ descIdeal[1] }} znaków</span>
             </p>
           </sv-field>
           <sv-field label="Adres strony" [for]="idPrefix() + '-slug'" [optional]="true"
-            info="Końcówka adresu strony. Krótka, bez polskich znaków, słowa oddzielone myślnikami. Po zmianie stary adres przekieruje na nowy dopiero, gdy dodasz przekierowanie w Treściach.">
+            info="Końcówka adresu strony. Krótka, bez polskich znaków, słowa oddzielone myślnikami. Po zmianie stary adres sam przekieruje klientów i Google na nowy.">
             <div class="flex">
               <span class="inline-flex h-10 items-center whitespace-nowrap rounded-l-[var(--radius-control)] border border-r-0 border-line-strong bg-canvas px-2.5 text-[12px] text-ink-muted">{{ pathPrefix() }}</span>
               <input [id]="idPrefix() + '-slug'" [name]="idPrefix() + '-slug'" class="sv-input rounded-l-none" maxlength="200" [placeholder]="autoSlug()"
@@ -121,7 +131,7 @@ export class SeoPanelComponent {
   readonly storeName = input('');
   readonly host = input('');
   readonly pathPrefix = input('/produkt/');
-  readonly kind = input<'product' | 'category'>('product');
+  readonly kind = input<SeoKind>('product');
   readonly disabled = input(false);
   readonly slug = model('');
   readonly title = model('');
@@ -129,11 +139,12 @@ export class SeoPanelComponent {
   protected readonly expanded = signal(false);
 
   /** Placeholder until the merchant types a name — matches what is being edited. */
-  private readonly placeholderName = computed(() => (this.kind() === 'category' ? 'Nazwa kategorii' : 'Nazwa produktu'));
+  private readonly placeholderName = computed(() => NAMES[this.kind()].placeholder);
+  protected readonly words = computed(() => NAMES[this.kind()]);
   protected readonly autoTitle = computed(() => this.name().trim() || this.placeholderName());
   protected readonly autoDescription = computed(() => {
     const own = plain(this.text());
-    return own ? clip(own, 300) : suggestDescription(this.name().trim() || (this.kind() === 'category' ? 'Kategoria' : 'Produkt'), '', this.storeName(), this.kind());
+    return own ? clip(own, 300) : suggestDescription(this.name().trim() || NAMES[this.kind()].fallback, '', this.storeName(), this.kind());
   });
   protected readonly autoSlug = computed(() => slugify(this.name()) || 'adres-tworzony-z-nazwy');
   protected readonly effectiveTitle = computed(() => this.title().trim() || this.autoTitle());

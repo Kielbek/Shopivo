@@ -18,21 +18,23 @@ type BlockStyle = 'p' | 'h2' | 'h3';
   encapsulation: ViewEncapsulation.None,
   host: { class: 'block' },
   template: `
-    <div class="overflow-hidden rounded-[10px] border border-line-strong bg-card transition-[border-color,box-shadow] focus-within:border-ink focus-within:shadow-[0_0_0_3px_rgba(15,18,16,0.08)]"
+    <div class="overflow-clip rounded-[10px] border border-line-strong bg-card transition-[border-color,box-shadow] focus-within:border-ink focus-within:shadow-[0_0_0_3px_rgba(15,18,16,0.08)]"
       [class.opacity-60]="disabled()">
-      <div class="flex flex-wrap items-center gap-0.5 border-b border-line bg-canvas/60 px-1.5 py-1" role="toolbar" aria-label="Formatowanie tekstu">
+      <div class="flex flex-wrap items-center gap-0.5 border-b border-line px-1.5 py-1" [class]="long() ? 'sticky top-0 z-[2] bg-[#F7F8F6]' : 'bg-canvas/60'" role="toolbar" aria-label="Formatowanie tekstu">
         <select class="h-8 rounded-[6px] border-0 bg-transparent pl-2 pr-7 text-[13px] text-ink hover:bg-hover focus:outline-none" aria-label="Styl akapitu"
           [disabled]="disabled()" [value]="block()" (mousedown)="remember()" (change)="setBlock($any($event.target).value)">
           <option value="p">Akapit</option><option value="h2">Nagłówek</option><option value="h3">Podtytuł</option>
         </select>
         <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
         @for (t of tools; track t.cmd) {
+          @if (!t.longOnly || long()) {
           <button type="button" class="grid size-8 place-items-center rounded-[6px] text-ink-soft hover:bg-hover hover:text-ink disabled:opacity-40"
             [class.bg-hover]="active()[t.cmd]" [class.text-ink]="active()[t.cmd]" [attr.aria-pressed]="active()[t.cmd] ?? false"
             [attr.aria-label]="t.label" [title]="t.label" [disabled]="disabled()" (mousedown)="$event.preventDefault()" (click)="run(t.cmd)">
             @if (t.text) {<span class="text-[14px]" [class]="t.css">{{ t.text }}</span>} @else {<svg [lucideIcon]="icons[t.icon!]" [size]="16" />}
           </button>
           @if (t.sep) {<span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>}
+          }
         }
       </div>
       @if (linking()) {
@@ -43,7 +45,7 @@ type BlockStyle = 'p' | 'h2' | 'h3';
           <button type="button" class="h-8 rounded-[8px] px-2 text-[12.5px] text-ink-soft hover:bg-hover" (click)="linking.set(false)">Anuluj</button>
         </div>
       }
-      <div #area class="sv-rich max-h-[520px] min-h-[180px] overflow-y-auto px-3.5 py-3 text-[14px] leading-[1.6] text-ink outline-none"
+      <div #area class="sv-rich overflow-y-auto text-ink outline-none" [class]="long() ? 'min-h-[460px] px-6 py-5 text-[15px] leading-[1.7]' : 'max-h-[520px] min-h-[180px] px-3.5 py-3 text-[14px] leading-[1.6]'"
         role="textbox" aria-multiline="true" [attr.aria-label]="label()" [attr.contenteditable]="!disabled()" [attr.data-placeholder]="placeholder()"
         (input)="changed()" (keyup)="refresh()" (mouseup)="refresh()" (focus)="refresh()" (paste)="paste($event)"></div>
     </div>
@@ -57,6 +59,7 @@ type BlockStyle = 'p' | 'h2' | 'h3';
     .sv-rich ul { list-style: disc; }
     .sv-rich ol { list-style: decimal; }
     .sv-rich a { color: var(--color-primary-strong); text-decoration: underline; }
+    .sv-rich hr { margin: 1.2em 0; border: 0; border-top: 1px solid var(--color-line-strong); }
     .sv-rich > :first-child { margin-top: 0; }
   `,
 })
@@ -68,12 +71,15 @@ export class RichTextEditorComponent {
   readonly placeholder = input('');
 
   protected readonly icons = icons;
-  protected readonly tools: { cmd: string; label: string; icon?: 'list' | 'listOrdered' | 'link' | 'eraser'; text?: string; css?: string; sep?: boolean }[] = [
+  /** Long documents (pages, blog posts): a taller writing area that grows with the text, and a divider tool. */
+  readonly long = input(false);
+  protected readonly tools: { cmd: string; label: string; icon?: 'list' | 'listOrdered' | 'link' | 'eraser' | 'minus'; text?: string; css?: string; sep?: boolean; longOnly?: boolean }[] = [
     { cmd: 'bold', label: 'Pogrubienie (Ctrl+B)', text: 'B', css: 'font-bold' },
     { cmd: 'italic', label: 'Kursywa (Ctrl+I)', text: 'I', css: 'italic font-serif', sep: true },
     { cmd: 'insertUnorderedList', label: 'Lista punktowana', icon: 'list' },
     { cmd: 'insertOrderedList', label: 'Lista numerowana', icon: 'listOrdered', sep: true },
     { cmd: 'link', label: 'Link', icon: 'link' },
+    { cmd: 'insertHorizontalRule', label: 'Linia oddzielająca', icon: 'minus', longOnly: true },
     { cmd: 'removeFormat', label: 'Usuń formatowanie', icon: 'eraser' },
   ];
   protected readonly block = signal<BlockStyle>('p');

@@ -50,9 +50,9 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL } from './integratio
               @let st = status(i);
               <li>
                 <a [routerLink]="linkOf(i)" class="sv-card group flex h-full flex-col p-5 transition-shadow hover:shadow-[0_6px_24px_-12px_rgba(20,24,18,0.25)] focus-visible:outline-2">
-                  <div class="flex items-start justify-between gap-3">
+                  <div class="flex min-w-0 flex-wrap items-start justify-between gap-2">
                     <sv-brand-logo [brand]="i.brand" [name]="i.name" class="h-12 w-28" />
-                    @if (st) {<span class="settings-pill shrink-0" [class]="pill[st.state]">{{ st.label }}</span>}
+                    @if (st) {<span class="settings-pill max-w-full truncate" [class]="pill[st.state]" [title]="st.label">{{ st.label }}</span>}
                     @else if (statuses.isLoading()) {<span class="h-5 w-20 animate-pulse rounded-full bg-canvas" aria-hidden="true"></span>}
                   </div>
                   <h3 class="mt-4 text-[14.5px] font-semibold text-ink">{{ i.name }}</h3>
