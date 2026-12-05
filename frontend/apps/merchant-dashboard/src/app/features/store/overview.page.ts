@@ -62,7 +62,11 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     .overview-kpi[aria-pressed="true"] { border-color: #111; background: #fafafa; box-shadow: inset 0 0 0 1px #111; }
     .overview-kpi:focus-visible { outline: 2px solid #4e60f5; outline-offset: 3px; }
     .overview-progress { background: linear-gradient(90deg, #4e60f5, #793ef5, #b73ceb); }
-    .overview-kpi > span:first-child svg { box-sizing:content-box; padding:7px; background:#f4f4f4; border-radius:9px; }
+    .overview-kpi > span:first-child svg { box-sizing:content-box; padding:7px; border-radius:9px; }
+    .overview-kpi svg[data-tone="revenue"] { background:#dcfce7; color:#16a34a; }
+    .overview-kpi svg[data-tone="orders"] { background:#dbeafe; color:#2563eb; }
+    .overview-kpi svg[data-tone="aov"] { background:#fef3c7; color:#ca8a04; }
+    .overview-kpi svg[data-tone="todo"] { background:#fee2e2; color:#dc2626; }
     .overview-card a[sv-button], .overview-card button[sv-button] { min-height:36px; font-weight:600; }
     .overview-card a:focus-visible, .overview-card button:focus-visible { outline:2px solid #4e60f5; outline-offset:-2px; }
     .overview-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:28px 16px; text-align:center; color:#595959; font-size:13px; }
@@ -95,7 +99,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         @for (k of kpis(); track k.id) {
           <button type="button" [attr.aria-pressed]="k.id === 'todo' ? null : metric() === k.id" (click)="k.id === 'todo' ? openOrders() : metric.set(k.id)"
             class="overview-kpi group relative min-w-0 overflow-hidden p-5 text-left transition-colors">
-            <span class="flex items-start justify-between gap-2 text-[13px] font-medium text-[#595959]"><span>{{ k.label }}</span><svg [lucideIcon]="icons[k.id === 'revenue' ? 'wallet' : k.id === 'orders' ? 'orders' : k.id === 'aov' ? 'cart' : 'box']" [size]="17" class="shrink-0 text-[#595959]" /></span>
+            <span class="flex items-start justify-between gap-2 text-[13px] font-medium text-[#595959]"><span>{{ k.label }}</span><svg [lucideIcon]="icons[k.id === 'revenue' ? 'wallet' : k.id === 'orders' ? 'orders' : k.id === 'aov' ? 'cart' : 'box']" [size]="17" [strokeWidth]="2" class="shrink-0" [attr.data-tone]="k.id" /></span>
             @if (k.id !== 'todo' && summary.isLoading() && !summary.hasValue()) {
               <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
               <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
@@ -207,7 +211,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               <li>
                 <a [routerLink]="t.link" class="group flex items-center gap-3 border-t border-line px-5 py-3 transition-colors hover:bg-hover">
                   <span class="flex size-8 shrink-0 items-center justify-center rounded-[9px]"
-                    [class]="t.tone === 'warn' ? 'bg-warning-soft text-warning-ink' : 'bg-canvas text-ink-soft'">
+                    [class]="t.tone === 'warn' ? 'bg-[#fef3c7] text-[#ca8a04]' : 'bg-[#dcfce7] text-[#16a34a]'">
                     <svg [lucideIcon]="icons[t.icon]" [size]="16" /></span>
                   <span class="flex-1 text-[13.5px] text-ink">{{ t.label }}</span>
                   <span class="min-w-7 rounded-full bg-night px-2 py-0.5 text-center text-[12px] font-semibold tabular-nums text-white">{{ t.count }}</span>

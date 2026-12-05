@@ -4,17 +4,18 @@ import { IconName, icons } from './icons';
 
 export type StatTone = 'coral' | 'violet' | 'orange' | 'blue' | 'green';
 
-const TONES: Record<StatTone, string> = {
-  coral: '#F47C87',
-  violet: '#A58AF7',
-  orange: '#FFB86B',
-  blue: '#3D7BEA',
-  green: '#4C9A1B',
+/** Vivid icon tiles: saturated icon on a soft tint of the same hue (green, yellow, red, blue, amber). */
+const TONES: Record<StatTone, { bg: string; fg: string }> = {
+  coral: { bg: '#FEE2E2', fg: '#DC2626' },
+  violet: { bg: '#FFEDD5', fg: '#EA580C' },
+  orange: { bg: '#FEF3C7', fg: '#CA8A04' },
+  blue: { bg: '#DBEAFE', fg: '#2563EB' },
+  green: { bg: '#DCFCE7', fg: '#16A34A' },
 };
 
 /**
- * Compact KPI card: label with a quiet icon tile, large value and optional change vs. previous period.
- * (`tone` is kept for callers; the card itself stays monochrome so numbers, not decoration, carry the meaning.)
+ * Compact KPI card: label with a coloured icon tile, large value and optional change vs. previous period.
+ * `tone` colours only the icon tile, so the number stays the focus.
  * `value === null` renders an explicit "no data" state instead of a made-up number.
  */
 @Component({
@@ -25,8 +26,8 @@ const TONES: Record<StatTone, string> = {
   template: `
     <div class="flex items-center justify-between gap-3">
       <p class="truncate text-[13px] font-medium text-ink-soft">{{ label() }}</p>
-      <span class="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-canvas text-ink-soft">
-        <svg [lucideIcon]="ICONS[icon()]" [size]="16" [strokeWidth]="1.75" />
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-[9px]" [style.background]="color().bg" [style.color]="color().fg">
+        <svg [lucideIcon]="ICONS[icon()]" [size]="16" [strokeWidth]="2" />
       </span>
     </div>
     <div class="min-w-0">
