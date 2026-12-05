@@ -35,7 +35,10 @@ describe('platform landing page', () => {
     expect(html).not.toContain('Własna domena</li>');
     expect(html).toContain('Wypróbuj 14 dni za darmo');
     expect(html).toContain('bez prowizji od sprzedaży');
-    expect(html).toContain('/_sklepo/szablony/velmira.webp');
+    // The template gallery is its own page (/szablony), not a section of the home page
+    expect(html).not.toContain('Szablony gotowe');
+    expect(html).not.toContain('id="szablony"');
+    expect(html).toContain('<a class="btn" href="/szablony">Zobacz szablony');
     expect(html).toContain('/_sklepo/branze/moda.webp');
     expect(html).toContain('href="#branza-elektronika"');
     expect(html).toContain('Wsparcie i rozwój');

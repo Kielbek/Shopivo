@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Poprawki strony Sklepo: Kontakt/Blog nie przenoszą do logowania, galeria szablonów tylko na /szablony (2026-12-05)
+
+- **Błąd:** niezalogowany odwiedzający, który wszedł na Kontakt albo Blog, trafiał na `/logowanie`. Przyczyna: interceptor sesji przy **każdej** odpowiedzi 401 z API (poza `/api/v1/auth/*`) przekierowywał do logowania — strony publiczne wołają `/api/v1/contact` i `/api/v1/blog`, więc 401 (np. backend sprzed dodania tych endpointów) wyrzucał gościa z publicznej strony. Teraz przekierowanie jest tylko dla kogoś, kto **miał** sesję (wygasła); gość zostaje na stronie, a ta pokazuje własny komunikat („Nie udało się wczytać artykułów.”). Test w `csrf.spec.ts`.
+- **Strona główna:** usunięta sekcja „Szablony gotowe do sprzedaży” — galeria jest wyłącznie na `/szablony`; „Zobacz szablony” i „Odkryj szablony” prowadzą do `/szablony`.
+- Testy: panel 101/101, witryna 44/44; buildy bez ostrzeżeń. Playwright: z symulowanym 401 na `/api/v1/blog` i `/api/v1/contact` kliknięcie Kontakt/Blog zostaje na stronie; strona główna (panel i SSR) bez sekcji szablonów.
+
 ## Strona Sklepo: Szablony, Blog i układ artykułu + edytor bloga w panelu admina (2026-12-05)
 
 - **`/szablony`** — wg projektu „sklepo-szablony”, ale z **prawdziwymi** 4 pakietami szablonów (nazwy, zdjęcia, branże i funkcje z pakietów), nie fikcyjnymi z makiety. Filtr branży przez `?branza=` (dzieci / uroda / dom / prezenty), pytania o szablony. Bez przełącznika desktop/mobile — nie ma zrzutów mobilnych szablonów.

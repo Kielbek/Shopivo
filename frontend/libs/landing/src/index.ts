@@ -274,17 +274,12 @@ export function landingBody(d: LandingData): string {
   <div class="copy"><span class="eyebrow">Edytor wyglądu</span><h2>Zaprojektuj sklep po swojemu.</h2>
   <p>Dodawaj i układaj sekcje strony głównej, zmieniaj teksty, zdjęcia i kolory — każdej sekcji osobno albo całego sklepu naraz. Podgląd na komputerze i telefonie widzisz od razu, a zmiany publikujesz, kiedy są gotowe.</p>
   <div class="checks"><span>Sekcje do dodania i ułożenia</span><span>Kolory sklepu i sekcji</span><span>Podgląd na telefonie</span><span>Szkic i publikacja</span></div>
-  <a class="btn" href="#szablony">Zobacz szablony ${ARROW}</a></div></div></section>
+  <a class="btn" href="/szablony">Zobacz szablony ${ARROW}</a></div></div></section>
 
 <section class="section inspire" id="branze"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Inspiracje i branże</span><h2>Piękne sklepy.<br>Różne historie.</h2>
   <p>Przy zakładaniu sklepu wybierasz jedną z 35 branż — dostajesz kategorie na start i gotowe warianty produktów, które pasują do tego, co sprzedajesz.</p></div>
   <a class="btn white" href="/szablony">Zobacz szablony ${ARROW}</a></div>
   <div class="tiles">${INDUSTRIES.map((i) => `<article class="industry" id="branza-${i.code}"><img src="/_sklepo/branze/${i.code}.webp" width="400" height="313" loading="lazy" alt="${esc(i.alt)}"><h3>${esc(i.name)}</h3><p>${esc(i.text)}</p></article>`).join('')}</div></div></section>
-<section class="section soft" id="szablony"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Szablony</span><h2>Szablony gotowe<br>do sprzedaży.</h2>
-  <p>Każdy szablon ma własny styl — od nagłówka po odliczanie do premiery. Zmienisz go w każdej chwili, a treści zostaną.</p></div>
-  <a class="btn out" href="/szablony">Wszystkie szablony ${ARROW}</a></div>
-  <div class="tiles">${d.templates.map((t) => `<article class="tile"><img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" loading="lazy" alt="Strona główna sklepu w szablonie ${esc(t.name)}"><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p></article>`).join('')}</div></div></section>
-
 <section class="section" id="funkcje"><div class="wrap split reverse"><div class="copy"><span class="eyebrow">Zarządzanie sprzedażą</span><h2>Cała sprzedaż.<br>Jedno miejsce.</h2>
   <p>Od katalogu produktów przez obsługę zamówień po zwroty i faktury — codzienna praca sklepu w jednym panelu, także na telefonie.</p>
   <div class="checks"><span>Produkty, warianty i magazyn</span><span>Zamówienia i etykiety wysyłek</span><span>Zwroty i reklamacje</span><span>Klienci, opinie i newsletter</span><span>Promocje i kody rabatowe</span><span>Zespół z uprawnieniami</span></div>
@@ -322,7 +317,7 @@ export function landingBody(d: LandingData): string {
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12C18 6 10 6 4 9v29c7-3 14-2 20 3 6-5 13-6 20-3V9c-6-3-14-3-20 3zm0 0v29M10 17c3-1 6 0 9 2m-9 5c3-1 6 0 9 2m10-7c3-2 6-3 9-2m-9 9c3-2 6-3 9-2"/></svg>
     <h3>Podpowiedzi tam, gdzie pracujesz</h3><p>Opisy dla Google z podglądem wyniku, podpowiedzi wagi i wymiarów paczki, gotowe warianty dla Twojej branży.</p><a href="#seo">SEO i marketing <span aria-hidden="true">↗</span></a></article>
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="40" height="34" rx="4"/><path d="M4 16h40M10 11.5h.1m5 0h.1m5 0h.1M11 23h12v11H11zM29 24h8m-8 5h8m-8 5h5"/></svg>
-    <h3>Dobry start od pierwszego dnia</h3><p>Wybierz szablon, dopasuj wygląd i zobacz, jak będzie wyglądał Twój sklep, zanim go opublikujesz.</p><a href="#szablony">Odkryj szablony <span aria-hidden="true">↗</span></a></article>
+    <h3>Dobry start od pierwszego dnia</h3><p>Wybierz szablon, dopasuj wygląd i zobacz, jak będzie wyglądał Twój sklep, zanim go opublikujesz.</p><a href="/szablony">Odkryj szablony <span aria-hidden="true">↗</span></a></article>
   </div></div></section>
 
 <section class="section" id="faq"><div class="wrap"><h2 class="center">Najczęściej zadawane pytania</h2><div class="faq">${faq(noFee).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></div></section>

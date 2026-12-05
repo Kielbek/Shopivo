@@ -73,12 +73,22 @@ describe('CSRF and session interceptors', () => {
   it('redirects to login when the session expires mid-work', async () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const clear = vi.spyOn(TestBed.inject(SessionStore), 'clear');
+    const session = TestBed.inject(SessionStore);
+    (session as unknown as { _user: { set(v: unknown): void } })._user.set({ email: 'a@b.pl', mfaPending: false });
+    const clear = vi.spyOn(session, 'clear');
     const req = firstValueFrom(http.get('/api/v1/stores')).catch(() => null);
     ctrl.expectOne('/api/v1/stores').flush({ status: 401 }, { status: 401, statusText: 'Unauthorized' });
     await req;
     expect(clear).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/logowanie'], expect.anything());
+  });
+
+  it('leaves a visitor who was not signed in on the public page (contact, blog)', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    const req = firstValueFrom(http.get('/api/v1/blog')).catch(() => null);
+    ctrl.expectOne('/api/v1/blog').flush({ status: 401 }, { status: 401, statusText: 'Unauthorized' });
+    await req;
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('does not redirect for 401 from auth endpoints (e.g. wrong password)', async () => {

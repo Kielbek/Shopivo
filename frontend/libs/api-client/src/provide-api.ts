@@ -81,15 +81,19 @@ export const apiErrorInterceptor: HttpInterceptorFn = (req, next) =>
 
 /**
  * A 401 on a regular API call means the session expired or was revoked (logout elsewhere, password change,
- * account blocked). The user is sent to the login page and returned to the same place afterwards.
+ * account blocked). The user is sent to the login page and returned to the same place afterwards. A visitor who was
+ * not signed in (the public pages: home, pricing, contact, blog) stays where they are — the page shows its own error.
  */
 export const sessionExpiredInterceptor: HttpInterceptorFn = (req, next) => {
   const injector = inject(Injector);
   return next(req).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthEndpoint(req)) {
+        const session = injector.get(SessionStore);
+        const hadSession = !!session.user();
+        session.clear();
+        if (!hadSession) return throwError(() => error);
         const router = injector.get(Router);
-        injector.get(SessionStore).clear();
         const returnUrl = router.url.startsWith('/logowanie') ? undefined : router.url;
         void router.navigate(['/logowanie'], { queryParams: returnUrl ? { powrot: returnUrl } : {} });
       }
