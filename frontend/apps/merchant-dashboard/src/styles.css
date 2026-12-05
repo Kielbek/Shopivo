@@ -1,11 +1,12 @@
 @import "tailwindcss";
 @import "../../../libs/shared-ui/src/styles/theme.css";
 
-/* Ambient light behind the lower navigation, fading smoothly into the black sidebar. */
+/* Saturated brand glow, fading into the original black navigation. */
 sv-store-shell sv-app-shell aside[aria-label="Sekcje sklepu"] {
   background-image:
-    radial-gradient(ellipse 85% 140px at 5% 104%, #4e60f560 0%, transparent 100%),
-    radial-gradient(ellipse 100% 145px at 48% 106%, #b73ceb52 0%, transparent 100%),
-    radial-gradient(ellipse 80% 130px at 100% 104%, #ff365c45 0%, transparent 100%);
+    linear-gradient(to top, transparent 0%, var(--nav-bg) 100%),
+    linear-gradient(105deg, #4e60f5 0%, #793ef5 23%, #b73ceb 46%, #eb259d 70%, #ff365c 88%, #ff7656 100%);
+  background-size: 100% 112px;
+  background-position: bottom;
   background-repeat: no-repeat;
 }
