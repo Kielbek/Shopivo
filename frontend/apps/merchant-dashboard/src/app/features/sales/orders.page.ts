@@ -12,8 +12,8 @@ import {
   ORDER_STATUS_LABELS, Order, OrderPaymentStatus, OrderRow, OrderStatus, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS,
 } from '@shopivo/shared-models';
 import {
-  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, MoneyPipe,
-  PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent, ToastService, formatMoney, icons, plural,
+  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, LoadingComponent, MoneyPipe,
+  SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, formatMoney, icons, plural,
 } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
@@ -29,34 +29,48 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, StatCardComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
+  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent,
+    AlertComponent, LoadingComponent, TabsComponent, SelectComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Zamówienia" description="Zamówienia ze sklepu i dodane ręcznie w panelu.">
-      @if (canWrite) {<a sv-button routerLink="nowe"><svg [lucideIcon]="icons.plus" />Dodaj zamówienie</a>}
-    </sv-page-header>
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div><h1 class="text-[30px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[34px]">Zamówienia</h1>
+        <p class="mt-1.5 text-[13px] text-ink-soft">Zarządzaj zamówieniami i śledź ich realizację.</p></div>
+      @if (canWrite) {<a sv-button size="lg" routerLink="nowe"><svg [lucideIcon]="icons.plus" />Dodaj zamówienie</a>}
+    </header>
     <sv-section-tabs section="zamowienia" />
 
     @if (showStats()) {
-    <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      <sv-stat-card [loading]="stats.isLoading()" label="Nowe" icon="orders" tone="violet" [value]="stat('newOrders')" caption="Czekają na realizację" />
-      <sv-stat-card [loading]="stats.isLoading()" label="W realizacji" icon="shipping" tone="blue" [value]="stat('processing')" caption="Do wysłania" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Nieopłacone" icon="alert" tone="orange" [value]="stat('unpaid')" caption="Przelewy w oczekiwaniu" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Sprzedaż 30 dni" icon="dollar" tone="green" [value]="revenue()" [caption]="ordersCaption()" />
-    </div>
+      <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Podsumowanie zamówień">
+        @for (k of [
+          { label: 'Nowe', icon: icons.orders, value: stat('newOrders'), caption: 'Czekają na realizację' },
+          { label: 'W realizacji', icon: icons.shipping, value: stat('processing'), caption: 'Do wysłania' },
+          { label: 'Nieopłacone', icon: icons.wallet, value: stat('unpaid'), caption: 'Oczekują na płatność' },
+          { label: 'Sprzedaż 30 dni', icon: icons.dollar, value: revenue(), caption: ordersCaption() }
+        ]; track k.label) {
+          <section class="orders-stat min-w-0 p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2"><h2 class="text-[13px] font-medium text-ink-soft">{{ k.label }}</h2>
+              <span class="orders-stat-icon"><svg [lucideIcon]="k.icon" [size]="18" /></span></div>
+            @if (stats.isLoading() && k.value === null) {<span class="sv-shimmer mt-2 block h-8 w-24 rounded-md"></span>}
+            @else {<p class="mt-2 break-words text-[26px] font-semibold tracking-[-0.04em] tabular-nums text-ink">{{ k.value ?? '—' }}</p>}
+            <p class="mt-1 text-[12px] text-ink-muted">{{ k.caption }}</p>
+          </section>
+        }
+      </div>
     }
 
-    <sv-card class="mt-4" [flush]="true">
-      <div class="flex flex-col gap-3 px-5 pt-5">
+    <sv-card class="orders-list mt-5" [flush]="true">
+      <div class="flex flex-col gap-4 border-b border-line px-4 py-4 sm:px-5">
         <sv-tabs label="Status zamówień" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); page.set(0)" />
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div class="relative sm:w-80">
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div class="relative min-w-0 sm:w-80">
             <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <input class="sv-input pl-9" type="search" placeholder="Numer, klient lub e-mail…" aria-label="Szukaj zamówień"
               [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0)" />
           </div>
-          <sv-select class="sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); page.set(0)" ariaLabel="Płatność" />
+          <sv-select class="sm:w-52" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); page.set(0)" ariaLabel="Płatność" />
+          @if (filtered()) {<button sv-button variant="ghost" size="sm" type="button" (click)="query.set(''); payment.set(''); tab.set(''); page.set(0); toggleAll(false)"><svg [lucideIcon]="icons.close" />Wyczyść filtry</button>}
+          <span class="sm:ml-auto text-[12px] text-ink-muted">{{ ordersCount() }}</span>
         </div>
       </div>
       @if (rows.isLoading() && !rows.value()) {
@@ -64,7 +78,32 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
       } @else if (rows.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zamówień.</sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
-        <sv-empty-state icon="orders" [illustration]="searched() ? undefined : empty().ill" [title]="empty().title" [description]="empty().text" />
+        <div class="orders-empty">
+          @if (searched()) {
+            <span class="orders-search-icon" aria-hidden="true"><svg [lucideIcon]="icons.search" [size]="28" [strokeWidth]="1.5" /></span>
+          } @else {
+            <svg class="orders-illustration" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="55" fill="#f3efff"/>
+              <path d="M25 51 60 41 95 51 60 63Z" fill="#b73ceb"/>
+              <rect x="43" y="19" width="35" height="51" rx="4" fill="white"/>
+              <path d="M49 29h15M49 36h23M49 43h19" stroke="#a9a0c6" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="m25 51 35 12v37L25 88Z" fill="#793ef5"/>
+              <path d="m60 63 35-12v37l-35 12Z" fill="#4e60f5"/>
+              <path d="m25 51 35 12-10 15-35-13Z" fill="#a16bf7"/>
+              <path d="m60 63 35-12 10 14-35 13Z" fill="#eb259d"/>
+              <rect x="33" y="79" width="16" height="10" rx="2" fill="white" opacity=".92"/>
+              <circle cx="83" cy="26" r="11" fill="#ff7656"/>
+              <path d="M79 26h8M83 22v8" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          }
+          <h2 class="mt-4 text-[19px] font-semibold tracking-[-0.025em] text-ink">{{ empty().title }}</h2>
+          <p class="mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-soft">{{ empty().text }}</p>
+          @if (searched()) {
+            <button sv-button variant="secondary" class="mt-5" (click)="query.set(''); payment.set(''); page.set(0)">Wyczyść wyszukiwanie</button>
+          } @else if (canWrite && !tab()) {
+            <a sv-button class="mt-5" routerLink="nowe"><svg [lucideIcon]="icons.plus" />Dodaj zamówienie</a>
+          }
+        </div>
       } @else {
         @if (selected().size > 0 && canWrite) {
           <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
@@ -77,8 +116,8 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
             <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'COMPLETED'" (click)="bulk('COMPLETED')">Oznacz jako zrealizowane</button>
           </div>
         }
-        <div class="sv-table-scroll mx-5 my-3" svListKeys>
-          <table class="sv-table min-w-[860px]">
+        <div class="sv-table-scroll" svListKeys>
+          <table class="sv-table orders-table min-w-[760px]">
             <thead><tr>
               @if (canWrite) {<th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
                 [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>}
@@ -127,7 +166,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </div>
         }
 
-        <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-muted">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4 text-[13px] text-ink-muted">
           <span class="flex items-center gap-5">{{ ordersCount() }}<sv-list-keys-hint [select]="canWrite" /></span>
           <div class="flex gap-2">
             <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
