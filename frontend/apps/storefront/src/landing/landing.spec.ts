@@ -38,6 +38,9 @@ describe('platform landing page', () => {
     expect(html).toContain('/_sklepo/szablony/velmira.webp');
     expect(html).toContain('/_sklepo/branze/moda.webp');
     expect(html).toContain('href="#branza-elektronika"');
+    expect(html).toContain('Wsparcie i rozwój');
+    // Only sections that exist: no help centre, blog or legal pages that the platform does not have
+    expect(html).not.toMatch(/href="\/(pomoc|blog|regulamin|kontakt)"/);
     expect(html).toContain('href="https://panel.sklepo.pl/rejestracja"');
     expect(html).toContain('href="https://panel.sklepo.pl/logowanie"');
     // Nothing from the mock-up: no placeholders, no demo dialog, no inline scripts

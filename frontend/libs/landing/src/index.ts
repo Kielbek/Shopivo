@@ -202,6 +202,19 @@ export function landingBody(d: LandingData): string {
 <section class="section soft" id="cennik"><div class="wrap"><div class="center"><span class="eyebrow">Cennik</span><h2>Plan dla Twojego biznesu.</h2>
   <p style="margin-top:14px">${noFee ? 'Bez prowizji od sprzedaży. ' : ''}Plan zmienisz w każdej chwili w panelu sklepu.</p></div>${pricing(d.plans, d.panelUrl)}</div></section>
 
+<section class="section support" id="wsparcie"><div class="wrap"><header class="support-intro"><div><span class="eyebrow"><span class="dot" aria-hidden="true"></span>Wsparcie i rozwój</span>
+  <h2>Twój biznes. Nie musisz<br>rozwijać go w pojedynkę.</h2></div><p>Od pierwszych kroków po kolejne etapy sprzedaży — wszystko, czego potrzebujesz do prowadzenia sklepu, masz pod ręką.</p></header>
+  <div class="support-items">
+  <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 25v-5a16 16 0 0 1 32 0v5M8 24H6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h7V24zm32 0h2a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7V24zM39 36v2a5 5 0 0 1-5 5h-7"/><rect x="21" y="40" width="7" height="5" rx="2"/></svg>
+    <h3>Odpowiedzi, kiedy ich potrzebujesz</h3><p>Najczęstsze pytania o próbny okres, płatności, wysyłki, przepisy i własną domenę — w jednym miejscu.</p><a href="#faq">Najczęstsze pytania <span aria-hidden="true">↗</span></a></article>
+  <article><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="15" height="15" rx="3"/><rect x="5" y="28" width="15" height="15" rx="3"/><rect x="28" y="28" width="15" height="15" rx="3"/><path d="M35.5 5v15M28 12.5h15"/></svg>
+    <h3>Twój sklep, Twoje narzędzia</h3><p>Płatności, kurierzy, marketplace'y, faktury i pliki produktowe podłączasz w panelu, bez programisty.</p><a href="#integracje">Poznaj integracje <span aria-hidden="true">↗</span></a></article>
+  <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12C18 6 10 6 4 9v29c7-3 14-2 20 3 6-5 13-6 20-3V9c-6-3-14-3-20 3zm0 0v29M10 17c3-1 6 0 9 2m-9 5c3-1 6 0 9 2m10-7c3-2 6-3 9-2m-9 9c3-2 6-3 9-2"/></svg>
+    <h3>Podpowiedzi tam, gdzie pracujesz</h3><p>Opisy dla Google z podglądem wyniku, podpowiedzi wagi i wymiarów paczki, gotowe warianty dla Twojej branży.</p><a href="#seo">SEO i marketing <span aria-hidden="true">↗</span></a></article>
+  <article><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="40" height="34" rx="4"/><path d="M4 16h40M10 11.5h.1m5 0h.1m5 0h.1M11 23h12v11H11zM29 24h8m-8 5h8m-8 5h5"/></svg>
+    <h3>Dobry start od pierwszego dnia</h3><p>Wybierz szablon, dopasuj wygląd i zobacz, jak będzie wyglądał Twój sklep, zanim go opublikujesz.</p><a href="#szablony">Odkryj szablony <span aria-hidden="true">↗</span></a></article>
+  </div></div></section>
+
 <section class="section" id="faq"><div class="wrap"><h2 class="center">Najczęściej zadawane pytania</h2><div class="faq">${faq(noFee).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></div></section>
 
 <section class="end"><div class="wrap"><h2>Twój kolejny krok<br>w e-commerce.</h2><p>Stwórz miejsce, w którym Twoja marka może się rozwijać.</p>

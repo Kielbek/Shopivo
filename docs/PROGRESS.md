@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strona główna: „Wsparcie i rozwój” (2026-12-05)
+
+- Nowa sekcja `#wsparcie` przed pytaniami, według projektu „sklepo-wsparcie”: nagłówek „Twój biznes. Nie musisz rozwijać go w pojedynkę.” i cztery karty z ikonami z projektu.
+- Linki tylko do tego, co istnieje. W projekcie były „Centrum pomocy” (`/pomoc`) i „Centrum wiedzy” (`/blog`), a tych stron nie ma, więc karty prowadzą do:
+  - najczęstszych pytań (`#faq`),
+  - integracji,
+  - podpowiedzi w panelu (SEO z podglądem Google, waga i wymiary paczki, warianty dla branży — `#seo`),
+  - szablonów.
+- Test witryny pilnuje też, żeby strona nie linkowała do nieistniejących `/pomoc`, `/blog`, `/regulamin` i `/kontakt`. Witryna 39/39, build obu aplikacji bez ostrzeżeń, 1440/1000 px i iPhone 13 bez poziomego przewijania.
+
 ## Strona główna: sekcja branż i nowa stopka (2026-12-05)
 
 - **„Inspiracje i branże”** (`#branze`): ciemna sekcja z projektu „sklepo-inspiracje-final” z czterema kartami — Moda i odzież, Kosmetyki, Dom i wnętrza, Elektronika (grafiki w `libs/landing/assets/branze/`).
