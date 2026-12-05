@@ -79,7 +79,10 @@ p{font-size:17px;line-height:1.6;color:var(--muted)}
 .tile p{font-size:14px}
 
 /* SEO */
-.seo-art{background:#c9f443;border-radius:25px;padding:36px;color:#111;display:grid;gap:17px}
+.seo{background:#f6f6fb}
+.seo-art{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(145deg,#fff1ef 0%,#f8e9ff 40%,#dce4ff 100%);border-radius:25px;padding:36px;color:#111;display:grid;gap:17px}
+.seo-art:before{content:'';position:absolute;inset:0;z-index:-1;background:url(/_sklepo/fale.svg) center bottom/cover no-repeat;opacity:.7}
+.serp,.editor{box-shadow:0 14px 34px #30205214}
 .serp,.editor{background:#fff;border-radius:12px;padding:23px;box-shadow:0 12px 30px #00000014}
 .serp small{color:#555;font-size:12px}
 .serp h3{color:#1a0dab;font-size:21px;letter-spacing:-.02em;margin:9px 0}
@@ -123,11 +126,9 @@ p{font-size:17px;line-height:1.6;color:var(--muted)}
 .faq details p{padding:12px 25px 0 0}
 
 /* Closing call to action */
-.end{background:#101010;color:#fff;position:relative;overflow:hidden;padding:70px 0}
-.end .wrap{position:relative;z-index:1}
-.end:after{content:'';position:absolute;right:-110px;top:-150px;width:500px;height:500px;background:var(--mark);border-radius:50%;opacity:.8}
+.end{background:#fff4f8 url(/_sklepo/fale.svg) right bottom/cover no-repeat;color:#111;min-height:390px;display:flex;align-items:center;padding:70px 0}
 .end h2{max-width:650px}
-.end p{color:#ddd;margin-top:16px;max-width:600px}
+.end p{color:#333;margin-top:16px;max-width:600px}
 
 /* Footer */
 footer{background:#171717;color:#fff;padding:65px 0 26px}
@@ -169,7 +170,7 @@ footer p{font-size:14px;color:#bbb;margin-top:14px}
   .integrations{grid-template-columns:1fr 1fr}
   .footgrid{grid-template-columns:1fr 1fr}
   .footgrid>div:first-child{grid-column:1/-1}
-  .end:after{opacity:.25}
+  .end{background-size:1100px auto;align-items:flex-start;padding-bottom:230px}
   .checks{grid-template-columns:1fr}
   .seo-art{padding:18px}
   .footbottom{flex-direction:column}

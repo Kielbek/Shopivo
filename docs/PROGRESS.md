@@ -22,6 +22,17 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strona główna: fale z projektu „sklepo-strona-glowna-fale-logo” (2026-12-05)
+
+- **Końcowe wezwanie do działania** („Twój kolejny krok w e-commerce.”) jest teraz jasne, z kolorowymi falami (`libs/landing/assets/fale.svg` → `/_sklepo/fale.svg`) i czarnym przyciskiem, zamiast ciemnego tła z kołem. Na telefonie fale są pod tekstem.
+- **Sekcja SEO** jest jasna (`#f6f6fb`). Karta z podglądem Google i polami SEO ma pastelowy gradient z falami zamiast limonkowego tła. Treść zostaje prawdziwa: to, co panel faktycznie robi.
+- **Nie przeniesione, bo w projekcie to atrapy:**
+  - „[logo 01…05]” — zostają prawdziwe loga integracji;
+  - plany „Do ustalenia” — zostają ceny z `/api/v1/plans`;
+  - „Moduł historii klienta”, „Centrum wiedzy” i „Migracja sklepu” z formularzem rozmowy — tych funkcji nie ma.
+- **Kafelki branż** (moda, kosmetyki, dom, elektronika) też nie weszły: sugerowałyby szablony, których nie ma. Zostały zrzuty 4 prawdziwych szablonów.
+- Witryna 39/39, build panelu i witryny bez ostrzeżeń, iPhone 13 bez poziomego przewijania.
+
 ## Nowy wygląd logowania (2026-12-05)
 
 - **Układ stron logowania** (`features/auth/auth-layout.ts`) według projektu „sklepo-logowanie-v5”: po lewej logo, „← Strona główna” (do `/`), formularz w wąskiej kolumnie i stopka; po prawej jasny panel z hasłem „Wszystko zaczyna się od Twojego sklepu.” i ilustracją (`/_sklepo/logowanie.webp`, z `libs/landing/assets`). Poniżej 900 px ilustracja znika.
