@@ -12,19 +12,39 @@ import { StoreContext } from '../store/store-context';
   selector: 'sv-store-publication',
   imports: [RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [`
+    button.brand-preview {
+      border: 1px solid transparent;
+      background: linear-gradient(#fff,#fff) padding-box,
+        linear-gradient(110deg,#d4d4d4 0%,#d4d4d4 34%,#4e60f5 50%,#793ef5 63%,#b73ceb 75%,#eb259d 88%,#ff7656 100%) border-box;
+      background-size: 100% 100%, 300% 100%;
+      background-position: center, left center;
+      background-repeat: no-repeat;
+      color: #111;
+      transition: background-position 420ms ease;
+    }
+    button.brand-preview:not(:disabled):hover, button.brand-preview:focus-visible {
+      background-position: center, right center;
+      border-color: transparent;
+      color: #111;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button.brand-preview { transition: none; }
+    }
+  `],
   template: `
     @if (ctx.store(); as store) {
-      <section class="sv-card mt-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="pub-title">
+      <section class="mt-6 flex flex-col gap-4 rounded-[16px] border border-[#e5e5e5] bg-white p-5 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="pub-title">
         <div class="flex min-w-0 items-center gap-3">
-          <span class="flex size-10 shrink-0 items-center justify-center rounded-full" [class]="published() ? 'bg-success/15 text-success-ink' : 'bg-warning/20 text-warning-ink'">
+          <span class="flex size-11 shrink-0 items-center justify-center rounded-[12px]" [class]="published() ? 'bg-success/15 text-success-ink' : 'bg-warning/20 text-warning-ink'">
             <svg [lucideIcon]="icons.domains" [size]="18" />
           </span>
           <div class="min-w-0">
-            <h2 id="pub-title" class="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">
+            <h2 id="pub-title" class="flex flex-wrap items-center gap-2 text-[16px] font-semibold tracking-[-0.025em] text-ink">
               {{ published() ? 'Sklep jest otwarty dla klientów' : 'Sklep nie jest jeszcze opublikowany' }}
               <sv-badge [tone]="published() ? 'success' : 'warning'">{{ published() ? 'Opublikowany' : 'Szkic' }}</sv-badge>
             </h2>
-            <p class="truncate text-[13px] text-ink-muted">{{ storeUrl() }}</p>
+            <p class="mt-1 break-all text-[13px] text-[#666]">{{ storeUrl() }}</p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -32,8 +52,8 @@ import { StoreContext } from '../store/store-context';
             <a sv-button variant="secondary" [href]="storeUrl()" target="_blank" rel="noopener">Otwórz sklep</a>
             @if (canWrite) {<button sv-button variant="ghost" (click)="confirmOffline.set(true)">Wyłącz sklep</button>}
           } @else {
-            @if (canPreview) {<button sv-button variant="secondary" [loading]="previewing()" (click)="preview()">Podgląd</button>}
-            @if (canWrite) {<button sv-button variant="accent" (click)="openPublish()">Opublikuj sklep</button>}
+            @if (canPreview) {<button sv-button variant="secondary" class="brand-preview" [loading]="previewing()" (click)="preview()">Podgląd</button>}
+            @if (canWrite) {<button sv-button variant="primary" (click)="openPublish()">Opublikuj sklep</button>}
           }
         </div>
       </section>
@@ -64,7 +84,7 @@ import { StoreContext } from '../store/store-context';
         @if (error(); as e) {<sv-alert tone="error" class="mt-4">{{ e }}</sv-alert>}
         <ng-container dialog-actions>
           <button sv-button variant="secondary" type="button" (click)="publishOpen.set(false)">Zamknij</button>
-          @if (readiness.value()?.ready) {<button sv-button variant="accent" type="button" [loading]="busy()" (click)="publish()">Opublikuj</button>}
+          @if (readiness.value()?.ready) {<button sv-button variant="primary" type="button" [loading]="busy()" (click)="publish()">Opublikuj</button>}
         </ng-container>
       </sv-dialog>
 

@@ -1,2 +1,46 @@
 @import "tailwindcss";
 @import "../../../libs/shared-ui/src/styles/theme.css";
+
+/* Saturated brand glow, fading into the original black navigation. */
+sv-store-shell sv-app-shell aside[aria-label="Sekcje sklepu"] {
+  background-image:
+    linear-gradient(to top, color-mix(in srgb, var(--nav-bg) 45%, transparent) 0%, var(--nav-bg) 100%),
+    linear-gradient(105deg, #4e60f5 0%, #793ef5 23%, #b73ceb 46%, #eb259d 70%, #ff365c 88%, #ff7656 100%);
+  background-size: 100% 112px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+
+/* Brand interaction colors for the overview only; semantic success stays green. */
+sv-overview-page {
+  --color-primary: #4e60f5;
+  --color-primary-strong: #5140cb;
+  --color-primary-deep: #4030ad;
+  --color-primary-soft: #f3efff;
+  --color-primary-ring: #e6ddff;
+  --color-hover: #f5f2ff;
+  --color-neon-deep: #5140cb;
+}
+sv-overview-page a[sv-button]:not([disabled]):hover,
+sv-overview-page button[sv-button]:not([disabled]):hover {
+  border-color: #793ef5;
+}
+/* Black at rest; a moving brand gradient sweeps across primary actions on hover. */
+sv-overview-page :is(a,button)[sv-button].bg-night:not([disabled]),
+sv-overview-page .overview-action {
+  background-image: linear-gradient(110deg, #080808 0%, #080808 34%, #4e60f5 50%, #793ef5 63%, #b73ceb 75%, #eb259d 88%, #c92c50 100%);
+  background-size: 300% 100%;
+  background-position: left center;
+  transition: background-position 420ms ease, color 180ms ease;
+}
+sv-overview-page :is(a,button)[sv-button].bg-night:not([disabled]):hover,
+sv-overview-page .overview-action:hover {
+  background-position: right center;
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  sv-overview-page :is(a,button)[sv-button].bg-night,
+  sv-overview-page .overview-action {
+    transition: none;
+  }
+}
