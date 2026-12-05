@@ -42,7 +42,7 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - Kolumny: Platforma, Branże (kotwice do kart), Pomoc (Jak zacząć, pytania), Konto.
   - Na dole „© Sklepo” i „Polski · PL · PLN”.
   - Linków do stron, których nie ma (blog, centrum pomocy, dokumentacja, o nas, kontakt, partnerzy, B2B, migracja, regulamin, polityki), nie dodano.
-- Próg ostrzeżenia dla stylów komponentu w panelu podniesiony do 14 kB: arkusz landingu to jeden komponent, a po zmianach ma 10,8 kB.
+- Budżet stylów komponentu w panelu: ostrzeżenie od 16 kB, błąd od 24 kB. Arkusz landingu to jeden komponent i ma 12,2 kB.
 - **Testy:** witryna 39/39 (sprawdza też karty branż), panel 99/99, build obu aplikacji bez ostrzeżeń. Sprawdzone 1440 px, 1000 px i iPhone 13: bez poziomego przewijania, link w stopce przewija do karty, brak błędów w konsoli.
 
 ## Strona główna: fale z projektu „sklepo-strona-glowna-fale-logo” (2026-12-05)
