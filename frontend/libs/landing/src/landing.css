@@ -1,8 +1,10 @@
-/* Sklepo — platform home page (served on the platform's main domain). Layout from the "sklepo." landing design. */
-:root{--ink:#111;--muted:#595959;--paper:#fff;--line:#e7e7e7;--w:1240px;--mark:conic-gradient(from 10deg at 45% 55%,#ff4a1c,#ff1f6e 110deg,#ff2fb0 150deg,#8b2cf5 215deg,#2f5bff 250deg,#6a35ff 320deg,#ff4a1c)}
+/* Sklepo home page — the storefront serves it on the platform's main domain (as a document) and the merchant panel
+   shows it at "/" (inside a shadow root: :host stands in for :root and body). Layout from the "sklepo." design. */
+:root,:host{--ink:#111;--muted:#595959;--paper:#fff;--line:#e7e7e7;--w:1240px;--mark:conic-gradient(from 10deg at 45% 55%,#ff4a1c,#ff1f6e 110deg,#ff2fb0 150deg,#8b2cf5 215deg,#2f5bff 250deg,#6a35ff 320deg,#ff4a1c)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:95px}
-body{margin:0;color:var(--ink);background:var(--paper);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+body,:host{margin:0;color:var(--ink);background:var(--paper);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;line-height:normal}
+:host{display:block}
 a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%;height:auto}
 h1,h2,h3,p{margin:0}

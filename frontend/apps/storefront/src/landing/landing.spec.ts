@@ -1,3 +1,5 @@
+import { TEMPLATES } from '@shopivo/landing';
+import { loadAll } from '../engine/template-package';
 import { isPlatformHost, renderLanding } from './landing';
 
 const PLANS = {
@@ -11,7 +13,7 @@ const PLANS = {
   vatRateBps: 2300,
   currency: 'PLN',
 };
-const TEMPLATES = [{ code: 'velmira', name: 'Velmira', description: 'Spokojny sklep z kosmetykami.' }];
+const TPL = [{ code: 'velmira', name: 'Velmira', description: 'Spokojny sklep z kosmetykami.' }];
 
 describe('platform landing page', () => {
   it('is served only on the platform domain, never on a store host', () => {
@@ -23,7 +25,7 @@ describe('platform landing page', () => {
   });
 
   it('shows the real plans, templates and links to the merchant panel', () => {
-    const html = renderLanding({ plans: PLANS, templates: TEMPLATES, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    const html = renderLanding({ plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
     expect(html).toContain('79 zł');
     expect(html).toContain('rocznie 790 zł');
     expect(html).toContain('+ 23% VAT');
@@ -42,23 +44,29 @@ describe('platform landing page', () => {
   });
 
   it('without the plan list it links to the panel instead of showing prices, and makes no fee claim', () => {
-    const html = renderLanding({ plans: null, templates: TEMPLATES, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    const html = renderLanding({ plans: null, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
     expect(html).toContain('Aktualne plany i ceny zobaczysz po założeniu konta');
     expect(html).not.toContain('bez prowizji');
     expect(html).not.toContain('class="price"');
   });
 
   it('on the panel origin links stay relative, and a signed-in merchant gets a link to the panel', () => {
-    const html = renderLanding({ plans: PLANS, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'http://localhost:4200', signedIn: true });
+    const html = renderLanding({ plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'http://localhost:4200', signedIn: true });
     expect(html).toContain('href="/start"');
     expect(html).toContain('Przejdź do panelu');
     expect(html).not.toContain('Zaloguj się</a>');
     expect(html).toContain('href="/rejestracja"');
   });
 
+  it('lists exactly the template packages (the panel shows the same list)', () => {
+    const packages = [...loadAll().values()].map((p) => ({ code: p.code.toLowerCase(), name: p.name, description: p.description }))
+      .sort((a, b) => a.code.localeCompare(b.code));
+    expect([...TEMPLATES].sort((a, b) => a.code.localeCompare(b.code))).toEqual(packages);
+  });
+
   it('says nothing about fees when a plan takes a share of sales', () => {
     const plans = { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] };
-    const html = renderLanding({ plans, templates: TEMPLATES, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    const html = renderLanding({ plans, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
     expect(html).not.toMatch(/prowizji/);
   });
 });

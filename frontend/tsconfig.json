@@ -21,6 +21,9 @@
       ],
       "@shopivo/shared-ui": [
         "./libs/shared-ui/src/index.ts"
+      ],
+      "@shopivo/landing": [
+        "./libs/landing/src/index.ts"
       ]
     }
   },

@@ -23,6 +23,11 @@
               {
                 "glob": "**/*",
                 "input": "apps/merchant-dashboard/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "libs/landing/assets",
+                "output": "_sklepo"
               }
             ],
             "styles": [
@@ -42,7 +47,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "6kB",
+                  "maximumWarning": "10kB",
                   "maximumError": "12kB"
                 }
               ],
@@ -77,7 +82,7 @@
           "defaultConfiguration": "development",
           "options": {
             "port": 4200,
-            "proxyConfig": "proxy.panel.json"
+            "proxyConfig": "proxy.conf.json"
           }
         },
         "test": {
@@ -176,6 +181,16 @@
               {
                 "glob": "**/*",
                 "input": "apps/storefront/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "libs/landing/assets",
+                "output": "_sklepo"
+              },
+              {
+                "glob": "landing.css",
+                "input": "libs/landing/src",
+                "output": "_sklepo"
               }
             ],
             "server": "apps/storefront/src/main.server.ts",
