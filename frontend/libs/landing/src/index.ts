@@ -5,6 +5,8 @@
  * panel offers; calls to action lead to the panel's sign-up and sign-in. Styles: landing.css; images: assets/ (served
  * at /_sklepo/ by both apps).
  */
+import { Inline, parseRichText } from '@shopivo/shared-models';
+
 export interface PriceView { interval: 'MONTH' | 'YEAR'; currency: string; amountMinor: number; monthlyAmountMinor: number; }
 export interface PlanView { code: string; name: string; description: string | null; trialDays: number; prices: PriceView[]; entitlements: Record<string, string>; }
 export interface PlansResponse { plans: PlanView[]; entitlements: { key: string; label: string; kind: 'LIMIT' | 'FAIR_USE' | 'NUMBER' | 'FEATURE' }[]; vatRateBps: number; currency: string; }
@@ -276,11 +278,11 @@ export function landingBody(d: LandingData): string {
 
 <section class="section inspire" id="branze"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Inspiracje i branże</span><h2>Piękne sklepy.<br>Różne historie.</h2>
   <p>Przy zakładaniu sklepu wybierasz jedną z 35 branż — dostajesz kategorie na start i gotowe warianty produktów, które pasują do tego, co sprzedajesz.</p></div>
-  <a class="btn white" href="#szablony">Zobacz szablony ${ARROW}</a></div>
+  <a class="btn white" href="/szablony">Zobacz szablony ${ARROW}</a></div>
   <div class="tiles">${INDUSTRIES.map((i) => `<article class="industry" id="branza-${i.code}"><img src="/_sklepo/branze/${i.code}.webp" width="400" height="313" loading="lazy" alt="${esc(i.alt)}"><h3>${esc(i.name)}</h3><p>${esc(i.text)}</p></article>`).join('')}</div></div></section>
 <section class="section soft" id="szablony"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Szablony</span><h2>Szablony gotowe<br>do sprzedaży.</h2>
   <p>Każdy szablon ma własny styl — od nagłówka po odliczanie do premiery. Zmienisz go w każdej chwili, a treści zostaną.</p></div>
-  <a class="btn out" href="${panel}/rejestracja">Wypróbuj szablony ${ARROW}</a></div>
+  <a class="btn out" href="/szablony">Wszystkie szablony ${ARROW}</a></div>
   <div class="tiles">${d.templates.map((t) => `<article class="tile"><img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" loading="lazy" alt="Strona główna sklepu w szablonie ${esc(t.name)}"><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p></article>`).join('')}</div></div></section>
 
 <section class="section" id="funkcje"><div class="wrap split reverse"><div class="copy"><span class="eyebrow">Zarządzanie sprzedażą</span><h2>Cała sprzedaż.<br>Jedno miejsce.</h2>
@@ -334,10 +336,14 @@ ${siteFooter(d, 'home')}`;
 // ---------------------------------------------------------------------------------------------- shared parts
 
 /** The site's pages. On the home page section links stay "#…"; on the others they lead back to "/#…". */
-export type LandingPage = 'home' | 'cennik' | 'kontakt';
+export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul';
 
 /** Title and description of each sub-page (the home page has LANDING_TITLE / LANDING_DESCRIPTION). */
-export const PAGE_META: Record<Exclude<LandingPage, 'home'>, { title: string; description: string }> = {
+export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title: string; description: string }> = {
+  szablony: { title: 'Szablony sklepów internetowych | Sklepo',
+    description: 'Szablony sklepów Sklepo: gotowe układy dla różnych branż z edytorem wyglądu, kolorami i podglądem na telefonie. Dostępne w każdym planie.' },
+  blog: { title: 'Blog e-commerce — poradniki o sprzedaży online | Sklepo',
+    description: 'Praktyczne poradniki o zakładaniu sklepu internetowego, marketingu, SEO i prowadzeniu sprzedaży online.' },
   cennik: { title: 'Cennik — plany sklepu internetowego | Sklepo',
     description: 'Plany Sklepo: ceny miesięczne i roczne, limity produktów i zespołu oraz szczegółowe porównanie funkcji każdego planu.' },
   kontakt: { title: 'Kontakt — porozmawiajmy o Twoim sklepie | Sklepo',
@@ -358,8 +364,8 @@ const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo 
 function siteHeader(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
-  const cur = (p: LandingPage) => (page === p ? ' aria-current="page"' : '');
-  const links = `<a href="${s}#platforma">Kreator</a><a href="${s}#szablony">Szablony</a><a href="${s}#funkcje">Funkcje</a><a href="${s}#integracje">Integracje</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>`;
+  const cur = (...p: LandingPage[]) => (p.includes(page) ? ' aria-current="page"' : '');
+  const links = `<a href="${s}#platforma">Platforma</a><a href="/szablony"${cur('szablony')}>Szablony</a><a href="${s}#integracje">Integracje</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>`;
   return `<a class="skip" href="#main">Przejdź do treści</a>
 <header class="nav"><div class="wrap navin">${brand()}
   <nav class="navlinks" aria-label="Menu główne">${links}</nav>
@@ -379,9 +385,9 @@ function siteFooter(d: LandingData, page: LandingPage): string {
   <div class="foottop"><div><h2>Twój biznes. Twoje możliwości.</h2><p>Stwórz własny sklep i rozwijaj sprzedaż online.</p></div>
     <a class="btn white" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div>
   <div class="footgrid"><div class="footintro">${brand(' light')}<p>Platforma e-commerce dla przedsiębiorców i marek, które chcą sprzedawać na własnych zasadach.</p></div>
-  <nav aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Kreator sklepów</a><a href="${s}#funkcje">Funkcjonalności</a><a href="${s}#szablony">Szablony sklepów</a><a href="${s}#seo">SEO i marketing</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
+  <nav aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Kreator sklepów</a><a href="${s}#funkcje">Funkcjonalności</a><a href="/szablony">Szablony sklepów</a><a href="${s}#seo">SEO i marketing</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
   <nav aria-label="Branże"><h3>Branże</h3>${INDUSTRIES.map((i) => `<a href="${s}#branza-${i.code}">${esc(i.name)}</a>`).join('')}</nav>
-  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="${s}#start">Jak zacząć</a><a href="${s}#faq">Najczęstsze pytania</a><a href="/kontakt">Kontakt</a></nav>
+  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="${s}#start">Jak zacząć</a><a href="${s}#faq">Najczęstsze pytania</a><a href="/blog">Blog</a><a href="/kontakt">Kontakt</a></nav>
   <nav aria-label="Konto"><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav></div>
   <div class="footbottom"><span>© ${new Date().getFullYear()} Sklepo</span><span class="lang">Polski · PL · PLN</span></div></div></footer>`;
 }
@@ -511,3 +517,257 @@ export const CONTACT_TEXT = {
   limited: 'Wysłano już kilka wiadomości. Spróbuj ponownie za jakiś czas.',
   failed: 'Nie udało się wysłać wiadomości. Spróbuj ponownie za chwilę.',
 };
+
+// ---------------------------------------------------------------------------------------------- /szablony
+
+/** What each template package declares (template.json: industries) and what the panel says about it (theme-meta). */
+export const TEMPLATE_DETAILS: Record<string, { industries: string[]; features: string[] }> = {
+  bawiloo: { industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'],
+    features: ['Jasny, złoty wygląd', 'Kategorie ze zdjęciami bez tła i slider promocji', 'Ilustrowane ikony korzyści'] },
+  lullora: { industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'],
+    features: ['Zdjęcie z wycięciami i kafelki pod banerem', 'Katalog z filtrem kategorii na stronie głównej', 'Spójne widoki koszyka, konta i zamówienia'] },
+  nordivo: { industries: ['FURNITURE', 'HOME', 'GARDEN', 'HANDMADE'],
+    features: ['Zdjęcie aranżacji z cenami produktów', 'Karuzela nowości i katalog z filtrem kategorii', 'Slider zestawów dopasowany do zdjęcia'] },
+  velmira: { industries: ['COSMETICS', 'PERFUMES', 'MEDICAL', 'ECO'],
+    features: ['Duży slider z bocznym kafelkiem', 'Karuzela produktów z zakładkami', 'Rytuały krok po kroku i pytania z odpowiedziami'] },
+};
+
+const INDUSTRY_LABELS: Record<string, string> = {
+  TOYS: 'Zabawki', KIDS: 'Dla dzieci', GIFTS: 'Prezenty', HOBBY: 'Hobby', COSMETICS: 'Kosmetyki', PERFUMES: 'Perfumy', MEDICAL: 'Zdrowie',
+  ECO: 'Eko', FURNITURE: 'Meble', HOME: 'Dom i wnętrza', GARDEN: 'Ogród', HANDMADE: 'Rękodzieło',
+};
+
+/** Filters of the template catalogue: a template shows under a filter when it declares one of its industries. */
+export const TEMPLATE_FILTERS = [
+  { code: 'dzieci', label: 'Dzieci i zabawki', industries: ['TOYS', 'KIDS'] },
+  { code: 'uroda', label: 'Kosmetyki i uroda', industries: ['COSMETICS', 'PERFUMES'] },
+  { code: 'dom', label: 'Dom i wnętrza', industries: ['FURNITURE', 'HOME', 'GARDEN'] },
+  { code: 'prezenty', label: 'Prezenty i hobby', industries: ['GIFTS', 'HOBBY', 'HANDMADE'] },
+] as const;
+
+export interface TemplatesPageData extends LandingData {
+  /** ?branza=… */
+  filter?: string | null;
+}
+
+/** The template catalogue: every template package with its real screenshot, industries and features. */
+export function templatesBody(d: TemplatesPageData): string {
+  const panel = esc(d.panelUrl);
+  const filter = TEMPLATE_FILTERS.find((f) => f.code === d.filter) ?? null;
+  const list = d.templates.filter((t) => !filter || (TEMPLATE_DETAILS[t.code]?.industries ?? []).some((i) => (filter.industries as readonly string[]).includes(i)));
+  const chip = (code: string | null, label: string) => `<a class="chip" href="/szablony${code ? `?branza=${code}` : ''}#katalog"${(filter?.code ?? null) === code ? ' aria-current="true"' : ''}>${label}</a>`;
+  return `${siteHeader(d, 'szablony')}
+<main id="main">
+<section class="pagehead"><div class="wrap pagehead-grid"><div><span class="eyebrow">Inspiracje i szablony</span><h1>Dobry design.<br>Dobry początek.</h1>
+  <p>Znajdź wygląd sklepu, który pasuje do Twojej marki. Każdy szablon zmienisz w edytorze — sekcje, zdjęcia i kolory — a podgląd zobaczysz na komputerze i telefonie.</p></div>
+  <p class="pagehead-note">${d.templates.length} ${plural(d.templates.length, 'szablon', 'szablony', 'szablonów')} w katalogu<br><b>Wszystkie dostępne w każdym planie.</b></p></div></section>
+<section class="section catalog" id="katalog"><div class="wrap">
+  <nav class="chips" aria-label="Branże">${chip(null, 'Wszystkie')}${TEMPLATE_FILTERS.map((f) => chip(f.code, f.label)).join('')}</nav>
+  <p class="count">${list.length} ${plural(list.length, 'szablon', 'szablony', 'szablonów')}${filter ? ` · ${esc(filter.label)}` : ''}</p>
+  ${list.length ? `<div class="themes">${list.map((t) => {
+    const det = TEMPLATE_DETAILS[t.code];
+    return `<article class="theme" id="szablon-${esc(t.code)}"><div class="theme-shot"><img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" loading="lazy" alt="Strona główna sklepu w szablonie ${esc(t.name)}"></div>
+      <div class="theme-meta"><div><small>${(det?.industries ?? []).slice(0, 3).map((i) => esc(INDUSTRY_LABELS[i] ?? i)).join(' · ')}</small><h2>${esc(t.name)}</h2></div>
+      <a class="round" href="${panel}/rejestracja" aria-label="Załóż sklep z szablonem ${esc(t.name)}">${ARROW}</a></div>
+      <p>${esc(t.description)}</p>${det ? `<ul>${det.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</article>`;
+  }).join('')}</div>` : `<p class="empty">W tej branży nie mamy jeszcze szablonu. <a class="textlink" href="/szablony#katalog">Zobacz wszystkie</a></p>`}
+</div></section>
+<section class="section soft"><div class="wrap"><h2 class="center">Wybierz wygląd świadomie.</h2><div class="faq">${([
+    ['Jak wybrać szablon sklepu internetowego?', 'Zacznij od rodzaju produktów i sposobu, w jaki chcesz je pokazać: duże zdjęcia aranżacji, katalog z filtrem kategorii czy slider promocji. Przy zakładaniu sklepu podpowiemy szablony pasujące do wybranej branży.'],
+    ['Czy mogę zmienić szablon później?', 'Tak, w każdej chwili w panelu sklepu. Produkty, kategorie i strony zostają — zmienia się tylko wygląd.'],
+    ['Czy mogę dopasować kolory i sekcje?', 'Tak. W edytorze wyglądu dodajesz i układasz sekcje, zmieniasz teksty i zdjęcia, a kolory ustawiasz dla całego sklepu albo każdej sekcji osobno.'],
+    ['Jak sklep wygląda na telefonie?', 'Każdy szablon dopasowuje się do ekranu telefonu. W edytorze przełączasz podgląd między komputerem a telefonem, zanim opublikujesz zmiany.'],
+  ] as [string, string][]).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></div></section>
+<section class="end"><div class="wrap"><h2>Twój sklep.<br>Twój własny styl.</h2><p>Wybierz szablon i zobacz swój sklep jeszcze dziś.</p>
+  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
+</main>
+${siteFooter(d, 'szablony')}`;
+}
+
+// ---------------------------------------------------------------------------------------------- /blog
+
+export const BLOG_CATEGORIES = [
+  { code: 'START', slug: 'start', label: 'Start w e-commerce' },
+  { code: 'MARKETING', slug: 'marketing', label: 'SEO i marketing' },
+  { code: 'MANAGEMENT', slug: 'zarzadzanie', label: 'Zarządzanie sklepem' },
+  { code: 'INDUSTRIES', slug: 'branze', label: 'Branże' },
+] as const;
+
+export type BlogCategory = (typeof BLOG_CATEGORIES)[number]['code'];
+
+/** Cover illustrations bundled with the website (/_sklepo/blog/<code>.webp) — the backend accepts only these. */
+export const BLOG_COVERS = [
+  { code: 'start', label: 'Praca przy laptopie', alt: 'Właścicielka sklepu internetowego przy laptopie w pracowni', w: 1200, h: 675 },
+  { code: 'analityka', label: 'Panel i statystyki', alt: 'Panel sklepu z wykresem sprzedaży na laptopie i telefonie', w: 1200, h: 599 },
+  { code: 'design', label: 'Edytor wyglądu', alt: 'Edytor wyglądu sklepu z podglądem strony', w: 1200, h: 650 },
+  { code: 'moda', label: 'Moda', alt: 'Kolorowe ubrania, buty i torebka', w: 840, h: 560 },
+  { code: 'kosmetyki', label: 'Kosmetyki', alt: 'Kosmetyki w butelkach obok ręcznika i liści', w: 840, h: 560 },
+  { code: 'produkty', label: 'Zdjęcia produktów', alt: 'Ubrania i dodatki ułożone do zdjęcia produktowego', w: 836, h: 471 },
+  { code: 'wysylka', label: 'Pakowanie i wysyłka', alt: 'Osoba pakująca zamówienie do kartonu', w: 836, h: 471 },
+  { code: 'elektronika', label: 'Elektronika', alt: 'Słuchawki i etui ze słuchawkami', w: 840, h: 560 },
+] as const;
+
+export interface ArticleSummary {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: BlogCategory;
+  cover: string | null;
+  featured: boolean;
+  publishedAt: string | null;
+  words: number;
+}
+
+export interface Article extends Omit<ArticleSummary, 'words'> {
+  body: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+}
+
+export interface BlogPageData extends LandingData {
+  /** Published articles; null when they could not be loaded. */
+  articles: ArticleSummary[] | null;
+  /** ?kategoria=… (the category's slug). */
+  category?: string | null;
+}
+
+export interface ArticlePageData extends LandingData {
+  article: Article;
+  /** Other published articles (for "Czytaj dalej"). */
+  others: ArticleSummary[];
+}
+
+const categoryOf = (code: string) => BLOG_CATEGORIES.find((c) => c.code === code);
+
+/** Words of an article's text (Markdown marks don't count). */
+export function wordCount(body: string): number {
+  return body.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
+}
+
+export function readingMinutes(words: number): number {
+  return Math.max(1, Math.round(words / 200));
+}
+
+function dateLabel(iso: string | null): string {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Warsaw' }).format(new Date(iso));
+}
+
+function coverImg(code: string | null, eager = false): string {
+  const c = BLOG_COVERS.find((x) => x.code === code);
+  if (!c) return '<span class="cover-none" aria-hidden="true"></span>';
+  return `<img src="/_sklepo/blog/${c.code}.webp" width="${c.w}" height="${c.h}" alt="${esc(c.alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
+}
+
+function postCard(a: ArticleSummary): string {
+  const cat = categoryOf(a.category);
+  return `<article class="post" data-search="${esc(`${a.title} ${a.excerpt}`.toLocaleLowerCase('pl'))}"><a class="post-img" href="/blog/${esc(a.slug)}" tabindex="-1" aria-hidden="true">${coverImg(a.cover)}</a>
+    <p class="post-meta"><b>${esc(cat?.label ?? '')}</b><span>${readingMinutes(a.words)} min czytania</span></p>
+    <h3><a href="/blog/${esc(a.slug)}">${esc(a.title)}</a></h3><p>${esc(a.excerpt)}</p><a class="more" href="/blog/${esc(a.slug)}">Czytaj artykuł ${ARROW}</a></article>`;
+}
+
+/** The blog: hero, the featured article, category filter, search (the page's script) and the article list. */
+export function blogBody(d: BlogPageData): string {
+  const panel = esc(d.panelUrl);
+  const cat = BLOG_CATEGORIES.find((c) => c.slug === d.category) ?? null;
+  const all = d.articles ?? [];
+  const featured = !cat ? all.find((a) => a.featured) ?? null : null;
+  const list = all.filter((a) => a !== featured && (!cat || a.category === cat.code));
+  const chip = (slug: string | null, label: string) => `<a class="chip" href="/blog${slug ? `?kategoria=${slug}` : ''}#artykuly"${(cat?.slug ?? null) === slug ? ' aria-current="true"' : ''}>${label}</a>`;
+  return `${siteHeader(d, 'blog')}
+<main id="main">
+<section class="pagehead"><div class="wrap"><span class="eyebrow">Blog Sklepo</span><h1>Wiedza, która<br>napędza sprzedaż.</h1>
+  <p>Praktyczne poradniki o e-commerce, marketingu i rozwijaniu własnej marki. Od pierwszego pomysłu do kolejnych etapów sprzedaży.</p></div></section>
+${featured ? `<section class="featured-wrap"><div class="wrap"><article class="featured-post"><a class="featured-img" href="/blog/${esc(featured.slug)}" tabindex="-1" aria-hidden="true">${coverImg(featured.cover, true)}</a>
+  <div class="featured-copy"><span class="eyebrow">Wyróżniony poradnik</span><h2><a href="/blog/${esc(featured.slug)}">${esc(featured.title)}</a></h2><p>${esc(featured.excerpt)}</p>
+  <p class="post-meta"><b>${esc(categoryOf(featured.category)?.label ?? '')}</b><span>${readingMinutes(featured.words)} min czytania</span></p>
+  <a class="btn" href="/blog/${esc(featured.slug)}">Czytaj poradnik ${ARROW}</a></div></article></div></section>` : ''}
+<section class="section blog" id="artykuly"><div class="wrap">
+  <div class="blog-head"><div><span class="eyebrow">Magazyn Sklepo</span><h2>Odkrywaj. Ucz się. Rozwijaj.</h2></div>
+    ${all.length ? `<label class="search"><span class="sr">Szukaj artykułów</span><input type="search" placeholder="Szukaj artykułów" data-blog-search autocomplete="off"></label>` : ''}</div>
+  <nav class="chips" aria-label="Kategorie">${chip(null, 'Wszystkie')}${BLOG_CATEGORIES.map((c) => chip(c.slug, c.label)).join('')}</nav>
+  ${list.length ? `<div class="posts">${list.map(postCard).join('')}</div><p class="empty" data-blog-empty hidden>Nie znaleźliśmy artykułów pasujących do wyszukiwania.</p>`
+    : `<div class="blog-empty"><h3>${d.articles === null ? 'Nie udało się wczytać artykułów.' : cat ? 'W tej kategorii nie ma jeszcze artykułów.' : 'Pierwsze poradniki są w przygotowaniu.'}</h3>
+      <p>${d.articles === null ? 'Spróbuj odświeżyć stronę za chwilę.' : 'Zajrzyj tu wkrótce. Masz pytanie, na które powinniśmy odpowiedzieć w poradniku? Napisz do nas.'}</p>
+      <div class="actions">${cat ? `<a class="btn out" href="/blog#artykuly">Wszystkie artykuły</a>` : ''}<a class="btn out" href="/kontakt">Napisz do nas ${ARROW}</a></div></div>`}
+</div></section>
+<section class="end"><div class="wrap"><h2>Od wiedzy<br>do działania.</h2><p>Zacznij tworzyć miejsce dla swojej marki w internecie.</p>
+  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
+</main>
+${siteFooter(d, 'blog')}`;
+}
+
+// ---------------------------------------------------------------------------------------------- /blog/<slug>
+
+function inlineHtml(inlines: Inline[]): string {
+  return inlines.map((i) => {
+    if (i.br) return '<br>';
+    let t = esc(i.text);
+    if (i.bold) t = `<strong>${t}</strong>`;
+    if (i.italic) t = `<em>${t}</em>`;
+    if (i.route) return `<a href="${esc(i.route)}">${t}</a>`;
+    if (i.href) return `<a href="${esc(i.href)}" target="_blank" rel="noopener">${t}</a>`;
+    return t;
+  }).join('');
+}
+
+/** The article's Markdown as HTML (escaped, allow-listed links) with ids on its sections for the table of contents. */
+export function articleHtml(body: string): { html: string; toc: { id: string; text: string }[] } {
+  const toc: { id: string; text: string }[] = [];
+  const used = new Set<string>();
+  const html = parseRichText(body).map((b) => {
+    if (b.type === 'hr') return '<hr>';
+    if (b.type === 'ul' || b.type === 'ol') return `<${b.type}>${b.items.map((it) => `<li>${inlineHtml(it)}</li>`).join('')}</${b.type}>`;
+    if (b.type === 'h2') {
+      const text = b.inlines.map((i) => i.text).join('');
+      let id = 's-' + (text.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'sekcja');
+      while (used.has(id)) id += '-2';
+      used.add(id);
+      toc.push({ id, text });
+      return `<h2 id="${id}">${inlineHtml(b.inlines)}</h2>`;
+    }
+    return `<${b.type}>${inlineHtml((b as { inlines: Inline[] }).inlines)}</${b.type}>`;
+  }).join('\n');
+  return { html, toc };
+}
+
+/** One article: breadcrumbs, title, cover, table of contents, content, related articles. */
+export function articleBody(d: ArticlePageData): string {
+  const panel = esc(d.panelUrl);
+  const a = d.article;
+  const cat = categoryOf(a.category);
+  const { html, toc } = articleHtml(a.body);
+  const related = [...d.others.filter((o) => o.id !== a.id && o.category === a.category), ...d.others.filter((o) => o.id !== a.id && o.category !== a.category)].slice(0, 3);
+  return `${siteHeader(d, 'artykul')}
+<main id="main">
+<article class="article">
+<header class="article-head"><div class="wrap narrow">
+  <nav class="crumbs" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><a href="/blog">Blog</a>${cat ? `<span aria-hidden="true">/</span><a href="/blog?kategoria=${cat.slug}#artykuly">${esc(cat.label)}</a>` : ''}</nav>
+  <span class="eyebrow">${esc(cat?.label ?? 'Blog')} · Poradnik</span><h1>${esc(a.title)}</h1>${a.excerpt ? `<p class="lead">${esc(a.excerpt)}</p>` : ''}
+  <p class="byline"><span class="avatar" aria-hidden="true">${'<span class="mark"></span>'}</span><span><b>Redakcja Sklepo</b><br>${a.publishedAt ? `<time datetime="${esc(a.publishedAt)}">${dateLabel(a.publishedAt)}</time> · ` : ''}${readingMinutes(wordCount(a.body))} min czytania</span></p>
+</div></header>
+${a.cover ? `<div class="wrap article-cover">${coverImg(a.cover, true)}</div>` : ''}
+<div class="wrap article-grid">
+  ${toc.length ? `<aside class="toc"><b>W tym artykule</b><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol>
+    <button type="button" class="copy" data-copy-link>Kopiuj link ${ARROW}</button></aside>` : '<span></span>'}
+  <div class="prose">${html}
+    <aside class="cta-box"><h3>Zobacz możliwości swojego przyszłego sklepu.</h3><p>Szablony, edytor wyglądu, płatności, wysyłki i SEO w jednym panelu.</p>
+      <a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></aside></div>
+</div>
+</article>
+${related.length ? `<section class="section soft related"><div class="wrap"><div class="headrow"><h2>Czytaj dalej.</h2><a class="btn out" href="/blog">Wszystkie artykuły ${ARROW}</a></div>
+  <div class="posts">${related.map(postCard).join('')}</div></div></section>` : ''}
+<section class="end"><div class="wrap"><h2>Od pomysłu do<br>własnego sklepu.</h2><p>Odkryj możliwości Sklepo i zaplanuj kolejny krok swojej marki.</p>
+  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
+</main>
+${siteFooter(d, 'artykul')}`;
+}
+
+/** The page shown for an address under /blog with no published article. */
+export function articleMissingBody(d: LandingData): string {
+  return `${siteHeader(d, 'artykul')}
+<main id="main"><section class="pagehead"><div class="wrap"><span class="eyebrow">Blog Sklepo</span><h1>Nie znaleźliśmy<br>tego artykułu.</h1>
+  <p>Mógł zostać przeniesiony albo jeszcze nie jest opublikowany.</p><div class="actions"><a class="btn" href="/blog">Wszystkie artykuły ${ARROW}</a></div></div></section></main>
+${siteFooter(d, 'artykul')}`;
+}

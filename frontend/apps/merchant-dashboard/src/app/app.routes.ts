@@ -10,6 +10,9 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [homeGuard], loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'cennik', data: { page: 'cennik' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'kontakt', data: { page: 'kontakt' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'szablony', data: { page: 'szablony' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'blog', data: { page: 'blog' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'blog/:slug', data: { page: 'artykul' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'start', canActivate: [authGuard, startRedirect], children: [] },
   {
     path: '',

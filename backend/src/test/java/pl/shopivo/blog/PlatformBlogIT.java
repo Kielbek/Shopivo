@@ -1,0 +1,66 @@
+package pl.shopivo.blog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import pl.shopivo.support.ApiClient;
+import pl.shopivo.support.IntegrationTest;
+
+/** Sklepo's blog: staff write articles, only published ones are public, merchants cannot write. */
+class PlatformBlogIT extends IntegrationTest {
+
+    private static Map<String, Object> article(String title, String status) {
+        Map<String, Object> m = new HashMap<>(Map.of("title", title, "category", "START", "cover", "start", "status", status,
+                "excerpt", "Krótko o tym, od czego zacząć.", "body", "## Pierwszy krok\n\nTreść artykułu z **pogrubieniem**.\n\n- punkt"));
+        return m;
+    }
+
+    @Test
+    void staffPublishAndVisitorsReadOnlyPublished() {
+        ApiClient admin = login("admin@shopivo.test", "Platforma!Testowa-2026");
+        String suffix = String.valueOf(System.nanoTime());
+        var draft = admin.post("/api/v1/admin/blog", article("Jak założyć sklep internetowy " + suffix, "DRAFT"));
+        assertThat(draft.status()).isEqualTo(201);
+        String slug = draft.json().get("slug").asString();
+        assertThat(slug).isEqualTo("jak-zalozyc-sklep-internetowy-" + suffix);
+        String id = draft.json().get("id").asString();
+
+        ApiClient visitor = client();
+        assertThat(visitor.get("/api/v1/blog").body()).doesNotContain(slug);
+        assertThat(visitor.get("/api/v1/blog/" + slug).status()).isEqualTo(404);
+
+        var published = admin.put("/api/v1/admin/blog/" + id, article("Jak założyć sklep internetowy " + suffix, "PUBLISHED"));
+        assertThat(published.status()).isEqualTo(200);
+        assertThat(published.json().get("publishedAt").isNull()).isFalse();
+        var list = visitor.get("/api/v1/blog");
+        assertThat(list.status()).isEqualTo(200);
+        assertThat(list.body()).contains(slug).doesNotContain("Treść artykułu"); // the list carries no body
+        var one = visitor.get("/api/v1/blog/" + slug);
+        assertThat(one.json().get("body").asString()).contains("## Pierwszy krok");
+
+        // Validation: unknown cover, bad slug, duplicate slug, publishing without content
+        Map<String, Object> bad = article("Inny", "DRAFT");
+        bad.put("cover", "../../etc/passwd");
+        assertThat(admin.post("/api/v1/admin/blog", bad).code()).isEqualTo("INVALID_COVER");
+        bad = article("Inny", "DRAFT");
+        bad.put("slug", "Zły Adres");
+        assertThat(admin.post("/api/v1/admin/blog", bad).code()).isEqualTo("INVALID_SLUG");
+        bad = article("Inny", "DRAFT");
+        bad.put("slug", slug);
+        assertThat(admin.post("/api/v1/admin/blog", bad).code()).isEqualTo("SLUG_TAKEN");
+        bad = article("Pusty " + suffix, "PUBLISHED");
+        bad.put("body", "  ");
+        assertThat(admin.post("/api/v1/admin/blog", bad).code()).isEqualTo("INCOMPLETE_ARTICLE");
+
+        // Merchants cannot write or read drafts; visitors cannot use the staff API
+        ApiClient merchant = registeredUser(uniqueEmail("blog"));
+        assertThat(merchant.post("/api/v1/admin/blog", article("Obcy", "PUBLISHED")).status()).isEqualTo(403);
+        assertThat(merchant.get("/api/v1/admin/blog").status()).isEqualTo(403);
+        assertThat(visitor.get("/api/v1/admin/blog").status()).isEqualTo(401);
+
+        assertThat(admin.delete("/api/v1/admin/blog/" + id).status()).isEqualTo(204);
+        assertThat(visitor.get("/api/v1/blog/" + slug).status()).isEqualTo(404);
+    }
+}

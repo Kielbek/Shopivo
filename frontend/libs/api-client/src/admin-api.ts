@@ -60,6 +60,61 @@ export class AdminApi {
   setContactMessageHandled(id: string, handled: boolean): Observable<void> {
     return this.http.put<void>(`${this.base}/contact-messages/${encodeURIComponent(id)}/handled`, { handled });
   }
+
+  articles(): Observable<PlatformArticleRow[]> {
+    return this.http.get<PlatformArticleRow[]>(`${this.base}/blog`);
+  }
+
+  article(id: string): Observable<PlatformArticle> {
+    return this.http.get<PlatformArticle>(`${this.base}/blog/${encodeURIComponent(id)}`);
+  }
+
+  createArticle(input: PlatformArticleInput): Observable<PlatformArticle> {
+    return this.http.post<PlatformArticle>(`${this.base}/blog`, input);
+  }
+
+  updateArticle(id: string, input: PlatformArticleInput): Observable<PlatformArticle> {
+    return this.http.put<PlatformArticle>(`${this.base}/blog/${encodeURIComponent(id)}`, input);
+  }
+
+  deleteArticle(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/blog/${encodeURIComponent(id)}`);
+  }
+}
+
+/** An article of Sklepo's blog as the admin panel edits it. */
+export interface PlatformArticleInput {
+  title: string;
+  slug: string | null;
+  excerpt: string;
+  category: 'START' | 'MARKETING' | 'MANAGEMENT' | 'INDUSTRIES';
+  cover: string | null;
+  body: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  status: 'DRAFT' | 'PUBLISHED';
+  featured: boolean;
+}
+
+export interface PlatformArticle extends PlatformArticleInput {
+  id: string;
+  slug: string;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlatformArticleRow {
+  id: string;
+  slug: string;
+  title: string;
+  category: PlatformArticleInput['category'];
+  cover: string | null;
+  status: PlatformArticleInput['status'];
+  featured: boolean;
+  publishedAt: string | null;
+  updatedAt: string;
+  words: number;
 }
 
 /** A message from the contact form on Sklepo's website. */

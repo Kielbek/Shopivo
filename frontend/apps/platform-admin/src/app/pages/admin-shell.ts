@@ -37,6 +37,7 @@ const NAV: NavSection[] = [
     title: 'Operacje',
     items: [
       { label: 'Wiadomości', icon: 'mail', link: '/wiadomosci' },
+      { label: 'Blog', icon: 'pages', link: '/blog' },
       { label: 'Zgłoszenia', icon: 'support', soon: true },
       { label: 'Stan systemu', icon: 'chartLine', soon: true },
     ],

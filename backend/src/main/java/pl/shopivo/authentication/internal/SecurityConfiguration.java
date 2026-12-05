@@ -118,6 +118,7 @@ class SecurityConfiguration {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/theme-assets/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/plans").permitAll()
                         .requestMatchers("/api/v1/contact").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/blog", "/api/v1/blog/*").permitAll()
                         .requestMatchers("/api/docs/**", "/api/swagger-ui/**", "/api/swagger-ui.html").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("PLATFORM_ADMIN", "PLATFORM_SUPPORT")
                         .requestMatchers("/api/**").hasRole("USER")

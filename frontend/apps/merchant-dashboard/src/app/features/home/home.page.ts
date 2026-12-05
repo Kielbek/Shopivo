@@ -5,7 +5,8 @@ import { DomSanitizer, Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
-  CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, contactBody, landingBody, pricingBody,
+  Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
+  articleMissingBody, blogBody, contactBody, landingBody, pricingBody, templatesBody,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -27,8 +28,8 @@ interface Turnstile {
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.ShadowDom,
   styleUrl: '../../../../../../libs/landing/src/landing.css',
-  host: { '(click)': 'onClick($event)' },
-  template: `@if (!plans.isLoading() && !contact.isLoading()) {<div [innerHTML]="html()"></div>}`,
+  host: { '(click)': 'onClick($event)', '(input)': 'onInput($event)' },
+  template: `@if (!plans.isLoading() && !contact.isLoading() && !articles.isLoading() && !article.isLoading()) {<div [innerHTML]="html()"></div>}`,
 })
 export class HomePage {
   private readonly http = inject(HttpClient);
@@ -40,7 +41,8 @@ export class HomePage {
   private readonly injector = inject(Injector);
 
   protected readonly page: LandingPage = this.route.snapshot.data['page'] ?? 'home';
-  private readonly topic = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('temat'))), { initialValue: null });
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly slug = toSignal(this.route.paramMap.pipe(map((p) => p.get('slug'))), { initialValue: this.route.snapshot.paramMap.get('slug') });
   private captcha: { token: string | null; widget: string | null } = { token: null, widget: null };
 
   protected readonly plans = rxResource({
@@ -51,12 +53,28 @@ export class HomePage {
       : this.http.get<{ captchaSiteKey: string | null }>('/api/v1/contact').pipe(catchError(() => of(null))),
   });
 
-  /** Our own markup (plan data is escaped by the page functions), so it is trusted as is. */
+  protected readonly articles = rxResource({
+    stream: () => this.page !== 'blog' && this.page !== 'artykul' ? of(null)
+      : this.http.get<ArticleSummary[]>('/api/v1/blog').pipe(catchError(() => of(null))),
+  });
+  /** null: no published article at this address. */
+  protected readonly article = rxResource({
+    params: () => (this.page === 'artykul' ? this.slug() : null),
+    stream: ({ params }) => !params ? of(null)
+      : this.http.get<Article>(`/api/v1/blog/${encodeURIComponent(params)}`).pipe(catchError(() => of(null))),
+  });
+
+  /** Our own markup (API data is escaped by the page functions), so it is trusted as is. */
   protected readonly html = computed(() => {
     const d = { plans: this.plans.value() ?? null, templates: TEMPLATES, panelUrl: '', signedIn: this.session.isAuthenticated() };
+    const q = this.query();
+    const a = this.article.value();
     const body = this.page === 'cennik' ? pricingBody(d)
-      : this.page === 'kontakt' ? contactBody({ ...d, topic: this.topic(), captchaSiteKey: this.contact.value()?.captchaSiteKey ?? null })
-        : landingBody(d);
+      : this.page === 'kontakt' ? contactBody({ ...d, topic: q.get('temat'), captchaSiteKey: this.contact.value()?.captchaSiteKey ?? null })
+        : this.page === 'szablony' ? templatesBody({ ...d, filter: q.get('branza') })
+          : this.page === 'blog' ? blogBody({ ...d, articles: this.articles.value() ?? null, category: q.get('kategoria') })
+            : this.page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: this.articles.value() ?? [] }) : articleMissingBody(d))
+              : landingBody(d);
     return this.sanitizer.bypassSecurityTrustHtml(body);
   });
 
@@ -64,9 +82,12 @@ export class HomePage {
     const title = inject(Title);
     const meta = inject(Meta);
     void this.session.ensureLoaded();
-    const m = this.page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION } : PAGE_META[this.page];
     effect(() => {
       this.html();
+      const a = this.article.value();
+      const m = this.page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION }
+        : this.page === 'artykul' ? { title: a ? `${a.seoTitle || a.title} | Sklepo` : 'Nie znaleziono artykułu | Sklepo', description: a?.seoDescription || a?.excerpt || '' }
+          : PAGE_META[this.page];
       title.setTitle(m.title);
       meta.updateTag({ name: 'description', content: m.description });
       // After the page is in the shadow root: scroll to the section the address names, start the captcha widget
@@ -90,7 +111,16 @@ export class HomePage {
   /** Links inside the shadow root: "#…" scrolls to its section, "/…" pages of the panel open through the router. */
   protected onClick(e: MouseEvent): void {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const a = (e.composedPath() as Element[]).find((el) => el instanceof HTMLAnchorElement) as HTMLAnchorElement | undefined;
+    const path = e.composedPath() as Element[];
+    const copy = path.find((el) => el instanceof HTMLButtonElement && el.hasAttribute('data-copy-link')) as HTMLButtonElement | undefined;
+    if (copy) {
+      void navigator.clipboard?.writeText(location.href.split('#')[0]).then(() => {
+        copy.textContent = 'Skopiowano';
+        setTimeout(() => (copy.innerHTML = 'Kopiuj link <span aria-hidden="true">↗</span>'), 2000);
+      });
+      return;
+    }
+    const a = path.find((el) => el instanceof HTMLAnchorElement) as HTMLAnchorElement | undefined;
     const href = a?.getAttribute('href');
     if (!a || !href) return;
     a.closest('details')?.removeAttribute('open');
@@ -117,6 +147,20 @@ export class HomePage {
         void this.router.navigateByUrl(tree).then((done) => done && !tree.fragment && scrollTo({ top: 0 }));
       }
     }
+  }
+
+  /** The blog's search: hides the listed articles that do not match. */
+  protected onInput(e: Event): void {
+    const input = e.composedPath()[0] as HTMLInputElement;
+    if (!input?.hasAttribute?.('data-blog-search')) return;
+    const q = input.value.toLocaleLowerCase('pl').trim();
+    let shown = 0;
+    this.root?.querySelectorAll<HTMLElement>('.posts .post').forEach((p) => {
+      p.hidden = !!q && !(p.dataset['search'] ?? '').includes(q);
+      if (!p.hidden) shown++;
+    });
+    const empty = this.root?.querySelector<HTMLElement>('[data-blog-empty]');
+    if (empty) empty.hidden = shown > 0;
   }
 
   // ------------------------------------------------------------------------------------------- contact form

@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import express from 'express';
-import { ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, contactBody, landingBody, pricingBody } from '@shopivo/landing';
+import {
+  Article, ArticleSummary, ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingData, LandingPage, PAGE_META, PlansResponse,
+  articleBody, articleMissingBody, blogBody, contactBody, landingBody, pricingBody, templatesBody,
+} from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 
 /**
@@ -27,6 +30,7 @@ export function isPlatformHost(hostname: string, platformDomain: string): boolea
 }
 
 const PLANS_TTL_MS = 5 * 60_000;
+const ARTICLES_TTL_MS = 60_000;
 
 export function platformLanding(options: LandingOptions) {
   const router = express.Router();
@@ -60,18 +64,58 @@ export function platformLanding(options: LandingOptions) {
     return contactConfig.siteKey;
   }
 
-  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt' };
-  router.get(['/', '/cennik', '/kontakt'], (req, res, next) => {
+  let articles: { at: number; data: ArticleSummary[] | null } = { at: 0, data: null };
+  async function loadArticles(): Promise<ArticleSummary[] | null> {
+    if (articles.at && Date.now() - articles.at < ARTICLES_TTL_MS) return articles.data;
+    try {
+      const r = await fetch(`${options.apiOrigin}/api/v1/blog`, { signal: AbortSignal.timeout(3_000) });
+      if (!r.ok) throw new Error(String(r.status));
+      articles = { at: Date.now(), data: (await r.json()) as ArticleSummary[] };
+    } catch {
+      articles = { at: articles.data ? Date.now() - ARTICLES_TTL_MS + 15_000 : 0, data: articles.data };
+    }
+    return articles.data;
+  }
+
+  /** null: no published article at this address; undefined: the API could not answer. */
+  async function loadArticle(slug: string): Promise<Article | null | undefined> {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 120) return null;
+    try {
+      const r = await fetch(`${options.apiOrigin}/api/v1/blog/${slug}`, { signal: AbortSignal.timeout(3_000) });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(String(r.status));
+      return (await r.json()) as Article;
+    } catch {
+      return undefined;
+    }
+  }
+
+  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt', '/szablony': 'szablony', '/blog': 'blog' };
+  router.get(['/', '/cennik', '/kontakt', '/szablony', '/blog', '/blog/:slug'], (req, res, next) => {
     if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
     void (async () => {
       try {
         const host = req.get('host') ?? req.hostname;
         const panelUrl = hostOf(options.panelUrl) === host.toLowerCase() ? '' : options.panelUrl;
-        const page = pages[req.path] ?? 'home';
-        const topic = typeof req.query['temat'] === 'string' ? req.query['temat'] : null;
-        const html = renderLanding({ page, plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`,
-          signedIn: hasPanelSession(req.headers.cookie), topic, captchaSiteKey: page === 'kontakt' ? await captchaSiteKey() : null });
-        res.setHeader('Cache-Control', 'private, no-cache');
+        const q = (k: string) => (typeof req.query[k] === 'string' ? (req.query[k] as string) : null);
+        const base = { plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`, signedIn: hasPanelSession(req.headers.cookie) };
+        let html: string;
+        let status = 200;
+        if (req.params['slug'] !== undefined) {
+          const article = await loadArticle(String(req.params['slug']));
+          if (article === undefined) throw new Error('blog API unavailable');
+          if (article === null) {
+            status = 404;
+            html = renderLanding({ ...base, page: 'artykul' });
+          } else {
+            html = renderLanding({ ...base, page: 'artykul', article, others: (await loadArticles()) ?? [] });
+          }
+        } else {
+          const page = pages[req.path] ?? 'home';
+          html = renderLanding({ ...base, page, topic: q('temat'), filter: q('branza'), category: q('kategoria'),
+            articles: page === 'blog' ? await loadArticles() : null, captchaSiteKey: page === 'kontakt' ? await captchaSiteKey() : null });
+        }
+        res.status(status).setHeader('Cache-Control', 'private, no-cache');
         res.type('html').send(html);
       } catch (e) {
         next(e);
@@ -137,17 +181,39 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+export type RenderInput = LandingData & {
+  page?: LandingPage;
+  cssVersion: string;
+  origin: string;
+  topic?: string | null;
+  captchaSiteKey?: string | null;
+  filter?: string | null;
+  category?: string | null;
+  articles?: ArticleSummary[] | null;
+  article?: Article;
+  others?: ArticleSummary[];
+};
+
 /** The whole document: head (title, description, canonical, Open Graph) around the shared page content. */
-export function renderLanding(d: ContactPageData & { page?: LandingPage; cssVersion: string; origin: string }): string {
+export function renderLanding(d: RenderInput): string {
   const page = d.page ?? 'home';
-  const meta = page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION } : PAGE_META[page];
-  const path = page === 'home' ? '/' : `/${page}`;
-  const body = page === 'cennik' ? pricingBody(d) : page === 'kontakt' ? contactBody(d) : landingBody(d);
+  const a = page === 'artykul' ? d.article : undefined;
+  const meta = page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION }
+    : page === 'artykul' ? (a ? { title: `${a.seoTitle || a.title} | Sklepo`, description: a.seoDescription || a.excerpt } : { title: 'Nie znaleziono artykułu | Sklepo', description: '' })
+      : PAGE_META[page];
+  const path = page === 'home' ? '/' : page === 'artykul' ? `/blog/${a?.slug ?? ''}` : `/${page}`;
+  const image = a?.cover ? `/_sklepo/blog/${a.cover}.webp` : '/_sklepo/hero.webp';
+  const body = page === 'cennik' ? pricingBody(d)
+    : page === 'kontakt' ? contactBody(d as ContactPageData)
+      : page === 'szablony' ? templatesBody(d)
+        : page === 'blog' ? blogBody({ ...d, articles: d.articles ?? null })
+          : page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: d.others ?? [] }) : articleMissingBody(d))
+            : landingBody(d);
   return `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(meta.title)}</title><meta name="description" content="${esc(meta.description)}">
-<link rel="canonical" href="${esc(d.origin)}${path}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(meta.title)}">
-<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}/_sklepo/hero.webp">
+<title>${esc(meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
+${a || page !== 'artykul' ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
+<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/_sklepo/landing.css?v=${d.cssVersion}"><script src="/_sklepo/landing.js?v=${d.cssVersion}" defer></script>
 </head><body>

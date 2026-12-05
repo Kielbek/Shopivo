@@ -69,3 +69,25 @@ document.querySelectorAll('.menulinks a').forEach((a) => a.addEventListener('cli
       });
   });
 })();
+
+// Blog: search within the listed articles; "Kopiuj link" on an article.
+(() => {
+  const search = document.querySelector('[data-blog-search]');
+  if (search) {
+    const posts = [...document.querySelectorAll('.posts .post')];
+    const empty = document.querySelector('[data-blog-empty]');
+    search.addEventListener('input', () => {
+      const q = search.value.toLocaleLowerCase('pl').trim();
+      let shown = 0;
+      posts.forEach((p) => { p.hidden = !!q && !p.dataset.search.includes(q); if (!p.hidden) shown++; });
+      if (empty) empty.hidden = shown > 0;
+    });
+  }
+  const copy = document.querySelector('[data-copy-link]');
+  if (copy && navigator.clipboard) {
+    copy.addEventListener('click', () => navigator.clipboard.writeText(location.href.split('#')[0])
+      .then(() => { copy.textContent = 'Skopiowano'; setTimeout(() => { copy.innerHTML = 'Kopiuj link <span aria-hidden="true">↗</span>'; }, 2000); }));
+  } else if (copy) {
+    copy.hidden = true;
+  }
+})();

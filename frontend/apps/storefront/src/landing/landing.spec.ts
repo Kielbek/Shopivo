@@ -40,7 +40,7 @@ describe('platform landing page', () => {
     expect(html).toContain('href="#branza-elektronika"');
     expect(html).toContain('Wsparcie i rozwój');
     // Only sections that exist: no help centre, blog or legal pages that the platform does not have
-    expect(html).not.toMatch(/href="\/(pomoc|blog|regulamin|polityka-prywatnosci)"/);
+    expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|o-nas|dokumentacja)"/);
     // Pricing and contact are pages of their own, linked from the header and the footer; the home page keeps only the plan cards
     expect(html.match(/href="\/cennik"/g)?.length).toBeGreaterThanOrEqual(3);
     expect(html.match(/href="\/kontakt"/g)?.length).toBeGreaterThanOrEqual(3);
@@ -112,12 +112,69 @@ describe('platform landing page', () => {
     expect(html).toContain('name="website" tabindex="-1"'); // honeypot
     expect(html).not.toContain('data-captcha'); // protection off: no widget
     expect(html).toContain('<a href="/kontakt" aria-current="page">Kontakt</a>');
-    expect(html).not.toMatch(/href="\/(pomoc|blog|regulamin|polityka-prywatnosci)"/);
+    expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|o-nas|dokumentacja)"/);
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
     const protectedForm = renderLanding({ page: 'kontakt', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', captchaSiteKey: '0x4AAA"<' });
     expect(protectedForm).toContain('data-captcha="0x4AAA&quot;&lt;"');
     expect(renderLanding({ page: 'kontakt', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', topic: '"><b>' }))
       .toContain('<option value="OFFER" selected>');
+  });
+
+  it('templates page: only the real template packages, filtered by the industries they declare', () => {
+    const html = renderLanding({ page: 'szablony', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    expect(html).toContain('<title>Szablony sklepów internetowych | Sklepo</title>');
+    for (const t of TEMPLATES) expect(html).toContain(`/_sklepo/szablony/${t.code}.webp`);
+    expect(html).toContain('<a href="/szablony" aria-current="page">Szablony</a>');
+    const dom = renderLanding({ page: 'szablony', filter: 'dom', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    expect(dom).toContain('szablon-nordivo');
+    expect(dom).not.toContain('szablon-velmira');
+    expect(dom).toContain('1 szablon');
+    expect(html).not.toMatch(/Studio|Bloom|Circuit|demonstracyjn|koncepcj/);
+  });
+
+  it('blog without articles: an honest empty state, no invented articles', () => {
+    const html = renderLanding({ page: 'blog', articles: [], plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    expect(html).toContain('Wiedza, która<br>napędza sprzedaż.');
+    expect(html).toContain('Pierwsze poradniki są w przygotowaniu.');
+    expect(html).not.toContain('class="post"');
+    expect(html).not.toContain('data-blog-search');
+    expect(html).toContain('<a href="/blog" aria-current="page">Blog</a>');
+    expect(renderLanding({ page: 'blog', articles: null, plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' }))
+      .toContain('Nie udało się wczytać artykułów.');
+  });
+
+  it('blog and article: published articles with escaped content and a table of contents', () => {
+    const base = { id: '1', slug: 'jak-zalozyc-sklep', title: 'Jak założyć <sklep>?', excerpt: 'Krótko "o starcie".', category: 'START' as const,
+      cover: 'start', featured: true, publishedAt: '2026-12-01T10:00:00Z', words: 1000 };
+    const other = { ...base, id: '2', slug: 'seo', title: 'SEO sklepu', category: 'MARKETING' as const, featured: false, cover: null };
+    const list = renderLanding({ page: 'blog', articles: [base, other], plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    expect(list).toContain('Wyróżniony poradnik');
+    expect(list).toContain('Jak założyć &lt;sklep&gt;?');
+    expect(list).toContain('href="/blog/seo"');
+    expect(list).toContain('5 min czytania');
+    const marketing = renderLanding({ page: 'blog', category: 'marketing', articles: [base, other], plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    expect(marketing).toContain('href="/blog/seo"');
+    expect(marketing).not.toContain('href="/blog/jak-zalozyc-sklep"');
+
+    const body = '## Zacznij od pomysłu\n\nTekst z [cennikiem](/cennik) i <script>alert(1)</script>.\n\n- [zły](javascript:alert(1))\n\n## Zacznij od pomysłu';
+    const { words: _words, ...fields } = base; // the API's full article carries no word count
+    const html = renderLanding({ page: 'artykul', article: { ...fields, body, seoTitle: null, seoDescription: null }, others: [base, other],
+      plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    expect(html).toContain('<title>Jak założyć &lt;sklep&gt;? | Sklepo</title>');
+    expect(html).toContain('<link rel="canonical" href="https://sklepo.pl/blog/jak-zalozyc-sklep">');
+    expect(html).toContain('<h2 id="s-zacznij-od-pomyslu">');
+    expect(html).toContain('<h2 id="s-zacznij-od-pomyslu-2">');
+    expect(html).toContain('<a href="#s-zacznij-od-pomyslu">Zacznij od pomysłu</a>');
+    expect(html).toContain('<a href="/cennik">cennikiem</a>');
+    expect(html).not.toContain('<script>alert');
+    expect(html).not.toContain('href="javascript:');
+    expect(html).toContain('1 grudnia 2026');
+    expect(html).toContain('· 1 min czytania');
+    expect(html).not.toContain('NaN');
+    expect(html).toContain('href="/blog/seo"'); // "Czytaj dalej"
+    const missing = renderLanding({ page: 'artykul', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    expect(missing).toContain('Nie znaleźliśmy<br>tego artykułu.');
+    expect(missing).toContain('<meta name="robots" content="noindex">');
   });
 
   it('says nothing about fees when a plan takes a share of sales', () => {
