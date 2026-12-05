@@ -1,10 +1,12 @@
 @import "tailwindcss";
 @import "../../../libs/shared-ui/src/styles/theme.css";
 
-/* Subtle Sklepo brand glow at the foot of the merchant sidebar only. */
+/* Soft brand light at the sidebar foot; no hard stripe or layout changes. */
 sv-store-shell sv-app-shell aside[aria-label="Sekcje sklepu"] {
-  background-image: radial-gradient(ellipse 115% 150px at 50% 100%, #793ef53b 0%, #b73ceb20 35%, transparent 100%), linear-gradient(90deg, #4e60f5, #793ef5, #b73ceb, #eb259d, #ff365c, #ff7656);
-  background-size: 100% 100%, 100% 3px;
-  background-position: bottom, bottom;
+  background-image:
+    radial-gradient(ellipse 32% 15px at 12% 100%, #4e60f559, transparent 100%),
+    radial-gradient(ellipse 35% 15px at 38% 100%, #b73ceb52, transparent 100%),
+    radial-gradient(ellipse 35% 15px at 65% 100%, #eb259d52, transparent 100%),
+    radial-gradient(ellipse 32% 15px at 90% 100%, #ff76564d, transparent 100%);
   background-repeat: no-repeat;
 }
