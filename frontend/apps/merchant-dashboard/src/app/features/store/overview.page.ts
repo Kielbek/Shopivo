@@ -62,7 +62,6 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     .overview-kpi[aria-pressed="true"] { border-color: #111; background: #fafafa; box-shadow: inset 0 0 0 1px #111; }
     .overview-kpi:focus-visible { outline: 2px solid #4e60f5; outline-offset: 3px; }
     .overview-progress { background: linear-gradient(90deg, #4e60f5, #793ef5, #b73ceb); }
-    .overview-mark { display: inline-block; width: 10px; height: 10px; border-radius: 3px; transform: rotate(-10deg); background: linear-gradient(135deg,#4e60f5,#b73ceb,#ff7656); }
     .overview-kpi > span:first-child svg { box-sizing:content-box; padding:7px; background:#f4f4f4; border-radius:9px; }
     .overview-card a[sv-button], .overview-card button[sv-button] { min-height:36px; font-weight:600; }
     .overview-card a:focus-visible, .overview-card button:focus-visible { outline:2px solid #4e60f5; outline-offset:-2px; }
@@ -78,7 +77,6 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
   template: `
     <header class="flex flex-wrap items-end justify-between gap-5 pb-2">
       <div class="min-w-0">
-        <p class="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-[#595959]"><span class="overview-mark" aria-hidden="true"></span>Panel sklepu / Przegląd</p>
         <h1 class="text-[28px] font-semibold leading-[1.15] tracking-[-0.04em] text-[#111] sm:text-[34px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
         <p class="mt-2 text-[13px] leading-relaxed text-[#595959] first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time> · Oto podsumowanie Twojego sklepu.</p>
       </div>
@@ -86,61 +84,6 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     </header>
 
     <sv-store-publication />
-
-    <!-- Setup guide -->
-    @if (showGuide()) {
-      <section class="overview-card mt-6 overflow-hidden" aria-labelledby="guide-h">
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 bg-[#f7f7f8] px-5 py-5 sm:px-6">
-          <div class="min-w-0 flex-1">
-            <h2 id="guide-h" class="overview-heading">Przygotuj sklep do sprzedaży</h2>
-            <p class="mt-0.5 text-[13px] text-ink-soft">Kilka kroków, po których sklep jest gotowy do sprzedaży.</p>
-          </div>
-          <div class="flex w-full items-center gap-3 sm:w-auto">
-            <span class="text-[12.5px] font-medium tabular-nums text-ink-soft">{{ doneCount() }} z {{ steps().length }} ukończonych</span>
-            <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas sm:w-28 sm:flex-none" role="progressbar" [attr.aria-valuenow]="doneCount()"
-              aria-valuemin="0" [attr.aria-valuemax]="steps().length" aria-label="Postęp konfiguracji">
-              <span class="overview-progress block h-full rounded-full transition-[width]" [style.width.%]="(doneCount() / steps().length) * 100"></span>
-            </span>
-            <button type="button" class="rounded-full p-1.5 text-ink-muted hover:bg-hover hover:text-ink" [attr.aria-expanded]="guideOpen()"
-              aria-controls="guide-steps" [attr.aria-label]="guideOpen() ? 'Zwiń przewodnik' : 'Rozwiń przewodnik'" (click)="guideOpen.set(!guideOpen())">
-              <svg [lucideIcon]="icons.chevronDown" [size]="18" class="transition-transform" [class.rotate-180]="guideOpen()" /></button>
-          </div>
-        </div>
-        @if (guideOpen()) {
-          <ol id="guide-steps" class="border-t border-line p-3">
-            @for (s of visibleSteps(); track s.id) {
-              @let open = openStep() === s.id;
-              <li class="rounded-[12px] transition-colors" [class.bg-canvas]="open">
-                <button type="button" class="flex w-full items-center gap-3 rounded-[10px] px-3 py-3 text-left hover:bg-hover"
-                  [class.hover:bg-transparent]="open" [attr.aria-expanded]="open" (click)="openStep.set(open ? null : s.id)">
-                  <span class="flex size-[22px] shrink-0 items-center justify-center rounded-full"
-                    [class]="s.done ? 'bg-[#111] text-white' : 'border-[1.5px] border-dashed border-[#B5B9B1]'">
-                    @if (s.done) {<svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="3" />}
-                  </span>
-                  <span class="flex-1 text-[13.5px]" [class]="s.done && !open ? 'text-ink-muted' : 'font-medium text-ink'">{{ s.title }}
-                    <span class="sr-only">{{ s.done ? '(ukończone)' : '' }}</span></span><svg [lucideIcon]="icons.chevronDown" [size]="16" class="shrink-0 text-ink-muted transition-transform" [class.rotate-180]="open" />
-                </button>
-                @if (open) {
-                  <div class="flex items-start gap-5 px-3 pb-4 pl-[46px]">
-                    <div class="min-w-0 flex-1">
-                      <p class="max-w-xl text-[13px] leading-[1.6] text-ink-soft">{{ s.text }}</p>
-                      <a sv-button size="sm" class="mt-3" [variant]="s.done ? 'secondary' : 'primary'" [routerLink]="s.link">{{ s.done ? 'Zobacz' : s.action }}</a>
-                    </div>
-                    <span class="hidden size-[64px] shrink-0 items-center justify-center rounded-[14px] border border-line bg-white text-ink sm:flex" aria-hidden="true">
-                      <svg [lucideIcon]="icons[s.icon]" [size]="28" [strokeWidth]="1.5" />
-                    </span>
-                  </div>
-                }
-              </li>
-            }
-          </ol>
-          @if (doneCount() && !showDone()) {
-            <button type="button" class="flex w-full items-center gap-2 border-t border-line px-5 py-2.5 text-[12.5px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="showDone.set(true)">
-              <svg [lucideIcon]="icons.check" [size]="14" />Pokaż ukończone ({{ doneCount() }})</button>
-          }
-        }
-      </section>
-    }
 
     <!-- Key figures of the period, each compared with the period before -->
     @if (canOrders) {
@@ -199,6 +142,59 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         </section>
       }
 
+      <div class="min-w-0 space-y-4">
+        <!-- Setup guide -->
+        @if (showGuide()) {
+          <section class="overview-card overflow-hidden" aria-labelledby="guide-h">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4">
+              <div class="min-w-0 flex-1">
+                <h2 id="guide-h" class="overview-heading">Konfiguracja sklepu</h2>
+                <p class="mt-0.5 text-[13px] text-ink-soft">Dokończ przygotowania do sprzedaży.</p>
+              </div>
+              <div class="flex w-full items-center gap-2">
+                <span class="text-[12.5px] font-medium tabular-nums text-ink-soft">{{ doneCount() }} z {{ steps().length }} ukończonych</span>
+                <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas " role="progressbar" [attr.aria-valuenow]="doneCount()"
+                  aria-valuemin="0" [attr.aria-valuemax]="steps().length" aria-label="Postęp konfiguracji">
+                  <span class="overview-progress block h-full rounded-full transition-[width]" [style.width.%]="(doneCount() / steps().length) * 100"></span>
+                </span>
+                <button type="button" class="rounded-full p-1.5 text-ink-muted hover:bg-hover hover:text-ink" [attr.aria-expanded]="guideOpen()"
+                  aria-controls="guide-steps" [attr.aria-label]="guideOpen() ? 'Zwiń przewodnik' : 'Rozwiń przewodnik'" (click)="guideOpen.set(!guideOpen())">
+                  <svg [lucideIcon]="icons.chevronDown" [size]="18" class="transition-transform" [class.rotate-180]="guideOpen()" /></button>
+              </div>
+            </div>
+            @if (guideOpen()) {
+              <ol id="guide-steps" class="border-t border-line p-2">
+                @for (s of visibleSteps(); track s.id) {
+                  @let open = openStep() === s.id;
+                  <li class="rounded-[12px] transition-colors" [class.bg-canvas]="open">
+                    <button type="button" class="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left hover:bg-hover"
+                      [class.hover:bg-transparent]="open" [attr.aria-expanded]="open" (click)="openStep.set(open ? null : s.id)">
+                      <span class="flex size-[22px] shrink-0 items-center justify-center rounded-full"
+                        [class]="s.done ? 'bg-[#111] text-white' : 'border-[1.5px] border-dashed border-[#B5B9B1]'">
+                        @if (s.done) {<svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="3" />}
+                      </span>
+                      <span class="flex-1 text-[13.5px]" [class]="s.done && !open ? 'text-ink-muted' : 'font-medium text-ink'">{{ s.title }}
+                        <span class="sr-only">{{ s.done ? '(ukończone)' : '' }}</span></span><svg [lucideIcon]="icons.chevronDown" [size]="16" class="shrink-0 text-ink-muted transition-transform" [class.rotate-180]="open" />
+                    </button>
+                    @if (open) {
+                      <div class="flex items-start px-2 pb-3 pl-[42px]">
+                        <div class="min-w-0 flex-1">
+                          <p class="max-w-xl text-[13px] leading-[1.6] text-ink-soft">{{ s.text }}</p>
+                          <a sv-button size="sm" class="mt-3" [variant]="s.done ? 'secondary' : 'primary'" [routerLink]="s.link">{{ s.done ? 'Zobacz' : s.action }}</a>
+                        </div>
+                      </div>
+                    }
+                  </li>
+                }
+              </ol>
+              @if (doneCount() && !showDone()) {
+                <button type="button" class="flex w-full items-center gap-2 border-t border-line px-5 py-2.5 text-[12.5px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="showDone.set(true)">
+                  <svg [lucideIcon]="icons.check" [size]="14" />Pokaż ukończone ({{ doneCount() }})</button>
+              }
+            }
+          </section>
+        }
+
       <!-- To do -->
       <section class="overview-card self-start overflow-hidden" aria-labelledby="todo-h">
         <div class="flex items-center justify-between px-5 pb-3 pt-4">
@@ -230,6 +226,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           </div>
         }
       </section>
+      </div>
     </div>
 
     @if (canOrders) {
@@ -504,7 +501,7 @@ export class OverviewPage {
   protected readonly doneCount = computed(() => this.steps().filter((s) => s.done).length);
   private readonly checksLoaded = computed(() => this.settings.hasValue() && !this.shipping.isLoading() && !this.legal.isLoading() && !this.theme.isLoading());
   protected readonly showGuide = computed(() => this.checksLoaded() && this.doneCount() < this.steps().length);
-  protected readonly guideOpen = signal(true);
+  protected readonly guideOpen = signal(false);
   protected readonly showDone = signal(false);
   protected readonly visibleSteps = computed(() => (this.showDone() ? this.steps() : this.steps().filter((s) => !s.done)));
   protected readonly openStep = signal<string | null>(null);
