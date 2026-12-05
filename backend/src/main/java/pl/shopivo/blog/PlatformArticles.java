@@ -24,7 +24,9 @@ public class PlatformArticles {
     public enum Status { DRAFT, PUBLISHED }
 
     /** Cover illustrations bundled with the website ({@code /_sklepo/blog/<name>.webp}). */
-    public static final Set<String> COVERS = Set.of("start", "analityka", "design", "moda", "kosmetyki", "produkty", "wysylka", "elektronika");
+    public static final Set<String> COVERS = Set.of("start", "analityka", "design", "moda", "kosmetyki", "produkty", "wysylka", "elektronika",
+            "zakladanie-sklepu", "koszty", "platformy", "co-sprzedawac", "bez-kodu", "odziez", "butik",
+            "kosmetyki-sprzedaz", "bizuteria", "pomysly", "bez-dzialalnosci", "bez-magazynu", "wybor-platformy", "pierwszy-klient");
 
     public record Input(String title, String slug, String excerpt, Category category, String cover, String body, String seoTitle,
             String seoDescription, Status status, Boolean featured) {

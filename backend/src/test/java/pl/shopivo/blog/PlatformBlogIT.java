@@ -25,6 +25,8 @@ class PlatformBlogIT extends IntegrationTest {
         assertThat(guide.json().get("cover").isNull()).isTrue();
         assertThat(guide.json().get("body").asString()).contains("## 1. Słowa kluczowe").contains("](/blog/");
         assertThat(client().get("/api/v1/blog").body()).contains("jak-zalozyc-sklep-internetowy", "jak-znalezc-dostawcow-do-sklepu");
+        // V40 gives 14 guides a photo cover; the ones still waiting for a full-size photo stay without one (above).
+        assertThat(client().get("/api/v1/blog/jak-zalozyc-sklep-internetowy").json().get("cover").asString()).isEqualTo("zakladanie-sklepu");
     }
 
     @Test

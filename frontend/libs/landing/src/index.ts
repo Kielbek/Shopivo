@@ -622,6 +622,20 @@ export const BLOG_COVERS = [
   { code: 'produkty', label: 'Zdjęcia produktów', alt: 'Ubrania i dodatki ułożone do zdjęcia produktowego', w: 836, h: 471 },
   { code: 'wysylka', label: 'Pakowanie i wysyłka', alt: 'Osoba pakująca zamówienie do kartonu', w: 836, h: 471 },
   { code: 'elektronika', label: 'Elektronika', alt: 'Słuchawki i etui ze słuchawkami', w: 840, h: 560 },
+  { code: 'zakladanie-sklepu', label: 'Zakładanie sklepu', alt: 'Właścicielka sklepu pakuje zamówienie w pracowni z wieszakiem ubrań', w: 1200, h: 675 },
+  { code: 'koszty', label: 'Koszty i budżet', alt: 'Kalkulator, notatnik z listą wydatków i rachunki na biurku', w: 1200, h: 675 },
+  { code: 'platformy', label: 'Platformy sklepowe', alt: 'Dwa monitory ze sklepem internetowym na kolorowym biurku', w: 1200, h: 675 },
+  { code: 'co-sprzedawac', label: 'Produkty do sprzedaży', alt: 'Słuchawki, walizka, buty, świeca i kosmetyki na kolorowych podestach', w: 1200, h: 675 },
+  { code: 'bez-kodu', label: 'Praca bez kodu', alt: 'Dłonie przy klawiaturze i myszce na pastelowym biurku', w: 1200, h: 675 },
+  { code: 'odziez', label: 'Sklep z odzieżą', alt: 'Wieszak z kolorowymi ubraniami, torebka i buty w jasnym wnętrzu', w: 1200, h: 675 },
+  { code: 'butik', label: 'Butik', alt: 'Wnętrze butiku z ubraniami na wieszakach i ladą', w: 1200, h: 675 },
+  { code: 'kosmetyki-sprzedaz', label: 'Kosmetyki w sklepie', alt: 'Butelki i słoiczki kosmetyków na różowo-pomarańczowym tle', w: 1200, h: 675 },
+  { code: 'bizuteria', label: 'Biżuteria', alt: 'Dłonie wykańczające pierścionek przy warsztacie jubilerskim', w: 1200, h: 675 },
+  { code: 'pomysly', label: 'Pomysły na sklep', alt: 'Torebka, słuchawki, świeca i kosmetyk na pomarańczowo-różowym tle', w: 1200, h: 675 },
+  { code: 'bez-dzialalnosci', label: 'Finanse i formalności', alt: 'Laptop, kalkulator, monety i wydruki z wykresami na biurku', w: 1200, h: 675 },
+  { code: 'bez-magazynu', label: 'Sklep bez magazynu', alt: 'Laptop ze sklepem internetowym, paczki i notatnik na biurku', w: 1200, h: 675 },
+  { code: 'wybor-platformy', label: 'Wybór platformy', alt: 'Monitor z kolorową grafiką na biurku z lampką i roślinami', w: 1200, h: 675 },
+  { code: 'pierwszy-klient', label: 'Pierwsze zamówienie', alt: 'Kobieta pakuje zamówienie w magazynie sklepu', w: 1200, h: 675 },
 ] as const;
 
 export interface ArticleSummary {
