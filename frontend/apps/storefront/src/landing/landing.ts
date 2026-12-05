@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import express from 'express';
 import {
   Article, ArticleSummary, ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingData, LandingPage, PAGE_META, PlansResponse,
-  articleBody, articleMissingBody, blogBody, contactBody, landingBody, pricingBody, templatesBody,
+  articleBody, articleJsonLd, articleMissingBody, blogBody, contactBody, landingBody, pricingBody, templatesBody,
 } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 
@@ -123,6 +123,25 @@ export function platformLanding(options: LandingOptions) {
     })();
   });
 
+  // Sitemap and robots.txt of the platform's own pages (store hosts get theirs from the backend).
+  router.get('/sitemap.xml', (req, res, next) => {
+    if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
+    void (async () => {
+      try {
+        const origin = `${req.protocol}://${req.get('host') ?? req.hostname}`;
+        const articles = (await loadArticles()) ?? [];
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        res.type('application/xml').send(platformSitemap(origin, articles));
+      } catch (e) {
+        next(e);
+      }
+    })();
+  });
+  router.get('/robots.txt', (req, res, next) => {
+    if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
+    res.type('text/plain').send(`User-agent: *\nAllow: /\n\nSitemap: ${req.protocol}://${req.get('host') ?? req.hostname}/sitemap.xml\n`);
+  });
+
   // The contact form's API on the platform domain (store hosts never reach it): the visitor's IP goes along for rate limits.
   router.post('/api/v1/contact', express.raw({ type: 'application/json', limit: '16kb' }), (req, res, next) => {
     if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
@@ -194,6 +213,15 @@ export type RenderInput = LandingData & {
   others?: ArticleSummary[];
 };
 
+/** The platform's pages and published articles (with their last change) for search engines. */
+export function platformSitemap(origin: string, articles: ArticleSummary[]): string {
+  const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const day = (iso: string | null | undefined) => (iso ? `<lastmod>${iso.slice(0, 10)}</lastmod>` : '');
+  const urls = ['/', '/cennik', '/szablony', '/blog', '/kontakt'].map((p) => `<url><loc>${x(origin + p)}</loc></url>`)
+    .concat(articles.map((a) => `<url><loc>${x(`${origin}/blog/${a.slug}`)}</loc>${day(a.updatedAt ?? a.publishedAt)}</url>`));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
+}
+
 /** The whole document: head (title, description, canonical, Open Graph) around the shared page content. */
 export function renderLanding(d: RenderInput): string {
   const page = d.page ?? 'home';
@@ -213,7 +241,7 @@ export function renderLanding(d: RenderInput): string {
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
 ${a || page !== 'artykul' ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
-<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">
+<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/_sklepo/landing.css?v=${d.cssVersion}"><script src="/_sklepo/landing.js?v=${d.cssVersion}" defer></script>
 </head><body>

@@ -1,6 +1,6 @@
 import { TEMPLATES } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
-import { isPlatformHost, renderLanding } from './landing';
+import { isPlatformHost, platformSitemap, renderLanding } from './landing';
 
 const PLANS = {
   plans: [
@@ -39,6 +39,10 @@ describe('platform landing page', () => {
     expect(html).not.toContain('Szablony gotowe');
     expect(html).not.toContain('id="szablony"');
     expect(html).toContain('<a class="btn" href="/szablony">Zobacz szablony');
+    // Moving logo wall: names for screen readers once, the tiles hidden from them
+    expect(html).toContain('<li>Przelewy24</li>');
+    expect(html).toContain('<div class="logo-wall" aria-hidden="true">');
+    expect(html.match(/class="logo-track"/g)?.length).toBe(4);
     expect(html).toContain('/_sklepo/branze/moda.webp');
     expect(html).toContain('href="#branza-elektronika"');
     expect(html).toContain('Wsparcie i rozwój');
@@ -173,11 +177,30 @@ describe('platform landing page', () => {
     expect(html).not.toContain('href="javascript:');
     expect(html).toContain('1 grudnia 2026');
     expect(html).toContain('· 1 min czytania');
+    // Structured data for Google (author, dates, breadcrumbs) — with "<" escaped inside the script
+    expect(html).toContain('"@type":"BlogPosting"');
+    expect(html).toContain('"author":{"@type":"Organization","name":"Redakcja Sklepo"');
+    expect(html).toContain('"datePublished":"2026-12-01T10:00:00Z"');
+    expect(html).toContain('"@type":"BreadcrumbList"');
+    expect(html).toContain('Jak założyć \\u003csklep>?');
+    expect(html).toContain('Kto przygotował ten poradnik');
     expect(html).not.toContain('NaN');
     expect(html).toContain('href="/blog/seo"'); // "Czytaj dalej"
     const missing = renderLanding({ page: 'artykul', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
     expect(missing).toContain('Nie znaleźliśmy<br>tego artykułu.');
     expect(missing).toContain('<meta name="robots" content="noindex">');
+  });
+
+  it('articles without a cover get text cards, and the sitemap lists pages and articles', () => {
+    const a = { id: '1', slug: 'seo', title: 'SEO', excerpt: 'x', category: 'MARKETING' as const, cover: null, featured: false,
+      publishedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-03T08:00:00Z', words: 10 };
+    const list = renderLanding({ page: 'blog', articles: [a, { ...a, id: '2', slug: 'b', featured: true }], plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    expect(list).toContain('<article class="post plain"');
+    expect(list).toContain('<article class="featured-post plain">');
+    expect(list).not.toContain('cover-none');
+    const xml = platformSitemap('https://sklepo.pl', [a]);
+    expect(xml).toContain('<loc>https://sklepo.pl/cennik</loc>');
+    expect(xml).toContain('<url><loc>https://sklepo.pl/blog/seo</loc><lastmod>2026-12-03</lastmod></url>');
   });
 
   it('says nothing about fees when a plan takes a share of sales', () => {

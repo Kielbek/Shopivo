@@ -252,6 +252,22 @@ const INDUSTRIES = [
     text: 'Pamięć, kolor i okres gwarancji jako warianty. Kategorie smartfonów, audio i RTV.' },
 ];
 
+/**
+ * The integrations section's moving logo wall: the services that work with Sklepo — payment operators and the methods
+ * they bring, couriers (directly and through Furgonetka / Apaczka), marketplaces, invoicing and product feeds.
+ */
+const WALL_LOGOS: { name: string; file: string }[] = [
+  { name: 'Przelewy24', file: 'przelewy24.png' }, { name: 'InPost', file: 'inpost.svg' }, { name: 'Allegro', file: 'allegro.svg' },
+  { name: 'BLIK', file: 'blik.jpg' }, { name: 'DPD', file: 'dpd.svg' }, { name: 'Google Zakupy', file: 'google-merchant.png' },
+  { name: 'PayU', file: 'payu.svg' }, { name: 'BaseLinker', file: 'baselinker.svg' }, { name: 'UPS', file: 'ups.svg' },
+  { name: 'Apple Pay', file: 'applepay.svg' }, { name: 'Facebook i Instagram', file: 'meta.svg' }, { name: 'Furgonetka', file: 'furgonetka.svg' },
+  { name: 'Tpay', file: 'tpay.png' }, { name: 'DHL', file: 'dhl.svg' }, { name: 'Ceneo', file: 'ceneo.svg' }, { name: 'Visa', file: 'visa.svg' },
+  { name: 'Fakturownia', file: 'fakturownia.svg' }, { name: 'Orlen Paczka', file: 'orlen.svg' }, { name: 'Stripe', file: 'stripe.svg' },
+  { name: 'Apaczka', file: 'apaczka.png' }, { name: 'Google Pay', file: 'googlepay.svg' }, { name: 'GLS', file: 'gls.svg' },
+  { name: 'Mastercard', file: 'mastercard.svg' }, { name: 'Logowanie przez Google', file: 'google.png' }, { name: 'FedEx', file: 'fedex.svg' },
+  { name: 'Poczta Polska', file: 'poczta.svg' },
+];
+
 export function landingBody(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const trial = trialDays(d);
@@ -294,7 +310,12 @@ export function landingBody(d: LandingData): string {
 
 <section class="section soft" id="integracje"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Integracje</span><h2>Połącz narzędzia.<br>Uprość codzienność.</h2>
   <p>Płatności, kurierzy, marketplace'y, księgowość i marketing — podłączasz je w panelu, a dane dostępowe przechowujemy zaszyfrowane.</p></div></div>
-  <ul class="integrations">${INTEGRATIONS.map((i) => `<li class="integration"><span class="ilogo"><img src="/_sklepo/brands/${i.logo}" alt="" loading="lazy"></span><b>${esc(i.name)}</b><small>${esc(i.kind)}</small></li>`).join('')}</ul></div></section>
+  <ul class="sr">${WALL_LOGOS.map((l) => `<li>${esc(l.name)}</li>`).join('')}</ul>
+  <div class="logo-wall" aria-hidden="true">${[0, 7, 14, 20].map((shift) => {
+    const row = [...WALL_LOGOS.slice(shift), ...WALL_LOGOS.slice(0, shift)];
+    // Twice in a row: the track moves by half its width and starts over without a jump
+    return `<div class="logo-track">${[...row, ...row].map((l) => `<span class="logo-tile"><img src="/_sklepo/brands/${l.file}" alt="" loading="lazy"></span>`).join('')}</div>`;
+  }).join('')}</div></div></section>
 
 <section class="section" id="start"><div class="wrap steps"><div><span class="eyebrow">Jak zacząć</span><h2>Od pomysłu do<br>pierwszego zamówienia.</h2>
   <p style="margin-top:20px">Sklep zakładasz w kilka minut. Przykładowe produkty szablonu pomogą zobaczyć, jak będzie wyglądał, zanim dodasz własne.</p>
@@ -611,6 +632,8 @@ export interface ArticleSummary {
   cover: string | null;
   featured: boolean;
   publishedAt: string | null;
+  /** Last change (sitemap, "Aktualizacja" under the title, dateModified). */
+  updatedAt?: string | null;
   words: number;
 }
 
@@ -657,7 +680,8 @@ function coverImg(code: string | null, eager = false): string {
 
 function postCard(a: ArticleSummary): string {
   const cat = categoryOf(a.category);
-  return `<article class="post" data-search="${esc(`${a.title} ${a.excerpt}`.toLocaleLowerCase('pl'))}"><a class="post-img" href="/blog/${esc(a.slug)}" tabindex="-1" aria-hidden="true">${coverImg(a.cover)}</a>
+  const img = a.cover ? `<a class="post-img" href="/blog/${esc(a.slug)}" tabindex="-1" aria-hidden="true">${coverImg(a.cover)}</a>` : '';
+  return `<article class="post${a.cover ? '' : ' plain'}" data-search="${esc(`${a.title} ${a.excerpt}`.toLocaleLowerCase('pl'))}">${img}
     <p class="post-meta"><b>${esc(cat?.label ?? '')}</b><span>${readingMinutes(a.words)} min czytania</span></p>
     <h3><a href="/blog/${esc(a.slug)}">${esc(a.title)}</a></h3><p>${esc(a.excerpt)}</p><a class="more" href="/blog/${esc(a.slug)}">Czytaj artykuł ${ARROW}</a></article>`;
 }
@@ -674,7 +698,7 @@ export function blogBody(d: BlogPageData): string {
 <main id="main">
 <section class="pagehead"><div class="wrap"><span class="eyebrow">Blog Sklepo</span><h1>Wiedza, która<br>napędza sprzedaż.</h1>
   <p>Praktyczne poradniki o e-commerce, marketingu i rozwijaniu własnej marki. Od pierwszego pomysłu do kolejnych etapów sprzedaży.</p></div></section>
-${featured ? `<section class="featured-wrap"><div class="wrap"><article class="featured-post"><a class="featured-img" href="/blog/${esc(featured.slug)}" tabindex="-1" aria-hidden="true">${coverImg(featured.cover, true)}</a>
+${featured ? `<section class="featured-wrap"><div class="wrap"><article class="featured-post${featured.cover ? '' : ' plain'}">${featured.cover ? `<a class="featured-img" href="/blog/${esc(featured.slug)}" tabindex="-1" aria-hidden="true">${coverImg(featured.cover, true)}</a>` : ''}
   <div class="featured-copy"><span class="eyebrow">Wyróżniony poradnik</span><h2><a href="/blog/${esc(featured.slug)}">${esc(featured.title)}</a></h2><p>${esc(featured.excerpt)}</p>
   <p class="post-meta"><b>${esc(categoryOf(featured.category)?.label ?? '')}</b><span>${readingMinutes(featured.words)} min czytania</span></p>
   <a class="btn" href="/blog/${esc(featured.slug)}">Czytaj poradnik ${ARROW}</a></div></article></div></section>` : ''}
@@ -727,12 +751,36 @@ export function articleHtml(body: string): { html: string; toc: { id: string; te
   return { html, toc };
 }
 
+/** Structured data for Google: the article (author, dates, publisher) and its breadcrumbs. */
+export function articleJsonLd(a: Article, origin: string): string {
+  const url = `${origin}/blog/${a.slug}`;
+  const cat = categoryOf(a.category);
+  const org = { '@type': 'Organization', name: 'Sklepo', url: `${origin}/`, logo: { '@type': 'ImageObject', url: `${origin}/_sklepo/favicon.svg` } };
+  const data = [{
+    '@context': 'https://schema.org', '@type': 'BlogPosting', headline: a.title, description: a.seoDescription || a.excerpt,
+    url, mainEntityOfPage: url, inLanguage: 'pl-PL', articleSection: cat?.label, wordCount: wordCount(a.body),
+    datePublished: a.publishedAt ?? undefined, dateModified: a.updatedAt ?? a.publishedAt ?? undefined,
+    ...(a.cover ? { image: `${origin}/_sklepo/blog/${a.cover}.webp` } : {}),
+    author: { '@type': 'Organization', name: 'Redakcja Sklepo', url: `${origin}/blog` }, publisher: org,
+  }, {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Strona główna', item: `${origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${origin}/blog` },
+      ...(cat ? [{ '@type': 'ListItem', position: 3, name: cat.label, item: `${origin}/blog?kategoria=${cat.slug}` }] : []),
+      { '@type': 'ListItem', position: cat ? 4 : 3, name: a.title, item: url },
+    ],
+  }];
+  // "<" escaped so the text can never close the script element
+  return data.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('');
+}
+
 /** One article: breadcrumbs, title, cover, table of contents, content, related articles. */
 export function articleBody(d: ArticlePageData): string {
   const panel = esc(d.panelUrl);
   const a = d.article;
   const cat = categoryOf(a.category);
   const { html, toc } = articleHtml(a.body);
+  const updated = !!a.updatedAt && dateLabel(a.updatedAt) !== dateLabel(a.publishedAt);
   const related = [...d.others.filter((o) => o.id !== a.id && o.category === a.category), ...d.others.filter((o) => o.id !== a.id && o.category !== a.category)].slice(0, 3);
   return `${siteHeader(d, 'artykul')}
 <main id="main">
@@ -740,13 +788,14 @@ export function articleBody(d: ArticlePageData): string {
 <header class="article-head"><div class="wrap narrow">
   <nav class="crumbs" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><a href="/blog">Blog</a>${cat ? `<span aria-hidden="true">/</span><a href="/blog?kategoria=${cat.slug}#artykuly">${esc(cat.label)}</a>` : ''}</nav>
   <span class="eyebrow">${esc(cat?.label ?? 'Blog')} · Poradnik</span><h1>${esc(a.title)}</h1>${a.excerpt ? `<p class="lead">${esc(a.excerpt)}</p>` : ''}
-  <p class="byline"><span class="avatar" aria-hidden="true">${'<span class="mark"></span>'}</span><span><b>Redakcja Sklepo</b><br>${a.publishedAt ? `<time datetime="${esc(a.publishedAt)}">${dateLabel(a.publishedAt)}</time> · ` : ''}${readingMinutes(wordCount(a.body))} min czytania</span></p>
+  <p class="byline"><span class="avatar" aria-hidden="true">${'<span class="mark"></span>'}</span><span><b>Redakcja Sklepo</b><br>${a.publishedAt ? `<time datetime="${esc(a.publishedAt)}">${dateLabel(a.publishedAt)}</time> · ` : ''}${updated ? `aktualizacja <time datetime="${esc(a.updatedAt!)}">${dateLabel(a.updatedAt!)}</time> · ` : ''}${readingMinutes(wordCount(a.body))} min czytania</span></p>
 </div></header>
 ${a.cover ? `<div class="wrap article-cover">${coverImg(a.cover, true)}</div>` : ''}
 <div class="wrap article-grid">
   ${toc.length ? `<aside class="toc"><b>W tym artykule</b><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol>
     <button type="button" class="copy" data-copy-link>Kopiuj link ${ARROW}</button></aside>` : '<span></span>'}
   <div class="prose">${html}
+    <aside class="about-box" aria-label="O redakcji"><b>Kto przygotował ten poradnik</b><p>Redakcja Sklepo — zespół, który buduje platformę sklepów internetowych i na co dzień pracuje z płatnościami, wysyłkami, SEO i obsługą zamówień. Przepisy opisujemy na podstawie źródeł urzędowych podanych w tekście i aktualizujemy artykuł, gdy się zmieniają. Poradnik nie zastępuje porady prawnika, doradcy podatkowego ani księgowego w Twojej konkretnej sprawie.</p></aside>
     <aside class="cta-box"><h3>Zobacz możliwości swojego przyszłego sklepu.</h3><p>Szablony, edytor wyglądu, płatności, wysyłki i SEO w jednym panelu.</p>
       <a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></aside></div>
 </div>

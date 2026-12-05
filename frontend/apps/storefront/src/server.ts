@@ -2,7 +2,7 @@ import { createNodeRequestHandler, isMainModule } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
 import { templateEngine } from './engine/routes';
-import { platformLanding } from './landing/landing';
+import { isPlatformHost, platformLanding } from './landing/landing';
 import { statusPage } from './engine/status-page';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -122,8 +122,9 @@ app.get('/api/v1/media/{*path}', (req, res, next) => void proxy(req, res, next, 
 app.get('/api/v1/theme-assets/{*path}', (req, res, next) => void proxy(req, res, next, req.originalUrl));
 
 // Per-store sitemap and robots.txt.
-app.get('/sitemap.xml', (req, res, next) => void proxy(req, res, next, '/api/v1/storefront/sitemap.xml'));
-app.get('/robots.txt', (req, res, next) => void proxy(req, res, next, '/api/v1/storefront/robots.txt'));
+// The platform's own domain has its own (served by the landing router below).
+app.get('/sitemap.xml', (req, res, next) => isPlatformHost(req.hostname, PLATFORM_DOMAIN) ? next() : void proxy(req, res, next, '/api/v1/storefront/sitemap.xml'));
+app.get('/robots.txt', (req, res, next) => isPlatformHost(req.hostname, PLATFORM_DOMAIN) ? next() : void proxy(req, res, next, '/api/v1/storefront/robots.txt'));
 // Product feeds for Google Merchant Center / Meta (google.xml) and Ceneo (ceneo.xml).
 app.get('/feeds/:name.xml', (req, res, next) => {
   const name = req.params['name'];
