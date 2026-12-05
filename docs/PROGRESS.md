@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Nowy wygląd logowania (2026-12-05)
+
+- **Układ stron logowania** (`features/auth/auth-layout.ts`) według projektu „sklepo-logowanie-v5”: po lewej logo, „← Strona główna” (do `/`), formularz w wąskiej kolumnie i stopka; po prawej jasny panel z hasłem „Wszystko zaczyna się od Twojego sklepu.” i ilustracją (`/_sklepo/logowanie.webp`, z `libs/landing/assets`). Poniżej 900 px ilustracja znika.
+- Wszystkie strony w tym układzie (logowanie, rejestracja, weryfikacja 2FA, przypomnienie i ustawienie hasła, potwierdzenie e-maila, zaproszenie) dostały ten sam duży nagłówek, wyższe pola i czarny przycisk w kształcie pigułki.
+- **Logowanie:** „Witaj ponownie.”, pola z podpowiedziami, „Pokaż/Ukryj” przy haśle (nowy wariant `sv-password-reveal [label]`), „Nie wylogowuj mnie” i „Nie pamiętasz hasła?” w jednym wierszu, „Nie masz konta? Załóż sklep” pod przyciskiem. **Rejestracja:** „Załóż swój sklep.”.
+- Bez atrap: przycisk „Zaloguj się przez Google” pokazuje się tylko wtedy, gdy logowanie przez Google jest skonfigurowane (`/api/v1/auth/providers`). Linków „Pomoc” i „Prywatność” z projektu nie ma, bo panel nie ma jeszcze takich stron.
+- **Poprawka:** `homeGuard` (strona główna `/`) wywoływał `inject(Router)` po `await`, czyli poza kontekstem wstrzykiwania. Przez to po poprawnym zalogowaniu pojawiał się błąd „Wystąpił nieoczekiwany błąd”. Teraz Router jest pobierany przed `await`; dodane 3 testy strażnika.
+- **Testy:** panel 99/99, witryna 39/39. Sprawdzone w przeglądarce: 1440 px, 1000 px i iPhone 13 (bez poziomego przewijania), przełącznik hasła, błędne hasło, poprawne logowanie (przejście do panelu), „← Strona główna”; brak błędów w konsoli.
+
 ## Marka Sklepo i strona główna platformy (2026-12-05)
 
 - **Nowa nazwa i logo.** Wszędzie, gdzie sprzedawca, klient albo admin widzą nazwę platformy, jest teraz **Sklepo**:
