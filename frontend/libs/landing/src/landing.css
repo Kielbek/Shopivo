@@ -238,6 +238,9 @@ footer nav a:hover{color:#fff;text-decoration:underline}
 .subhero{background:#faf8fb url(/_sklepo/fale.svg) right bottom/cover no-repeat;padding:82px 0 96px;border-bottom:1px solid var(--line)}
 .subhero h1{max-width:720px}
 .subhero p{margin-top:22px;max-width:540px;font-size:19px;color:#444}
+.subhero.photo-hero{background:#faf8fb;padding:56px 0 64px}
+.photo-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center}
+.photo-hero-img{display:block;width:100%;height:auto}
 .section.tight{padding:64px 0 80px}
 .compare-link{margin-top:34px}
 .contact-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:64px;align-items:start}
@@ -278,7 +281,7 @@ footer nav a:hover{color:#fff;text-decoration:underline}
 .quick-items p{color:var(--muted);font-size:14px;margin-bottom:12px}
 .quick-items a{font-size:14px;font-weight:600}
 @media(max-width:1000px){.contact-grid{gap:36px}.channels{padding-right:24px}.quick-grid{grid-template-columns:1fr}}
-@media(max-width:760px){.subhero{padding:52px 0 64px;background-size:auto 100%;background-position:60% bottom}.subhero p{font-size:17px}.contact-grid{grid-template-columns:1fr}.channels{border:0;padding:0}.formbox{padding:22px;border-radius:18px}.fields,.quick-items{grid-template-columns:1fr}.contact h2,.quick h2{font-size:30px}}
+@media(max-width:760px){.subhero{padding:52px 0 64px;background-size:auto 100%;background-position:60% bottom}.subhero.photo-hero{padding:40px 0 44px}.photo-hero-grid{grid-template-columns:1fr;gap:28px}.subhero p{font-size:17px}.contact-grid{grid-template-columns:1fr}.channels{border:0;padding:0}.formbox{padding:22px;border-radius:18px}.fields,.quick-items{grid-template-columns:1fr}.contact h2,.quick h2{font-size:30px}}
 /* /szablony, /blog, /blog/<slug> */
 .pagehead{padding:76px 0 56px}
 .pagehead h1{font-size:clamp(46px,5.4vw,78px);letter-spacing:-.06em}

@@ -488,8 +488,9 @@ export function contactBody(d: ContactPageData): string {
   const write = (code: ContactTopic, label: string) => `<a href="/kontakt?temat=${code}#formularz" data-topic="${code}">${label} <span aria-hidden="true">↗</span></a>`;
   return `${siteHeader(d, 'kontakt')}
 <main id="main">
-<section class="subhero"><div class="wrap"><span class="eyebrow">Kontakt</span><h1>Porozmawiajmy o<br>Twoim biznesie.</h1>
-  <p>Masz pytania, potrzebujesz pomocy albo chcesz przenieść sklep do Sklepo? Napisz do nas — odpowiemy na podany adres e-mail.</p></div></section>
+<section class="subhero photo-hero"><div class="wrap photo-hero-grid"><div><span class="eyebrow">Kontakt</span><h1>Porozmawiajmy o<br>Twoim biznesie.</h1>
+  <p>Masz pytania, potrzebujesz pomocy albo chcesz przenieść sklep do Sklepo? Napisz do nas — odpowiemy na podany adres e-mail.</p></div>
+  <img class="photo-hero-img" src="/_sklepo/kontakt.webp" width="1200" height="675" alt="Uśmiechnięta konsultantka ze słuchawkami pracuje przy laptopie" fetchpriority="high"></div></section>
 <section class="section contact"><div class="wrap contact-grid">
   <div class="channels"><h2>Jak możemy pomóc?</h2><p class="intro">Wybierz temat, a wiadomość trafi od razu do właściwej osoby w zespole.</p>
     <article class="channel">${ICONS.offer}<div><h3>Oferta i cennik</h3><p>Pomożemy dobrać plan do liczby produktów, zespołu i skali sprzedaży.</p>${write('OFFER', 'Zapytaj o ofertę')}<a href="/cennik">Zobacz cennik <span aria-hidden="true">↗</span></a></div></article>

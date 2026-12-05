@@ -22,6 +22,11 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Kontakt: zdjęcie w hero (2026-12-06)
+
+- Hero `/kontakt` pokazuje zdjęcie konsultantki ze słuchawkami (`libs/landing/assets/kontakt.webp`). Zdjęcie przekazał właściciel. Ma przezroczysty, zaokrąglony kształt, przeskalowano je do 1200 px i ma 75 kB. Zastępuje tło z falą, ale tylko na tej stronie (klasa `photo-hero`). Pozostałe podstrony bez zmian.
+- Na komputerze tekst i zdjęcie są w dwóch kolumnach, na telefonie zdjęcie jest pod tekstem i nie ma poziomego przewijania. Testy: storefront 45/45, panel 101/101.
+
 ## Żywe kolory ikon i ilustracji w całym panelu (2026-12-06)
 
 - **`sv-illustration`** (wspólna dla panelu i admina): przygaszoną oliwkową paletę zastąpiła żywa. Zieleń `#22C55E`/`#16A34A` to elementy główne i znaczki „OK”. Słoneczny żółty `#FBBF24`/`#FACC15` to paczki i akcenty. Czerwony `#EF4444` oznacza anulowanie i odrzucenie. Szarości są neutralne. Zmiana dotyczy wszystkich 39 ilustracji naraz. Kolorów loga (fiolet, róż) celowo tu nie ma.
