@@ -48,6 +48,14 @@ describe('platform landing page', () => {
     expect(html).not.toContain('class="price"');
   });
 
+  it('on the panel origin links stay relative, and a signed-in merchant gets a link to the panel', () => {
+    const html = renderLanding({ plans: PLANS, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'http://localhost:4200', signedIn: true });
+    expect(html).toContain('href="/start"');
+    expect(html).toContain('Przejdź do panelu');
+    expect(html).not.toContain('Zaloguj się</a>');
+    expect(html).toContain('href="/rejestracja"');
+  });
+
   it('says nothing about fees when a plan takes a share of sales', () => {
     const plans = { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] };
     const html = renderLanding({ plans, templates: TEMPLATES, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });

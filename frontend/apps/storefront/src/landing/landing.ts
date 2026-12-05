@@ -55,9 +55,13 @@ export function platformLanding(options: LandingOptions) {
     if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
     void (async () => {
       try {
-        const html = renderLanding({ plans: await loadPlans(), templates, panelUrl: options.panelUrl, cssVersion,
-          origin: `${req.protocol}://${req.get('host') ?? req.hostname}` });
-        res.setHeader('Cache-Control', 'public, max-age=300');
+        const host = req.get('host') ?? req.hostname;
+        // Opened through the panel itself (its "/" in development): links stay on the same origin
+        const panelUrl = hostOf(options.panelUrl) === host.toLowerCase() ? '' : options.panelUrl;
+        const html = renderLanding({ plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`,
+          signedIn: hasPanelSession(req.headers.cookie) });
+        // Varies with the visitor's panel session (the header shows "Przejdź do panelu"), so never shared
+        res.setHeader('Cache-Control', 'private, no-cache');
         res.type('html').send(html);
       } catch (e) {
         next(e);
@@ -65,6 +69,22 @@ export function platformLanding(options: LandingOptions) {
     })();
   });
   return router;
+}
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the visitor has a merchant panel session cookie (sent only when the page is opened on the panel's origin).
+ * Only its presence is checked — it decides the header's link, never access to anything.
+ */
+function hasPanelSession(cookieHeader: string | undefined): boolean {
+  return (cookieHeader ?? '').split(';').some((c) => /^\s*(__Host-)?shopivo_session=./.test(c));
 }
 
 /** Cache-busting version of the page's stylesheet and script. */
@@ -163,7 +183,8 @@ function pricing(data: PlansResponse | null, panelUrl: string): string {
 
 const ARROW = '<span aria-hidden="true">↗</span>';
 
-export function renderLanding(d: { plans: PlansResponse | null; templates: { code: string; name: string; description: string }[]; panelUrl: string; cssVersion: string; origin: string }): string {
+export function renderLanding(d: { plans: PlansResponse | null; templates: { code: string; name: string; description: string }[]; panelUrl: string;
+  cssVersion: string; origin: string; signedIn?: boolean }): string {
   const panel = esc(d.panelUrl);
   const trial = d.plans?.plans.reduce((m, p) => Math.max(m, p.trialDays), 0) ?? 0;
   /** No plan takes a share of sales (fees.transaction_bps = 0 everywhere) — only then the page says so. */
@@ -183,9 +204,11 @@ export function renderLanding(d: { plans: PlansResponse | null; templates: { cod
 <header class="nav"><div class="wrap navin">${brand()}
   <nav class="navlinks" aria-label="Menu główne"><a href="#platforma">Kreator</a><a href="#szablony">Szablony</a><a href="#funkcje">Funkcje</a><a href="#integracje">Integracje</a><a href="#cennik">Cennik</a><a href="#faq">Pytania</a></nav>
   <details class="menu"><summary aria-label="Menu"><span aria-hidden="true">☰</span></summary>
-    <nav class="menulinks" aria-label="Menu główne (telefon)"><a href="#platforma">Kreator</a><a href="#szablony">Szablony</a><a href="#funkcje">Funkcje</a><a href="#integracje">Integracje</a><a href="#cennik">Cennik</a><a href="#faq">Pytania</a><a href="${panel}/logowanie">Zaloguj się</a></nav>
+    <nav class="menulinks" aria-label="Menu główne (telefon)"><a href="#platforma">Kreator</a><a href="#szablony">Szablony</a><a href="#funkcje">Funkcje</a><a href="#integracje">Integracje</a><a href="#cennik">Cennik</a><a href="#faq">Pytania</a>${d.signedIn ? '' : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav>
   </details>
-  <div class="navcta"><a class="login" href="${panel}/logowanie">Zaloguj się</a><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div>
+  <div class="navcta">${d.signedIn
+    ? `<a class="btn" href="${panel}/start">Przejdź do panelu ${ARROW}</a>`
+    : `<a class="login" href="${panel}/logowanie">Zaloguj się</a><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a>`}</div>
 </div></header>
 <main id="main">
 <section class="hero"><div class="wrap hero-grid"><div>
@@ -246,7 +269,7 @@ export function renderLanding(d: { plans: PlansResponse | null; templates: { cod
 <footer><div class="wrap"><div class="footgrid"><div>${brand(' light')}<p>Platforma e-commerce dla przedsiębiorców i marek.</p></div>
   <div><h3>Platforma</h3><a href="#platforma">Edytor wyglądu</a><a href="#funkcje">Funkcje</a><a href="#seo">SEO i marketing</a><a href="#cennik">Cennik</a></div>
   <div><h3>Rozwiązania</h3><a href="#szablony">Szablony sklepów</a><a href="#integracje">Integracje</a><a href="#start">Jak zacząć</a></div>
-  <div><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a><a href="${panel}/logowanie">Zaloguj się</a><a href="#faq">Pytania</a></div></div>
+  <div><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="#faq">Pytania</a></div></div>
   <div class="footbottom"><span>© ${new Date().getFullYear()} Sklepo</span><span>Polska · PLN</span></div></div></footer>
 </body></html>`;
 }

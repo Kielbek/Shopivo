@@ -4,8 +4,10 @@ import { startRedirect } from './features/onboarding/start';
 import { unsavedChangesGuard } from './shared/unsaved-guard';
 
 export const routes: Routes = [
-  // "/" decides where the user starts (onboarding, single store or store picker) — must precede the auth layout.
-  { path: '', pathMatch: 'full', canActivate: [authGuard, startRedirect], children: [] },
+  // A full page load of "/" is Sklepo's home page (served by the storefront server, proxied in development); inside
+  // the app "/" leads to /start, which decides where the user starts (onboarding, single store or store picker).
+  { path: '', pathMatch: 'full', redirectTo: 'start' },
+  { path: 'start', canActivate: [authGuard, startRedirect], children: [] },
   {
     path: '',
     loadComponent: () => import('./features/auth/auth-layout').then((m) => m.AuthLayout),

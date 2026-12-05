@@ -37,8 +37,9 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - integracje, które panel naprawdę oferuje, z ich logami;
   - „Załóż sklep” / „Zaloguj się” prowadzą do panelu (`SHOPIVO_PANEL_URL`).
   - Z makiety usunięte: miejsca na logo klientów, historie klientów, „Do ustalenia” w cenniku, okno „wersja demonstracyjna”, sekcja migracji (importu z innych platform jeszcze nie ma).
+  - **Lokalnie pod `http://localhost:4200/`:** serwer deweloperski panelu (`frontend/proxy.panel.json`) przekazuje samo `/` i `/_sklepo/*` do serwera witryny (port 4000), więc landing otwiera się pod adresem panelu, a jego linki prowadzą do `/rejestracja` i `/logowanie` na tym samym adresie. Zalogowany sprzedawca widzi w nagłówku „Przejdź do panelu”. W panelu „gdzie zacząć” (kreator pierwszego sklepu, jeden sklep albo lista sklepów) przeniesione z `/` na `/start` — nawigacja wewnątrz panelu do `/` prowadzi tam jak dotąd.
   - Menu na telefonie działa bez skryptów (`<details>`); jedyny skrypt (`/_sklepo/landing.js`) zamyka je po wyborze linku. Brak skryptów w treści (CSP bez zmian).
-- **Testy:** witryna 37/37 (w tym 4 nowe dla landingu: tylko domena platformy, prawdziwe ceny i linki, brak cen bez API, brak hasła o prowizji przy planie z prowizją), panel 96/96, admin 3/3. Sprawdzone w przeglądarce: landing 1440 i 1000 px oraz iPhone 13 (menu, brak poziomego przewijania, brak błędów), sklep na subdomenie dalej pokazuje swój szablon, logo w panelu i na logowaniu.
+- **Testy:** witryna 38/38 (w tym 5 nowych dla landingu: tylko domena platformy, prawdziwe ceny i linki, brak cen bez API, brak hasła o prowizji przy planie z prowizją), panel 96/96, admin 3/3. Sprawdzone w przeglądarce: landing 1440 i 1000 px oraz iPhone 13 (menu, brak poziomego przewijania, brak błędów), sklep na subdomenie dalej pokazuje swój szablon, logo w panelu i na logowaniu.
 
 ## Sekcje kampanii własne w każdym szablonie (2026-12-05)
 

@@ -1,16 +1,16 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { LogoComponent } from '@shopivo/shared-ui';
 
 /** Sign-in, registration and token flows: a quiet full page with one narrow column — no card. */
 @Component({
   selector: 'sv-auth-layout',
-  imports: [RouterOutlet, RouterLink, LogoComponent],
+  imports: [RouterOutlet, LogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-dvh flex-col bg-[#F7F8F5]">
       <header class="flex h-16 items-center px-5 sm:px-8">
-        <a routerLink="/" aria-label="Sklepo — strona główna panelu"><sv-logo /></a>
+        <a href="/" aria-label="Sklepo — strona główna"><sv-logo /></a>
       </header>
       <main class="flex flex-1 justify-center px-5 pb-16 pt-6 sm:pt-[9vh]">
         <div class="w-full max-w-[440px]"><router-outlet /></div>
