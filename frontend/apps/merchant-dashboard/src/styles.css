@@ -25,8 +25,22 @@ sv-overview-page a[sv-button]:not([disabled]):hover,
 sv-overview-page button[sv-button]:not([disabled]):hover {
   border-color: #793ef5;
 }
+/* Black at rest; a moving brand gradient sweeps across primary actions on hover. */
+sv-overview-page :is(a,button)[sv-button].bg-night:not([disabled]),
+sv-overview-page .overview-action {
+  background-image: linear-gradient(110deg, #080808 0%, #080808 34%, #4e60f5 50%, #793ef5 63%, #b73ceb 75%, #eb259d 88%, #c92c50 100%);
+  background-size: 300% 100%;
+  background-position: left center;
+  transition: background-position 420ms ease, color 180ms ease;
+}
 sv-overview-page :is(a,button)[sv-button].bg-night:not([disabled]):hover,
 sv-overview-page .overview-action:hover {
-  background: #593ee5;
+  background-position: right center;
   color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  sv-overview-page :is(a,button)[sv-button].bg-night,
+  sv-overview-page .overview-action {
+    transition: none;
+  }
 }
