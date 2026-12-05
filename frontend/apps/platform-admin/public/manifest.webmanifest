@@ -1,6 +1,6 @@
 {
-  "name": "Shopivo — administracja",
-  "short_name": "Shopivo Admin",
+  "name": "Sklepo — administracja",
+  "short_name": "Sklepo Admin",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F2F3F0",

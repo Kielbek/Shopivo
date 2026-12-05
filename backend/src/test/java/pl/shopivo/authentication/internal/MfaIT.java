@@ -22,7 +22,7 @@ class MfaIT extends IntegrationTest {
         var setup = client.post("/api/v1/account/mfa/totp/setup", null);
         assertThat(setup.status()).isEqualTo(200);
         String secret = setup.json().get("secret").asString();
-        assertThat(setup.json().get("otpauthUri").asString()).startsWith("otpauth://totp/Shopivo%3A").contains("issuer=Shopivo");
+        assertThat(setup.json().get("otpauthUri").asString()).startsWith("otpauth://totp/Sklepo%3A").contains("issuer=Sklepo");
 
         var wrong = client.post("/api/v1/account/mfa/totp/confirm", Map.of("code", "000000"));
         assertThat(wrong.code()).isEqualTo("MFA_CODE_INVALID");

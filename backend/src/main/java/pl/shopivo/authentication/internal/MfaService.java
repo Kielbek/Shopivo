@@ -67,8 +67,8 @@ public class MfaService {
         totps.findById(userId).ifPresentOrElse(t -> t.replaceSecret(encrypted),
                 () -> totps.save(new MfaTotpEntity(userId, encrypted)));
         String base32 = Totp.toBase32(secret);
-        String label = URLEncoder.encode("Shopivo:" + user.email(), StandardCharsets.UTF_8).replace("+", "%20");
-        String uri = "otpauth://totp/" + label + "?secret=" + base32 + "&issuer=Shopivo&algorithm=SHA1&digits="
+        String label = URLEncoder.encode("Sklepo:" + user.email(), StandardCharsets.UTF_8).replace("+", "%20");
+        String uri = "otpauth://totp/" + label + "?secret=" + base32 + "&issuer=Sklepo&algorithm=SHA1&digits="
                 + Totp.DIGITS + "&period=" + Totp.PERIOD_SECONDS;
         return new TotpSetup(base32, uri);
     }

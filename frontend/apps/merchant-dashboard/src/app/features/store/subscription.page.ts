@@ -121,7 +121,7 @@ type Dialog =
       </sv-card>
 
       @if (!s.paymentsAvailable && canManage) {
-        <sv-alert tone="warning" class="mt-4">Płatności za subskrypcje są chwilowo niedostępne. Spróbuj później lub skontaktuj się z obsługą Shopivo.</sv-alert>
+        <sv-alert tone="warning" class="mt-4">Płatności za subskrypcje są chwilowo niedostępne. Spróbuj później lub skontaktuj się z obsługą Sklepo.</sv-alert>
       }
       @if (!canManage) {
         <sv-alert tone="info" class="mt-4">Subskrypcją zarządza właściciel sklepu.</sv-alert>

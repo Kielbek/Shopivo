@@ -52,7 +52,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
               <svg [lucideIcon]="placeholders() ? icons.legal : icons.check" [size]="18" /></span>
             <div class="min-w-0 flex-1">
               <h2 id="legal-panel" class="text-[15px] font-semibold text-ink">Dokument prawny ze wzoru</h2>
-              <p class="mt-0.5 text-[13px] text-ink-soft">Wzór wypełniamy danymi Twojej firmy. Shopivo nie świadczy porad prawnych — przeczytaj go i dostosuj do swojej
+              <p class="mt-0.5 text-[13px] text-ink-soft">Wzór wypełniamy danymi Twojej firmy. Sklepo nie świadczy porad prawnych — przeczytaj go i dostosuj do swojej
                 działalności (najlepiej z prawnikiem).</p>
               @if (placeholders()) {
                 <p class="mt-3 text-[13px] text-warning-ink"><strong class="font-semibold">Do uzupełnienia ({{ placeholders() }}):</strong> {{ missingItems().join(' · ') }}</p>

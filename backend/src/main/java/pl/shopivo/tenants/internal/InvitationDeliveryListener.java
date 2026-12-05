@@ -61,7 +61,7 @@ class InvitationDeliveryListener {
                 }
                 String token = Tokens.newToken();
                 inv.reissue(Tokens.sha256(token), Instant.now().plus(TenantInvitations.VALIDITY));
-                String storeName = tenants.findById(event.tenantId()).map(TenantEntity::getName).orElse("Shopivo");
+                String storeName = tenants.findById(event.tenantId()).map(TenantEntity::getName).orElse("Sklepo");
                 String inviter = users.findById(inv.getInvitedBy()).map(UserView::fullName).orElse("Zespół sklepu");
                 String link = UriComponentsBuilder.fromUriString(properties.appUrl()).path("/zaproszenie")
                         .queryParam("token", token).build().toUriString();

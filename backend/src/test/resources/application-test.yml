@@ -3,7 +3,7 @@ shopivo:
   app-url: https://app.shopivo.test
   admin-url: https://admin.shopivo.test
   mail:
-    from: "Shopivo <no-reply@shopivo.test>"
+    from: "Sklepo <no-reply@shopivo.test>"
   security:
     cookie-secure: true
     # Enforcement itself is covered by PlatformStaffMfaIT.

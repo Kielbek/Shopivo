@@ -108,7 +108,7 @@ public class SubscriptionEngine {
                 ? s.getTrialEndsAt() : now;
         long couponDiscount = couponDiscount(s, price.getAmountMinor(), interval);
         ChargeEntity charge = newCharge(s, Kind.INITIAL, plan, price, start, couponDiscount,
-                "Subskrypcja Shopivo — plan " + plan.getName() + " (" + label(interval) + ")", now.plus(Duration.ofDays(3)));
+                "Subskrypcja Sklepo — plan " + plan.getName() + " (" + label(interval) + ")", now.plus(Duration.ofDays(3)));
         record(s, "CHECKOUT_STARTED", s.getStatus(), s.getStatus(), plan.getCode(), charge.getNumber());
         return settleIfFree(s, charge);
     }
@@ -334,7 +334,7 @@ public class SubscriptionEngine {
         PriceEntity price = prices.findById(priceId).orElseThrow();
         long discount = couponDiscount(s, price.getAmountMinor(), price.getInterval());
         ChargeEntity charge = newCharge(s, Kind.RENEWAL, plan, price, start, discount,
-                "Odnowienie subskrypcji Shopivo — plan " + plan.getName() + " (" + label(price.getInterval()) + ")", start);
+                "Odnowienie subskrypcji Sklepo — plan " + plan.getName() + " (" + label(price.getInterval()) + ")", start);
         record(s, "RENEWAL_ISSUED", s.getStatus(), s.getStatus(), plan.getCode(), charge.getNumber());
         ChargeEntity settled = settleIfFree(s, charge);
         if (settled.getStatus() == ChargeEntity.Status.OPEN) {

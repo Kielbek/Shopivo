@@ -317,7 +317,7 @@ public class CarrierAccounts {
         CarrierAdapter adapter = adapter(carrierId);
         if (!adapter.descriptor().oauth()) throw new BusinessRuleException("NOT_OAUTH", "Ten przewoźnik wymaga danych dostępowych.");
         if (!adapter.descriptor().available()) {
-            throw new BusinessRuleException("CARRIER_NOT_CONFIGURED", adapter.descriptor().name() + " nie jest jeszcze dostępna na platformie Shopivo.");
+            throw new BusinessRuleException("CARRIER_NOT_CONFIGURED", adapter.descriptor().name() + " nie jest jeszcze dostępna na platformie Sklepo.");
         }
         byte[] bytes = new byte[32];
         new java.security.SecureRandom().nextBytes(bytes);

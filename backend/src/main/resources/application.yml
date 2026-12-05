@@ -124,7 +124,7 @@ shopivo:
   app-url: ${SHOPIVO_APP_URL:http://localhost:4200}
   admin-url: ${SHOPIVO_ADMIN_URL:http://localhost:4300}
   mail:
-    from: ${SHOPIVO_MAIL_FROM:Shopivo <no-reply@shopivo.localhost>}
+    from: ${SHOPIVO_MAIL_FROM:Sklepo <no-reply@shopivo.localhost>}
   security:
     cookie-secure: ${SHOPIVO_COOKIE_SECURE:true}
     require-platform-staff-mfa: ${SHOPIVO_REQUIRE_STAFF_MFA:true}

@@ -107,7 +107,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     }
 
     <sv-dialog heading="Zaproś osobę do zespołu" [open]="inviteOpen()" (closed)="closeInvite()">
-      <p>Wyślemy zaproszenie e-mailem. Osoba bez konta Shopivo utworzy je po kliknięciu w link.</p>
+      <p>Wyślemy zaproszenie e-mailem. Osoba bez konta Sklepo utworzy je po kliknięciu w link.</p>
       <form [formGroup]="inviteForm" (ngSubmit)="invite()" id="invite-form" class="mt-4 space-y-4 text-ink" novalidate>
         @if (inviteError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
         <sv-field label="Adres e-mail" for="invite-email" [error]="inviteEmailError()">

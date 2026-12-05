@@ -1,5 +1,5 @@
 /**
- * Ready-made category graphics: original flat Shopivo motifs (same style as the panel illustrations) on a pastel
+ * Ready-made category graphics: original flat Sklepo motifs (same style as the panel illustrations) on a pastel
  * background. They are rendered in the browser to a PNG and uploaded like any category photo, so the storefront
  * gets the usual image variants. Motifs are drawn in a 200×200 box.
  */

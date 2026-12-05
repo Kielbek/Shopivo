@@ -26,7 +26,7 @@ import { PASSWORD_MIN_LENGTH } from '../../shared/validators';
       </p>
       <a sv-button variant="secondary" class="mt-8" routerLink="/logowanie">Przejdź do logowania</a>
     } @else {
-      <h1 class="text-[30px] font-semibold leading-[38px] tracking-[-0.02em] text-ink">Załóż konto w Shopivo</h1>
+      <h1 class="text-[30px] font-semibold leading-[38px] tracking-[-0.02em] text-ink">Załóż konto w Sklepo</h1>
       <p class="mt-2 text-[14px] text-ink-soft">Masz już konto? <a routerLink="/logowanie" class="sv-link font-medium">Zaloguj się</a></p>
 
       @if (providers().includes('google')) {

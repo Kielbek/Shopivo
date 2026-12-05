@@ -10,13 +10,13 @@ import { LogoComponent } from '@shopivo/shared-ui';
   template: `
     <div class="flex min-h-dvh flex-col bg-[#F7F8F5]">
       <header class="flex h-16 items-center px-5 sm:px-8">
-        <a routerLink="/" aria-label="Shopivo — strona główna panelu"><sv-logo /></a>
+        <a routerLink="/" aria-label="Sklepo — strona główna panelu"><sv-logo /></a>
       </header>
       <main class="flex flex-1 justify-center px-5 pb-16 pt-6 sm:pt-[9vh]">
         <div class="w-full max-w-[440px]"><router-outlet /></div>
       </main>
       <footer class="flex flex-wrap justify-center gap-x-5 gap-y-1 px-6 pb-6 text-[12px] text-ink-muted">
-        <span>© Shopivo</span><span>Platforma sklepów internetowych</span>
+        <span>© Sklepo</span><span>Platforma sklepów internetowych</span>
       </footer>
     </div>
   `,

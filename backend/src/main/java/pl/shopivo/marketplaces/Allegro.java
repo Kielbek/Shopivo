@@ -86,7 +86,7 @@ public class Allegro {
 
     private void requireAvailable() {
         if (!api.configured()) {
-            throw new BusinessRuleException("ALLEGRO_NOT_AVAILABLE", "Integracja z Allegro nie jest jeszcze włączona na platformie (brak klucza aplikacji Shopivo w Allegro).");
+            throw new BusinessRuleException("ALLEGRO_NOT_AVAILABLE", "Integracja z Allegro nie jest jeszcze włączona na platformie (brak klucza aplikacji Sklepo w Allegro).");
         }
     }
 

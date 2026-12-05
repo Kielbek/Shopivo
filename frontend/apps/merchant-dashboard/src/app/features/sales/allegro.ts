@@ -37,7 +37,7 @@ import { StoreContext } from '../store/store-context';
           @if (result() === 'anulowano') {<sv-alert tone="warning" class="mt-3">Logowanie do Allegro przerwano — konto nie zostało połączone.</sv-alert>}
           @if (result() === 'blad') {<sv-alert tone="error" class="mt-3">Allegro nie wydało dostępu. Spróbuj połączyć jeszcze raz.</sv-alert>}
           @if (!s.available) {
-            <p class="mt-4 rounded-[10px] bg-canvas px-4 py-3 text-[13px] text-ink-soft">Integracja z Allegro czeka na włączenie na platformie Shopivo (rejestracja aplikacji Shopivo w Allegro).
+            <p class="mt-4 rounded-[10px] bg-canvas px-4 py-3 text-[13px] text-ink-soft">Integracja z Allegro czeka na włączenie na platformie Sklepo (rejestracja aplikacji Sklepo w Allegro).
               Do tego czasu możesz sprzedawać na Allegro przez
               <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje', 'baselinker']">BaseLinkera</a>.</p>
           } @else if (!s.connected) {

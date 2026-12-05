@@ -202,7 +202,7 @@ interface CategoryForm {
                     <span class="block w-24 shrink-0 self-start overflow-hidden rounded-[10px] border border-line leading-[0]" [innerHTML]="artPreview(artMotif(), artBg())"></span>
                     <div class="min-w-0 flex-1">
                       <p class="text-[13px] font-medium text-ink">{{ artMotif().label }}</p>
-                      <p class="mt-0.5 text-[12px] text-ink-muted">Płaska grafika w stylu Shopivo, w formacie kafelka kategorii (4:5). Zapiszemy ją jako zdjęcie kategorii — możesz ją później zmienić.</p>
+                      <p class="mt-0.5 text-[12px] text-ink-muted">Płaska grafika w stylu Sklepo, w formacie kafelka kategorii (4:5). Zapiszemy ją jako zdjęcie kategorii — możesz ją później zmienić.</p>
                       <div class="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Kolor tła">
                         @for (bg of backgrounds; track bg.id) {
                           <button type="button" role="radio" class="size-7 rounded-full border-2 transition-transform hover:scale-110" [style.background]="bg.color"

@@ -1,6 +1,6 @@
 {
-  "name": "Shopivo — panel sklepu",
-  "short_name": "Shopivo",
+  "name": "Sklepo — panel sklepu",
+  "short_name": "Sklepo",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F2F3F0",

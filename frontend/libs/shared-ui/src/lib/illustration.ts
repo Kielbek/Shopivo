@@ -6,7 +6,7 @@ export type IllustrationName = 'brands' | 'customers' | 'products' | 'orders' | 
   | 'search' | 'products-active' | 'products-draft' | 'products-archived' | 'stock-ok' | 'reviews-pending' | 'reviews-approved' | 'reviews-rejected' | 'newsletter-confirmed' | 'newsletter-pending' | 'newsletter-unsubscribed' | 'page-published' | 'page-draft' | 'receipts' | 'audit';
 
 /**
- * Flat spot illustrations for first-time empty states (original Shopivo artwork: soft grey disc, simple shapes,
+ * Flat spot illustrations for first-time empty states (original Sklepo artwork: soft grey disc, simple shapes,
  * brand greens with a warm orange accent). Decorative only — hidden from assistive technology.
  */
 @Component({

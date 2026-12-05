@@ -45,7 +45,7 @@ public class EmailTemplates {
     private static String extract(String html, String start, String end) {
         int s = html.indexOf(start);
         int e = html.indexOf(end, s + 1);
-        return s >= 0 && e > s ? html.substring(s + start.length(), e) : "Shopivo";
+        return s >= 0 && e > s ? html.substring(s + start.length(), e) : "Sklepo";
     }
 
     static String toText(String html) {

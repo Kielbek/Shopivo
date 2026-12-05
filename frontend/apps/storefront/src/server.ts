@@ -2,6 +2,7 @@ import { createNodeRequestHandler, isMainModule } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
 import { templateEngine } from './engine/routes';
+import { platformLanding } from './landing/landing';
 import { statusPage } from './engine/status-page';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -168,6 +169,14 @@ app.use((req, res, next) => {
   ].join('; '));
   next();
 });
+
+/**
+ * Sklepo's own home page on the platform's main domain (store subdomains and custom domains never match it). The
+ * domain is the backend's SHOPIVO_PLATFORM_DOMAIN; sign-up and sign-in links lead to the merchant panel.
+ */
+const PLATFORM_DOMAIN = (process.env['SHOPIVO_PLATFORM_DOMAIN'] ?? 'shopivo.localhost').toLowerCase();
+const PANEL_URL = (process.env['SHOPIVO_PANEL_URL'] ?? PANEL_ORIGINS[0] ?? 'http://localhost:4200').replace(/\/+$/, '');
+app.use(platformLanding({ apiOrigin, platformDomain: PLATFORM_DOMAIN, panelUrl: PANEL_URL, staticDir: browserDistFolder }));
 
 // Every store page is rendered by the template engine from the store's template package (templates/<name>/).
 app.use(templateEngine(apiOrigin).router);

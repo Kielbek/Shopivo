@@ -22,6 +22,24 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Marka Sklepo i strona główna platformy (2026-12-05)
+
+- **Nowa nazwa i logo.** Wszędzie, gdzie sprzedawca, klient albo admin widzą nazwę platformy, jest teraz **Sklepo**:
+  - logo „sklepo.” z kolorowym, zaokrąglonym znakiem (pomarańcz → róż → fiolet → niebieski; `sv-logo`, sam znak w zwiniętej nawigacji);
+  - ikony aplikacji (favicon, ikony PWA, apple-touch) w panelu i adminie, nazwy w manifestach i tytułach kart;
+  - teksty panelu i admina, szablony e-maili, nadawca maili (`Sklepo <…>`), opisy płatności za subskrypcję, wystawca kodów 2FA (nowe parowania);
+  - migracja **V36** zmienia opis planu Starter („adres w domenie Sklepo”), tylko jeśli admin go nie zmienił.
+  - Bez zmian zostały nazwy techniczne (pakiety `pl.shopivo`, `@shopivo/*`, zmienne `SHOPIVO_*`, ciasteczka, domeny developerskie), żeby nie psuć wdrożeń i sesji.
+- **Landing platformy** (`frontend/apps/storefront/src/landing/landing.ts`) — układ z projektu „sklepo.”, renderowany przez serwer witryny pod domeną główną (`SHOPIVO_PLATFORM_DOMAIN`, `www.` i lokalnie `localhost`). Wszystko na nim jest prawdziwe:
+  - cennik z `/api/v1/plans` (ceny netto + VAT, cena roczna, limity i funkcje planu, dni próbne; cache 5 min); bez odpowiedzi API — link do panelu zamiast cen;
+  - hasło „bez prowizji” tylko wtedy, gdy żaden plan nie ma prowizji (`fees.transaction_bps = 0`);
+  - szablony z pakietów `templates/` (nazwa, opis) ze zrzutami stron głównych sklepów testowych;
+  - integracje, które panel naprawdę oferuje, z ich logami;
+  - „Załóż sklep” / „Zaloguj się” prowadzą do panelu (`SHOPIVO_PANEL_URL`).
+  - Z makiety usunięte: miejsca na logo klientów, historie klientów, „Do ustalenia” w cenniku, okno „wersja demonstracyjna”, sekcja migracji (importu z innych platform jeszcze nie ma).
+  - Menu na telefonie działa bez skryptów (`<details>`); jedyny skrypt (`/_sklepo/landing.js`) zamyka je po wyborze linku. Brak skryptów w treści (CSP bez zmian).
+- **Testy:** witryna 37/37 (w tym 4 nowe dla landingu: tylko domena platformy, prawdziwe ceny i linki, brak cen bez API, brak hasła o prowizji przy planie z prowizją), panel 96/96, admin 3/3. Sprawdzone w przeglądarce: landing 1440 i 1000 px oraz iPhone 13 (menu, brak poziomego przewijania, brak błędów), sklep na subdomenie dalej pokazuje swój szablon, logo w panelu i na logowaniu.
+
 ## Sekcje kampanii własne w każdym szablonie (2026-12-05)
 
 - **Koniec wspólnych sekcji.** Odliczanie do premiery, baner kampanii i pasek darmowej dostawy nie są już wspólnymi plikami z `templates/_shared/sections` (usunięte). Każdy szablon (Velmira, Nordivo, Lullora, Bawiloo) ma własne pliki w `sections/`: własny układ, czcionki, kształty, nazwy i teksty domyślne. Opis każdej wersji: `docs/TEMPLATE_FORMAT.md`.

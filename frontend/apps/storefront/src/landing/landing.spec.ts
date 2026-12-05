@@ -1,0 +1,56 @@
+import { isPlatformHost, renderLanding } from './landing';
+
+const PLANS = {
+  plans: [
+    { code: 'STARTER', name: 'Starter', description: 'Na start.', trialDays: 14,
+      prices: [{ interval: 'MONTH' as const, currency: 'PLN', amountMinor: 7900, monthlyAmountMinor: 7900 },
+        { interval: 'YEAR' as const, currency: 'PLN', amountMinor: 79000, monthlyAmountMinor: 6583 }],
+      entitlements: { 'products.max': '100', 'staff.max': '2', 'storage.max_mb': '1024', 'orders.monthly.fair_use': '-1', 'fees.transaction_bps': '0', 'domains.custom': 'false', 'integrations.external': 'true' } },
+  ],
+  entitlements: [{ key: 'domains.custom', label: 'Własna domena', kind: 'FEATURE' as const }, { key: 'integrations.external', label: 'Integracje zewnętrzne', kind: 'FEATURE' as const }],
+  vatRateBps: 2300,
+  currency: 'PLN',
+};
+const TEMPLATES = [{ code: 'velmira', name: 'Velmira', description: 'Spokojny sklep z kosmetykami.' }];
+
+describe('platform landing page', () => {
+  it('is served only on the platform domain, never on a store host', () => {
+    expect(isPlatformHost('sklepo.pl', 'sklepo.pl')).toBe(true);
+    expect(isPlatformHost('www.sklepo.pl', 'sklepo.pl')).toBe(true);
+    expect(isPlatformHost('localhost', 'sklepo.pl')).toBe(true);
+    expect(isPlatformHost('moj-sklep.sklepo.pl', 'sklepo.pl')).toBe(false);
+    expect(isPlatformHost('sklep-klienta.pl', 'sklepo.pl')).toBe(false);
+  });
+
+  it('shows the real plans, templates and links to the merchant panel', () => {
+    const html = renderLanding({ plans: PLANS, templates: TEMPLATES, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    expect(html).toContain('79 zł');
+    expect(html).toContain('rocznie 790 zł');
+    expect(html).toContain('+ 23% VAT');
+    expect(html).toContain('Do 100 produktów');
+    expect(html).toContain('Zamówienia bez limitu');
+    expect(html).toContain('Integracje zewnętrzne');
+    expect(html).not.toContain('Własna domena</li>');
+    expect(html).toContain('Wypróbuj 14 dni za darmo');
+    expect(html).toContain('bez prowizji od sprzedaży');
+    expect(html).toContain('/_sklepo/szablony/velmira.webp');
+    expect(html).toContain('href="https://panel.sklepo.pl/rejestracja"');
+    expect(html).toContain('href="https://panel.sklepo.pl/logowanie"');
+    // Nothing from the mock-up: no placeholders, no demo dialog, no inline scripts
+    expect(html).not.toMatch(/logo 0\d|Do ustalenia|demonstracyjn|do uzupełnienia/i);
+    expect(html).not.toMatch(/<script>(?!<\/script>)/);
+  });
+
+  it('without the plan list it links to the panel instead of showing prices, and makes no fee claim', () => {
+    const html = renderLanding({ plans: null, templates: TEMPLATES, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    expect(html).toContain('Aktualne plany i ceny zobaczysz po założeniu konta');
+    expect(html).not.toContain('bez prowizji');
+    expect(html).not.toContain('class="price"');
+  });
+
+  it('says nothing about fees when a plan takes a share of sales', () => {
+    const plans = { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] };
+    const html = renderLanding({ plans, templates: TEMPLATES, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    expect(html).not.toMatch(/prowizji/);
+  });
+});

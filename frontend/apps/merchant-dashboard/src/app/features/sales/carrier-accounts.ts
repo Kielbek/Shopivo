@@ -68,7 +68,7 @@ interface Pick { on: boolean; price: string; name: string; }
                   <span class="text-[12.5px] text-ink-muted">Podgląd — zmiany wymagają uprawnień do ustawień.</span>
                 } @else if (c.oauth) {
                   @if (!c.available) {
-                    <span class="text-[12.5px] text-ink-muted">Wymaga skonfigurowania aplikacji {{ c.name }} na platformie Shopivo.</span>
+                    <span class="text-[12.5px] text-ink-muted">Wymaga skonfigurowania aplikacji {{ c.name }} na platformie Sklepo.</span>
                   } @else {
                     <button sv-button size="sm" [variant]="acc ? 'secondary' : 'primary'" [loading]="busy() === c.id + ':connect'" (click)="connect(c)">
                       {{ acc ? 'Połącz ponownie' : 'Połącz konto' }} <svg [lucideIcon]="icons.external" /></button>

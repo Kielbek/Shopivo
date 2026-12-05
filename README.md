@@ -1,4 +1,4 @@
-# Shopivo
+# Sklepo (kod: Shopivo)
 
 Wielodzierżawna platforma SaaS do tworzenia sklepów internetowych (rynek polski). Modularny monolit
 Spring Boot 4 + Angular 22, PostgreSQL z Row Level Security, Redis.

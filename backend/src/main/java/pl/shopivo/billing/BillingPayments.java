@@ -46,7 +46,7 @@ public class BillingPayments {
     public CreatedPayment create(PaymentSpec spec) {
         var provider = providers.findActive().filter(p -> p.isEnabled())
                 .orElseThrow(() -> new GatewayException(
-                        "Płatności za subskrypcje nie są jeszcze skonfigurowane. Skontaktuj się z obsługą Shopivo."));
+                        "Płatności za subskrypcje nie są jeszcze skonfigurowane. Skontaktuj się z obsługą Sklepo."));
         var gateway = gateways.get(provider.getProvider());
         String notifyUrl = properties.publicApiUrl() + "/api/v1/webhooks/billing/" + provider.getProvider();
         PaymentLink link = gateway.createPayment(credentials.context(provider), new PaymentRequest(spec.externalId(),

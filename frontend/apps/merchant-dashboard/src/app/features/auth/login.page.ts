@@ -17,7 +17,7 @@ const OAUTH_ERRORS: Record<string, string> = {
   imports: [ReactiveFormsModule, RouterLink, AlertComponent, ButtonComponent, FieldComponent, PasswordRevealComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="text-[30px] font-semibold leading-[38px] tracking-[-0.02em] text-ink">Zaloguj się do Shopivo</h1>
+    <h1 class="text-[30px] font-semibold leading-[38px] tracking-[-0.02em] text-ink">Zaloguj się do Sklepo</h1>
     <p class="mt-2 text-[14px] text-ink-soft">Nie masz konta? <a routerLink="/rejestracja" class="sv-link font-medium">Załóż sklep za darmo</a></p>
 
     @if (providers().includes('google')) {
