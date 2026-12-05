@@ -81,7 +81,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         </header>
 
         <main id="sv-main" class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
-          <div class="mx-auto w-full" [class]="narrow() ? 'max-w-[840px]' : 'max-w-[1600px]'"><ng-content /></div>
+          <div class="mx-auto w-full" [class]="narrow() ? 'max-w-[840px]' : 'max-w-[1360px]'"><ng-content /></div>
         </main>
       </div>
     </div>

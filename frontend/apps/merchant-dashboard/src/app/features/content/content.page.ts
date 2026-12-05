@@ -98,9 +98,9 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
       } @else if (entries.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać listy.</sv-alert></div>
       } @else if (!shown().length) {
-        <sv-empty-state [icon]="'pages'" [illustration]="query() || status() !== 'all' ? undefined : 'pages'"
-          [title]="query() || status() !== 'all' ? 'Brak wyników' : tab() === 'blog' ? 'Brak wpisów' : 'Brak stron'"
-          [description]="query() || status() !== 'all' ? 'Zmień wyszukiwanie lub filtr.' : tab() === 'blog' ? 'Wpisy na blogu pomagają klientom i wyszukiwarkom — opisz nowości, porady, kulisy pracy.' : 'Dodaj np. stronę „O nas” lub „Kontakt” — albo wybierz gotowy wzór powyżej.'">
+        <sv-empty-state [icon]="'pages'" [illustration]="query() ? 'search' : status() === 'PUBLISHED' ? 'page-published' : status() === 'DRAFT' ? 'page-draft' : 'pages'"
+          [title]="query() ? 'Brak wyników' : status() === 'PUBLISHED' ? (tab() === 'blog' ? 'Brak opublikowanych wpisów' : 'Brak opublikowanych stron') : status() === 'DRAFT' ? 'Brak szkiców' : tab() === 'blog' ? 'Brak wpisów' : 'Brak stron'"
+          [description]="query() ? 'Zmień wyszukiwaną frazę.' : status() === 'PUBLISHED' ? 'Opublikowane widzą klienci w sklepie — opublikuj szkic, gdy będzie gotowy.' : status() === 'DRAFT' ? 'Szkic zapisujesz, gdy treść nie jest jeszcze gotowa — klienci go nie widzą.' : tab() === 'blog' ? 'Wpisy na blogu pomagają klientom i wyszukiwarkom — opisz nowości, porady, kulisy pracy.' : 'Dodaj np. stronę „O nas” lub „Kontakt” — albo wybierz gotowy wzór powyżej.'">
           @if (canWrite && !query() && status() === 'all' && tab() === 'blog') {
             <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: 'POST' }"><svg [lucideIcon]="icons.plus" />Napisz pierwszy wpis</a>
           }

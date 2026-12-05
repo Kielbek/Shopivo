@@ -72,7 +72,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać klientów.</sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
         @if (filtersActive()) {
-          <sv-empty-state icon="search" title="Brak wyników" description="Zmień filtry lub wyszukiwaną frazę." />
+          <sv-empty-state icon="search" illustration="search" title="Brak wyników" description="Nikt nie pasuje do wyszukiwania lub filtrów — zmień je albo wyczyść." />
         } @else {
           <sv-empty-state icon="users" illustration="customers" title="Nie masz jeszcze klientów" description="Klienci pojawią się po pierwszych zamówieniach. Możesz też dodać ich ręcznie lub zaimportować z pliku CSV.">
             @if (canWrite) {

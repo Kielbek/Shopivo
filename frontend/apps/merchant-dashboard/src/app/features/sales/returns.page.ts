@@ -45,9 +45,8 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
     <sv-page-header title="Zwroty i reklamacje" description="Zgłoszenia klientów — przy każdej zmianie statusu klient dostaje e-mail." />
     <sv-section-tabs section="zamowienia" />
 
-    <sv-tabs class="mt-6" label="Status zgłoszeń" [tabs]="tabs" [active]="filter()" (activeChange)="setFilter($any($event))" />
-
-    <sv-card class="mt-4" [flush]="true">
+    <sv-card class="mt-6" [flush]="true">
+      <div class="border-b border-line px-5 py-3"><sv-tabs label="Status zgłoszeń" [tabs]="tabs" [active]="filter()" (activeChange)="setFilter($any($event))" /></div>
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="list" />
       } @else if (rows.error()) {

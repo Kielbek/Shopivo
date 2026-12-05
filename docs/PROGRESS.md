@@ -83,6 +83,8 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - nowa ilustracja promocji (czytelna metka z % i zegarem);
   - nowa ilustracja zespołu;
   - pusta zakładka promocji i brak zaproszeń w Zespole mają ilustrację, opis i przycisk akcji.
+- **Puste stany wszędzie z ilustracją (2026-12-05):** 15 nowych rysunków (wyszukiwanie bez wyników, produkty aktywne/szkice/archiwum, niski stan „wszystko w porządku”, opinie do moderacji/opublikowane/odrzucone, newsletter wg statusu, strony opublikowane/szkice, rachunki, dziennik zmian) — każda zakładka i filtr ma własny tekst i rysunek.
+- **Układ list:** zakładki statusu w Zwrotach i Opiniach są w nagłówku karty listy (jak w Zamówieniach i Produktach); treść panelu ma maks. 1360 px szerokości; pusty sklep nie pokazuje rzędu kafelków z samymi zerami (Produkty, Zamówienia).
 - **Testy:** panel 96/96; w przeglądarce sprawdzone 14 podstron (aktywna zakładka i pozycja w pasku bocznym), 0 błędów konsoli.
 
 ## Strony i blog — edytor jak w edytorze tekstu (2026-11-30)

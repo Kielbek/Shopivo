@@ -1,5 +1,6 @@
+import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -25,16 +26,15 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', AP
     <sv-section-tabs section="produkty" />
     <sv-alert tone="info" class="mt-6">Odrzucaj tylko opinie niezgodne z zasadami (np. obraźliwe, niedotyczące produktu, z danymi osobowymi).
       Ukrywanie opinii tylko dlatego, że są negatywne, jest niedozwoloną praktyką rynkową.</sv-alert>
-    <sv-tabs class="mt-4" label="Status opinii" [tabs]="tabs" [active]="tab()" (activeChange)="setTab($any($event))" />
-    <sv-card class="mt-5" [flush]="true">
+    <sv-card class="mt-4" [flush]="true">
+      <div class="border-b border-line px-5 py-3"><sv-tabs label="Status opinii" [tabs]="tabs" [active]="tab()" (activeChange)="setTab($any($event))" /></div>
       <div role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
         @if (reviews.isLoading() && !reviews.value()) {
           <sv-loading variant="table" [rows]="6" />
         } @else if (reviews.error()) {
           <div class="p-5"><sv-alert tone="error">Nie udało się wczytać opinii.</sv-alert></div>
         } @else if (!reviews.value()?.items?.length) {
-          <sv-empty-state icon="star" illustration="reviews" [title]="tab() === 'PENDING' ? 'Brak opinii do moderacji' : 'Brak opinii'"
-            description="Gdy klient oceni zakupiony produkt, opinia pojawi się tutaj." />
+          <sv-empty-state icon="star" [illustration]="empty().ill" [title]="empty().title" [description]="empty().text" />
         } @else {
           <ul>
             @for (r of reviews.value()!.items; track r.id) {
@@ -82,6 +82,12 @@ export class ReviewsPage {
   private readonly toast = inject(ToastService);
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly canWrite = this.ctx.can('CONTENT_WRITE');
+  protected readonly empty = computed<{ ill: IllustrationName; title: string; text: string }>(() => ({
+    PENDING: { ill: 'reviews-pending' as IllustrationName, title: 'Brak opinii do moderacji', text: 'Nowe opinie czekają tu na Twoją akceptację, zanim pojawią się w sklepie.' },
+    APPROVED: { ill: 'reviews-approved' as IllustrationName, title: 'Brak opublikowanych opinii', text: 'Zaakceptowane opinie widzą klienci na stronach produktów.' },
+    REJECTED: { ill: 'reviews-rejected' as IllustrationName, title: 'Brak odrzuconych opinii', text: 'Odrzucaj tylko opinie niezgodne z zasadami — nie dlatego, że są negatywne.' },
+  } as Record<string, { ill: IllustrationName; title: string; text: string }>)[this.tab()] ?? { ill: 'reviews', title: 'Brak opinii', text: 'Gdy klient oceni zakupiony produkt, opinia pojawi się tutaj.' });
+
   protected readonly tabs: TabOption[] = [
     { id: 'PENDING', label: 'Do moderacji' }, { id: 'APPROVED', label: 'Opublikowane' }, { id: 'REJECTED', label: 'Odrzucone' }, { id: 'ALL', label: 'Wszystkie' },
   ];

@@ -251,7 +251,7 @@ type Dialog =
             } @else if (charges.isLoading() && !charges.value()) {
               <sv-loading />
             } @else if (!charges.value()?.length) {
-              <sv-empty-state icon="receipt" title="Brak płatności" description="Tu pojawią się płatności za subskrypcję." />
+              <sv-empty-state icon="receipt" illustration="receipts" title="Brak płatności" description="Tu pojawią się płatności za subskrypcję." />
             } @else {
               <div class="overflow-x-auto px-5 pb-3">
                 <table class="sv-table min-w-[680px]">
@@ -292,7 +292,7 @@ type Dialog =
             } @else if (history.isLoading() && !history.value()) {
               <sv-loading />
             } @else if (!history.value()?.length) {
-              <sv-empty-state icon="audit" title="Brak zdarzeń" />
+              <sv-empty-state icon="audit" illustration="audit" title="Brak zdarzeń" description="Zmiany planu i płatności pojawią się tutaj." />
             } @else {
               <ol class="px-5 pb-4">
                 @for (h of history.value(); track $index) {

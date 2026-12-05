@@ -38,12 +38,14 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
     </sv-page-header>
     <sv-section-tabs section="zamowienia" />
 
+    @if (showStats()) {
     <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <sv-stat-card [loading]="stats.isLoading()" label="Nowe" icon="orders" tone="violet" [value]="stat('newOrders')" caption="Czekają na realizację" />
       <sv-stat-card [loading]="stats.isLoading()" label="W realizacji" icon="shipping" tone="blue" [value]="stat('processing')" caption="Do wysłania" />
       <sv-stat-card [loading]="stats.isLoading()" label="Nieopłacone" icon="alert" tone="orange" [value]="stat('unpaid')" caption="Przelewy w oczekiwaniu" />
       <sv-stat-card [loading]="stats.isLoading()" label="Sprzedaż 30 dni" icon="dollar" tone="green" [value]="revenue()" [caption]="ordersCaption()" />
     </div>
+    }
 
     <sv-card class="mt-4" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5">
@@ -176,6 +178,12 @@ export class OrdersPage {
   protected ordersCount(): string {
     return plural(this.rows.value()?.totalItems ?? 0, 'zamówienie', 'zamówienia', 'zamówień');
   }
+
+  /** A store with no orders yet shows no row of zeros — the list's own empty state says what comes next. */
+  protected readonly showStats = computed(() => {
+    const s = this.stats.value();
+    return this.stats.isLoading() || !s || s.newOrders + s.processing + s.unpaid + s.orders30d > 0 || (this.rows.value()?.totalItems ?? 1) > 0;
+  });
 
   protected stat(key: 'newOrders' | 'processing' | 'unpaid'): string | null {
     const s = this.stats.value();

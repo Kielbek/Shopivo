@@ -1,3 +1,4 @@
+import type { IllustrationName } from '@shopivo/shared-ui';
 import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
@@ -33,12 +34,14 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
     </sv-page-header>
     <sv-section-tabs section="produkty" />
 
+    @if (showStats()) {
     <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <sv-stat-card [loading]="stats.isLoading()" label="Produkty" icon="products" tone="blue" [value]="stat('products')" caption="Bez zarchiwizowanych" />
       <sv-stat-card [loading]="stats.isLoading()" label="Aktywne" icon="success" tone="green" [value]="stat('activeProducts')" caption="Widoczne w sklepie" />
       <sv-stat-card [loading]="stats.isLoading()" label="Niski stan" icon="inventory" tone="orange" [value]="stat('lowStockVariants')" caption="Warianty do uzupełnienia" />
       <sv-stat-card [loading]="stats.isLoading()" label="Brak w magazynie" icon="alert" tone="coral" [value]="stat('outOfStockVariants')" caption="Warianty niedostępne" />
     </div>
+    }
 
     <sv-card class="mt-4" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5">
@@ -76,7 +79,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać produktów.</sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
         @if (filtersActive()) {
-          <sv-empty-state icon="search" title="Brak wyników" description="Zmień filtry lub wyszukiwaną frazę." />
+          <sv-empty-state icon="search" [illustration]="filteredEmpty().ill" [title]="filteredEmpty().title" [description]="filteredEmpty().text" />
         } @else {
           <sv-empty-state icon="products" illustration="products" title="Nie masz jeszcze produktów" description="Dodaj pierwszy produkt — z wariantami, cenami i stanem magazynu.">
             @if (canWrite) {<a sv-button routerLink="nowy" class="mt-4"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>}
@@ -196,6 +199,16 @@ export class ProductsPage implements OnInit {
     { value: '', label: 'Wszystkie kategorie' },
     ...(this.categories.value() ?? []).map((c) => ({ value: c.id, label: ' '.repeat(c.depth) + c.name })),
   ]);
+  /** Empty list under a filter: the status tab (or "low stock") says what it is for; a search says "no results". */
+  protected readonly filteredEmpty = computed<{ ill: IllustrationName; title: string; text: string }>(() => {
+    if (this.query().trim() || this.categoryId()) return { ill: 'search', title: 'Brak wyników', text: 'Zmień wyszukiwaną frazę lub kategorię.' };
+    if (this.lowStock()) return { ill: 'stock-ok', title: 'Stany w porządku', text: 'Żaden wariant nie spadł poniżej progu niskiego stanu.' };
+    return ({
+      ACTIVE: { ill: 'products-active', title: 'Brak aktywnych produktów', text: 'Aktywne produkty widzą klienci w sklepie. Opublikuj szkic, aby trafił do sprzedaży.' },
+      DRAFT: { ill: 'products-draft', title: 'Brak szkiców', text: 'Szkic to produkt w przygotowaniu — klienci go nie widzą, dopóki go nie aktywujesz.' },
+      ARCHIVED: { ill: 'products-archived', title: 'Archiwum jest puste', text: 'Tu trafiają produkty wycofane ze sprzedaży — zostają w historii zamówień i możesz je przywrócić.' },
+    } as Record<string, { ill: IllustrationName; title: string; text: string }>)[this.statusTab()] ?? { ill: 'search', title: 'Brak wyników', text: 'Zmień filtry.' };
+  });
   protected readonly filtersActive = computed(() => !!this.query().trim() || !!this.categoryId() || this.lowStock() || this.statusTab() !== 'ALL');
   protected readonly allSelected = computed(() => {
     const items = this.rows.value()?.items ?? [];
@@ -211,6 +224,9 @@ export class ProductsPage implements OnInit {
   ngOnInit(): void {
     if (this.kategoria()) this.categoryId.set(this.kategoria()!);
   }
+
+  /** An empty catalogue shows no row of zeros — the list's own empty state says what to do. */
+  protected readonly showStats = computed(() => this.stats.isLoading() || (this.stats.value()?.products ?? 1) > 0);
 
   protected stat(key: 'products' | 'activeProducts' | 'lowStockVariants' | 'outOfStockVariants'): string | null {
     const s = this.stats.value();

@@ -1,3 +1,4 @@
+import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -65,7 +66,7 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: 'success' | 'info'
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać listy.</sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
         @if (query() || status()) {
-          <sv-empty-state icon="mail" title="Brak wyników" description="Zmień filtry." />
+          <sv-empty-state icon="mail" [illustration]="filteredEmpty().ill" [title]="filteredEmpty().title" [description]="filteredEmpty().text" />
         } @else {
           <sv-empty-state icon="mail" illustration="newsletter" title="Nikt jeszcze się nie zapisał"
             description="Formularz newslettera pokazuje się w stopce sklepu i w sekcji „Newsletter” na stronie głównej.">
@@ -125,6 +126,14 @@ export class NewsletterPage {
 
   protected readonly query = signal('');
   protected readonly status = signal<NewsletterStatus | null>(null);
+  protected readonly filteredEmpty = computed<{ ill: IllustrationName; title: string; text: string }>(() => {
+    if (this.query()) return { ill: 'search', title: 'Brak wyników', text: 'Żaden adres nie pasuje do wyszukiwania.' };
+    return ({
+      CONFIRMED: { ill: 'newsletter-confirmed', title: 'Brak potwierdzonych adresów', text: 'Adres trafia tu, gdy osoba kliknie link w e-mailu potwierdzającym.' },
+      PENDING: { ill: 'newsletter-pending', title: 'Nikt nie czeka na potwierdzenie', text: 'Tu są osoby, które zapisały się, ale nie kliknęły jeszcze linku z e-maila.' },
+      UNSUBSCRIBED: { ill: 'newsletter-unsubscribed', title: 'Nikt się nie wypisał', text: 'Wypisane adresy zostają tu jako dowód rezygnacji — nie wysyłaj do nich wiadomości.' },
+    } as Record<string, { ill: IllustrationName; title: string; text: string }>)[this.status() ?? ''] ?? { ill: 'search', title: 'Brak wyników', text: 'Zmień filtry.' };
+  });
   protected readonly page = signal(0);
   protected readonly toDelete = signal<NewsletterSubscriber | null>(null);
   protected readonly deleting = signal(false);

@@ -18,7 +18,7 @@ import { auditActionLabel } from '../../shared/audit-labels';
       } @else if (logs.error()) {
         <div class="px-5 pb-5"><sv-alert tone="error">Nie udało się wczytać dziennika.</sv-alert></div>
       } @else if (!logs.value()?.items?.length) {
-        <sv-empty-state icon="audit" title="Brak zdarzeń" />
+        <sv-empty-state icon="audit" illustration="audit" title="Brak zdarzeń" description="Tu zobaczysz, kto i kiedy zmienił ustawienia, produkty czy zamówienia." />
       } @else {
         <div class="overflow-x-auto px-5">
           <table class="sv-table min-w-[560px]">
