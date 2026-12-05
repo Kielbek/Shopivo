@@ -7,7 +7,7 @@ import {
 } from '@shopivo/api-client';
 import { DailySales, ORDER_STATUS_LABELS, OrderPaymentMethod, OrderStatus, PAYMENT_METHOD_LABELS, ReportSplit, ReportSummary } from '@shopivo/shared-models';
 import {
-  BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, LineChartComponent, MoneyPipe, PeriodPickerComponent, PeriodValue,
+  BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, IllustrationComponent, LineChartComponent, MoneyPipe, PeriodPickerComponent, PeriodValue,
   comparePeriod, daysBetween, formatMoney, icons, periodLabel, plural, refreshPeriod,
 } from '@shopivo/shared-ui';
 import { catchError, of } from 'rxjs';
@@ -48,7 +48,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
  */
 @Component({
   selector: 'sv-overview-page',
-  imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
+  imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, IllustrationComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display: block; --overview-border: #e5e5e5; --color-ink: #111; --color-ink-soft: #525252; --color-ink-muted: #666; --color-line: #e7e7e7; --color-canvas: #f6f6f6; --color-hover: #fafafa; --color-night: #080808; --color-night-3: #333; --color-neon: #111; --color-on-neon: #fff; }
@@ -66,8 +66,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     .overview-card a[sv-button], .overview-card button[sv-button] { min-height:36px; font-weight:600; }
     .overview-card a:focus-visible, .overview-card button:focus-visible { outline:2px solid #4e60f5; outline-offset:-2px; }
     .overview-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:28px 16px; text-align:center; color:#595959; font-size:13px; }
-    .overview-empty-icon { display:grid; place-items:center; width:48px; height:48px; flex:none; margin-bottom:5px; border:1px solid #e8e2f5; border-radius:14px; background:linear-gradient(145deg,#f1efff,#fff1f6); color:#6244d7; }
-    .overview-empty-icon svg { display:block; width:24px; height:24px; stroke:currentColor; flex:none; }
+    .overview-empty-art { width:132px; flex:none; margin-bottom:2px; }
     .overview-empty strong { color:#111; font-weight:600; }
     .overview-orders { container-type:inline-size; }
     .overview-order-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; }
@@ -275,7 +274,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <div class="px-5 pt-4"><h2 id="split-h" class="overview-heading">Płatności i źródła</h2></div>
           @if (summary.value(); as sm) {
             @if (!sm.orders) {
-              <div class="overview-empty"><span class="overview-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.payments" [size]="24" [strokeWidth]="1.5" /></span><strong>Brak zamówień w tym okresie</strong><p>Metody płatności i źródła sprzedaży pojawią się tutaj.</p></div>
+              <div class="overview-empty"><sv-illustration name="receipts" class="overview-empty-art" /><strong>Brak zamówień w tym okresie</strong><p>Metody płatności i źródła sprzedaży pojawią się tutaj.</p></div>
             } @else {
               @for (g of splits(); track g.title) {
                 <div class="px-5 pt-3 last:pb-4">
@@ -310,7 +309,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             @if (recent.isLoading() && !recent.hasValue()) {
               <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3, 4]; track i) {<span class="sv-shimmer block h-11 rounded-[10px]"></span>}</div>
             } @else if (!recent.value()?.items?.length) {
-              <div class="overview-empty border-t border-line"><span class="overview-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.bag" [size]="24" [strokeWidth]="1.5" /></span><strong>Nie masz jeszcze zamówień</strong><p>Tu pojawią się zamówienia od Twoich klientów.</p></div>
+              <div class="overview-empty border-t border-line"><sv-illustration name="orders" class="overview-empty-art" /><strong>Nie masz jeszcze zamówień</strong><p>Tu pojawią się zamówienia od Twoich klientów.</p></div>
             } @else {
               <div class="overview-order-row border-t border-line bg-canvas/60 px-5 py-2 text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-muted" aria-hidden="true">
                 <span>Nr</span><span>Klient</span><span class="overview-order-meta">Data</span><span class="overview-order-meta">Status</span><span class="text-right">Kwota</span>
@@ -341,7 +340,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               @if (top.isLoading() && !top.hasValue()) {
                 <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-11 rounded-[10px]"></span>}</div>
               } @else if (!top.value()?.length) {
-                <div class="overview-empty border-t border-line"><span class="overview-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.trending" [size]="24" [strokeWidth]="1.5" /></span><strong>Brak bestsellerów</strong><p>Ranking pojawi się po pierwszej sprzedaży.</p></div>
+                <div class="overview-empty border-t border-line"><sv-illustration name="products" class="overview-empty-art" /><strong>Brak bestsellerów</strong><p>Ranking pojawi się po pierwszej sprzedaży.</p></div>
               } @else {
                 <ol>
                   @for (p of top.value()!; track $index; let i = $index) {
@@ -375,7 +374,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               @if (lowStock.isLoading() && !lowStock.hasValue()) {
                 <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-10 rounded-[10px]"></span>}</div>
               } @else if (!lowStock.value()?.items?.length) {
-                <div class="overview-empty border-t border-line"><span class="overview-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.check" [size]="24" [strokeWidth]="1.5" /></span><strong>Stany magazynowe w porządku</strong><p>Produkty poniżej progu pojawią się tutaj.</p></div>
+                <div class="overview-empty border-t border-line"><sv-illustration name="stock-ok" class="overview-empty-art" /><strong>Stany magazynowe w porządku</strong><p>Produkty poniżej progu pojawią się tutaj.</p></div>
               } @else {
                 <ul>
                   @for (r of lowStock.value()!.items; track r.variantId) {

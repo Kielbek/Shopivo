@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Ilustracje pustych stanów w kolorach marki (2026-12-06)
+
+- **`sv-illustration`** (wspólna dla panelu i admina): przygaszona zielono-oliwkowa paleta zamieniona na żywe kolory gradientu Sklepo. Główne kolory to niebieski `#4E60F5` i fiolet `#793EF5`, akcenty to róż `#EB259D`, intensywny pomarańcz i koral. Szarości są teraz chłodne, a tło to lawendowy krąg. Zmiana dotyczy wszystkich 39 ilustracji naraz.
+- **Przegląd:** puste stany „Płatności i źródła”, „Ostatnie zamówienia”, „Bestsellery” i „Stany magazynowe” pokazują ilustracje zamiast małych ikon w kafelkach.
+- Testy panelu: 101/101. Build bez ostrzeżeń.
+
 ## Blog Sklepo: 20 pierwszych poradników (2026-12-05)
 
 - **Migracja V39** publikuje 20 poradników (bez okładek, zgodnie z prośbą). Pierwszy, „Jak założyć sklep internetowy w 2027 roku?”, jest wyróżniony. Kategorie: start (8), branże (6), zarządzanie (3), SEO i marketing (3). Treść to podzbiór Markdown edytora bloga. Później edytuje się je w panelu admina → Blog. Istniejący slug nie jest nadpisywany (`ON CONFLICT DO NOTHING`).
