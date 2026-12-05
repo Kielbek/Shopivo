@@ -24,6 +24,11 @@ export interface LandingOptions {
   staticDir: string;
 }
 
+/** Host of the template demos: the reserved `demo` label under the platform domain (no store can take it). */
+export function demoHost(platformDomain: string): string {
+  return `demo.${platformDomain.toLowerCase()}`;
+}
+
 export function isPlatformHost(hostname: string, platformDomain: string): boolean {
   const h = hostname.toLowerCase();
   return h === platformDomain || h === `www.${platformDomain}` || h === 'localhost' || h === '127.0.0.1';
@@ -98,7 +103,9 @@ export function platformLanding(options: LandingOptions) {
         const host = req.get('host') ?? req.hostname;
         const panelUrl = hostOf(options.panelUrl) === host.toLowerCase() ? '' : options.panelUrl;
         const q = (k: string) => (typeof req.query[k] === 'string' ? (req.query[k] as string) : null);
-        const base = { plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`, signedIn: hasPanelSession(req.headers.cookie) };
+        // Template demos run on demo.<platform domain> (a reserved store label), same port as this host
+        const demoUrl = `${req.protocol}://${demoHost(options.platformDomain)}${/:\d+$/.exec(host)?.[0] ?? ''}`;
+        const base = { plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`, signedIn: hasPanelSession(req.headers.cookie), demoUrl };
         let html: string;
         let status = 200;
         if (req.params['slug'] !== undefined) {
@@ -207,6 +214,7 @@ export type RenderInput = LandingData & {
   topic?: string | null;
   captchaSiteKey?: string | null;
   filter?: string | null;
+  demoUrl?: string | null;
   category?: string | null;
   articles?: ArticleSummary[] | null;
   article?: Article;

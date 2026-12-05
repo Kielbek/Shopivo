@@ -1,6 +1,6 @@
 import { TEMPLATES } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
-import { isPlatformHost, platformSitemap, renderLanding } from './landing';
+import { demoHost, isPlatformHost, platformSitemap, renderLanding } from './landing';
 
 const PLANS = {
   plans: [
@@ -137,6 +137,20 @@ describe('platform landing page', () => {
     expect(dom).not.toContain('szablon-velmira');
     expect(dom).toContain('1 szablon');
     expect(html).not.toMatch(/Studio|Bloom|Circuit|demonstracyjn|koncepcj/);
+  });
+
+  it('templates page: each card opens the template demo on demo.<platform domain>, sign-up stays one click away', () => {
+    const html = renderLanding({ page: 'szablony', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl', demoUrl: 'https://demo.sklepo.pl' });
+    for (const t of TEMPLATES) {
+      expect(html).toContain(`<a class="theme-shot" href="https://demo.sklepo.pl/?szablon=${t.code.toUpperCase()}"`);
+      expect(html).toContain(`aria-label="Podgląd sklepu w szablonie ${t.name}"`);
+    }
+    expect(html).toContain('href="/rejestracja">Załóż sklep z tym szablonem');
+    expect(demoHost('Sklepo.pl')).toBe('demo.sklepo.pl');
+    expect(isPlatformHost('demo.sklepo.pl', 'sklepo.pl')).toBe(false);
+    // Without a demo host the cards keep linking to sign-up only
+    const plain = renderLanding({ page: 'szablony', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    expect(plain).not.toContain('?szablon=');
   });
 
   it('blog without articles: an honest empty state, no invented articles', () => {

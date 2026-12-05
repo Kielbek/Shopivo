@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Szablony: kliknięcie otwiera podgląd sklepu (2026-12-06)
+
+- Na `/szablony` (na domenie platformy i w panelu) zrzut, nazwa i strzałka szablonu prowadzą do **podglądu na żywo**: `https://demo.<domena platformy>/?szablon=KOD`. To istniejący tryb demo silnika: przykładowy katalog szablonu, bez danych żadnego sklepu, z wyłączonym kupowaniem i noindex. Pod opisem jest link „Załóż sklep z tym szablonem”.
+- Etykieta `demo` była już zarezerwowana (`StoreDomains.RESERVED_LABELS`), więc żaden sklep jej nie zajmie. Wejście na hosta demo bez szablonu albo „Zamknij” w pasku podglądu (`?szablon=`) czyści cookie i przekierowuje na `/szablony#katalog` platformy.
+- `GET /api/v1/stores/config` (domena platformy i szablon adresu sklepu, bez danych wrażliwych) jest teraz publiczny. Panel buduje z niego adres demo dla niezalogowanych gości. Test: `PlatformConfigIT`.
+- **Wdrożenie:** `demo.<domena>` musi trafiać do serwera sklepów, tak jak subdomeny sklepów. Wystarczy wildcard DNS i certyfikat `*.<domena>`.
+- Sprawdzone w przeglądarce: kliknięcie z panelu i z domeny platformy, wszystkie 4 szablony (200), nawigacja w demo, „Zamknij” wraca do katalogu. Testy: storefront 46/46, panel 101/101, `PlatformConfigIT` 1/1.
+
 ## Szablony: 4 w rzędzie (2026-12-06)
 
 - `/szablony`: na komputerze (powyżej 1100 px) katalog ma 4 szablony w rzędzie, na tablecie 2, na telefonie 1. Mniejsza ramka zrzutu i nazwa 22 px pasują do węższej kolumny.

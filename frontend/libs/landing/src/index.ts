@@ -565,6 +565,14 @@ export const TEMPLATE_FILTERS = [
 export interface TemplatesPageData extends LandingData {
   /** ?branza=… */
   filter?: string | null;
+  /** Origin of the template demo host (demo.<platform domain>, a reserved store label): each template opens there with
+   *  its example catalogue (`/?szablon=CODE`). Without it the cards only link to sign-up. */
+  demoUrl?: string | null;
+}
+
+/** Address of a template's live demo (example products, buying switched off). */
+export function templateDemoHref(demoUrl: string, code: string): string {
+  return `${demoUrl.replace(/\/+$/, '')}/?szablon=${encodeURIComponent(code.toUpperCase())}`;
 }
 
 /** The template catalogue: every template package with its real screenshot, industries and features. */
@@ -583,10 +591,18 @@ export function templatesBody(d: TemplatesPageData): string {
   <p class="count">${list.length} ${plural(list.length, 'szablon', 'szablony', 'szablonów')}${filter ? ` · ${esc(filter.label)}` : ''}</p>
   ${list.length ? `<div class="themes">${list.map((t) => {
     const det = TEMPLATE_DETAILS[t.code];
-    return `<article class="theme" id="szablon-${esc(t.code)}"><div class="theme-shot"><img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" loading="lazy" alt="Strona główna sklepu w szablonie ${esc(t.name)}"></div>
-      <div class="theme-meta"><div><small>${(det?.industries ?? []).slice(0, 3).map((i) => esc(INDUSTRY_LABELS[i] ?? i)).join(' · ')}</small><h2>${esc(t.name)}</h2></div>
-      <a class="round" href="${panel}/rejestracja" aria-label="Załóż sklep z szablonem ${esc(t.name)}">${ARROW}</a></div>
-      <p>${esc(t.description)}</p>${det ? `<ul>${det.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</article>`;
+    const img = `<img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" loading="lazy" alt="Strona główna sklepu w szablonie ${esc(t.name)}">`;
+    const demo = d.demoUrl ? esc(templateDemoHref(d.demoUrl, t.code)) : null;
+    const small = `<small>${(det?.industries ?? []).slice(0, 3).map((i) => esc(INDUSTRY_LABELS[i] ?? i)).join(' · ')}</small>`;
+    return `<article class="theme" id="szablon-${esc(t.code)}">${demo
+      ? `<a class="theme-shot" href="${demo}" tabindex="-1" aria-hidden="true">${img}<span class="theme-view">Zobacz podgląd ${ARROW}</span></a>
+      <div class="theme-meta"><div>${small}<h2><a href="${demo}">${esc(t.name)}</a></h2></div>
+      <a class="round" href="${demo}" aria-label="Podgląd sklepu w szablonie ${esc(t.name)}">${ARROW}</a></div>`
+      : `<div class="theme-shot">${img}</div>
+      <div class="theme-meta"><div>${small}<h2>${esc(t.name)}</h2></div>
+      <a class="round" href="${panel}/rejestracja" aria-label="Załóż sklep z szablonem ${esc(t.name)}">${ARROW}</a></div>`}
+      <p>${esc(t.description)}</p>${det ? `<ul>${det.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${demo ? `
+      <a class="textlink theme-start" href="${panel}/rejestracja">Załóż sklep z tym szablonem <span aria-hidden="true">↗</span></a>` : ''}</article>`;
   }).join('')}</div>` : `<p class="empty">W tej branży nie mamy jeszcze szablonu. <a class="textlink" href="/szablony#katalog">Zobacz wszystkie</a></p>`}
 </div></section>
 <section class="section soft"><div class="wrap"><h2 class="center">Wybierz wygląd świadomie.</h2><div class="faq">${([

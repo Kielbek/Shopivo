@@ -298,7 +298,13 @@ footer nav a:hover{color:#fff;text-decoration:underline}
 .themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 20px}
 @media(max-width:1100px){.themes{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}}
 .theme-shot{background:#f1f1ee;border-radius:18px;padding:14px 14px 0;overflow:hidden}
-.theme-shot img{width:100%;height:auto;display:block;border-radius:10px 10px 0 0;box-shadow:0 10px 30px #0000001a}
+.theme-shot img{width:100%;height:auto;display:block;border-radius:10px 10px 0 0;box-shadow:0 10px 30px #0000001a;transition:transform .3s}
+a.theme-shot{display:block;position:relative}
+a.theme-shot:hover img{transform:translateY(-4px)}
+.theme-view{position:absolute;left:50%;bottom:16px;transform:translate(-50%,8px);opacity:0;transition:.2s;background:#111;color:#fff;border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:center;white-space:nowrap}
+a.theme-shot:hover .theme-view{opacity:1;transform:translate(-50%,0)}
+.theme h2 a:hover{text-decoration:underline;text-underline-offset:4px}
+.theme-start{display:inline-block;margin-top:14px;font-size:14px}
 .theme-meta{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:18px}
 .theme-meta small{font-size:12.5px;color:#777}
 .theme h2{font-size:22px;margin-top:4px}

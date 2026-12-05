@@ -2,7 +2,7 @@ import { createNodeRequestHandler, isMainModule } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
 import { templateEngine } from './engine/routes';
-import { isPlatformHost, platformLanding } from './landing/landing';
+import { demoHost, isPlatformHost, platformLanding } from './landing/landing';
 import { statusPage } from './engine/status-page';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -178,6 +178,19 @@ app.use((req, res, next) => {
 const PLATFORM_DOMAIN = (process.env['SHOPIVO_PLATFORM_DOMAIN'] ?? 'shopivo.localhost').toLowerCase();
 const PANEL_URL = (process.env['SHOPIVO_PANEL_URL'] ?? PANEL_ORIGINS[0] ?? 'http://localhost:4200').replace(/\/+$/, '');
 app.use(platformLanding({ apiOrigin, platformDomain: PLATFORM_DOMAIN, panelUrl: PANEL_URL, staticDir: browserDistFolder }));
+
+// Template demos (/szablony → "Zobacz podgląd") live on demo.<platform domain>: the engine serves the template's example
+// catalogue for ?szablon=CODE and remembers it in a cookie. A visit without a template, or "Zamknij" (?szablon=), goes back
+// to the template catalogue — that host has no store of its own.
+app.use((req, res, next) => {
+  if (req.hostname.toLowerCase() !== demoHost(PLATFORM_DOMAIN)) return next();
+  const asked = req.query['szablon'];
+  const remembered = /(?:^|;\s*)shopivo_template_demo=[A-Za-z]/.test(req.headers.cookie ?? '');
+  if ((typeof asked === 'string' && asked !== '') || (asked === undefined && remembered)) return next();
+  if (remembered) res.clearCookie('shopivo_template_demo', { path: '/' });
+  const port = /:\d+$/.exec(req.get('host') ?? '')?.[0] ?? '';
+  res.redirect(302, `${req.protocol}://${PLATFORM_DOMAIN}${port}/szablony#katalog`);
+});
 
 // Every store page is rendered by the template engine from the store's template package (templates/<name>/).
 app.use(templateEngine(apiOrigin).router);

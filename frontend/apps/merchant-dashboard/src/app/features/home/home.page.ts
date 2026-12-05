@@ -29,7 +29,7 @@ interface Turnstile {
   encapsulation: ViewEncapsulation.ShadowDom,
   styleUrl: '../../../../../../libs/landing/src/landing.css',
   host: { '(click)': 'onClick($event)', '(input)': 'onInput($event)' },
-  template: `@if (!plans.isLoading() && !contact.isLoading() && !articles.isLoading() && !article.isLoading()) {<div [innerHTML]="html()"></div>}`,
+  template: `@if (!plans.isLoading() && !contact.isLoading() && !articles.isLoading() && !article.isLoading() && !platform.isLoading()) {<div [innerHTML]="html()"></div>}`,
 })
 export class HomePage {
   private readonly http = inject(HttpClient);
@@ -53,6 +53,12 @@ export class HomePage {
       : this.http.get<{ captchaSiteKey: string | null }>('/api/v1/contact').pipe(catchError(() => of(null))),
   });
 
+  /** Template demos run on demo.<platform domain> of the storefront (public platform config). */
+  protected readonly platform = rxResource({
+    stream: () => this.page !== 'szablony' ? of(null)
+      : this.http.get<{ platformDomain: string; storefrontUrlTemplate: string }>('/api/v1/stores/config').pipe(catchError(() => of(null))),
+  });
+
   protected readonly articles = rxResource({
     stream: () => this.page !== 'blog' && this.page !== 'artykul' ? of(null)
       : this.http.get<ArticleSummary[]>('/api/v1/blog').pipe(catchError(() => of(null))),
@@ -64,6 +70,11 @@ export class HomePage {
       : this.http.get<Article>(`/api/v1/blog/${encodeURIComponent(params)}`).pipe(catchError(() => of(null))),
   });
 
+  private readonly demoUrl = computed(() => {
+    const c = this.platform.value();
+    return c?.platformDomain && c.storefrontUrlTemplate.includes('{host}') ? c.storefrontUrlTemplate.replace('{host}', `demo.${c.platformDomain}`) : null;
+  });
+
   /** Our own markup (API data is escaped by the page functions), so it is trusted as is. */
   protected readonly html = computed(() => {
     const d = { plans: this.plans.value() ?? null, templates: TEMPLATES, panelUrl: '', signedIn: this.session.isAuthenticated() };
@@ -71,7 +82,7 @@ export class HomePage {
     const a = this.article.value();
     const body = this.page === 'cennik' ? pricingBody(d)
       : this.page === 'kontakt' ? contactBody({ ...d, topic: q.get('temat'), captchaSiteKey: this.contact.value()?.captchaSiteKey ?? null })
-        : this.page === 'szablony' ? templatesBody({ ...d, filter: q.get('branza') })
+        : this.page === 'szablony' ? templatesBody({ ...d, filter: q.get('branza'), demoUrl: this.demoUrl() })
           : this.page === 'blog' ? blogBody({ ...d, articles: this.articles.value() ?? null, category: q.get('kategoria') })
             : this.page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: this.articles.value() ?? [] }) : articleMissingBody(d))
               : landingBody(d);
