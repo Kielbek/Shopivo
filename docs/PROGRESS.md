@@ -22,6 +22,23 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Cennik: szczegółowe porównanie planów z przyklejonym nagłówkiem (2026-12-05)
+
+- **Pod kartami planów w sekcji „Cennik”** (`compare()` w `libs/landing/src/index.ts`) jest tabela „Porównaj plany. Wybierz świadomie.” w stylu projektu „sklepo-cennik-fale”: 52 wiersze w 9 grupach. Nazwy kolumn i ceny pochodzą z katalogu planów (`/api/v1/plans`) — dziś Starter, Business, Professional, a nie Start/Rozwój/Biznes z makiety.
+  - **Ceny i limity:**
+    - abonament miesięczny i roczny (z ceną za miesiąc) oraz oszczędność przy płatności rocznej;
+    - okres próbny i prowizja Sklepo;
+    - produkty, zespół i miejsce na pliki — z dopiskiem, że to twarde limity;
+    - zamówienia i odsłony miesięcznie — z wyjaśnieniem, że to limity orientacyjne, które nie blokują sklepu.
+  - **Funkcje planu:** wpisy katalogu typu tak/nie (np. własna domena — z dopiskiem, że podłączenie jest w przygotowaniu). Pominięte są „Motywy premium” i „Kredyty AI”, bo platforma nie ma jeszcze ani motywów premium, ani narzędzi AI.
+  - **Wszystko, co jest w każdym planie:** sklep i wygląd, produkty i magazyn, sprzedaż i klienci, płatności i wysyłka, marketing i SEO, integracje, bezpieczeństwo i zespół.
+  - Promocje, kody rabatowe i baner kampanii mają ✓ tam, gdzie katalog włącza „Narzędzia marketingowe”. Allegro, BaseLinker, Fakturownia i pliki produktowe — tam, gdzie włącza „Integracje zewnętrzne”.
+- **Nagłówek tabeli** (Funkcjonalność / nazwy planów z ceną) jest przyklejony pod menu (`position: sticky`, 77 px; na telefonie 65 px) przez całe przewijanie tabeli i odkleja się dopiero za jej końcem.
+  - Tabela nie przewija się w poziomie, więc przyklejenie działa też na telefonie: stały układ kolumn, pierwsza kolumna 34%.
+  - Na ekranach do 360 px nazwy planów mogą się dzielić. Przy okazji poprawione kafelki integracji, które wystawały na 320 px.
+- **Uwaga — do zrobienia w backendzie:** funkcje planów (`domains.custom`, `marketing.tools`, `integrations.external`, `analytics.advanced`, `support.priority`) nie są jeszcze egzekwowane. `Entitlements.requireFeature` istnieje, ale nikt go nie wywołuje; egzekwowane są tylko limity produktów, zespołu i miejsca na pliki. Tabela pokazuje ofertę z katalogu.
+- **Testy:** witryna 40/40 (nowy test porównania: ceny, oszczędność, „Bez limitu”, funkcja wyłączona w planie, brak motywów premium i AI, brak tabeli bez katalogu), panel 99/99, build obu aplikacji bez ostrzeżeń. Sprawdzone w przeglądarce: 1440 px, iPhone 13 i iPhone SE bez poziomego przewijania; nagłówek na 10%, 50% i 90% tabeli zostaje pod menu.
+
 ## Strona główna: „Wsparcie i rozwój” (2026-12-05)
 
 - Nowa sekcja `#wsparcie` przed pytaniami, według projektu „sklepo-wsparcie”: nagłówek „Twój biznes. Nie musisz rozwijać go w pojedynkę.” i cztery karty z ikonami z projektu.

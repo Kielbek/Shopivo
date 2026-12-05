@@ -69,6 +69,25 @@ describe('platform landing page', () => {
     expect([...TEMPLATES].sort((a, b) => a.code.localeCompare(b.code))).toEqual(packages);
   });
 
+  it('compares the plans in detail: real prices and limits, catalogue features per plan, no rows for things the platform lacks', () => {
+    const plans = { ...PLANS, entitlements: [...PLANS.entitlements, { key: 'marketing.tools', label: 'Narzędzia marketingowe', kind: 'FEATURE' as const },
+      { key: 'themes.premium', label: 'Motywy premium', kind: 'FEATURE' as const }, { key: 'ai.monthly_credits', label: 'Kredyty AI miesięcznie', kind: 'LIMIT' as const }],
+      plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'marketing.tools': 'false', 'themes.premium': 'true', 'ai.monthly_credits': '100' } }] };
+    const html = renderLanding({ plans, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'http://localhost:4200' });
+    const table = html.slice(html.indexOf('<table>'), html.indexOf('</table>'));
+    expect(table).toContain('<th scope="col">Funkcjonalność</th>');
+    expect(table).toContain('Starter<small>79\u00a0zł / mies.</small>');
+    expect(table).toContain('790\u00a0zł<small>65,83\u00a0zł / mies.</small>');
+    expect(table).toContain('158\u00a0zł'); // saved per year
+    expect(table).toContain('Bez prowizji');
+    expect(table).toContain('Bez limitu'); // orders fair use -1
+    // A marketing tool follows the catalogue entry: off in this plan
+    expect(table).toMatch(/Kody rabatowe<\/th><td><span class="no">/);
+    expect(table).not.toContain('Motywy premium');
+    expect(table).not.toContain('Kredyty AI');
+    expect(renderLanding({ plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' })).not.toContain('<table>');
+  });
+
   it('says nothing about fees when a plan takes a share of sales', () => {
     const plans = { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] };
     const html = renderLanding({ plans, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });

@@ -107,6 +107,125 @@ function pricing(data: PlansResponse | null, panelUrl: string): string {
   }).join('')}</div>`;
 }
 
+/** Catalogue entries with nothing behind them on the platform yet (no premium themes, no AI tools) — not compared. */
+const NOT_COMPARED = new Set(['themes.premium', 'ai.monthly_credits']);
+/** Shown in their own rows of the "Ceny i limity" group. */
+const LIMIT_KEYS = new Set(['products.max', 'staff.max', 'storage.max_mb', 'orders.monthly.fair_use', 'storefront.requests.monthly.fair_use', 'fees.transaction_bps']);
+const FEATURE_HINTS: Record<string, string> = {
+  'domains.custom': 'Każdy sklep działa pod adresem w domenie Sklepo. Podłączenie własnej domeny przygotowujemy.',
+  'marketing.tools': 'Promocje czasowe, kody rabatowe i baner kampanii z odliczaniem.',
+  'integrations.external': 'Allegro, BaseLinker, Fakturownia oraz pliki produktowe dla Google Zakupów, Ceneo i Facebooka.',
+  'support.priority': 'Twoje zgłoszenia obsługujemy w pierwszej kolejności.',
+};
+
+type Cell = string | boolean;
+interface CompareRow { label: string; hint?: string; cell: (p: PlanView) => Cell; }
+
+/** A panel feature: in every plan, or in the plans whose catalogue entry `key` is on. */
+function feature(label: string, key?: string, hint?: string): CompareRow {
+  return { label, hint, cell: (p) => (key ? p.entitlements[key] === 'true' : true) };
+}
+
+function limitCell(raw: string | undefined, unit: (n: number) => string): Cell {
+  if (raw === undefined) return '—';
+  const n = Number(raw);
+  return n < 0 ? 'Bez limitu' : unit(n);
+}
+
+/** Every difference between the plans, then everything each plan includes — the long table under the plan cards. */
+function compare(data: PlansResponse | null): string {
+  if (!data || !data.plans.length) return '';
+  const plans = data.plans;
+  const known = new Map(data.entitlements.map((e) => [e.key, e]));
+  const price = (p: PlanView, i: 'MONTH' | 'YEAR') => p.prices.find((x) => x.interval === i);
+  const label = (key: string, fallback: string) => known.get(key)?.label ?? fallback;
+  const groups: [string, CompareRow[]][] = [
+    ['Ceny i limity', [
+      { label: 'Abonament miesięczny', hint: 'Netto, płatny co miesiąc.', cell: (p) => { const m = price(p, 'MONTH'); return m ? money(m.amountMinor, m.currency) : '—'; } },
+      { label: 'Abonament roczny', hint: 'Netto, płatny raz w roku.', cell: (p) => { const y = price(p, 'YEAR'); return y ? `${money(y.amountMinor, y.currency)}<small>${money(y.monthlyAmountMinor, y.currency)} / mies.</small>` : '—'; } },
+      { label: 'Oszczędzasz przy płatności rocznej', cell: (p) => { const m = price(p, 'MONTH'), y = price(p, 'YEAR');
+        return m && y && m.amountMinor * 12 > y.amountMinor ? money(m.amountMinor * 12 - y.amountMinor, y.currency) : '—'; } },
+      { label: 'Okres próbny', hint: 'Bez płatności — sprawdzasz wszystko przed pierwszym rachunkiem.', cell: (p) => p.trialDays > 0 ? `${p.trialDays} ${plural(p.trialDays, 'dzień', 'dni', 'dni')}` : '—' },
+      { label: 'Prowizja Sklepo od sprzedaży', hint: 'Opłaty operatora płatności rozliczasz bezpośrednio z nim.', cell: (p) => { const bps = Number(p.entitlements['fees.transaction_bps'] ?? 0);
+        return bps === 0 ? 'Bez prowizji' : `${count(bps / 100)}%`; } },
+      { label: label('products.max', 'Produkty'), hint: 'Twardy limit: po jego osiągnięciu nowy produkt doda się po zmianie planu.', cell: (p) => limitCell(p.entitlements['products.max'], count) },
+      { label: label('staff.max', 'Osoby w zespole'), cell: (p) => limitCell(p.entitlements['staff.max'], count) },
+      { label: 'Miejsce na zdjęcia i pliki', cell: (p) => limitCell(p.entitlements['storage.max_mb'], (n) => (n >= 1024 ? `${count(Math.round(n / 1024))} GB` : `${count(n)} MB`)) },
+      { label: label('orders.monthly.fair_use', 'Zamówienia miesięcznie'), hint: 'Limit orientacyjny: sklep i klienci nigdy nie są blokowani — po przekroczeniu odezwiemy się z propozycją planu.',
+        cell: (p) => limitCell(p.entitlements['orders.monthly.fair_use'], count) },
+      { label: label('storefront.requests.monthly.fair_use', 'Odsłony sklepu miesięcznie'), hint: 'Limit orientacyjny, jak przy zamówieniach.',
+        cell: (p) => limitCell(p.entitlements['storefront.requests.monthly.fair_use'], count) },
+    ]],
+    ['Funkcje planu', data.entitlements.filter((e) => !LIMIT_KEYS.has(e.key) && !NOT_COMPARED.has(e.key)).map((e): CompareRow => ({
+      label: e.label, hint: FEATURE_HINTS[e.key],
+      cell: (p) => { const v = p.entitlements[e.key]; return e.kind === 'FEATURE' ? v === 'true' : limitCell(v, count); },
+    }))],
+    ['Sklep i wygląd', [
+      feature(`${TEMPLATES.length} szablony sklepu`, undefined, TEMPLATES.map((t) => t.name).join(', ') + ' — szablon zmienisz w każdej chwili.'),
+      feature('Edytor sekcji z podglądem na komputerze i telefonie'),
+      feature('Kolory całego szablonu i każdej sekcji osobno'),
+      feature('Szkic, publikacja i historia zmian wyglądu'),
+      feature('Adres sklepu w domenie Sklepo'),
+      feature('Strony informacyjne i blog'),
+      feature('Wzory regulaminu i polityki prywatności', undefined, 'Z danymi Twojej firmy — do sprawdzenia i dostosowania.'),
+      feature('Zgody cookies w sklepie'),
+    ]],
+    ['Produkty i magazyn', [
+      feature('Warianty produktów z gotowymi zestawami', undefined, 'Rozmiary, kolory, pojemności i inne — dopasowane do branży.'),
+      feature('Kategorie startowe dla 35 branż'),
+      feature('Drzewo kategorii ze zdjęciami'),
+      feature('Stany magazynowe'),
+      feature('Zdjęcia produktów: przeciąganie, kolejność, galeria'),
+      feature('Najniższa cena z 30 dni przed obniżką (Omnibus)'),
+    ]],
+    ['Sprzedaż i klienci', [
+      feature('Koszyk i zamówienie w sklepie'),
+      feature('Obsługa zamówień w panelu, także na telefonie'),
+      feature('Zwroty i reklamacje'),
+      feature('Konto klienta: adresy, ulubione, zwroty'),
+      feature('Logowanie klientów przez Google'),
+      feature('Opinie o produktach'),
+      feature('Newsletter z potwierdzeniem zapisu i eksportem'),
+    ]],
+    ['Płatności i wysyłka', [
+      feature('Płatności online: Przelewy24, PayU, Tpay, Stripe'),
+      feature('Przelew tradycyjny i pobranie'),
+      feature('Wysyłki InPost, Furgonetka i Apaczka', undefined, 'Etykiety generowane z zamówienia.'),
+    ]],
+    ['Marketing i SEO', [
+      feature('Tytuły i opisy dla Google uzupełniane automatycznie, z podglądem wyniku'),
+      feature('Mapa strony i dane produktu dla wyszukiwarek'),
+      feature('Przekierowania 301 po zmianie adresu'),
+      feature('Promocje czasowe', 'marketing.tools'),
+      feature('Kody rabatowe', 'marketing.tools'),
+      feature('Baner kampanii z odliczaniem', 'marketing.tools'),
+    ]],
+    ['Integracje', [
+      feature('Allegro', 'integrations.external', 'Wystawianie produktów i zamówienia z Allegro w panelu.'),
+      feature('BaseLinker', 'integrations.external', 'Produkty, stany i zamówienia z innych kanałów.'),
+      feature('Fakturownia', 'integrations.external', 'Faktury do zamówień.'),
+      feature('Google Zakupy, Ceneo, Facebook i Instagram', 'integrations.external', 'Pliki produktowe aktualizowane automatycznie.'),
+    ]],
+    ['Bezpieczeństwo i zespół', [
+      feature('Weryfikacja dwuetapowa (2FA)'),
+      feature('Zespół z rolami i uprawnieniami'),
+      feature('Klucze integracji przechowywane zaszyfrowane'),
+    ]],
+  ];
+  const featured = plans.length >= 3 ? 1 : -1;
+  const cls = (i: number) => (i === featured ? ' class="hl"' : '');
+  const cellHtml = (c: Cell) => (c === true ? '<span class="yes">✓</span><span class="sr-only">tak</span>'
+    : c === false ? '<span class="no">—</span><span class="sr-only">nie</span>' : c);
+  return `<div class="compare"><div class="compare-head"><h3>Porównaj plany.<br>Wybierz świadomie.</h3>
+  <p>Wszystkie różnice między planami i wszystko, co dostajesz w każdym z nich.</p></div>
+  <table><caption class="sr-only">Porównanie planów Sklepo</caption>
+  <thead><tr><th scope="col">Funkcjonalność</th>${plans.map((p, i) => { const m = price(p, 'MONTH') ?? price(p, 'YEAR');
+    return `<th scope="col"${cls(i)}>${esc(p.name)}${m ? `<small>${money(m.monthlyAmountMinor, m.currency)} / mies.</small>` : ''}</th>`; }).join('')}</tr></thead>
+  ${groups.filter(([, rows]) => rows.length).map(([title, rows]) => `<tbody><tr class="group"><th scope="rowgroup" colspan="${plans.length + 1}">${esc(title)}</th></tr>
+  ${rows.map((r) => `<tr><th scope="row">${esc(r.label)}${r.hint ? `<small>${esc(r.hint)}</small>` : ''}</th>${plans.map((p, i) => `<td${cls(i)}>${cellHtml(r.cell(p))}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}
+  </table></div>`;
+}
+
 const ARROW = '<span aria-hidden="true">↗</span>';
 
 export interface LandingData {
@@ -200,7 +319,7 @@ export function landingBody(d: LandingData): string {
   <li class="step"><span class="num">04</span><div><h3>Podłącz płatności i wysyłkę</h3><p>Uzupełnij regulamin, opublikuj sklep i przyjmuj zamówienia.</p></div></li></ol></div></section>
 
 <section class="section soft" id="cennik"><div class="wrap"><div class="center"><span class="eyebrow">Cennik</span><h2>Plan dla Twojego biznesu.</h2>
-  <p style="margin-top:14px">${noFee ? 'Bez prowizji od sprzedaży. ' : ''}Plan zmienisz w każdej chwili w panelu sklepu.</p></div>${pricing(d.plans, d.panelUrl)}</div></section>
+  <p style="margin-top:14px">${noFee ? 'Bez prowizji od sprzedaży. ' : ''}Plan zmienisz w każdej chwili w panelu sklepu.</p></div>${pricing(d.plans, d.panelUrl)}${compare(d.plans)}</div></section>
 
 <section class="section support" id="wsparcie"><div class="wrap"><header class="support-intro"><div><span class="eyebrow"><span class="dot" aria-hidden="true"></span>Wsparcie i rozwój</span>
   <h2>Twój biznes. Nie musisz<br>rozwijać go w pojedynkę.</h2></div><p>Od pierwszych kroków po kolejne etapy sprzedaży — wszystko, czego potrzebujesz do prowadzenia sklepu, masz pod ręką.</p></header>
