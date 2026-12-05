@@ -22,6 +22,10 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Artykuł: węższe zdjęcie okładki (2026-12-06)
+
+- Okładka artykułu ma najwyżej 900 px szerokości (wcześniej 1240 px, czyli cała szerokość strony) i jest wyrównana z tytułem i wstępem. Proporcje to 16:9, więc okładki o innych wymiarach są jednolicie przycięte. Na telefonie zajmuje szerokość ekranu bez przewijania w bok.
+
 ## Artykuł: postęp czytania i spis treści podążający za lekturą (2026-12-06)
 
 - **Pasek pod nagłówkiem:** gradient w kolorach logo przyklejony do dolnej krawędzi nagłówka. Pokazuje, jaką część treści artykułu przeczytano, i jest tylko na stronach artykułów.
