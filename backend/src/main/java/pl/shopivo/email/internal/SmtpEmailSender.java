@@ -33,6 +33,9 @@ class SmtpEmailSender implements EmailSender {
             helper.setFrom(properties.mail().from());
             helper.setTo(message.to());
             helper.setSubject(message.subject());
+            if (message.replyTo() != null) {
+                helper.setReplyTo(message.replyTo());
+            }
             helper.setText(message.textBody() == null ? "" : message.textBody(), message.htmlBody());
             mailSender.send(mime);
             log.debug("E-mail '{}' sent", message.subject());

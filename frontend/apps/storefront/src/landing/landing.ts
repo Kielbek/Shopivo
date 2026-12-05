@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import express from 'express';
-import { LANDING_DESCRIPTION, LANDING_TITLE, LandingData, PlansResponse, landingBody } from '@shopivo/landing';
+import { ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, contactBody, landingBody, pricingBody } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 
 /**
@@ -47,18 +47,57 @@ export function platformLanding(options: LandingOptions) {
     return plans.data;
   }
 
-  router.get('/', (req, res, next) => {
+  let contactConfig: { at: number; siteKey: string | null } = { at: 0, siteKey: null };
+  async function captchaSiteKey(): Promise<string | null> {
+    if (contactConfig.at && Date.now() - contactConfig.at < PLANS_TTL_MS) return contactConfig.siteKey;
+    try {
+      const r = await fetch(`${options.apiOrigin}/api/v1/contact`, { signal: AbortSignal.timeout(3_000) });
+      if (!r.ok) throw new Error(String(r.status));
+      contactConfig = { at: Date.now(), siteKey: ((await r.json()) as { captchaSiteKey: string | null }).captchaSiteKey ?? null };
+    } catch {
+      contactConfig = { at: Date.now() - PLANS_TTL_MS + 30_000, siteKey: contactConfig.siteKey };
+    }
+    return contactConfig.siteKey;
+  }
+
+  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt' };
+  router.get(['/', '/cennik', '/kontakt'], (req, res, next) => {
     if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
     void (async () => {
       try {
         const host = req.get('host') ?? req.hostname;
-        // Opened through the panel itself (its "/" in development): links stay on the same origin
         const panelUrl = hostOf(options.panelUrl) === host.toLowerCase() ? '' : options.panelUrl;
-        const html = renderLanding({ plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`,
-          signedIn: hasPanelSession(req.headers.cookie) });
-        // Varies with the visitor's panel session (the header shows "Przejdź do panelu"), so never shared
+        const page = pages[req.path] ?? 'home';
+        const topic = typeof req.query['temat'] === 'string' ? req.query['temat'] : null;
+        const html = renderLanding({ page, plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`,
+          signedIn: hasPanelSession(req.headers.cookie), topic, captchaSiteKey: page === 'kontakt' ? await captchaSiteKey() : null });
         res.setHeader('Cache-Control', 'private, no-cache');
         res.type('html').send(html);
+      } catch (e) {
+        next(e);
+      }
+    })();
+  });
+
+  // The contact form's API on the platform domain (store hosts never reach it): the visitor's IP goes along for rate limits.
+  router.post('/api/v1/contact', express.raw({ type: 'application/json', limit: '16kb' }), (req, res, next) => {
+    if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
+    void (async () => {
+      try {
+        const headers: Record<string, string> = { 'content-type': 'application/json', accept: 'application/json',
+          'x-forwarded-for': req.ip ?? '', 'x-forwarded-proto': req.protocol, 'x-forwarded-host': req.hostname };
+        for (const h of ['x-requested-with', 'x-captcha-token']) {
+          const v = req.headers[h];
+          if (typeof v === 'string') headers[h] = v;
+        }
+        const r = await fetch(`${options.apiOrigin}/api/v1/contact`, { method: 'POST', headers, signal: AbortSignal.timeout(10_000),
+          body: Buffer.isBuffer(req.body) ? new Uint8Array(req.body) : '{}' });
+        res.status(r.status).setHeader('Cache-Control', 'no-store');
+        for (const h of ['content-type', 'retry-after']) {
+          const v = r.headers.get(h);
+          if (v) res.setHeader(h, v);
+        }
+        res.send(Buffer.from(await r.arrayBuffer()));
       } catch (e) {
         next(e);
       }
@@ -99,15 +138,19 @@ function esc(s: string): string {
 }
 
 /** The whole document: head (title, description, canonical, Open Graph) around the shared page content. */
-export function renderLanding(d: LandingData & { cssVersion: string; origin: string }): string {
+export function renderLanding(d: ContactPageData & { page?: LandingPage; cssVersion: string; origin: string }): string {
+  const page = d.page ?? 'home';
+  const meta = page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION } : PAGE_META[page];
+  const path = page === 'home' ? '/' : `/${page}`;
+  const body = page === 'cennik' ? pricingBody(d) : page === 'kontakt' ? contactBody(d) : landingBody(d);
   return `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${LANDING_TITLE}</title><meta name="description" content="${esc(LANDING_DESCRIPTION)}">
-<link rel="canonical" href="${esc(d.origin)}/"><meta property="og:type" content="website"><meta property="og:title" content="${LANDING_TITLE}">
-<meta property="og:description" content="${esc(LANDING_DESCRIPTION)}"><meta property="og:image" content="${esc(d.origin)}/_sklepo/hero.webp">
+<title>${esc(meta.title)}</title><meta name="description" content="${esc(meta.description)}">
+<link rel="canonical" href="${esc(d.origin)}${path}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(meta.title)}">
+<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}/_sklepo/hero.webp">
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/_sklepo/landing.css?v=${d.cssVersion}"><script src="/_sklepo/landing.js?v=${d.cssVersion}" defer></script>
 </head><body>
-${landingBody(d)}
+${body}
 </body></html>`;
 }

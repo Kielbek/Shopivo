@@ -40,7 +40,13 @@ describe('platform landing page', () => {
     expect(html).toContain('href="#branza-elektronika"');
     expect(html).toContain('Wsparcie i rozwój');
     // Only sections that exist: no help centre, blog or legal pages that the platform does not have
-    expect(html).not.toMatch(/href="\/(pomoc|blog|regulamin|kontakt)"/);
+    expect(html).not.toMatch(/href="\/(pomoc|blog|regulamin|polityka-prywatnosci)"/);
+    // Pricing and contact are pages of their own, linked from the header and the footer; the home page keeps only the plan cards
+    expect(html.match(/href="\/cennik"/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html.match(/href="\/kontakt"/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain('href="/cennik#porownanie"');
+    expect(html).not.toContain('<table>');
+    expect(html).toContain('href="#faq"');
     expect(html).toContain('href="https://panel.sklepo.pl/rejestracja"');
     expect(html).toContain('href="https://panel.sklepo.pl/logowanie"');
     // Nothing from the mock-up: no placeholders, no demo dialog, no inline scripts
@@ -73,7 +79,7 @@ describe('platform landing page', () => {
     const plans = { ...PLANS, entitlements: [...PLANS.entitlements, { key: 'marketing.tools', label: 'Narzędzia marketingowe', kind: 'FEATURE' as const },
       { key: 'themes.premium', label: 'Motywy premium', kind: 'FEATURE' as const }, { key: 'ai.monthly_credits', label: 'Kredyty AI miesięcznie', kind: 'LIMIT' as const }],
       plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'marketing.tools': 'false', 'themes.premium': 'true', 'ai.monthly_credits': '100' } }] };
-    const html = renderLanding({ plans, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'http://localhost:4200' });
+    const html = renderLanding({ page: 'cennik', plans, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'http://localhost:4200' });
     const table = html.slice(html.indexOf('<table>'), html.indexOf('</table>'));
     expect(table).toContain('<th scope="col">Funkcjonalność</th>');
     expect(table).toContain('Starter<small>79\u00a0zł / mies.</small>');
@@ -85,7 +91,33 @@ describe('platform landing page', () => {
     expect(table).toMatch(/Kody rabatowe<\/th><td><span class="no">/);
     expect(table).not.toContain('Motywy premium');
     expect(table).not.toContain('Kredyty AI');
-    expect(renderLanding({ plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' })).not.toContain('<table>');
+    expect(renderLanding({ page: 'cennik', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' })).not.toContain('<table>');
+    // The page of its own: title, canonical address, current menu item, section links back to the home page
+    expect(html).toContain('<title>Cennik — plany sklepu internetowego | Sklepo</title>');
+    expect(html).toContain('<link rel="canonical" href="http://localhost:4200/cennik">');
+    expect(html).toContain('<a href="/cennik" aria-current="page">Cennik</a>');
+    expect(html).toContain('href="/#faq"');
+    expect(html).not.toMatch(/href="#(faq|platforma|szablony)"/);
+    expect(html).toContain('Pytania o cennik');
+    expect(html).toContain('Niższy plan zaczyna obowiązywać od końca opłaconego okresu');
+    expect(html).not.toContain('fakturę VAT');
+  });
+
+  it('contact page: a real form for POST /api/v1/contact, topics of the API, no links to pages that do not exist', () => {
+    const html = renderLanding({ page: 'kontakt', plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl', topic: 'MIGRATION' });
+    expect(html).toContain('<title>Kontakt — porozmawiajmy o Twoim sklepie | Sklepo</title>');
+    expect(html).toContain('<form class="formbox" id="formularz" data-contact novalidate>');
+    expect(html).toContain('<option value="MIGRATION" selected>Migracja sklepu</option>');
+    for (const t of ['OFFER', 'SUPPORT', 'MIGRATION', 'PARTNERSHIP', 'OTHER']) expect(html).toContain(`value="${t}"`);
+    expect(html).toContain('name="website" tabindex="-1"'); // honeypot
+    expect(html).not.toContain('data-captcha'); // protection off: no widget
+    expect(html).toContain('<a href="/kontakt" aria-current="page">Kontakt</a>');
+    expect(html).not.toMatch(/href="\/(pomoc|blog|regulamin|polityka-prywatnosci)"/);
+    expect(html).not.toMatch(/<script>(?!<\/script>)/);
+    const protectedForm = renderLanding({ page: 'kontakt', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', captchaSiteKey: '0x4AAA"<' });
+    expect(protectedForm).toContain('data-captcha="0x4AAA&quot;&lt;"');
+    expect(renderLanding({ page: 'kontakt', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', topic: '"><b>' }))
+      .toContain('<option value="OFFER" selected>');
   });
 
   it('says nothing about fees when a plan takes a share of sales', () => {

@@ -239,3 +239,49 @@ footer nav a:hover{color:#fff;text-decoration:underline}
 @media(max-width:360px){.compare thead th{font-size:11.5px;overflow-wrap:anywhere;hyphens:auto}.integration{padding:14px;min-width:0;overflow-wrap:anywhere}}
 @media(max-width:420px){.tiles{grid-template-columns:1fr}.nav .btn span{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Sub-pages: /cennik, /kontakt */
+.navlinks a[aria-current],.menulinks a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:6px}
+.subhero{background:#faf8fb url(/_sklepo/fale.svg) right bottom/cover no-repeat;padding:82px 0 96px;border-bottom:1px solid var(--line)}
+.subhero h1{max-width:720px}
+.subhero p{margin-top:22px;max-width:540px;font-size:19px;color:#444}
+.section.tight{padding:64px 0 80px}
+.compare-link{margin-top:34px}
+.contact-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:64px;align-items:start}
+.contact h2{font-size:34px;letter-spacing:-.04em}
+.channels{padding:10px 40px 0 0;border-right:1px solid #ececec}
+.channels .intro{color:var(--muted);margin:14px 0 30px}
+.channel{display:grid;grid-template-columns:54px 1fr;gap:20px;padding:0 0 34px}
+.channel svg,.quick-items svg{width:26px;height:26px;fill:none;stroke:#111;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.channel svg{box-sizing:content-box;padding:13px;border-radius:12px;background:#f4f4f4}
+.channel h3{font-size:21px;margin:4px 0 6px}
+.channel p{color:var(--muted);font-size:15px;margin-bottom:10px}
+.channel a{display:inline-block;font-size:14px;font-weight:600;margin-right:18px}
+.channel a:hover,.quick-items a:hover{text-decoration:underline}
+.formbox{border:1px solid #eceaf0;border-radius:24px;padding:34px;background:#fff;box-shadow:0 10px 32px #21113b0a}
+.formbox h2{font-size:30px;margin-bottom:24px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.fields .full{grid-column:1/-1}
+.fields label{display:block;font-size:14px;font-weight:600;margin-bottom:7px}
+.fields input,.fields select,.fields textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:#222;background:#fff;border:1px solid #d5d5d5;border-radius:12px;padding:12px 14px}
+.fields input,.fields select{height:50px}
+.fields textarea{min-height:140px;resize:vertical}
+.fields :is(input,select,textarea):focus{outline:2px solid #111;outline-offset:1px;border-color:#111}
+.fields [aria-invalid=true]{border-color:#c62828}
+.fields .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.formbox .btn{width:100%;margin-top:24px}
+.formbox .btn:disabled{opacity:.6;cursor:wait;transform:none}
+.formbox .status{font-size:14px;margin-top:14px;min-height:1px}
+.formbox .status.ok{color:#1b5e20;font-weight:600}
+.formbox .status.err{color:#c62828}
+.formbox .note{font-size:12px;color:#737373;margin-top:10px}
+.quick{padding-top:10px}
+.quick-grid{display:grid;grid-template-columns:.6fr 2fr;gap:30px;align-items:center}
+.quick h2{font-size:34px}
+.quick-items{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.quick-items article{background:#f6f5f2;border-radius:16px;padding:24px}
+.quick-items svg{display:block;margin-bottom:14px}
+.quick-items h3{font-size:18px;letter-spacing:-.02em;margin-bottom:6px}
+.quick-items p{color:var(--muted);font-size:14px;margin-bottom:12px}
+.quick-items a{font-size:14px;font-weight:600}
+@media(max-width:1000px){.contact-grid{gap:36px}.channels{padding-right:24px}.quick-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.subhero{padding:52px 0 64px;background-size:auto 100%;background-position:60% bottom}.subhero p{font-size:17px}.contact-grid{grid-template-columns:1fr}.channels{border:0;padding:0}.formbox{padding:22px;border-radius:18px}.fields,.quick-items{grid-template-columns:1fr}.contact h2,.quick h2{font-size:30px}}

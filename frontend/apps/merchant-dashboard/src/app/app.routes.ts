@@ -8,6 +8,8 @@ export const routes: Routes = [
   // "/" is Sklepo's home page for visitors; a signed-in merchant goes on to /start, which decides where the user
   // starts (onboarding, single store or store picker).
   { path: '', pathMatch: 'full', canActivate: [homeGuard], loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'cennik', data: { page: 'cennik' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'kontakt', data: { page: 'kontakt' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'start', canActivate: [authGuard, startRedirect], children: [] },
   {
     path: '',

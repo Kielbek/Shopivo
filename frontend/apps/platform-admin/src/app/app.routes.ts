@@ -18,6 +18,7 @@ export const routes: Routes = [
       { path: 'kupony', title: 'Kupony · Sklepo Admin', loadComponent: () => import('./pages/coupons.page').then((m) => m.CouponsPage) },
       { path: 'zuzycie', title: 'Zużycie i rentowność · Sklepo Admin', loadComponent: () => import('./pages/usage.page').then((m) => m.UsagePage) },
       { path: 'operatorzy-platnosci', title: 'Operatorzy płatności · Sklepo Admin', loadComponent: () => import('./pages/payment-providers.page').then((m) => m.PaymentProvidersPage) },
+      { path: 'wiadomosci', title: 'Wiadomości · Sklepo Admin', loadComponent: () => import('./pages/messages.page').then((m) => m.MessagesPage) },
       { path: 'dziennik', title: 'Dziennik · Sklepo Admin', loadComponent: () => import('./pages/audit.page').then((m) => m.AdminAuditPage) },
     ],
   },

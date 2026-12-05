@@ -252,20 +252,9 @@ const INDUSTRIES = [
 
 export function landingBody(d: LandingData): string {
   const panel = esc(d.panelUrl);
-  const trial = d.plans?.plans.reduce((m, p) => Math.max(m, p.trialDays), 0) ?? 0;
-  /** No plan takes a share of sales (fees.transaction_bps = 0 everywhere) — only then the page says so. */
-  const noFee = !!d.plans?.plans.length && d.plans.plans.every((p) => Number(p.entitlements['fees.transaction_bps'] ?? 0) === 0);
-  const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo — strona główna"><span class="mark" aria-hidden="true"></span><span aria-hidden="true">sklepo.</span></a>`;
-  return `<a class="skip" href="#main">Przejdź do treści</a>
-<header class="nav"><div class="wrap navin">${brand()}
-  <nav class="navlinks" aria-label="Menu główne"><a href="#platforma">Kreator</a><a href="#szablony">Szablony</a><a href="#funkcje">Funkcje</a><a href="#integracje">Integracje</a><a href="#cennik">Cennik</a><a href="#faq">Pytania</a></nav>
-  <details class="menu"><summary aria-label="Menu"><span aria-hidden="true">☰</span></summary>
-    <nav class="menulinks" aria-label="Menu główne (telefon)"><a href="#platforma">Kreator</a><a href="#szablony">Szablony</a><a href="#funkcje">Funkcje</a><a href="#integracje">Integracje</a><a href="#cennik">Cennik</a><a href="#faq">Pytania</a>${d.signedIn ? '' : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav>
-  </details>
-  <div class="navcta">${d.signedIn
-    ? `<a class="btn" href="${panel}/start">Przejdź do panelu ${ARROW}</a>`
-    : `<a class="login" href="${panel}/logowanie">Zaloguj się</a><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a>`}</div>
-</div></header>
+  const trial = trialDays(d);
+  const noFee = noFeeOf(d);
+  return `${siteHeader(d, 'home')}
 <main id="main">
 <section class="hero"><div class="wrap hero-grid"><div>
   <span class="eyebrow">Platforma e-commerce</span>
@@ -319,7 +308,7 @@ export function landingBody(d: LandingData): string {
   <li class="step"><span class="num">04</span><div><h3>Podłącz płatności i wysyłkę</h3><p>Uzupełnij regulamin, opublikuj sklep i przyjmuj zamówienia.</p></div></li></ol></div></section>
 
 <section class="section soft" id="cennik"><div class="wrap"><div class="center"><span class="eyebrow">Cennik</span><h2>Plan dla Twojego biznesu.</h2>
-  <p style="margin-top:14px">${noFee ? 'Bez prowizji od sprzedaży. ' : ''}Plan zmienisz w każdej chwili w panelu sklepu.</p></div>${pricing(d.plans, d.panelUrl)}${compare(d.plans)}</div></section>
+  <p style="margin-top:14px">${noFee ? 'Bez prowizji od sprzedaży. ' : ''}Plan zmienisz w każdej chwili w panelu sklepu.</p></div>${pricing(d.plans, d.panelUrl)}${d.plans?.plans.length ? `<p class="center compare-link"><a class="btn out" href="/cennik#porownanie">Porównaj plany szczegółowo ${ARROW}</a></p>` : ''}</div></section>
 
 <section class="section support" id="wsparcie"><div class="wrap"><header class="support-intro"><div><span class="eyebrow"><span class="dot" aria-hidden="true"></span>Wsparcie i rozwój</span>
   <h2>Twój biznes. Nie musisz<br>rozwijać go w pojedynkę.</h2></div><p>Od pierwszych kroków po kolejne etapy sprzedaży — wszystko, czego potrzebujesz do prowadzenia sklepu, masz pod ręką.</p></header>
@@ -339,13 +328,186 @@ export function landingBody(d: LandingData): string {
 <section class="end"><div class="wrap"><h2>Twój kolejny krok<br>w e-commerce.</h2><p>Stwórz miejsce, w którym Twoja marka może się rozwijać.</p>
   <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
 </main>
-<footer><div class="wrap">
+${siteFooter(d, 'home')}`;
+}
+
+// ---------------------------------------------------------------------------------------------- shared parts
+
+/** The site's pages. On the home page section links stay "#…"; on the others they lead back to "/#…". */
+export type LandingPage = 'home' | 'cennik' | 'kontakt';
+
+/** Title and description of each sub-page (the home page has LANDING_TITLE / LANDING_DESCRIPTION). */
+export const PAGE_META: Record<Exclude<LandingPage, 'home'>, { title: string; description: string }> = {
+  cennik: { title: 'Cennik — plany sklepu internetowego | Sklepo',
+    description: 'Plany Sklepo: ceny miesięczne i roczne, limity produktów i zespołu oraz szczegółowe porównanie funkcji każdego planu.' },
+  kontakt: { title: 'Kontakt — porozmawiajmy o Twoim sklepie | Sklepo',
+    description: 'Napisz do zespołu Sklepo: pytania o ofertę i plany, pomoc techniczna oraz przeniesienie sklepu z innej platformy.' },
+};
+
+function trialDays(d: LandingData): number {
+  return d.plans?.plans.reduce((m, p) => Math.max(m, p.trialDays), 0) ?? 0;
+}
+
+/** No plan takes a share of sales (fees.transaction_bps = 0 everywhere) — only then the pages say so. */
+function noFeeOf(d: LandingData): boolean {
+  return !!d.plans?.plans.length && d.plans.plans.every((p) => Number(p.entitlements['fees.transaction_bps'] ?? 0) === 0);
+}
+
+const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo — strona główna"><span class="mark" aria-hidden="true"></span><span aria-hidden="true">sklepo.</span></a>`;
+
+function siteHeader(d: LandingData, page: LandingPage): string {
+  const panel = esc(d.panelUrl);
+  const s = page === 'home' ? '' : '/';
+  const cur = (p: LandingPage) => (page === p ? ' aria-current="page"' : '');
+  const links = `<a href="${s}#platforma">Kreator</a><a href="${s}#szablony">Szablony</a><a href="${s}#funkcje">Funkcje</a><a href="${s}#integracje">Integracje</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>`;
+  return `<a class="skip" href="#main">Przejdź do treści</a>
+<header class="nav"><div class="wrap navin">${brand()}
+  <nav class="navlinks" aria-label="Menu główne">${links}</nav>
+  <details class="menu"><summary aria-label="Menu"><span aria-hidden="true">☰</span></summary>
+    <nav class="menulinks" aria-label="Menu główne (telefon)">${links}${d.signedIn ? '' : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav>
+  </details>
+  <div class="navcta">${d.signedIn
+    ? `<a class="btn" href="${panel}/start">Przejdź do panelu ${ARROW}</a>`
+    : `<a class="login" href="${panel}/logowanie">Zaloguj się</a><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a>`}</div>
+</div></header>`;
+}
+
+function siteFooter(d: LandingData, page: LandingPage): string {
+  const panel = esc(d.panelUrl);
+  const s = page === 'home' ? '' : '/';
+  return `<footer><div class="wrap">
   <div class="foottop"><div><h2>Twój biznes. Twoje możliwości.</h2><p>Stwórz własny sklep i rozwijaj sprzedaż online.</p></div>
     <a class="btn white" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div>
   <div class="footgrid"><div class="footintro">${brand(' light')}<p>Platforma e-commerce dla przedsiębiorców i marek, które chcą sprzedawać na własnych zasadach.</p></div>
-  <nav aria-label="Platforma"><h3>Platforma</h3><a href="#platforma">Kreator sklepów</a><a href="#funkcje">Funkcjonalności</a><a href="#szablony">Szablony sklepów</a><a href="#seo">SEO i marketing</a><a href="#integracje">Integracje</a><a href="#cennik">Cennik</a></nav>
-  <nav aria-label="Branże"><h3>Branże</h3>${INDUSTRIES.map((i) => `<a href="#branza-${i.code}">${esc(i.name)}</a>`).join('')}</nav>
-  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="#start">Jak zacząć</a><a href="#faq">Najczęstsze pytania</a></nav>
+  <nav aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Kreator sklepów</a><a href="${s}#funkcje">Funkcjonalności</a><a href="${s}#szablony">Szablony sklepów</a><a href="${s}#seo">SEO i marketing</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
+  <nav aria-label="Branże"><h3>Branże</h3>${INDUSTRIES.map((i) => `<a href="${s}#branza-${i.code}">${esc(i.name)}</a>`).join('')}</nav>
+  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="${s}#start">Jak zacząć</a><a href="${s}#faq">Najczęstsze pytania</a><a href="/kontakt">Kontakt</a></nav>
   <nav aria-label="Konto"><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav></div>
   <div class="footbottom"><span>© ${new Date().getFullYear()} Sklepo</span><span class="lang">Polski · PL · PLN</span></div></div></footer>`;
 }
+
+function endCta(panel: string): string {
+  return `<section class="end"><div class="wrap"><h2>Twój kolejny krok<br>w e-commerce.</h2><p>Stwórz miejsce, w którym Twoja marka może się rozwijać.</p>
+  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>`;
+}
+
+// ---------------------------------------------------------------------------------------------- /cennik
+
+/** Questions about money only (the home page has the full list). */
+function pricingFaq(d: LandingData): [string, string][] {
+  const noFee = noFeeOf(d), trial = trialDays(d);
+  const yearCheaper = !!d.plans?.plans.length && d.plans.plans.every((p) => {
+    const m = p.prices.find((x) => x.interval === 'MONTH'), y = p.prices.find((x) => x.interval === 'YEAR');
+    return !!m && !!y && y.monthlyAmountMinor < m.monthlyAmountMinor;
+  });
+  const out: [string, string][] = [
+  faq(noFee)[0],
+  ['Jak działa okres próbny?', trial > 0
+    ? `Nowy sklep przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')} działa bez opłat. Przed końcem okresu próbnego wybierasz plan i płacisz za niego w panelu sklepu.`
+    : 'Plan wybierasz i opłacasz w panelu sklepu po założeniu konta.'],
+  ['Czy mogę zmienić plan później?', 'Tak, w panelu sklepu. Wyższy plan działa od razu — dopłacasz różnicę, a niewykorzystana część obecnego okresu jest zaliczana. Niższy plan zaczyna obowiązywać od końca opłaconego okresu.'],
+  ];
+  if (yearCheaper) out.push(['Czy płatność roczna się opłaca?', 'Tak — w płatności rocznej każdy miesiąc kosztuje mniej. Ile oszczędzasz w każdym planie, pokazuje tabela porównania.']);
+  return out;
+}
+
+/** The pricing page: plan cards, the detailed comparison (sticky plan header) and pricing questions. */
+export function pricingBody(d: LandingData): string {
+  const panel = esc(d.panelUrl);
+  const noFee = noFeeOf(d);
+  const trial = trialDays(d);
+  return `${siteHeader(d, 'cennik')}
+<main id="main">
+<section class="subhero"><div class="wrap"><span class="eyebrow">Cennik</span><h1>Plan dla Twojego<br>biznesu.</h1>
+  <p>${noFee ? 'Bez prowizji od sprzedaży. ' : ''}${trial > 0 ? `Każdy plan zaczynasz od ${trial} ${plural(trial, 'dnia', 'dni', 'dni')} za darmo. ` : ''}Plan zmienisz w każdej chwili w panelu sklepu.</p></div></section>
+<section class="section soft tight" id="plany"><div class="wrap">${pricing(d.plans, d.panelUrl)}</div></section>
+${d.plans?.plans.length ? `<section class="section" id="porownanie"><div class="wrap"><div class="center"><span class="eyebrow">Porównanie</span><h2>Wszystko, co dostajesz<br>w każdym planie.</h2>
+  <p style="margin-top:14px">Ceny, limity i funkcje planów prosto z naszego cennika — te same, które obowiązują w panelu.</p></div>${compare(d.plans)}</div></section>` : ''}
+<section class="section soft" id="pytania"><div class="wrap"><h2 class="center">Pytania o cennik</h2><div class="faq">${pricingFaq(d).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+  <p class="center muted" style="margin-top:28px">Nie znalazłeś odpowiedzi? <a class="textlink" href="/kontakt?temat=OFFER#formularz">Napisz do nas</a></p></div></section>
+${endCta(panel)}
+</main>
+${siteFooter(d, 'cennik')}`;
+}
+
+// ---------------------------------------------------------------------------------------------- /kontakt
+
+/** Topics of the contact form (the backend's ContactMessages.Topic). */
+export const CONTACT_TOPICS = [
+  { code: 'OFFER', label: 'Oferta i cennik' },
+  { code: 'SUPPORT', label: 'Pomoc techniczna' },
+  { code: 'MIGRATION', label: 'Migracja sklepu' },
+  { code: 'PARTNERSHIP', label: 'Współpraca' },
+  { code: 'OTHER', label: 'Inny temat' },
+] as const;
+
+export type ContactTopic = (typeof CONTACT_TOPICS)[number]['code'];
+
+export interface ContactPageData extends LandingData {
+  /** Pre-selected topic (?temat=… in the address). */
+  topic?: string | null;
+  /** Cloudflare Turnstile site key when the platform has bot protection on (GET /api/v1/contact). */
+  captchaSiteKey?: string | null;
+}
+
+const ICONS = {
+  offer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+  support: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h2.5v6H5a1 1 0 0 1-1-1v-5zm16 0h-2.5v6H19a1 1 0 0 0 1-1v-5zM17.5 19a3 3 0 0 1-3 2.5H12"/></svg>',
+  migration: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>',
+  faq: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>',
+  price: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+};
+
+/** The contact page: channels on the left, the form (sent to POST /api/v1/contact by the page's script) on the right. */
+export function contactBody(d: ContactPageData): string {
+  const panel = esc(d.panelUrl);
+  const topic = CONTACT_TOPICS.some((t) => t.code === d.topic) ? d.topic : 'OFFER';
+  const write = (code: ContactTopic, label: string) => `<a href="/kontakt?temat=${code}#formularz" data-topic="${code}">${label} <span aria-hidden="true">↗</span></a>`;
+  return `${siteHeader(d, 'kontakt')}
+<main id="main">
+<section class="subhero"><div class="wrap"><span class="eyebrow">Kontakt</span><h1>Porozmawiajmy o<br>Twoim biznesie.</h1>
+  <p>Masz pytania, potrzebujesz pomocy albo chcesz przenieść sklep do Sklepo? Napisz do nas — odpowiemy na podany adres e-mail.</p></div></section>
+<section class="section contact"><div class="wrap contact-grid">
+  <div class="channels"><h2>Jak możemy pomóc?</h2><p class="intro">Wybierz temat, a wiadomość trafi od razu do właściwej osoby w zespole.</p>
+    <article class="channel">${ICONS.offer}<div><h3>Oferta i cennik</h3><p>Pomożemy dobrać plan do liczby produktów, zespołu i skali sprzedaży.</p>${write('OFFER', 'Zapytaj o ofertę')}<a href="/cennik">Zobacz cennik <span aria-hidden="true">↗</span></a></div></article>
+    <article class="channel">${ICONS.support}<div><h3>Pomoc techniczna</h3><p>Masz sklep w Sklepo i coś nie działa? Opisz problem i podaj adres sklepu.</p>${write('SUPPORT', 'Zgłoś problem')}<a href="/#faq">Najczęstsze pytania <span aria-hidden="true">↗</span></a></div></article>
+    <article class="channel">${ICONS.migration}<div><h3>Migracja sklepu</h3><p>Przenosisz sklep z innej platformy? Napisz, skąd i ile masz produktów — podpowiemy, jak zacząć.</p>${write('MIGRATION', 'Zapytaj o migrację')}</div></article>
+  </div>
+  <form class="formbox" id="formularz" data-contact novalidate>
+    <h2>Wyślij wiadomość</h2>
+    <div class="fields">
+      <div><label for="c-name">Imię i nazwisko *</label><input id="c-name" name="name" autocomplete="name" maxlength="120" required></div>
+      <div><label for="c-email">Adres e-mail *</label><input id="c-email" name="email" type="email" autocomplete="email" maxlength="320" required></div>
+      <div class="full"><label for="c-topic">Temat</label><select id="c-topic" name="topic">${CONTACT_TOPICS.map((t) => `<option value="${t.code}"${t.code === topic ? ' selected' : ''}>${t.label}</option>`).join('')}</select></div>
+      <div class="full"><label for="c-message">Wiadomość *</label><textarea id="c-message" name="message" rows="6" minlength="10" maxlength="5000" required placeholder="W czym możemy pomóc?"></textarea></div>
+      <div class="hp" aria-hidden="true"><label for="c-website">Strona internetowa</label><input id="c-website" name="website" tabindex="-1" autocomplete="off"></div>
+      ${d.captchaSiteKey ? `<div class="full" data-captcha="${esc(d.captchaSiteKey)}"></div>` : ''}
+    </div>
+    <button class="btn" type="submit">Wyślij wiadomość ${ARROW}</button>
+    <p class="status" role="status" aria-live="polite"></p>
+    <p class="note">Dane z formularza wykorzystamy wyłącznie, aby odpowiedzieć na Twoją wiadomość.</p>
+  </form>
+</div></section>
+<section class="section quick"><div class="wrap quick-grid"><h2>Szybkie<br>odpowiedzi.</h2>
+  <div class="quick-items">
+    <article>${ICONS.faq}<h3>Najczęstsze pytania</h3><p>Okres próbny, płatności, wysyłki, przepisy i domena.</p><a href="/#faq">Przejdź do pytań <span aria-hidden="true">↗</span></a></article>
+    <article>${ICONS.price}<h3>Cennik i plany</h3><p>Ceny, limity i szczegółowe porównanie funkcji planów.</p><a href="/cennik">Zobacz cennik <span aria-hidden="true">↗</span></a></article>
+    <article>${ICONS.grid}<h3>Możliwości platformy</h3><p>Edytor wyglądu, sprzedaż, SEO i integracje w jednym panelu.</p><a href="/#funkcje">Poznaj funkcje <span aria-hidden="true">↗</span></a></article>
+  </div></div></section>
+${endCta(panel)}
+</main>
+${siteFooter(d, 'kontakt')}`;
+}
+
+// ---------------------------------------------------------------------------------------------- the contact form
+
+/** Messages of the contact form (the same in the panel and on the platform domain). */
+export const CONTACT_TEXT = {
+  invalid: 'Uzupełnij imię, poprawny adres e-mail i wiadomość (co najmniej 10 znaków).',
+  captcha: 'Potwierdź, że nie jesteś robotem.',
+  sending: 'Wysyłamy wiadomość…',
+  sent: 'Dziękujemy! Wiadomość dotarła do nas — odpowiemy na podany adres e-mail.',
+  limited: 'Wysłano już kilka wiadomości. Spróbuj ponownie za jakiś czas.',
+  failed: 'Nie udało się wysłać wiadomości. Spróbuj ponownie za chwilę.',
+};

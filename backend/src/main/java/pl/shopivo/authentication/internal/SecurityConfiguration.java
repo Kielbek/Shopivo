@@ -71,8 +71,9 @@ class SecurityConfiguration {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository(properties.security().cookieSecure()))
                         .csrfTokenRequestHandler(new HeaderOnlyCsrfTokenRequestHandler())
-                        // Webhooks are signed by operators; the storefront API holds no ambient credentials (cart token in a header).
-                        .ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/storefront/**"))
+                        // Webhooks are signed by operators; the storefront API holds no ambient credentials (cart token in a header);
+                        // the public contact form acts for no one (X-Requested-With is required, which a cross-site form cannot set).
+                        .ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/storefront/**", "/api/v1/contact"))
                 .cors(cors -> cors.disable())
                 .securityContext(c -> c.requireExplicitSave(true))
                 // Sessions are our own opaque tokens (SessionAuthenticationFilter), not HttpSession. Spring Security's
@@ -116,6 +117,7 @@ class SecurityConfiguration {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/media/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/theme-assets/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/plans").permitAll()
+                        .requestMatchers("/api/v1/contact").permitAll()
                         .requestMatchers("/api/docs/**", "/api/swagger-ui/**", "/api/swagger-ui.html").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("PLATFORM_ADMIN", "PLATFORM_SUPPORT")
                         .requestMatchers("/api/**").hasRole("USER")

@@ -125,6 +125,9 @@ shopivo:
   admin-url: ${SHOPIVO_ADMIN_URL:http://localhost:4300}
   mail:
     from: ${SHOPIVO_MAIL_FROM:Sklepo <no-reply@shopivo.localhost>}
+  # Where messages from the contact form on Sklepo's website are forwarded (empty: only the admin panel shows them).
+  contact:
+    recipient: ${SHOPIVO_CONTACT_EMAIL:}
   security:
     cookie-secure: ${SHOPIVO_COOKIE_SECURE:true}
     require-platform-staff-mfa: ${SHOPIVO_REQUIRE_STAFF_MFA:true}

@@ -50,4 +50,25 @@ export class AdminApi {
     if (tenantId) params = params.set('tenantId', tenantId);
     return this.http.get<Page<AuditLogEntry>>(`${this.base}/audit-logs`, { params });
   }
+
+  contactMessages(page: number, handled: boolean | null, size = 25): Observable<Page<ContactMessage>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (handled !== null) params = params.set('handled', handled);
+    return this.http.get<Page<ContactMessage>>(`${this.base}/contact-messages`, { params });
+  }
+
+  setContactMessageHandled(id: string, handled: boolean): Observable<void> {
+    return this.http.put<void>(`${this.base}/contact-messages/${encodeURIComponent(id)}/handled`, { handled });
+  }
+}
+
+/** A message from the contact form on Sklepo's website. */
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  topic: 'OFFER' | 'SUPPORT' | 'MIGRATION' | 'PARTNERSHIP' | 'OTHER';
+  message: string;
+  createdAt: string;
+  handledAt: string | null;
 }
