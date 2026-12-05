@@ -22,6 +22,25 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Blog Sklepo: 20 pierwszych poradników (2026-12-05)
+
+- **Migracja V39** publikuje 20 poradników (bez okładek, zgodnie z prośbą). Pierwszy, „Jak założyć sklep internetowy w 2027 roku?”, jest wyróżniony. Kategorie: start (8), branże (6), zarządzanie (3), SEO i marketing (3). Treść to podzbiór Markdown edytora bloga. Później edytuje się je w panelu admina → Blog. Istniejący slug nie jest nadpisywany (`ON CONFLICT DO NOTHING`).
+- **Zasady E-E-A-T:**
+  - bez zmyślonych statystyk, cytatów i historii klientów;
+  - przepisy z odnośnikami do źródeł (ISAP, EUR-Lex przez ELI, UOKiK, biznes.gov.pl, ZUS, GUM, Google Search Central) — sekcja „Źródła” na końcu każdego artykułu;
+  - kwot zmieniających się co roku (ZUS, limit działalności nierejestrowanej) nie podajemy, tylko zasadę i miejsce, gdzie sprawdzić aktualną wartość;
+  - ceny konkurencji pominięte;
+  - w porównaniu platform jest jawna informacja, że to blog Sklepo, oraz czego Sklepo nie ma (4 szablony, brak sklepu z aplikacjami, brak importu produktów z CSV);
+  - opisy funkcji Sklepo sprawdzone w kodzie: nazwy branż, gotowe warianty, integracje;
+  - każdy artykuł ma odpowiedź na początku, FAQ i linki wewnętrzne (każdy poradnik ma ≥ 2 linki przychodzące).
+- Adresy bez roku (np. `/blog/jak-zalozyc-sklep-internetowy`), więc nie starzeją się. Tytuły SEO ≤ 65 znaków, opisy 120–160.
+- Testy: `PlatformBlogIT` 2/2 (nowy test: poradniki są opublikowane, bez okładki, z linkami do innych poradników).
+- Playwright na danych dev:
+  - wszystkie 20 artykułów → 200, `BlogPosting` w każdym, spis treści ≥ 4 pozycje, brak surowego Markdownu i „NaN”;
+  - 23 linki wewnętrzne z treści → 200;
+  - `/sitemap.xml` ma 25 adresów;
+  - iPhone 13 bez poziomego przewijania.
+
 ## Strona Sklepo: ruchoma ściana logotypów w Integracjach + przygotowanie bloga pod Google (2026-12-05)
 
 - **Integracje na stronie głównej:** zamiast siatki kart — 4 rzędy kafelków z logami przesuwające się w przeciwnych kierunkach (`.logo-track`: 110 s, parzyste odwrotnie 130 s, trzeci 100 s), z wygaszonymi brzegami; przy `prefers-reduced-motion` stoją. 26 logotypów tylko tego, co działa ze Sklepo: operatorzy płatności (Przelewy24, PayU, Tpay, Stripe) i ich metody (BLIK, Visa, Mastercard, Apple Pay, Google Pay), kurierzy (InPost, a przez Furgonetkę/Apaczkę DPD, DHL, UPS, FedEx, GLS, Orlen Paczka, Poczta Polska), Allegro, BaseLinker, Fakturownia, Google Zakupy, Meta, Ceneo, logowanie przez Google. PayPal pominięty — nie ma go w żadnej integracji. Loga skopiowane z `apps/merchant-dashboard/public/brands`. Nazwy są w ukrytej liście dla czytników ekranu, kafelki mają `aria-hidden`.

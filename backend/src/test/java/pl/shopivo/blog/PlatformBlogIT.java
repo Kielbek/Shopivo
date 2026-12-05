@@ -18,6 +18,16 @@ class PlatformBlogIT extends IntegrationTest {
     }
 
     @Test
+    void theFirstGuidesArePublishedByTheMigration() {
+        var guide = client().get("/api/v1/blog/seo-sklepu-internetowego");
+        assertThat(guide.status()).isEqualTo(200);
+        assertThat(guide.json().get("category").asString()).isEqualTo("MARKETING");
+        assertThat(guide.json().get("cover").isNull()).isTrue();
+        assertThat(guide.json().get("body").asString()).contains("## 1. Słowa kluczowe").contains("](/blog/");
+        assertThat(client().get("/api/v1/blog").body()).contains("jak-zalozyc-sklep-internetowy", "jak-znalezc-dostawcow-do-sklepu");
+    }
+
+    @Test
     void staffPublishAndVisitorsReadOnlyPublished() {
         ApiClient admin = login("admin@shopivo.test", "Platforma!Testowa-2026");
         String suffix = String.valueOf(System.nanoTime());
