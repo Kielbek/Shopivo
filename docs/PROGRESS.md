@@ -22,6 +22,10 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Szablony: 4 w rzędzie (2026-12-06)
+
+- `/szablony`: na komputerze (powyżej 1100 px) katalog ma 4 szablony w rzędzie, na tablecie 2, na telefonie 1. Mniejsza ramka zrzutu i nazwa 22 px pasują do węższej kolumny.
+
 ## Blog: zdjęcia okładek poradników (2026-12-06)
 
 - 14 zdjęć od właściciela przeskalowano do 1200×675 i zapisano jako webp (36–129 kB) w `libs/landing/assets/blog/<kod>.webp`. Każde ma opis alternatywny i jest w `BLOG_COVERS`, a także w backendowym `PlatformArticles.COVERS`, więc można je też wybrać w edytorze bloga w panelu admina.
