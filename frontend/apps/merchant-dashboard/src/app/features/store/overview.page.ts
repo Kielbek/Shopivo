@@ -51,25 +51,35 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
   imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    :host { display: block; --overview-border: #e7e7e7; }
-    .overview-card { border: 1px solid var(--overview-border); border-radius: 20px; background: #fff; box-shadow: none; }
-    .overview-heading { color: #111; font-weight: 650; letter-spacing: -.035em; font-size: 19px; line-height: 1.25; }
-    .overview-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 8px 17px; border-radius: 999px; background: #080808; color: white; font-weight: 600; font-size: 13px; }
+    :host { display: block; --overview-border: #e5e5e5; --color-ink: #111; --color-ink-soft: #525252; --color-ink-muted: #666; --color-line: #e7e7e7; --color-canvas: #f6f6f6; --color-hover: #fafafa; --color-night: #080808; --color-night-3: #333; --color-neon: #111; --color-on-neon: #fff; }
+    .overview-card { border: 1px solid var(--overview-border); border-radius: 16px; background: #fff; box-shadow: 0 2px 6px #00000004; }
+    .overview-heading { color: #111; font-weight: 650; letter-spacing: -.035em; font-size: 17px; line-height: 1.35; }
+    .overview-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 20px; border-radius: 999px; background: #080808; color: white; font-weight: 600; font-size: 13px; }
     .overview-action:hover { background: #333; }
     .overview-action:focus-visible { outline: 2px solid #4e60f5; outline-offset: 3px; }
-    .overview-kpi { border: 1px solid #e7e7e7; border-radius: 18px; background: #fff; min-height: 132px; }
+    .overview-kpi { border: 1px solid #e7e7e7; border-radius: 16px; background: #fff; min-height: 120px; display:flex; flex-direction:column; align-items:stretch; }
     .overview-kpi:hover { border-color: #bdbdbd; background: #fafafa; }
-    .overview-kpi[aria-pressed="true"] { border-color: #a7b3ff; background: #f3f5ff; }
+    .overview-kpi[aria-pressed="true"] { border-color: #111; background: #fafafa; box-shadow: inset 0 0 0 1px #111; }
     .overview-kpi:focus-visible { outline: 2px solid #4e60f5; outline-offset: 3px; }
     .overview-progress { background: linear-gradient(90deg, #4e60f5, #793ef5, #b73ceb); }
     .overview-mark { display: inline-block; width: 10px; height: 10px; border-radius: 3px; transform: rotate(-10deg); background: linear-gradient(135deg,#4e60f5,#b73ceb,#ff7656); }
+    .overview-kpi > span:first-child svg { box-sizing:content-box; padding:7px; background:#f4f4f4; border-radius:9px; }
+    .overview-card a[sv-button], .overview-card button[sv-button] { min-height:36px; font-weight:600; }
+    .overview-card a:focus-visible, .overview-card button:focus-visible { outline:2px solid #4e60f5; outline-offset:-2px; }
+    .overview-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:28px 16px; text-align:center; color:#595959; font-size:13px; }
+    .overview-empty svg { margin-bottom:5px; }
+    .overview-empty strong { color:#111; font-weight:600; }
+    .overview-orders { container-type:inline-size; }
+    .overview-order-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; }
+    .overview-order-meta { display:none; }
+    @container (min-width:560px) { .overview-order-row { grid-template-columns:64px minmax(0,1fr) 90px 108px 90px; } .overview-order-meta { display:block; } }
     .overview-link { color: #111; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-5 pb-2">
       <div class="min-w-0">
         <p class="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-[#595959]"><span class="overview-mark" aria-hidden="true"></span>Panel sklepu / Przegląd</p>
-        <h1 class="text-[30px] font-bold leading-[1.1] tracking-[-0.045em] text-[#111] sm:text-[38px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
+        <h1 class="text-[28px] font-semibold leading-[1.15] tracking-[-0.04em] text-[#111] sm:text-[34px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
         <p class="mt-2 text-[13px] leading-relaxed text-[#595959] first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time> · Oto podsumowanie Twojego sklepu.</p>
       </div>
       @if (canProducts) {<a class="overview-action" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" [size]="17" />Dodaj produkt</a>}
@@ -80,7 +90,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     <!-- Setup guide -->
     @if (showGuide()) {
       <section class="overview-card mt-6 overflow-hidden" aria-labelledby="guide-h">
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 bg-[#f6f6fb] px-5 py-5 sm:px-6">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 bg-[#f7f7f8] px-5 py-5 sm:px-6">
           <div class="min-w-0 flex-1">
             <h2 id="guide-h" class="overview-heading">Przygotuj sklep do sprzedaży</h2>
             <p class="mt-0.5 text-[13px] text-ink-soft">Kilka kroków, po których sklep jest gotowy do sprzedaży.</p>
@@ -97,18 +107,18 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           </div>
         </div>
         @if (guideOpen()) {
-          <ol id="guide-steps" class="border-t border-line p-2">
+          <ol id="guide-steps" class="border-t border-line p-3">
             @for (s of visibleSteps(); track s.id) {
               @let open = openStep() === s.id;
               <li class="rounded-[12px] transition-colors" [class.bg-canvas]="open">
-                <button type="button" class="flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left hover:bg-hover"
+                <button type="button" class="flex w-full items-center gap-3 rounded-[10px] px-3 py-3 text-left hover:bg-hover"
                   [class.hover:bg-transparent]="open" [attr.aria-expanded]="open" (click)="openStep.set(open ? null : s.id)">
                   <span class="flex size-[22px] shrink-0 items-center justify-center rounded-full"
                     [class]="s.done ? 'bg-[#111] text-white' : 'border-[1.5px] border-dashed border-[#B5B9B1]'">
                     @if (s.done) {<svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="3" />}
                   </span>
                   <span class="flex-1 text-[13.5px]" [class]="s.done && !open ? 'text-ink-muted' : 'font-medium text-ink'">{{ s.title }}
-                    <span class="sr-only">{{ s.done ? '(ukończone)' : '' }}</span></span>
+                    <span class="sr-only">{{ s.done ? '(ukończone)' : '' }}</span></span><svg [lucideIcon]="icons.chevronDown" [size]="16" class="shrink-0 text-ink-muted transition-transform" [class.rotate-180]="open" />
                 </button>
                 @if (open) {
                   <div class="flex items-start gap-5 px-3 pb-4 pl-[46px]">
@@ -116,7 +126,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                       <p class="max-w-xl text-[13px] leading-[1.6] text-ink-soft">{{ s.text }}</p>
                       <a sv-button size="sm" class="mt-3" [variant]="s.done ? 'secondary' : 'primary'" [routerLink]="s.link">{{ s.done ? 'Zobacz' : s.action }}</a>
                     </div>
-                    <span class="hidden size-[72px] shrink-0 items-center justify-center rounded-[18px] bg-card text-ink shadow-[0_1px_0_rgba(15,18,16,0.06),0_8px_20px_-12px_rgba(15,18,16,0.25)] sm:flex" aria-hidden="true">
+                    <span class="hidden size-[64px] shrink-0 items-center justify-center rounded-[14px] border border-line bg-white text-ink sm:flex" aria-hidden="true">
                       <svg [lucideIcon]="icons[s.icon]" [size]="28" [strokeWidth]="1.5" />
                     </span>
                   </div>
@@ -135,10 +145,10 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     <!-- Key figures of the period, each compared with the period before -->
     @if (canOrders) {
       <div class="mt-8 flex flex-wrap items-end justify-between gap-3">
-        <div><h2 class="text-[24px] font-semibold tracking-[-0.04em] text-[#111]">Wyniki sprzedaży</h2><p class="mt-1 text-[13px] text-[#595959]">Najważniejsze wskaźniki w wybranym okresie.</p></div>
+        <div><h2 class="text-[22px] font-semibold tracking-[-0.035em] text-[#111]">Wyniki sprzedaży</h2><p class="mt-1 text-[13px] text-[#595959]">Najważniejsze wskaźniki w wybranym okresie.</p></div>
         <sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />
       </div>
-      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Wskaźniki sprzedaży">
+      <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Wskaźniki sprzedaży">
         @for (k of kpis(); track k.id) {
           <button type="button" [attr.aria-pressed]="k.id === 'todo' ? null : metric() === k.id" (click)="k.id === 'todo' ? openOrders() : metric.set(k.id)"
             class="overview-kpi group relative min-w-0 overflow-hidden p-5 text-left transition-colors">
@@ -147,7 +157,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
               <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
             } @else {
-              <span class="mt-3 block text-[clamp(20px,2vw,30px)] font-bold tabular-nums tracking-[-0.045em] text-[#111] break-words">{{ k.value }}</span>
+              <span class="mt-2 block text-[clamp(22px,2vw,28px)] font-semibold tabular-nums tracking-[-0.045em] text-[#111] break-words">{{ k.value }}</span>
               <span class="mt-1 flex items-center gap-1.5 text-[12px]">
                 @if (k.id === 'todo') {
                   <span class="truncate text-ink-muted">{{ k.change?.text }}</span>
@@ -164,7 +174,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
       </div>
     }
 
-    <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <!-- Chart of the chosen figure -->
       @if (canOrders) {
         <section class="overview-card min-w-0 overflow-hidden" aria-labelledby="perf-h">
@@ -223,7 +233,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     </div>
 
     @if (canOrders) {
-      <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section class="overview-card min-w-0 overflow-hidden" aria-labelledby="detail-h">
           <div class="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-4">
             <h2 id="detail-h" class="overview-heading">Szczegóły okresu</h2>
@@ -292,9 +302,9 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     }
 
     @if (canOrders || canProducts) {
-      <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         @if (canOrders) {
-          <section class="overview-card min-w-0 self-start overflow-hidden" aria-labelledby="recent-h">
+          <section class="overview-card overview-orders min-w-0 self-start overflow-hidden" aria-labelledby="recent-h">
             <div class="flex items-center justify-between px-5 py-4">
               <h2 id="recent-h" class="overview-heading">Ostatnie zamówienia</h2>
               <a [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" class="overview-link text-[13px]">Wszystkie</a>
@@ -302,19 +312,19 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             @if (recent.isLoading() && !recent.hasValue()) {
               <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3, 4]; track i) {<span class="sv-shimmer block h-11 rounded-[10px]"></span>}</div>
             } @else if (!recent.value()?.items?.length) {
-              <div class="mx-5 mb-5 sv-empty-box"><p>Tu zobaczysz zamówienia, gdy klienci zaczną kupować.</p></div>
+              <div class="overview-empty border-t border-line"><svg [lucideIcon]="icons.orders" [size]="26" [strokeWidth]="1.5" /><strong>Nie masz jeszcze zamówień</strong><p>Tu pojawią się zamówienia od Twoich klientów.</p></div>
             } @else {
-              <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 border-t border-line bg-canvas/60 px-5 py-2 text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-muted lg:grid-cols-[64px_minmax(0,1fr)_80px_100px_90px]" aria-hidden="true">
-                <span>Nr</span><span>Klient</span><span class="hidden lg:block">Data</span><span class="hidden lg:block">Status</span><span class="text-right">Kwota</span>
+              <div class="overview-order-row border-t border-line bg-canvas/60 px-5 py-2 text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-muted" aria-hidden="true">
+                <span>Nr</span><span>Klient</span><span class="overview-order-meta">Data</span><span class="overview-order-meta">Status</span><span class="text-right">Kwota</span>
               </div>
               <ul>
                 @for (o of recent.value()!.items; track o.id) {
                   <li>
-                    <a [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', o.id]" class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 border-t border-line px-5 py-3 transition-colors hover:bg-hover lg:grid-cols-[64px_minmax(0,1fr)_80px_100px_90px]">
+                    <a [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', o.id]" class="overview-order-row border-t border-line px-5 py-3 transition-colors hover:bg-hover">
                       <span class="text-[13px] font-semibold tabular-nums text-ink">#{{ o.number }}</span>
                       <span class="truncate text-[13px] text-ink">{{ o.customerName }}</span>
-                      <span class="hidden text-[12.5px] text-ink-muted lg:block">{{ o.createdAt | svDate: 'relative' }}</span>
-                      <span class="hidden lg:block"><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></span>
+                      <span class="overview-order-meta text-[12.5px] text-ink-muted">{{ o.createdAt | svDate: 'relative' }}</span>
+                      <span class="overview-order-meta"><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></span>
                       <span class="text-right text-[13px] font-medium tabular-nums text-ink">{{ o.totalMinor | svMoney }}</span>
                     </a>
                   </li>
@@ -333,7 +343,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               @if (top.isLoading() && !top.hasValue()) {
                 <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-11 rounded-[10px]"></span>}</div>
               } @else if (!top.value()?.length) {
-                <p class="border-t border-line px-5 py-4 text-[13px] text-ink-muted">Brak sprzedaży w tym okresie.</p>
+                <div class="overview-empty border-t border-line"><svg [lucideIcon]="icons.products" [size]="24" [strokeWidth]="1.5" /><strong>Brak bestsellerów</strong><p>Ranking pojawi się po pierwszej sprzedaży.</p></div>
               } @else {
                 <ol>
                   @for (p of top.value()!; track $index; let i = $index) {
@@ -364,8 +374,10 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                 <h2 id="stock-h" class="overview-heading">Niski stan</h2>
                 <a [routerLink]="['/sklep', ctx.tenantId(), 'magazyn']" class="overview-link text-[13px]">Magazyn</a>
               </div>
-              @if (!lowStock.value()?.items?.length) {
-                <p class="border-t border-line px-5 py-4 text-[13px] text-ink-muted">Stany w porządku — warianty poniżej progu pojawią się tutaj.</p>
+              @if (lowStock.isLoading() && !lowStock.hasValue()) {
+                <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-10 rounded-[10px]"></span>}</div>
+              } @else if (!lowStock.value()?.items?.length) {
+                <div class="overview-empty border-t border-line"><svg [lucideIcon]="icons.check" [size]="24" [strokeWidth]="1.5" /><strong>Stany magazynowe w porządku</strong><p>Produkty poniżej progu pojawią się tutaj.</p></div>
               } @else {
                 <ul>
                   @for (r of lowStock.value()!.items; track r.variantId) {
