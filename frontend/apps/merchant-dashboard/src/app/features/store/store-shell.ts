@@ -105,6 +105,32 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
     } @else if (ctx.store(); as store) {
       <sv-app-shell [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu"
         [rail]="inSettings()" [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
+        <div shell-header-end class="flex items-center gap-2">
+          <a sv-button variant="secondary" size="sm" routerLink="/sklepy"><svg [lucideIcon]="icons.store" />Moje sklepy</a>
+          <a sv-button variant="ghost" size="icon" routerLink="/konto" aria-label="Ustawienia konta"><svg [lucideIcon]="icons.user" /></a>
+        </div>
+        @if (!inSettings()) {
+          <div shell-sidebar-bottom class="mt-3 border-t border-nav-line pt-3">
+            <sv-menu class="block w-full" align="start" side="top" label="Menu sklepu i konta"
+              triggerClass="w-full gap-2 rounded-[10px] px-2 py-2 text-left hover:bg-nav-hover">
+              <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-white text-[12px] font-semibold text-[#171717]">{{ initials() }}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-[13px] font-semibold text-nav-strong">{{ store.name }}</span>
+                  <span class="block truncate text-[11px] text-nav-muted">{{ roleLabel() }}</span>
+                </span>
+                <svg [lucideIcon]="icons.chevronsUpDown" [size]="15" class="shrink-0 text-nav-muted" />
+              </span>
+              @if (store.status === 'PUBLISHED' && storeUrl()) {
+                <a sv-menu-item [href]="storeUrl()" target="_blank" rel="noopener"><svg [lucideIcon]="icons.external" />Otwórz sklep</a>
+              }
+              <a sv-menu-item routerLink="/sklepy"><svg [lucideIcon]="icons.store" />Moje sklepy</a>
+              <a sv-menu-item routerLink="/konto"><svg [lucideIcon]="icons.user" />Ustawienia konta</a>
+              <div class="my-1 h-px bg-line"></div>
+              <button sv-menu-item type="button" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
+            </sv-menu>
+          </div>
+        }
         @if (inSettings()) {
           <div shell-subnav>
             <div class="flex h-16 items-center gap-2 px-3">
