@@ -51,95 +51,30 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
   imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="overflow-hidden rounded-[20px] bg-[#151515] px-6 py-7 text-white sm:px-8 sm:py-8">
-      <div class="flex flex-wrap items-end justify-between gap-6">
-        <div class="min-w-0">
-          <p class="mb-4 flex items-center gap-2 text-[12px] font-medium text-white/60"><span class="size-2 rounded-full bg-[#FF7656]"></span>Panel sklepu / Przegląd</p>
-          <h1 class="text-[30px] font-semibold leading-tight tracking-[-0.04em] sm:text-[38px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
-          <p class="mt-2 text-[13px] text-white/65 first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time> · Zarządzaj sprzedażą i rozwijaj swój sklep.</p>
-        </div>
-        @if (canProducts) {
-          <a class="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-[#151515] hover:bg-[#ededed] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" [size]="17" />Dodaj produkt</a>
-        }
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-[13px] font-medium text-ink-muted first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
+        <h1 class="mt-1 text-[24px] font-semibold tracking-[-0.02em] text-ink">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
       </div>
-    </div>
+      <div class="flex flex-wrap items-center gap-2">
+        @if (canOrders) {<sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />}
+        @if (canProducts) {<a sv-button size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>}
+      </div>
+    </header>
 
     <sv-store-publication />
 
-    <section class="mt-7 flex flex-wrap items-end justify-between gap-3" aria-labelledby="sales-heading">
-      <div>
-        <h2 id="sales-heading" class="text-[21px] font-semibold tracking-[-0.025em] text-ink">Wyniki sprzedaży</h2>
-        <p class="mt-1 text-[13px] text-ink-muted">Najważniejsze dane Twojego sklepu w jednym miejscu.</p>
-      </div>
-      @if (canOrders) {<sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />}
-    </section>
-
-    <!-- Key figures of the period, each compared with the period before -->
-    @if (canOrders) {
-      <div class="mt-4 grid grid-cols-1 overflow-hidden rounded-[16px] border border-line bg-line gap-px sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Wskaźniki sprzedaży">
-        @for (k of kpis(); track k.id) {
-          <button type="button" [attr.aria-pressed]="k.id === 'todo' ? null : metric() === k.id" (click)="k.id === 'todo' ? openOrders() : metric.set(k.id)"
-            class="group relative min-w-0 overflow-hidden bg-card px-5 py-6 text-left transition-colors focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ink"
-             [class]="metric() === k.id ? 'bg-[#f3f4f6] shadow-[inset_0_-3px_0_0_#111111]' : 'hover:bg-hover'">
-            <span class="block truncate text-[12.5px] font-medium text-ink-soft">{{ k.label }}</span>
-            @if (k.id !== 'todo' && summary.isLoading() && !summary.hasValue()) {
-              <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
-              <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
-            } @else {
-              <span class="mt-1 block truncate text-[28px] font-semibold tabular-nums tracking-[-0.02em] text-ink">{{ k.value }}</span>
-              <span class="mt-1 flex items-center gap-1.5 text-[12px]">
-                @if (k.id === 'todo') {
-                  <span class="truncate text-ink-muted">{{ k.change?.text }}</span>
-                } @else if (k.change; as c) {
-                  <span class="inline-flex items-center gap-0.5 rounded-full px-1.5 py-px font-semibold tabular-nums"
-                    [class]="c.tone === 'up' ? 'bg-success-soft text-success-ink' : c.tone === 'down' ? 'bg-danger-soft text-danger-ink' : 'bg-canvas text-ink-soft'">
-                    @if (c.tone !== 'flat') {<svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="12" [strokeWidth]="2.5" />}{{ c.text }}</span>
-                }
-                @if (k.id !== 'todo' && k.change) {<span class="truncate text-ink-muted">{{ vsText() }}</span>}
-              </span>
-            }
-          </button>
-        }
-      </div>
-    }
-
-    <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <!-- Chart of the chosen figure -->
-      @if (canOrders) {
-        <section class="sv-card min-w-0 overflow-hidden" aria-labelledby="perf-h">
-          <div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
-            <div>
-              <h2 id="perf-h" class="text-[18px] font-semibold tracking-tight text-ink">{{ metricLabel() }}</h2>
-              <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ rangeText() }}, {{ weekly() ? 'tydzień po tygodniu' : 'dzień po dniu' }}</p>
-            </div>
-            <div class="flex items-center gap-4 text-[12px] text-ink-soft" aria-hidden="true">
-              <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-night"></span>Ten okres</span>
-              @if (compareRange(); as c) {<span class="flex items-center gap-1.5"><span class="w-4 border-t-[1.5px] border-dashed border-[#A9AEA6]"></span>{{ compareText(c) }}</span>}
-            </div>
-          </div>
-          <div class="px-5 pb-4 pt-4">
-            <sv-line-chart [labels]="labels()" [series]="series()" [height]="300" [format]="axis()" [ariaLabel]="'Wykres: ' + metricLabel() + ', ' + rangeText()">
-              <div class="text-center">
-                <p class="text-[13px] font-medium text-ink">Brak sprzedaży w tym okresie</p>
-                <p class="mt-0.5 text-[12px] text-ink-muted">Wykres pojawi się po pierwszych zamówieniach.</p>
-              </div>
-            </sv-line-chart>
-          </div>
-        </section>
-      }
-
-      <div class="min-w-0 space-y-4">
     <!-- Setup guide -->
     @if (showGuide()) {
-      <section class="sv-card overflow-hidden" aria-labelledby="guide-h">
+      <section class="sv-card mt-6 overflow-hidden" aria-labelledby="guide-h">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
-          <div class="min-w-0 flex-1">
-            <h2 id="guide-h" class="text-[15px] font-semibold text-ink">Uruchom swój sklep</h2>
-            <p class="mt-0.5 text-[13px] text-ink-soft">Dokończ konfigurację, aby rozpocząć sprzedaż.</p>
+          <div class="min-w-[240px] flex-1">
+            <h2 id="guide-h" class="text-[15px] font-semibold text-ink">Przewodnik konfiguracji</h2>
+            <p class="mt-0.5 text-[13px] text-ink-soft">Kilka kroków, po których sklep jest gotowy do sprzedaży.</p>
           </div>
-          <div class="flex w-full items-center gap-3">
+          <div class="flex w-full items-center gap-3 sm:w-auto">
             <span class="text-[12.5px] font-medium tabular-nums text-ink-soft">{{ doneCount() }} z {{ steps().length }} ukończonych</span>
-            <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas " role="progressbar" [attr.aria-valuenow]="doneCount()"
+            <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas sm:w-28 sm:flex-none" role="progressbar" [attr.aria-valuenow]="doneCount()"
               aria-valuemin="0" [attr.aria-valuemax]="steps().length" aria-label="Postęp konfiguracji">
               <span class="block h-full rounded-full bg-night transition-[width]" [style.width.%]="(doneCount() / steps().length) * 100"></span>
             </span>
@@ -156,7 +91,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                 <button type="button" class="flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left hover:bg-hover"
                   [class.hover:bg-transparent]="open" [attr.aria-expanded]="open" (click)="openStep.set(open ? null : s.id)">
                   <span class="flex size-[22px] shrink-0 items-center justify-center rounded-full"
-                    [class]="s.done ? 'bg-night text-white' : 'border-[1.5px] border-dashed border-[#B5B9B1]'">
+                    [class]="s.done ? 'bg-night text-neon' : 'border-[1.5px] border-dashed border-[#B5B9B1]'">
                     @if (s.done) {<svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="3" />}
                   </span>
                   <span class="flex-1 text-[13.5px]" [class]="s.done && !open ? 'text-ink-muted' : 'font-medium text-ink'">{{ s.title }}
@@ -168,7 +103,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                       <p class="max-w-xl text-[13px] leading-[1.6] text-ink-soft">{{ s.text }}</p>
                       <a sv-button size="sm" class="mt-3" [variant]="s.done ? 'secondary' : 'primary'" [routerLink]="s.link">{{ s.done ? 'Zobacz' : s.action }}</a>
                     </div>
-                    <span class="hidden" aria-hidden="true">
+                    <span class="hidden size-[72px] shrink-0 items-center justify-center rounded-[18px] bg-card text-ink shadow-[0_1px_0_rgba(15,18,16,0.06),0_8px_20px_-12px_rgba(15,18,16,0.25)] sm:flex" aria-hidden="true">
                       <svg [lucideIcon]="icons[s.icon]" [size]="28" [strokeWidth]="1.5" />
                     </span>
                   </div>
@@ -183,6 +118,60 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         }
       </section>
     }
+
+    <!-- Key figures of the period, each compared with the period before -->
+    @if (canOrders) {
+      <div class="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4" role="tablist" aria-label="Wskaźnik na wykresie">
+        @for (k of kpis(); track k.id) {
+          <button type="button" role="tab" [attr.aria-selected]="metric() === k.id" (click)="k.id === 'todo' ? openOrders() : metric.set(k.id)"
+            class="sv-card group relative min-w-0 overflow-hidden p-4 text-left transition-shadow"
+             [class]="metric() === k.id ? 'ring-[1.5px] ring-ink' : 'hover:shadow-[var(--shadow-card),0_6px_16px_-10px_rgba(15,18,16,0.25)]'">
+            <span class="block truncate text-[12.5px] font-medium text-ink-soft">{{ k.label }}</span>
+            @if (k.id !== 'todo' && summary.isLoading() && !summary.hasValue()) {
+              <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
+              <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
+            } @else {
+              <span class="mt-1 block truncate text-[24px] font-semibold tabular-nums tracking-[-0.02em] text-ink">{{ k.value }}</span>
+              <span class="mt-1 flex items-center gap-1.5 text-[12px]">
+                @if (k.id === 'todo') {
+                  <span class="truncate text-ink-muted">{{ k.change?.text }}</span>
+                } @else if (k.change; as c) {
+                  <span class="inline-flex items-center gap-0.5 rounded-full px-1.5 py-px font-semibold tabular-nums"
+                    [class]="c.tone === 'up' ? 'bg-success-soft text-success-ink' : c.tone === 'down' ? 'bg-danger-soft text-danger-ink' : 'bg-canvas text-ink-soft'">
+                    @if (c.tone !== 'flat') {<svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="12" [strokeWidth]="2.5" />}{{ c.text }}</span>
+                }
+                @if (k.id !== 'todo' && k.change) {<span class="truncate text-ink-muted">{{ vsText() }}</span>}
+              </span>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <!-- Chart of the chosen figure -->
+      @if (canOrders) {
+        <section class="sv-card min-w-0 overflow-hidden" aria-labelledby="perf-h">
+          <div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
+            <div>
+              <h2 id="perf-h" class="text-[15px] font-semibold text-ink">{{ metricLabel() }}</h2>
+              <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ rangeText() }}, {{ weekly() ? 'tydzień po tygodniu' : 'dzień po dniu' }}</p>
+            </div>
+            <div class="flex items-center gap-4 text-[12px] text-ink-soft" aria-hidden="true">
+              <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-night"></span>Ten okres</span>
+              @if (compareRange(); as c) {<span class="flex items-center gap-1.5"><span class="w-4 border-t-[1.5px] border-dashed border-[#A9AEA6]"></span>{{ compareText(c) }}</span>}
+            </div>
+          </div>
+          <div class="px-5 pb-4 pt-4">
+            <sv-line-chart [labels]="labels()" [series]="series()" [height]="270" [format]="axis()" [ariaLabel]="'Wykres: ' + metricLabel() + ', ' + rangeText()">
+              <div class="text-center">
+                <p class="text-[13px] font-medium text-ink">Brak sprzedaży w tym okresie</p>
+                <p class="mt-0.5 text-[12px] text-ink-muted">Wykres pojawi się po pierwszych zamówieniach.</p>
+              </div>
+            </sv-line-chart>
+          </div>
+        </section>
+      }
 
       <!-- To do -->
       <section class="sv-card self-start overflow-hidden" aria-labelledby="todo-h">
@@ -215,7 +204,6 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           </div>
         }
       </section>
-      </div>
     </div>
 
     @if (canOrders) {
