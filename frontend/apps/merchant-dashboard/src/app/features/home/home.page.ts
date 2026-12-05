@@ -1,12 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer, Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, blogBody, contactBody, landingBody, pricingBody, templatesBody,
+  articleMissingBody, blogBody, contactBody, landingBody, pricingBody, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -44,6 +44,7 @@ export class HomePage {
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly slug = toSignal(this.route.paramMap.pipe(map((p) => p.get('slug'))), { initialValue: this.route.snapshot.paramMap.get('slug') });
   private captcha: { token: string | null; widget: string | null } = { token: null, widget: null };
+  private stopReading: () => void = () => undefined;
 
   protected readonly plans = rxResource({
     stream: () => this.http.get<PlansResponse>('/api/v1/plans').pipe(catchError(() => of(null))),
@@ -93,6 +94,7 @@ export class HomePage {
     const title = inject(Title);
     const meta = inject(Meta);
     void this.session.ensureLoaded();
+    inject(DestroyRef).onDestroy(() => this.stopReading());
     effect(() => {
       this.html();
       const a = this.article.value();
@@ -106,6 +108,9 @@ export class HomePage {
         const fragment = this.route.snapshot.fragment;
         if (fragment) this.scrollTo(fragment, 'auto');
         this.setupForm();
+        // Article: reading progress bars and the table of contents following the section being read
+        this.stopReading();
+        this.stopReading = this.root ? trackReading(this.root) : () => undefined;
       }, { injector: this.injector });
     });
   }

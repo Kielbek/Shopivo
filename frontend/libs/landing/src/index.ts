@@ -377,7 +377,7 @@ function noFeeOf(d: LandingData): boolean {
 
 const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo — strona główna"><span class="mark" aria-hidden="true"></span><span aria-hidden="true">sklepo.</span></a>`;
 
-function siteHeader(d: LandingData, page: LandingPage): string {
+function siteHeader(d: LandingData, page: LandingPage, readingBar = false): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   const cur = (...p: LandingPage[]) => (p.includes(page) ? ' aria-current="page"' : '');
@@ -391,7 +391,7 @@ function siteHeader(d: LandingData, page: LandingPage): string {
   <div class="navcta">${d.signedIn
     ? `<a class="btn" href="${panel}/start">Przejdź do panelu ${ARROW}</a>`
     : `<a class="login" href="${panel}/logowanie">Zaloguj się</a><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a>`}</div>
-</div></header>`;
+</div>${readingBar ? '<div class="read-bar" aria-hidden="true"><span data-read-bar></span></div>' : ''}</header>`;
 }
 
 function siteFooter(d: LandingData, page: LandingPage): string {
@@ -805,6 +805,56 @@ export function articleJsonLd(a: Article, origin: string): string {
   return data.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('');
 }
 
+/**
+ * Reading progress of an article page: fills every `[data-read-bar]` (under the header and in the table of contents),
+ * writes the percentage to `[data-read-pct]` and marks the table-of-contents link of the section being read, keeping it
+ * in view inside a long list. The panel calls it on its shadow root; the website runs the same logic from landing.js.
+ * Returns a function that stops listening.
+ */
+export function trackReading(root: Document | ShadowRoot, win: Window = window): () => void {
+  const prose = root.querySelector<HTMLElement>('.article .prose');
+  if (!prose) return () => undefined;
+  const bars = [...root.querySelectorAll<HTMLElement>('[data-read-bar]')];
+  const pct = root.querySelector<HTMLElement>('[data-read-pct]');
+  const list = root.querySelector<HTMLElement>('[data-toc] ol');
+  const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-toc] a[href^="#"]')]
+    .map((a) => ({ a, h: root.querySelector<HTMLElement>(`[id="${CSS.escape(decodeURIComponent(a.getAttribute('href')!.slice(1)))}"]`) }))
+    .filter((x): x is { a: HTMLAnchorElement; h: HTMLElement } => !!x.h);
+  let frame = 0;
+  let active: HTMLAnchorElement | null = null;
+  const update = () => {
+    frame = 0;
+    const r = prose.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - win.innerHeight * 0.6)));
+    for (const b of bars) b.style.transform = `scaleX(${p})`;
+    if (pct) pct.textContent = `${Math.round(p * 100)}%`;
+    let current: HTMLAnchorElement | null = null;
+    for (const x of links) if (x.h.getBoundingClientRect().top <= 140) current = x.a;
+    if (current !== active) {
+      active?.classList.remove('on');
+      active?.removeAttribute('aria-current');
+      active = current;
+      if (active) {
+        active.classList.add('on');
+        active.setAttribute('aria-current', 'location');
+        if (list && list.scrollHeight > list.clientHeight) {
+          const top = active.offsetTop - list.offsetTop;
+          if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - 40) list.scrollTop = top - list.clientHeight / 3;
+        }
+      }
+    }
+  };
+  const onScroll = () => { if (!frame) frame = win.requestAnimationFrame(update); };
+  win.addEventListener('scroll', onScroll, { passive: true });
+  win.addEventListener('resize', onScroll);
+  update();
+  return () => {
+    win.removeEventListener('scroll', onScroll);
+    win.removeEventListener('resize', onScroll);
+    if (frame) win.cancelAnimationFrame(frame);
+  };
+}
+
 /** One article: breadcrumbs, title, cover, table of contents, content, related articles. */
 export function articleBody(d: ArticlePageData): string {
   const panel = esc(d.panelUrl);
@@ -813,7 +863,7 @@ export function articleBody(d: ArticlePageData): string {
   const { html, toc } = articleHtml(a.body);
   const updated = !!a.updatedAt && dateLabel(a.updatedAt) !== dateLabel(a.publishedAt);
   const related = [...d.others.filter((o) => o.id !== a.id && o.category === a.category), ...d.others.filter((o) => o.id !== a.id && o.category !== a.category)].slice(0, 3);
-  return `${siteHeader(d, 'artykul')}
+  return `${siteHeader(d, 'artykul', true)}
 <main id="main">
 <article class="article">
 <header class="article-head"><div class="wrap narrow">
@@ -823,7 +873,9 @@ export function articleBody(d: ArticlePageData): string {
 </div></header>
 ${a.cover ? `<div class="wrap article-cover">${coverImg(a.cover, true)}</div>` : ''}
 <div class="wrap article-grid">
-  ${toc.length ? `<aside class="toc"><b>W tym artykule</b><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol>
+  ${toc.length ? `<aside class="toc" data-toc><b>W tym artykule</b>
+    <div class="toc-progress" aria-hidden="true"><span class="toc-track"><span data-read-bar></span></span><small data-read-pct>0%</small></div>
+    <ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol>
     <button type="button" class="copy" data-copy-link>Kopiuj link ${ARROW}</button></aside>` : '<span></span>'}
   <div class="prose">${html}
     <aside class="about-box" aria-label="O redakcji"><b>Kto przygotował ten poradnik</b><p>Redakcja Sklepo — zespół, który buduje platformę sklepów internetowych i na co dzień pracuje z płatnościami, wysyłkami, SEO i obsługą zamówień. Przepisy opisujemy na podstawie źródeł urzędowych podanych w tekście i aktualizujemy artykuł, gdy się zmieniają. Poradnik nie zastępuje porady prawnika, doradcy podatkowego ani księgowego w Twojej konkretnej sprawie.</p></aside>

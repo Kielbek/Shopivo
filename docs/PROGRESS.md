@@ -22,6 +22,17 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Artykuł: postęp czytania i spis treści podążający za lekturą (2026-12-06)
+
+- **Pasek pod nagłówkiem:** gradient w kolorach logo przyklejony do dolnej krawędzi nagłówka. Pokazuje, jaką część treści artykułu przeczytano, i jest tylko na stronach artykułów.
+- **Spis treści:**
+  - nad listą jest pasek z procentem;
+  - link sekcji, którą czytasz, jest wyróżniony (pogrubienie i fioletowa kreska, `aria-current="location"`);
+  - przy długiej liście spis ma własne przewijanie (do wysokości okna) i sam przesuwa się do aktywnej pozycji.
+  - Na telefonie spis nie jest przyklejony, więc jego pasek jest ukryty, a pasek pod nagłówkiem zostaje.
+- Logika jest w dwóch miejscach z tym samym kodem. Strona serwowana przez serwer sklepów używa `landing.js`, a panel (shadow DOM) `trackReading()` z `@shopivo/landing`. Aktualizacja idzie przez `requestAnimationFrame`, a nasłuch jest zdejmowany przy zniszczeniu strony.
+- Sprawdzone w przeglądarce (serwer sklepów, panel, niskie okno 560 px, telefon 390 px). Testy: storefront 46/46, panel 101/101, admin 3/3.
+
 ## Szablony: kliknięcie otwiera podgląd sklepu (2026-12-06)
 
 - Na `/szablony` (na domenie platformy i w panelu) zrzut, nazwa i strzałka szablonu prowadzą do **podglądu na żywo**: `https://demo.<domena platformy>/?szablon=KOD`. To istniejący tryb demo silnika: przykładowy katalog szablonu, bez danych żadnego sklepu, z wyłączonym kupowaniem i noindex. Pod opisem jest link „Załóż sklep z tym szablonem”.

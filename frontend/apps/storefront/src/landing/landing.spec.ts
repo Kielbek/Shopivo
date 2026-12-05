@@ -184,6 +184,12 @@ describe('platform landing page', () => {
     expect(html).toContain('<title>Jak założyć &lt;sklep&gt;? | Sklepo</title>');
     expect(html).toContain('<link rel="canonical" href="https://sklepo.pl/blog/jak-zalozyc-sklep">');
     expect(html).toContain('<h2 id="s-zacznij-od-pomyslu">');
+    // Reading progress: a bar under the header and one in the table of contents (filled by landing.js), only on articles
+    expect(html).toContain('<div class="read-bar" aria-hidden="true"><span data-read-bar></span></div></header>');
+    expect(html).toContain('<aside class="toc" data-toc>');
+    expect(html.match(/data-read-bar/g)).toHaveLength(2);
+    expect(html).toContain('<small data-read-pct>0%</small>');
+    expect(list).not.toContain('data-read-bar');
     expect(html).toContain('<h2 id="s-zacznij-od-pomyslu-2">');
     expect(html).toContain('<a href="#s-zacznij-od-pomyslu">Zacznij od pomysłu</a>');
     expect(html).toContain('<a href="/cennik">cennikiem</a>');

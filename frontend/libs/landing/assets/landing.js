@@ -91,3 +91,43 @@ document.querySelectorAll('.menulinks a').forEach((a) => a.addEventListener('cli
     copy.hidden = true;
   }
 })();
+
+// Article (/blog/…): reading progress under the header and in the table of contents, and the contents link of the
+// section being read (kept in view in a long list). The panel runs the same logic (trackReading in @shopivo/landing).
+(() => {
+  const prose = document.querySelector('.article .prose');
+  if (!prose) return;
+  const bars = [...document.querySelectorAll('[data-read-bar]')];
+  const pct = document.querySelector('[data-read-pct]');
+  const list = document.querySelector('[data-toc] ol');
+  const links = [...document.querySelectorAll('[data-toc] a[href^="#"]')]
+    .map((a) => ({ a, h: document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))) }))
+    .filter((x) => x.h);
+  let frame = 0;
+  let active = null;
+  const update = () => {
+    frame = 0;
+    const r = prose.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight * 0.6)));
+    bars.forEach((b) => { b.style.transform = `scaleX(${p})`; });
+    if (pct) pct.textContent = `${Math.round(p * 100)}%`;
+    let current = null;
+    links.forEach((x) => { if (x.h.getBoundingClientRect().top <= 140) current = x.a; });
+    if (current !== active) {
+      if (active) { active.classList.remove('on'); active.removeAttribute('aria-current'); }
+      active = current;
+      if (active) {
+        active.classList.add('on');
+        active.setAttribute('aria-current', 'location');
+        if (list && list.scrollHeight > list.clientHeight) {
+          const top = active.offsetTop - list.offsetTop;
+          if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - 40) list.scrollTop = top - list.clientHeight / 3;
+        }
+      }
+    }
+  };
+  const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  update();
+})();
