@@ -30,6 +30,7 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - integracji,
   - podpowiedzi w panelu (SEO z podglądem Google, waga i wymiary paczki, warianty dla branży — `#seo`),
   - szablonów.
+- Sekcja „Inspiracje i branże” i stopka mają tę samą czerń (`--night: #050b0b`). Karty branż mają `#171b1b`, czyli kolor tła grafik, więc obrazki nie odcinają się prostokątami.
 - Test witryny pilnuje też, żeby strona nie linkowała do nieistniejących `/pomoc`, `/blog`, `/regulamin` i `/kontakt`. Witryna 39/39, build obu aplikacji bez ostrzeżeń, 1440/1000 px i iPhone 13 bez poziomego przewijania.
 
 ## Strona główna: sekcja branż i nowa stopka (2026-12-05)

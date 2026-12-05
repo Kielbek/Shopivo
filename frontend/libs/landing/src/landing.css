@@ -1,6 +1,6 @@
 /* Sklepo home page — the storefront serves it on the platform's main domain (as a document) and the merchant panel
    shows it at "/" (inside a shadow root: :host stands in for :root and body). Layout from the "sklepo." design. */
-:root,:host{--ink:#111;--muted:#595959;--paper:#fff;--line:#e7e7e7;--w:1240px;--mark:conic-gradient(from 10deg at 45% 55%,#ff4a1c,#ff1f6e 110deg,#ff2fb0 150deg,#8b2cf5 215deg,#2f5bff 250deg,#6a35ff 320deg,#ff4a1c)}
+:root,:host{--night:#050b0b;--ink:#111;--muted:#595959;--paper:#fff;--line:#e7e7e7;--w:1240px;--mark:conic-gradient(from 10deg at 45% 55%,#ff4a1c,#ff1f6e 110deg,#ff2fb0 150deg,#8b2cf5 215deg,#2f5bff 250deg,#6a35ff 320deg,#ff4a1c)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:95px}
 body,:host{margin:0;color:var(--ink);background:var(--paper);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;line-height:normal}
@@ -79,7 +79,7 @@ p{font-size:17px;line-height:1.6;color:var(--muted)}
 .tile p{font-size:14px}
 
 /* Industries (dark) */
-.inspire{background:#050b0b;color:#f5f6f6}
+.inspire{background:var(--night);color:#f5f6f6}
 .inspire .eyebrow{color:#b4baba}
 .inspire h2{font-weight:400;letter-spacing:-.045em}
 .inspire p{color:#b7bdbd}
@@ -156,7 +156,7 @@ p{font-size:17px;line-height:1.6;color:var(--muted)}
 .end p{color:#333;margin-top:16px;max-width:600px}
 
 /* Footer */
-footer{background:#151515;color:#f7f7f7;padding:76px 0 25px}
+footer{background:var(--night);color:#f7f7f7;padding:76px 0 25px}
 .foottop{display:flex;justify-content:space-between;align-items:center;gap:32px;padding-bottom:48px;border-bottom:1px solid #353535}
 .foottop h2{font-size:clamp(28px,3vw,44px);letter-spacing:-.055em;line-height:1.08;margin:0 0 12px}
 .foottop p{color:#b6b6b6;margin:0}
