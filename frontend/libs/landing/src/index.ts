@@ -119,6 +119,18 @@ export interface LandingData {
 }
 
 /** The page's content (header to footer), without the document around it. */
+/** The industries shown on the page: what the panel really sets up for each one (starter categories, variant presets). */
+const INDUSTRIES = [
+  { code: 'moda', name: 'Moda i odzież', alt: 'Bluza, czapka i sneakersy obok podglądu sklepu odzieżowego',
+    text: 'Rozmiary XS–XXL, kolory i materiały gotowe do wariantów. Kategorie damskie, męskie i wyprzedaż na start.' },
+  { code: 'kosmetyki', name: 'Kosmetyki', alt: 'Krem i kosmetyk w butelce obok podglądu karty produktu',
+    text: 'Pojemności, odcienie i zapachy jako warianty. Kategorie pielęgnacji, makijażu i zestawów.' },
+  { code: 'dom', name: 'Dom i wnętrza', alt: 'Pomarańczowy fotel, lampa i wazon obok podglądu sklepu wnętrzarskiego',
+    text: 'Kolory, wymiary i materiały w wariantach. Kategorie dekoracji, tekstyliów i oświetlenia.' },
+  { code: 'elektronika', name: 'Elektronika', alt: 'Słuchawki i etui ze słuchawkami obok podglądu sklepu z elektroniką',
+    text: 'Pamięć, kolor i okres gwarancji jako warianty. Kategorie smartfonów, audio i RTV.' },
+];
+
 export function landingBody(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const trial = d.plans?.plans.reduce((m, p) => Math.max(m, p.trialDays), 0) ?? 0;
@@ -154,7 +166,11 @@ export function landingBody(d: LandingData): string {
   <div class="checks"><span>Sekcje do dodania i ułożenia</span><span>Kolory sklepu i sekcji</span><span>Podgląd na telefonie</span><span>Szkic i publikacja</span></div>
   <a class="btn" href="#szablony">Zobacz szablony ${ARROW}</a></div></div></section>
 
-<section class="section soft" id="szablony"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Szablony</span><h2>Piękne sklepy.<br>Różne historie.</h2>
+<section class="section inspire" id="branze"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Inspiracje i branże</span><h2>Piękne sklepy.<br>Różne historie.</h2>
+  <p>Przy zakładaniu sklepu wybierasz jedną z 35 branż — dostajesz kategorie na start i gotowe warianty produktów, które pasują do tego, co sprzedajesz.</p></div>
+  <a class="btn white" href="#szablony">Zobacz szablony ${ARROW}</a></div>
+  <div class="tiles">${INDUSTRIES.map((i) => `<article class="industry" id="branza-${i.code}"><img src="/_sklepo/branze/${i.code}.webp" width="400" height="313" loading="lazy" alt="${esc(i.alt)}"><h3>${esc(i.name)}</h3><p>${esc(i.text)}</p></article>`).join('')}</div></div></section>
+<section class="section soft" id="szablony"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Szablony</span><h2>Szablony gotowe<br>do sprzedaży.</h2>
   <p>Każdy szablon ma własny styl — od nagłówka po odliczanie do premiery. Zmienisz go w każdej chwili, a treści zostaną.</p></div>
   <a class="btn out" href="${panel}/rejestracja">Wypróbuj szablony ${ARROW}</a></div>
   <div class="tiles">${d.templates.map((t) => `<article class="tile"><img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" loading="lazy" alt="Strona główna sklepu w szablonie ${esc(t.name)}"><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p></article>`).join('')}</div></div></section>
@@ -191,9 +207,13 @@ export function landingBody(d: LandingData): string {
 <section class="end"><div class="wrap"><h2>Twój kolejny krok<br>w e-commerce.</h2><p>Stwórz miejsce, w którym Twoja marka może się rozwijać.</p>
   <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
 </main>
-<footer><div class="wrap"><div class="footgrid"><div>${brand(' light')}<p>Platforma e-commerce dla przedsiębiorców i marek.</p></div>
-  <div><h3>Platforma</h3><a href="#platforma">Edytor wyglądu</a><a href="#funkcje">Funkcje</a><a href="#seo">SEO i marketing</a><a href="#cennik">Cennik</a></div>
-  <div><h3>Rozwiązania</h3><a href="#szablony">Szablony sklepów</a><a href="#integracje">Integracje</a><a href="#start">Jak zacząć</a></div>
-  <div><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="#faq">Pytania</a></div></div>
-  <div class="footbottom"><span>© ${new Date().getFullYear()} Sklepo</span><span>Polska · PLN</span></div></div></footer>`;
+<footer><div class="wrap">
+  <div class="foottop"><div><h2>Twój biznes. Twoje możliwości.</h2><p>Stwórz własny sklep i rozwijaj sprzedaż online.</p></div>
+    <a class="btn white" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div>
+  <div class="footgrid"><div class="footintro">${brand(' light')}<p>Platforma e-commerce dla przedsiębiorców i marek, które chcą sprzedawać na własnych zasadach.</p></div>
+  <nav aria-label="Platforma"><h3>Platforma</h3><a href="#platforma">Kreator sklepów</a><a href="#funkcje">Funkcjonalności</a><a href="#szablony">Szablony sklepów</a><a href="#seo">SEO i marketing</a><a href="#integracje">Integracje</a><a href="#cennik">Cennik</a></nav>
+  <nav aria-label="Branże"><h3>Branże</h3>${INDUSTRIES.map((i) => `<a href="#branza-${i.code}">${esc(i.name)}</a>`).join('')}</nav>
+  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="#start">Jak zacząć</a><a href="#faq">Najczęstsze pytania</a></nav>
+  <nav aria-label="Konto"><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav></div>
+  <div class="footbottom"><span>© ${new Date().getFullYear()} Sklepo</span><span class="lang">Polski · PL · PLN</span></div></div></footer>`;
 }

@@ -22,6 +22,19 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strona główna: sekcja branż i nowa stopka (2026-12-05)
+
+- **„Inspiracje i branże”** (`#branze`): ciemna sekcja z projektu „sklepo-inspiracje-final” z czterema kartami — Moda i odzież, Kosmetyki, Dom i wnętrza, Elektronika (grafiki w `libs/landing/assets/branze/`).
+  - Opisy mówią, co panel naprawdę ustawia dla branży: kategorie startowe i gotowe warianty (np. rozmiary XS–XXL, pojemności, pamięć i gwarancja).
+  - Wstęp podaje, że branż jest 35. Karty nie udają osobnych szablonów ani podstron.
+  - Przycisk „Zobacz szablony” prowadzi do sekcji z 4 prawdziwymi szablonami, która ma teraz nagłówek „Szablony gotowe do sprzedaży.”.
+- **Stopka** według projektu „sklepo-footer”: górny wiersz „Twój biznes. Twoje możliwości.” z przyciskiem „Załóż sklep”, opis platformy i cztery kolumny.
+  - Kolumny: Platforma, Branże (kotwice do kart), Pomoc (Jak zacząć, pytania), Konto.
+  - Na dole „© Sklepo” i „Polski · PL · PLN”.
+  - Linków do stron, których nie ma (blog, centrum pomocy, dokumentacja, o nas, kontakt, partnerzy, B2B, migracja, regulamin, polityki), nie dodano.
+- Próg ostrzeżenia dla stylów komponentu w panelu podniesiony do 14 kB: arkusz landingu to jeden komponent, a po zmianach ma 10,8 kB.
+- **Testy:** witryna 39/39 (sprawdza też karty branż), panel 99/99, build obu aplikacji bez ostrzeżeń. Sprawdzone 1440 px, 1000 px i iPhone 13: bez poziomego przewijania, link w stopce przewija do karty, brak błędów w konsoli.
+
 ## Strona główna: fale z projektu „sklepo-strona-glowna-fale-logo” (2026-12-05)
 
 - **Końcowe wezwanie do działania** („Twój kolejny krok w e-commerce.”) jest teraz jasne, z kolorowymi falami (`libs/landing/assets/fale.svg` → `/_sklepo/fale.svg`) i czarnym przyciskiem, zamiast ciemnego tła z kołem. Na telefonie fale są pod tekstem.

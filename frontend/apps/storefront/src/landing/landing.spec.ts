@@ -36,6 +36,8 @@ describe('platform landing page', () => {
     expect(html).toContain('Wypróbuj 14 dni za darmo');
     expect(html).toContain('bez prowizji od sprzedaży');
     expect(html).toContain('/_sklepo/szablony/velmira.webp');
+    expect(html).toContain('/_sklepo/branze/moda.webp');
+    expect(html).toContain('href="#branza-elektronika"');
     expect(html).toContain('href="https://panel.sklepo.pl/rejestracja"');
     expect(html).toContain('href="https://panel.sklepo.pl/logowanie"');
     // Nothing from the mock-up: no placeholders, no demo dialog, no inline scripts
