@@ -1,0 +1,72 @@
+{%- comment -%}
+  "Darmowa dostawa od …" bar in this template's own style. The threshold comes from the store's shipping settings; the runtime updates the text and progress after every cart change.
+{%- endcomment -%}
+{%- assign from = shop.free_shipping_from -%}
+{%- if from == nil -%}
+{%- render 'shop-editor-notice', title: 'Pasek darmowej dostawy jest ukryty', text: 'Sklep nie ma progu darmowej dostawy. Ustaw go w Ustawienia → Wysyłka → Darmowa dostawa, a pasek pokaże się sam z właściwą kwotą.' -%}
+{%- else -%}
+{%- assign s = section.settings -%}
+{%- assign subtotal = cart.subtotal | default: 0 -%}
+{%- assign missing = from | minus: subtotal -%}
+{%- assign from_label = from | money: shop.currency | remove: ',00' -%}
+{%- assign missing_label = missing | money: shop.currency | remove: ',00' -%}
+{%- assign pct = subtotal | times: 100 | divided_by: from -%}{%- if pct > 100 %}{% assign pct = 100 %}{% endif -%}
+{%- capture colors -%}{% if s.color_bg != blank %}--_fs-bg:{{ s.color_bg }};{% endif %}{% if s.color_text != blank %}--_fs-ink:{{ s.color_text }};{% endif %}{%- endcapture -%}
+<div class="ll-ship"{% if colors != blank %} style="{{ colors }}"{% endif %} data-shop-free-shipping="{{ from }}" data-idle="{{ s.text_idle | escape }}" data-missing="{{ s.text_missing | escape }}" data-done="{{ s.text_done | escape }}">
+<div class="ll-ship__inner"><span class="ll-ship__dot" aria-hidden="true"></span><p class="ll-ship__text" data-shop-free-shipping-text aria-live="polite">{%- if subtotal == 0 -%}{{ s.text_idle | replace: '{kwota}', from_label }}{%- elsif missing > 0 -%}{{ s.text_missing | replace: '{brakuje}', missing_label | replace: '{kwota}', from_label }}{%- else -%}{{ s.text_done | replace: '{kwota}', from_label }}{%- endif -%}</p>
+{%- if s.show_progress %}<span class="ll-ship__track" data-shop-free-shipping-track aria-hidden="true"{% if subtotal == 0 %} hidden{% endif %}><span class="ll-ship__track-fill" data-shop-free-shipping-fill style="width:{{ pct }}%"></span></span>{% endif %}
+</div>
+</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Pasek darmowej dostawy",
+  "requires": "free_shipping",
+  "shared": true,
+  "settings": [
+    {
+      "id": "text_idle",
+      "type": "text",
+      "label": "Tekst (pusty koszyk)",
+      "default": "Darmowa dostawa od {kwota}",
+      "max": 80,
+      "info": "{kwota} to próg z ustawień wysyłki — nie wpisuj kwoty ręcznie."
+    },
+    {
+      "id": "text_missing",
+      "type": "text",
+      "label": "Tekst (brakuje do progu)",
+      "default": "Jeszcze tylko {brakuje} do darmowej dostawy",
+      "max": 80,
+      "info": "{brakuje} liczymy z koszyka klienta."
+    },
+    {
+      "id": "text_done",
+      "type": "text",
+      "label": "Tekst (próg osiągnięty)",
+      "default": "Hura! Dostawa jest gratis",
+      "max": 80
+    },
+    {
+      "id": "show_progress",
+      "type": "checkbox",
+      "label": "Pasek postępu przy produktach w koszyku",
+      "default": true
+    },
+    {
+      "id": "color_bg",
+      "type": "color",
+      "label": "Kolor tła",
+      "default": "",
+      "info": "Puste = kolory szablonu."
+    },
+    {
+      "id": "color_text",
+      "type": "color",
+      "label": "Kolor tekstu",
+      "default": ""
+    }
+  ]
+}
+{% endschema %}

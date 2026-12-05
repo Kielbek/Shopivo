@@ -112,7 +112,7 @@ export function templateEngine(apiOrigin: string) {
   for (const p of packages.values()) renderers.set(p.code, new TemplateRenderer(p, `/_t/${p.code.toLowerCase()}/${p.version}`));
   const runtime: Record<string, string> = {};
   const router = express.Router();
-  // Styles of the shared sections (countdown, campaign banner); a template blends them in through --shop-* variables
+  // Styles of the shared snippets (promotion note, drop box, discount code…); a template blends them in through --shop-* variables
   const sharedCss = loadShared().css;
   const sharedCssUrl = `/_shop/shared.css?v=${createHash('sha256').update(sharedCss).digest('hex').slice(0, 10)}`;
   router.get('/_shop/shared.css', (_req, res) => {

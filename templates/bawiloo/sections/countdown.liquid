@@ -1,0 +1,127 @@
+{%- comment -%}
+  Countdown to a product release (Produkty → produkt → Premiera), drawn in this template's own style. The date always comes from the product; the server renders the time left and the runtime ticks [data-unit].
+{%- endcomment -%}
+{%- assign p = section.settings.product -%}
+{%- assign t = nil -%}{%- assign ended = false -%}
+{%- if p and p.release %}{% assign t = p.release %}{% elsif p %}{% assign ended = true %}{% endif -%}
+{%- if p == nil -%}
+{%- render 'shop-editor-notice', title: 'Odliczanie jest ukryte — nie wybrano produktu z premierą', text: 'Odliczanie liczy do premiery produktu. Ustaw datę premiery w Produkty → produkt → „Premiera”, a potem wybierz ten produkt w ustawieniach sekcji. Produkt „Ukryty do premiery” nie może być pokazany przed czasem — wybierz dla niego „Zapowiedź z odliczaniem”.' -%}
+{%- elsif ended and editing == false -%}
+{%- else -%}
+{%- if ended -%}
+{%- render 'shop-editor-notice', title: 'Odliczanie jest ukryte — ten produkt nie ma zaplanowanej premiery', text: 'Jest już w sprzedaży albo nie ma daty premiery, więc klienci nie widzą tej sekcji. Ustaw premierę w Produkty → produkt → „Premiera (drop)” albo wybierz inny produkt.' -%}
+{%- endif -%}
+{%- assign img = section.settings.image | default: p.image -%}
+{%- assign alt = section.settings.image_alt | default: p.name -%}
+<section class="bw-drop" aria-labelledby="cd-{{ section.id }}"{% if t %} data-shop-countdown="{{ t.iso }}" data-after="{{ section.settings.after }}"{% endif %}>
+<div class="bw-drop__inner">
+<div class="bw-drop__media">{%- if img %}<img src="{{ img | image_url: 'w1200' }}" alt="{{ alt }}" loading="lazy"{{ section | edit: 'image' }}>{%- else %}<div class="bw-drop__card">{% render 'product-card', product: p %}</div>{%- endif %}</div>
+<div class="bw-drop__copy">
+{%- if section.settings.eyebrow != blank %}<p class="bw-drop__kicker"{{ section | edit: 'eyebrow' }}>{{ section.settings.eyebrow }}</p>{% endif %}
+<div data-shop-countdown-live{% if ended %} hidden{% endif %}>
+<h2 class="bw-drop__title" id="cd-{{ section.id }}"{{ section | edit: 'heading' }}>{% if section.settings.heading != blank %}{{ section.settings.heading | lines }}{% else %}{{ p.name }}{% endif %}</h2>
+{%- if section.settings.text != blank %}<p class="bw-drop__text"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+{%- if t %}
+<ol class="bw-drop__timer" role="timer" aria-label="Pozostało do {{ t.label }}"><li class="bw-drop__unit"><b data-unit="d">{{ t.remaining.d }}</b><span>dni</span></li><li class="bw-drop__unit"><b data-unit="h">{{ t.remaining.h }}</b><span>godz.</span></li><li class="bw-drop__unit"><b data-unit="m">{{ t.remaining.m }}</b><span>min</span></li><li class="bw-drop__unit"><b data-unit="s">{{ t.remaining.s }}</b><span>sek.</span></li></ol>
+<p class="bw-drop__date">Premiera: {{ t.label }}</p>
+{%- endif %}
+</div>
+<div data-shop-countdown-ended{% unless ended %} hidden{% endunless %}>
+<h2 class="bw-drop__title"{% if ended %} id="cd-{{ section.id }}"{% endif %}{{ section | edit: 'ended_heading' }}>{{ section.settings.ended_heading | lines }}</h2>
+{%- if section.settings.ended_text != blank %}<p class="bw-drop__text"{{ section | edit: 'ended_text' }}>{{ section.settings.ended_text }}</p>{% endif %}
+</div>
+{%- if section.settings.button_label != blank %}<a class="bw-drop__btn" href="{{ p.url }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }} <span aria-hidden="true">↗</span></a>{% endif %}
+</div>
+</div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Nowa zabawka już wkrótce",
+  "requires": "release",
+  "shared": true,
+  "settings": [
+    {
+      "id": "product",
+      "type": "product",
+      "label": "Produkt z premierą",
+      "default": "",
+      "info": "Odliczamy do jego premiery (data z karty produktu). Przycisk prowadzi do produktu."
+    },
+    {
+      "id": "eyebrow",
+      "type": "text",
+      "label": "Nadtytuł",
+      "default": "Nowość już wkrótce",
+      "max": 40
+    },
+    {
+      "id": "heading",
+      "type": "textarea",
+      "label": "Nagłówek",
+      "default": "",
+      "max": 100,
+      "info": "Puste = nazwa produktu."
+    },
+    {
+      "id": "text",
+      "type": "textarea",
+      "label": "Tekst",
+      "default": "Odliczamy do premiery! Pierwsze sztuki znikną najszybciej.",
+      "max": 300
+    },
+    {
+      "id": "image",
+      "type": "image",
+      "label": "Własne zdjęcie (opcjonalnie)",
+      "default": "",
+      "info": "Puste = zdjęcie produktu."
+    },
+    {
+      "id": "image_alt",
+      "type": "text",
+      "label": "Opis zdjęcia",
+      "default": "",
+      "max": 160
+    },
+    {
+      "id": "button_label",
+      "type": "text",
+      "label": "Tekst przycisku",
+      "default": "Zobacz zabawkę",
+      "max": 30
+    },
+    {
+      "id": "after",
+      "type": "select",
+      "label": "Gdy odliczanie dobiegnie końca (na otwartej stronie)",
+      "default": "message",
+      "options": [
+        {
+          "value": "message",
+          "label": "Pokaż komunikat"
+        },
+        {
+          "value": "hide",
+          "label": "Ukryj sekcję"
+        }
+      ]
+    },
+    {
+      "id": "ended_heading",
+      "type": "textarea",
+      "label": "Komunikat po zakończeniu — nagłówek",
+      "default": "Nowość już w sklepie!",
+      "max": 100
+    },
+    {
+      "id": "ended_text",
+      "type": "textarea",
+      "label": "Komunikat po zakończeniu — tekst",
+      "default": "Kolekcja jest dostępna w sklepie.",
+      "max": 300
+    }
+  ]
+}
+{% endschema %}

@@ -334,38 +334,9 @@ address{font-style:normal}
 .gap-5{gap:1.25rem}.shrink-0{flex-shrink:0}.w-full{width:100%}.size-4{width:1rem;height:1rem}.cursor-pointer{cursor:pointer}
 .mt-0\.5{margin-top:.125rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-8{margin-top:2rem}.mt-10{margin-top:2.5rem}.mb-2{margin-bottom:.5rem}.mb-6{margin-bottom:1.5rem}.pt-5{padding-top:1.25rem}
 .text-xs{font-size:.75rem;line-height:1.35}.text-lg{font-size:1.125rem}.font-bold{font-weight:600}.leading-relaxed{line-height:1.625}.underline{text-decoration:underline}
-/* Shared sections (countdown, campaign banner) in this template's colours, corners and fonts */
+/* Shared snippets (promotion note, drop box, discount code) in this template's colours, corners and fonts */
 :root{--shop-ink:var(--c-text,#283129);--shop-bg:var(--c-surface,#f3f2ed);--shop-muted:var(--c-muted,#6d7268);--shop-accent:var(--c-primary,#28372b);--shop-on-accent:#fff;--shop-radius:24px;--shop-font:Arial,Helvetica,sans-serif;--shop-max:1700px;--shop-gutter:clamp(16px,3vw,48px)}
-#homeView>[data-shop-section]>.shop-cd,#homeView>[data-shop-section]>.shop-campaign--block{width:100%}
 
-/* --- Countdown and campaign banner in the Velmira style: hairlines, light numerals, arches --- */
-.shop-scheme--dark{background:radial-gradient(120% 140% at 85% 20%,var(--c-primary-6,#3d5140) 0,var(--c-primary,#28372b) 55%,var(--c-text-7,#1f2b21) 100%);--_btn-bg:var(--c-surface,#f3f2ed);--_btn-ink:var(--c-primary,#28372b)}
-.shop-scheme--light{background:var(--c-surface,#f3f2ed);border:0}
-.shop-scheme--accent{background:var(--c-accent,#68765d)}
-.shop-cd .shop-eyebrow{display:flex;align-items:center;gap:14px;font-weight:400;letter-spacing:.32em}
-.shop-cd .shop-eyebrow::before{content:"";width:42px;height:1px;background:currentColor;opacity:.6}
-.shop-cd .shop-h2{font-weight:400;letter-spacing:-.045em;font-size:clamp(32px,4.2vw,62px)}
-.shop-cd__timer{gap:0;margin:22px 0 16px;border-top:1px solid #ffffff2e;border-bottom:1px solid #ffffff2e}
-.shop-scheme--light .shop-cd__timer{border-color:#28372b26}
-.shop-cd__sep{display:none}
-.shop-cd__unit{flex:1;min-width:0;max-width:130px;padding:18px 6px 14px;border-radius:0;background:none}
-.shop-cd__unit+.shop-cd__sep+.shop-cd__unit{border-left:1px solid #ffffff2e}
-.shop-scheme--light .shop-cd__unit+.shop-cd__sep+.shop-cd__unit{border-color:#28372b26}
-.shop-cd__unit b{font-size:clamp(34px,4.6vw,66px);font-weight:200;letter-spacing:-.04em}
-.shop-cd__unit small{font-size:10px;letter-spacing:.28em;opacity:.65}
-.shop-cd__date{letter-spacing:.06em}
-.shop-cd .shop-btn{padding:12px 30px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
-.shop-cd__image{border-radius:999px 999px 20px 20px;aspect-ratio:4/5;max-height:520px}
-/* campaign */
-.shop-campaign--template{--_c-bg:var(--c-primary,#28372b);--_c-ink:var(--c-surface,#f3f2ed);--_c-accent:var(--c-accent-3,#d9cfb8);--_c-on-accent:var(--c-primary,#28372b)}
-.shop-campaign__heading{font-weight:400;letter-spacing:-.045em}
-.shop-campaign__label{padding:7px 16px;background:none;color:var(--_c-accent);border:1px solid currentColor;font-weight:500;letter-spacing:.3em;font-size:11px}
-.shop-campaign--block .shop-campaign__badge{font-weight:200;letter-spacing:-.06em;font-size:clamp(52px,8vw,128px)}
-.shop-campaign__btn{font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:12px;padding:12px 28px}
-.shop-campaign__ends .shop-cd__unit{background:none;border:1px solid #ffffff38;border-radius:999px;padding:4px 10px}
-.shop-campaign__ends .shop-cd__unit b{font-weight:300}
-.shop-campaign--strip .shop-campaign__heading{font-weight:400;letter-spacing:.02em}
-.shop-cd__card{padding:0;background:none;border-radius:20px}
 /* Promotion note, drop box and discount code — Velmira: outlined labels, wide tracking, deep green */
 .shop-promo-note__name,.shop-release__box p.shop-release__eyebrow{background:none;color:var(--c-primary,#28372b);border:1px solid currentColor;font-weight:500;letter-spacing:.3em;font-size:10px;padding:4px 12px}
 .shop-promo-note__end{font-weight:400;letter-spacing:.02em}
@@ -379,4 +350,57 @@ address{font-style:normal}
 .shop-discount__tag{background:var(--c-primary,#28372b);color:var(--c-surface,#f3f2ed);letter-spacing:.2em;font-weight:500}
 .shop-discount-line{color:var(--c-primary,#28372b)}
 .shop-discount__toggle summary{font-weight:500;letter-spacing:.04em}
-.shop-scheme--dark{--_btn-bg:var(--c-accent-3,#d9cfb8);--_btn-ink:var(--c-primary,#28372b)}
+/* ==== promo sections (generated: countdown, campaign banner, free shipping) ==== */
+.vm-drop{margin:0 0 26px;border-radius:26px;background:var(--c-surface,#f3f2ed);color:var(--c-text,#283129);overflow:hidden}
+.vm-drop__inner{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(22px,4vw,56px)}
+.vm-drop__media img{display:block;width:100%;aspect-ratio:4/5;max-height:580px;object-fit:cover;border-radius:999px 999px 22px 22px}
+.vm-drop__card{max-width:340px;margin:auto}
+.vm-drop__kicker{display:flex;align-items:center;gap:14px;margin:0 0 22px;font-size:10px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--c-accent,#68765d)}
+.vm-drop__kicker::before{content:"";width:42px;height:1px;background:currentColor}
+.vm-drop__title{margin:0;font-size:clamp(34px,4.4vw,66px);font-weight:400;line-height:1.02;letter-spacing:-.045em}
+.vm-drop__text{margin:18px 0 0;max-width:46ch;font-size:15px;line-height:1.65;color:var(--c-muted,#6d7268)}
+.vm-drop__timer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:34px 0 0;padding:0;list-style:none;border-block:1px solid var(--c-line,#e2e4da)}
+.vm-drop__unit{display:grid;gap:6px;padding:20px 0 16px;text-align:center}
+.vm-drop__unit+.vm-drop__unit{border-left:1px solid var(--c-line,#e2e4da)}
+.vm-drop__unit b{font-size:clamp(36px,4.6vw,68px);font-weight:200;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.vm-drop__unit span{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--c-muted,#6d7268)}
+.vm-drop__date{margin:14px 0 0;font-size:12px;letter-spacing:.08em;color:var(--c-muted,#6d7268)}
+.vm-drop__btn,.vm-camp__btn{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:14px 26px;border-radius:100px;background:var(--c-primary,#28372b);color:#fff;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:background .2s,transform .2s}
+.vm-drop__btn:hover{background:var(--c-primary_hover,#46553d);transform:translateY(-1px)}
+.vm-camp{margin:0 0 26px;--_c-bg:var(--c-primary,#28372b);--_c-ink:var(--c-surface,#f3f2ed);--_c-accent:var(--c-tint,#edf0e7);--_c-on-accent:var(--c-primary,#28372b)}
+.vm-camp__panel{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center;padding:clamp(30px,5vw,72px);border-radius:26px;background:var(--_c-bg);color:var(--_c-ink)}
+.vm-camp__panel::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border:1px solid color-mix(in srgb,var(--_c-ink) 18%,transparent);border-radius:50%;pointer-events:none}
+.vm-drop__copy,.vm-camp__copy{position:relative;z-index:1;min-width:0}
+.vm-camp__label{display:inline-block;padding:7px 16px;border:1px solid var(--_c-accent);border-radius:100px;color:var(--_c-accent);font-size:10px;font-weight:600;letter-spacing:.3em;text-transform:uppercase}
+.vm-camp__heading{margin:22px 0 0;font-size:clamp(32px,4vw,58px);font-weight:400;line-height:1.04;letter-spacing:-.045em}
+.vm-camp__text{margin:16px 0 0;max-width:44ch;font-size:15px;line-height:1.6;opacity:.8}
+.vm-camp__btn{background:var(--_c-btn-bg,var(--_c-ink));color:var(--_c-btn-ink,var(--_c-bg))}
+.vm-camp__btn:hover{transform:translateY(-1px);opacity:.92}
+.vm-camp__side{position:relative;z-index:1;display:grid;justify-items:end;gap:22px;text-align:right}
+.vm-camp__badge{font-size:clamp(64px,10vw,148px);font-weight:200;line-height:.9;letter-spacing:-.07em;color:var(--_c-accent)}
+.vm-camp__ends p{margin:0 0 10px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;opacity:.7}
+.vm-camp__ends ol{display:flex;gap:8px;margin:0;padding:0;list-style:none}
+.vm-camp__unit{display:grid;justify-items:center;min-width:62px;padding:10px 8px;border:1px solid color-mix(in srgb,var(--_c-ink) 28%,transparent);border-radius:999px 999px 14px 14px}
+.vm-camp__unit b{font-size:24px;font-weight:300;font-variant-numeric:tabular-nums}
+.vm-camp__unit span{font-size:9px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+.vm-camp__shelf{margin-top:26px}
+.vm-camp .vm-camp__shelf>*{display:grid;gap:clamp(12px,2vw,24px);grid-template-columns:repeat(4,minmax(0,1fr))}
+.vm-camp .vm-camp__shelf[data-count="3"]>*{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vm-camp .vm-camp__shelf[data-count="2"]>*{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vm-camp .vm-camp__shelf[data-count="1"]>*{grid-template-columns:minmax(0,340px)}
+@media(max-width:900px){.vm-camp .vm-camp__shelf>*,.vm-camp .vm-camp__shelf[data-count]>*{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vm-camp--strip{margin:0}
+.vm-camp__strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 22px;padding:11px var(--shop-gutter,24px);background:var(--_c-bg);color:var(--_c-ink);font-size:12px;letter-spacing:.06em}
+.vm-camp__strip .vm-camp__label{padding:3px 10px;font-size:9px}
+.vm-camp__strip .vm-camp__heading{margin:0;font-size:12px;letter-spacing:.06em}
+.vm-camp__strip strong{font-weight:600;color:var(--_c-accent)}
+.vm-camp__strip .vm-camp__ends{font-variant-numeric:tabular-nums;opacity:.85}
+.vm-camp__link{color:inherit;text-decoration:underline;text-underline-offset:4px;font-weight:600}
+.vm-ship{background:var(--_fs-bg,var(--c-tint,#edf0e7));color:var(--_fs-ink,var(--c-text,#283129))}
+.vm-ship__inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:10px var(--shop-gutter,24px)}
+.vm-ship__text{margin:0;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.vm-ship__track{position:relative;display:block;width:140px;height:1px;background:color-mix(in srgb,currentColor 20%,transparent)}
+.vm-ship__track-fill{position:absolute;inset:-1px auto -1px 0;background:currentColor;transition:width .4s}
+@media(max-width:860px){.vm-drop__inner,.vm-camp__panel{grid-template-columns:1fr}.vm-drop__media img{max-height:420px}.vm-camp__side{justify-items:start;text-align:left}}
+@media(max-width:520px){.vm-drop__unit b{font-size:32px}.vm-camp__unit{min-width:0;flex:1}}
+/* ==== end promo sections ==== */

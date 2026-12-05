@@ -341,46 +341,10 @@ address{font-style:normal}
 
 .flex{display:flex}.flex-wrap{flex-wrap:wrap}.gap-2{gap:.5rem}.gap-4{gap:1rem}.text-center{text-align:center}.text-sm{font-size:.875rem;line-height:1.43}
 .checkout-summary{min-width:0}
-/* Shared sections (countdown, campaign banner) in this template's colours, corners and fonts */
+/* Shared snippets (promotion note, drop box, discount code) in this template's colours, corners and fonts */
 :root{--shop-ink:var(--c-text,#24352f);--shop-bg:var(--c-surface,#e1faf0);--shop-muted:var(--c-muted,#60716a);--shop-accent:var(--c-primary,#079b68);--shop-on-accent:#fff;--shop-radius:24px;--shop-font:Arial,Helvetica,sans-serif;--shop-max:1320px;--shop-gutter:32px}
-#home>[data-shop-section]>.shop-cd,#home>[data-shop-section]>.shop-campaign--block{width:100%}
 a.google-btn{color:inherit;text-decoration:none}
 
-/* --- Countdown and campaign banner in the Lullora style: soft clouds, bubbles --- */
-.shop-cd{position:relative;border-radius:32px}
-.shop-scheme--dark{background:var(--c-deep,#075d43);--_btn-bg:#fff;--_btn-ink:var(--c-deep,#075d43)}
-.shop-scheme--light{background:var(--c-surface,#e1faf0);border:0}
-.shop-scheme--accent{background:var(--c-primary,#079b68)}
-.shop-cd::before,.shop-cd::after{content:"";position:absolute;pointer-events:none;border-radius:999px;background:#ffffff14}
-.shop-cd::before{width:340px;height:120px;right:-60px;top:-30px;box-shadow:-90px 40px 0 -20px #ffffff10,80px 60px 0 -30px #ffffff0d}
-.shop-cd::after{width:260px;height:90px;left:-80px;bottom:-26px;box-shadow:120px 10px 0 -26px #ffffff0f}
-.shop-scheme--light::before,.shop-scheme--light::after{background:#ffffffb3}
-.shop-cd__inner{position:relative;z-index:1}
-.shop-cd .shop-eyebrow{display:inline-block;padding:6px 14px;border-radius:999px;background:#ffffff26;opacity:1;letter-spacing:.1em}
-.shop-scheme--light .shop-eyebrow{background:#079b681f;color:var(--c-deep,#075d43)}
-.shop-cd .shop-h2{letter-spacing:-.035em}
-.shop-cd__timer{gap:clamp(8px,1.4vw,16px)}
-.shop-cd__sep{display:none}
-.shop-cd__unit{width:clamp(64px,7.4vw,96px);min-width:0;aspect-ratio:1;align-content:center;padding:0;border-radius:50%;background:#fff;color:var(--c-deep,#075d43);
-  box-shadow:inset 0 -6px 0 var(--c-line,#d5eee3),0 10px 24px #00000024}
-.shop-cd__unit b{font-size:clamp(24px,3vw,38px)}
-.shop-cd__unit small{font-size:9px;font-weight:700;color:var(--c-primary,#079b68);opacity:1}
-.shop-cd__image{border-radius:28px}
-@media(max-width:760px){.shop-cd__unit{flex:1;width:auto}}
-/* campaign */
-.shop-campaign--block{border-radius:32px}
-.shop-campaign--template{--_c-bg:var(--c-surface,#e1faf0);--_c-ink:var(--c-text,#24352f);--_c-accent:var(--c-primary,#079b68);--_c-on-accent:#fff}
-.shop-campaign__heading{letter-spacing:-.035em}
-.shop-campaign__label{letter-spacing:.08em;font-size:12px;padding:7px 14px}
-.shop-campaign--block .shop-campaign__badge{display:grid;place-items:center;width:clamp(150px,17vw,230px);aspect-ratio:1;padding:18px;border-radius:50%;
-  background:var(--_c-accent);color:var(--_c-on-accent);font-size:clamp(30px,3.6vw,52px);text-align:center;white-space:normal;line-height:.95;
-  box-shadow:0 0 0 12px color-mix(in srgb,var(--_c-accent) 22%,transparent);transform:rotate(-6deg)}
-.shop-campaign__btn{box-shadow:0 8px 20px #0000002e}
-.shop-campaign__ends .shop-cd__unit{width:auto;aspect-ratio:auto;border-radius:999px;padding:4px 10px;background:#fff;color:var(--c-deep,#075d43);box-shadow:none}
-.shop-campaign__ends .shop-cd__unit small{color:var(--c-primary,#079b68)}
-.shop-campaign__ends .shop-cd__sep{display:none}
-@media(max-width:900px){.shop-campaign--block .shop-campaign__badge{width:150px;font-size:30px;justify-self:start}}
-.shop-cd__card{border-radius:28px;box-shadow:0 0 0 8px #ffffff1f}
 /* Promotion note, drop box and discount code — Lullora: soft green, rounded */
 .shop-promo-note__name,.shop-release__box p.shop-release__eyebrow{background:var(--c-primary,#079b68);color:#fff}
 .shop-promo-note__left{color:var(--c-primary,#079b68)}
@@ -391,3 +355,61 @@ a.google-btn{color:inherit;text-decoration:none}
 .shop-discount__tag{background:var(--c-primary,#079b68)}
 .shop-discount-line{color:var(--c-primary,#079b68)}
 .shop-discount__toggle summary{color:var(--c-deep,#075d43)}
+/* ==== promo sections (generated: countdown, campaign banner, free shipping) ==== */
+.ll-drop,.ll-camp{margin:clamp(24px,4vw,48px) 0}
+.ll-drop{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:var(--c-surface,#e1faf0);color:var(--c-text,#24352f)}
+.ll-drop__blob{position:absolute;z-index:-1;border-radius:50%;background:var(--c-secondary,#e1f3fc)}
+.ll-drop__blob--a{width:320px;height:320px;right:-90px;top:-110px}
+.ll-drop__blob--b{width:180px;height:180px;left:38%;bottom:-90px;background:#fff;opacity:.6}
+.ll-drop__inner{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(22px,4vw,56px);align-items:center;padding:clamp(26px,4.5vw,56px)}
+.ll-drop__media img{display:block;width:100%;aspect-ratio:1;max-height:440px;object-fit:cover;border:8px solid #fff;border-radius:28px;box-shadow:0 18px 40px -24px rgba(7,93,67,.45);transform:rotate(2deg)}
+.ll-drop__card{max-width:320px;margin:auto;padding:10px;border-radius:24px;background:#fff}
+.ll-drop__kicker{display:inline-flex;margin:0 0 14px;padding:6px 12px;border-radius:8px;background:#fff;color:var(--c-deep,#075d43);font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+.ll-drop__title{margin:0;font-size:clamp(28px,3.6vw,46px);font-weight:800;line-height:1.08;letter-spacing:-.03em;color:var(--c-deep,#075d43)}
+.ll-drop__text{margin:14px 0 0;max-width:44ch;font-size:15px;line-height:1.6;color:var(--c-muted,#60716a)}
+.ll-drop__timer{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 0;padding:0;list-style:none}
+.ll-drop__unit{display:grid;place-content:center;justify-items:center;width:clamp(68px,8vw,88px);aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 8px 22px -14px rgba(7,93,67,.5)}
+.ll-drop__unit:nth-child(even){background:var(--c-secondary,#e1f3fc)}
+.ll-drop__unit b{font-size:clamp(24px,3vw,32px);font-weight:800;line-height:1;color:var(--c-deep,#075d43);font-variant-numeric:tabular-nums}
+.ll-drop__unit span{margin-top:3px;font-size:10px;font-weight:700;color:var(--c-muted,#60716a)}
+.ll-drop__date{margin:14px 0 0;font-size:13px;font-weight:700;color:var(--c-deep,#075d43)}
+.ll-drop__btn,.ll-camp__btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:24px;padding:13px 24px;border-radius:999px;background:var(--c-primary,#079b68);color:#fff;font-size:14px;font-weight:700;text-decoration:none;transition:background .2s,transform .2s}
+.ll-drop__btn:hover{background:var(--c-deep,#075d43);transform:translateY(-1px)}
+.ll-camp{--_c-bg:var(--c-secondary,#e1f3fc);--_c-ink:var(--c-deep,#075d43);--_c-accent:var(--c-primary,#079b68);--_c-on-accent:#fff}
+.ll-camp__panel{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;padding:clamp(26px,4.5vw,56px);border-radius:24px;background:var(--_c-bg);color:var(--_c-ink)}
+.ll-drop__copy,.ll-camp__copy{position:relative;z-index:1;min-width:0}
+.ll-camp__label{display:inline-flex;padding:6px 12px;border-radius:8px;background:var(--_c-accent);color:var(--_c-on-accent);font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+.ll-camp__heading{margin:14px 0 0;font-size:clamp(28px,3.6vw,46px);font-weight:800;line-height:1.08;letter-spacing:-.03em}
+.ll-camp__text{margin:12px 0 0;max-width:42ch;font-size:15px;line-height:1.6;opacity:.8}
+.ll-camp__btn{background:var(--_c-btn-bg,var(--_c-accent));color:var(--_c-btn-ink,var(--_c-on-accent))}
+.ll-camp__btn:hover{transform:translateY(-1px);filter:brightness(.95)}
+.ll-camp__side{display:grid;justify-items:center;gap:18px}
+.ll-camp__badge{display:grid;place-items:center;width:clamp(130px,16vw,190px);aspect-ratio:1;border-radius:50%;background:var(--_c-accent);color:var(--_c-on-accent);box-shadow:0 0 0 10px #fff;transform:rotate(-6deg)}
+.ll-camp__badge span{font-size:clamp(32px,4.4vw,54px);font-weight:800;letter-spacing:-.04em}
+.ll-camp__ends{text-align:center}
+.ll-camp__ends p{margin:0 0 8px;font-size:12px;font-weight:700}
+.ll-camp__ends ol{display:flex;gap:8px;margin:0;padding:0;list-style:none}
+.ll-camp__unit{display:grid;justify-items:center;min-width:56px;padding:8px 6px;border-radius:16px;background:#fff}
+.ll-camp__unit b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.ll-camp__unit span{font-size:10px;font-weight:700;opacity:.7}
+.ll-camp__shelf{margin-top:24px}
+.ll-camp .ll-camp__shelf>*{display:grid;gap:clamp(12px,2vw,24px);grid-template-columns:repeat(4,minmax(0,1fr))}
+.ll-camp .ll-camp__shelf[data-count="3"]>*{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ll-camp .ll-camp__shelf[data-count="2"]>*{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ll-camp .ll-camp__shelf[data-count="1"]>*{grid-template-columns:minmax(0,340px)}
+@media(max-width:900px){.ll-camp .ll-camp__shelf>*,.ll-camp .ll-camp__shelf[data-count]>*{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ll-camp--strip{margin:0}
+.ll-camp__strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;padding:9px 16px;background:var(--_c-bg);color:var(--_c-ink);font-size:13px;font-weight:700}
+.ll-camp__strip .ll-camp__label{padding:3px 9px;font-size:9px}
+.ll-camp__strip .ll-camp__heading{margin:0;font-size:13px;letter-spacing:0}
+.ll-camp__strip strong{color:var(--_c-accent)}
+.ll-camp__strip .ll-camp__ends{font-variant-numeric:tabular-nums}
+.ll-camp__link{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ll-ship{background:var(--_fs-bg,var(--c-surface,#e1faf0));color:var(--_fs-ink,var(--c-deep,#075d43))}
+.ll-ship__inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;padding:9px 16px}
+.ll-ship__dot{width:8px;height:8px;border-radius:50%;background:var(--c-primary,#079b68);box-shadow:0 0 0 4px color-mix(in srgb,var(--c-primary,#079b68) 22%,transparent)}
+.ll-ship__text{margin:0;font-size:13px;font-weight:700}
+.ll-ship__track{position:relative;display:block;width:130px;height:8px;border-radius:99px;background:#fff;overflow:hidden}
+.ll-ship__track-fill{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--c-primary,#079b68);transition:width .4s}
+@media(max-width:860px){.ll-drop__inner,.ll-camp__panel{grid-template-columns:1fr}.ll-drop__media{order:-1}.ll-drop__media img{max-height:320px}}
+/* ==== end promo sections ==== */

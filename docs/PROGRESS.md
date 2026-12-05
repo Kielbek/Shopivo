@@ -22,6 +22,24 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Sekcje kampanii własne w każdym szablonie (2026-12-05)
+
+- **Koniec wspólnych sekcji.** Odliczanie do premiery, baner kampanii i pasek darmowej dostawy nie są już wspólnymi plikami z `templates/_shared/sections` (usunięte). Każdy szablon (Velmira, Nordivo, Lullora, Bawiloo) ma własne pliki w `sections/`: własny układ, czcionki, kształty, nazwy i teksty domyślne. Opis każdej wersji: `docs/TEMPLATE_FORMAT.md`.
+- **Formularz sekcji:**
+  - zniknął wybór „Kolorystyka” (ciemna / jasna / akcent) — wygląd wynika z szablonu;
+  - kolory można nadal zmienić w „Kolory tej sekcji”.
+- **Zachowana zgodność:**
+  - typy sekcji i identyfikatory ustawień są te same, więc zapisane sklepy działają bez migracji;
+  - ustawienie `scheme` zapisane wcześniej walidator po cichu pomija;
+  - `"shared": true` w schemacie pozwala dodać sekcję do nagłówka i stopki (backend: `TemplatePackages`).
+- **Skrypt sklepu:** pasek dostawy szuka elementów po atrybutach `data-shop-free-shipping-track` / `-fill`, a nie po wspólnych klasach.
+- **Miniatury:** nowe miniatury w „Dodaj sekcję” dla odliczania i banera.
+- **Testy:**
+  - witryna 33/33, w tym nowy test: każda z 3 sekcji ma w każdym szablonie inny kod i nie ma wyboru „scheme”;
+  - test „każda klasa ma regułę CSS” obejmuje nowe sekcje;
+  - backend `TemplateDocsIT` 5/5, `ProductReleaseIT` 1/1;
+  - w przeglądarce sprawdzone: 4 szablony × 3 sekcje (1280 px i 390 px) oraz edytor Velmiry z nową sekcją.
+
 ## Strona zamówienia w układzie panelu sklepowego (2026-11-30)
 
 - **Nagłówek:**

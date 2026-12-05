@@ -393,6 +393,12 @@ describe('schedules and countdowns (Polish time)', () => {
 
   it('count down to the chosen product release (set in the panel), with the editor saying what is missing', async () => {
     for (const p of packages.values()) expect(['countdown', 'campaign-banner', 'free-shipping-bar'].every((t) => p.sections.has(t))).toBe(true);
+    // each template draws them its own way (no shared markup, no shared "colour scheme" choice)
+    for (const t of ['countdown', 'campaign-banner', 'free-shipping-bar']) {
+      const sections = [...packages.values()].map((p) => p.sections.get(t)!);
+      expect(new Set(sections.map((x) => x.source)).size, t).toBe(sections.length);
+      for (const x of sections) expect(x.schema.settings?.some((st) => st.id === 'scheme'), t).toBeFalsy();
+    }
     const p = packages.get('VELMIRA')!;
     const r = new TemplateRenderer(p, '/_t/v/1');
     const at = new Date(Date.now() + 2 * 86_400_000).toISOString();
@@ -410,13 +416,13 @@ describe('schedules and countdowns (Polish time)', () => {
     expect(future).not.toContain('shop-editor-notice');
     // No product chosen (or a hidden one): nothing for customers, a reason and a way out in the editor
     const none = (await r.renderDoc(ctx(null), doc({ product: 'bluza' }))).get('cd') ?? '';
-    expect(none).not.toContain('shop-cd');
+    expect(none).not.toContain('data-shop-countdown');
     expect(none).not.toContain('shop-editor-notice');
     const missing = (await r.renderDoc(ctx(null, true), doc({ product: '' }))).get('cd')!;
     expect(missing).toContain('shop-editor-notice');
     expect(missing).toContain('Produkty → produkt → „Premiera”');
     // No upcoming release (on sale already): nothing for customers; the editor shows it with the reason
-    expect((await r.renderDoc(ctx(detail(null)), doc({ product: 'bluza' }))).get('cd') ?? '').not.toContain('shop-cd');
+    expect((await r.renderDoc(ctx(detail(null)), doc({ product: 'bluza' }))).get('cd') ?? '').not.toContain('data-shop-countdown');
     const over = (await r.renderDoc(ctx(detail(null), true), doc({ product: 'bluza', ended_heading: 'Już jest!' }))).get('cd')!;
     expect(over).toMatch(/data-shop-countdown-live hidden/);
     expect(over).toContain('Już jest!');
@@ -428,7 +434,8 @@ describe('schedules and countdowns (Polish time)', () => {
   });
 
   it('show "darmowa dostawa od …" only with a threshold from the shipping settings, and what is missing in the cart', async () => {
-    const doc = { order: ['fs'], sections: { fs: { type: 'free-shipping-bar', settings: {} } } };
+    const doc = { order: ['fs'], sections: { fs: { type: 'free-shipping-bar', settings: {
+      text_idle: 'Darmowa dostawa od {kwota}', text_missing: 'Brakuje Ci {brakuje} do darmowej dostawy', text_done: 'Masz darmową dostawę!' } } } };
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const ctx = (from: number | null, cart = toCart(null), editing = false) => ({ pkg: p, api: fakeApi([]), store: { ...store, freeShippingFromMinor: from },
@@ -441,7 +448,7 @@ describe('schedules and countdowns (Polish time)', () => {
       const done = toCart({ currency: 'PLN', itemCount: 2, subtotalMinor: 25_000, checkoutReady: true, lines: [] } as never);
       expect((await r.renderDoc(ctx(19_900, done), doc)).get('fs'), p.code).toContain('Masz darmową dostawę!');
       // No threshold: nothing in the store; the editor says where to set it
-      expect((await r.renderDoc(ctx(null), doc)).get('fs') ?? '', p.code).not.toContain('shop-ship');
+      expect((await r.renderDoc(ctx(null), doc)).get('fs') ?? '', p.code).not.toContain('data-shop-free-shipping');
       expect((await r.renderDoc(ctx(null, toCart(null), true), doc)).get('fs'), p.code).toContain('Ustawienia → Wysyłka');
     }
   });
@@ -477,9 +484,9 @@ describe('schedules and countdowns (Polish time)', () => {
       expect(amount, p.code).toMatch(/>−30\s?zł<\/span>/);
       expect(running, p.code).toContain('>Black Week</span>'); // empty label = the promotion's name
       // not started yet, already over, or deleted: no banner for customers
-      expect((await r.renderDoc(ctx(api(promo(3_600_000, 86_400_000))), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
-      expect((await r.renderDoc(ctx(api(promo(-86_400_000, -1000))), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
-      expect((await r.renderDoc(ctx(api(null)), doc)).get('cb') ?? '', p.code).not.toContain('shop-campaign');
+      expect((await r.renderDoc(ctx(api(promo(3_600_000, 86_400_000))), doc)).get('cb') ?? '', p.code).not.toContain('data-shop-countdown');
+      expect((await r.renderDoc(ctx(api(promo(-86_400_000, -1000))), doc)).get('cb') ?? '', p.code).not.toContain('data-shop-countdown');
+      expect((await r.renderDoc(ctx(api(null)), doc)).get('cb') ?? '', p.code).not.toContain('data-shop-countdown');
       // … and in the editor, why and where to set it up
       expect((await r.renderDoc({ ...ctx(api(null)), editing: true }, doc)).get('cb'), p.code).toContain('Marketing → Promocje');
       // Before the start, as a teaser: counting down to the start, then the page renders it again

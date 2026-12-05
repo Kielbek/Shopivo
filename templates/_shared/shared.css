@@ -1,90 +1,13 @@
 /*
- * Shared sections (countdown, campaign banner). They take the template's look from --shop-* variables that a template
- * may set in its own stylesheet (loaded after this one):
+ * Shared snippets (promotion note, drop box, discount code, Google sign-in, checkout logos). The countdown, campaign
+ * banner and free-shipping bar are each template's own sections. Snippets take the template's look from --shop-*
+ * variables that a template may set in its own stylesheet (loaded after this one):
  *   --shop-ink, --shop-bg, --shop-muted, --shop-accent, --shop-on-accent, --shop-radius, --shop-font, --shop-heading-font,
  *   --shop-max (content width), --shop-gutter (side padding)
  */
-.shop-cd,.shop-campaign{--_ink:var(--shop-ink,#1d1d1b);--_bg:var(--shop-bg,#fff);--_muted:var(--shop-muted,#6b6b66);--_accent:var(--shop-accent,#1d1d1b);
-  --_on-accent:var(--shop-on-accent,#fff);--_radius:var(--shop-radius,18px);font-family:var(--shop-font,inherit);box-sizing:border-box}
-.shop-cd *,.shop-campaign *{box-sizing:border-box}
-.shop-eyebrow{margin:0 0 12px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
-.shop-h2{margin:0 0 12px;font-family:var(--shop-heading-font,inherit);font-size:clamp(28px,3.6vw,48px);font-weight:600;line-height:1.05;letter-spacing:-.03em}
-.shop-text{margin:0 0 20px;font-size:15px;line-height:1.6;opacity:.85;max-width:52ch}
 .shop-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px 26px;border-radius:999px;
-  background:var(--_btn-bg);color:var(--_btn-ink);font-size:14px;font-weight:700;text-decoration:none;transition:transform .2s,opacity .2s}
+  background:var(--shop-accent,#1d1d1b);color:var(--shop-on-accent,#fff);font-size:14px;font-weight:700;text-decoration:none;transition:transform .2s,opacity .2s}
 .shop-btn:hover{transform:translateY(-1px);opacity:.9}
-.shop-btn:focus-visible,.shop-campaign__btn:focus-visible,.shop-cd__btn:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-/* Countdown */
-.shop-cd{width:min(100% - 2 * var(--shop-gutter,24px),var(--shop-max,1320px));margin:clamp(24px,4vw,56px) auto;border-radius:var(--_radius);overflow:hidden}
-.shop-scheme--dark{background:#141413;color:#fff;--_btn-bg:#fff;--_btn-ink:#141413;--_unit-bg:#ffffff14}
-.shop-scheme--light{background:var(--_bg);color:var(--_ink);border:1px solid #0000001a;--_btn-bg:var(--_accent);--_btn-ink:var(--_on-accent);--_unit-bg:#0000000a}
-.shop-scheme--accent{background:var(--_accent);color:var(--_on-accent);--_btn-bg:var(--_on-accent);--_btn-ink:var(--_accent);--_unit-bg:#ffffff26}
-.shop-cd__inner{display:grid;gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(28px,5vw,64px)}
-.shop-cd--media .shop-cd__inner{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
-.shop-cd__timer{display:flex;align-items:flex-start;gap:clamp(6px,1.2vw,14px);margin:8px 0 10px}
-.shop-cd__unit{display:grid;justify-items:center;gap:4px;min-width:clamp(58px,7vw,88px);padding:12px 8px;border-radius:calc(var(--_radius) * .6);background:var(--_unit-bg)}
-.shop-cd__unit b{font-size:clamp(28px,4vw,52px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.shop-cd__unit small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
-.shop-cd__sep{align-self:center;font-size:clamp(20px,3vw,36px);font-weight:700;opacity:.5}
-.shop-cd__date{margin:0 0 22px;font-size:13px;opacity:.75}
-.shop-cd__image{display:block;width:100%;height:100%;max-height:420px;object-fit:cover;border-radius:calc(var(--_radius) * .8)}
-.shop-cd__card{justify-self:center;width:100%;max-width:340px;padding:clamp(10px,1.4vw,16px);border-radius:calc(var(--_radius) * .8);background:var(--shop-bg,#fff);color:var(--shop-ink,#1d1d1b);text-align:left}
-.shop-cd__card>*{width:100%;max-width:none;margin:0}
-@media(max-width:760px){.shop-cd--media .shop-cd__inner{grid-template-columns:1fr}.shop-cd__unit{min-width:0;flex:1}.shop-cd__sep{display:none}}
-/* Campaign banner */
-.shop-campaign--template{--_c-bg:var(--_accent);--_c-ink:var(--_on-accent);--_c-accent:var(--_on-accent);--_c-on-accent:var(--_accent)}
-.shop-campaign{color:var(--_c-ink)}
-/* Colour only on the panel; the product shelf below sits on the page, with the template's own cards */
-.shop-campaign__panel{background:var(--_c-bg);color:var(--_c-ink);border-radius:inherit}
-.shop-campaign__shelf{margin-top:clamp(16px,2.4vw,28px);color:var(--shop-ink,#1d1d1b)}
-.shop-campaign__label{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--_c-accent);color:var(--_c-on-accent);font-size:12px;font-weight:800;letter-spacing:.14em;white-space:nowrap}
-.shop-campaign__heading{margin:0;font-family:var(--shop-heading-font,inherit);font-weight:800;letter-spacing:-.03em;line-height:1.05}
-.shop-campaign__text{margin:6px 0 0;opacity:.85;line-height:1.5}
-.shop-campaign__badge{font-size:clamp(28px,4vw,56px);font-weight:900;line-height:1;color:var(--_c-accent);letter-spacing:-.04em;white-space:nowrap}
-.shop-campaign__btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 24px;border-radius:999px;background:var(--_c-btn-bg,var(--_c-accent));color:var(--_c-btn-ink,var(--_c-on-accent));font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
-.shop-campaign__btn:hover{opacity:.9}
-/* The template's button gives the shape and type; the colours come from the section's scheme / campaign style,
-   so the button always stands out on the panel (dark, light, accent, Black Week…) */
-.shop-campaign.shop-campaign .shop-campaign__btn.shop-campaign__btn{background:var(--_c-btn-bg,var(--_c-accent));color:var(--_c-btn-ink,var(--_c-on-accent));border-color:transparent}
-.shop-cd.shop-cd .shop-cd__btn.shop-cd__btn{background:var(--_btn-bg);color:var(--_btn-ink);border-color:transparent}
-.shop-cd .shop-cd__btn:hover,.shop-campaign .shop-campaign__btn:hover{filter:brightness(1.06)}
-/* Texts follow the panel's colour, whatever a template sets for paragraphs */
-.shop-cd p.shop-text,.shop-cd p.shop-eyebrow,.shop-cd p.shop-cd__date,.shop-campaign p.shop-campaign__text{color:inherit}
-/* Product shelf of a campaign: as many columns as products, up to 4 */
-.shop-campaign__shelf>div{grid-template-columns:repeat(4,minmax(0,1fr))}
-.shop-campaign__shelf[data-count="3"]>div{grid-template-columns:repeat(3,minmax(0,1fr))}
-.shop-campaign__shelf[data-count="2"]>div{grid-template-columns:repeat(2,minmax(0,1fr))}
-.shop-campaign__shelf[data-count="1"]>div{grid-template-columns:minmax(0,340px)}
-@media(max-width:900px){.shop-campaign__shelf>div,.shop-campaign__shelf[data-count]>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.shop-campaign__ends{display:inline-flex;align-items:center;gap:6px;font-size:12px}
-.shop-campaign__ends>span:first-child{opacity:.8;margin-right:4px}
-.shop-campaign__ends .shop-cd__unit{min-width:0;padding:4px 6px;background:#ffffff1f;border-radius:8px;gap:0}
-.shop-campaign__ends .shop-cd__unit b{font-size:15px}
-.shop-campaign__ends .shop-cd__unit small{font-size:9px}
-.shop-campaign__ends .shop-cd__sep{font-size:14px}
-/* strip */
-.shop-campaign--strip .shop-campaign__inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;padding:10px var(--shop-gutter,24px);text-align:center}
-.shop-campaign--strip .shop-campaign__heading{font-size:15px;font-weight:700;letter-spacing:0}
-.shop-campaign--strip .shop-campaign__text{display:none}
-.shop-campaign--strip .shop-campaign__badge{font-size:18px}
-.shop-campaign--strip .shop-campaign__btn{min-height:34px;padding:7px 16px;font-size:13px}
-/* block */
-.shop-campaign--block{width:min(100% - 2 * var(--shop-gutter,24px),var(--shop-max,1320px));margin:clamp(24px,4vw,56px) auto;border-radius:var(--_radius)}
-.shop-campaign--block .shop-campaign__panel{overflow:hidden}
-.shop-campaign--block .shop-campaign__inner{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label badge" "copy badge" "ends badge" "btn badge";
-  justify-items:start;align-items:center;column-gap:clamp(20px,4vw,60px);row-gap:16px;padding:clamp(26px,4.5vw,60px)}
-.shop-campaign--block .shop-campaign__label{grid-area:label}
-.shop-campaign--block .shop-campaign__copy{grid-area:copy}
-.shop-campaign--block .shop-campaign__ends{grid-area:ends}
-.shop-campaign--block .shop-campaign__btn{grid-area:btn}
-.shop-campaign--block .shop-campaign__badge{grid-area:badge;align-self:center;font-size:clamp(44px,7vw,110px)}
-.shop-campaign--block .shop-campaign__heading{font-size:clamp(28px,4vw,54px)}
-@media(max-width:900px){.shop-campaign--block .shop-campaign__inner{grid-template-columns:1fr;grid-template-areas:"label" "copy" "badge" "ends" "btn"}
-  .shop-campaign--block .shop-campaign__badge{font-size:clamp(40px,12vw,64px)}}
-.shop-cd__copy,.shop-campaign__copy{min-width:0}
-/* Text colour comes from the section's scheme, whatever a template sets for paragraphs and headings */
-.shop-cd .shop-text,.shop-cd .shop-cd__date,.shop-cd .shop-eyebrow,.shop-cd .shop-h2,.shop-campaign .shop-campaign__text,.shop-campaign .shop-campaign__heading,
-.shop-campaign p,.shop-cd p{color:inherit}
 /* Sign in with Google (shown only when the store has its own Google keys) */
 .shop-oauth{display:grid;gap:14px;margin:0 0 16px}
 .shop-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;padding:10px 18px;border:1px solid #dadce0;
@@ -105,8 +28,6 @@
 .shop-brand-icon{background:var(--shop-surface,#f6f6f4)}
 .shop-accepts{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;margin-top:.35rem}
 .shop-accepts img,.shop-accepts span{height:1.2rem;width:auto;max-width:2.6rem;border:1px solid var(--shop-line,#e5e5e5);border-radius:.25rem;background:#fff;padding:.12rem .2rem;object-fit:contain;font-size:.62rem;font-weight:700;line-height:.95rem;color:#3a3a3a}
-.shop-campaign__ends .shop-cd__unit{min-width:2.4em}
-.shop-campaign__ends .shop-cd__unit small{letter-spacing:0}
 
 /* Drop on the product page and cards (shop-release-open / -badge) */
 .shop-release{width:100%}
@@ -178,14 +99,6 @@
 
 /* A section with its own page colour: the colour behind it (the wrapper is display:contents, its first child is the section) */
 [data-shop-bg]>:first-child{background-color:var(--c-page)}
-
-/* Free-shipping bar (threshold from the shipping settings) */
-.shop-ship{--_fs-bg:var(--shop-accent,#1d1d1b);--_fs-ink:var(--shop-on-accent,#fff);display:grid;justify-items:center;gap:6px;padding:9px var(--shop-gutter,24px);
-  background:var(--_fs-bg);color:var(--_fs-ink);font-family:var(--shop-font,inherit);text-align:center}
-.shop-ship p.shop-ship__text{margin:0;color:inherit;font-size:13px;font-weight:600;line-height:1.35;letter-spacing:.01em}
-.shop-ship__track{display:block;width:min(260px,70%);height:4px;border-radius:999px;background:color-mix(in srgb,currentColor 25%,transparent);overflow:hidden}
-.shop-ship__track[hidden]{display:none}
-.shop-ship__fill{display:block;height:100%;border-radius:inherit;background:currentColor;transition:width .4s ease}
 
 /* Editor only: why a section is hidden in the store and where to set it up */
 .shop-editor-notice{position:relative;z-index:5;display:grid;gap:4px;width:min(100% - 2 * var(--shop-gutter,24px),var(--shop-max,1320px));margin:16px auto;padding:16px 18px;

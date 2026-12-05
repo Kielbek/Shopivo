@@ -1,0 +1,196 @@
+{%- comment -%}
+  Campaign banner of a timed promotion (Marketing → Promocje) in this template's own style: shown only while the promotion runs, with its discount, countdown and products.
+{%- endcomment -%}
+{%- assign promo = section.settings.promotion -%}
+{%- if promo == nil -%}
+{%- render 'shop-editor-notice', title: 'Baner kampanii jest ukryty — nie wybrano promocji', text: 'Baner pokazuje promocję czasową ze sklepu: jej rabat, odliczanie do końca i produkty. Utwórz ją w Marketing → Promocje (np. z kalendarza okazji), a potem wybierz w ustawieniach tej sekcji.' -%}
+{%- elsif promo.scheduled and section.settings.before != 'countdown' and editing == false -%}
+{%- elsif promo.ended and editing == false -%}
+{%- else -%}
+{%- assign teaser = false -%}
+{%- if promo.scheduled and section.settings.before == 'countdown' %}{% assign teaser = true %}{% endif -%}
+{%- if promo.scheduled -%}
+{%- if teaser -%}{%- capture note %}Do {{ promo.starts.label }} klienci widzą odliczanie do startu, potem baner z rabatem i produktami.{% endcapture -%}
+{%- else -%}{%- capture note %}Baner pokaże się w sklepie sam od {{ promo.starts.label }} i zniknie po końcu promocji. Poniżej podgląd.{% endcapture -%}{%- endif -%}
+{%- render 'shop-editor-notice', title: 'Promocja jeszcze się nie zaczęła', text: note -%}
+{%- elsif promo.ended -%}
+{%- render 'shop-editor-notice', title: 'Promocja już się zakończyła — baner jest ukryty', text: 'Wybierz inną promocję albo zaplanuj nową w Marketing → Promocje.' -%}
+{%- endif -%}
+{%- assign ends = promo.ends -%}
+{%- if teaser %}{% assign ends = promo.starts %}{% endif -%}
+{%- if promo.ended %}{% assign ends = nil %}{% endif -%}
+{%- assign badge = promo.discount -%}
+{%- assign label = section.settings.label | default: promo.name -%}
+{%- assign cs = section.settings -%}
+{%- capture colors -%}{% if cs.color_bg != blank %}--_c-bg:{{ cs.color_bg }};{% endif %}{% if cs.color_text != blank %}--_c-ink:{{ cs.color_text }};{% endif %}{% if cs.color_accent != blank %}--_c-accent:{{ cs.color_accent }};{% endif %}{% if cs.color_label_text != blank %}--_c-on-accent:{{ cs.color_label_text }};{% endif %}{% if cs.color_button != blank %}--_c-btn-bg:{{ cs.color_button }};{% endif %}{% if cs.color_button_text != blank %}--_c-btn-ink:{{ cs.color_button_text }};{% endif %}{%- endcapture -%}
+{%- capture href %}{% if section.settings.button_url == blank or section.settings.button_url == '/produkty?promocje=tak' %}{{ promo.url }}{% else %}{{ section.settings.button_url | link }}{% endif %}{% endcapture -%}
+{%- capture until %}{% if teaser %}Startuje za{% else %}Kończy się za{% endif %}{% endcapture -%}
+{%- assign items = nil -%}
+{%- if section.settings.layout == 'block' and section.settings.show_products %}{% assign items = promo.items | slice: 0, section.settings.product_count %}{% endif -%}
+<section class="ll-camp ll-camp--{{ section.settings.layout }}"{% if colors != blank %} style="{{ colors }}"{% endif %} aria-label="{{ label | default: section.settings.heading }}"{% if ends %} data-shop-countdown="{{ ends.iso }}" data-after="{% if teaser %}reload{% else %}hide{% endif %}"{% endif %}>
+{%- if section.settings.layout == 'strip' %}
+<div class="ll-camp__strip">
+{%- if label != blank %}<span class="ll-camp__label"{{ section | edit: 'label' }}>{{ label }}</span>{% endif %}
+<p class="ll-camp__heading"{{ section | edit: 'heading' }}>{{ section.settings.heading }}{% if badge != blank and section.settings.show_discount %} <strong>{{ badge }}</strong>{% endif %}</p>
+{%- if ends %}<span class="ll-camp__ends" role="timer" aria-label="Do końca: {{ ends.label }}">{{ until }} <span><b data-unit="d">{{ ends.remaining.d }}</b>d <b data-unit="h">{{ ends.remaining.h }}</b>:<b data-unit="m">{{ ends.remaining.m }}</b>:<b data-unit="s">{{ ends.remaining.s }}</b></span></span>{% endif %}
+{%- if section.settings.button_label != blank %}<a class="ll-camp__link" href="{{ href }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
+</div>
+{%- else %}
+<div class="ll-camp__panel">
+<div class="ll-camp__copy">
+{%- if label != blank %}<span class="ll-camp__label"{{ section | edit: 'label' }}>{{ label }}</span>{% endif %}
+<h2 class="ll-camp__heading"{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
+{%- if section.settings.text != blank %}<p class="ll-camp__text"{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+{%- if section.settings.button_label != blank %}<a class="ll-camp__btn" href="{{ href }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
+</div>
+<div class="ll-camp__side">
+{%- if badge != blank and section.settings.show_discount %}<span class="ll-camp__badge"><span>{{ badge }}</span></span>{% endif %}
+{%- if ends %}<div class="ll-camp__ends" role="timer" aria-label="Do końca: {{ ends.label }}"><p>{{ until }}</p><ol><li class="ll-camp__unit"><b data-unit="d">{{ ends.remaining.d }}</b><span>dni</span></li><li class="ll-camp__unit"><b data-unit="h">{{ ends.remaining.h }}</b><span>godz.</span></li><li class="ll-camp__unit"><b data-unit="m">{{ ends.remaining.m }}</b><span>min</span></li><li class="ll-camp__unit"><b data-unit="s">{{ ends.remaining.s }}</b><span>sek.</span></li></ol></div>{% endif %}
+</div>
+</div>
+{%- if items and items.size > 0 %}<div class="ll-camp__shelf" data-count="{{ items.size }}">{% render 'product-grid', products: items %}</div>{% endif %}
+{%- endif %}
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Baner kampanii",
+  "requires": "promotion",
+  "shared": true,
+  "settings": [
+    {
+      "id": "promotion",
+      "type": "promotion",
+      "label": "Promocja",
+      "default": "",
+      "info": "Baner pokazuje się tylko, gdy ta promocja trwa. Rabat, odliczanie do końca i produkty bierzemy z niej."
+    },
+    {
+      "id": "before",
+      "type": "select",
+      "label": "Przed startem promocji",
+      "default": "hide",
+      "options": [
+        {
+          "value": "hide",
+          "label": "Nie pokazuj banera"
+        },
+        {
+          "value": "countdown",
+          "label": "Zapowiedź z odliczaniem do startu"
+        }
+      ]
+    },
+    {
+      "id": "layout",
+      "type": "select",
+      "label": "Układ",
+      "default": "block",
+      "options": [
+        {
+          "value": "block",
+          "label": "Duży blok z produktami"
+        },
+        {
+          "value": "strip",
+          "label": "Wąski pasek"
+        }
+      ]
+    },
+    {
+      "id": "label",
+      "type": "text",
+      "label": "Etykieta",
+      "default": "",
+      "max": 30,
+      "info": "Puste = nazwa promocji."
+    },
+    {
+      "id": "heading",
+      "type": "textarea",
+      "label": "Nagłówek",
+      "default": "Mięciutkie rzeczy\nw niższych cenach",
+      "max": 100
+    },
+    {
+      "id": "text",
+      "type": "textarea",
+      "label": "Tekst",
+      "default": "Ubranka, kocyki i akcesoria dla maluszka — tylko przez kilka dni.",
+      "max": 240
+    },
+    {
+      "id": "show_discount",
+      "type": "checkbox",
+      "label": "Pokaż rabat promocji (np. −20% albo do −30%)",
+      "default": true
+    },
+    {
+      "id": "button_label",
+      "type": "text",
+      "label": "Tekst przycisku",
+      "default": "Zobacz promocję",
+      "max": 30
+    },
+    {
+      "id": "button_url",
+      "type": "url",
+      "label": "Link przycisku",
+      "default": "",
+      "info": "Puste = produkty tej promocji."
+    },
+    {
+      "id": "show_products",
+      "type": "checkbox",
+      "label": "Pokaż produkty z promocji (duży blok)",
+      "default": true
+    },
+    {
+      "id": "product_count",
+      "type": "number",
+      "label": "Ile produktów",
+      "default": 4,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "id": "color_bg",
+      "type": "color",
+      "label": "Kolor tła",
+      "default": "",
+      "info": "Puste = kolory szablonu."
+    },
+    {
+      "id": "color_text",
+      "type": "color",
+      "label": "Kolor tekstu",
+      "default": ""
+    },
+    {
+      "id": "color_accent",
+      "type": "color",
+      "label": "Kolor etykiety i rabatu",
+      "default": ""
+    },
+    {
+      "id": "color_label_text",
+      "type": "color",
+      "label": "Kolor tekstu na etykiecie",
+      "default": ""
+    },
+    {
+      "id": "color_button",
+      "type": "color",
+      "label": "Kolor przycisku",
+      "default": ""
+    },
+    {
+      "id": "color_button_text",
+      "type": "color",
+      "label": "Kolor tekstu przycisku",
+      "default": ""
+    }
+  ]
+}
+{% endschema %}

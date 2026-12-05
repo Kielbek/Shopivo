@@ -146,28 +146,41 @@ Skrypt szablonu (`assets/template.js`) zawiera tylko zachowania z projektu, np. 
   Na dole strony jest pasek „Podgląd szablonu · Zamknij”; strona ma `no-store` i `noindex`.
 - SEO: `<title>`, `canonical`, `og:*`, a na stronie produktu JSON-LD `Product`.
 
-## Sekcje wspólne (`templates/_shared/`)
+## Sekcje kampanii — w każdym szablonie własne
 
-Sekcje z `_shared/sections` są w każdym szablonie, na każdej stronie oraz w nagłówku i stopce:
-- **„Odliczanie do dropu” (`countdown`, `requires: release`):**
+Każdy szablon ma w `sections/` własne sekcje: odliczanie, baner kampanii i pasek darmowej dostawy. Każda ma własny układ, czcionki, kształty i teksty domyślne. Wspólny jest tylko kontrakt:
+- **ten sam typ sekcji** i te same identyfikatory ustawień — przy zmianie szablonu sekcja i jej treść zostają;
+- **`"requires"`** — dane z panelu, bez których sekcja nie pokazuje się klientom;
+- **`"shared": true`** w schemacie — sekcję można dodać także do nagłówka i stopki;
+- **atrybuty dla skryptu sklepu**:
+  - odliczanie: `data-shop-countdown`, `data-after`, `[data-unit="d|h|m|s"]`, `data-shop-countdown-live` / `-ended`;
+  - pasek dostawy: `data-shop-free-shipping`, `data-shop-free-shipping-text`, `data-shop-free-shipping-track`, `data-shop-free-shipping-fill`.
+
+Sekcje:
+- **Odliczanie (`countdown`, `requires: release`):**
   - liczy do premiery wybranego produktu (data z karty produktu, nie z sekcji);
-  - pokazuje kartę produktu albo własne zdjęcie;
-  - bez nadchodzącej premiery sekcja jest ukryta;
-  - kolorystyka ciemna, jasna albo akcent.
+  - pokazuje zdjęcie produktu albo własne;
+  - bez nadchodzącej premiery sekcja jest ukryta.
 - **„Baner kampanii” (`campaign-banner`, `requires: promotion`):**
   - pokazuje promocję czasową: rabat, odliczanie do końca, produkty (z ceną Omnibus);
   - etykieta domyślnie to nazwa promocji;
-  - przed startem: ukryty albo zapowiedź z odliczaniem do startu (`data-after="reload"` — o czasie sekcja renderuje się od nowa);
+  - przed startem: ukryty albo zapowiedź z odliczaniem do startu (`data-after="reload"`);
   - po końcu znika sam;
-  - układy: duży blok albo wąski pasek; kolory elementów można zmieniać.
+  - układy: duży blok z produktami albo wąski pasek; kolory elementów można zmieniać.
 - **„Pasek darmowej dostawy” (`free-shipping-bar`, `requires: free_shipping`):**
-  - kwota pochodzi z ustawień wysyłki (`shop.free_shipping_from`);
-  - teksty z `{kwota}` i `{brakuje}` oraz pasek postępu z koszyka;
-  - skrypt sklepu aktualizuje go po zmianie koszyka (`data-shop-free-shipping`).
+  - kwota z ustawień wysyłki (`shop.free_shipping_from`);
+  - teksty z `{kwota}` i `{brakuje}` oraz pasek postępu z koszyka.
 
-Szablon dopasowuje je zmiennymi `--shop-ink --shop-bg --shop-muted --shop-accent --shop-on-accent --shop-radius --shop-font --shop-heading-font --shop-max --shop-gutter`. Własny plik `sections/<typ>.liquid` w szablonie zastępuje wspólny. Styl wspólny: `_shared/shared.css` (`/_shop/shared.css?v=…`, przed CSS szablonu). Odliczanie aktualizuje skrypt sklepu (`data-shop-countdown`, `data-after`).
+Nazwa sekcji i wygląd w każdym szablonie:
 
-Poza zmiennymi każdy szablon może nadać sekcjom własny charakter samym CSS (klasy `shop-cd*`, `shop-campaign*`, `shop-scheme--dark|light|accent`) — jego arkusz ładuje się po wspólnym. Tak robią obecne szablony: Bawiloo — cyfry jak kolorowe klocki z cieniem 3D, konfetti i naklejki (Fredoka); Velmira — cienkie cyfry między liniami, łukowe zdjęcia, głęboka zieleń; Lullora — okrągłe „bąbelki”, chmurki, rabat w kole; Nordivo — edytorska siatka z liniami, numeracja produktów, terakota i kursywa szeryfowa. Uwaga przy `:nth-child`: w liczniku kampanii przed jednostkami stoi etykieta „Kończy się za”, więc jednostki to dzieci 2, 4, 6, 8 (w sekcji odliczania 1, 3, 5, 7).
+| Szablon | Odliczanie | Baner kampanii | Pasek dostawy |
+| --- | --- | --- | --- |
+| Velmira | „Premiera z odliczaniem”: łukowe zdjęcie, cienkie cyfry między liniami | ciemna zieleń, ogromny cienki rabat, łukowe kafelki czasu | cienka linia postępu, wersaliki |
+| Nordivo | „Premiera kolekcji”: zdjęcie obok, tabela czasu z liniami, szeryfowa kursywa | grafit, wersaliki, rabat kursywą w terakocie | ciemny pasek, wersaliki |
+| Lullora | „Nowość już wkrótce”: miętowa karta, cyfry w okrągłych bąbelkach | błękitna karta, rabat w zielonym kole | miętowy, zaokrąglony postęp |
+| Bawiloo | „Nowa zabawka już wkrótce”: złota karta z pierścieniami, kolorowe klocki z cyframi | różowy panel, rabat na „naklejce-gwiazdce” | złoty pasek, postęp w obwódce |
+
+Snippety wspólne (`_shared/snippets`: notka promocji, premiera na karcie, kod rabatowy, logowanie Google) mają styl w `_shared/shared.css` (`/_shop/shared.css?v=…`, ładowany przed CSS szablonu). Szablon dopasowuje go zmiennymi `--shop-*`.
 
 **Kodów rabatowych baner nie pokazuje:** sklep jeszcze ich nie obsługuje przy zamówieniu.
 

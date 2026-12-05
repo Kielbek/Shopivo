@@ -135,10 +135,10 @@
       const template = subtotal <= 0 ? bar.dataset.idle : missing > 0 ? bar.dataset.missing : bar.dataset.done;
       const text = bar.querySelector('[data-shop-free-shipping-text]');
       if (text) text.textContent = (template || '').replace('{kwota}', fmt(from)).replace('{brakuje}', fmt(Math.max(0, missing)));
-      const track = bar.querySelector('.shop-ship__track');
+      const track = bar.querySelector('[data-shop-free-shipping-track]');
       if (track) {
         track.hidden = subtotal <= 0;
-        const fill = track.querySelector('.shop-ship__fill');
+        const fill = track.querySelector('[data-shop-free-shipping-fill]');
         if (fill) fill.style.width = Math.min(100, Math.floor((subtotal * 100) / from)) + '%';
       }
     });
@@ -966,7 +966,7 @@
       .catch(() => show('invalid'));
   });
 
-  // Countdowns (shared sections): tick every second; at zero show the "after" message or remove the section
+  // Countdowns (each template's countdown and campaign banner): tick every second; at zero show the "after" message or remove the section
   const editingPreview = !!document.getElementById('shop-editor-config');
   function tickCountdowns() {
     const now = Date.now();

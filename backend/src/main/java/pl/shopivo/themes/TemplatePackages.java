@@ -41,7 +41,10 @@ public class TemplatePackages {
     public record Block(String type, String name, List<Setting> settings) {
     }
 
-    /** {@code shared}: from templates/_shared — offered by every template, on pages and in the header and footer. */
+    /**
+     * {@code shared}: may also go into the header and footer — sections from templates/_shared, or a template's own with
+     * {@code "shared": true} in its schema (countdown, campaign banner, free-shipping bar).
+     */
     /**
      * {@code requires}: store data the section depends on ("promotion", "release", "free_shipping") — without it the
      * section does not show in the store, and the editor says where to set it up.
@@ -134,7 +137,7 @@ public class TemplatePackages {
             List<Block> blocks = new ArrayList<>();
             for (JsonNode b : s.path("blocks")) blocks.add(new Block(b.get("type").asString(), b.path("name").asString(""), settings(b.path("settings"))));
             sections.put(type, new Section(type, s.path("name").asString(type), settings(s.path("settings")), blocks,
-                    s.has("max_blocks") ? s.get("max_blocks").asInt() : null, shared,
+                    s.has("max_blocks") ? s.get("max_blocks").asInt() : null, shared || s.path("shared").asBoolean(false),
                     s.has("requires") ? s.get("requires").asString() : null));
         }
         return sections;
