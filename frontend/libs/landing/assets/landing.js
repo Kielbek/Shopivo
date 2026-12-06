@@ -74,13 +74,21 @@ document.querySelectorAll('.menulinks a').forEach((a) => a.addEventListener('cli
 (() => {
   const search = document.querySelector('[data-blog-search]');
   if (search) {
+    // Searches every page of the list; an empty search brings back the current page and its pager.
+    const list = document.querySelector('.posts');
     const posts = [...document.querySelectorAll('.posts .post')];
     const empty = document.querySelector('[data-blog-empty]');
+    const pager = document.querySelector('[data-blog-pager]');
+    const current = list && list.dataset.currentPage;
     search.addEventListener('input', () => {
       const q = search.value.toLocaleLowerCase('pl').trim();
       let shown = 0;
-      posts.forEach((p) => { p.hidden = !!q && !p.dataset.search.includes(q); if (!p.hidden) shown++; });
-      if (empty) empty.hidden = shown > 0;
+      posts.forEach((p) => {
+        p.hidden = q ? !p.dataset.search.includes(q) : !!current && !!p.dataset.page && p.dataset.page !== current;
+        if (q && !p.hidden) shown++;
+      });
+      if (empty) empty.hidden = !q || shown > 0;
+      if (pager) pager.hidden = !!q;
     });
   }
   const copy = document.querySelector('[data-copy-link]');

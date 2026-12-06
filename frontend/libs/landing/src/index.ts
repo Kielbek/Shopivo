@@ -579,6 +579,23 @@ ${endCta(panel)}
 ${siteFooter(d, 'faq')}`;
 }
 
+/** The blog's search (the panel; the platform domain runs the same in landing.js): looks through every page of the
+ * list; an empty search brings back the current page and its pager. */
+export function filterBlog(root: Document | ShadowRoot, query: string): void {
+  const q = query.toLocaleLowerCase('pl').trim();
+  const list = root.querySelector<HTMLElement>('.posts[data-current-page]') ?? root.querySelector<HTMLElement>('.posts');
+  const current = list?.dataset['currentPage'];
+  let shown = 0;
+  list?.querySelectorAll<HTMLElement>('.post').forEach((p) => {
+    p.hidden = q ? !(p.dataset['search'] ?? '').includes(q) : !!current && !!p.dataset['page'] && p.dataset['page'] !== current;
+    if (q && !p.hidden) shown++;
+  });
+  const empty = root.querySelector<HTMLElement>('[data-blog-empty]');
+  if (empty) empty.hidden = !q || shown > 0;
+  const pager = root.querySelector<HTMLElement>('[data-blog-pager]');
+  if (pager) pager.hidden = !!q;
+}
+
 /** The help centre's search (the panel; the platform domain runs the same in landing.js): hides what does not match. */
 export function filterFaq(root: Document | ShadowRoot, query: string): void {
   const q = query.toLocaleLowerCase('pl').trim();
@@ -833,6 +850,57 @@ export interface BlogPageData extends LandingData {
   articles: ArticleSummary[] | null;
   /** ?kategoria=… (the category's slug). */
   category?: string | null;
+  /** ?strona=… (1-based; anything else is the first page). */
+  page?: string | null;
+}
+
+/** Articles per page of the blog list (three rows of three). */
+export const BLOG_PAGE_SIZE = 9;
+
+/** The page asked for, kept within 1…pages. */
+export function blogPageOf(raw: string | null | undefined, pages: number): number {
+  const n = /^\d{1,4}$/.test(raw ?? '') ? Number(raw) : 1;
+  return Math.min(Math.max(1, n), Math.max(1, pages));
+}
+
+/** Pages of the list (the featured article, shown above the list without a category, is not counted). */
+export function blogPageCount(articles: ArticleSummary[] | null, categorySlug: string | null): number {
+  const all = articles ?? [];
+  const cat = BLOG_CATEGORIES.find((c) => c.slug === categorySlug) ?? null;
+  const n = all.filter((a) => !cat || a.category === cat.code).length - (!cat && all.some((a) => a.featured) ? 1 : 0);
+  return Math.max(1, Math.ceil(n / BLOG_PAGE_SIZE));
+}
+
+/** Address of one page of the list (the first page has no ?strona). */
+function blogPageHref(cat: string | null, page: number): string {
+  const q = [cat ? `kategoria=${cat}` : '', page > 1 ? `strona=${page}` : ''].filter(Boolean).join('&');
+  return `/blog${q ? `?${q}` : ''}#artykuly`;
+}
+
+/** Page numbers to show: first, last and the neighbours of the current one, with gaps (0) between. */
+export function pagerNumbers(current: number, pages: number): number[] {
+  const keep = new Set([1, pages, current - 1, current, current + 1].filter((n) => n >= 1 && n <= pages));
+  const out: number[] = [];
+  [...keep].sort((a, b) => a - b).forEach((n, i, all) => { if (i && n - all[i - 1] > 1) out.push(n - all[i - 1] === 2 ? n - 1 : 0); out.push(n); });
+  return out;
+}
+
+/** The pager under the list: arrows, page numbers, "Strona 2 z 3" and a bar in the logo's colours. */
+function blogPager(cat: string | null, current: number, pages: number, total: number): string {
+  if (pages < 2) return '';
+  const from = (current - 1) * BLOG_PAGE_SIZE + 1, to = Math.min(total, current * BLOG_PAGE_SIZE);
+  const arrow = (n: number, rel: 'prev' | 'next') => {
+    const label = rel === 'prev' ? 'Poprzednia' : 'Następna';
+    const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${rel === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
+    return n < 1 || n > pages ? `<span class="pager-arrow ${rel}" aria-disabled="true">${rel === 'prev' ? icon : ''}<span>${label}</span>${rel === 'next' ? icon : ''}</span>`
+      : `<a class="pager-arrow ${rel}" href="${blogPageHref(cat, n)}" rel="${rel}" aria-label="${label} strona">${rel === 'prev' ? icon : ''}<span>${label}</span>${rel === 'next' ? icon : ''}</a>`;
+  };
+  return `<nav class="pager" aria-label="Strony artykułów" data-blog-pager>
+    <div class="pager-row">${arrow(current - 1, 'prev')}<ol>${pagerNumbers(current, pages).map((n) => n === 0 ? '<li class="gap" aria-hidden="true">…</li>'
+      : `<li><a href="${blogPageHref(cat, n)}"${n === current ? ' aria-current="page"' : ''} aria-label="Strona ${n}">${n}</a></li>`).join('')}</ol>${arrow(current + 1, 'next')}</div>
+    <div class="pager-meter"><span class="pager-bar" aria-hidden="true"><span style="width:${(current / pages * 100).toFixed(1)}%"></span></span>
+      <p>Strona <b>${current}</b> z <b>${pages}</b><span> · artykuły ${from}–${to} z ${total}</span></p></div>
+  </nav>`;
 }
 
 export interface ArticlePageData extends LandingData {
@@ -863,10 +931,11 @@ function coverImg(code: string | null, eager = false): string {
   return `<img src="/_sklepo/blog/${c.code}.webp" width="${c.w}" height="${c.h}" alt="${esc(c.alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
 }
 
-function postCard(a: ArticleSummary): string {
+function postCard(a: ArticleSummary, page?: number, current?: number): string {
   const cat = categoryOf(a.category);
   const img = a.cover ? `<a class="post-img" href="/blog/${esc(a.slug)}" tabindex="-1" aria-hidden="true">${coverImg(a.cover)}</a>` : '';
-  return `<article class="post${a.cover ? '' : ' plain'}" data-search="${esc(`${a.title} ${a.excerpt}`.toLocaleLowerCase('pl'))}">${img}
+  const paged = page === undefined ? '' : ` data-page="${page}"${page === current ? '' : ' hidden'}`;
+  return `<article class="post${a.cover ? '' : ' plain'}"${paged} data-search="${esc(`${a.title} ${a.excerpt}`.toLocaleLowerCase('pl'))}">${img}
     <p class="post-meta"><b>${esc(cat?.label ?? '')}</b><span>${readingMinutes(a.words)} min czytania</span></p>
     <h3><a href="/blog/${esc(a.slug)}">${esc(a.title)}</a></h3><p>${esc(a.excerpt)}</p><a class="more" href="/blog/${esc(a.slug)}">Czytaj artykuł ${ARROW}</a></article>`;
 }
@@ -876,8 +945,13 @@ export function blogBody(d: BlogPageData): string {
   const panel = esc(d.panelUrl);
   const cat = BLOG_CATEGORIES.find((c) => c.slug === d.category) ?? null;
   const all = d.articles ?? [];
-  const featured = !cat ? all.find((a) => a.featured) ?? null : null;
-  const list = all.filter((a) => a !== featured && (!cat || a.category === cat.code));
+  const list0 = all.filter((a) => !cat || a.category === cat.code);
+  const pages = blogPageCount(all, cat?.slug ?? null);
+  const current = blogPageOf(d.page, pages);
+  // The featured article opens the first page only; every page lists the rest, nine at a time
+  const featuredArticle = !cat ? all.find((a) => a.featured) ?? null : null;
+  const featured = current === 1 ? featuredArticle : null;
+  const list = list0.filter((a) => a !== featuredArticle);
   const chip = (slug: string | null, label: string) => `<a class="chip" href="/blog${slug ? `?kategoria=${slug}` : ''}#artykuly"${(cat?.slug ?? null) === slug ? ' aria-current="true"' : ''}>${label}</a>`;
   return `${siteHeader(d, 'blog')}
 <main id="main">
@@ -891,7 +965,8 @@ ${featured ? `<section class="featured-wrap"><div class="wrap"><article class="f
   <div class="blog-head"><div><span class="eyebrow">Magazyn Sklepo</span><h2>Odkrywaj. Ucz się. Rozwijaj.</h2></div>
     ${all.length ? `<label class="search"><span class="sr">Szukaj artykułów</span><input type="search" placeholder="Szukaj artykułów" data-blog-search autocomplete="off"></label>` : ''}</div>
   <nav class="chips" aria-label="Kategorie">${chip(null, 'Wszystkie')}${BLOG_CATEGORIES.map((c) => chip(c.slug, c.label)).join('')}</nav>
-  ${list.length ? `<div class="posts">${list.map(postCard).join('')}</div><p class="empty" data-blog-empty hidden>Nie znaleźliśmy artykułów pasujących do wyszukiwania.</p>`
+  ${list.length ? `<div class="posts" data-current-page="${current}">${list.map((a, i) => postCard(a, Math.floor(i / BLOG_PAGE_SIZE) + 1, current)).join('')}</div><p class="empty" data-blog-empty hidden>Nie znaleźliśmy artykułów pasujących do wyszukiwania.</p>
+  ${blogPager(cat?.slug ?? null, current, pages, list.length)}`
     : `<div class="blog-empty"><h3>${d.articles === null ? 'Nie udało się wczytać artykułów.' : cat ? 'W tej kategorii nie ma jeszcze artykułów.' : 'Pierwsze poradniki są w przygotowaniu.'}</h3>
       <p>${d.articles === null ? 'Spróbuj odświeżyć stronę za chwilę.' : 'Zajrzyj tu wkrótce. Masz pytanie, na które powinniśmy odpowiedzieć w poradniku? Napisz do nas.'}</p>
       <div class="actions">${cat ? `<a class="btn out" href="/blog#artykuly">Wszystkie artykuły</a>` : ''}<a class="btn out" href="/kontakt">Napisz do nas ${ARROW}</a></div></div>`}
@@ -1038,7 +1113,7 @@ ${a.cover ? `<div class="wrap article-cover">${coverImg(a.cover, true)}</div>` :
 </div>
 </article>
 ${related.length ? `<section class="section soft related"><div class="wrap"><div class="headrow"><h2>Czytaj dalej.</h2><a class="btn out" href="/blog">Wszystkie artykuły ${ARROW}</a></div>
-  <div class="posts">${related.map(postCard).join('')}</div></div></section>` : ''}
+  <div class="posts">${related.map((a) => postCard(a)).join('')}</div></div></section>` : ''}
 <section class="end"><div class="wrap"><h2>Od pomysłu do<br>własnego sklepu.</h2><p>Odkryj możliwości Sklepo i zaplanuj kolejny krok swojej marki.</p>
   <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
 </main>

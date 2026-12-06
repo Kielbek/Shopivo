@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import express from 'express';
 import {
   Article, ArticleSummary, ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingData, LandingPage, PAGE_META, PlansResponse,
-  articleBody, articleJsonLd, articleMissingBody, blogBody, contactBody, faqBody, faqJsonLd, landingBody, pricingBody, templatesBody,
+  articleBody, articleJsonLd, blogPageCount, blogPageOf, BLOG_CATEGORIES, articleMissingBody, blogBody, contactBody, faqBody, faqJsonLd, landingBody, pricingBody, templatesBody,
 } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 
@@ -119,7 +119,7 @@ export function platformLanding(options: LandingOptions) {
           }
         } else {
           const page = pages[req.path] ?? 'home';
-          html = renderLanding({ ...base, page, topic: q('temat'), filter: q('branza'), category: q('kategoria'),
+          html = renderLanding({ ...base, page, topic: q('temat'), filter: q('branza'), category: q('kategoria'), pageNo: q('strona'),
             articles: page === 'blog' ? await loadArticles() : null, captchaSiteKey: page === 'kontakt' ? await captchaSiteKey() : null });
         }
         res.status(status).setHeader('Cache-Control', 'private, no-cache');
@@ -216,6 +216,8 @@ export type RenderInput = LandingData & {
   filter?: string | null;
   demoUrl?: string | null;
   category?: string | null;
+  /** ?strona=… of the blog list. */
+  pageNo?: string | null;
   articles?: ArticleSummary[] | null;
   article?: Article;
   others?: ArticleSummary[];
@@ -237,18 +239,22 @@ export function renderLanding(d: RenderInput): string {
   const meta = page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION }
     : page === 'artykul' ? (a ? { title: `${a.seoTitle || a.title} | Sklepo`, description: a.seoDescription || a.excerpt } : { title: 'Nie znaleziono artykułu | Sklepo', description: '' })
       : PAGE_META[page];
-  const path = page === 'home' ? '/' : page === 'artykul' ? `/blog/${a?.slug ?? ''}` : `/${page}`;
+  // A later page of the blog list is its own address (title and canonical name the page)
+  const cat = page === 'blog' ? BLOG_CATEGORIES.find((c) => c.slug === d.category)?.slug ?? null : null;
+  const blogPage = page === 'blog' ? blogPageOf(d.pageNo, blogPageCount(d.articles ?? null, cat)) : 1;
+  const blogQuery = [cat ? `kategoria=${cat}` : '', blogPage > 1 ? `strona=${blogPage}` : ''].filter(Boolean).join('&');
+  const path = page === 'home' ? '/' : page === 'artykul' ? `/blog/${a?.slug ?? ''}` : page === 'blog' && blogPage > 1 ? `/blog?${blogQuery}` : `/${page}`;
   const image = a?.cover ? `/_sklepo/blog/${a.cover}.webp` : '/_sklepo/hero.webp';
   const body = page === 'cennik' ? pricingBody(d)
     : page === 'kontakt' ? contactBody(d as ContactPageData)
       : page === 'szablony' ? templatesBody(d)
         : page === 'faq' ? faqBody(d)
-        : page === 'blog' ? blogBody({ ...d, articles: d.articles ?? null })
+        : page === 'blog' ? blogBody({ ...d, articles: d.articles ?? null, page: d.pageNo })
           : page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: d.others ?? [] }) : articleMissingBody(d))
             : landingBody(d);
   return `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
+<title>${esc(blogPage > 1 ? meta.title.replace(' | Sklepo', ` — strona ${blogPage} | Sklepo`) : meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
 ${a || page !== 'artykul' ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}${page === 'faq' ? faqJsonLd(d) : ''}
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">

@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Blog: stronicowanie i licznik stron (2026-12-06)
+
+- **Lista artykułów `/blog`:** 9 artykułów na stronę (trzy rzędy). Każda strona ma prawdziwy adres `?strona=N` (z zachowaniem `?kategoria=`), więc działa bez JavaScriptu. Wyróżniony poradnik jest tylko na pierwszej stronie. Numer spoza zakresu lub niepoprawny trafia na najbliższą istniejącą stronę.
+- **Pager:**
+  - przyciski „Poprzednia” / „Następna” (na telefonie same strzałki, z etykietą dla czytników ekranu);
+  - numery stron z wielokropkiem przy wielu stronach (`pagerNumbers`), bieżąca na czarno;
+  - licznik „Strona 2 z 3 · artykuły 10–18 z 19” z paskiem postępu w kolorach logo.
+- **Wyszukiwarka** przeszukuje wszystkie strony naraz i chowa pager. Po wyczyszczeniu pola wraca bieżąca strona. Ta sama logika działa w panelu (`filterBlog`) i w `landing.js`.
+- **SEO:** kolejne strony mają własny canonical (`/blog?strona=N`) i tytuł „— strona N”.
+- Próg ostrzeżenia budżetu stylów komponentu w panelu podniesiony z 30 do 34 kB (błąd: 40 kB). `landing.css` to jeden arkusz dla całej publicznej strony.
+- **Testy:** storefront 48/48 (nowy test paginacji), merchant-dashboard 101/101. Buildy bez ostrzeżeń. Sprawdzone w przeglądarce: SSR na komputerze i telefonie, przejście na stronę 2, wyszukiwanie, panel (strona 3).
+
 ## Centrum pomocy `/faq` (2026-12-06)
 
 - **Nowa strona `/faq`** na domenie platformy (SSR) i w panelu, z tej samej funkcji `faqBody` w `@shopivo/landing`. Zawiera 45 pytań w 7 tematach: zakładanie sklepu, wygląd i szablony, produkty i magazyn, płatności, wysyłka i zamówienia, marketing i SEO, przepisy i bezpieczeństwo, plany i rozliczenia.

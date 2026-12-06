@@ -1,4 +1,4 @@
-import { TEMPLATES } from '@shopivo/landing';
+import { TEMPLATES, pagerNumbers } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 import { demoHost, isPlatformHost, platformSitemap, renderLanding } from './landing';
 
@@ -209,6 +209,37 @@ describe('platform landing page', () => {
     const missing = renderLanding({ page: 'artykul', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
     expect(missing).toContain('Nie znaleźliśmy<br>tego artykułu.');
     expect(missing).toContain('<meta name="robots" content="noindex">');
+  });
+
+  it('blog list: nine articles a page, real page addresses, a pager with the page counter', () => {
+    const mk = (i: number) => ({ id: String(i), slug: `poradnik-${i}`, title: `Poradnik ${i}`, excerpt: 'x', category: 'START' as const, cover: null,
+      featured: i === 0, publishedAt: '2026-12-01T10:00:00Z', updatedAt: null, words: 10 });
+    const articles = Array.from({ length: 20 }, (_, i) => mk(i)); // 1 featured + 19 listed → 3 pages
+    const base = { page: 'blog' as const, articles, plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
+    const first = renderLanding(base);
+    expect(first).toContain('<article class="featured-post plain">');
+    expect(first.match(/<article class="post plain" data-page="1" data-search/g)).toHaveLength(9);
+    expect(first.match(/data-page="2" hidden/g)).toHaveLength(9);
+    expect(first.match(/data-page="3" hidden/g)).toHaveLength(1);
+    expect(first).toContain('<a href="/blog#artykuly" aria-current="page" aria-label="Strona 1">1</a>');
+    expect(first).toContain('<a class="pager-arrow next" href="/blog?strona=2#artykuly" rel="next" aria-label="Następna strona">');
+    expect(first).toContain('Strona <b>1</b> z <b>3</b><span> · artykuły 1–9 z 19</span>');
+    expect(first).toContain('<link rel="canonical" href="https://sklepo.pl/blog">');
+    const third = renderLanding({ ...base, pageNo: '3' });
+    expect(third).not.toContain('featured-post');
+    expect(third).toContain('<article class="post plain" data-page="3" data-search');
+    expect(third).toContain('artykuły 19–19 z 19');
+    expect(third).toContain('<link rel="canonical" href="https://sklepo.pl/blog?strona=3">');
+    expect(third).toContain('<title>Blog e-commerce — poradniki o sprzedaży online — strona 3 | Sklepo</title>');
+    expect(third).toContain('<span class="pager-arrow next" aria-disabled="true">');
+    // Nonsense or too-high page numbers fall back to a real page
+    expect(renderLanding({ ...base, pageNo: '99' })).toContain('Strona <b>3</b> z <b>3</b>');
+    expect(renderLanding({ ...base, pageNo: '"><b>' })).toContain('Strona <b>1</b> z <b>3</b>');
+    // A short list has no pager
+    expect(renderLanding({ ...base, articles: articles.slice(0, 5) })).not.toContain('data-blog-pager');
+    expect(pagerNumbers(1, 3)).toEqual([1, 2, 3]);
+    expect(pagerNumbers(5, 10)).toEqual([1, 0, 4, 5, 6, 0, 10]);
+    expect(pagerNumbers(3, 10)).toEqual([1, 2, 3, 4, 0, 10]);
   });
 
   it('articles without a cover get text cards, and the sitemap lists pages and articles', () => {

@@ -388,7 +388,7 @@ a.theme-shot:hover .theme-view{opacity:1;transform:translate(-50%,0)}
 .related .posts{margin-top:8px}
 @media(max-width:1000px){.posts{grid-template-columns:repeat(2,1fr)}.featured-post{grid-template-columns:1fr}.article-grid{grid-template-columns:1fr;gap:20px}.toc{position:static;max-height:none}.toc ol{overflow:visible}.toc-progress{display:none}}
 @media(max-width:760px){.pagehead{padding:48px 0 36px}.pagehead-grid{grid-template-columns:1fr;gap:20px}.pagehead-note{border:0;padding:0}.themes,.posts{grid-template-columns:1fr}.blog-head{flex-direction:column;align-items:stretch}.search input{width:100%}.featured-copy{padding:26px}.prose{font-size:16px}.prose h2{font-size:25px}.theme-shot{padding:14px 14px 0}}
-/* Centrum pomocy (/faq) */
+[data-faq-group][hidden],[data-faq-topics][hidden],.pager[hidden]{display:none}
 .help-hero{padding-bottom:72px}
 .help-search{display:flex;align-items:center;gap:12px;max-width:620px;margin-top:30px;background:#fff;border:1px solid #d4d4d4;border-radius:999px;padding:0 22px;box-shadow:0 10px 30px #0000000d}
 .help-search:focus-within{border-color:#111}
@@ -396,8 +396,8 @@ a.theme-shot:hover .theme-view{opacity:1;transform:translate(-50%,0)}
 .help-search input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:16px;padding:17px 0;min-width:0}
 .help-count{font-size:14px!important;margin-top:14px!important}
 .help-topics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.help-topic{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:18px;padding:22px;background:#fff;transition:border-color .2s,transform .2s}
-.help-topic:hover{border-color:#111;transform:translateY(-2px)}
+.help-topic{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:18px;padding:22px;background:#fff}
+.help-topic:hover{border-color:#111}
 .help-topic svg{box-sizing:content-box;padding:10px;border-radius:12px;background:#f4f4f4;stroke:#111;margin-bottom:8px}
 .help-topic b{font-size:17px;letter-spacing:-.02em}
 .help-topic span{font-size:14px;color:var(--muted);line-height:1.5}
@@ -424,6 +424,22 @@ a.theme-shot:hover .theme-view{opacity:1;transform:translate(-50%,0)}
 .help-empty p{margin:8px 0 18px}
 .help-more .quick-items{margin-top:34px}
 .help-more .quick-items article{background:#fff}
-[data-faq-item][hidden],[data-faq-group][hidden],[data-faq-topics][hidden]{display:none}
 @media(max-width:1000px){.help-topics{grid-template-columns:repeat(2,minmax(0,1fr))}.help-grid{grid-template-columns:1fr}.help-nav{display:none}}
 @media(max-width:560px){.help-topics{grid-template-columns:1fr}.help-group h2{font-size:25px}}
+/* Blog: stronicowanie */
+.pager{margin-top:56px;display:grid;justify-items:center;gap:18px}
+.pager-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.pager ol{list-style:none;display:flex;gap:6px;padding:0;margin:0}
+.pager li a,.pager li.gap{display:grid;place-items:center;min-width:46px;height:46px;border-radius:999px;font-weight:600;font-size:15px}
+.pager li a{border:1px solid var(--line);background:#fff}
+.pager li a:hover,a.pager-arrow:hover{border-color:#111}
+.pager li a[aria-current]{background:#080808;color:#fff;border-color:#080808;box-shadow:0 8px 22px #6a35ff40}
+.pager li.gap{min-width:24px}
+.pager-arrow{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:999px;border:1px solid #c7c7c7;font-weight:600;font-size:14px}
+.pager-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.pager-arrow[aria-disabled]{opacity:.35}
+.pager-bar{display:block;margin:0 auto 10px;width:220px;height:4px;border-radius:4px;background:#ececec;overflow:hidden}
+.pager-bar span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#2f5bff,#6a35ff,#8b2cf5,#ff2fb0,#ff1f6e,#ff4a1c)}
+.pager-meter{text-align:center}.pager-meter p{font-size:14px}
+.pager-meter b{color:#111}
+@media(max-width:560px){.pager-arrow span{display:none}.pager-arrow{padding:0 13px}.pager li a{min-width:42px;height:42px}.pager-meter p span{display:none}}

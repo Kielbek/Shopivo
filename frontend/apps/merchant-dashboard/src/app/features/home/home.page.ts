@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, blogBody, contactBody, faqBody, filterFaq, landingBody, pricingBody, templatesBody, trackReading,
+  articleMissingBody, blogBody, contactBody, faqBody, filterBlog, filterFaq, landingBody, pricingBody, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -85,7 +85,7 @@ export class HomePage {
       : this.page === 'kontakt' ? contactBody({ ...d, topic: q.get('temat'), captchaSiteKey: this.contact.value()?.captchaSiteKey ?? null })
         : this.page === 'szablony' ? templatesBody({ ...d, filter: q.get('branza'), demoUrl: this.demoUrl() })
           : this.page === 'faq' ? faqBody(d)
-          : this.page === 'blog' ? blogBody({ ...d, articles: this.articles.value() ?? null, category: q.get('kategoria') })
+          : this.page === 'blog' ? blogBody({ ...d, articles: this.articles.value() ?? null, category: q.get('kategoria'), page: q.get('strona') })
             : this.page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: this.articles.value() ?? [] }) : articleMissingBody(d))
               : landingBody(d);
     return this.sanitizer.bypassSecurityTrustHtml(body);
@@ -171,15 +171,7 @@ export class HomePage {
   protected onInput(e: Event): void {
     const input = e.composedPath()[0] as HTMLInputElement;
     if (input?.hasAttribute?.('data-faq-search') && this.root) return filterFaq(this.root, input.value);
-    if (!input?.hasAttribute?.('data-blog-search')) return;
-    const q = input.value.toLocaleLowerCase('pl').trim();
-    let shown = 0;
-    this.root?.querySelectorAll<HTMLElement>('.posts .post').forEach((p) => {
-      p.hidden = !!q && !(p.dataset['search'] ?? '').includes(q);
-      if (!p.hidden) shown++;
-    });
-    const empty = this.root?.querySelector<HTMLElement>('[data-blog-empty]');
-    if (empty) empty.hidden = shown > 0;
+    if (input?.hasAttribute?.('data-blog-search') && this.root) filterBlog(this.root, input.value);
   }
 
   // ------------------------------------------------------------------------------------------- contact form
