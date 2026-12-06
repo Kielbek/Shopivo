@@ -10,7 +10,7 @@ import {
 } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent,
-  FieldComponent, LoadingComponent, MoneyPipe, PageHeaderComponent, TabOption, TabsComponent, ToastService, formatMoney, isSafeRedirectUrl,
+  FieldComponent, LoadingComponent, MoneyPipe, TabOption, TabsComponent, ToastService, formatMoney, isSafeRedirectUrl,
   formatNumber, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
@@ -32,12 +32,14 @@ type Dialog =
 
 @Component({
   selector: 'sv-subscription-page',
-  imports: [FormsModule, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [FormsModule, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, FieldComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Subskrypcja"
-      description="Plan sklepu, płatności i limity. Ceny planów są cenami netto — do płatności doliczamy VAT." />
+    <header class="mb-1">
+      <h1 class="text-[28px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[34px]">Subskrypcja</h1>
+      <p class="mt-1.5 text-[13px] text-ink-soft">Zarządzaj planem, rozliczeniami i limitami swojego sklepu.</p>
+    </header>
 
     @if (confirming()) {
       <sv-alert tone="info" heading="Czekamy na potwierdzenie płatności" class="mt-6">
@@ -51,11 +53,12 @@ type Dialog =
       <sv-alert tone="error" class="mt-6">Nie udało się wczytać subskrypcji.</sv-alert>
     } @else if (sub.value(); as s) {
       <!-- Current state -->
-      <sv-card class="mt-6">
-        <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+      <sv-card class="subscription-current mt-6">
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(220px,0.65fr)] lg:items-start">
           <div class="min-w-0">
+            <div class="mb-3 flex items-center gap-2 text-[12px] font-medium text-ink-soft"><span class="subscription-icon"><svg [lucideIcon]="icons.store" [size]="18" /></span>Aktualna subskrypcja</div>
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-[18px] font-semibold text-ink">Plan {{ s.plan?.name }}</h2>
+              <h2 class="text-[26px] font-semibold tracking-[-0.035em] text-ink">Plan {{ s.plan?.name }}</h2>
               <sv-badge [tone]="statusTone[s.status]">{{ statusLabels[s.status] }}</sv-badge>
               @if (s.access === 'READ_ONLY') {<sv-badge tone="danger">Tylko do odczytu</sv-badge>}
             </div>
@@ -72,15 +75,15 @@ type Dialog =
               </p>
             }
           </div>
-          <dl class="grid shrink-0 grid-cols-2 gap-x-8 gap-y-3 text-[13px] sm:grid-cols-3 lg:grid-cols-2">
+          <dl class="subscription-facts grid min-w-0 grid-cols-1 gap-4 rounded-[12px] p-4 text-[13px] sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             @if (s.price) {
-              <div><dt class="text-ink-muted">Cena</dt><dd class="mt-0.5 font-medium text-ink">{{ s.price.amountMinor | svMoney }} netto / {{ s.interval === 'YEAR' ? 'rok' : 'mies.' }}</dd></div>
+              <div><dt class="text-ink-muted">Cena</dt><dd class="mt-1 font-semibold text-ink">{{ s.price.amountMinor | svMoney }} netto / {{ s.interval === 'YEAR' ? 'rok' : 'mies.' }}</dd></div>
             }
             @if (s.status === 'TRIALING') {
-              <div><dt class="text-ink-muted">Koniec okresu próbnego</dt><dd class="mt-0.5 font-medium text-ink">{{ s.trialEndsAt | svDate: 'date' }}</dd></div>
+              <div><dt class="text-ink-muted">Koniec okresu próbnego</dt><dd class="mt-1 font-semibold text-ink">{{ s.trialEndsAt | svDate: 'date' }}</dd></div>
             }
             @if (s.currentPeriodEnd && (s.status === 'ACTIVE' || s.status === 'PAST_DUE')) {
-              <div><dt class="text-ink-muted">{{ s.cancelAtPeriodEnd ? 'Aktywna do' : 'Następne odnowienie' }}</dt><dd class="mt-0.5 font-medium text-ink">{{ s.currentPeriodEnd | svDate: 'date' }}</dd></div>
+              <div><dt class="text-ink-muted">{{ s.cancelAtPeriodEnd ? 'Aktywna do' : 'Następne odnowienie' }}</dt><dd class="mt-1 font-semibold text-ink">{{ s.currentPeriodEnd | svDate: 'date' }}</dd></div>
             }
             @if (s.status === 'PAST_DUE') {
               <div><dt class="text-ink-muted">Sklep działa do</dt><dd class="mt-0.5 font-medium text-warning-ink">{{ s.graceUntil | svDate: 'date' }}</dd></div>
@@ -127,33 +130,35 @@ type Dialog =
         <sv-alert tone="info" class="mt-4">Subskrypcją zarządza właściciel sklepu.</sv-alert>
       }
 
-      <sv-tabs class="mt-6" label="Sekcje subskrypcji" [tabs]="tabs" [(active)]="tab" />
+      <sv-tabs class="subscription-tabs mt-6" label="Sekcje subskrypcji" [tabs]="tabs" [(active)]="tab" />
 
       @if (tab() === 'plan') {
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
           <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-[15px] font-semibold text-ink">Plany</h2>
+            <div><h2 class="text-[22px] font-semibold tracking-[-0.035em] text-ink">Wybierz plan</h2><p class="mt-1 text-[13px] text-ink-soft">Ceny netto. Do płatności doliczamy VAT.</p></div>
             <sv-tabs label="Okres rozliczeniowy" [tabs]="intervals" [(active)]="interval" />
           </div>
 
           @if (plans.isLoading() && !plans.value()) {
             <sv-loading />
+          } @else if (plans.error()) {
+            <div class="mt-4"><sv-alert tone="error">Nie udało się wczytać planów.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="plans.reload()">Spróbuj ponownie</button></div>
           } @else if (plans.value(); as p) {
             <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               @for (plan of p.plans; track plan.id) {
                 @let price = priceFor(plan);
                 @let current = isCurrent(plan);
-                <section class="sv-card flex flex-col p-5" [class.ring-2]="current" [class.ring-primary]="current"
+                <section class="subscription-plan flex min-w-0 flex-col p-5 sm:p-6" [class.is-current]="current"
                   [attr.aria-label]="'Plan ' + plan.name">
                   <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-[16px] font-semibold text-ink">{{ plan.name }}</h3>
-                    @if (current) {<sv-badge tone="brand">Twój plan</sv-badge>}
+                    <h3 class="text-[20px] font-semibold tracking-[-0.025em] text-ink">{{ plan.name }}</h3>
+                    @if (current) {<span class="subscription-current-label">Twój plan</span>}
                     @else if (s.pendingPlan?.id === plan.id) {<sv-badge tone="violet">Od następnego okresu</sv-badge>}
                   </div>
-                  @if (plan.description) {<p class="mt-1 min-h-10 text-[13px] leading-5 text-ink-muted">{{ plan.description }}</p>}
+                  @if (plan.description) {<p class="mt-2 text-[13px] leading-5 text-ink-soft">{{ plan.description }}</p>}
                   @if (price) {
-                    <p class="mt-4 flex items-baseline gap-1">
-                      <span class="text-[26px] font-semibold tracking-[-0.02em] text-ink tabular-nums">{{ price.monthlyAmountMinor | svMoney }}</span>
+                    <p class="mt-5 flex flex-wrap items-baseline gap-x-1">
+                      <span class="text-[32px] font-semibold tracking-[-0.045em] text-ink tabular-nums">{{ price.monthlyAmountMinor | svMoney }}</span>
                       <span class="text-[13px] text-ink-muted">netto / mies.</span>
                     </p>
                     <p class="text-[12px] text-ink-muted">
@@ -163,13 +168,13 @@ type Dialog =
                   } @else {
                     <p class="mt-4 text-[13px] text-ink-muted">Niedostępny w tym okresie rozliczeniowym.</p>
                   }
-                  <ul class="mt-4 flex-1 space-y-2 border-t border-line pt-4 text-[13px]">
+                  <ul class="mt-5 flex-1 space-y-3 border-t border-line pt-5 text-[13px]">
                     @for (key of highlights; track key) {
                       @if (definition(key); as d) {
                         @let v = plan.entitlements[key];
                         <li class="flex items-start gap-2" [class.text-ink-muted]="d.kind === 'FEATURE' && v !== 'true'">
                           <svg [lucideIcon]="d.kind === 'FEATURE' && v !== 'true' ? icons.close : icons.check" [size]="15"
-                            [class]="'mt-0.5 shrink-0 ' + (d.kind === 'FEATURE' && v !== 'true' ? 'text-ink-muted' : 'text-success-ink')" />
+                            [class]="'mt-0.5 shrink-0 ' + (d.kind === 'FEATURE' && v !== 'true' ? 'text-ink-muted' : 'text-primary-strong')" />
                           <span>
                             @if (d.kind === 'FEATURE') {{{ d.label }}}
                             @else {{{ d.label }}: <strong class="font-medium text-ink">{{ format(d.kind, v, key) }}</strong>}
@@ -179,7 +184,7 @@ type Dialog =
                     }
                   </ul>
                   @if (canManage && price) {
-                    <div class="mt-5">
+                    <div class="mt-6">
                       @switch (actionFor(plan)) {
                         @case ('current') {<button sv-button variant="secondary" [block]="true" [disabled]="true">Obecny plan</button>}
                         @case ('checkout') {
@@ -202,7 +207,8 @@ type Dialog =
             </p>
           }
 
-          <div class="mt-6 grid items-start gap-4 xl:grid-cols-2">
+          <h2 class="mt-8 text-[22px] font-semibold tracking-[-0.035em] text-ink">Wykorzystanie i limity</h2>
+          <div class="mt-4 grid items-start gap-4 xl:grid-cols-2">
             <sv-card heading="Wykorzystanie w tym miesiącu">
               @if (!s.usage.length) {
                 <p class="text-[13px] text-ink-muted">Brak danych.</p>
@@ -215,9 +221,9 @@ type Dialog =
                         <span class="shrink-0 whitespace-nowrap font-medium tabular-nums text-ink">{{ number(u.value) }} / {{ u.limit === -1 ? 'bez limitu' : number(u.limit) }}</span>
                       </div>
                       @if (u.limit > 0) {
-                        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-canvas" role="progressbar" [attr.aria-valuenow]="u.value"
+                        <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-canvas" role="progressbar" [attr.aria-valuenow]="u.value > u.limit ? u.limit : u.value"
                           aria-valuemin="0" [attr.aria-valuemax]="u.limit" [attr.aria-label]="u.label">
-                          <div class="h-full rounded-full" [class]="u.value > u.limit ? 'bg-warning' : 'bg-primary'"
+                          <div class="h-full rounded-full" [class]="u.value > u.limit ? 'bg-warning' : 'subscription-progress'"
                             [style.width.%]="percent(u.value, u.limit)"></div>
                         </div>
                       }
@@ -250,10 +256,12 @@ type Dialog =
               <p class="px-5 pb-5 text-[13px] text-ink-muted">Historia płatności jest dostępna dla właściciela sklepu.</p>
             } @else if (charges.isLoading() && !charges.value()) {
               <sv-loading />
+            } @else if (charges.error()) {
+              <div class="p-5"><sv-alert tone="error">Nie udało się wczytać płatności.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="charges.reload()">Spróbuj ponownie</button></div>
             } @else if (!charges.value()?.length) {
               <sv-empty-state icon="receipt" illustration="receipts" title="Brak płatności" description="Tu pojawią się płatności za subskrypcję." />
             } @else {
-              <div class="overflow-x-auto px-5 pb-3">
+              <div class="overflow-x-auto pb-3">
                 <table class="sv-table min-w-[680px]">
                   <thead><tr><th scope="col">Numer</th><th scope="col">Rodzaj</th><th scope="col">Okres</th><th scope="col" class="text-right">Kwota</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
                   <tbody>
@@ -291,13 +299,16 @@ type Dialog =
               <p class="px-5 pb-5 text-[13px] text-ink-muted">Historia jest dostępna dla właściciela sklepu.</p>
             } @else if (history.isLoading() && !history.value()) {
               <sv-loading />
+            } @else if (history.error()) {
+              <div class="p-5"><sv-alert tone="error">Nie udało się wczytać historii.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="history.reload()">Spróbuj ponownie</button></div>
             } @else if (!history.value()?.length) {
               <sv-empty-state icon="audit" illustration="audit" title="Brak zdarzeń" description="Zmiany planu i płatności pojawią się tutaj." />
             } @else {
               <ol class="px-5 pb-4">
                 @for (h of history.value(); track $index) {
-                  <li class="flex items-start justify-between gap-4 border-b border-line py-3 last:border-b-0">
-                    <div class="min-w-0 text-[13px]">
+                  <li class="flex items-start gap-3 border-b border-line py-4 last:border-b-0">
+                    <span class="subscription-icon" aria-hidden="true"><svg [lucideIcon]="icons.history" [size]="17" /></span>
+                    <div class="min-w-0 flex-1 text-[13px]">
                       <p class="font-medium text-ink">{{ eventLabels[h.type] ?? h.type }}</p>
                       @if (h.planCode) {<p class="text-ink-muted">Plan {{ h.planCode }}</p>}
                     </div>
