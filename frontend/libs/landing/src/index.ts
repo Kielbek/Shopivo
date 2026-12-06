@@ -823,6 +823,11 @@ export const BLOG_COVERS = [
   { code: 'seo', label: 'SEO sklepu', alt: 'Notatnik z listą zadań SEO, wykresy i laptop na żółtym biurku', w: 1200, h: 675 },
   { code: 'instagram', label: 'Instagram', alt: 'Telefon na statywie nagrywający zdjęcie świecy i kosmetyków', w: 1200, h: 675 },
   { code: 'dostawcy', label: 'Dostawcy', alt: 'Osoba z tabletem w magazynie, obok próbki produktów i kartony', w: 1200, h: 675 },
+  { code: 'otwarcie-sklepu', label: 'Otwarcie sklepu', alt: 'Laptop ze sklepem internetowym, namiot bezcieniowy z kubkiem i paczki gotowe do wysyłki', w: 1200, h: 675 },
+  { code: 'tani-start', label: 'Zdjęcia telefonem', alt: 'Mężczyzna fotografuje telefonem paczkę na drewnianym stole w małym magazynie', w: 1200, h: 675 },
+  { code: 'ukryte-koszty', label: 'Ukryte koszty', alt: 'Portfel, długi paragon i filiżanka kawy na różowym tle', w: 1200, h: 675 },
+  { code: 'abonament', label: 'Abonament', alt: 'Kalendarz z zakreślonym dniem płatności, karta płatnicza i laptop', w: 1200, h: 675 },
+  { code: 'gotowe-szablony', label: 'Gotowe szablony', alt: 'Monitor z trzema szablonami sklepu i wydrukami projektów na biurku', w: 1200, h: 675 },
 ] as const;
 
 export interface ArticleSummary {

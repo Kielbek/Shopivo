@@ -27,7 +27,8 @@ public class PlatformArticles {
     public static final Set<String> COVERS = Set.of("start", "analityka", "design", "moda", "kosmetyki", "produkty", "wysylka", "elektronika",
             "zakladanie-sklepu", "koszty", "platformy", "co-sprzedawac", "bez-kodu", "odziez", "butik",
             "kosmetyki-sprzedaz", "bizuteria", "pomysly", "bez-dzialalnosci", "bez-magazynu", "wybor-platformy", "pierwszy-klient",
-            "rekodzielo", "swiece", "migracja", "seo", "instagram", "dostawcy");
+            "rekodzielo", "swiece", "migracja", "seo", "instagram", "dostawcy",
+            "otwarcie-sklepu", "tani-start", "ukryte-koszty", "abonament", "gotowe-szablony");
 
     public record Input(String title, String slug, String excerpt, Category category, String cover, String body, String seoTitle,
             String seoDescription, Status status, Boolean featured) {

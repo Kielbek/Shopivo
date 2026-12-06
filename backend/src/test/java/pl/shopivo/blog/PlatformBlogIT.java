@@ -33,7 +33,8 @@ class PlatformBlogIT extends IntegrationTest {
                 "jak-sprzedawac-na-instagramie", "jak-znalezc-dostawcow-do-sklepu")) {
             assertThat(client().get("/api/v1/blog/" + slug).json().get("cover").isNull()).as(slug).isFalse();
         }
-        // V43 adds guides 21-30 (no cover yet; the card shows text)
+        // V43 adds guides 21-30; V44 gives 21-25 a photo cover, the rest show a text card
+        assertThat(client().get("/api/v1/blog/sklep-internetowy-na-abonament").json().get("cover").asString()).isEqualTo("abonament");
         var naming = client().get("/api/v1/blog/jak-nazwac-sklep-internetowy");
         assertThat(naming.status()).isEqualTo(200);
         assertThat(naming.json().get("category").asString()).isEqualTo("MARKETING");

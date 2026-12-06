@@ -22,6 +22,20 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Blog: okładki poradników 21–25 (2026-12-06)
+
+- 5 zdjęć od właściciela, przycięte do 1200 × 675 WebP w `libs/landing/assets/blog/`:
+  - `otwarcie-sklepu` → jak-otworzyc;
+  - `tani-start` → tani;
+  - `ukryte-koszty` → darmowy;
+  - `abonament` → na-abonament;
+  - `gotowe-szablony` → gotowy.
+- Kody dodane do `PlatformArticles.COVERS` i `BLOG_COVERS` (z tekstem alternatywnym), więc można je też wybrać w panelu admina.
+- Migracja `V44__blog_guide_covers_3.sql` ustawia okładkę tylko tam, gdzie jest pusta.
+- Testy: `PlatformBlogIT` sprawdza okładkę `abonament` (2/2), storefront 48/48.
+- Lista bloga sprawdzona w przeglądarce.
+- Poradniki 26–30 nadal mają karty tekstowe.
+
 ## Blog: poradniki 21–30 (2026-12-06)
 
 - **Migracja `V43__blog_guides_3.sql`:** 10 nowych poradników (`INSERT … ON CONFLICT (slug) DO NOTHING`, opublikowane, bez okładek, czyli karty tekstowe):
