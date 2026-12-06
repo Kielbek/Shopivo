@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Blog: rozbudowa 20 poradników pod E-E-A-T (2026-12-06)
+
+- **Migracja V42** podmienia treść wszystkich 20 poradników z V39 na wersje rozszerzone (z ~800–1400 do ~1530–2170 słów). Doszły sekcje oparte na praktyce: przykłady z wyliczeniami (wyraźnie oznaczone jako przykładowe), najczęstsze błędy, listy kontrolne, harmonogramy, dodatkowe pytania w FAQ i kolejne oficjalne źródła (ZUS, podatki.gov.pl, UODO, UOKiK, GIS, GUM, UPRP, Google Search Central, EUR-Lex). Bez zmyślonych opinii, statystyk i funkcji; kwoty, które się zmieniają (limit działalności nierejestrowanej, składki), są opisane jako „sprawdź aktualne”.
+- Treść zostaje podmieniona tylko wtedy, gdy `md5(body)` jest równe tekstowi z V39, więc poradniki już poprawione w panelu administratora nie zostaną nadpisane.
+- `PlatformBlogIT` sprawdza nową sekcję i źródło w poradniku SEO oraz minimalną długość treści (2/2). Render sprawdzony w przeglądarce: spis treści, pasek postępu i listy działają.
+
 ## Blog: okładki pozostałych 6 poradników (2026-12-06)
 
 - Pełne zdjęcia od właściciela (1200×800) przycięto centralnie do 16:9 (1200×675 webp, 59–116 kB). Każde ma opis alternatywny, jest w `BLOG_COVERS` i `PlatformArticles.COVERS`. Dotyczy to rękodzieła, świec sojowych, migracji, SEO, Instagrama i dostawców.

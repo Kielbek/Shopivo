@@ -24,6 +24,8 @@ class PlatformBlogIT extends IntegrationTest {
         assertThat(guide.json().get("category").asString()).isEqualTo("MARKETING");
         assertThat(guide.json().get("cover").asString()).isEqualTo("seo");
         assertThat(guide.json().get("body").asString()).contains("## 1. Słowa kluczowe").contains("](/blog/");
+        // V42 expanded the guides: practical sections and more official sources.
+        assertThat(guide.json().get("body").asString()).contains("## Audyt SEO sklepu w godzinę", "developers.google.com/search/docs/fundamentals/creating-helpful-content").hasSizeGreaterThan(12_000);
         assertThat(client().get("/api/v1/blog").body()).contains("jak-zalozyc-sklep-internetowy", "jak-znalezc-dostawcow-do-sklepu");
         // V40 and V41 give all 20 guides a photo cover
         assertThat(client().get("/api/v1/blog/jak-zalozyc-sklep-internetowy").json().get("cover").asString()).isEqualTo("zakladanie-sklepu");
