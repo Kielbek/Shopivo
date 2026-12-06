@@ -22,11 +22,15 @@ class PlatformBlogIT extends IntegrationTest {
         var guide = client().get("/api/v1/blog/seo-sklepu-internetowego");
         assertThat(guide.status()).isEqualTo(200);
         assertThat(guide.json().get("category").asString()).isEqualTo("MARKETING");
-        assertThat(guide.json().get("cover").isNull()).isTrue();
+        assertThat(guide.json().get("cover").asString()).isEqualTo("seo");
         assertThat(guide.json().get("body").asString()).contains("## 1. Słowa kluczowe").contains("](/blog/");
         assertThat(client().get("/api/v1/blog").body()).contains("jak-zalozyc-sklep-internetowy", "jak-znalezc-dostawcow-do-sklepu");
-        // V40 gives 14 guides a photo cover; the ones still waiting for a full-size photo stay without one (above).
+        // V40 and V41 give all 20 guides a photo cover
         assertThat(client().get("/api/v1/blog/jak-zalozyc-sklep-internetowy").json().get("cover").asString()).isEqualTo("zakladanie-sklepu");
+        for (String slug : java.util.List.of("jak-sprzedawac-rekodzielo", "jak-sprzedawac-swiece-sojowe", "jak-przeniesc-sklep-internetowy",
+                "jak-sprzedawac-na-instagramie", "jak-znalezc-dostawcow-do-sklepu")) {
+            assertThat(client().get("/api/v1/blog/" + slug).json().get("cover").isNull()).as(slug).isFalse();
+        }
     }
 
     @Test

@@ -22,6 +22,11 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Blog: okładki pozostałych 6 poradników (2026-12-06)
+
+- Pełne zdjęcia od właściciela (1200×800) przycięto centralnie do 16:9 (1200×675 webp, 59–116 kB). Każde ma opis alternatywny, jest w `BLOG_COVERS` i `PlatformArticles.COVERS`. Dotyczy to rękodzieła, świec sojowych, migracji, SEO, Instagrama i dostawców.
+- **Migracja V41** ustawia je tylko tam, gdzie okładka jest pusta. Teraz wszystkie 20 poradników ma zdjęcie, a `PlatformBlogIT` to sprawdza (2/2).
+
 ## Artykuł: węższe zdjęcie okładki (2026-12-06)
 
 - Okładka artykułu ma najwyżej 900 px szerokości (wcześniej 1240 px, czyli cała szerokość strony) i jest wyrównana z tytułem i wstępem. Proporcje to 16:9, więc okładki o innych wymiarach są jednolicie przycięte. Na telefonie zajmuje szerokość ekranu bez przewijania w bok.
@@ -53,7 +58,7 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 - 14 zdjęć od właściciela przeskalowano do 1200×675 i zapisano jako webp (36–129 kB) w `libs/landing/assets/blog/<kod>.webp`. Każde ma opis alternatywny i jest w `BLOG_COVERS`, a także w backendowym `PlatformArticles.COVERS`, więc można je też wybrać w edytorze bloga w panelu admina.
 - **Migracja V40** ustawia okładki 14 poradnikom, ale tylko tam, gdzie okładka jest pusta, więc nie nadpisuje wyboru z panelu.
-- **Bez zdjęcia (6 poradników):** rękodzieło, świece sojowe, migracja sklepu, SEO, Instagram, dostawcy. Paczka zawierała tylko kadry 288×162 z kolażu, które na okładce byłyby rozmazane. Do dodania, gdy przyjdą pełne wersje. Do tego czasu te artykuły mają karty bez zdjęcia.
+- **Bez zdjęcia (6 poradników)** do czasu V41: w pierwszej paczce były tylko kadry 288×162.
 - Testy: `PlatformBlogIT` 2/2, storefront 45/45, admin 3/3, panel 101/101.
 
 ## Kontakt: zdjęcie w hero (2026-12-06)
