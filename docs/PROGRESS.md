@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Blog: kolejność – popularne poradniki na początku (2026-12-06)
+
+- **Problem:** lista sortuje się po dacie publikacji, więc 10 nowych poradników z V43 zajęło całą pierwszą stronę i zepchnęło najpopularniejsze 20.
+- **Migracja `V45__blog_guides_3_order.sql`:**
+  - nowe poradniki dostają daty tuż przed najstarszym z pozostałych artykułów, w kolejności 21 → 30;
+  - zmienia tylko te, które wciąż są nowsze od tamtych, więc data ustawiona w panelu admina zostaje.
+- **Wynik:**
+  - strona 1: wyróżniony „Jak założyć…” i 9 pierwszych poradników;
+  - strona 3: ostatni ze starych, potem poradniki 21–28;
+  - strona 4: poradniki 29–30.
+- **Testy:** `PlatformBlogIT` sprawdza kolejność (2/2). Wszystkie strony sprawdzone w przeglądarce.
+
 ## Blog: okładki poradników 21–25 (2026-12-06)
 
 - 5 zdjęć od właściciela, przycięte do 1200 × 675 WebP w `libs/landing/assets/blog/`:

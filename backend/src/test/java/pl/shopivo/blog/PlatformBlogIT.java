@@ -41,6 +41,10 @@ class PlatformBlogIT extends IntegrationTest {
         assertThat(naming.json().get("cover").isNull()).isTrue();
         assertThat(naming.json().get("body").asString()).contains("## Test nazwy w pięciu krokach", "uprp.gov.pl", "## Źródła");
         assertThat(client().get("/api/v1/blog").body()).contains("jak-otworzyc-sklep-internetowy", "wlasny-sklep-czy-allegro", "darmowy-sklep-internetowy");
+        // V45: the first 20 (most popular) guides stay on top, guides 21-30 follow them
+        String list = client().get("/api/v1/blog").body();
+        assertThat(list.indexOf("\"jak-otworzyc-sklep-internetowy\"")).isGreaterThan(list.indexOf("\"jak-znalezc-dostawcow-do-sklepu\""));
+        assertThat(list.indexOf("\"jak-nazwac-sklep-internetowy\"")).isGreaterThan(list.indexOf("\"jak-otworzyc-sklep-internetowy\""));
     }
 
     @Test
