@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Kreator „Nowy sklep” po zalogowaniu w kolorach marki (2026-12-06)
+
+- Kreator tworzenia sklepu (`/nowy-sklep`) i wybór sklepu nie używają już zielonego akcentu. Używają tego samego fioletu co artykuły bloga (`#8b2cf5`, aktywny punkt spisu treści). Zmienne `primary`, `neon` i `success` są nadpisane tylko w tych dwóch widokach, w `apps/merchant-dashboard/src/styles.css`.
+- Pasek postępu („Krok X z 4”) ma ten sam gradient logo co pasek czytania artykułu. Powitanie, „Adres jest wolny”, ukończone kroki i przycisk „Utwórz sklep” są fioletowe. „Dalej” pozostaje czarny.
+- Sprawdzone: build panelu, testy 101/101, zrzut ekranu w przeglądarce (nowe konto → `/nowy-sklep`).
+
 ## Logowanie przez Google do panelu sprzedawcy (2026-12-06)
 
 - **Wcześniej:**

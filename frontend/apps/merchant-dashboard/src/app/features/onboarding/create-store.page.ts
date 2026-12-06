@@ -61,7 +61,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
         }
       </div>
       <div class="h-1 bg-line/60" role="progressbar" aria-label="Postęp" [attr.aria-valuenow]="index() + 1" aria-valuemin="1" [attr.aria-valuemax]="steps.length">
-        <div class="h-full bg-primary transition-[width] duration-300" [style.width.%]="creating() ? 100 : ((index() + 1) / steps.length) * 100"></div>
+        <div class="logo-gradient h-full transition-[width] duration-300" [style.width.%]="creating() ? 100 : ((index() + 1) / steps.length) * 100"></div>
       </div>
     </header>
 
@@ -83,7 +83,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
         <form class="step-in w-full" [class]="step() === 'industry' ? 'max-w-3xl' : 'max-w-xl'" (submit)="$event.preventDefault(); next()" novalidate>
           @switch (step()) {
             @case ('name') {
-              <p class="text-[13px] font-medium text-primary-strong">Witaj{{ firstName() ? ', ' + firstName() : '' }}! Zacznijmy od podstaw</p>
+              <p class="text-[13px] font-medium text-primary">Witaj{{ firstName() ? ', ' + firstName() : '' }}! Zacznijmy od podstaw</p>
               <h1 class="mt-2 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Jak nazywa się Twój sklep?</h1>
               <p class="mt-2 text-[15px] text-ink-soft">Tę nazwę zobaczą klienci. Możesz ją później zmienić.</p>
               <label class="sr-only" for="name">Nazwa sklepu</label>
