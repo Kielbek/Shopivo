@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import express from 'express';
 import {
   Article, ArticleSummary, ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingData, LandingPage, PAGE_META, PlansResponse,
-  articleBody, articleJsonLd, articleMissingBody, blogBody, contactBody, landingBody, pricingBody, templatesBody,
+  articleBody, articleJsonLd, articleMissingBody, blogBody, contactBody, faqBody, faqJsonLd, landingBody, pricingBody, templatesBody,
 } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 
@@ -95,8 +95,8 @@ export function platformLanding(options: LandingOptions) {
     }
   }
 
-  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt', '/szablony': 'szablony', '/blog': 'blog' };
-  router.get(['/', '/cennik', '/kontakt', '/szablony', '/blog', '/blog/:slug'], (req, res, next) => {
+  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt', '/szablony': 'szablony', '/blog': 'blog', '/faq': 'faq' };
+  router.get(['/', '/cennik', '/kontakt', '/szablony', '/blog', '/faq', '/blog/:slug'], (req, res, next) => {
     if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
     void (async () => {
       try {
@@ -225,7 +225,7 @@ export type RenderInput = LandingData & {
 export function platformSitemap(origin: string, articles: ArticleSummary[]): string {
   const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const day = (iso: string | null | undefined) => (iso ? `<lastmod>${iso.slice(0, 10)}</lastmod>` : '');
-  const urls = ['/', '/cennik', '/szablony', '/blog', '/kontakt'].map((p) => `<url><loc>${x(origin + p)}</loc></url>`)
+  const urls = ['/', '/cennik', '/szablony', '/blog', '/faq', '/kontakt'].map((p) => `<url><loc>${x(origin + p)}</loc></url>`)
     .concat(articles.map((a) => `<url><loc>${x(`${origin}/blog/${a.slug}`)}</loc>${day(a.updatedAt ?? a.publishedAt)}</url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
 }
@@ -242,6 +242,7 @@ export function renderLanding(d: RenderInput): string {
   const body = page === 'cennik' ? pricingBody(d)
     : page === 'kontakt' ? contactBody(d as ContactPageData)
       : page === 'szablony' ? templatesBody(d)
+        : page === 'faq' ? faqBody(d)
         : page === 'blog' ? blogBody({ ...d, articles: d.articles ?? null })
           : page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: d.others ?? [] }) : articleMissingBody(d))
             : landingBody(d);
@@ -249,7 +250,7 @@ export function renderLanding(d: RenderInput): string {
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
 ${a || page !== 'artykul' ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
-<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}
+<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}${page === 'faq' ? faqJsonLd(d) : ''}
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/_sklepo/landing.css?v=${d.cssVersion}"><script src="/_sklepo/landing.js?v=${d.cssVersion}" defer></script>
 </head><body>

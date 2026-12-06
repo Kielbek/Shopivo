@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, blogBody, contactBody, landingBody, pricingBody, templatesBody, trackReading,
+  articleMissingBody, blogBody, contactBody, faqBody, filterFaq, landingBody, pricingBody, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -84,6 +84,7 @@ export class HomePage {
     const body = this.page === 'cennik' ? pricingBody(d)
       : this.page === 'kontakt' ? contactBody({ ...d, topic: q.get('temat'), captchaSiteKey: this.contact.value()?.captchaSiteKey ?? null })
         : this.page === 'szablony' ? templatesBody({ ...d, filter: q.get('branza'), demoUrl: this.demoUrl() })
+          : this.page === 'faq' ? faqBody(d)
           : this.page === 'blog' ? blogBody({ ...d, articles: this.articles.value() ?? null, category: q.get('kategoria') })
             : this.page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: this.articles.value() ?? [] }) : articleMissingBody(d))
               : landingBody(d);
@@ -121,6 +122,7 @@ export class HomePage {
 
   private scrollTo(id: string, behavior: ScrollBehavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'): void {
     const target = id === 'main' ? this.root?.querySelector('main') : this.root?.getElementById(id);
+    if (target instanceof HTMLDetailsElement) target.open = true;
     target?.scrollIntoView({ behavior, block: 'start' });
   }
 
@@ -168,6 +170,7 @@ export class HomePage {
   /** The blog's search: hides the listed articles that do not match. */
   protected onInput(e: Event): void {
     const input = e.composedPath()[0] as HTMLInputElement;
+    if (input?.hasAttribute?.('data-faq-search') && this.root) return filterFaq(this.root, input.value);
     if (!input?.hasAttribute?.('data-blog-search')) return;
     const q = input.value.toLocaleLowerCase('pl').trim();
     let shown = 0;

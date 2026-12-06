@@ -48,7 +48,7 @@ const faq = (noFee: boolean): [string, string][] => [
   ['Czy mogę najpierw wypróbować?', 'Tak. Każdy plan zaczyna się okresem próbnym — zakładasz konto, tworzysz sklep i sprawdzasz wszystko przed pierwszą płatnością.'],
   ['Czy potrzebuję programisty?', 'Nie. Wybierasz szablon, a w edytorze wyglądu zmieniasz sekcje, teksty, zdjęcia i kolory, widząc od razu podgląd na komputerze i telefonie. Zmiany publikujesz jednym przyciskiem.'],
   ['Jakie płatności i wysyłki mogę podłączyć?', 'Płatności online przez Przelewy24, PayU, Tpay lub Stripe, a do tego przelew tradycyjny i pobranie. Wysyłki przez InPost, Furgonetkę lub Apaczkę — z etykietami generowanymi z zamówienia.'],
-  ['Czy sklep jest gotowy pod polskie przepisy?', 'W panelu wygenerujesz wzory regulaminu i polityki prywatności z danymi Twojej firmy (do sprawdzenia i dostosowania), a sklep pokazuje najniższą cenę z 30 dni przed obniżką, obsługuje zgody cookies, zwroty i reklamacje.'],
+  ['Czy sklep jest gotowy pod polskie przepisy?', 'W panelu wygenerujesz wzory regulaminu i polityki prywatności z danymi Twojej firmy (do sprawdzenia i dostosowania), a sklep pokazuje najniższą cenę z 30 dni przed obniżką, obsługuje zwroty i reklamacje.'],
   ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepo. Podłączenie własnej domeny przygotowujemy — w planach, które ją obejmują, pojawi się w ustawieniach sklepu.'],
 ];
 
@@ -332,7 +332,7 @@ export function landingBody(d: LandingData): string {
   <h2>Twój biznes. Nie musisz<br>rozwijać go w pojedynkę.</h2></div><p>Od pierwszych kroków po kolejne etapy sprzedaży — wszystko, czego potrzebujesz do prowadzenia sklepu, masz pod ręką.</p></header>
   <div class="support-items">
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 25v-5a16 16 0 0 1 32 0v5M8 24H6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h7V24zm32 0h2a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7V24zM39 36v2a5 5 0 0 1-5 5h-7"/><rect x="21" y="40" width="7" height="5" rx="2"/></svg>
-    <h3>Odpowiedzi, kiedy ich potrzebujesz</h3><p>Najczęstsze pytania o próbny okres, płatności, wysyłki, przepisy i własną domenę — w jednym miejscu.</p><a href="#faq">Najczęstsze pytania <span aria-hidden="true">↗</span></a></article>
+    <h3>Odpowiedzi, kiedy ich potrzebujesz</h3><p>Najczęstsze pytania o próbny okres, płatności, wysyłki, przepisy i własną domenę — w jednym miejscu.</p><a href="/faq">Centrum pomocy <span aria-hidden="true">↗</span></a></article>
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="15" height="15" rx="3"/><rect x="5" y="28" width="15" height="15" rx="3"/><rect x="28" y="28" width="15" height="15" rx="3"/><path d="M35.5 5v15M28 12.5h15"/></svg>
     <h3>Twój sklep, Twoje narzędzia</h3><p>Płatności, kurierzy, marketplace'y, faktury i pliki produktowe podłączasz w panelu, bez programisty.</p><a href="#integracje">Poznaj integracje <span aria-hidden="true">↗</span></a></article>
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12C18 6 10 6 4 9v29c7-3 14-2 20 3 6-5 13-6 20-3V9c-6-3-14-3-20 3zm0 0v29M10 17c3-1 6 0 9 2m-9 5c3-1 6 0 9 2m10-7c3-2 6-3 9-2m-9 9c3-2 6-3 9-2"/></svg>
@@ -341,7 +341,8 @@ export function landingBody(d: LandingData): string {
     <h3>Dobry start od pierwszego dnia</h3><p>Wybierz szablon, dopasuj wygląd i zobacz, jak będzie wyglądał Twój sklep, zanim go opublikujesz.</p><a href="/szablony">Odkryj szablony <span aria-hidden="true">↗</span></a></article>
   </div></div></section>
 
-<section class="section" id="faq"><div class="wrap"><h2 class="center">Najczęściej zadawane pytania</h2><div class="faq">${faq(noFee).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></div></section>
+<section class="section" id="faq"><div class="wrap"><h2 class="center">Najczęściej zadawane pytania</h2><div class="faq">${faq(noFee).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+  <p class="center" style="margin-top:32px"><a class="btn out" href="/faq">Zobacz wszystkie pytania ${ARROW}</a></p></div></section>
 
 <section class="end"><div class="wrap"><h2>Twój kolejny krok<br>w e-commerce.</h2><p>Stwórz miejsce, w którym Twoja marka może się rozwijać.</p>
   <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
@@ -352,7 +353,7 @@ ${siteFooter(d, 'home')}`;
 // ---------------------------------------------------------------------------------------------- shared parts
 
 /** The site's pages. On the home page section links stay "#…"; on the others they lead back to "/#…". */
-export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul';
+export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'faq';
 
 /** Title and description of each sub-page (the home page has LANDING_TITLE / LANDING_DESCRIPTION). */
 export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title: string; description: string }> = {
@@ -362,6 +363,8 @@ export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title
     description: 'Praktyczne poradniki o zakładaniu sklepu internetowego, marketingu, SEO i prowadzeniu sprzedaży online.' },
   cennik: { title: 'Cennik — plany sklepu internetowego | Sklepo',
     description: 'Plany Sklepo: ceny miesięczne i roczne, limity produktów i zespołu oraz szczegółowe porównanie funkcji każdego planu.' },
+  faq: { title: 'Najczęściej zadawane pytania — centrum pomocy | Sklepo',
+    description: 'Odpowiedzi na pytania o Sklepo: zakładanie sklepu, szablony, produkty, płatności, wysyłki, marketing, SEO, przepisy i plany.' },
   kontakt: { title: 'Kontakt — porozmawiajmy o Twoim sklepie | Sklepo',
     description: 'Napisz do zespołu Sklepo: pytania o ofertę i plany, pomoc techniczna oraz przeniesienie sklepu z innej platformy.' },
 };
@@ -403,7 +406,7 @@ function siteFooter(d: LandingData, page: LandingPage): string {
   <div class="footgrid"><div class="footintro">${brand(' light')}<p>Platforma e-commerce dla przedsiębiorców i marek, które chcą sprzedawać na własnych zasadach.</p></div>
   <nav aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Kreator sklepów</a><a href="${s}#funkcje">Funkcjonalności</a><a href="/szablony">Szablony sklepów</a><a href="${s}#seo">SEO i marketing</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
   <nav aria-label="Branże"><h3>Branże</h3>${INDUSTRIES.map((i) => `<a href="${s}#branza-${i.code}">${esc(i.name)}</a>`).join('')}</nav>
-  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="${s}#start">Jak zacząć</a><a href="${s}#faq">Najczęstsze pytania</a><a href="/blog">Blog</a><a href="/kontakt">Kontakt</a></nav>
+  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="${s}#start">Jak zacząć</a><a href="/faq">Najczęstsze pytania</a><a href="/blog">Blog</a><a href="/kontakt">Kontakt</a></nav>
   <nav aria-label="Konto"><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav></div>
   <div class="footbottom"><span>© ${new Date().getFullYear()} Sklepo</span><span class="lang">Polski · PL · PLN</span></div></div></footer>`;
 }
@@ -452,6 +455,151 @@ ${endCta(panel)}
 ${siteFooter(d, 'cennik')}`;
 }
 
+// ---------------------------------------------------------------------------------------------- /faq
+
+export interface FaqGroup { id: string; title: string; intro: string; icon: string; items: [string, string][]; }
+
+/**
+ * The help centre: every answer describes what the platform really does today (panel, storefront and integrations).
+ * Answers are our own text; "[label](/path)" becomes a link. Plan facts (trial, fees, yearly price) come from the plans.
+ */
+export function faqGroups(d: LandingData): FaqGroup[] {
+  const noFee = noFeeOf(d), trial = trialDays(d), money = pricingFaq(d);
+  return [
+    { id: 'start', title: 'Zakładanie sklepu', intro: 'Konto, pierwszy sklep i okres próbny.', icon: 'M5 12h14M12 5l7 7-7 7', items: [
+      ['Jak założyć sklep w Sklepo?', 'Zakładasz konto i potwierdzasz adres e-mail. Potem podajesz nazwę sklepu, adres w internecie i branżę — na jej podstawie dostajesz startowe kategorie i podpowiedzi wariantów. Wybierasz szablon, dodajesz produkty, podłączasz płatności i wysyłki, a na koniec publikujesz sklep.'],
+      ['Ile trwa uruchomienie sklepu?', 'Sam sklep skonfigurujesz w kilka godzin. Najwięcej czasu zajmują zwykle zdjęcia i opisy produktów oraz weryfikacja u operatora płatności, która trwa od jednego do kilku dni roboczych. Kolejne kroki opisujemy w poradniku [Jak założyć sklep internetowy?](/blog/jak-zalozyc-sklep-internetowy).'],
+      money[1],
+      ['Czy potrzebuję programisty?', 'Nie. Szablon wybierasz z galerii, a w edytorze wyglądu zmieniasz sekcje, teksty, zdjęcia i kolory, widząc od razu podgląd na komputerze i telefonie. Produkty, zamówienia i ustawienia obsługujesz w panelu bez kodu.'],
+      ['Czy muszę mieć firmę, żeby sprzedawać?', 'Sklepo nie wymaga firmy do założenia konta, ale sprzedaż to działalność, która ma swoje zasady. Możesz prowadzić jednoosobową działalność, spółkę albo — w małej skali — działalność nierejestrowaną. Operatorzy płatności mają własne wymagania co do danych sprzedawcy. Więcej w poradniku [Sklep internetowy bez działalności gospodarczej](/blog/sklep-internetowy-bez-dzialalnosci).'],
+      ['Czy mogę prowadzić kilka sklepów na jednym koncie?', 'Tak. Na jednym koncie możesz założyć kilka sklepów i przełączać się między nimi w panelu. Każdy sklep ma własne produkty, zamówienia, wygląd i plan.'],
+      ['Mam sklep na innej platformie. Czy mogę go przenieść?', 'Tak. Klientów zaimportujesz z pliku CSV, a stare adresy stron przekierujesz na nowe przekierowaniami 301, żeby nie stracić ruchu z Google. Przy większym sklepie [napisz do nas](/kontakt?temat=MIGRATION#formularz) — podpowiemy, od czego zacząć. Plan przeprowadzki opisujemy w poradniku [Jak przenieść sklep internetowy?](/blog/jak-przeniesc-sklep-internetowy).'],
+    ] },
+    { id: 'wyglad', title: 'Wygląd i szablony', intro: 'Szablony, edytor wyglądu i strony sklepu.', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z', items: [
+      ['Ile szablonów mogę wybrać?', `W galerii jest ${d.templates.length} ${plural(d.templates.length, 'szablon', 'szablony', 'szablonów')} dla różnych branż, dostępnych w każdym planie. Każdy obejrzysz na żywo jako działający sklep demonstracyjny — zobacz [katalog szablonów](/szablony).`],
+      ['Co zmienię w edytorze wyglądu?', 'Kolejność i zawartość sekcji strony głównej i podstron, teksty, zdjęcia, przyciski, nagłówek z logo i menu, stopkę oraz paletę kolorów całego szablonu — a w razie potrzeby kolory każdej sekcji osobno. Zmiany widzisz w podglądzie na komputerze i telefonie, a klienci zobaczą je dopiero po publikacji.'],
+      ['Czy mogę później zmienić szablon?', 'Tak, w panelu w sekcji Wygląd. Produkty, kategorie, strony, wpisy na blogu, klienci i zamówienia nie zależą od szablonu, więc zostają bez zmian. Wygląd nowego szablonu dopasowujesz w edytorze.'],
+      ['Czy sklep dobrze działa na telefonie?', 'Tak. Szablony są zaprojektowane z myślą o telefonach, a edytor ma osobny podgląd mobilny, w którym sprawdzisz każdą zmianę przed publikacją.'],
+      ['Czy mogę dodać własne strony i blog?', 'Tak. W sekcji Treści tworzysz strony informacyjne (na przykład O nas, Dostawa, FAQ sklepu) i wpisy na blogu sklepu w edytorze z podglądem, a w edytorze menu decydujesz, co pokazuje się w nawigacji i stopce.'],
+      ['Czy mogę używać własnego logo i zdjęć?', 'Tak. Logo, zdjęcia sekcji, kategorii i produktów wgrywasz w panelu. Zdjęcia produktów przeciągasz prosto do edytora, a kolejność ustawiasz, przesuwając je myszką. Ze zdjęć usuwamy dane EXIF, na przykład lokalizację z telefonu.'],
+    ] },
+    { id: 'produkty', title: 'Produkty i magazyn', intro: 'Katalog, warianty, stany i premiery.', icon: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', items: [
+      ['Ile produktów mogę dodać?', 'To zależy od planu — limity każdego planu znajdziesz w [cenniku](/cennik). Gdy sklep urośnie, zmienisz plan w panelu bez przenoszenia danych.'],
+      ['Jak działają warianty?', 'Produkt może mieć warianty, na przykład rozmiar i kolor. Gotowe zestawy wartości dobieramy do branży sklepu, a każdy wariant ma osobny stan magazynowy, więc klient nie kupi rozmiaru, którego już nie ma.'],
+      ['Czy mogę sprzedawać produkty, których nie mam w magazynie?', 'Tak. Przy wariancie możesz włączyć sprzedaż, gdy brak towaru w magazynie — przydaje się przy produkcji na zamówienie i przedsprzedaży. Domyślnie sklep nie sprzeda więcej, niż masz na stanie.'],
+      ['Czy mogę zapowiedzieć premierę produktu?', 'Tak. Produkt możesz ustawić jako premierę (drop) z datą — sklep pokaże zapowiedź z licznikiem, a sprzedaż ruszy w wybranym momencie.'],
+      ['Jak uporządkować produkty w kategorie?', 'Kategorie tworzysz jako drzewo z podkategoriami, z własnym opisem, zdjęciem i ustawieniami SEO. Przy zakładaniu sklepu dostajesz startowe kategorie dopasowane do branży, które możesz zmienić.'],
+      ['Czy mogę wyeksportować produkty?', 'Tak, listę produktów pobierzesz z panelu jako plik CSV. Klientów możesz zarówno eksportować, jak i importować z pliku CSV.'],
+      ['Jak pilnować stanów przy sprzedaży w kilku miejscach?', 'Sprzedaż na Allegro przez integrację zmniejsza stan w sklepie, a BaseLinker synchronizuje produkty, stany i zamówienia z innymi marketplace’ami. Dzięki temu jeden towar nie zostanie sprzedany dwa razy.'],
+    ] },
+    { id: 'zamowienia', title: 'Płatności, wysyłka i zamówienia', intro: 'Jak klienci płacą, jak wysyłasz paczki.', icon: 'M3 7h13v10H3zM16 10h4l1 3v4h-5M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', items: [
+      ['Jakie płatności mogę podłączyć?', 'Płatności online przez Przelewy24, PayU, Tpay lub Stripe — BLIK, szybkie przelewy, karty, a u części operatorów także Google Pay, Apple Pay i raty. Do tego przelew tradycyjny i płatność przy odbiorze. Umowę zawierasz bezpośrednio z wybranym operatorem.'],
+      ['Kiedy dostaję pieniądze za zamówienia?', 'Płatności online trafiają do operatora płatności, z którym masz umowę, i to on wypłaca je na Twoje konto według swoich zasad. Sklepo nie przechowuje pieniędzy Twoich klientów.'],
+      ['Jakich kurierów mogę używać?', 'InPost bezpośrednio — z wyborem paczkomatu na mapie w koszyku — oraz Furgonetkę i Apaczkę, które dają dostęp do wielu przewoźników z jednego konta (między innymi DPD, DHL, GLS, UPS, FedEx, Poczta Polska, ORLEN Paczka). Etykiety generujesz z zamówienia, a klient dostaje numer do śledzenia.'],
+      ['Czy klient musi zakładać konto, żeby kupić?', 'Nie. Klient może złożyć zamówienie bez konta, podając tylko dane do wysyłki. Jeśli chce, zakłada konto w sklepie — także jednym kliknięciem przez Google — i widzi historię zamówień, adresy, ulubione produkty i swoje zwroty.'],
+      ['Jak obsługuję zwroty?', 'Klient zgłasza zwrot na swoim koncie w sklepie, a Ty widzisz zgłoszenia w panelu w sekcji Zwroty i prowadzisz je do końca. Sklep informuje o prawie do odstąpienia od umowy w ciągu 14 dni.'],
+      ['Czy mogę dodać zamówienie ręcznie?', 'Tak. Zamówienie złożone telefonicznie albo w wiadomości wprowadzisz w panelu — trafi na tę samą listę, z tymi samymi statusami i wysyłką.'],
+      ['Jak wystawiam faktury?', 'Przez integrację z Fakturownią — faktura VAT do zamówienia powstaje sama po opłaceniu albo jednym kliknięciem w panelu.'],
+    ] },
+    { id: 'marketing', title: 'Marketing i SEO', intro: 'Promocje, newsletter, Google i marketplace’y.', icon: 'M3 11l18-8-8 18-2-8z', items: [
+      ['Jak przygotować promocję?', 'W sekcji Promocje ustawiasz obniżkę na wybrane produkty lub kategorie z datą początku i końca. Sklep sam pokazuje cenę promocyjną, najniższą cenę z 30 dni przed obniżką, baner kampanii i licznik do końca promocji w stylu Twojego szablonu.'],
+      ['Czy mogę tworzyć kody rabatowe?', 'Tak — procentowe, kwotowe albo na darmową dostawę, z datami ważności, minimalną wartością koszyka i limitem użyć. Klient wpisuje kod w koszyku.'],
+      ['Jak działa newsletter?', 'Klienci zapisują się w sklepie i potwierdzają zapis linkiem w e-mailu (double opt-in), więc masz dowód zgody. Listę subskrybentów eksportujesz z panelu do wybranego narzędzia do wysyłki.'],
+      ['Jak Sklepo pomaga w SEO?', 'Każdy produkt, kategoria i strona ma własny adres, tytuł i opis SEO z podglądem wyniku w Google i podpowiedziami. Sklep ma mapę strony i plik robots.txt, a w panelu ustawisz przekierowania 301. Wiedzę o pozycjonowaniu zebraliśmy w poradniku [SEO sklepu internetowego](/blog/seo-sklepu-internetowego).'],
+      ['Czy mogę pokazywać produkty w Google Zakupach i na Ceneo?', 'Tak. Sklep udostępnia pliki produktowe dla Google Merchant Center (zakładka Zakupy i reklamy produktowe), Ceneo oraz katalog dla Facebooka i Instagrama.'],
+      ['Czy mogę sprzedawać na Allegro?', 'Tak. Po połączeniu konta Allegro wystawiasz produkty jednym przyciskiem, a sprzedaż na Allegro zmniejsza stan w sklepie. Inne marketplace’y, takie jak Amazon, eBay czy Erli, obsłużysz przez BaseLinker.'],
+      ['Czy klienci mogą wystawiać opinie?', 'Tak. Opinie trafiają do panelu, gdzie je publikujesz albo odrzucasz. Pamiętaj, żeby nie ukrywać opinii tylko dlatego, że są krytyczne — klienci i przepisy oczekują rzetelności.'],
+    ] },
+    { id: 'prawo', title: 'Przepisy i bezpieczeństwo', intro: 'Regulamin, RODO, Omnibus i ochrona konta.', icon: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z', items: [
+      ['Czy dostanę regulamin i politykę prywatności?', 'W panelu wygenerujesz wzory regulaminu sklepu (z informacją o prawie odstąpienia od umowy), polityki prywatności oraz stron Zwroty i reklamacje i Dostawa i płatności — z danymi Twojej firmy. To punkt wyjścia: sprawdź je i dostosuj do swojej działalności, a przy produktach regulowanych najlepiej daj je do przejrzenia prawnikowi.'],
+      ['Czy sklep spełnia wymagania dyrektywy Omnibus?', 'Przy każdej obniżce sklep sam pokazuje najniższą cenę z 30 dni przed obniżką — liczoną z historii cen, a nie wpisywaną ręcznie.'],
+      ['Kto odpowiada za dane klientów mojego sklepu?', 'Ty jesteś administratorem danych swoich klientów, a Sklepo przetwarza je w Twoim imieniu, żeby sklep mógł działać. Dane każdego sklepu są oddzielone od innych sklepów na poziomie bazy danych. Pytania o powierzenie przetwarzania danych [wyślij nam](/kontakt?temat=OTHER#formularz).'],
+      ['Jak zabezpieczyć konto w panelu?', 'Włącz logowanie dwuetapowe z aplikacją uwierzytelniającą — przy logowaniu poza hasłem podasz 6-cyfrowy kod. Dostaniesz też kody zapasowe na wypadek utraty telefonu.'],
+      ['Czy mogę dać dostęp pracownikom?', 'Tak. W sekcji Zespół zapraszasz osoby i nadajesz im rolę: administrator, menedżer, menedżer produktów, obsługa zamówień albo obsługa klienta. Każda rola widzi tylko to, czego potrzebuje. Liczba osób w zespole zależy od planu.'],
+      ['Czy widzę, kto co zmienił w sklepie?', 'Tak. Dziennik zdarzeń pokazuje, kto i kiedy zmienił ustawienia, produkty czy zamówienia, razem z adresem IP.'],
+    ] },
+    { id: 'plany', title: 'Plany i rozliczenia', intro: 'Cennik, zmiana planu i domena.', icon: 'M3 5h18v14H3zM3 10h18M7 15h4', items: [
+      money[0],
+      ...money.slice(2),
+      ['Czy Sklepo pobiera prowizję od sprzedaży?', noFee ? 'Nie. Płacisz tylko abonament planu. Opłaty za płatności online pobiera operator płatności, z którym masz umowę, według swojego cennika.' : 'Wysokość opłat od sprzedaży w każdym planie znajdziesz w szczegółowym porównaniu w [cenniku](/cennik). Opłaty za płatności online pobiera dodatkowo operator płatności według swojego cennika.'],
+      ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepo. Podłączenie własnej domeny przygotowujemy — w planach, które ją obejmują, pojawi się w ustawieniach sklepu.'],
+      ['Co się dzieje po okresie próbnym?', trial > 0 ? 'Przed końcem okresu próbnego wybierasz plan i opłacasz go w panelu sklepu. Wszystko, co przygotujesz w okresie próbnym — produkty, wygląd, ustawienia — zostaje.' : 'Plan wybierasz i opłacasz w panelu sklepu. Wszystko, co przygotujesz przed płatnością, zostaje w sklepie.'],
+    ] },
+  ];
+}
+
+/** "[label](/path)" in our own answers becomes a link (the text is escaped first). */
+function faqAnswer(a: string): string {
+  return esc(a).replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a class="textlink" href="$2">$1</a>');
+}
+
+function faqSlug(s: string): string {
+  return s.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
+}
+
+const faqIcon = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+
+/** Structured data of the help centre (FAQPage) for search engines; links become plain text. */
+export function faqJsonLd(d: LandingData): string {
+  const plain = (a: string) => a.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  const data = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqGroups(d).flatMap((g) => g.items).map(([q, a]) => ({
+    '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+
+/** The help centre: search, topic tiles, a sticky topic list and every question grouped by topic. */
+export function faqBody(d: LandingData): string {
+  const panel = esc(d.panelUrl);
+  const groups = faqGroups(d);
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  return `${siteHeader(d, 'faq')}
+<main id="main">
+<section class="subhero help-hero"><div class="wrap"><span class="eyebrow">Centrum pomocy</span><h1>Najczęściej zadawane<br>pytania.</h1>
+  <p>Odpowiedzi o zakładaniu sklepu, wyglądzie, produktach, płatnościach, marketingu i przepisach — w jednym miejscu.</p>
+  <label class="help-search"><span class="sr">Szukaj w pytaniach</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Czego szukasz? Np. paczkomaty, faktury, domena" data-faq-search autocomplete="off"></label>
+  <p class="help-count" data-faq-count data-all="${total} ${plural(total, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')} w ${groups.length} tematach" aria-live="polite">${total} ${plural(total, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')} w ${groups.length} tematach</p></div></section>
+<section class="section help-topics-wrap tight" data-faq-topics><div class="wrap"><div class="help-topics">${groups.map((g) => `<a class="help-topic" href="#${g.id}">${faqIcon(g.icon)}<b>${esc(g.title)}</b><span>${esc(g.intro)}</span><small>${g.items.length} ${plural(g.items.length, 'pytanie', 'pytania', 'pytań')}</small></a>`).join('')}</div></div></section>
+<section class="section help"><div class="wrap help-grid">
+  <nav class="help-nav" aria-label="Tematy pytań"><h2>Tematy</h2><ol>${groups.map((g) => `<li><a href="#${g.id}">${esc(g.title)}<span>${g.items.length}</span></a></li>`).join('')}</ol>
+    <div class="help-nav-box"><b>Nie ma tu Twojego pytania?</b><a class="btn" href="/kontakt?temat=SUPPORT#formularz">Napisz do nas ${ARROW}</a></div></nav>
+  <div class="help-list">${groups.map((g) => `<section class="help-group" id="${g.id}" data-faq-group><h2>${esc(g.title)}</h2><div class="faq">${g.items.map(([q, a]) => {
+    const id = `${g.id}-${faqSlug(q)}`;
+    return `<details id="${id}" data-faq-item data-search="${esc(`${q} ${a.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')}`.toLocaleLowerCase('pl'))}"><summary>${esc(q)}</summary><div class="faq-a"><p>${faqAnswer(a)}</p><a class="faq-link" href="#${id}" aria-label="Link do pytania: ${esc(q)}">#</a></div></details>`;
+  }).join('')}</div></section>`).join('')}
+    <div class="help-empty" data-faq-empty hidden><h3>Nie znaleźliśmy pytań pasujących do wyszukiwania.</h3><p>Spróbuj innego słowa albo napisz do nas — odpowiemy na podany adres e-mail.</p><a class="btn out" href="/kontakt?temat=SUPPORT#formularz">Napisz do nas ${ARROW}</a></div>
+  </div>
+</div></section>
+<section class="section soft help-more"><div class="wrap"><h2 class="center">Nadal szukasz odpowiedzi?</h2><div class="quick-items">
+  <article>${ICONS.support}<h3>Pomoc techniczna</h3><p>Masz sklep w Sklepo i coś nie działa? Opisz problem i podaj adres sklepu.</p><a href="/kontakt?temat=SUPPORT#formularz">Zgłoś problem <span aria-hidden="true">↗</span></a></article>
+  <article>${ICONS.offer}<h3>Oferta i plany</h3><p>Pomożemy dobrać plan do liczby produktów, zespołu i skali sprzedaży.</p><a href="/kontakt?temat=OFFER#formularz">Zapytaj o ofertę <span aria-hidden="true">↗</span></a></article>
+  <article>${ICONS.grid}<h3>Poradniki na blogu</h3><p>Formalności, koszty, SEO, marketing i sprzedaż w konkretnych branżach.</p><a href="/blog">Czytaj poradniki <span aria-hidden="true">↗</span></a></article>
+</div></div></section>
+${endCta(panel)}
+</main>
+${siteFooter(d, 'faq')}`;
+}
+
+/** The help centre's search (the panel; the platform domain runs the same in landing.js): hides what does not match. */
+export function filterFaq(root: Document | ShadowRoot, query: string): void {
+  const q = query.toLocaleLowerCase('pl').trim();
+  let shown = 0;
+  root.querySelectorAll<HTMLElement>('[data-faq-group]').forEach((g) => {
+    let inGroup = 0;
+    g.querySelectorAll<HTMLDetailsElement>('[data-faq-item]').forEach((it) => {
+      it.hidden = !!q && !(it.dataset['search'] ?? '').includes(q);
+      if (!it.hidden) inGroup++;
+    });
+    g.hidden = inGroup === 0;
+    shown += inGroup;
+  });
+  const topics = root.querySelector<HTMLElement>('[data-faq-topics]');
+  if (topics) topics.hidden = !!q;
+  const empty = root.querySelector<HTMLElement>('[data-faq-empty]');
+  if (empty) empty.hidden = shown > 0;
+  const count = root.querySelector<HTMLElement>('[data-faq-count]');
+  if (count) count.textContent = q ? `Znalezione: ${shown} ${plural(shown, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')}` : count.dataset['all'] ?? count.textContent;
+}
+
 // ---------------------------------------------------------------------------------------------- /kontakt
 
 /** Topics of the contact form (the backend's ContactMessages.Topic). */
@@ -494,7 +642,7 @@ export function contactBody(d: ContactPageData): string {
 <section class="section contact"><div class="wrap contact-grid">
   <div class="channels"><h2>Jak możemy pomóc?</h2><p class="intro">Wybierz temat, a wiadomość trafi od razu do właściwej osoby w zespole.</p>
     <article class="channel">${ICONS.offer}<div><h3>Oferta i cennik</h3><p>Pomożemy dobrać plan do liczby produktów, zespołu i skali sprzedaży.</p>${write('OFFER', 'Zapytaj o ofertę')}<a href="/cennik">Zobacz cennik <span aria-hidden="true">↗</span></a></div></article>
-    <article class="channel">${ICONS.support}<div><h3>Pomoc techniczna</h3><p>Masz sklep w Sklepo i coś nie działa? Opisz problem i podaj adres sklepu.</p>${write('SUPPORT', 'Zgłoś problem')}<a href="/#faq">Najczęstsze pytania <span aria-hidden="true">↗</span></a></div></article>
+    <article class="channel">${ICONS.support}<div><h3>Pomoc techniczna</h3><p>Masz sklep w Sklepo i coś nie działa? Opisz problem i podaj adres sklepu.</p>${write('SUPPORT', 'Zgłoś problem')}<a href="/faq">Najczęstsze pytania <span aria-hidden="true">↗</span></a></div></article>
     <article class="channel">${ICONS.migration}<div><h3>Migracja sklepu</h3><p>Przenosisz sklep z innej platformy? Napisz, skąd i ile masz produktów — podpowiemy, jak zacząć.</p>${write('MIGRATION', 'Zapytaj o migrację')}</div></article>
   </div>
   <form class="formbox" id="formularz" data-contact novalidate>
@@ -514,7 +662,7 @@ export function contactBody(d: ContactPageData): string {
 </div></section>
 <section class="section quick"><div class="wrap quick-grid"><h2>Szybkie<br>odpowiedzi.</h2>
   <div class="quick-items">
-    <article>${ICONS.faq}<h3>Najczęstsze pytania</h3><p>Okres próbny, płatności, wysyłki, przepisy i domena.</p><a href="/#faq">Przejdź do pytań <span aria-hidden="true">↗</span></a></article>
+    <article>${ICONS.faq}<h3>Najczęstsze pytania</h3><p>Okres próbny, płatności, wysyłki, przepisy i domena.</p><a href="/faq">Przejdź do pytań <span aria-hidden="true">↗</span></a></article>
     <article>${ICONS.price}<h3>Cennik i plany</h3><p>Ceny, limity i szczegółowe porównanie funkcji planów.</p><a href="/cennik">Zobacz cennik <span aria-hidden="true">↗</span></a></article>
     <article>${ICONS.grid}<h3>Możliwości platformy</h3><p>Edytor wyglądu, sprzedaż, SEO i integracje w jednym panelu.</p><a href="/#funkcje">Poznaj funkcje <span aria-hidden="true">↗</span></a></article>
   </div></div></section>

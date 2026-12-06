@@ -131,3 +131,32 @@ document.querySelectorAll('.menulinks a').forEach((a) => a.addEventListener('cli
   addEventListener('resize', onScroll);
   update();
 })();
+
+// Help centre (/faq): the search hides questions (and whole topics) that do not match. The panel runs the same logic
+// (filterFaq in @shopivo/landing).
+(() => {
+  const search = document.querySelector('[data-faq-search]');
+  if (!search) return;
+  const groups = [...document.querySelectorAll('[data-faq-group]')];
+  const topics = document.querySelector('[data-faq-topics]');
+  const empty = document.querySelector('[data-faq-empty]');
+  const count = document.querySelector('[data-faq-count]');
+  const word = (n) => (n === 1 ? 'odpowiedź' : 'odpowiedzi');
+  search.addEventListener('input', () => {
+    const q = search.value.toLocaleLowerCase('pl').trim();
+    let shown = 0;
+    groups.forEach((g) => {
+      let inGroup = 0;
+      g.querySelectorAll('[data-faq-item]').forEach((it) => { it.hidden = !!q && !it.dataset.search.includes(q); if (!it.hidden) inGroup++; });
+      g.hidden = inGroup === 0;
+      shown += inGroup;
+    });
+    if (topics) topics.hidden = !!q;
+    if (empty) empty.hidden = shown > 0;
+    if (count) count.textContent = q ? `Znalezione: ${shown} ${word(shown)}` : count.dataset.all;
+  });
+  // A link to one question (/faq#…) opens it.
+  const open = () => { const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el && el.tagName === 'DETAILS') el.open = true; };
+  addEventListener('hashchange', open);
+  open();
+})();

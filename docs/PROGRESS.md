@@ -22,6 +22,20 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Centrum pomocy `/faq` (2026-12-06)
+
+- **Nowa strona `/faq`** na domenie platformy (SSR) i w panelu, z tej samej funkcji `faqBody` w `@shopivo/landing`. Zawiera 45 pytań w 7 tematach: zakładanie sklepu, wygląd i szablony, produkty i magazyn, płatności, wysyłka i zamówienia, marketing i SEO, przepisy i bezpieczeństwo, plany i rozliczenia.
+- Odpowiedzi opisują tylko to, co platforma faktycznie ma. Sprawdzone w kodzie: integracje z katalogu panelu, role zespołu, 2FA, dziennik zdarzeń, eksport/import CSV, zakup bez konta, moderacja opinii, wzory dokumentów prawnych, mapa strony i robots.txt sklepu. Okres próbny, prowizja i płatność roczna pochodzą z planów, liczba szablonów z listy szablonów.
+- **Układ strony:**
+  - u góry wyszukiwarka, która filtruje pytania na żywo i chowa puste tematy, z licznikiem wyników i pustym stanem;
+  - kafelki tematów, przyklejony spis tematów z liczbą pytań;
+  - każde pytanie ma własny link `/faq#…`, który otwiera odpowiedź;
+  - na dole sekcja „Nadal szukasz odpowiedzi?”.
+- **SEO:** dane strukturalne `FAQPage`, canonical, `/faq` w sitemapie.
+- **Linki:** stopka, strona kontaktu i sekcja wsparcia na stronie głównej prowadzą teraz do `/faq`. Pod skróconym FAQ strony głównej jest przycisk „Zobacz wszystkie pytania”.
+- **Poprawka:** ze strony głównej usunięto zdanie o „zgodach cookies”, bo obecny silnik sklepu nie ma banera zgód.
+- **Testy:** storefront 47/47 (nowy test strony `/faq`), merchant-dashboard 101/101. Buildy bez ostrzeżeń. Sprawdzone w przeglądarce: desktop, telefon (bez poziomego przewijania), wyszukiwanie, link do pytania, panel.
+
 ## Blog: rozbudowa 20 poradników pod E-E-A-T (2026-12-06)
 
 - **Migracja V42** podmienia treść wszystkich 20 poradników z V39 na wersje rozszerzone (z ~800–1400 do ~1530–2170 słów). Doszły sekcje oparte na praktyce: przykłady z wyliczeniami (wyraźnie oznaczone jako przykładowe), najczęstsze błędy, listy kontrolne, harmonogramy, dodatkowe pytania w FAQ i kolejne oficjalne źródła (ZUS, podatki.gov.pl, UODO, UOKiK, GIS, GUM, UPRP, Google Search Central, EUR-Lex). Bez zmyślonych opinii, statystyk i funkcji; kwoty, które się zmieniają (limit działalności nierejestrowanej, składki), są opisane jako „sprawdź aktualne”.

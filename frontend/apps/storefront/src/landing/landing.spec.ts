@@ -53,7 +53,7 @@ describe('platform landing page', () => {
     expect(html.match(/href="\/kontakt"/g)?.length).toBeGreaterThanOrEqual(3);
     expect(html).toContain('href="/cennik#porownanie"');
     expect(html).not.toContain('<table>');
-    expect(html).toContain('href="#faq"');
+    expect(html).toContain('href="/faq"');
     expect(html).toContain('href="https://panel.sklepo.pl/rejestracja"');
     expect(html).toContain('href="https://panel.sklepo.pl/logowanie"');
     // Nothing from the mock-up: no placeholders, no demo dialog, no inline scripts
@@ -103,7 +103,7 @@ describe('platform landing page', () => {
     expect(html).toContain('<title>Cennik — plany sklepu internetowego | Sklepo</title>');
     expect(html).toContain('<link rel="canonical" href="http://localhost:4200/cennik">');
     expect(html).toContain('<a href="/cennik" aria-current="page">Cennik</a>');
-    expect(html).toContain('href="/#faq"');
+    expect(html).toContain('href="/faq"');
     expect(html).not.toMatch(/href="#(faq|platforma|szablony)"/);
     expect(html).toContain('Pytania o cennik');
     expect(html).toContain('Niższy plan zaczyna obowiązywać od końca opłaconego okresu');
@@ -221,6 +221,31 @@ describe('platform landing page', () => {
     const xml = platformSitemap('https://sklepo.pl', [a]);
     expect(xml).toContain('<loc>https://sklepo.pl/cennik</loc>');
     expect(xml).toContain('<url><loc>https://sklepo.pl/blog/seo</loc><lastmod>2026-12-03</lastmod></url>');
+  });
+
+  it('help centre: questions grouped by topic, a search, FAQPage data and only links to pages that exist', () => {
+    const html = renderLanding({ page: 'faq', plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    expect(html).toContain('<title>Najczęściej zadawane pytania — centrum pomocy | Sklepo</title>');
+    expect(html).toContain('<link rel="canonical" href="https://sklepo.pl/faq">');
+    expect(html).toContain('data-faq-search');
+    for (const id of ['start', 'wyglad', 'produkty', 'zamowienia', 'marketing', 'prawo', 'plany']) expect(html).toContain(`id="${id}" data-faq-group`);
+    const items = html.match(/data-faq-item/g)?.length ?? 0;
+    expect(items).toBeGreaterThanOrEqual(45);
+    // FAQPage structured data with every question, answers without markup
+    const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)![1]);
+    expect(ld['@type']).toBe('FAQPage');
+    expect(ld.mainEntity).toHaveLength(items);
+    expect(JSON.stringify(ld)).not.toMatch(/\]\(\//);
+    // Plan facts come from the plans: 14-day trial, no fee; the template count from the template list
+    expect(html).toContain('przez 14 dni działa bez opłat');
+    expect(html).toContain('W galerii jest 1 szablon');
+    expect(html).toContain('<a class="textlink" href="/blog/jak-przeniesc-sklep-internetowy">');
+    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|blog|faq|_sklepo\/.*|blog\/[a-z0-9-]+)$/);
+    expect(html).not.toMatch(/cookies/);
+    expect(platformSitemap('https://sklepo.pl', [])).toContain('<loc>https://sklepo.pl/faq</loc>');
+    const withFee = renderLanding({ page: 'faq', plans: { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] }, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    expect(withFee).not.toContain('Sklepo nie pobiera prowizji');
+    expect(withFee).not.toContain('Nie. Płacisz tylko abonament');
   });
 
   it('says nothing about fees when a plan takes a share of sales', () => {
