@@ -398,7 +398,7 @@ a.theme-shot:hover .theme-view{opacity:1;transform:translate(-50%,0)}
 .help-topics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .help-topic{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:18px;padding:22px;background:#fff;transition:border-color .2s,transform .2s}
 .help-topic:hover{border-color:#111;transform:translateY(-2px)}
-.help-topic svg{box-sizing:content-box;padding:10px;border-radius:12px;background:#f4f1fb;stroke:#6a35ff;margin-bottom:8px}
+.help-topic svg{box-sizing:content-box;padding:10px;border-radius:12px;background:#f4f4f4;stroke:#111;margin-bottom:8px}
 .help-topic b{font-size:17px;letter-spacing:-.02em}
 .help-topic span{font-size:14px;color:var(--muted);line-height:1.5}
 .help-topic small{margin-top:auto;padding-top:8px;font-size:12px;font-weight:600;color:#6a35ff}

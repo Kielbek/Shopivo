@@ -32,6 +32,7 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - każde pytanie ma własny link `/faq#…`, który otwiera odpowiedź;
   - na dole sekcja „Nadal szukasz odpowiedzi?”.
 - **SEO:** dane strukturalne `FAQPage`, canonical, `/faq` w sitemapie.
+- Ikony kafelków tematów są czarne na jasnoszarym tle (jak na stronie kontaktu).
 - **Linki:** stopka, strona kontaktu i sekcja wsparcia na stronie głównej prowadzą teraz do `/faq`. Pod skróconym FAQ strony głównej jest przycisk „Zobacz wszystkie pytania”.
 - **Poprawka:** ze strony głównej usunięto zdanie o „zgodach cookies”, bo obecny silnik sklepu nie ma banera zgód.
 - **Testy:** storefront 47/47 (nowy test strony `/faq`), merchant-dashboard 101/101. Buildy bez ostrzeżeń. Sprawdzone w przeglądarce: desktop, telefon (bez poziomego przewijania), wyszukiwanie, link do pytania, panel.
