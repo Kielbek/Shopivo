@@ -38,6 +38,8 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 ## Logowanie przez Google do panelu sprzedawcy (2026-12-06)
 
+- Łączenie kont (sprawdzone testem `googleSignInJoinsTheAccountMadeWithAPasswordForTheSameEmail`): jeśli ktoś założył konto e-mailem i hasłem, a potem loguje się przez Google z tym samym, zweryfikowanym przez Google adresem (wielkość liter bez znaczenia), trafia do tego samego konta, a nie do nowego. Dane konta zostają jego własne, hasło dalej działa, a kolejne logowania idą już po identyfikatorze Google. Jeśli konto z tym adresem założył ktoś inny, z własnym hasłem i bez potwierdzenia e-maila, to po zalogowaniu się właściciela skrzynki przez Google tamto hasło przestaje działać (ochrona przed przejęciem konta). Konto założone tylko przez Google dostaje hasło przez „Nie pamiętasz hasła?”.
+
 - **Wcześniej:**
   - przycisk „Zaloguj się przez Google” (oraz „Załóż konto przez Google”) i cały przepływ OAuth już istniały;
   - przycisk działał tylko z profilem `google` i zmiennymi `GOOGLE_CLIENT_ID/SECRET`, więc w praktyce był niewidoczny.

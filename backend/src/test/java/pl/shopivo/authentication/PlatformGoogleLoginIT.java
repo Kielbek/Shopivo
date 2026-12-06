@@ -118,4 +118,56 @@ class PlatformGoogleLoginIT extends IntegrationTest {
                 .andReturn().getResponse();
         assertThat(disabled.getRedirectedUrl()).endsWith("/logowanie?blad=oauth-wylaczone");
     }
+
+    /** Signs in with Google as the given e-mail and returns the redirect. */
+    private MockHttpServletResponse googleSignIn(String clientId, String email, String sub) throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        Map<String, String> q = authorize(session);
+        GOOGLE.next = claims(clientId, email, sub, q.get("nonce"), true);
+        return callback(session, q.get("state"));
+    }
+
+    private ApiClient withSession(MockHttpServletResponse res) {
+        Cookie cookie = res.getCookie("__Host-shopivo_session");
+        assertThat(cookie).isNotNull();
+        ApiClient c = client();
+        c.setCookie("__Host-shopivo_session", cookie.getValue());
+        return c;
+    }
+
+    @Test
+    void googleSignInJoinsTheAccountMadeWithAPasswordForTheSameEmail() throws Exception {
+        ApiClient admin = login("admin@shopivo.test", "Platforma!Testowa-2026");
+        String clientId = "link-" + System.nanoTime() + ".apps.googleusercontent.com";
+        assertThat(admin.put(ENDPOINT, config(true, clientId, "GOCSPX-sekret-testowy")).status()).isEqualTo(200);
+
+        // An account made with e-mail and password (confirmed mailbox)
+        String email = uniqueEmail("linked");
+        String userId = registeredUser(email).get("/api/v1/auth/me").json().get("id").asString();
+
+        // Google with the same address (other letter case): the same account, not a new one; the password keeps working
+        String sub = "link-sub-" + System.nanoTime();
+        MockHttpServletResponse first = googleSignIn(clientId, email.toUpperCase(), sub);
+        assertThat(first.getRedirectedUrl()).doesNotContain("blad=");
+        var me = withSession(first).get("/api/v1/auth/me").json();
+        assertThat(me.get("id").asString()).isEqualTo(userId);
+        assertThat(me.get("firstName").asString()).isEqualTo("Jan"); // the account's own data, not Google's
+        login(email, PASSWORD);
+
+        // Next time the Google identity itself leads to the account
+        assertThat(withSession(googleSignIn(clientId, email, sub)).get("/api/v1/auth/me").json().get("id").asString()).isEqualTo(userId);
+
+        // Someone registered this address with their own password but never confirmed it: after the mailbox owner signs
+        // in with Google the account is theirs and that password no longer opens it
+        String taken = uniqueEmail("pre-registered");
+        assertThat(client().post("/api/v1/auth/register", Map.of("email", taken, "password", "Cudze-Haslo-2026!",
+                "firstName", "Obcy", "lastName", "Ktos", "acceptTerms", true)).status()).isEqualTo(202);
+        MockHttpServletResponse owner = googleSignIn(clientId, taken, "owner-sub-" + System.nanoTime());
+        assertThat(owner.getRedirectedUrl()).doesNotContain("blad=");
+        assertThat(withSession(owner).get("/api/v1/auth/me").json().get("email").asString()).isEqualTo(taken);
+        var stolen = client().post("/api/v1/auth/login", Map.of("email", taken, "password", "Cudze-Haslo-2026!", "rememberMe", false));
+        assertThat(stolen.status()).isNotEqualTo(200);
+
+        assertThat(admin.put(ENDPOINT, config(false, clientId, "")).status()).isEqualTo(200);
+    }
 }
