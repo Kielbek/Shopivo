@@ -33,6 +33,13 @@ class PlatformBlogIT extends IntegrationTest {
                 "jak-sprzedawac-na-instagramie", "jak-znalezc-dostawcow-do-sklepu")) {
             assertThat(client().get("/api/v1/blog/" + slug).json().get("cover").isNull()).as(slug).isFalse();
         }
+        // V43 adds guides 21-30 (no cover yet; the card shows text)
+        var naming = client().get("/api/v1/blog/jak-nazwac-sklep-internetowy");
+        assertThat(naming.status()).isEqualTo(200);
+        assertThat(naming.json().get("category").asString()).isEqualTo("MARKETING");
+        assertThat(naming.json().get("cover").isNull()).isTrue();
+        assertThat(naming.json().get("body").asString()).contains("## Test nazwy w pięciu krokach", "uprp.gov.pl", "## Źródła");
+        assertThat(client().get("/api/v1/blog").body()).contains("jak-otworzyc-sklep-internetowy", "wlasny-sklep-czy-allegro", "darmowy-sklep-internetowy");
     }
 
     @Test

@@ -22,6 +22,26 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Blog: poradniki 21–30 (2026-12-06)
+
+- **Migracja `V43__blog_guides_3.sql`:** 10 nowych poradników (`INSERT … ON CONFLICT (slug) DO NOTHING`, opublikowane, bez okładek, czyli karty tekstowe):
+  - START: jak-otworzyc-sklep-internetowy, tani-sklep-internetowy, darmowy-sklep-internetowy, sklep-internetowy-na-abonament, gotowy-sklep-internetowy, sklep-internetowy-w-jeden-dzien, jak-zaczac-sprzedawac-w-internecie;
+  - MANAGEMENT: czy-sklep-internetowy-sie-oplaca, wlasny-sklep-czy-allegro;
+  - MARKETING: jak-nazwac-sklep-internetowy.
+- **Treść (E-E-A-T):**
+  - każdy ma około 1500–2000 słów;
+  - zawiera przykłady z wyliczeniami oznaczone jako przykładowe, najczęstsze błędy, listę kontrolną, sekcję „W Sklepo” z prawdziwymi funkcjami, FAQ i źródła urzędowe (biznes.gov.pl, UOKiK, UODO, ISAP, EUR-Lex, UPRP, EUIPO, dns.pl, Google Search Central, ZUS, podatki.gov.pl);
+  - nie ma cen konkurencji, cen Sklepo ani wymyślonych statystyk.
+- **Kanibalizacja:**
+  - „Jak otworzyć…” to procedura wykonawcza z listą do odhaczania;
+  - „…w jeden dzień” to plan godzinowy;
+  - oba linkują do przeglądowego „Jak założyć sklep internetowy”.
+- **Linki:** do wszystkich nowych poradników prowadzi co najmniej jeden link wewnętrzny. Każdy link `/blog/…` sprawdzono, wszystkie zwracają 200.
+- **Testy:**
+  - `PlatformBlogIT` sprawdza nowy poradnik i listę: 2/2;
+  - PlatformConfigIT 1/1, ModularityTests 2/2.
+- **Przeglądarka:** blog ma teraz 4 strony. Artykuły renderują się bez surowego Markdownu, a na telefonie nie ma poziomego przewijania.
+
 ## Blog: stronicowanie i licznik stron (2026-12-06)
 
 - **Lista artykułów `/blog`:** 9 artykułów na stronę (trzy rzędy). Każda strona ma prawdziwy adres `?strona=N` (z zachowaniem `?kategoria=`), więc działa bez JavaScriptu. Wyróżniony poradnik jest tylko na pierwszej stronie. Numer spoza zakresu lub niepoprawny trafia na najbliższą istniejącą stronę.
