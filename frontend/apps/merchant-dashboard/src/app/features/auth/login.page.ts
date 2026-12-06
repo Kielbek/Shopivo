@@ -9,6 +9,7 @@ import { catchError, firstValueFrom, of } from 'rxjs';
 const OAUTH_ERRORS: Record<string, string> = {
   oauth: 'Logowanie przez Google nie powiodło się. Spróbuj ponownie.',
   'oauth-email': 'Konto Google nie ma potwierdzonego adresu e-mail.',
+  'oauth-wylaczone': 'Logowanie przez Google jest teraz niedostępne. Zaloguj się adresem e-mail i hasłem.',
   'konto-zablokowane': 'Konto zostało zablokowane. Skontaktuj się z pomocą techniczną.',
 };
 

@@ -47,7 +47,7 @@ Kody: `400 VALIDATION_FAILED`, `401 UNAUTHENTICATED`, `403 ACCESS_DENIED`, `404 
 | POST | `/password/forgot` | `{email}` → zawsze 202 |
 | POST | `/password/reset` | `{token, newPassword}` → unieważnia wszystkie sesje |
 | GET | `/me` | Bieżący użytkownik + członkostwa |
-| GET | `/oauth2/authorization/google` | Start logowania Google (aktywny tylko z konfiguracją) |
+| GET | `/oauth2/authorization/google` | Start logowania Google (PKCE; bez konfiguracji przekierowuje na `/logowanie?blad=oauth-wylaczone`) |
 
 ### Konto `/api/v1/account`
 | Metoda | Ścieżka | Opis |

@@ -12,7 +12,10 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
@@ -60,7 +63,7 @@ class SecurityConfiguration {
     SecurityFilterChain apiSecurity(HttpSecurity http, SessionService sessions, SessionCookies cookies,
             UserAccounts users, TenantMemberships memberships, JsonMapper jsonMapper, ProblemResponseWriter problems,
             ShopivoProperties properties, Environment environment, pl.shopivo.shared.ratelimit.RateLimiter rateLimiter, ObjectProvider<TenantWriteAccessPolicy> writePolicies,
-            ObjectProvider<ClientRegistrationRepository> clientRegistrations,
+            PlatformGoogleLogin googleLogin,
             ObjectProvider<OAuthLoginSuccessHandler> oauthSuccessHandler) throws Exception {
 
         // Actuator endpoints are only served on the management port, which is never exposed publicly.
@@ -127,14 +130,38 @@ class SecurityConfiguration {
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll());
 
-        if (clientRegistrations.getIfAvailable() != null) {
-            OAuthLoginSuccessHandler handler = oauthSuccessHandler.getObject();
-            http.oauth2Login(o -> o
-                    .authorizationEndpoint(a -> a.baseUri("/api/v1/auth/oauth2/authorization"))
-                    .redirectionEndpoint(r -> r.baseUri("/api/v1/auth/oauth2/callback/*"))
-                    .successHandler(handler)
-                    .failureHandler(handler::onFailure));
-        }
+        // "Zaloguj się przez Google": the client comes from PlatformGoogleLogin (admin panel or environment) on every request,
+        // so enabling or changing it needs no restart. Without a client the authorization endpoint falls through to
+        // AuthController, which sends the browser back to the login page. Authorization code flow with PKCE (S256).
+        OAuthLoginSuccessHandler handler = oauthSuccessHandler.getObject();
+        DefaultOAuth2AuthorizationRequestResolver resolver =
+                new DefaultOAuth2AuthorizationRequestResolver(googleLogin, "/api/v1/auth/oauth2/authorization");
+        resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+        OAuth2AuthorizationRequestResolver whenConfigured = new OAuth2AuthorizationRequestResolver() {
+            @Override
+            public OAuth2AuthorizationRequest resolve(jakarta.servlet.http.HttpServletRequest request) {
+                try {
+                    return resolver.resolve(request);
+                } catch (IllegalArgumentException notConfigured) {
+                    return null;
+                }
+            }
+
+            @Override
+            public OAuth2AuthorizationRequest resolve(jakarta.servlet.http.HttpServletRequest request, String registrationId) {
+                try {
+                    return resolver.resolve(request, registrationId);
+                } catch (IllegalArgumentException notConfigured) {
+                    return null;
+                }
+            }
+        };
+        http.oauth2Login(o -> o
+                .clientRegistrationRepository(googleLogin)
+                .authorizationEndpoint(a -> a.baseUri("/api/v1/auth/oauth2/authorization").authorizationRequestResolver(whenConfigured))
+                .redirectionEndpoint(r -> r.baseUri("/api/v1/auth/oauth2/callback/*"))
+                .successHandler(handler)
+                .failureHandler(handler::onFailure));
         return http.build();
     }
 }

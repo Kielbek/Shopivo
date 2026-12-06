@@ -71,6 +71,8 @@ public abstract class IntegrationTest {
     static void containers(DynamicPropertyRegistry registry) {
         registry.add("shopivo.stripe.api-base", STRIPE::url);
         registry.add("shopivo.google.token-url", GOOGLE::tokenUrl);
+        registry.add("shopivo.google.jwk-set-url", GOOGLE::jwksUrl);
+        registry.add("shopivo.google.user-info-url", GOOGLE::userInfoUrl);
         registry.add("shopivo.baselinker.api-url", BASELINKER::url);
         registry.add("shopivo.fakturownia.url-template", FAKTUROWNIA::urlTemplate);
         registry.add("shopivo.allegro.client-id", () -> FakeAllegro.CLIENT_ID);

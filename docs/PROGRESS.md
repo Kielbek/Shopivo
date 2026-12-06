@@ -22,6 +22,41 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Logowanie przez Google do panelu sprzedawcy (2026-12-06)
+
+- **Wcześniej:**
+  - przycisk „Zaloguj się przez Google” (oraz „Załóż konto przez Google”) i cały przepływ OAuth już istniały;
+  - przycisk działał tylko z profilem `google` i zmiennymi `GOOGLE_CLIENT_ID/SECRET`, więc w praktyce był niewidoczny.
+- **Teraz:** klient OAuth platformy ustawia się w panelu admina (**Logowanie przez Google**, `/logowanie-google`):
+  - przełącznik, Client ID i Client secret;
+  - adres przekierowania do skopiowania i instrukcja dla Google Cloud Console.
+- **Przechowywanie:**
+  - migracja `V46__platform_login_providers.sql`;
+  - sekret szyfrowany AES-256-GCM (`SecretEncryptor`, AAD `platform-login-provider:google`), nigdy nie wraca do przeglądarki;
+  - puste pole zachowuje zapisany sekret, a zmiana Client ID wymaga nowego sekretu.
+- **Uprawnienia:** zmiany tylko `PLATFORM_ADMIN`. Każdą zmianę zapisuje dziennik zdarzeń (`platform.login_provider.updated`).
+- **`PlatformGoogleLogin`:**
+  - dynamiczne `ClientRegistrationRepository` — konfiguracja z panelu działa od następnego logowania, bez restartu;
+  - bez zapisu w panelu używa zmiennych środowiskowych, jeśli są;
+  - endpointy Google (token, JWKS, userinfo) konfigurowalne, żeby testy mogły użyć atrapy.
+- **Bezpieczeństwo przepływu:**
+  - authorization code z **PKCE (S256)**, jednorazowy `state`, `nonce`;
+  - podpis ID tokenu sprawdzany przez JWKS Google;
+  - przyjmowany tylko potwierdzony e-mail, a dalej obowiązuje MFA, jeśli konto ją ma.
+- **Brak konfiguracji:**
+  - `/api/v1/auth/providers` zwraca `[]` i panel nie pokazuje przycisku;
+  - stary link prowadzi na `/logowanie?blad=oauth-wylaczone` z komunikatem.
+- **Testy:**
+  - nowy `PlatformGoogleLoginIT` z atrapą Google (podpisany RS256 ID token, JWKS, userinfo);
+  - sprawdza walidację, brak uprawnień sprzedawcy, ukrycie sekretu, przekierowanie z PKCE, zalogowanie z ciasteczkiem sesji, jednorazowość `state`, odrzucenie niepotwierdzonego e-maila i wyłączenie;
+  - `FakeGoogle` podpisuje teraz tokeny prawdziwym kluczem RSA.
+- **Przeglądarka:**
+  - admin zapisuje klucze;
+  - na `/logowanie` pojawia się przycisk;
+  - kliknięcie prowadzi do `accounts.google.com` z `redirect_uri` `http://localhost:4200/api/v1/auth/oauth2/callback/google` i PKCE;
+  - testowe klucze potem usunięte z bazy deweloperskiej.
+- **Do zrobienia przez właściciela:** utworzyć klienta OAuth w Google Cloud, wpisać adres przekierowania z panelu, a Client ID i sekret wkleić w panelu admina.
+
 ## Blog: kolejność – popularne poradniki na początku (2026-12-06)
 
 - **Problem:** lista sortuje się po dacie publikacji, więc 10 nowych poradników z V43 zajęło całą pierwszą stronę i zepchnęło najpopularniejsze 20.

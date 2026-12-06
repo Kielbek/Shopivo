@@ -39,7 +39,7 @@ Baza lokalna: skrypt `docker/postgres/init/01-roles.sql` tworzy role `shopivo_ow
 | `SHOPIVO_FLYWAY_ENABLED` | tak | `false` w podach aplikacji, `true` tylko w jobie migracji (patrz §5) |
 | `SHOPIVO_REQUIRE_STAFF_MFA` | nie | domyślnie `true` — administratorzy platformy muszą mieć MFA |
 | `SHOPIVO_LOG_FORMAT` | nie | `ecs` / `logstash` — logi JSON z `traceId`, `userId`, `tenantId` (MDC) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | nie | włącza logowanie Google |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | nie | logowanie Google do panelu z profilem `google`; zwykle zamiast tego klucze wpisuje się w panelu admina (Logowanie przez Google), które mają pierwszeństwo |
 | `SHOPIVO_STORAGE_TYPE` | tak (Faza 4) | `s3` w produkcji (`local` — tylko dev/test, w `prod`/`staging` aplikacja nie wystartuje) |
 | `SHOPIVO_S3_ENDPOINT` / `SHOPIVO_S3_REGION` / `SHOPIVO_S3_BUCKET` | tak (Faza 4) | np. R2: `https://<konto>.r2.cloudflarestorage.com`, region `auto`; pusty endpoint = AWS S3 |
 | `SHOPIVO_S3_ACCESS_KEY` / `SHOPIVO_S3_SECRET_KEY` | tak (Faza 4) | klucze z uprawnieniem tylko do tego bucketu (Put/Get/Delete) |

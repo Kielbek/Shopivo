@@ -47,6 +47,7 @@ const NAV: NavSection[] = [
 const NAV_BOTTOM: NavSection[] = [
   {
     items: [
+      { label: 'Logowanie przez Google', icon: 'lock', link: '/logowanie-google' },
       { label: 'Dziennik zdarzeń', icon: 'audit', link: '/dziennik' },
       { label: 'Ustawienia', icon: 'settings', soon: true },
     ],

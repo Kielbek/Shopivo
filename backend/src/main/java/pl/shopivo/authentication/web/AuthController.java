@@ -8,17 +8,16 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import pl.shopivo.authentication.internal.PlatformGoogleLogin;
+import pl.shopivo.shared.config.ShopivoProperties;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,17 +42,19 @@ class AuthController {
     private final MfaService mfa;
     private final SessionCookies cookies;
     private final UserAccounts users;
-    private final ObjectProvider<ClientRegistrationRepository> clientRegistrations;
+    private final PlatformGoogleLogin googleLogin;
+    private final ShopivoProperties properties;
     private final CsrfTokenRotation csrf;
 
     AuthController(AuthenticationService auth, MfaService mfa, SessionCookies cookies, UserAccounts users,
-            ObjectProvider<ClientRegistrationRepository> clientRegistrations, CsrfTokenRotation csrf) {
+            PlatformGoogleLogin googleLogin, ShopivoProperties properties, CsrfTokenRotation csrf) {
         this.csrf = csrf;
         this.auth = auth;
         this.mfa = mfa;
         this.cookies = cookies;
         this.users = users;
-        this.clientRegistrations = clientRegistrations;
+        this.googleLogin = googleLogin;
+        this.properties = properties;
     }
 
     record RegisterRequest(
@@ -98,11 +99,16 @@ class AuthController {
 
     @GetMapping("/providers")
     List<String> providers() {
-        List<String> providers = new ArrayList<>();
-        if (clientRegistrations.getIfAvailable() instanceof InMemoryClientRegistrationRepository repo) {
-            repo.forEach(r -> providers.add(r.getRegistrationId()));
-        }
-        return providers;
+        return googleLogin.available();
+    }
+
+    /**
+     * Reached only when the OAuth filter did not handle the request, i.e. the provider is not configured (e.g. it was
+     * switched off after the login page loaded): back to the login page with a message instead of an error page.
+     */
+    @GetMapping("/oauth2/authorization/{provider}")
+    void oauthNotConfigured(@PathVariable String provider, HttpServletResponse response) throws java.io.IOException {
+        response.sendRedirect(properties.appUrl() + "/logowanie?blad=oauth-wylaczone");
     }
 
     @PostMapping("/register")

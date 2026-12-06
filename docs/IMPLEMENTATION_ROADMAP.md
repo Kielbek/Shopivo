@@ -19,7 +19,7 @@ Backend
 - [x] Sesje w ciasteczku HttpOnly, CSRF, lista/unieważnianie sesji
 - [x] Ochrona przed brute force (Redis + blokada konta), limity zapytań
 - [x] MFA TOTP + kody zapasowe
-- [~] Google OAuth2 (zaimplementowane, aktywne profilem `google`; nieprzetestowane z prawdziwym Google)
+- [~] Google OAuth2 do panelu: klient ustawiany w panelu admina (szyfrowany) lub zmiennymi środowiskowymi; PKCE; pełny przepływ przetestowany z lokalną atrapą Google (podpisany ID token, JWKS, userinfo). Brak testu z prawdziwym kontem Google (potrzebny klient OAuth w Google Cloud)
 - [x] Tworzenie sklepu (dzierżawa + sklep + subdomena + OWNER), lista sklepów
 - [x] Członkostwa, role, macierz uprawnień, zaproszenia
 - [x] Panel admina — API: przegląd, sklepy, użytkownicy, zawieszanie

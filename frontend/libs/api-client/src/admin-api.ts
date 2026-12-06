@@ -127,3 +127,30 @@ export interface ContactMessage {
   createdAt: string;
   handledAt: string | null;
 }
+
+/** "Zaloguj się przez Google" in the merchant panel, as the platform admin sees it. The secret is never returned. */
+export interface GoogleLoginSettings {
+  provider: 'google';
+  enabled: boolean;
+  clientId: string | null;
+  secretConfigured: boolean;
+  /** panel = saved here; environment = GOOGLE_CLIENT_ID/SECRET on the server; none = not configured. */
+  source: 'panel' | 'environment' | 'none';
+  redirectUri: string;
+  javascriptOrigin: string;
+  updatedAt: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminLoginProvidersApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = '/api/v1/admin/login-providers/google';
+
+  google(): Observable<GoogleLoginSettings> {
+    return this.http.get<GoogleLoginSettings>(this.url);
+  }
+
+  saveGoogle(enabled: boolean, clientId: string, clientSecret: string): Observable<GoogleLoginSettings> {
+    return this.http.put<GoogleLoginSettings>(this.url, { enabled, clientId, clientSecret });
+  }
+}
