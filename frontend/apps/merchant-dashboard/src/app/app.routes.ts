@@ -13,6 +13,8 @@ export const routes: Routes = [
   { path: 'szablony', data: { page: 'szablony' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'faq', data: { page: 'faq' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'blog', data: { page: 'blog' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'integracje', data: { page: 'integracje' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'integracje/:slug', data: { page: 'integracja' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'blog/:slug', data: { page: 'artykul' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'start', canActivate: [authGuard, startRedirect], children: [] },
   {

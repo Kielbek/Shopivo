@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Landing: menu „Integracje” i instrukcje krok po kroku (2026-12-06)
+
+- Po najechaniu (lub fokusie klawiatury) na „Integracje” w nagłówku rozwija się panel z każdą integracją, jaką ma panel, w trzech kolumnach: płatności i faktury, wysyłka i klienci, sprzedaż i marketing. Każda pozycja ma logo i jedno zdanie. Po prawej są dwie karty: szablony i blog. Strona pod panelem jest przyciemniona. Na telefonie zostaje zwykły link.
+- Nowe strony `/integracje` (karty w grupach) i `/integracje/<slug>` (instrukcja) działają w SSR i w panelu, są w mapie strony, a nieznany adres dostaje 404 i `noindex`. Instrukcja zawiera kroki oznaczone „W panelu Sklepo” / „W panelu <dostawca>”, „Co przygotować”, „Co zyskujesz”, „Dobrze wiedzieć”, sposób łączenia i czas oraz inne integracje z tej grupy.
+- Treść jest w `libs/landing/src/integrations.ts`. Ścieżki u dostawców są te same, które podają formularze panelu. Test panelu pilnuje, żeby lista instrukcji była równa katalogowi integracji panelu.
+- Prawdziwe zrzuty panelu Sklepo dla 7 integracji z formularzem kluczy (Przelewy24, PayU, Tpay, InPost, Apaczka, BaseLinker, Fakturownia) są w `assets/integracje/*.webp`. Stripe, Allegro i Furgonetka lokalnie pokazują tylko stan „wymaga konfiguracji platformy”, a feedy pokazują adres localhost, więc ich zrzuty pominąłem. Zrzutów z paneli dostawców nie ma (brak kont). Dodaje się je jako plik + `shot`.
+- Testy: storefront 50/50 (menu, strony, 404, mapa strony, pliki logo i zrzutów), panel 102/102. Buildy są czyste. Sprawdzone w przeglądarce: menu, lista, instrukcja i widok telefonu.
+
 ## Kreator „Nowy sklep” po zalogowaniu w kolorach marki (2026-12-06)
 
 - Kreator tworzenia sklepu (`/nowy-sklep`) i wybór sklepu nie używają już zielonego akcentu. Używają tego samego fioletu co artykuły bloga (`#8b2cf5`, aktywny punkt spisu treści). Zmienne `primary`, `neon` i `success` są nadpisane tylko w tych dwóch widokach, w `apps/merchant-dashboard/src/styles.css`.

@@ -1,4 +1,6 @@
-import { TEMPLATES, pagerNumbers } from '@shopivo/landing';
+import { INTEGRATION_GUIDES, TEMPLATES, pagerNumbers } from '@shopivo/landing';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { loadAll } from '../engine/template-package';
 import { demoHost, isPlatformHost, platformSitemap, renderLanding } from './landing';
 
@@ -271,7 +273,7 @@ describe('platform landing page', () => {
     expect(html).toContain('przez 14 dni działa bez opłat');
     expect(html).toContain('W galerii jest 1 szablon');
     expect(html).toContain('<a class="textlink" href="/blog/jak-przeniesc-sklep-internetowy">');
-    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|blog|faq|_sklepo\/.*|blog\/[a-z0-9-]+)$/);
+    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(new RegExp(`^/(|cennik|kontakt|szablony|blog|faq|integracje|_sklepo/.*|blog/[a-z0-9-]+|integracje/(${INTEGRATION_GUIDES.map((g) => g.slug).join('|')}))$`));
     expect(html).not.toMatch(/cookies/);
     expect(platformSitemap('https://sklepo.pl', [])).toContain('<loc>https://sklepo.pl/faq</loc>');
     const withFee = renderLanding({ page: 'faq', plans: { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] }, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
@@ -283,5 +285,44 @@ describe('platform landing page', () => {
     const plans = { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] };
     const html = renderLanding({ plans, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
     expect(html).not.toMatch(/prowizji/);
+  });
+
+  it('integrations: the header menu lists every guide, /integracje and each guide page exist, unknown ones are not indexed', () => {
+    const home = renderLanding({ plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    const menu = home.slice(home.indexOf('class="navdrop"'), home.indexOf('class="navcta"'));
+    for (const g of INTEGRATION_GUIDES) expect(menu).toContain(`href="/integracje/${g.slug}"`);
+    expect(menu).toContain('href="/szablony"');
+    expect(menu).toContain('href="/blog"');
+
+    const list = renderLanding({ plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl', page: 'integracje' });
+    expect(list).toContain('<link rel="canonical" href="https://sklepo.pl/integracje">');
+    for (const g of INTEGRATION_GUIDES) expect(list).toContain(`<h3>${g.name}</h3>`);
+
+    const stripe = renderLanding({ plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl', page: 'integracja', guide: 'stripe' });
+    expect(stripe).toContain('<title>Stripe — integracja krok po kroku | Sklepo</title>');
+    expect(stripe).toContain('<link rel="canonical" href="https://sklepo.pl/integracje/stripe">');
+    expect(stripe).toContain('Kliknij „Połącz ze Stripe”');
+    expect(stripe).toContain('W panelu Sklepo');
+    expect(stripe).not.toContain('**');
+
+    const missing = renderLanding({ plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl', page: 'integracja', guide: 'nie-ma' });
+    expect(missing).toContain('Nie znaleźliśmy');
+    expect(missing).toContain('<meta name="robots" content="noindex">');
+
+    const map = platformSitemap('https://sklepo.pl', []);
+    expect(map).toContain('<loc>https://sklepo.pl/integracje</loc>');
+    for (const g of INTEGRATION_GUIDES) expect(map).toContain(`<loc>https://sklepo.pl/integracje/${g.slug}</loc>`);
+  });
+
+  it('integration guides: real logos and screenshots, steps in Sklepo and in the provider, no markup from the text', () => {
+    const assets = join(__dirname, '../../../../libs/landing/assets');
+    for (const g of INTEGRATION_GUIDES) {
+      expect(existsSync(join(assets, 'brands', g.logo)), g.logo).toBe(true);
+      if (g.shot) expect(existsSync(join(assets, 'integracje', `${g.slug}.webp`)), g.slug).toBe(true);
+      expect(g.steps.some((st) => st.where === 'sklepo'), g.slug).toBe(true);
+      for (const st of g.steps) expect(st.text).not.toMatch(/[<>]/);
+    }
+    const page = renderLanding({ plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl', page: 'integracja', guide: 'fakturownia' });
+    expect(page).toContain('<b>Ustawienia → Ustawienia konta → Integracja</b>');
   });
 });
