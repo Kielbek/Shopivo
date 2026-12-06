@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, blogBody, integrationBody, integrationMeta, integrationsBody, contactBody, faqBody, filterBlog, filterFaq, landingBody, pricingBody, templatesBody, trackReading,
+  articleMissingBody, blogBody, integrationBody, integrationMeta, integrationsBody, featureBody, featureMeta, platformBody, contactBody, faqBody, filterBlog, filterFaq, landingBody, pricingBody, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -86,6 +86,8 @@ export class HomePage {
         : this.page === 'szablony' ? templatesBody({ ...d, filter: q.get('branza'), demoUrl: this.demoUrl() })
           : this.page === 'faq' ? faqBody(d)
           : this.page === 'integracje' ? integrationsBody(d)
+          : this.page === 'platforma' ? platformBody(d)
+          : this.page === 'funkcja' ? featureBody({ ...d, slug: this.slug() ?? '' })
           : this.page === 'integracja' ? integrationBody({ ...d, slug: this.slug() ?? '' })
           : this.page === 'blog' ? blogBody({ ...d, articles: this.articles.value() ?? null, category: q.get('kategoria'), page: q.get('strona') })
             : this.page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: this.articles.value() ?? [] }) : articleMissingBody(d))
@@ -104,6 +106,7 @@ export class HomePage {
       const m = this.page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION }
         : this.page === 'artykul' ? { title: a ? `${a.seoTitle || a.title} | Sklepo` : 'Nie znaleziono artykułu | Sklepo', description: a?.seoDescription || a?.excerpt || '' }
           : this.page === 'integracja' ? integrationMeta(this.slug() ?? '')
+          : this.page === 'funkcja' ? featureMeta(this.slug() ?? '')
           : PAGE_META[this.page];
       title.setTitle(m.title);
       meta.updateTag({ name: 'description', content: m.description });

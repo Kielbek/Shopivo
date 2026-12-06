@@ -1400,6 +1400,23 @@ dużym ruchem może kosztować więcej, niż płaci?” rozwiązane limitami jak
 - Wyszukiwanie sklepów w panelu admina bez filtra → `500` (nietypowany `NULL` w JPQL) → poprawione + test regresyjny.
 - Kolejność tras w panelu (`/` nie przekierowywał do logowania) → poprawione.
 
+## Menu „Platforma” i strony funkcji (2026-12-06)
+
+- Rozwijane menu „Platforma” w nagłówku landingu, w tym samym stylu co menu „Integracje”. Ma trzy kolumny: „Zaprojektuj sklep”, „Prowadź sprzedaż” i „Rozwijaj biznes”. Na telefonie zostaje zwykły link.
+- Nowa strona `/platforma` zbiera wszystkie funkcje. Do tego 8 stron funkcji `/platforma/:slug`:
+  - edytor wyglądu,
+  - produkty i magazyn,
+  - zamówienia i wysyłka,
+  - zwroty i reklamacje,
+  - klienci i opinie,
+  - promocje i rabaty,
+  - SEO i marketing,
+  - przegląd sprzedaży.
+- Każda strona funkcji opisuje tylko to, co działa dziś. Ma sekcję „Dobrze wiedzieć” z ograniczeniami i linki do pasujących instrukcji integracji.
+- 4 strony mają prawdziwe zrzuty panelu: produkty, promocje, zwroty, opinie. Pliki są w `libs/landing/assets/platforma`.
+- Nieznany slug zwraca 404 z noindex. Strony są w sitemapie. Te same trasy działają w panelu (`HomePage`). Linki w stopce prowadzą do nowych stron.
+- Testy w `landing.spec.ts`: menu, strona zbiorcza, każda strona funkcji (canonical, tytuł, ograniczenia, czy integracje i obrazy istnieją), 404, sitemap.
+
 ## Redesign interfejsu (2026-11-25)
 
 Nowy system projektowy wg referencji „E-COM dashboard” (`docs/DESIGN_SYSTEM.md`), wspólna powłoka `sv-app-shell`

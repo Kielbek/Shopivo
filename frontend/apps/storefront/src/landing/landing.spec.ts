@@ -1,4 +1,4 @@
-import { INTEGRATION_GUIDES, TEMPLATES, pagerNumbers } from '@shopivo/landing';
+import { INTEGRATION_GUIDES, PLATFORM_FEATURES, TEMPLATES, pagerNumbers } from '@shopivo/landing';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadAll } from '../engine/template-package';
@@ -273,7 +273,7 @@ describe('platform landing page', () => {
     expect(html).toContain('przez 14 dni działa bez opłat');
     expect(html).toContain('W galerii jest 1 szablon');
     expect(html).toContain('<a class="textlink" href="/blog/jak-przeniesc-sklep-internetowy">');
-    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(new RegExp(`^/(|cennik|kontakt|szablony|blog|faq|integracje|_sklepo/.*|blog/[a-z0-9-]+|integracje/(${INTEGRATION_GUIDES.map((g) => g.slug).join('|')}))$`));
+    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(new RegExp(`^/(|cennik|kontakt|szablony|blog|faq|integracje|platforma|_sklepo/.*|blog/[a-z0-9-]+|platforma/(${PLATFORM_FEATURES.map((f) => f.slug).join('|')})|integracje/(${INTEGRATION_GUIDES.map((g) => g.slug).join('|')}))$`));
     expect(html).not.toMatch(/cookies/);
     expect(platformSitemap('https://sklepo.pl', [])).toContain('<loc>https://sklepo.pl/faq</loc>');
     const withFee = renderLanding({ page: 'faq', plans: { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] }, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
@@ -324,5 +324,37 @@ describe('platform landing page', () => {
     }
     const page = renderLanding({ plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl', page: 'integracja', guide: 'fakturownia' });
     expect(page).toContain('<b>Ustawienia → Ustawienia konta → Integracja</b>');
+  });
+
+  it('platform: the header menu, /platforma and a page for each feature, honest limits, unknown pages not indexed', () => {
+    const base = { plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
+    const page = renderLanding({ ...base, page: 'cennik' });
+    const first = page.indexOf('class="navdrop"');
+    const menu = page.slice(first, page.indexOf('class="navdrop"', first + 1));
+    expect(menu).toContain('href="/platforma" class="navdrop-link"');
+    for (const f of PLATFORM_FEATURES) expect(menu).toContain(`href="/platforma/${f.slug}"`);
+    for (const [, href] of menu.matchAll(/href="([^"]+)"/g)) {
+      expect(href).toMatch(new RegExp(`^/(platforma|szablony|integracje|faq|platforma/(${PLATFORM_FEATURES.map((f) => f.slug).join('|')}))$`));
+    }
+    const assets = join(__dirname, '../../../../libs/landing/assets');
+    for (const [, src] of page.matchAll(/src="\/_sklepo\/([^"?]+)"/g)) expect(existsSync(join(assets, src)), src).toBe(true);
+
+    const hub = renderLanding({ ...base, page: 'platforma' });
+    expect(hub).toContain('<link rel="canonical" href="https://sklepo.pl/platforma">');
+    for (const f of PLATFORM_FEATURES) expect(hub).toContain(`href="/platforma/${f.slug}"`);
+
+    for (const f of PLATFORM_FEATURES) {
+      const html = renderLanding({ ...base, page: 'funkcja', feature: f.slug });
+      expect(html).toContain(`<link rel="canonical" href="https://sklepo.pl/platforma/${f.slug}">`);
+      expect(html).toContain(`<title>${f.name} — możliwości platformy | Sklepo</title>`);
+      for (const l of f.limits) expect(html).toContain(l.replace(/"/g, '&quot;'));
+      for (const g of f.integrations) expect(INTEGRATION_GUIDES.some((x) => x.slug === g), g).toBe(true);
+      if (f.image) expect(existsSync(join(assets, f.image.src.replace('/_sklepo/', ''))), f.image.src).toBe(true);
+    }
+    const missing = renderLanding({ ...base, page: 'funkcja', feature: 'nie-ma' });
+    expect(missing).toContain('<meta name="robots" content="noindex">');
+
+    const map = platformSitemap('https://sklepo.pl', []);
+    for (const f of PLATFORM_FEATURES) expect(map).toContain(`<loc>https://sklepo.pl/platforma/${f.slug}</loc>`);
   });
 });
