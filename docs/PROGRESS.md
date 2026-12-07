@@ -1392,6 +1392,12 @@ dużym ruchem może kosztować więcej, niż płaci?” rozwiązane limitami jak
 - Wyszukiwanie sklepów w panelu admina bez filtra → `500` (nietypowany `NULL` w JPQL) → poprawione + test regresyjny.
 - Kolejność tras w panelu (`/` nie przekierowywał do logowania) → poprawione.
 
+## Nowe logo Sklepo (2026-12-07)
+
+- Nowy znak: dwa zazębione, zaokrąglone kwadraty, różowy (#f514c4 → #ff4a66) i fioletowy (#6a28fa → #b74ff8), narysowane jako SVG. Napis „sklepo” z fioletową kropką (#9617ee).
+- Podmienione w nagłówku i stopce landingu (`landing.css` `--mark`), w komponencie `sv-logo` (panel i admin), w faviconach SVG/ICO, ikonach PWA (192/512) i apple-touch-icon panelu i admina.
+- Paski w kolorach logo (pasek czytania artykułu, pager bloga, pasek postępu kreatora sklepu) dostały nowy gradient.
+
 ## Wycofane: menu „Integracje” i „Platforma” na landingu (2026-12-07)
 
 - Na prośbę właściciela usunięto oba rozwijane menu w nagłówku, strony `/integracje`, `/integracje/<slug>`, `/platforma` i `/platforma/<slug>`, ich zrzuty ekranu, trasy w panelu i wpisy w mapie strony.

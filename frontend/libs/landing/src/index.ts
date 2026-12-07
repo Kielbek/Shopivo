@@ -378,7 +378,7 @@ function noFeeOf(d: LandingData): boolean {
   return !!d.plans?.plans.length && d.plans.plans.every((p) => Number(p.entitlements['fees.transaction_bps'] ?? 0) === 0);
 }
 
-const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo — strona główna"><span class="mark" aria-hidden="true"></span><span aria-hidden="true">sklepo.</span></a>`;
+const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo — strona główna"><span class="mark" aria-hidden="true"></span><span aria-hidden="true">sklepo<span class="dot">.</span></span></a>`;
 
 function siteHeader(d: LandingData, page: LandingPage, readingBar = false): string {
   const panel = esc(d.panelUrl);
