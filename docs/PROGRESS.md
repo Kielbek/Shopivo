@@ -1406,6 +1406,7 @@ dużym ruchem może kosztować więcej, niż płaci?” rozwiązane limitami jak
   - Strona pod panelem się nie przewija. Wszystko działa na `<details>`, także w panelu (shadow root, bez skryptu strony).
 - **Linki tylko do istniejących miejsc:** z projektu wypadły `/o-nas`, `/platforma`, `/integracje`, „Zrównoważony rozwój” i „Domeny” (własna domena jest dopiero przygotowywana). Zamiast nich są sekcje strony głównej, `/szablony`, `/blog`, `/kontakt` i artykuł o przenosinach sklepu. „Domeny” zastąpiły „Branże”.
 - Rozmiary zmniejszone do skali reszty strony: nagłówek 72 px (64 px na tablecie i telefonie), linki 14 px, przycisk 42 px. Szerokość jest taka sama jak treść strony (1240 px), a nic nie rośnie na dużych ekranach. Karty mają mniejsze teksty, ikony i zdjęcia (250 px).
+- Ikony w menu są te same co w nawigacji panelu: zaokrąglone Hugeicons (stroke-rounded, MIT), brane z `shared-ui/nav-icon-paths.ts`.
 - Zdjęcia kart są w `libs/landing/assets/menu`. Logo jest SVG z kodu, nie obrazek z projektu.
 - Test `landing.spec.ts` sprawdza każdy link w nagłówku (kotwice muszą istnieć na stronie) i obecność plików zdjęć.
 

@@ -62,7 +62,7 @@ p{font-size:17px;line-height:1.6;color:var(--muted)}
 .mega p,.drawer p{color:#111}
 .m-lead{font-size:19px;line-height:1.25;letter-spacing:-.4px;font-weight:700;margin:0 0 14px}
 .m-item{display:flex;align-items:flex-start;gap:11px;padding:9px 8px;border-radius:11px;transition:background .18s}
-.m-item svg{width:20px;height:20px;flex:none;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.m-item svg{width:20px;height:20px;flex:none;margin-top:1px;fill:currentColor}
 .m-item span{min-width:0}
 .m-item strong{display:block;font-size:14px;font-weight:600;line-height:1.25;letter-spacing:-.2px}
 .m-item small{display:block;color:#56565e;font-size:12.5px;line-height:1.35;margin-top:2px}

@@ -6,6 +6,7 @@
  * at /_sklepo/ by both apps).
  */
 import { Inline, parseRichText } from '@shopivo/shared-models';
+import { NAV_ICON_PATHS } from '../../shared-ui/src/lib/nav-icon-paths';
 
 export interface PriceView { interval: 'MONTH' | 'YEAR'; currency: string; amountMinor: number; monthlyAmountMinor: number; }
 export interface PlanView { code: string; name: string; description: string | null; trialDays: number; prices: PriceView[]; entitlements: Record<string, string>; }
@@ -382,24 +383,14 @@ const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo 
 
 type MenuItem = { icon: string; title: string; text: string; href: string };
 
-/** Line icons of the header menus (24×24, stroked). */
+/** Icons of the header menus: the same rounded Hugeicons glyphs as the merchant panel's navigation (filled outlines, 24×24). */
+const menuIcon = (name: string) => (NAV_ICON_PATHS[name] ?? []).map((p) => `<path d="${p.d}"${p.r ? ` fill-rule="${p.r}" clip-rule="${p.r}"` : ''}/>`).join('');
 const MENU_ICON = {
-  spark: '<path d="m12 2 3 3 4 .5.5 4 2.5 3-2.5 3-.5 4-4 .5-3 3-3-3-4-.5-.5-4-2.5-3 2.5-3 .5-4 4-.5z"/><circle cx="12" cy="12" r="3"/>',
-  book: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2"/><path d="M20 4v14h-6"/>',
-  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
-  store: '<path d="M3 9l2-5h14l2 5v3a3 3 0 0 1-5 2 3 3 0 0 1-4 0 3 3 0 0 1-4 0 3 3 0 0 1-5-2zM5 15v6h14v-6"/>',
-  layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M10 9v12"/>',
-  edit: '<path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M10 14l1-4 8-8 3 3-8 8z"/>',
-  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-  cart: '<path d="M2 3h3l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>',
-  box: '<path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9"/>',
-  people: '<circle cx="9" cy="7" r="3"/><path d="M2 20v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6M22 20v-3a6 6 0 0 0-4-6"/>',
-  card: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 15h4"/>',
-  bars: '<path d="M4 20v-5M9 20V9M14 20V5M19 20V2"/>',
-  tag: '<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/>',
-  plug: '<path d="M8 3v6M16 3v6M5 9h14v3a7 7 0 0 1-14 0zM12 19v3"/>',
-  chart: '<path d="M3 3v18h18M7 16l5-6 4 3 5-7"/>',
-} as const;
+  spark: menuIcon('star'), book: menuIcon('help'), chat: menuIcon('mail'),
+  store: menuIcon('store'), layout: menuIcon('pages'), edit: menuIcon('appearance'), grid: menuIcon('categories'),
+  cart: menuIcon('orders'), box: menuIcon('products'), people: menuIcon('users'), card: menuIcon('payments'),
+  bars: menuIcon('marketing'), tag: menuIcon('discount'), plug: menuIcon('integrations'), chart: menuIcon('analytics'),
+};
 
 function menuItem(i: MenuItem): string {
   return `<a class="m-item" href="${i.href}"><svg viewBox="0 0 24 24" aria-hidden="true">${i.icon}</svg><span><strong>${esc(i.title)}</strong><small>${esc(i.text)}</small></span></a>`;
