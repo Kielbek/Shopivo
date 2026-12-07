@@ -6,11 +6,6 @@
  * at /_sklepo/ by both apps).
  */
 import { Inline, parseRichText } from '@shopivo/shared-models';
-import { GUIDE_GROUPS, GUIDE_SECTIONS, INTEGRATION_GUIDES, IntegrationGuide, guideBySlug } from './integrations';
-import { FEATURE_GROUPS, PLATFORM_FEATURES, PlatformFeature, featureBySlug } from './platform';
-
-export * from './integrations';
-export * from './platform';
 
 export interface PriceView { interval: 'MONTH' | 'YEAR'; currency: string; amountMinor: number; monthlyAmountMinor: number; }
 export interface PlanView { code: string; name: string; description: string | null; trialDays: number; prices: PriceView[]; entitlements: Record<string, string>; }
@@ -314,8 +309,7 @@ export function landingBody(d: LandingData): string {
   <div class="editor"><b>SEO produktu</b><label>Tytuł strony</label><div class="field">Krem nawilżający z kwasem hialuronowym</div><label>Opis</label><div class="field">Lekka formuła na co dzień. Sprawdź skład…</div></div></div></div></section>
 
 <section class="section soft" id="integracje"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Integracje</span><h2>Połącz narzędzia.<br>Uprość codzienność.</h2>
-  <p>Płatności, kurierzy, marketplace'y, księgowość i marketing — podłączasz je w panelu, a dane dostępowe przechowujemy zaszyfrowane.</p></div>
-  <a class="btn out" href="/integracje">Instrukcje krok po kroku ${ARROW}</a></div>
+  <p>Płatności, kurierzy, marketplace'y, księgowość i marketing — podłączasz je w panelu, a dane dostępowe przechowujemy zaszyfrowane.</p></div></div>
   <ul class="sr">${WALL_LOGOS.map((l) => `<li>${esc(l.name)}</li>`).join('')}</ul>
   <div class="logo-wall" aria-hidden="true">${[0, 7, 14, 20].map((shift) => {
     const row = [...WALL_LOGOS.slice(shift), ...WALL_LOGOS.slice(0, shift)];
@@ -340,7 +334,7 @@ export function landingBody(d: LandingData): string {
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 25v-5a16 16 0 0 1 32 0v5M8 24H6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h7V24zm32 0h2a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7V24zM39 36v2a5 5 0 0 1-5 5h-7"/><rect x="21" y="40" width="7" height="5" rx="2"/></svg>
     <h3>Odpowiedzi, kiedy ich potrzebujesz</h3><p>Najczęstsze pytania o próbny okres, płatności, wysyłki, przepisy i własną domenę — w jednym miejscu.</p><a href="/faq">Centrum pomocy <span aria-hidden="true">↗</span></a></article>
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="15" height="15" rx="3"/><rect x="5" y="28" width="15" height="15" rx="3"/><rect x="28" y="28" width="15" height="15" rx="3"/><path d="M35.5 5v15M28 12.5h15"/></svg>
-    <h3>Twój sklep, Twoje narzędzia</h3><p>Płatności, kurierzy, marketplace'y, faktury i pliki produktowe podłączasz w panelu, bez programisty.</p><a href="/integracje">Poznaj integracje <span aria-hidden="true">↗</span></a></article>
+    <h3>Twój sklep, Twoje narzędzia</h3><p>Płatności, kurierzy, marketplace'y, faktury i pliki produktowe podłączasz w panelu, bez programisty.</p><a href="#integracje">Poznaj integracje <span aria-hidden="true">↗</span></a></article>
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12C18 6 10 6 4 9v29c7-3 14-2 20 3 6-5 13-6 20-3V9c-6-3-14-3-20 3zm0 0v29M10 17c3-1 6 0 9 2m-9 5c3-1 6 0 9 2m10-7c3-2 6-3 9-2m-9 9c3-2 6-3 9-2"/></svg>
     <h3>Podpowiedzi tam, gdzie pracujesz</h3><p>Opisy dla Google z podglądem wyniku, podpowiedzi wagi i wymiarów paczki, gotowe warianty dla Twojej branży.</p><a href="#seo">SEO i marketing <span aria-hidden="true">↗</span></a></article>
   <article><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="40" height="34" rx="4"/><path d="M4 16h40M10 11.5h.1m5 0h.1m5 0h.1M11 23h12v11H11zM29 24h8m-8 5h8m-8 5h5"/></svg>
@@ -359,14 +353,10 @@ ${siteFooter(d, 'home')}`;
 // ---------------------------------------------------------------------------------------------- shared parts
 
 /** The site's pages. On the home page section links stay "#…"; on the others they lead back to "/#…". */
-export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'faq' | 'integracje' | 'integracja' | 'platforma' | 'funkcja';
+export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'faq';
 
 /** Title and description of each sub-page (the home page has LANDING_TITLE / LANDING_DESCRIPTION). */
-export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul' | 'integracja' | 'funkcja'>, { title: string; description: string }> = {
-  platforma: { title: 'Możliwości platformy — edytor, sprzedaż, promocje i SEO | Sklepo',
-    description: 'Co potrafi Sklepo: edytor wyglądu i szablony, produkty i magazyn, zamówienia i wysyłki, zwroty, klienci i opinie, promocje z Omnibusem, SEO i raporty sprzedaży.' },
-  integracje: { title: 'Integracje — płatności, kurierzy, Allegro i faktury | Sklepo',
-    description: 'Integracje Sklepo: Stripe, Przelewy24, PayU, Tpay, InPost, Furgonetka, Apaczka, Allegro, BaseLinker, Fakturownia, Google Zakupy, Meta i Ceneo — z instrukcją krok po kroku.' },
+export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title: string; description: string }> = {
   szablony: { title: 'Szablony sklepów internetowych | Sklepo',
     description: 'Szablony sklepów Sklepo: gotowe układy dla różnych branż z edytorem wyglądu, kolorami i podglądem na telefonie. Dostępne w każdym planie.' },
   blog: { title: 'Blog e-commerce — poradniki o sprzedaży online | Sklepo',
@@ -394,11 +384,10 @@ function siteHeader(d: LandingData, page: LandingPage, readingBar = false): stri
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   const cur = (...p: LandingPage[]) => (p.includes(page) ? ' aria-current="page"' : '');
-  const link = (integrations: string, platform = `<a href="/platforma"${cur('platforma', 'funkcja')}>Platforma</a>`) => `${platform}<a href="/szablony"${cur('szablony')}>Szablony</a>${integrations}<a href="/cennik"${cur('cennik')}>Cennik</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>`;
-  const links = link(`<a href="/integracje"${cur('integracje', 'integracja')}>Integracje</a>`);
+  const links = `<a href="${s}#platforma">Platforma</a><a href="/szablony"${cur('szablony')}>Szablony</a><a href="${s}#integracje">Integracje</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>`;
   return `<a class="skip" href="#main">Przejdź do treści</a>
 <header class="nav"><div class="wrap navin">${brand()}
-  <nav class="navlinks" aria-label="Menu główne">${link(integrationsMenu(cur('integracje', 'integracja')), platformMenu(cur('platforma', 'funkcja')))}</nav>
+  <nav class="navlinks" aria-label="Menu główne">${links}</nav>
   <details class="menu"><summary aria-label="Menu"><span aria-hidden="true">☰</span></summary>
     <nav class="menulinks" aria-label="Menu główne (telefon)">${links}${d.signedIn ? '' : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav>
   </details>
@@ -415,7 +404,7 @@ function siteFooter(d: LandingData, page: LandingPage): string {
   <div class="foottop"><div><h2>Twój biznes. Twoje możliwości.</h2><p>Stwórz własny sklep i rozwijaj sprzedaż online.</p></div>
     <a class="btn white" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div>
   <div class="footgrid"><div class="footintro">${brand(' light')}<p>Platforma e-commerce dla przedsiębiorców i marek, które chcą sprzedawać na własnych zasadach.</p></div>
-  <nav aria-label="Platforma"><h3>Platforma</h3><a href="/platforma/edytor-wygladu">Edytor wyglądu</a><a href="/platforma">Funkcjonalności</a><a href="/szablony">Szablony sklepów</a><a href="/platforma/seo-i-marketing">SEO i marketing</a><a href="/integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
+  <nav aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Kreator sklepów</a><a href="${s}#funkcje">Funkcjonalności</a><a href="/szablony">Szablony sklepów</a><a href="${s}#seo">SEO i marketing</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
   <nav aria-label="Branże"><h3>Branże</h3>${INDUSTRIES.map((i) => `<a href="${s}#branza-${i.code}">${esc(i.name)}</a>`).join('')}</nav>
   <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="${s}#start">Jak zacząć</a><a href="/faq">Najczęstsze pytania</a><a href="/blog">Blog</a><a href="/kontakt">Kontakt</a></nav>
   <nav aria-label="Konto"><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav></div>
@@ -692,7 +681,7 @@ export function contactBody(d: ContactPageData): string {
   <div class="quick-items">
     <article>${ICONS.faq}<h3>Najczęstsze pytania</h3><p>Okres próbny, płatności, wysyłki, przepisy i domena.</p><a href="/faq">Przejdź do pytań <span aria-hidden="true">↗</span></a></article>
     <article>${ICONS.price}<h3>Cennik i plany</h3><p>Ceny, limity i szczegółowe porównanie funkcji planów.</p><a href="/cennik">Zobacz cennik <span aria-hidden="true">↗</span></a></article>
-    <article>${ICONS.grid}<h3>Możliwości platformy</h3><p>Edytor wyglądu, sprzedaż, SEO i integracje w jednym panelu.</p><a href="/platforma">Poznaj funkcje <span aria-hidden="true">↗</span></a></article>
+    <article>${ICONS.grid}<h3>Możliwości platformy</h3><p>Edytor wyglądu, sprzedaż, SEO i integracje w jednym panelu.</p><a href="/#funkcje">Poznaj funkcje <span aria-hidden="true">↗</span></a></article>
   </div></div></section>
 ${endCta(panel)}
 </main>
@@ -1142,188 +1131,4 @@ export function articleMissingBody(d: LandingData): string {
 <main id="main"><section class="pagehead"><div class="wrap"><span class="eyebrow">Blog Sklepo</span><h1>Nie znaleźliśmy<br>tego artykułu.</h1>
   <p>Mógł zostać przeniesiony albo jeszcze nie jest opublikowany.</p><div class="actions"><a class="btn" href="/blog">Wszystkie artykuły ${ARROW}</a></div></div></section></main>
 ${siteFooter(d, 'artykul')}`;
-}
-
-// ---------------------------------------------------------------------------------------------- /integracje
-
-const logoImg = (g: IntegrationGuide, cls = 'ilogo') => `<span class="${cls}"><img src="/_sklepo/brands/${g.logo}" alt="" loading="lazy"></span>`;
-
-/** **bold** in a guide's text → <b>; everything else escaped. */
-function guideText(t: string): string {
-  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-}
-
-interface MegaItem { href: string; title: string; line: string; icon: string; }
-interface MegaCard { href: string; img: string; pill: string; title: string; line: string; }
-
-/** A header link that opens a panel (hover or keyboard focus): columns of links, a closing link and two picture cards. */
-function megaMenu(label: string, href: string, current: string, cols: { title: string; items: MegaItem[] }[], all: { href: string; label: string }, cards: MegaCard[]): string {
-  return `<div class="navdrop"><a href="${href}" class="navdrop-link"${current}>${esc(label)}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></a>
-  <div class="mega"><div class="wrap mega-in">
-    <div class="mega-cols">${cols.map((c) => `<div class="mega-col"><h3>${esc(c.title)}</h3><ul>${c.items.map((i) => `<li><a href="${i.href}">${i.icon}<span><b>${esc(i.title)}</b><small>${esc(i.line)}</small></span></a></li>`).join('')}</ul></div>`).join('')}<a class="mega-all" href="${all.href}">${esc(all.label)} <span aria-hidden="true">→</span></a></div>
-    <div class="mega-cards">${cards.map((c) => `<a class="mega-card" href="${c.href}"><img src="${c.img}" alt="" loading="lazy"><span class="mega-pill">${esc(c.pill)}</span><span class="mega-card-copy"><b>${esc(c.title)}</b><small>${esc(c.line)}</small></span></a>`).join('')}</div></div></div></div>`;
-}
-
-const MEGA_ICON = (path: string) => `<span class="mlogo micon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></span>`;
-
-/** The header's "Platforma": every feature page, plus templates and integrations. */
-function platformMenu(current: string): string {
-  return megaMenu('Platforma', '/platforma', current, FEATURE_GROUPS.map((g) => ({ title: g.label,
-    items: [
-      ...PLATFORM_FEATURES.filter((f) => f.group === g.code).map((f) => ({ href: `/platforma/${f.slug}`, title: f.name, line: f.menu, icon: MEGA_ICON(f.icon) })),
-      ...(g.code === 'design' ? [{ href: '/szablony', title: 'Szablony sklepów', line: 'Gotowe układy z przykładowymi produktami', icon: MEGA_ICON('M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z') }] : []),
-      ...(g.code === 'grow' ? [{ href: '/integracje', title: 'Integracje', line: 'Płatności, kurierzy, Allegro i faktury', icon: MEGA_ICON('M8 3v4M16 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4') }] : []),
-    ] })),
-  { href: '/platforma', label: 'Wszystkie możliwości platformy' }, [
-    { href: '/platforma/zamowienia-i-wysylka', img: '/_sklepo/dashboard.webp', pill: 'Zobacz panel', title: 'Cała sprzedaż w jednym miejscu', line: 'Zamówienia i wysyłki także na telefonie' },
-    { href: '/faq', img: '/_sklepo/blog/start.webp', pill: 'Pomoc', title: 'Centrum pomocy', line: 'Odpowiedzi na najczęstsze pytania' },
-  ]);
-}
-
-/** The header's "Integracje": a link to /integracje that opens a panel with every integration. */
-function integrationsMenu(current: string): string {
-  return megaMenu('Integracje', '/integracje', current, GUIDE_GROUPS.map((g) => ({ title: g.label,
-    items: INTEGRATION_GUIDES.filter((i) => i.group === g.code).map((i) => ({ href: `/integracje/${i.slug}`, title: i.name, line: i.menu, icon: logoImg(i, 'mlogo') })) })),
-  { href: '/integracje', label: 'Wszystkie integracje i instrukcje' }, [
-    { href: '/szablony', img: '/_sklepo/builder.webp', pill: 'Zainspiruj się', title: 'Szablony sklepów', line: 'Gotowe układy z edytorem wyglądu' },
-    { href: '/blog', img: '/_sklepo/blog/otwarcie-sklepu.webp', pill: 'Poradniki', title: 'Blog Sklepo', line: 'Płatności, wysyłka i sprzedaż krok po kroku' },
-  ]);
-}
-
-function guideCard(g: IntegrationGuide): string {
-  return `<a class="icard" href="/integracje/${g.slug}">${logoImg(g)}<span class="icard-kind">${esc(g.kind)}</span><h3>${esc(g.name)}</h3><p>${esc(g.summary)}</p>
-  <span class="icard-meta">${esc(g.method)} · ${esc(g.time)}</span><span class="more">Instrukcja krok po kroku ${ARROW}</span></a>`;
-}
-
-/** /integracje: every integration, by kind, each leading to its guide. */
-export function integrationsBody(d: LandingData): string {
-  const panel = esc(d.panelUrl);
-  return `${siteHeader(d, 'integracje')}
-<main id="main">
-<section class="pagehead"><div class="wrap pagehead-grid"><div><span class="eyebrow">Integracje</span><h1>Połącz sklep<br>z narzędziami.</h1>
-  <p>Płatności, kurierzy, marketplace'y, faktury i marketing. Każda integracja ma instrukcję krok po kroku: co przygotować, gdzie znaleźć klucze i co kliknąć w panelu.</p></div>
-  <p class="pagehead-note">Wszystkie integracje są dostępne w panelu sklepu, w zakładce <b>Integracje</b>. Klucze zapisujemy zaszyfrowane i nigdy ich nie pokazujemy.</p></div></section>
-${GUIDE_SECTIONS.map((k) => {
-    const list = INTEGRATION_GUIDES.filter((g) => k.kinds.includes(g.kind));
-    return list.length ? `<section class="section iset" id="${k.id}" aria-labelledby="k-${k.id}"><div class="wrap"><h2 id="k-${k.id}">${esc(k.label)}</h2><div class="icards four">${list.map(guideCard).join('')}</div></div></section>` : '';
-  }).join('')}
-${endCta(panel)}
-</main>
-${siteFooter(d, 'integracje')}`;
-}
-
-/** /integracje/<slug>: one integration's guide. */
-export function integrationBody(d: LandingData & { slug: string }): string {
-  const g = guideBySlug(d.slug);
-  if (!g) return integrationMissingBody(d);
-  const panel = esc(d.panelUrl);
-  const cta = d.signedIn ? `<a class="btn" href="${panel}/start">Połącz w panelu ${ARROW}</a>` : `<a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a>`;
-  const others = INTEGRATION_GUIDES.filter((o) => o.slug !== g.slug && o.kind === g.kind).concat(INTEGRATION_GUIDES.filter((o) => o.kind !== g.kind && o.group === g.group)).slice(0, 3);
-  return `${siteHeader(d, 'integracja')}
-<main id="main">
-<header class="article-head ihead"><div class="wrap">
-  <nav class="crumbs" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><a href="/integracje">Integracje</a><span aria-hidden="true">/</span><span>${esc(g.name)}</span></nav>
-  <div class="ihead-grid"><div>${logoImg(g, 'ilogo big')}<span class="eyebrow">${esc(g.kind)} · Instrukcja krok po kroku</span><h1>${esc(g.name)}</h1><p class="lead">${esc(g.summary)}</p>
-    <div class="actions">${cta}<a class="btn out" href="${esc(g.website)}" target="_blank" rel="noopener">Strona ${esc(g.name)} ${ARROW}</a></div></div>
-  <dl class="ifacts"><div><dt>Jak się łączy</dt><dd>${esc(g.method)}</dd></div><div><dt>Ile to trwa</dt><dd>${esc(g.time)}</dd></div><div><dt>Gdzie w panelu</dt><dd>Integracje → ${esc(g.name)}</dd></div></dl></div>
-</div></header>
-<div class="wrap iguide">
-  <div>
-    <h2>Jak połączyć ${esc(g.name)}</h2>
-    <ol class="isteps">${g.steps.map((st, i) => `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><div><span class="where ${st.where}">${st.where === 'sklepo' ? 'W panelu Sklepo' : `W panelu ${esc(g.name)}`}</span><h3>${esc(st.title)}</h3><p>${guideText(st.text)}</p></div></li>`).join('')}</ol>
-    ${g.shot ? `<figure class="ishot"><img src="/_sklepo/integracje/${g.slug}.webp" alt="Integracja ${esc(g.name)} w panelu Sklepo" loading="lazy"><figcaption>Tak wygląda integracja ${esc(g.name)} w panelu Sklepo.</figcaption></figure>` : ''}
-    ${g.tips.length ? `<div class="itips"><h2>Dobrze wiedzieć</h2><ul>${g.tips.map((t) => `<li>${guideText(t)}</li>`).join('')}</ul></div>` : ''}
-  </div>
-  <aside class="iside">
-    <section><h3>Co przygotować</h3><ul>${g.requires.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>
-    <section><h3>Co zyskujesz</h3><ul class="ok">${g.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>
-  </aside>
-</div>
-${others.length ? `<section class="section soft"><div class="wrap"><div class="headrow"><h2>Inne integracje.</h2><a class="btn out" href="/integracje">Wszystkie integracje ${ARROW}</a></div>
-  <div class="icards">${others.map(guideCard).join('')}</div></div></section>` : ''}
-${endCta(panel)}
-</main>
-${siteFooter(d, 'integracja')}`;
-}
-
-/** An address under /integracje with no integration. */
-export function integrationMissingBody(d: LandingData): string {
-  return `${siteHeader(d, 'integracja')}
-<main id="main"><section class="pagehead"><div class="wrap"><span class="eyebrow">Integracje</span><h1>Nie znaleźliśmy<br>tej integracji.</h1>
-  <p>Zobacz listę integracji, które możesz podłączyć w panelu sklepu.</p><div class="actions"><a class="btn" href="/integracje">Wszystkie integracje ${ARROW}</a></div></div></section></main>
-${siteFooter(d, 'integracja')}`;
-}
-
-/** Title and description of an integration's guide. */
-export function integrationMeta(slug: string): { title: string; description: string } {
-  const g = guideBySlug(slug);
-  return g ? { title: `${g.name} — integracja krok po kroku | Sklepo`, description: `Jak połączyć ${g.name} ze sklepem Sklepo: ${g.summary}` }
-    : { title: 'Nie znaleziono integracji | Sklepo', description: '' };
-}
-
-// ---------------------------------------------------------------------------------------------- /platforma
-
-const featureIcon = (f: PlatformFeature, cls = 'ficon') => `<span class="${cls}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.icon}"/></svg></span>`;
-
-function featureCard(f: PlatformFeature): string {
-  return `<a class="icard fcard" href="/platforma/${f.slug}">${featureIcon(f)}<h3>${esc(f.name)}</h3><p>${esc(f.lead)}</p><span class="more">Zobacz, jak działa ${ARROW}</span></a>`;
-}
-
-/** /platforma: every area of the platform. */
-export function platformBody(d: LandingData): string {
-  const panel = esc(d.panelUrl);
-  return `${siteHeader(d, 'platforma')}
-<main id="main">
-<section class="pagehead"><div class="wrap pagehead-grid"><div><span class="eyebrow">Platforma</span><h1>Wszystko, czego<br>potrzebuje sklep.</h1>
-  <p>Wygląd, produkty, zamówienia, wysyłki, zwroty, klienci, promocje i SEO — w jednym panelu, także na telefonie. Zobacz, jak działa każda część.</p>
-  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a><a class="btn out" href="/cennik">Cennik</a></div></div>
-  <p class="pagehead-note">Opisujemy tylko to, co działa dziś. Przy każdej funkcji znajdziesz też jej ograniczenia.</p></div></section>
-${FEATURE_GROUPS.map((g) => `<section class="section iset" id="${g.code}" aria-labelledby="g-${g.code}"><div class="wrap"><h2 id="g-${g.code}">${esc(g.label)}</h2>
-  <div class="icards">${PLATFORM_FEATURES.filter((f) => f.group === g.code).map(featureCard).join('')}${g.code === 'design'
-    ? `<a class="icard fcard" href="/szablony"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg></span><h3>Szablony sklepów</h3><p>Gotowe układy dla różnych branż z podglądem sklepu — dostępne w każdym planie.</p><span class="more">Zobacz szablony ${ARROW}</span></a>` : ''}${g.code === 'grow'
-    ? `<a class="icard fcard" href="/integracje"><span class="ficon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M16 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/></svg></span><h3>Integracje</h3><p>Płatności, kurierzy, Allegro, BaseLinker, faktury i porównywarki — z instrukcją krok po kroku.</p><span class="more">Zobacz integracje ${ARROW}</span></a>` : ''}</div></div></section>`).join('')}
-${endCta(panel)}
-</main>
-${siteFooter(d, 'platforma')}`;
-}
-
-/** /platforma/<slug>: one area of the platform. */
-export function featureBody(d: LandingData & { slug: string }): string {
-  const f = featureBySlug(d.slug);
-  if (!f) return featureMissingBody(d);
-  const panel = esc(d.panelUrl);
-  const guides = f.integrations.map((slug) => guideBySlug(slug)).filter((g): g is IntegrationGuide => !!g);
-  const others = PLATFORM_FEATURES.filter((o) => o.slug !== f.slug && o.group === f.group).concat(PLATFORM_FEATURES.filter((o) => o.group !== f.group)).slice(0, 3);
-  return `${siteHeader(d, 'funkcja')}
-<main id="main">
-<header class="article-head fhead"><div class="wrap">
-  <nav class="crumbs" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><a href="/platforma">Platforma</a><span aria-hidden="true">/</span><span>${esc(f.name)}</span></nav>
-  <div class="fhead-grid${f.image ? '' : ' solo'}"><div>${featureIcon(f, 'ficon big')}<span class="eyebrow">${esc(f.eyebrow)}</span><h1>${esc(f.title)}</h1><p class="lead">${esc(f.lead)}</p>
-    <div class="actions"><a class="btn" href="${panel}${d.signedIn ? '/start' : '/rejestracja'}">${d.signedIn ? 'Przejdź do panelu' : 'Załóż sklep'} ${ARROW}</a><a class="btn out" href="/cennik">Zobacz cennik</a></div></div>
-  ${f.image ? `<div class="fvisual"><img src="${f.image.src}" width="${f.image.width}" height="${f.image.height}" alt="${esc(f.image.alt)}"></div>` : ''}</div>
-</div></header>
-<section class="section fpoints-sec"><div class="wrap"><h2>Co dostajesz.</h2>
-  <div class="fpoints">${f.points.map((p) => `<article><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></article>`).join('')}</div></div></section>
-<section class="section soft"><div class="wrap steps"><div><span class="eyebrow">Jak to działa</span><h2>${esc(f.name)}<br>w czterech krokach.</h2>
-  ${f.limits.length ? `<div class="flimits"><b>Dobrze wiedzieć</b><ul>${f.limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}</div>
-  <ol class="steplist">${f.steps.map((st, i) => `<li class="step"><span class="num">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p></div></li>`).join('')}</ol></div></section>
-${guides.length ? `<section class="section"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Integracje</span><h2>Połącz z narzędziami.</h2></div><a class="btn out" href="/integracje">Wszystkie integracje ${ARROW}</a></div>
-  <div class="iminis">${guides.map((g) => `<a class="imini" href="/integracje/${g.slug}">${logoImg(g, 'mlogo')}<span><b>${esc(g.name)}</b><small>${esc(g.menu)}</small></span></a>`).join('')}</div></div></section>` : ''}
-<section class="section soft"><div class="wrap"><div class="headrow"><h2>Zobacz też.</h2><a class="btn out" href="/platforma">Wszystkie możliwości ${ARROW}</a></div>
-  <div class="icards">${others.map(featureCard).join('')}</div></div></section>
-${endCta(panel)}
-</main>
-${siteFooter(d, 'funkcja')}`;
-}
-
-export function featureMissingBody(d: LandingData): string {
-  return `${siteHeader(d, 'funkcja')}
-<main id="main"><section class="pagehead"><div class="wrap"><span class="eyebrow">Platforma</span><h1>Nie znaleźliśmy<br>tej strony.</h1>
-  <p>Zobacz wszystkie możliwości platformy.</p><div class="actions"><a class="btn" href="/platforma">Możliwości platformy ${ARROW}</a></div></div></section></main>
-${siteFooter(d, 'funkcja')}`;
-}
-
-export function featureMeta(slug: string): { title: string; description: string } {
-  const f = featureBySlug(slug);
-  return f ? { title: `${f.name} — możliwości platformy | Sklepo`, description: f.lead } : { title: 'Nie znaleziono strony | Sklepo', description: '' };
 }

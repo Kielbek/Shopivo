@@ -22,14 +22,6 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
-## Landing: menu „Integracje” i instrukcje krok po kroku (2026-12-06)
-
-- Po najechaniu (lub fokusie klawiatury) na „Integracje” w nagłówku rozwija się panel z każdą integracją, jaką ma panel, w trzech kolumnach: płatności i faktury, wysyłka i klienci, sprzedaż i marketing. Każda pozycja ma logo i jedno zdanie. Po prawej są dwie karty: szablony i blog. Strona pod panelem jest przyciemniona. Na telefonie zostaje zwykły link.
-- Nowe strony `/integracje` (karty w grupach) i `/integracje/<slug>` (instrukcja) działają w SSR i w panelu, są w mapie strony, a nieznany adres dostaje 404 i `noindex`. Instrukcja zawiera kroki oznaczone „W panelu Sklepo” / „W panelu <dostawca>”, „Co przygotować”, „Co zyskujesz”, „Dobrze wiedzieć”, sposób łączenia i czas oraz inne integracje z tej grupy.
-- Treść jest w `libs/landing/src/integrations.ts`. Ścieżki u dostawców są te same, które podają formularze panelu. Test panelu pilnuje, żeby lista instrukcji była równa katalogowi integracji panelu.
-- Prawdziwe zrzuty panelu Sklepo dla 7 integracji z formularzem kluczy (Przelewy24, PayU, Tpay, InPost, Apaczka, BaseLinker, Fakturownia) są w `assets/integracje/*.webp`. Stripe, Allegro i Furgonetka lokalnie pokazują tylko stan „wymaga konfiguracji platformy”, a feedy pokazują adres localhost, więc ich zrzuty pominąłem. Zrzutów z paneli dostawców nie ma (brak kont). Dodaje się je jako plik + `shot`.
-- Testy: storefront 50/50 (menu, strony, 404, mapa strony, pliki logo i zrzutów), panel 102/102. Buildy są czyste. Sprawdzone w przeglądarce: menu, lista, instrukcja i widok telefonu.
-
 ## Kreator „Nowy sklep” po zalogowaniu w kolorach marki (2026-12-06)
 
 - Kreator tworzenia sklepu (`/nowy-sklep`) i wybór sklepu nie używają już zielonego akcentu. Używają tego samego fioletu co artykuły bloga (`#8b2cf5`, aktywny punkt spisu treści). Zmienne `primary`, `neon` i `success` są nadpisane tylko w tych dwóch widokach, w `apps/merchant-dashboard/src/styles.css`.
@@ -1400,22 +1392,11 @@ dużym ruchem może kosztować więcej, niż płaci?” rozwiązane limitami jak
 - Wyszukiwanie sklepów w panelu admina bez filtra → `500` (nietypowany `NULL` w JPQL) → poprawione + test regresyjny.
 - Kolejność tras w panelu (`/` nie przekierowywał do logowania) → poprawione.
 
-## Menu „Platforma” i strony funkcji (2026-12-06)
+## Wycofane: menu „Integracje” i „Platforma” na landingu (2026-12-07)
 
-- Rozwijane menu „Platforma” w nagłówku landingu, w tym samym stylu co menu „Integracje”. Ma trzy kolumny: „Zaprojektuj sklep”, „Prowadź sprzedaż” i „Rozwijaj biznes”. Na telefonie zostaje zwykły link.
-- Nowa strona `/platforma` zbiera wszystkie funkcje. Do tego 8 stron funkcji `/platforma/:slug`:
-  - edytor wyglądu,
-  - produkty i magazyn,
-  - zamówienia i wysyłka,
-  - zwroty i reklamacje,
-  - klienci i opinie,
-  - promocje i rabaty,
-  - SEO i marketing,
-  - przegląd sprzedaży.
-- Każda strona funkcji opisuje tylko to, co działa dziś. Ma sekcję „Dobrze wiedzieć” z ograniczeniami i linki do pasujących instrukcji integracji.
-- 4 strony mają prawdziwe zrzuty panelu: produkty, promocje, zwroty, opinie. Pliki są w `libs/landing/assets/platforma`.
-- Nieznany slug zwraca 404 z noindex. Strony są w sitemapie. Te same trasy działają w panelu (`HomePage`). Linki w stopce prowadzą do nowych stron.
-- Testy w `landing.spec.ts`: menu, strona zbiorcza, każda strona funkcji (canonical, tytuł, ograniczenia, czy integracje i obrazy istnieją), 404, sitemap.
+- Na prośbę właściciela usunięto oba rozwijane menu w nagłówku, strony `/integracje`, `/integracje/<slug>`, `/platforma` i `/platforma/<slug>`, ich zrzuty ekranu, trasy w panelu i wpisy w mapie strony.
+- Nagłówek i stopka znowu prowadzą do sekcji strony głównej (`/#platforma`, `/#integracje`).
+- Kolory kreatora sklepu i test łączenia logowania przez Google zostały bez zmian.
 
 ## Redesign interfejsu (2026-11-25)
 
