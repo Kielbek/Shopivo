@@ -1392,6 +1392,22 @@ dużym ruchem może kosztować więcej, niż płaci?” rozwiązane limitami jak
 - Wyszukiwanie sklepów w panelu admina bez filtra → `500` (nietypowany `NULL` w JPQL) → poprawione + test regresyjny.
 - Kolejność tras w panelu (`/` nie przekierowywał do logowania) → poprawione.
 
+## Nowy nagłówek landingu wg projektu „sklepo-header-v5” (2026-12-07)
+
+- **Desktop (od 1024 px):** logo, wyśrodkowane „O nas”, „Produkty”, „Cennik”, gradientowa linia z dziubkiem pod otwartym menu oraz duże karty pod nią.
+  - „O nas”: krótki wstęp, 3 linki i 2 karty ze zdjęciami („Rozpocznij sprzedaż online”, „Przenieś swój sklep”).
+  - „Produkty”: 3 kolumny po 4 pozycje i 2 karty promo.
+  - Menu otwiera się po najechaniu albo fokusie klawiatury, bez skryptu. Skrypt tylko domyka kartę po kliknięciu linku, obsługuje Escape i dotyk.
+  - Od 1024 do 1199 px karty układają się w 2 kolumny, jak w projekcie.
+- **Tablet i telefon (poniżej 1024 px):** zamiast rozwijanego paska pod nagłówkiem, który w projekcie robił się bardzo długi, jest hamburger i panel na pełną wysokość ekranu.
+  - Rozwijane sekcje „O nas” i „Produkty”: pozycje w 2 kolumnach na tablecie, w 1 na telefonie, karty pod nimi.
+  - Linki Cennik, Szablony, Blog, Kontakt.
+  - Przyklejone na dole „Zaloguj się” i „Załóż sklep”.
+  - Strona pod panelem się nie przewija. Wszystko działa na `<details>`, także w panelu (shadow root, bez skryptu strony).
+- **Linki tylko do istniejących miejsc:** z projektu wypadły `/o-nas`, `/platforma`, `/integracje`, „Zrównoważony rozwój” i „Domeny” (własna domena jest dopiero przygotowywana). Zamiast nich są sekcje strony głównej, `/szablony`, `/blog`, `/kontakt` i artykuł o przenosinach sklepu. „Domeny” zastąpiły „Branże”.
+- Zdjęcia kart są w `libs/landing/assets/menu`. Logo jest SVG z kodu, nie obrazek z projektu.
+- Test `landing.spec.ts` sprawdza każdy link w nagłówku (kotwice muszą istnieć na stronie) i obecność plików zdjęć.
+
 ## Nowe logo Sklepo (2026-12-07)
 
 - Nowy znak: dwa zazębione, zaokrąglone kwadraty, różowy (#f514c4 → #ff4a66) i fioletowy (#6a28fa → #b74ff8), narysowane jako SVG. Napis „sklepo” z fioletową kropką (#9617ee).

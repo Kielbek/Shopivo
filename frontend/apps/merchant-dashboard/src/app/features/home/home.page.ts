@@ -141,7 +141,15 @@ export class HomePage {
     const a = path.find((el) => el instanceof HTMLAnchorElement) as HTMLAnchorElement | undefined;
     const href = a?.getAttribute('href');
     if (!a || !href) return;
+    // a link in the header: close the drawer and its sections, and let the card under "O nas"/"Produkty" fold away
+    a.closest('.hdr')?.querySelectorAll('details[open]').forEach((d) => d.removeAttribute('open'));
     a.closest('details')?.removeAttribute('open');
+    const drop = a.closest('.navdrop');
+    if (drop) {
+      drop.classList.add('shut');
+      drop.addEventListener('pointerleave', () => drop.classList.remove('shut'), { once: true });
+    }
+    a.blur();
     const form = this.root?.querySelector<HTMLFormElement>('form[data-contact]');
     if (a.dataset['topic'] && form) {
       // "Zapytaj o ofertę" and the like: pick the topic, stay on the page

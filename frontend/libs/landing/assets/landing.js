@@ -1,5 +1,31 @@
-// Closes the phone menu after a link in it is chosen (the menu itself works without scripts).
-document.querySelectorAll('.menulinks a').forEach((a) => a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')));
+// Header. The menus work without scripts (hover and keyboard focus on wide screens, <details> below 1024 px); this only
+// closes them after a link is chosen, lets a tap on "O nas"/"Produkty" toggle the card on touch screens, and closes on Escape.
+{
+  const header = document.querySelector('.hdr');
+  const drops = [...document.querySelectorAll('.navdrop')];
+  const closeAll = () => {
+    drops.forEach((d) => d.classList.remove('open'));
+    header?.querySelectorAll('details[open]').forEach((d) => d.removeAttribute('open'));
+  };
+  // after a link in a card is chosen the card folds away, even with the pointer still over it, until the pointer leaves
+  header?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => { closeAll(); a.closest('.navdrop')?.classList.add('shut'); a.blur(); }));
+  drops.forEach((d) => d.addEventListener('pointerleave', () => d.classList.remove('shut')));
+  drops.forEach((d) => d.addEventListener('pointerenter', () => drops.forEach((o) => o !== d && o.classList.remove('open'))));
+  drops.forEach((d) => d.querySelector('.navlink')?.addEventListener('click', (e) => {
+    const open = !d.classList.contains('open');
+    closeAll();
+    if (open) d.classList.add('open'); else e.currentTarget.blur();
+  }));
+  document.addEventListener('click', (e) => { if (!e.target.closest?.('.navdrop')) drops.forEach((d) => d.classList.remove('open')); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const inside = document.activeElement?.closest?.('.navdrop, .menu');
+    closeAll();
+    if (inside) (inside.querySelector('.navlink, summary'))?.focus();
+    if (document.activeElement?.classList.contains('navlink')) document.activeElement.blur();
+  });
+  matchMedia('(min-width:1024px)').addEventListener?.('change', closeAll);
+}
 
 // Contact form (/kontakt): sends to POST /api/v1/contact; Cloudflare Turnstile only where the platform has it on.
 (() => {

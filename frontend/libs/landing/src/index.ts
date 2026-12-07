@@ -380,20 +380,90 @@ function noFeeOf(d: LandingData): boolean {
 
 const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo — strona główna"><span class="mark" aria-hidden="true"></span><span aria-hidden="true">sklepo<span class="dot">.</span></span></a>`;
 
+type MenuItem = { icon: string; title: string; text: string; href: string };
+
+/** Line icons of the header menus (24×24, stroked). */
+const MENU_ICON = {
+  spark: '<path d="m12 2 3 3 4 .5.5 4 2.5 3-2.5 3-.5 4-4 .5-3 3-3-3-4-.5-.5-4-2.5-3 2.5-3 .5-4 4-.5z"/><circle cx="12" cy="12" r="3"/>',
+  book: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2"/><path d="M20 4v14h-6"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  store: '<path d="M3 9l2-5h14l2 5v3a3 3 0 0 1-5 2 3 3 0 0 1-4 0 3 3 0 0 1-4 0 3 3 0 0 1-5-2zM5 15v6h14v-6"/>',
+  layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M10 9v12"/>',
+  edit: '<path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M10 14l1-4 8-8 3 3-8 8z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  cart: '<path d="M2 3h3l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>',
+  box: '<path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9"/>',
+  people: '<circle cx="9" cy="7" r="3"/><path d="M2 20v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6M22 20v-3a6 6 0 0 0-4-6"/>',
+  card: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 15h4"/>',
+  bars: '<path d="M4 20v-5M9 20V9M14 20V5M19 20V2"/>',
+  tag: '<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/>',
+  plug: '<path d="M8 3v6M16 3v6M5 9h14v3a7 7 0 0 1-14 0zM12 19v3"/>',
+  chart: '<path d="M3 3v18h18M7 16l5-6 4 3 5-7"/>',
+} as const;
+
+function menuItem(i: MenuItem): string {
+  return `<a class="m-item" href="${i.href}"><svg viewBox="0 0 24 24" aria-hidden="true">${i.icon}</svg><span><strong>${esc(i.title)}</strong><small>${esc(i.text)}</small></span></a>`;
+}
+
+/**
+ * The header: "O nas" and "Produkty" open a large card under the gradient line (on hover or keyboard focus, no script
+ * needed), "Cennik" is a plain link. Below 1024 px the same content sits in a full-height drawer with folding sections.
+ * Every link leads to a page or a section that exists — no "about us" page, no custom domains yet (they are being prepared).
+ */
 function siteHeader(d: LandingData, page: LandingPage, readingBar = false): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   const cur = (...p: LandingPage[]) => (p.includes(page) ? ' aria-current="page"' : '');
-  const links = `<a href="${s}#platforma">Platforma</a><a href="/szablony"${cur('szablony')}>Szablony</a><a href="${s}#integracje">Integracje</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>`;
-  return `<a class="skip" href="#main">Przejdź do treści</a>
-<header class="nav"><div class="wrap navin">${brand()}
-  <nav class="navlinks" aria-label="Menu główne">${links}</nav>
-  <details class="menu"><summary aria-label="Menu"><span aria-hidden="true">☰</span></summary>
-    <nav class="menulinks" aria-label="Menu główne (telefon)">${links}${d.signedIn ? '' : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav>
-  </details>
-  <div class="navcta">${d.signedIn
+  const about: MenuItem[] = [
+    { icon: MENU_ICON.spark, title: 'Dlaczego sklepo.', text: 'Co dostajesz w jednym panelu', href: `${s}#platforma` },
+    { icon: MENU_ICON.book, title: 'Blog i poradniki', text: 'Praktycznie o sprzedaży online', href: '/blog' },
+    { icon: MENU_ICON.chat, title: 'Kontakt', text: 'Porozmawiaj z nami o swoim sklepie', href: '/kontakt' },
+  ];
+  const groups: { title: string; items: MenuItem[] }[] = [
+    { title: 'Twój sklep', items: [
+      { icon: MENU_ICON.store, title: 'Sklep internetowy', text: 'Koszyk, płatności i konto klienta', href: `${s}#platforma` },
+      { icon: MENU_ICON.layout, title: 'Szablony', text: 'Nowoczesne i gotowe do sprzedaży', href: '/szablony' },
+      { icon: MENU_ICON.edit, title: 'Kreator stron', text: 'Twórz i edytuj bez kodowania', href: `${s}#platforma` },
+      { icon: MENU_ICON.grid, title: 'Branże', text: 'Kategorie i warianty na start', href: `${s}#branze` },
+    ] },
+    { title: 'Sprzedaż i obsługa', items: [
+      { icon: MENU_ICON.cart, title: 'Zamówienia', text: 'Sprzedaż i wysyłki w jednym miejscu', href: `${s}#funkcje` },
+      { icon: MENU_ICON.box, title: 'Produkty i katalog', text: 'Warianty, zdjęcia i stany magazynu', href: `${s}#funkcje` },
+      { icon: MENU_ICON.people, title: 'Klienci', text: 'Konta, opinie i newsletter', href: `${s}#funkcje` },
+      { icon: MENU_ICON.card, title: 'Płatności', text: 'BLIK, karty i szybkie przelewy', href: `${s}#integracje` },
+    ] },
+    { title: 'Rozwój i marketing', items: [
+      { icon: MENU_ICON.bars, title: 'Marketing i SEO', text: 'Daj się znaleźć w Google', href: `${s}#seo` },
+      { icon: MENU_ICON.tag, title: 'Rabaty i promocje', text: 'Promocje czasowe i kody rabatowe', href: `${s}#funkcje` },
+      { icon: MENU_ICON.plug, title: 'Integracje', text: 'Połącz ulubione narzędzia', href: `${s}#integracje` },
+      { icon: MENU_ICON.chart, title: 'Analityka', text: 'Przegląd sprzedaży w panelu', href: `${s}#funkcje` },
+    ] },
+  ];
+  const photos = `<article class="m-photo m-start"><img src="/_sklepo/menu/start.webp" width="644" height="486" alt="" loading="lazy" decoding="async"><div class="m-copy"><p class="m-title">Rozpocznij<br>sprzedaż online</p><p>Załóż nowoczesny sklep<br>i rozwijaj swoją markę.</p><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></article>
+<article class="m-photo m-move"><img src="/_sklepo/menu/migration.webp" width="623" height="486" alt="" loading="lazy" decoding="async"><div class="m-copy"><p class="m-title">Przenieś<br>swój sklep</p><p>Przejdź do sklepo.<br>krok po kroku.</p><a class="btn white" href="/blog/jak-przeniesc-sklep-internetowy">Zobacz, jak to zrobić ${ARROW}</a></div></article>`;
+  const promos = `<a class="m-promo" href="${s}#funkcje"><img src="/_sklepo/menu/panel.webp" width="564" height="242" alt="" loading="lazy" decoding="async"><span class="m-copy"><strong>Poznaj wszystkie<br>możliwości sklepo.</strong><small>Zobacz, co zrobisz<br>w jednym panelu.</small><span class="m-go" aria-hidden="true">→</span></span></a>
+<a class="m-promo" href="${s}#integracje"><img src="/_sklepo/menu/integrations.webp" width="564" height="241" alt="" loading="lazy" decoding="async"><span class="m-copy"><strong>Integracje, które<br>dają więcej</strong><small>Płatności, kurierzy, Allegro<br>i księgowość w panelu.</small><span class="m-go" aria-hidden="true">→</span></span></a>`;
+  const chev = '<i class="chev" aria-hidden="true"></i>';
+  const account = d.signedIn
     ? `<a class="btn" href="${panel}/start">Przejdź do panelu ${ARROW}</a>`
-    : `<a class="login" href="${panel}/logowanie">Zaloguj się</a><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a>`}</div>
+    : `<a class="login" href="${panel}/logowanie">Zaloguj się</a><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a>`;
+  return `<a class="skip" href="#main">Przejdź do treści</a>
+<header class="nav hdr"><div class="navin">${brand()}
+  <nav class="navlinks" aria-label="Menu główne">
+    <div class="navdrop"><button type="button" class="navlink" aria-haspopup="true" aria-controls="mega-onas">O nas ${chev}</button>
+      <div class="mega" id="mega-onas"><div class="mega-in about"><section class="m-intro"><p class="m-h">Poznaj sklepo.</p><p class="m-lead">Zobacz, jak pomagamy sprzedawać online.</p>${about.map(menuItem).join('')}</section>${photos}</div></div></div>
+    <div class="navdrop"><button type="button" class="navlink" aria-haspopup="true" aria-controls="mega-produkty">Produkty ${chev}</button>
+      <div class="mega" id="mega-produkty"><div class="mega-in products">${groups.map((g) => `<section><p class="m-h">${g.title}</p>${g.items.map(menuItem).join('')}</section>`).join('')}<aside class="m-side">${promos}</aside></div></div></div>
+    <a class="navlink" href="/cennik"${cur('cennik')}>Cennik</a>
+  </nav>
+  <div class="navcta">${account}</div>
+  <details class="menu"><summary aria-label="Menu"><span class="burger" aria-hidden="true"></span></summary>
+    <div class="drawer">
+      <details class="acc"><summary>O nas ${chev}</summary><div class="acc-in"><div class="m-items">${about.map(menuItem).join('')}</div><div class="m-cards">${photos}</div></div></details>
+      <details class="acc"><summary>Produkty ${chev}</summary><div class="acc-in">${groups.map((g) => `<p class="m-h">${g.title}</p><div class="m-items">${g.items.map(menuItem).join('')}</div>`).join('')}<div class="m-cards">${promos}</div></div></details>
+      <a class="dlink" href="/cennik"${cur('cennik')}>Cennik</a><a class="dlink" href="/szablony"${cur('szablony')}>Szablony</a><a class="dlink" href="/blog"${cur('blog', 'artykul')}>Blog</a><a class="dlink" href="/kontakt"${cur('kontakt')}>Kontakt</a>
+      <div class="dcta">${d.signedIn ? account : `<a class="btn out" href="${panel}/logowanie">Zaloguj się</a><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a>`}</div>
+    </div></details>
 </div>${readingBar ? '<div class="read-bar" aria-hidden="true"><span data-read-bar></span></div>' : ''}</header>`;
 }
 
