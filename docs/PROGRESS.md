@@ -1583,3 +1583,12 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
   - zgoda nie linkuje do regulaminu ani polityki prywatności, bo platforma nie ma jeszcze takich stron;
   - przycisk Google pokazuje się tylko wtedy, gdy dostawca jest skonfigurowany.
 - Testy: panel 102/102, `ng build merchant-dashboard` OK. Sprawdzone zrzuty przy szerokości 1440 i 390 px.
+
+## Kwadratowe ikony w sekcji „Integracje” i wolniejsze przesuwanie (2026-12-08)
+
+- Ścianę logotypów na stronie głównej tworzy teraz 26 kwadratowych ikon w stylu aplikacji: kolor marki jako tło, znak marki na środku. Ikona wypełnia cały kafelek. Pliki są w `libs/landing/assets/integrations/*.webp` (160×160 px, razem ok. 108 kB).
+- Źródła ikon: glify z pakietu npm `simple-icons` 13.21.0 (Stripe, DPD, Apple Pay, Facebook, Instagram, Allegro) oraz logotypy pobrane wcześniej do `assets/brands`. Usunięte: małe wycinki z projektu (`assets/v18/brands`) i białe „chipy”.
+- Dodane: Visa i Mastercard (karty obsługują podłączeni operatorzy płatności).
+- Każdy z 4 rzędów ma własną kolejność ikon, więc rzędy się nie powtarzają.
+- Przesuwanie jest ok. 2,4 raza wolniejsze: rzędy 110–132 s zamiast 46–55 s, pasek haseł 60 s zamiast 35 s. Przy ustawieniu „ogranicz ruch” animacja jest nadal wyłączona.
+- Testy: storefront 50/50, panel 102/102, oba buildy OK. Sprawdzone zrzuty przy szerokości 1440 i 390 px, wszystkie ikony się ładują.

@@ -49,12 +49,12 @@ describe('platform landing page', () => {
     expect(html).toContain('Przelewy24, PayU, Tpay lub Stripe');
     // Logo wall: names for screen readers once, the moving tiles hidden from them, no "planned integrations" note
     expect(html).toContain('<li>Przelewy24</li>');
-    expect(html).toContain('<img src="/_sklepo/v18/brands/inpost.png"');
+    expect(html).toContain('<img src="/_sklepo/integrations/inpost.webp"');
     expect(html).toContain('<div class="v-integration-wall" aria-hidden="true">');
     expect(html.match(/class="v-integration-row /g)?.length).toBe(4);
     expect(html).not.toMatch(/planowanych|przykładow/i);
     // Every image the page uses is in the assets
-    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|v18|brands)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
+    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|v18|brands|integrations)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
     // Only pages and sections that exist: no about-us, help-centre or legal pages, no social profiles
     expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|polityka-cookies|o-nas|dokumentacja)"/);
     expect(html).not.toMatch(/sf-social|do podłączenia/);

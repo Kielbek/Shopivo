@@ -276,13 +276,14 @@ export interface LandingData {
   signedIn?: boolean;
 }
 
-const WALL_LOGOS: { name: string; icon?: string; file?: string }[] = [
-  { name: 'DHL', icon: 'dhl' }, { name: 'Instagram', icon: 'instagram' }, { name: 'PayU', file: 'payu.svg' }, { name: 'Google Pay', icon: 'google-pay' },
-  { name: 'DPD', icon: 'dpd' }, { name: 'BaseLinker', file: 'baselinker.svg' }, { name: 'Apple Pay', icon: 'apple-pay' }, { name: 'Facebook', icon: 'facebook' },
-  { name: 'Tpay', file: 'tpay.png' }, { name: 'Przelewy24', icon: 'przelewy24' }, { name: 'BLIK', icon: 'blik' }, { name: 'Furgonetka', file: 'furgonetka.svg' },
-  { name: 'UPS', icon: 'ups' }, { name: 'Allegro', icon: 'allegro' }, { name: 'Stripe', file: 'stripe.svg' }, { name: 'InPost', icon: 'inpost' },
-  { name: 'Ceneo', file: 'ceneo.svg' }, { name: 'FedEx', icon: 'fedex' }, { name: 'Fakturownia', file: 'fakturownia.svg' }, { name: 'ORLEN Paczka', icon: 'orlen-paczka' },
-  { name: 'Apaczka', file: 'apaczka.png' }, { name: 'GLS', file: 'gls.svg' }, { name: 'Google Zakupy', file: 'google-merchant.png' }, { name: 'Poczta Polska', file: 'poczta.svg' },
+const WALL_LOGOS: { name: string; icon: string }[] = [
+  { name: 'DHL', icon: 'dhl' }, { name: 'Instagram', icon: 'instagram' }, { name: 'PayU', icon: 'payu' }, { name: 'Google Pay', icon: 'google-pay' },
+  { name: 'DPD', icon: 'dpd' }, { name: 'BaseLinker', icon: 'baselinker' }, { name: 'Apple Pay', icon: 'apple-pay' }, { name: 'Facebook', icon: 'facebook' },
+  { name: 'Tpay', icon: 'tpay' }, { name: 'Przelewy24', icon: 'przelewy24' }, { name: 'BLIK', icon: 'blik' }, { name: 'Furgonetka', icon: 'furgonetka' },
+  { name: 'UPS', icon: 'ups' }, { name: 'Allegro', icon: 'allegro' }, { name: 'Stripe', icon: 'stripe' }, { name: 'InPost', icon: 'inpost' },
+  { name: 'Ceneo', icon: 'ceneo' }, { name: 'FedEx', icon: 'fedex' }, { name: 'Fakturownia', icon: 'fakturownia' }, { name: 'ORLEN Paczka', icon: 'orlen-paczka' },
+  { name: 'Apaczka', icon: 'apaczka' }, { name: 'Visa', icon: 'visa' }, { name: 'GLS', icon: 'gls' }, { name: 'Google Zakupy', icon: 'google-merchant' },
+  { name: 'Mastercard', icon: 'mastercard' }, { name: 'Poczta Polska', icon: 'poczta-polska' },
 ];
 
 /** The photos floating around the hero, with the line shown on hover (images: assets/v15/). */
@@ -323,8 +324,9 @@ export function landingBody(d: LandingData): string {
     ['0', 'Linii kodu potrzebnych do uruchomienia sklepu z gotowego szablonu.'],
     ['360°', 'Perspektywa na produkty, klientów i sprzedaż w jednym miejscu.'],
   ];
-  const rows = [0, 7, 14, 20].map((shift) => [...WALL_LOGOS.slice(shift), ...WALL_LOGOS.slice(0, shift)]);
-  const tiles = (row: typeof WALL_LOGOS) => row.map((l) => `<span class="v-integration-tile" title="${esc(l.name)}">${l.icon ? `<img src="/_sklepo/v18/brands/${l.icon}.png" alt="" loading="lazy" decoding="async">` : `<span class="v-integration-chip"><img src="/_sklepo/brands/${l.file}" alt="" loading="lazy" decoding="async"></span>`}</span>`).join('');
+  // Each row walks the list with its own step (coprime to its length), so no two rows show the same sequence
+  const rows = [1, 7, 11, 17].map((step) => WALL_LOGOS.map((_, k) => WALL_LOGOS[(k * step + step) % WALL_LOGOS.length]));
+  const tiles = (row: typeof WALL_LOGOS) => row.map((l) => `<span class="v-integration-tile" title="${esc(l.name)}"><img src="/_sklepo/integrations/${l.icon}.webp" alt="" width="160" height="160" loading="lazy" decoding="async"></span>`).join('');
   const words = ['Sklep online', 'Szablony', 'Płatności', 'Wysyłka', 'Promocje', 'SEO', 'Zwroty', 'Wyniki sprzedaży'];
   return `<div class="v15" id="top">${blackHeader(d, 'home')}<div class="vx">
 <main id="main">
