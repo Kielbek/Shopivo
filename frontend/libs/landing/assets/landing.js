@@ -33,6 +33,7 @@
   if (!form) return;
   const TEXT = {
     invalid: 'Uzupełnij imię, poprawny adres e-mail i wiadomość (co najmniej 10 znaków).',
+    consent: 'Zaznacz zgodę na wykorzystanie danych do odpowiedzi na wiadomość.',
     captcha: 'Potwierdź, że nie jesteś robotem.',
     sending: 'Wysyłamy wiadomość…',
     sent: 'Dziękujemy! Wiadomość dotarła do nas — odpowiemy na podany adres e-mail.',
@@ -41,7 +42,7 @@
   };
   const status = form.querySelector('.status');
   const button = form.querySelector('button[type=submit]');
-  const say = (text, kind) => { status.textContent = text; status.className = 'status' + (kind ? ' ' + kind : ''); };
+  const say = (text, kind) => { status.textContent = text; status.className = 'status v-ct-status' + (kind ? ' ' + kind : ''); };
   const captcha = { box: form.querySelector('[data-captcha]'), token: null, widget: null };
   if (captcha.box) {
     const s = document.createElement('script');
@@ -54,14 +55,29 @@
     s.onerror = () => { captcha.box.textContent = 'Nie udało się wczytać zabezpieczenia formularza. Odśwież stronę.'; };
     document.head.appendChild(s);
   }
-  // "Zapytaj o ofertę" and the like pick the form's topic without reloading the page.
-  document.querySelectorAll('a[data-topic]').forEach((a) => a.addEventListener('click', (e) => {
+  // The topics on the left pick the form's topic without reloading the page and follow the one chosen in the form;
+  // the counter under the message (the panel runs the same: startContact in @shopivo/landing).
+  const topics = [...document.querySelectorAll('a[data-topic]')];
+  const sync = () => topics.forEach((a) => (a.dataset.topic === form.elements.topic.value ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  const counter = document.querySelector('[data-contact-counter]');
+  const count = () => { if (counter) counter.textContent = form.elements.message.value.length + ' / ' + form.elements.message.maxLength; };
+  form.elements.message.addEventListener('input', count);
+  form.elements.topic.addEventListener('change', sync);
+  form.addEventListener('reset', () => setTimeout(() => { count(); sync(); }));
+  topics.forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
     form.elements.topic.value = a.dataset.topic;
+    sync();
     history.replaceState(null, '', '/kontakt?temat=' + a.dataset.topic + '#formularz');
     form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     form.elements.name.focus({ preventScroll: true });
   }));
+  // Company and store address are optional and go first in the message (same as contactMessage in @shopivo/landing).
+  const message = () => {
+    const f = form.elements;
+    const head = [f.company && f.company.value.trim() && 'Firma: ' + f.company.value.trim(), f.shop && f.shop.value.trim() && 'Adres sklepu: ' + f.shop.value.trim()].filter(Boolean).join('\n');
+    return head ? head + '\n\n' + f.message.value.trim() : f.message.value.trim();
+  };
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = form.elements;
@@ -72,13 +88,14 @@
       ok = ok && valid;
     }
     if (!ok) return say(TEXT.invalid, 'err');
+    if (f.acknowledge && !f.acknowledge.checked) return say(TEXT.consent, 'err');
     if (captcha.box && !captcha.token) return say(TEXT.captcha, 'err');
     button.disabled = true;
     say(TEXT.sending);
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'shopivo' };
     if (captcha.token) headers['X-Captcha-Token'] = captcha.token;
     fetch('/api/v1/contact', { method: 'POST', headers, credentials: 'same-origin',
-      body: JSON.stringify({ name: f.name.value, email: f.email.value, topic: f.topic.value, message: f.message.value, website: f.website.value }) })
+      body: JSON.stringify({ name: f.name.value, email: f.email.value, topic: f.topic.value, message: message(), website: f.website.value }) })
       .then(async (r) => {
         if (r.ok) {
           form.reset();
@@ -96,18 +113,21 @@
   });
 })();
 
-// Blog: search within the listed articles; "Kopiuj link" on an article.
+// Blog: search within the listed articles; "Kopiuj link" on an article. The panel runs the same (filterBlog).
+const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '');
 (() => {
   const search = document.querySelector('[data-blog-search]');
   if (search) {
-    // Searches every page of the list; an empty search brings back the current page and its pager.
-    const list = document.querySelector('.posts');
-    const posts = [...document.querySelectorAll('.posts .post')];
+    // Searches every page of the list; an empty search brings back the current page, its pager and count.
+    const list = document.querySelector('[data-current-page]');
+    const posts = [...document.querySelectorAll('[data-current-page] .v-bl-post')];
     const empty = document.querySelector('[data-blog-empty]');
     const pager = document.querySelector('[data-blog-pager]');
+    const count = document.querySelector('[data-blog-count]');
     const current = list && list.dataset.currentPage;
+    const word = (n) => (n === 1 ? 'artykuł' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'artykuły' : 'artykułów');
     search.addEventListener('input', () => {
-      const q = search.value.toLocaleLowerCase('pl').trim();
+      const q = searchText(search.value.trim());
       let shown = 0;
       posts.forEach((p) => {
         p.hidden = q ? !p.dataset.search.includes(q) : !!current && !!p.dataset.page && p.dataset.page !== current;
@@ -115,6 +135,7 @@
       });
       if (empty) empty.hidden = !q || shown > 0;
       if (pager) pager.hidden = !!q;
+      if (count) count.textContent = q ? (shown ? `Znaleziono ${shown} ${word(shown)}` : '') : count.dataset.all;
     });
   }
   const copy = document.querySelector('[data-copy-link]');
@@ -129,7 +150,7 @@
 // Article (/blog/…): reading progress under the header and in the table of contents, and the contents link of the
 // section being read (kept in view in a long list). The panel runs the same logic (trackReading in @shopivo/landing).
 (() => {
-  const prose = document.querySelector('.article .prose');
+  const prose = document.querySelector('[data-prose]');
   if (!prose) return;
   const bars = [...document.querySelectorAll('[data-read-bar]')];
   const pct = document.querySelector('[data-read-pct]');
@@ -166,33 +187,69 @@
   update();
 })();
 
-// Help centre (/faq): the search hides questions (and whole topics) that do not match. The panel runs the same logic
-// (filterFaq in @shopivo/landing).
+// Help centre (/faq): search (every word must match, diacritics ignored) with a clear button, "Rozwiń / Zwiń wszystkie",
+// the category of the topic being read and a link to one question (/faq#…) opening it. The panel runs the same logic
+// (startFaq in @shopivo/landing).
 (() => {
   const search = document.querySelector('[data-faq-search]');
   if (!search) return;
+  const items = [...document.querySelectorAll('[data-faq-item]')];
   const groups = [...document.querySelectorAll('[data-faq-group]')];
-  const topics = document.querySelector('[data-faq-topics]');
+  const cats = [...document.querySelectorAll('[data-faq-cat]')];
+  const expand = document.querySelector('[data-faq-expand]');
   const empty = document.querySelector('[data-faq-empty]');
+  const clearBtn = document.querySelector('[data-faq-clear]');
   const count = document.querySelector('[data-faq-count]');
-  const word = (n) => (n === 1 ? 'odpowiedź' : 'odpowiedzi');
-  search.addEventListener('input', () => {
-    const q = search.value.toLocaleLowerCase('pl').trim();
+  const nav = document.querySelector('.hdr');
+  const two = (n) => String(n).padStart(2, '0');
+  const questions = (n) => `${n} ${n === 1 ? 'pytanie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'pytania' : 'pytań'}`;
+  const syncExpand = () => {
+    if (!expand) return;
+    const visible = items.filter((d) => !d.hidden);
+    const all = visible.length > 0 && visible.every((d) => d.open);
+    expand.innerHTML = all ? 'Zwiń wszystkie <span aria-hidden="true">−</span>' : 'Rozwiń wszystkie <span aria-hidden="true">+</span>';
+    expand.disabled = !visible.length;
+  };
+  const mark = (id) => cats.forEach((a) => (a.dataset.faqCat === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  let frame = 0;
+  const highlight = () => {
+    frame = 0;
+    const visible = groups.filter((g) => !g.hidden);
+    const edge = (nav ? nav.getBoundingClientRect().height : 0) + 60;
+    let current = visible[0];
+    visible.forEach((g) => { if (g.getBoundingClientRect().top <= edge) current = g; });
+    mark(current && current.id);
+  };
+  const run = () => {
+    const words = searchText(search.value.trim()).split(/\s+/).filter(Boolean).map((w) => (w.length >= 6 ? w.slice(0, -2) : w));
     let shown = 0;
     groups.forEach((g) => {
       let inGroup = 0;
-      g.querySelectorAll('[data-faq-item]').forEach((it) => { it.hidden = !!q && !it.dataset.search.includes(q); if (!it.hidden) inGroup++; });
+      g.querySelectorAll('[data-faq-item]').forEach((it) => { it.hidden = !words.every((w) => it.dataset.search.includes(w)); if (!it.hidden) inGroup++; });
       g.hidden = inGroup === 0;
+      const n = g.querySelector('[data-faq-group-count]');
+      if (n) n.textContent = two(inGroup);
+      const cat = cats.find((a) => a.dataset.faqCat === g.id);
+      if (cat) cat.hidden = inGroup === 0;
       shown += inGroup;
     });
-    if (topics) topics.hidden = !!q;
     if (empty) empty.hidden = shown > 0;
-    if (count) count.textContent = q ? `Znalezione: ${shown} ${word(shown)}` : count.dataset.all;
-  });
-  // A link to one question (/faq#…) opens it.
+    if (clearBtn) clearBtn.hidden = !search.value;
+    if (count) count.textContent = words.length ? `${shown} z ${items.length} pytań` : questions(items.length);
+    syncExpand();
+    highlight();
+  };
+  const clear = () => { search.value = ''; run(); search.focus(); };
+  search.addEventListener('input', run);
+  document.querySelectorAll('[data-faq-clear], [data-faq-reset]').forEach((b) => b.addEventListener('click', clear));
+  if (expand) expand.addEventListener('click', () => { const v = items.filter((d) => !d.hidden), open = !v.every((d) => d.open); v.forEach((d) => { d.open = open; }); syncExpand(); });
+  items.forEach((d) => d.addEventListener('toggle', syncExpand));
+  cats.forEach((a) => a.addEventListener('click', () => mark(a.dataset.faqCat)));
+  addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(highlight); }, { passive: true });
   const open = () => { const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el && el.tagName === 'DETAILS') el.open = true; };
   addEventListener('hashchange', open);
   open();
+  syncExpand();
 })();
 
 // Black pages (home, /cennik): hero photos drift with the scroll, the four steps stack while pinned, and
@@ -200,6 +257,15 @@
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const nav = document.querySelector('.hdr');
+  // Header menus: one open at a time, closed by a click elsewhere, Escape or choosing a link
+  const drops = [...document.querySelectorAll('.v-nav-dropdown, .v-menu-wrap')];
+  const closeAll = (keep) => drops.forEach((x) => { if (x !== keep) x.open = false; });
+  drops.forEach((x) => {
+    x.addEventListener('toggle', () => { if (x.open) closeAll(x); });
+    x.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => { x.open = false; }));
+  });
+  document.addEventListener('click', (e) => drops.forEach((x) => { if (!x.contains(e.target)) x.open = false; }));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
   const navHeight = () => (nav ? nav.getBoundingClientRect().height : 0);
 
   document.querySelectorAll('[data-billing]').forEach((b) => b.addEventListener('click', () => {

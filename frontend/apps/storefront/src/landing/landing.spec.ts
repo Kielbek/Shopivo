@@ -41,22 +41,20 @@ describe('platform landing page', () => {
     expect(html).toContain('<form class="v-hero-email" action="https://panel.sklepo.pl/rejestracja" method="get">');
     expect(html).toContain('name="email"');
     expect(html).not.toMatch(/<dialog|data-start|data-login/);
-    // Numbers that are true: the template count, industries, no fee, trial days
-    expect(html).toContain(`<strong>${TEMPLATES.length}</strong>`);
-    expect(html).toContain('<strong>0%</strong>');
-    expect(html).toContain('<strong>14</strong>');
-    expect(html).not.toMatch(/24\/7|360°/);
+    // The design's numbers (all true of the platform): one panel, a shop open 24/7, no code, one view of everything
+    for (const n of ['01', '24/7', '0', '360°']) expect(html).toContain(`<strong>${n}</strong>`);
     // The stacked steps name only payment operators the platform has (the mock-up showed PayPal)
     expect(html.match(/class="v-stack-step"/g)?.length).toBe(4);
     expect(html).not.toMatch(/PayPal/i);
     expect(html).toContain('Przelewy24, PayU, Tpay lub Stripe');
     // Logo wall: names for screen readers once, the moving tiles hidden from them, no "planned integrations" note
     expect(html).toContain('<li>Przelewy24</li>');
+    expect(html).toContain('<img src="/_sklepo/v18/brands/inpost.png"');
     expect(html).toContain('<div class="v-integration-wall" aria-hidden="true">');
     expect(html.match(/class="v-integration-row /g)?.length).toBe(4);
     expect(html).not.toMatch(/planowanych|przykładow/i);
     // Every image the page uses is in the assets
-    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|brands)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
+    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|v18|brands)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
     // Only pages and sections that exist: no about-us, help-centre or legal pages, no social profiles
     expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|polityka-cookies|o-nas|dokumentacja)"/);
     expect(html).not.toMatch(/sf-social|do podłączenia/);
@@ -71,13 +69,19 @@ describe('platform landing page', () => {
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
   });
 
-  it('header: "O nas" and "Produkty" cards, a drawer below 1024 px, and only links to pages and sections that exist', () => {
+  it('header as in the v18 design: two menus, blog/pricing/contact, a Menu list below 1200 px, only links that exist', () => {
     const html = renderLanding({ plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
-    const header = html.slice(html.indexOf('<header class="nav hdr">'), html.indexOf('</header>'));
-    expect(header).toContain('aria-controls="mega-onas">O nas');
-    expect(header).toContain('aria-controls="mega-produkty">Produkty');
-    expect(header).toContain('<details class="menu">');
-    expect(header.match(/<details class="acc">/g)?.length).toBe(2);
+    const header = html.slice(html.indexOf('<header class="hdr v-site-nav">'), html.indexOf('</header>'));
+    expect(header).toContain('<summary>Sklep internetowy</summary>');
+    expect(header).toContain('<summary>Możliwości</summary>');
+    expect(header).toContain('<a href="/szablony">Szablony sklepu</a>');
+    expect(header).toContain('<a href="/blog">Blog</a><a href="/cennik">Cennik</a><a href="/kontakt">Kontakt</a>');
+    expect(header).toContain('<a class="v-nav-cta" href="https://panel.sklepo.pl/rejestracja">Wypróbuj za darmo</a>');
+    expect(header).toContain('<summary class="v-menu-toggle">Menu</summary>');
+    // Every page has this header
+    for (const page of ['cennik', 'kontakt', 'szablony', 'faq', 'blog'] as const) {
+      expect(renderLanding({ page, plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', articles: [] } as Parameters<typeof renderLanding>[0])).toContain('<header class="hdr v-site-nav">');
+    }
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     for (const [, href] of header.matchAll(/href="([^"]+)"/g)) {
       if (href.startsWith('https://panel.sklepo.pl/')) continue;
@@ -86,8 +90,6 @@ describe('platform landing page', () => {
     }
     // No "about us" page, sustainability claims or custom domains (still being prepared) in the menus
     expect(header).not.toMatch(/o-nas|Zrównoważony|Domeny/);
-    for (const [, src] of header.matchAll(/src="\/_sklepo\/(menu\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
-    expect(header).toContain('/_sklepo/menu/start.webp');
   });
 
   it('links to sections of the home page ("/#…") from every other page lead to sections that exist', () => {
@@ -103,14 +105,13 @@ describe('platform landing page', () => {
     const html = renderLanding({ plans: null, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
     expect(html).toContain('Aktualne plany i ceny zobaczysz');
     expect(html).not.toContain('bez prowizji');
-    expect(html).not.toContain('<strong>0%</strong>');
     expect(html).not.toContain('class="v-plan-price"');
   });
 
   it('on the panel origin links stay relative, and a signed-in merchant gets a link to the panel', () => {
     const html = renderLanding({ plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'http://localhost:4200', signedIn: true });
     expect(html).toContain('href="/start"');
-    expect(html).toContain('Przejdź do panelu');
+    expect(html).toContain('Twój panel');
     expect(html).not.toContain('Zaloguj się</a>');
     expect(html).toContain('href="/rejestracja"');
   });
@@ -152,7 +153,7 @@ describe('platform landing page', () => {
     // The page of its own: title, canonical address, current menu item, section links back to the home page
     expect(html).toContain('<title>Cennik — plany sklepu internetowego | Sklepo</title>');
     expect(html).toContain('<link rel="canonical" href="http://localhost:4200/cennik">');
-    expect(html).toContain('<a class="dlink" href="/cennik" aria-current="page">Cennik</a>');
+    expect(html).toContain('<a href="/cennik" aria-current="page">Cennik</a>');
     expect(html).toContain('href="/faq#plany"');
     expect(html).not.toMatch(/href="#(faq|platforma|szablony)"/);
     expect(html).toContain('Masz pytania?');
@@ -163,12 +164,18 @@ describe('platform landing page', () => {
   it('contact page: a real form for POST /api/v1/contact, topics of the API, no links to pages that do not exist', () => {
     const html = renderLanding({ page: 'kontakt', plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl', topic: 'MIGRATION' });
     expect(html).toContain('<title>Kontakt — porozmawiajmy o Twoim sklepie | Sklepo</title>');
-    expect(html).toContain('<form class="formbox" id="formularz" data-contact novalidate>');
+    expect(html).toContain('<form class="v-ct-form" data-contact novalidate>');
+    expect(html).toContain('id="formularz"');
+    // The design's topics lead to the form with the topic chosen; company and store address are optional
+    expect(html).toContain('<a class="v-ct-topic" href="/kontakt?temat=MIGRATION#formularz" data-topic="MIGRATION" aria-current="true">');
+    expect(html).toContain('name="company"');
+    expect(html).toContain('name="acknowledge" required');
+    expect(html).not.toMatch(/demo|nie są przesyłane|demonstracyjn/i);
     expect(html).toContain('<option value="MIGRATION" selected>Migracja sklepu</option>');
     for (const t of ['OFFER', 'SUPPORT', 'MIGRATION', 'PARTNERSHIP', 'OTHER']) expect(html).toContain(`value="${t}"`);
     expect(html).toContain('name="website" tabindex="-1"'); // honeypot
     expect(html).not.toContain('data-captcha'); // protection off: no widget
-    expect(html).toContain('<a class="dlink" href="/kontakt" aria-current="page">Kontakt</a>');
+    expect(html).toContain('<a href="/kontakt" aria-current="page">Kontakt</a>');
     expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|o-nas|dokumentacja)"/);
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
     const protectedForm = renderLanding({ page: 'kontakt', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', captchaSiteKey: '0x4AAA"<' });
@@ -181,7 +188,7 @@ describe('platform landing page', () => {
     const html = renderLanding({ page: 'szablony', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
     expect(html).toContain('<title>Szablony sklepów internetowych | Sklepo</title>');
     for (const t of TEMPLATES) expect(html).toContain(`/_sklepo/szablony/${t.code}.webp`);
-    expect(html).toContain('<a class="dlink" href="/szablony" aria-current="page">Szablony</a>');
+    expect(html).toContain('<a href="/szablony" aria-current="page">Szablony sklepu</a>');
     const dom = renderLanding({ page: 'szablony', filter: 'dom', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'x' });
     expect(dom).toContain('szablon-nordivo');
     expect(dom).not.toContain('szablon-velmira');
@@ -205,11 +212,13 @@ describe('platform landing page', () => {
 
   it('blog without articles: an honest empty state, no invented articles', () => {
     const html = renderLanding({ page: 'blog', articles: [], plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
-    expect(html).toContain('Wiedza, która<br>napędza sprzedaż.');
+    expect(html).toContain('<h1>Blog</h1>');
     expect(html).toContain('Pierwsze poradniki są w przygotowaniu.');
-    expect(html).not.toContain('class="post"');
+    expect(html).not.toContain('class="v-bl-post');
+    // No newsletter form from the mock-up: Sklepo has no newsletter of its own
+    expect(html).not.toMatch(/bl-news|type="email"|Zapisz się/);
     expect(html).not.toContain('data-blog-search');
-    expect(html).toContain('<a class="dlink" href="/blog" aria-current="page">Blog</a>');
+    expect(html).toContain('<a href="/blog" aria-current="page">Blog</a>');
     expect(renderLanding({ page: 'blog', articles: null, plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' }))
       .toContain('Nie udało się wczytać artykułów.');
   });
@@ -236,7 +245,8 @@ describe('platform landing page', () => {
     expect(html).toContain('<h2 id="s-zacznij-od-pomyslu">');
     // Reading progress: a bar under the header and one in the table of contents (filled by landing.js), only on articles
     expect(html).toContain('<div class="read-bar" aria-hidden="true"><span data-read-bar></span></div></header>');
-    expect(html).toContain('<aside class="toc" data-toc>');
+    expect(html).toContain('<aside class="v-bl-toc" data-toc>');
+    expect(html).toContain('<div class="v-bl-prose" data-prose>');
     expect(html.match(/data-read-bar/g)).toHaveLength(2);
     expect(html).toContain('<small data-read-pct>0%</small>');
     expect(list).not.toContain('data-read-bar');
@@ -246,7 +256,7 @@ describe('platform landing page', () => {
     expect(html).not.toContain('<script>alert');
     expect(html).not.toContain('href="javascript:');
     expect(html).toContain('1 grudnia 2026');
-    expect(html).toContain('· 1 min czytania');
+    expect(html).toContain('<span>1 min czytania</span>');
     // Structured data for Google (author, dates, breadcrumbs) — with "<" escaped inside the script
     expect(html).toContain('"@type":"BlogPosting"');
     expect(html).toContain('"author":{"@type":"Organization","name":"Redakcja Sklepo"');
@@ -261,24 +271,26 @@ describe('platform landing page', () => {
     expect(missing).toContain('<meta name="robots" content="noindex">');
   });
 
-  it('blog list: nine articles a page, real page addresses, a pager with the page counter', () => {
+  it('blog list: ten articles a page, real page addresses, a pager with the page counter', () => {
     const mk = (i: number) => ({ id: String(i), slug: `poradnik-${i}`, title: `Poradnik ${i}`, excerpt: 'x', category: 'START' as const, cover: null,
       featured: i === 0, publishedAt: '2026-12-01T10:00:00Z', updatedAt: null, words: 10 });
-    const articles = Array.from({ length: 20 }, (_, i) => mk(i)); // 1 featured + 19 listed → 3 pages
+    const articles = Array.from({ length: 22 }, (_, i) => mk(i)); // 1 featured + 21 listed → 3 pages
     const base = { page: 'blog' as const, articles, plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
     const first = renderLanding(base);
-    expect(first).toContain('<article class="featured-post plain">');
-    expect(first.match(/<article class="post plain" data-page="1" data-search/g)).toHaveLength(9);
-    expect(first.match(/data-page="2" hidden/g)).toHaveLength(9);
+    expect(first).toContain('<section class="v-bl-feature v-bl-plain" aria-label="Wyróżniony artykuł">');
+    expect(first.match(/<article class="v-bl-post v-bl-plain" data-page="1" data-search/g)).toHaveLength(10);
+    expect(first.match(/data-page="2" hidden/g)).toHaveLength(10);
+    expect(first).toContain('Wyświetlono 10 z 21 artykułów');
     expect(first.match(/data-page="3" hidden/g)).toHaveLength(1);
     expect(first).toContain('<a href="/blog#artykuly" aria-current="page" aria-label="Strona 1">1</a>');
     expect(first).toContain('<a class="pager-arrow next" href="/blog?strona=2#artykuly" rel="next" aria-label="Następna strona">');
-    expect(first).toContain('Strona <b>1</b> z <b>3</b><span> · artykuły 1–9 z 19</span>');
+    expect(first).toContain('Strona <b>1</b> z <b>3</b><span> · artykuły 1–10 z 21</span>');
     expect(first).toContain('<link rel="canonical" href="https://sklepo.pl/blog">');
     const third = renderLanding({ ...base, pageNo: '3' });
-    expect(third).not.toContain('featured-post');
-    expect(third).toContain('<article class="post plain" data-page="3" data-search');
-    expect(third).toContain('artykuły 19–19 z 19');
+    expect(third).not.toContain('v-bl-feature');
+    expect(third).toContain('<article class="v-bl-post v-bl-plain" data-page="3" data-search');
+    expect(third).toContain('artykuły 21–21 z 21');
+    expect(third).toContain('Wyświetlono 1 z 21 artykułów');
     expect(third).toContain('<link rel="canonical" href="https://sklepo.pl/blog?strona=3">');
     expect(third).toContain('<title>Blog e-commerce — poradniki o sprzedaży online — strona 3 | Sklepo</title>');
     expect(third).toContain('<span class="pager-arrow next" aria-disabled="true">');
@@ -296,8 +308,8 @@ describe('platform landing page', () => {
     const a = { id: '1', slug: 'seo', title: 'SEO', excerpt: 'x', category: 'MARKETING' as const, cover: null, featured: false,
       publishedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-03T08:00:00Z', words: 10 };
     const list = renderLanding({ page: 'blog', articles: [a, { ...a, id: '2', slug: 'b', featured: true }], plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
-    expect(list).toContain('<article class="post plain"');
-    expect(list).toContain('<article class="featured-post plain">');
+    expect(list).toContain('<article class="v-bl-post v-bl-plain"');
+    expect(list).toContain('<section class="v-bl-feature v-bl-plain"');
     expect(list).not.toContain('cover-none');
     const xml = platformSitemap('https://sklepo.pl', [a]);
     expect(xml).toContain('<loc>https://sklepo.pl/cennik</loc>');
@@ -309,6 +321,15 @@ describe('platform landing page', () => {
     expect(html).toContain('<title>Najczęściej zadawane pytania — centrum pomocy | Sklepo</title>');
     expect(html).toContain('<link rel="canonical" href="https://sklepo.pl/faq">');
     expect(html).toContain('data-faq-search');
+    // Black page after the v18 design: categories with counts, "Rozwiń wszystkie", a clear button, no demo prices
+    expect(html).toContain('<div class="v15" id="top">');
+    expect(html).toContain('<h1>Najczęstsze<br>pytania.</h1>');
+    expect(html).toContain('data-faq-cat="start" aria-current="true"');
+    expect(html).toContain('data-faq-expand');
+    expect(html).toContain('data-faq-clear hidden');
+    expect(html).not.toMatch(/projekt demonstracyjny|[^0-9]49 zł|149 zł|399 zł/);
+    // The search text is free of diacritics ("paczkomaty", "lodz" find "Paczkomaty", "Łódź")
+    expect(html).not.toMatch(/data-search="[^"]*[ąćęłńóśźż]/);
     for (const id of ['start', 'wyglad', 'produkty', 'zamowienia', 'marketing', 'prawo', 'plany']) expect(html).toContain(`id="${id}" data-faq-group`);
     const items = html.match(/data-faq-item/g)?.length ?? 0;
     expect(items).toBeGreaterThanOrEqual(45);

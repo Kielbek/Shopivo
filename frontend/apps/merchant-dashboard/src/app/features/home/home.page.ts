@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, blogBody, contactBody, faqBody, filterBlog, filterFaq, landingBody, pricingBody, startMotion, templatesBody, trackReading,
+  articleMissingBody, blogBody, contactBody, contactMessage, startContact, faqBody, filterBlog, landingBody, pricingBody, startFaq, startMotion, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -46,6 +46,8 @@ export class HomePage {
   private captcha: { token: string | null; widget: string | null } = { token: null, widget: null };
   private stopReading: () => void = () => undefined;
   private stopMotion: () => void = () => undefined;
+  private stopFaq: () => void = () => undefined;
+  private stopContact: () => void = () => undefined;
 
   protected readonly plans = rxResource({
     stream: () => this.http.get<PlansResponse>('/api/v1/plans').pipe(catchError(() => of(null))),
@@ -96,7 +98,7 @@ export class HomePage {
     const title = inject(Title);
     const meta = inject(Meta);
     void this.session.ensureLoaded();
-    inject(DestroyRef).onDestroy(() => { this.stopReading(); this.stopMotion(); });
+    inject(DestroyRef).onDestroy(() => { this.stopReading(); this.stopMotion(); this.stopFaq(); this.stopContact(); });
     effect(() => {
       this.html();
       const a = this.article.value();
@@ -116,6 +118,8 @@ export class HomePage {
         // Black pages: drifting hero photos, stacked steps, monthly/yearly prices
         this.stopMotion();
         this.stopMotion = this.root ? startMotion(this.root) : () => undefined;
+        this.stopFaq();
+        this.stopFaq = this.root ? startFaq(this.root) : () => undefined;
       }, { injector: this.injector });
     });
   }
@@ -179,10 +183,9 @@ export class HomePage {
     }
   }
 
-  /** The blog's search: hides the listed articles that do not match. */
+  /** The blog's search: hides the listed articles that do not match (the help centre's search runs in startFaq). */
   protected onInput(e: Event): void {
     const input = e.composedPath()[0] as HTMLInputElement;
-    if (input?.hasAttribute?.('data-faq-search') && this.root) return filterFaq(this.root, input.value);
     if (input?.hasAttribute?.('data-blog-search') && this.root) filterBlog(this.root, input.value);
   }
 
@@ -194,6 +197,8 @@ export class HomePage {
     if (!form || form.dataset['ready']) return;
     form.dataset['ready'] = '1';
     form.addEventListener('submit', (e) => void this.onSubmit(e, form));
+    this.stopContact();
+    this.stopContact = this.root ? startContact(this.root) : () => undefined;
     this.setupCaptcha();
   }
 
@@ -222,7 +227,7 @@ export class HomePage {
     const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     const say = (text: string, kind = '') => {
       status.textContent = text;
-      status.className = `status ${kind}`.trim();
+      status.className = `status v-ct-status ${kind}`.trim();
     };
     let ok = true;
     for (const el of [field('name'), field('email'), field('message')]) {
@@ -231,13 +236,15 @@ export class HomePage {
       ok &&= valid;
     }
     if (!ok) return say(CONTACT_TEXT.invalid, 'err');
+    const consent = form.elements.namedItem('acknowledge') as HTMLInputElement | null;
+    if (consent && !consent.checked) return say(CONTACT_TEXT.consent, 'err');
     const hasCaptcha = !!form.querySelector('[data-captcha]');
     if (hasCaptcha && !this.captcha.token) return say(CONTACT_TEXT.captcha, 'err');
     button.disabled = true;
     say(CONTACT_TEXT.sending);
     try {
       await firstValueFrom(this.http.post('/api/v1/contact',
-        { name: field('name').value, email: field('email').value, topic: field('topic').value, message: field('message').value, website: field('website').value },
+        { name: field('name').value, email: field('email').value, topic: field('topic').value, message: contactMessage(field('message').value, field('company')?.value ?? '', field('shop')?.value ?? ''), website: field('website').value },
         { headers: { 'X-Requested-With': 'shopivo', ...(this.captcha.token ? { 'X-Captcha-Token': this.captcha.token } : {}) } }));
       form.reset();
       say(CONTACT_TEXT.sent, 'ok');
