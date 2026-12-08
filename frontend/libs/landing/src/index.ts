@@ -27,23 +27,6 @@ export const TEMPLATES: LandingTemplate[] = [
 export const LANDING_TITLE = 'Sklepo — platforma e-commerce dla Twojej marki';
 export const LANDING_DESCRIPTION = 'Załóż sklep internetowy w Sklepo: gotowe szablony z edytorem wyglądu, produkty i magazyn, zamówienia, zwroty, promocje, SEO oraz polskie płatności i kurierzy w jednym panelu.';
 
-const INTEGRATIONS: { name: string; logo: string; kind: string }[] = [
-  { name: 'Przelewy24', logo: 'przelewy24.png', kind: 'Płatności' },
-  { name: 'PayU', logo: 'payu.svg', kind: 'Płatności' },
-  { name: 'Tpay', logo: 'tpay.png', kind: 'Płatności' },
-  { name: 'Stripe', logo: 'stripe.svg', kind: 'Płatności' },
-  { name: 'InPost', logo: 'inpost.svg', kind: 'Wysyłka' },
-  { name: 'Furgonetka', logo: 'furgonetka.svg', kind: 'Wysyłka' },
-  { name: 'Apaczka', logo: 'apaczka.png', kind: 'Wysyłka' },
-  { name: 'Allegro', logo: 'allegro.svg', kind: 'Marketplace' },
-  { name: 'BaseLinker', logo: 'baselinker.svg', kind: 'Marketplace' },
-  { name: 'Fakturownia', logo: 'fakturownia.svg', kind: 'Księgowość' },
-  { name: 'Google Zakupy', logo: 'google-merchant.png', kind: 'Marketing' },
-  { name: 'Facebook i Instagram', logo: 'meta.svg', kind: 'Marketing' },
-  { name: 'Ceneo', logo: 'ceneo.svg', kind: 'Marketing' },
-  { name: 'Logowanie przez Google', logo: 'google.png', kind: 'Klienci' },
-];
-
 const faq = (noFee: boolean): [string, string][] => [
   ['Ile kosztuje sklep w Sklepo?', `Płacisz abonament wybranego planu — miesięcznie albo rocznie, taniej. Ceny w cenniku są netto, VAT doliczamy przy płatności.${noFee ? ' Sklepo nie pobiera prowizji od Twojej sprzedaży;' : ''} Operator płatności, którego podłączysz, rozlicza swoje opłaty bezpośrednio z Tobą.`],
   ['Czy mogę najpierw wypróbować?', 'Tak. Każdy plan zaczyna się okresem próbnym — zakładasz konto, tworzysz sklep i sprawdzasz wszystko przed pierwszą płatnością.'],
@@ -88,26 +71,82 @@ function limits(e: Record<string, string>): string[] {
   return out;
 }
 
-function pricing(data: PlansResponse | null, panelUrl: string): string {
-  if (!data || !data.plans.length) {
-    return `<p class="center muted">Aktualne plany i ceny zobaczysz po założeniu konta. <a class="textlink" href="${esc(panelUrl)}/rejestracja">Załóż konto</a></p>`;
-  }
-  const features = data.entitlements.filter((d) => d.kind === 'FEATURE');
-  const vat = data.vatRateBps / 100;
-  const featured = data.plans.length >= 3 ? 1 : -1;
-  return `<div class="pricing">${data.plans.map((p, i) => {
-    const month = p.prices.find((x) => x.interval === 'MONTH');
-    const year = p.prices.find((x) => x.interval === 'YEAR');
-    const head = month ?? year;
-    const items = [...limits(p.entitlements), ...features.filter((f) => p.entitlements[f.key] === 'true').map((f) => f.label)];
-    return `<article class="plan${i === featured ? ' featured' : ''}">
-      <div><h3>${esc(p.name)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}</div>
-      ${head ? `<div><div class="price">${money(head.monthlyAmountMinor, head.currency)}<small> / mies.</small></div>
-        <p class="price-note">netto, + ${count(vat)}% VAT${year && month ? ` · rocznie ${money(year.amountMinor, year.currency)} (${money(year.monthlyAmountMinor, year.currency)} / mies.)` : year ? ' · płatność roczna' : ''}</p></div>` : ''}
-      <ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-      <a class="btn${i === featured ? '' : ' out'}" href="${esc(panelUrl)}/rejestracja">${p.trialDays > 0 ? `Wypróbuj ${p.trialDays} ${plural(p.trialDays, 'dzień', 'dni', 'dni')} za darmo` : 'Wybierz plan'}</a>
-    </article>`;
-  }).join('')}</div>`;
+const priceOf = (p: PlanView, i: 'MONTH' | 'YEAR') => p.prices.find((x) => x.interval === i);
+
+/** Amount without the currency ("1 428" / "39,90"). */
+function amountOf(minor: number): string {
+  return money(minor, 'PLN').replace(/\s*zł$/, '');
+}
+
+function currencyOf(c: string): string {
+  return c === 'PLN' ? 'zł' : c;
+}
+
+/** The plan's selling points: its limits, then the catalogue features it has on. */
+function planItems(data: PlansResponse, p: PlanView): string[] {
+  const features = data.entitlements.filter((d) => d.kind === 'FEATURE' && !NOT_COMPARED.has(d.key));
+  return [...limits(p.entitlements), ...features.filter((f) => p.entitlements[f.key] === 'true').map((f) => f.label)];
+}
+
+/** The highlighted plan: the middle one of three or more. */
+const featuredOf = (data: PlansResponse) => (data.plans.length >= 3 ? 1 : -1);
+
+/** Both billing periods exist for some plan — only then the page offers the monthly/yearly switch. */
+function hasYearly(data: PlansResponse): boolean {
+  return data.plans.some((p) => priceOf(p, 'MONTH') && priceOf(p, 'YEAR'));
+}
+
+/** The biggest yearly saving of a monthly price across the plans, in whole percent (0 = none). */
+function yearlySaving(data: PlansResponse): number {
+  return data.plans.reduce((best, p) => {
+    const m = priceOf(p, 'MONTH'), y = priceOf(p, 'YEAR');
+    return m && y && m.monthlyAmountMinor > 0 ? Math.max(best, Math.floor(100 * (1 - y.monthlyAmountMinor / m.monthlyAmountMinor))) : best;
+  }, 0);
+}
+
+/**
+ * A plan price that follows the monthly/yearly switch: the monthly-equivalent amount of each period in data attributes
+ * (landing.js and the panel swap the text); without a script the monthly price stays.
+ */
+function switchingPrice(p: PlanView, unitCls: string): string {
+  const m = priceOf(p, 'MONTH'), y = priceOf(p, 'YEAR');
+  const head = m ?? y;
+  if (!head) return '';
+  const month = amountOf(head.monthlyAmountMinor), year = amountOf((y ?? head).monthlyAmountMinor);
+  return `<span class="v-pc-amount" data-month="${month}" data-year="${year}">${month}</span><span class="v-pc-currency"> ${esc(currencyOf(head.currency))}</span><span class="${unitCls}"> / mies.</span>`;
+}
+
+/** The line under a price: how the plan is billed in the chosen period. */
+function chargeNote(data: PlansResponse, p: PlanView): string {
+  const m = priceOf(p, 'MONTH'), y = priceOf(p, 'YEAR');
+  const vat = `+ ${count(data.vatRateBps / 100)}% VAT`;
+  const month = m ? `Netto ${vat} · płatne co miesiąc` : y ? `Netto ${vat} · płatne raz w roku` : '';
+  const year = y ? `${money(y.amountMinor, y.currency)} netto ${vat} · płatne raz w roku` : month;
+  return `<div class="v-pc-charge" data-month="${esc(month)}" data-year="${esc(year)}">${esc(month)}</div>`;
+}
+
+function signupLabel(p: PlanView): string {
+  return p.trialDays > 0 ? `Wypróbuj ${p.trialDays} ${plural(p.trialDays, 'dzień', 'dni', 'dni')} za darmo` : `Wybierz ${p.name}`;
+}
+
+/** The monthly/yearly switch (the design's "pc-switch"); shown only when plans have both periods. */
+function billingSwitch(data: PlansResponse): string {
+  if (!hasYearly(data)) return '';
+  const save = yearlySaving(data);
+  return `<div class="v-pc-switch" role="group" aria-label="Okres rozliczenia" data-billing-switch><button type="button" data-billing="month" aria-pressed="true">Miesięcznie</button><button type="button" data-billing="year" aria-pressed="false">Rocznie${save > 0 ? ` <span>oszczędź do ${save}%</span>` : ''}</button></div>`;
+}
+
+/** Plan cards of the pricing page. */
+function planCards(data: PlansResponse, panelUrl: string): string {
+  const featured = featuredOf(data);
+  return `<section class="v-pc-wrap v-pc-plans" aria-label="Plany Sklepo">${data.plans.map((p, i) => `<article class="v-pc-plan${i === featured ? ' v-pc-featured' : ''}">
+  <div class="v-pc-plan-top"><span class="v-pc-tag">${p.trialDays > 0 ? `${p.trialDays} ${plural(p.trialDays, 'dzień', 'dni', 'dni')} za darmo` : ''}</span>${i === featured ? '<span class="v-pc-recommend">Polecany</span>' : ''}</div>
+  <h2>${esc(p.name)}</h2>${p.description ? `<p>${esc(p.description)}</p>` : ''}
+  <div class="v-pc-price">${switchingPrice(p, 'v-pc-unit')}</div>${chargeNote(data, p)}
+  <a class="v-cta v-pc-select ${i === featured ? 'v-pc-primary' : 'v-pc-secondary'}" href="${esc(panelUrl)}/rejestracja">${esc(signupLabel(p))}</a>
+  <div class="v-pc-plan-rule"></div>
+  <ul>${planItems(data, p).map((t) => `<li><span class="v-pc-tick" aria-hidden="true">✓</span>${esc(t)}</li>`).join('')}</ul>
+</article>`).join('')}</section>`;
 }
 
 /** Catalogue entries with nothing behind them on the platform yet (no premium themes, no AI tools) — not compared. */
@@ -136,11 +175,11 @@ function limitCell(raw: string | undefined, unit: (n: number) => string): Cell {
 }
 
 /** Every difference between the plans, then everything each plan includes — the long table under the plan cards. */
-function compare(data: PlansResponse | null): string {
+function compare(data: PlansResponse | null, panelUrl: string): string {
   if (!data || !data.plans.length) return '';
   const plans = data.plans;
   const known = new Map(data.entitlements.map((e) => [e.key, e]));
-  const price = (p: PlanView, i: 'MONTH' | 'YEAR') => p.prices.find((x) => x.interval === i);
+  const price = priceOf;
   const label = (key: string, fallback: string) => known.get(key)?.label ?? fallback;
   const groups: [string, CompareRow[]][] = [
     ['Ceny i limity', [
@@ -215,16 +254,14 @@ function compare(data: PlansResponse | null): string {
       feature('Klucze integracji przechowywane zaszyfrowane'),
     ]],
   ];
-  const featured = plans.length >= 3 ? 1 : -1;
-  const cls = (i: number) => (i === featured ? ' class="hl"' : '');
-  const cellHtml = (c: Cell) => (c === true ? '<span class="yes">✓</span><span class="sr-only">tak</span>'
-    : c === false ? '<span class="no">—</span><span class="sr-only">nie</span>' : c);
-  return `<div class="compare"><div class="compare-head"><h3>Porównaj plany.<br>Wybierz świadomie.</h3>
-  <p>Wszystkie różnice między planami i wszystko, co dostajesz w każdym z nich.</p></div>
-  <table><caption class="sr-only">Porównanie planów Sklepo</caption>
-  <thead><tr><th scope="col">Funkcjonalność</th>${plans.map((p, i) => { const m = price(p, 'MONTH') ?? price(p, 'YEAR');
-    return `<th scope="col"${cls(i)}>${esc(p.name)}${m ? `<small>${money(m.monthlyAmountMinor, m.currency)} / mies.</small>` : ''}</th>`; }).join('')}</tr></thead>
-  ${groups.filter(([, rows]) => rows.length).map(([title, rows]) => `<tbody><tr class="group"><th scope="rowgroup" colspan="${plans.length + 1}">${esc(title)}</th></tr>
+  const featured = featuredOf(data);
+  const cls = (i: number) => (i === featured ? ' class="v-pc-col-featured"' : '');
+  const cellHtml = (c: Cell) => (c === true ? '<span class="v-pc-check" aria-hidden="true">✓</span><span class="v-sr">tak</span>'
+    : c === false ? '<span class="v-pc-no" aria-hidden="true">–</span><span class="v-sr">nie</span>' : c);
+  return `<div class="v-pc-table-box"><table class="v-pc-table"><caption class="v-sr">Porównanie planów Sklepo</caption>
+  <colgroup><col class="v-pc-label-col">${plans.map(() => '<col>').join('')}</colgroup>
+  <thead><tr><th scope="col"><div class="v-pc-th-label">Funkcje i limity</div><small>Ceny netto</small></th>${plans.map((p, i) => `<th scope="col"${cls(i)}><div class="v-pc-th-name">${esc(p.name)}</div><div class="v-pc-th-price">${switchingPrice(p, 'v-pc-unit')}</div><a class="v-cta v-pc-select ${i === featured ? 'v-pc-primary' : 'v-pc-secondary'}" href="${esc(panelUrl)}/rejestracja" aria-label="Wybierz plan ${esc(p.name)}">Wybierz</a></th>`).join('')}</tr></thead>
+  ${groups.filter(([, rows]) => rows.length).map(([title, rows]) => `<tbody><tr class="v-pc-group"><th colspan="${plans.length + 1}" scope="colgroup">${esc(title)}</th></tr>
   ${rows.map((r) => `<tr><th scope="row">${esc(r.label)}${r.hint ? `<small>${esc(r.hint)}</small>` : ''}</th>${plans.map((p, i) => `<td${cls(i)}>${cellHtml(r.cell(p))}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}
   </table></div>`;
 }
@@ -240,23 +277,6 @@ export interface LandingData {
   signedIn?: boolean;
 }
 
-/** The page's content (header to footer), without the document around it. */
-/** The industries shown on the page: what the panel really sets up for each one (starter categories, variant presets). */
-const INDUSTRIES = [
-  { code: 'moda', name: 'Moda i odzież', alt: 'Bluza, czapka i sneakersy obok podglądu sklepu odzieżowego',
-    text: 'Rozmiary XS–XXL, kolory i materiały gotowe do wariantów. Kategorie damskie, męskie i wyprzedaż na start.' },
-  { code: 'kosmetyki', name: 'Kosmetyki', alt: 'Krem i kosmetyk w butelce obok podglądu karty produktu',
-    text: 'Pojemności, odcienie i zapachy jako warianty. Kategorie pielęgnacji, makijażu i zestawów.' },
-  { code: 'dom', name: 'Dom i wnętrza', alt: 'Pomarańczowy fotel, lampa i wazon obok podglądu sklepu wnętrzarskiego',
-    text: 'Kolory, wymiary i materiały w wariantach. Kategorie dekoracji, tekstyliów i oświetlenia.' },
-  { code: 'elektronika', name: 'Elektronika', alt: 'Słuchawki i etui ze słuchawkami obok podglądu sklepu z elektroniką',
-    text: 'Pamięć, kolor i okres gwarancji jako warianty. Kategorie smartfonów, audio i RTV.' },
-];
-
-/**
- * The integrations section's moving logo wall: the services that work with Sklepo — payment operators and the methods
- * they bring, couriers (directly and through Furgonetka / Apaczka), marketplaces, invoicing and product feeds.
- */
 const WALL_LOGOS: { name: string; file: string }[] = [
   { name: 'Przelewy24', file: 'przelewy24.png' }, { name: 'InPost', file: 'inpost.svg' }, { name: 'Allegro', file: 'allegro.svg' },
   { name: 'BLIK', file: 'blik.jpg' }, { name: 'DPD', file: 'dpd.svg' }, { name: 'Google Zakupy', file: 'google-merchant.png' },
@@ -269,86 +289,108 @@ const WALL_LOGOS: { name: string; file: string }[] = [
   { name: 'Poczta Polska', file: 'poczta.svg' },
 ];
 
+/** The photos floating around the hero, with the line shown on hover (images: assets/v15/). */
+const HERO_PHOTOS: { file: string; w: number; h: number; alt: string; caption: string }[] = [
+  { file: 'hero-moda', w: 1200, h: 800, alt: 'Właścicielka marki odzieżowej przygotowuje zamówienie', caption: 'Moda' },
+  { file: 'hero-bizuteria', w: 1200, h: 800, alt: 'Pakowanie ręcznie wykonanej biżuterii', caption: 'Biżuteria' },
+  { file: 'hero-obuwie', w: 712, h: 950, alt: 'Sneakersy w naturalnym świetle', caption: 'Obuwie' },
+  { file: 'hero-rekodzielo', w: 1200, h: 800, alt: 'Praca w pracowni ceramicznej', caption: 'Rękodzieło' },
+  { file: 'hero-streetwear', w: 1200, h: 675, alt: 'Sprzedawca odzieży w magazynie', caption: 'Streetwear' },
+  { file: 'hero-perfumy', w: 950, h: 633, alt: 'Perfumy w szklanym flakonie na terakotowym tle', caption: 'Perfumy' },
+  { file: 'hero-elektronika', w: 1200, h: 800, alt: 'Fotografowanie słuchawek do sklepu internetowego', caption: 'Elektronika' },
+  { file: 'hero-beauty', w: 1200, h: 800, alt: 'Przygotowywanie kosmetyków do wysyłki', caption: 'Kosmetyki' },
+  { file: 'hero-dom', w: 260, h: 225, alt: 'Roślina w ceramicznej doniczce we wnętrzu', caption: 'Dom i wnętrza' },
+];
+
+/** The four stacked steps under the hero: what the panel really does, each with its illustration. */
+const STACK_STEPS: { label: string; title: string; text: string; image: string; alt: string }[] = [
+  { label: 'Sklep internetowy', title: 'Stwórz sklep.<br>Na własnych zasadach.', image: 'krok-sklep', alt: 'Kreator sklepu: wybór szablonu i podgląd strony',
+    text: 'Wybierz szablon, a w edytorze dopasuj sekcje, zdjęcia i kolory do swojej marki — bez pisania kodu.' },
+  { label: 'Zarządzanie sprzedażą', title: 'Wszystkie zamówienia.<br>Jedno miejsce.', image: 'krok-zamowienia', alt: 'Lista zamówień ze statusami w panelu sklepu',
+    text: 'Produkty z wariantami, stany magazynowe, zamówienia, zwroty i etykiety wysyłek — w jednym panelu, także na telefonie.' },
+  { label: 'Płatności online', title: 'Od koszyka<br>do płatności.', image: 'krok-platnosci', alt: 'Zamówienie na telefonie i wybór metody płatności: BLIK, karta, Przelewy24, Tpay',
+    text: 'Przelewy24, PayU, Tpay lub Stripe, a do tego przelew tradycyjny i pobranie. Klient płaci tak, jak lubi.' },
+  { label: 'Wyniki sprzedaży', title: 'Wiedz więcej.<br>Sprzedawaj lepiej.', image: 'krok-analityka', alt: 'Przegląd sprzedaży: przychód, zamówienia, wykres i najlepiej sprzedające się produkty',
+    text: 'Przychód, zamówienia, bestsellery i produkty z niskim stanem widzisz od razu po zalogowaniu.' },
+];
+
+/** The black home page (design "sklepo v15"): hero, stacked steps, templates, numbers, integrations and real plans. */
 export function landingBody(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const trial = trialDays(d);
   const noFee = noFeeOf(d);
-  return `${siteHeader(d, 'home')}
+  const plans = d.plans?.plans.length ? d.plans : null;
+  const n = String(STACK_STEPS.length).padStart(2, '0');
+  const stats: [string, string][] = [
+    [String(TEMPLATES.length), `${plural(TEMPLATES.length, 'szablon', 'szablony', 'szablonów')} sklepu z edytorem sekcji i kolorów — w każdym planie.`],
+    ['35', 'branż z kategoriami na start i gotowymi wariantami produktów.'],
+    ...(noFee ? [['0%', 'prowizji Sklepo od Twojej sprzedaży.'] as [string, string]] : []),
+    ...(trial > 0 ? [[String(trial), `${plural(trial, 'dzień', 'dni', 'dni')} na wypróbowanie wszystkiego przed pierwszą płatnością.`] as [string, string]] : []),
+  ];
+  const rows = [0, 7, 14, 20].map((shift) => [...WALL_LOGOS.slice(shift), ...WALL_LOGOS.slice(0, shift)]);
+  const tiles = (row: typeof WALL_LOGOS) => row.map((l) => `<span class="v-integration-tile" title="${esc(l.name)}"><img src="/_sklepo/brands/${l.file}" alt="" loading="lazy" decoding="async"></span>`).join('');
+  const words = ['Sklep online', 'Szablony', 'Płatności', 'Wysyłka', 'Promocje', 'SEO', 'Zwroty', 'Wyniki sprzedaży'];
+  return `<div class="v15" id="top">${siteHeader(d, 'home')}<div class="vx">
 <main id="main">
-<section class="hero"><div class="wrap hero-grid"><div>
-  <span class="eyebrow">Platforma e-commerce</span>
-  <h1>Twój sklep.<br>Twój biznes.<br>Więcej możliwości.</h1>
-  <p>Stwórz sklep internetowy, który wyróżnia Twoją markę. Zarządzaj produktami, zamówieniami i sprzedażą z jednego miejsca.</p>
-  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a><a class="btn out" href="#platforma">Zobacz możliwości</a></div>
-  ${trial > 0 ? `<p class="micro">${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo${noFee ? ' · bez prowizji od sprzedaży' : ''} · rezygnujesz kiedy chcesz</p>` : ''}
-</div><div class="hero-art"><img src="/_sklepo/hero.webp" width="565" height="363" alt="Przedsiębiorczyni przy laptopie, obok podgląd sklepu na telefonie i powiadomienie o nowym zamówieniu" fetchpriority="high"></div></div></section>
+<section class="v-hero" aria-labelledby="hero-title">${HERO_PHOTOS.map((p, i) => `<figure class="v-hero-photo v-photo-${i + 1} v-merchant-photo" style="--i:${i};--float:${[5, 8, 11, 14][i % 4]}px;--duration:${(6.5 + 1.1 * (i % 5)).toFixed(1)}s;--delay:${i * 80}ms;--drift-delay:-${(i * 0.71).toFixed(2)}s"><img src="/_sklepo/v15/${p.file}.webp" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}" decoding="async"${i < 4 ? '' : ' loading="lazy"'}${i === 0 ? ' fetchpriority="high"' : ''}><figcaption>${esc(p.caption)}</figcaption></figure>`).join('')}
+  <div class="v-hero-center"><h1 id="hero-title">Sprzedawaj.<br>Na własnych zasadach.</h1><p>Wszystko, czego potrzebujesz, aby stworzyć sklep online, sprzedawać i rozwijać swój biznes. W jednej platformie.</p>
+  <form class="v-hero-email" action="${panel}/rejestracja" method="get"><label class="v-sr" for="hero-email">Adres e-mail</label><input autocomplete="email" id="hero-email" name="email" placeholder="Adres e-mail" required type="email" maxlength="320"><button class="v-cta" type="submit">${trial > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}</button></form>
+  ${trial > 0 ? `<p class="v-hero-note">${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo${noFee ? ' · bez prowizji od sprzedaży' : ''} · rezygnujesz, kiedy chcesz</p>` : ''}</div></section>
 
-<section class="trust" aria-label="Integracje"><div class="wrap trust-in"><strong>Działa z usługami, których używasz</strong>
-  <ul class="logos">${INTEGRATIONS.filter((i) => ['Przelewy24', 'PayU', 'InPost', 'Allegro', 'BaseLinker', 'Fakturownia'].includes(i.name))
-    .map((i) => `<li><img src="/_sklepo/brands/${i.logo}" alt="${esc(i.name)}" loading="lazy"></li>`).join('')}</ul></div></section>
+<section aria-label="Poznaj możliwości Sklepo" class="v-stack-section" id="funkcje" data-stack><div class="v-stack-pin"><div class="v-stack-stage">${STACK_STEPS.map((s, i) => `<article class="v-stack-step" style="--i:${i}"><div class="v-stack-left"><div class="v-stack-label">${String(i + 1).padStart(2, '0')} / ${n} &nbsp; · &nbsp; ${esc(s.label)}</div><h2>${s.title}</h2></div><div class="v-stack-card"><div class="v-stack-card-content"><img alt="${esc(s.alt)}" class="v-stack-art" decoding="async" draggable="false" loading="lazy" src="/_sklepo/v15/${s.image}.webp" width="627" height="627"></div></div><div class="v-stack-right"><p>${esc(s.text)}</p></div></article>`).join('')}</div>
+  <div aria-hidden="true" class="v-stack-progress"><span class="v-stack-current">01</span><div class="v-stack-rail"><i></i></div><span>${n}</span></div></div></section>
 
-<section class="section" id="platforma"><div class="wrap split"><div class="visual"><img src="/_sklepo/builder.webp" width="1623" height="879" loading="lazy" alt="Edytor wyglądu sklepu: lista sekcji, podgląd strony i ustawienia stylu"></div>
-  <div class="copy"><span class="eyebrow">Edytor wyglądu</span><h2>Zaprojektuj sklep po swojemu.</h2>
-  <p>Dodawaj i układaj sekcje strony głównej, zmieniaj teksty, zdjęcia i kolory — każdej sekcji osobno albo całego sklepu naraz. Podgląd na komputerze i telefonie widzisz od razu, a zmiany publikujesz, kiedy są gotowe.</p>
-  <div class="checks"><span>Sekcje do dodania i ułożenia</span><span>Kolory sklepu i sekcji</span><span>Podgląd na telefonie</span><span>Szkic i publikacja</span></div>
-  <a class="btn" href="/szablony">Zobacz szablony ${ARROW}</a></div></div></section>
+<section class="v-intro v-wrap" id="platforma"><div class="v-eyebrow">Nowy standard e-commerce</div><h2>Budowanie biznesu nie musi być skomplikowane. Sklepo łączy sklep, płatności, zamówienia i wyniki sprzedaży. Ty skupiasz się na tym, co naprawdę ważne — swojej marce.</h2></section>
 
-<section class="section inspire" id="branze"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Inspiracje i branże</span><h2>Piękne sklepy.<br>Różne historie.</h2>
-  <p>Przy zakładaniu sklepu wybierasz jedną z 35 branż — dostajesz kategorie na start i gotowe warianty produktów, które pasują do tego, co sprzedajesz.</p></div>
-  <a class="btn white" href="/szablony">Zobacz szablony ${ARROW}</a></div>
-  <div class="tiles">${INDUSTRIES.map((i) => `<article class="industry" id="branza-${i.code}"><img src="/_sklepo/branze/${i.code}.webp" width="400" height="313" loading="lazy" alt="${esc(i.alt)}"><h3>${esc(i.name)}</h3><p>${esc(i.text)}</p></article>`).join('')}</div></div></section>
-<section class="section" id="funkcje"><div class="wrap split reverse"><div class="copy"><span class="eyebrow">Zarządzanie sprzedażą</span><h2>Cała sprzedaż.<br>Jedno miejsce.</h2>
-  <p>Od katalogu produktów przez obsługę zamówień po zwroty i faktury — codzienna praca sklepu w jednym panelu, także na telefonie.</p>
-  <div class="checks"><span>Produkty, warianty i magazyn</span><span>Zamówienia i etykiety wysyłek</span><span>Zwroty i reklamacje</span><span>Klienci, opinie i newsletter</span><span>Promocje i kody rabatowe</span><span>Zespół z uprawnieniami</span></div>
-  <a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div>
-  <div class="visual"><img src="/_sklepo/dashboard.webp" width="1659" height="828" loading="lazy" alt="Panel sklepu na laptopie i lista zamówień na telefonie"></div></div></section>
+<section class="v-logos" aria-label="Co dostajesz w Sklepo"><p>Jeden ekosystem. Wiele możliwości.</p><ul class="v-sr">${words.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+  <div class="v-marquee" aria-hidden="true"><div class="v-track">${[...words, ...words].map((w) => `<span>${esc(w)} &nbsp; ✳</span>`).join('')}</div></div></section>
 
-<section class="section seo" id="seo"><div class="wrap split"><div class="copy"><span class="eyebrow">SEO i marketing</span><h2>Nie tylko otwórz sklep.<br>Daj się znaleźć.</h2>
-  <p>Tytuły i opisy dla Google uzupełniają się same, a podgląd wyniku wyszukiwania widzisz przy każdym produkcie i kategorii. Mapa strony, przekierowania po zmianie adresu i pliki produktowe dla Google Zakupów, Ceneo i Facebooka działają od razu.</p>
-  <div class="checks"><span>Podgląd wyniku w Google</span><span>Przekierowania 301</span><span>Mapa strony i dane produktu</span><span>Feedy produktowe</span></div></div>
-  <div class="seo-art" aria-hidden="true"><div class="serp"><small>sklep.pl › kategoria › kremy</small><h3>Krem nawilżający z kwasem hialuronowym</h3><p>Lekka formuła na co dzień. Sprawdź skład i dostępne pojemności — wysyłka w 24 h.</p></div>
-  <div class="editor"><b>SEO produktu</b><label>Tytuł strony</label><div class="field">Krem nawilżający z kwasem hialuronowym</div><label>Opis</label><div class="field">Lekka formuła na co dzień. Sprawdź skład…</div></div></div></div></section>
+<section class="v-services v-wrap" id="szablony"><div class="v-section-top"><div class="v-eyebrow">Zbudowane dla Ciebie</div><h2>Od pierwszego produktu do kolejnego etapu wzrostu. Platforma, która rozwija się razem z Twoim biznesem.</h2></div>
+  <div class="v-service-grid"><article><div class="v-service-art v-service-photo"><img src="/_sklepo/v15/sklep-urzadzenia.webp" width="1400" height="1120" alt="Sklep internetowy na laptopie i telefonie" loading="lazy" decoding="async"></div><h3>Twój sklep. Twoja marka.</h3><p>Wybierz jeden z ${TEMPLATES.length} ${plural(TEMPLATES.length, 'szablonu', 'szablonów', 'szablonów')} i dopasuj go w edytorze. Sklep dobrze wygląda na komputerze i telefonie.</p><a class="v-more" href="/szablony">Zobacz szablony ${ARROW}</a></article>
+  <article><div class="v-service-art v-service-photo"><img src="/_sklepo/v15/panel-sprzedazy.webp" width="1000" height="797" alt="Panel sklepu: sprzedaż, zamówienia i klienci" loading="lazy" decoding="async"></div><h3>Cały biznes w jednym panelu.</h3><p>Zamówienia, klienci, magazyn, promocje i wyniki sprzedaży w jednym miejscu — także na telefonie.</p><a class="v-more" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></article></div></section>
 
-<section class="section soft" id="integracje"><div class="wrap"><div class="headrow"><div><span class="eyebrow">Integracje</span><h2>Połącz narzędzia.<br>Uprość codzienność.</h2>
-  <p>Płatności, kurierzy, marketplace'y, księgowość i marketing — podłączasz je w panelu, a dane dostępowe przechowujemy zaszyfrowane.</p></div></div>
-  <ul class="sr">${WALL_LOGOS.map((l) => `<li>${esc(l.name)}</li>`).join('')}</ul>
-  <div class="logo-wall" aria-hidden="true">${[0, 7, 14, 20].map((shift) => {
-    const row = [...WALL_LOGOS.slice(shift), ...WALL_LOGOS.slice(0, shift)];
-    // Twice in a row: the track moves by half its width and starts over without a jump
-    return `<div class="logo-track">${[...row, ...row].map((l) => `<span class="logo-tile"><img src="/_sklepo/brands/${l.file}" alt="" loading="lazy"></span>`).join('')}</div>`;
-  }).join('')}</div></div></section>
+<section class="v-stats v-wrap"><div><div class="v-eyebrow">Prościej z założenia</div><h2>Mniej narzędzi.<br>Więcej możliwości.</h2></div>
+  <div class="v-stat-list">${stats.map(([k, t]) => `<article><strong>${esc(k)}</strong><p>${esc(t)}</p></article>`).join('')}</div></section>
 
-<section class="section" id="start"><div class="wrap steps"><div><span class="eyebrow">Jak zacząć</span><h2>Od pomysłu do<br>pierwszego zamówienia.</h2>
-  <p style="margin-top:20px">Sklep zakładasz w kilka minut. Przykładowe produkty szablonu pomogą zobaczyć, jak będzie wyglądał, zanim dodasz własne.</p>
-  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż konto ${ARROW}</a></div></div>
-  <ol class="steplist"><li class="step"><span class="num">01</span><div><h3>Załóż konto i sklep</h3><p>Podaj nazwę i branżę — sklep od razu dostaje adres w domenie Sklepo.</p></div></li>
-  <li class="step"><span class="num">02</span><div><h3>Wybierz szablon</h3><p>Dopasuj sekcje, zdjęcia i kolory w edytorze wyglądu.</p></div></li>
-  <li class="step"><span class="num">03</span><div><h3>Dodaj produkty</h3><p>Zdjęcia, warianty, stany magazynowe i kategorie.</p></div></li>
-  <li class="step"><span class="num">04</span><div><h3>Podłącz płatności i wysyłkę</h3><p>Uzupełnij regulamin, opublikuj sklep i przyjmuj zamówienia.</p></div></li></ol></div></section>
+<section class="v-integration-showcase v-wrap" id="integracje"><div class="v-integration-heading"><div class="v-eyebrow">Ekosystem Sklepo</div><h2>Połącz narzędzia,<br>których potrzebujesz.</h2><p>Płatności, kurierzy, marketplace'y, księgowość i marketing — podłączasz je w panelu, a dane dostępowe przechowujemy zaszyfrowane.</p></div>
+  <ul class="v-sr">${WALL_LOGOS.map((l) => `<li>${esc(l.name)}</li>`).join('')}</ul>
+  <div class="v-integration-wall" aria-hidden="true">${rows.map((row, i) => `<div class="v-integration-row v-integration-row-${i + 1}"><div class="v-integration-belt"><div class="v-integration-run">${tiles(row)}</div><div class="v-integration-run">${tiles(row)}</div></div></div>`).join('')}</div></section>
 
-<section class="section soft" id="cennik"><div class="wrap"><div class="center"><span class="eyebrow">Cennik</span><h2>Plan dla Twojego biznesu.</h2>
-  <p style="margin-top:14px">${noFee ? 'Bez prowizji od sprzedaży. ' : ''}Plan zmienisz w każdej chwili w panelu sklepu.</p></div>${pricing(d.plans, d.panelUrl)}${d.plans?.plans.length ? `<p class="center compare-link"><a class="btn out" href="/cennik#porownanie">Porównaj plany szczegółowo ${ARROW}</a></p>` : ''}</div></section>
+<section class="v-compare v-wrap"><div class="v-eyebrow" style="text-align:center">Jeden system zamiast wielu</div><h2>Wszystko w jednym miejscu.</h2><div class="v-table-scroll"><table><caption class="v-sr">Sklepo w porównaniu z osobnymi narzędziami</caption><thead><tr><th scope="col">Możliwości</th><th scope="col">Sklepo</th><th scope="col">Osobne narzędzia</th></tr></thead><tbody>${([
+    ['Sklep, szablony i edytor wyglądu', 'Osobny kreator stron'],
+    ['Produkty, warianty i stany magazynowe', 'Arkusz albo osobny program'],
+    ['Zamówienia, zwroty i etykiety wysyłek', 'Kilka paneli kurierów'],
+    ['Płatności online', 'Osobna konfiguracja'],
+    ['Promocje, kody rabatowe i SEO', 'Dodatkowe wtyczki'],
+    ['Wyniki sprzedaży', 'Łączenie danych'],
+  ] as const).map(([a, b]) => `<tr><th scope="row">${a}</th><td><span class="v-check" aria-hidden="true">✓</span><span class="v-sr">tak</span></td><td>${b}</td></tr>`).join('')}</tbody></table></div></section>
 
-<section class="section support" id="wsparcie"><div class="wrap"><header class="support-intro"><div><span class="eyebrow"><span class="dot" aria-hidden="true"></span>Wsparcie i rozwój</span>
-  <h2>Twój biznes. Nie musisz<br>rozwijać go w pojedynkę.</h2></div><p>Od pierwszych kroków po kolejne etapy sprzedaży — wszystko, czego potrzebujesz do prowadzenia sklepu, masz pod ręką.</p></header>
-  <div class="support-items">
-  <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 25v-5a16 16 0 0 1 32 0v5M8 24H6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h7V24zm32 0h2a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7V24zM39 36v2a5 5 0 0 1-5 5h-7"/><rect x="21" y="40" width="7" height="5" rx="2"/></svg>
-    <h3>Odpowiedzi, kiedy ich potrzebujesz</h3><p>Najczęstsze pytania o próbny okres, płatności, wysyłki, przepisy i własną domenę — w jednym miejscu.</p><a href="/faq">Centrum pomocy <span aria-hidden="true">↗</span></a></article>
-  <article><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="15" height="15" rx="3"/><rect x="5" y="28" width="15" height="15" rx="3"/><rect x="28" y="28" width="15" height="15" rx="3"/><path d="M35.5 5v15M28 12.5h15"/></svg>
-    <h3>Twój sklep, Twoje narzędzia</h3><p>Płatności, kurierzy, marketplace'y, faktury i pliki produktowe podłączasz w panelu, bez programisty.</p><a href="#integracje">Poznaj integracje <span aria-hidden="true">↗</span></a></article>
-  <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12C18 6 10 6 4 9v29c7-3 14-2 20 3 6-5 13-6 20-3V9c-6-3-14-3-20 3zm0 0v29M10 17c3-1 6 0 9 2m-9 5c3-1 6 0 9 2m10-7c3-2 6-3 9-2m-9 9c3-2 6-3 9-2"/></svg>
-    <h3>Podpowiedzi tam, gdzie pracujesz</h3><p>Opisy dla Google z podglądem wyniku, podpowiedzi wagi i wymiarów paczki, gotowe warianty dla Twojej branży.</p><a href="#seo">SEO i marketing <span aria-hidden="true">↗</span></a></article>
-  <article><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="40" height="34" rx="4"/><path d="M4 16h40M10 11.5h.1m5 0h.1m5 0h.1M11 23h12v11H11zM29 24h8m-8 5h8m-8 5h5"/></svg>
-    <h3>Dobry start od pierwszego dnia</h3><p>Wybierz szablon, dopasuj wygląd i zobacz, jak będzie wyglądał Twój sklep, zanim go opublikujesz.</p><a href="/szablony">Odkryj szablony <span aria-hidden="true">↗</span></a></article>
-  </div></div></section>
-
-<section class="section" id="faq"><div class="wrap"><h2 class="center">Najczęściej zadawane pytania</h2><div class="faq">${faq(noFee).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
-  <p class="center" style="margin-top:32px"><a class="btn out" href="/faq">Zobacz wszystkie pytania ${ARROW}</a></p></div></section>
-
-<section class="end"><div class="wrap"><h2>Twój kolejny krok<br>w e-commerce.</h2><p>Stwórz miejsce, w którym Twoja marka może się rozwijać.</p>
-  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
+<section class="v-pricing v-wrap" id="cennik"><div class="v-eyebrow">Cennik</div><h2>Wybierz swój punkt startu.</h2>
+  ${plans ? `<div class="v-plans">${plans.plans.map((p, i) => { const m = priceOf(p, 'MONTH') ?? priceOf(p, 'YEAR');
+    return `<article class="v-plan${i === featuredOf(plans) ? ' v-featured' : ''}"><h3>${esc(p.name)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}${m ? `<div class="v-plan-price">${money(m.monthlyAmountMinor, m.currency)} <small>/ mies.</small></div>` : ''}<ul>${planItems(plans, p).slice(0, 4).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><a class="v-cta" href="${panel}/rejestracja">${esc(signupLabel(p))} ${ARROW}</a></article>`; }).join('')}</div>
+  <p class="v-plan-note">Ceny netto, + ${count(plans.vatRateBps / 100)}% VAT${hasYearly(plans) ? '. W płatności rocznej taniej' : ''}${noFee ? '. Bez prowizji od sprzedaży' : ''}. Plan zmienisz w każdej chwili w panelu sklepu.</p>
+  <a href="/cennik#porownanie" class="v-cta v-pricing-more">Porównaj wszystkie plany ${ARROW}</a>`
+    : `<p class="v-plan-note">Aktualne plany i ceny zobaczysz w <a href="/cennik">cenniku</a> albo po założeniu konta.</p><a href="${panel}/rejestracja" class="v-cta v-pricing-more">Załóż sklep ${ARROW}</a>`}</section>
 </main>
-${siteFooter(d, 'home')}`;
+${blackFooter(d, 'home')}</div></div>`;
+}
+
+/** The footer of the black pages: a call to action and links to pages that exist (no socials, no legal pages yet). */
+function blackFooter(d: LandingData, page: LandingPage): string {
+  const panel = esc(d.panelUrl);
+  const s = page === 'home' ? '' : '/';
+  return `<footer class="v-site-footer"><div class="v-sf-inner">
+  <div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
+    <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>
+  <div class="v-sf-main">
+    <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
+    <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="${s}#funkcje">Możliwości platformy</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
+    <nav class="v-sf-column" aria-label="Sprzedaż online"><h3>Sprzedaż online</h3><a href="${s}#funkcje">Produkty i zamówienia</a><a href="${s}#integracje">Płatności online</a><a href="${s}#integracje">Wysyłka i kurierzy</a><a href="/faq#marketing">Marketing i SEO</a><a href="/blog/jak-przeniesc-sklep-internetowy">Przeniesienie sklepu</a></nav>
+    <nav class="v-sf-column" aria-label="Wiedza i pomoc"><h3>Wiedza i pomoc</h3><a href="/blog">Blog</a><a href="/faq">Centrum pomocy</a><a href="/kontakt">Kontakt</a></nav>
+    <nav class="v-sf-column" aria-label="Konto"><h3>Sklepo</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav>
+  </div>
+  <div class="v-sf-bottom"><span>© ${new Date().getFullYear()} Sklepo</span><span>Polski · PL · PLN</span><a class="v-sf-top" href="#top">Wróć na górę <span aria-hidden="true">↑</span></a></div>
+</div></footer>`;
 }
 
 // ---------------------------------------------------------------------------------------------- shared parts
@@ -415,7 +457,7 @@ function siteHeader(d: LandingData, page: LandingPage, readingBar = false): stri
       { icon: MENU_ICON.store, title: 'Sklep internetowy', text: 'Koszyk, płatności i konto klienta', href: `${s}#platforma` },
       { icon: MENU_ICON.layout, title: 'Szablony', text: 'Nowoczesne i gotowe do sprzedaży', href: '/szablony' },
       { icon: MENU_ICON.edit, title: 'Kreator stron', text: 'Twórz i edytuj bez kodowania', href: `${s}#platforma` },
-      { icon: MENU_ICON.grid, title: 'Branże', text: 'Kategorie i warianty na start', href: `${s}#branze` },
+      { icon: MENU_ICON.grid, title: 'Branże', text: 'Szablony dla Twojej branży', href: '/szablony#katalog' },
     ] },
     { title: 'Sprzedaż i obsługa', items: [
       { icon: MENU_ICON.cart, title: 'Zamówienia', text: 'Sprzedaż i wysyłki w jednym miejscu', href: `${s}#funkcje` },
@@ -424,7 +466,7 @@ function siteHeader(d: LandingData, page: LandingPage, readingBar = false): stri
       { icon: MENU_ICON.card, title: 'Płatności', text: 'BLIK, karty i szybkie przelewy', href: `${s}#integracje` },
     ] },
     { title: 'Rozwój i marketing', items: [
-      { icon: MENU_ICON.bars, title: 'Marketing i SEO', text: 'Daj się znaleźć w Google', href: `${s}#seo` },
+      { icon: MENU_ICON.bars, title: 'Marketing i SEO', text: 'Daj się znaleźć w Google', href: '/faq#marketing' },
       { icon: MENU_ICON.tag, title: 'Rabaty i promocje', text: 'Promocje czasowe i kody rabatowe', href: `${s}#funkcje` },
       { icon: MENU_ICON.plug, title: 'Integracje', text: 'Połącz ulubione narzędzia', href: `${s}#integracje` },
       { icon: MENU_ICON.chart, title: 'Analityka', text: 'Przegląd sprzedaży w panelu', href: `${s}#funkcje` },
@@ -465,9 +507,9 @@ function siteFooter(d: LandingData, page: LandingPage): string {
   <div class="foottop"><div><h2>Twój biznes. Twoje możliwości.</h2><p>Stwórz własny sklep i rozwijaj sprzedaż online.</p></div>
     <a class="btn white" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div>
   <div class="footgrid"><div class="footintro">${brand(' light')}<p>Platforma e-commerce dla przedsiębiorców i marek, które chcą sprzedawać na własnych zasadach.</p></div>
-  <nav aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Kreator sklepów</a><a href="${s}#funkcje">Funkcjonalności</a><a href="/szablony">Szablony sklepów</a><a href="${s}#seo">SEO i marketing</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
-  <nav aria-label="Branże"><h3>Branże</h3>${INDUSTRIES.map((i) => `<a href="${s}#branza-${i.code}">${esc(i.name)}</a>`).join('')}</nav>
-  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="${s}#start">Jak zacząć</a><a href="/faq">Najczęstsze pytania</a><a href="/blog">Blog</a><a href="/kontakt">Kontakt</a></nav>
+  <nav aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Kreator sklepów</a><a href="${s}#funkcje">Funkcjonalności</a><a href="/szablony">Szablony sklepów</a><a href="/faq#marketing">SEO i marketing</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
+  <nav aria-label="Branże"><h3>Branże</h3>${TEMPLATE_FILTERS.map((f) => `<a href="/szablony?branza=${f.code}#katalog">${esc(f.label)}</a>`).join('')}</nav>
+  <nav aria-label="Pomoc"><h3>Pomoc</h3><a href="/faq#start">Jak zacząć</a><a href="/faq">Najczęstsze pytania</a><a href="/blog">Blog</a><a href="/kontakt">Kontakt</a></nav>
   <nav aria-label="Konto"><h3>Konto</h3><a href="${panel}/rejestracja">Załóż sklep</a>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}</nav></div>
   <div class="footbottom"><span>© ${new Date().getFullYear()} Sklepo</span><span class="lang">Polski · PL · PLN</span></div></div></footer>`;
 }
@@ -497,23 +539,33 @@ function pricingFaq(d: LandingData): [string, string][] {
   return out;
 }
 
-/** The pricing page: plan cards, the detailed comparison (sticky plan header) and pricing questions. */
+/** The black pricing page (design "sklepo cennik"): plan cards with the monthly/yearly switch, the full comparison and questions. */
 export function pricingBody(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const noFee = noFeeOf(d);
   const trial = trialDays(d);
-  return `${siteHeader(d, 'cennik')}
-<main id="main">
-<section class="subhero"><div class="wrap"><span class="eyebrow">Cennik</span><h1>Plan dla Twojego<br>biznesu.</h1>
-  <p>${noFee ? 'Bez prowizji od sprzedaży. ' : ''}${trial > 0 ? `Każdy plan zaczynasz od ${trial} ${plural(trial, 'dnia', 'dni', 'dni')} za darmo. ` : ''}Plan zmienisz w każdej chwili w panelu sklepu.</p></div></section>
-<section class="section soft tight" id="plany"><div class="wrap">${pricing(d.plans, d.panelUrl)}</div></section>
-${d.plans?.plans.length ? `<section class="section" id="porownanie"><div class="wrap"><div class="center"><span class="eyebrow">Porównanie</span><h2>Wszystko, co dostajesz<br>w każdym planie.</h2>
-  <p style="margin-top:14px">Ceny, limity i funkcje planów prosto z naszego cennika — te same, które obowiązują w panelu.</p></div>${compare(d.plans)}</div></section>` : ''}
-<section class="section soft" id="pytania"><div class="wrap"><h2 class="center">Pytania o cennik</h2><div class="faq">${pricingFaq(d).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
-  <p class="center muted" style="margin-top:28px">Nie znalazłeś odpowiedzi? <a class="textlink" href="/kontakt?temat=OFFER#formularz">Napisz do nas</a></p></div></section>
-${endCta(panel)}
+  const data = d.plans?.plans.length ? d.plans : null;
+  const chips = [
+    ...(noFee ? ['Bez prowizji od sprzedaży'] : []),
+    ...(trial > 0 ? [`${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo w każdym planie`] : []),
+    'Szablony i edytor wyglądu w każdym planie',
+    'Plan zmienisz w każdej chwili w panelu',
+  ];
+  return `<div class="v15" id="top">${siteHeader(d, 'cennik')}<div class="vx">
+<main id="main" class="v-pc-main">
+<header class="v-pc-intro"><div class="v-pc-eyebrow"><span></span> Cennik Sklepo</div><h1>Twój sklep.<br>Twój plan na rozwój.</h1>
+  <p>Wybierz plan dopasowany do etapu Twojego biznesu.${noFee ? ' Bez prowizji od sprzedaży.' : ''}${trial > 0 ? ` Każdy plan zaczynasz od ${trial} ${plural(trial, 'dnia', 'dni', 'dni')} za darmo.` : ''}</p>
+  ${data ? `${billingSwitch(data)}<div class="v-pc-caption">Ceny netto · ${esc(data.currency)} · + ${count(data.vatRateBps / 100)}% VAT</div>` : ''}</header>
+${data ? `${planCards(data, d.panelUrl)}
+<div class="v-pc-wrap v-pc-trust">${chips.map((c) => `<span>✓ ${esc(c)}</span>`).join('')}<a href="#porownanie">Zobacz pełne porównanie ↓</a></div>
+<section class="v-pc-wrap v-pc-comparison" id="porownanie"><div class="v-pc-section-title"><div class="v-pc-eyebrow"><span></span> Porównanie planów</div><h2>Wszystko, co dostajesz.</h2><p>Ceny, limity i funkcje planów prosto z naszego cennika — te same, które obowiązują w panelu.</p></div>
+  ${compare(data, d.panelUrl)}
+  <p class="v-pc-caption v-pc-table-note">Ceny netto, VAT doliczamy przy płatności. Opłaty operatorów płatności i kurierów rozliczasz bezpośrednio z nimi.</p></section>`
+    : `<p class="v-pc-wrap v-pc-empty">Aktualne plany i ceny zobaczysz po założeniu konta. <a href="${panel}/rejestracja">Załóż konto ↗</a></p>`}
+<section class="v-pc-wrap v-pc-faq" id="pytania"><div class="v-pc-section-title"><div class="v-pc-eyebrow"><span></span> FAQ</div><h2>Masz pytania?</h2><p>Najważniejsze informacje o planach i rozliczeniach. Więcej w <a href="/faq#plany">centrum pomocy</a> albo <a href="/kontakt?temat=OFFER#formularz">napisz do nas</a>.</p></div>
+  <div class="v-pc-faq-list">${pricingFaq(d).map(([q, a]) => `<details><summary>${esc(q)}<span aria-hidden="true">+</span></summary><p>${esc(a)}</p></details>`).join('')}</div></section>
 </main>
-${siteFooter(d, 'cennik')}`;
+${blackFooter(d, 'cennik')}</div></div>`;
 }
 
 // ---------------------------------------------------------------------------------------------- /faq
@@ -1192,4 +1244,108 @@ export function articleMissingBody(d: LandingData): string {
 <main id="main"><section class="pagehead"><div class="wrap"><span class="eyebrow">Blog Sklepo</span><h1>Nie znaleźliśmy<br>tego artykułu.</h1>
   <p>Mógł zostać przeniesiony albo jeszcze nie jest opublikowany.</p><div class="actions"><a class="btn" href="/blog">Wszystkie artykuły ${ARROW}</a></div></div></section></main>
 ${siteFooter(d, 'artykul')}`;
+}
+
+// ---------------------------------------------------------------------------------------------- black pages: motion
+
+/**
+ * The black pages' motion and the pricing switch: the hero photos drift with the scroll, the four steps stack over each
+ * other while the section is pinned, and "Miesięcznie / Rocznie" swaps the prices. Without it everything stays static and
+ * readable (monthly prices, steps one under another). The storefront runs the same logic from landing.js.
+ */
+export function startMotion(root: Document | ShadowRoot, win: Window = window): () => void {
+  const off: (() => void)[] = [];
+  const on = (t: EventTarget, type: string, fn: () => void) => { t.addEventListener(type, fn, { passive: true }); off.push(() => t.removeEventListener(type, fn)); };
+  const reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
+  const nav = root.querySelector<HTMLElement>('.hdr');
+  const navHeight = () => nav?.getBoundingClientRect().height ?? 0;
+
+  // Monthly / yearly prices
+  root.querySelectorAll<HTMLButtonElement>('[data-billing]').forEach((b) => {
+    const pick = () => {
+      const period = b.dataset['billing'] === 'year' ? 'year' : 'month';
+      root.querySelectorAll('[data-billing]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      root.querySelectorAll<HTMLElement>('.v-pc-amount, .v-pc-charge').forEach((x) => (x.textContent = x.dataset[period] ?? x.textContent));
+    };
+    b.addEventListener('click', pick);
+    off.push(() => b.removeEventListener('click', pick));
+  });
+
+  // Hero: photos drift at three speeds while the hero is on screen
+  const hero = root.querySelector<HTMLElement>('.v-hero');
+  if (hero && !reduce.matches) {
+    const photos = [...hero.querySelectorAll<HTMLElement>('.v-hero-photo')];
+    let frame = 0, visible = true;
+    const update = () => {
+      frame = 0;
+      if (!visible) return;
+      const scroll = Math.min(win.scrollY, hero.offsetHeight);
+      photos.forEach((el, i) => el.style.setProperty('--shift', `${scroll * ((i % 3) - 1) * 0.045}px`));
+    };
+    const queue = () => { if (!frame && visible) frame = win.requestAnimationFrame(update); };
+    on(win, 'scroll', queue);
+    on(win, 'resize', queue);
+    if ('IntersectionObserver' in win) {
+      const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; hero.classList.toggle('v-motion-paused', !visible); if (visible) queue(); });
+      io.observe(hero);
+      off.push(() => io.disconnect());
+    }
+    queue();
+  }
+
+  // Steps: pinned, each card slides away and the next comes forward
+  const section = root.querySelector<HTMLElement>('[data-stack]');
+  const pin = section?.querySelector<HTMLElement>('.v-stack-pin');
+  if (section && pin) {
+    const steps = [...section.querySelectorAll<HTMLElement>('.v-stack-step')];
+    const counter = section.querySelector('.v-stack-current');
+    const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+    const ease = (t: number) => t * t * (3 - 2 * t);
+    let frame = 0, active = -1;
+    const update = () => {
+      frame = 0;
+      if (!section.classList.contains('v-is-enhanced')) return;
+      const travel = section.offsetHeight - pin.offsetHeight;
+      const progress = clamp((navHeight() - section.getBoundingClientRect().top) / Math.max(1, travel), 0, 1);
+      const p = progress * (steps.length - 1), index = Math.floor(p), t = ease(clamp((p - index - 0.12) / 0.76, 0, 1));
+      const current = Math.min(steps.length - 1, index + (t >= 0.5 ? 1 : 0));
+      steps.forEach((el, i) => {
+        const card = el.querySelector<HTMLElement>('.v-stack-card');
+        const exit = (card ? card.offsetTop + card.offsetHeight : 0) + 55;
+        const dist = i - index - t;
+        let y = 0, scale = 1, copy = 0, copyY = 0;
+        if (i < index) y = -exit;
+        else if (i === index && index < steps.length - 1) { y = -t * exit; copy = 1 - ease(clamp(t * 2, 0, 1)); copyY = -t * 18; }
+        else if (i === index) copy = 1;
+        else { y = dist * 21; scale = 1 - dist * 0.045; if (i === index + 1) { copy = ease(clamp((t - 0.45) / 0.55, 0, 1)); copyY = (1 - t) * 18; } }
+        el.style.setProperty('--y', `${y}px`);
+        el.style.setProperty('--scale', String(scale));
+        el.style.setProperty('--copy', String(copy));
+        el.style.setProperty('--copy-y', `${copyY}px`);
+        el.style.setProperty('--z', String(steps.length - i + 1));
+        if (active !== current) el.setAttribute('aria-hidden', i === current ? 'false' : 'true');
+      });
+      if (active !== current) { active = current; if (counter) counter.textContent = String(current + 1).padStart(2, '0'); }
+      section.style.setProperty('--progress', String(progress));
+    };
+    const configure = () => {
+      const h = navHeight(), view = Math.max(280, win.innerHeight - h);
+      section.style.setProperty('--stack-nav', `${h}px`);
+      section.style.setProperty('--stack-view', `${view}px`);
+      section.style.setProperty('--stack-travel', `${view * (steps.length - 1) * 0.86}px`);
+      section.classList.toggle('v-is-enhanced', !reduce.matches && view >= 400);
+      if (!section.classList.contains('v-is-enhanced')) {
+        steps.forEach((el) => { el.removeAttribute('aria-hidden'); el.removeAttribute('style'); el.style.setProperty('--i', String(steps.indexOf(el))); });
+        active = -1;
+        return;
+      }
+      update();
+    };
+    on(win, 'scroll', () => { if (!frame) frame = win.requestAnimationFrame(update); });
+    on(win, 'resize', configure);
+    reduce.addEventListener?.('change', configure);
+    off.push(() => reduce.removeEventListener?.('change', configure));
+    configure();
+  }
+  return () => off.forEach((f) => f());
 }

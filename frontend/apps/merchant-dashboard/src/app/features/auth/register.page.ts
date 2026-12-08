@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiError, AuthApi } from '@shopivo/api-client';
 import { AlertComponent, ButtonComponent, FieldComponent, PasswordRevealComponent, controlError } from '@shopivo/shared-ui';
 import { catchError, firstValueFrom, of, startWith } from 'rxjs';
@@ -102,6 +102,12 @@ export class RegisterPage {
     acceptTerms: [false, Validators.requiredTrue],
   });
 
+  constructor() {
+    // "Wypróbuj za darmo" on the home page passes the address typed there (?email=…); it only fills the field
+    const email = emailFromQuery(inject(ActivatedRoute).snapshot.queryParamMap.get('email'));
+    if (email) this.form.controls.email.setValue(email);
+  }
+
   protected readonly providers = toSignal(this.api.providers().pipe(catchError(() => of<string[]>([]))), { initialValue: [] as string[] });
   private readonly password = toSignal(this.form.controls.password.valueChanges.pipe(startWith('')), { initialValue: '' });
   /** Rough guidance only — the server enforces the real rules (length, breached/common passwords). */
@@ -145,6 +151,12 @@ export class RegisterPage {
       this.error.set(ApiError.from(e));
     }
   }
+}
+
+/** An address passed in the link, trimmed; anything that does not look like one (or is too long) is ignored. */
+export function emailFromQuery(raw: string | null): string | null {
+  const v = raw?.trim() ?? '';
+  return v.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : null;
 }
 
 export function passwordStrength(pw: string): { score: number; label: string; tone: string } {

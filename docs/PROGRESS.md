@@ -1,6 +1,6 @@
 # Shopivo — postęp prac
 
-Ostatnia aktualizacja: 2026-11-28 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
+Ostatnia aktualizacja: 2026-12-08 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
 
 ## Wyniki testów (rzeczywiście uruchomione)
 
@@ -1391,6 +1391,46 @@ dużym ruchem może kosztować więcej, niż płaci?” rozwiązane limitami jak
 - Sondy Actuatora blokowane przez Spring Security → poprawione + test `ActuatorIT`.
 - Wyszukiwanie sklepów w panelu admina bez filtra → `500` (nietypowany `NULL` w JPQL) → poprawione + test regresyjny.
 - Kolejność tras w panelu (`/` nie przekierowywał do logowania) → poprawione.
+
+## Czarna strona główna i cennik wg projektu „sklepo v15” (2026-12-08)
+
+- **Zakres.** Nowy, czarny wygląd mają tylko `/` i `/cennik`, zarówno w witrynie SSR, jak i w panelu. Pozostałe podstrony są dalej białe, ze wspólnym nagłówkiem.
+  - Nagłówek na czarnych stronach ma ciemne tło. Karty menu i szuflada mobilna zostają białe.
+- **Strona główna** (`landingBody`):
+  - hero z 9 pływającymi zdjęciami (paralaksa przy przewijaniu);
+  - formularz e-mail, który otwiera `/rejestracja?email=…`; panel wypełnia tam adres po walidacji (`emailFromQuery`);
+  - 4 przypięte, nakładające się kroki: sklep, zamówienia, płatności, wyniki sprzedaży;
+  - przesuwany pasek haseł;
+  - sekcja szablonów z prawdziwą liczbą szablonów;
+  - liczby, które są prawdą: liczba szablonów, 35 branż, 0% prowizji (tylko gdy żaden plan jej nie pobiera), dni okresu próbnego. Bez „24/7” i „360°” z makiety;
+  - ściana logo integracji (`WALL_LOGOS`) na jasnych kafelkach, bo wiele logo marek jest ciemnych, bez dopisku „planowanych integracji”;
+  - tabela „Sklepo vs osobne narzędzia”;
+  - plany z `/api/v1/plans`;
+  - czarna stopka wyłącznie z linkami do istniejących stron: bez ikon społecznościowych, regulaminu platformy i „O nas”.
+- **Cennik** (`pricingBody`):
+  - przełącznik „Miesięcznie / Rocznie”. Obie kwoty są w atrybutach `data-*`, bez skryptu widać cenę miesięczną. „Oszczędź do N%” jest liczone z cen;
+  - karty planów z limitami i funkcjami z katalogu;
+  - prawdziwe chipy zamiast „Hosting i SSL” i „Własna domena”;
+  - pełne porównanie (te same grupy co wcześniej) z przyklejonym nagłówkiem planów;
+  - FAQ o rozliczeniach.
+- **Makieta płatności:** na grafice z projektu był PayPal, którego platforma nie obsługuje. Wiersz zamieniono na Tpay.
+- **Animacje** (`startMotion` w `@shopivo/landing` dla panelu, ta sama logika w `landing.js` dla witryny):
+  - wyłączone przy `prefers-reduced-motion`;
+  - bez JS kroki stoją jeden pod drugim.
+- **Kotwice.** Sekcje `#seo`, `#branze`, `#branza-*` i `#start` zniknęły ze strony głównej, więc linki do nich prowadzą teraz w inne miejsca:
+  - menu „Branże” → `/szablony#katalog`;
+  - „Marketing i SEO” → `/faq#marketing`;
+  - kolumna „Branże” w białej stopce → filtry `/szablony?branza=…`;
+  - „Jak zacząć” → `/faq#start`.
+  - Nowy test pilnuje, że każdy link `/#…` z innych stron prowadzi do istniejącej sekcji.
+- **CSS.** Style projektu są w `landing.css` z prefiksem klas `v-`, ograniczone do `.vx`, więc nie wpływają na białe strony. Usunięto reguły klas, których nie używa żadna strona: stara biała strona główna i nieużyte warianty projektu (93 → 73 kB).
+  - Budżet `anyComponentStyle` panelu podniesiono do 76/80 kB. Strona główna panelu ładuje się leniwie, więc reszta panelu tego nie odczuwa.
+- **Sprawdzone:**
+  - testy witryny 50/50 i panelu 102/102; buildy obu aplikacji;
+  - zrzuty przy 1440/1024/768/390 px dla `/` i `/cennik` (bez poziomego przewijania, 0 błędów JS) oraz kontrolnie dla białych podstron;
+  - w panelu: kroki, przełącznik i przejście z formularza do rejestracji z wypełnionym e-mailem;
+  - plany z prawdziwego backendu (profil dev).
+- **Do decyzji.** Opisy planów w katalogu („Własna domena…”, „…narzędzia AI…”) i funkcje „Własna domena”, „Zaawansowane statystyki” i „Priorytetowe wsparcie” pochodzą z danych planów. Pokazujemy je tak, jak zwraca je API. Nie wiadomo, czy backend ma je egzekwować (`requireFeature`), czy opisy trzeba dopasować do tego, co działa.
 
 ## Nowy nagłówek landingu wg projektu „sklepo-header-v5” (2026-12-07)
 

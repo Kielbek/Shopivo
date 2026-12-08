@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, blogBody, contactBody, faqBody, filterBlog, filterFaq, landingBody, pricingBody, templatesBody, trackReading,
+  articleMissingBody, blogBody, contactBody, faqBody, filterBlog, filterFaq, landingBody, pricingBody, startMotion, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -45,6 +45,7 @@ export class HomePage {
   private readonly slug = toSignal(this.route.paramMap.pipe(map((p) => p.get('slug'))), { initialValue: this.route.snapshot.paramMap.get('slug') });
   private captcha: { token: string | null; widget: string | null } = { token: null, widget: null };
   private stopReading: () => void = () => undefined;
+  private stopMotion: () => void = () => undefined;
 
   protected readonly plans = rxResource({
     stream: () => this.http.get<PlansResponse>('/api/v1/plans').pipe(catchError(() => of(null))),
@@ -95,7 +96,7 @@ export class HomePage {
     const title = inject(Title);
     const meta = inject(Meta);
     void this.session.ensureLoaded();
-    inject(DestroyRef).onDestroy(() => this.stopReading());
+    inject(DestroyRef).onDestroy(() => { this.stopReading(); this.stopMotion(); });
     effect(() => {
       this.html();
       const a = this.article.value();
@@ -112,6 +113,9 @@ export class HomePage {
         // Article: reading progress bars and the table of contents following the section being read
         this.stopReading();
         this.stopReading = this.root ? trackReading(this.root) : () => undefined;
+        // Black pages: drifting hero photos, stacked steps, monthly/yearly prices
+        this.stopMotion();
+        this.stopMotion = this.root ? startMotion(this.root) : () => undefined;
       }, { injector: this.injector });
     });
   }

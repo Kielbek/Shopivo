@@ -27,40 +27,47 @@ describe('platform landing page', () => {
     expect(isPlatformHost('sklep-klienta.pl', 'sklepo.pl')).toBe(false);
   });
 
-  it('shows the real plans, templates and links to the merchant panel', () => {
+  it('black home page: real plans, templates and integrations, links to the merchant panel, nothing from the mock-up', () => {
     const html = renderLanding({ plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
-    expect(html).toContain('79 zł');
-    expect(html).toContain('rocznie 790 zł');
+    expect(html).toContain('<div class="v15" id="top">');
+    expect(html).toContain('79\u00a0zł <small>/ mies.</small>');
     expect(html).toContain('+ 23% VAT');
-    expect(html).toContain('Do 100 produktów');
-    expect(html).toContain('Zamówienia bez limitu');
-    expect(html).toContain('Integracje zewnętrzne');
+    expect(html).toContain('<li>Do 100 produktów</li>');
+    expect(html).toContain('<li>Zamówienia bez limitu</li>');
     expect(html).not.toContain('Własna domena</li>');
     expect(html).toContain('Wypróbuj 14 dni za darmo');
     expect(html).toContain('bez prowizji od sprzedaży');
-    // The template gallery is its own page (/szablony), not a section of the home page
-    expect(html).not.toContain('Szablony gotowe');
-    expect(html).not.toContain('id="szablony"');
-    expect(html).toContain('<a class="btn" href="/szablony">Zobacz szablony');
-    // Moving logo wall: names for screen readers once, the tiles hidden from them
+    // Hero: the e-mail goes to the panel's sign-up (which fills it in), no demo dialog
+    expect(html).toContain('<form class="v-hero-email" action="https://panel.sklepo.pl/rejestracja" method="get">');
+    expect(html).toContain('name="email"');
+    expect(html).not.toMatch(/<dialog|data-start|data-login/);
+    // Numbers that are true: the template count, industries, no fee, trial days
+    expect(html).toContain(`<strong>${TEMPLATES.length}</strong>`);
+    expect(html).toContain('<strong>0%</strong>');
+    expect(html).toContain('<strong>14</strong>');
+    expect(html).not.toMatch(/24\/7|360°/);
+    // The stacked steps name only payment operators the platform has (the mock-up showed PayPal)
+    expect(html.match(/class="v-stack-step"/g)?.length).toBe(4);
+    expect(html).not.toMatch(/PayPal/i);
+    expect(html).toContain('Przelewy24, PayU, Tpay lub Stripe');
+    // Logo wall: names for screen readers once, the moving tiles hidden from them, no "planned integrations" note
     expect(html).toContain('<li>Przelewy24</li>');
-    expect(html).toContain('<div class="logo-wall" aria-hidden="true">');
-    expect(html.match(/class="logo-track"/g)?.length).toBe(4);
-    expect(html).toContain('/_sklepo/branze/moda.webp');
-    expect(html).toContain('href="#branza-elektronika"');
-    expect(html).toContain('Wsparcie i rozwój');
-    // Only sections that exist: no help centre, blog or legal pages that the platform does not have
-    expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|o-nas|dokumentacja)"/);
-    // Pricing and contact are pages of their own, linked from the header and the footer; the home page keeps only the plan cards
-    expect(html.match(/href="\/cennik"/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(html.match(/href="\/kontakt"/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain('<div class="v-integration-wall" aria-hidden="true">');
+    expect(html.match(/class="v-integration-row /g)?.length).toBe(4);
+    expect(html).not.toMatch(/planowanych|przykładow/i);
+    // Every image the page uses is in the assets
+    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|brands)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
+    // Only pages and sections that exist: no about-us, help-centre or legal pages, no social profiles
+    expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|polityka-cookies|o-nas|dokumentacja)"/);
+    expect(html).not.toMatch(/sf-social|do podłączenia/);
     expect(html).toContain('href="/cennik#porownanie"');
-    expect(html).not.toContain('<table>');
+    expect(html).toContain('href="/szablony"');
     expect(html).toContain('href="/faq"');
     expect(html).toContain('href="https://panel.sklepo.pl/rejestracja"');
     expect(html).toContain('href="https://panel.sklepo.pl/logowanie"');
-    // Nothing from the mock-up: no placeholders, no demo dialog, no inline scripts
-    expect(html).not.toMatch(/logo 0\d|Do ustalenia|demonstracyjn|do uzupełnienia/i);
+    for (const id of ['funkcje', 'platforma', 'szablony', 'integracje', 'cennik']) expect(html).toContain(`id="${id}"`);
+    // Nothing from the mock-up: no placeholders, no demo notes, no inline scripts, no example prices
+    expect(html).not.toMatch(/logo 0\d|Do ustalenia|demonstracyjn|do uzupełnienia|49 zł|149 zł|399 zł/i);
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
   });
 
@@ -75,7 +82,7 @@ describe('platform landing page', () => {
     for (const [, href] of header.matchAll(/href="([^"]+)"/g)) {
       if (href.startsWith('https://panel.sklepo.pl/')) continue;
       if (href.startsWith('#')) { expect(ids, href).toContain(href.slice(1)); continue; }
-      expect(href).toMatch(/^\/(szablony|cennik|blog|kontakt|blog\/jak-przeniesc-sklep-internetowy)?$/);
+      expect(href).toMatch(/^\/(szablony(#katalog)?|cennik|blog|kontakt|faq#marketing|blog\/jak-przeniesc-sklep-internetowy)?$/);
     }
     // No "about us" page, sustainability claims or custom domains (still being prepared) in the menus
     expect(header).not.toMatch(/o-nas|Zrównoważony|Domeny/);
@@ -83,11 +90,21 @@ describe('platform landing page', () => {
     expect(header).toContain('/_sklepo/menu/start.webp');
   });
 
+  it('links to sections of the home page ("/#…") from every other page lead to sections that exist', () => {
+    const home = renderLanding({ plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    const ids = new Set([...home.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+    for (const page of ['cennik', 'kontakt', 'szablony', 'faq', 'blog'] as const) {
+      const html = renderLanding({ page, plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', articles: [] } as Parameters<typeof renderLanding>[0]);
+      for (const [, id] of html.matchAll(/href="\/#([^"]+)"/g)) expect(ids.has(id), `${page}: /#${id}`).toBe(true);
+    }
+  });
+
   it('without the plan list it links to the panel instead of showing prices, and makes no fee claim', () => {
     const html = renderLanding({ plans: null, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
-    expect(html).toContain('Aktualne plany i ceny zobaczysz po założeniu konta');
+    expect(html).toContain('Aktualne plany i ceny zobaczysz');
     expect(html).not.toContain('bez prowizji');
-    expect(html).not.toContain('class="price"');
+    expect(html).not.toContain('<strong>0%</strong>');
+    expect(html).not.toContain('class="v-plan-price"');
   });
 
   it('on the panel origin links stay relative, and a signed-in merchant gets a link to the panel', () => {
@@ -104,30 +121,41 @@ describe('platform landing page', () => {
     expect([...TEMPLATES].sort((a, b) => a.code.localeCompare(b.code))).toEqual(packages);
   });
 
-  it('compares the plans in detail: real prices and limits, catalogue features per plan, no rows for things the platform lacks', () => {
+  it('black pricing page: monthly/yearly switch, plan cards and the detailed comparison from the plan catalogue', () => {
     const plans = { ...PLANS, entitlements: [...PLANS.entitlements, { key: 'marketing.tools', label: 'Narzędzia marketingowe', kind: 'FEATURE' as const },
       { key: 'themes.premium', label: 'Motywy premium', kind: 'FEATURE' as const }, { key: 'ai.monthly_credits', label: 'Kredyty AI miesięcznie', kind: 'LIMIT' as const }],
       plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'marketing.tools': 'false', 'themes.premium': 'true', 'ai.monthly_credits': '100' } }] };
     const html = renderLanding({ page: 'cennik', plans, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'http://localhost:4200' });
-    const table = html.slice(html.indexOf('<table>'), html.indexOf('</table>'));
-    expect(table).toContain('<th scope="col">Funkcjonalność</th>');
-    expect(table).toContain('Starter<small>79\u00a0zł / mies.</small>');
+    // The switch: both periods in data attributes, monthly shown without a script; the saving is computed, not invented
+    expect(html).toContain('data-billing="year"');
+    expect(html).toContain('oszczędź do 16%');
+    expect(html).toContain('<span class="v-pc-amount" data-month="79" data-year="65,83">79</span>');
+    expect(html).toContain('data-year="790\u00a0zł netto + 23% VAT · płatne raz w roku"');
+    expect(html).toContain('<span class="v-pc-tick" aria-hidden="true">✓</span>Do 100 produktów');
+    const table = html.slice(html.indexOf('<table class="v-pc-table">'), html.indexOf('</table>'));
+    expect(table).toContain('<div class="v-pc-th-label">Funkcje i limity</div>');
+    expect(table).toContain('<div class="v-pc-th-name">Starter</div>');
     expect(table).toContain('790\u00a0zł<small>65,83\u00a0zł / mies.</small>');
     expect(table).toContain('158\u00a0zł'); // saved per year
     expect(table).toContain('Bez prowizji');
     expect(table).toContain('Bez limitu'); // orders fair use -1
     // A marketing tool follows the catalogue entry: off in this plan
-    expect(table).toMatch(/Kody rabatowe<\/th><td><span class="no">/);
+    expect(table).toMatch(/Kody rabatowe<\/th><td><span class="v-pc-no"/);
     expect(table).not.toContain('Motywy premium');
     expect(table).not.toContain('Kredyty AI');
-    expect(renderLanding({ page: 'cennik', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' })).not.toContain('<table>');
+    expect(html).not.toContain('Motywy premium');
+    const none = renderLanding({ page: 'cennik', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
+    expect(none).not.toContain('<table');
+    expect(none).not.toContain('data-billing');
+    // Nothing from the mock-up: no example prices or "proposal" notes, no own-domain chip
+    expect(html).not.toMatch(/Przykładowa oferta|propozycję|Własna domena<\/span>|49 zł|149 zł/);
     // The page of its own: title, canonical address, current menu item, section links back to the home page
     expect(html).toContain('<title>Cennik — plany sklepu internetowego | Sklepo</title>');
     expect(html).toContain('<link rel="canonical" href="http://localhost:4200/cennik">');
     expect(html).toContain('<a class="dlink" href="/cennik" aria-current="page">Cennik</a>');
-    expect(html).toContain('href="/faq"');
+    expect(html).toContain('href="/faq#plany"');
     expect(html).not.toMatch(/href="#(faq|platforma|szablony)"/);
-    expect(html).toContain('Pytania o cennik');
+    expect(html).toContain('Masz pytania?');
     expect(html).toContain('Niższy plan zaczyna obowiązywać od końca opłaconego okresu');
     expect(html).not.toContain('fakturę VAT');
   });

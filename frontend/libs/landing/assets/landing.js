@@ -194,3 +194,86 @@
   addEventListener('hashchange', open);
   open();
 })();
+
+// Black pages (home, /cennik): hero photos drift with the scroll, the four steps stack while pinned, and
+// "Miesięcznie / Rocznie" swaps the prices. The panel runs the same logic (startMotion in @shopivo/landing).
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const nav = document.querySelector('.hdr');
+  const navHeight = () => (nav ? nav.getBoundingClientRect().height : 0);
+
+  document.querySelectorAll('[data-billing]').forEach((b) => b.addEventListener('click', () => {
+    const period = b.dataset.billing === 'year' ? 'year' : 'month';
+    document.querySelectorAll('[data-billing]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('.v-pc-amount, .v-pc-charge').forEach((x) => { x.textContent = x.dataset[period] ?? x.textContent; });
+  }));
+
+  const hero = document.querySelector('.v-hero');
+  if (hero && !reduce.matches) {
+    const photos = [...hero.querySelectorAll('.v-hero-photo')];
+    let frame = 0, visible = true;
+    const update = () => {
+      frame = 0;
+      if (!visible) return;
+      const scroll = Math.min(scrollY, hero.offsetHeight);
+      photos.forEach((el, i) => el.style.setProperty('--shift', `${scroll * ((i % 3) - 1) * 0.045}px`));
+    };
+    const queue = () => { if (!frame && visible) frame = requestAnimationFrame(update); };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue, { passive: true });
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; hero.classList.toggle('v-motion-paused', !visible); if (visible) queue(); }).observe(hero);
+    queue();
+  }
+
+  const section = document.querySelector('[data-stack]');
+  const pin = section?.querySelector('.v-stack-pin');
+  if (!section || !pin) return;
+  const steps = [...section.querySelectorAll('.v-stack-step')];
+  const counter = section.querySelector('.v-stack-current');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = (t) => t * t * (3 - 2 * t);
+  let frame = 0, active = -1;
+  const update = () => {
+    frame = 0;
+    if (!section.classList.contains('v-is-enhanced')) return;
+    const travel = section.offsetHeight - pin.offsetHeight;
+    const progress = clamp((navHeight() - section.getBoundingClientRect().top) / Math.max(1, travel), 0, 1);
+    const p = progress * (steps.length - 1), index = Math.floor(p), t = ease(clamp((p - index - 0.12) / 0.76, 0, 1));
+    const current = Math.min(steps.length - 1, index + (t >= 0.5 ? 1 : 0));
+    steps.forEach((el, i) => {
+      const card = el.querySelector('.v-stack-card');
+      const exit = (card ? card.offsetTop + card.offsetHeight : 0) + 55;
+      const dist = i - index - t;
+      let y = 0, scale = 1, copy = 0, copyY = 0;
+      if (i < index) y = -exit;
+      else if (i === index && index < steps.length - 1) { y = -t * exit; copy = 1 - ease(clamp(t * 2, 0, 1)); copyY = -t * 18; }
+      else if (i === index) copy = 1;
+      else { y = dist * 21; scale = 1 - dist * 0.045; if (i === index + 1) { copy = ease(clamp((t - 0.45) / 0.55, 0, 1)); copyY = (1 - t) * 18; } }
+      el.style.setProperty('--y', `${y}px`);
+      el.style.setProperty('--scale', String(scale));
+      el.style.setProperty('--copy', String(copy));
+      el.style.setProperty('--copy-y', `${copyY}px`);
+      el.style.setProperty('--z', String(steps.length - i + 1));
+      if (active !== current) el.setAttribute('aria-hidden', i === current ? 'false' : 'true');
+    });
+    if (active !== current) { active = current; if (counter) counter.textContent = String(current + 1).padStart(2, '0'); }
+    section.style.setProperty('--progress', String(progress));
+  };
+  const configure = () => {
+    const h = navHeight(), view = Math.max(280, innerHeight - h);
+    section.style.setProperty('--stack-nav', `${h}px`);
+    section.style.setProperty('--stack-view', `${view}px`);
+    section.style.setProperty('--stack-travel', `${view * (steps.length - 1) * 0.86}px`);
+    section.classList.toggle('v-is-enhanced', !reduce.matches && view >= 400);
+    if (!section.classList.contains('v-is-enhanced')) {
+      steps.forEach((el, i) => { el.removeAttribute('aria-hidden'); el.removeAttribute('style'); el.style.setProperty('--i', String(i)); });
+      active = -1;
+      return;
+    }
+    update();
+  };
+  addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
+  addEventListener('resize', configure, { passive: true });
+  reduce.addEventListener?.('change', configure);
+  configure();
+})();
