@@ -3,9 +3,9 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import { LogoComponent } from '@shopivo/shared-ui';
 
 /**
- * Sign-in, registration and token flows: the form on the left (logo, way back to the home page, footer), Sklepo's
- * illustration on the right (hidden on narrow screens). The styles below give every auth page the same large heading,
- * taller fields and black pill submit button, so the pages themselves keep the shared form components.
+ * Sign-in, registration and token flows after the "sklepo logowanie / rejestracja" designs: black, no header, one
+ * centred column with the logo (link to the home page), the page and a short footer. The styles below turn the shared
+ * form components (fields, alerts, buttons, password reveal) dark for every auth page.
  */
 @Component({
   selector: 'sv-auth-layout',
@@ -13,70 +13,78 @@ import { LogoComponent } from '@shopivo/shared-ui';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
-    <div class="sv-auth">
-      <section class="sv-auth-left">
-        <header class="sv-auth-top">
-          <a routerLink="/" aria-label="Sklepo — strona główna"><sv-logo /></a>
-          <a routerLink="/" class="sv-auth-back">← Strona główna</a>
-        </header>
-        <main class="sv-auth-main"><div class="sv-auth-form"><router-outlet /></div></main>
-        <footer class="sv-auth-footer"><span>© Sklepo</span><span>Platforma sklepów internetowych</span></footer>
-      </section>
-      <aside class="sv-auth-visual" aria-label="O platformie Sklepo">
-        <div class="sv-auth-copy">
-          <span class="sv-auth-eyebrow">Twój biznes online</span>
-          <h2>Wszystko zaczyna się<br />od Twojego sklepu.</h2>
-          <p>Od pierwszego produktu do kolejnego zamówienia. Twoja sprzedaż w jednym miejscu.</p>
-        </div>
-        <img class="sv-auth-art" src="/_sklepo/logowanie.webp" width="927" height="700" alt="Ilustracja sklepu internetowego, przesyłki i produktów" />
-        <a routerLink="/" class="sv-auth-note">Poznaj możliwości platformy Sklepo</a>
-      </aside>
-    </div>
+    <main class="sv-auth">
+      <div class="sv-auth-inner">
+        <a routerLink="/" class="sv-auth-brand" aria-label="Sklepo — strona główna"><sv-logo tone="light" /></a>
+        <router-outlet />
+      </div>
+      <footer class="sv-auth-legal"><span>© {{ year }} Sklepo</span><a routerLink="/faq">Pomoc</a><a routerLink="/kontakt">Kontakt</a></footer>
+    </main>
   `,
   styles: `
-    .sv-auth { max-width: 1600px; margin: 0 auto; min-height: 100dvh; padding: 28px 40px; display: grid; gap: 40px;
-      grid-template-columns: minmax(400px, .88fr) minmax(0, 1.12fr); background: #fff; color: #161616; }
-    .sv-auth-left { display: flex; flex-direction: column; min-width: 0; }
-    .sv-auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .sv-auth-back { font-size: 13px; color: #555; text-underline-offset: 4px; }
-    .sv-auth-back:hover { color: #111; text-decoration: underline; }
-    .sv-auth-main { flex: 1; display: grid; place-items: center; padding: 44px 20px; }
-    .sv-auth-form { width: 100%; max-width: 388px; }
-    .sv-auth-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; font-size: 12px; color: #777; }
-    .sv-auth-visual { position: relative; min-width: 0; border-radius: 26px; background: #f6f5f2; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 18px; padding: clamp(24px, 4vw, 64px); }
-    .sv-auth-copy { width: 100%; max-width: 540px; }
-    .sv-auth-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #555; }
-    .sv-auth-visual h2 { font-size: clamp(28px, 3vw, 48px); font-weight: 700; line-height: 1.06; letter-spacing: -1.8px; margin: 12px 0; }
-    .sv-auth-visual p { font-size: 15px; line-height: 1.6; color: #5e5e5e; }
-    .sv-auth-art { width: 100%; max-width: 620px; height: auto; aspect-ratio: 1.48; object-fit: contain; }
-    .sv-auth-note { font-size: 12px; color: #666; text-underline-offset: 4px; }
-    .sv-auth-note:hover { color: #111; text-decoration: underline; }
+    .sv-auth { min-height: 100dvh; background: #050505; color: #f6f6f6; display: flex; flex-direction: column; justify-content: center;
+      align-items: center; padding: 32px 24px; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; color-scheme: dark; }
+    .sv-auth-inner { width: min(100%, 400px); margin: 0 auto; }
+    .sv-auth-brand { display: flex; width: max-content; margin: 0 auto 30px; color: #fff; }
+    .sv-auth-brand sv-logo > span:last-child { font-size: 30px; letter-spacing: -.06em; gap: 10px; }
+    .sv-auth-brand .sv-logo-mark { width: 34px !important; height: 34px !important; }
+    .sv-auth-legal { font-size: 11px; color: #888; line-height: 1.5; text-align: center; margin-top: 28px; display: flex; flex-wrap: wrap;
+      justify-content: center; gap: 8px 18px; }
+    .sv-auth-legal a { text-decoration: underline; text-underline-offset: 3px; }
+    .sv-auth a:focus-visible, .sv-auth button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 
-    /* The pages inside: heading, lead, fields and submit button as in the sign-in design */
-    .sv-auth-form h1 { font-size: 42px; font-weight: 700; line-height: 1.08; letter-spacing: -2.2px; color: #161616; }
-    .sv-auth-form h1 + p { margin-top: 10px; font-size: 15px; line-height: 1.6; color: #626262; }
-    .sv-auth-form .sv-label { font-size: 13px; font-weight: 600; color: #161616; }
-    .sv-auth-form .sv-input-outline { height: 48px; border-radius: 10px; border-color: #d9d9d9; padding-inline: 14px; font-size: 14px; }
-    .sv-auth-form .sv-input-outline[aria-invalid="true"] { border-color: var(--color-danger); }
-    .sv-auth-form button[type="submit"], .sv-auth-form a.sv-auth-primary { height: 50px; font-size: 14px; font-weight: 600; background: #111; color: #fff; }
-    .sv-auth-form button[type="submit"]:hover, .sv-auth-form a.sv-auth-primary:hover { background: #333; }
-    .sv-auth-form button[type="submit"]:disabled { background: #dadad6; color: #7c7c78; }
-    .sv-auth-form a, .sv-auth-form .sv-link { text-underline-offset: 4px; }
-    .sv-auth-form .sv-link { color: #111; font-weight: 600; text-decoration: underline; }
+    /* Heading, lead, Google button and divider */
+    .sv-auth h1 { font-size: clamp(36px, 4vw, 48px); font-weight: 500; line-height: 1.04; letter-spacing: -.065em; margin: 0 0 12px;
+      text-align: center; color: #f6f6f6; }
+    .sv-auth h1 + p { font-size: 15px; color: #aaa; line-height: 1.5; margin: 0 0 28px; text-align: center; }
+    .sv-auth-google { width: 100%; height: 50px; border-radius: 100px; display: flex; align-items: center; justify-content: center; gap: 12px;
+      font-size: 15px; font-weight: 600; background: transparent; color: #fff; border: 1px solid #555; }
+    .sv-auth-google:hover { background: #161616; }
+    .sv-auth-google svg { width: 19px; height: 19px; flex: none; }
+    .sv-auth-or { display: flex; align-items: center; gap: 14px; color: #888; font-size: 12px; margin: 23px 0; }
+    .sv-auth-or::before, .sv-auth-or::after { content: ""; height: 1px; background: #333; flex: 1; }
 
-    @media (min-width: 1600px) { .sv-auth { padding-block: 40px; } }
-    @media (max-width: 900px) {
-      .sv-auth { display: block; max-width: 650px; padding: 24px; }
-      .sv-auth-left { min-height: calc(100dvh - 48px); }
-      .sv-auth-visual { display: none; }
-      .sv-auth-main { padding: 48px 0; }
-    }
-    @media (max-width: 380px) {
-      .sv-auth { padding: 18px; }
-      .sv-auth-back { font-size: 11px; }
-      .sv-auth-form h1 { font-size: 36px; }
+    /* Fields */
+    .sv-auth .sv-label { font-size: 13px; color: #e5e5e5; font-weight: 500; }
+    .sv-auth .sv-input, .sv-auth .sv-input-outline { width: 100%; min-width: 0; height: 50px; background: #101010; border: 1px solid #3b3b3b;
+      color: #fff; border-radius: 7px; padding: 13px 14px; font-size: 15px; box-shadow: none; }
+    .sv-auth .sv-input:focus, .sv-auth .sv-input-outline:focus { border-color: #fff; outline: none; box-shadow: none; }
+    .sv-auth .sv-input::placeholder { color: #777; }
+    .sv-auth .sv-input[aria-invalid="true"] { border-color: #ff8080; }
+    .sv-auth .text-danger-ink { color: #ff9a9a; }
+    .sv-auth .text-ink-soft, .sv-auth .text-ink-muted, .sv-auth .text-ink { color: #aaa; }
+    .sv-auth strong { color: #fff; }
+    .sv-auth sv-password-reveal button { color: #b9b9b9; background: none; }
+    .sv-auth sv-password-reveal button:hover { color: #fff; background: #ffffff10; }
+    .sv-auth .sv-checkbox { accent-color: #fff; width: 16px; height: 16px; background: #101010; border-color: #555; }
+    .sv-auth-consent { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; line-height: 1.5; color: #bbb; margin: 16px 0; }
+    .sv-auth-consent a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+    .sv-auth-field-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .sv-auth-subtle { color: #bbb; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+    .sv-auth-subtle:hover { color: #fff; }
+
+    /* Buttons, links and messages */
+    .sv-auth button[type="submit"], .sv-auth a.sv-auth-primary { width: 100%; height: 50px; border-radius: 100px; background: #fff; color: #080808;
+      border: 0; font-size: 15px; font-weight: 600; box-shadow: none; }
+    .sv-auth button[type="submit"]:hover, .sv-auth a.sv-auth-primary:hover { background: #e5e5e5; }
+    .sv-auth button[type="submit"]:disabled { background: #333; color: #888; }
+    .sv-auth [sv-button][variant="secondary"], .sv-auth [sv-button][variant="ghost"] { background: transparent; color: #fff; border: 1px solid #555;
+      border-radius: 100px; height: 50px; width: 100%; }
+    .sv-auth [sv-button][variant="secondary"]:hover, .sv-auth [sv-button][variant="ghost"]:hover { background: #161616; }
+    .sv-auth .sv-link { color: #fff; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; background: none; }
+    .sv-auth-switch { font-size: 14px; text-align: center; color: #aaa; margin: 23px 0 0; }
+    .sv-auth-switch a { color: #fff; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+    .sv-auth sv-alert { background: #151515 !important; border: 0 !important; border-left: 2px solid #aaa !important; border-radius: 0 !important;
+      color: #ddd !important; }
+    .sv-auth sv-alert[tone="error"] { border-left-color: #ff8080 !important; }
+    .sv-auth sv-alert svg { color: #bbb !important; }
+
+    @media (max-width: 480px) {
+      .sv-auth { padding: 28px 22px; }
+      .sv-auth-brand { margin-bottom: 24px; }
     }
   `,
 })
-export class AuthLayout {}
+export class AuthLayout {
+  protected readonly year = new Date().getFullYear();
+}

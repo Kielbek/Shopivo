@@ -1572,3 +1572,14 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - **Kontakt** (`/kontakt`): układ z projektu — tematy po lewej („Chcę otworzyć sklep”, „Mam już sklep”, „Chcę przenieść sklep”, „Chcę nawiązać współpracę”) ustawiają temat formularza; formularz wysyła się naprawdę (`POST /api/v1/contact`, Turnstile gdy włączony). Nazwa firmy i adres sklepu są opcjonalne i trafiają na początek wiadomości (API bez zmian, limit wpisanej wiadomości 4500 znaków, żeby całość zmieściła się w 5000); wymagana zgoda na użycie danych do odpowiedzi; licznik znaków. Bez dopisków „demo”.
 - Budżet CSS komponentu panelu: 88 kB ostrzeżenie / 92 kB błąd (wspólny `landing.css` ma ~84 kB po usunięciu nieużywanych reguł).
 - Testy: witryna 50/50, panel 102/102; buildy OK; sprawdzone w przeglądarce (1440 i 390 px, bez poziomego przewijania i błędów JS): wysyłka formularza (202), wyszukiwanie FAQ, menu, blog — w witrynie i w panelu.
+
+## Logowanie i rejestracja na czarno wg projektów „bez headera” (2026-12-08)
+
+- `auth-layout.ts`: czarne tło, wyśrodkowana kolumna 400 px, logo Sklepo zamiast nagłówka, stopka „© rok Sklepo · Pomoc · Kontakt”. Pola ciemne (#101010), przycisk główny jako biała pigułka, Google jako obrysowana pigułka z separatorem „lub”. Ten sam układ dotyczy też odzyskiwania hasła, weryfikacji e-mail i MFA.
+- `login.page.ts`, `register.page.ts`: teksty i układ wg projektu. Logika bez zmian (API logowania, MFA, kody błędów OAuth, ponowna wysyłka weryfikacji, miernik siły hasła).
+- Świadome odstępstwa od projektu:
+  - rejestracja zostaje przy polach Imię/Nazwisko, bo wymaga ich API (nazwę sklepu ustawia kreator po zalogowaniu);
+  - „Nie pamiętasz hasła?” prowadzi do prawdziwej strony `/przypomnij-haslo`;
+  - zgoda nie linkuje do regulaminu ani polityki prywatności, bo platforma nie ma jeszcze takich stron;
+  - przycisk Google pokazuje się tylko wtedy, gdy dostawca jest skonfigurowany.
+- Testy: panel 102/102, `ng build merchant-dashboard` OK. Sprawdzone zrzuty przy szerokości 1440 i 390 px.
