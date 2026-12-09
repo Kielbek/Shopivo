@@ -342,9 +342,10 @@ export function landingBody(d: LandingData): string {
 <section class="v-logos" aria-labelledby="brands-title"><p id="brands-title">Marki, które sprzedają ze Sklepo</p><ul class="v-sr">${CUSTOMER_BRANDS.map((b) => `<li>${esc(b.name)}</li>`).join('')}</ul>
   <div class="v-marquee" aria-hidden="true"><div class="v-track v-brand-track">${[...CUSTOMER_BRANDS, ...CUSTOMER_BRANDS].map((b) => `<img src="/_sklepo/klienci/${b.id}.svg" width="${Math.round(b.w * 0.34)}" height="${Math.round(b.h * 0.34)}" style="height:${Math.round(b.h * 0.34)}px" alt="" loading="lazy" decoding="async">`).join('')}</div></div></section>
 
-<section class="v-services v-wrap" id="szablony"><div class="v-section-top"><div class="v-eyebrow">Zbudowane dla Ciebie</div><h2>Od pierwszego produktu do kolejnego etapu wzrostu. Platforma, która rozwija się razem z Twoim biznesem.</h2></div>
-  <div class="v-service-grid"><article><div class="v-service-art v-service-photo"><img src="/_sklepo/v15/sklep-urzadzenia.webp" width="1400" height="1120" alt="Sklep internetowy na laptopie i telefonie" loading="lazy" decoding="async"></div><h3>Twój sklep. Twoja marka.</h3><p>Wybierz jeden z ${TEMPLATES.length} ${plural(TEMPLATES.length, 'szablonu', 'szablonów', 'szablonów')} i dopasuj go w edytorze. Sklep dobrze wygląda na komputerze i telefonie.</p><a class="v-more" href="/szablony">Zobacz szablony ${ARROW}</a></article>
-  <article><div class="v-service-art v-service-photo"><img src="/_sklepo/v15/panel-sprzedazy.webp" width="1000" height="797" alt="Panel sklepu: sprzedaż, zamówienia i klienci" loading="lazy" decoding="async"></div><h3>Cały biznes w jednym panelu.</h3><p>Zamówienia, klienci, magazyn, promocje i wyniki sprzedaży w jednym miejscu — także na telefonie.</p><a class="v-more" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></article></div></section>
+<section class="v-more-sec v-wrap" id="rozwoj"><div class="v-more-head"><h2>Każdy biznes ma<br>swój początek.</h2><p>Otwierasz pierwszy sklep, rozwijasz sprzedaż czy zmieniasz platformę? Wybierz swój następny krok.</p></div>
+  <div class="v-paths"><article class="v-path-start"><img src="/_sklepo/v15/start-sklepu.webp" width="860" height="1032" alt="Uśmiechnięta kobieta w pomarańczowej koszuli ze smartfonem na niebieskim tle" loading="lazy" decoding="async"><div><span class="v-more-label">Nowy sklep</span><h3>Otwórz swój pierwszy sklep.</h3><p>Wybierz szablon, dodaj produkty i przygotuj się na pierwsze zamówienie.</p></div><a class="v-path-go" href="${panel}/rejestracja" aria-label="Załóż sklep" title="Załóż sklep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></article>
+  <div class="v-path-side"><article><span class="v-more-label">Rozwój sprzedaży</span><h3>Rozwijaj sprzedaż.</h3><p>Zarządzaj większym katalogiem, zamówieniami i zespołem z jednego panelu.</p><a class="v-path-go" href="/cennik#porownanie" aria-label="Porównaj pakiety" title="Porównaj pakiety"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></article>
+  <article><span class="v-more-label">Migracja sklepu</span><h3>Zmień platformę.</h3><p>Masz już sklep? Porozmawiajmy o przeniesieniu produktów, danych i konfiguracji.</p><a class="v-path-go" href="/kontakt?temat=MIGRATION#formularz" aria-label="Porozmawiajmy o migracji" title="Porozmawiajmy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></article></div></div></section>
 
 <section class="v-stats v-wrap"><div><div class="v-eyebrow">Prościej z założenia</div><h2>Mniej narzędzi.<br>Więcej możliwości.</h2></div>
   <div class="v-stat-list">${stats.map(([k, t]) => `<article><strong>${esc(k)}</strong><p>${esc(t)}</p></article>`).join('')}</div></section>
@@ -352,6 +353,11 @@ export function landingBody(d: LandingData): string {
 <section class="v-integration-showcase v-wrap" id="integracje"><div class="v-integration-heading"><div class="v-eyebrow">Ekosystem Sklepo</div><h2>Połącz narzędzia,<br>których potrzebujesz.</h2><p>Płatności, kurierzy, marketplace'y, księgowość i marketing — podłączasz je w panelu, a dane dostępowe przechowujemy zaszyfrowane.</p></div>
   <ul class="v-sr">${WALL_LOGOS.map((l) => `<li>${esc(l.name)}</li>`).join('')}</ul>
   <div class="v-integration-wall" aria-hidden="true">${rows.map((row, i) => `<div class="v-integration-row v-integration-row-${i + 1}"><div class="v-integration-belt"><div class="v-integration-run">${tiles(row)}</div><div class="v-integration-run">${tiles(row)}</div></div></div>`).join('')}</div></section>
+
+<section class="v-more-sec v-wrap" id="wsparcie"><div class="v-more-head"><h2>Wsparcie na każdym<br>etapie sprzedaży.</h2><p>Od pierwszych ustawień po codzienne prowadzenie sklepu. Wybierz sposób, w jaki chcesz uzyskać pomoc.</p></div>
+  <div class="v-help"><div><article><span class="v-more-label">01 / Centrum pomocy</span><h3>Masz pytanie?</h3><p>Sprawdź odpowiedzi dotyczące domen, płatności, dostaw i konfiguracji sklepu.</p><a class="v-help-link" href="/faq">Przejdź do FAQ <span aria-hidden="true">↗</span></a></article><div class="v-help-note"><strong>Krok po kroku.</strong><p>Od konfiguracji do publikacji.</p></div></div>
+  <div class="v-help-mid"><div class="v-help-note"><strong>Po polsku.</strong><p>Informacje dla polskich sprzedawców.</p></div><article><span class="v-more-label">02 / Kontakt</span><h3>Porozmawiajmy.</h3><p>Opisz swój problem lub zapytaj o możliwości platformy i migrację sklepu.</p><a class="v-help-link" href="/kontakt">Napisz do nas <span aria-hidden="true">↗</span></a></article></div>
+  <div><article><span class="v-more-label">03 / Blog</span><h3>Rozwijaj swoją wiedzę.</h3><p>Praktyczne materiały o prowadzeniu sklepu i prezentacji produktów online.</p><a class="v-help-link" href="/blog">Czytaj poradniki <span aria-hidden="true">↗</span></a></article><div class="v-help-note"><strong>Na własnych zasadach.</strong><p>Wracaj do materiałów, gdy ich potrzebujesz.</p></div></div></div></section>
 
 <section class="v-compare v-wrap"><div class="v-eyebrow" style="text-align:center">Jeden system zamiast wielu</div><h2>Wszystko w jednym miejscu.</h2><div class="v-table-scroll"><table><caption class="v-sr">Sklepo w porównaniu z osobnymi narzędziami</caption><thead><tr><th scope="col">Możliwości</th><th scope="col">Sklepo</th><th scope="col">Osobne narzędzia</th></tr></thead><tbody>${([
     ['Sklep, szablony i edytor wyglądu', 'Osobny kreator stron'],
@@ -1531,7 +1537,7 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
 }
 
 /** What comes in with the scroll on the black pages (the hero and the pinned steps have their own motion). */
-export const REVEAL_SELECTOR = '.v-intro .v-eyebrow, .v-section-top, .v-service-grid>article, .v-stats>div:first-child, .v-stat-list>article, .v-integration-heading, .v-integration-row, .v-compare>.v-eyebrow, .v-compare>h2, .v-table-scroll, .v-pricing>.v-eyebrow, .v-pricing>h2, .v-plan, .v-plan-note, .v-pricing-more, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-cta-copy>*, .v-sf-cta-action, .v-sf-column';
+export const REVEAL_SELECTOR = '.v-intro .v-eyebrow, .v-more-head, .v-paths>*, .v-help>div, .v-stats>div:first-child, .v-stat-list>article, .v-integration-heading, .v-integration-row, .v-compare>.v-eyebrow, .v-compare>h2, .v-table-scroll, .v-pricing>.v-eyebrow, .v-pricing>h2, .v-plan, .v-plan-note, .v-pricing-more, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-cta-copy>*, .v-sf-cta-action, .v-sf-column';
 
 /** "01" → [1, '', '0'-padded to 2]; "24/7" → 24; "360°" → 360. Null when there is nothing to count up. */
 export function countParts(text: string): { n: number; pad: number; rest: string } | null {
@@ -1542,7 +1548,7 @@ export function countParts(text: string): { n: number; pad: number; rest: string
 /**
  * Scroll motion added on top of finished pages (nothing is hidden without the script or with reduced motion):
  * blocks rise in with a short stagger, the intro sentence lights up word by word as it is read, the numbers count
- * up once and the service photos drift slightly. The storefront runs the same logic from landing.js.
+ * up once. The storefront runs the same logic from landing.js.
  */
 export function startReveal(root: Document | ShadowRoot, win: Window = window): () => void {
   if (win.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in win)) return () => undefined;
@@ -1595,7 +1601,6 @@ export function startReveal(root: Document | ShadowRoot, win: Window = window): 
     });
     off.push(() => { intro.textContent = text; });
   }
-  const photos = [...root.querySelectorAll<HTMLElement>('.v-service-photo img')];
   let frame = 0;
   const update = () => {
     frame = 0;
@@ -1604,17 +1609,11 @@ export function startReveal(root: Document | ShadowRoot, win: Window = window): 
       const lit = Math.round(clamp((vh() * 0.8 - r.top) / (r.height + vh() * 0.3)) * words.length);
       words.forEach((w, i) => (w.style.opacity = i < lit ? '1' : '0.22'));
     }
-    photos.forEach((img) => {
-      const r = img.parentElement!.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh()) return;
-      const p = clamp((vh() - r.top) / (vh() + r.height)) - 0.5;
-      img.style.transform = `translateY(${(p * -7).toFixed(2)}%) scale(1.1)`;
-    });
   };
   const queue = () => { if (!frame) frame = win.requestAnimationFrame(update); };
   win.addEventListener('scroll', queue, { passive: true });
   win.addEventListener('resize', queue, { passive: true });
-  off.push(() => { win.removeEventListener('scroll', queue); win.removeEventListener('resize', queue); if (frame) win.cancelAnimationFrame(frame); photos.forEach((img) => (img.style.transform = '')); });
+  off.push(() => { win.removeEventListener('scroll', queue); win.removeEventListener('resize', queue); if (frame) win.cancelAnimationFrame(frame); });
   update();
   return () => off.forEach((f) => f());
 }

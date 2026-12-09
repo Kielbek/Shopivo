@@ -1,0 +1,40 @@
+/* Home page sections from the design "sklepo v35": next steps (#rozwoj) and support (#wsparcie). Kept apart from
+   landing.css (size budget per stylesheet). */
+.vx .v-more-sec{padding-top:clamp(72px,8vw,128px);padding-bottom:clamp(72px,8vw,128px);border-top:1px solid #222;scroll-margin-top:85px;color:#f5f5f5}
+.vx .v-more-sec>*{max-width:1280px;margin-left:auto;margin-right:auto}
+.vx .v-more-head{display:grid;grid-template-columns:1.2fr .8fr;align-items:end;gap:40px;margin-bottom:42px}
+.vx .v-more-head h2{font-size:clamp(36px,4.2vw,64px);font-weight:500;line-height:1.04;letter-spacing:-.05em;margin:0}
+.vx .v-more-head p{font-size:16px;line-height:1.65;color:#a3a3a3;max-width:400px;margin:0 0 3px}
+.vx .v-more-label{display:block;margin-bottom:12px;font-size:12px;font-weight:600;letter-spacing:.045em;text-transform:uppercase;color:#548ae3}
+.vx .v-more-sec h3{font-size:clamp(25px,2.4vw,36px);line-height:1.13;font-weight:600;letter-spacing:-.04em;margin:0 0 13px}
+.vx .v-more-sec article p,.vx .v-help-note p{font-size:15px;line-height:1.6;color:#a3a3a3;max-width:440px;margin:0}
+.vx .v-paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.vx .v-path-start{position:relative;isolation:isolate;aspect-ratio:1119/1343;border-radius:22px;overflow:hidden;background:#103b88}
+.vx .v-path-start img{position:absolute;left:0;right:0;bottom:0;z-index:-1;height:auto}
+.vx .v-path-start div{padding:clamp(25px,3vw,46px)}
+.vx .v-path-start .v-more-label{color:#fff}
+.vx .v-path-start h3{color:#fff}
+.vx .v-paths .v-path-start p{color:#f4f8fe;font-size:clamp(14px,1.15vw,17px);line-height:1.55}
+.vx .v-path-side{display:grid;grid-template-rows:1fr 1fr;gap:22px;min-width:0}
+.vx .v-path-side article{position:relative;border-radius:22px;background:#141414;border:1px solid #262626;padding:clamp(25px,3vw,46px) clamp(25px,3vw,46px) 85px}
+.vx .v-paths .v-path-side p{font-size:clamp(14px,1.15vw,17px);line-height:1.55}
+.vx .v-path-go{position:absolute;right:clamp(20px,2.6vw,36px);bottom:clamp(20px,2.6vw,36px);z-index:2;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#fff;color:#141414;border:1px solid #ffffff50;transition:background .18s,color .18s,transform .18s}
+.vx .v-path-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.vx .v-path-go:hover{background:#e8e8e8;transform:translateX(3px)}
+.vx .v-path-side .v-path-go{background:#252525;border-color:#444;color:#fff}
+.vx .v-path-side .v-path-go:hover{background:#fff;color:#141414}
+.vx .v-help{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.vx .v-help>div{display:flex;flex-direction:column;gap:16px}
+.vx .v-help article{display:flex;flex-direction:column;align-items:flex-start;min-height:260px;flex:1;background:#141414;border:1px solid #262626;border-radius:12px;padding:28px}
+.vx .v-help .v-more-label{font-size:11px;letter-spacing:.065em;color:#a3a3a3;margin-bottom:16px}
+.vx .v-help h3{font-size:26px;font-weight:500;letter-spacing:-.045em;margin-bottom:12px}
+.vx .v-help article p{padding-bottom:20px}
+.vx .v-help-link{display:inline-flex;align-items:center;gap:14px;margin-top:auto;padding-bottom:5px;border-bottom:1px solid #777;font-size:14px;font-weight:500;color:#f5f5f5}
+.vx .v-help-link:hover{border-color:#fff}
+.vx .v-more-sec a:focus-visible{outline:2px solid #548ae3;outline-offset:5px}
+.vx .v-help-note{display:flex;flex-direction:column;justify-content:flex-end;min-height:150px;padding:26px 28px;border-radius:12px;background:#2e59ae1a;border:1px solid #2e59ae4d}
+.vx .v-help-note strong{font-size:25px;font-weight:500;letter-spacing:-.045em;line-height:1.15;margin-bottom:9px;color:#fff}
+.vx .v-help-note p{font-size:14px;color:#a3a3a3}
+@media(max-width:850px){.vx .v-more-head{grid-template-columns:1fr;gap:18px}.vx .v-paths{grid-template-columns:1fr;gap:14px}.vx .v-path-side{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:14px}.vx .v-path-side article{min-height:250px}.vx .v-help,.vx .v-help>div{gap:10px}.vx .v-help article,.vx .v-help-note{padding:20px}.vx .v-help h3{font-size:23px}}
+@media(max-width:640px){.vx .v-more-sec{padding-top:64px;padding-bottom:64px}.vx .v-more-head{margin-bottom:28px}.vx .v-more-head h2 br{display:none}.vx .v-path-start{aspect-ratio:auto;min-height:470px;border-radius:17px;background:#10377e}.vx .v-path-start img{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 36px);mask-image:linear-gradient(to bottom,transparent 0,#000 36px)}.vx .v-path-start div{padding:24px}.vx .v-path-start h3{font-size:27px}.vx .v-path-side,.vx .v-help{grid-template-columns:1fr}.vx .v-path-side article{min-height:245px;border-radius:17px;padding:24px 24px 82px}.vx .v-path-go{width:44px;height:44px}.vx .v-help article{min-height:215px}.vx .v-help-note{min-height:120px}.vx .v-help-mid .v-help-note{order:2}}
+@media(prefers-reduced-motion:reduce){.vx .v-path-go{transition:none}}

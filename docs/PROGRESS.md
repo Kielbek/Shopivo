@@ -1690,3 +1690,14 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 
 - Baner w „Możliwości → Najnowsze aktualizacje” miał stałe proporcje (4,06:1), więc przy szerokościach ~1200–1400 px napis „4 szablony z podglądem na żywo” wychodził poza baner i nachodził na grafikę laptopa. Teraz baner rośnie z tekstem (min. 72 px), tekst zajmuje lewą część (53%), a grafika prawą (55%, wtopiona maską), z cieniem pod napisem.
 - Sprawdzone: 1210, 1366, 1440 i 1920 px – wszystkie elementy banera mieszczą się w nim; pozycje elementów nagłówka przed i po rozwinięciu menu identyczne. `ng test storefront` 51/51, build panelu bez ostrzeżeń.
+
+## Strona główna wg projektu „sklepo v35”, niebieska paleta i logo-kafelek (2026-12-09)
+
+- **Nowe sekcje (v35):**
+  - „Każdy biznes ma swój początek.” (`#rozwoj`, po pasku marek): duża karta ze zdjęciem „Otwórz swój pierwszy sklep.” → rejestracja; „Rozwijaj sprzedaż.” → porównanie planów; „Zmień platformę.” → formularz kontaktu z tematem „Migracja sklepu”. Etykiety bez wymyślonych nazw planów z projektu („Sklepo Start”, „Grow & Scale”) – „Nowy sklep”, „Rozwój sprzedaży”, „Migracja sklepu”.
+  - „Wsparcie na każdym etapie sprzedaży.” (`#wsparcie`, po integracjach): Centrum pomocy (/faq), Kontakt (/kontakt), Blog (/blog) i trzy krótkie hasła.
+- **Usunięta sekcja** „Od pierwszego produktu do kolejnego etapu wzrostu…” (dwie karty ze zdjęciami) razem z jej grafikami i paralaksą zdjęć w skrypcie; animacje wejścia obejmują nowe sekcje.
+- **Paleta (na prośbę właściciela):** tło #050505, karty #141414, kolor marki #2E59AE, akcenty/ikony #548AE3, przyciski i nagłówki #FFFFFF, teksty drugorzędne #A3A3A3. Wszystkie fiolety i róże na czarnych stronach (`landing*.css`) przesunięte na niebieski z zachowaniem jasności; akcenty mega menu, etykiety, punktory, plakietka „Nowość” i notki w „Wsparciu” wprost w kolorach palety. Grafiki menu (baner z laptopem, przycisk na grafice produktu) przekolorowane z fioletu na niebieski. Sprawdzone: na /, /cennik, /szablony, /kontakt, /blog, /faq nie ma już żadnego fioletowego koloru w obliczonych stylach.
+- **Logo:** z powrotem jeden zaokrąglony, lekko obrócony kafelek (jak przed „dwoma kwadratami”), teraz niebieski (#7FA9F0 → #548AE3 → #2E59AE) z delikatnym połyskiem; kropka w „sklepo.” #548AE3. Podmienione w witrynie (`--mark`), panelu i adminie (`LogoComponent`), favicony SVG/ICO, apple-touch i ikony PWA (192/512) obu aplikacji; gradient napisu w kreatorze sklepu w panelu też niebieski.
+- Style nowych sekcji w `landing-sections.css` (5 kB, osobny arkusz jak `landing-nav.css`); `landing.css` po wyczyszczeniu 86 kB.
+- Sprawdzone: zrzuty 1440/390 px, panel (logowanie), brak błędów w konsoli. `ng test storefront` 51/51 (nowe asercje: sekcje `#rozwoj`/`#wsparcie`, link migracji, brak usuniętej sekcji i nazw planów z projektu), `ng test merchant-dashboard` 102/102, buildy panelu, admina i witryny bez ostrzeżeń.

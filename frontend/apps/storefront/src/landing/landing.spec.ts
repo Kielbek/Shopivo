@@ -68,7 +68,14 @@ describe('platform landing page', () => {
     expect(html).toContain('href="/faq"');
     expect(html).toContain('href="https://panel.sklepo.pl/rejestracja"');
     expect(html).toContain('href="https://panel.sklepo.pl/logowanie"');
-    for (const id of ['funkcje', 'platforma', 'szablony', 'integracje', 'cennik']) expect(html).toContain(`id="${id}"`);
+    for (const id of ['funkcje', 'platforma', 'rozwoj', 'integracje', 'wsparcie', 'cennik']) expect(html).toContain(`id="${id}"`);
+    expect(html).not.toContain('id="szablony"');
+    expect(html).not.toMatch(/#szablony"/);
+    // v35: next steps (sign-up, plans, migration via the contact form) and support (help centre, contact, blog),
+    // without plan names that do not exist
+    expect(html).toContain('href="/kontakt?temat=MIGRATION#formularz"');
+    for (const href of ['/faq', '/kontakt', '/blog']) expect(html).toContain(`class="v-help-link" href="${href}"`);
+    expect(html).not.toMatch(/Sklepo Start|Grow &amp; Scale|Od pierwszego produktu/);
     // Nothing from the mock-up: no placeholders, no demo notes, no inline scripts, no example prices
     expect(html).not.toMatch(/logo 0\d|Do ustalenia|demonstracyjn|do uzupełnienia|49 zł|149 zł|399 zł/i);
     expect(html).not.toMatch(/<script>(?!<\/script>)/);

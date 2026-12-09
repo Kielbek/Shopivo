@@ -419,11 +419,11 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
 })();
 
 // Scroll motion on the black pages (nothing is hidden without this script or with reduced motion): blocks rise in with
-// a short stagger, the intro sentence lights up word by word, the numbers count up once and the service photos drift.
+// a short stagger, the intro sentence lights up word by word and the numbers count up once.
 // The panel runs the same logic (startReveal in @shopivo/landing).
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  const SEL = '.v-intro .v-eyebrow, .v-section-top, .v-service-grid>article, .v-stats>div:first-child, .v-stat-list>article, .v-integration-heading, .v-integration-row, .v-compare>.v-eyebrow, .v-compare>h2, .v-table-scroll, .v-pricing>.v-eyebrow, .v-pricing>h2, .v-plan, .v-plan-note, .v-pricing-more, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-cta-copy>*, .v-sf-cta-action, .v-sf-column';
+  const SEL = '.v-intro .v-eyebrow, .v-more-head, .v-paths>*, .v-help>div, .v-stats>div:first-child, .v-stat-list>article, .v-integration-heading, .v-integration-row, .v-compare>.v-eyebrow, .v-compare>h2, .v-table-scroll, .v-pricing>.v-eyebrow, .v-pricing>h2, .v-plan, .v-plan-note, .v-pricing-more, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-cta-copy>*, .v-sf-cta-action, .v-sf-column';
   const vh = () => innerHeight || 800;
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -466,7 +466,6 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       words.push(span);
     });
   }
-  const photos = [...document.querySelectorAll('.v-service-photo img')];
   let frame = 0;
   const update = () => {
     frame = 0;
@@ -475,12 +474,6 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       const lit = Math.round(clamp((vh() * 0.8 - r.top) / (r.height + vh() * 0.3)) * words.length);
       words.forEach((w, i) => { w.style.opacity = i < lit ? '1' : '0.22'; });
     }
-    photos.forEach((img) => {
-      const r = img.parentElement.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh()) return;
-      const p = clamp((vh() - r.top) / (vh() + r.height)) - 0.5;
-      img.style.transform = `translateY(${(p * -7).toFixed(2)}%) scale(1.1)`;
-    });
   };
   const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
   addEventListener('scroll', queue, { passive: true });

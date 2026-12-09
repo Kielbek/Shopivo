@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * Sklepo logo: two interlocking rounded tiles (pink and violet) and the lowercase wordmark "sklepo." in a heavy, tight
+ * Sklepo logo: a rounded, slightly tilted blue tile and the lowercase wordmark "sklepo." in a heavy, tight
  * weight. `mark` = the tile alone (collapsed navigation). `tone="light"` on the night navigation, `dark` on light pages.
  */
 @Component({
@@ -18,8 +18,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       @if (suffix()) {<span class="rounded-full bg-neon px-2 py-0.5 text-[11px] font-semibold text-on-neon">{{ suffix() }}</span>}
     }
   `,
-  styles: `.sv-logo-mark { display: inline-block; flex: none; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cdefs%3E%3ClinearGradient id=%22a%22 x1=%2213%22 y1=%220%22 x2=%2240%22 y2=%2228%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23f514c4%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%23fb2c9c%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ff4a66%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%2240%22 x2=%2227%22 y2=%2212%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%236a28fa%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%238a3bfa%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b74ff8%22/%3E%3C/linearGradient%3E%3Cmask id=%22p%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%23fff%22/%3E%3Crect x=%22-20%22 y=%2214%22 width=%2247%22 height=%2240%22 rx=%224.5%22 fill=%22%23000%22/%3E%3C/mask%3E%3Cmask id=%22v%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%23fff%22/%3E%3Crect x=%2212.5%22 y=%22-20%22 width=%2240%22 height=%2245%22 rx=%224.5%22 fill=%22%23000%22/%3E%3C/mask%3E%3C/defs%3E%3Crect x=%2213%22 y=%220%22 width=%2227%22 height=%2228%22 rx=%228%22 fill=%22url%28%23a%29%22 mask=%22url%28%23p%29%22/%3E%3Crect x=%220%22 y=%2212%22 width=%2227%22 height=%2228%22 rx=%228%22 fill=%22url%28%23b%29%22 mask=%22url%28%23v%29%22/%3E%3C/svg%3E") center / contain no-repeat; }
-    .sv-logo-dot { color: #9617ee; }`,
+  styles: `.sv-logo-mark { display: inline-block; flex: none; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cdefs%3E%3ClinearGradient id=%22a%22 x1=%225%22 y1=%225%22 x2=%2235%22 y2=%2235%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%237fa9f0%22/%3E%3Cstop offset=%22.45%22 stop-color=%22%23548ae3%22/%3E%3Cstop offset=%221%22 stop-color=%22%232e59ae%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22b%22 cx=%2213%22 cy=%2211%22 r=%2216%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff%22 stop-opacity=%22.35%22/%3E%3Cstop offset=%221%22 stop-color=%22%23fff%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform=%22rotate(-8 20 20)%22%3E%3Cpath d=%22M15.20 5.0H23.00A12.00 12.00 0 0 1 35.0 17.00V24.20A10.80 10.80 0 0 1 24.20 35.0H14.00A9.00 9.00 0 0 1 5.0 26.00V15.20A10.20 10.20 0 0 1 15.20 5.0Z%22 fill=%22url(%23a)%22/%3E%3Cpath d=%22M15.20 5.0H23.00A12.00 12.00 0 0 1 35.0 17.00V24.20A10.80 10.80 0 0 1 24.20 35.0H14.00A9.00 9.00 0 0 1 5.0 26.00V15.20A10.20 10.20 0 0 1 15.20 5.0Z%22 fill=%22url(%23b)%22/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+    .sv-logo-dot { color: #548ae3; }`,
 })
 export class LogoComponent {
   readonly suffix = input<string>();
