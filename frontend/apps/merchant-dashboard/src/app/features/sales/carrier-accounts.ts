@@ -44,7 +44,7 @@ interface Pick { on: boolean; price: string; name: string; }
                 @if (!only()) {<sv-brand-logo [brand]="c.id" [name]="c.name" class="h-11 w-24" />}
                 <div class="min-w-0 flex-1">
                   <h3 class="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">{{ only() ? 'Połączenie' : c.name }}
-                    @if (c.aggregator && !only()) {<span class="settings-pill !bg-neon-soft !text-[#2E6B0F]">Wielu kurierów</span>}
+                    @if (c.aggregator && !only()) {<span class="settings-pill !bg-neon-soft !text-[#24478C]">Wielu kurierów</span>}
                     @if (acc) {
                       <span class="settings-pill" [class]="acc.enabled ? '!bg-success-soft !text-success-ink' : ''">
                         {{ acc.enabled ? 'Połączony' : acc.verifiedAt ? 'Połączony — wyłączony' : 'Do sprawdzenia' }}</span>

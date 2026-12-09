@@ -69,7 +69,7 @@ import { BrandLogoComponent } from './brand-logo';
                 <sv-brand-logo [brand]="op.id" [name]="op.name" class="h-11 w-24" />
                 <div class="min-w-0 flex-1">
                   <h3 class="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">{{ op.name }}
-                    @if (op.id === 'stripe') {<span class="settings-pill !bg-neon-soft !text-[#2E6B0F]">Polecane</span>}
+                    @if (op.id === 'stripe') {<span class="settings-pill !bg-neon-soft !text-[#24478C]">Polecane</span>}
                     @if (current) {<span class="settings-pill">Twój operator</span>}
                   </h3>
                   <p class="mt-1 text-[12.5px] leading-5 text-ink-soft">{{ op.description }}</p>

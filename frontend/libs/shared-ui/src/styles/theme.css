@@ -2,11 +2,11 @@
  * Sklepo design system — administration interfaces (merchant dashboard, platform admin).
  * Public storefront themes are intentionally NOT based on these tokens.
  *
- * Night frame, white page: a black navigation column with a neon active item, a white work surface with thin borders
- * and lighter type (like the reference admin), neon only for the one key action and the logo dot, black buttons.
+ * Night frame, white page: a black navigation column, a white work surface with thin flat borders and lighter type,
+ * one accent — the Sklepo blue (#2E59AE) — for links, focus, selection and the one key action; black buttons.
  * Contrast rules (WCAG AA):
- *  - green accent (#41C336) is a FILL colour only — always with night (#0F1210) text on it, never as text on white;
- *  - green text/links use primary-strong (#2E6B0F, 6.4:1 on white); primary (#4C9A1B) is for icons and borders;
+ *  - the accent fill (neon, #2E59AE) always carries white text (6.9:1);
+ *  - accent text/links use primary-strong (#24478C, 9:1 on white); primary (#2E59AE) is for icons, borders and focus;
  *  - ink-muted (#8A8F88) is for meta labels and icons only, body text uses ink-soft (#575D58, 6.6:1).
  */
 @import "@fontsource-variable/inter";
@@ -42,11 +42,11 @@
   --color-nav-active-text: #FFFFFF;
 
   /* Accent */
-  --color-neon: #41C336;
-  --color-neon-deep: #36AE2C;
-  --color-neon-soft: #E7F7E5;
+  --color-neon: #2E59AE;
+  --color-neon-deep: #24478C;
+  --color-neon-soft: #EDF3FC;
   /* Text on the accent fill (dark on green, white on blue). */
-  --color-on-neon: #0F1210;
+  --color-on-neon: #FFFFFF;
 
   /* Work surface */
   --color-page: #FFFFFF;
@@ -61,19 +61,19 @@
   --color-line: #E8EAE5;
   --color-line-strong: #D8DBD4;
 
-  --color-primary: #4C9A1B;
-  --color-primary-strong: #2E6B0F;
-  --color-primary-deep: #22520A;
-  --color-primary-soft: #EFF8E2;
-  --color-primary-ring: #DCF2BC;
+  --color-primary: #2E59AE;
+  --color-primary-strong: #24478C;
+  --color-primary-deep: #1B3570;
+  --color-primary-soft: #EDF3FC;
+  --color-primary-ring: #D6E4F8;
 
   --color-info: #3D7BEA;
   --color-info-soft: #EAF1FE;
   --color-info-ink: #2155C0;
 
-  --color-violet: #A58AF7;
-  --color-violet-soft: #F3EFFE;
-  --color-violet-ink: #6B4FD8;
+  --color-violet: #7C8CA6;
+  --color-violet-soft: #EEF1F6;
+  --color-violet-ink: #44536B;
 
   --color-success: #2FB37E;
   --color-success-soft: #E6F7EF;
@@ -87,14 +87,12 @@
   --color-danger-soft: #FDEEEE;
   --color-danger-ink: #BB2F35;
 
-  /* Shape: cards 16, controls 10, pills for status. */
-  --radius-card: 16px;
+  /* Shape: cards 12, controls 10, pills for status. */
+  --radius-card: 12px;
   --radius-control: 10px;
 
-  /* Cards: a soft drop shadow and a bevel (darker at the bottom) instead of a flat border */
-  --shadow-card: 0 1px 0 0 rgba(26, 26, 26, 0.07), 0 1px 3px -1px rgba(26, 26, 26, 0.06),
-    inset 1px 0 0 0 rgba(0, 0, 0, 0.1), inset -1px 0 0 0 rgba(0, 0, 0, 0.1), inset 0 -1px 0 0 rgba(0, 0, 0, 0.16),
-    inset 0 1px 0 0 rgba(204, 204, 204, 0.5);
+    /* Cards: a thin flat outline, no bevel. */
+  --shadow-card: 0 0 0 1px rgba(17, 20, 18, 0.09);
   --shadow-pop: 0 16px 40px -12px rgba(15, 18, 16, 0.22), 0 2px 6px rgba(15, 18, 16, 0.06);
 }
 
@@ -120,7 +118,7 @@
   }
 
   ::selection {
-    @apply bg-neon/60;
+    @apply bg-primary-ring;
   }
 }
 

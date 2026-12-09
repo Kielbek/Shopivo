@@ -1,6 +1,6 @@
 # Shopivo — postęp prac
 
-Ostatnia aktualizacja: 2026-12-08 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
+Ostatnia aktualizacja: 2026-12-09 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
 
 ## Wyniki testów (rzeczywiście uruchomione)
 
@@ -21,6 +21,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 | Ręczny przepływ E2E Fazy 3 (Playwright, poza repo) | kategorie i marka → produkt z 3 wariantami w edytorze → obniżka z Omnibusem → korekta magazynu i historia → wysyłka i płatności w ustawieniach → zamówienie przez API storefrontu → opłacenie, wysyłka z numerem, notatka → zamówienie ręczne → karta klienta; widoki mobilne bez poziomego przewijania, 0 błędów konsoli | ✔ |
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
+
+## Panel sprzedawcy: spokojny styl Przeglądu w całym panelu (2026-12-09)
+
+- Tokeny `shared-ui/theme.css`: akcent (neon/primary) przełączony z zieleni na niebieski Sklepo (#2E59AE, tekst #24478C, tło #EDF3FC), tekst na akcencie biały; fiolet zamieniony na stonowany szaroniebieski; karty z promieniem 12 px i płaską cienką obwódką zamiast cienia z fazą; zaznaczenie tekstu w kolorze #D6E4F8.
+- `sv-stat-card`: bez kolorowych kafelków z ikonami — etykieta, liczba, zmiana (jak KPI na Przeglądzie).
+- `sv-empty-state`: zamiast dużych ilustracji mała ikona w ramce, tytuł i opis.
+- Statusy zamówień jak na Przeglądzie (Nowe — żółty, W realizacji — niebieski, Wysłane — szaroniebieski); pozostałe zielone akcenty (konta przewoźników, płatności, awatary) na niebiesko.
+- Zmiana tokenów dotyczy też panelu administratora (wspólne `shared-ui`); witryna i strona główna platformy bez zmian.
+- Testy: `ng test merchant-dashboard` 102/102 ✔; build `merchant-dashboard` i `platform-admin` ✔; zrzuty 36 widoków panelu sprawdzone ręcznie.
 
 ## Kreator „Nowy sklep” po zalogowaniu w kolorach marki (2026-12-06)
 

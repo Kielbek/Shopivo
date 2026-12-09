@@ -4,32 +4,18 @@ import { IconName, icons } from './icons';
 
 export type StatTone = 'coral' | 'violet' | 'orange' | 'blue' | 'green';
 
-/** Vivid icon tiles: saturated icon on a soft tint of the same hue (green, yellow, red, blue, amber). */
-const TONES: Record<StatTone, { bg: string; fg: string }> = {
-  coral: { bg: '#FEE2E2', fg: '#DC2626' },
-  violet: { bg: '#FFEDD5', fg: '#EA580C' },
-  orange: { bg: '#FEF3C7', fg: '#CA8A04' },
-  blue: { bg: '#DBEAFE', fg: '#2563EB' },
-  green: { bg: '#DCFCE7', fg: '#16A34A' },
-};
-
 /**
- * Compact KPI card: label with a coloured icon tile, large value and optional change vs. previous period.
- * `tone` colours only the icon tile, so the number stays the focus.
+ * Compact KPI card: quiet label, large value and optional change vs. previous period.
+ * `icon` and `tone` are kept for API compatibility but no longer rendered — the number is the focus.
  * `value === null` renders an explicit "no data" state instead of a made-up number.
  */
 @Component({
   selector: 'sv-stat-card',
   imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'sv-card flex flex-col gap-2 p-4 sm:px-5 sm:py-4' },
+  host: { class: 'sv-card flex flex-col gap-1 p-4 sm:px-5 sm:py-4' },
   template: `
-    <div class="flex items-center justify-between gap-3">
-      <p class="truncate text-[13px] font-medium text-ink-soft">{{ label() }}</p>
-      <span class="flex size-8 shrink-0 items-center justify-center rounded-[9px]" [style.background]="color().bg" [style.color]="color().fg">
-        <svg [lucideIcon]="ICONS[icon()]" [size]="16" [strokeWidth]="2" />
-      </span>
-    </div>
+    <p class="truncate text-[12.5px] font-medium text-ink-muted">{{ label() }}</p>
     <div class="min-w-0">
       @if (loading()) {
         <span class="sv-shimmer mt-1.5 block h-5 w-20 rounded-[5px]" aria-hidden="true"></span><span class="sr-only">Wczytywanie…</span>
@@ -67,7 +53,6 @@ export class StatCardComponent {
   readonly comparison = input<string>();
   readonly caption = input<string>();
 
-  protected readonly color = computed(() => TONES[this.tone()]);
   protected readonly formattedChange = computed(() => {
     const c = this.change() ?? 0;
     return `${c >= 0 ? '+' : ''}${c.toLocaleString('pl-PL', { maximumFractionDigits: 1 })}%`;
