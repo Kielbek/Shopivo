@@ -1649,3 +1649,10 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 
   Sekcja ma teraz ok. 628 px. Telefon (≤700 px) bez zmian: jedna kolumna.
 - Sprawdzone zrzutami przy szerokości 1440, 1024 i 390 px. Testy storefront 50/50, buildy OK.
+
+## Kontakt: dopracowana lista „Temat”, pola i zgoda (2026-12-09)
+
+- Lista „Temat” na `/kontakt`: bez systemowego wyglądu (`appearance:none`), własna strzałka, ciemne opcje (`color-scheme:dark`), stan hover i miękki pierścień fokusu – spójnie z sortowaniem na `/szablony`.
+- Pola tekstowe i textarea: płynne przejście ramki, hover i ten sam pierścień fokusu.
+- Checkbox zgody: ten sam własny checkbox co filtry na `/szablony` (18 px, zaokrąglony, biały po zaznaczeniu z czarnym „ptaszkiem”), reguły współdzielone, bez nowych bajtów CSS ponad potrzebę (`landing.css` 87,8 kB < budżet 88 kB).
+- Sprawdzone: zrzuty 1440/390 px, zaznaczanie zgody kliknięciem w etykietę; `ng build storefront`, `ng build merchant-dashboard` bez ostrzeżeń, `ng test storefront` 50/50.
