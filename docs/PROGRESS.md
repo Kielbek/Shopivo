@@ -1638,3 +1638,14 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - Na telefonie wyszukiwarka zajmuje całą szerokość, a sortowanie jest pod nią, po prawej.
 - CSS: skrypt `dedupe_css.py` usunął 44 reguły z wcześniejszych wersji projektu, całkowicie nadpisane przez późniejsze reguły z tym samym selektorem w tym samym kontekście. Zrzuty stron `/`, `/cennik`, `/faq`, `/blog` i `/kontakt` przy szerokości 1440 i 390 px przed zmianą i po niej są identyczne piksel w piksel. `landing.css`: 89,8 → 86,5 kB (budżet 88 kB, bez ostrzeżeń).
 - Testy: storefront 50/50, panel 102/102, buildy OK.
+
+## Strona główna: sekcja „Prościej z założenia” czytelna na komputerze (2026-12-09)
+
+- Problem: cztery bardzo duże liczby (do 140 px) w jednej kolumnie, z dużymi odstępami. Sekcja miała ok. 1235 px wysokości przy szerokości 1440 px, a nagłówek po lewej szybko znikał z ekranu.
+- Zmiana:
+  - liczby w siatce 2×2, rozmiar do 100 px;
+  - opisy jaśniejsze (#b8b8b8) i większe (16 px);
+  - nagłówek po lewej przyklejony podczas przewijania.
+
+  Sekcja ma teraz ok. 628 px. Telefon (≤700 px) bez zmian: jedna kolumna.
+- Sprawdzone zrzutami przy szerokości 1440, 1024 i 390 px. Testy storefront 50/50, buildy OK.
