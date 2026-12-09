@@ -32,11 +32,11 @@
 .v15 .v-mega-group a:hover,.v15 .v-mega a:hover strong,.v15 .v-mega-bottom a:hover{color:#c6a9ff}
 .v15 .v-mega-group a:hover svg{stroke:#c6a9ff}
 .v15 .v-mega-news{gap:15px}
-.v15 .v-mega-banner{position:relative;display:flex;flex-direction:column;justify-content:center;gap:7px;aspect-ratio:4.06;padding:0 45% 0 14px;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#1c1b2b,#3b2f57 55%,#7e62a8)}
-.v15 .v-mega-banner img{position:absolute;right:0;top:0;width:auto;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
+.v15 .v-mega-banner{position:relative;display:flex;flex-direction:column;justify-content:center;gap:7px;min-height:72px;padding:13px 47% 13px 14px;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#1c1b2b,#3b2f57 55%,#7e62a8)}
+.v15 .v-mega-banner img{position:absolute;right:0;top:0;width:55%;height:100%;object-fit:cover;object-position:left center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
 .v15 .v-mega-banner>*{position:relative;z-index:1}
 .v15 .v-mega-badge{align-self:flex-start;padding:2px 8px;border-radius:999px;background:#7ee07a;color:#0c2a0c;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.v15 .v-mega-banner strong{font-size:13px;font-weight:600;line-height:1.25;color:#fff}
+.v15 .v-mega-banner strong{font-size:13px;font-weight:600;line-height:1.25;color:#fff;text-shadow:0 1px 8px #0009}
 .v15 .v-mega-news ul{list-style:none;margin:0;padding:0}
 .v15 .v-mega-news li{position:relative;padding:11px 0 11px 16px;border-bottom:1px solid #ffffff0f;font-size:13px;line-height:1.4}
 .v15 .v-mega-news li:last-child{border-bottom:0}

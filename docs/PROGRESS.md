@@ -1685,3 +1685,8 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - Grafiki w `libs/landing/assets/mega/*.webp` (z pliku projektu, 640 px, razem ~127 kB, ładowane leniwie).
 - Style w nowym pliku `libs/landing/src/landing-nav.css` (5,8 kB) – osobno, bo `landing.css` jest przy limicie 88 kB na arkusz. Panel: `styleUrls` z oboma plikami; witryna SSR: drugi `<link>`, plik kopiowany przez `landing*.css` w `angular.json`, wersja w adresie liczona z obu plików. Usunięte nieużywane style starych rozwijanych list (`landing.css` 87,6 kB).
 - Sprawdzone: Playwright 1440 px (najechanie, zjechanie, przypięcie kliknięciem, Escape, po przewinięciu strony), iPhone 13 (menu mobilne), panel (shadow root); bez błędów w konsoli. `ng test storefront` 51/51 (test nagłówka: grafiki istnieją, linki tylko do istniejących stron, brak nieprawdziwych pozycji), `ng test merchant-dashboard` 102/102, buildy bez ostrzeżeń budżetu.
+
+## Mega menu: baner „Nowość” nie rozjeżdża się na węższych ekranach (2026-12-09)
+
+- Baner w „Możliwości → Najnowsze aktualizacje” miał stałe proporcje (4,06:1), więc przy szerokościach ~1200–1400 px napis „4 szablony z podglądem na żywo” wychodził poza baner i nachodził na grafikę laptopa. Teraz baner rośnie z tekstem (min. 72 px), tekst zajmuje lewą część (53%), a grafika prawą (55%, wtopiona maską), z cieniem pod napisem.
+- Sprawdzone: 1210, 1366, 1440 i 1920 px – wszystkie elementy banera mieszczą się w nim; pozycje elementów nagłówka przed i po rozwinięciu menu identyczne. `ng test storefront` 51/51, build panelu bez ostrzeżeń.
