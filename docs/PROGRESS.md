@@ -1623,3 +1623,18 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
   - „Zamknij” na pasku demo ma `target="_top"`.
 - Jeśli CSP strony zablokuje ramkę (np. produkcyjny CSP panelu w `docker/nginx/spa.conf` ma tylko `frame-src https://challenges.cloudflare.com`), podgląd zamyka się i demo otwiera się w nowej karcie.
 - Testy: storefront 50/50, panel 102/102, oba buildy OK. Sprawdzone w przeglądarce przy szerokości 1440 i 390 px: wyszukiwanie, filtry, stan pusty, „Wyczyść”, sortowanie, podgląd z demo (style i skrypty ładują się w ramce), widok telefonu, zamykanie.
+
+## Szablony: dopracowane pole wyszukiwania, sortowanie i checkboxy (2026-12-09)
+
+- Wyszukiwarka:
+  - zaokrąglone pole na ciemnym tle;
+  - delikatna ramka, jaśniejsza po najechaniu;
+  - pierścień fokusu na całym polu (bez prostokątnej ramki wokół samego tekstu);
+  - własny przycisk czyszczenia (×).
+- Sortowanie: lista w tym samym stylu pigułki, z własną strzałką i ciemnymi opcjami.
+- Filtry:
+  - własne checkboxy: zaokrąglone kwadraty; zaznaczony jest biały z czarnym ptaszkiem, ma stan po najechaniu i fokus z klawiatury;
+  - liczby przy opcjach w małych „plakietkach”, jaśniejszych przy zaznaczonej opcji.
+- Na telefonie wyszukiwarka zajmuje całą szerokość, a sortowanie jest pod nią, po prawej.
+- CSS: skrypt `dedupe_css.py` usunął 44 reguły z wcześniejszych wersji projektu, całkowicie nadpisane przez późniejsze reguły z tym samym selektorem w tym samym kontekście. Zrzuty stron `/`, `/cennik`, `/faq`, `/blog` i `/kontakt` przy szerokości 1440 i 390 px przed zmianą i po niej są identyczne piksel w piksel. `landing.css`: 89,8 → 86,5 kB (budżet 88 kB, bez ostrzeżeń).
+- Testy: storefront 50/50, panel 102/102, buildy OK.
