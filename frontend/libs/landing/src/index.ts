@@ -327,7 +327,6 @@ export function landingBody(d: LandingData): string {
   // Each row walks the list with its own step (coprime to its length), so no two rows show the same sequence
   const rows = [1, 7, 11, 17].map((step) => WALL_LOGOS.map((_, k) => WALL_LOGOS[(k * step + step) % WALL_LOGOS.length]));
   const tiles = (row: typeof WALL_LOGOS) => row.map((l) => `<span class="v-integration-tile" title="${esc(l.name)}"><img src="/_sklepo/integrations/${l.icon}.webp" alt="" width="160" height="160" loading="lazy" decoding="async"></span>`).join('');
-  const words = ['Sklep online', 'Szablony', 'Płatności', 'Wysyłka', 'Promocje', 'SEO', 'Zwroty', 'Wyniki sprzedaży'];
   return `<div class="v15" id="top">${blackHeader(d, 'home')}<div class="vx">
 <main id="main">
 <section class="v-hero" aria-labelledby="hero-title">${HERO_PHOTOS.map((p, i) => `<figure class="v-hero-photo v-photo-${i + 1} v-merchant-photo" style="--i:${i};--float:${[5, 8, 11, 14][i % 4]}px;--duration:${(6.5 + 1.1 * (i % 5)).toFixed(1)}s;--delay:${i * 80}ms;--drift-delay:-${(i * 0.71).toFixed(2)}s"><img src="/_sklepo/v15/${p.file}.webp" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}" decoding="async"${i < 4 ? '' : ' loading="lazy"'}${i === 0 ? ' fetchpriority="high"' : ''}><figcaption>${esc(p.caption)}</figcaption></figure>`).join('')}
@@ -340,8 +339,8 @@ export function landingBody(d: LandingData): string {
 
 <section class="v-intro v-wrap" id="platforma"><div class="v-eyebrow">Nowy standard e-commerce</div><h2>Budowanie biznesu nie musi być skomplikowane. Sklepo łączy sklep, płatności, zamówienia i wyniki sprzedaży. Ty skupiasz się na tym, co naprawdę ważne — swojej marce.</h2></section>
 
-<section class="v-logos" aria-label="Co dostajesz w Sklepo"><p>Jeden ekosystem. Wiele możliwości.</p><ul class="v-sr">${words.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
-  <div class="v-marquee" aria-hidden="true"><div class="v-track">${[...words, ...words].map((w) => `<span>${esc(w)} &nbsp; ✳</span>`).join('')}</div></div></section>
+<section class="v-logos" aria-labelledby="brands-title"><p id="brands-title">Marki, które sprzedają ze Sklepo</p><ul class="v-sr">${CUSTOMER_BRANDS.map((b) => `<li>${esc(b.name)}</li>`).join('')}</ul>
+  <div class="v-marquee" aria-hidden="true"><div class="v-track v-brand-track">${[...CUSTOMER_BRANDS, ...CUSTOMER_BRANDS].map((b) => `<img src="/_sklepo/klienci/${b.id}.svg" width="${Math.round(b.w * 0.34)}" height="${Math.round(b.h * 0.34)}" style="height:${Math.round(b.h * 0.34)}px" alt="" loading="lazy" decoding="async">`).join('')}</div></div></section>
 
 <section class="v-services v-wrap" id="szablony"><div class="v-section-top"><div class="v-eyebrow">Zbudowane dla Ciebie</div><h2>Od pierwszego produktu do kolejnego etapu wzrostu. Platforma, która rozwija się razem z Twoim biznesem.</h2></div>
   <div class="v-service-grid"><article><div class="v-service-art v-service-photo"><img src="/_sklepo/v15/sklep-urzadzenia.webp" width="1400" height="1120" alt="Sklep internetowy na laptopie i telefonie" loading="lazy" decoding="async"></div><h3>Twój sklep. Twoja marka.</h3><p>Wybierz jeden z ${TEMPLATES.length} ${plural(TEMPLATES.length, 'szablonu', 'szablonów', 'szablonów')} i dopasuj go w edytorze. Sklep dobrze wygląda na komputerze i telefonie.</p><a class="v-more" href="/szablony">Zobacz szablony ${ARROW}</a></article>
@@ -818,6 +817,27 @@ export const CONTACT_TEXT = {
 // ---------------------------------------------------------------------------------------------- /szablony
 
 /** What each template package declares (template.json: industries) and what the panel says about it (theme-meta). */
+/**
+ * Loga marek w pasku na stronie głównej. UWAGA: na razie to wymyślone marki
+ * (zamiennik na czas budowy) – przed publicznym startem trzeba podmienić je na
+ * prawdziwych klientów, którzy zgodzili się na pokazanie logo, albo usunąć.
+ * Wymiary (w, h) to naturalny rozmiar pliku SVG w `assets/klienci`.
+ */
+export const CUSTOMER_BRANDS: readonly { id: string; name: string; w: number; h: number }[] = [
+  { id: 'morvia', name: 'Morvia', w: 829, h: 72 },
+  { id: 'kalimo', name: 'Kalimo', w: 328, h: 77 },
+  { id: 'pelora', name: 'Pelora & Co.', w: 542, h: 76 },
+  { id: 'zelvo', name: 'Zelvo', w: 453, h: 75 },
+  { id: 'tamiko', name: 'Tamiko Tea', w: 602, h: 80 },
+  { id: 'ostrina', name: 'Ostrina', w: 348, h: 83 },
+  { id: 'kordo', name: 'Kordo', w: 376, h: 78 },
+  { id: 'ruvenna', name: 'Ruvenna', w: 641, h: 69 },
+  { id: 'lupika', name: 'Lupika', w: 366, h: 162 },
+  { id: 'brunio', name: 'Brunio Coffee', w: 617, h: 77 },
+  { id: 'ornika', name: 'Ornika', w: 399, h: 88 },
+  { id: 'nerima', name: 'Nerima', w: 438, h: 75 },
+];
+
 export const TEMPLATE_DETAILS: Record<string, { style: string; industries: string[]; features: string[] }> = {
   bawiloo: { style: 'Radosny', industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'],
     features: ['Jasny, złoty wygląd', 'Kategorie ze zdjęciami bez tła i slider promocji', 'Ilustrowane ikony korzyści'] },

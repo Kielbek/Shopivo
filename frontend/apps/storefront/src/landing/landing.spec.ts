@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 const ASSETS = join(process.cwd(), 'libs/landing/assets');
-import { TEMPLATES, TEMPLATE_DETAILS, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
+import { CUSTOMER_BRANDS, TEMPLATES, TEMPLATE_DETAILS, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 import { demoHost, isPlatformHost, platformSitemap, renderLanding } from './landing';
 
@@ -41,6 +41,11 @@ describe('platform landing page', () => {
     expect(html).toContain('<form class="v-hero-email" action="https://panel.sklepo.pl/rejestracja" method="get">');
     expect(html).toContain('name="email"');
     expect(html).not.toMatch(/<dialog|data-start|data-login/);
+    // Brand strip: every logo once in the moving track twice over, names listed for screen readers
+    for (const b of CUSTOMER_BRANDS) {
+      expect(html.split(`/_sklepo/klienci/${b.id}.svg`).length - 1).toBe(2);
+      expect(html).toContain(`<li>${b.name.replace('&', '&amp;')}</li>`);
+    }
     // The design's numbers (all true of the platform): one panel, a shop open 24/7, no code, one view of everything
     for (const n of ['01', '24/7', '0', '360°']) expect(html).toContain(`<strong>${n}</strong>`);
     // The stacked steps name only payment operators the platform has (the mock-up showed PayPal)
@@ -54,7 +59,7 @@ describe('platform landing page', () => {
     expect(html.match(/class="v-integration-row /g)?.length).toBe(4);
     expect(html).not.toMatch(/planowanych|przykładow/i);
     // Every image the page uses is in the assets
-    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|v18|brands|integrations)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
+    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|v18|brands|integrations|klienci)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
     // Only pages and sections that exist: no about-us, help-centre or legal pages, no social profiles
     expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|polityka-cookies|o-nas|dokumentacja)"/);
     expect(html).not.toMatch(/sf-social|do podłączenia/);

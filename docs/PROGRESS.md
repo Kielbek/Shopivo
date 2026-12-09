@@ -1656,3 +1656,11 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - Pola tekstowe i textarea: płynne przejście ramki, hover i ten sam pierścień fokusu.
 - Checkbox zgody: ten sam własny checkbox co filtry na `/szablony` (18 px, zaokrąglony, biały po zaznaczeniu z czarnym „ptaszkiem”), reguły współdzielone, bez nowych bajtów CSS ponad potrzebę (`landing.css` 87,8 kB < budżet 88 kB).
 - Sprawdzone: zrzuty 1440/390 px, zaznaczanie zgody kliknięciem w etykietę; `ng build storefront`, `ng build merchant-dashboard` bez ostrzeżeń, `ng test storefront` 50/50.
+
+## Strona główna: pasek „Marki, które sprzedają ze Sklepo” zamiast listy funkcji (2026-12-09)
+
+- Sekcja „Jeden ekosystem. Wiele możliwości.” (przesuwające się nazwy funkcji) zastąpiona przesuwającym się paskiem logo marek z podpisem „Marki, które sprzedają ze Sklepo”. Pauza po najechaniu, logo rozjaśnia się po najechaniu, mniejsze na telefonie.
+- 12 logo w `libs/landing/assets/klienci/*.svg` (białe, wektorowe, z krojów z licencją OFL zamienionych na krzywe – bez dociągania fontów). Lista w `CUSTOMER_BRANDS` (`libs/landing/src/index.ts`), nazwy także w ukrytej liście dla czytników ekranu.
+- **Uwaga – do zrobienia przed publicznym startem:** to na razie wymyślone marki (na prośbę właściciela, jako zastępstwo na czas budowy). Pokazywanie ich jako klientów na publicznej stronie byłoby wprowadzaniem w błąd – trzeba je podmienić na prawdziwych klientów (za ich zgodą na użycie logo) albo usunąć sekcję.
+- CSS: usunięte nieużywane reguły starego paska z nazwami; `landing.css` 87,9 kB (< 88 kB).
+- Sprawdzone: zrzuty 1440/390 px; `ng test storefront` 50/50 (nowa asercja: każde logo istnieje i jest w pasku), `ng test merchant-dashboard` 102/102, buildy bez ostrzeżeń.
