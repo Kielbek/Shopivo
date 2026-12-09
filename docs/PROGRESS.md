@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: nowe kolorowe ilustracje pustych stanów (2026-12-09)
+
+- `shared-ui/illustration.ts` zaprojektowany od nowa: 17 scen (produkty, zamówienia, klienci, zwroty, opinie, newsletter, strony, kategorie, magazyn, sklep, promocje, rabaty, zespół, wyszukiwanie, paragony, dziennik, marki) w żywych kolorach (niebieski, fiolet, róż, koral, żółty, mięta) na barwnej plamie tła; 21 wariantów stanów (np. „wysłane”, „szkic”, „odrzucone”) to ta sama scena z odznaką statusu — razem 38 nazw, API bez zmian.
+- `sv-empty-state` znów pokazuje ilustrację (200 px) przy pierwszym pustym stanie; „brak wyników” wyszukiwania nadal z małą ikoną.
+- Testy: `ng test merchant-dashboard` 102/102 ✔; build panelu i panelu admina ✔; arkusz wszystkich 38 ilustracji sprawdzony na zrzucie.
+
 ## Panel: Wygląd sklepu i Strony i blog — profesjonalny układ i teksty (2026-12-09)
 
 - **Wygląd sklepu**: podgląd szablonu w ramce przeglądarki (z adresem sklepu) i telefonu, pod nim pasek „Bieżący szablon” ze statusem (kropka + data publikacji) i przyciskami „Opublikuj zmiany”/„Dostosuj”; „Ustawienia szablonu” jako lista wierszy z opisem prowadzących do edytora (strona główna, nagłówek, stopka, kolory, pozostałe strony); sekcja „O szablonie”. Usunięte zielone „Darmowy” i kolorowe odznaki.

@@ -1,4 +1,4 @@
-import { IllustrationName } from './illustration';
+import { IllustrationComponent, IllustrationName } from './illustration';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { IconName, icons } from './icons';
@@ -71,15 +71,13 @@ export class SectionComponent {
 
 @Component({
   selector: 'sv-empty-state',
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col items-center px-6 py-9 text-center' },
   template: `
-    @if (illustration()) {
-      <span class="flex size-10 items-center justify-center rounded-[10px] border border-line bg-card text-ink-muted">
-        <svg [lucideIcon]="ICONS[icon()]" [size]="18" [strokeWidth]="1.75" />
-      </span>
-      <p class="mt-3 text-[14px] font-semibold text-ink">{{ title() }}</p>
+    @if (illustration(); as name) {
+      <sv-illustration [name]="name" class="w-[200px] max-w-full" />
+      <p class="mt-2 text-[15px] font-semibold text-ink">{{ title() }}</p>
       @if (description()) {<p class="mt-1 max-w-sm text-[13px] leading-5 text-ink-soft">{{ description() }}</p>}
     } @else {
       <svg [lucideIcon]="ICONS[icon()]" [size]="22" [strokeWidth]="1.5" class="text-[#B9BDB6]" />
@@ -91,7 +89,7 @@ export class SectionComponent {
 })
 export class EmptyStateComponent {
   protected readonly ICONS = icons;
-  /** First-time empty state (not for "no results"): a framed icon and a stronger title. Kept as a name for API compatibility. */
+  /** First-time empty state: a colourful spot illustration instead of the small icon. */
   readonly illustration = input<IllustrationName>();
   readonly title = input.required<string>();
   readonly description = input<string>();
