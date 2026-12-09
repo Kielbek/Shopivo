@@ -1664,3 +1664,13 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - **Uwaga – do zrobienia przed publicznym startem:** to na razie wymyślone marki (na prośbę właściciela, jako zastępstwo na czas budowy). Pokazywanie ich jako klientów na publicznej stronie byłoby wprowadzaniem w błąd – trzeba je podmienić na prawdziwych klientów (za ich zgodą na użycie logo) albo usunąć sekcję.
 - CSS: usunięte nieużywane reguły starego paska z nazwami; `landing.css` 87,9 kB (< 88 kB).
 - Sprawdzone: zrzuty 1440/390 px; `ng test storefront` 50/50 (nowa asercja: każde logo istnieje i jest w pasku), `ng test merchant-dashboard` 102/102, buildy bez ostrzeżeń.
+
+## Strona główna i cennik: animacje przy przewijaniu (2026-12-09)
+
+- Bloki pod pierwszym ekranem (nagłówki sekcji, karty usług, statystyki, integracje, tabela porównania, plany, stopka) wjeżdżają z dołu z rozmyciem, kolejno, z małym opóźnieniem. Ukrywane są tylko elementy jeszcze niewidoczne, więc nic na ekranie nie mruga.
+- Zdanie „Budowanie biznesu nie musi być skomplikowane…” rozświetla się słowo po słowie w miarę przewijania.
+- Liczby w „Mniej narzędzi. Więcej możliwości.” liczą się od zera przy pierwszym pokazaniu, z zachowaniem formatu (01, 24/7, 360°); „0” zostaje bez animacji.
+- Zdjęcia w „Twój sklep. Twoja marka.” i „Cały biznes w jednym panelu.” lekko przesuwają się w kadrze (paralaksa).
+- Bez skryptu albo przy ustawieniu „ogranicz ruch” (`prefers-reduced-motion`) strona jest statyczna i w pełni widoczna. Zero nowych bajtów CSS (Web Animations API + style w linii), `landing.css` bez zmian.
+- Wspólna logika: `startReveal` (wywoływane z `startMotion`, panel) i ta sama w `landing.js` (witryna SSR); `REVEAL_SELECTOR` i `countParts` w `@shopivo/landing`.
+- Sprawdzone: Playwright na `/` i `/cennik` (1440 i 390 px) i w panelu (shadow root): po przewinięciu nic nie zostaje ukryte, liczby kończą na prawdziwych wartościach, brak błędów w konsoli. `ng test storefront` 51/51 (nowy test), `ng test merchant-dashboard` 102/102, buildy bez ostrzeżeń.

@@ -1460,5 +1460,95 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
     off.push(() => reduce.removeEventListener?.('change', configure));
     configure();
   }
+  off.push(startReveal(root, win));
+  return () => off.forEach((f) => f());
+}
+
+/** What comes in with the scroll on the black pages (the hero and the pinned steps have their own motion). */
+export const REVEAL_SELECTOR = '.v-intro .v-eyebrow, .v-section-top, .v-service-grid>article, .v-stats>div:first-child, .v-stat-list>article, .v-integration-heading, .v-integration-row, .v-compare>.v-eyebrow, .v-compare>h2, .v-table-scroll, .v-pricing>.v-eyebrow, .v-pricing>h2, .v-plan, .v-plan-note, .v-pricing-more, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-cta-copy>*, .v-sf-cta-action, .v-sf-column';
+
+/** "01" → [1, '', '0'-padded to 2]; "24/7" → 24; "360°" → 360. Null when there is nothing to count up. */
+export function countParts(text: string): { n: number; pad: number; rest: string } | null {
+  const m = /^(\d+)(.*)$/s.exec(text.trim());
+  return m && +m[1] > 0 ? { n: +m[1], pad: m[1].length, rest: m[2] } : null;
+}
+
+/**
+ * Scroll motion added on top of finished pages (nothing is hidden without the script or with reduced motion):
+ * blocks rise in with a short stagger, the intro sentence lights up word by word as it is read, the numbers count
+ * up once and the service photos drift slightly. The storefront runs the same logic from landing.js.
+ */
+export function startReveal(root: Document | ShadowRoot, win: Window = window): () => void {
+  if (win.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in win)) return () => undefined;
+  const off: (() => void)[] = [];
+  const vh = () => win.innerHeight || 800;
+  const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  // Rise in: only what is still below the fold, so nothing on screen blinks
+  const items = [...root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR)].filter((el) => el.getBoundingClientRect().top > vh() * 0.92);
+  items.forEach((el) => (el.style.opacity = '0'));
+  const io = new IntersectionObserver((entries) => {
+    entries.filter((e) => e.isIntersecting).forEach((e, i) => {
+      const el = e.target as HTMLElement;
+      io.unobserve(el);
+      el.style.opacity = '';
+      el.animate?.([{ opacity: 0, transform: 'translateY(34px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+        { duration: 900, delay: i * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  items.forEach((el) => io.observe(el));
+  off.push(() => { io.disconnect(); items.forEach((el) => (el.style.opacity = '')); });
+  // Numbers count up the first time they are seen
+  const nums = new IntersectionObserver((entries) => entries.filter((e) => e.isIntersecting).forEach((e) => {
+    const el = e.target as HTMLElement, parts = countParts(el.textContent ?? '');
+    nums.unobserve(el);
+    if (!parts) return;
+    const start = win.performance.now(), dur = 1500;
+    const tick = (now: number) => {
+      const t = clamp((now - start) / dur);
+      el.textContent = String(Math.round(parts.n * ease(t))).padStart(parts.pad, '0') + parts.rest;
+      if (t < 1) win.requestAnimationFrame(tick);
+    };
+    win.requestAnimationFrame(tick);
+  }), { threshold: 0.6 });
+  root.querySelectorAll<HTMLElement>('.v-stat-list strong').forEach((el) => nums.observe(el));
+  off.push(() => nums.disconnect());
+  // The intro sentence: words light up as it scrolls through the screen
+  const intro = root.querySelector<HTMLElement>('.v-intro h2');
+  const words: HTMLElement[] = [];
+  if (intro && intro.children.length === 0) {
+    const text = intro.textContent ?? '';
+    intro.textContent = '';
+    text.split(/(\s+)/).forEach((w) => {
+      if (!w.trim()) { intro.append(w); return; }
+      const span = win.document.createElement('span');
+      span.textContent = w;
+      span.style.transition = 'opacity .35s';
+      intro.append(span);
+      words.push(span);
+    });
+    off.push(() => { intro.textContent = text; });
+  }
+  const photos = [...root.querySelectorAll<HTMLElement>('.v-service-photo img')];
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    if (intro && words.length) {
+      const r = intro.getBoundingClientRect();
+      const lit = Math.round(clamp((vh() * 0.8 - r.top) / (r.height + vh() * 0.3)) * words.length);
+      words.forEach((w, i) => (w.style.opacity = i < lit ? '1' : '0.22'));
+    }
+    photos.forEach((img) => {
+      const r = img.parentElement!.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh()) return;
+      const p = clamp((vh() - r.top) / (vh() + r.height)) - 0.5;
+      img.style.transform = `translateY(${(p * -7).toFixed(2)}%) scale(1.1)`;
+    });
+  };
+  const queue = () => { if (!frame) frame = win.requestAnimationFrame(update); };
+  win.addEventListener('scroll', queue, { passive: true });
+  win.addEventListener('resize', queue, { passive: true });
+  off.push(() => { win.removeEventListener('scroll', queue); win.removeEventListener('resize', queue); if (frame) win.cancelAnimationFrame(frame); photos.forEach((img) => (img.style.transform = '')); });
+  update();
   return () => off.forEach((f) => f());
 }

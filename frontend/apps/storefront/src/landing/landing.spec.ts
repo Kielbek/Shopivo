@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 const ASSETS = join(process.cwd(), 'libs/landing/assets');
-import { CUSTOMER_BRANDS, TEMPLATES, TEMPLATE_DETAILS, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
+import { CUSTOMER_BRANDS, REVEAL_SELECTOR, TEMPLATES, countParts, TEMPLATE_DETAILS, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 import { demoHost, isPlatformHost, platformSitemap, renderLanding } from './landing';
 
@@ -72,6 +72,18 @@ describe('platform landing page', () => {
     // Nothing from the mock-up: no placeholders, no demo notes, no inline scripts, no example prices
     expect(html).not.toMatch(/logo 0\d|Do ustalenia|demonstracyjn|do uzupełnienia|49 zł|149 zł|399 zł/i);
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
+  });
+
+  it('scroll motion: counts up only real numbers, keeps their format, and every reveal target exists on the home page', () => {
+    expect(countParts('01')).toEqual({ n: 1, pad: 2, rest: '' });
+    expect(countParts('24/7')).toEqual({ n: 24, pad: 2, rest: '/7' });
+    expect(countParts('360°')).toEqual({ n: 360, pad: 3, rest: '°' });
+    expect(countParts('0')).toBeNull();
+    expect(countParts('Bez limitu')).toBeNull();
+    const html = renderLanding({ plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const homeOnly = ['.v-pc-intro>*', '.v-pc-section-title', '.v-pc-caption'];
+    for (const sel of REVEAL_SELECTOR.split(', ').filter((x) => !homeOnly.includes(x))) expect(doc.querySelector(sel), sel).not.toBeNull();
   });
 
   it('header as in the v18 design: two menus, blog/pricing/contact, a Menu list below 1200 px, only links that exist', () => {

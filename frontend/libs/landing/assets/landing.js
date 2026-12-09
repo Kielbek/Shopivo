@@ -409,3 +409,73 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   }
   apply();
 })();
+
+// Scroll motion on the black pages (nothing is hidden without this script or with reduced motion): blocks rise in with
+// a short stagger, the intro sentence lights up word by word, the numbers count up once and the service photos drift.
+// The panel runs the same logic (startReveal in @shopivo/landing).
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const SEL = '.v-intro .v-eyebrow, .v-section-top, .v-service-grid>article, .v-stats>div:first-child, .v-stat-list>article, .v-integration-heading, .v-integration-row, .v-compare>.v-eyebrow, .v-compare>h2, .v-table-scroll, .v-pricing>.v-eyebrow, .v-pricing>h2, .v-plan, .v-plan-note, .v-pricing-more, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-cta-copy>*, .v-sf-cta-action, .v-sf-column';
+  const vh = () => innerHeight || 800;
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const items = [...document.querySelectorAll(SEL)].filter((el) => el.getBoundingClientRect().top > vh() * 0.92);
+  items.forEach((el) => { el.style.opacity = '0'; });
+  const io = new IntersectionObserver((entries) => {
+    entries.filter((e) => e.isIntersecting).forEach((e, i) => {
+      const el = e.target;
+      io.unobserve(el);
+      el.style.opacity = '';
+      el.animate?.([{ opacity: 0, transform: 'translateY(34px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+        { duration: 900, delay: i * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  items.forEach((el) => io.observe(el));
+  const nums = new IntersectionObserver((entries) => entries.filter((e) => e.isIntersecting).forEach((e) => {
+    const el = e.target, m = /^(\d+)(.*)$/s.exec(el.textContent.trim());
+    nums.unobserve(el);
+    if (!m || +m[1] === 0) return;
+    const n = +m[1], pad = m[1].length, rest = m[2], start = performance.now();
+    const tick = (now) => {
+      const t = clamp((now - start) / 1500);
+      el.textContent = String(Math.round(n * ease(t))).padStart(pad, '0') + rest;
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }), { threshold: 0.6 });
+  document.querySelectorAll('.v-stat-list strong').forEach((el) => nums.observe(el));
+  const intro = document.querySelector('.v-intro h2');
+  const words = [];
+  if (intro && intro.children.length === 0) {
+    const text = intro.textContent;
+    intro.textContent = '';
+    text.split(/(\s+)/).forEach((w) => {
+      if (!w.trim()) { intro.append(w); return; }
+      const span = document.createElement('span');
+      span.textContent = w;
+      span.style.transition = 'opacity .35s';
+      intro.append(span);
+      words.push(span);
+    });
+  }
+  const photos = [...document.querySelectorAll('.v-service-photo img')];
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    if (intro && words.length) {
+      const r = intro.getBoundingClientRect();
+      const lit = Math.round(clamp((vh() * 0.8 - r.top) / (r.height + vh() * 0.3)) * words.length);
+      words.forEach((w, i) => { w.style.opacity = i < lit ? '1' : '0.22'; });
+    }
+    photos.forEach((img) => {
+      const r = img.parentElement.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh()) return;
+      const p = clamp((vh() - r.top) / (vh() + r.height)) - 0.5;
+      img.style.transform = `translateY(${(p * -7).toFixed(2)}%) scale(1.1)`;
+    });
+  };
+  const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue, { passive: true });
+  update();
+})();
