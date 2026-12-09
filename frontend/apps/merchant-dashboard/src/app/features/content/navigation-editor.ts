@@ -19,14 +19,14 @@ const MAX_ITEMS = 12;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-card class="mt-6" heading="Menu w nagłówku sklepu"
-      subheading="Bez własnego menu sklep pokazuje główne kategorie. Linki mogą prowadzić tylko do stron w Twoim sklepie.">
+      subheading="Do 12 pozycji: kategorie, strony, wpisy i inne adresy w Twoim sklepie. Kolejność ustalasz strzałkami.">
       @if (menu.isLoading() && !menu.value()) {
         <sv-loading />
       } @else if (menu.error()) {
         <sv-alert tone="error">Nie udało się wczytać menu.</sv-alert>
       } @else {
         @if (!items().length) {
-          <p class="text-[13px] text-ink-muted">{{ menu.value()?.custom ? 'Menu jest puste — sklep pokaże główne kategorie.' : 'Teraz sklep pokazuje główne kategorie.' }}</p>
+          <p class="rounded-[10px] border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-soft">{{ menu.value()?.custom ? 'Menu jest puste' : 'Nie masz jeszcze własnego menu' }} — w nagłówku sklepu wyświetlamy teraz główne kategorie.</p>
         }
         <ol class="space-y-2">
           @for (it of items(); track $index; let i = $index; let last = $last) {

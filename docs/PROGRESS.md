@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: Wygląd sklepu i Strony i blog — profesjonalny układ i teksty (2026-12-09)
+
+- **Wygląd sklepu**: podgląd szablonu w ramce przeglądarki (z adresem sklepu) i telefonu, pod nim pasek „Bieżący szablon” ze statusem (kropka + data publikacji) i przyciskami „Opublikuj zmiany”/„Dostosuj”; „Ustawienia szablonu” jako lista wierszy z opisem prowadzących do edytora (strona główna, nagłówek, stopka, kolory, pozostałe strony); sekcja „O szablonie”. Usunięte zielone „Darmowy” i kolorowe odznaki.
+- **Strony i blog**: dokumenty prawne bez kolorowych kafelków i pomarańczowych odznak — „wymagany” jako cichy dopisek, status jako kropka z tekstem, „Gotowe: X z 4”; „Strony informacyjne” jako osobna sekcja, gotowe wzory jako pasek „Dodaj ze wzoru”, lista w kolumnach (strona, ostatnia zmiana, status).
+- **Treści wzorów stron** (O nas, Kontakt, FAQ) przepisane na rzeczowe, gotowe do publikacji teksty z danymi firmy; miejsca do uzupełnienia oznaczone „[Uzupełnij: …]”. FAQ zawiera m.in. 14 dni na odstąpienie od umowy i 14 dni na odpowiedź na reklamację.
+- Dopracowane opisy: menu sklepu, przekierowania, puste stany listy stron i bloga.
+- Testy: `ng test merchant-dashboard` 102/102 ✔; build ✔; zrzuty Wyglądu, Stron, Bloga i Menu sprawdzone.
+
 ## Panel sprzedawcy: spokojny styl Przeglądu w całym panelu (2026-12-09)
 
 - Tokeny `shared-ui/theme.css`: akcent (neon/primary) przełączony z zieleni na niebieski Sklepo (#2E59AE, tekst #24478C, tło #EDF3FC), tekst na akcencie biały; fiolet zamieniony na stonowany szaroniebieski; karty z promieniem 12 px i płaską cienką obwódką zamiast cienia z fazą; zaznaczenie tekstu w kolorze #D6E4F8.

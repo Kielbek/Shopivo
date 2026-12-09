@@ -26,7 +26,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Strony i blog" description="Dokumenty prawne, strony informacyjne, blog i menu sklepu.">
+    <sv-page-header title="Strony i blog" description="Treści sklepu: dokumenty prawne, strony informacyjne, wpisy na blogu i menu.">
       @if (canWrite && (tab() === 'strony' || tab() === 'blog')) {
         <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: tab() === 'blog' ? 'POST' : 'PAGE' }">
           <svg [lucideIcon]="icons.plus" />{{ tab() === 'blog' ? 'Nowy wpis' : 'Nowa strona' }}
@@ -39,10 +39,14 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
     @if (tab() === 'strony') {
       <div role="tabpanel" id="panel-strony" aria-labelledby="tab-strony">
         <sv-legal-documents />
-        <sv-card class="mt-5" [flush]="true" heading="Pozostałe strony" subheading="O nas, kontakt, FAQ i inne strony informacyjne. Kliknij stronę, aby ją edytować.">
-          @if (canWrite) {<sv-starter-pages />}
-          <ng-container *ngTemplateOutlet="list" />
-        </sv-card>
+        <section class="mt-8" aria-labelledby="pages-heading">
+          <h2 id="pages-heading" class="text-[15px] font-semibold text-ink">Strony informacyjne</h2>
+          <p class="mt-0.5 text-[13px] text-ink-soft">Na przykład O nas, Kontakt i Najczęstsze pytania. Linki do nich możesz pokazać w stopce sklepu.</p>
+          <sv-card class="mt-3" [flush]="true">
+            @if (canWrite) {<sv-starter-pages />}
+            <ng-container *ngTemplateOutlet="list" />
+          </sv-card>
+        </section>
       </div>
     } @else if (tab() === 'blog') {
       <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog">
@@ -52,7 +56,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
       <div role="tabpanel" id="panel-menu" aria-labelledby="tab-menu"><sv-navigation-editor /></div>
     } @else {
       <div role="tabpanel" id="panel-przekierowania" aria-labelledby="tab-przekierowania">
-        <sv-card class="mt-6" heading="Przekierowania 301" subheading="Gdy klient lub wyszukiwarka wejdzie na nieistniejący adres, zostanie przeniesiony pod nowy. Zmiana adresu produktu, kategorii, strony lub wpisu dodaje przekierowanie automatycznie.">
+        <sv-card class="mt-6" heading="Przekierowania 301" subheading="Kierują klientów i wyszukiwarki ze starych adresów pod nowe. Gdy zmienisz adres produktu, kategorii, strony lub wpisu, przekierowanie dodamy automatycznie.">
           @if (canSeo) {
             <form class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" (ngSubmit)="addRedirect()">
               <sv-field label="Stary adres" for="r-from"><input id="r-from" name="from" class="sv-input" placeholder="/stary-sklep/kubki" maxlength="300" [(ngModel)]="from" /></sv-field>
@@ -86,7 +90,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
 
     <ng-template #list>
       <div class="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="relative sm:w-72">
+        <div class="relative sm:w-64">
           <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <label class="sr-only" for="c-q">Szukaj</label>
           <input id="c-q" type="search" class="sv-input pl-9" [placeholder]="tab() === 'blog' ? 'Szukaj wpisów…' : 'Szukaj stron…'" [ngModel]="query()" (ngModelChange)="query.set($event)" />
@@ -100,26 +104,29 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
       } @else if (!shown().length) {
         <sv-empty-state [icon]="'pages'" [illustration]="query() ? 'search' : status() === 'PUBLISHED' ? 'page-published' : status() === 'DRAFT' ? 'page-draft' : 'pages'"
           [title]="query() ? 'Brak wyników' : status() === 'PUBLISHED' ? (tab() === 'blog' ? 'Brak opublikowanych wpisów' : 'Brak opublikowanych stron') : status() === 'DRAFT' ? 'Brak szkiców' : tab() === 'blog' ? 'Brak wpisów' : 'Brak stron'"
-          [description]="query() ? 'Zmień wyszukiwaną frazę.' : status() === 'PUBLISHED' ? 'Opublikowane widzą klienci w sklepie — opublikuj szkic, gdy będzie gotowy.' : status() === 'DRAFT' ? 'Szkic zapisujesz, gdy treść nie jest jeszcze gotowa — klienci go nie widzą.' : tab() === 'blog' ? 'Wpisy na blogu pomagają klientom i wyszukiwarkom — opisz nowości, porady, kulisy pracy.' : 'Dodaj np. stronę „O nas” lub „Kontakt” — albo wybierz gotowy wzór powyżej.'">
+          [description]="query() ? 'Zmień wyszukiwaną frazę.' : status() === 'PUBLISHED' ? 'Klienci widzą tylko opublikowane treści. Opublikuj szkic, gdy będzie gotowy.' : status() === 'DRAFT' ? 'Szkice są widoczne tylko w panelu — klienci ich nie widzą.' : tab() === 'blog' ? 'Poradniki, nowości i kulisy marki pomagają klientom w wyborze i poprawiają widoczność sklepu w wyszukiwarkach.' : 'Dodaj własną stronę albo zacznij od gotowego wzoru powyżej.'">
           @if (canWrite && !query() && status() === 'all' && tab() === 'blog') {
             <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: 'POST' }"><svg [lucideIcon]="icons.plus" />Napisz pierwszy wpis</a>
           }
         </sv-empty-state>
       } @else {
+        <div class="hidden grid-cols-[minmax(0,1fr)_150px_140px_16px] gap-4 border-b border-line bg-[#fafafa] px-5 py-2 text-[12px] font-medium text-ink-muted md:grid">
+          <span>{{ tab() === 'blog' ? 'Wpis' : 'Strona' }}</span><span>Ostatnia zmiana</span><span>Status</span><span></span>
+        </div>
         <ul>
           @for (e of shown(); track e.id) {
-            <li class="relative flex items-center gap-4 border-b border-line px-5 py-4 last:border-b-0 hover:bg-hover">
-              <span class="hidden size-10 shrink-0 place-items-center rounded-[10px] bg-canvas text-ink-soft sm:grid" aria-hidden="true">
-                <svg [lucideIcon]="tab() === 'blog' ? icons.pen : icons.pages" [size]="17" /></span>
-              <div class="min-w-0 flex-1">
-                <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="font-medium text-ink after:absolute after:inset-0 hover:underline">{{ e.title }}</a>
-                @if (tab() === 'blog' && e.excerpt) {<p class="mt-0.5 line-clamp-1 text-[12.5px] text-ink-soft">{{ e.excerpt }}</p>}
-                <p class="mt-0.5 truncate text-[12px] text-ink-muted">{{ e.path }} ·
-                  {{ e.status === 'PUBLISHED' && e.publishedAt ? 'opublikowano ' + (e.publishedAt | svDate) : 'zmieniono ' + (e.updatedAt | svDate) }}</p>
+            <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 last:border-b-0 hover:bg-hover md:grid-cols-[minmax(0,1fr)_150px_140px_16px]">
+              <div class="min-w-0">
+                <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ e.title }}</a>
+                <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">
+                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}@if (e.showInFooter && !e.systemKey) { · w stopce}}
+                </p>
               </div>
-              @if (e.showInFooter && !e.systemKey) {<sv-badge class="hidden sm:inline-flex">W stopce</sv-badge>}
-              <sv-badge [tone]="e.status === 'PUBLISHED' ? 'success' : 'neutral'">{{ statusLabel(e.status) }}</sv-badge>
-              <svg [lucideIcon]="icons.chevronRight" [size]="16" class="shrink-0 text-ink-muted" aria-hidden="true" />
+              <span class="hidden text-[12.5px] text-ink-soft tabular-nums md:block">{{ (e.status === 'PUBLISHED' && e.publishedAt ? e.publishedAt : e.updatedAt) | svDate }}</span>
+              <span class="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-ink-soft">
+                <span class="size-[7px] shrink-0 rounded-full" [style.background]="e.status === 'PUBLISHED' ? '#16a34a' : '#a3a3a3'"></span>{{ statusLabel(e.status) }}
+              </span>
+              <svg [lucideIcon]="icons.chevronRight" [size]="16" class="hidden shrink-0 text-ink-muted md:block" aria-hidden="true" />
             </li>
           }
         </ul>

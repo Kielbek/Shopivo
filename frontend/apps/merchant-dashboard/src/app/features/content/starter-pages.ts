@@ -18,23 +18,33 @@ const line = (label: string, value: string) => (value ? `- ${label}: ${value}\n`
 export const STARTERS: Starter[] = [
   {
     slug: 'o-nas', title: 'O nas', icon: 'users', hint: 'historia i wartości marki',
-    body: (f) => `## Kim jesteśmy\n\n${f.store} to sklep prowadzony przez ${f.company || 'nasz zespół'}. Opisz tu, jak zaczęła się Wasza historia i co Was wyróżnia.\n\n` +
-      `## Co oferujemy\n\nNapisz, jakie produkty znajdą u Was klienci i skąd je bierzecie — własna produkcja, rękodzieło, starannie wybrani dostawcy.\n\n` +
-      `## Dlaczego warto u nas kupować\n\n- Szybka wysyłka\n- 14 dni na zwrot bez podania przyczyny\n- Pomoc przed i po zakupie\n`,
+    body: (f) => `${f.store} to sklep internetowy prowadzony przez ${f.company || 'nasz zespół'}. ` +
+      `Starannie wybieramy produkty, które sami chcielibyśmy kupić, i dbamy o to, żeby zakupy u nas były proste i bezpieczne.\n\n` +
+      `## Nasza historia\n\n[Uzupełnij: kiedy i dlaczego powstał sklep, kto za nim stoi i co Was wyróżnia.]\n\n` +
+      `## Co oferujemy\n\n[Uzupełnij: jakie produkty znajdą u Was klienci i skąd pochodzą — własna produkcja, rękodzieło, sprawdzeni dostawcy.]\n\n` +
+      `## Nasze zobowiązania\n\n` +
+      `- **Rzetelna obsługa** — odpowiadamy na pytania przed zakupem i po nim.\n` +
+      `- **Bezpieczne zakupy** — płatności obsługują zaufani operatorzy, a dane klientów chronimy zgodnie z RODO.\n` +
+      `- **Prawo do zwrotu** — jako konsument możesz odstąpić od umowy w ciągu 14 dni bez podania przyczyny.\n`,
   },
   {
     slug: 'kontakt', title: 'Kontakt', icon: 'mail', hint: 'dane kontaktowe i godziny',
-    body: (f) => `## Napisz lub zadzwoń\n\nChętnie odpowiemy na pytania o produkty, zamówienia i zwroty.\n\n` +
-      line('E-mail', f.email) + line('Telefon', f.phone) + line('Adres', f.address) +
-      `\n## Godziny pracy\n\nOdpowiadamy od poniedziałku do piątku. Wiadomości wysłane w weekend obsłużymy w pierwszy dzień roboczy.\n\n` +
-      (f.company ? `## Dane firmy\n\n${f.company}${f.address ? ', ' + f.address : ''}\n` : ''),
+    body: (f) => `Masz pytanie o produkt, zamówienie lub zwrot? Skontaktuj się z nami — odpowiadamy w dni robocze.\n\n` +
+      `## Dane kontaktowe\n\n` +
+      (line('E-mail', f.email) + line('Telefon', f.phone) + line('Adres', f.address) || '[Uzupełnij: e-mail i telefon do obsługi klienta.]\n') +
+      `\n## Godziny obsługi\n\nPoniedziałek–piątek: [uzupełnij godziny]. Wiadomości wysłane w weekend lub święta obsługujemy w najbliższy dzień roboczy.\n\n` +
+      `## Zamówienia i zwroty\n\nPisząc w sprawie zamówienia, podaj jego numer — dzięki temu odpowiemy szybciej. Zasady zwrotów i reklamacji opisuje regulamin sklepu.\n` +
+      (f.company ? `\n## Dane firmy\n\n${f.company}${f.address ? ', ' + f.address : ''}\n` : ''),
   },
   {
     slug: 'faq', title: 'Najczęstsze pytania', icon: 'help', hint: 'dostawa, płatności, zwroty',
-    body: (f) => `## Jak długo czeka się na przesyłkę?\n\nCzas wysyłki podajemy przy każdym produkcie i w podsumowaniu zamówienia. O nadaniu paczki poinformujemy e-mailem z numerem przesyłki.\n\n` +
-      `## Jakie są formy płatności?\n\nDostępne metody płatności zobaczysz w ostatnim kroku zamówienia.\n\n` +
-      `## Czy mogę zwrócić towar?\n\nTak — jako konsument masz 14 dni na odstąpienie od umowy bez podania przyczyny. Szczegóły znajdziesz w regulaminie.\n\n` +
-      `## Jak się z Wami skontaktować?\n\n${f.email ? `Napisz na ${f.email}` : 'Skorzystaj ze strony Kontakt'}${f.phone ? ` lub zadzwoń: ${f.phone}` : ''}.\n`,
+    body: (f) => `## Zamówienia i dostawa\n\n` +
+      `### Kiedy otrzymam przesyłkę?\n\nCzas wysyłki podajemy przy każdym produkcie i w podsumowaniu zamówienia. Gdy nadamy paczkę, wyślemy e-mail z numerem przesyłki.\n\n` +
+      `### Jakie są koszty dostawy?\n\nDostępne sposoby dostawy i ich ceny zobaczysz w koszyku, zanim złożysz zamówienie.\n\n` +
+      `## Płatności\n\n### Jak mogę zapłacić?\n\nDostępne metody płatności wyświetlamy w ostatnim kroku zamówienia. Płatności online obsługuje zewnętrzny operator — nie przechowujemy danych Twojej karty.\n\n` +
+      `## Zwroty i reklamacje\n\n### Czy mogę zwrócić towar?\n\nTak. Jako konsument masz 14 dni od otrzymania przesyłki na odstąpienie od umowy bez podania przyczyny. Szczegóły i adres do zwrotów znajdziesz w regulaminie.\n\n` +
+      `### Jak złożyć reklamację?\n\nOpisz problem i podaj numer zamówienia${f.email ? ` w wiadomości na ${f.email}` : ' — dane kontaktowe znajdziesz na stronie Kontakt'}. Odpowiemy w ciągu 14 dni.\n\n` +
+      `## Kontakt\n\n### Nie ma tu odpowiedzi na Twoje pytanie?\n\n${f.email ? `Napisz na ${f.email}` : 'Skorzystaj ze strony Kontakt'}${f.phone ? ` lub zadzwoń: ${f.phone}` : ''}.\n`,
   },
 ];
 
@@ -45,22 +55,14 @@ export const STARTERS: Starter[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (missing().length) {
-      <div class="border-b border-line px-5 py-4">
-        <p class="text-[12px] font-medium text-ink-soft">Gotowe wzory — dodaj jednym kliknięciem i dopasuj treść</p>
-        <ul class="mt-2.5 grid gap-2 sm:grid-cols-3">
-          @for (s of missing(); track s.slug) {
-            <li>
-              <button type="button" class="flex w-full items-center gap-3 rounded-[10px] border border-dashed border-line-strong px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary-soft/40 disabled:opacity-60"
-                [disabled]="!!busy()" (click)="create(s)" [attr.aria-label]="'Dodaj stronę ' + s.title">
-                <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-canvas text-ink-soft"
-                  [class.sv-shimmer]="busy() === s.slug"><svg [lucideIcon]="icons[s.icon]" [size]="15" /></span>
-                <span class="min-w-0"><span class="block truncate text-[13px] font-medium text-ink">{{ s.title }}</span>
-                  <span class="block truncate text-[12px] text-ink-muted">{{ s.hint }}</span></span>
-                <svg [lucideIcon]="icons.plus" [size]="15" class="ml-auto shrink-0 text-ink-muted" />
-              </button>
-            </li>
-          }
-        </ul>
+      <div class="flex flex-wrap items-center gap-2 border-b border-line bg-[#fafafa] px-5 py-3">
+        <span class="mr-1 text-[12.5px] text-ink-muted">Dodaj ze wzoru:</span>
+        @for (s of missing(); track s.slug) {
+          <button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-full border border-line-strong bg-card px-3 text-[12.5px] font-medium text-ink transition-colors hover:border-[#9aa3b2] disabled:opacity-60"
+            [disabled]="!!busy()" (click)="create(s)" [attr.aria-label]="'Dodaj stronę ' + s.title + ' — ' + s.hint" [title]="s.hint">
+            <svg [lucideIcon]="busy() === s.slug ? icons.refresh : icons.plus" [size]="13" [class.animate-spin]="busy() === s.slug" />{{ s.title }}
+          </button>
+        }
       </div>
     }
   `,
