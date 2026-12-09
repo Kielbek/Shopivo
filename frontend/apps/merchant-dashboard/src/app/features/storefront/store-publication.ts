@@ -3,57 +3,37 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
-import { AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, ToastService, icons } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, DialogComponent, ToastService, icons } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
 /** Store status card: publish (with a checklist of what is missing), preview, open or take the store offline. */
 @Component({
   selector: 'sv-store-publication',
-  imports: [RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, DialogComponent],
+  imports: [RouterLink, LucideDynamicIcon, ButtonComponent, AlertComponent, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    button.brand-preview {
-      border: 1px solid transparent;
-      background: linear-gradient(#fff,#fff) padding-box,
-        linear-gradient(110deg,#d4d4d4 0%,#d4d4d4 34%,#2e59ae 50%,#3b5bdb 63%,#548ae3 75%,#4dabf7 88%,#a5c8ff 100%) border-box;
-      background-size: 100% 100%, 300% 100%;
-      background-position: center, left center;
-      background-repeat: no-repeat;
-      color: #111;
-      transition: background-position 420ms ease;
-    }
-    button.brand-preview:not(:disabled):hover, button.brand-preview:focus-visible {
-      background-position: center, right center;
-      border-color: transparent;
-      color: #111;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      button.brand-preview { transition: none; }
-    }
+    .pub-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .pub-dot.is-live { background: #1f9d55; box-shadow: 0 0 0 3px #1f9d5524; }
+    .pub-dot.is-draft { background: #e0a100; box-shadow: 0 0 0 3px #e0a10024; }
   `],
   template: `
     @if (ctx.store(); as store) {
-      <section class="mt-6 flex flex-col gap-4 rounded-[16px] border border-[#e5e5e5] bg-white p-5 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="pub-title">
+      <section class="mt-6 flex flex-col gap-3 rounded-[12px] border border-[#e6e6e6] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="pub-title">
         <div class="flex min-w-0 items-center gap-3">
-          <span class="flex size-11 shrink-0 items-center justify-center rounded-[12px]" [class]="published() ? 'bg-success/15 text-success-ink' : 'bg-warning/20 text-warning-ink'">
-            <svg [lucideIcon]="icons.domains" [size]="18" />
-          </span>
+          <span class="pub-dot" [class.is-live]="published()" [class.is-draft]="!published()" aria-hidden="true"></span>
           <div class="min-w-0">
-            <h2 id="pub-title" class="flex flex-wrap items-center gap-2 text-[16px] font-semibold tracking-[-0.025em] text-ink">
-              {{ published() ? 'Sklep jest otwarty dla klientów' : 'Sklep nie jest jeszcze opublikowany' }}
-              <sv-badge [tone]="published() ? 'success' : 'warning'">{{ published() ? 'Opublikowany' : 'Szkic' }}</sv-badge>
-            </h2>
-            <p class="mt-1 break-all text-[13px] text-[#666]">{{ storeUrl() }}</p>
+            <h2 id="pub-title" class="text-[14px] font-semibold text-ink">{{ published() ? 'Sklep jest otwarty dla klientów' : 'Sklep nie jest jeszcze opublikowany' }}</h2>
+            <p class="mt-0.5 break-all text-[12.5px] text-[#707070]">{{ storeUrl() }}</p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
           @if (published()) {
-            <a sv-button variant="secondary" [href]="storeUrl()" target="_blank" rel="noopener">Otwórz sklep</a>
-            @if (canWrite) {<button sv-button variant="ghost" (click)="confirmOffline.set(true)">Wyłącz sklep</button>}
+            <a sv-button size="sm" variant="secondary" [href]="storeUrl()" target="_blank" rel="noopener">Otwórz sklep</a>
+            @if (canWrite) {<button sv-button size="sm" variant="ghost" (click)="confirmOffline.set(true)">Wyłącz sklep</button>}
           } @else {
-            @if (canPreview) {<button sv-button variant="secondary" class="brand-preview" [loading]="previewing()" (click)="preview()">Podgląd</button>}
-            @if (canWrite) {<button sv-button variant="primary" (click)="openPublish()">Opublikuj sklep</button>}
+            @if (canPreview) {<button sv-button size="sm" variant="secondary" [loading]="previewing()" (click)="preview()">Podgląd</button>}
+            @if (canWrite) {<button sv-button size="sm" variant="primary" (click)="openPublish()">Opublikuj sklep</button>}
           }
         </div>
       </section>

@@ -96,7 +96,18 @@ let gradientCounter = 0;
           <text [attr.x]="xAt(i)" [attr.y]="height() - 8" text-anchor="middle" class="fill-ink-muted text-[11px]">{{ label }}</text>
         }
       }
-      @if (hasData()) {
+      @if (hasData() && kind() === 'bar') {
+        @if (hover(); as h) {<rect [attr.x]="xAt(h) - band() / 2" [attr.y]="pad.top" [attr.width]="band()" [attr.height]="height() - pad.top - pad.bottom" fill="#F2F4F7" rx="4" />}
+        @for (s of barsBackToFront(); track s.name) {
+          @for (p of s.points; track $index) {
+            @if (p.y < height() - pad.bottom) {
+              <rect [attr.x]="p.x - barWidth(s.dashed) / 2" [attr.y]="p.y" [attr.width]="barWidth(s.dashed)" [attr.height]="height() - pad.bottom - p.y"
+                [attr.fill]="s.color" [attr.rx]="barWidth(s.dashed) > 6 ? 2 : 1" />
+            }
+          }
+        }
+        <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="height() - pad.bottom" [attr.y2]="height() - pad.bottom" stroke="#D9DCE1" />
+      } @else if (hasData()) {
         @for (s of plotted(); track s.name; let i = $index) {
           @if (!s.dashed) {<path [attr.d]="s.area" [attr.fill]="'url(#' + gradientId + i + ')'" />}
           <path [attr.d]="s.line" fill="none" [attr.stroke]="s.color" [attr.stroke-width]="s.dashed ? 1.75 : 2.25" stroke-linecap="round"
@@ -136,6 +147,8 @@ export class LineChartComponent {
   readonly height = input(280);
   readonly format = input<(v: number) => string>((v) => v.toLocaleString('pl-PL'));
   readonly ariaLabel = input('Wykres');
+  /** `bar`: one column per label (the dashed comparison series as a wider, light column behind) — for sparse daily data. */
+  readonly kind = input<'line' | 'bar'>('line');
 
   protected readonly pad = PAD;
   protected readonly gradientId = `sv-grad-${++gradientCounter}-`;
@@ -162,6 +175,9 @@ export class LineChartComponent {
       return { name: s.name, color: s.color, dashed: !!s.dashed, points, line, area };
     }));
 
+  /** The comparison (dashed) series first, so the current period's columns are drawn on top of it. */
+  protected readonly barsBackToFront = computed(() => [...this.plotted()].sort((a, b) => Number(b.dashed) - Number(a.dashed)));
+
   constructor() {
     const host = inject(ElementRef<HTMLElement>);
     const destroyRef = inject(DestroyRef);
@@ -176,8 +192,19 @@ export class LineChartComponent {
   }
 
   protected xAt(i: number): number {
+    if (this.kind() === 'bar') return PAD.left + this.band() * (i + 0.5);
     const count = Math.max(1, this.labels().length - 1);
     return PAD.left + ((this.width() - PAD.left - PAD.right) * i) / count;
+  }
+
+  /** Width of one label's slot in the bar mode. */
+  protected band(): number {
+    return (this.width() - PAD.left - PAD.right) / Math.max(1, this.labels().length);
+  }
+
+  protected barWidth(comparison: boolean): number {
+    const b = this.band();
+    return Math.max(2, Math.min(comparison ? 30 : 18, b * (comparison ? 0.78 : 0.5)));
   }
 
   private yAt(value: number, max: number): number {
@@ -201,8 +228,10 @@ export class LineChartComponent {
     if (!this.hasData() || n === 0) return;
     const rect = (event.currentTarget as SVGElement).getBoundingClientRect();
     const x = event.clientX - rect.left;
-    const step = (this.width() - PAD.left - PAD.right) / Math.max(1, n - 1);
-    this.hover.set(Math.min(n - 1, Math.max(0, Math.round((x - PAD.left) / step))));
+    const i = this.kind() === 'bar'
+      ? Math.floor((x - PAD.left) / this.band())
+      : Math.round((x - PAD.left) / ((this.width() - PAD.left - PAD.right) / Math.max(1, n - 1)));
+    this.hover.set(Math.min(n - 1, Math.max(0, i)));
   }
 
   private compact(value: number): string {

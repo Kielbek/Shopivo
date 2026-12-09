@@ -1730,3 +1730,12 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - **Esc** zamyka panel kolorów albo odznacza sekcję (gdy nie jest otwarte okno).
 - Na ekranach do 1365 px węższe kolumny boczne, więc podgląd jest większy.
 - Sprawdzone zrzutami (1440 i 1280 px, zaznaczona sekcja, harmonogram, kolory, widok telefonu, Esc). `ng test merchant-dashboard` 102/102, `ng test storefront` 51/51, buildy panelu i witryny bez ostrzeżeń.
+
+## Przegląd sklepu: spokojniejszy, „narzędziowy” wygląd (2026-12-09)
+
+- Usunięte ozdobniki, przez które strona wyglądała szablonowo: pastelowe kolorowe ikonki w kartach wskaźników i w „Do zrobienia”, wielkie powitanie z podpisem „Oto podsumowanie…”, podpisy oczywistych sekcji, ilustracje w pustych stanach, gradient przesuwający się po przyciskach, kolorowa poświata na dole menu sklepu, gradientowa ramka „Podgląd”, kafelek z ikoną globu przy stanie sklepu.
+- Nagłówek: data nad powitaniem (24 px), „Dodaj produkt” mniejszy. Stan sklepu: jeden wiersz z kropką (zielona = otwarty, bursztynowa = szkic), adresem i małymi przyciskami.
+- Wskaźniki w jednym pasku podzielonym liniami; wybrany wskaźnik ma niebieski pasek u góry; zmiana procentowa jako kolorowy tekst ze strzałką (↑/↓) zamiast pigułki.
+- Wykres: `sv-line-chart` ma tryb `kind="bar"` — przy danych dzień po dniu słupki (bieżący okres niebieski #2E59AE, poprzedni jako szerszy jasny słupek za nim) zamiast wygładzonej linii, która przy dniach bez sprzedaży robiła „szpilki”. Panel administratora dalej używa linii.
+- Karty: zaokrąglenie 12 px, bez cienia, nagłówki 14,5 px; „Do zrobienia” z szarą ikoną i liczbą (bursztynową przy zwrotach i braku stanu); paski udziałów, bestsellerów i klientów w błękicie marki; linki „Wszystkie/Magazyn” niebieskie; statusy zamówień bez fioletu (Nowe — bursztynowe, W realizacji — niebieskie, Wysłane — szare).
+- Sprawdzone zrzutami (1440 px ze sprzedażą i bez, 390 px). `ng test merchant-dashboard` 102/102, buildy panelu i admina bez ostrzeżeń.

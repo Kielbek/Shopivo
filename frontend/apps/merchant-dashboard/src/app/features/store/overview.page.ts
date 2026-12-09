@@ -7,7 +7,7 @@ import {
 } from '@shopivo/api-client';
 import { DailySales, ORDER_STATUS_LABELS, OrderPaymentMethod, OrderStatus, PAYMENT_METHOD_LABELS, ReportSplit, ReportSummary } from '@shopivo/shared-models';
 import {
-  BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, IllustrationComponent, LineChartComponent, MoneyPipe, PeriodPickerComponent, PeriodValue,
+  BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, LineChartComponent, MoneyPipe, PeriodPickerComponent, PeriodValue,
   comparePeriod, daysBetween, formatMoney, icons, periodLabel, plural, refreshPeriod,
 } from '@shopivo/shared-ui';
 import { catchError, of } from 'rxjs';
@@ -39,7 +39,7 @@ function change(now: number, before: number, known: boolean): { tone: 'up' | 'do
 
 const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
-  NEW: 'info', PROCESSING: 'warning', SHIPPED: 'violet', COMPLETED: 'success', CANCELED: 'neutral',
+  NEW: 'warning', PROCESSING: 'info', SHIPPED: 'neutral', COMPLETED: 'success', CANCELED: 'neutral',
 };
 
 /**
@@ -48,72 +48,73 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
  */
 @Component({
   selector: 'sv-overview-page',
-  imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, IllustrationComponent, DatePipe, MoneyPipe],
+  imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    :host { display: block; --overview-border: #e5e5e5; --color-ink: #111; --color-ink-soft: #525252; --color-ink-muted: #666; --color-line: #e7e7e7; --color-canvas: #f6f6f6; --color-hover: #fafafa; --color-night: #080808; --color-night-3: #333; --color-neon: #111; --color-on-neon: #fff; }
-    .overview-card { border: 1px solid var(--overview-border); border-radius: 16px; background: #fff; box-shadow: 0 2px 6px #00000004; }
-    .overview-heading { color: #111; font-weight: 650; letter-spacing: -.035em; font-size: 17px; line-height: 1.35; }
-    .overview-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 20px; border-radius: 999px; background: #080808; color: white; font-weight: 600; font-size: 13px; }
-    .overview-action:hover { background: #333; }
-    .overview-action:focus-visible { outline: 2px solid #2e59ae; outline-offset: 3px; }
-    .overview-kpi { border: 1px solid #e7e7e7; border-radius: 16px; background: #fff; min-height: 120px; display:flex; flex-direction:column; align-items:stretch; }
-    .overview-kpi:hover { border-color: #bdbdbd; background: #fafafa; }
-    .overview-kpi[aria-pressed="true"] { border-color: #111; background: #fafafa; box-shadow: inset 0 0 0 1px #111; }
-    .overview-kpi:focus-visible { outline: 2px solid #2e59ae; outline-offset: 3px; }
-    .overview-progress { background: linear-gradient(90deg, #2e59ae, #548ae3, #4dabf7); }
-    .overview-kpi > span:first-child svg { box-sizing:content-box; padding:7px; border-radius:9px; }
-    .overview-kpi svg[data-tone="revenue"] { background:#dcfce7; color:#16a34a; }
-    .overview-kpi svg[data-tone="orders"] { background:#dbeafe; color:#2563eb; }
-    .overview-kpi svg[data-tone="aov"] { background:#fef3c7; color:#ca8a04; }
-    .overview-kpi svg[data-tone="todo"] { background:#fee2e2; color:#dc2626; }
-    .overview-card a[sv-button], .overview-card button[sv-button] { min-height:36px; font-weight:600; }
-    .overview-card a:focus-visible, .overview-card button:focus-visible { outline:2px solid #2e59ae; outline-offset:-2px; }
-    .overview-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:28px 16px; text-align:center; color:#595959; font-size:13px; }
-    .overview-empty-art { width:132px; flex:none; margin-bottom:2px; }
-    .overview-empty strong { color:#111; font-weight:600; }
-    .overview-orders { container-type:inline-size; }
-    .overview-order-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; }
-    .overview-order-meta { display:none; }
-    @container (min-width:560px) { .overview-order-row { grid-template-columns:64px minmax(0,1fr) 90px 108px 90px; } .overview-order-meta { display:block; } }
-    .overview-link { color: #111; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    :host { display: block; --ov-line: #e6e6e6; --ov-brand: #2e59ae; --color-ink: #111; --color-ink-soft: #525252; --color-ink-muted: #707070; --color-line: #ececec; --color-canvas: #f5f5f5; --color-hover: #fafafa; --color-night: #080808; --color-night-3: #333; --color-neon: #111; --color-on-neon: #fff; }
+    .overview-card { border: 1px solid var(--ov-line); border-radius: 12px; background: #fff; }
+    .overview-heading { color: #111; font-weight: 600; letter-spacing: -.01em; font-size: 14.5px; line-height: 1.35; }
+    .overview-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 16px; border-radius: 999px; background: #111; color: #fff; font-weight: 600; font-size: 13px; transition: background-color .15s; }
+    .overview-action:hover { background: #2e2e2e; }
+    .overview-action:focus-visible { outline: 2px solid var(--ov-brand); outline-offset: 2px; }
+    .overview-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--ov-line); border-radius: 12px; background: var(--ov-line); }
+    @media (min-width: 1100px) { .overview-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .overview-kpi { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 16px 20px 18px; background: #fff; text-align: left; transition: background-color .12s; }
+    .overview-kpi:hover { background: #fafafa; }
+    .overview-kpi[aria-pressed="true"]::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--ov-brand); }
+    .overview-kpi[aria-pressed="true"] .overview-kpi-label { color: #111; }
+    .overview-kpi:focus-visible { outline: 2px solid var(--ov-brand); outline-offset: -2px; }
+    .ov-delta { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .ov-delta.up { color: #15803d; } .ov-delta.down { color: #b42318; } .ov-delta.flat { color: #707070; }
+    .overview-progress { background: var(--ov-brand); }
+    .overview-card a[sv-button], .overview-card button[sv-button] { min-height: 34px; font-weight: 600; }
+    .overview-card a:focus-visible, .overview-card button:focus-visible { outline: 2px solid var(--ov-brand); outline-offset: -2px; }
+    .overview-empty { padding: 18px 20px 20px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 1.5; color: #707070; }
+    .overview-empty strong { display: block; color: #111; font-weight: 600; }
+    .overview-orders { container-type: inline-size; }
+    .overview-order-row { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
+    .overview-order-meta { display: none; }
+    @container (min-width: 560px) { .overview-order-row { grid-template-columns: 64px minmax(0,1fr) 90px 108px 90px; } .overview-order-meta { display: block; } }
+    .overview-link { color: var(--ov-brand); font-weight: 600; font-size: 13px; }
+    .overview-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ov-count { min-width: 24px; text-align: right; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: #111; }
+    .ov-count.is-warn { color: #b54708; }
+    .ov-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
   `],
   template: `
-    <header class="flex flex-wrap items-end justify-between gap-5 pb-2">
+    <header class="flex flex-wrap items-end justify-between gap-4">
       <div class="min-w-0">
-        <h1 class="text-[28px] font-semibold leading-[1.15] tracking-[-0.04em] text-[#111] sm:text-[34px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
-        <p class="mt-2 text-[13px] leading-relaxed text-[#595959] first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time> · Oto podsumowanie Twojego sklepu.</p>
+        <p class="text-[12.5px] font-medium text-[#707070] first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
+        <h1 class="mt-1 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[#111]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
       </div>
-      @if (canProducts) {<a class="overview-action" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" [size]="17" />Dodaj produkt</a>}
+      @if (canProducts) {<a class="overview-action" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" [size]="16" />Dodaj produkt</a>}
     </header>
 
     <sv-store-publication />
 
     <!-- Key figures of the period, each compared with the period before -->
     @if (canOrders) {
-      <div class="mt-8 flex flex-wrap items-end justify-between gap-3">
-        <div><h2 class="text-[22px] font-semibold tracking-[-0.035em] text-[#111]">Wyniki sprzedaży</h2><p class="mt-1 text-[13px] text-[#595959]">Najważniejsze wskaźniki w wybranym okresie.</p></div>
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#111]">Wyniki sprzedaży</h2>
         <sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />
       </div>
-      <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Wskaźniki sprzedaży">
+      <div class="overview-kpis mt-3" role="group" aria-label="Wskaźniki sprzedaży">
         @for (k of kpis(); track k.id) {
-          <button type="button" [attr.aria-pressed]="k.id === 'todo' ? null : metric() === k.id" (click)="k.id === 'todo' ? openOrders() : metric.set(k.id)"
-            class="overview-kpi group relative min-w-0 overflow-hidden p-5 text-left transition-colors">
-            <span class="flex items-start justify-between gap-2 text-[13px] font-medium text-[#595959]"><span>{{ k.label }}</span><svg [lucideIcon]="icons[k.id === 'revenue' ? 'wallet' : k.id === 'orders' ? 'orders' : k.id === 'aov' ? 'cart' : 'box']" [size]="17" [strokeWidth]="2" class="shrink-0" [attr.data-tone]="k.id" /></span>
+          <button type="button" class="overview-kpi" [attr.aria-pressed]="k.id === 'todo' ? null : metric() === k.id" (click)="k.id === 'todo' ? openOrders() : metric.set(k.id)">
+            <span class="overview-kpi-label flex items-center justify-between gap-2 text-[12.5px] font-medium text-[#666]">{{ k.label }}
+              @if (k.id === 'todo') {<svg [lucideIcon]="icons.chevronRight" [size]="14" class="text-[#a3a3a3]" />}</span>
             @if (k.id !== 'todo' && summary.isLoading() && !summary.hasValue()) {
               <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
               <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
             } @else {
-              <span class="mt-2 block text-[clamp(22px,2vw,28px)] font-semibold tabular-nums tracking-[-0.045em] text-[#111] break-words">{{ k.value }}</span>
-              <span class="mt-1 flex items-center gap-1.5 text-[12px]">
+              <span class="mt-1.5 block break-words text-[clamp(21px,1.9vw,26px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
+              <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[#707070]">
                 @if (k.id === 'todo') {
-                  <span class="truncate text-ink-muted">{{ k.change?.text }}</span>
+                  <span class="truncate">{{ k.change?.text }}</span>
                 } @else if (k.change; as c) {
-                  <span class="inline-flex items-center gap-0.5 rounded-full px-1.5 py-px font-semibold tabular-nums"
-                    [class]="c.tone === 'up' ? 'bg-success-soft text-success-ink' : c.tone === 'down' ? 'bg-danger-soft text-danger-ink' : 'bg-canvas text-ink-soft'">
-                    @if (c.tone !== 'flat') {<svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="12" [strokeWidth]="2.5" />}{{ c.text }}</span>
+                  <span class="ov-delta" [class]="c.tone">{{ c.tone === 'up' ? '↑' : c.tone === 'down' ? '↓' : '' }}{{ c.text }}</span>
+                  <span class="truncate">{{ vsText() }}</span>
                 }
-                @if (k.id !== 'todo' && k.change) {<span class="truncate text-ink-muted">{{ vsText() }}</span>}
               </span>
             }
           </button>
@@ -131,12 +132,12 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ rangeText() }}, {{ weekly() ? 'tydzień po tygodniu' : 'dzień po dniu' }}</p>
             </div>
             <div class="flex items-center gap-4 text-[12px] text-ink-soft" aria-hidden="true">
-              <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-night"></span>Ten okres</span>
-              @if (compareRange(); as c) {<span class="flex items-center gap-1.5"><span class="w-4 border-t-[1.5px] border-dashed border-[#A9AEA6]"></span>{{ compareText(c) }}</span>}
+              <span class="flex items-center gap-1.5"><span class="ov-swatch bg-[#2e59ae]"></span>Ten okres</span>
+              @if (compareRange(); as c) {<span class="flex items-center gap-1.5"><span class="ov-swatch bg-[#d5dbe5]"></span>{{ compareText(c) }}</span>}
             </div>
           </div>
           <div class="px-5 pb-4 pt-4">
-            <sv-line-chart [labels]="labels()" [series]="series()" [height]="300" [format]="axis()" [ariaLabel]="'Wykres: ' + metricLabel() + ', ' + rangeText()">
+            <sv-line-chart kind="bar" [labels]="labels()" [series]="series()" [height]="280" [format]="axis()" [ariaLabel]="'Wykres: ' + metricLabel() + ', ' + rangeText()">
               <div class="text-center">
                 <p class="text-[13px] font-medium text-ink">Brak sprzedaży w tym okresie</p>
                 <p class="mt-0.5 text-[12px] text-ink-muted">Wykres pojawi się po pierwszych zamówieniach.</p>
@@ -209,13 +210,11 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <ul>
             @for (t of todos(); track t.label) {
               <li>
-                <a [routerLink]="t.link" class="group flex items-center gap-3 border-t border-line px-5 py-3 transition-colors hover:bg-hover">
-                  <span class="flex size-8 shrink-0 items-center justify-center rounded-[9px]"
-                    [class]="t.tone === 'warn' ? 'bg-[#fef3c7] text-[#ca8a04]' : 'bg-[#dcfce7] text-[#16a34a]'">
-                    <svg [lucideIcon]="icons[t.icon]" [size]="16" /></span>
+                <a [routerLink]="t.link" class="group flex items-center gap-3 border-t border-line px-5 py-2.5 transition-colors hover:bg-hover">
+                  <svg [lucideIcon]="icons[t.icon]" [size]="16" class="shrink-0 text-[#8a8a8a]" />
                   <span class="flex-1 text-[13.5px] text-ink">{{ t.label }}</span>
-                  <span class="min-w-7 rounded-full bg-night px-2 py-0.5 text-center text-[12px] font-semibold tabular-nums text-white">{{ t.count }}</span>
-                  <svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted transition-transform group-hover:translate-x-0.5" />
+                  <span class="ov-count" [class.is-warn]="t.tone === 'warn'">{{ t.count }}</span>
+                  <svg [lucideIcon]="icons.chevronRight" [size]="15" class="text-[#b0b0b0] transition-transform group-hover:translate-x-0.5" />
                 </a>
               </li>
             }
@@ -223,11 +222,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         } @else if (todosLoading()) {
           <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-10 rounded-[10px]"></span>}</div>
         } @else {
-          <div class="flex items-center gap-3 border-t border-line px-5 py-5">
-            <span class="flex size-9 items-center justify-center rounded-full bg-[#111] text-white"><svg [lucideIcon]="icons.check" [size]="17" [strokeWidth]="2.5" /></span>
-            <div><p class="text-[13.5px] font-medium text-ink">Wszystko załatwione</p>
-              <p class="text-[12.5px] text-ink-muted">Nowe zamówienia, zwroty i opinie pojawią się tutaj.</p></div>
-          </div>
+          <div class="overview-empty"><strong>Wszystko załatwione</strong>Nowe zamówienia, zwroty i opinie pojawią się tutaj.</div>
         }
       </section>
       </div>
@@ -243,12 +238,11 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <dl class="mt-3 grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-3">
             @for (d of details(); track d.label) {
               <div class="min-w-0 bg-card px-5 py-3.5">
-                <dt class="flex items-center gap-1.5 truncate text-[12.5px] text-ink-soft"><svg [lucideIcon]="icons[d.icon]" [size]="14" class="shrink-0 text-ink-muted" /><span class="truncate">{{ d.label }}</span></dt>
-                <dd class="mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.01em] text-ink">{{ d.value }}</dd>
+                <dt class="truncate text-[12.5px] text-[#666]">{{ d.label }}</dt>
+                <dd class="mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.02em] text-ink">{{ d.value }}</dd>
                 <dd class="mt-0.5 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
                   @if (d.change; as c) {
-                    <span class="shrink-0 whitespace-nowrap font-semibold tabular-nums" [class]="c.tone === 'flat' ? 'text-ink-soft' : (c.tone === 'up') === !d.lowerIsBetter ? 'text-success-ink' : 'text-danger-ink'">
-                      {{ c.tone === 'up' ? '▲' : c.tone === 'down' ? '▼' : '' }} {{ c.text }}</span>
+                    <span class="ov-delta shrink-0 whitespace-nowrap" [class]="c.tone === 'flat' ? 'flat' : (c.tone === 'up') === !d.lowerIsBetter ? 'up' : 'down'">{{ c.tone === 'up' ? '↑' : c.tone === 'down' ? '↓' : '' }}{{ c.text }}</span>
                   }
                   <span class="truncate">{{ d.note }}</span>
                 </dd>
@@ -262,12 +256,12 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                   <span>{{ pct(sm.returningCustomers, sm.customers) }}% wraca po kolejne zakupy</span></p>
                 <div class="mt-2 flex h-2 overflow-hidden rounded-full bg-canvas" role="img"
                   [attr.aria-label]="'Nowi klienci: ' + sm.newCustomers + ', powracający: ' + sm.returningCustomers">
-                  <span class="h-full bg-night" [style.width.%]="pct(sm.newCustomers, sm.customers)"></span>
-                  <span class="h-full bg-[#a7b3ff]" [style.width.%]="pct(sm.returningCustomers, sm.customers)"></span>
+                  <span class="h-full bg-[#2e59ae]" [style.width.%]="pct(sm.newCustomers, sm.customers)"></span>
+                  <span class="h-full bg-[#9fbbee]" [style.width.%]="pct(sm.returningCustomers, sm.customers)"></span>
                 </div>
                 <p class="mt-2 flex gap-4 text-[12px] text-ink-muted">
-                  <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-night"></span>Nowi: {{ sm.newCustomers }}</span>
-                  <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-[#a7b3ff]"></span>Powracający: {{ sm.returningCustomers }}</span>
+                  <span class="flex items-center gap-1.5"><span class="ov-swatch bg-[#2e59ae]"></span>Nowi: {{ sm.newCustomers }}</span>
+                  <span class="flex items-center gap-1.5"><span class="ov-swatch bg-[#9fbbee]"></span>Powracający: {{ sm.returningCustomers }}</span>
                 </p>
               </div>
             }
@@ -278,7 +272,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <div class="px-5 pt-4"><h2 id="split-h" class="overview-heading">Płatności i źródła</h2></div>
           @if (summary.value(); as sm) {
             @if (!sm.orders) {
-              <div class="overview-empty"><sv-illustration name="receipts" class="overview-empty-art" /><strong>Brak zamówień w tym okresie</strong><p>Metody płatności i źródła sprzedaży pojawią się tutaj.</p></div>
+              <div class="overview-empty"><strong>Brak zamówień w tym okresie</strong>Metody płatności i źródła sprzedaży pojawią się tutaj.</div>
             } @else {
               @for (g of splits(); track g.title) {
                 <div class="px-5 pt-3 last:pb-4">
@@ -288,7 +282,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                       <li>
                         <p class="flex items-baseline justify-between gap-2 text-[13px]"><span class="truncate text-ink">{{ r.label }}</span>
                           <span class="shrink-0 tabular-nums text-ink-soft">{{ r.revenueMinor | svMoney }} · {{ r.share }}%</span></p>
-                        <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-canvas"><span class="block h-full rounded-full bg-[#343434]" [style.width.%]="r.share"></span></span>
+                        <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-canvas"><span class="block h-full rounded-full bg-[#2e59ae]" [style.width.%]="r.share"></span></span>
                       </li>
                     }
                   </ul>
@@ -308,12 +302,12 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <section class="overview-card overview-orders min-w-0 self-start overflow-hidden" aria-labelledby="recent-h">
             <div class="flex items-center justify-between px-5 py-4">
               <h2 id="recent-h" class="overview-heading">Ostatnie zamówienia</h2>
-              <a [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" class="overview-link text-[13px]">Wszystkie</a>
+              <a [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" class="overview-link">Wszystkie</a>
             </div>
             @if (recent.isLoading() && !recent.hasValue()) {
               <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3, 4]; track i) {<span class="sv-shimmer block h-11 rounded-[10px]"></span>}</div>
             } @else if (!recent.value()?.items?.length) {
-              <div class="overview-empty border-t border-line"><sv-illustration name="orders" class="overview-empty-art" /><strong>Nie masz jeszcze zamówień</strong><p>Tu pojawią się zamówienia od Twoich klientów.</p></div>
+              <div class="overview-empty"><strong>Nie masz jeszcze zamówień</strong>Tu pojawią się zamówienia od Twoich klientów.</div>
             } @else {
               <div class="overview-order-row border-t border-line bg-canvas/60 px-5 py-2 text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-muted" aria-hidden="true">
                 <span>Nr</span><span>Klient</span><span class="overview-order-meta">Data</span><span class="overview-order-meta">Status</span><span class="text-right">Kwota</span>
@@ -344,7 +338,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               @if (top.isLoading() && !top.hasValue()) {
                 <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-11 rounded-[10px]"></span>}</div>
               } @else if (!top.value()?.length) {
-                <div class="overview-empty border-t border-line"><sv-illustration name="products" class="overview-empty-art" /><strong>Brak bestsellerów</strong><p>Ranking pojawi się po pierwszej sprzedaży.</p></div>
+                <div class="overview-empty"><strong>Brak bestsellerów</strong>Ranking pojawi się po pierwszej sprzedaży.</div>
               } @else {
                 <ol>
                   @for (p of top.value()!; track $index; let i = $index) {
@@ -356,7 +350,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                         </span>
                         <span class="min-w-0 flex-1">
                           <span class="block truncate text-[13px] font-medium text-ink">{{ p.name }}</span>
-                          <span class="mt-1 block h-1 overflow-hidden rounded-full bg-canvas"><span class="block h-full rounded-full bg-[#343434]" [style.width.%]="share(p.revenueMinor)"></span></span>
+                          <span class="mt-1 block h-1 overflow-hidden rounded-full bg-canvas"><span class="block h-full rounded-full bg-[#2e59ae]" [style.width.%]="share(p.revenueMinor)"></span></span>
                         </span>
                         <span class="shrink-0 text-right">
                           <span class="block text-[13px] font-medium tabular-nums text-ink">{{ p.revenueMinor | svMoney }}</span>
@@ -373,12 +367,12 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             <section class="overview-card overflow-hidden" aria-labelledby="stock-h">
               <div class="flex items-center justify-between px-5 py-4">
                 <h2 id="stock-h" class="overview-heading">Niski stan</h2>
-                <a [routerLink]="['/sklep', ctx.tenantId(), 'magazyn']" class="overview-link text-[13px]">Magazyn</a>
+                <a [routerLink]="['/sklep', ctx.tenantId(), 'magazyn']" class="overview-link">Magazyn</a>
               </div>
               @if (lowStock.isLoading() && !lowStock.hasValue()) {
                 <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-10 rounded-[10px]"></span>}</div>
               } @else if (!lowStock.value()?.items?.length) {
-                <div class="overview-empty border-t border-line"><sv-illustration name="stock-ok" class="overview-empty-art" /><strong>Stany magazynowe w porządku</strong><p>Produkty poniżej progu pojawią się tutaj.</p></div>
+                <div class="overview-empty"><strong>Stany magazynowe w porządku</strong>Produkty poniżej progu pojawią się tutaj.</div>
               } @else {
                 <ul>
                   @for (r of lowStock.value()!.items; track r.variantId) {
@@ -588,8 +582,8 @@ export class OverviewPage {
     if (!cur.some((x) => x.orders > 0) && !prev.some((x) => x.orders > 0)) return [];
     const m = this.metric() === 'todo' ? 'orders' : this.metric();
     return [
-      { name: 'Ten okres', color: '#0F1210', values: this.bucket(cur).map((x) => this.value(x, m)) },
-      ...(prev.length ? [{ name: this.period().compare === 'year' ? 'Rok wcześniej' : 'Poprzedni okres', color: '#A9AEA6', dashed: true, values: this.bucket(prev).map((x) => this.value(x, m)) }] : []),
+      { name: 'Ten okres', color: '#2e59ae', values: this.bucket(cur).map((x) => this.value(x, m)) },
+      ...(prev.length ? [{ name: this.period().compare === 'year' ? 'Rok wcześniej' : 'Poprzedni okres', color: '#d5dbe5', dashed: true, values: this.bucket(prev).map((x) => this.value(x, m)) }] : []),
     ];
   });
   protected readonly axis = computed(() => (this.metric() === 'orders' || this.metric() === 'todo'
