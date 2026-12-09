@@ -1701,3 +1701,9 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - **Logo:** z powrotem jeden zaokrąglony, lekko obrócony kafelek (jak przed „dwoma kwadratami”), teraz niebieski (#7FA9F0 → #548AE3 → #2E59AE) z delikatnym połyskiem; kropka w „sklepo.” #548AE3. Podmienione w witrynie (`--mark`), panelu i adminie (`LogoComponent`), favicony SVG/ICO, apple-touch i ikony PWA (192/512) obu aplikacji; gradient napisu w kreatorze sklepu w panelu też niebieski.
 - Style nowych sekcji w `landing-sections.css` (5 kB, osobny arkusz jak `landing-nav.css`); `landing.css` po wyczyszczeniu 86 kB.
 - Sprawdzone: zrzuty 1440/390 px, panel (logowanie), brak błędów w konsoli. `ng test storefront` 51/51 (nowe asercje: sekcje `#rozwoj`/`#wsparcie`, link migracji, brak usuniętej sekcji i nazw planów z projektu), `ng test merchant-dashboard` 102/102, buildy panelu, admina i witryny bez ostrzeżeń.
+
+## Logo: kafelek w kilku odcieniach niebieskiego (2026-12-09)
+
+- Znak Sklepo jak w poprzedniej (kolorowej) wersji ma kilka odcieni, teraz z niebieskiej palety: granat (#14265C/#1B3478) w lewym dolnym rogu, kolor marki #2E59AE w środku, błękit #5FD0FF w prawym górnym, jasny #9CC2FF w lewym górnym i #548AE3 przy prawym dolnym (gradient liniowy + cztery miękkie gradienty radialne, ten sam kształt: zaokrąglony, lekko obrócony kafelek).
+- Podmienione w witrynie (`--mark`), panelu i adminie (`LogoComponent`), favicony SVG/ICO, apple-touch i ikony PWA obu aplikacji.
+- Sprawdzone: zrzuty nagłówka witryny i strony logowania panelu; `ng test storefront` 51/51, buildy witryny, panelu i admina bez ostrzeżeń.
