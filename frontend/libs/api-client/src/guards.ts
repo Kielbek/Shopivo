@@ -16,16 +16,18 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   return true;
 };
 
-/** Only for anonymous visitors (login, register). Logged-in users go to the start page. */
-export const guestGuard: CanActivateFn = async () => {
-  const session = inject(SessionStore);
-  const router = inject(Router);
-  const user = await session.ensureLoaded();
-  if (user && !user.mfaPending) {
-    return router.createUrlTree(['/']);
-  }
-  return true;
-};
+/** Only for anonymous visitors (login, register). A signed-in user goes to `home` instead. */
+export function guestOnly(home: string): CanActivateFn {
+  return async () => {
+    const session = inject(SessionStore);
+    const router = inject(Router);
+    const user = await session.ensureLoaded();
+    return user && !user.mfaPending ? router.createUrlTree([home]) : true;
+  };
+}
+
+/** Only for anonymous visitors; a signed-in user goes to "/". */
+export const guestGuard: CanActivateFn = guestOnly('/');
 
 /** Second login step: only reachable with a session waiting for MFA. */
 export const mfaPendingGuard: CanActivateFn = async () => {

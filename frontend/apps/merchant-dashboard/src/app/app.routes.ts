@@ -1,8 +1,12 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, mfaPendingGuard } from '@shopivo/api-client';
+import { authGuard, guestOnly, mfaPendingGuard } from '@shopivo/api-client';
 import { homeGuard } from './features/home/home-guard';
 import { startRedirect } from './features/onboarding/start';
 import { unsavedChangesGuard } from './shared/unsaved-guard';
+
+/** Sign-in and sign-up for anonymous visitors only. A signed-in merchant who clicks "Zaloguj się" on the website goes
+ *  to their panel (/start picks the store); sending them to "/" would show the website again, as if the link did nothing. */
+const guestToPanel = guestOnly('/start');
 
 export const routes: Routes = [
   // "/" is Sklepo's home page for visitors; a signed-in merchant goes on to /start, which decides where the user
@@ -19,9 +23,9 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./features/auth/auth-layout').then((m) => m.AuthLayout),
     children: [
-      { path: 'logowanie', title: 'Logowanie', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
+      { path: 'logowanie', title: 'Logowanie', canActivate: [guestToPanel], loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
       { path: 'logowanie/weryfikacja', title: 'Weryfikacja dwuetapowa', canActivate: [mfaPendingGuard], loadComponent: () => import('./features/auth/mfa.page').then((m) => m.MfaPage) },
-      { path: 'rejestracja', title: 'Załóż konto', canActivate: [guestGuard], loadComponent: () => import('./features/auth/register.page').then((m) => m.RegisterPage) },
+      { path: 'rejestracja', title: 'Załóż konto', canActivate: [guestToPanel], loadComponent: () => import('./features/auth/register.page').then((m) => m.RegisterPage) },
       { path: 'weryfikacja-email', title: 'Potwierdzenie adresu e-mail', loadComponent: () => import('./features/auth/token-pages').then((m) => m.VerifyEmailPage) },
       { path: 'przypomnij-haslo', title: 'Przypomnienie hasła', loadComponent: () => import('./features/auth/token-pages').then((m) => m.ForgotPasswordPage) },
       { path: 'nowe-haslo', title: 'Nowe hasło', loadComponent: () => import('./features/auth/token-pages').then((m) => m.ResetPasswordPage) },

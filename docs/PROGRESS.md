@@ -1592,3 +1592,12 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - Każdy z 4 rzędów ma własną kolejność ikon, więc rzędy się nie powtarzają.
 - Przesuwanie jest ok. 2,4 raza wolniejsze: rzędy 110–132 s zamiast 46–55 s, pasek haseł 60 s zamiast 35 s. Przy ustawieniu „ogranicz ruch” animacja jest nadal wyłączona.
 - Testy: storefront 50/50, panel 102/102, oba buildy OK. Sprawdzone zrzuty przy szerokości 1440 i 390 px, wszystkie ikony się ładują.
+
+## Logowanie z witryny: sprawdzenie zgłoszenia (2026-12-09)
+
+- Zgłoszenie: „Zaloguj się” nie prowadzi do widoku logowania. Po restarcie środowiska nie działały baza, backend, panel ani serwer witryny. Po ich ponownym uruchomieniu wszystko działa.
+- Sprawdzone przeglądarką (Playwright), przy szerokości 1440 i 390 px:
+  - link „Zaloguj się” na stronach `/`, `/cennik`, `/blog`, `/faq`, `/kontakt` i `/szablony`, zarówno w witrynie (SSR), jak i w panelu, otwiera `/logowanie`;
+  - pełna ścieżka działa: rejestracja, mail w Mailpit, potwierdzenie adresu, logowanie, kreator „Nowy sklep”.
+- Zmiana: zalogowany użytkownik, który wejdzie na `/logowanie` lub `/rejestracja`, trafia od razu na `/start`. Wcześniej szedł przez `/`, skąd był przekierowywany dalej. Strażnik `guestOnly(home)` w `api-client`; panel administratora dalej przekierowuje na `/`.
+- Testy: panel 102/102, build panelu administratora OK.
