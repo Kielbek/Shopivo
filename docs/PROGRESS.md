@@ -1707,3 +1707,10 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - Znak Sklepo jak w poprzedniej (kolorowej) wersji ma kilka odcieni, teraz z niebieskiej palety: granat (#14265C/#1B3478) w lewym dolnym rogu, kolor marki #2E59AE w środku, błękit #5FD0FF w prawym górnym, jasny #9CC2FF w lewym górnym i #548AE3 przy prawym dolnym (gradient liniowy + cztery miękkie gradienty radialne, ten sam kształt: zaokrąglony, lekko obrócony kafelek).
 - Podmienione w witrynie (`--mark`), panelu i adminie (`LogoComponent`), favicony SVG/ICO, apple-touch i ikony PWA obu aplikacji.
 - Sprawdzone: zrzuty nagłówka witryny i strony logowania panelu; `ng test storefront` 51/51, buildy witryny, panelu i admina bez ostrzeżeń.
+
+## Logo „D · indygo” i sprawdzenie stylów nagłówka (2026-12-09)
+
+- Właściciel wybrał wariant D z pięciu propozycji: ten sam stożkowy kafelek co w kolorowym logu sprzed zmiany na „dwa kwadraty” (`conic-gradient`, zaokrąglenie 34/40/36/30 %, obrót −8°), tylko w odcieniach niebieskiego: #1E1B8F → #3B5BDB → #4DABF7 → #2E59AE → #5B6CFF → #A5C8FF.
+- Witryna (`--mark` i `.mark` w `landing.css`, który zmalał do 85 kB) i `LogoComponent` (panel, admin) rysują kafelek w CSS; favicony SVG (osadzony PNG), ICO, apple-touch i ikony PWA 192/512 obu aplikacji wyrenderowane z tego samego kafelka.
+- Zgłoszenie „header i nowe sekcje bez stylów”: na świeżo zbudowanych serwerach (panel 4200, witryna SSR 4000) mega menu i sekcje `#rozwoj`/`#wsparcie` mają style (sprawdzone obliczone style i zrzuty). Ich CSS jest w nowych plikach `landing-nav.css` i `landing-sections.css`, więc wymagany jest restart `ng serve` / przebudowa witryny i odświeżenie bez cache.
+- Sprawdzone: `ng test storefront` 51/51, `ng test merchant-dashboard` 102/102, buildy witryny, panelu i admina bez ostrzeżeń, zrzuty nagłówka witryny i panelu.
