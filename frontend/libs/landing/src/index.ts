@@ -818,14 +818,14 @@ export const CONTACT_TEXT = {
 // ---------------------------------------------------------------------------------------------- /szablony
 
 /** What each template package declares (template.json: industries) and what the panel says about it (theme-meta). */
-export const TEMPLATE_DETAILS: Record<string, { industries: string[]; features: string[] }> = {
-  bawiloo: { industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'],
+export const TEMPLATE_DETAILS: Record<string, { style: string; industries: string[]; features: string[] }> = {
+  bawiloo: { style: 'Radosny', industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'],
     features: ['Jasny, złoty wygląd', 'Kategorie ze zdjęciami bez tła i slider promocji', 'Ilustrowane ikony korzyści'] },
-  lullora: { industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'],
+  lullora: { style: 'Delikatny', industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'],
     features: ['Zdjęcie z wycięciami i kafelki pod banerem', 'Katalog z filtrem kategorii na stronie głównej', 'Spójne widoki koszyka, konta i zamówienia'] },
-  nordivo: { industries: ['FURNITURE', 'HOME', 'GARDEN', 'HANDMADE'],
+  nordivo: { style: 'Minimalistyczny', industries: ['FURNITURE', 'HOME', 'GARDEN', 'HANDMADE'],
     features: ['Zdjęcie aranżacji z cenami produktów', 'Karuzela nowości i katalog z filtrem kategorii', 'Slider zestawów dopasowany do zdjęcia'] },
-  velmira: { industries: ['COSMETICS', 'PERFUMES', 'MEDICAL', 'ECO'],
+  velmira: { style: 'Elegancki', industries: ['COSMETICS', 'PERFUMES', 'MEDICAL', 'ECO'],
     features: ['Duży slider z bocznym kafelkiem', 'Karuzela produktów z zakładkami', 'Rytuały krok po kroku i pytania z odpowiedziami'] },
 };
 
@@ -855,46 +855,118 @@ export function templateDemoHref(demoUrl: string, code: string): string {
   return `${demoUrl.replace(/\/+$/, '')}/?szablon=${encodeURIComponent(code.toUpperCase())}`;
 }
 
-/** The template catalogue: every template package with its real screenshot, industries and features. */
+/** The template catalogue (design „sklepo szablony”): search, industry and style filters, sorting and a live preview of
+ *  each template's demo store in a full-screen dialog (desktop / phone width). ?branza=… preselects an industry. */
 export function templatesBody(d: TemplatesPageData): string {
   const panel = esc(d.panelUrl);
   const filter = TEMPLATE_FILTERS.find((f) => f.code === d.filter) ?? null;
-  const list = d.templates.filter((t) => !filter || (TEMPLATE_DETAILS[t.code]?.industries ?? []).some((i) => (filter.industries as readonly string[]).includes(i)));
-  const chip = (code: string | null, label: string) => `<a class="chip" href="/szablony${code ? `?branza=${code}` : ''}#katalog"${(filter?.code ?? null) === code ? ' aria-current="true"' : ''}>${label}</a>`;
-  return `<div class="v15 v-contents">${blackHeader(d, 'szablony')}</div>
-<main id="main">
-<section class="pagehead"><div class="wrap pagehead-grid"><div><span class="eyebrow">Inspiracje i szablony</span><h1>Dobry design.<br>Dobry początek.</h1>
-  <p>Znajdź wygląd sklepu, który pasuje do Twojej marki. Każdy szablon zmienisz w edytorze — sekcje, zdjęcia i kolory — a podgląd zobaczysz na komputerze i telefonie.</p></div>
-  <p class="pagehead-note">${d.templates.length} ${plural(d.templates.length, 'szablon', 'szablony', 'szablonów')} w katalogu<br><b>Wszystkie dostępne w każdym planie.</b></p></div></section>
-<section class="section catalog" id="katalog"><div class="wrap">
-  <nav class="chips" aria-label="Branże">${chip(null, 'Wszystkie')}${TEMPLATE_FILTERS.map((f) => chip(f.code, f.label)).join('')}</nav>
-  <p class="count">${list.length} ${plural(list.length, 'szablon', 'szablony', 'szablonów')}${filter ? ` · ${esc(filter.label)}` : ''}</p>
-  ${list.length ? `<div class="themes">${list.map((t) => {
+  const groupsOf = (code: string) => TEMPLATE_FILTERS.filter((f) => (TEMPLATE_DETAILS[code]?.industries ?? []).some((i) => (f.industries as readonly string[]).includes(i))).map((f) => f.code);
+  const styles = [...new Set(d.templates.map((t) => TEMPLATE_DETAILS[t.code]?.style).filter((x): x is string => !!x))];
+  const shown = d.templates.filter((t) => !filter || groupsOf(t.code).includes(filter.code));
+  const box = (kind: 'cat' | 'style', value: string, label: string, n: number, checked: boolean) =>
+    `<label><input type="checkbox" data-tpl-${kind} value="${esc(value)}"${checked ? ' checked' : ''}> ${esc(label)} <small>${n}</small></label>`;
+  const total = (n: number) => `${n} z ${d.templates.length} ${plural(d.templates.length, 'szablonu', 'szablonów', 'szablonów')}`;
+  const icon = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+  return `<div class="v15" id="top">${blackHeader(d, 'szablony')}<div class="vx">
+<main id="main" class="v-tpl-main"><div class="v-tpl-wrap">
+<nav class="v-tpl-crumb" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><span aria-current="page">Szablony sklepu</span></nav>
+<header class="v-tpl-head"><h1>Szablony sklepów.</h1><p>Znajdź styl dla swojej marki. Każdy szablon dopasujesz w edytorze do swoich produktów, kolorów i sposobu sprzedaży — a zmienisz go w każdej chwili.</p></header>
+<div class="v-tpl-tools"><div class="v-tpl-search"><svg fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" data-tpl-search aria-label="Szukaj szablonu" placeholder="Szukaj szablonu" maxlength="80"></div>
+  <label class="v-tpl-sort">Sortuj: <select data-tpl-sort><option value="featured">Polecane</option><option value="az">Nazwa A–Z</option><option value="za">Nazwa Z–A</option></select></label></div>
+<div class="v-tpl-layout"><aside class="v-tpl-filters" aria-label="Filtry"><div class="v-tpl-filter-title">Filtry <button type="button" data-tpl-reset>Wyczyść</button></div>
+  <fieldset><legend>Branża</legend>${TEMPLATE_FILTERS.map((f) => box('cat', f.code, f.label, d.templates.filter((t) => groupsOf(t.code).includes(f.code)).length, filter?.code === f.code)).join('')}</fieldset>
+  <fieldset><legend>Styl</legend>${styles.map((st) => box('style', st, st, d.templates.filter((t) => TEMPLATE_DETAILS[t.code]?.style === st).length, false)).join('')}</fieldset></aside>
+<section class="v-tpl-results" aria-label="Katalog szablonów" id="katalog"><div class="v-tpl-result-head"><h2>${filter ? esc(filter.label) : 'Wszystkie szablony'}</h2><span aria-live="polite" data-tpl-count data-total="${d.templates.length}">${total(shown.length)}</span></div>
+<div class="v-tpl-grid" data-tpl-grid>${d.templates.map((t, i) => {
     const det = TEMPLATE_DETAILS[t.code];
-    const img = `<img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" loading="lazy" alt="Strona główna sklepu w szablonie ${esc(t.name)}">`;
     const demo = d.demoUrl ? esc(templateDemoHref(d.demoUrl, t.code)) : null;
-    const small = `<small>${(det?.industries ?? []).slice(0, 3).map((i) => esc(INDUSTRY_LABELS[i] ?? i)).join(' · ')}</small>`;
-    return `<article class="theme" id="szablon-${esc(t.code)}">${demo
-      ? `<a class="theme-shot" href="${demo}" tabindex="-1" aria-hidden="true">${img}<span class="theme-view">Zobacz podgląd ${ARROW}</span></a>
-      <div class="theme-meta"><div>${small}<h2><a href="${demo}">${esc(t.name)}</a></h2></div>
-      <a class="round" href="${demo}" aria-label="Podgląd sklepu w szablonie ${esc(t.name)}">${ARROW}</a></div>`
-      : `<div class="theme-shot">${img}</div>
-      <div class="theme-meta"><div>${small}<h2>${esc(t.name)}</h2></div>
-      <a class="round" href="${panel}/rejestracja" aria-label="Załóż sklep z szablonem ${esc(t.name)}">${ARROW}</a></div>`}
-      <p>${esc(t.description)}</p>${det ? `<ul>${det.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${demo ? `
-      <a class="textlink theme-start" href="${panel}/rejestracja">Załóż sklep z tym szablonem <span aria-hidden="true">↗</span></a>` : ''}</article>`;
-  }).join('')}</div>` : `<p class="empty">W tej branży nie mamy jeszcze szablonu. <a class="textlink" href="/szablony#katalog">Zobacz wszystkie</a></p>`}
-</div></section>
-<section class="section soft"><div class="wrap"><h2 class="center">Wybierz wygląd świadomie.</h2><div class="faq">${([
-    ['Jak wybrać szablon sklepu internetowego?', 'Zacznij od rodzaju produktów i sposobu, w jaki chcesz je pokazać: duże zdjęcia aranżacji, katalog z filtrem kategorii czy slider promocji. Przy zakładaniu sklepu podpowiemy szablony pasujące do wybranej branży.'],
-    ['Czy mogę zmienić szablon później?', 'Tak, w każdej chwili w panelu sklepu. Produkty, kategorie i strony zostają — zmienia się tylko wygląd.'],
-    ['Czy mogę dopasować kolory i sekcje?', 'Tak. W edytorze wyglądu dodajesz i układasz sekcje, zmieniasz teksty i zdjęcia, a kolory ustawiasz dla całego sklepu albo każdej sekcji osobno.'],
-    ['Jak sklep wygląda na telefonie?', 'Każdy szablon dopasowuje się do ekranu telefonu. W edytorze przełączasz podgląd między komputerem a telefonem, zanim opublikujesz zmiany.'],
-  ] as [string, string][]).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></div></section>
-<section class="end"><div class="wrap"><h2>Twój sklep.<br>Twój własny styl.</h2><p>Wybierz szablon i zobacz swój sklep jeszcze dziś.</p>
-  <div class="actions"><a class="btn" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></div></section>
-</main>
-<div class="v15 v-contents"><div class="vx">${blackFooter(d, 'szablony')}</div></div>`;
+    const groups = groupsOf(t.code);
+    const meta = [...(det?.industries ?? []).slice(0, 2).map((x) => INDUSTRY_LABELS[x] ?? x), det?.style].filter(Boolean).join(' · ');
+    const img = `<img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" loading="lazy" decoding="async" alt="Strona główna sklepu w szablonie ${esc(t.name)}">`;
+    const open = (cls: string, inner: string, label = '') => demo
+      ? `<a class="${cls}" href="${demo}" target="_blank" rel="noopener" data-tpl-preview="${esc(t.code)}" data-tpl-name="${esc(t.name)}"${label}>${inner}</a>` : '';
+    return `<article class="v-tpl-item" data-tpl-item data-order="${i}" data-name="${esc(t.name)}" data-search="${esc(searchText(`${t.name} ${t.description} ${meta}`))}" data-cats="${groups.join(' ')}" data-style="${esc(det?.style ?? '')}"${filter && !groups.includes(filter.code) ? ' hidden' : ''}>
+  ${demo ? open('v-tpl-image', img, ' tabindex="-1" aria-hidden="true"') : `<div class="v-tpl-image">${img}</div>`}
+  <div class="v-tpl-info"><div class="v-tpl-title"><h3>${esc(t.name)}</h3>${demo ? '<span>Demo</span>' : ''}</div><p class="v-tpl-meta">${esc(meta)}</p><p class="v-tpl-desc">${esc(t.description)}</p>
+  <div class="v-tpl-actions">${open('v-tpl-demo', `Zobacz demo <span aria-hidden="true">↗</span>`, ` aria-label="Zobacz demo sklepu w szablonie ${esc(t.name)}"`)}<a class="v-tpl-select" href="${panel}/rejestracja">Wybierz szablon</a></div></div></article>`;
+  }).join('')}</div>
+<div class="v-tpl-empty" data-tpl-empty${shown.length ? ' hidden' : ''}>Nie znaleziono szablonów. Zmień filtry lub wyszukiwanie. <button type="button" class="v-tpl-demo" data-tpl-reset>Pokaż wszystkie</button></div>
+</section></div></div></main>
+${d.demoUrl ? `<dialog class="v-tpl-preview" data-tpl-dialog aria-label="Podgląd sklepu demonstracyjnego"><div class="v-tpl-previewbar"><button type="button" class="v-tpl-close" data-tpl-close aria-label="Zamknij podgląd">← <span>Wróć</span></button><strong data-tpl-title></strong>
+  <div class="v-tpl-devices"><button type="button" aria-label="Komputer" aria-pressed="true" data-tpl-device="desktop">${icon('<rect height="13" rx="2" width="18" x="3" y="4"/><path d="M8 21h8m-4-4v4"/>')}</button><button type="button" aria-label="Telefon" aria-pressed="false" data-tpl-device="mobile">${icon('<rect height="20" rx="2" width="10" x="7" y="2"/><path d="M11 18h2"/>')}</button></div>
+  <a class="v-cta" href="${panel}/rejestracja">Wybierz szablon</a></div><div class="v-tpl-stage" data-tpl-stage><iframe data-tpl-frame title="Podgląd sklepu demonstracyjnego" loading="lazy"></iframe></div></dialog>` : ''}
+${blackFooter(d, 'szablony')}</div></div>`;
+}
+
+/** Order, filter and search of the template catalogue — pure, shared by the page script and the panel. */
+export function filterTemplates(items: { name: string; search: string; cats: string[]; style: string; order: number }[], q: string, cats: string[], styles: string[], sort: string): { visible: boolean[]; order: number[] } {
+  const words = searchText(q).split(/\s+/).filter(Boolean).map((w) => (w.length >= 6 ? w.slice(0, -2) : w));
+  const visible = items.map((it) => words.every((w) => it.search.includes(w)) && (!cats.length || it.cats.some((c) => cats.includes(c))) && (!styles.length || styles.includes(it.style)));
+  const idx = items.map((_, i) => i);
+  if (sort === 'az' || sort === 'za') idx.sort((a, b) => items[a].name.localeCompare(items[b].name, 'pl') * (sort === 'az' ? 1 : -1));
+  else idx.sort((a, b) => items[a].order - items[b].order);
+  return { visible, order: idx };
+}
+
+/** Wires the catalogue in `root` (the website document or the panel's shadow root); returns a cleanup. */
+export function startTemplates(root: Document | ShadowRoot): () => void {
+  const grid = root.querySelector<HTMLElement>('[data-tpl-grid]');
+  if (!grid) return () => undefined;
+  const off: (() => void)[] = [];
+  const on = (t: EventTarget, type: string, fn: (e: Event) => void) => { t.addEventListener(type, fn); off.push(() => t.removeEventListener(type, fn)); };
+  const els = [...grid.querySelectorAll<HTMLElement>('[data-tpl-item]')];
+  const items = els.map((e) => ({ name: e.dataset['name'] ?? '', search: e.dataset['search'] ?? '', cats: (e.dataset['cats'] ?? '').split(' ').filter(Boolean), style: e.dataset['style'] ?? '', order: Number(e.dataset['order']) }));
+  const search = root.querySelector<HTMLInputElement>('[data-tpl-search]');
+  const sort = root.querySelector<HTMLSelectElement>('[data-tpl-sort]');
+  const cats = [...root.querySelectorAll<HTMLInputElement>('[data-tpl-cat]')];
+  const styles = [...root.querySelectorAll<HTMLInputElement>('[data-tpl-style]')];
+  const count = root.querySelector<HTMLElement>('[data-tpl-count]');
+  const empty = root.querySelector<HTMLElement>('[data-tpl-empty]');
+  const apply = () => {
+    const r = filterTemplates(items, search?.value ?? '', cats.filter((c) => c.checked).map((c) => c.value), styles.filter((c) => c.checked).map((c) => c.value), sort?.value ?? 'featured');
+    r.order.forEach((i) => grid.appendChild(els[i]));
+    els.forEach((e, i) => { e.hidden = !r.visible[i]; });
+    const n = r.visible.filter(Boolean).length, all = Number(count?.dataset['total'] ?? els.length);
+    if (count) count.textContent = `${n} z ${all} ${plural(all, 'szablonu', 'szablonów', 'szablonów')}`;
+    if (empty) empty.hidden = n > 0;
+  };
+  if (search) on(search, 'input', apply);
+  if (sort) on(sort, 'change', apply);
+  [...cats, ...styles].forEach((c) => on(c, 'change', apply));
+  root.querySelectorAll('[data-tpl-reset]').forEach((b) => on(b, 'click', () => { if (search) search.value = ''; [...cats, ...styles].forEach((c) => (c.checked = false)); apply(); }));
+  // Live preview in the dialog; without it (or with a modifier key) the link opens the demo store as usual
+  const dialog = root.querySelector<HTMLDialogElement>('[data-tpl-dialog]');
+  const frame = dialog?.querySelector<HTMLIFrameElement>('[data-tpl-frame]');
+  const stage = dialog?.querySelector<HTMLElement>('[data-tpl-stage]');
+  if (dialog && frame && stage && typeof dialog.showModal === 'function') {
+    const devices = [...dialog.querySelectorAll<HTMLButtonElement>('[data-tpl-device]')];
+    const device = (d: string) => { stage.classList.toggle('v-mobile', d === 'mobile'); devices.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset['tplDevice'] === d))); };
+    root.querySelectorAll<HTMLAnchorElement>('[data-tpl-preview]').forEach((a) => on(a, 'click', (e) => {
+      const ev = e as MouseEvent;
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
+      e.preventDefault();
+      const title = dialog.querySelector('[data-tpl-title]');
+      if (title) title.textContent = a.dataset['tplName'] ?? '';
+      device('desktop');
+      frame.src = a.href;
+      dialog.showModal();
+    }));
+    devices.forEach((b) => on(b, 'click', () => device(b.dataset['tplDevice'] ?? 'desktop')));
+    const close = dialog.querySelector('[data-tpl-close]');
+    if (close) on(close, 'click', () => dialog.close());
+    on(dialog, 'close', () => { frame.src = 'about:blank'; });
+    // A page whose Content-Security-Policy does not allow the demo host in frames: open the demo in a new tab instead
+    const doc = (root as ShadowRoot).host?.ownerDocument ?? (root as Document);
+    on(doc, 'securitypolicyviolation', (e) => {
+      const v = e as SecurityPolicyViolationEvent;
+      if (!dialog.open || !v.effectiveDirective.startsWith('frame') || !frame.src.startsWith(v.blockedURI)) return;
+      const url = frame.src;
+      dialog.close();
+      doc.defaultView?.open(url, '_blank', 'noopener');
+    });
+  }
+  apply();
+  return () => off.forEach((f) => f());
 }
 
 // ---------------------------------------------------------------------------------------------- /blog

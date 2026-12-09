@@ -401,7 +401,7 @@ export function templateEngine(apiOrigin: string) {
     return [
       ...(demo ? ['<div role="note" style="position:fixed;left:50%;bottom:12px;z-index:2147483000;transform:translateX(-50%);max-width:calc(100vw - 24px);'
         + 'border-radius:999px;background:#111;color:#fff;padding:6px 14px;font:600 11px/1.4 system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 24px #0004">'
-        + 'Podgląd szablonu · <a href="/?szablon=" style="color:#fff;text-decoration:underline">Zamknij</a></div>'] : []),
+        + 'Podgląd szablonu · <a href="/?szablon=" target="_top" style="color:#fff;text-decoration:underline">Zamknij</a></div>'] : []),
       `<script type="application/json" id="shop-config">${config}</script>`,
       '<script src="/_shop/runtime.js" defer></script>',
       // The merchant edits in the panel's preview: the editor overlay, talking only to the panel's origin

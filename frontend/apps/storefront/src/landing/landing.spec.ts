@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 const ASSETS = join(process.cwd(), 'libs/landing/assets');
-import { TEMPLATES, pagerNumbers } from '@shopivo/landing';
+import { TEMPLATES, TEMPLATE_DETAILS, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 import { demoHost, isPlatformHost, platformSitemap, renderLanding } from './landing';
 
@@ -190,24 +190,34 @@ describe('platform landing page', () => {
     for (const t of TEMPLATES) expect(html).toContain(`/_sklepo/szablony/${t.code}.webp`);
     expect(html).toContain('<a href="/szablony" aria-current="page">Szablony sklepu</a>');
     const dom = renderLanding({ page: 'szablony', filter: 'dom', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'x' });
-    expect(dom).toContain('szablon-nordivo');
-    expect(dom).not.toContain('szablon-velmira');
-    expect(dom).toContain('1 szablon');
+    // ?branza=dom: the industry ticked, cards of other industries hidden until the filters change
+    expect(dom).toContain('<input type="checkbox" data-tpl-cat value="dom" checked>');
+    expect(dom).toMatch(/data-name="Nordivo"[^>]*data-cats="[^"]*dom[^"]*" data-style="Minimalistyczny">/);
+    expect(dom).toMatch(/data-name="Velmira"[^>]*hidden>/);
+    expect(dom).toContain('1 z 4 szablonów');
+    // Search, filters and sorting (shared by the page script and the panel)
+    const items = TEMPLATES.map((t, i) => ({ name: t.name, search: searchText(t.name + ' ' + t.description), cats: [], style: TEMPLATE_DETAILS[t.code].style, order: i }));
+    expect(filterTemplates(items, 'Kosmetykami', [], [], 'featured').visible).toEqual(TEMPLATES.map((t) => t.code === 'velmira'));
+    expect(filterTemplates(items, '', [], ['Elegancki'], 'featured').visible.filter(Boolean).length).toBe(1);
+    expect(filterTemplates(items, '', [], [], 'za').order.map((i) => items[i].name)).toEqual([...TEMPLATES.map((t) => t.name)].sort((a, b) => b.localeCompare(a, 'pl')));
     expect(html).not.toMatch(/Studio|Bloom|Circuit|demonstracyjn|koncepcj/);
   });
 
   it('templates page: each card opens the template demo on demo.<platform domain>, sign-up stays one click away', () => {
     const html = renderLanding({ page: 'szablony', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl', demoUrl: 'https://demo.sklepo.pl' });
     for (const t of TEMPLATES) {
-      expect(html).toContain(`<a class="theme-shot" href="https://demo.sklepo.pl/?szablon=${t.code.toUpperCase()}"`);
-      expect(html).toContain(`aria-label="Podgląd sklepu w szablonie ${t.name}"`);
+      expect(html).toContain(`<a class="v-tpl-demo" href="https://demo.sklepo.pl/?szablon=${t.code.toUpperCase()}" target="_blank" rel="noopener" data-tpl-preview="${t.code}"`);
+      expect(html).toContain(`aria-label="Zobacz demo sklepu w szablonie ${t.name}"`);
     }
-    expect(html).toContain('href="/rejestracja">Załóż sklep z tym szablonem');
+    // The preview dialog (desktop / phone) and sign-up one click away
+    expect(html).toContain('<dialog class="v-tpl-preview" data-tpl-dialog');
+    expect(html).toContain('href="/rejestracja">Wybierz szablon</a>');
     expect(demoHost('Sklepo.pl')).toBe('demo.sklepo.pl');
     expect(isPlatformHost('demo.sklepo.pl', 'sklepo.pl')).toBe(false);
     // Without a demo host the cards keep linking to sign-up only
     const plain = renderLanding({ page: 'szablony', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'x' });
     expect(plain).not.toContain('?szablon=');
+    expect(plain).not.toContain('data-tpl-dialog');
   });
 
   it('blog without articles: an honest empty state, no invented articles', () => {

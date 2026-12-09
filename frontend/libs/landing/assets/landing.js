@@ -343,3 +343,69 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   reduce.addEventListener?.('change', configure);
   configure();
 })();
+
+// Template catalogue (/szablony): search, industry and style filters, sorting and the demo store in a full-screen
+// preview (desktop / phone width). The panel runs the same logic (startTemplates in @shopivo/landing).
+(() => {
+  const grid = document.querySelector('[data-tpl-grid]');
+  if (!grid) return;
+  const els = [...grid.querySelectorAll('[data-tpl-item]')];
+  const search = document.querySelector('[data-tpl-search]');
+  const sort = document.querySelector('[data-tpl-sort]');
+  const cats = [...document.querySelectorAll('[data-tpl-cat]')];
+  const styles = [...document.querySelectorAll('[data-tpl-style]')];
+  const count = document.querySelector('[data-tpl-count]');
+  const empty = document.querySelector('[data-tpl-empty]');
+  const apply = () => {
+    const words = searchText(search ? search.value.trim() : '').split(/\s+/).filter(Boolean).map((w) => (w.length >= 6 ? w.slice(0, -2) : w));
+    const on = (list) => list.filter((c) => c.checked).map((c) => c.value);
+    const c = on(cats), st = on(styles), s = sort ? sort.value : 'featured';
+    const order = els.slice().sort((a, b) => s === 'az' || s === 'za'
+      ? a.dataset.name.localeCompare(b.dataset.name, 'pl') * (s === 'az' ? 1 : -1)
+      : Number(a.dataset.order) - Number(b.dataset.order));
+    order.forEach((e) => grid.appendChild(e));
+    let n = 0;
+    els.forEach((e) => {
+      const ok = words.every((w) => e.dataset.search.includes(w)) && (!c.length || e.dataset.cats.split(' ').some((x) => c.includes(x))) && (!st.length || st.includes(e.dataset.style));
+      e.hidden = !ok;
+      if (ok) n++;
+    });
+    const all = Number(count.dataset.total);
+    count.textContent = `${n} z ${all} ${all === 1 ? 'szablonu' : 'szablonów'}`;
+    if (empty) empty.hidden = n > 0;
+  };
+  if (search) search.addEventListener('input', apply);
+  if (sort) sort.addEventListener('change', apply);
+  [...cats, ...styles].forEach((c) => c.addEventListener('change', apply));
+  document.querySelectorAll('[data-tpl-reset]').forEach((b) => b.addEventListener('click', () => {
+    if (search) search.value = '';
+    [...cats, ...styles].forEach((c) => (c.checked = false));
+    apply();
+  }));
+  const dialog = document.querySelector('[data-tpl-dialog]');
+  if (dialog && typeof dialog.showModal === 'function') {
+    const frame = dialog.querySelector('[data-tpl-frame]');
+    const stage = dialog.querySelector('[data-tpl-stage]');
+    const devices = [...dialog.querySelectorAll('[data-tpl-device]')];
+    const device = (d) => { stage.classList.toggle('v-mobile', d === 'mobile'); devices.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tplDevice === d))); };
+    document.querySelectorAll('[data-tpl-preview]').forEach((a) => a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      dialog.querySelector('[data-tpl-title]').textContent = a.dataset.tplName;
+      device('desktop');
+      frame.src = a.href;
+      dialog.showModal();
+    }));
+    devices.forEach((b) => b.addEventListener('click', () => device(b.dataset.tplDevice)));
+    dialog.querySelector('[data-tpl-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { frame.src = 'about:blank'; });
+    // Frames of the demo host refused by the page's Content-Security-Policy: open the demo in a new tab instead
+    document.addEventListener('securitypolicyviolation', (e) => {
+      if (!dialog.open || !e.effectiveDirective.startsWith('frame') || !frame.src.startsWith(e.blockedURI)) return;
+      const url = frame.src;
+      dialog.close();
+      window.open(url, '_blank', 'noopener');
+    });
+  }
+  apply();
+})();

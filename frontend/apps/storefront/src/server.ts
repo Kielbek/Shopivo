@@ -149,6 +149,16 @@ function previewFramers(hostname: string): string[] {
   return hostname === 'localhost' || hostname.endsWith('.localhost') ? LOCAL_PANEL_ORIGINS : [];
 }
 
+/**
+ * Who may frame a response: draft previews (`?podglad=`) only the panel; a template demo (`?szablon=`) also Sklepo's own
+ * website, whose template catalogue shows the demo store in a preview dialog. Everything else only this origin.
+ */
+function frameAncestors(req: express.Request): string {
+  const framers = 'podglad' in req.query || 'szablon' in req.query ? [...previewFramers(req.hostname)] : [];
+  if ('szablon' in req.query) framers.push(`${req.protocol}://${PLATFORM_DOMAIN}${/:\d+$/.exec(req.headers.host ?? '')?.[0] ?? ''}`);
+  return `frame-ancestors 'self'${framers.length ? ' ' + framers.join(' ') : ''}`;
+}
+
 // Baseline security headers for every page.
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -162,8 +172,9 @@ app.use((req, res, next) => {
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self' https://challenges.cloudflare.com",
-    'frame-src https://challenges.cloudflare.com',
-    ('podglad' in req.query || 'szablon' in req.query) && previewFramers(req.hostname).length ? `frame-ancestors 'self' ${previewFramers(req.hostname).join(' ')}` : "frame-ancestors 'self'",
+    // Sklepo's template catalogue (/szablony on the platform domain) previews the demo store in a frame
+    `frame-src https://challenges.cloudflare.com${req.hostname === PLATFORM_DOMAIN ? ` ${req.protocol}://${demoHost(PLATFORM_DOMAIN)}${/:\d+$/.exec(req.headers.host ?? '')?.[0] ?? ''}` : ''}`,
+    frameAncestors(req),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -184,6 +195,9 @@ app.use(platformLanding({ apiOrigin, platformDomain: PLATFORM_DOMAIN, panelUrl: 
 // to the template catalogue — that host has no store of its own.
 app.use((req, res, next) => {
   if (req.hostname.toLowerCase() !== demoHost(PLATFORM_DOMAIN)) return next();
+  // The page's own files (shared and template assets, example photos, fonts) never depend on the remembered template:
+  // in a frame (the catalogue's preview dialog) the browser may not send the cookie with them.
+  if (/^\/(?:_shop|_t|api\/v1\/theme-assets)\//.test(req.path) || /\.(?:css|js|woff2?|png|jpe?g|webp|svg|ico)$/i.test(req.path)) return next();
   const asked = req.query['szablon'];
   const remembered = /(?:^|;\s*)shopivo_template_demo=[A-Za-z]/.test(req.headers.cookie ?? '');
   if ((typeof asked === 'string' && asked !== '') || (asked === undefined && remembered)) return next();

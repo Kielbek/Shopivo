@@ -1601,3 +1601,25 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
   - pełna ścieżka działa: rejestracja, mail w Mailpit, potwierdzenie adresu, logowanie, kreator „Nowy sklep”.
 - Zmiana: zalogowany użytkownik, który wejdzie na `/logowanie` lub `/rejestracja`, trafia od razu na `/start`. Wcześniej szedł przez `/`, skąd był przekierowywany dalej. Strażnik `guestOnly(home)` w `api-client`; panel administratora dalej przekierowuje na `/`.
 - Testy: panel 102/102, build panelu administratora OK.
+
+## Strona „Szablony sklepu” na czarno wg projektu „sklepo szablony” (2026-12-09)
+
+- `/szablony` (witryna i panel):
+  - ścieżka okruszków, nagłówek „Szablony sklepów.”;
+  - wyszukiwarka, sortowanie (Polecane, A–Z, Z–A);
+  - filtry w lewej kolumnie: Branża (4 grupy z `TEMPLATE_FILTERS`) i Styl, z liczbą szablonów przy każdej opcji;
+  - siatka kart: zrzut strony, nazwa, „Demo”, branże i styl, opis, „Zobacz demo ↗” i „Wybierz szablon”;
+  - pełnoekranowy podgląd demo w oknie dialogowym z przełącznikiem komputer/telefon.
+- W katalogu są tylko 4 prawdziwe szablony (Bawiloo, Lullora, Nordivo, Velmira). Przykładowych szablonów z projektu (Forma, Nord, Aura, District, Atelier, Signal) nie dodałem, bo nie istnieją.
+- Style to krótki opis wyglądu, dopisany do `TEMPLATE_DETAILS`: Radosny, Delikatny, Minimalistyczny, Elegancki.
+- `?branza=…` nadal działa: zaznacza filtr już w HTML z serwera.
+- Bez JavaScriptu „Zobacz demo” otwiera sklep demo w nowej karcie.
+- Usunięte z tej strony: sekcja pytań i końcowe CTA (ich miejsce zajmuje stopka z CTA, jak w projekcie). Stare style katalogu wycięte z CSS (`landing.css` ma ok. 87 kB, poniżej budżetu 88 kB).
+- Logika jest wspólna dla witryny i panelu: czyste `filterTemplates()` plus `startTemplates(root)` w panelu; ten sam kod jest powtórzony w `landing.js` dla witryny.
+- Serwer witryny:
+  - strona platformy może osadzać host demo (`frame-src`);
+  - odpowiedzi `?szablon=` dopuszczają osadzanie przez stronę platformy (`frame-ancestors`);
+  - pliki demo (`/_shop`, `/_t`, zdjęcia przykładowe, fonty) nie wymagają już ciasteczka wybranego szablonu, bo w ramce przeglądarka może go nie wysłać;
+  - „Zamknij” na pasku demo ma `target="_top"`.
+- Jeśli CSP strony zablokuje ramkę (np. produkcyjny CSP panelu w `docker/nginx/spa.conf` ma tylko `frame-src https://challenges.cloudflare.com`), podgląd zamyka się i demo otwiera się w nowej karcie.
+- Testy: storefront 50/50, panel 102/102, oba buildy OK. Sprawdzone w przeglądarce przy szerokości 1440 i 390 px: wyszukiwanie, filtry, stan pusty, „Wyczyść”, sortowanie, podgląd z demo (style i skrypty ładują się w ramce), widok telefonu, zamykanie.

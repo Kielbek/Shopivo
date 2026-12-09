@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, blogBody, contactBody, contactMessage, startContact, faqBody, filterBlog, landingBody, pricingBody, startFaq, startMotion, templatesBody, trackReading,
+  articleMissingBody, blogBody, contactBody, contactMessage, startContact, faqBody, filterBlog, landingBody, pricingBody, startFaq, startMotion, startTemplates, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -47,6 +47,7 @@ export class HomePage {
   private stopReading: () => void = () => undefined;
   private stopMotion: () => void = () => undefined;
   private stopFaq: () => void = () => undefined;
+  private stopTemplates: () => void = () => undefined;
   private stopContact: () => void = () => undefined;
 
   protected readonly plans = rxResource({
@@ -98,7 +99,7 @@ export class HomePage {
     const title = inject(Title);
     const meta = inject(Meta);
     void this.session.ensureLoaded();
-    inject(DestroyRef).onDestroy(() => { this.stopReading(); this.stopMotion(); this.stopFaq(); this.stopContact(); });
+    inject(DestroyRef).onDestroy(() => { this.stopReading(); this.stopMotion(); this.stopFaq(); this.stopTemplates(); this.stopContact(); });
     effect(() => {
       this.html();
       const a = this.article.value();
@@ -120,6 +121,8 @@ export class HomePage {
         this.stopMotion = this.root ? startMotion(this.root) : () => undefined;
         this.stopFaq();
         this.stopFaq = this.root ? startFaq(this.root) : () => undefined;
+        this.stopTemplates();
+        this.stopTemplates = this.root ? startTemplates(this.root) : () => undefined;
       }, { injector: this.injector });
     });
   }
