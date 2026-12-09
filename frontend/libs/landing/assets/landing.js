@@ -266,6 +266,14 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   });
   document.addEventListener('click', (e) => drops.forEach((x) => { if (!x.contains(e.target)) x.open = false; }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  document.querySelectorAll('.v-mega-menu').forEach((m) => {
+    let timer = 0, byHover = false;
+    m.addEventListener('pointerenter', () => { if (!fine.matches) return; clearTimeout(timer); timer = setTimeout(() => { if (!m.open) { m.open = true; byHover = true; } }, 90); });
+    m.addEventListener('pointerleave', () => { if (!fine.matches) return; clearTimeout(timer); if (byHover) timer = setTimeout(() => { m.open = false; }, 180); });
+    m.addEventListener('toggle', () => { if (!m.open) byHover = false; });
+    m.querySelector('summary')?.addEventListener('click', (e) => { if (byHover && m.open) { e.preventDefault(); byHover = false; } });
+  });
   const navHeight = () => (nav ? nav.getBoundingClientRect().height : 0);
 
   document.querySelectorAll('[data-billing]').forEach((b) => b.addEventListener('click', () => {

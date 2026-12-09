@@ -40,7 +40,7 @@ const ARTICLES_TTL_MS = 60_000;
 export function platformLanding(options: LandingOptions) {
   const router = express.Router();
   const templates = [...loadAll().values()].map((p) => ({ code: p.code.toLowerCase(), name: p.name, description: p.description }));
-  const cssVersion = version(join(options.staticDir, '_sklepo', 'landing.css'), join(options.staticDir, '_sklepo', 'landing.js'));
+  const cssVersion = version(join(options.staticDir, '_sklepo', 'landing.css'), join(options.staticDir, '_sklepo', 'landing-nav.css'), join(options.staticDir, '_sklepo', 'landing.js'));
   let plans: { at: number; data: PlansResponse | null } = { at: 0, data: null };
 
   async function loadPlans(): Promise<PlansResponse | null> {
@@ -258,7 +258,7 @@ export function renderLanding(d: RenderInput): string {
 ${a || page !== 'artykul' ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}${page === 'faq' ? faqJsonLd(d) : ''}
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/_sklepo/landing.css?v=${d.cssVersion}"><script src="/_sklepo/landing.js?v=${d.cssVersion}" defer></script>
+<link rel="stylesheet" href="/_sklepo/landing.css?v=${d.cssVersion}"><link rel="stylesheet" href="/_sklepo/landing-nav.css?v=${d.cssVersion}"><script src="/_sklepo/landing.js?v=${d.cssVersion}" defer></script>
 </head><body>
 ${body}
 </body></html>`;

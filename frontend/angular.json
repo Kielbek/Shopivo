@@ -193,7 +193,7 @@
                 "output": "_sklepo"
               },
               {
-                "glob": "landing.css",
+                "glob": "landing*.css",
                 "input": "libs/landing/src",
                 "output": "_sklepo"
               }

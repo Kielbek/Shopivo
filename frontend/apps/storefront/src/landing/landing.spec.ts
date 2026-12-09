@@ -103,8 +103,13 @@ describe('platform landing page', () => {
     for (const [, href] of header.matchAll(/href="([^"]+)"/g)) {
       if (href.startsWith('https://panel.sklepo.pl/')) continue;
       if (href.startsWith('#')) { expect(ids, href).toContain(href.slice(1)); continue; }
-      expect(href).toMatch(/^\/(szablony(#katalog)?|cennik|blog|kontakt|faq#marketing|blog\/jak-przeniesc-sklep-internetowy)?$/);
+      expect(href).toMatch(/^\/(szablony(#katalog)?|cennik(#porownanie)?|blog|kontakt|faq(#marketing)?|blog\/jak-przeniesc-sklep-internetowy)?$/);
     }
+    // v32 mega menus: pictures that exist, and only things the platform does (no automations or e-mail campaigns yet)
+    for (const [, src] of header.matchAll(/src="\/_sklepo\/(mega\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
+    expect(header.match(/class="v-mega"/g)).toHaveLength(2);
+    expect(header).toContain('4 szablony z podglądem na żywo');
+    expect(header).not.toMatch(/Automatyzacje|E-mail marketing|wiosna/);
     // No "about us" page, sustainability claims or custom domains (still being prepared) in the menus
     expect(header).not.toMatch(/o-nas|Zrównoważony|Domeny/);
   });

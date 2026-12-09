@@ -1,0 +1,56 @@
+/* Header mega menu of the black pages (design "sklepo v32"). Kept apart from landing.css (size budget per stylesheet). */
+.v15 .v-mega-menu{position:static}
+.v15 .v-mega-menu summary:after{display:none}
+.v15 .v-mega-menu summary{gap:7px}
+.v15 .v-mega-menu summary:before{content:"";order:2;width:6px;height:6px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:translateY(-2px) rotate(45deg);transition:transform .22s}
+.v15 .v-mega-menu[open] summary:before{transform:translateY(1px) rotate(-135deg)}
+.v15 .v-nav-inner:has(.v-mega-menu[open]) .v-desktop-nav>a,.v15 .v-nav-inner:has(.v-mega-menu[open]) .v-mega-menu:not([open]) summary{color:#8f8f8f}
+.v15 .v-nav-inner:has(.v-mega-menu[open]) .v-desktop-nav>a:hover,.v15 .v-mega-menu summary:hover{color:#fff}
+.v15 .v-mega{position:absolute;left:0;right:0;top:100%;z-index:40;max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;background:#070707;border-top:1px solid #ffffff0a;border-bottom:1px solid #ffffff14;box-shadow:0 0 0 100vmax #00000094;clip-path:inset(0 0 -100vmax 0);white-space:normal;font-size:14px;color:#f4f4f4;animation:v-mega-in .42s cubic-bezier(.22,.9,.26,1)}
+@keyframes v-mega-in{from{opacity:0;transform:translateY(-22px)}}
+.v15 .v-mega-in{max-width:1440px;margin:0 auto;padding:36px 24px 38px;display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,1fr);gap:42px;align-items:start}
+.v15 .v-mega a{color:#e8e8e8}
+.v15 .v-mega h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.075em;line-height:1.4;color:#bfa5f5;margin:0 0 8px}
+.v15 .v-mega-stories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.v15 .v-mega-story,.v15 .v-mega-feature{display:block;min-width:0}
+.v15 .v-mega-img{display:block;aspect-ratio:1.04;background:#080808;border:1px solid #ffffff10;border-radius:14px;overflow:hidden;margin-bottom:14px}
+.v15 .v-mega-img img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.v15 .v-mega a:hover .v-mega-img img{transform:scale(1.04)}
+.v15 .v-mega-story strong{display:flex;justify-content:space-between;gap:8px;font-size:17px;font-weight:600;line-height:1.3;color:#fff}
+.v15 .v-mega-story strong span{font-size:15px;color:#a0a0a0}
+.v15 .v-mega-story>span:last-child,.v15 .v-mega-feature>span:last-child{display:block;margin-top:6px;font-size:14px;line-height:1.45;color:#a2a2a2}
+.v15 .v-mega-aside{background:#101010;border-radius:12px;padding:24px;display:grid;gap:20px;min-width:0}
+.v15 .v-mega-aside h3{margin:0}
+.v15 .v-mega-feature .v-mega-img{aspect-ratio:auto;height:132px;border-radius:12px;margin-bottom:10px}
+.v15 .v-mega-feature .v-mega-img img{object-fit:contain}
+.v15 .v-mega-feature strong{display:block;font-size:14px;font-weight:600;color:#f3f3f3}
+.v15 .v-mega-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.v15 .v-mega-columns>div{display:grid;gap:30px;align-content:start}
+.v15 .v-mega-group{display:grid;gap:4px}
+.v15 .v-mega-group a{display:flex;align-items:center;gap:12px;padding:8px 0;min-height:37px;line-height:1.35}
+.v15 .v-mega-group svg{width:19px;height:19px;flex:none;fill:none;stroke:#b9b9b9;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.v15 .v-mega-group a:hover,.v15 .v-mega a:hover strong,.v15 .v-mega-bottom a:hover{color:#c6a9ff}
+.v15 .v-mega-group a:hover svg{stroke:#c6a9ff}
+.v15 .v-mega-news{gap:15px}
+.v15 .v-mega-banner{position:relative;display:flex;flex-direction:column;justify-content:center;gap:7px;aspect-ratio:4.06;padding:0 45% 0 14px;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#1c1b2b,#3b2f57 55%,#7e62a8)}
+.v15 .v-mega-banner img{position:absolute;right:0;top:0;width:auto;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
+.v15 .v-mega-banner>*{position:relative;z-index:1}
+.v15 .v-mega-badge{align-self:flex-start;padding:2px 8px;border-radius:999px;background:#7ee07a;color:#0c2a0c;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.v15 .v-mega-banner strong{font-size:13px;font-weight:600;line-height:1.25;color:#fff}
+.v15 .v-mega-news ul{list-style:none;margin:0;padding:0}
+.v15 .v-mega-news li{position:relative;padding:11px 0 11px 16px;border-bottom:1px solid #ffffff0f;font-size:13px;line-height:1.4}
+.v15 .v-mega-news li:last-child{border-bottom:0}
+.v15 .v-mega-news li:before{content:"";position:absolute;left:1px;top:17px;width:6px;height:6px;border-radius:50%;background:#c2a8f4}
+.v15 .v-mega-news li a:hover{color:#fff}
+.v15 .v-mega-bottom{max-width:1440px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding:18px 24px 22px;align-items:start;box-shadow:0 -1px #ffffff12}
+.v15 .v-mega-bottom a{display:block;line-height:1.4;color:#f1f1f1}
+.v15 .v-mega-bottom small{display:block;font-size:12px;color:#969696;margin-top:3px}
+@media(max-width:1250px){.v15 .v-mega-in{gap:26px}.v15 .v-mega-stories{gap:16px}.v15 .v-mega-aside{padding:18px}.v15 .v-mega-columns{gap:16px}}
+@media(prefers-reduced-motion:reduce){.v15 .v-mega,.v15 .v-mega-img img,.v15 .v-mega-menu summary:before{animation:none;transition:none}}
+.v15 .v-menu-group{border-bottom:1px solid #ffffff20;padding-bottom:14px}
+.v15 .v-menu-group summary{display:flex;justify-content:space-between;align-items:center;list-style:none;cursor:pointer;font-size:32px;letter-spacing:-.04em;color:#f5f5f5}
+.v15 .v-menu-group summary::-webkit-details-marker{display:none}
+.v15 .v-menu-group summary:after{content:"+";font-size:24px;color:#999}
+.v15 .v-menu-group[open] summary:after{content:"−"}
+.v15 .v-menu-group a{display:block;font-size:16px;color:#aaa;padding:12px 0 0 12px}
+.v15 .v-mega-menu summary:focus-visible{outline:2px solid #fff;outline-offset:6px;border-radius:6px}

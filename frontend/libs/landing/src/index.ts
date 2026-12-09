@@ -388,16 +388,70 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
   return `<a class="skip" href="#main">Przejdź do treści</a>
 <header class="hdr v-site-nav"><div class="v-nav-inner">${brand(' v-brand')}
   <nav class="v-desktop-nav v-nav-left" aria-label="Menu główne">
-    <details class="v-nav-dropdown"><summary>Sklep internetowy</summary><div class="v-nav-popover"><a href="${s}#platforma">O platformie</a><a href="${s}#szablony">Tworzenie sklepu</a></div></details>
-    <details class="v-nav-dropdown"><summary>Możliwości</summary><div class="v-nav-popover"><a href="${s}#funkcje">Funkcje platformy</a><a href="${s}#integracje">Płatności i integracje</a></div></details>
+    <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop(d, s)}</details>
+    <details class="v-nav-dropdown v-mega-menu"><summary>Możliwości</summary>${megaFeatures(d, s)}</details>
     <a href="/szablony"${cur('szablony')}>Szablony sklepu</a></nav>
   <nav class="v-desktop-nav v-nav-right" aria-label="Wiedza i kontakt"><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a></nav>
   <div class="v-nav-actions">${account}</div>
   <details class="v-menu-wrap"><summary class="v-menu-toggle">Menu</summary><div class="v-menu">
-    <a href="${s}#platforma">Platforma</a><a href="${s}#funkcje">Funkcje</a><a href="${s}#integracje">Integracje</a><a href="/szablony"${cur('szablony')}>Szablony</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>
+    <details class="v-menu-group"><summary>Sklep internetowy</summary><a href="${s}#platforma">O platformie</a><a href="/szablony">Szablony sklepu</a><a href="${panel}/rejestracja">Załóż sklep</a></details>
+    <details class="v-menu-group"><summary>Możliwości</summary><a href="${s}#funkcje">Funkcje platformy</a><a href="${s}#integracje">Płatności i integracje</a><a href="/faq">Centrum pomocy</a></details>
+    <a href="/szablony"${cur('szablony')}>Szablony</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>
     ${d.signedIn ? `<a class="v-cta" href="${panel}/start">Twój panel</a>` : `<a class="v-cta" href="${panel}/rejestracja">Zacznij za darmo</a><a class="v-login-link v-mobile-login" href="${panel}/logowanie">Zaloguj się</a>`}
   </div></details>
 </div>${readingBar ? '<div class="read-bar" aria-hidden="true"><span data-read-bar></span></div>' : ''}</header>`;
+}
+
+const MEGA_ICONS: Record<string, string> = {
+  window: '<rect height="16" rx="2" width="18" x="3" y="4"/><path d="M3 9h18M8 4v5"/>',
+  grid: '<rect height="7" rx="1" width="7" x="3" y="3"/><rect height="7" rx="1" width="7" x="14" y="3"/><rect height="7" rx="1" width="7" x="3" y="14"/><rect height="7" rx="1" width="7" x="14" y="14"/>',
+  page: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
+  user: '<circle cx="12" cy="8" r="3"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+  box: '<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
+  truck: '<path d="M2 5h12v12H2zM14 9h4l4 4v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+  invoice: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+  cart: '<path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
+  phone: '<rect height="20" rx="2" width="12" x="6" y="2"/><path d="M10 18h4"/>',
+  link: '<path d="m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M16 8l2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 0) scale(.91)"/>',
+  card: '<rect height="14" rx="2" width="18" x="3" y="5"/><path d="M3 10h18M7 15h4"/>',
+  chart: '<path d="M3 3v18h18M7 16l5-6 4 3 5-7"/>',
+  mail: '<rect height="14" rx="2" width="18" x="3" y="5"/><path d="m3 6 9 7 9-7"/>',
+  tag: '<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>',
+};
+
+/** "Sklep internetowy" in the header: three ways in and two parts of the platform, each with a picture. */
+function megaShop(d: LandingData, s: string): string {
+  const panel = esc(d.panelUrl);
+  const story = (href: string, img: string, alt: string, title: string, text: string) =>
+    `<a class="v-mega-story" href="${href}"><span class="v-mega-img"><img src="/_sklepo/mega/${img}.webp" width="640" height="640" alt="${alt}" loading="lazy" decoding="async"></span><strong>${title} <span aria-hidden="true">↗</span></strong><span>${text}</span></a>`;
+  const feature = (href: string, img: string, title: string, text: string) =>
+    `<a class="v-mega-feature" href="${href}"><span class="v-mega-img"><img src="/_sklepo/mega/${img}.webp" width="640" height="336" alt="" loading="lazy" decoding="async"></span><strong>${title}</strong><span>${text}</span></a>`;
+  return `<div class="v-mega"><div class="v-mega-in"><div class="v-mega-stories">
+    ${story(`${panel}/rejestracja`, 'zacznij', 'Kolorowa torba płócienna w fotografii produktowej', 'Zacznij sprzedawać', 'Stwórz swój pierwszy sklep i rozwijaj własną markę.')}
+    ${story('/cennik', 'przenies', 'Dwoje sprzedawców śmiejących się za ladą', 'Przenieś swój biznes', 'Poznaj możliwości platformy i wybierz odpowiedni pakiet.')}
+    ${story('/szablony', 'szablony', 'Trzy sklepy w różnych szablonach', 'Twój sklep. Twój styl.', 'Zainspiruj się wyglądem sklepu na każdym urządzeniu.')}</div>
+    <div class="v-mega-aside"><h3>W jednej platformie</h3>${feature(`${s}#integracje`, 'platnosci', 'Płatności online', 'Poznaj metody płatności dla Twojego sklepu.')}${feature(`${s}#funkcje`, 'produkty', 'Prezentacja produktów', 'Pokaż asortyment w atrakcyjny sposób.')}</div>
+  </div></div>`;
+}
+
+/** "Możliwości" in the header: what the platform does (only things that exist), recent changes and the next steps. */
+function megaFeatures(d: LandingData, s: string): string {
+  const panel = esc(d.panelUrl);
+  const f = `${s}#funkcje`, i = `${s}#integracje`;
+  const groups: [string, [string, string, string][]][][] = [
+    [['Utwórz swój sklep', [['window', 'Kreator sklepu', f], ['grid', 'Szablony sklepu', '/szablony'], ['page', 'Strony i blog sklepu', f], ['user', 'Konta klientów', f]]],
+      ['Zarządzaj sprzedażą', [['box', 'Zamówienia i produkty', f], ['truck', 'Wysyłka i logistyka', i], ['invoice', 'Faktury', i]]]],
+    [['Sprzedawaj online', [['cart', 'Sklep internetowy', '/szablony'], ['phone', 'Sprzedaż mobilna', '/szablony'], ['link', 'Integracje', i]]],
+      ['Płatności', [['card', 'Koszyk i płatności', f], ['card', 'Operatorzy płatności', i]]]],
+    [['Marketing i analityka', [['chart', 'Wyniki sprzedaży', f], ['mail', 'Newsletter', f], ['tag', 'Rabaty i promocje', f]]],
+      ['Dowiedz się więcej', [['grid', 'Porównaj pakiety', '/cennik#porownanie'], ['help', 'Centrum pomocy', '/faq']]]],
+  ];
+  const n = TEMPLATES.length;
+  return `<div class="v-mega"><div class="v-mega-in"><div class="v-mega-columns">${groups.map((col) => `<div>${col.map(([title, links]) => `<div class="v-mega-group"><h3>${title}</h3>${links.map(([icon, label, href]) => `<a href="${href}"><svg viewBox="0 0 24 24" aria-hidden="true">${MEGA_ICONS[icon]}</svg>${label}</a>`).join('')}</div>`).join('')}</div>`).join('')}</div>
+    <div class="v-mega-aside v-mega-news"><h3>Najnowsze aktualizacje</h3><a class="v-mega-banner" href="/szablony"><span class="v-mega-badge">Nowość</span><strong>${n} ${plural(n, 'szablon', 'szablony', 'szablonów')} z podglądem na żywo</strong><img src="/_sklepo/mega/nowosci.webp" width="654" height="332" alt="" loading="lazy" decoding="async"></a>
+      <ul><li><a href="${f}">Kody rabatowe i promocje czasowe</a></li><li><a href="${i}">Feedy produktów do Google, Ceneo i Meta</a></li><li><a href="${i}">Integracje z BaseLinker i Fakturownią</a></li></ul></div></div>
+    <div class="v-mega-bottom"><h3>Rozwijaj swój biznes</h3><a href="${i}">Integracje<small>Połącz potrzebne narzędzia</small></a><a href="/cennik">Cennik<small>Znajdź odpowiedni pakiet</small></a><a href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}<small>Zacznij tworzyć swój sklep</small></a></div></div>`;
 }
 
 function blackFooter(d: LandingData, page: LandingPage): string {
@@ -1370,6 +1424,18 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
   });
   const outside = (e: Event) => { const path = e.composedPath(); drops.forEach((x) => { if (!path.includes(x)) x.open = false; }); };
   const onKey = (e: Event) => { if ((e as KeyboardEvent).key === 'Escape') closeAll(); };
+  // Mega menus open on hover with a mouse (short delays so passing over does not flash them); a click keeps one open
+  const fine = win.matchMedia('(hover: hover) and (pointer: fine)');
+  root.querySelectorAll<HTMLDetailsElement>('.v-mega-menu').forEach((m) => {
+    let timer = 0, byHover = false;
+    on(m, 'pointerenter', () => { if (!fine.matches) return; win.clearTimeout(timer); timer = win.setTimeout(() => { if (!m.open) { m.open = true; byHover = true; } }, 90); });
+    on(m, 'pointerleave', () => { if (!fine.matches) return; win.clearTimeout(timer); if (byHover) timer = win.setTimeout(() => { m.open = false; }, 180); });
+    on(m, 'toggle', () => { if (!m.open) byHover = false; });
+    const summary = m.querySelector('summary');
+    const keep = (e: Event) => { if (byHover && m.open) { e.preventDefault(); byHover = false; } };
+    summary?.addEventListener('click', keep);
+    off.push(() => { summary?.removeEventListener('click', keep); win.clearTimeout(timer); });
+  });
   if (drops.length) { win.document.addEventListener('click', outside); win.document.addEventListener('keydown', onKey); off.push(() => { win.document.removeEventListener('click', outside); win.document.removeEventListener('keydown', onKey); }); }
   const navHeight = () => nav?.getBoundingClientRect().height ?? 0;
 

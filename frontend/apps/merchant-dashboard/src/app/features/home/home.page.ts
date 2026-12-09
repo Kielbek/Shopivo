@@ -27,7 +27,7 @@ interface Turnstile {
   selector: 'sv-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.ShadowDom,
-  styleUrl: '../../../../../../libs/landing/src/landing.css',
+  styleUrls: ['../../../../../../libs/landing/src/landing.css', '../../../../../../libs/landing/src/landing-nav.css'],
   host: { '(click)': 'onClick($event)', '(input)': 'onInput($event)' },
   template: `@if (!plans.isLoading() && !contact.isLoading() && !articles.isLoading() && !article.isLoading() && !platform.isLoading()) {<div [innerHTML]="html()"></div>}`,
 })
