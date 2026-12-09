@@ -113,55 +113,81 @@ interface Form { id: string | null; name: string; description: string; type: Shi
       </section>
     }
 
-    <sv-dialog [heading]="form()?.id ? 'Edytuj sposób dostawy' : 'Nowy sposób dostawy'" [width]="520" [open]="!!form()" (closed)="form.set(null)">
+    <sv-dialog [heading]="form()?.id ? 'Edytuj sposób dostawy' : 'Nowy sposób dostawy'" [width]="600" [open]="!!form()" (closed)="form.set(null)">
       @if (form(); as f) {
-        <form id="ship-form" class="grid gap-5 pb-1" (ngSubmit)="save()">
+        <form id="ship-form" class="grid gap-6 pb-1" (ngSubmit)="save()">
           @if (error(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
           <fieldset>
-            <legend class="mb-2 text-[13px] font-medium text-ink">Rodzaj</legend>
-            <div class="grid grid-cols-2 gap-2">
+            <legend class="text-[13px] font-medium text-ink">Rodzaj dostawy</legend>
+            <div class="mt-2 grid gap-2 sm:grid-cols-2">
               @for (t of typeOptions; track t.value) {
-                <label class="flex cursor-pointer items-center gap-2.5 rounded-[12px] border px-3 py-2.5 text-[13px] font-medium transition-colors"
-                  [class]="f.type === t.value ? 'border-ink bg-[#FAFBF9] text-ink' : 'border-line text-ink-soft hover:border-ink/30'">
+                <label class="flex cursor-pointer items-start gap-3 rounded-[10px] border px-3 py-2.5 transition-colors"
+                  [class]="f.type === t.value ? 'border-[#2e59ae] bg-primary-soft shadow-[0_0_0_1px_#2e59ae]' : 'border-line hover:border-line-strong'">
                   <input type="radio" class="sr-only" name="type" [value]="t.value" [(ngModel)]="f.type" />
-                  <svg [lucideIcon]="icons[typeIcons[t.value]]" [size]="17" class="shrink-0" />{{ t.label }}
+                  <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[8px] border bg-card"
+                    [class]="f.type === t.value ? 'border-[#c9d8f3] text-[#2e59ae]' : 'border-line text-ink-soft'">
+                    <svg [lucideIcon]="icons[typeIcons[t.value]]" [size]="16" /></span>
+                  <span class="min-w-0">
+                    <span class="block text-[13.5px] font-medium text-ink">{{ t.label }}</span>
+                    <span class="block text-[12px] leading-[1.45] text-ink-muted">{{ typeHints[t.value] }}</span>
+                  </span>
                 </label>
               }
             </div>
           </fieldset>
-          <sv-field label="Nazwa w sklepie" for="s-name"><input id="s-name" name="name" class="sv-input" maxlength="100" [placeholder]="namePlaceholder(f.type)" [(ngModel)]="f.name" /></sv-field>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <sv-field label="Cena dla klienta (brutto)" for="s-price" hint="0 = bezpłatna">
-              <div class="relative"><input id="s-price" name="price" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="f.price" />
-                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
-            </sv-field>
-            <sv-field label="Czas dostawy" for="s-desc" [optional]="true" hint="Widoczny przy wyborze dostawy">
-              <input id="s-desc" name="desc" class="sv-input" maxlength="300" placeholder="np. 1–2 dni robocze" [(ngModel)]="f.description" /></sv-field>
+
+          <div class="grid gap-4">
+            <p class="text-[13px] font-medium text-ink">Co zobaczy klient</p>
+            <sv-field label="Nazwa" for="s-name" hint="Pokazujemy ją w koszyku, w zamówieniu i w e-mailach.">
+              <input id="s-name" name="name" class="sv-input" maxlength="100" [placeholder]="namePlaceholder(f.type)" [(ngModel)]="f.name" /></sv-field>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <sv-field label="Cena (brutto)" for="s-price" hint="Wpisz 0, aby dostawa była bezpłatna.">
+                <div class="relative"><input id="s-price" name="price" class="sv-input pr-9 tabular-nums" inputmode="decimal" placeholder="0,00" [(ngModel)]="f.price" />
+                  <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
+              </sv-field>
+              <sv-field label="Czas dostawy" for="s-desc" [optional]="true" hint="Wyświetlany obok nazwy.">
+                <input id="s-desc" name="desc" class="sv-input" maxlength="300" placeholder="np. 1–2 dni robocze" [(ngModel)]="f.description" /></sv-field>
+            </div>
           </div>
+
           @if (f.type === 'COURIER' || f.type === 'PARCEL_LOCKER') {
             @if (carrierOptions(f.type).length > 1) {
               <sv-field label="Przewoźnik" for="s-carrier" hint="Z przewoźnikiem utworzysz przesyłkę i etykietę prosto z zamówienia.">
                 <sv-select inputId="s-carrier" name="carrier" [options]="carrierOptions(f.type)" [(ngModel)]="f.carrier" ariaLabel="Przewoźnik" />
               </sv-field>
             } @else {
-              <p class="rounded-[10px] bg-canvas px-3.5 py-2.5 text-[12.5px] text-ink-soft">Etykiety i śledzenie z zamówienia działają po połączeniu przewoźnika w
-                <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje']" [queryParams]="{ kategoria: 'wysylka' }" (click)="form.set(null)">Integracjach</a>.</p>
+              <div class="flex items-start gap-3 rounded-[10px] border border-line px-3.5 py-3">
+                <svg [lucideIcon]="icons.integrations" [size]="16" class="mt-0.5 shrink-0 text-ink-muted" />
+                <p class="flex-1 text-[12.5px] leading-5 text-ink-soft">Bez połączonego przewoźnika numer przesyłki wpiszesz ręcznie. Połącz konto kurierskie, aby tworzyć etykiety i śledzić paczki prosto z zamówienia.</p>
+                <a class="shrink-0 text-[12.5px] font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'integracje']" [queryParams]="{ kategoria: 'wysylka' }" (click)="form.set(null)">Połącz</a>
+              </div>
             }
           }
-          <div class="grid gap-2.5 rounded-[12px] border border-line p-3.5">
-            @if (freeFrom() !== null) {
-              <label class="flex items-center gap-2.5 text-[13px] text-ink">
-                <input type="checkbox" class="sv-checkbox" name="free" [(ngModel)]="f.free" />Darmowa od {{ freeFrom()! | svMoney }} (próg sklepu)</label>
-            } @else {
-              <p class="text-[12.5px] text-ink-muted">Darmową dostawę od kwoty ustawisz raz dla całego sklepu — w sekcji „Darmowa dostawa” na tej stronie.</p>
-            }
-            <label class="flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="active" [(ngModel)]="f.active" />Dostępna przy zamówieniu</label>
+
+          <div class="overflow-hidden rounded-[10px] border border-line">
+            <label class="flex cursor-pointer items-center gap-3 px-3.5 py-3">
+              <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium text-ink">Dostępna przy zamówieniu</span>
+                <span class="block text-[12px] text-ink-muted">Wyłączoną zachowasz na później — klienci jej nie zobaczą.</span></span>
+              <input type="checkbox" role="switch" class="sv-switch" name="active" [(ngModel)]="f.active" />
+            </label>
+            <div class="border-t border-line px-3.5 py-3">
+              @if (freeFrom() !== null) {
+                <label class="flex cursor-pointer items-center gap-3">
+                  <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium text-ink">Darmowa od {{ freeFrom()! | svMoney }}</span>
+                    <span class="block text-[12px] text-ink-muted">Próg darmowej dostawy ustawiony dla całego sklepu.</span></span>
+                  <input type="checkbox" role="switch" class="sv-switch" name="free" [(ngModel)]="f.free" />
+                </label>
+              } @else {
+                <p class="text-[13px] font-medium text-ink">Darmowa dostawa</p>
+                <p class="mt-0.5 text-[12px] text-ink-muted">Próg kwoty ustawisz raz dla całego sklepu, w sekcji „Darmowa dostawa” na tej stronie.</p>
+              }
+            </div>
           </div>
         </form>
       }
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="form.set(null)">Anuluj</button>
-        <button sv-button type="submit" form="ship-form" [loading]="saving()">Zapisz</button>
+        <button sv-button type="submit" form="ship-form" [loading]="saving()">{{ form()?.id ? 'Zapisz zmiany' : 'Dodaj sposób dostawy' }}</button>
       </ng-container>
     </sv-dialog>
 
@@ -262,6 +288,10 @@ export class ShippingPage {
     }
   }
 
+  protected readonly typeHints: Record<string, string> = {
+    COURIER: 'Doręczenie pod wskazany adres.', PARCEL_LOCKER: 'Odbiór z automatu lub punktu odbioru.',
+    POST: 'Przesyłka pocztowa lub list polecony.', PICKUP: 'Klient odbiera zamówienie w Twoim punkcie.',
+  };
   protected readonly typeIcons: Record<string, IconName> = { COURIER: 'shipping', PARCEL_LOCKER: 'inventory', POST: 'mail', PICKUP: 'store' };
 
   protected namePlaceholder(t: ShippingType): string {

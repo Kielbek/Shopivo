@@ -9,8 +9,10 @@ import {
   EmptyStateComponent, FieldComponent, LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService,
   controlError, icons,
 } from '@shopivo/shared-ui';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';
+import { ACCESS_AREAS, ROLE_ACCESS } from './role-access';
 
 const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDER_MANAGER', 'CUSTOMER_SUPPORT'];
 
@@ -106,20 +108,52 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
       </sv-card>
     }
 
-    <sv-dialog heading="Zaproś osobę do zespołu" [open]="inviteOpen()" (closed)="closeInvite()">
-      <p>Wyślemy zaproszenie e-mailem. Osoba bez konta Sklepo utworzy je po kliknięciu w link.</p>
-      <form [formGroup]="inviteForm" (ngSubmit)="invite()" id="invite-form" class="mt-4 space-y-4 text-ink" novalidate>
+    <sv-dialog heading="Zaproś osobę do zespołu" [width]="600" [open]="inviteOpen()" (closed)="closeInvite()">
+      <p class="text-[13px] leading-5 text-ink-soft">Wyślemy link z zaproszeniem — jest ważny 7 dni. Jeśli ta osoba nie ma jeszcze konta w Sklepo, założy je po kliknięciu w link.</p>
+      <form [formGroup]="inviteForm" (ngSubmit)="invite()" id="invite-form" class="mt-5 space-y-5 text-ink" novalidate>
         @if (inviteError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
         <sv-field label="Adres e-mail" for="invite-email" [error]="inviteEmailError()">
-          <input id="invite-email" type="email" class="sv-input" formControlName="email" placeholder="jan@firma.pl" />
+          <input id="invite-email" type="email" class="sv-input" formControlName="email" placeholder="np. anna.kowalska@firma.pl" autocomplete="off" />
         </sv-field>
-        <sv-field label="Rola" for="invite-role">
-          <sv-select inputId="invite-role" formControlName="role" [options]="invitableOptions" ariaLabel="Rola" />
-        </sv-field>
+        <fieldset>
+          <legend class="text-[13px] font-medium text-ink">Rola</legend>
+          <p class="mt-0.5 text-[12.5px] text-ink-muted">Określa, które części panelu zobaczy ta osoba. Rolę możesz później zmienić.</p>
+          <div class="mt-2.5 overflow-hidden rounded-[10px] border border-line">
+            @for (r of invitable; track r) {
+              <label class="flex cursor-pointer items-start gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0 transition-colors"
+                [class.bg-primary-soft]="inviteRole() === r" [class.hover:bg-hover]="inviteRole() !== r">
+                <input type="radio" class="mt-[3px] accent-[#2e59ae]" formControlName="role" [value]="r" />
+                <span class="min-w-0">
+                  <span class="block text-[13.5px] font-medium text-ink">{{ labels[r] }}</span>
+                  <span class="block text-[12.5px] text-ink-soft">{{ descriptions[r] }}</span>
+                </span>
+              </label>
+            }
+          </div>
+        </fieldset>
+        <div class="rounded-[10px] bg-[#f7f8fa] px-4 py-3.5">
+          <p class="text-[12.5px] font-medium text-ink">Dostęp roli „{{ labels[inviteRole()] }}”</p>
+          <ul class="mt-2 grid gap-y-1.5">
+            @for (a of access(); track a.area) {
+              <li class="flex items-center justify-between gap-3 text-[12.5px]" [class.text-ink-muted]="a.level === 'none'" [class.text-ink]="a.level !== 'none'">
+                <span class="flex items-center gap-2">
+                  @if (a.level === 'none') {<svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />}
+                  @else {<svg [lucideIcon]="icons.check" [size]="13" class="text-[#12b886]" [attr.stroke-width]="2.5" />}
+                  {{ a.area }}
+                </span>
+                <span class="text-[11.5px] text-ink-muted">{{ a.level === 'edit' ? 'edycja' : a.level === 'view' ? 'podgląd' : 'brak' }}</span>
+              </li>
+            }
+            <li class="flex items-center justify-between gap-3 text-[12.5px] text-ink-muted">
+              <span class="flex items-center gap-2"><svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />Plan i płatności</span>
+              <span class="text-[11.5px]">tylko właściciel</span>
+            </li>
+          </ul>
+        </div>
       </form>
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="closeInvite()">Anuluj</button>
-        <button sv-button type="submit" form="invite-form" [loading]="inviting()">Wyślij zaproszenie</button>
+        <button sv-button type="submit" form="invite-form" [loading]="inviting()"><svg [lucideIcon]="icons.mail" />Wyślij zaproszenie</button>
       </ng-container>
     </sv-dialog>
 
@@ -152,8 +186,6 @@ export class TeamPage {
   protected readonly assignableRoles = computed<StoreRole[]>(() => (this.isOwner() ? ['OWNER', ...INVITABLE] : INVITABLE));
   protected readonly roleOptions = computed<SelectOption[]>(() =>
     this.assignableRoles().map((r) => ({ value: r, label: STORE_ROLE_LABELS[r], description: STORE_ROLE_DESCRIPTIONS[r] })));
-  protected readonly invitableOptions: SelectOption[] =
-    INVITABLE.map((r) => ({ value: r, label: STORE_ROLE_LABELS[r], description: STORE_ROLE_DESCRIPTIONS[r] }));
   /** Bumped after every role change attempt so a rejected change re-renders the row with the server value. */
   protected readonly roleRevision = signal(0);
 
@@ -167,6 +199,9 @@ export class TeamPage {
     email: ['', [Validators.required, Validators.email]],
     role: ['MANAGER' as InvitableRole],
   });
+
+  protected readonly inviteRole = toSignal(this.inviteForm.controls.role.valueChanges, { initialValue: this.inviteForm.controls.role.value });
+  protected readonly access = computed(() => ACCESS_AREAS.map((area, i) => ({ area, level: ROLE_ACCESS[this.inviteRole()][i] })));
 
   protected readonly members = rxResource({
     params: () => this.ctx.tenantId(),

@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: okna „Zaproś osobę do zespołu” i „Nowy sposób dostawy” (2026-12-09)
+
+- **Zaproszenie do zespołu**: rola wybierana z listy z opisami (zamiast listy rozwijanej), pod nią tabela „Dostęp roli” — dla każdej części panelu: edycja / podgląd / brak, plan i płatności „tylko właściciel”. Tabela (`role-access.ts`) odzwierciedla zestawy uprawnień `StoreRole` i to, czego faktycznie wymagają kontrolery (np. promocje = `PRODUCTS_*`, wygląd i treści czytelne dla każdego z `STORE_READ`); źródłem prawdy pozostaje backend. Informacja o ważności linku (7 dni, `TenantInvitations.VALIDITY`). Test `role-access.spec.ts`.
+- **Sposób dostawy**: rodzaje jako karty z ikoną i krótkim opisem, sekcja „Co zobaczy klient” (nazwa w koszyku, zamówieniu i e-mailach; cena; czas dostawy), czytelna informacja o przewoźniku z linkiem „Połącz”, przełączniki „Dostępna przy zamówieniu” i „Darmowa od …” z opisami; przycisk „Dodaj sposób dostawy” / „Zapisz zmiany”.
+- Testy: `ng test merchant-dashboard` 104/104 ✔; build ✔; zrzuty obu okien sprawdzone.
+
 ## Panel: nowe kolorowe ilustracje pustych stanów (2026-12-09)
 
 - `shared-ui/illustration.ts` zaprojektowany od nowa: 17 scen (produkty, zamówienia, klienci, zwroty, opinie, newsletter, strony, kategorie, magazyn, sklep, promocje, rabaty, zespół, wyszukiwanie, paragony, dziennik, marki) w żywych kolorach (niebieski, fiolet, róż, koral, żółty, mięta) na barwnej plamie tła; 21 wariantów stanów (np. „wysłane”, „szkic”, „odrzucone”) to ta sama scena z odznaką statusu — razem 38 nazw, API bez zmian.
