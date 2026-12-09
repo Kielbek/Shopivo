@@ -56,19 +56,19 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     .overview-heading { color: #111; font-weight: 650; letter-spacing: -.035em; font-size: 17px; line-height: 1.35; }
     .overview-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 20px; border-radius: 999px; background: #080808; color: white; font-weight: 600; font-size: 13px; }
     .overview-action:hover { background: #333; }
-    .overview-action:focus-visible { outline: 2px solid #4e60f5; outline-offset: 3px; }
+    .overview-action:focus-visible { outline: 2px solid #2e59ae; outline-offset: 3px; }
     .overview-kpi { border: 1px solid #e7e7e7; border-radius: 16px; background: #fff; min-height: 120px; display:flex; flex-direction:column; align-items:stretch; }
     .overview-kpi:hover { border-color: #bdbdbd; background: #fafafa; }
     .overview-kpi[aria-pressed="true"] { border-color: #111; background: #fafafa; box-shadow: inset 0 0 0 1px #111; }
-    .overview-kpi:focus-visible { outline: 2px solid #4e60f5; outline-offset: 3px; }
-    .overview-progress { background: linear-gradient(90deg, #4e60f5, #793ef5, #b73ceb); }
+    .overview-kpi:focus-visible { outline: 2px solid #2e59ae; outline-offset: 3px; }
+    .overview-progress { background: linear-gradient(90deg, #2e59ae, #548ae3, #4dabf7); }
     .overview-kpi > span:first-child svg { box-sizing:content-box; padding:7px; border-radius:9px; }
     .overview-kpi svg[data-tone="revenue"] { background:#dcfce7; color:#16a34a; }
     .overview-kpi svg[data-tone="orders"] { background:#dbeafe; color:#2563eb; }
     .overview-kpi svg[data-tone="aov"] { background:#fef3c7; color:#ca8a04; }
     .overview-kpi svg[data-tone="todo"] { background:#fee2e2; color:#dc2626; }
     .overview-card a[sv-button], .overview-card button[sv-button] { min-height:36px; font-weight:600; }
-    .overview-card a:focus-visible, .overview-card button:focus-visible { outline:2px solid #4e60f5; outline-offset:-2px; }
+    .overview-card a:focus-visible, .overview-card button:focus-visible { outline:2px solid #2e59ae; outline-offset:-2px; }
     .overview-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:28px 16px; text-align:center; color:#595959; font-size:13px; }
     .overview-empty-art { width:132px; flex:none; margin-bottom:2px; }
     .overview-empty strong { color:#111; font-weight:600; }

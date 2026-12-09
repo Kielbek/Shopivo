@@ -16,7 +16,7 @@ import { StoreContext } from '../store/store-context';
     button.brand-preview {
       border: 1px solid transparent;
       background: linear-gradient(#fff,#fff) padding-box,
-        linear-gradient(110deg,#d4d4d4 0%,#d4d4d4 34%,#4e60f5 50%,#793ef5 63%,#b73ceb 75%,#eb259d 88%,#ff7656 100%) border-box;
+        linear-gradient(110deg,#d4d4d4 0%,#d4d4d4 34%,#2e59ae 50%,#3b5bdb 63%,#548ae3 75%,#4dabf7 88%,#a5c8ff 100%) border-box;
       background-size: 100% 100%, 300% 100%;
       background-position: center, left center;
       background-repeat: no-repeat;

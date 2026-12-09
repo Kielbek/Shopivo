@@ -1714,3 +1714,9 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - Witryna (`--mark` i `.mark` w `landing.css`, który zmalał do 85 kB) i `LogoComponent` (panel, admin) rysują kafelek w CSS; favicony SVG (osadzony PNG), ICO, apple-touch i ikony PWA 192/512 obu aplikacji wyrenderowane z tego samego kafelka.
 - Zgłoszenie „header i nowe sekcje bez stylów”: na świeżo zbudowanych serwerach (panel 4200, witryna SSR 4000) mega menu i sekcje `#rozwoj`/`#wsparcie` mają style (sprawdzone obliczone style i zrzuty). Ich CSS jest w nowych plikach `landing-nav.css` i `landing-sections.css`, więc wymagany jest restart `ng serve` / przebudowa witryny i odświeżenie bez cache.
 - Sprawdzone: `ng test storefront` 51/51, `ng test merchant-dashboard` 102/102, buildy witryny, panelu i admina bez ostrzeżeń, zrzuty nagłówka witryny i panelu.
+
+## Panel: niebieskie akcenty zamiast fioletu, przycisk po potwierdzeniu e-maila (2026-12-09)
+
+- „Zaloguj się” po potwierdzeniu adresu e-mail i po ustawieniu nowego hasła stał mały przy lewej krawędzi (brak klasy przycisku głównego). Teraz ma `sv-auth-primary`: biały, na całą szerokość kolumny, tekst wyśrodkowany.
+- Ostatnie fiolety i róże w panelu zamienione na niebieską paletę logo: poświata w nawigacji sklepu, akcenty i obramowania na stronie Przegląd (kolor `primary`, pasek postępu konfiguracji, fokus), przesuwany gradient przycisków po najechaniu (Przegląd, „Podgląd” przy publikacji), akcent tworzenia sklepu i wyboru sklepu (wcześniej #8B2CF5) → #2E59AE / #24478C / #548AE3.
+- Sprawdzone: skan obliczonych stylów wszystkich widoków z nawigacji panelu oraz /sklepy, /nowy-sklep, /ustawienia nie znajduje żadnego fioletowego koloru (kolory w danych — nazwy kolorów wariantów, grafiki okazji promocji — bez zmian). `ng test merchant-dashboard` 102/102, build panelu bez ostrzeżeń.

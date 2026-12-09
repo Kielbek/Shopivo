@@ -5,7 +5,7 @@
 sv-store-shell sv-app-shell aside[aria-label="Sekcje sklepu"] {
   background-image:
     linear-gradient(to top, color-mix(in srgb, var(--nav-bg) 45%, transparent) 0%, var(--nav-bg) 100%),
-    linear-gradient(105deg, #4e60f5 0%, #793ef5 23%, #b73ceb 46%, #eb259d 70%, #ff365c 88%, #ff7656 100%);
+    linear-gradient(105deg, #1e1b8f 0%, #2e59ae 23%, #3b5bdb 46%, #548ae3 70%, #4dabf7 88%, #a5c8ff 100%);
   background-size: 100% 112px;
   background-position: bottom;
   background-repeat: no-repeat;
@@ -13,22 +13,22 @@ sv-store-shell sv-app-shell aside[aria-label="Sekcje sklepu"] {
 
 /* Brand interaction colors for the overview only; semantic success stays green. */
 sv-overview-page {
-  --color-primary: #4e60f5;
-  --color-primary-strong: #5140cb;
-  --color-primary-deep: #4030ad;
-  --color-primary-soft: #f3efff;
-  --color-primary-ring: #e6ddff;
-  --color-hover: #f5f2ff;
-  --color-neon-deep: #5140cb;
+  --color-primary: #2e59ae;
+  --color-primary-strong: #24478c;
+  --color-primary-deep: #1b3570;
+  --color-primary-soft: #edf3fc;
+  --color-primary-ring: #d6e4f8;
+  --color-hover: #f2f6fd;
+  --color-neon-deep: #24478c;
 }
 sv-overview-page a[sv-button]:not([disabled]):hover,
 sv-overview-page button[sv-button]:not([disabled]):hover {
-  border-color: #793ef5;
+  border-color: #548ae3;
 }
 /* Black at rest; a moving brand gradient sweeps across primary actions on hover. */
 sv-overview-page :is(a,button)[sv-button].bg-night:not([disabled]),
 sv-overview-page .overview-action {
-  background-image: linear-gradient(110deg, #080808 0%, #080808 34%, #4e60f5 50%, #793ef5 63%, #b73ceb 75%, #eb259d 88%, #c92c50 100%);
+  background-image: linear-gradient(110deg, #080808 0%, #080808 34%, #1e1b8f 50%, #2e59ae 63%, #3b5bdb 75%, #548ae3 88%, #2e59ae 100%);
   background-size: 300% 100%;
   background-position: left center;
   transition: background-position 420ms ease, color 180ms ease;
@@ -45,22 +45,22 @@ sv-overview-page .overview-action:hover {
   }
 }
 
-/* Post-login onboarding (create store, store picker): the blog article accent (#8b2cf5)
+/* Post-login onboarding (create store, store picker): the brand blue (#2e59ae)
    and reading-bar gradient instead of the green accent. */
 :is(sv-create-store-page, sv-store-picker-page) {
-  --color-primary: #8b2cf5;
-  --color-primary-strong: #7a1fe0;
-  --color-primary-deep: #6716c4;
-  --color-primary-soft: #f5eefe;
-  --color-primary-ring: #e9dafd;
-  --color-hover: #f8f3ff;
-  --color-neon: #8b2cf5;
-  --color-neon-deep: #7a1fe0;
-  --color-neon-soft: #f5eefe;
+  --color-primary: #2e59ae;
+  --color-primary-strong: #24478c;
+  --color-primary-deep: #1b3570;
+  --color-primary-soft: #edf3fc;
+  --color-primary-ring: #d6e4f8;
+  --color-hover: #f2f6fd;
+  --color-neon: #2e59ae;
+  --color-neon-deep: #24478c;
+  --color-neon-soft: #edf3fc;
   --color-on-neon: #ffffff;
-  --color-success: #8b2cf5;
-  --color-success-soft: #f5eefe;
-  --color-success-ink: #7a1fe0;
+  --color-success: #2e59ae;
+  --color-success-soft: #edf3fc;
+  --color-success-ink: #24478c;
 }
 :is(sv-create-store-page, sv-store-picker-page) .logo-gradient {
   background-image: linear-gradient(90deg, #2e59ae, #548ae3, #7fa9f0);

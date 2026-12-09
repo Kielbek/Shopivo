@@ -17,7 +17,7 @@ import { PASSWORD_MIN_LENGTH } from '../../shared/validators';
       @case ('done') {
         <h1>Adres e-mail potwierdzony</h1>
         <p class="mt-2 text-[14px] text-ink-soft">Twoje konto jest aktywne. Zaloguj się, aby utworzyć sklep.</p>
-        <a sv-button class="mt-6" size="lg" routerLink="/logowanie">Zaloguj się</a>
+        <a sv-button class="sv-auth-primary mt-6" size="lg" routerLink="/logowanie">Zaloguj się</a>
       }
       @case ('error') {
         <h1>Nie udało się potwierdzić adresu</h1>
@@ -114,7 +114,7 @@ export class ForgotPasswordPage {
     <h1>Ustaw nowe hasło</h1>
     @if (done()) {
       <p class="mt-2 text-[14px] text-ink-soft">Hasło zostało zmienione, a wszystkie sesje wylogowane. Zaloguj się nowym hasłem.</p>
-      <a sv-button class="mt-6" size="lg" routerLink="/logowanie">Zaloguj się</a>
+      <a sv-button class="sv-auth-primary mt-6" size="lg" routerLink="/logowanie">Zaloguj się</a>
     } @else if (!token()) {
       <sv-alert tone="error" class="mt-4">Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.</sv-alert>
     } @else {

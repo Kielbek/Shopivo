@@ -64,7 +64,7 @@ import { LogoComponent } from '@shopivo/shared-ui';
     .sv-auth-subtle:hover { color: #fff; }
 
     /* Buttons, links and messages */
-    .sv-auth button[type="submit"], .sv-auth a.sv-auth-primary { width: 100%; height: 50px; border-radius: 100px; background: #fff; color: #080808;
+    .sv-auth button[type="submit"], .sv-auth a.sv-auth-primary { display: flex; align-items: center; justify-content: center; width: 100%; height: 50px; border-radius: 100px; background: #fff; color: #080808;
       border: 0; font-size: 15px; font-weight: 600; box-shadow: none; }
     .sv-auth button[type="submit"]:hover, .sv-auth a.sv-auth-primary:hover { background: #e5e5e5; }
     .sv-auth button[type="submit"]:disabled { background: #333; color: #888; }
