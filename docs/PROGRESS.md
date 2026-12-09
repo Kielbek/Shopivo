@@ -1720,3 +1720,13 @@ Q-06 (faktury/KSeF), testy adapterów płatności i kurierów na sandboxach oper
 - „Zaloguj się” po potwierdzeniu adresu e-mail i po ustawieniu nowego hasła stał mały przy lewej krawędzi (brak klasy przycisku głównego). Teraz ma `sv-auth-primary`: biały, na całą szerokość kolumny, tekst wyśrodkowany.
 - Ostatnie fiolety i róże w panelu zamienione na niebieską paletę logo: poświata w nawigacji sklepu, akcenty i obramowania na stronie Przegląd (kolor `primary`, pasek postępu konfiguracji, fokus), przesuwany gradient przycisków po najechaniu (Przegląd, „Podgląd” przy publikacji), akcent tworzenia sklepu i wyboru sklepu (wcześniej #8B2CF5) → #2E59AE / #24478C / #548AE3.
 - Sprawdzone: skan obliczonych stylów wszystkich widoków z nawigacji panelu oraz /sklepy, /nowy-sklep, /ustawienia nie znajduje żadnego fioletowego koloru (kolory w danych — nazwy kolorów wariantów, grafiki okazji promocji — bez zmian). `ng test merchant-dashboard` 102/102, build panelu bez ostrzeżeń.
+
+## Edytor wyglądu sklepu: dopracowany, spójny wygląd (2026-12-09)
+
+- **Górny pasek** w trzech strefach: „Wyjdź”, nazwa szablonu i stan zapisu jako kropka z opisem (szkic zapisany / opublikowany / zapisywanie / błąd); pośrodku wybór edytowanej strony; po prawej cofnij/ponów, widok urządzenia, historia publikacji (ikona), nowy link „Podgląd” (szkic w nowej karcie bez nakładki edycji, ten sam token podglądu) i „Opublikuj” w kolorze marki #2E59AE zamiast zielonego.
+- **Lista sekcji:** karta „Kolory szablonu” z próbkami, grupy z liczbą sekcji, zaznaczenie w błękicie z paskiem przy krawędzi, uchwyt do przeciągania i „ukryj” po najechaniu, czytelniejsze elementy sekcji, wyraźny przycisk „Dodaj sekcję”.
+- **Podgląd:** tło w delikatną kropkę, ramka z cieniem, pod spodem plakietka „Komputer · 1280 px · 63%” (wczytywanie ze wskaźnikiem). Nakładka edycji w sklepie (`editor.js`) w kolorach marki: sekcja niebieska, element turkusowy, pływający pasek narzędzi z separatorem.
+- **Panel ustawień:** przypięty nagłówek z nazwą, pasek działań pod nim, najpierw ustawienia sekcji, a „Pokazuj od–do” i „Kolory tej sekcji” jako rozwijane wiersze na dole (ze statusem); linki i przyciski zdjęć w błękicie zamiast zielonego; stan bez zaznaczenia z ikoną, wskazówkami i skrótami klawiszowymi.
+- **Esc** zamyka panel kolorów albo odznacza sekcję (gdy nie jest otwarte okno).
+- Na ekranach do 1365 px węższe kolumny boczne, więc podgląd jest większy.
+- Sprawdzone zrzutami (1440 i 1280 px, zaznaczona sekcja, harmonogram, kolory, widok telefonu, Esc). `ng test merchant-dashboard` 102/102, `ng test storefront` 51/51, buildy panelu i witryny bez ostrzeżeń.

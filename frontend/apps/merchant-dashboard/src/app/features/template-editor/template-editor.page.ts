@@ -69,39 +69,42 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
   host: { class: 'flex h-dvh flex-col bg-canvas', '(window:keydown)': 'keys($event)', '(window:message)': 'message($event)', '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     <sv-toast-outlet />
-    <header class="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-card px-3">
-      <button type="button" class="group inline-flex h-9 items-center rounded-[8px] px-2 text-[13px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="exit()">
-        <sv-back-icon icon="appearance" label="Wyjdź" hoverLabel="Wróć" /></button>
-      <span class="hidden h-6 w-px bg-line md:block"></span>
-      <span class="hidden truncate text-[14px] font-semibold text-ink md:block">{{ tpl()?.name }}</span>
-      <span class="text-[12px] text-ink-muted" role="status" aria-live="polite">
-        @switch (status()) {
-          @case ('saving') {Zapisywanie…}
-          @case ('pending') {Zmiany…}
-          @case ('error') {<span class="text-danger-ink">Nie zapisano</span>}
-          @default {@if (unpublished()) {<sv-badge tone="info">Szkic — niewidoczny dla klientów</sv-badge>} @else {<sv-badge tone="success">Opublikowany</sv-badge>}}
-        }
-      </span>
-      <label class="ml-2 hidden items-center gap-2 text-[13px] text-ink-soft lg:flex">Strona
-        <select class="sv-input !h-9 !w-60" [value]="page()" (change)="openPage($any($event.target).value)" aria-label="Edytowana strona">
+    <header class="te-top">
+      <div class="flex min-w-0 items-center gap-2">
+        <button type="button" class="group te-btn" (click)="exit()"><sv-back-icon icon="appearance" label="Wyjdź" hoverLabel="Wróć" /></button>
+        <span class="te-sep hidden md:block"></span>
+        <div class="hidden min-w-0 md:block">
+          <p class="truncate text-[13.5px] font-semibold leading-[1.2] text-ink">{{ tpl()?.name }}</p>
+          <p class="flex items-center gap-1.5 whitespace-nowrap text-[11.5px] leading-[1.3] text-ink-muted" role="status" aria-live="polite">
+            <span class="te-dot" [attr.data-state]="dotState()" aria-hidden="true"></span>{{ statusText() }}</p>
+        </div>
+      </div>
+      <label class="te-page hidden lg:flex">
+        <svg [lucideIcon]="icons.pages" [size]="15" aria-hidden="true" />
+        <select [value]="page()" (change)="openPage($any($event.target).value)" aria-label="Edytowana strona">
           @for (p of pages; track p.id) {<option [value]="p.id">{{ p.label }}</option>}
-        </select></label>
-      <span class="flex-1"></span>
-      <div class="hidden items-center gap-1 sm:flex">
-        <button type="button" class="grid size-9 place-items-center rounded-[8px] text-ink-soft hover:bg-hover disabled:opacity-40" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" [disabled]="!canUndo()" (click)="undo()"><svg [lucideIcon]="icons.undo" [size]="16" /></button>
-        <button type="button" class="grid size-9 place-items-center rounded-[8px] text-ink-soft hover:bg-hover disabled:opacity-40" title="Ponów (Ctrl+Shift+Z)" aria-label="Ponów" [disabled]="!canRedo()" (click)="redo()"><svg [lucideIcon]="icons.redo" [size]="16" /></button>
-      </div>
-      <div class="hidden rounded-[10px] bg-canvas p-1 md:inline-flex" role="radiogroup" aria-label="Widok urządzenia">
-        @for (d of devices; track d.id) {
-          <button type="button" role="radio" [attr.aria-checked]="device() === d.id" [attr.aria-label]="d.label" [title]="d.label"
-            class="flex h-8 w-10 items-center justify-center rounded-[8px]" [class]="device() === d.id ? 'bg-card text-ink shadow-sm' : 'text-ink-muted hover:text-ink'"
-            (click)="device.set(d.id)"><svg [lucideIcon]="icons[d.icon]" [size]="16" /></button>
+        </select>
+        <svg [lucideIcon]="icons.chevronsUpDown" [size]="14" aria-hidden="true" />
+      </label>
+      <div class="flex items-center justify-end gap-1.5">
+        <div class="hidden items-center sm:flex">
+          <button type="button" class="te-icon" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" [disabled]="!canUndo()" (click)="undo()"><svg [lucideIcon]="icons.undo" [size]="16" /></button>
+          <button type="button" class="te-icon" title="Ponów (Ctrl+Shift+Z)" aria-label="Ponów" [disabled]="!canRedo()" (click)="redo()"><svg [lucideIcon]="icons.redo" [size]="16" /></button>
+        </div>
+        <div class="te-seg hidden md:inline-flex" role="radiogroup" aria-label="Widok urządzenia">
+          @for (d of devices; track d.id) {
+            <button type="button" role="radio" [attr.aria-checked]="device() === d.id" [attr.aria-label]="d.label" [title]="d.label" (click)="device.set(d.id)"><svg [lucideIcon]="icons[d.icon]" [size]="15" /></button>
+          }
+        </div>
+        <span class="te-sep hidden md:block"></span>
+        <button type="button" class="te-icon" title="Historia publikacji" aria-label="Historia publikacji" (click)="historyOpen.set(true)" [disabled]="!tpl()?.versions?.length"><svg [lucideIcon]="icons.history" [size]="16" /></button>
+        @if (previewHref(); as href) {
+          <a class="te-btn hidden xl:inline-flex" [href]="href" target="_blank" rel="noopener" title="Szkic w nowej karcie, tak jak zobaczą go klienci">Podgląd<svg [lucideIcon]="icons.external" [size]="13" /></a>
+        }
+        @if (canWrite) {
+          <button sv-button size="sm" class="te-publish" [loading]="publishing()" [disabled]="status() === 'saving' || (!unpublished() && status() === 'saved')" (click)="publish()">Opublikuj</button>
         }
       </div>
-      <button sv-button variant="ghost" size="sm" (click)="historyOpen.set(true)" [disabled]="!tpl()?.versions?.length">Historia</button>
-      @if (canWrite) {
-        <button sv-button variant="accent" size="sm" [loading]="publishing()" [disabled]="status() === 'saving' || (!unpublished() && status() === 'saved')" (click)="publish()">Opublikuj</button>
-      }
     </header>
 
     @if (res.error(); as e) {
@@ -112,196 +115,198 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
       @if (conflict()) {<div class="border-b border-line bg-card px-4 py-2"><sv-alert tone="warning">Wygląd sklepu zmieniono w innym oknie. <button type="button" class="font-semibold underline" (click)="reload()">Wczytaj najnowszą wersję</button> (zmiany z tego okna od ostatniego zapisu zostaną utracone).</sv-alert></div>}
       <div class="flex min-h-0 flex-1">
         <!-- Left: sections of the page -->
-        <aside class="flex w-[290px] shrink-0 flex-col border-r border-line bg-card" aria-label="Sekcje strony">
+        <aside class="te-side" aria-label="Sekcje strony">
           <div class="border-b border-line p-3 lg:hidden">
             <select class="sv-input" [value]="page()" (change)="openPage($any($event.target).value)" aria-label="Edytowana strona">
               @for (p of pages; track p.id) {<option [value]="p.id">{{ p.label }}</option>}
             </select>
           </div>
-          <div class="min-h-0 flex-1 overflow-y-auto p-2">
+          <div class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4 pt-2.5">
             @if (tpl()?.colors?.length) {
-              <button type="button" class="mb-1 flex w-full items-center gap-2 rounded-[8px] px-2 py-[7px] text-left text-[13px] font-medium transition-colors"
-                [class]="colorsOpen() ? 'bg-canvas text-ink ring-1 ring-line' : 'text-ink-soft hover:bg-hover hover:text-ink'" [attr.aria-pressed]="colorsOpen()"
-                (click)="openColors()">
+              <button type="button" class="te-colors" [class.is-sel]="colorsOpen()" [attr.aria-pressed]="colorsOpen()" (click)="openColors()">
                 <span class="flex -space-x-1.5" aria-hidden="true">
                   @for (c of tpl()!.colors.slice(0, 4); track c.id) {
-                    <span class="size-4 rounded-full ring-2 ring-card" [style.background]="paletteValue(c.id) || c.defaultValue"></span>
+                    <span class="size-[18px] rounded-full ring-2 ring-card shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]" [style.background]="paletteValue(c.id) || c.defaultValue"></span>
                   }
                 </span>
-                <span class="flex-1">Kolory szablonu</span>
-                @if (paletteCount()) {<span class="rounded-full bg-canvas px-1.5 text-[11px] tabular-nums text-ink-soft">{{ paletteCount() }} zmian</span>}
+                <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-ink">Kolory szablonu</span>
+                  <span class="block text-[11.5px] text-ink-muted">{{ paletteCount() ? paletteCount() + ' zmienione' : 'Cały sklep' }}</span></span>
+                <svg class="text-ink-muted" [lucideIcon]="icons.chevronRight" [size]="15" aria-hidden="true" />
               </button>
-              <hr class="mx-2 mb-1 border-line" />
             }
             @for (g of groupsInOrder; track g) {
               @let doc = docs()[g === 'page' ? page() : g];
-              <p class="px-2 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{{ g === 'header' ? 'Nagłówek' : g === 'footer' ? 'Stopka' : pageLabel() }}</p>
-              <ul [attr.aria-label]="g === 'header' ? 'Nagłówek' : g === 'footer' ? 'Stopka' : 'Sekcje strony'" class="space-y-px">
-                @for (id of doc.order; track id; let i = $index) {
-                  @let s = doc.sections[id];
-                  @let schema = schemas()[s.type];
-                  @let isSel = sel()?.group === g && sel()?.section === id && !sel()?.block;
-                  <li [class.opacity-50]="s.disabled">
-                    <div class="group relative flex items-center gap-1 rounded-[8px] pr-1 text-[13px] transition-colors" [class]="isSel ? 'bg-canvas text-ink ring-1 ring-line' : 'text-ink-soft hover:bg-hover hover:text-ink'"
-                      [class.ring-2]="dropAt() === g + ':' + i" [attr.draggable]="!isFixed(s.type) && canWrite"
-                      (dragstart)="drag = { group: g, id }" (dragover)="dragOver($event, g, i)" (drop)="dropSection($event, g, i)" (dragend)="drag = null; dropAt.set(null)">
-                      <span class="grid w-5 shrink-0 cursor-grab place-items-center text-ink-muted opacity-0 transition-opacity group-hover:opacity-100" [class.invisible]="isFixed(s.type) || !canWrite" aria-hidden="true">
-                        <svg [lucideIcon]="icons.grip" [size]="14" /></span>
-                      <span class="grid size-6 shrink-0 place-items-center rounded-[6px]" [class]="isSel ? 'bg-ink text-white' : 'bg-canvas text-ink-soft'" aria-hidden="true">
-                        <svg [lucideIcon]="icons[sectionIcon(s.type)]" [size]="13" /></span>
-                      <button type="button" class="min-w-0 flex-1 truncate py-[7px] pl-1 text-left font-medium" (click)="select({ group: g, section: id })">{{ schema?.name ?? s.type }}</button>
-                      @if (scheduleState(s.schedule); as st) {
-                        <span class="grid size-6 place-items-center rounded" [class]="st === 'live' ? 'text-primary-strong' : 'text-ink-muted'"
-                          [title]="st === 'upcoming' ? 'Zaplanowana — jeszcze niewidoczna' : st === 'ended' ? 'Czas wyświetlania minął' : 'Widoczna w zaplanowanym czasie'"
-                          [attr.aria-label]="st === 'upcoming' ? 'Zaplanowana' : st === 'ended' ? 'Czas wyświetlania minął' : 'Wyświetlana wg harmonogramu'"><svg [lucideIcon]="icons.schedule" [size]="13" /></span>
-                      }
-                      @if (!isFixed(s.type) && canWrite) {
-                        <button type="button" class="hidden size-7 place-items-center rounded text-ink-muted hover:text-ink group-hover:grid" [attr.aria-label]="(s.disabled ? 'Pokaż: ' : 'Ukryj: ') + schema?.name" (click)="act('hide', { group: g, section: id })">
-                          <svg [lucideIcon]="s.disabled ? icons.eyeOff : icons.eye" [size]="14" /></button>
-                      }
-                    </div>
-                    @if (schema?.blocks?.length && (isSel || sel()?.section === id)) {
-                      <ul class="mb-1 ml-[38px] space-y-px border-l border-line pl-2">
-                        @for (bid of s.block_order ?? []; track bid; let j = $index) {
-                          @let b = s.blocks![bid];
-                          @let bSel = sel()?.section === id && sel()?.block === bid;
-                          <li class="group flex items-center gap-1 rounded-[6px] text-[12.5px]" [class]="bSel ? 'bg-canvas text-ink ring-1 ring-line' : 'text-ink-soft hover:bg-hover hover:text-ink'" [class.opacity-50]="b.disabled"
-                            [attr.draggable]="canWrite" (dragstart)="drag = { group: g, id, block: bid }" (dragover)="dragOver($event, g, j, id)" (drop)="dropBlock($event, g, id, j)" (dragend)="drag = null; dropAt.set(null)">
-                            <span class="grid w-4 shrink-0 cursor-grab place-items-center text-ink-muted opacity-0 group-hover:opacity-100" aria-hidden="true"><svg [lucideIcon]="icons.grip" [size]="12" /></span>
-                            <button type="button" class="min-w-0 flex-1 truncate py-1.5 text-left" (click)="select({ group: g, section: id, block: bid })">{{ blockLabel(schema, b) }}</button>
-                          </li>
+              <div class="te-group">
+                <p class="te-group-label"><span>{{ g === 'header' ? 'Nagłówek' : g === 'footer' ? 'Stopka' : pageLabel() }}</span><span class="tabular-nums">{{ doc.order.length }}</span></p>
+                <ul [attr.aria-label]="g === 'header' ? 'Nagłówek' : g === 'footer' ? 'Stopka' : 'Sekcje strony'" class="space-y-px">
+                  @for (id of doc.order; track id; let i = $index) {
+                    @let s = doc.sections[id];
+                    @let schema = schemas()[s.type];
+                    @let isSel = sel()?.group === g && sel()?.section === id && !sel()?.block;
+                    <li [class.opacity-50]="s.disabled">
+                      <div class="te-row group" [class.is-sel]="isSel" [class.is-drop]="dropAt() === g + ':' + i" [attr.draggable]="!isFixed(s.type) && canWrite"
+                        (dragstart)="drag = { group: g, id }" (dragover)="dragOver($event, g, i)" (drop)="dropSection($event, g, i)" (dragend)="drag = null; dropAt.set(null)">
+                        <span class="te-grip" [class.invisible]="isFixed(s.type) || !canWrite" aria-hidden="true"><svg [lucideIcon]="icons.grip" [size]="13" /></span>
+                        <span class="te-ico" aria-hidden="true"><svg [lucideIcon]="icons[sectionIcon(s.type)]" [size]="13" /></span>
+                        <button type="button" class="min-w-0 flex-1 truncate py-[7px] pl-0.5 text-left" (click)="select({ group: g, section: id })">{{ schema?.name ?? s.type }}</button>
+                        @if (scheduleState(s.schedule); as st) {
+                          <span class="grid size-6 place-items-center rounded" [class]="st === 'live' ? 'text-[#2e59ae]' : 'text-ink-muted'"
+                            [title]="st === 'upcoming' ? 'Zaplanowana — jeszcze niewidoczna' : st === 'ended' ? 'Czas wyświetlania minął' : 'Widoczna w zaplanowanym czasie'"
+                            [attr.aria-label]="st === 'upcoming' ? 'Zaplanowana' : st === 'ended' ? 'Czas wyświetlania minął' : 'Wyświetlana wg harmonogramu'"><svg [lucideIcon]="icons.schedule" [size]="13" /></span>
                         }
-                        @if (canWrite && canAddBlock(schema, s)) {
-                          @for (bt of schema!.blocks; track bt.type) {<li><button type="button" class="flex items-center gap-1.5 rounded-[6px] px-2 py-1.5 text-[12.5px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="addBlockTo(g, id, bt.type)"><svg [lucideIcon]="icons.plus" [size]="13" />Dodaj: {{ bt.name.toLowerCase() }}</button></li>}
+                        @if (!isFixed(s.type) && canWrite) {
+                          <button type="button" class="te-row-act" [class.is-on]="s.disabled" [attr.aria-label]="(s.disabled ? 'Pokaż: ' : 'Ukryj: ') + schema?.name" [title]="s.disabled ? 'Pokaż' : 'Ukryj'" (click)="act('hide', { group: g, section: id })">
+                            <svg [lucideIcon]="s.disabled ? icons.eyeOff : icons.eye" [size]="14" /></button>
                         }
-                      </ul>
-                    }
-                  </li>
+                      </div>
+                      @if (schema?.blocks?.length && (isSel || sel()?.section === id)) {
+                        <ul class="te-blocks">
+                          @for (bid of s.block_order ?? []; track bid; let j = $index) {
+                            @let b = s.blocks![bid];
+                            @let bSel = sel()?.section === id && sel()?.block === bid;
+                            <li class="te-sub group" [class.is-sel]="bSel" [class.opacity-50]="b.disabled"
+                              [attr.draggable]="canWrite" (dragstart)="drag = { group: g, id, block: bid }" (dragover)="dragOver($event, g, j, id)" (drop)="dropBlock($event, g, id, j)" (dragend)="drag = null; dropAt.set(null)">
+                              <span class="te-grip" aria-hidden="true"><svg [lucideIcon]="icons.grip" [size]="12" /></span>
+                              <button type="button" class="min-w-0 flex-1 truncate py-1.5 text-left" (click)="select({ group: g, section: id, block: bid })">{{ blockLabel(schema, b) }}</button>
+                            </li>
+                          }
+                          @if (canWrite && canAddBlock(schema, s)) {
+                            @for (bt of schema!.blocks; track bt.type) {<li><button type="button" class="te-add te-add-sm" (click)="addBlockTo(g, id, bt.type)"><svg [lucideIcon]="icons.plus" [size]="13" />Dodaj: {{ bt.name.toLowerCase() }}</button></li>}
+                          }
+                        </ul>
+                      }
+                    </li>
+                  }
+                </ul>
+                @if (g === 'page' && canWrite) {
+                  <button type="button" class="te-add te-add-main" (click)="addTo.set('page'); adding.set(true)"><svg [lucideIcon]="icons.plus" [size]="14" />Dodaj sekcję</button>
+                } @else if (canWrite && hasShared()) {
+                  <button type="button" class="te-add" (click)="addTo.set(g); adding.set(true)" [title]="g === 'header' ? 'Np. pasek kampanii nad nagłówkiem' : ''">
+                    <svg [lucideIcon]="icons.plus" [size]="13" />{{ g === 'header' ? 'Dodaj do nagłówka' : 'Dodaj do stopki' }}</button>
                 }
-              </ul>
-              @if (g === 'page' && canWrite) {
-                <button type="button" class="mt-1 flex w-full items-center gap-2 rounded-[8px] px-2 py-[7px] text-left text-[13px] font-medium text-ink hover:bg-hover" (click)="addTo.set('page'); adding.set(true)">
-                  <span class="grid size-6 place-items-center rounded-full border border-dashed border-ink-muted text-ink-soft"><svg [lucideIcon]="icons.plus" [size]="13" /></span>Dodaj sekcję</button>
-              } @else if (canWrite && hasShared()) {
-                <button type="button" class="mt-px flex w-full items-center gap-2 rounded-[8px] px-2 py-[7px] text-left text-[12.5px] font-medium text-ink-soft hover:bg-hover hover:text-ink" (click)="addTo.set(g); adding.set(true)"
-                  [title]="g === 'header' ? 'Np. pasek kampanii nad nagłówkiem' : ''">
-                  <span class="grid size-6 place-items-center rounded-full border border-dashed border-line text-ink-muted"><svg [lucideIcon]="icons.plus" [size]="13" /></span>{{ g === 'header' ? 'Dodaj do nagłówka' : 'Dodaj do stopki' }}</button>
-              }
-              @if (g !== 'footer') {<hr class="mx-2 my-2 border-line" />}
+              </div>
             }
           </div>
         </aside>
 
         <!-- Middle: the storefront -->
-        <main class="relative flex min-w-0 flex-1 items-start justify-center overflow-hidden bg-canvas p-3" #stage>
+        <main class="te-stage" #stage>
           @if (frameUrl(); as url) {
-            <div class="shrink-0 origin-top overflow-hidden rounded-[10px] border border-line bg-white shadow-sm" [style.width.px]="deviceWidth()" [style.height.px]="frameHeight()" [style.transform]="'scale(' + scale() + ')'">
+            <div class="te-frame" [style.width.px]="deviceWidth()" [style.height.px]="frameHeight()" [style.transform]="'scale(' + scale() + ')'">
               <iframe #frame [src]="url" title="Podgląd sklepu — kliknij element, aby go edytować" class="size-full" (load)="frameLoaded()"></iframe>
             </div>
           } @else {
-            <span class="sv-shimmer size-full rounded-[10px]"></span>
+            <span class="sv-shimmer size-full rounded-[12px]"></span>
           }
-          @if (!frameReady() && frameUrl()) {<p class="absolute bottom-4 rounded-[8px] bg-card px-3 py-2 text-[12px] text-ink-muted shadow">Wczytywanie podglądu…</p>}
+          @if (frameUrl()) {
+            <p class="te-meta" aria-live="polite">
+              @if (frameReady()) {{{ deviceLabel() }} · {{ deviceWidth() }} px · {{ zoomLabel() }}} @else {<span class="te-spin" aria-hidden="true"></span>Wczytywanie podglądu…}
+            </p>
+          }
         </main>
 
         <!-- Right: settings of the selection -->
-        <aside class="w-[320px] shrink-0 overflow-y-auto border-l border-line bg-card p-4" aria-label="Ustawienia">
+        <aside class="te-panel" aria-label="Ustawienia">
           @if (colorsOpen()) {
-            <div class="mb-4 flex items-start justify-between gap-2">
-              <div><p class="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Cały sklep</p>
-                <h2 class="text-[16px] font-semibold text-ink">Kolory szablonu</h2></div>
-              <button type="button" class="grid size-8 place-items-center rounded-[8px] text-ink-muted hover:bg-hover hover:text-ink" aria-label="Zamknij kolory" (click)="colorsOpen.set(false)">
-                <svg [lucideIcon]="icons.close" [size]="16" /></button>
+            <div class="te-panel-head">
+              <div class="min-w-0"><p class="te-eyebrow">Cały sklep</p><h2 class="te-title">Kolory szablonu</h2></div>
+              <button type="button" class="te-icon" aria-label="Zamknij kolory" (click)="colorsOpen.set(false)"><svg [lucideIcon]="icons.close" [size]="16" /></button>
             </div>
-            <p class="mb-4 text-[12.5px] leading-snug text-ink-soft">Kolor zmienia się na całej stronie: w nagłówku, sekcjach, kartach produktów, przyciskach i w koszyku. Pojedynczej sekcji nadasz inne kolory w jej ustawieniach.</p>
-            <div class="space-y-3.5">
-              @for (c of tpl()?.colors ?? []; track c.id) {
-                <div>
-                  <p class="mb-1.5 text-[12.5px] font-medium text-ink">{{ c.label }}</p>
-                  <sv-color-field [label]="c.label" [value]="paletteValue(c.id)" [fallback]="c.defaultValue" [disabled]="!canWrite" (valueChange)="changePalette(c.id, $event)" />
-                </div>
+            <div class="te-panel-body">
+              <p class="te-note">Kolor zmienia się na całej stronie: w nagłówku, sekcjach, kartach produktów, przyciskach i w koszyku. Pojedynczej sekcji nadasz inne kolory w jej ustawieniach.</p>
+              <div class="mt-4 space-y-3.5">
+                @for (c of tpl()?.colors ?? []; track c.id) {
+                  <div>
+                    <p class="te-label">{{ c.label }}</p>
+                    <sv-color-field [label]="c.label" [value]="paletteValue(c.id)" [fallback]="c.defaultValue" [disabled]="!canWrite" (valueChange)="changePalette(c.id, $event)" />
+                  </div>
+                }
+              </div>
+              @if (canWrite && paletteCount()) {
+                <button type="button" class="te-link mt-5" (click)="resetPalette()">Przywróć kolory szablonu</button>
               }
             </div>
-            @if (canWrite && paletteCount()) {
-              <button type="button" class="mt-5 text-[12.5px] font-semibold text-ink-soft hover:text-ink hover:underline" (click)="resetPalette()">Przywróć kolory szablonu</button>
-            }
           } @else if (selected(); as x) {
-            <div class="mb-4 flex items-start justify-between gap-2">
-              <div><p class="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{{ x.block ? x.sectionName : 'Sekcja' }}</p>
-                <h2 class="text-[16px] font-semibold text-ink">{{ x.title }}</h2></div>
-              <button type="button" class="grid size-8 place-items-center rounded-[8px] text-ink-muted hover:bg-hover hover:text-ink" aria-label="Zamknij ustawienia" title="Zamknij" (click)="select(null)">
-                <svg [lucideIcon]="icons.close" [size]="16" /></button>
+            <div class="te-panel-head">
+              <div class="min-w-0"><p class="te-eyebrow">{{ x.block ? x.sectionName : 'Sekcja' }}</p><h2 class="te-title">{{ x.title }}</h2></div>
+              <button type="button" class="te-icon" aria-label="Zamknij ustawienia" title="Zamknij" (click)="select(null)"><svg [lucideIcon]="icons.close" [size]="16" /></button>
             </div>
             @if (canWrite && !x.fixed) {
-              <div class="mb-4 flex items-center gap-0.5 rounded-[10px] border border-line p-0.5" role="toolbar" [attr.aria-label]="'Działania: ' + x.title">
+              <div class="te-tools" role="toolbar" [attr.aria-label]="'Działania: ' + x.title">
                 @for (a of tools; track a.id) {
-                  <button type="button" class="grid h-8 flex-1 place-items-center rounded-[8px] text-ink-soft transition-colors hover:bg-hover hover:text-ink"
-                    [class.hover:text-danger-ink]="a.id === 'remove'" [title]="a.id === 'hide' ? (x.hidden ? 'Pokaż' : 'Ukryj') : a.label" [attr.aria-label]="a.id === 'hide' ? (x.hidden ? 'Pokaż' : 'Ukryj') : a.label" (click)="act(a.id)">
+                  <button type="button" [class.is-danger]="a.id === 'remove'" [title]="a.id === 'hide' ? (x.hidden ? 'Pokaż' : 'Ukryj') : a.label" [attr.aria-label]="a.id === 'hide' ? (x.hidden ? 'Pokaż' : 'Ukryj') : a.label" (click)="act(a.id)">
                     <svg [lucideIcon]="icons[a.id === 'hide' && x.hidden ? 'eyeOff' : a.icon]" [size]="15" /></button>
                 }
               </div>
             }
+            <div class="te-panel-body">
+              @if (x.requires; as r) {
+                @let need = requirements()[r];
+                @if (need.ok) {
+                  <p class="mb-5 flex gap-2 rounded-[10px] bg-[#f2f6fd] px-3 py-2.5 text-[12px] leading-snug text-ink-soft">
+                    <svg class="mt-px shrink-0 text-[#2e59ae]" [lucideIcon]="icons.check" [size]="14" />
+                    <span>{{ need.text }} <a class="te-link" [href]="need.link" target="_blank" rel="noopener">{{ need.linkLabel }}</a></span></p>
+                } @else {
+                  <div class="mb-5 rounded-[10px] border border-warning-ink/25 bg-warning-soft px-3 py-3 text-[12.5px] leading-snug text-warning-ink" role="status">
+                    <p class="font-semibold">{{ need.title }}</p>
+                    <p class="mt-1">{{ need.text }}</p>
+                    <a class="mt-2 inline-flex items-center gap-1 rounded-[8px] bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-white hover:opacity-90" [href]="need.link" target="_blank" rel="noopener">
+                      {{ need.linkLabel }}<svg [lucideIcon]="icons.external" [size]="13" /></a>
+                    <p class="mt-2 text-[11.5px] opacity-80">Otworzy się w nowej karcie. Po powrocie podgląd odświeży się sam.</p>
+                  </div>
+                }
+              }
+              @if (x.settings.length) {
+                <sv-setting-fields [settings]="x.settings" [values]="x.values" [idPrefix]="x.key" [links]="linkOptions()" [categories]="categoryOptions()" [products]="x.requires === 'release' ? releaseOptions() : productOptions()" [promotions]="promotionOptions()"
+                  [imageUrl]="imageUrlFn" (changed)="changeSetting($event.id, $event.value)" (pickImage)="picking.set($event)" />
+              } @else {<p class="te-note">Ta część nie ma ustawień. Teksty zmienisz, klikając je na podglądzie.</p>}
+            </div>
             @if (canWrite && !x.block && !x.fixed) {
               @let sc = x.schedule ?? {};
-              <details class="mb-4 rounded-[10px] border border-line" [open]="!!x.schedule">
-                <summary class="flex cursor-pointer items-center gap-2 px-3 py-2 text-[13px] font-semibold text-ink"><svg [lucideIcon]="icons.schedule" [size]="14" />Pokazuj od–do
-                  @if (scheduleState(x.schedule); as st) {<span class="ml-auto text-[11px] font-normal" [class]="st === 'live' ? 'text-primary-strong' : 'text-ink-muted'">{{ st === 'upcoming' ? 'zaplanowana' : st === 'ended' ? 'zakończona' : 'widoczna' }}</span>}</summary>
-                <div class="space-y-2 border-t border-line p-3 text-[12px] text-ink-soft">
-                  <label class="block">Od<input type="datetime-local" class="sv-input mt-1" [value]="sc.from ?? ''" (change)="changeSchedule({ ...sc, from: $any($event.target).value })" /></label>
-                  <label class="block">Do<input type="datetime-local" class="sv-input mt-1" [value]="sc.to ?? ''" [attr.min]="sc.from || null" (change)="changeSchedule({ ...sc, to: $any($event.target).value })" /></label>
-                  <p class="text-[11px] text-ink-muted">Czas polski. Poza tym czasem klienci nie widzą sekcji; w edytorze zostaje widoczna z opisem terminu. Puste pole = bez ograniczenia.</p>
-                  @if (x.schedule) {<button type="button" class="text-[12px] font-semibold text-ink-soft hover:underline" (click)="changeSchedule(null)">Pokazuj zawsze</button>}
+              <details class="te-disc" [open]="!!x.schedule">
+                <summary><svg [lucideIcon]="icons.schedule" [size]="15" /><span class="flex-1">Pokazuj od–do</span>
+                  @if (scheduleState(x.schedule); as st) {<span class="te-chip" [class.is-live]="st === 'live'">{{ st === 'upcoming' ? 'zaplanowana' : st === 'ended' ? 'zakończona' : 'widoczna' }}</span>}
+                  <svg class="te-chev" [lucideIcon]="icons.chevronDown" [size]="15" /></summary>
+                <div class="space-y-3 px-4 pb-4 text-[12px] text-ink-soft">
+                  <label class="block"><span class="te-label">Od</span><input type="datetime-local" class="sv-input" [value]="sc.from ?? ''" (change)="changeSchedule({ ...sc, from: $any($event.target).value })" /></label>
+                  <label class="block"><span class="te-label">Do</span><input type="datetime-local" class="sv-input" [value]="sc.to ?? ''" [attr.min]="sc.from || null" (change)="changeSchedule({ ...sc, to: $any($event.target).value })" /></label>
+                  <p class="text-[11.5px] leading-snug text-ink-muted">Czas polski. Poza tym czasem klienci nie widzą sekcji; w edytorze zostaje widoczna z opisem terminu. Puste pole = bez ograniczenia.</p>
+                  @if (x.schedule) {<button type="button" class="te-link" (click)="changeSchedule(null)">Pokazuj zawsze</button>}
                 </div>
               </details>
             }
             @if (canWrite && !x.block && tpl()?.colors?.length) {
               @let own = sectionColorCount(x.colors);
-              <details class="mb-4 rounded-[10px] border border-line" [open]="own > 0">
-                <summary class="flex cursor-pointer items-center gap-2 px-3 py-2 text-[13px] font-semibold text-ink">
-                  <svg [lucideIcon]="icons.appearance" [size]="14" />Kolory tej sekcji
-                  @if (own) {<span class="ml-auto text-[11px] font-normal text-ink-muted">{{ own }} własne</span>}</summary>
-                <div class="space-y-3 border-t border-line p-3">
+              <details class="te-disc" [open]="own > 0">
+                <summary><svg [lucideIcon]="icons.appearance" [size]="15" /><span class="flex-1">Kolory tej sekcji</span>
+                  @if (own) {<span class="te-chip is-live">{{ own }} własne</span>}
+                  <svg class="te-chev" [lucideIcon]="icons.chevronDown" [size]="15" /></summary>
+                <div class="space-y-3 px-4 pb-4">
                   <p class="text-[11.5px] leading-snug text-ink-muted">Puste pole = kolor ze sklepu („Kolory szablonu”).</p>
                   @for (c of tpl()!.colors; track c.id) {
                     <div>
-                      <p class="mb-1 text-[12px] font-medium text-ink-soft">{{ c.label }}</p>
+                      <p class="te-label">{{ c.label }}</p>
                       <sv-color-field [label]="c.label" [value]="x.colors[c.id] ?? ''" [fallback]="paletteValue(c.id) || c.defaultValue" (valueChange)="changeSectionColor(c.id, $event)" />
                     </div>
                   }
                 </div>
               </details>
             }
-            @if (x.requires; as r) {
-              @let need = requirements()[r];
-              @if (need.ok) {
-                <p class="mb-4 flex gap-2 rounded-[10px] bg-canvas px-3 py-2.5 text-[12px] leading-snug text-ink-soft">
-                  <svg class="mt-px shrink-0 text-success-ink" [lucideIcon]="icons.check" [size]="14" />
-                  <span>{{ need.text }} <a class="font-medium text-primary-strong hover:underline" [href]="need.link" target="_blank" rel="noopener">{{ need.linkLabel }}</a></span></p>
-              } @else {
-                <div class="mb-4 rounded-[10px] border border-warning-ink/30 bg-warning-soft px-3 py-3 text-[12.5px] leading-snug text-warning-ink" role="status">
-                  <p class="font-semibold">{{ need.title }}</p>
-                  <p class="mt-1">{{ need.text }}</p>
-                  <a class="mt-2 inline-flex items-center gap-1 rounded-[8px] bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-white hover:opacity-90" [href]="need.link" target="_blank" rel="noopener">
-                    {{ need.linkLabel }}<svg [lucideIcon]="icons.external" [size]="13" /></a>
-                  <p class="mt-2 text-[11.5px] opacity-80">Otworzy się w nowej karcie. Po powrocie podgląd odświeży się sam.</p>
-                </div>
-              }
-            }
-            @if (x.settings.length) {
-              <sv-setting-fields [settings]="x.settings" [values]="x.values" [idPrefix]="x.key" [links]="linkOptions()" [categories]="categoryOptions()" [products]="x.requires === 'release' ? releaseOptions() : productOptions()" [promotions]="promotionOptions()"
-                [imageUrl]="imageUrlFn" (changed)="changeSetting($event.id, $event.value)" (pickImage)="picking.set($event)" />
-            } @else {<p class="text-[13px] text-ink-muted">Ta część nie ma ustawień. Teksty zmienisz, klikając je na podglądzie.</p>}
           } @else {
-            <h2 class="text-[15px] font-semibold text-ink">Edycja na podglądzie</h2>
-            <p class="mt-1 text-[13px] text-ink-soft">Wybierz sekcję na podglądzie albo na liście po lewej.</p>
-            <ul class="mt-4 space-y-3">
-              @for (h of hints; track h.text) {
-                <li class="flex gap-3 text-[13px] leading-snug text-ink-soft">
-                  <span class="grid size-7 shrink-0 place-items-center rounded-[8px] bg-canvas text-ink-soft"><svg [lucideIcon]="icons[h.icon]" [size]="14" /></span>
-                  <span class="pt-1">{{ h.text }}</span>
-                </li>
-              }
-            </ul>
+            <div class="te-panel-body pt-5">
+              <span class="grid size-10 place-items-center rounded-[12px] bg-[#f2f6fd] text-[#2e59ae]"><svg [lucideIcon]="icons.appearance" [size]="19" /></span>
+              <h2 class="mt-3 text-[15px] font-semibold text-ink">Edycja na podglądzie</h2>
+              <p class="mt-1 text-[13px] leading-snug text-ink-soft">Wybierz sekcję na podglądzie albo na liście po lewej.</p>
+              <ul class="mt-5 divide-y divide-line border-y border-line">
+                @for (h of hints; track h.text) {
+                  <li class="flex gap-3 py-3 text-[12.5px] leading-snug text-ink-soft">
+                    <span class="grid size-7 shrink-0 place-items-center rounded-[8px] bg-canvas text-ink"><svg [lucideIcon]="icons[h.icon]" [size]="14" /></span>
+                    <span class="pt-[5px]">{{ h.text }}</span>
+                  </li>
+                }
+              </ul>
+              <p class="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-muted"><span><kbd class="te-kbd">Ctrl</kbd>+<kbd class="te-kbd">Z</kbd> cofnij</span><span><kbd class="te-kbd">Esc</kbd> odznacz</span></p>
+            </div>
           }
         </aside>
       </div>
@@ -364,6 +369,111 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     @if (picking(); as setting) {
       <sv-image-picker [tenantId]="ctx.tenantId()" [open]="true" [selected]="null" (chosen)="imageChosen($event)" (cleared)="picking.set(null)" (closed)="picking.set(null)" />
     }
+  `,
+  styles: `
+    :host { --te-brand: #2e59ae; --te-brand-soft: #edf3fc; --te-brand-line: #c9d9f3; }
+    .te-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; height: 56px; flex-shrink: 0;
+      padding: 0 12px; background: var(--color-card); border-bottom: 1px solid var(--color-line); }
+    .te-sep { width: 1px; height: 22px; background: var(--color-line); flex: none; }
+    .te-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      color: var(--color-ink-soft); white-space: nowrap; transition: background-color .15s, color .15s; }
+    .te-btn:hover { background: var(--color-hover); color: var(--color-ink); }
+    .te-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; color: var(--color-ink-soft); flex: none;
+      transition: background-color .15s, color .15s; }
+    .te-icon:hover:not(:disabled) { background: var(--color-hover); color: var(--color-ink); }
+    .te-icon:disabled { opacity: .35; cursor: default; }
+    .te-dot { width: 7px; height: 7px; border-radius: 50%; background: #a3a3a3; flex: none; }
+    .te-dot[data-state="draft"] { background: #e0a100; }
+    .te-dot[data-state="live"] { background: #1f9d55; }
+    .te-dot[data-state="busy"] { background: var(--te-brand); animation: te-pulse 1s ease-in-out infinite; }
+    .te-dot[data-state="error"] { background: #d93025; }
+    @keyframes te-pulse { 50% { opacity: .35; } }
+    .te-page { position: relative; align-items: center; gap: 8px; height: 36px; min-width: 260px; padding: 0 10px; border: 1px solid var(--color-line);
+      border-radius: 10px; background: var(--color-card); color: var(--color-ink-soft); transition: border-color .15s, box-shadow .15s; }
+    .te-page:hover { border-color: #c6cac2; }
+    .te-page:focus-within { border-color: var(--te-brand); box-shadow: 0 0 0 3px #2e59ae1f; }
+    .te-page select { appearance: none; background: none; border: 0; outline: 0; flex: 1; min-width: 0; font-size: 13px; font-weight: 600;
+      color: var(--color-ink); cursor: pointer; padding-right: 4px; }
+    .te-seg { padding: 3px; gap: 2px; border-radius: 10px; background: var(--color-canvas); }
+    .te-seg button { display: grid; place-items: center; width: 34px; height: 28px; border-radius: 7px; color: var(--color-ink-muted); transition: all .15s; }
+    .te-seg button:hover { color: var(--color-ink); }
+    .te-seg button[aria-checked="true"] { background: var(--color-card); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 1px rgb(0 0 0 / .04); }
+    .te-publish { background: var(--te-brand) !important; color: #fff !important; border-color: transparent !important; padding-inline: 16px !important; }
+    .te-publish:hover:not(:disabled) { background: #24478c !important; }
+    .te-publish:disabled { background: #e8ebf1 !important; color: #8a93a6 !important; }
+
+    .te-side { display: flex; flex-direction: column; width: 288px; flex-shrink: 0; background: var(--color-card); border-right: 1px solid var(--color-line); }
+    .te-colors { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px; margin-bottom: 6px; border: 1px solid var(--color-line);
+      border-radius: 12px; text-align: left; transition: border-color .15s, background-color .15s; }
+    .te-colors:hover { background: var(--color-hover); }
+    .te-colors.is-sel { border-color: var(--te-brand-line); background: var(--te-brand-soft); }
+    .te-group { padding: 10px 0 8px; border-bottom: 1px solid var(--color-line); }
+    .te-group:last-child { border-bottom: 0; }
+    .te-group-label { display: flex; justify-content: space-between; padding: 4px 8px 6px; font-size: 11px; font-weight: 600; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--color-ink-muted); }
+    .te-row { position: relative; display: flex; align-items: center; gap: 4px; padding-right: 4px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      color: var(--color-ink-soft); transition: background-color .12s, color .12s; }
+    .te-row:hover { background: var(--color-hover); color: var(--color-ink); }
+    .te-row.is-sel { background: var(--te-brand-soft); color: var(--color-ink); }
+    .te-row.is-sel::before { content: ""; position: absolute; left: -10px; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: var(--te-brand); }
+    .te-row.is-drop { box-shadow: inset 0 2px 0 var(--te-brand); }
+    .te-grip { display: grid; place-items: center; width: 16px; flex: none; cursor: grab; color: var(--color-ink-muted); opacity: 0; transition: opacity .12s; }
+    .group:hover > .te-grip { opacity: 1; }
+    .te-ico { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px; background: var(--color-canvas); color: var(--color-ink-soft); }
+    .te-row.is-sel .te-ico { background: var(--te-brand); color: #fff; }
+    .te-row-act { display: none; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--color-ink-muted); }
+    .te-row-act:hover { color: var(--color-ink); background: rgb(0 0 0 / .05); }
+    .te-row:hover .te-row-act, .te-row-act.is-on { display: grid; }
+    .te-blocks { margin: 2px 0 6px 31px; padding-left: 8px; border-left: 1px solid var(--color-line); }
+    .te-sub { display: flex; align-items: center; gap: 2px; border-radius: 6px; font-size: 12.5px; color: var(--color-ink-soft); }
+    .te-sub:hover { background: var(--color-hover); color: var(--color-ink); }
+    .te-sub.is-sel { background: var(--te-brand-soft); color: var(--color-ink); font-weight: 500; }
+    .te-add { display: flex; width: 100%; align-items: center; gap: 8px; margin-top: 2px; padding: 7px 8px; border-radius: 8px; font-size: 12.5px;
+      font-weight: 500; color: var(--color-ink-muted); text-align: left; transition: background-color .12s, color .12s; }
+    .te-add:hover { background: var(--color-hover); color: var(--color-ink); }
+    .te-add-sm { padding: 6px 8px; margin-top: 0; }
+    .te-add-main { margin-top: 6px; justify-content: center; border: 1px dashed #c3cad6; color: var(--te-brand); font-weight: 600; font-size: 13px; }
+    .te-add-main:hover { border-color: var(--te-brand); background: var(--te-brand-soft); color: var(--te-brand); }
+
+    .te-stage { position: relative; display: flex; flex: 1; min-width: 0; align-items: flex-start; justify-content: center; overflow: hidden; padding: 12px 12px 44px;
+      background-color: #f3f4f1; background-image: radial-gradient(#d9dcd5 1px, transparent 1px); background-size: 18px 18px; }
+    .te-frame { flex-shrink: 0; transform-origin: top center; overflow: hidden; border-radius: 12px; background: #fff;
+      box-shadow: 0 0 0 1px rgb(15 18 16 / .08), 0 12px 32px -12px rgb(15 18 16 / .22); }
+    .te-meta { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; height: 26px;
+      padding: 0 12px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 0 0 1px rgb(15 18 16 / .07), 0 2px 8px -2px rgb(15 18 16 / .12);
+      font-size: 11.5px; font-weight: 500; color: var(--color-ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .te-spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #d6e4f8; border-top-color: var(--te-brand); animation: te-rot .7s linear infinite; }
+    @keyframes te-rot { to { transform: rotate(360deg); } }
+
+    .te-panel { display: flex; flex-direction: column; width: 324px; flex-shrink: 0; overflow-y: auto; background: var(--color-card); border-left: 1px solid var(--color-line); }
+    .te-panel-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      padding: 14px 12px 12px 16px; background: var(--color-card); border-bottom: 1px solid var(--color-line); }
+    .te-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--color-ink-muted); }
+    .te-title { margin-top: 2px; font-size: 15.5px; font-weight: 600; line-height: 1.25; color: var(--color-ink); }
+    .te-tools { display: flex; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--color-line); }
+    .te-tools button { display: grid; place-items: center; flex: 1; height: 32px; border-radius: 8px; color: var(--color-ink-soft); transition: background-color .12s, color .12s; }
+    .te-tools button:hover { background: var(--color-hover); color: var(--color-ink); }
+    .te-tools button.is-danger:hover { background: #fdecec; color: #b3261e; }
+    .te-panel-body { padding: 16px; }
+    .te-note { font-size: 12.5px; line-height: 1.45; color: var(--color-ink-soft); }
+    .te-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--color-ink-soft); }
+    .te-link { font-size: 12.5px; font-weight: 600; color: var(--te-brand); }
+    .te-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .te-disc { border-top: 1px solid var(--color-line); }
+    .te-disc:last-of-type { border-bottom: 1px solid var(--color-line); }
+    .te-disc summary { display: flex; align-items: center; gap: 10px; padding: 13px 16px; font-size: 13px; font-weight: 600; color: var(--color-ink);
+      cursor: pointer; list-style: none; }
+    .te-disc summary::-webkit-details-marker { display: none; }
+    .te-disc summary:hover { background: var(--color-hover); }
+    .te-disc summary > svg:first-child { color: var(--color-ink-soft); }
+    .te-chev { color: var(--color-ink-muted); transition: transform .15s; }
+    .te-disc[open] .te-chev { transform: rotate(180deg); }
+    .te-chip { padding: 2px 8px; border-radius: 999px; background: var(--color-canvas); font-size: 11px; font-weight: 500; color: var(--color-ink-soft); }
+    .te-chip.is-live { background: var(--te-brand-soft); color: var(--te-brand); }
+    .te-kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px;
+      background: var(--color-card); font: 600 10.5px/1.4 ui-monospace, monospace; color: var(--color-ink-soft); text-align: center; }
+    @media (max-width: 1365px) { .te-side { width: 256px; } .te-panel { width: 296px; } .te-page { min-width: 220px; } }
+    @media (prefers-reduced-motion: reduce) { .te-dot, .te-spin { animation: none; } }
   `,
 })
 export class TemplateEditorPage {
@@ -485,8 +595,33 @@ export class TemplateEditorPage {
   protected readonly hasShared = computed(() => Object.values(this.schemas()).some((s) => s.shared));
   protected readonly scheduleState = scheduleState;
   protected readonly deviceWidth = computed(() => DEVICES.find((d) => d.id === this.device())!.width);
-  protected readonly scale = computed(() => Math.min(1, (this.stageSize().width - 24) / this.deviceWidth()));
-  protected readonly frameHeight = computed(() => (this.stageSize().height - 24) / this.scale());
+  protected readonly scale = computed(() => Math.min(1, this.stageSize().width / this.deviceWidth()));
+  protected readonly frameHeight = computed(() => this.stageSize().height / this.scale());
+  protected readonly deviceLabel = computed(() => DEVICES.find((d) => d.id === this.device())!.label);
+  protected readonly zoomLabel = computed(() => `${Math.round(this.scale() * 100)}%`);
+  /** The save state as a dot and a short line under the template's name. */
+  protected readonly dotState = computed(() => {
+    const st = this.status();
+    if (st === 'error') return 'error';
+    if (st !== 'saved') return 'busy';
+    return this.unpublished() ? 'draft' : 'live';
+  });
+  protected readonly statusText = computed(() => {
+    switch (this.status()) {
+      case 'saving': return 'Zapisywanie…';
+      case 'pending': return 'Zmiany w toku…';
+      case 'error': return 'Nie zapisano — spróbuj ponownie';
+      default: return this.unpublished() ? 'Szkic zapisany · niewidoczny dla klientów' : 'Opublikowany · wszystko aktualne';
+    }
+  });
+  /** The draft in a new tab, without the editing overlay. */
+  protected readonly previewHref = computed(() => {
+    const u = this.link.hasValue() ? this.link.value() : null;
+    if (!u || !this.origin()) return null;
+    const url = new URL(this.framePath(), this.origin()!);
+    url.searchParams.set('podglad', u.token);
+    return url.toString();
+  });
 
   // ---- preview -------------------------------------------------------------------------------------------------------
   private readonly origin = computed(() => {
@@ -1007,6 +1142,10 @@ export class TemplateEditorPage {
   protected keys(e: KeyboardEvent): void {
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    if (e.key === 'Escape' && !this.adding() && !this.historyOpen() && !this.picking()) {
+      if (this.colorsOpen()) this.colorsOpen.set(false); else if (this.sel()) this.select(null);
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       if (e.shiftKey) this.redo(); else this.undo();

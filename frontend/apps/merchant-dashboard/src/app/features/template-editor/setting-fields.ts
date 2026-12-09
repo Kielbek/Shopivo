@@ -22,14 +22,14 @@ const SOURCES: { value: string; label: string }[] = [
   imports: [ColorFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-4">
+    <div class="space-y-[18px]">
       @for (s of settings(); track s.id) {
         @let v = value(s);
         @let fid = idPrefix() + '-' + s.id;
         <div>
           @switch (s.type) {
             @case ('checkbox') {
-              <label class="flex items-center gap-2.5 text-[13px] font-medium text-ink"><input type="checkbox" class="size-4" [checked]="!!v" (change)="emit(s, $any($event.target).checked)" />{{ s.label }}</label>
+              <label class="flex items-center gap-2.5 text-[13px] font-medium text-ink"><input type="checkbox" class="size-4 accent-[#2e59ae]" [checked]="!!v" (change)="emit(s, $any($event.target).checked)" />{{ s.label }}</label>
             }
             @default {
               <label class="mb-1.5 block text-[12px] font-semibold text-ink-soft" [for]="fid">{{ s.label }}</label>
@@ -46,11 +46,11 @@ const SOURCES: { value: string; label: string }[] = [
                 }
                 @case ('image') {
                   <div class="flex items-center gap-3">
-                    <button type="button" class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-canvas" [attr.aria-label]="'Zmień: ' + s.label" (click)="pickImage.emit(s.id)">
+                    <button type="button" class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-canvas transition-[border-color,box-shadow] hover:border-[#2e59ae] hover:shadow-[0_0_0_3px_#2e59ae1f]" [attr.aria-label]="'Zmień: ' + s.label" (click)="pickImage.emit(s.id)">
                       @if (imageUrl()(v); as url) {<img [src]="url" alt="" class="size-full object-cover" />} @else {<span class="text-[11px] text-ink-muted">Brak</span>}
                     </button>
                     <div class="flex flex-col items-start gap-1 text-[12px]">
-                      <button type="button" class="font-semibold text-primary-strong hover:underline" (click)="pickImage.emit(s.id)">Zmień zdjęcie</button>
+                      <button type="button" class="font-semibold text-[#2e59ae] hover:underline" (click)="pickImage.emit(s.id)">Zmień zdjęcie</button>
                       @if (v !== s.defaultValue && s.defaultValue) {<button type="button" class="text-ink-soft hover:underline" (click)="emit(s, s.defaultValue)">Przywróć zdjęcie szablonu</button>}
                       @if (v) {<button type="button" class="text-ink-soft hover:underline" (click)="emit(s, '')">Bez zdjęcia</button>}
                     </div>
@@ -143,7 +143,7 @@ const SOURCES: { value: string; label: string }[] = [
                     }
                   </ul>
                   <datalist [id]="fid + '-list'">@for (o of links(); track o.value) {<option [value]="o.value">{{ o.label }}</option>}</datalist>
-                  @if (list.length < (s.max ?? 12)) {<button type="button" class="mt-2 text-[12px] font-semibold text-primary-strong hover:underline" (click)="emit(s, addLink(list))">+ Dodaj link</button>}
+                  @if (list.length < (s.max ?? 12)) {<button type="button" class="mt-2 text-[12px] font-semibold text-[#2e59ae] hover:underline" (click)="emit(s, addLink(list))">+ Dodaj link</button>}
                 }
               }
             }

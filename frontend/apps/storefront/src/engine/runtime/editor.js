@@ -34,21 +34,22 @@
   layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483000';
   const style = document.createElement('style');
   style.textContent = `
-    [data-shop-editor] .box{position:fixed;border:2px solid #6d5dfc;border-radius:4px;transition:all .08s}
-    [data-shop-editor] .box.hover{border-style:dashed;border-color:#6d5dfc99}
-    [data-shop-editor] .box.block{border-color:#f59e0b}
-    [data-shop-editor] .tag{position:absolute;left:-2px;top:-26px;display:flex;gap:2px;align-items:center;pointer-events:auto;
-      font:600 12px/1 system-ui,sans-serif;color:#fff;background:#6d5dfc;border-radius:6px 6px 0 0;padding:0 0 0 8px;height:24px;white-space:nowrap}
-    [data-shop-editor] .box.block .tag{background:#f59e0b}
-    [data-shop-editor] .box.below .tag{top:auto;bottom:-26px;border-radius:0 0 6px 6px}
-    [data-shop-editor] .tag button{all:unset;cursor:pointer;width:24px;height:24px;display:grid;place-items:center;font-size:13px}
-    [data-shop-editor] .tag button:hover{background:#ffffff33}
-    [data-shop-editor] .tag button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
-    [data-shop-editor] .tag .name{margin-right:6px}
+    [data-shop-editor] .box{position:fixed;border:2px solid #2e59ae;border-radius:6px;transition:all .08s;box-shadow:0 0 0 4px #2e59ae14}
+    [data-shop-editor] .box.hover{border:1.5px dashed #548ae3;box-shadow:none}
+    [data-shop-editor] .box.block{border-color:#0e8a7d;box-shadow:0 0 0 4px #0e8a7d14}
+    [data-shop-editor] .tag{position:absolute;left:-2px;top:-30px;display:flex;gap:1px;align-items:center;pointer-events:auto;
+      font:600 11.5px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;color:#fff;background:#2e59ae;border-radius:7px;padding:0 3px 0 9px;height:26px;
+      white-space:nowrap;box-shadow:0 4px 12px -4px #0f172a59}
+    [data-shop-editor] .box.block .tag{background:#0e8a7d}
+    [data-shop-editor] .box.below .tag{top:auto;bottom:-30px}
+    [data-shop-editor] .tag button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:12px}
+    [data-shop-editor] .tag button:hover{background:#ffffff2e}
+    [data-shop-editor] .tag button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+    [data-shop-editor] .tag .name{margin-right:6px;padding-right:8px;border-right:1px solid #ffffff40}
     [data-shop-edit-type="text"],[data-shop-edit-type="textarea"]{cursor:text}
-    [data-shop-edit-type="text"]:hover,[data-shop-edit-type="textarea"]:hover{outline:1px dashed #6d5dfc;outline-offset:2px}
+    [data-shop-edit-type="text"]:hover,[data-shop-edit-type="textarea"]:hover{outline:1px dashed #548ae3;outline-offset:2px}
     [data-shop-edit-type="image"]{cursor:pointer}
-    [contenteditable]:focus{outline:2px solid #6d5dfc!important;outline-offset:3px}
+    [contenteditable]:focus{outline:2px solid #2e59ae!important;outline-offset:3px}
   `;
   document.head.append(style);
   document.body.append(layer);
