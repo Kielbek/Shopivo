@@ -22,6 +22,24 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: pełnoekranowa oferta po wygaśnięciu subskrypcji (2026-12-10)
+
+Panel nie jest blokowany — po wygaśnięciu (lub zakończeniu) subskrypcji działa jak dotąd w trybie tylko do odczytu
+(dane, eksporty i płatność dostępne), a sklep jest niedostępny dla klientów. Nowość: przy wejściu do takiego sklepu
+pokazuje się pełnoekranowe okno `sv-subscription-offer` (`features/store/subscription-offer.ts`):
+- powód („Subskrypcja wygasła” / „Okres próbny się zakończył” / „Subskrypcja zakończona”), nazwa sklepu i informacja,
+  że dane są zachowane, a sklep wraca od razu po opłaceniu;
+- prawdziwe plany z `GET /api/v1/plans` z przełącznikiem miesięcznie/rocznie, wyróżniony dotychczasowy plan;
+- „Wybierz {plan}” prowadzi do `subskrypcja?plan=KOD&okres=MONTH|YEAR`, gdzie od razu otwiera się okno płatności tego
+  planu (parametry są potem usuwane z adresu);
+- osoba bez uprawnienia `BILLING_MANAGE` widzi informację, że płaci właściciel; gdy płatności online są niedostępne —
+  komunikat zamiast przycisków;
+- × w prawym górnym rogu, Escape lub „Przeglądaj panel w trybie tylko do odczytu” zamykają okno do końca sesji
+  przeglądarki (sessionStorage, osobno dla każdego sklepu); na stronie Subskrypcja okno się nie pokazuje; baner
+  „tylko do odczytu” zostaje nad stronami.
+- Testy: panel 107/107 (nowy `subscription-offer.spec.ts`), build panelu przechodzi; wygląd sprawdzony na zrzutach
+  (komputer i telefon, tymczasowa trasa usunięta).
+
 ## Dokumenty prawne platformy Sklepo (2026-12-10)
 
 Strona Sklepo ma cztery dokumenty prawne pod własnymi adresami, w czarnym układzie strony (okruszki, tytuł, wersja,

@@ -380,6 +380,10 @@ export class SubscriptionPage implements OnInit {
 
   /** Set by the payment operator's return redirect (`?platnosc=<chargeId>`). */
   readonly platnosc = input<string>();
+  /** Plan picked in the full-screen offer (`?plan=<code>&okres=MONTH|YEAR`): its checkout opens right away. */
+  readonly plan = input<string>();
+  readonly okres = input<string>();
+  private preselected = false;
 
   protected readonly statusLabels = SUBSCRIPTION_STATUS_LABELS;
   protected readonly statusTone = STATUS_TONE;
@@ -451,7 +455,18 @@ export class SubscriptionPage implements OnInit {
     // Default the interval toggle to the current one.
     effect(() => {
       const s = this.sub.value();
-      if (s?.interval) this.interval.set(s.interval);
+      if (s?.interval && !this.plan()) this.interval.set(s.interval);
+    });
+    effect(() => {
+      const code = this.plan(), s = this.sub.value(), p = this.plans.value();
+      if (!code || this.preselected || !s || !p) return;
+      this.preselected = true;
+      const interval = this.okres() === 'YEAR' ? 'YEAR' : 'MONTH';
+      this.interval.set(interval);
+      const plan = p.plans.find((x) => x.code === code);
+      const price = plan?.prices.find((x) => x.interval === interval);
+      if (plan && price && this.canManage && s.paymentsAvailable && this.actionFor(plan) === 'checkout') this.openCheckout(plan, price);
+      void this.router.navigate([], { queryParams: { plan: null, okres: null }, queryParamsHandling: 'merge', replaceUrl: true });
     });
     effect(() => {
       const s = this.sub.value();

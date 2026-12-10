@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -11,6 +11,7 @@ import {
 } from '@shopivo/shared-ui';
 import { BackIconComponent } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
+import { SubscriptionOffer } from './subscription-offer';
 import { StoreContext } from './store-context';
 
 export type MerchantNavItem = Omit<NavItem, 'children'> & { path?: string; permission?: StorePermission; children?: MerchantNavItem[] };
@@ -88,7 +89,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 @Component({
   selector: 'sv-store-shell',
   imports: [BackIconComponent, NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
-    MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner],
+    MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner, SubscriptionOffer],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -213,6 +214,10 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
         }
         <router-outlet />
       </sv-app-shell>
+      @if (showOffer(); as sub) {
+        <sv-subscription-offer [subscription]="sub" [storeName]="ctx.store()?.name ?? ''" [subscriptionLink]="[...base(), 'subskrypcja']"
+          [canManage]="ctx.can('BILLING_MANAGE')" (closed)="dismissOffer()" (chosen)="dismissOffer()" />
+      }
     }
   `,
 })
@@ -234,6 +239,19 @@ export class StoreShell {
   private readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)),
     { initialValue: this.router.url });
   protected readonly onSubscriptionPage = computed(() => this.url().split('?')[0].endsWith('/subskrypcja'));
+  /** Stores whose offer was closed in this browser session (it comes back in the next one). */
+  private readonly offerClosed = signal<ReadonlySet<string>>(readOfferClosed());
+  /** A read-only store (subscription ended) opens with the full-screen offer, except on the subscription page itself. */
+  protected readonly showOffer = computed(() => {
+    const sub = this.ctx.subscription();
+    return sub?.access === 'READ_ONLY' && !this.onSubscriptionPage() && !this.offerClosed().has(this.tenantId()) ? sub : null;
+  });
+
+  protected dismissOffer(): void {
+    const next = new Set(this.offerClosed()).add(this.tenantId());
+    this.offerClosed.set(next);
+    try { sessionStorage.setItem(OFFER_KEY, JSON.stringify([...next])); } catch { /* storage unavailable: closed until reload */ }
+  }
   private readonly path = computed(() => this.url().split('?')[0].split('#')[0].replace(/^\/sklep\/[^/]+\/?/, ''));
   /** Settings area: any of its sections (and sub-pages, e.g. ustawienia/firma). */
   protected readonly inSettings = computed(() => SETTINGS_PATHS.some((p) => this.path() === p || this.path().startsWith(p + '/')));
@@ -274,5 +292,16 @@ export class StoreShell {
   async logout(): Promise<void> {
     await this.session.logout();
     await this.router.navigate(['/logowanie']);
+  }
+}
+
+const OFFER_KEY = 'sv-subscription-offer-closed';
+
+function readOfferClosed(): ReadonlySet<string> {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(OFFER_KEY) ?? '[]');
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
   }
 }
