@@ -1,6 +1,7 @@
 package pl.shopivo.contact;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.util.HashMap;
@@ -24,26 +25,31 @@ class ContactIT extends IntegrationTest {
     }
 
     private static Map<String, Object> message(String email, String text) {
-        Map<String, Object> m = new HashMap<>(Map.of("name", "Anna\r\nBcc: zly@example.com Nowak", "email", email, "topic", "MIGRATION", "message", text));
-        return m;
+        return message("Jan Kowalski", email, text);
+    }
+
+    private static Map<String, Object> message(String name, String email, String text) {
+        return new HashMap<>(Map.of("name", name, "email", email, "topic", "MIGRATION", "message", text));
     }
 
     @Test
     void storedForStaffAndForwardedWithReplyTo() throws Exception {
         String email = uniqueEmail("kontakt");
-        assertThat(send("203.0.113.10", message(email, "Chcę przenieść sklep z innej platformy."), false)).isEqualTo(403);
-        assertThat(send("203.0.113.10", message("nie-mail", "Chcę przenieść sklep z innej platformy."), true)).isEqualTo(422);
-        assertThat(send("203.0.113.10", message(email, "Za krótko"), true)).isEqualTo(422);
-        assertThat(send("203.0.113.10", message(email.toUpperCase(), "Chcę przenieść sklep z innej platformy.\nMam 300 produktów."), true)).isEqualTo(202);
+        // The sender's name tries to inject a header; it also tells this message apart from the other tests' ones
+        String name = "Anna\r\nBcc: zly@example.com Nowak";
+        assertThat(send("203.0.113.10", message(name, email, "Chcę przenieść sklep z innej platformy."), false)).isEqualTo(403);
+        assertThat(send("203.0.113.10", message(name, "nie-mail", "Chcę przenieść sklep z innej platformy."), true)).isEqualTo(422);
+        assertThat(send("203.0.113.10", message(name, email, "Za krótko"), true)).isEqualTo(422);
+        assertThat(send("203.0.113.10", message(name, email.toUpperCase(), "Chcę przenieść sklep z innej platformy.\nMam 300 produktów."), true)).isEqualTo(202);
 
-        EmailMessage mail = emails.awaitEmail("kontakt@shopivo.test", "Migracja sklepu");
+        EmailMessage mail = emails.awaitEmail("kontakt@shopivo.test", "Anna Bcc: zly@example.com Nowak");
         assertThat(mail.subject()).doesNotContain("\n").doesNotContain("\r").contains("Anna Bcc: zly@example.com Nowak");
         assertThat(mail.replyTo()).isEqualTo(email.toLowerCase());
         assertThat(mail.textBody()).contains("Mam 300 produktów.").contains("https://admin.shopivo.test/wiadomosci");
 
         // A bot filling the hidden field is answered like a person, but nothing is stored or sent
         String botEmail = uniqueEmail("bot");
-        Map<String, Object> bot = message(botEmail, "Kup tanie linki SEO, najlepsza oferta!");
+        Map<String, Object> bot = message(name, botEmail, "Kup tanie linki SEO, najlepsza oferta!");
         bot.put("website", "https://spam.example");
         assertThat(send("203.0.113.11", bot, true)).isEqualTo(202);
 
@@ -76,5 +82,18 @@ class ContactIT extends IntegrationTest {
             assertThat(send("203.0.113.40", message(uniqueEmail("ip" + i), "Pytanie z jednego adresu."), true)).isEqualTo(202);
         }
         assertThat(send("203.0.113.40", message(uniqueEmail("ip-x"), "Szóste pytanie z adresu."), true)).isEqualTo(429);
+    }
+
+    /** The legal pages of the platform read who runs it from configuration; missing values stay empty, never invented. */
+    @Test
+    void operatorDataIsPublicAndComesFromConfiguration() throws Exception {
+        var response = mvc.perform(get("/api/v1/legal/operator")).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        var json = jsonMapper.readTree(response.getContentAsString());
+        assertThat(json.get("name").asString()).isEqualTo("Sklepo Test sp. z o.o.");
+        assertThat(json.get("email").asString()).isEqualTo("prawne@shopivo.test");
+        assertThat(json.get("address").isNull()).isTrue();
+        assertThat(json.get("taxId").isNull()).isTrue();
+        assertThat(json.get("hostingProvider").isNull()).isTrue();
     }
 }

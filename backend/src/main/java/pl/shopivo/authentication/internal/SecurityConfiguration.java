@@ -119,7 +119,7 @@ class SecurityConfiguration {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/oauth/carriers/*/callback", "/api/v1/oauth/allegro/callback").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/media/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/theme-assets/**").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/plans", "/api/v1/stores/config").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/plans", "/api/v1/stores/config", "/api/v1/legal/operator").permitAll()
                         .requestMatchers("/api/v1/contact").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/blog", "/api/v1/blog/*").permitAll()
                         .requestMatchers("/api/docs/**", "/api/swagger-ui/**", "/api/swagger-ui.html").permitAll()

@@ -6,6 +6,9 @@
  * at /_sklepo/ by both apps).
  */
 import { Inline, parseRichText } from '@shopivo/shared-models';
+import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_VERSION_LABEL, LegalSlug, PlatformOperator, legalDoc, legalMarkdown } from './legal';
+
+export * from './legal';
 
 export interface PriceView { interval: 'MONTH' | 'YEAR'; currency: string; amountMinor: number; monthlyAmountMinor: number; }
 export interface PlanView { code: string; name: string; description: string | null; trialDays: number; prices: PriceView[]; entitlements: Record<string, string>; }
@@ -274,6 +277,8 @@ export interface LandingData {
   panelUrl: string;
   /** A merchant with a panel session: the header leads to the panel instead of sign-in. */
   signedIn?: boolean;
+  /** Who runs the platform (GET /api/v1/legal/operator), for the legal documents; missing values are marked there. */
+  operator?: PlatformOperator | null;
 }
 
 const WALL_LOGOS: { name: string; icon: string }[] = [
@@ -378,7 +383,6 @@ export function landingBody(d: LandingData): string {
 ${blackFooter(d, 'home')}</div></div>`;
 }
 
-/** The footer of the black pages: a call to action and links to pages that exist (no socials, no legal pages yet). */
 /**
  * The black pages' header, as in the "sklepo v18" design: two menus ("Sklep internetowy", "Możliwości"), templates,
  * blog, pricing and contact, then sign-in and the free trial. Below 1200 px a "Menu" button opens a full-screen list.
@@ -460,6 +464,7 @@ function megaFeatures(d: LandingData, s: string): string {
     <div class="v-mega-bottom"><h3>Rozwijaj swój biznes</h3><a href="${i}">Integracje<small>Połącz potrzebne narzędzia</small></a><a href="/cennik">Cennik<small>Znajdź odpowiedni pakiet</small></a><a href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}<small>Zacznij tworzyć swój sklep</small></a></div></div>`;
 }
 
+/** The footer of the black pages: a call to action, links to pages that exist and the platform's legal documents (no socials). */
 function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
@@ -473,14 +478,14 @@ function blackFooter(d: LandingData, page: LandingPage): string {
     <nav class="v-sf-column" aria-label="Wiedza i pomoc"><h3>Wiedza i pomoc</h3><a href="/blog">Blog</a><a href="/faq">Centrum pomocy</a><a href="/kontakt">Kontakt</a><a href="/faq#start">Najczęstsze pytania</a></nav>
     <nav class="v-sf-column" aria-label="Konto"><h3>Sklepo</h3>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="${panel}/rejestracja">Załóż sklep <span aria-hidden="true">↗</span></a></nav>
   </div>
-  <div class="v-sf-bottom"><span>© ${new Date().getFullYear()} Sklepo. Wszelkie prawa zastrzeżone.</span><a class="v-sf-top" href="#top">Wróć na górę <span aria-hidden="true">↑</span></a></div>
+  <div class="v-sf-bottom"><span>© ${new Date().getFullYear()} Sklepo. Wszelkie prawa zastrzeżone.</span><nav class="v-sf-legal" aria-label="Dokumenty prawne">${LEGAL_DOCS.map((l) => `<a href="/${l.slug}"${l.slug === page ? ' aria-current="page"' : ''}>${esc(l.title)}</a>`).join('')}</nav><a class="v-sf-top" href="#top">Wróć na górę <span aria-hidden="true">↑</span></a></div>
 </div></footer>`;
 }
 
 // ---------------------------------------------------------------------------------------------- shared parts
 
 /** The site's pages. On the home page section links stay "#…"; on the others they lead back to "/#…". */
-export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'faq';
+export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'faq' | LegalSlug;
 
 /** Title and description of each sub-page (the home page has LANDING_TITLE / LANDING_DESCRIPTION). */
 export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title: string; description: string }> = {
@@ -494,7 +499,15 @@ export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title
     description: 'Odpowiedzi na pytania o Sklepo: zakładanie sklepu, szablony, produkty, płatności, wysyłki, marketing, SEO, przepisy i plany.' },
   kontakt: { title: 'Kontakt — porozmawiajmy o Twoim sklepie | Sklepo',
     description: 'Napisz do zespołu Sklepo: pytania o ofertę i plany, pomoc techniczna oraz przeniesienie sklepu z innej platformy.' },
+  ...(Object.fromEntries(LEGAL_DOCS.map((l) => [l.slug, l.meta])) as Record<LegalSlug, { title: string; description: string }>),
 };
+
+/** The platform's legal documents as pages of the site (paths equal to their slugs). */
+export const LEGAL_PAGES: LegalSlug[] = LEGAL_DOCS.map((l) => l.slug);
+
+export function isLegalPage(page: string): page is LegalSlug {
+  return !!legalDoc(page);
+}
 
 function trialDays(d: LandingData): number {
   return d.plans?.plans.reduce((m, p) => Math.max(m, p.trialDays), 0) ?? 0;
@@ -684,6 +697,33 @@ export function faqBody(d: LandingData): string {
 <div class="v-fq-end"><div><h2>Chcesz dowiedzieć się więcej?</h2><p>Poradniki o zakładaniu sklepu, kosztach, SEO, marketingu i sprzedaży w konkretnych branżach.</p></div><a class="v-cta" href="/blog">Przejdź do bloga ${ARROW}</a></div>
 </div></main>
 ${blackFooter(d, 'faq')}</div></div>`;
+}
+
+// ---------------------------------------------------------------------------------------------- legal documents
+
+/**
+ * A legal document of the platform (black, like the help centre): breadcrumbs, title and version, the list of documents
+ * and the sections of this one on the side, the text. Details of the operator that are not configured stay visible as
+ * "[uzupełnij: …]" markers, with a note above the text, so an incomplete document never looks finished.
+ */
+export function legalBody(d: LandingData, slug: LegalSlug): string {
+  const doc = legalDoc(slug)!;
+  const { html, toc } = articleHtml(legalMarkdown(slug, d.operator));
+  const text = html.replace(/\[uzupełnij: ([^\]]+)\]/g, '<mark class="v-lg-missing" title="Do uzupełnienia">$1</mark>');
+  const incomplete = text !== html;
+  return `<div class="v15" id="top">${blackHeader(d, slug)}<div class="vx">
+<main id="main" class="v-faq-main v-legal-main"><div class="v-fq-wrap">
+<nav class="v-fq-crumb" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><span>Dokumenty prawne</span><span aria-hidden="true">/</span><span aria-current="page">${esc(doc.title)}</span></nav>
+<header class="v-lg-head"><div><span class="v-lg-kicker">Dokumenty prawne Sklepo</span><h1>${esc(doc.title)}</h1><p>${esc(doc.lead)}</p></div>
+  <dl class="v-lg-facts"><div><dt>Wersja</dt><dd>${LEGAL_VERSION}</dd></div><div><dt>Data wersji</dt><dd>${LEGAL_VERSION_LABEL}</dd></div><div><dt>Dotyczy</dt><dd>${slug === 'umowa-powierzenia' ? 'sprzedawców i klientów ich sklepów' : 'strony i panelu Sklepo'}</dd></div></dl></header>
+<div class="v-lg-layout">
+  <aside class="v-lg-aside"><span class="v-fq-aside-label">Dokumenty</span><nav class="v-fq-cats v-lg-docs" aria-label="Dokumenty prawne">${LEGAL_DOCS.map((l) => `<a href="/${l.slug}"${l.slug === slug ? ' aria-current="page"' : ''}><span>${esc(l.title)}</span></a>`).join('')}</nav>
+    ${toc.length ? `<div class="v-lg-toc"><span class="v-fq-aside-label">W tym dokumencie</span><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol></div>` : ''}
+    <div class="v-fq-aside-note"><p>Masz pytanie do dokumentu?</p><a href="/kontakt?temat=SUPPORT#formularz">Napisz do nas ${ARROW}</a></div></aside>
+  <article class="v-bl-prose v-lg-prose">${incomplete ? '<p class="v-lg-notice" role="note"><strong>Wersja robocza.</strong> Dokument czeka na uzupełnienie danych operatora platformy — brakujące miejsca są wyróżnione.</p>' : ''}${text}</article>
+</div>
+</div></main>
+${blackFooter(d, slug)}</div></div>`;
 }
 
 /** The blog's search (the panel; the platform domain runs the same in landing.js): looks through every page of the

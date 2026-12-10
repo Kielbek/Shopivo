@@ -5,6 +5,7 @@ import express from 'express';
 import {
   Article, ArticleSummary, ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingData, LandingPage, PAGE_META, PlansResponse,
   articleBody, articleJsonLd, blogPageCount, blogPageOf, BLOG_CATEGORIES, articleMissingBody, blogBody, contactBody, faqBody, faqJsonLd, landingBody, pricingBody, templatesBody,
+  LEGAL_PAGES, PlatformOperator, isLegalPage, legalBody,
 } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 
@@ -69,6 +70,20 @@ export function platformLanding(options: LandingOptions) {
     return contactConfig.siteKey;
   }
 
+  let operator: { at: number; data: PlatformOperator | null } = { at: 0, data: null };
+  /** Who runs the platform, for its legal documents (configuration on the backend; missing values are marked on the page). */
+  async function loadOperator(): Promise<PlatformOperator | null> {
+    if (operator.at && Date.now() - operator.at < PLANS_TTL_MS) return operator.data;
+    try {
+      const r = await fetch(`${options.apiOrigin}/api/v1/legal/operator`, { signal: AbortSignal.timeout(3_000) });
+      if (!r.ok) throw new Error(String(r.status));
+      operator = { at: Date.now(), data: (await r.json()) as PlatformOperator };
+    } catch {
+      operator = { at: Date.now() - PLANS_TTL_MS + 30_000, data: operator.data };
+    }
+    return operator.data;
+  }
+
   let articles: { at: number; data: ArticleSummary[] | null } = { at: 0, data: null };
   async function loadArticles(): Promise<ArticleSummary[] | null> {
     if (articles.at && Date.now() - articles.at < ARTICLES_TTL_MS) return articles.data;
@@ -95,8 +110,9 @@ export function platformLanding(options: LandingOptions) {
     }
   }
 
-  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt', '/szablony': 'szablony', '/blog': 'blog', '/faq': 'faq' };
-  router.get(['/', '/cennik', '/kontakt', '/szablony', '/blog', '/faq', '/blog/:slug'], (req, res, next) => {
+  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt', '/szablony': 'szablony', '/blog': 'blog', '/faq': 'faq',
+    ...Object.fromEntries(LEGAL_PAGES.map((p) => [`/${p}`, p])) };
+  router.get([...Object.keys(pages), '/blog/:slug'], (req, res, next) => {
     if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
     void (async () => {
       try {
@@ -120,7 +136,8 @@ export function platformLanding(options: LandingOptions) {
         } else {
           const page = pages[req.path] ?? 'home';
           html = renderLanding({ ...base, page, topic: q('temat'), filter: q('branza'), category: q('kategoria'), pageNo: q('strona'),
-            articles: page === 'blog' ? await loadArticles() : null, captchaSiteKey: page === 'kontakt' ? await captchaSiteKey() : null });
+            articles: page === 'blog' ? await loadArticles() : null, captchaSiteKey: page === 'kontakt' ? await captchaSiteKey() : null,
+            operator: isLegalPage(page) ? await loadOperator() : null });
         }
         res.status(status).setHeader('Cache-Control', 'private, no-cache');
         res.type('html').send(html);
@@ -227,7 +244,7 @@ export type RenderInput = LandingData & {
 export function platformSitemap(origin: string, articles: ArticleSummary[]): string {
   const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const day = (iso: string | null | undefined) => (iso ? `<lastmod>${iso.slice(0, 10)}</lastmod>` : '');
-  const urls = ['/', '/cennik', '/szablony', '/blog', '/faq', '/kontakt'].map((p) => `<url><loc>${x(origin + p)}</loc></url>`)
+  const urls = ['/', '/cennik', '/szablony', '/blog', '/faq', '/kontakt', ...LEGAL_PAGES.map((p) => `/${p}`)].map((p) => `<url><loc>${x(origin + p)}</loc></url>`)
     .concat(articles.map((a) => `<url><loc>${x(`${origin}/blog/${a.slug}`)}</loc>${day(a.updatedAt ?? a.publishedAt)}</url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
 }
@@ -249,6 +266,7 @@ export function renderLanding(d: RenderInput): string {
     : page === 'kontakt' ? contactBody(d as ContactPageData)
       : page === 'szablony' ? templatesBody(d)
         : page === 'faq' ? faqBody(d)
+        : isLegalPage(page) ? legalBody(d, page)
         : page === 'blog' ? blogBody({ ...d, articles: d.articles ?? null, page: d.pageNo })
           : page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: d.others ?? [] }) : articleMissingBody(d))
             : landingBody(d);

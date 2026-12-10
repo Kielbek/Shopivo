@@ -1,6 +1,6 @@
 # Shopivo — postęp prac
 
-Ostatnia aktualizacja: 2026-12-09 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
+Ostatnia aktualizacja: 2026-12-10 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
 
 ## Wyniki testów (rzeczywiście uruchomione)
 
@@ -21,6 +21,30 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 | Ręczny przepływ E2E Fazy 3 (Playwright, poza repo) | kategorie i marka → produkt z 3 wariantami w edytorze → obniżka z Omnibusem → korekta magazynu i historia → wysyłka i płatności w ustawieniach → zamówienie przez API storefrontu → opłacenie, wysyłka z numerem, notatka → zamówienie ręczne → karta klienta; widoki mobilne bez poziomego przewijania, 0 błędów konsoli | ✔ |
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
+
+## Dokumenty prawne platformy Sklepo (2026-12-10)
+
+Strona Sklepo ma cztery dokumenty prawne pod własnymi adresami, w czarnym układzie strony (okruszki, tytuł, wersja,
+lista dokumentów i spis treści z boku, osobny styl wydruku): `/regulamin`, `/polityka-prywatnosci`, `/cookies`,
+`/umowa-powierzenia` (treść: `libs/landing/src/legal.ts`, widok: `legalBody` w `libs/landing/src/index.ts`).
+- **Treść zgodna z działaniem platformy:** okres próbny bez automatycznego przejścia w płatny plan, ceny netto + VAT,
+  zmiana planu (wyższy od razu z dopłatą, niższy od końca okresu), anulowanie do końca opłaconego okresu, 7 dni karencji,
+  potem panel tylko do odczytu i sklep niedostępny z zachowaniem danych; role w zespole; Sklepo jako administrator danych
+  sprzedawców i podmiot przetwarzający dane klientów sklepów (art. 28 RODO); retencja: niepotwierdzone konta 30 dni,
+  dziennik zdarzeń 2 lata, sesje 12 h / 7 dni / maks. 30 dni; środki bezpieczeństwa, które naprawdę są (Argon2,
+  szyfrowanie kluczy integracji, 2FA, limity, dziennik zdarzeń, zdjęcia bez EXIF).
+- **Cookies:** tylko te, które platforma ustawia: `__Host-shopivo_session`, `__Host-XSRF-TOKEN` (oba HttpOnly),
+  Cloudflare Turnstile przy formularzu kontaktowym i `sv-overview-period` w localStorage panelu. Brak cookies
+  analitycznych i reklamowych, więc bez okna zgody.
+- **Dane operatora tylko z konfiguracji:** `shopivo.operator.*` (zmienne `SHOPIVO_OPERATOR_*`, patrz DEPLOYMENT.md) →
+  publiczne `GET /api/v1/legal/operator` (backend, moduł contact) → SSR i panel. Brakująca wartość jest widoczna jako
+  żółte „Uzupełnij: …”, a nad tekstem stoi „Wersja robocza”. Obecnie dane operatora i dostawców **nie są ustawione**.
+- **Linki:** w stopce każdej strony Sklepo, w mapie witryny, a przy rejestracji w panelu checkbox prowadzi do
+  Regulaminu, Umowy powierzenia i Polityki prywatności (także notka przy „Zarejestruj się przez Google”).
+- **Do zrobienia przed startem:** uzupełnić dane firmy i dostawców; teksty wymagają przeglądu prawnika.
+- Testy: storefront 52/52 (nowy test dokumentów: dane z konfiguracji, znaczniki braków, escapowanie, tylko prawdziwe
+  cookies, mapa witryny), panel 104/104, `ContactIT` 3/3 (nowy test endpointu; naprawiona niestabilność — test
+  dopasowywał e-mail z innego testu o tym samym temacie). Buildy storefront i panelu przechodzą.
 
 ## Panel: okna „Zaproś osobę do zespołu” i „Nowy sposób dostawy” (2026-12-09)
 

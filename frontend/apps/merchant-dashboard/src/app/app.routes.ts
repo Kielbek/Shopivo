@@ -18,6 +18,10 @@ export const routes: Routes = [
   { path: 'faq', data: { page: 'faq' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'blog', data: { page: 'blog' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'blog/:slug', data: { page: 'artykul' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'regulamin', data: { page: 'regulamin' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'polityka-prywatnosci', data: { page: 'polityka-prywatnosci' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'cookies', data: { page: 'cookies' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  { path: 'umowa-powierzenia', data: { page: 'umowa-powierzenia' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   { path: 'start', canActivate: [authGuard, startRedirect], children: [] },
   {
     path: '',

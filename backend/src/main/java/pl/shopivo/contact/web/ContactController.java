@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -34,10 +35,36 @@ class ContactController {
     private final RateLimiter rateLimiter;
     private final Captcha captcha;
 
-    ContactController(ContactMessages messages, RateLimiter rateLimiter, Captcha captcha) {
+    private final Operator operator;
+
+    ContactController(ContactMessages messages, RateLimiter rateLimiter, Captcha captcha,
+            @Value("${shopivo.operator.name:}") String name, @Value("${shopivo.operator.address:}") String address,
+            @Value("${shopivo.operator.tax-id:}") String taxId, @Value("${shopivo.operator.registry:}") String registry,
+            @Value("${shopivo.operator.email:}") String email, @Value("${shopivo.operator.hosting-provider:}") String hostingProvider,
+            @Value("${shopivo.operator.mail-provider:}") String mailProvider) {
         this.messages = messages;
         this.rateLimiter = rateLimiter;
         this.captcha = captcha;
+        this.operator = new Operator(blank(name), blank(address), blank(taxId), blank(registry), blank(email),
+                blank(hostingProvider), blank(mailProvider));
+    }
+
+    private static String blank(String v) {
+        return v == null || v.isBlank() ? null : v.strip();
+    }
+
+    /**
+     * Who runs the platform and the providers it entrusts data to (hosting, e-mail delivery), for its terms, privacy and
+     * cookie policies and the data processing agreement. Comes from
+     * configuration only ({@code shopivo.operator.*}); a missing value is {@code null} and the pages show it as missing.
+     */
+    record Operator(String name, String address, String taxId, String registry, String email, String hostingProvider,
+            String mailProvider) {
+    }
+
+    @GetMapping("/api/v1/legal/operator")
+    ResponseEntity<Operator> operator() {
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5))).body(operator);
     }
 
     /** {@code website} is a honeypot: hidden from people, filled in by bots. */

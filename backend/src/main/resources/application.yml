@@ -128,6 +128,16 @@ shopivo:
   # Where messages from the contact form on Sklepo's website are forwarded (empty: only the admin panel shows them).
   contact:
     recipient: ${SHOPIVO_CONTACT_EMAIL:}
+  # The company running the platform, shown in its terms, privacy and cookie policies (empty: the pages mark it as missing).
+  operator:
+    name: ${SHOPIVO_OPERATOR_NAME:}
+    address: ${SHOPIVO_OPERATOR_ADDRESS:}
+    tax-id: ${SHOPIVO_OPERATOR_TAX_ID:}
+    registry: ${SHOPIVO_OPERATOR_REGISTRY:}
+    email: ${SHOPIVO_OPERATOR_EMAIL:}
+    # Subprocessors named in the privacy policy and the data processing agreement, e.g. "Google Cloud EMEA Ltd. — region europe-central2 (Warszawa)".
+    hosting-provider: ${SHOPIVO_OPERATOR_HOSTING_PROVIDER:}
+    mail-provider: ${SHOPIVO_OPERATOR_MAIL_PROVIDER:}
   security:
     cookie-secure: ${SHOPIVO_COOKIE_SECURE:true}
     require-platform-staff-mfa: ${SHOPIVO_REQUIRE_STAFF_MFA:true}

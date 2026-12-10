@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, blogBody, contactBody, contactMessage, startContact, faqBody, filterBlog, landingBody, pricingBody, startFaq, startMotion, startTemplates, templatesBody, trackReading,
+  articleMissingBody, isLegalPage, legalBody, PlatformOperator, blogBody, contactBody, contactMessage, startContact, faqBody, filterBlog, landingBody, pricingBody, startFaq, startMotion, startTemplates, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -29,7 +29,7 @@ interface Turnstile {
   encapsulation: ViewEncapsulation.ShadowDom,
   styleUrls: ['../../../../../../libs/landing/src/landing.css', '../../../../../../libs/landing/src/landing-nav.css', '../../../../../../libs/landing/src/landing-sections.css'],
   host: { '(click)': 'onClick($event)', '(input)': 'onInput($event)' },
-  template: `@if (!plans.isLoading() && !contact.isLoading() && !articles.isLoading() && !article.isLoading() && !platform.isLoading()) {<div [innerHTML]="html()"></div>}`,
+  template: `@if (!plans.isLoading() && !contact.isLoading() && !articles.isLoading() && !article.isLoading() && !platform.isLoading() && !operator.isLoading()) {<div [innerHTML]="html()"></div>}`,
 })
 export class HomePage {
   private readonly http = inject(HttpClient);
@@ -52,6 +52,11 @@ export class HomePage {
 
   protected readonly plans = rxResource({
     stream: () => this.http.get<PlansResponse>('/api/v1/plans').pipe(catchError(() => of(null))),
+  });
+  /** Who runs the platform, for the legal documents (missing values are marked on the page). */
+  protected readonly operator = rxResource({
+    stream: () => !isLegalPage(this.page) ? of(null)
+      : this.http.get<PlatformOperator>('/api/v1/legal/operator').pipe(catchError(() => of(null))),
   });
   protected readonly contact = rxResource({
     stream: () => this.page !== 'kontakt' ? of(null)
@@ -89,6 +94,7 @@ export class HomePage {
       : this.page === 'kontakt' ? contactBody({ ...d, topic: q.get('temat'), captchaSiteKey: this.contact.value()?.captchaSiteKey ?? null })
         : this.page === 'szablony' ? templatesBody({ ...d, filter: q.get('branza'), demoUrl: this.demoUrl() })
           : this.page === 'faq' ? faqBody(d)
+          : isLegalPage(this.page) ? legalBody({ ...d, operator: this.operator.value() ?? null }, this.page)
           : this.page === 'blog' ? blogBody({ ...d, articles: this.articles.value() ?? null, category: q.get('kategoria'), page: q.get('strona') })
             : this.page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: this.articles.value() ?? [] }) : articleMissingBody(d))
               : landingBody(d);

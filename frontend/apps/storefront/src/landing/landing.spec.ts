@@ -60,8 +60,9 @@ describe('platform landing page', () => {
     expect(html).not.toMatch(/planowanych|przykładow/i);
     // Every image the page uses is in the assets
     for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|v18|brands|integrations|klienci)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
-    // Only pages and sections that exist: no about-us, help-centre or legal pages, no social profiles
-    expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|polityka-cookies|o-nas|dokumentacja)"/);
+    // Only pages and sections that exist: no about-us or documentation pages, no social profiles; the legal documents are real pages
+    expect(html).not.toMatch(/href="\/(pomoc|polityka-cookies|o-nas|dokumentacja)"/);
+    for (const slug of ['regulamin', 'polityka-prywatnosci', 'cookies', 'umowa-powierzenia']) expect(html).toContain(`<a href="/${slug}">`);
     expect(html).not.toMatch(/sf-social|do podłączenia/);
     expect(html).toContain('href="/cennik#porownanie"');
     expect(html).toContain('href="/szablony"');
@@ -205,7 +206,7 @@ describe('platform landing page', () => {
     expect(html).toContain('name="website" tabindex="-1"'); // honeypot
     expect(html).not.toContain('data-captcha'); // protection off: no widget
     expect(html).toContain('<a href="/kontakt" aria-current="page">Kontakt</a>');
-    expect(html).not.toMatch(/href="\/(pomoc|regulamin|polityka-prywatnosci|o-nas|dokumentacja)"/);
+    expect(html).not.toMatch(/href="\/(pomoc|o-nas|dokumentacja)"/);
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
     const protectedForm = renderLanding({ page: 'kontakt', plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', captchaSiteKey: '0x4AAA"<' });
     expect(protectedForm).toContain('data-captcha="0x4AAA&quot;&lt;"');
@@ -381,12 +382,61 @@ describe('platform landing page', () => {
     expect(html).toContain('przez 14 dni działa bez opłat');
     expect(html).toContain('W galerii jest 1 szablon');
     expect(html).toContain('<a class="textlink" href="/blog/jak-przeniesc-sklep-internetowy">');
-    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|blog|faq|_sklepo\/.*|blog\/[a-z0-9-]+)$/);
-    expect(html).not.toMatch(/cookies/);
+    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|blog|faq|regulamin|polityka-prywatnosci|cookies|umowa-powierzenia|_sklepo\/.*|blog\/[a-z0-9-]+)$/);
     expect(platformSitemap('https://sklepo.pl', [])).toContain('<loc>https://sklepo.pl/faq</loc>');
     const withFee = renderLanding({ page: 'faq', plans: { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] }, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
     expect(withFee).not.toContain('Sklepo nie pobiera prowizji');
     expect(withFee).not.toContain('Nie. Płacisz tylko abonament');
+  });
+
+  it('legal documents: real pages with the operator from configuration, missing details marked, never invented', () => {
+    const op = { name: 'Sklepo sp. z o.o.', address: 'ul. Przykładowa 1\n00-001 Warszawa', taxId: '5250000000', registry: 'KRS 0000000000', email: 'prawne@sklepo.pl', hostingProvider: 'Dostawca Chmury — region Warszawa', mailProvider: 'Dostawca Poczty — UE' };
+    for (const page of ['regulamin', 'polityka-prywatnosci', 'cookies', 'umowa-powierzenia'] as const) {
+      const html = renderLanding({ page, plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl', operator: op });
+      expect(html).toContain(`<link rel="canonical" href="https://sklepo.pl/${page}">`);
+      expect(html).toContain('<header class="hdr v-site-nav">');
+      // Side list of all four documents, this one marked; a table of contents with anchors that exist
+      expect(html).toContain(`<a href="/${page}" aria-current="page"><span>`);
+      const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+      const toc = [...html.matchAll(/<li><a href="#(s-[^"]+)">/g)].map((m) => m[1]);
+      expect(toc.length).toBeGreaterThan(4);
+      for (const id of toc) expect(ids.has(id), id).toBe(true);
+      // Operator from configuration, address on one line, the e-mail as a link
+      expect(html).toContain('Sklepo sp. z o.o.');
+      expect(html).toContain('<a href="mailto:prawne@sklepo.pl"');
+      expect(html).not.toContain('Wersja robocza');
+      // Links stay on pages that exist
+      for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|blog|faq|regulamin|polityka-prywatnosci|cookies|umowa-powierzenia|_sklepo\/.*)$/);
+    }
+    const terms = renderLanding({ page: 'regulamin', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: op });
+    expect(terms).toContain('ul. Przykładowa 1, 00-001 Warszawa');
+    expect(terms).toContain('NIP 5250000000, KRS 0000000000');
+    expect(terms).toContain('<title>Regulamin platformy | Sklepo</title>');
+    // Facts of the platform: 7 days of grace, read-only panel and closed store after that, version accepted at sign-up
+    expect(terms).toContain('Sklep działa nadal przez 7 dni');
+    expect(terms).toContain('Panel przechodzi w tryb tylko do odczytu');
+    expect(terms).toContain('2026-11');
+    // Only the cookies the platform really sets; no consent banner is claimed and no tracking
+    const cookies = renderLanding({ page: 'cookies', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: op });
+    for (const c of ['__Host-shopivo_session', '__Host-XSRF-TOKEN', 'sv-overview-period', 'Cloudflare Turnstile']) expect(cookies).toContain(c);
+    expect(cookies).not.toMatch(/Google Analytics|_ga|Facebook Pixel|Meta Pixel/);
+    // Nothing configured: every missing detail is a visible marker and the page says it is a draft
+    const draft = renderLanding({ page: 'regulamin', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: null });
+    expect(draft).toContain('Wersja robocza.');
+    expect(draft).toContain('<mark class="v-lg-missing" title="Do uzupełnienia">pełna nazwa firmy operatora</mark>');
+    expect(draft).toContain('<mark class="v-lg-missing" title="Do uzupełnienia">NIP</mark>');
+    expect(draft).not.toContain('[uzupełnij');
+    // Configured values are escaped
+    const hostile = renderLanding({ page: 'cookies', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: { ...op, name: '<script>x</script>' } });
+    expect(hostile).not.toContain('<script>x</script>');
+    // Subprocessors from configuration in the privacy policy and the agreement
+    const dpa = renderLanding({ page: 'umowa-powierzenia', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: op });
+    expect(dpa).toContain('Dostawca Chmury — region Warszawa — serwery');
+    expect(dpa).toContain('Dostawca Poczty — UE — wysyłka');
+    const noProviders = renderLanding({ page: 'polityka-prywatnosci', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: { ...op, hostingProvider: null } });
+    expect(noProviders).toContain('Wersja robocza.');
+    const xml = platformSitemap('https://sklepo.pl', []);
+    for (const p of ['regulamin', 'polityka-prywatnosci', 'cookies', 'umowa-powierzenia']) expect(xml).toContain(`<loc>https://sklepo.pl/${p}</loc>`);
   });
 
   it('says nothing about fees when a plan takes a share of sales', () => {

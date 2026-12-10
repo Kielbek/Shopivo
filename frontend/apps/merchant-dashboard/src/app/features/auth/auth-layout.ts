@@ -59,6 +59,8 @@ import { LogoComponent } from '@shopivo/shared-ui';
     .sv-auth .sv-checkbox { accent-color: #fff; width: 16px; height: 16px; background: #101010; border-color: #555; }
     .sv-auth-consent { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; line-height: 1.5; color: #bbb; margin: 16px 0; }
     .sv-auth-consent a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+    .sv-auth-legal { font-size: 12px; line-height: 1.5; color: #9a9a9a; margin: 10px 0 0; }
+    .sv-auth-legal a { color: #ddd; text-decoration: underline; text-underline-offset: 3px; }
     .sv-auth-field-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
     .sv-auth-subtle { color: #bbb; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
     .sv-auth-subtle:hover { color: #fff; }

@@ -6,6 +6,9 @@ shopivo:
     from: "Sklepo <no-reply@shopivo.test>"
   contact:
     recipient: kontakt@shopivo.test
+  operator:
+    name: "Sklepo Test sp. z o.o."
+    email: "  prawne@shopivo.test  "
   security:
     cookie-secure: true
     # Enforcement itself is covered by PlatformStaffMfaIT.

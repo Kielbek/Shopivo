@@ -54,6 +54,8 @@ Baza lokalna: skrypt `docker/postgres/init/01-roles.sql` tworzy role `shopivo_ow
 | `SHOPIVO_STOREFRONT_URL_TEMPLATE` | nie | publiczny adres witryny, domyślnie `https://{host}` (sitemap, robots, link „Otwórz sklep”, podgląd); lokalnie `http://{host}:4000` |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID` | Faza 6 | domeny własne (Cloudflare for SaaS) |
 | `SHOPIVO_PUBLIC_API_URL` | tak (Faza 2) | publiczny adres API widziany przez operatorów płatności (adres powiadomień `…/api/v1/webhooks/billing/<operator>`); domyślnie `SHOPIVO_APP_URL` |
+| `SHOPIVO_OPERATOR_NAME`, `SHOPIVO_OPERATOR_ADDRESS`, `SHOPIVO_OPERATOR_TAX_ID`, `SHOPIVO_OPERATOR_REGISTRY`, `SHOPIVO_OPERATOR_EMAIL` | tak (prod) | dane firmy prowadzącej platformę w Regulaminie, Polityce prywatności, Polityce cookies i Umowie powierzenia (`/regulamin`, `/polityka-prywatnosci`, `/cookies`, `/umowa-powierzenia`; publicznie `GET /api/v1/legal/operator`). `REGISTRY` np. `KRS 0000000000, REGON 000000000`. Brakująca wartość jest na stronie wyróżniona jako „Uzupełnij: …”, a dokument oznaczony jako wersja robocza — nic nie jest zmyślane |
+| `SHOPIVO_OPERATOR_HOSTING_PROVIDER`, `SHOPIVO_OPERATOR_MAIL_PROVIDER` | tak (prod) | dalsi podmioci przetwarzający wymienieni w Polityce prywatności i Umowie powierzenia: nazwa dostawcy infrastruktury i poczty e-mail z lokalizacją danych, np. `Google Cloud EMEA Ltd. — region europe-central2 (Warszawa)` |
 | `SHOPIVO_TRIAL_PLAN` | nie | kod planu okresu próbnego (domyślnie `BUSINESS`) |
 | `SHOPIVO_COST_*` | nie | model kosztów do raportu rentowności (grosze): `BASE_MINOR`, `PER_MILLION_REQUESTS_MINOR`, `PER_ORDER_MINOR`, `PER_GB_MINOR` |
 
