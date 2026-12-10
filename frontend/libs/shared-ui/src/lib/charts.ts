@@ -212,11 +212,18 @@ export class LineChartComponent {
     return PAD.top + h - (h * value) / (max || 1);
   }
 
+  /** Every step-th label, so they never overlap: a slot fits the longest label (≈6.3 px a character at 11 px) plus a gap. */
+  protected readonly labelStep = computed(() => {
+    const labels = this.labels();
+    const longest = labels.reduce((m, l) => Math.max(m, l.length), 0);
+    const slot = Math.max(56, longest * 6.3 + 16);
+    const fit = Math.max(1, Math.floor((this.width() - PAD.left - PAD.right) / slot));
+    return Math.max(1, Math.ceil(labels.length / fit));
+  });
+
   protected showLabel(i: number): boolean {
-    const n = this.labels().length;
-    const maxLabels = Math.max(2, Math.floor((this.width() - PAD.left) / 56));
-    const step = Math.ceil(n / maxLabels);
-    return i % step === 0 || i === n - 1;
+    // The last label only when it falls on the step: an extra one squeezed in next to it would overlap
+    return i % this.labelStep() === 0;
   }
 
   protected tooltipTop(i: number): number {

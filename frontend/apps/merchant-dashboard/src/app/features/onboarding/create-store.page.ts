@@ -56,7 +56,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
           @if (hasStores()) {
             <a routerLink="/sklepy" class="text-[13px] text-ink-soft hover:text-ink">Anuluj</a>
           } @else {
-            <button type="button" class="text-[13px] text-ink-soft hover:text-ink" (click)="logout()">Wyloguj</button>
+            <a routerLink="/sklepy" class="text-[13px] text-ink-soft hover:text-ink">Wróć</a>
           }
         }
       </div>
@@ -372,10 +372,5 @@ export class CreateStorePage {
     done(1);
     done(2);
     await this.router.navigate(['/sklep', tenantId]);
-  }
-
-  protected async logout(): Promise<void> {
-    await this.session.logout();
-    await this.router.navigate(['/logowanie']);
   }
 }

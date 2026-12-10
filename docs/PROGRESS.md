@@ -22,6 +22,19 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: wykres bez nachodzących etykiet i pierwsze logowanie bez wymuszania sklepu (2026-12-10)
+
+- **Wykres (Przegląd):** oś X pokazuje co n-tą etykietę, gdzie n wynika z szerokości wykresu i długości najdłuższej
+  etykiety (np. „tydz. od 26 lut”), a ostatnia etykieta nie jest już dokładana na siłę — przy widoku tygodniowym
+  etykiety nie nachodzą na siebie (`libs/shared-ui/src/lib/charts.ts`, `labelStep`).
+- **Pierwsze logowanie:** konto bez sklepu trafia na ekran „Witaj w Sklepo” (`/sklepy`) z dwiema drogami:
+  „Zakładam własny sklep” (kreator `/nowy-sklep`) albo „Dołączam do zespołu” — instrukcja z adresem e-mail konta,
+  pole na wklejenie linku z zaproszenia (prowadzi na `/zaproszenie?token=…`, przyjęcie sprawdza serwer jak dotąd)
+  i podpowiedź o ponownym wysłaniu zaproszenia. Kreator bez sklepów ma „Wróć” zamiast „Wyloguj” (wylogowanie jest
+  w menu konta na ekranie powitalnym). Zabezpieczenia bez zmian: dołączenie tylko przez token z e-maila.
+- Testy: panel 109/109 (nowy `store-picker.page.spec.ts` — rozpoznawanie linku zaproszenia), buildy panelu
+  i platform-admin przechodzą; zrzuty ekranu powitalnego i wykresu (1100 i 700 px) sprawdzone.
+
 ## Panel: pełnoekranowa oferta po wygaśnięciu subskrypcji (2026-12-10)
 
 Panel nie jest blokowany — po wygaśnięciu (lub zakończeniu) subskrypcji działa jak dotąd w trybie tylko do odczytu
