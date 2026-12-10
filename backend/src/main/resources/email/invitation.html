@@ -1,12 +1,17 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{_layout :: layout(~{::title}, ~{::section})}" lang="pl">
-<head><title>Zaproszenie do zespołu sklepu</title></head>
+<head><title th:text="'Zaproszenie do zespołu sklepu ' + ${storeName}">Zaproszenie do zespołu sklepu</title></head>
 <body>
 <section>
-  <h1 style="font-size:20px;margin:0 0 12px;">Zaproszenie do sklepu <span th:text="${storeName}">Sklep</span></h1>
-  <p><span th:text="${inviterName}">Anna Kowalska</span> zaprasza Cię do współpracy w sklepie <strong th:text="${storeName}">Sklep</strong> z rolą <strong th:text="${roleLabel}">Menedżer</strong>.</p>
-  <p style="margin:24px 0;"><a th:href="${link}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;">Przyjmij zaproszenie</a></p>
-  <p style="color:#52525b;font-size:13px;">Zaproszenie jest ważne przez 7 dni. Jeśli nie masz jeszcze konta w Sklepo, utworzysz je po kliknięciu w link.</p>
+  <div th:replace="~{_parts :: heading('Zaproszenie do zespołu')}"></div>
+  <p style="margin:0 0 14px 0;">Cześć,</p>
+  <p style="margin:0 0 14px 0;"><strong th:text="${inviterName}">Anna Kowalska</strong> zaprasza Cię do współpracy przy sklepie
+    <strong th:text="${storeName}">Sklep</strong> w Sklepo. Po przyjęciu zaproszenia sklep pojawi się na Twojej liście sklepów.</p>
+  <div th:replace="~{_parts :: details(${details})}"></div>
+  <div th:replace="~{_parts :: button(${link}, 'Przyjmij zaproszenie')}"></div>
+  <p style="margin:14px 0 0 0;font-size:13.5px;color:#5B6478;">Zaproszenie zobaczysz też w panelu Sklepo — w powiadomieniach (ikona dzwonka) po zalogowaniu się na ten adres e-mail. Nie masz konta? Załóż je na ten adres, a zaproszenie będzie czekać.</p>
+  <div th:replace="~{_parts :: fallback(${link})}"></div>
+  <div th:replace="~{_parts :: note('Jeśli nie spodziewasz się tego zaproszenia, zignoruj tę wiadomość — bez Twojej akcji nic się nie zmieni.')}"></div>
 </section>
 </body>
 </html>

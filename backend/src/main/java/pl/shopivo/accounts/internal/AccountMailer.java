@@ -38,6 +38,7 @@ class AccountMailer {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         Map<String, Object> vars = new HashMap<>();
         vars.put("storeName", store.name());
+        vars.put("brand", store.name());
         switch (mail.kind()) {
             case VERIFY -> {
                 vars.put("subject", "Potwierdź konto w sklepie " + store.name());

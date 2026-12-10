@@ -12,6 +12,7 @@ import {
 import { BackIconComponent } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
 import { SubscriptionOffer } from './subscription-offer';
+import { NotificationsBell } from '../notifications/notifications-bell';
 import { StoreContext } from './store-context';
 
 export type MerchantNavItem = Omit<NavItem, 'children'> & { path?: string; permission?: StorePermission; children?: MerchantNavItem[] };
@@ -89,7 +90,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 @Component({
   selector: 'sv-store-shell',
   imports: [BackIconComponent, NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
-    MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner, SubscriptionOffer],
+    MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner, SubscriptionOffer, NotificationsBell],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -106,6 +107,8 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
     } @else if (ctx.store(); as store) {
       <sv-app-shell [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu"
         [rail]="inSettings()" [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
+        <sv-notifications-bell shell-brand-end tone="light" />
+        <sv-notifications-bell shell-header-end tone="dark" />
         @if (inSettings()) {
           <div shell-subnav>
             <div class="flex h-16 items-center gap-2 px-3">

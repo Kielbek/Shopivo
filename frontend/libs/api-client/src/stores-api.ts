@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
   StoreIndustry,
-  AuditLogEntry, InvitableRole, Invitation, MembershipStatus, MyStore, Page, SlugAvailability, Store,
+  AuditLogEntry, IncomingInvitation, InvitableRole, Invitation, MembershipStatus, MyStore, Page, SlugAvailability, Store,
   StoreRole, StoreSettings, TeamMember,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
@@ -39,6 +39,19 @@ export class StoresApi {
 
   acceptInvitation(token: string): Observable<{ tenantId: string }> {
     return this.http.post<{ tenantId: string }>('/api/v1/invitations/accept', { token });
+  }
+
+  /** Pending invitations addressed to the logged-in user's e-mail. */
+  myInvitations(): Observable<IncomingInvitation[]> {
+    return this.http.get<IncomingInvitation[]>('/api/v1/invitations/mine');
+  }
+
+  acceptInvitationById(id: string): Observable<{ tenantId: string }> {
+    return this.http.post<{ tenantId: string }>(`/api/v1/invitations/${id}/accept`, {});
+  }
+
+  declineInvitation(id: string): Observable<void> {
+    return this.http.post<void>(`/api/v1/invitations/${id}/decline`, {});
   }
 }
 

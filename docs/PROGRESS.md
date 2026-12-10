@@ -22,6 +22,30 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Powiadomienia o zaproszeniach w panelu i nowe szablony e-maili (2026-12-10)
+
+- **Zaproszenia w panelu (backend, moduł `tenants`):** `GET /api/v1/invitations/mine` zwraca oczekujące zaproszenia
+  zaadresowane na zweryfikowany e-mail zalogowanego użytkownika (ze wszystkich aktywnych sklepów; wyszukiwanie w
+  kontekście systemowym, bo użytkownik nie jest jeszcze członkiem). `POST /api/v1/invitations/{id}/accept` i
+  `…/{id}/decline` działają bez tokenu z e-maila, ale tylko dla właściciela adresu — dla innych kont odpowiedź to 404
+  (bez ujawniania, że zaproszenie istnieje). Odrzucenie wycofuje zaproszenie i zapisuje audyt `team.invitation.declined`.
+  Test: `TeamManagementIT.invitedUserSeesAcceptsAndDeclinesInvitationsInThePanel`.
+- **Panel:** dzwonek z licznikiem w górnym pasku (lista sklepów, onboarding), w kolumnie nawigacji sklepu i w
+  nagłówku mobilnym. Panel powiadomień (Popover API — nie zasłania go nawigacja) pokazuje kto zaprasza, do jakiego
+  sklepu, z jaką rolą, kiedy i do kiedy zaproszenie jest ważne; „Dołącz do zespołu” od razu otwiera sklep, „Odrzuć”
+  prosi o potwierdzenie. Te same karty są na stronie „Moje sklepy” i na ekranie powitalnym. Lista odświeża się przy
+  otwarciu dzwonka i po powrocie do karty przeglądarki (`features/notifications/`, test `notifications-bell.spec.ts`).
+- **E-maile:** nowy wspólny układ (`email/_layout.html`) i klocki (`email/_parts.html`: nagłówek, przycisk działający
+  też w Outlooku, link zapasowy, tabela szczegółów, przypis, ostrzeżenie bezpieczeństwa), ukryty preheader, wersja
+  mobilna, stopka z linkami do regulaminu i polityki prywatności. Wiadomości sklepu do klientów (zamówienia, zwroty,
+  konto klienta, newsletter, prośba o opinię) mają nagłówek z nazwą sklepu i stopkę „Wiadomość od sklepu …, wysłana za
+  pośrednictwem platformy Sklepo”; powiadomienia dla sprzedawcy (nowe zamówienie, zgłoszenie zwrotu, opinia) mają
+  przycisk do panelu zamiast gołego adresu. Zaproszenie zawiera tabelę: sklep, rola, kto zaprasza, ważne do.
+  Test: `EmailTemplatesTest` (podglądy HTML trafiają do `backend/target/email-preview/`).
+- Testy: backend `EmailTemplatesTest` 4/4, IT z wysyłką e-maili (konta, uwierzytelnianie, kontakt, klienci,
+  newsletter, zamówienia, opinie, subskrypcje, zespół) — wszystkie ✔; frontend `npm test`: panel 113/113, admin 3/3,
+  witryna 52/52; build 3 aplikacji ✔.
+
 ## Panel: wykres bez nachodzących etykiet i pierwsze logowanie bez wymuszania sklepu (2026-12-10)
 
 - **Wykres (Przegląd):** oś X pokazuje co n-tą etykietę, gdzie n wynika z szerokości wykresu i długości najdłuższej

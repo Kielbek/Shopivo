@@ -10,7 +10,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
-import pl.shopivo.email.EmailMessage;
 import pl.shopivo.email.EmailSender;
 import pl.shopivo.email.EmailTemplates;
 import pl.shopivo.orders.OrderEvents;
@@ -78,9 +77,9 @@ class OrderMailer {
         send(d, d.order().email(), "Potwierdzenie zamówienia nr " + d.order().number(), "Przyjęliśmy Twoje zamówienie", lines, true);
         String owner = d.orderEmail() != null ? d.orderEmail() : d.store().contactEmail();
         if (owner != null) {
-            send(d, owner, "Nowe zamówienie nr " + d.order().number() + " — " + money(d.order().totalMinor()), "Nowe zamówienie",
-                    List.of(d.order().firstName() + " " + d.order().lastName() + " (" + d.order().email() + ") złożył(a) zamówienie.",
-                            "Szczegóły: " + properties.appUrl() + "/sklep/" + e.tenantId() + "/zamowienia/" + e.orderId()), true);
+            sendToMerchant(d, owner, "Nowe zamówienie nr " + d.order().number() + " — " + money(d.order().totalMinor()), "Nowe zamówienie nr " + d.order().number(),
+                    List.of(d.order().firstName() + " " + d.order().lastName() + " (" + d.order().email() + ") złożył(a) zamówienie w sklepie " + d.store().name() + "."),
+                    true, properties.appUrl() + "/sklep/" + e.tenantId() + "/zamowienia/" + e.orderId(), "Otwórz zamówienie");
         }
     }
 
@@ -131,9 +130,9 @@ class OrderMailer {
                 }
                 String owner = d.orderEmail() != null ? d.orderEmail() : d.store().contactEmail();
                 if (owner != null) {
-                    send(d, owner, "Nowe zgłoszenie: " + label + " (zamówienie nr " + r.orderNumber() + ")", "Klient zgłosił " + what,
-                            List.of(r.customerEmail() + " zgłosił(a) " + what + " do zamówienia nr " + r.orderNumber() + ".",
-                                    "Rozpatrz: " + properties.appUrl() + "/sklep/" + e.tenantId() + "/zwroty"), false);
+                    sendToMerchant(d, owner, "Nowe zgłoszenie: " + label + " (zamówienie nr " + r.orderNumber() + ")", "Klient zgłosił " + what,
+                            List.of(r.customerEmail() + " zgłosił(a) " + what + " do zamówienia nr " + r.orderNumber() + " w sklepie " + d.store().name() + "."),
+                            false, properties.appUrl() + "/sklep/" + e.tenantId() + "/zwroty", "Rozpatrz zgłoszenie");
                 }
             }
             case ACCEPTED -> {
@@ -171,7 +170,22 @@ class OrderMailer {
         send(d, to, subject, heading, lines, withItems, null, null);
     }
 
+    /** A message from the store to its customer: branded with the store's name. */
     private void send(Data d, String to, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
+        Map<String, Object> vars = vars(d, subject, heading, lines, withItems, actionUrl, actionLabel);
+        vars.put("brand", d.store().name());
+        vars.put("preheader", lines.isEmpty() ? heading : lines.get(0));
+        sender.send(templates.render("order-notice", to, vars));
+    }
+
+    /** A platform notification to the merchant about their store (Sklepo-branded, links to the panel). */
+    private void sendToMerchant(Data d, String to, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
+        Map<String, Object> vars = vars(d, subject, heading, lines, withItems, actionUrl, actionLabel);
+        vars.put("footnote", "Powiadomienie dotyczy sklepu " + d.store().name() + ". Adres dla powiadomień o zamówieniach zmienisz w ustawieniach sklepu.");
+        sender.send(templates.render("order-notice", to, vars));
+    }
+
+    private Map<String, Object> vars(Data d, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
         Map<String, Object> vars = new HashMap<>();
         if (actionUrl != null) {
             vars.put("actionUrl", actionUrl);
@@ -192,8 +206,7 @@ class OrderMailer {
             totals.add(Map.of("label", "Razem (w tym VAT " + money(d.order().taxMinor()) + ")", "value", money(d.order().totalMinor())));
             vars.put("totals", totals);
         }
-        EmailMessage message = templates.render("order-notice", to, vars);
-        sender.send(message);
+        return vars;
     }
 
     static String money(long minor) {

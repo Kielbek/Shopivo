@@ -1,6 +1,7 @@
 package pl.shopivo.tenants.internal;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,10 @@ class InvitationDeliveryListener {
     private static final Logger log = LoggerFactory.getLogger(InvitationDeliveryListener.class);
 
     private final InvitationRepository invitations;
+    /** Expiry date in the invitee's (Polish) time zone, e.g. "17 grudnia 2026, 14:05". */
+    static final java.time.format.DateTimeFormatter EXPIRES = java.time.format.DateTimeFormatter
+            .ofPattern("d MMMM yyyy, HH:mm", java.util.Locale.forLanguageTag("pl-PL")).withZone(java.time.ZoneId.of("Europe/Warsaw"));
+
     private final TenantRepository tenants;
     private final UserAccounts users;
     private final EmailTemplates templates;
@@ -65,9 +70,16 @@ class InvitationDeliveryListener {
                 String inviter = users.findById(inv.getInvitedBy()).map(UserView::fullName).orElse("Zespół sklepu");
                 String link = UriComponentsBuilder.fromUriString(properties.appUrl()).path("/zaproszenie")
                         .queryParam("token", token).build().toUriString();
+                String expires = EXPIRES.format(inv.getExpiresAt());
                 return templates.render("invitation", inv.getEmail(), Map.of(
                         "storeName", storeName, "inviterName", inviter,
-                        "roleLabel", inv.getRole().label(), "link", link));
+                        "roleLabel", inv.getRole().label(), "link", link,
+                        "preheader", inviter + " zaprasza Cię do zespołu sklepu " + storeName + " w Sklepo.",
+                        "details", List.of(
+                                Map.of("label", "Sklep", "value", storeName),
+                                Map.of("label", "Rola", "value", inv.getRole().label()),
+                                Map.of("label", "Zaprasza", "value", inviter),
+                                Map.of("label", "Ważne do", "value", expires))));
             });
             if (message != null) {
                 sender.send(message);

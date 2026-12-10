@@ -50,6 +50,7 @@ public class EmailTemplates {
 
     static String toText(String html) {
         String body = html.replaceAll("(?is)<head.*?</head>", "")
+                .replaceAll("(?is)<div data-preheader[^>]*>.*?</div>", "")
                 .replaceAll("(?is)<a [^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", "$2: $1")
                 .replaceAll("(?i)<br\\s*/?>", "\n")
                 .replaceAll("(?i)</(p|h1|h2|h3|tr|div)>", "\n\n")

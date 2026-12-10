@@ -2,17 +2,20 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { SessionStore } from '@shopivo/api-client';
+import { NotificationsBell } from '../notifications/notifications-bell';
 import { AvatarComponent, LogoComponent, MenuComponent, MenuItemComponent, ToastOutletComponent, icons } from '@shopivo/shared-ui';
 
 /** Header for pages outside a store context (store list, onboarding, account settings). */
 @Component({
   selector: 'sv-top-bar',
-  imports: [RouterLink, LucideDynamicIcon, LogoComponent, MenuComponent, MenuItemComponent, AvatarComponent, ToastOutletComponent],
+  imports: [RouterLink, LucideDynamicIcon, LogoComponent, MenuComponent, MenuItemComponent, AvatarComponent, ToastOutletComponent, NotificationsBell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block [background:var(--nav-bg)] text-nav-strong' },
   template: `
     <div class="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-4 sm:px-6">
       <a routerLink="/sklepy" aria-label="Moje sklepy"><sv-logo tone="light" /></a>
+      <div class="flex items-center gap-1.5">
+      <sv-notifications-bell tone="light" />
       <sv-menu label="Menu użytkownika" triggerClass="gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-nav-hover">
         <span menu-trigger class="flex items-center gap-2">
           <sv-avatar [name]="fullName()" size="sm" />
@@ -28,6 +31,7 @@ import { AvatarComponent, LogoComponent, MenuComponent, MenuItemComponent, Toast
         <a sv-menu-item routerLink="/konto"><svg [lucideIcon]="icons.user" />Ustawienia konta</a>
         <button sv-menu-item type="button" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
       </sv-menu>
+      </div>
     </div>
     <sv-toast-outlet />
   `,

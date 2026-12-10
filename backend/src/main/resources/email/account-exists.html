@@ -3,11 +3,12 @@
 <head><title>Próba rejestracji na Twój adres e-mail</title></head>
 <body>
 <section>
-  <h1 style="font-size:20px;margin:0 0 12px;">Cześć <span th:text="${firstName}">Jan</span>,</h1>
-  <p>ktoś (być może Ty) próbował założyć konto w Sklepo na ten adres e-mail. Konto już istnieje.</p>
-  <p style="margin:24px 0;"><a th:href="${appUrl + '/logowanie'}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;">Zaloguj się</a></p>
-  <p>Nie pamiętasz hasła? <a th:href="${appUrl + '/przypomnij-haslo'}">Ustaw nowe hasło</a>.</p>
-  <p style="color:#52525b;font-size:13px;">Jeśli to nie Ty, nie musisz nic robić — Twoje konto jest bezpieczne.</p>
+  <h1 th:replace="~{_parts :: heading('Masz już konto w Sklepo')}"></h1>
+  <p style="margin:0 0 14px 0;">Cześć <span th:text="${firstName}">Jan</span>,</p>
+  <p style="margin:0 0 14px 0;">ktoś (być może Ty) próbował założyć konto w Sklepo na ten adres e-mail. Konto już istnieje, więc wystarczy się zalogować.</p>
+  <div th:replace="~{_parts :: button(${appUrl + '/logowanie'}, 'Zaloguj się')}"></div>
+  <p style="margin:16px 0 0 0;font-size:14px;">Nie pamiętasz hasła? <a th:href="${appUrl + '/przypomnij-haslo'}" style="color:#24478C;">Ustaw nowe hasło</a>.</p>
+  <div th:replace="~{_parts :: note('Jeśli to nie Ty, nie musisz nic robić — Twoje konto jest bezpieczne.')}"></div>
 </section>
 </body>
 </html>

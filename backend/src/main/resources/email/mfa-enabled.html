@@ -3,9 +3,10 @@
 <head><title>Włączono weryfikację dwuetapową</title></head>
 <body>
 <section>
-  <h1 style="font-size:20px;margin:0 0 12px;">Cześć <span th:text="${firstName}">Jan</span>,</h1>
-  <p>na Twoim koncie Sklepo włączono weryfikację dwuetapową. Od teraz przy logowaniu poprosimy o kod z aplikacji uwierzytelniającej.</p>
-  <p style="color:#52525b;font-size:13px;">Jeśli to nie Ty, natychmiast zmień hasło i skontaktuj się z pomocą techniczną.</p>
+  <h1 th:replace="~{_parts :: heading('Weryfikacja dwuetapowa włączona')}"></h1>
+  <p style="margin:0 0 14px 0;">Cześć <span th:text="${firstName}">Jan</span>,</p>
+  <p style="margin:0 0 14px 0;">na Twoim koncie w Sklepo włączono weryfikację dwuetapową. Od teraz przy logowaniu poprosimy o kod z aplikacji uwierzytelniającej — to skutecznie chroni konto nawet po wycieku hasła.</p>
+  <div th:replace="~{_parts :: alert('Jeśli to nie Ty, natychmiast zmień hasło i skontaktuj się z pomocą techniczną.')}"></div>
 </section>
 </body>
 </html>

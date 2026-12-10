@@ -38,6 +38,7 @@ class NewsletterMailer {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         Map<String, Object> vars = new HashMap<>();
         vars.put("storeName", store.name());
+        vars.put("brand", store.name());
         if (mail.kind() == NewsletterMail.Kind.CONFIRM) {
             vars.put("subject", "Potwierdź zapis na newsletter sklepu " + store.name());
             vars.put("heading", "Potwierdź zapis na newsletter");

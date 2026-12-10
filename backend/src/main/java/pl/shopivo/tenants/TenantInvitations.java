@@ -18,6 +18,7 @@ import pl.shopivo.shared.security.CurrentUser;
 import pl.shopivo.shared.tenancy.TenantContext;
 import pl.shopivo.tenants.internal.InvitationEntity;
 import pl.shopivo.tenants.internal.InvitationRepository;
+import pl.shopivo.tenants.internal.TenantRepository;
 import pl.shopivo.users.UserAccounts;
 
 /** Team invitations. Tokens are delivered by e-mail only; the database stores their SHA-256 hashes. */
@@ -33,11 +34,13 @@ public class TenantInvitations {
     private final ApplicationEventPublisher events;
     private final TransactionTemplate tx;
     private final java.util.List<TeamSizePolicy> teamSizePolicies;
+    private final TenantRepository tenants;
 
     TenantInvitations(InvitationRepository invitations, TenantMemberships memberships, UserAccounts users,
             AuditLog auditLog, ApplicationEventPublisher events, TransactionTemplate tx,
-            java.util.List<TeamSizePolicy> teamSizePolicies) {
+            java.util.List<TeamSizePolicy> teamSizePolicies, TenantRepository tenants) {
         this.teamSizePolicies = teamSizePolicies;
+        this.tenants = tenants;
         this.invitations = invitations;
         this.memberships = memberships;
         this.users = users;
@@ -103,6 +106,25 @@ public class TenantInvitations {
     }
 
     /**
+     * Pending invitations addressed to the logged-in user's (verified) e-mail, across all stores — the in-app
+     * counterpart of the invitation e-mail. Looked up in the system context because the user is not a member yet.
+     */
+    public List<IncomingInvitation> incoming(CurrentUser user) {
+        if (!users.getById(user.id()).emailVerified()) {
+            return List.of();
+        }
+        String email = UserAccounts.normalizeEmail(user.email());
+        return TenantContext.callAsSystem(() -> tx.execute(s -> invitations.findPendingForEmail(email, Instant.now()).stream()
+                .map(i -> tenants.findById(i.getTenantId())
+                        .filter(t -> t.getStatus() == TenantStatus.ACTIVE)
+                        .map(t -> new IncomingInvitation(i.getId(), i.getTenantId(), t.getName(), i.getRole(), i.getRole().label(),
+                                i.getInvitedBy() == null ? null : users.findById(i.getInvitedBy()).map(u -> u.fullName()).orElse(null), i.getCreatedAt(), i.getExpiresAt()))
+                        .orElse(null))
+                .filter(java.util.Objects::nonNull)
+                .toList()));
+    }
+
+    /**
      * Accepts an invitation for the logged-in user. The invitation is bound to an e-mail address: it can only be
      * accepted by the account with that (verified) address.
      */
@@ -117,6 +139,38 @@ public class TenantInvitations {
             throw new BusinessRuleException("INVITATION_EMAIL_MISMATCH",
                     "Zaproszenie zostało wysłane na inny adres e-mail. Zaloguj się na właściwe konto.");
         }
+        return acceptFound(found, user);
+    }
+
+    /** Accepts one of the user's {@link #incoming} invitations (from the notifications, without the e-mailed token). */
+    public UUID accept(UUID invitationId, CurrentUser user) {
+        return acceptFound(ownPending(invitationId, user), user);
+    }
+
+    /** Declines one of the user's invitations: it is revoked, and the store's team sees it disappear from pending. */
+    public void decline(UUID invitationId, CurrentUser user) {
+        InvitationEntity found = ownPending(invitationId, user);
+        UUID tenantId = found.getTenantId();
+        TenantContext.runInTenant(tenantId, () -> tx.executeWithoutResult(s -> {
+            InvitationEntity inv = invitations.findById(found.getId()).orElseThrow(NotFoundException::new);
+            inv.revoke(Instant.now());
+            auditLog.record(AuditEntry.tenant("team.invitation.declined", tenantId, "invitation", inv.getId()));
+        }));
+    }
+
+    /** The invitation if it is pending and addressed to this user's verified e-mail; otherwise "not found" (no probing). */
+    private InvitationEntity ownPending(UUID invitationId, CurrentUser user) {
+        InvitationEntity found = TenantContext.callAsSystem(() -> tx.execute(s -> invitations.findById(invitationId).orElse(null)));
+        if (found == null || !found.getEmail().equalsIgnoreCase(user.email()) || !users.getById(user.id()).emailVerified()) {
+            throw new NotFoundException();
+        }
+        if (!found.isPending(Instant.now())) {
+            throw new BusinessRuleException("INVITATION_INVALID", "Zaproszenie wygasło lub zostało wycofane.");
+        }
+        return found;
+    }
+
+    private UUID acceptFound(InvitationEntity found, CurrentUser user) {
         UUID tenantId = found.getTenantId();
         TenantContext.runInTenant(tenantId, () -> tx.executeWithoutResult(s -> {
             InvitationEntity inv = invitations.findById(found.getId()).orElseThrow(NotFoundException::new);

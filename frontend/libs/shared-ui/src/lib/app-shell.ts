@@ -97,9 +97,12 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
             <sv-logo [suffix]="logoSuffix()" tone="light" />
           }
         </a>
-        <button type="button" class="rounded-[8px] p-1.5 text-nav-muted hover:bg-nav-hover hover:text-nav-strong lg:hidden" (click)="drawerOpen.set(false)" aria-label="Zamknij menu">
-          <svg [lucideIcon]="icons.close" [size]="18" />
-        </button>
+        <div class="flex items-center gap-1" [class.lg:hidden]="rail()">
+          <ng-content select="[shell-brand-end]" />
+          <button type="button" class="rounded-[8px] p-1.5 text-nav-muted hover:bg-nav-hover hover:text-nav-strong lg:hidden" (click)="drawerOpen.set(false)" aria-label="Zamknij menu">
+            <svg [lucideIcon]="icons.close" [size]="18" />
+          </button>
+        </div>
       </div>
 
       <div class="relative px-3" [class.lg:hidden]="rail()">

@@ -75,6 +75,18 @@ export interface MyStore {
   permissions: StorePermission[];
 }
 
+/** A pending team invitation addressed to the logged-in user (panel notifications). */
+export interface IncomingInvitation {
+  id: string;
+  tenantId: string;
+  storeName: string;
+  role: StoreRole;
+  roleLabel: string;
+  invitedByName: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
 /** Store industry (branża) — steers suggestions in the panel only. */
 export type StoreIndustry =
   | 'FASHION' | 'FOOTWEAR' | 'ELECTRONICS' | 'COMPUTERS' | 'FURNITURE' | 'HOME' | 'GARDEN' | 'COSMETICS' | 'PERFUMES' | 'JEWELLER'

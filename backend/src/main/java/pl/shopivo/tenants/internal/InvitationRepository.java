@@ -24,4 +24,12 @@ public interface InvitationRepository extends JpaRepository<InvitationEntity, UU
             where i.email = :email and i.acceptedAt is null and i.revokedAt is null
             """)
     Optional<InvitationEntity> findOpenForEmail(@Param("email") String email);
+
+    /** Pending invitations addressed to one e-mail, across stores (called in the system context). */
+    @Query("""
+            select i from InvitationEntity i
+            where i.email = :email and i.acceptedAt is null and i.revokedAt is null and i.expiresAt > :now
+            order by i.createdAt desc
+            """)
+    List<InvitationEntity> findPendingForEmail(@Param("email") String email, @Param("now") Instant now);
 }

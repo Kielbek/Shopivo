@@ -1,20 +1,68 @@
 <!DOCTYPE html>
+<!--/*
+  Shared layout of every e-mail. Table-based with inline styles so it renders the same in Gmail, Outlook, Apple Mail
+  and mobile clients. Context variables:
+  - brand      (optional) store name for messages a store sends to its customers; empty = a Sklepo platform message;
+  - preheader  (optional) one-line summary shown by mail clients next to the subject;
+  - appUrl     panel address (set by EmailTemplates).
+*/-->
 <html xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)" lang="pl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
   <title th:replace="${title}">Sklepo</title>
+  <style>
+    a { color: #24478C; }
+    @media only screen and (max-width: 600px) {
+      .sv-outer { padding: 16px 8px !important; }
+      .sv-pad { padding-left: 22px !important; padding-right: 22px !important; }
+      .sv-btn a { display: block !important; text-align: center !important; }
+    }
+  </style>
 </head>
-<body style="margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#18181b;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 16px;">
-  <tr><td align="center">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e4e4e7;border-radius:8px;">
-      <tr><td style="padding:28px 32px 8px 32px;font-size:18px;font-weight:600;letter-spacing:-0.01em;">Sklepo</td></tr>
-      <tr><td style="padding:8px 32px 32px 32px;font-size:15px;line-height:1.6;" th:insert="${content}"></td></tr>
+<body style="margin:0;padding:0;background:#F3F5F8;-webkit-text-size-adjust:100%;">
+<div data-preheader th:if="${preheader != null}" style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F3F5F8;opacity:0;"
+     th:text="${preheader}">Podsumowanie</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F5F8;">
+  <tr><td align="center" class="sv-outer" style="padding:40px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;">
+      <!-- Header: Sklepo wordmark, or the store's name in a store's own message. -->
+      <tr><td class="sv-pad" style="padding:0 4px 20px 4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+        <th:block th:if="${brand == null or #strings.isEmpty(brand)}">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="width:18px;height:18px;background:#2E59AE;border-radius:6px;font-size:0;line-height:0;">&nbsp;</td>
+            <td style="padding-left:8px;font-size:21px;font-weight:800;letter-spacing:-0.03em;color:#161916;line-height:1;">sklepo<span style="color:#548AE3;">.</span></td>
+          </tr></table>
+        </th:block>
+        <span th:unless="${brand == null or #strings.isEmpty(brand)}" th:text="${brand}"
+              style="font-size:19px;font-weight:700;letter-spacing:-0.01em;color:#161916;">Sklep</span>
+      </td></tr>
+      <!-- Card -->
+      <tr><td style="background:#FFFFFF;border:1px solid #E3E7EE;border-radius:14px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr><td th:style="'height:4px;border-radius:14px 14px 0 0;font-size:0;line-height:0;background:' + (${brand == null or #strings.isEmpty(brand)} ? '#2E59AE' : '#161916') + ';'">&nbsp;</td></tr>
+          <tr><td class="sv-pad" th:insert="${content}"
+                  style="padding:32px 40px 36px 40px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#161916;"></td></tr>
+        </table>
+      </td></tr>
+      <!-- Footer -->
+      <tr><td class="sv-pad" style="padding:24px 12px 0 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#6B7385;text-align:center;">
+        <th:block th:if="${brand == null or #strings.isEmpty(brand)}">
+          <p style="margin:0 0 6px 0;">Wiadomość wysłana automatycznie przez platformę Sklepo w związku z Twoim kontem lub sklepem.</p>
+          <p style="margin:0;">
+            <a th:href="${appUrl}" style="color:#6B7385;text-decoration:underline;">Panel Sklepo</a>
+            &nbsp;·&nbsp; <a th:href="${appUrl + '/regulamin'}" style="color:#6B7385;text-decoration:underline;">Regulamin</a>
+            &nbsp;·&nbsp; <a th:href="${appUrl + '/polityka-prywatnosci'}" style="color:#6B7385;text-decoration:underline;">Polityka prywatności</a>
+          </p>
+        </th:block>
+        <th:block th:unless="${brand == null or #strings.isEmpty(brand)}">
+          <p style="margin:0;">Wiadomość od sklepu <strong th:text="${brand}" style="color:#4A5263;">Sklep</strong>, wysłana za pośrednictwem platformy Sklepo.</p>
+        </th:block>
+      </td></tr>
     </table>
-    <p style="max-width:560px;font-size:12px;color:#71717a;line-height:1.5;margin:16px auto 0;">
-      Ta wiadomość została wysłana automatycznie przez platformę Sklepo. Nie odpowiadaj na nią.
-    </p>
   </td></tr>
 </table>
 </body>

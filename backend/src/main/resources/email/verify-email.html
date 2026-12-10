@@ -3,10 +3,12 @@
 <head><title>Potwierdź adres e-mail w Sklepo</title></head>
 <body>
 <section>
-  <h1 style="font-size:20px;margin:0 0 12px;">Cześć <span th:text="${firstName}">Jan</span>,</h1>
-  <p>dziękujemy za założenie konta w Sklepo. Potwierdź swój adres e-mail, aby zacząć tworzyć sklep.</p>
-  <p style="margin:24px 0;"><a th:href="${link}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;">Potwierdź adres e-mail</a></p>
-  <p style="color:#52525b;font-size:13px;">Link jest ważny przez 24 godziny. Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.</p>
+  <h1 th:replace="~{_parts :: heading('Potwierdź adres e-mail')}"></h1>
+  <p style="margin:0 0 14px 0;">Cześć <span th:text="${firstName}">Jan</span>,</p>
+  <p style="margin:0 0 14px 0;">dziękujemy za założenie konta w Sklepo. Kliknij przycisk poniżej, aby potwierdzić adres e-mail i dokończyć rejestrację.</p>
+  <div th:replace="~{_parts :: button(${link}, 'Potwierdź adres e-mail')}"></div>
+  <div th:replace="~{_parts :: fallback(${link})}"></div>
+  <div th:replace="~{_parts :: note('Link jest ważny przez 24 godziny. Jeśli to nie Ty zakładałeś(-aś) konto, zignoruj tę wiadomość — konto nie zostanie aktywowane.')}"></div>
 </section>
 </body>
 </html>

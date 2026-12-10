@@ -77,6 +77,51 @@ class TeamManagementIT extends IntegrationTest {
     }
 
     @Test
+    void invitedUserSeesAcceptsAndDeclinesInvitationsInThePanel() {
+        ApiClient owner = registeredUser(uniqueEmail("nowner"));
+        String storeA = createStore(owner, "Sklep Powiadomień", uniqueSlug("nota"));
+        String storeB = createStore(owner, "Drugi Sklep", uniqueSlug("notb"));
+        String inviteeEmail = uniqueEmail("invitee");
+        ApiClient invitee = registeredUser(inviteeEmail);
+        assertThat(invitee.get("/api/v1/invitations/mine").json().size()).isZero();
+
+        assertThat(owner.post("/api/v1/tenants/" + storeA + "/invitations", Map.of("email", inviteeEmail, "role", "MANAGER")).status()).isEqualTo(201);
+        assertThat(owner.post("/api/v1/tenants/" + storeB + "/invitations", Map.of("email", inviteeEmail, "role", "CUSTOMER_SUPPORT")).status()).isEqualTo(201);
+
+        var mine = invitee.get("/api/v1/invitations/mine");
+        assertThat(mine.status()).isEqualTo(200);
+        assertThat(mine.json().size()).isEqualTo(2);
+        String idA = null;
+        String idB = null;
+        for (var inv : mine.json()) {
+            if (inv.get("tenantId").asString().equals(storeA)) idA = inv.get("id").asString();
+            if (inv.get("tenantId").asString().equals(storeB)) idB = inv.get("id").asString();
+        }
+        assertThat(mine.body()).contains("Sklep Powiadomień", "MANAGER", "invitedByName", "expiresAt");
+
+        // Someone else sees nothing and cannot act on another person's invitation.
+        ApiClient intruder = registeredUser(uniqueEmail("nintruder"));
+        assertThat(intruder.get("/api/v1/invitations/mine").json().size()).isZero();
+        assertThat(intruder.post("/api/v1/invitations/" + idA + "/accept", Map.of()).status()).isEqualTo(404);
+        assertThat(intruder.post("/api/v1/invitations/" + idB + "/decline", Map.of()).status()).isEqualTo(404);
+
+        var accepted = invitee.post("/api/v1/invitations/" + idA + "/accept", Map.of());
+        assertThat(accepted.status()).as(accepted.body()).isEqualTo(200);
+        assertThat(accepted.json().get("tenantId").asString()).isEqualTo(storeA);
+        assertThat(invitee.get("/api/v1/tenants/" + storeA + "/store").status()).isEqualTo(200);
+        assertThat(invitee.post("/api/v1/invitations/" + idA + "/accept", Map.of()).code()).isEqualTo("INVITATION_INVALID");
+
+        assertThat(invitee.post("/api/v1/invitations/" + idB + "/decline", Map.of()).status()).isEqualTo(204);
+        assertThat(invitee.get("/api/v1/invitations/mine").json().size()).isZero();
+        assertThat(invitee.get("/api/v1/tenants/" + storeB + "/store").status()).isEqualTo(404);
+        assertThat(owner.get("/api/v1/tenants/" + storeB + "/invitations").json().size()).isZero();
+        assertThat(owner.get("/api/v1/tenants/" + storeB + "/audit-logs").json().get("items").toString()).contains("team.invitation.declined");
+
+        // Not logged in: no access.
+        assertThat(client().get("/api/v1/invitations/mine").status()).isEqualTo(401);
+    }
+
+    @Test
     void ownerRoleCannotBeInvited() {
         ApiClient owner = registeredUser(uniqueEmail("own2"));
         String tenant = createStore(owner, "Sklep", uniqueSlug("own"));

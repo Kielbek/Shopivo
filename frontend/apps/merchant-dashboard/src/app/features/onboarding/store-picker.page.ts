@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, SessionStore, StoresApi } from '@shopivo/api-client';
@@ -6,10 +7,12 @@ import { STORE_ROLE_LABELS } from '@shopivo/shared-models';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, LoadingComponent, icons } from '@shopivo/shared-ui';
 import { TopBar } from './top-bar';
+import { InvitationCard } from '../notifications/invitation-card';
+import { InvitationInbox } from '../notifications/invitation-inbox';
 
 @Component({
   selector: 'sv-store-picker-page',
-  imports: [RouterLink, LucideDynamicIcon, TopBar, AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, LoadingComponent],
+  imports: [NgTemplateOutlet, InvitationCard, RouterLink, LucideDynamicIcon, TopBar, AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-top-bar />
@@ -18,6 +21,7 @@ import { TopBar } from './top-bar';
       <main class="mx-auto max-w-[880px] px-4 py-12 sm:px-6">
         <h1 class="text-[26px] font-semibold tracking-[-0.02em] text-ink">Witaj w Sklepo{{ firstName() ? ', ' + firstName() : '' }}</h1>
         <p class="mt-1.5 text-[14px] text-ink-soft">Jak chcesz zacząć? Konto nie musi mieć własnego sklepu — możesz też pracować w zespole innego sklepu.</p>
+        <ng-container *ngTemplateOutlet="invitations" />
         <div class="mt-8 grid gap-4 md:grid-cols-2">
           <section class="sv-card flex flex-col p-6" aria-labelledby="start-own">
             <span class="flex size-11 items-center justify-center rounded-[10px] bg-primary-soft text-primary-strong"><svg [lucideIcon]="icons.store" [size]="20" /></span>
@@ -52,6 +56,7 @@ import { TopBar } from './top-bar';
         </div>
         <a sv-button routerLink="/nowy-sklep"><svg [lucideIcon]="icons.plus" />Nowy sklep</a>
       </div>
+      <ng-container *ngTemplateOutlet="invitations" />
       <div class="sv-card mt-6">
         @if (stores.isLoading()) {
           <sv-loading />
@@ -97,6 +102,24 @@ import { TopBar } from './top-bar';
       </div>
     </main>
     }
+
+    <!-- Pending invitations to other stores' teams (the same list as under the bell). -->
+    <ng-template #invitations>
+      @if (inbox.items().length) {
+        <section class="sv-card mt-6 overflow-hidden" aria-labelledby="invitations-title">
+          <div class="flex items-center gap-2.5 border-b border-line px-5 py-3.5">
+            <svg [lucideIcon]="icons.bell" [size]="16" class="text-primary" />
+            <h2 id="invitations-title" class="text-[14px] font-semibold text-ink">{{ inbox.items().length === 1 ? 'Masz zaproszenie do zespołu' : 'Masz zaproszenia do zespołów' }}</h2>
+            <span class="ml-auto rounded-full bg-primary-soft px-2 py-0.5 text-[11.5px] font-medium text-primary-strong">{{ inbox.items().length }}</span>
+          </div>
+          <ul class="divide-y divide-line">
+            @for (inv of inbox.items(); track inv.id) {
+              <li class="px-5 py-4"><sv-invitation-card [inv]="inv" /></li>
+            }
+          </ul>
+        </section>
+      }
+    </ng-template>
   `,
 })
 export class StorePickerPage {
@@ -105,6 +128,7 @@ export class StorePickerPage {
   protected readonly icons = icons;
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
+  protected readonly inbox = inject(InvitationInbox);
   protected readonly stores = rxResource({ stream: () => this.api.myStores() });
   /** No store at all (not even a suspended one): the welcome screen with both ways to start. */
   protected readonly welcome = computed(() => !this.stores.isLoading() && !this.stores.error() && this.stores.value()?.length === 0);

@@ -65,6 +65,14 @@ public class InvitationEntity extends BaseEntity {
         return invitedBy;
     }
 
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
     public boolean isPending(Instant now) {
         return acceptedAt == null && revokedAt == null && expiresAt.isAfter(now);
     }

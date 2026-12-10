@@ -64,7 +64,7 @@ class ReviewMailer {
         send(inv.order().email(), "Jak oceniasz zakupy w sklepie " + inv.store().name() + "?", "Podziel się opinią",
                 List.of("Dziękujemy za zamówienie nr " + inv.order().number() + ". Będzie nam miło, jeśli ocenisz kupione produkty —"
                         + " Twoja opinia pomoże innym klientom.", "Link jest ważny przez 90 dni."),
-                inv.store().name(), link, "Oceń produkty");
+                inv.store().name(), link, "Oceń produkty", true);
     }
 
     @Async
@@ -79,15 +79,22 @@ class ReviewMailer {
         send(to, "Nowa opinia do moderacji (" + n.review().rating() + "/5)", "Nowa opinia klienta",
                 List.of(n.review().authorName() + " ocenił(a) produkt „" + n.review().productName() + "” na " + n.review().rating() + "/5.",
                         "Opinia pojawi się w sklepie po zatwierdzeniu."),
-                n.store().name(), properties.appUrl() + "/sklep/" + e.tenantId() + "/opinie", "Przejdź do opinii");
+                n.store().name(), properties.appUrl() + "/sklep/" + e.tenantId() + "/opinie", "Przejdź do opinii", false);
     }
 
-    private void send(String to, String subject, String heading, List<String> lines, String storeName, String actionUrl, String actionLabel) {
+    /** {@code toCustomer}: the store's own message (store-branded); otherwise a platform notice to the merchant. */
+    private void send(String to, String subject, String heading, List<String> lines, String storeName, String actionUrl, String actionLabel,
+            boolean toCustomer) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("subject", subject);
         vars.put("heading", heading);
         vars.put("lines", lines);
         vars.put("storeName", storeName);
+        if (toCustomer) {
+            vars.put("brand", storeName);
+        } else {
+            vars.put("footnote", "Powiadomienie dotyczy sklepu " + storeName + ".");
+        }
         vars.put("actionUrl", actionUrl);
         vars.put("actionLabel", actionLabel);
         sender.send(templates.render("order-notice", to, vars));
