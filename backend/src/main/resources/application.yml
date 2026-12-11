@@ -185,6 +185,10 @@ shopivo:
     max-reminders: 3
     vat-rate-bps: 2300
     currency: PLN
+    # VAT invoices for paid subscriptions from the operator's Fakturownia account (off when empty).
+    invoices:
+      fakturownia-domain: ${BILLING_FAKTUROWNIA_DOMAIN:}
+      fakturownia-token: ${BILLING_FAKTUROWNIA_TOKEN:}
     # Estimated monthly infrastructure cost per store (grosze) — used only in the profitability report.
     # Calibrate with real cloud invoices.
     cost-model:

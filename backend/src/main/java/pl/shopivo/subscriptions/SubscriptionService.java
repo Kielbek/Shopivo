@@ -62,12 +62,14 @@ public class SubscriptionService {
     private final ShopivoProperties properties;
     private final BillingProperties billing;
     private final UserAccounts users;
+    private final pl.shopivo.subscriptions.internal.PlatformInvoices invoices;
 
     SubscriptionService(SubscriptionEngine engine, BillingPayments payments, PlanRepository plans, PriceRepository prices,
             CouponRepository coupons, SubscriptionEventRepository events, BillingStateCache cache, JdbcTemplate jdbc,
             TransactionTemplate tx, AuditLog auditLog, ShopivoProperties properties, BillingProperties billing,
-            UserAccounts users) {
+            UserAccounts users, pl.shopivo.subscriptions.internal.PlatformInvoices invoices) {
         this.users = users;
+        this.invoices = invoices;
         this.engine = engine;
         this.payments = payments;
         this.plans = plans;
@@ -125,7 +127,14 @@ public class SubscriptionService {
     }
 
     public List<ChargeView> charges() {
-        return tx.execute(st -> engine.charges().stream().map(this::chargeView).toList());
+        return tx.execute(st -> {
+            var issued = invoices.ofCurrentTenant();
+            return engine.charges().stream().map(c -> {
+                ChargeView v = chargeView(c);
+                var inv = issued.get(c.getId());
+                return inv == null ? v : v.withInvoice(inv.status(), inv.number(), inv.viewUrl());
+            }).toList();
+        });
     }
 
     public List<HistoryView> history() {
@@ -209,7 +218,7 @@ public class SubscriptionService {
         return new ChargeView(c.getId(), c.getNumber(), c.getKind().name(), c.getStatus().name(), plan, c.getInterval(),
                 c.getPeriodStart(), c.getPeriodEnd(), c.getListAmountMinor(), c.getDiscountMinor(), c.getAmountMinor(),
                 c.getTaxRateBps(), c.getTaxMinor(), c.getTotalMinor(), c.getCurrency(), c.getDescription(), c.getProvider(),
-                c.getDueAt(), c.getIssuedAt(), c.getPaidAt());
+                c.getDueAt(), c.getIssuedAt(), c.getPaidAt(), null, null, null);
     }
 
     static PlanSummary summary(PlanEntity p) {

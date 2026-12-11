@@ -22,6 +22,21 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Świadomie niezrobione z listy braków (2026-12-11)
+
+- **Redis jako pamięć sesji** — sesje są już w PostgreSQL (`user_sessions`, skrót SHA-256 tokenu), więc wiele instancji backendu działa bez zmian; cache oszczędziłby jedno zapytanie po indeksie na żądanie. Nie warto komplikować unieważniania sesji.
+- **Terraform** — nie wybrano dostawcy chmury, a kodu infrastruktury nie dałoby się tu zastosować ani przetestować. Architektura docelowa jest opisana w `DEPLOYMENT.md` § 3.
+- **Konwersja zdjęć do WebP** — Java ImageIO nie ma kodera WebP; biblioteka natywna (libwebp przez JNI) to ryzyko bezpieczeństwa przy obrazach od użytkowników. Lepsza droga: transformacje obrazów w CDN (np. Cloudflare Images / Polish) po wyborze dostawcy.
+
+## Faktury VAT za abonament z konta Fakturowni operatora (2026-12-11)
+
+- Po opłaceniu płatności za subskrypcję (zdarzenie PAYMENT_RECEIVED, asynchronicznie po zatwierdzeniu transakcji) backend wystawia fakturę VAT z konta Fakturowni operatora platformy (`BILLING_FAKTUROWNIA_DOMAIN`/`_TOKEN`; puste = wyłączone). Sprzedawca, numeracja i KSeF — z ustawień konta w Fakturowni; nabywca — „Dane firmy” sklepu; pozycja — opis płatności z okresem, kwota brutto i stawka VAT płatności. Płatności 0 zł (pełny rabat) nie dostają faktury.
+- `V52__subscription_invoices.sql`: jeden wiersz na płatność (PENDING/ISSUED/FAILED, numer, link, błąd, liczba prób), RLS. Wiersz jest zajmowany przed wywołaniem Fakturowni; `oid` = id płatności z `oid_unique`, więc ponowienie nie zrobi duplikatu.
+- Zadanie co 30 min ponawia nieudane próby (do 5), przerwane (PENDING > 1 h) i płatności, których zdarzenie zginęło (np. restart). Odrzucenie przez Fakturownię (422) jest ostateczne, powód zapisany.
+- Moduły: publiczna fasada `invoicing.FakturowniaApi` (klient Fakturowni zostaje wewnętrzny), `subscriptions.internal.PlatformInvoices`.
+- Panel → Subskrypcja → Płatności: kolumna „Faktura” z numerem i linkiem do faktury w Fakturowni.
+- Sprawdzone: `SubscriptionInvoicesIT` (faktura z danymi firmy, NIP, kwotą i VAT; widoczna w panelu; brak duplikatu przy ponownym zdarzeniu i zadaniu; ponowienie po błędzie i ostateczne odrzucenie), `BillingIT` 9/9, `InvoicingIT`, `RowLevelSecurityIT`, `ModularityTests`; `ng test merchant-dashboard` 132/132, buildy panelu i admina. Nie sprawdzone na prawdziwym koncie Fakturowni (brak konta operatora).
+
 ## Testy E2E Playwright w repozytorium (2026-12-11)
 
 - `frontend/playwright.config.ts`, `frontend/e2e/` i `npm run e2e` (`@playwright/test` 1.63.0). Testy idą przez prawdziwy panel i API na lokalnym stosie (docker compose: Postgres, Redis, Mailpit; backend z profilem dev; panel `ng serve`), bez atrap. Instrukcja: `frontend/e2e/README.md`.

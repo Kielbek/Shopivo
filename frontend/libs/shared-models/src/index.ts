@@ -257,6 +257,8 @@ export interface Charge {
   periodStart: string; periodEnd: string; listAmountMinor: number; discountMinor: number; amountMinor: number;
   taxRateBps: number; taxMinor: number; totalMinor: number; currency: string; description: string | null;
   provider: string | null; dueAt: string; issuedAt: string; paidAt: string | null;
+  /** Platform VAT invoice for a paid charge (absent when invoicing is off or not yet attempted). */
+  invoiceStatus?: 'PENDING' | 'ISSUED' | 'FAILED' | null; invoiceNumber?: string | null; invoiceUrl?: string | null;
 }
 export interface Subscription {
   id: string; status: SubscriptionStatus; access: 'FULL' | 'READ_ONLY'; plan: PlanSummary | null; price: PlanPrice | null;

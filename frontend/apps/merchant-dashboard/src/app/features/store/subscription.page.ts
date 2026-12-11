@@ -255,7 +255,7 @@ type Dialog =
             } @else {
               <div class="overflow-x-auto px-5 pb-3">
                 <table class="sv-table min-w-[680px]">
-                  <thead><tr><th scope="col">Numer</th><th scope="col">Rodzaj</th><th scope="col">Okres</th><th scope="col" class="text-right">Kwota</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
+                  <thead><tr><th scope="col">Numer</th><th scope="col">Rodzaj</th><th scope="col">Okres</th><th scope="col" class="text-right">Kwota</th><th scope="col">Status</th><th scope="col">Faktura</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
                   <tbody>
                     @for (c of charges.value(); track c.id) {
                       <tr>
@@ -268,6 +268,16 @@ type Dialog =
                         </td>
                         <td><sv-badge [tone]="chargeTone[c.status]">{{ chargeLabels[c.status] }}</sv-badge>
                           @if (c.paidAt) {<span class="block text-[11px] text-ink-muted">{{ c.paidAt | svDate: 'date' }}</span>}</td>
+                        <td class="whitespace-nowrap text-[13px]">
+                          @switch (c.invoiceStatus) {
+                            @case ('ISSUED') {
+                              @if (c.invoiceUrl) {<a class="font-medium text-primary-strong hover:underline" [href]="c.invoiceUrl" target="_blank" rel="noopener noreferrer">{{ c.invoiceNumber || 'Zobacz' }}</a>} @else {<span>{{ c.invoiceNumber }}</span>}
+                            }
+                            @case ('PENDING') {<span class="text-ink-muted">Wystawiana…</span>}
+                            @case ('FAILED') {<span class="text-ink-muted">W przygotowaniu</span>}
+                            @default {<span class="text-ink-muted">—</span>}
+                          }
+                        </td>
                         <td class="text-right">
                           @if (c.status === 'OPEN' || c.status === 'FAILED') {
                             <button sv-button size="sm" variant="secondary" [loading]="paying() === c.id" (click)="pay(c)">Zapłać</button>
@@ -278,7 +288,7 @@ type Dialog =
                   </tbody>
                 </table>
               </div>
-              <p class="px-5 pb-4 text-[12px] text-ink-muted">Zestawienie płatności nie jest fakturą VAT.</p>
+              <p class="px-5 pb-4 text-[12px] text-ink-muted">Zestawienie płatności nie jest fakturą VAT.@if (hasInvoices()) { Faktura VAT do opłaconej płatności pojawia się w kolumnie „Faktura” po jej wystawieniu.}</p>
             }
           </sv-card>
         </div>
@@ -414,6 +424,7 @@ export class SubscriptionPage implements OnInit {
     params: () => (this.canManage && this.tab() === 'payments' ? this.ctx.tenantId() : undefined),
     stream: ({ params }) => this.api.charges(params),
   });
+  protected readonly hasInvoices = computed(() => (this.charges.value() ?? []).some((c) => !!c.invoiceStatus));
   protected readonly history = rxResource({
     params: () => (this.canManage && this.tab() === 'history' ? this.ctx.tenantId() : undefined),
     stream: ({ params }) => this.api.history(params),

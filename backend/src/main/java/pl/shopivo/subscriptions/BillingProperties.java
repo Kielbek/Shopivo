@@ -24,7 +24,18 @@ public record BillingProperties(
         /** VAT rate applied to subscription charges, in basis points (2300 = 23%). Plan prices are net. */
         @DefaultValue("2300") int vatRateBps,
         @DefaultValue("PLN") String currency,
-        @DefaultValue CostModel costModel) {
+        @DefaultValue CostModel costModel,
+        @DefaultValue Invoices invoices) {
+
+    /**
+     * Platform VAT invoices for paid charges, issued from the operator's own Fakturownia account (its seller data and
+     * KSeF settings are used). Off while the domain or token is empty.
+     */
+    public record Invoices(@DefaultValue("") String fakturowniaDomain, @DefaultValue("") String fakturowniaToken) {
+        public boolean enabled() {
+            return !fakturowniaDomain.isBlank() && !fakturowniaToken.isBlank();
+        }
+    }
 
     /**
      * Estimated infrastructure cost per tenant (grosze), used only for the profitability report. Calibrate with real

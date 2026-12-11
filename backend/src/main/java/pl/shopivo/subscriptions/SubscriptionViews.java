@@ -34,7 +34,15 @@ public final class SubscriptionViews {
     public record ChargeView(UUID id, String number, String kind, String status, PlanSummary plan,
             BillingInterval interval, Instant periodStart, Instant periodEnd, long listAmountMinor, long discountMinor,
             long amountMinor, int taxRateBps, long taxMinor, long totalMinor, String currency, String description,
-            String provider, Instant dueAt, Instant issuedAt, Instant paidAt) {
+            String provider, Instant dueAt, Instant issuedAt, Instant paidAt,
+            /** Platform VAT invoice for a paid charge: PENDING, ISSUED or FAILED; null when none (or invoicing is off). */
+            String invoiceStatus, String invoiceNumber, String invoiceUrl) {
+
+        public ChargeView withInvoice(String invStatus, String invNumber, String invUrl) {
+            return new ChargeView(id, number, kind, status, plan, interval, periodStart, periodEnd, listAmountMinor,
+                    discountMinor, amountMinor, taxRateBps, taxMinor, totalMinor, currency, description, provider, dueAt,
+                    issuedAt, paidAt, invStatus, invNumber, invUrl);
+        }
     }
 
     public record SubscriptionView(UUID id, SubscriptionStatus status, String access, PlanSummary plan,

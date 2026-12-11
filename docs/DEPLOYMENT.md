@@ -74,6 +74,7 @@ wpisuje je w panelu (Rozliczenia → Operatorzy płatności); są szyfrowane klu
 Symulator płatności (`shopivo.payments.fake-gateway.enabled`) działa tylko lokalnie/w testach; aplikacja odmawia
 startu, jeśli jest włączony w profilu `prod`/`production`/`staging`.
 | `SENTRY_DSN` | nie | śledzenie błędów |
+| `BILLING_FAKTUROWNIA_DOMAIN`, `BILLING_FAKTUROWNIA_TOKEN` | nie | faktury VAT za abonament (§ 6b) |
 
 ## 3. Architektura docelowa (agnostyczna względem chmury)
 
@@ -130,6 +131,14 @@ ponieważ wdrożenie rolling uruchamia obie wersje jednocześnie.
 - `ANTHROPIC_API_KEY` — klucz Claude API (konto platformy w Claude Console). Puste = funkcja wyłączona, przycisk w panelu się nie pokazuje.
 - `SHOPIVO_AI_MODEL` — domyślnie `claude-opus-5-5`. Koszt ponosi operator platformy; limit 30 opisów na sklep na godzinę.
 - Wysyłane są tylko dane produktu, które sprzedawca widzi w oknie (nazwa, kategoria, marka, cechy, uwagi) — bez danych klientów ani konta. Warto wpisać Anthropic jako podmiot przetwarzający w polityce prywatności platformy.
+
+## 6b. Faktury VAT za abonament (opcjonalnie)
+- `BILLING_FAKTUROWNIA_DOMAIN` — nazwa konta Fakturowni operatora platformy (część przed `.fakturownia.pl`).
+- `BILLING_FAKTUROWNIA_TOKEN` — token API tego konta (Ustawienia → Ustawienia konta → Integracja → Kod autoryzacyjny API). Sekret: tylko w menedżerze sekretów, nigdy w repozytorium.
+- Puste = faktury nie są wystawiane (historia płatności w panelu ma dopisek „nie jest fakturą VAT”).
+- Po opłaceniu płatności za abonament backend wystawia fakturę (status „opłacona”) z tego konta: dane sprzedawcy, numeracja i wysyłka do KSeF pochodzą z ustawień konta w Fakturowni — trzeba je tam uzupełnić i włączyć KSeF. Nabywca to „Dane firmy” sklepu (nazwa, NIP, adres). Identyfikator płatności jest `oid` z `oid_unique`, więc Fakturownia sama blokuje duplikat.
+- Nieudane próby są ponawiane co 30 min (do 5 razy); faktura odrzucona przez Fakturownię (422) nie jest ponawiana — powód jest w tabeli `subscription_invoices.error`.
+- Przed startem: sprawdzić na koncie testowym, czy wystawiona faktura ma poprawne dane i stawkę VAT (domyślnie 23 %).
 
 ## 7. Monitoring
 Actuator + Prometheus (`/actuator/prometheus` na porcie zarządzania), dashboardy: RPS, p95, błędy 5xx, pula
