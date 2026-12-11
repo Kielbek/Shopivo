@@ -8,6 +8,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 import pl.shopivo.invoicing.Invoicing;
 import pl.shopivo.orders.OrderEvents;
+import pl.shopivo.shared.plan.PlanFeature;
+import pl.shopivo.shared.plan.PlanFeatures;
 import pl.shopivo.shared.tenancy.TenantContext;
 
 /**
@@ -20,10 +22,12 @@ class InvoiceListener {
     private static final Logger log = LoggerFactory.getLogger(InvoiceListener.class);
     private final Invoicing invoicing;
     private final TransactionTemplate tx;
+    private final PlanFeatures plan;
 
-    InvoiceListener(Invoicing invoicing, TransactionTemplate tx) {
+    InvoiceListener(Invoicing invoicing, TransactionTemplate tx, PlanFeatures plan) {
         this.invoicing = invoicing;
         this.tx = tx;
+        this.plan = plan;
     }
 
     @Async
@@ -39,6 +43,7 @@ class InvoiceListener {
     }
 
     private void run(java.util.UUID tenant, java.util.UUID order) {
+        if (!plan.enabled(tenant, PlanFeature.EXTERNAL_INTEGRATIONS)) return;
         try {
             TenantContext.runInTenant(tenant, () -> tx.executeWithoutResult(s -> invoicing.issueAutomatically(order)));
         } catch (RuntimeException ex) {

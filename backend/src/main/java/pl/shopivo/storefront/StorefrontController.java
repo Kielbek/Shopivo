@@ -1,5 +1,7 @@
 package pl.shopivo.storefront;
 
+import pl.shopivo.shared.plan.PlanFeature;
+import pl.shopivo.shared.plan.PlanFeatures;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
@@ -64,13 +66,15 @@ class StorefrontController {
 
     private final pl.shopivo.accounts.GoogleSignIn googleSignIn;
     private final pl.shopivo.orders.ShippingMethods shippingMethods;
+    private final PlanFeatures planFeatures;
 
     StorefrontController(StorefrontTenants storefront, Stores stores, Themes themes, PublicCatalog catalog, PublicContent content, Redirects redirects, Navigation navigation, Reviews reviews,
             RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
             @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.themes.ThemeImages themeImages,
             pl.shopivo.themes.TemplateDocs templateDocs,
             pl.shopivo.shared.config.ShopivoProperties properties, pl.shopivo.accounts.GoogleSignIn googleSignIn,
-            pl.shopivo.orders.ShippingMethods shippingMethods) {
+            pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures) {
+        this.planFeatures = planFeatures;
         this.googleSignIn = googleSignIn;
         this.shippingMethods = shippingMethods;
         this.themeImages = themeImages;
@@ -283,6 +287,8 @@ class StorefrontController {
         if (!name.equals("google") && !name.equals("ceneo")) throw new NotFoundException();
         UUID tenant = storefront.resolvePublished(request);
         if (storefront.isPreview(request, tenant)) throw new NotFoundException();
+        // Product feeds belong to the external integrations of the plan.
+        if (!planFeatures.enabled(tenant, PlanFeature.EXTERNAL_INTEGRATIONS)) throw new NotFoundException();
         String base = base(request);
         String body = inTenant(tenant, () -> {
             var items = catalog.feed();

@@ -22,6 +22,27 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Egzekwowanie funkcji planów (2026-12-11)
+
+- **Wspólny mechanizm:** port `shared.plan.PlanFeatures` (implementacja w module subskrypcji, na podstawie katalogu planów
+  i nadpisań per sklep) oraz adnotacja `@RequiresPlanFeature` na kontrolerach. Zmiany (POST/PUT/PATCH) poza planem →
+  HTTP 402 `FEATURE_NOT_IN_PLAN`; odczyt i usuwanie/odłączanie działają zawsze, żeby po obniżeniu planu można było
+  wszystko przejrzeć i wyłączyć.
+- **Narzędzia marketingowe:** promocje, kody rabatowe i rabaty automatyczne — tworzenie i edycja zablokowane, a kody i
+  rabaty automatyczne przestają działać w kasie (klient widzi „Nie ma takiego kodu”). Już trwające promocje czasowe
+  dobiegają końca zgodnie z datami.
+- **Integracje zewnętrzne:** Allegro, BaseLinker, Fakturownia — ustawienia zablokowane, synchronizacje co 15 min i
+  automatyczne faktury pomijają sklep; pliki produktów (Google, Meta, Ceneo) zwracają 404.
+- **Zaawansowane statystyki:** bez nich raporty sprzedaży obejmują ostatnie 62 dni (okres 30 dni i 30 dni przed nim);
+  starsze okresy → 402. Panel nie wysyła takich zapytań: pokazuje informację o planie, a porównanie ze starszym
+  okresem pomija z krótką notką.
+- **Własna domena** — egzekwowana razem z modułem domen; **priorytetowe wsparcie** to zobowiązanie obsługi, nie blokada w kodzie.
+- **Panel:** `sv-plan-lock` nad promocjami, rabatami, edytorami i integracjami poza planem — co nadal działa i
+  „Porównaj plany” (albo informacja, że plan zmienia właściciel). `StoreContext.hasFeature()`.
+- Testy: `PlanFeaturesIT` (402, odczyt, usuwanie, raport 60/200 dni, powrót funkcji), `DiscountCodesIT`,
+  `PromotionsIT`, `BaseLinkerIT`, `AllegroIT`, `InvoicingIT`, `OrdersIT`, `ProductFeedsIT`, `ModularityTests` ✔;
+  panel 115/115 (nowy `plan-lock.spec.ts`), build ✔.
+
 ## Powiadomienia o zaproszeniach w panelu i nowe szablony e-maili (2026-12-10)
 
 - **Zaproszenia w panelu (backend, moduł `tenants`):** `GET /api/v1/invitations/mine` zwraca oczekujące zaproszenia
@@ -374,7 +395,7 @@ lista dokumentów i spis treści z boku, osobny styl wydruku): `/regulamin`, `/p
 - **Nagłówek tabeli** (Funkcjonalność / nazwy planów z ceną) jest przyklejony pod menu (`position: sticky`, 77 px; na telefonie 65 px) przez całe przewijanie tabeli i odkleja się dopiero za jej końcem.
   - Tabela nie przewija się w poziomie, więc przyklejenie działa też na telefonie: stały układ kolumn, pierwsza kolumna 34%.
   - Na ekranach do 360 px nazwy planów mogą się dzielić. Przy okazji poprawione kafelki integracji, które wystawały na 320 px.
-- **Uwaga — do zrobienia w backendzie:** funkcje planów (`domains.custom`, `marketing.tools`, `integrations.external`, `analytics.advanced`, `support.priority`) nie są jeszcze egzekwowane. `Entitlements.requireFeature` istnieje, ale nikt go nie wywołuje; egzekwowane są tylko limity produktów, zespołu i miejsca na pliki. Tabela pokazuje ofertę z katalogu.
+- ~~Funkcje planów nie są egzekwowane~~ — egzekwowane od 2026-12-11 (patrz „Egzekwowanie funkcji planów”).
 - **Testy:** witryna 40/40 (nowy test porównania: ceny, oszczędność, „Bez limitu”, funkcja wyłączona w planie, brak motywów premium i AI, brak tabeli bez katalogu), panel 99/99, build obu aplikacji bez ostrzeżeń. Sprawdzone w przeglądarce: 1440 px, iPhone 13 i iPhone SE bez poziomego przewijania; nagłówek na 10%, 50% i 90% tabeli zostaje pod menu.
 
 ## Strona główna: „Wsparcie i rozwój” (2026-12-05)

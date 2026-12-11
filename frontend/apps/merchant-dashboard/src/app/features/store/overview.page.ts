@@ -8,10 +8,11 @@ import {
 import { DailySales, ORDER_STATUS_LABELS, OrderPaymentMethod, OrderStatus, PAYMENT_METHOD_LABELS, ReportSplit, ReportSummary } from '@shopivo/shared-models';
 import {
   BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, LineChartComponent, MoneyPipe, PeriodPickerComponent, PeriodValue,
-  comparePeriod, daysBetween, formatMoney, icons, periodLabel, plural, refreshPeriod,
+  comparePeriod, daysBetween, formatMoney, icons, periodLabel, plural, refreshPeriod, todayPl,
 } from '@shopivo/shared-ui';
 import { catchError, of } from 'rxjs';
 import { StoreContext } from './store-context';
+import { PlanLock } from './plan-lock';
 import { StorePublicationComponent } from '../storefront/store-publication';
 
 interface SetupStep {
@@ -48,7 +49,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
  */
 @Component({
   selector: 'sv-overview-page',
-  imports: [RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
+  imports: [PlanLock, RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display: block; --ov-line: #e6e6e6; --ov-brand: #2e59ae; --color-ink: #111; --color-ink-soft: #525252; --color-ink-muted: #707070; --color-line: #ececec; --color-canvas: #f5f5f5; --color-hover: #fafafa; --color-night: #080808; --color-night-3: #333; --color-neon: #111; --color-on-neon: #fff; }
@@ -98,6 +99,11 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#111]">Wyniki sprzedaży</h2>
         <sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />
       </div>
+      @if (historyLocked()) {
+        <sv-plan-lock class="mt-3 block" feature="analytics.advanced" />
+      } @else if (compareLocked()) {
+        <p class="mt-2 text-[12.5px] text-ink-muted">Porównanie z okresem sprzed ponad 60 dni jest w planie z zaawansowanymi statystykami — wyniki pokazujemy bez porównania.</p>
+      }
       <div class="overview-kpis mt-3" role="group" aria-label="Wskaźniki sprzedaży">
         @for (k of kpis(); track k.id) {
           <button type="button" class="overview-kpi" [attr.aria-pressed]="k.id === 'todo' ? null : metric() === k.id" (click)="k.id === 'todo' ? openOrders() : metric.set(k.id)">
@@ -431,10 +437,15 @@ export class OverviewPage {
   /** The chosen period (from the picker) and the one it is compared with. */
   protected readonly period = signal<PeriodValue>(this.savedPeriod());
   protected readonly compareRange = computed(() => comparePeriod(this.period()));
-  private readonly cur = computed(() => (this.canOrders ? { t: this.t(), from: this.period().from, to: this.period().to } : undefined));
+  /** Without "advanced analytics" the plan covers the last 60 days (the server enforces it; this avoids refused calls). */
+  private readonly oldestAllowed = computed(() => (this.ctx.hasFeature('analytics.advanced') ? '' : daysBack(todayPl(), BASIC_HISTORY_DAYS - 1)));
+  protected readonly historyLocked = computed(() => this.period().from < this.oldestAllowed());
+  /** The comparison period is older than the plan reaches: the figures are shown without it. */
+  protected readonly compareLocked = computed(() => !this.historyLocked() && (this.compareRange()?.from ?? '9') < this.oldestAllowed());
+  private readonly cur = computed(() => (this.canOrders && !this.historyLocked() ? { t: this.t(), from: this.period().from, to: this.period().to } : undefined));
   private readonly cmp = computed(() => {
     const c = this.compareRange();
-    return this.canOrders && c ? { t: this.t(), ...c } : undefined;
+    return this.canOrders && c && !this.historyLocked() && !this.compareLocked() ? { t: this.t(), ...c } : undefined;
   });
   protected readonly daily = rxResource({ params: () => this.cur(), stream: ({ params }) => this.ordersApi.reportDaily(params.t, params.from, params.to) });
   private readonly dailyPrev = rxResource({ params: () => this.cmp(), stream: ({ params }) => this.ordersApi.reportDaily(params.t, params.from, params.to) });
@@ -643,4 +654,14 @@ export class OverviewPage {
   protected ordersWord(n: number): string {
     return plural(n, 'zamówienie', 'zamówienia', 'zamówień');
   }
+}
+
+/** Days of sales history in a plan without advanced analytics (matches the server). */
+const BASIC_HISTORY_DAYS = 62;
+
+/** `YYYY-MM-DD` minus `n` days. */
+function daysBack(day: string, n: number): string {
+  const d = new Date(day + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
 }

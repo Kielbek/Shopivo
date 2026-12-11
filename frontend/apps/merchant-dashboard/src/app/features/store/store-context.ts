@@ -25,6 +25,15 @@ export class StoreContext {
   readonly readOnly = computed(() => this._subscription()?.access === 'READ_ONLY');
   readonly tenantId = computed(() => this._membership()?.tenantId ?? '');
 
+  /**
+   * Whether the plan includes an on/off function (e.g. `marketing.tools`). True while the subscription is unknown —
+   * the server enforces it anyway (HTTP 402), the panel only explains it up front.
+   */
+  hasFeature(key: string): boolean {
+    const e = this._subscription()?.entitlements.find((x) => x.key === key);
+    return !e || e.value === 'true';
+  }
+
   can(permission: StorePermission): boolean {
     return this._membership()?.permissions.includes(permission) ?? false;
   }

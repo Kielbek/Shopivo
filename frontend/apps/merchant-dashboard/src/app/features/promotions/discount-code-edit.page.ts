@@ -13,6 +13,7 @@ import { fromWarsaw, toWarsaw } from '../catalog/product-release';
 import { StoreContext } from '../store/store-context';
 import { CODE_PATTERN, CODE_STATUS, KINDS, details, discountLabel, generateCode, normalizeCode } from './discount-helpers';
 import { PickedProduct, ProductPickerComponent } from './product-picker';
+import { PlanLock } from '../store/plan-lock';
 
 const KIND_VALUES: DiscountKind[] = ['PRODUCTS', 'ORDER', 'BUY_X_GET_Y', 'FREE_SHIPPING'];
 type Minimum = 'NONE' | 'AMOUNT' | 'QUANTITY';
@@ -25,7 +26,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
  */
 @Component({
   selector: 'sv-discount-code-edit-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent, DialogComponent,
+  imports: [PlanLock, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent, DialogComponent,
     CategoryTreeSelectComponent, ProductPickerComponent, UnsavedBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -53,6 +54,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
     } @else if (loadError(); as e) {
       <sv-alert tone="error" class="mt-6">{{ e }}</sv-alert>
     } @else {
+      <sv-plan-lock class="mt-2 block" feature="marketing.tools" />
       <sv-unsaved-bar [dirty]="canWrite && dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisany rabat' : 'Niezapisane zmiany'" (save)="save()" (discard)="discard()" />
 
       <nav class="flex items-center gap-2 text-[13px] text-ink-muted" aria-label="Okruszki">

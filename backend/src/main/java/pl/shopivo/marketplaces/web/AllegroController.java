@@ -1,5 +1,8 @@
 package pl.shopivo.marketplaces.web;
 
+import pl.shopivo.shared.plan.PlanFeature;
+import pl.shopivo.shared.plan.RequiresPlanFeature;
+
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
@@ -25,6 +28,7 @@ import pl.shopivo.shared.ratelimit.RateLimiter;
 /** Allegro: sign-in with Allegro, offers from products, synchronisation. */
 @RestController
 @Tag(name = "Marketplaces")
+@RequiresPlanFeature(PlanFeature.EXTERNAL_INTEGRATIONS)
 class AllegroController {
 
     private final Allegro allegro;

@@ -1,5 +1,8 @@
 package pl.shopivo.invoicing.web;
 
+import pl.shopivo.shared.plan.PlanFeature;
+import pl.shopivo.shared.plan.RequiresPlanFeature;
+
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -19,6 +22,7 @@ import pl.shopivo.shared.security.SecurityUtils;
 /** Invoicing account (Fakturownia) and the invoice of an order. */
 @RestController
 @Tag(name = "Invoicing")
+@RequiresPlanFeature(PlanFeature.EXTERNAL_INTEGRATIONS)
 class InvoicingController {
 
     private final Invoicing invoicing;

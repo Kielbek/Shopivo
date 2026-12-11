@@ -54,7 +54,8 @@ public class Carts {
     @Transactional
     public CartView applyCode(String token, String typed) {
         CartRow cart = open(token);
-        UUID id = codes.find(typed);
+        // After a plan downgrade the store's codes stop working; the customer sees the same message as for a wrong code.
+        UUID id = codes.inPlan() ? codes.find(typed) : null;
         if (id == null) throw new BusinessRuleException("DISCOUNT_CODE_NOT_FOUND", "Nie ma takiego kodu rabatowego. Sprawdź pisownię.");
         DiscountCodes.Result r = codes.evaluate(id, discountLines(cart.id()), null);
         if (!r.ok()) throw new BusinessRuleException("DISCOUNT_CODE_NOT_APPLICABLE", r.problem());

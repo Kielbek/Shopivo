@@ -1,5 +1,7 @@
 package pl.shopivo.orders;
 
+import pl.shopivo.shared.plan.PlanFeature;
+import pl.shopivo.shared.plan.PlanFeatures;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -127,10 +129,17 @@ public class DiscountCodes {
 
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
+    private final PlanFeatures plan;
 
-    DiscountCodes(JdbcTemplate jdbc, AuditLog auditLog) {
+    DiscountCodes(JdbcTemplate jdbc, AuditLog auditLog, PlanFeatures plan) {
         this.jdbc = jdbc;
         this.auditLog = auditLog;
+        this.plan = plan;
+    }
+
+    /** Discount codes and automatic discounts work only while the plan includes the marketing tools. */
+    boolean inPlan() {
+        return plan.enabled(TenantContext.requireTenantId(), PlanFeature.MARKETING_TOOLS);
     }
 
     // ---------------------------------------------------------------- panel
@@ -221,6 +230,7 @@ public class DiscountCodes {
      * automatic discount that gives the most; null when there is neither.
      */
     Result best(UUID typedCode, List<Line> lines, String email) {
+        if (!inPlan()) return null;
         if (typedCode != null) return evaluate(typedCode, lines, email);
         Result best = null;
         for (UUID id : jdbc.queryForList("select id from discount_codes where tenant_id = ? and method = 'AUTOMATIC' and active", UUID.class,

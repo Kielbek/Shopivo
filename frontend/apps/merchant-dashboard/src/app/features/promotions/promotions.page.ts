@@ -14,6 +14,7 @@ import { OccasionCalendarComponent } from './occasion-calendar';
 import { occasion } from './occasions';
 import { artDataUrl } from './promo-art';
 import { artFor, progress, rangeLabel, scopeLabel, shortDate } from './promotion-helpers';
+import { PlanLock } from '../store/plan-lock';
 
 const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
   ACTIVE: { label: 'Trwa', tone: 'success' }, SCHEDULED: { label: 'Zaplanowana', tone: 'info' }, ENDED: { label: 'Zakończona', tone: 'neutral' },
@@ -22,7 +23,7 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
 /** Timed promotions: running, scheduled and ended, each with its discount, products and time window. */
 @Component({
   selector: 'sv-promotions-page',
-  imports: [RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [PlanLock, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, DiscountTabsComponent, OccasionCalendarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -30,6 +31,7 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
       @if (canWrite) {<a sv-button routerLink="nowa"><svg [lucideIcon]="icons.plus" />Nowa promocja</a>}
     </sv-page-header>
     <sv-discount-tabs />
+    <sv-plan-lock feature="marketing.tools" />
 
     @if (list.isLoading() && !list.value()) {
       <sv-loading class="mt-6" variant="table" [rows]="4" />

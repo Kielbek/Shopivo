@@ -1,5 +1,8 @@
 package pl.shopivo.catalog.web;
 
+import pl.shopivo.shared.plan.PlanFeature;
+import pl.shopivo.shared.plan.RequiresPlanFeature;
+
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +25,7 @@ import pl.shopivo.catalog.Promotions.PromotionView;
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/promotions")
 @Tag(name = "Catalogue")
+@RequiresPlanFeature(PlanFeature.MARKETING_TOOLS)
 class PromotionsController {
 
     private final Promotions promotions;

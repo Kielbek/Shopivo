@@ -8,11 +8,12 @@ import {
 } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { CODE_STATUS, DiscountTabsComponent, KINDS, KIND_TITLES } from './discount-helpers';
+import { PlanLock } from '../store/plan-lock';
 
 /** Discounts: a quiet table (name, status, method, type, uses); "Utwórz rabat" starts by choosing the kind. */
 @Component({
   selector: 'sv-discount-codes-page',
-  imports: [RouterLink, LucideDynamicIcon, PageHeaderComponent, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent,
+  imports: [PlanLock, RouterLink, LucideDynamicIcon, PageHeaderComponent, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent,
     EmptyStateComponent, DialogComponent, DiscountTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -20,6 +21,7 @@ import { CODE_STATUS, DiscountTabsComponent, KINDS, KIND_TITLES } from './discou
       @if (canWrite) {<button sv-button type="button" (click)="choosing.set(true)">Utwórz rabat</button>}
     </sv-page-header>
     <sv-discount-tabs />
+    <sv-plan-lock feature="marketing.tools" />
 
     @if (list.isLoading() && !list.value()) {
       <sv-loading class="mt-6" variant="table" [rows]="4" />

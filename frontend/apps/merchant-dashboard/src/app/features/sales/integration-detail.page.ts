@@ -13,17 +13,19 @@ import { GoogleSignInComponent } from './google-sign-in';
 import { CATEGORY_LABELS, integrationBySlug } from './integration-catalog';
 import { InvoicingComponent } from './invoicing';
 import { ProductFeedsComponent } from './product-feeds';
+import { PlanLock } from '../store/plan-lock';
 
 /** One integration's own page: what it gives and what it needs, next to its connection and settings (with the live status). */
 @Component({
   selector: 'sv-integration-detail-page',
-  imports: [EditHeaderComponent, BrandLogoComponent, RouterLink, LucideDynamicIcon,
+  imports: [PlanLock, EditHeaderComponent, BrandLogoComponent, RouterLink, LucideDynamicIcon,
     OnlinePaymentsComponent, CarrierAccountsComponent, AllegroComponent, BaseLinkerComponent, InvoicingComponent, ProductFeedsComponent, GoogleSignInComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (def(); as d) {
       <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'integracje']" parent="Integracje" icon="integrations" [title]="d.name" />
 
+      @if (planFeature(d.slug); as f) {<sv-plan-lock class="mt-6 block" [feature]="f" />}
       <div class="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div class="min-w-0">
           <div class="sv-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
@@ -78,6 +80,11 @@ import { ProductFeedsComponent } from './product-feeds';
   `,
 })
 export class IntegrationDetailPage {
+  /** Integrations that belong to the plan's "external integrations". */
+  protected planFeature(slug: string): string | null {
+    return ['allegro', 'baselinker', 'fakturownia', 'google-merchant', 'meta', 'ceneo'].includes(slug) ? 'integrations.external' : null;
+  }
+
   protected readonly ctx = inject(StoreContext);
   private readonly title = inject(Title);
   protected readonly icons = icons;

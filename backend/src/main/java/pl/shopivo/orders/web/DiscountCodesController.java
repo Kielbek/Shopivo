@@ -1,5 +1,8 @@
 package pl.shopivo.orders.web;
 
+import pl.shopivo.shared.plan.PlanFeature;
+import pl.shopivo.shared.plan.RequiresPlanFeature;
+
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +25,7 @@ import pl.shopivo.orders.DiscountCodes.DiscountCodeView;
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/discount-codes")
 @Tag(name = "Orders")
+@RequiresPlanFeature(PlanFeature.MARKETING_TOOLS)
 class DiscountCodesController {
 
     private final DiscountCodes codes;

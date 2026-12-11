@@ -1,5 +1,8 @@
 package pl.shopivo.marketplaces.web;
 
+import pl.shopivo.shared.plan.PlanFeature;
+import pl.shopivo.shared.plan.RequiresPlanFeature;
+
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +24,7 @@ import pl.shopivo.shared.security.SecurityUtils;
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/integrations/baselinker")
 @Tag(name = "Marketplaces")
+@RequiresPlanFeature(PlanFeature.EXTERNAL_INTEGRATIONS)
 class BaseLinkerController {
 
     private final BaseLinker baseLinker;

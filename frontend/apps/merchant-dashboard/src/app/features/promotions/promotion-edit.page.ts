@@ -17,6 +17,7 @@ import { OccasionCalendarComponent } from './occasion-calendar';
 import { Occasion, nextWindow, occasion } from './occasions';
 import { ArtFormat, artDataUrl, downloadArt } from './promo-art';
 import { NAME_IDEAS, PERCENT_PICKS, SCOPE_TITLES, artFor, discountLabel, discounted, duration, endPicks, longDate, rangeLabel } from './promotion-helpers';
+import { PlanLock } from '../store/plan-lock';
 
 /** A chosen product; {@code value}: its own discount as typed (empty: the promotion's). */
 interface Picked { id: string; name: string; priceMinor?: number | null; thumbnailUrl?: string | null; value: string; }
@@ -28,7 +29,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
  */
 @Component({
   selector: 'sv-promotion-edit-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [PlanLock, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, DialogComponent, CategoryTreeSelectComponent, OccasionCalendarComponent, EditHeaderComponent, UnsavedBarComponent,
     ShowInStoreComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +39,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
     } @else if (loadError(); as e) {
       <sv-alert tone="error" class="mt-6">{{ e }}</sv-alert>
     } @else {
+      <sv-plan-lock class="mt-2 block" feature="marketing.tools" />
       <form (ngSubmit)="save()" novalidate>
         <sv-unsaved-bar [dirty]="canWrite && !ended() && dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisana promocja' : 'Niezapisane zmiany'"
           [saveLabel]="isNew() ? (startNow ? 'Uruchom' : 'Zaplanuj') : 'Zapisz'" (save)="save()" (discard)="discard()" />
