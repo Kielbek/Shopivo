@@ -82,6 +82,18 @@ class NewsletterController {
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
+    /**
+     * RFC 8058 one-click unsubscribe: mailbox providers POST here from the List-Unsubscribe header (no custom header, no
+     * body). Only signed unsubscribe links are accepted, so it can do nothing else than unsubscribe that one address.
+     */
+    @PostMapping("/api/v1/storefront/newsletter/unsubscribe-one-click")
+    ResponseEntity<Void> unsubscribeOneClick(HttpServletRequest request, @RequestParam("t") String token) {
+        UUID tenant = storefront.resolve(request);
+        rateLimiter.consume("nl-unsub:" + request.getRemoteAddr(), 30, Duration.ofMinutes(10));
+        if (token.indexOf('.') > 0) TenantContext.runInTenant(tenant, () -> newsletter.unsubscribe(token));
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
     private UUID guard(HttpServletRequest request) {
         if (!"shopivo".equals(request.getHeader("X-Requested-With"))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "MISSING_HEADER", "Brak wymaganego nagłówka żądania.");

@@ -43,7 +43,9 @@ export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
       ] },
       { label: 'Klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ', children: [
         { label: 'Wszyscy klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ' },
-        { label: 'Newsletter', icon: 'mail', path: 'newsletter', permission: 'CUSTOMERS_READ' },
+        { label: 'Newsletter', icon: 'mail', path: 'newsletter', exact: true, permission: 'CUSTOMERS_READ' },
+        { label: 'Kampanie e-mail', icon: 'marketing', path: 'newsletter/kampanie', permission: 'MARKETING_WRITE' },
+        { label: 'Porzucone koszyki', icon: 'cart', path: 'porzucone-koszyki', permission: 'MARKETING_WRITE' },
       ] },
     ],
   },

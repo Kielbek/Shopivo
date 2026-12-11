@@ -666,6 +666,19 @@
     } catch { /* no storage: nothing to show */ }
     updateCheckout(form);
     form.addEventListener('change', () => updateCheckout(form));
+    // The e-mail typed here, with the marketing consent, lets the store send one cart reminder (only with that consent)
+    let sentContact = '';
+    const sendContact = () => {
+      const email = (form.elements['email']?.value || '').trim();
+      const consent = !!form.elements['marketingConsent']?.checked;
+      const key = email.toLowerCase() + '|' + consent;
+      const token = cartToken();
+      if (!token || config.demo || key === sentContact || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return;
+      sentContact = key;
+      api('PUT', '/cart/contact', { email, marketingConsent: consent }, token).catch(() => { sentContact = ''; });
+    };
+    form.elements['email']?.addEventListener('blur', sendContact);
+    form.elements['marketingConsent']?.addEventListener('change', sendContact);
     const codeBox = form.querySelector('[data-shop-discount]');
     if (codeBox) {
       codeBox.addEventListener('click', (e) => {
@@ -1002,6 +1015,26 @@
 
   syncFavButtons();
   setCounts();
+  // The link from a cart reminder e-mail: a new cart with the reminded products, in this browser
+  const restore = new URLSearchParams(location.search).get('przywroc');
+  if (restore && !config.demo) {
+    const url = new URL(location.href);
+    url.searchParams.delete('przywroc');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    api('POST', '/cart/recover', { token: restore })
+      .then((created) => {
+        saveCartToken(created.token);
+        sessionStorage.setItem('shopivo.cartRestored', '1');
+        location.reload();
+      })
+      .catch((e) => toast(e.message));
+  }
+  try {
+    if (sessionStorage.getItem('shopivo.cartRestored')) {
+      sessionStorage.removeItem('shopivo.cartRestored');
+      toast('Przywróciliśmy Twój koszyk.');
+    }
+  } catch { /* no storage */ }
   // A cart started on the checkout pages: show its count here too
   if (!getCookie(CART_COOKIE) && local(CART_KEY)) {
     const token = cartToken();

@@ -108,6 +108,11 @@ public class Carts {
         return new NewCart(token, new CartView(currency, List.of(), 0, 0, false));
     }
 
+    /** A cart by id (for the reminder e-mail; the id never leaves the server). */
+    CartView viewById(UUID cartId) {
+        return view(cartId);
+    }
+
     @Transactional(readOnly = true)
     public CartView view(String token) {
         return view(open(token).id());

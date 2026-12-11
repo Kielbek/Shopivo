@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{_layout :: layout(~{::title}, ~{::section})}" lang="pl">
+<head><title th:text="${subject}">Newsletter</title></head>
+<body>
+<section>
+  <th:block th:if="${heading != null}">
+    <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
+  </th:block>
+  <th:block th:each="paragraph : ${paragraphs}">
+    <p style="margin:0 0 14px 0;"><th:block th:each="line, s : ${paragraph}"><th:block th:text="${line}">Treść</th:block><br th:unless="${s.last}" /></th:block></p>
+  </th:block>
+  <table th:if="${items != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;border-collapse:collapse;font-size:14px;">
+    <tr th:each="item : ${items}">
+      <td style="padding:12px 0;border-bottom:1px solid #EDF0F4;" th:text="${item.name}">Produkt</td>
+      <td style="padding:12px 8px;border-bottom:1px solid #EDF0F4;color:#5B6478;white-space:nowrap;text-align:right;" th:text="${item.quantity} + ' szt.'">1 szt.</td>
+      <td style="padding:12px 0;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;" th:text="${item.total}">0,00 zł</td>
+    </tr>
+  </table>
+  <th:block th:if="${actionUrl != null}">
+    <div th:replace="~{_parts :: button(${actionUrl}, ${actionLabel})}"></div>
+  </th:block>
+</section>
+</body>
+</html>

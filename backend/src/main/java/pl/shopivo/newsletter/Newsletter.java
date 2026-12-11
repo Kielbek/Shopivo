@@ -47,7 +47,10 @@ public class Newsletter {
     private final ApplicationEventPublisher events;
     private final AuditLog auditLog;
 
-    Newsletter(JdbcTemplate jdbc, ApplicationEventPublisher events, AuditLog auditLog) {
+    private final MarketingConsents consents;
+
+    Newsletter(JdbcTemplate jdbc, ApplicationEventPublisher events, AuditLog auditLog, MarketingConsents consents) {
+        this.consents = consents;
         this.jdbc = jdbc;
         this.events = events;
         this.auditLog = auditLog;
@@ -107,10 +110,14 @@ public class Newsletter {
         events.publishEvent(new NewsletterMail(tenant, NewsletterMail.Kind.WELCOME, row.email(), unsubscribe));
     }
 
-    /** One-click unsubscribe from a link in the store's e-mails. Unknown tokens are ignored (no enumeration). */
+    /**
+     * One-click unsubscribe from a link in the store's e-mails: the welcome e-mail's token, or a signed link from a
+     * campaign or cart reminder (opts the address out of all marketing). Unknown tokens are ignored (no enumeration).
+     */
     @Transactional
     public void unsubscribe(String token) {
         if (token == null || token.isBlank()) return;
+        if (token.indexOf('.') > 0 && consents.optOut(token)) return;
         jdbc.update("""
                 update newsletter_subscribers set status = 'UNSUBSCRIBED', unsubscribed_at = now()
                 where tenant_id = ? and unsubscribe_token_hash = ? and status = 'CONFIRMED'

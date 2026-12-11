@@ -462,4 +462,11 @@ public class Customers {
         accounts.forEach(a -> found.putAll(a.verifiedAccountsCreatedAt(list.stream().map(c -> c.email().toLowerCase(Locale.ROOT)).toList())));
         return list.stream().map(c -> c.withAccount(found.get(c.email().toLowerCase(Locale.ROOT)))).toList();
     }
+
+    /** "Unsubscribe" in a store's marketing e-mail withdraws the customer's marketing consent too. */
+    @org.springframework.context.event.EventListener
+    void on(pl.shopivo.shared.marketing.MarketingOptOut optOut) {
+        jdbc.update("update customers set accepts_marketing = false where tenant_id = ? and lower(email) = ? and accepts_marketing",
+                optOut.tenantId(), optOut.email().toLowerCase(java.util.Locale.ROOT));
+    }
 }
