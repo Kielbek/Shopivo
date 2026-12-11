@@ -1,3 +1,4 @@
+import { PageEvent, pageEvent, trackingConfig, widenCsp } from './tracking';
 import express from 'express';
 import { BRANDS_URL, brandsDir } from './brands';
 import { existsSync, readFileSync } from 'node:fs';
@@ -394,9 +395,11 @@ export function templateEngine(apiOrigin: string) {
     ].filter(Boolean).join('\n');
   }
 
-  function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null): string {
+  function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
-    const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo })
+    const tracking = editing || demo ? null : trackingConfig(store.tracking);
+    const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo,
+      ...(tracking ? { tracking, event } : {}) })
       .replace(/</g, '\\u003c');
     return [
       ...(demo ? ['<div role="note" style="position:fixed;left:50%;bottom:12px;z-index:2147483000;transform:translateX(-50%);max-width:calc(100vw - 24px);'
@@ -508,7 +511,10 @@ export function templateEngine(apiOrigin: string) {
           if (desc) ld += `\n<meta name="description" content="${escapeHtml(desc.slice(0, 300))}">`;
         }
         ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld) + renderer.colorStyle(ctx);
-        ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null);
+        const tracking = ctx.editing || info.demo || info.preview ? null : trackingConfig(ctx.store.tracking);
+        ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
+          tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null);
+        if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
         const html = await renderer.renderPage(ctx);
         keepDemo(req, res, info);
         res.status(page.status);

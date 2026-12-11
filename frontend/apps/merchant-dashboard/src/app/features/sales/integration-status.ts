@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { AllegroApi, BaseLinkerApi, GoogleSignInApi, InvoicingApi, OnlinePaymentsApi, ShippingApi } from '@shopivo/api-client';
+import { AllegroApi, BaseLinkerApi, GoogleSignInApi, InvoicingApi, OnlinePaymentsApi, ShippingApi, StoreTracking, TrackingApi } from '@shopivo/api-client';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { IntegrationDef } from './integration-catalog';
 
@@ -16,6 +16,7 @@ export class IntegrationStatuses {
   private readonly baselinker = inject(BaseLinkerApi);
   private readonly invoicing = inject(InvoicingApi);
   private readonly google = inject(GoogleSignInApi);
+  private readonly tracking = inject(TrackingApi);
 
   load(tenant: string, published: boolean, list: IntegrationDef[]): Observable<Record<string, IntegrationStatus | null>> {
     const safe = <T>(o: Observable<T>) => o.pipe(catchError(() => of(null)));
@@ -26,6 +27,7 @@ export class IntegrationStatuses {
       baselinker: safe(this.baselinker.get(tenant)),
       invoicing: safe(this.invoicing.get(tenant)),
       google: safe(this.google.get(tenant)),
+      tracking: safe(this.tracking.get(tenant)),
     }).pipe(map((d) => {
       const out: Record<string, IntegrationStatus | null> = {};
       for (const i of list) {
@@ -51,6 +53,11 @@ export class IntegrationStatuses {
             break;
           }
           case 'marketing':
+            if (i.slug in TRACKING_KEYS) {
+              if (!d.tracking) break;
+              s = d.tracking[TRACKING_KEYS[i.slug]] ? { state: 'on', label: 'Działa (po zgodzie)' } : { state: 'off', label: 'Nie połączono' };
+              break;
+            }
             s = published ? { state: 'on', label: 'Plik gotowy' } : { state: 'off', label: 'Po publikacji' };
             break;
           default:
@@ -97,3 +104,6 @@ export const STATE_PILL: Record<IntegrationState, string> = {
   off: '',
   unavailable: '!bg-canvas !text-ink-muted',
 };
+
+/** Tag integrations and their field in the store's tracking settings. */
+export const TRACKING_KEYS: Record<string, keyof StoreTracking> = { 'google-analytics': 'ga4Id', 'google-tag-manager': 'gtmId', 'meta-pixel': 'metaPixelId' };

@@ -96,6 +96,12 @@
   }
 
   async function addToCart(variantId, quantity) {
+    const cart = await addToCartRaw(variantId, quantity);
+    trackAddToCart(cart, variantId, quantity);
+    return cart;
+  }
+
+  async function addToCartRaw(variantId, quantity) {
     let token = cartToken();
     if (!token) {
       const created = await api('POST', '/cart', null);
@@ -1009,6 +1015,226 @@
   if (document.querySelector('[data-shop-countdown]') || editingPreview) {
     tickCountdowns();
     setInterval(tickCountdowns, 1000);
+  }
+
+  // ------------------------------------------------------------------------------------------- consent and analytics
+
+  // GA4, Google Tag Manager and Meta Pixel set up by the merchant. Nothing is loaded before the visitor chooses
+  // (Consent Mode v2, basic): "Odrzuć" loads nothing, "Akceptuję" or the settings load only what was agreed to.
+  const tracking = config.tracking || null;
+  const CONSENT_COOKIE = 'shopivo_consent';
+  const CONSENT_DAYS = 180;
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  let loaded = { google: false, meta: false };
+
+  function readConsent() {
+    const m = /^1\.([01])([01])$/.exec(getCookie(CONSENT_COOKIE) || '');
+    return m ? { analytics: m[1] === '1', marketing: m[2] === '1' } : null;
+  }
+
+  function googleConsent(c) {
+    return {
+      analytics_storage: c.analytics ? 'granted' : 'denied',
+      ad_storage: c.marketing ? 'granted' : 'denied',
+      ad_user_data: c.marketing ? 'granted' : 'denied',
+      ad_personalization: c.marketing ? 'granted' : 'denied',
+    };
+  }
+
+  function loadScript(src) {
+    const el = document.createElement('script');
+    el.async = true;
+    el.src = src;
+    document.head.appendChild(el);
+  }
+
+  function applyConsent(c) {
+    if (!tracking) return;
+    gtag('consent', 'update', googleConsent(c));
+    if ((c.analytics || c.marketing) && !loaded.google && (tracking.ga4Id || tracking.gtmId)) {
+      loaded.google = true;
+      if (tracking.gtmId) {
+        window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+        loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(tracking.gtmId));
+      }
+      if (tracking.ga4Id) {
+        loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(tracking.ga4Id));
+        gtag('js', new Date());
+        gtag('config', tracking.ga4Id);
+      }
+    }
+    if (tracking.metaPixelId) {
+      if (c.marketing && !loaded.meta) {
+        loaded.meta = true;
+        const fbq = (window.fbq = function () { fbq.callMethod ? fbq.callMethod.apply(fbq, arguments) : fbq.queue.push(arguments); });
+        if (!window._fbq) window._fbq = fbq;
+        fbq.push = fbq;
+        fbq.loaded = true;
+        fbq.version = '2.0';
+        fbq.queue = [];
+        loadScript('https://connect.facebook.net/en_US/fbevents.js');
+        fbq('consent', 'grant');
+        fbq('init', tracking.metaPixelId);
+        fbq('track', 'PageView');
+      } else if (!c.marketing && window.fbq) {
+        window.fbq('consent', 'revoke');
+      }
+    }
+    // Withdrawn consent: remove the cookies the tags had set on this site (best effort; set by their scripts)
+    if (!c.analytics) dropCookies(/^(_ga|_gid|_gat)/);
+    if (!c.marketing) dropCookies(/^(_fbp|_fbc|_gcl_)/);
+  }
+
+  function dropCookies(pattern) {
+    const host = location.hostname;
+    const domains = ['', host, '.' + host, '.' + host.split('.').slice(-2).join('.')];
+    for (const part of document.cookie.split(';')) {
+      const name = part.split('=')[0].trim();
+      if (!pattern.test(name)) continue;
+      for (const d of domains) document.cookie = `${name}=; Path=/; Max-Age=0${d ? '; Domain=' + d : ''}`;
+    }
+  }
+
+  const META_EVENTS = { view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', purchase: 'Purchase' };
+
+  function track(event) {
+    const c = readConsent();
+    if (!tracking || !event || !c) return;
+    const params = { currency: event.currency, value: Math.round(event.value * 100) / 100, items: event.items };
+    if (event.transaction_id) params.transaction_id = event.transaction_id;
+    if (c.analytics || c.marketing) {
+      if (tracking.gtmId) {
+        window.dataLayer.push({ ecommerce: null });
+        window.dataLayer.push({ event: event.name, ecommerce: params });
+      }
+      if (tracking.ga4Id) gtag('event', event.name, params);
+    }
+    const metaName = META_EVENTS[event.name];
+    if (c.marketing && window.fbq && metaName) {
+      const data = { currency: event.currency, value: params.value, content_type: 'product', num_items: event.items.reduce((n, i) => n + i.quantity, 0) };
+      const ids = event.items.map((i) => i.item_id).filter(Boolean);
+      if (ids.length) data.content_ids = ids;
+      window.fbq('track', metaName, data, event.transaction_id ? { eventID: 'order-' + event.transaction_id } : undefined);
+    }
+  }
+
+  function trackAddToCart(cart, variantId, quantity) {
+    const line = cart && Array.isArray(cart.lines) ? cart.lines.find((l) => l.variantId === variantId) : null;
+    if (!line) return;
+    track({ name: 'add_to_cart', currency: cart.currency, value: (line.unitPriceMinor * quantity) / 100,
+      items: [{ item_id: line.productId, item_name: line.name, item_variant: line.variantTitle, price: line.unitPriceMinor / 100, quantity }] });
+  }
+
+  function pageEventOnce() {
+    const e = config.event;
+    if (!e) return;
+    if (e.name === 'purchase') {
+      // The confirmation page can be reloaded: report each order once per browser
+      const key = 'shopivo.tracked.' + e.transaction_id;
+      try {
+        if (localStorage.getItem(key)) return;
+        localStorage.setItem(key, '1');
+      } catch { /* no storage: the ids still let GA4 and Meta drop duplicates */ }
+    }
+    track(e);
+  }
+
+  function consentBanner(initial) {
+    document.querySelector('.shop-consent')?.remove();
+    if (!document.getElementById('shop-consent-style')) {
+      const style = document.createElement('style');
+      style.id = 'shop-consent-style';
+      style.textContent = `
+.shop-consent{position:fixed;z-index:2147482000;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;background:#fff;color:#1a1a1a;
+  border:1px solid #0002;border-radius:14px;box-shadow:0 12px 40px #0003;padding:18px 20px;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.shop-consent h2{margin:0 0 6px;font-size:16px;font-weight:650}
+.shop-consent p{margin:0 0 12px;color:#444}
+.shop-consent a{color:inherit;text-decoration:underline}
+.shop-consent label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #0001}
+.shop-consent label span{display:block;color:#666;font-size:12.5px}
+.shop-consent input{margin-top:3px;width:16px;height:16px;accent-color:#111}
+.shop-consent .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.shop-consent button{flex:1 1 140px;border-radius:10px;padding:10px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #111;background:#fff;color:#111}
+.shop-consent button.primary{background:#111;color:#fff}
+.shop-consent button:focus-visible{outline:2px solid #111;outline-offset:2px}
+.shop-consent-reopen{position:fixed;z-index:2147481000;left:12px;bottom:12px;border:1px solid #0002;background:#fff;color:#333;border-radius:999px;
+  padding:6px 12px;font:500 12px system-ui,sans-serif;box-shadow:0 4px 14px #0002;cursor:pointer}
+@media (prefers-color-scheme:dark){.shop-consent,.shop-consent-reopen{background:#1c1c1c;color:#f2f2f2;border-color:#fff3}.shop-consent p,.shop-consent label span{color:#bbb}
+  .shop-consent button{background:#1c1c1c;color:#f2f2f2;border-color:#f2f2f2}.shop-consent button.primary{background:#f2f2f2;color:#111}}`;
+      document.head.appendChild(style);
+    }
+    const c = initial || { analytics: false, marketing: false };
+    const box = document.createElement('section');
+    box.className = 'shop-consent';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-labelledby', 'shop-consent-h');
+    const purposes = [];
+    if (tracking.ga4Id || tracking.gtmId) purposes.push(['analytics', 'Analityczne', 'Statystyki odwiedzin (Google Analytics), które pomagają ulepszać sklep.']);
+    if (tracking.metaPixelId || tracking.gtmId) purposes.push(['marketing', 'Marketingowe', 'Pomiar i dopasowanie reklam (Google, Meta), także poza tym sklepem.']);
+    box.innerHTML = `<h2 id="shop-consent-h">Pliki cookie</h2>
+<p>Używamy niezbędnych plików cookie, aby sklep działał (koszyk, logowanie). Za Twoją zgodą użyjemy też plików analitycznych i marketingowych.
+Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony. <a href="/strona/polityka-prywatnosci">Polityka prywatności</a></p>
+<div class="purposes" hidden>
+  <label><input type="checkbox" checked disabled><div>Niezbędne<span>Koszyk, logowanie, bezpieczeństwo — zawsze włączone.</span></div></label>
+  ${purposes.map(([id, name, text]) => `<label><input type="checkbox" data-purpose="${id}"${c[id] ? ' checked' : ''}><div>${name}<span>${text}</span></div></label>`).join('')}
+</div>
+<div class="row">
+  <button type="button" data-act="reject">Odrzuć</button>
+  <button type="button" data-act="settings">Ustawienia</button>
+  <button type="button" class="primary" data-act="accept">Akceptuję wszystkie</button>
+</div>`;
+    const finish = (choice) => {
+      setCookie(CONSENT_COOKIE, '1.' + (choice.analytics ? 1 : 0) + (choice.marketing ? 1 : 0), CONSENT_DAYS);
+      box.remove();
+      applyConsent(choice);
+      reopenButton();
+      if (!initial) pageEventOnce();
+    };
+    box.addEventListener('click', (e) => {
+      const act = e.target.closest('button')?.dataset.act;
+      if (act === 'accept') finish({ analytics: true, marketing: true });
+      else if (act === 'reject') finish({ analytics: false, marketing: false });
+      else if (act === 'settings') {
+        box.querySelector('.purposes').hidden = false;
+        const b = e.target.closest('button');
+        b.dataset.act = 'save';
+        b.textContent = 'Zapisz wybór';
+      } else if (act === 'save') {
+        const on = (id) => !!box.querySelector(`[data-purpose="${id}"]`)?.checked;
+        finish({ analytics: on('analytics'), marketing: on('marketing') });
+      }
+    });
+    document.body.appendChild(box);
+    box.querySelector('[data-act="accept"]').focus({ preventScroll: true });
+  }
+
+  function reopenButton() {
+    if (document.querySelector('.shop-consent-reopen')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'shop-consent-reopen';
+    b.textContent = 'Cookies';
+    b.setAttribute('aria-label', 'Ustawienia plików cookie');
+    b.addEventListener('click', () => consentBanner(readConsent() || { analytics: false, marketing: false }));
+    document.body.appendChild(b);
+  }
+
+  if (tracking && !config.demo && !editingPreview) {
+    gtag('consent', 'default', { ...googleConsent({ analytics: false, marketing: false }), wait_for_update: 500 });
+    gtag('set', 'ads_data_redaction', true);
+    const consent = readConsent();
+    if (consent) {
+      applyConsent(consent);
+      reopenButton();
+      pageEventOnce();
+    } else consentBanner(null);
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-shop-cookie-settings], a[href="#ustawienia-cookies"]');
+      if (!link) return;
+      e.preventDefault();
+      consentBanner(readConsent() || { analytics: false, marketing: false });
+    });
   }
 
   // ------------------------------------------------------------------------------------------- start

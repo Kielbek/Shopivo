@@ -7,7 +7,7 @@ import { PageHeaderComponent, TabOption, TabsComponent, icons } from '@shopivo/s
 import { StoreContext } from '../store/store-context';
 import { BrandLogoComponent } from './brand-logo';
 import { CATEGORY_LABELS, CATEGORY_ORDER, INTEGRATIONS, IntegrationCategory, IntegrationDef } from './integration-catalog';
-import { IntegrationStatus, IntegrationStatuses, STATE_PILL } from './integration-status';
+import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } from './integration-status';
 
 /**
  * Integrations catalogue: every service the store can connect, as tiles with their logo and status, filtered by category
@@ -117,6 +117,7 @@ export class IntegrationsPage {
   }
 
   protected action(i: IntegrationDef, st: IntegrationStatus | null): string {
+    if (i.slug in TRACKING_KEYS) return st?.state === 'on' ? 'Zarządzaj' : 'Połącz';
     if (i.category === 'marketing') return 'Pokaż link do pliku';
     if (st?.state === 'unavailable') return 'Szczegóły';
     if (st?.state === 'on' || st?.state === 'set') return 'Zarządzaj';

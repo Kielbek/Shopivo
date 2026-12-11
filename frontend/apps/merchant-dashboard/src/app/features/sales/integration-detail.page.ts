@@ -13,13 +13,14 @@ import { GoogleSignInComponent } from './google-sign-in';
 import { CATEGORY_LABELS, integrationBySlug } from './integration-catalog';
 import { InvoicingComponent } from './invoicing';
 import { ProductFeedsComponent } from './product-feeds';
+import { TrackingTagsComponent } from './tracking-tags';
 import { PlanLock } from '../store/plan-lock';
 
 /** One integration's own page: what it gives and what it needs, next to its connection and settings (with the live status). */
 @Component({
   selector: 'sv-integration-detail-page',
   imports: [PlanLock, EditHeaderComponent, BrandLogoComponent, RouterLink, LucideDynamicIcon,
-    OnlinePaymentsComponent, CarrierAccountsComponent, AllegroComponent, BaseLinkerComponent, InvoicingComponent, ProductFeedsComponent, GoogleSignInComponent],
+    OnlinePaymentsComponent, CarrierAccountsComponent, AllegroComponent, BaseLinkerComponent, InvoicingComponent, ProductFeedsComponent, GoogleSignInComponent, TrackingTagsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (def(); as d) {
@@ -52,6 +53,9 @@ import { PlanLock } from '../store/plan-lock';
               @case ('meta') {<sv-product-feeds [heading]="false" only="meta" />}
               @case ('ceneo') {<sv-product-feeds [heading]="false" only="ceneo" />}
               @case ('logowanie-google') {<sv-google-sign-in [heading]="false" />}
+              @case ('google-analytics') {<sv-tracking-tags only="ga4" />}
+              @case ('google-tag-manager') {<sv-tracking-tags only="gtm" />}
+              @case ('meta-pixel') {<sv-tracking-tags only="meta-pixel" />}
             }
           </div>
         </div>

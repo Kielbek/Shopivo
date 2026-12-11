@@ -22,3 +22,4 @@ export * from './allegro-api';
 export * from './promotions-api';
 export * from './discount-codes-api';
 export * from './domains-api';
+export * from './tracking-api';

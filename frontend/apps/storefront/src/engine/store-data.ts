@@ -91,6 +91,8 @@ export interface ApiStore {
   blog?: boolean;
   /** Lowest free-shipping threshold of the active shipping methods (minor units); null when none ships free. */
   freeShippingFromMinor?: number | null;
+  /** Analytics and advertising tags (live store only). */
+  tracking?: { ga4Id: string | null; gtmId: string | null; metaPixelId: string | null } | null;
 }
 export interface ApiAccount { email: string; firstName: string; lastName: string; phone: string | null; }
 export interface ApiAccountFull extends ApiAccount { id: string; emailVerified: boolean; }

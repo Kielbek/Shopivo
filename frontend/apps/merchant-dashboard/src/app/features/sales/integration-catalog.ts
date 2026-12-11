@@ -106,6 +106,24 @@ export const INTEGRATIONS: IntegrationDef[] = [
     requires: 'Konto Meta Business (Commerce Manager) i opublikowany sklep.',
   },
   {
+    slug: 'google-analytics', name: 'Google Analytics 4', brand: 'google', category: 'marketing', website: 'https://analytics.google.com/',
+    summary: 'Statystyki odwiedzin i sprzedaży — po zgodzie klienta na cookies.',
+    features: ['Ruch, źródła wejść i konwersje w GA4', 'Zdarzenia e-commerce: produkt, koszyk, zamówienie, zakup', 'Baner zgody i Consent Mode v2 w zestawie'],
+    requires: 'Usługa Google Analytics 4 i jej identyfikator pomiaru (G-…).',
+  },
+  {
+    slug: 'google-tag-manager', name: 'Google Tag Manager', brand: 'google', category: 'marketing', website: 'https://tagmanager.google.com/',
+    summary: 'Własne tagi Google (Ads, GA4) bez zmian w sklepie — po zgodzie klienta.',
+    features: ['Kontener GTM w każdej stronie sklepu', 'Zdarzenia e-commerce w dataLayer (format GA4)', 'Stan zgody przekazywany przez Consent Mode v2'],
+    requires: 'Kontener Google Tag Manager typu „Sieć” (GTM-…).',
+  },
+  {
+    slug: 'meta-pixel', name: 'Piksel Meta', brand: 'meta', category: 'marketing', website: 'https://www.facebook.com/business/tools/meta-pixel',
+    summary: 'Pomiar reklam na Facebooku i Instagramie — po zgodzie klienta na cookies marketingowe.',
+    features: ['PageView, ViewContent, AddToCart, InitiateCheckout, Purchase', 'Identyfikator zamówienia chroni przed podwójnym liczeniem', 'Ładowany wyłącznie po zgodzie marketingowej'],
+    requires: 'Zbiór danych (piksel) w Meta Events Manager.',
+  },
+  {
     slug: 'ceneo', name: 'Ceneo', brand: 'ceneo', category: 'marketing', website: 'https://shops.ceneo.pl/',
     summary: 'Oferty Twojego sklepu w porównywarce cen Ceneo.',
     features: ['Plik XML z ofertami w formacie Ceneo', 'Tylko produkty dostępne teraz', 'Ceneo pobiera plik samo kilka razy dziennie'],
