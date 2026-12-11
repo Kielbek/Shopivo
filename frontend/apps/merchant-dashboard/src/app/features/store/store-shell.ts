@@ -71,7 +71,7 @@ export const SETTINGS_NAV: MerchantNavItem[] = [
   { label: 'Zespół', icon: 'users', path: 'zespol', permission: 'TEAM_READ' },
   { label: 'Plan i rozliczenia', icon: 'wallet', path: 'subskrypcja', permission: 'STORE_READ' },
   { label: 'Dziennik zdarzeń', icon: 'audit', path: 'dziennik', permission: 'AUDIT_READ' },
-  { label: 'Domeny', icon: 'domains', soon: true },
+  { label: 'Domeny', icon: 'domains', path: 'domeny', permission: 'STORE_READ' },
 ];
 /** Planned modules are listed only in the settings navigation; the main navigation shows what works today. */
 const SETTINGS_NAV_GROUP = [{ items: SETTINGS_NAV }];

@@ -51,6 +51,7 @@ export const routes: Routes = [
       { path: '', title: 'Przegląd', loadComponent: () => import('./features/store/overview.page').then((m) => m.OverviewPage) },
       { path: 'ustawienia', canDeactivate: [unsavedChangesGuard], title: 'Ustawienia sklepu', loadComponent: () => import('./features/store/settings.page').then((m) => m.SettingsPage) },
       { path: 'ustawienia/firma', canDeactivate: [unsavedChangesGuard], title: 'Dane firmy', data: { sekcja: 'company' }, loadComponent: () => import('./features/store/settings.page').then((m) => m.SettingsPage) },
+      { path: 'domeny', title: 'Domeny', loadComponent: () => import('./features/store/domains.page').then((m) => m.DomainsPage) },
       { path: 'zespol', title: 'Zespół', loadComponent: () => import('./features/store/team.page').then((m) => m.TeamPage) },
       { path: 'zamowienia', title: 'Zamówienia', loadComponent: () => import('./features/sales/orders.page').then((m) => m.OrdersPage) },
       { path: 'zamowienia/nowe', canDeactivate: [unsavedChangesGuard], title: 'Nowe zamówienie', loadComponent: () => import('./features/sales/order-new.page').then((m) => m.OrderNewPage) },

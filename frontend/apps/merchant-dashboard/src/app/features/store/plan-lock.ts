@@ -9,7 +9,7 @@ export const PLAN_FEATURE_LABELS: Record<string, string> = {
   'marketing.tools': 'Narzędzia marketingowe',
   'integrations.external': 'Integracje zewnętrzne',
   'analytics.advanced': 'Zaawansowane statystyki',
-  'domains.custom': 'Własna domena',
+  'domains.custom': 'Własne domeny',
 };
 
 /**

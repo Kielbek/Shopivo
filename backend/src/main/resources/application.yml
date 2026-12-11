@@ -190,6 +190,13 @@ shopivo:
     site-key: ${SHOPIVO_CAPTCHA_SITE_KEY:}
     secret-key: ${SHOPIVO_CAPTCHA_SECRET_KEY:}
     verify-url: ${SHOPIVO_CAPTCHA_VERIFY_URL:}
+  # Custom store domains (Cloudflare for SaaS, ADR-007). Without the token and zone id merchants cannot add domains.
+  domains:
+    cname-target: ${SHOPIVO_DOMAINS_CNAME_TARGET:}
+    check-cron: ${SHOPIVO_DOMAINS_CHECK_CRON:0 */2 * * * *}
+    cloudflare:
+      api-token: ${CLOUDFLARE_API_TOKEN:}
+      zone-id: ${CLOUDFLARE_ZONE_ID:}
   # Media files (product images). Production: s3 (AWS S3 / Cloudflare R2 / MinIO), private bucket.
   storage:
     type: ${SHOPIVO_STORAGE_TYPE:local}

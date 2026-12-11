@@ -48,9 +48,17 @@ public class StoreDomains {
             .expireAfterWrite(Duration.ofSeconds(30))
             .build();
 
-    StoreDomains(StoreDomainRepository domains, ShopivoProperties properties) {
+    private final pl.shopivo.shared.plan.PlanFeatures plan;
+
+    StoreDomains(StoreDomainRepository domains, ShopivoProperties properties, pl.shopivo.shared.plan.PlanFeatures plan) {
         this.domains = domains;
         this.properties = properties;
+        this.plan = plan;
+    }
+
+    /** A custom domain serves the store only while the plan includes custom domains. */
+    private boolean serves(StoreDomainEntity d) {
+        return d.getType() != DomainType.CUSTOM || plan.enabled(d.getTenantId(), pl.shopivo.shared.plan.PlanFeature.CUSTOM_DOMAINS);
     }
 
     /** Normalizes a Host header value ("Shop.Example.com:443." → "shop.example.com"); empty if not a valid hostname. */
@@ -93,8 +101,16 @@ public class StoreDomains {
         if (tenantIds.isEmpty()) {
             return java.util.Map.of();
         }
-        return TenantContext.callAsSystem(() -> domains.findPrimaryByTenantIds(tenantIds).stream()
-                .collect(java.util.stream.Collectors.toMap(StoreDomainEntity::getTenantId, StoreDomainEntity::getHostname)));
+        // The primary address, unless it is a custom domain the plan no longer includes: then the platform subdomain.
+        List<StoreDomainEntity> active = TenantContext.callAsSystem(() -> domains.findActiveByTenantIds(tenantIds));
+        java.util.Map<UUID, String> result = new java.util.HashMap<>();
+        for (StoreDomainEntity d : active) {
+            if (d.isPrimary() && serves(d)) result.put(d.getTenantId(), d.getHostname());
+        }
+        for (StoreDomainEntity d : active) {
+            if (d.getType() == DomainType.PLATFORM_SUBDOMAIN) result.putIfAbsent(d.getTenantId(), d.getHostname());
+        }
+        return result;
     }
 
     /**
@@ -104,7 +120,7 @@ public class StoreDomains {
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public Optional<UUID> resolveTenant(String hostHeader) {
         return normalizeHost(hostHeader).flatMap(host -> pl.shopivo.shared.cache.Caches.get(resolutionCache, host, h -> TenantContext.callAsSystem(
-                () -> domains.findActiveByHostname(h).map(StoreDomainEntity::getTenantId))));
+                () -> domains.findActiveByHostname(h).filter(this::serves).map(StoreDomainEntity::getTenantId))));
     }
 
     public void evictCache() {

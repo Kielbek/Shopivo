@@ -22,6 +22,17 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Domeny własne sklepów (2026-12-11)
+
+- **Backend** (`domains`): `CustomDomains` + `DomainsController` pod `/api/v1/tenants/{id}/domains` — lista (z `available`, `cnameTarget`, limitem 3), dodanie, „Sprawdź teraz”, ustawienie głównej, usunięcie. Dodanie i ustawienie domeny własnej jako głównej wymagają funkcji planu `domains.custom` (402), sprawdzanie, usuwanie i powrót do adresu platformy działają zawsze. Uprawnienie `DOMAINS_MANAGE`.
+- **Cloudflare for SaaS** (`CloudflareCustomHostnames`): `POST/GET/DELETE /zones/{zone}/custom_hostnames`, certyfikat DV z walidacją HTTP. Status: `active` + SSL `active` → `ACTIVE` (domena obsługuje sklep), sam hostname aktywny → `VERIFIED` (wydawanie certyfikatu), `blocked/moved/deleted` → `FAILED`, reszta → `PENDING_VERIFICATION`. Zapisujemy rekord TXT własności i ostatni komunikat Cloudflare. Bez `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ZONE_ID` funkcja jest wyłączona (uczciwy komunikat w panelu).
+- Zadanie w tle (`DomainJobs`, ShedLock) co 2 min sprawdza domeny czekające na DNS/certyfikat, aktywne co ~6 h. Domena, która przestała działać, traci rolę głównej — wraca adres platformy.
+- Routing sklepu (`StoreDomains.resolveTenant`) obsługuje domenę własną tylko gdy plan ją obejmuje; `primaryHostnames` w takim przypadku zwraca adres platformy. Normalizacja adresu (schemat, ścieżka, port, IDN → punycode), odrzucanie adresów platformy i duplikatów (także w innych sklepach i w Cloudflare — błąd 1406).
+- Migracja V47 (`provider_status`, `ownership_txt_name`, `last_error`, indeks do sprawdzania).
+- **Panel**: nowa strona „Domeny” (zamiast „wkrótce” w menu i w Ustawieniach): adresy z odznakami (Główna, Aktywna, Czeka na DNS, Wydawanie certyfikatu, Wymaga uwagi), rekord CNAME/TXT do skopiowania, ostrzeżenie przy domenie bez „www”, odświeżanie co 30 s gdy coś czeka, potwierdzenie usunięcia, `sv-plan-lock`.
+- Testy: `CustomDomainsIT` (lokalny `FakeCloudflare`: dodanie, duplikaty, 404 przed aktywacją, aktywacja, główna, wyłączenie planu, blokada, usunięcie), `StorefrontRoutingIT`, `ModularityTests`, `GoogleSignInIT`, `TeamManagementIT` — zielone; `domains.page.spec.ts`, panel 118/118, build panelu OK.
+- Do zrobienia przez operatora: konto Cloudflare z Cloudflare for SaaS, fallback origin, token. Turnstile na domenach własnych wymaga dopisania hostnamów w widgetcie (lub planu Enterprise) — bez tego formularze sklepu na domenie własnej nie przejdą CAPTCHA.
+
 ## Egzekwowanie funkcji planów (2026-12-11)
 
 - **Wspólny mechanizm:** port `shared.plan.PlanFeatures` (implementacja w module subskrypcji, na podstawie katalogu planów
@@ -36,7 +47,7 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 - **Zaawansowane statystyki:** bez nich raporty sprzedaży obejmują ostatnie 62 dni (okres 30 dni i 30 dni przed nim);
   starsze okresy → 402. Panel nie wysyła takich zapytań: pokazuje informację o planie, a porównanie ze starszym
   okresem pomija z krótką notką.
-- **Własna domena** — egzekwowana razem z modułem domen; **priorytetowe wsparcie** to zobowiązanie obsługi, nie blokada w kodzie.
+- **Własna domena** — egzekwowana w module domen (patrz „Domeny własne sklepów”); **priorytetowe wsparcie** to zobowiązanie obsługi, nie blokada w kodzie.
 - **Panel:** `sv-plan-lock` nad promocjami, rabatami, edytorami i integracjami poza planem — co nadal działa i
   „Porównaj plany” (albo informacja, że plan zmienia właściciel). `StoreContext.hasFeature()`.
 - Testy: `PlanFeaturesIT` (402, odczyt, usuwanie, raport 60/200 dni, powrót funkcji), `DiscountCodesIT`,

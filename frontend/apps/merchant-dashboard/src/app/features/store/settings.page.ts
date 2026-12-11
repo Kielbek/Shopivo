@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { RouterLink } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiError, TenantApi } from '@shopivo/api-client';
 import { StoreIndustry, StoreSettings } from '@shopivo/shared-models';
@@ -43,7 +44,7 @@ const TIMEZONES: SelectOption[] = [
 
 @Component({
   selector: 'sv-settings-page',
-  imports: [IndustryPickerComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
+  imports: [RouterLink, IndustryPickerComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -76,12 +77,13 @@ const TIMEZONES: SelectOption[] = [
             </div>
             @if (ctx.store(); as st) {
               <div class="-mx-5 -mb-5 mt-5 border-t border-line">
-                <div class="settings-item cursor-default">
+                <a class="settings-item" [routerLink]="['/sklep', ctx.tenantId(), 'domeny']">
                   <svg [lucideIcon]="icons.domains" [size]="17" class="text-ink-soft" />
                   <span class="min-w-0 flex-1"><span class="block text-left">Adres sklepu</span>
                     <span class="block truncate text-[12.5px] text-ink-muted">{{ st.primaryHostname || st.slug }}</span></span>
-                  <span class="settings-pill">Własna domena — wkrótce</span>
-                </div>
+                  <span class="settings-pill">Domeny</span>
+                  <svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted" />
+                </a>
               </div>
             }
           </div>

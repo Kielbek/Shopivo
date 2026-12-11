@@ -53,6 +53,8 @@ public abstract class IntegrationTest {
     protected static final FakeFakturownia FAKTUROWNIA;
     /** Shared local Allegro (auth + REST API) stand-in. */
     protected static final FakeAllegro ALLEGRO;
+    /** Shared local Cloudflare custom hostnames stand-in. */
+    protected static final FakeCloudflare CLOUDFLARE;
 
     static {
         try {
@@ -62,6 +64,7 @@ public abstract class IntegrationTest {
             BASELINKER = new FakeBaseLinker();
             FAKTUROWNIA = new FakeFakturownia();
             ALLEGRO = new FakeAllegro();
+            CLOUDFLARE = new FakeCloudflare();
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
@@ -75,6 +78,9 @@ public abstract class IntegrationTest {
         registry.add("shopivo.google.user-info-url", GOOGLE::userInfoUrl);
         registry.add("shopivo.baselinker.api-url", BASELINKER::url);
         registry.add("shopivo.fakturownia.url-template", FAKTUROWNIA::urlTemplate);
+        registry.add("shopivo.domains.cloudflare.api-url", CLOUDFLARE::url);
+        registry.add("shopivo.domains.cloudflare.api-token", () -> FakeCloudflare.TOKEN);
+        registry.add("shopivo.domains.cloudflare.zone-id", () -> FakeCloudflare.ZONE);
         registry.add("shopivo.allegro.client-id", () -> FakeAllegro.CLIENT_ID);
         registry.add("shopivo.allegro.client-secret", () -> FakeAllegro.CLIENT_SECRET);
         registry.add("shopivo.allegro.sandbox", () -> "true");
