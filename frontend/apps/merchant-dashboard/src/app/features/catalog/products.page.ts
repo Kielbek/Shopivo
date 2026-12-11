@@ -29,6 +29,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
     <sv-page-header title="Produkty" description="Katalog sklepu: produkty, warianty, ceny i stany magazynowe.">
       <button sv-button variant="secondary" [loading]="exporting()" (click)="exportCsv()"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
       @if (canWrite) {
+        <a sv-button variant="secondary" routerLink="import"><svg [lucideIcon]="icons.upload" />Importuj CSV</a>
         <a sv-button routerLink="nowy"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>
       }
     </sv-page-header>

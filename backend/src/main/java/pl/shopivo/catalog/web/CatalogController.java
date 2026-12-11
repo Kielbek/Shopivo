@@ -55,8 +55,11 @@ class CatalogController {
     private final Categories categories;
     private final Brands brands;
     private final Inventory inventory;
+    private final pl.shopivo.catalog.ProductImport productImport;
 
-    CatalogController(Products products, Categories categories, Brands brands, Inventory inventory) {
+    CatalogController(Products products, Categories categories, Brands brands, Inventory inventory,
+            pl.shopivo.catalog.ProductImport productImport) {
+        this.productImport = productImport;
         this.products = products;
         this.categories = categories;
         this.brands = brands;
@@ -140,6 +143,37 @@ class CatalogController {
                         .filename("produkty-" + LocalDate.now() + ".csv").build().toString())
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .body(products.exportCsv().getBytes(StandardCharsets.UTF_8));
+    }
+
+    @GetMapping("/products/import/template.csv")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
+    ResponseEntity<byte[]> importTemplate(@PathVariable UUID tenantId) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("szablon-importu-produktow.csv").build().toString())
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(pl.shopivo.catalog.ProductImport.template().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Checks the file and describes what the import would do; writes nothing. */
+    @PostMapping(path = "/products/import/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
+    pl.shopivo.catalog.ProductImport.Report importPreview(@PathVariable UUID tenantId,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+        return productImport.preview(csvBytes(file));
+    }
+
+    @PostMapping(path = "/products/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
+    pl.shopivo.catalog.ProductImport.Report importProducts(@PathVariable UUID tenantId,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+        return productImport.apply(csvBytes(file));
+    }
+
+    private static byte[] csvBytes(org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+        if (file.getSize() > pl.shopivo.catalog.ProductImport.MAX_BYTES) {
+            throw new pl.shopivo.shared.error.BusinessRuleException("IMPORT_TOO_LARGE", "Plik może mieć najwyżej 5 MB.");
+        }
+        return file.getBytes();
     }
 
     record ImagesRequest(List<UUID> order, Map<UUID, String> alts) {

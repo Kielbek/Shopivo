@@ -28,6 +28,20 @@ export interface ProductQuery {
   q?: string; status?: ProductStatus | null; categoryId?: string | null; lowStock?: boolean; sort?: string; page: number; size?: number;
 }
 
+/** What a product CSV import would do (preview) or did. */
+export interface ProductImportReport {
+  rows: number;
+  toCreate: number;
+  toUpdate: number;
+  newCategories: string[];
+  products: { name: string; action: 'CREATE' | 'UPDATE'; variants: number; rows: number[] }[];
+  errors: { row: number; message: string }[];
+  ignoredColumns: string[];
+  applied: boolean;
+  created: number;
+  updated: number;
+}
+
 /** Catalogue of one store. The backend checks membership and permissions on every call. */
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
@@ -73,6 +87,23 @@ export class CatalogApi {
 
   bulk(tenantId: string, ids: string[], action: 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE'): Observable<{ affected: number }> {
     return this.http.post<{ affected: number }>(`${this.base(tenantId)}/products/bulk`, { ids, action });
+  }
+
+  importTemplate(tenantId: string): Observable<Blob> {
+    return this.http.get(`${this.base(tenantId)}/products/import/template.csv`, { responseType: 'blob' });
+  }
+
+  /** Checks a CSV and describes what the import would do (nothing is saved). */
+  previewImport(tenantId: string, file: File): Observable<ProductImportReport> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<ProductImportReport>(`${this.base(tenantId)}/products/import/preview`, form);
+  }
+
+  importProducts(tenantId: string, file: File): Observable<ProductImportReport> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<ProductImportReport>(`${this.base(tenantId)}/products/import`, form);
   }
 
   exportCsv(tenantId: string): Observable<Blob> {

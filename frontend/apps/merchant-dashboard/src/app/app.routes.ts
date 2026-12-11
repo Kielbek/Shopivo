@@ -65,6 +65,7 @@ export const routes: Routes = [
       { path: 'integracje/:slug', title: 'Integracje', loadComponent: () => import('./features/sales/integration-detail.page').then((m) => m.IntegrationDetailPage) },
       { path: 'platnosci', canDeactivate: [unsavedChangesGuard], title: 'Płatności', loadComponent: () => import('./features/sales/payments.page').then((m) => m.PaymentsPage) },
       { path: 'produkty', title: 'Produkty', loadComponent: () => import('./features/catalog/products.page').then((m) => m.ProductsPage) },
+      { path: 'produkty/import', title: 'Import produktów', loadComponent: () => import('./features/catalog/product-import.page').then((m) => m.ProductImportPage) },
       { path: 'produkty/nowy', canDeactivate: [unsavedChangesGuard], title: 'Nowy produkt', loadComponent: () => import('./features/catalog/product-edit.page').then((m) => m.ProductEditPage) },
       { path: 'produkty/:productId', canDeactivate: [unsavedChangesGuard], title: 'Produkt', loadComponent: () => import('./features/catalog/product-edit.page').then((m) => m.ProductEditPage) },
       { path: 'kategorie', title: 'Kategorie i marki', loadComponent: () => import('./features/catalog/categories.page').then((m) => m.CategoriesPage) },

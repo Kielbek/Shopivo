@@ -350,27 +350,38 @@ public class Products {
 
     // ------------------------------------------------------------------------------------------------ export
 
-    /** CSV (semicolon-separated, UTF-8 with BOM — opens correctly in Polish Excel); one row per variant. */
+    /**
+     * CSV (semicolon-separated, UTF-8 with BOM — opens correctly in Polish Excel); one row per variant. The columns are
+     * the ones {@link ProductImport} reads, so an edited export can be imported back.
+     */
     @Transactional(readOnly = true)
     public String exportCsv() {
-        StringBuilder csv = new StringBuilder("﻿");
-        csv.append("id_produktu;nazwa;adres;status;typ;vat_proc;kategorie;wariant;sku;ean;cena_brutto;cena_przed_obnizka;stan;waga_g\n");
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append(String.join(";", ProductImport.COLUMNS)).append('\n');
         UUID tenant = TenantContext.requireTenantId();
         jdbc.query("""
                 select p.id, p.name, p.slug, p.status, p.type, p.vat_rate_bps, v.option_values_json, v.sku, v.ean, v.price_minor,
                        v.compare_at_minor, i.on_hand, v.weight_grams,
-                       (select string_agg(c.name, ', ' order by c.name) from product_categories pc join categories c on c.id = pc.category_id where pc.product_id = p.id) as cats
+                       (select string_agg(c.name, ', ' order by c.name) from product_categories pc join categories c on c.id = pc.category_id where pc.product_id = p.id) as cats,
+                       p.description
                 from products p join product_variants v on v.product_id = p.id left join inventory_items i on i.variant_id = v.id
                 where p.tenant_id = ? order by lower(p.name), p.id, v.position
                 """, rs -> {
                     csv.append(String.join(";", cell(rs.getString(1)), cell(rs.getString(2)), cell(rs.getString(3)), cell(rs.getString(4)),
                             cell(rs.getString(5)), cell(decimal(rs.getInt(6))), cell(rs.getString(14)),
-                            cell(inventory.variantTitle(rs.getString(7))), cell(rs.getString(8)), cell(rs.getString(9)),
+                            cell(optionsCell(rs.getString(7))), cell(rs.getString(8)), cell(rs.getString(9)),
                             cell(decimal(rs.getLong(10))), cell(rs.getObject(11) == null ? "" : decimal(rs.getLong(11))),
-                            cell(rs.getObject(12) == null ? "" : rs.getString(12)), cell(rs.getObject(13) == null ? "" : rs.getString(13))))
+                            cell(rs.getObject(12) == null ? "" : rs.getString(12)), cell(rs.getObject(13) == null ? "" : rs.getString(13)),
+                            cell(rs.getString(15))))
                             .append('\n');
                 }, tenant);
         return csv.toString();
+    }
+
+    /** {"Kolor":"Biały","Rozmiar":"M"} → "Kolor=Biały | Rozmiar=M". */
+    private String optionsCell(String optionValuesJson) {
+        Map<String, String> values = json.readValue(optionValuesJson, new tools.jackson.core.type.TypeReference<java.util.LinkedHashMap<String, String>>() { });
+        return values.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).collect(Collectors.joining(" | "));
     }
 
     private static String decimal(long minor) {
