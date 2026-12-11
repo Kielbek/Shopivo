@@ -1,0 +1,21 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * End-to-end tests against a running local stack (see e2e/README.md): Postgres, Redis and Mailpit from docker compose,
+ * the backend with the dev profile and the merchant panel dev server. Nothing here talks to real external services.
+ */
+export default defineConfig({
+  testDir: './e2e',
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  fullyParallel: false,
+  retries: process.env['CI'] ? 1 : 0,
+  reporter: process.env['CI'] ? 'github' : 'list',
+  use: {
+    baseURL: process.env['E2E_PANEL_URL'] ?? 'http://localhost:4200',
+    locale: 'pl-PL',
+    trace: 'off',
+    screenshot: 'only-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+});

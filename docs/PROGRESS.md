@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Testy E2E Playwright w repozytorium (2026-12-11)
+
+- `frontend/playwright.config.ts`, `frontend/e2e/` i `npm run e2e` (`@playwright/test` 1.63.0). Testy idą przez prawdziwy panel i API na lokalnym stosie (docker compose: Postgres, Redis, Mailpit; backend z profilem dev; panel `ng serve`), bez atrap. Instrukcja: `frontend/e2e/README.md`.
+- Scenariusze: (1) nowy sprzedawca — rejestracja, link potwierdzający odczytany z Mailpit, logowanie, kreator sklepu (nazwa, pominięcie branży i danych firmy, e-mail zamówień), pierwszy produkt z ceną widoczny na liście, pobranie „moich danych” jako JSON, brak błędów JS na stronie; (2) logowanie złym hasłem — komunikat i brak wejścia do panelu.
+- Uruchomione tutaj dwa razy z rzędu na świeżo postawionym stosie: 2/2 i 2/2. Nie są (jeszcze) w CI — potrzebny workflow, który stawia cały stos.
+
 ## Opisy produktów pisane przez AI (2026-12-11)
 
 - W edytorze produktu przy polu „Opis”: **„✦ Napisz opis z AI”**. Okno: cechy (jedna w linii, wstępnie wypełnione opcjami wariantów, np. „Rozmiar: S, M, L”), „dla kogo / do czego”, ton (rzeczowy / przyjazny / elegancki) i długość. Wynik pokazuje się do sprawdzenia; „Wstaw opis” / „Zastąp obecny opis” wkłada go do edytora — zapisuje się dopiero z produktem. „Napisz jeszcze raz” robi nową wersję.

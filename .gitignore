@@ -21,3 +21,7 @@ coverage/
 
 # Local Redis snapshot (redis-server started in the repository)
 dump.rdb
+
+# Playwright E2E output
+frontend/test-results/
+frontend/playwright-report/

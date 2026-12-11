@@ -8,7 +8,8 @@
     "start:storefront": "ng serve storefront",
     "build": "ng build merchant-dashboard && ng build platform-admin && ng build storefront",
     "test": "ng test merchant-dashboard --watch=false && ng test platform-admin --watch=false && ng test storefront --watch=false",
-    "serve:ssr:storefront": "node dist/storefront/server/server.mjs"
+    "serve:ssr:storefront": "node dist/storefront/server/server.mjs",
+    "e2e": "playwright test"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -33,6 +34,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "4.3",
     "@types/express": "^5.0.1",
     "@types/node": "^22.12.0",
