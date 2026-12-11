@@ -79,6 +79,17 @@ public final class FakeStripe implements AutoCloseable {
                 String id = "cs_test_" + seq.incrementAndGet();
                 response = "{\"id\":\"" + id + "\",\"object\":\"checkout.session\",\"url\":\"https://checkout.stripe.com/c/pay/" + id + "\"}";
             }
+        } else if (path.startsWith("/v1/checkout/sessions/") && ex.getRequestMethod().equals("GET")) {
+            String id = path.substring("/v1/checkout/sessions/".length());
+            response = "{\"id\":\"" + id + "\",\"object\":\"checkout.session\",\"payment_intent\":\"pi_for_" + id + "\"}";
+        } else if (path.equals("/v1/refunds") && ex.getRequestMethod().equals("POST")) {
+            if (h.getFirst("Stripe-Account") == null || h.getFirst("Idempotency-Key") == null || !form.getOrDefault("payment_intent", "").startsWith("pi_")) {
+                status = 400;
+                response = "{\"error\":{\"message\":\"Invalid refund request\"}}";
+            } else {
+                response = "{\"id\":\"re_test_" + seq.incrementAndGet() + "\",\"object\":\"refund\",\"status\":\"succeeded\",\"amount\":"
+                        + form.get("amount") + "}";
+            }
         } else {
             status = 404;
             response = "{\"error\":{\"message\":\"Unrecognized request URL\"}}";

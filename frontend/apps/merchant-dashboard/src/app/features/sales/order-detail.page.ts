@@ -17,12 +17,13 @@ import { RichPreviewComponent } from '../content/rich-preview';
 import { OrderInvoiceComponent } from './order-invoice';
 import { OrderShipmentsComponent } from './order-shipments';
 import { BrandLogoComponent } from './brand-logo';
+import { OrderRefundsComponent } from './order-refunds';
 
 type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 
 @Component({
   selector: 'sv-order-detail-page',
-  imports: [EditHeaderComponent, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
+  imports: [EditHeaderComponent, OrderRefundsComponent, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
     LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent, OrderInvoiceComponent, BrandLogoComponent,
     MenuComponent, MenuItemComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -159,6 +160,9 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               <div class="flex justify-between gap-4 border-t border-line pt-3"><dt class="text-ink-soft">Zapłacone przez klienta</dt>
                 <dd class="font-medium tabular-nums" [class]="o.paymentStatus === 'PAID' ? 'text-success-ink' : 'text-ink'">{{ (o.paymentStatus === 'PAID' ? o.totalMinor : 0) | svMoney }}</dd></div>
             </dl>
+            @if (o.paymentMethod === 'ONLINE' && o.paymentStatus !== 'UNPAID') {
+              <sv-order-refunds [orderId]="o.id" (refunded)="order.reload()" />
+            }
           </section>
 
           <!-- Timeline -->
@@ -264,7 +268,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             <input id="tracking" class="sv-input" maxlength="80" [(ngModel)]="tracking" />
           </sv-field>
         } @else {
-          <p>Zarezerwowane produkty wrócą do sprzedaży, a klient dostanie e-mail.@if (o.paymentStatus === 'PAID') { Zwrot pieniędzy wykonaj samodzielnie i oznacz go w zamówieniu.}</p>
+          <p>Zarezerwowane produkty wrócą do sprzedaży, a klient dostanie e-mail.@if (o.paymentStatus === 'PAID') { @if (o.paymentMethod === 'ONLINE') { Pieniądze możesz zwrócić przyciskiem „Zwróć pieniądze” w sekcji płatności.} @else { Zwrot pieniędzy wykonaj samodzielnie i oznacz go w zamówieniu.}}</p>
           <sv-field label="Powód" for="reason" [optional]="true" class="mt-4 block">
             <input id="reason" class="sv-input" maxlength="300" [(ngModel)]="reason" />
           </sv-field>

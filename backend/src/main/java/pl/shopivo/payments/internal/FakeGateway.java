@@ -110,6 +110,19 @@ class FakeGateway implements PaymentGateway {
     }
 
     @Override
+    public boolean supportsRefunds() {
+        return true;
+    }
+
+    /** Accepts every refund at once, except amounts ending in 13 groszy — those are rejected, to exercise the failure path. */
+    @Override
+    public pl.shopivo.payments.PaymentGatewayModels.RefundResult refund(GatewayContext ctx, pl.shopivo.payments.PaymentGatewayModels.RefundRequest r) {
+        ctx.require("secret");
+        if (r.amountMinor() % 100 == 13) throw new pl.shopivo.payments.GatewayException("Symulator odrzucił zwrot");
+        return new pl.shopivo.payments.PaymentGatewayModels.RefundResult("fake_refund_" + UUID.randomUUID(), true);
+    }
+
+    @Override
     public void testConnection(GatewayContext ctx) {
         ctx.require("secret");
     }

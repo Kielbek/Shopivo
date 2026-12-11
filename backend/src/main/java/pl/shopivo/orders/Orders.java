@@ -316,6 +316,19 @@ public class Orders {
         return get(id);
     }
 
+    /**
+     * A refund sent to the payment operator (storepayments): noted in the order's history; when everything paid has
+     * been refunded the order's payment status becomes REFUNDED.
+     */
+    @Transactional
+    public void recordOperatorRefund(UUID id, String amountLabel, boolean full, UUID actor) {
+        UUID tenant = TenantContext.requireTenantId();
+        if (full) jdbc.update("update orders set payment_status = 'REFUNDED', updated_at = now(), version = version + 1 where id = ? and payment_status = 'PAID'", id);
+        else jdbc.update("update orders set updated_at = now(), version = version + 1 where id = ?", id);
+        event(jdbc, tenant, id, "PAYMENT", (full ? "Zwrócono całą płatność przez operatora: " : "Zwrócono część płatności przez operatora: ") + amountLabel, false, actor);
+        auditLog.record(AuditEntry.tenant("order.refund.sent", tenant, "order", id));
+    }
+
     @Transactional
     public OrderView markRefunded(UUID id, long version, UUID actor) {
         Head o = lock(id, version);

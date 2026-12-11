@@ -13,6 +13,8 @@ import pl.shopivo.payments.PaymentGatewayModels.PaymentLink;
 import pl.shopivo.payments.PaymentGatewayModels.PaymentNotification;
 import pl.shopivo.payments.PaymentGatewayModels.PaymentRequest;
 import pl.shopivo.payments.PaymentGatewayModels.PaymentStatus;
+import pl.shopivo.payments.PaymentGatewayModels.RefundRequest;
+import pl.shopivo.payments.PaymentGatewayModels.RefundResult;
 import pl.shopivo.payments.StripeConnect;
 import tools.jackson.databind.JsonNode;
 
@@ -77,5 +79,17 @@ class StripeConnectGateway implements PaymentGateway {
                     ? "Stripe weryfikuje jeszcze dane konta — płatności włączą się po weryfikacji."
                     : "Dokończ zakładanie konta w kreatorze Stripe.");
         }
+    }
+
+    @Override
+    public boolean supportsRefunds() {
+        return true;
+    }
+
+    @Override
+    public RefundResult refund(GatewayContext ctx, RefundRequest request) {
+        StripeConnect.Refund r = stripe.refund(ctx.require("accountId"), request.providerPaymentId(), request.amountMinor(), request.idempotencyKey());
+        if ("failed".equals(r.status()) || "canceled".equals(r.status())) throw new GatewayException("Stripe odrzucił zwrot.");
+        return new RefundResult(r.id(), "succeeded".equals(r.status()));
     }
 }

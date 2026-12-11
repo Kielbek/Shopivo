@@ -12,6 +12,13 @@ export interface OrderCustomerInput {
   termsAccepted: boolean; marketingConsent: boolean;
 }
 
+export interface OrderRefund { id: string; amountMinor: number; currency: string; status: 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED'; error: string | null; createdAt: string; }
+/** Refunds through the payment operator: whether possible (and why not), how much was paid and already refunded. */
+export interface OrderRefunds {
+  refundable: boolean; providerName: string | null; unavailableReason: string | null; paidMinor: number; refundedMinor: number;
+  currency: string | null; refunds: OrderRefund[];
+}
+
 export interface FreeShippingRule { fromMinor: number | null; methodIds: string[]; }
 
 export interface ShippingInput {
@@ -83,6 +90,14 @@ export class OrdersApi {
 
   markRefunded(t: string, id: string, version: number): Observable<Order> {
     return this.http.post<Order>(`${this.base(t)}/orders/${encodeURIComponent(id)}/refunded`, { version });
+  }
+
+  refunds(t: string, id: string): Observable<OrderRefunds> {
+    return this.http.get<OrderRefunds>(`${this.base(t)}/orders/${encodeURIComponent(id)}/refunds`);
+  }
+
+  refund(t: string, id: string, amountMinor: number): Observable<OrderRefunds> {
+    return this.http.post<OrderRefunds>(`${this.base(t)}/orders/${encodeURIComponent(id)}/refunds`, { amountMinor });
   }
 
   addNote(t: string, id: string, message: string): Observable<Order> {

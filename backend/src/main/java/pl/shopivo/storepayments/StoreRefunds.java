@@ -1,0 +1,141 @@
+package pl.shopivo.storepayments;
+
+import java.text.NumberFormat;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import pl.shopivo.orders.Orders;
+import pl.shopivo.payments.GatewayException;
+import pl.shopivo.payments.PaymentGatewayModels.RefundRequest;
+import pl.shopivo.payments.PaymentGatewayModels.RefundResult;
+import pl.shopivo.shared.error.BusinessRuleException;
+import pl.shopivo.shared.persistence.UuidV7;
+import pl.shopivo.shared.tenancy.TenantContext;
+
+/**
+ * Refunds of online payments from the panel, sent through the store's payment operator (where its adapter supports
+ * it — today Stripe). Partial refunds add up; the amount is reserved before the operator is called, so concurrent
+ * requests cannot refund more than was paid, and the refund id is the operator idempotency key.
+ */
+@Service
+public class StoreRefunds {
+
+    private static final Logger log = LoggerFactory.getLogger(StoreRefunds.class);
+
+    public record RefundView(UUID id, long amountMinor, String currency, String status, String error, Instant createdAt) {
+    }
+
+    /** What the panel shows on an order: whether the operator can refund it, how much is left, past refunds. */
+    public record Overview(boolean refundable, String providerName, String unavailableReason, long paidMinor, long refundedMinor,
+            String currency, List<RefundView> refunds) {
+    }
+
+    private record Payment(UUID id, String providerId, long amountMinor, String currency, String providerPaymentId) {
+    }
+
+    private final StorePaymentProviders providers;
+    private final Orders orders;
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate tx;
+
+    StoreRefunds(StorePaymentProviders providers, Orders orders, JdbcTemplate jdbc, TransactionTemplate tx) {
+        this.providers = providers;
+        this.orders = orders;
+        this.jdbc = jdbc;
+        this.tx = tx;
+    }
+
+    public Overview overview(UUID orderId) {
+        return tx.execute(s -> {
+            orders.get(orderId); // 404 for an order of another store
+            Payment p = paid(orderId, false);
+            List<RefundView> refunds = jdbc.query("""
+                    select id, amount_minor, currency, status, error, created_at from order_refunds where tenant_id = ? and order_id = ?
+                    order by created_at desc
+                    """, (rs, i) -> new RefundView(rs.getObject(1, UUID.class), rs.getLong(2), rs.getString(3), rs.getString(4), rs.getString(5),
+                    rs.getTimestamp(6).toInstant()), TenantContext.requireTenantId(), orderId);
+            if (p == null) return new Overview(false, null, "Zamówienie nie ma opłaconej płatności online.", 0, 0, null, refunds);
+            long refunded = reserved(p.id());
+            var active = providers.active();
+            String reason = active.isEmpty() || !active.get().gateway().id().equals(p.providerId())
+                    ? "Płatność przyjął inny operator niż obecnie podłączony — zwróć ją w panelu tamtego operatora."
+                    : !active.get().gateway().supportsRefunds() ? "Ten operator nie obsługuje zwrotów przez Sklepo — zwróć pieniądze w jego panelu, a potem oznacz zwrot."
+                    : refunded >= p.amountMinor() ? "Cała płatność została już zwrócona." : null;
+            String name = active.map(a -> a.gateway().descriptor().name()).orElse(p.providerId());
+            return new Overview(reason == null, name, reason, p.amountMinor(), refunded, p.currency(), refunds);
+        });
+    }
+
+    public Overview refund(UUID orderId, long amountMinor, UUID actor) {
+        UUID tenant = TenantContext.requireTenantId();
+        record Reserved(UUID refundId, Payment payment, StorePaymentProviders.Active active) {
+        }
+        Reserved r = tx.execute(s -> {
+            orders.get(orderId);
+            Payment p = paid(orderId, true);
+            if (p == null) throw new BusinessRuleException("NO_ONLINE_PAYMENT", "Zamówienie nie ma opłaconej płatności online.");
+            var active = providers.active().filter(a -> a.gateway().id().equals(p.providerId()))
+                    .orElseThrow(() -> new BusinessRuleException("REFUND_UNAVAILABLE", "Płatność przyjął inny operator — zwróć ją w jego panelu."));
+            if (!active.gateway().supportsRefunds()) {
+                throw new BusinessRuleException("REFUND_UNAVAILABLE", "Ten operator nie obsługuje zwrotów przez Sklepo — zwróć pieniądze w jego panelu.");
+            }
+            long left = p.amountMinor() - reserved(p.id());
+            if (left <= 0) throw new BusinessRuleException("ALREADY_REFUNDED", "Cała płatność została już zwrócona.");
+            if (amountMinor <= 0 || amountMinor > left) {
+                throw new BusinessRuleException("INVALID_REFUND_AMOUNT", "Kwota zwrotu musi być większa od zera i nie większa niż " + money(left, p.currency()) + ".");
+            }
+            UUID id = UuidV7.generate();
+            jdbc.update("""
+                    insert into order_refunds (id, tenant_id, order_id, payment_id, provider_id, amount_minor, currency, created_by)
+                    values (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, id, tenant, orderId, p.id(), p.providerId(), amountMinor, p.currency(), actor);
+            return new Reserved(id, p, active);
+        });
+        RefundResult result;
+        try {
+            result = r.active().gateway().refund(r.active().context(),
+                    new RefundRequest(r.payment().providerPaymentId(), amountMinor, r.payment().currency(), "shopivo-refund-" + r.refundId()));
+        } catch (GatewayException | IllegalStateException e) {
+            log.warn("Refund {} of order {} with {} failed: {}", r.refundId(), orderId, r.payment().providerId(), e.getMessage());
+            String message = e.getMessage() == null ? "Operator odrzucił zwrot." : e.getMessage();
+            tx.executeWithoutResult(s -> jdbc.update("update order_refunds set status = 'FAILED', error = ?, updated_at = now() where id = ? and tenant_id = ?",
+                    message.length() > 300 ? message.substring(0, 300) : message, r.refundId(), tenant));
+            throw new BusinessRuleException("REFUND_FAILED", "Zwrot się nie udał: " + message);
+        }
+        tx.executeWithoutResult(s -> {
+            jdbc.update("update order_refunds set status = ?, provider_refund_id = ?, updated_at = now() where id = ? and tenant_id = ?",
+                    result.completed() ? "SUCCEEDED" : "PROCESSING", result.providerRefundId(), r.refundId(), tenant);
+            boolean full = reserved(r.payment().id()) >= r.payment().amountMinor();
+            orders.recordOperatorRefund(orderId, money(amountMinor, r.payment().currency()), full, actor);
+        });
+        return overview(orderId);
+    }
+
+    private Payment paid(UUID orderId, boolean lock) {
+        return jdbc.query("""
+                select id, provider_id, amount_minor, currency, provider_payment_id from order_payments
+                where tenant_id = ? and order_id = ? and status = 'PAID' order by paid_at desc limit 1
+                """ + (lock ? " for update" : ""), (rs, i) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getLong(3), rs.getString(4),
+                rs.getString(5)), TenantContext.requireTenantId(), orderId).stream().findFirst().orElse(null);
+    }
+
+    /** Refunded or being refunded (failed attempts do not count). */
+    private long reserved(UUID paymentId) {
+        Long sum = jdbc.queryForObject("select coalesce(sum(amount_minor), 0) from order_refunds where payment_id = ? and status <> 'FAILED'",
+                Long.class, paymentId);
+        return sum == null ? 0 : sum;
+    }
+
+    static String money(long minor, String currency) {
+        NumberFormat f = NumberFormat.getNumberInstance(Locale.forLanguageTag("pl-PL"));
+        f.setMinimumFractionDigits(2);
+        f.setMaximumFractionDigits(2);
+        return f.format(minor / 100.0) + ("PLN".equals(currency) ? " zł" : " " + currency);
+    }
+}

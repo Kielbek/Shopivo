@@ -189,6 +189,33 @@ public class StripeConnect {
 
     // ------------------------------------------------------------------ HTTP
 
+    public record Refund(String id, String status) {
+    }
+
+    /**
+     * Refunds a direct charge on the connected account. {@code paymentRef} is the Checkout Session id stored when the
+     * payment started (its PaymentIntent is looked up) or a PaymentIntent id.
+     */
+    public Refund refund(String accountId, String paymentRef, long amountMinor, String idempotencyKey) {
+        String intent = paymentRef;
+        if (paymentRef != null && paymentRef.startsWith("cs_")) {
+            JsonNode session = get("/v1/checkout/sessions/" + URLEncoder.encode(paymentRef, StandardCharsets.UTF_8), accountId);
+            intent = session.path("payment_intent").isString() ? session.path("payment_intent").asString() : null;
+        }
+        if (intent == null || !intent.startsWith("pi_")) throw new GatewayException("Stripe nie ma płatności do zwrotu dla tego zamówienia.");
+        Map<String, String> form = new java.util.LinkedHashMap<>();
+        form.put("payment_intent", intent);
+        form.put("amount", Long.toString(amountMinor));
+        form.put("reason", "requested_by_customer");
+        JsonNode r = call(() -> client().post().uri("/v1/refunds").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .header("Stripe-Account", accountId).header("Idempotency-Key", idempotencyKey).body(encode(form)).retrieve().body(String.class));
+        return new Refund(r.path("id").asString(), r.path("status").asString(""));
+    }
+
+    private JsonNode get(String path, String stripeAccount) {
+        return call(() -> client().get().uri(path).header("Stripe-Account", stripeAccount).retrieve().body(String.class));
+    }
+
     private RestClient client() {
         if (secretKey.isEmpty()) throw new GatewayException("Płatności Stripe nie są skonfigurowane na platformie.");
         return http.clone().baseUrl(apiBase)

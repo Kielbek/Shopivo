@@ -137,6 +137,16 @@ class StripeConnectIT extends IntegrationTest {
         JsonNode order = owner.get(base(t) + "/orders/" + orderId).json();
         assertThat(order.get("paymentStatus").asString()).isEqualTo("PAID");
 
+        // Refund through Stripe: session → payment intent, on the store's account, with an idempotency key
+        var refund = owner.post(base(t) + "/orders/" + orderId + "/refunds", Map.of("amountMinor", 11500));
+        assertThat(refund.status()).as(refund.body()).isEqualTo(200);
+        assertThat(refund.json().get("refunds").get(0).get("status").asString()).isEqualTo("SUCCEEDED");
+        var refundCall = STRIPE.calls("/v1/refunds").getLast();
+        assertThat(refundCall.stripeAccount()).isEqualTo(account);
+        assertThat(refundCall.form()).containsEntry("amount", "11500").containsEntry("reason", "requested_by_customer");
+        assertThat(refundCall.form().get("payment_intent")).startsWith("pi_for_cs_test_");
+        assertThat(owner.get(base(t) + "/orders/" + orderId).json().get("paymentStatus").asString()).isEqualTo("REFUNDED");
+
         // Another merchant cannot start or read this store's Stripe connection
         ApiClient other = registeredUser(uniqueEmail("stripe-obcy"));
         createStore(other, "Obcy", uniqueSlug("stripe-obcy"));

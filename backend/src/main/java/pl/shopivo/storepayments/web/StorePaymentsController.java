@@ -24,6 +24,7 @@ import pl.shopivo.payments.PaymentGatewayModels.NotificationAck;
 import pl.shopivo.shared.ratelimit.RateLimiter;
 import pl.shopivo.storepayments.StorePaymentNotifications;
 import pl.shopivo.storepayments.StorePaymentProviders;
+import pl.shopivo.storepayments.StoreRefunds;
 import pl.shopivo.storepayments.StoreStripeConnect;
 
 @RestController
@@ -34,13 +35,30 @@ class StorePaymentsController {
     private final StorePaymentNotifications notifications;
     private final StoreStripeConnect stripe;
     private final RateLimiter rateLimiter;
+    private final StoreRefunds refunds;
 
     StorePaymentsController(StorePaymentProviders providers, StorePaymentNotifications notifications, StoreStripeConnect stripe,
-            RateLimiter rateLimiter) {
+            RateLimiter rateLimiter, StoreRefunds refunds) {
+        this.refunds = refunds;
         this.providers = providers;
         this.notifications = notifications;
         this.stripe = stripe;
         this.rateLimiter = rateLimiter;
+    }
+
+    record RefundRequest(long amountMinor) {
+    }
+
+    @GetMapping("/api/v1/tenants/{tenantId}/orders/{orderId}/refunds")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    StoreRefunds.Overview refunds(@PathVariable UUID tenantId, @PathVariable UUID orderId) {
+        return refunds.overview(orderId);
+    }
+
+    @PostMapping("/api/v1/tenants/{tenantId}/orders/{orderId}/refunds")
+    @PreAuthorize("@tenantAccess.can('ORDERS_WRITE')")
+    StoreRefunds.Overview refund(@PathVariable UUID tenantId, @PathVariable UUID orderId, @RequestBody RefundRequest body) {
+        return refunds.refund(orderId, body.amountMinor(), pl.shopivo.shared.security.SecurityUtils.requireUser().id());
     }
 
     @GetMapping("/api/v1/tenants/{tenantId}/online-payments/stripe")

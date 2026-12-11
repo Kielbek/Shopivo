@@ -7,6 +7,8 @@ import pl.shopivo.payments.PaymentGatewayModels.NotificationAck;
 import pl.shopivo.payments.PaymentGatewayModels.PaymentLink;
 import pl.shopivo.payments.PaymentGatewayModels.PaymentNotification;
 import pl.shopivo.payments.PaymentGatewayModels.PaymentRequest;
+import pl.shopivo.payments.PaymentGatewayModels.RefundRequest;
+import pl.shopivo.payments.PaymentGatewayModels.RefundResult;
 
 /**
  * Adapter for one payment operator. Stateless: credentials come with every call ({@link GatewayContext}), so the
@@ -33,4 +35,14 @@ public interface PaymentGateway {
 
     /** Checks credentials against the operator API. Throws {@link GatewayException} with a readable reason. */
     void testConnection(GatewayContext context);
+
+    /** Whether refunds can be sent through this adapter (otherwise the merchant refunds in the operator's panel). */
+    default boolean supportsRefunds() {
+        return false;
+    }
+
+    /** Refunds (part of) a paid payment. Throws {@link GatewayException} with a readable reason. */
+    default RefundResult refund(GatewayContext context, RefundRequest request) {
+        throw new GatewayException("Ten operator nie obsługuje zwrotów przez Sklepo — zwróć pieniądze w jego panelu.");
+    }
 }

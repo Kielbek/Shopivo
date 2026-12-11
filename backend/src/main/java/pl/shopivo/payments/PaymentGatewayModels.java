@@ -81,4 +81,12 @@ public final class PaymentGatewayModels {
     public record NotificationAck(String body, String contentType) {
         public static final NotificationAck EMPTY = new NotificationAck("", "text/plain");
     }
+
+    /** A refund of (part of) a paid payment. {@code idempotencyKey} makes a retried request refund only once. */
+    public record RefundRequest(String providerPaymentId, long amountMinor, String currency, String idempotencyKey) {
+    }
+
+    /** The operator's refund id and whether the money is already on its way back (otherwise the operator is processing it). */
+    public record RefundResult(String providerRefundId, boolean completed) {
+    }
 }

@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Zwroty płatności online przez operatora (2026-12-11)
+
+- **W szczegółach zamówienia** opłaconego online, w sekcji płatności: „Zwrócono X z Y”, lista zwrotów ze statusem i przycisk „Zwróć pieniądze” (okno z kwotą, domyślnie cała pozostała; można zwrócić część, kolejne zwroty się sumują). Po zwrocie całości status płatności zmienia się na „Zwrócone”, a w historii zamówienia pojawia się wpis z kwotą.
+- **Stripe:** zwrot idzie przez API na koncie sklepu (`Stripe-Account`); z identyfikatora sesji Checkout pobierany jest `payment_intent`, potem `POST /v1/refunds` z nagłówkiem `Idempotency-Key` (= id zwrotu w Sklepo), więc ponowienie nie zwróci podwójnie.
+- **Inni operatorzy** (adaptery bez zwrotów przez API): panel uczciwie pokazuje „zwróć pieniądze w panelu operatora, a potem oznacz zwrot” — nic nie jest udawane. To samo, gdy płatność przyjął inny operator niż obecnie podłączony.
+- Bezpieczeństwo: kwota jest rezerwowana (wiersz PENDING pod blokadą płatności) przed wywołaniem operatora, więc dwa kliknięcia nie zwrócą więcej niż zapłacono; nieudany zwrot zapisuje się jako FAILED z powodem i nie liczy się do sumy. Uprawnienia: podgląd ORDERS_READ, zwrot ORDERS_WRITE; tenant zawsze z kontekstu, nie z żądania.
+- Backend: `V50__order_refunds.sql` (RLS), `StoreRefunds`, `GET/POST /api/v1/tenants/{t}/orders/{id}/refunds`, `PaymentGateway.supportsRefunds/refund`, `StripeConnect.refund`, `Orders.recordOperatorRefund`.
+- Testy: `RefundsIT` (zwrot częściowy, odrzucenie przez operatora, przekroczenie kwoty, zwrot całości → REFUNDED, ALREADY_REFUNDED, izolacja sklepów), `StripeConnectIT` rozszerzony o zwrot przez Stripe (konto, kwota, `payment_intent`), `StorePaymentsIT`, `OrdersIT`, `RowLevelSecurityIT`, `ModularityTests` — przechodzą. Panel `ng test` 128/128, build OK.
+
 ## Kolejność kategorii (2026-12-11)
 
 - `PUT /api/v1/tenants/{id}/categories/order` (`PRODUCTS_WRITE`) ustawia kolejność jednego poziomu drzewa naraz — lista musi zawierać dokładnie wszystkie kategorie tego poziomu (inaczej 422; kategorie innego sklepu są niewidoczne przez RLS). Ta kolejność obowiązuje w menu i listach kategorii sklepu.
