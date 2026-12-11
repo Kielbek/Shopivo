@@ -111,6 +111,19 @@ springdoc:
     path: /api/swagger-ui
     enabled: ${SHOPIVO_API_DOCS_ENABLED:false}
 
+# Error reporting to Sentry (or a compatible service such as GlitchTip). Without SENTRY_DSN the SDK stays inactive.
+# No personal data: no IP, cookies, headers, request bodies or query strings (see shared/config/SentryConfiguration).
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:production}
+  release: ${SENTRY_RELEASE:}
+  send-default-pii: false
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.0}
+  max-request-body-size: none
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: info
+
 logging:
   structured:
     format:

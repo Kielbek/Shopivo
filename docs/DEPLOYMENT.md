@@ -130,3 +130,10 @@ ponieważ wdrożenie rolling uruchamia obie wersje jednocześnie.
 Actuator + Prometheus (`/actuator/prometheus` na porcie zarządzania), dashboardy: RPS, p95, błędy 5xx, pula
 połączeń, opóźnienie kolejki zdarzeń, nieudane webhooki. Alerty: dostępność, 5xx > 1%, zaległe publikacje
 zdarzeń, nieudane weryfikacje domen, wygasające certyfikaty.
+
+**Raportowanie błędów (Sentry lub zgodny GlitchTip, opcjonalnie):** backend ma SDK Sentry, nieaktywne bez DSN.
+- `SENTRY_DSN` — adres projektu; puste = nic nie jest wysyłane.
+- `SENTRY_ENVIRONMENT` (domyślnie `production`), `SENTRY_RELEASE` (np. hash commita), `SENTRY_TRACES_SAMPLE_RATE` (domyślnie `0.0` — bez śledzenia wydajności).
+- Wysyłane są błędy z logów na poziomie ERROR (np. nieobsłużone wyjątki = odpowiedzi 500); błędy biznesowe 4xx nie.
+- Bez danych osobowych: `send-default-pii: false`, a `SentryConfiguration` dodatkowo usuwa z raportu nagłówki, ciasteczka, treść żądania, parametry zapytania (tokeny), użytkownika i nazwę serwera — zostaje metoda i ścieżka.
+- Panel i witryna nie wysyłają błędów przeglądarki (wymagałoby to zmian CSP i zgody); w razie potrzeby osobny projekt.

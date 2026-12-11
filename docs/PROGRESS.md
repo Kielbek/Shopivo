@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Raportowanie błędów: Sentry, opcjonalnie (2026-12-11)
+
+- Backend: `sentry-spring-boot-4-starter` 8.68.0, aktywny tylko z `SENTRY_DSN` (bez niego nic nie jest wysyłane). Zgłaszane są błędy z poziomu ERROR (nieobsłużone wyjątki); śledzenie wydajności domyślnie wyłączone.
+- Prywatność: `send-default-pii: false` plus własny filtr (`shared/config/SentryConfiguration`): z raportu znikają nagłówki, ciasteczka, treść żądania, parametry zapytania (np. tokeny), dane użytkownika i nazwa serwera; z okruszków — parametry w adresach.
+- Metryki jak dotąd: Actuator + Prometheus na porcie zarządzania. Zmienne opisane w `docs/DEPLOYMENT.md` (§7).
+- Testy: `SentryConfigurationTest` 2/2; `ModularityTests`, `RefundsIT` przechodzą z SDK na ścieżce klas (kontekst startuje bez DSN).
+
 ## Zwroty płatności online przez operatora (2026-12-11)
 
 - **W szczegółach zamówienia** opłaconego online, w sekcji płatności: „Zwrócono X z Y”, lista zwrotów ze statusem i przycisk „Zwróć pieniądze” (okno z kwotą, domyślnie cała pozostała; można zwrócić część, kolejne zwroty się sumują). Po zwrocie całości status płatności zmienia się na „Zwrócone”, a w historii zamówienia pojawia się wpis z kwotą.
