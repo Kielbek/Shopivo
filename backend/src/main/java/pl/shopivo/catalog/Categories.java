@@ -97,6 +97,25 @@ public class Categories {
         return view(c, 0, first(media.list(pl.shopivo.media.Media.CATEGORY_OWNER, List.of(c.getId())).get(c.getId())));
     }
 
+    /** Sets the order of one level of the tree (siblings under one parent) in a single step. */
+    @Transactional
+    public List<CategoryView> reorder(UUID parentId, List<UUID> ids) {
+        if (ids == null || ids.isEmpty() || ids.size() > MAX_CATEGORIES || new java.util.HashSet<>(ids).size() != ids.size()) {
+            throw new BusinessRuleException("INVALID_ORDER", "Podaj każdą kategorię z tego poziomu dokładnie raz.");
+        }
+        List<CategoryEntity> found = repository.findByIdIn(ids);
+        long siblings = repository.countByParentId(parentId);
+        if (found.size() != ids.size() || siblings != ids.size() || found.stream().anyMatch(c -> !java.util.Objects.equals(c.getParentId(), parentId))) {
+            throw new BusinessRuleException("INVALID_ORDER", "Lista nie pasuje do kategorii na tym poziomie. Odśwież stronę.");
+        }
+        Map<UUID, CategoryEntity> byId = new HashMap<>();
+        found.forEach(c -> byId.put(c.getId(), c));
+        for (int i = 0; i < ids.size(); i++) byId.get(ids.get(i)).setPosition(i);
+        auditLog.record(AuditEntry.tenant("catalog.categories.reordered", TenantContext.requireTenantId(), "category", parentId));
+        repository.flush();
+        return list();
+    }
+
     @Transactional
     public void delete(UUID id) {
         CategoryEntity c = get(id);

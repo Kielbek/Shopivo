@@ -14,7 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ART_BACKGROUNDS, ART_MOTIFS, ArtBackground, ArtMotif, artSvg, renderArtPng, suggestBackground, suggestMotif } from './category-art';
 import { StoreContext } from '../store/store-context';
-import { buildTree } from './category-tree';
+import { TreeNode, buildTree, moveAmongSiblings } from './category-tree';
 import { SeoPanelComponent } from './seo-panel';
 import { StarterCategory, industryLabels, starterCategoriesFor, storeIndustries } from './industries';
 
@@ -108,6 +108,8 @@ interface CategoryForm {
                       <button sv-button variant="ghost" size="sm" (click)="open(null, c.id)" [attr.aria-label]="'Dodaj podkategorię do ' + c.name">
                         <svg [lucideIcon]="icons.plus" /><span class="hidden sm:inline">Podkategoria</span></button>
                     }
+                    <button sv-button variant="ghost" size="icon" [disabled]="reordering() || n.first" (click)="move(c, -1)" [attr.aria-label]="'Przesuń wyżej: ' + c.name"><svg [lucideIcon]="icons.arrowUp" /></button>
+                    <button sv-button variant="ghost" size="icon" [disabled]="reordering() || n.last" (click)="move(c, 1)" [attr.aria-label]="'Przesuń niżej: ' + c.name"><svg [lucideIcon]="icons.arrowDown" /></button>
                     <button sv-button variant="ghost" size="icon" (click)="open(c, c.parentId)" [attr.aria-label]="'Edytuj ' + c.name"><svg [lucideIcon]="icons.pencil" /></button>
                     <button sv-button variant="ghost" size="icon" (click)="toDelete.set(c)" [attr.aria-label]="'Usuń ' + c.name"><svg [lucideIcon]="icons.trash" /></button>
                   </div>
@@ -286,8 +288,28 @@ export class CategoriesPage {
   protected readonly seeding = signal(false);
   protected readonly visibleTree = computed(() => {
     const hidden = this.collapsed();
-    return this.nodes().filter((n) => !n.ancestors.some((a) => hidden.has(a)));
+    const nodes = this.nodes();
+    const parent = (n: TreeNode) => n.ancestors.at(-1) ?? null;
+    return nodes.filter((n) => !n.ancestors.some((a) => hidden.has(a))).map((n) => {
+      const siblings = nodes.filter((o) => parent(o) === parent(n));
+      return { ...n, first: siblings[0] === n, last: siblings.at(-1) === n };
+    });
   });
+  protected readonly reordering = signal(false);
+
+  /** Moves a category one place up or down among its siblings (the order of the store's menu and category lists). */
+  protected async move(c: Category, step: -1 | 1): Promise<void> {
+    const order = moveAmongSiblings(this.categories.value() ?? [], c.id, step);
+    if (!order) return;
+    this.reordering.set(true);
+    try {
+      this.categories.set(await firstValueFrom(this.api.reorderCategories(this.ctx.tenantId(), order.parentId, order.ids)));
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.reordering.set(false);
+    }
+  }
   protected readonly roots = computed(() => this.nodes().filter((n) => n.depth === 0).length);
 
   protected readonly hasIndustry = computed(() => storeIndustries(this.ctx.store()).length > 0);

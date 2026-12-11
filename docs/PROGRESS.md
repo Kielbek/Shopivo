@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Kolejność kategorii (2026-12-11)
+
+- `PUT /api/v1/tenants/{id}/categories/order` (`PRODUCTS_WRITE`) ustawia kolejność jednego poziomu drzewa naraz — lista musi zawierać dokładnie wszystkie kategorie tego poziomu (inaczej 422; kategorie innego sklepu są niewidoczne przez RLS). Ta kolejność obowiązuje w menu i listach kategorii sklepu.
+- Panel „Kategorie i marki”: strzałki „Przesuń wyżej/niżej” przy każdej kategorii (wyłączone na krańcach poziomu).
+- Testy: `CategoryOrderIT`, `CatalogIT`, `category-order.spec.ts` (panel 126/126).
+
 ## GA4, Google Tag Manager i Piksel Meta z banerem zgody (2026-12-11)
 
 - **Backend** (`stores.StoreTracking`, `GET/PUT /api/v1/tenants/{id}/tracking`, odczyt `STORE_READ`, zapis `MARKETING_WRITE`): tylko publiczne identyfikatory (`G-…`, `GTM-…`, numer piksela), walidowane w kodzie i w bazie (V49, RLS). Publiczne dane sklepu (`/api/v1/storefront/store`) zawierają je tylko dla opublikowanego sklepu i nigdy w podglądzie.

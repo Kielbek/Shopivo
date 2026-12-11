@@ -219,6 +219,15 @@ class CatalogController {
         return categories.create(input);
     }
 
+    record CategoryOrder(UUID parentId, List<UUID> ids) {
+    }
+
+    @PutMapping("/categories/order")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
+    List<CategoryView> reorderCategories(@PathVariable UUID tenantId, @RequestBody CategoryOrder order) {
+        return categories.reorder(order.parentId(), order.ids());
+    }
+
     @PutMapping("/categories/{id}")
     @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
     CategoryView updateCategory(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody Categories.CategoryInput input) {

@@ -33,6 +33,20 @@ export function buildTree(all: Category[]): TreeNode[] {
   return out;
 }
 
+/** The sibling order after moving one category a step up (-1) or down (+1); null at the edge of its level. */
+export function moveAmongSiblings(all: Category[], id: string, step: -1 | 1): { parentId: string | null; ids: string[] } | null {
+  const me = all.find((c) => c.id === id);
+  if (!me) return null;
+  const ids = new Set(all.map((c) => c.id));
+  const parentOf = (c: Category) => (c.parentId && ids.has(c.parentId) ? c.parentId : null);
+  const siblings = all.filter((c) => parentOf(c) === parentOf(me)).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'pl'));
+  const i = siblings.findIndex((c) => c.id === id);
+  const j = i + step;
+  if (j < 0 || j >= siblings.length) return null;
+  [siblings[i], siblings[j]] = [siblings[j]!, siblings[i]!];
+  return { parentId: parentOf(me), ids: siblings.map((c) => c.id) };
+}
+
 function normalize(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
 }

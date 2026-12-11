@@ -118,6 +118,10 @@ export class CatalogApi {
     return this.http.post<Category>(`${this.base(tenantId)}/categories`, input);
   }
 
+  reorderCategories(tenantId: string, parentId: string | null, ids: string[]): Observable<Category[]> {
+    return this.http.put<Category[]>(`${this.base(tenantId)}/categories/order`, { parentId, ids });
+  }
+
   updateCategory(tenantId: string, id: string, input: CategoryInput): Observable<Category> {
     return this.http.put<Category>(`${this.base(tenantId)}/categories/${encodeURIComponent(id)}`, input);
   }
