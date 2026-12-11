@@ -135,6 +135,20 @@ public class UserEntity extends BaseEntity {
         this.status = newStatus;
     }
 
+    /** GDPR erasure: the row stays (other records reference it) but nothing identifies the person any more. */
+    public void anonymize() {
+        this.email = "usuniety-" + getId() + "@usuniete.invalid";
+        this.passwordHash = null;
+        this.firstName = "Usunięte";
+        this.lastName = "konto";
+        this.status = UserStatus.DELETED;
+        this.platformRole = null;
+        this.mfaEnabled = false;
+        this.lastLoginAt = null;
+        this.lockedUntil = null;
+        this.failedLoginCount = 0;
+    }
+
     public UserView toView() {
         return new UserView(getId(), email, firstName, lastName, status, platformRole, emailVerifiedAt != null,
                 locale, mfaEnabled, lastLoginAt, createdAt);

@@ -57,6 +57,11 @@ export class AuthApi {
   }
 }
 
+/** Whether the account can be erased right away (not while the person is the only owner of a store). */
+export interface AccountDeletionStatus { hasPassword: boolean; soleOwnerOf: { tenantId: string; name: string }[]; }
+/** Password for password accounts, the account's e-mail for Google-only accounts. */
+export interface AccountDeletionConfirmation { password?: string; email?: string; note?: string; }
+
 @Injectable({ providedIn: 'root' })
 export class AccountApi {
   private readonly http = inject(HttpClient);
@@ -80,6 +85,23 @@ export class AccountApi {
 
   revokeOtherSessions(): Observable<void> {
     return this.http.delete<void>(`${this.base}/sessions`);
+  }
+
+  /** GDPR: a JSON file with the account's personal data. */
+  exportMyData(): Observable<Blob> {
+    return this.http.get(`${this.base}/privacy/export`, { responseType: 'blob' });
+  }
+
+  deletionStatus(): Observable<AccountDeletionStatus> {
+    return this.http.get<AccountDeletionStatus>(`${this.base}/privacy/deletion`);
+  }
+
+  deleteAccount(confirmation: AccountDeletionConfirmation): Observable<void> {
+    return this.http.post<void>(`${this.base}/privacy/delete`, confirmation);
+  }
+
+  requestAccountDeletion(confirmation: AccountDeletionConfirmation): Observable<void> {
+    return this.http.post<void>(`${this.base}/privacy/deletion-request`, confirmation);
   }
 
   mfaStatus(): Observable<MfaStatus> {

@@ -5,7 +5,7 @@ import { AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateCo
 import { firstValueFrom } from 'rxjs';
 
 const TOPICS: Record<ContactMessage['topic'], string> = {
-  OFFER: 'Oferta i cennik', SUPPORT: 'Pomoc techniczna', MIGRATION: 'Migracja sklepu', PARTNERSHIP: 'Współpraca', OTHER: 'Inny temat',
+  OFFER: 'Oferta i cennik', SUPPORT: 'Pomoc techniczna', MIGRATION: 'Migracja sklepu', PARTNERSHIP: 'Współpraca', PRIVACY: 'Dane osobowe (RODO)', OTHER: 'Inny temat',
 };
 
 /** Messages from the contact form on Sklepo's website (/kontakt). */

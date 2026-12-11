@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## RODO dla konta sprzedawcy: eksport danych i usunięcie konta (2026-12-11)
+
+- **Konto → Twoje dane** w panelu: „Pobierz swoje dane” (plik JSON: dane konta, powiązane logowania Google, sklepy i role, sesje z IP i urządzeniem, ostatnie 1000 działań z dziennika) oraz „Usuń konto”. Dane sklepów (produkty, zamówienia, klienci sklepu) nie są częścią eksportu — należą do sklepu i mają własne eksporty.
+- **Usunięcie** wymaga hasła (albo wpisania e-maila przy koncie tylko z Google). Członek zespołu albo współwłaściciel: natychmiast — członkostwa, tokeny, 2FA, kody zapasowe i powiązania Google są usuwane, IP i urządzenie w sesjach czyszczone, wiersz użytkownika anonimizowany (`usuniety-<id>@usuniete.invalid`, bez hasła, status DELETED; wiersz zostaje, bo wskazują na niego inne rekordy), wszystkie sesje wylogowane.
+- **Jedyny właściciel sklepu** nie może usunąć konta sam (trzeba zamknąć sklep, subskrypcję i zachować faktury) — wysyła wniosek, który trafia do skrzynki wiadomości platformy w nowym temacie „Dane osobowe (RODO)” (`V51`). Obsługę (zamknięcie sklepu i anonimizację) robi zespół Sklepo ręcznie w ciągu 30 dni.
+- Dziennik audytu jest celowo tylko do dopisywania (brak UPDATE/DELETE dla roli aplikacji), więc wpisy z IP zostają jako log bezpieczeństwa — do opisania w polityce prywatności (okres retencji).
+- Limity: 10 prób potwierdzenia/h, 3 wnioski/dobę.
+- Backend: moduł `privacy` (`AccountPrivacy`, `GET /api/v1/account/privacy/export`, `GET …/deletion`, `POST …/delete`, `POST …/deletion-request`), `UserAccounts.anonymize`. Panel: `account-privacy.ts`; admin: etykieta tematu.
+- Testy: `AccountPrivacyIT` 3/3 (eksport tylko własnych danych, bez hashy; złe hasło; usunięcie członka zespołu → brak logowania, brak w zespole, dane wymazane; jedyny właściciel → wniosek w skrzynce), `ContactIT`, `AuthenticationFlowIT`, `PlatformGoogleLoginIT`, `RowLevelSecurityIT`, `ModularityTests` — przechodzą. Panel `ng test` 130/130, buildy panelu i admina OK.
+
 ## Raportowanie błędów: Sentry, opcjonalnie (2026-12-11)
 
 - Backend: `sentry-spring-boot-4-starter` 8.68.0, aktywny tylko z `SENTRY_DSN` (bez niego nic nie jest wysyłane). Zgłaszane są błędy z poziomu ERROR (nieobsłużone wyjątki); śledzenie wydajności domyślnie wyłączone.

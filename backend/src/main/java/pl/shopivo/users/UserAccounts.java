@@ -115,6 +115,13 @@ public class UserAccounts {
         load(id).setPlatformRole(role);
     }
 
+    /** Erases the account's personal data and marks it DELETED (sessions are revoked by the status event). */
+    public void anonymize(UUID id) {
+        UserEntity user = load(id);
+        user.anonymize();
+        events.publishEvent(new UserStatusChangedEvent(id, UserStatus.DELETED));
+    }
+
     public UserView changeStatus(UUID id, UserStatus status) {
         UserEntity user = load(id);
         user.changeStatus(status);

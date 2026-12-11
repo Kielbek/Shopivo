@@ -11,6 +11,7 @@ import {
 import { BackIconComponent, HasUnsavedChanges, UnsavedBarComponent } from '@shopivo/shared-ui';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TopBar } from '../onboarding/top-bar';
+import { AccountPrivacyComponent } from './account-privacy';
 import { toDataURL } from 'qrcode';
 import { firstValueFrom } from 'rxjs';
 import { PASSWORD_MIN_LENGTH, matchingPasswords } from '../../shared/validators';
@@ -23,7 +24,7 @@ interface Section { id: string; label: string; icon: IconName }
 @Component({
   selector: 'sv-account-page',
   host: { '(window:scroll)': 'onScroll()' },
-  imports: [BackIconComponent, UnsavedBarComponent, ReactiveFormsModule, RouterLink, LucideDynamicIcon, TopBar, AvatarComponent, FieldComponent,
+  imports: [AccountPrivacyComponent, BackIconComponent, UnsavedBarComponent, ReactiveFormsModule, RouterLink, LucideDynamicIcon, TopBar, AvatarComponent, FieldComponent,
     ButtonComponent, AlertComponent, BadgeComponent, LoadingComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -259,6 +260,12 @@ interface Section { id: string; label: string; icon: IconName }
             </div>
           </section>
 
+          <section id="dane" class="scroll-mt-6" aria-labelledby="h-data">
+            <h2 id="h-data" class="acc-h">Twoje dane</h2>
+            <p class="acc-p">Kopia danych osobowych i usunięcie konta (RODO).</p>
+            <sv-account-privacy />
+          </section>
+
           <!-- Sign out -->
           <section class="sv-card flex flex-wrap items-center gap-3 px-5 py-4">
             <span class="min-w-0 flex-1">
@@ -296,6 +303,7 @@ export class AccountPage implements HasUnsavedChanges {
     { id: 'bezpieczenstwo', label: 'Bezpieczeństwo', icon: 'shieldCheck' },
     { id: 'urzadzenia', label: 'Urządzenia', icon: 'monitor' },
     { id: 'sklepy', label: 'Twoje sklepy', icon: 'store' },
+    { id: 'dane', label: 'Twoje dane', icon: 'shield' },
   ];
   protected readonly active = signal('profil');
   protected readonly passwordOpen = signal(false);

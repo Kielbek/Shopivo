@@ -122,7 +122,7 @@ export interface ContactMessage {
   id: string;
   name: string;
   email: string;
-  topic: 'OFFER' | 'SUPPORT' | 'MIGRATION' | 'PARTNERSHIP' | 'OTHER';
+  topic: 'OFFER' | 'SUPPORT' | 'MIGRATION' | 'PARTNERSHIP' | 'PRIVACY' | 'OTHER';
   message: string;
   createdAt: string;
   handledAt: string | null;

@@ -21,7 +21,7 @@ import pl.shopivo.shared.persistence.UuidV7;
 public class ContactMessages {
 
     public enum Topic {
-        OFFER("Oferta i cennik"), SUPPORT("Pomoc techniczna"), MIGRATION("Migracja sklepu"), PARTNERSHIP("Współpraca"), OTHER("Inny temat");
+        OFFER("Oferta i cennik"), SUPPORT("Pomoc techniczna"), MIGRATION("Migracja sklepu"), PARTNERSHIP("Współpraca"), PRIVACY("Dane osobowe (RODO)"), OTHER("Inny temat");
 
         public final String label;
 
