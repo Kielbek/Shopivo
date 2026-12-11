@@ -1,3 +1,4 @@
+import { AiDescriptionComponent } from './ai-description';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ProductReleaseComponent, ReleaseDraft, fromWarsaw, toWarsaw } from './product-release';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -51,7 +52,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,7 +86,11 @@ function emptyVariant(): VariantRow {
                   <input id="p-name" name="name" class="sv-input" maxlength="200" required [(ngModel)]="name" placeholder="np. Koszulka z bawełny organicznej" />
                 </sv-field>
                 <div>
-                  <p class="sv-label mb-1.5">Opis <span class="font-normal text-ink-muted">(opcjonalnie)</span></p>
+                  <div class="mb-1.5 flex items-center justify-between gap-2">
+                    <p class="sv-label">Opis <span class="font-normal text-ink-muted">(opcjonalnie)</span></p>
+                    <sv-ai-description [name]="name" [category]="firstCategoryName()" [brand]="brandName()" [knownFacts]="optionFacts()"
+                      [hasText]="!!plain(description).trim()" [disabled]="!canWrite" (generated)="description = $event; changes.touch()" />
+                  </div>
                   <sv-rich-text-editor label="Opis produktu" placeholder="Materiał, wymiary, zastosowanie, pielęgnacja…" [value]="description" [disabled]="!canWrite"
                     (valueChange)="description = $event; changes.touch()" />
                   <p class="mt-1.5 text-[12px] text-ink-muted">Nagłówki i listy pomagają klientom szybko znaleźć ważne informacje. Pierwsze zdania pokażą się też w Google.</p>
@@ -363,6 +368,16 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       this.type = industryOf(this.industry())?.productType ?? 'PHYSICAL';
       this.changes.markSaved();
     }
+  }
+
+  protected firstCategoryName(): string | null {
+    const id = this.categoryIds()[0];
+    return id ? (this.categories.value() ?? []).find((c) => c.id === id)?.name ?? null : null;
+  }
+
+  /** Variant options as facts for the AI assistant, e.g. "Rozmiar: S, M, L". */
+  protected optionFacts(): string[] {
+    return this.options().filter((o) => o.name.trim() && o.values.length).map((o) => `${o.name.trim()}: ${o.values.join(', ')}`);
   }
 
   protected brandName(): string | null {

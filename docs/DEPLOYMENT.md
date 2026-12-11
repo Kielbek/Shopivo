@@ -126,6 +126,11 @@ ponieważ wdrożenie rolling uruchamia obie wersje jednocześnie.
 - Redis: dane odtwarzalne (cache/limity) — bez kopii.
 - Test odtworzenia: kwartalnie, procedura w `docs/runbooks/restore.md` (Faza 8).
 
+## 6a. Opisy produktów z AI (opcjonalnie)
+- `ANTHROPIC_API_KEY` — klucz Claude API (konto platformy w Claude Console). Puste = funkcja wyłączona, przycisk w panelu się nie pokazuje.
+- `SHOPIVO_AI_MODEL` — domyślnie `claude-opus-5-5`. Koszt ponosi operator platformy; limit 30 opisów na sklep na godzinę.
+- Wysyłane są tylko dane produktu, które sprzedawca widzi w oknie (nazwa, kategoria, marka, cechy, uwagi) — bez danych klientów ani konta. Warto wpisać Anthropic jako podmiot przetwarzający w polityce prywatności platformy.
+
 ## 7. Monitoring
 Actuator + Prometheus (`/actuator/prometheus` na porcie zarządzania), dashboardy: RPS, p95, błędy 5xx, pula
 połączeń, opóźnienie kolejki zdarzeń, nieudane webhooki. Alerty: dostępność, 5xx > 1%, zaległe publikacje

@@ -150,6 +150,12 @@
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
+        <!-- AI product descriptions (Claude API): inactive until ANTHROPIC_API_KEY is set -->
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>3.21.0</version>
+        </dependency>
         <!-- Error reporting: inactive until SENTRY_DSN is set -->
         <dependency>
             <groupId>io.sentry</groupId>

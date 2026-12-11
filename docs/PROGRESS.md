@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Opisy produktów pisane przez AI (2026-12-11)
+
+- W edytorze produktu przy polu „Opis”: **„✦ Napisz opis z AI”**. Okno: cechy (jedna w linii, wstępnie wypełnione opcjami wariantów, np. „Rozmiar: S, M, L”), „dla kogo / do czego”, ton (rzeczowy / przyjazny / elegancki) i długość. Wynik pokazuje się do sprawdzenia; „Wstaw opis” / „Zastąp obecny opis” wkłada go do edytora — zapisuje się dopiero z produktem. „Napisz jeszcze raz” robi nową wersję.
+- Backend: `ProductDescriptions` przez oficjalne SDK `anthropic-java` (3.21.0), model `claude-opus-5-5`, effort `medium`, `fallbacks: "default"` przy odmowie modelu. Instrukcja systemowa: tylko podane fakty (bez wymyślania parametrów, certyfikatów, cen, obietnic zdrowotnych), dane sprzedawcy w `<produkt>` traktowane jako dane, nie polecenia; format to podzbiór Markdownu, który obsługuje edytor.
+- Wyłączone bez `ANTHROPIC_API_KEY` (`GET /api/v1/tenants/{t}/ai/status` → przycisk ukryty). `POST …/products/description-draft` (PRODUCTS_WRITE), limit 30/h na sklep; odmowa modelu → 422 `AI_REFUSED`, błąd usługi → 503 `AI_UNAVAILABLE`; w logach tylko klasa błędu, bez treści.
+- Testy: `ProductDescriptionsIT` na lokalnej atrapie Messages API (`FakeAnthropic`): treść, model, nagłówek beta i `fallbacks`, brak id sklepu i e-maili w żądaniu, walidacja, odmowa, błąd, izolacja sklepów; `CatalogIT`, `ModularityTests`. Panel `ng test` 132/132, build OK. **Nie sprawdzone na prawdziwym API** — brak klucza w tym środowisku.
+
 ## RODO dla konta sprzedawcy: eksport danych i usunięcie konta (2026-12-11)
 
 - **Konto → Twoje dane** w panelu: „Pobierz swoje dane” (plik JSON: dane konta, powiązane logowania Google, sklepy i role, sesje z IP i urządzeniem, ostatnie 1000 działań z dziennika) oraz „Usuń konto”. Dane sklepów (produkty, zamówienia, klienci sklepu) nie są częścią eksportu — należą do sklepu i mają własne eksporty.

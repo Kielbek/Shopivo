@@ -43,6 +43,12 @@ export interface ProductImportReport {
 }
 
 /** Catalogue of one store. The backend checks membership and permissions on every call. */
+/** Facts the merchant gives the AI assistant; only these may appear in the description. */
+export interface DescriptionBrief {
+  name: string; category: string | null; brand: string | null; facts: string[]; notes: string | null;
+  tone: 'PROFESSIONAL' | 'FRIENDLY' | 'PREMIUM'; length: 'SHORT' | 'MEDIUM' | 'LONG';
+}
+
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly http = inject(HttpClient);
@@ -116,6 +122,16 @@ export class CatalogApi {
 
   createCategory(tenantId: string, input: CategoryInput): Observable<Category> {
     return this.http.post<Category>(`${this.base(tenantId)}/categories`, input);
+  }
+
+  /** Whether the platform has the AI description assistant on (false without an API key). */
+  aiStatus(t: string): Observable<{ descriptions: boolean }> {
+    return this.http.get<{ descriptions: boolean }>(`${this.base(t)}/ai/status`);
+  }
+
+  /** A Markdown draft of the description; nothing is saved until the product is. */
+  descriptionDraft(t: string, brief: DescriptionBrief): Observable<{ description: string }> {
+    return this.http.post<{ description: string }>(`${this.base(t)}/products/description-draft`, brief);
   }
 
   reorderCategories(tenantId: string, parentId: string | null, ids: string[]): Observable<Category[]> {

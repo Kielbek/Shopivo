@@ -133,6 +133,10 @@ logging:
     org.hibernate.SQL: WARN
 
 shopivo:
+  # AI product description drafts (Claude API). Off without ANTHROPIC_API_KEY; only product data is sent.
+  ai:
+    anthropic-api-key: ${ANTHROPIC_API_KEY:}
+    model: ${SHOPIVO_AI_MODEL:claude-opus-5-5}
   platform-domain: ${SHOPIVO_PLATFORM_DOMAIN:shopivo.localhost}
   app-url: ${SHOPIVO_APP_URL:http://localhost:4200}
   admin-url: ${SHOPIVO_ADMIN_URL:http://localhost:4300}

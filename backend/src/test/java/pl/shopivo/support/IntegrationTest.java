@@ -55,6 +55,7 @@ public abstract class IntegrationTest {
     protected static final FakeAllegro ALLEGRO;
     /** Shared local Cloudflare custom hostnames stand-in. */
     protected static final FakeCloudflare CLOUDFLARE;
+    protected static final FakeAnthropic ANTHROPIC;
 
     static {
         try {
@@ -65,6 +66,7 @@ public abstract class IntegrationTest {
             FAKTUROWNIA = new FakeFakturownia();
             ALLEGRO = new FakeAllegro();
             CLOUDFLARE = new FakeCloudflare();
+            ANTHROPIC = new FakeAnthropic();
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
@@ -73,6 +75,8 @@ public abstract class IntegrationTest {
     @DynamicPropertySource
     static void containers(DynamicPropertyRegistry registry) {
         registry.add("shopivo.stripe.api-base", STRIPE::url);
+        registry.add("shopivo.ai.base-url", ANTHROPIC::url);
+        registry.add("shopivo.ai.anthropic-api-key", () -> FakeAnthropic.API_KEY);
         registry.add("shopivo.google.token-url", GOOGLE::tokenUrl);
         registry.add("shopivo.google.jwk-set-url", GOOGLE::jwksUrl);
         registry.add("shopivo.google.user-info-url", GOOGLE::userInfoUrl);
