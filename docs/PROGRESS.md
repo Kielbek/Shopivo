@@ -22,6 +22,35 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Blog: przełącznik „Blog w sklepie” i dopracowanie wyglądu listy (2026-12-12)
+
+- **Przełącznik.** Sprzedawca może wyłączyć blog na karcie „Blog w sklepie”, na górze zakładki Blog. Ustawienie trzyma nowa tabela `blog_settings` (migracja `V54`, z RLS). Brak wiersza oznacza blog włączony, więc istniejące sklepy niczego nie tracą.
+- **Co się dzieje po wyłączeniu:**
+  - API sklepu zwraca 404 dla `/posts` i `/posts/{slug}`;
+  - `/blog-categories` zwraca pustą listę;
+  - mapa strony nie zawiera wpisów ani `/blog`;
+  - `store.blog` i `store.blogEnabled` mają wartość `false`.
+- **Witryna przy wyłączonym blogu:**
+  - `/blog` i wpisy zwracają 404;
+  - linki do bloga w nagłówku i stopce szablonu (bloki z adresem `/blog…` i listy linków) nie są pokazywane.
+- **Panel:**
+  - wpisy zostają w panelu i można je dalej pisać;
+  - edytor wpisu ostrzega, że klienci zobaczą je dopiero po włączeniu bloga.
+- **Wygląd listy:**
+  - liczniki statusów są plakietkami w `sv-tabs` (nowe opcjonalne pole `count`);
+  - zakładki i filtry stoją w jednym bloku, jak na liście produktów;
+  - filtr kategorii, kategoria w edytorze wpisu i „Styl akapitu” w pasku edytora używają `sv-select` zamiast natywnego `<select>`.
+- **Testy (uruchomione):**
+
+| Zestaw | Wynik |
+|---|---|
+| BlogIT | 2/2 ✔ (wyłączenie i ponowne włączenie, sitemap, brak dostępu dla innego konta) |
+| ContentIT, StorefrontIT, ThemeIT, ModularityTests | ✔ |
+| Witryna (Vitest) | 58/58 ✔ (+1: ukrywanie linków do bloga) |
+| Panel (Vitest) | 134/134 ✔ |
+| Build panelu i witryny | ✔ |
+| E2E w Chromium | `/blog` 200 → wyłączenie → 404 → włączenie → 200; brak błędów JS; brak poziomego przewijania na telefonie |
+
 ## Blog sklepu — edytor wpisów, planowanie publikacji i nowy wygląd w 4 szablonach (2026-12-12)
 
 **Backend**

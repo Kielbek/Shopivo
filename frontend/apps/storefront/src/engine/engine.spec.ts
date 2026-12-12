@@ -7,7 +7,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, groupAccount, toCart, toCheckout, toPostCard, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, groupAccount, isBlogUrl, toCart, toCheckout, toPostCard, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -304,6 +304,24 @@ describe('blog', () => {
       expect(html, p.code).toContain('Polecane w tym wpisie');
       expect(html, p.code).toContain('Czytaj też');
     }
+  });
+  it('hides menu links to the blog when the merchant switched the blog off', async () => {
+    const p = packages.get('BAWILOO')!;
+    const r = new TemplateRenderer(p, '/_t/x/1');
+    const header = {
+      order: ['header'], sections: { header: { type: 'header', settings: {}, block_order: ['a', 'b'], blocks: {
+        a: { type: 'link', settings: { label: 'SKLEP', url: '/produkty', style: 'plain' } },
+        b: { type: 'link', settings: { label: 'NASZ BLOG', url: '/blog?kategoria=porady', style: 'plain' } },
+      } } },
+    };
+    const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header } };
+    expect(await r.renderPage({ ...base, store: { ...store, blogEnabled: true } })).toContain('NASZ BLOG');
+    const off = await r.renderPage({ ...base, store: { ...store, blogEnabled: false } });
+    expect(off).not.toContain('NASZ BLOG');
+    expect(off).toContain('SKLEP');
+    expect(isBlogUrl('/blog')).toBe(true);
+    expect(isBlogUrl('/blog/wpis')).toBe(true);
+    expect(isBlogUrl('/blogowanie')).toBe(false);
   });
 });
 

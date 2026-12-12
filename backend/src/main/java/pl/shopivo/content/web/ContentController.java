@@ -35,9 +35,12 @@ class ContentController {
     private final pl.shopivo.content.Navigation navigation;
     private final pl.shopivo.content.LegalSettings legalSettings;
     private final BlogCategories blogCategories;
+    private final pl.shopivo.content.BlogSettings blogSettings;
 
     ContentController(Content content, Redirects redirects, pl.shopivo.content.PublicContent publicContent,
-            pl.shopivo.content.Navigation navigation, pl.shopivo.content.LegalSettings legalSettings, BlogCategories blogCategories) {
+            pl.shopivo.content.Navigation navigation, pl.shopivo.content.LegalSettings legalSettings, BlogCategories blogCategories,
+            pl.shopivo.content.BlogSettings blogSettings) {
+        this.blogSettings = blogSettings;
         this.blogCategories = blogCategories;
         this.legalSettings = legalSettings;
         this.navigation = navigation;
@@ -93,6 +96,18 @@ class ContentController {
     }
 
     // ------------------------------------------------------------------------------------------------ blog categories
+
+    @GetMapping("/blog-settings")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    pl.shopivo.content.BlogSettings.View blogSettings(@PathVariable UUID tenantId) {
+        return blogSettings.current();
+    }
+
+    @PutMapping("/blog-settings")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    pl.shopivo.content.BlogSettings.View saveBlogSettings(@PathVariable UUID tenantId, @RequestBody pl.shopivo.content.BlogSettings.View input) {
+        return blogSettings.save(input);
+    }
 
     @GetMapping("/blog-categories")
     @PreAuthorize("@tenantAccess.can('STORE_READ')")

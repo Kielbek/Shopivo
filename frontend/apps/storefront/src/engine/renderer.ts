@@ -2,7 +2,7 @@ import { richTextHtml } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
-  toCategory, toProduct, toProductDetail, type ApiCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
+  isBlogUrl, toCategory, toProduct, toProductDetail, type ApiCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
 import { colorVars, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
@@ -159,7 +159,11 @@ export class TemplateRenderer {
     const jobs: Promise<void>[] = [];
     for (const s of schemaSettings) {
       const v = values[s.id];
-      if (s.type === 'image') values[s.id] = this.image(v, ctx.store);
+      if (ctx.store.blogEnabled === false && s.type === 'url' && isBlogUrl(v)) values[s.id] = '';
+      else if (ctx.store.blogEnabled === false && s.type === 'link_list' && Array.isArray(v)) {
+        values[s.id] = v.filter((l) => !isBlogUrl((l as { url?: unknown })?.url));
+      }
+      else if (s.type === 'image') values[s.id] = this.image(v, ctx.store);
       else if (s.type === 'datetime') values[s.id] = toTplDate(v);
       else if (s.type === 'product') {
         jobs.push((typeof v === 'string' && v ? ctx.api.optional<ApiProduct | null>(`/products/${encodeURIComponent(v)}`, null) : Promise.resolve(null))
@@ -226,6 +230,8 @@ export class TemplateRenderer {
       const bdef = def.schema.blocks?.find((x) => x.type === b?.type);
       if (!b || !bdef || b.disabled) continue;
       const bs = settingsOf(bdef.settings, b.settings);
+      // Blog switched off: a link block pointing at it (menu item, footer link) is not shown
+      if (ctx.store.blogEnabled === false && bdef.settings.some((x) => x.type === 'url' && isBlogUrl(bs[x.id]))) continue;
       jobs.push(this.resolve(ctx, bdef.settings, bs));
       blocks.push({ id: bid, type: b.type, settings: bs });
       if (def.schema.max_blocks && blocks.length >= def.schema.max_blocks) break;

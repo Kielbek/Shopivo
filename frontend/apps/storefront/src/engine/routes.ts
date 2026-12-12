@@ -349,6 +349,7 @@ export function templateEngine(apiOrigin: string) {
         return { type: 'order', status: 200, title: 'Potwierdzenie zamówienia', data: { order: order ? toOrder(order) : null } };
       }
       case 'page': {
+        if (route.post && store.blogEnabled === false) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
         let entry: ApiEntry;
         try {
           entry = await api.get<ApiEntry>(`/${route.post ? 'posts' : 'pages'}/${encodeURIComponent(route.slug!)}`);
@@ -399,6 +400,8 @@ export function templateEngine(apiOrigin: string) {
         };
       }
       case 'blog': {
+        // The merchant switched the blog off: no blog in the store at all
+        if (store.blogEnabled === false) return { type: 'not_found', status: 404, title: 'Nie znaleziono strony', data: {} };
         const page = Math.min(500, Math.max(1, Number(t.query['strona']) || 1));
         const category = typeof t.query['kategoria'] === 'string' && SLUG.test(t.query['kategoria']) ? t.query['kategoria'] : null;
         const tag = typeof t.query['tag'] === 'string' && t.query['tag'].trim() && t.query['tag'].length <= 30 ? t.query['tag'].trim() : null;

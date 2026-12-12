@@ -134,6 +134,25 @@ class BlogIT extends IntegrationTest {
         assertThat(cats.size()).isEqualTo(1);
         assertThat(cats.get(0).get("posts").asInt()).isEqualTo(1);
 
+        // The merchant switches the blog off: posts stay in the panel, the store has no blog at all
+        assertThat(owner.get(base(t) + "/blog-settings").json().get("enabled").asBoolean()).isTrue();
+        assertThat(owner.put(base(t) + "/blog-settings", Map.of("enabled", false)).json().get("enabled").asBoolean()).isFalse();
+        assertThat(sf(host, "/posts").getStatus()).isEqualTo(404);
+        assertThat(sf(host, "/posts/jak-dbac-o-ceramike").getStatus()).isEqualTo(404);
+        assertThat(json(sf(host, "/blog-categories")).size()).isZero();
+        JsonNode store = json(sf(host, "/store"));
+        assertThat(store.get("blog").asBoolean()).isFalse();
+        assertThat(store.get("blogEnabled").asBoolean()).isFalse();
+        String sitemap = sf(host, "/sitemap.xml").getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(sitemap).doesNotContain(".test/blog");
+        assertThat(owner.get(base(t) + "/content?kind=POST").json().get("totalItems").asInt()).isEqualTo(1);
+        // Another store can't switch it back for this one
+        ApiClient other = registeredUser(uniqueEmail("blog-pro-c"));
+        assertThat(other.put(base(t) + "/blog-settings", Map.of("enabled", true)).status()).isIn(403, 404);
+        owner.put(base(t) + "/blog-settings", Map.of("enabled", true));
+        assertThat(sf(host, "/posts/jak-dbac-o-ceramike").getStatus()).isEqualTo(200);
+        assertThat(json(sf(host, "/store")).get("blogEnabled").asBoolean()).isTrue();
+
         // Validation: a photo of another post can't be the cover; unknown products and categories are refused
         String otherId = owner.post(base(t) + "/content", post("Inny wpis", "x", "DRAFT", 0)).json().get("id").asString();
         Map<String, Object> bad = post("Inny wpis", "x", "DRAFT", 0);

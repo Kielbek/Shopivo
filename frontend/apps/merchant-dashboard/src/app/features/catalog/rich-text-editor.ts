@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, afterNextRender, effect, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, afterNextRender, computed, effect, input, output, signal, untracked, viewChild } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { imageLine, richTextHtml } from '@shopivo/shared-models';
-import { icons } from '@shopivo/shared-ui';
+import { SelectComponent, SelectOption, icons } from '@shopivo/shared-ui';
 
 type BlockStyle = 'p' | 'h2' | 'h3' | 'blockquote';
 
@@ -21,7 +21,7 @@ export interface EmbeddedImage { id: string; alt: string; caption: string; wide:
  */
 @Component({
   selector: 'sv-rich-text-editor',
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // The content is set with innerHTML: emulated encapsulation would not reach it (the rules are scoped by .sv-rich)
   encapsulation: ViewEncapsulation.None,
@@ -30,11 +30,11 @@ export interface EmbeddedImage { id: string; alt: string; caption: string; wide:
     <div class="overflow-clip rounded-[10px] border border-line-strong bg-card transition-[border-color,box-shadow] focus-within:border-ink focus-within:shadow-[0_0_0_3px_rgba(15,18,16,0.08)]"
       [class.opacity-60]="disabled()">
       <div class="flex flex-wrap items-center gap-0.5 border-b border-line px-1.5 py-1" [class]="long() ? 'sticky top-0 z-[2] bg-[#F7F8F6]' : 'bg-canvas/60'" role="toolbar" aria-label="Formatowanie tekstu">
-        <select class="h-8 rounded-[6px] border-0 bg-transparent pl-2 pr-7 text-[13px] text-ink hover:bg-hover focus:outline-none" aria-label="Styl akapitu"
-          [disabled]="disabled()" [value]="block()" (mousedown)="remember()" (change)="setBlock($any($event.target).value)">
-          <option value="p">Akapit</option><option value="h2">Nagłówek</option><option value="h3">Podtytuł</option>
-          @if (embeds()) {<option value="blockquote">Cytat</option>}
-        </select>
+        <span class="block w-[124px] [&_button.sv-input]:!border-transparent [&_button.sv-input]:!bg-transparent [&_button.sv-input]:!shadow-none [&_button.sv-input:hover]:!bg-hover"
+          (mousedown)="remember()" (focusin)="remember()">
+          <sv-select size="sm" ariaLabel="Styl akapitu" [options]="styleOptions()" [value]="block()" [disabled]="disabled()"
+            (valueChange)="$event && setBlock($any($event))" />
+        </span>
         <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
         @for (t of tools; track t.cmd) {
           @if ((!t.longOnly || long()) && (!t.blogOnly || embeds())) {
@@ -122,6 +122,8 @@ export class RichTextEditorComponent {
     { cmd: 'product', label: 'Wstaw kartę produktu', icon: 'tag', blogOnly: true },
   ];
   protected readonly block = signal<BlockStyle>('p');
+  protected readonly styleOptions = computed<SelectOption[]>(() => [{ value: 'p', label: 'Akapit' }, { value: 'h2', label: 'Nagłówek' },
+    { value: 'h3', label: 'Podtytuł' }, ...(this.embeds() ? [{ value: 'blockquote', label: 'Cytat' }] : [])]);
   protected readonly active = signal<Record<string, boolean>>({});
   protected readonly linking = signal(false);
   private readonly area = viewChild.required<ElementRef<HTMLDivElement>>('area');

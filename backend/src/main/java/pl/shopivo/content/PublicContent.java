@@ -73,6 +73,7 @@ public class PublicContent {
     @Transactional(readOnly = true)
     public PublicEntry entry(ContentKind kind, String slug, boolean preview) {
         if (slug == null || slug.length() > 140) throw new NotFoundException();
+        if (kind == ContentKind.POST && !blogEnabled()) throw new NotFoundException("Nie znaleziono wpisu.");
         UUID tenant = TenantContext.requireTenantId();
         PublicEntry e = jdbc.query(POST_SELECT + " where e.tenant_id = ? and e.kind = ? and e.slug = ?" + (preview ? "" : " and " + LIVE),
                 (rs, i) -> {
@@ -108,6 +109,7 @@ public class PublicContent {
     /** {@code category}: slug of a blog category; {@code tag}: one tag (case-insensitive). */
     @Transactional(readOnly = true)
     public Page<PostCard> posts(Pageable pageable, String category, String tag) {
+        if (!blogEnabled()) throw new NotFoundException("Ten sklep nie prowadzi bloga.");
         UUID tenant = TenantContext.requireTenantId();
         StringBuilder where = new StringBuilder(" where e.tenant_id = ? and e.kind = 'POST' and " + LIVE);
         List<Object> args = new java.util.ArrayList<>(List.of(tenant));
@@ -136,6 +138,7 @@ public class PublicContent {
     /** Categories with at least one live post (filters above the store's blog). */
     @Transactional(readOnly = true)
     public List<CategoryCount> categories() {
+        if (!blogEnabled()) return List.of();
         return jdbc.query("select c.name, c.slug, count(e.id) as posts from blog_categories c"
                 + " join content_entries e on e.category_id = c.id and e.tenant_id = c.tenant_id and e.kind = 'POST' and " + LIVE
                 + " where c.tenant_id = ? group by c.id, c.name, c.slug, c.position order by c.position, c.name",
@@ -185,16 +188,23 @@ public class PublicContent {
                 rs.getString(3) == null ? null : LegalKey.valueOf(rs.getString(3))), TenantContext.requireTenantId());
     }
 
+    /** The merchant can switch the store's blog off (posts stay in the panel). */
+    @Transactional(readOnly = true)
+    public boolean blogEnabled() {
+        return BlogSettings.enabled(jdbc);
+    }
+
     @Transactional(readOnly = true)
     public boolean hasPosts() {
-        return Boolean.TRUE.equals(jdbc.queryForObject(
+        return blogEnabled() && Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists(select 1 from content_entries e where e.tenant_id = ? and e.kind = 'POST' and " + LIVE + ")", Boolean.class,
                 TenantContext.requireTenantId()));
     }
 
     @Transactional(readOnly = true)
     public List<SitemapEntry> sitemap() {
-        return jdbc.query("select kind, slug, updated_at from content_entries e where tenant_id = ? and " + LIVE + " order by updated_at desc limit 5000",
+        return jdbc.query("select kind, slug, updated_at from content_entries e where tenant_id = ? and " + LIVE
+                        + (blogEnabled() ? "" : " and kind <> 'POST'") + " order by updated_at desc limit 5000",
                 (rs, i) -> new SitemapEntry(ContentKind.valueOf(rs.getString(1)).pathPrefix() + rs.getString(2), Content.instant(rs, "updated_at")),
                 TenantContext.requireTenantId());
     }

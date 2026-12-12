@@ -103,7 +103,7 @@ class StorefrontController {
 
     record PublicStore(String name, StoreStatus status, boolean open, boolean preview, String locale, String currency,
             String hostname, Themes.ThemeConfig theme, Seller seller, List<PublicCatalog.PublicCategory> categories,
-            List<PublicContent.Link> footerLinks, boolean blog, List<Navigation.Item> menu, String captchaSiteKey,
+            List<PublicContent.Link> footerLinks, boolean blog, boolean blogEnabled, List<Navigation.Item> menu, String captchaSiteKey,
             Map<String, Map<String, String>> themeImages, String panelOrigin, boolean googleSignIn, Long freeShippingFromMinor,
             StoreTracking.Tracking tracking) {
     }
@@ -136,7 +136,7 @@ class StorefrontController {
                     st.orderEmail() != null ? st.orderEmail() : s.contactEmail(), st.phone());
             return new PublicStore(s.name(), s.status(), open, preview, s.defaultLocale(), s.defaultCurrency(), s.primaryHostname(),
                     themes.storefront(preview), seller, open ? catalog.categories() : List.of(),
-                    open ? content.footerLinks() : List.of(), open && content.hasPosts(), open ? navigation.menu() : List.of(),
+                    open ? content.footerLinks() : List.of(), open && content.hasPosts(), open && content.blogEnabled(), open ? navigation.menu() : List.of(),
                     captcha.siteKey(), themeImages.urls(), preview ? panelOrigin : null, open && googleSignIn.enabled(),
                     open ? shippingMethods.freeShippingFrom() : null,
                     // Tags only on the live store: never in previews, where the merchant's own visits would be counted

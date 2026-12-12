@@ -7,38 +7,69 @@ import { ApiError, ContentApi } from '@shopivo/api-client';
 import { BlogCategory, ContentStatus, ContentSummary } from '@shopivo/shared-models';
 import {
   AlertComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent, PagerComponent,
-  TabOption, TabsComponent, ToastService, icons,
+  SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
 type StatusFilter = 'all' | ContentStatus;
 
+/** 1 wpis, 2–4 wpisy, 5+ wpisów (12–14 wpisów). */
+function postsLabel(n: number): string {
+  const tens = n % 100, ones = n % 10;
+  return `${n} ${n === 1 ? 'wpis' : ones >= 2 && ones <= 4 && (tens < 12 || tens > 14) ? 'wpisy' : 'wpisów'}`;
+}
+
 /** Blog posts: status tabs with counts, search, category filter, covers and dates; categories managed in a dialog. */
 @Component({
   selector: 'sv-blog-list',
   imports: [FormsModule, RouterLink, DatePipe, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, LoadingComponent, EmptyStateComponent,
-    TabsComponent, PagerComponent, DialogComponent],
+    TabsComponent, PagerComponent, DialogComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-card class="mt-6" [flush]="true">
-      <div class="flex flex-col gap-3 border-b border-line px-5 pt-3">
-        <sv-tabs label="Status wpisów" [tabs]="statusTabs()" [active]="status()" (activeChange)="setStatus($any($event))" />
-      </div>
-      <div class="flex flex-col gap-2 border-b border-line px-5 py-3 sm:flex-row sm:items-center">
-        <div class="relative sm:w-72">
-          <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-          <label class="sr-only" for="b-q">Szukaj wpisów</label>
-          <input id="b-q" type="search" class="sv-input pl-9" placeholder="Szukaj po tytule…" [ngModel]="query()" (ngModelChange)="search($event)" />
+    <sv-card class="mt-6">
+      <div class="flex items-start gap-4">
+        <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px]"
+          [class]="blogOn() ? 'bg-primary-soft text-primary-strong' : 'bg-canvas text-ink-muted ring-1 ring-line'">
+          <svg [lucideIcon]="icons.pen" [size]="18" />
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="blog-switch-label" class="text-[14px] font-semibold text-ink">Blog w sklepie</h2>
+            @if (settings.value(); as s) {
+              <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
+                [class]="s.enabled ? 'bg-[#E7F4EC] text-[#1F7A45]' : 'bg-[#EEF0EC] text-ink-soft'">{{ s.enabled ? 'Włączony' : 'Wyłączony' }}</span>
+            }
+          </div>
+          <p class="mt-0.5 text-[13px] text-ink-soft">
+            @if (blogOn()) {
+              Klienci widzą listę wpisów pod adresem /blog, a wpisy trafiają do mapy strony dla Google.
+            } @else {
+              Wpisy zostają w panelu, ale sklep nie pokazuje bloga: strona /blog i wpisy są niedostępne, a linki do bloga znikają z menu i stopki.
+            }
+          </p>
         </div>
-        <label class="sr-only" for="b-cat">Kategoria</label>
-        <select id="b-cat" class="sv-input sm:w-56" [ngModel]="category()" (ngModelChange)="setCategory($event)">
-          <option value="">Wszystkie kategorie</option>
-          @for (c of categories.value() ?? []; track c.id) {<option [value]="c.id">{{ c.name }} ({{ c.posts }})</option>}
-        </select>
-        <span class="flex-1"></span>
-        <button sv-button variant="secondary" size="sm" (click)="manage.set(true)"><svg [lucideIcon]="icons.categories" />Kategorie bloga</button>
+        @if (settings.value(); as s) {
+          <input type="checkbox" role="switch" class="sv-switch mt-1 shrink-0" aria-labelledby="blog-switch-label"
+            [checked]="s.enabled" [disabled]="!canWrite || savingSwitch()" (change)="toggleBlog($any($event.target).checked)" />
+        }
       </div>
+    </sv-card>
+
+    <sv-card class="mt-4" [flush]="true">
+      <div class="flex flex-col gap-3 px-5 pb-4 pt-5">
+        <sv-tabs label="Status wpisów" [tabs]="statusTabs()" [active]="status()" (activeChange)="setStatus($any($event))" />
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div class="relative lg:w-80">
+            <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+            <input type="search" class="sv-input pl-9" placeholder="Szukaj po tytule…" aria-label="Szukaj wpisów" [ngModel]="query()" (ngModelChange)="search($event)" />
+          </div>
+          <sv-select class="lg:w-60" [options]="categoryOptions()" [value]="category()" (valueChange)="setCategory($event || '')"
+            ariaLabel="Kategoria" leadingIcon="categories" />
+          <button sv-button variant="secondary" class="lg:ml-auto" (click)="manage.set(true)"><svg [lucideIcon]="icons.categories" />Kategorie bloga</button>
+        </div>
+      </div>
+      <div class="border-t border-line"></div>
 
       @if (posts.isLoading() && !posts.value()) {
         <sv-loading />
@@ -155,10 +186,28 @@ export class BlogListComponent {
 
   protected readonly statusTabs = computed<TabOption[]>(() => {
     const c = this.counts.value();
-    const n = (v: number | undefined) => (c ? ` (${v})` : '');
-    return [{ id: 'all', label: `Wszystkie${n(c?.all)}` }, { id: 'PUBLISHED', label: `Opublikowane${n(c?.published)}` },
-      { id: 'SCHEDULED', label: `Zaplanowane${n(c?.scheduled)}` }, { id: 'DRAFT', label: `Szkice${n(c?.draft)}` }];
+    return [{ id: 'all', label: 'Wszystkie', count: c?.all }, { id: 'PUBLISHED', label: 'Opublikowane', count: c?.published },
+      { id: 'SCHEDULED', label: 'Zaplanowane', count: c?.scheduled }, { id: 'DRAFT', label: 'Szkice', count: c?.draft }];
   });
+  protected readonly categoryOptions = computed<SelectOption[]>(() => [{ value: '', label: 'Wszystkie kategorie' },
+    ...(this.categories.value() ?? []).map((c) => ({ value: c.id, label: c.name, description: postsLabel(c.posts) }))]);
+
+  protected readonly settings = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.blogSettings(params) });
+  protected readonly blogOn = computed(() => this.settings.value()?.enabled ?? true);
+  protected readonly savingSwitch = signal(false);
+
+  protected async toggleBlog(enabled: boolean): Promise<void> {
+    this.savingSwitch.set(true);
+    try {
+      this.settings.set(await firstValueFrom(this.api.saveBlogSettings(this.ctx.tenantId(), enabled)));
+      this.toast.success(enabled ? 'Blog jest widoczny w sklepie.' : 'Blog jest ukryty w sklepie. Wpisy zostały w panelu.');
+    } catch (e) {
+      this.settings.reload();
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.savingSwitch.set(false);
+    }
+  }
   protected readonly filtered = computed(() => !!this.debounced().trim() || !!this.category());
 
   constructor() {

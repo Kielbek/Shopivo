@@ -42,6 +42,14 @@ export class ContentApi {
     return this.http.delete<void>(`${this.base(t)}/content/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`);
   }
 
+  blogSettings(t: string): Observable<{ enabled: boolean }> {
+    return this.http.get<{ enabled: boolean }>(`${this.base(t)}/blog-settings`);
+  }
+
+  saveBlogSettings(t: string, enabled: boolean): Observable<{ enabled: boolean }> {
+    return this.http.put<{ enabled: boolean }>(`${this.base(t)}/blog-settings`, { enabled });
+  }
+
   blogCategories(t: string): Observable<BlogCategory[]> {
     return this.http.get<BlogCategory[]>(`${this.base(t)}/blog-categories`);
   }

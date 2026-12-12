@@ -89,6 +89,8 @@ export interface ApiStore {
   /** The store has its own Google OAuth keys and sign-in with Google is on. */
   googleSignIn?: boolean;
   blog?: boolean;
+  /** False when the merchant switched the blog off: blog pages are 404 and links to them are hidden. */
+  blogEnabled?: boolean;
   /** Lowest free-shipping threshold of the active shipping methods (minor units); null when none ships free. */
   freeShippingFromMinor?: number | null;
   /** Analytics and advertising tags (live store only). */
@@ -145,6 +147,9 @@ export function toPostImage(i: ApiPostImage | null | undefined, fallbackAlt = ''
   const w400 = i.urls['w400'] ?? i.urls['w1200'];
   return w400 ? { w400, w1200: i.urls['w1200'] ?? w400, alt: i.alt || fallbackAlt, width: i.width, height: i.height } : null;
 }
+/** A link to the store's blog (list, filters or a post). */
+export const isBlogUrl = (url: unknown) => typeof url === 'string' && /^\/blog(?:[/?#]|$)/.test(url.trim());
+
 export const blogCategoryUrl = (slug: string) => '/blog?kategoria=' + encodeURIComponent(slug);
 export const blogTagUrl = (tag: string) => '/blog?tag=' + encodeURIComponent(tag);
 

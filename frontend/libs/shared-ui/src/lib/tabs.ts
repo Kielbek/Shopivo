@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, model } 
 export interface TabOption {
   id: string;
   label: string;
+  /** Optional count shown as a small badge (hidden while undefined). */
+  count?: number;
 }
 
 /**
@@ -18,9 +20,13 @@ export interface TabOption {
       <button type="button" role="tab" [id]="'tab-' + t.id" [attr.aria-selected]="active() === t.id"
         [attr.aria-controls]="'panel-' + t.id" [tabIndex]="active() === t.id ? 0 : -1"
         (click)="active.set(t.id)" (keydown)="onKey($event)"
-        class="h-8 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors"
+        class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors"
         [class]="active() === t.id ? 'bg-[#E3E6E0] text-ink' : 'text-ink-soft hover:bg-[#EEF0EC] hover:text-ink'">
         {{ t.label }}
+        @if (t.count !== undefined) {
+          <span class="min-w-[20px] rounded-full px-1.5 text-center text-[11.5px] font-medium tabular-nums leading-[18px]"
+            [class]="active() === t.id ? 'bg-white text-ink' : 'bg-[#EEF0EC] text-ink-muted'">{{ t.count }}</span>
+        }
       </button>
     }
   `,

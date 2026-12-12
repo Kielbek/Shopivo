@@ -8,7 +8,7 @@ import { ApiError, CatalogApi, ContentApi, StorefrontAdminApi, StoresApi } from 
 import { BlogCategory, ContentEntry, ContentInput, ContentStatus, ProductImage, RICH_PRODUCT, plainText } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges,
-  LoadingComponent, TabOption, TabsComponent, ToastService, UnsavedBarComponent, formatMoney, icons, slugify,
+  LoadingComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, UnsavedBarComponent, formatMoney, icons, slugify,
 } from '@shopivo/shared-ui';
 import { Subject, catchError, debounceTime, firstValueFrom, of, switchMap } from 'rxjs';
 import { FormChanges } from '../../shared/form-changes';
@@ -39,7 +39,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
 @Component({
   selector: 'sv-post-edit-page',
   imports: [FormsModule, LucideDynamicIcon, DatePipe, EditHeaderComponent, UnsavedBarComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
-    LoadingComponent, DialogComponent, TabsComponent, FieldComponent, RichTextEditorComponent, SeoPanelComponent, DevicePreviewComponent, ProductPickerComponent],
+    LoadingComponent, DialogComponent, TabsComponent, FieldComponent, RichTextEditorComponent, SeoPanelComponent, DevicePreviewComponent, ProductPickerComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'touch()', '(change)': 'touch()', '(click)': 'touch()' },
   template: `
@@ -143,6 +143,10 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
         <div class="space-y-6">
           <!-- Publishing -->
           <sv-card heading="Publikacja">
+            @if (blogSettings.value()?.enabled === false) {
+              <sv-alert tone="warning" class="mb-4">Blog jest wyłączony w sklepie. Wpisy możesz pisać i publikować, ale klienci zobaczą je dopiero
+                po włączeniu bloga w zakładce Blog.</sv-alert>
+            }
             @let e = current();
             @if (e?.status === 'SCHEDULED') {
               <div class="rounded-[10px] bg-[#eff4ff] px-3.5 py-3 text-[13px] text-[#1e3a8a]">
@@ -229,11 +233,8 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                     <button sv-button size="sm" variant="ghost" (click)="addingCategory.set(false)">Anuluj</button>
                   </div>
                 } @else {
-                  <select id="p-cat" class="sv-input" [disabled]="!canWrite" [ngModel]="f.categoryId" (ngModelChange)="categoryChange($event)">
-                    <option value="">Bez kategorii</option>
-                    @for (c of categories.value() ?? []; track c.id) {<option [value]="c.id">{{ c.name }}</option>}
-                    @if (canWrite) {<option value="__new">+ Nowa kategoria…</option>}
-                  </select>
+                  <sv-select inputId="p-cat" [options]="categoryOptions()" [value]="f.categoryId" [disabled]="!canWrite"
+                    leadingIcon="categories" (valueChange)="categoryChange($event ?? '')" />
                 }
               </sv-field>
 
@@ -369,6 +370,7 @@ export class PostEditPage implements OnInit, HasUnsavedChanges {
     params: () => (this.id() ? { t: this.ctx.tenantId(), id: this.id()! } : undefined),
     stream: ({ params }) => this.api.get(params.t, params.id),
   });
+  protected readonly blogSettings = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.blogSettings(params) });
   protected readonly categories = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.blogCategories(params) });
   private readonly config = rxResource({ stream: () => this.storesApi.config() });
   protected readonly current = computed(() => this.saved() ?? (this.entry.hasValue() ? this.entry.value() : null));
@@ -576,6 +578,11 @@ export class PostEditPage implements OnInit, HasUnsavedChanges {
   protected readonly addingCategory = signal(false);
   protected readonly creatingCategory = signal(false);
   protected newCategory = '';
+
+  protected categoryOptions(): SelectOption[] {
+    return [{ value: '', label: 'Bez kategorii' }, ...(this.categories.value() ?? []).map((c) => ({ value: c.id, label: c.name })),
+      ...(this.canWrite ? [{ value: '__new', label: '+ Nowa kategoria…' }] : [])];
+  }
 
   protected categoryChange(value: string): void {
     if (value === '__new') {
