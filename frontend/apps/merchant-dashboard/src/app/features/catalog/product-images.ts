@@ -32,7 +32,7 @@ interface Tile { key: string; url: string; alt: string; saved: ProductImage | nu
     '(document:drop)': 'docDrop($event)',
   },
   template: `
-    <sv-card class="relative block" heading="Zdjęcia" [subheading]="'JPEG lub PNG, do 10 MB, najwyżej ' + max + '. Pierwsze zdjęcie jest główne — przeciągnij, aby zmienić kolejność.'">
+    <sv-card class="relative block" heading="Zdjęcia" [subheading]="count() ? 'Pierwsze zdjęcie jest główne — przeciągnij, aby zmienić kolejność. JPEG lub PNG, do 10 MB, najwyżej ' + max + '.' : 'JPEG lub PNG, do 10 MB, najwyżej ' + max + '. Produkty ze zdjęciami sprzedają się lepiej.'">
       <div card-actions>
         @if (canWrite() && count() > 0 && count() < max) {
           <button sv-button type="button" size="sm" variant="secondary" [disabled]="uploading() > 0" (click)="picker.click()">
@@ -43,18 +43,17 @@ interface Tile { key: string; url: string; alt: string; saved: ProductImage | nu
       <input #picker type="file" class="sr-only" tabindex="-1" aria-hidden="true" accept="image/jpeg,image/png" multiple (change)="picked($event)" />
 
       @if (count() === 0 && uploading() === 0) {
-        <div class="flex flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-line-strong bg-canvas/60 px-6 py-10 text-center
-          transition-colors">
-          <span class="flex size-12 items-center justify-center rounded-full bg-card text-primary shadow-[0_1px_2px_rgba(15,18,16,0.08)]">
-            <svg [lucideIcon]="icons.imagePlus" [size]="22" />
+        <div class="flex flex-col items-center gap-4 rounded-[12px] border border-dashed border-line-strong bg-canvas/50 px-5 py-5 text-center transition-colors sm:flex-row sm:text-left">
+          <span class="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-line bg-card text-ink-soft">
+            <svg [lucideIcon]="icons.imagePlus" [size]="20" [strokeWidth]="1.7" />
           </span>
-          <p class="mt-3 text-[14px] font-medium text-ink">Przeciągnij zdjęcia tutaj</p>
-          <p class="mt-1 text-[12px] text-ink-muted">albo</p>
+          <span class="min-w-0 flex-1">
+            <span class="block text-[13.5px] font-medium text-ink">Przeciągnij zdjęcia tutaj{{ canWrite() ? ' lub wybierz z dysku' : '' }}</span>
+            <span class="mt-0.5 block text-[12px] text-ink-muted">Najlepiej kwadratowe, min. 1000 × 1000 px, na jasnym tle.</span>
+          </span>
           @if (canWrite()) {
-            <button sv-button type="button" class="mt-2" (click)="picker.click()"><svg [lucideIcon]="icons.upload" />Wybierz z dysku</button>
+            <button sv-button type="button" variant="secondary" size="sm" class="shrink-0" (click)="picker.click()"><svg [lucideIcon]="icons.upload" />Wybierz zdjęcia</button>
           }
-          <p class="mt-3 max-w-sm text-[12px] text-ink-muted">Najlepiej kwadratowe, min. 1000 × 1000 px, na jasnym tle. Produkty ze zdjęciami sprzedają się
-            lepiej i lepiej wyglądają w Google.</p>
         </div>
       } @else {
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="Zdjęcia produktu">

@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: nowy układ dodawania i edycji produktu (2026-12-12)
+
+- **Zapis od razu widoczny:** przy nowym produkcie nagłówek ma „Anuluj” i „Dodaj produkt”. Po pierwszej zmianie przejmuje je pasek niezapisanych zmian, więc przycisk nie jest dublowany, a blokada wyjścia z niezapisanym formularzem dalej działa.
+- **Zdjęcia:** puste pole na zdjęcia ma jedną linię (ikona, opis, „Wybierz zdjęcia”) zamiast wysokiego pola na pół ekranu.
+- **Cena:** cena, cena przed obniżką i koszt zakupu w jednym rzędzie; zysk, marża i najniższa cena z 30 dni (Omnibus) w jednym szarym pasku pod nimi zamiast pustych „—”.
+- **Magazyn:** podpowiedzi w polach SKU i EAN; przełączniki „Śledź stan” i „Sprzedawaj, gdy brak” z krótkim opisem; „Ilość na start” obok, bez szarej ramki.
+- **Warianty:** jedno zdanie opisu zamiast dwóch. Gdy branża sklepu nie ma własnych zestawów, pierwsze podpowiedzi to uniwersalne: kolory, rozmiary, wymiary, liczba sztuk (a nie rozmiary obuwia i odzieży dziecięcej).
+- **Paczka:** kafelki rozmiarów czytelne w pięciu kolumnach (nazwa, waga, wymiary w osobnych liniach); przykład zawartości w podpowiedzi po najechaniu.
+- **Prawy panel:** kolejność Status → Organizacja → Kategorie → Premiera → Allegro; „Nowa marka” rozwija pole dopiero po kliknięciu.
+- **Podpowiedzi „?” (wszystkie strony):** zamknięte dymki nie poszerzają już strony na telefonie (strona produktu miała 584 px przy ekranie 390 px), a otwarty dymek mieści się w ekranie; dotknięcie na telefonie otwiera dymek zamiast od razu go zamykać.
+- Sprawdzone na żywo: dodanie produktu z ceną i stanem, widok istniejącego produktu, telefon 390 px bez przewijania w bok. Testy panelu 132/132, build OK.
+
 ## Panel: odmiana liczebników, stronicowanie, akcje w Magazynie, szkielety i spójne formularze (2026-12-12)
 
 - **Odmiana:** liczniki odmieniane przez `plural()` z `@shopivo/shared-ui` („3 pozycje”, „1 sklep / 2 sklepy / 5 sklepów”, „2 produkty” w zakresie kodu rabatowego). „Przedłużono o 1 dzień” w panelu operatora, podgląd importu CSV pisze „pierwsze 50 z 120”.

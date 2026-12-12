@@ -67,6 +67,12 @@ function emptyVariant(): VariantRow {
           [saveLabel]="isNew() ? 'Dodaj produkt' : 'Zapisz'" (save)="save()" (discard)="discard()" />
         <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'produkty']" parent="Produkty" icon="products" [title]="isNew() ? 'Nowy produkt' : (name || 'Produkt')">
           @if (!isNew()) {<sv-badge edit-badge [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>}
+          @if (canWrite && isNew() && !changes.dirty()) {
+            <ng-container edit-actions>
+              <a sv-button variant="secondary" size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'produkty']">Anuluj</a>
+              <button sv-button type="submit" size="sm" [loading]="saving()">Dodaj produkt</button>
+            </ng-container>
+          }
           @if (canWrite && !isNew()) {
             <ng-container edit-actions>
               @if (productUrl(); as u) {<a sv-button variant="secondary" size="sm" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
@@ -103,7 +109,7 @@ function emptyVariant(): VariantRow {
             @if (!hasOptions()) {
               @let v = variants()[0];
               <sv-card heading="Cena">
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-4 sm:grid-cols-3">
                   <sv-field label="Cena (brutto)" for="v0-price">
                     <div class="relative"><input id="v0-price" name="v0-price" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.price" />
                       <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
@@ -113,50 +119,59 @@ function emptyVariant(): VariantRow {
                     <div class="relative"><input id="v0-compare" name="v0-compare" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.compareAt" />
                       <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
                   </sv-field>
-                </div>
-                @if (v.compareAt && v.lowest !== null) {
-                  <p class="mt-3 flex items-center gap-1.5 text-[12px] text-ink-muted"><svg [lucideIcon]="icons.info" [size]="13" />Omnibus: najniższa cena z 30 dni przed obniżką — <strong class="font-medium text-ink">{{ v.lowest | svMoney }}</strong></p>
-                }
-                <div class="-mx-5 mt-4 grid gap-4 border-t border-line px-5 pt-4 sm:grid-cols-3">
                   <sv-field label="Koszt zakupu" for="v0-cost" [optional]="true" info="Ile płacisz dostawcy za sztukę. Widzisz go tylko Ty — służy do liczenia zysku i marży.">
                     <div class="relative"><input id="v0-cost" name="v0-cost" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.cost" />
                       <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
                   </sv-field>
-                  @let pm = profit(v.price, v.cost);
-                  <div><p class="sv-label">Zysk</p><p class="mt-2.5 text-[14px] tabular-nums" [class]="pm ? (pm.profit < 0 ? 'font-medium text-danger-ink' : 'font-medium text-ink') : 'text-ink-muted'">{{ pm ? (pm.profit | svMoney) : '—' }}</p></div>
-                  <div><p class="sv-label">Marża</p><p class="mt-2.5 text-[14px] tabular-nums" [class]="pm ? (pm.margin < 0 ? 'font-medium text-danger-ink' : 'font-medium text-ink') : 'text-ink-muted'">{{ pm ? pm.margin + '%' : '—' }}</p></div>
+                </div>
+                @let pm = profit(v.price, v.cost);
+                <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-[10px] bg-canvas px-3.5 py-2.5 text-[12.5px] text-ink-soft">
+                  @if (pm) {
+                    <span>Zysk na sztuce <strong class="ml-1 font-semibold tabular-nums" [class]="pm.profit < 0 ? 'text-danger-ink' : 'text-ink'">{{ pm.profit | svMoney }}</strong></span>
+                    <span>Marża <strong class="ml-1 font-semibold tabular-nums" [class]="pm.margin < 0 ? 'text-danger-ink' : 'text-ink'">{{ pm.margin }}%</strong></span>
+                  } @else {
+                    <span class="flex items-center gap-1.5"><svg [lucideIcon]="icons.info" [size]="13" class="text-ink-muted" />Wpisz cenę i koszt zakupu, a policzymy zysk i marżę.</span>
+                  }
+                  @if (v.compareAt && v.lowest !== null) {
+                    <span>Omnibus: najniższa cena z 30 dni <strong class="ml-1 font-semibold tabular-nums text-ink">{{ v.lowest | svMoney }}</strong></span>
+                  }
                 </div>
               </sv-card>
 
               <sv-card heading="Magazyn">
                 <div class="grid gap-4 sm:grid-cols-2">
-                  <sv-field label="SKU" for="v0-sku" [optional]="true" info="Twój wewnętrzny kod produktu, np. KUB-350-OLI. Ułatwia magazyn i zamówienia. Widzisz go tylko Ty."><input id="v0-sku" name="v0-sku" class="sv-input" maxlength="64" [(ngModel)]="v.sku" /></sv-field>
-                  <sv-field label="Kod kreskowy (EAN / GTIN)" for="v0-ean" [optional]="true" info="Kod kreskowy z opakowania producenta (8–14 cyfr). Pomaga w Google Shopping i porównywarkach. Nie masz — zostaw puste."><input id="v0-ean" name="v0-ean" class="sv-input" inputmode="numeric" maxlength="14" [(ngModel)]="v.ean" /></sv-field>
+                  <sv-field label="SKU" for="v0-sku" [optional]="true" info="Twój wewnętrzny kod produktu, np. KUB-350-OLI. Ułatwia magazyn i zamówienia. Widzisz go tylko Ty."><input id="v0-sku" name="v0-sku" class="sv-input" maxlength="64" placeholder="np. KUB-350-OLI" [(ngModel)]="v.sku" /></sv-field>
+                  <sv-field label="Kod kreskowy (EAN / GTIN)" for="v0-ean" [optional]="true" info="Kod kreskowy z opakowania producenta (8–14 cyfr). Pomaga w Google Shopping i porównywarkach. Nie masz — zostaw puste."><input id="v0-ean" name="v0-ean" class="sv-input" inputmode="numeric" maxlength="14" placeholder="8–14 cyfr z opakowania" [(ngModel)]="v.ean" /></sv-field>
                 </div>
-                <div class="-mx-5 mt-4 border-t border-line px-5 pt-4">
-                  <label class="flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="v0-track" [(ngModel)]="v.trackInventory" />Śledź stan magazynowy</label>
+                <div class="-mx-5 mt-5 border-t border-line px-5 pt-4">
+                  <label class="flex items-start gap-3">
+                    <input type="checkbox" role="switch" class="sv-switch mt-0.5" name="v0-track" [(ngModel)]="v.trackInventory" />
+                    <span><span class="block text-[13px] font-medium text-ink">Śledź stan magazynowy</span>
+                      <span class="block text-[12px] text-ink-muted">Stan zmniejsza się przy każdym zamówieniu, a przy braku produkt jest niedostępny.</span></span>
+                  </label>
                   @if (v.trackInventory) {
-                    <div class="mt-4 flex flex-wrap items-end justify-between gap-4 rounded-[10px] bg-canvas px-4 py-3">
+                    <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
                       @if (v.onHand === null) {
-                        <sv-field label="Stan początkowy" for="v0-stock" class="w-40"><input id="v0-stock" name="v0-stock" class="sv-input" type="number" min="0" [(ngModel)]="v.stock" /></sv-field>
+                        <sv-field label="Ilość na start" for="v0-stock"><div class="relative"><input id="v0-stock" name="v0-stock" class="sv-input pr-11" type="number" min="0" [(ngModel)]="v.stock" />
+                          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">szt.</span></div></sv-field>
                       } @else {
-                        <div>
-                          <p class="text-[12.5px] text-ink-soft">Dostępne</p>
-                          <p class="text-[20px] font-semibold tabular-nums text-ink">{{ v.onHand }} <span class="text-[13px] font-normal text-ink-muted">szt.</span></p>
+                        <div class="flex items-center justify-between gap-3 rounded-[10px] border border-line px-3.5 py-2.5">
+                          <p class="text-[12.5px] text-ink-soft">Dostępne <strong class="ml-1 text-[15px] font-semibold tabular-nums text-ink">{{ v.onHand }}</strong> szt.</p>
+                          <a sv-button size="sm" variant="secondary" [routerLink]="['/sklep', ctx.tenantId(), 'magazyn']" [queryParams]="{ q: v.sku || name }">Zmień stan</a>
                         </div>
-                        <a sv-button size="sm" variant="secondary" [routerLink]="['/sklep', ctx.tenantId(), 'magazyn']" [queryParams]="{ q: v.sku || name }">Zmień stan</a>
                       }
+                      <label class="flex items-start gap-3 sm:pt-6">
+                        <input type="checkbox" role="switch" class="sv-switch mt-0.5" name="v0-back" [(ngModel)]="v.allowBackorder" />
+                        <span><span class="block text-[13px] font-medium text-ink">Sprzedawaj, gdy brak</span>
+                          <span class="block text-[12px] text-ink-muted">Przyjmuj zamówienia mimo zerowego stanu.</span></span>
+                      </label>
                     </div>
-                    <label class="mt-3 flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="v0-back" [(ngModel)]="v.allowBackorder" />Sprzedawaj, gdy brak w magazynie</label>
                   }
                 </div>
               </sv-card>
             }
 
-            <sv-card heading="Warianty" subheading="Np. rozmiar i kolor. Z opcji powstają wszystkie kombinacje (maks. 100) — cenę i stan ustawisz dla każdej.">
-              @if (!options().length) {
-                <p class="mb-3 text-[13px] text-ink-muted">Produkt ma jeden wariant. Dodaj opcje, jeśli występuje w kilku rozmiarach, kolorach lub pojemnościach.</p>
-              }
+            <sv-card heading="Warianty" [subheading]="options().length ? 'Z opcji powstają wszystkie kombinacje (maks. 100) — cenę i stan ustawisz dla każdej.' : 'Masz kilka rozmiarów, kolorów lub pojemności? Dodaj opcje — każda kombinacja dostanie własną cenę i stan.'">
               <sv-variant-options [options]="options()" (optionsChange)="options.set($event); rebuild()" [industry]="industries()" [disabled]="!canWrite" />
               @if (options().length) {
                 @if (tooMany()) {
@@ -230,15 +245,6 @@ function emptyVariant(): VariantRow {
               }
             </sv-card>
 
-            <sv-card heading="Premiera (drop)">
-              <sv-product-release [(value)]="release" [status]="status" [disabled]="!canWrite" [saved]="savedRelease" />
-              @if (drop(); as d) {<sv-show-in-store class="mt-4" kind="DROP" [ref]="d.slug" [offer]="d.offer" />}
-            </sv-card>
-
-            @if (productId(); as pid) {
-              <sv-card heading="Allegro"><sv-product-allegro [productId]="pid" /></sv-card>
-            }
-
             <sv-card heading="Organizacja">
               <div class="space-y-4">
                 <sv-field label="Typ produktu" for="p-type">
@@ -251,10 +257,16 @@ function emptyVariant(): VariantRow {
                   <sv-select inputId="p-brand" name="brand" [options]="brandOptions()" [(ngModel)]="brandId" ariaLabel="Marka" />
                 </sv-field>
                 @if (canWrite) {
-                  <div class="flex gap-2">
-                    <input class="sv-input !h-9" name="newBrand" placeholder="Nowa marka" aria-label="Nazwa nowej marki" maxlength="120" [(ngModel)]="newBrand" />
-                    <button sv-button type="button" size="sm" variant="secondary" [disabled]="!newBrand.trim()" (click)="addBrand()">Dodaj</button>
-                  </div>
+                  @if (brandFormOpen()) {
+                    <div class="-mt-1 flex gap-2">
+                      <input class="sv-input !h-9" name="newBrand" placeholder="Nazwa nowej marki" aria-label="Nazwa nowej marki" maxlength="120" [(ngModel)]="newBrand"
+                        (keydown.enter)="$event.preventDefault(); newBrand.trim() && addBrand()" />
+                      <button sv-button type="button" size="sm" variant="secondary" [disabled]="!newBrand.trim()" (click)="addBrand()">Dodaj</button>
+                    </div>
+                  } @else {
+                    <button type="button" class="-mt-1 inline-flex items-center gap-1 text-[12.5px] font-medium text-primary-strong hover:underline" (click)="brandFormOpen.set(true)">
+                      <svg [lucideIcon]="icons.plus" [size]="13" />Nowa marka</button>
+                  }
                 }
               </div>
             </sv-card>
@@ -270,6 +282,15 @@ function emptyVariant(): VariantRow {
                 </div>
               }
             </sv-card>
+
+            <sv-card heading="Premiera (drop)">
+              <sv-product-release [(value)]="release" [status]="status" [disabled]="!canWrite" [saved]="savedRelease" />
+              @if (drop(); as d) {<sv-show-in-store class="mt-4" kind="DROP" [ref]="d.slug" [offer]="d.offer" />}
+            </sv-card>
+
+            @if (productId(); as pid) {
+              <sv-card heading="Allegro"><sv-product-allegro [productId]="pid" /></sv-card>
+            }
           </div>
         </fieldset>
       </form>
@@ -318,6 +339,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   protected readonly saving = signal(false);
   protected readonly duplicating = signal(false);
   protected readonly confirmDelete = signal(false);
+  protected readonly brandFormOpen = signal(false);
 
   protected name = '';
   protected description = '';
@@ -560,6 +582,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     try {
       const brand = await firstValueFrom(this.api.createBrand(this.ctx.tenantId(), this.newBrand.trim()));
       this.newBrand = '';
+      this.brandFormOpen.set(false);
       this.brands.reload();
       this.brandId = brand.id;
     } catch (e) {

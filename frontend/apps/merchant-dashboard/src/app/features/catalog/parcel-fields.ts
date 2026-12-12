@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
-import { LucideDynamicIcon } from '@lucide/angular';
 import { StoreIndustry } from '@shopivo/shared-models';
 import { CardComponent, FieldComponent, InfoTipComponent, icons } from '@shopivo/shared-ui';
 import { PACKAGE_PRESETS, PackagePreset, industryOf } from './industries';
@@ -23,7 +22,7 @@ export function toDisplay(value: number | null, divisor: number): string {
  */
 @Component({
   selector: 'sv-parcel-fields',
-  imports: [LucideDynamicIcon, CardComponent, FieldComponent, InfoTipComponent],
+  imports: [CardComponent, FieldComponent, InfoTipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-card>
@@ -36,13 +35,13 @@ export function toDisplay(value: number | null, divisor: number): string {
       <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label="Typowe rozmiary paczek">
         @for (p of presets; track p.id) {
           <button type="button" [disabled]="disabled()"
-            class="relative rounded-[10px] border p-2.5 text-left transition-[border-color,background-color] disabled:opacity-60"
+            class="relative min-w-0 rounded-[10px] border px-3 py-2.5 text-left transition-[border-color,background-color] disabled:opacity-60" [title]="p.hint"
             [class]="isActive(p) ? 'border-primary bg-primary-soft' : 'border-line bg-card hover:border-line-strong hover:bg-hover'"
             [attr.aria-pressed]="isActive(p)" (click)="apply(p)">
             @if (p.id === suggested()) {<span class="absolute -top-2 right-2 rounded-full bg-night px-1.5 text-[10px] font-medium leading-4 text-neon">typowa</span>}
-            <span class="flex items-center gap-1.5 text-[13px] font-medium text-ink"><svg [lucideIcon]="icons.box" [size]="14" class="text-ink-muted" />{{ p.label }}</span>
-            <span class="mt-0.5 block text-[11px] leading-4 text-ink-muted">do {{ kg(p.weightGrams) }} kg · {{ cm(p.lengthMm) }}×{{ cm(p.widthMm) }}×{{ cm(p.heightMm) }} cm</span>
-            <span class="mt-0.5 block text-[11px] leading-4 text-ink-muted">{{ p.hint }}</span>
+            <span class="block truncate text-[13px] font-medium text-ink">{{ p.label }}</span>
+            <span class="mt-1 block text-[12px] font-medium leading-4 tabular-nums text-ink-soft">do {{ kg(p.weightGrams) }} kg</span>
+            <span class="block whitespace-nowrap text-[11.5px] leading-4 tabular-nums text-ink-muted">{{ cm(p.lengthMm) }}×{{ cm(p.widthMm) }}×{{ cm(p.heightMm) }} cm</span>
           </button>
         }
       </div>

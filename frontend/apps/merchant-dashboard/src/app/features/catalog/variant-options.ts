@@ -36,6 +36,9 @@ export function mergeValues(current: string[], added: string[]): string[] {
  * removable chips with an input that accepts Enter, comma or a pasted list, colour swatches, and suggestions of the
  * preset values not yet used.
  */
+/** Sets that fit almost any shop, offered first when the store's industry has no sets of its own. */
+const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
+
 @Component({
   selector: 'sv-variant-options',
   imports: [LucideDynamicIcon, ButtonComponent],
@@ -43,9 +46,9 @@ export function mergeValues(current: string[], added: string[]): string[] {
   template: `
     @if (!disabled() && options().length < max) {
       <div class="rounded-[10px] bg-canvas p-3">
-        <p class="text-[12px] font-medium text-ink-soft">{{ options().length ? 'Dodaj kolejną opcję' : 'Szybki start — kliknij gotowy zestaw:' }}</p>
+        <p class="text-[12px] font-medium text-ink-soft">{{ options().length ? 'Dodaj kolejną opcję' : 'Dodaj opcję — gotowy zestaw albo własną:' }}</p>
         <div class="mt-2 flex flex-wrap gap-1.5">
-          @for (p of presets().suggested; track p.id) {
+          @for (p of quick(); track p.id) {
             @if (!used(p)) {
               <button type="button" class="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[12px] text-ink transition-colors hover:border-primary hover:text-primary-strong"
                 (click)="addPreset(p)"><svg [lucideIcon]="icons.plus" [size]="12" />{{ p.label }}</button>
@@ -54,10 +57,11 @@ export function mergeValues(current: string[], added: string[]): string[] {
           <button type="button" class="inline-flex items-center gap-1 rounded-full border border-dashed border-line-strong px-2.5 py-1 text-[12px] text-ink-soft hover:border-primary hover:text-primary-strong"
             (click)="addCustom()"><svg [lucideIcon]="icons.plus" [size]="12" />Własna opcja</button>
         </div>
+        @if (more().length) {
         <details class="mt-2 text-[12px]">
           <summary class="cursor-pointer text-ink-muted hover:text-ink">Więcej gotowych zestawów</summary>
           <div class="mt-2 flex flex-wrap gap-1.5">
-            @for (p of presets().other; track p.id) {
+            @for (p of more(); track p.id) {
               @if (!used(p)) {
                 <button type="button" class="rounded-full border border-line bg-card px-2.5 py-1 text-[12px] text-ink-soft hover:border-primary hover:text-primary-strong"
                   (click)="addPreset(p)">{{ p.label }}</button>
@@ -65,6 +69,7 @@ export function mergeValues(current: string[], added: string[]): string[] {
             }
           </div>
         </details>
+        }
       </div>
     }
 
@@ -122,6 +127,12 @@ export class VariantOptionsComponent {
   readonly industry = input<StoreIndustry | StoreIndustry[] | null>(null);
   readonly disabled = input(false);
   protected readonly presets = computed(() => presetsFor(this.industry()));
+  /** Chips shown right away: the industry's sets, or the first general ones when the industry has none. */
+  protected readonly quick = computed(() => {
+    const p = this.presets();
+    return p.suggested.length ? p.suggested : GENERAL_PRESETS.map((id) => p.other.find((o) => o.id === id)).filter((o): o is OptionPreset => !!o);
+  });
+  protected readonly more = computed(() => { const p = this.presets(), shown = new Set(this.quick().map((o) => o.id)); return p.other.filter((o) => !shown.has(o.id)); });
   protected readonly optionNames = [...new Set(OPTION_PRESETS.map((p) => p.name))];
 
   protected isColor(name: string): boolean {
