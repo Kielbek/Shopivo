@@ -13,6 +13,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { NavigationEditorComponent } from './navigation-editor';
+import { BlogListComponent } from './blog-list';
 import { LegalDocumentsComponent } from './legal-documents';
 import { StarterPagesComponent } from './starter-pages';
 import { SectionTabsComponent } from '../store/section-tabs';
@@ -23,14 +24,16 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
 @Component({
   selector: 'sv-content-page',
   imports: [SectionTabsComponent, FormsModule, RouterLink, DatePipe, NgTemplateOutlet, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent],
+    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent, BlogListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Strony i blog" description="Treści sklepu: dokumenty prawne, strony informacyjne, wpisy na blogu i menu.">
       @if (canWrite && (tab() === 'strony' || tab() === 'blog')) {
-        <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: tab() === 'blog' ? 'POST' : 'PAGE' }">
-          <svg [lucideIcon]="icons.plus" />{{ tab() === 'blog' ? 'Nowy wpis' : 'Nowa strona' }}
-        </a>
+        @if (tab() === 'blog') {
+          <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'blog', 'nowy']"><svg [lucideIcon]="icons.plus" />Nowy wpis</a>
+        } @else {
+          <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: 'PAGE' }"><svg [lucideIcon]="icons.plus" />Nowa strona</a>
+        }
       }
     </sv-page-header>
 
@@ -49,9 +52,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
         </section>
       </div>
     } @else if (tab() === 'blog') {
-      <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog">
-        <sv-card class="mt-6" [flush]="true"><ng-container *ngTemplateOutlet="list" /></sv-card>
-      </div>
+      <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog"><sv-blog-list /></div>
     } @else if (tab() === 'menu') {
       <div role="tabpanel" id="panel-menu" aria-labelledby="tab-menu"><sv-navigation-editor /></div>
     } @else {
@@ -152,7 +153,7 @@ export class ContentPage {
   protected readonly addingRedirect = signal(false);
   protected readonly redirectError = signal<string | null>(null);
 
-  private readonly kind = computed<ContentKind | null>(() => (this.tab() === 'blog' ? 'POST' : this.tab() === 'strony' ? 'PAGE' : null));
+  private readonly kind = computed<ContentKind | null>(() => (this.tab() === 'strony' ? 'PAGE' : null));
   protected readonly entries = rxResource({
     params: () => (this.kind() ? { t: this.ctx.tenantId(), kind: this.kind()!, q: this.query().trim() } : undefined),
     stream: ({ params }) => this.api.list(params.t, params.kind, params.q, 0),

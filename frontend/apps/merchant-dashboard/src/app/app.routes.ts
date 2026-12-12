@@ -86,6 +86,8 @@ export const routes: Routes = [
       { path: 'blog', title: 'Blog', data: { tab: 'blog' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
       { path: 'menu-sklepu', title: 'Menu sklepu', data: { tab: 'menu' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
       { path: 'przekierowania', title: 'Przekierowania', data: { tab: 'przekierowania' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
+      { path: 'blog/nowy', canDeactivate: [unsavedChangesGuard], title: 'Nowy wpis', loadComponent: () => import('./features/content/post-edit.page').then((m) => m.PostEditPage) },
+      { path: 'blog/:id', canDeactivate: [unsavedChangesGuard], title: 'Edycja wpisu', loadComponent: () => import('./features/content/post-edit.page').then((m) => m.PostEditPage) },
       { path: 'tresci/nowa', canDeactivate: [unsavedChangesGuard], title: 'Nowa strona', loadComponent: () => import('./features/content/content-edit.page').then((m) => m.ContentEditPage) },
       { path: 'tresci/:id', canDeactivate: [unsavedChangesGuard], title: 'Edycja strony', loadComponent: () => import('./features/content/content-edit.page').then((m) => m.ContentEditPage) },
       { path: 'wyglad', title: 'Wygląd sklepu', loadComponent: () => import('./features/storefront/appearance.page').then((m) => m.AppearancePage) },

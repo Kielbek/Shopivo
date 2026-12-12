@@ -404,3 +404,5 @@ address{font-style:normal}
 @media(max-width:860px){.vm-drop__inner,.vm-camp__panel{grid-template-columns:1fr}.vm-drop__media img{max-height:420px}.vm-camp__side{justify-items:start;text-align:left}}
 @media(max-width:520px){.vm-drop__unit b{font-size:32px}.vm-camp__unit{min-width:0;flex:1}}
 /* ==== end promo sections ==== */
+
+.vm-article--post{max-width:none}

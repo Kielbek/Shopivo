@@ -442,3 +442,5 @@ address{font-style:normal}
 @media(max-width:860px){.nd-drop__inner,.nd-camp__panel{grid-template-columns:1fr}.nd-drop__media img{min-height:280px;max-height:420px}.nd-camp__side{justify-items:start}}
 @media(max-width:520px){.nd-drop__unit,.nd-camp__unit{padding:12px 8px}.nd-drop__unit b{font-size:28px}.nd-camp__unit b{font-size:22px}}
 /* ==== end promo sections ==== */
+
+.nd-article--post{max-width:none}

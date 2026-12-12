@@ -8,6 +8,7 @@
 {%- when 'ul' %}<ul>{% for item in b.items %}<li>{% render 'rich-inline', items: item %}</li>{% endfor %}</ul>
 {%- when 'ol' %}<ol>{% for item in b.items %}<li>{% render 'rich-inline', items: item %}</li>{% endfor %}</ol>
 {%- when 'hr' %}<hr>
+{%- when 'quote', 'image', 'product' %}{% render 'shop-rich-embed', b: b %}
 {%- endcase %}
 {%- endfor %}
 </div>

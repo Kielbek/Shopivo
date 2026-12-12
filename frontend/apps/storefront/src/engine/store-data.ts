@@ -123,11 +123,39 @@ export interface ApiOrder {
   bankTransfer: { bankAccountHolder: string; bankAccountNumber: string; bankName: string | null; unpaidCancelDays: number } | null;
   pickupPoint: { code: string; address: string } | null;
 }
+export interface ApiPostImage { id: string; alt: string | null; width: number; height: number; urls: Record<string, string>; }
+export interface ApiPostCategory { name: string; slug: string; }
 export interface ApiEntry {
   kind: 'PAGE' | 'POST'; systemKey: string | null; slug: string; title: string; excerpt: string | null; body: string;
   seoTitle: string | null; seoDescription: string | null; publishedAt: string | null; updatedAt: string;
+  /** Posts only. */
+  cover?: ApiPostImage | null; images?: ApiPostImage[]; category?: ApiPostCategory | null; authorName?: string | null; tags?: string[];
+  relatedProductIds?: string[]; readingMinutes?: number; morePosts?: ApiPostCard[];
 }
-export interface ApiPostCard { slug: string; title: string; excerpt: string | null; publishedAt: string; }
+export interface ApiPostCard {
+  slug: string; title: string; excerpt: string | null; publishedAt: string;
+  cover?: ApiPostImage | null; category?: ApiPostCategory | null; authorName?: string | null; tags?: string[]; readingMinutes?: number;
+}
+export interface ApiBlogCategory { name: string; slug: string; posts: number; }
+
+/** A post photo as templates use it. */
+export interface TplPostImage { w400: string; w1200: string; alt: string; width: number; height: number; }
+export function toPostImage(i: ApiPostImage | null | undefined, fallbackAlt = ''): TplPostImage | null {
+  if (!i) return null;
+  const w400 = i.urls['w400'] ?? i.urls['w1200'];
+  return w400 ? { w400, w1200: i.urls['w1200'] ?? w400, alt: i.alt || fallbackAlt, width: i.width, height: i.height } : null;
+}
+export const blogCategoryUrl = (slug: string) => '/blog?kategoria=' + encodeURIComponent(slug);
+export const blogTagUrl = (tag: string) => '/blog?tag=' + encodeURIComponent(tag);
+
+/** A post on the blog list and under articles. */
+export function toPostCard(p: ApiPostCard) {
+  return {
+    title: p.title, excerpt: p.excerpt, url: '/blog/' + encodeURIComponent(p.slug), published_at: p.publishedAt,
+    cover: toPostImage(p.cover, p.title), category: p.category ? { name: p.category.name, url: blogCategoryUrl(p.category.slug) } : null,
+    author: p.authorName ?? null, tags: (p.tags ?? []).map((t) => ({ name: t, url: blogTagUrl(t) })), reading_minutes: p.readingMinutes ?? null,
+  };
+}
 export interface ApiCard {
   id: string; slug: string; name: string; brand: string | null; priceMinor: number; maxPriceMinor: number; compareAtMinor: number | null;
   lowestPrice30dMinor: number | null; currency: string; available: boolean; imageUrl: string | null; imageAlt: string | null; imageColor?: string | null; summary?: string | null;

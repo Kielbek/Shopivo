@@ -194,6 +194,12 @@ class TemplateDemoController {
         return ok(PageResponse.of(new PageImpl<>(List.of(), PageRequest.of(0, 12), 0), c -> c));
     }
 
+    @GetMapping("/blog-categories")
+    ResponseEntity<List<Object>> blogCategories(@PathVariable String code) {
+        demo(code);
+        return ok(List.of());
+    }
+
     // ------------------------------------------------------------------------------------------------ recommendations
 
     /** In the demo the lists follow the catalogue's order (there are no sales to rank by). */

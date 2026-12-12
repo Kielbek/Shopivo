@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pl.shopivo.content.BlogCategories;
 import pl.shopivo.content.Content;
 import pl.shopivo.content.ContentKind;
 import pl.shopivo.content.LegalKey;
@@ -33,9 +34,11 @@ class ContentController {
     private final pl.shopivo.content.PublicContent publicContent;
     private final pl.shopivo.content.Navigation navigation;
     private final pl.shopivo.content.LegalSettings legalSettings;
+    private final BlogCategories blogCategories;
 
     ContentController(Content content, Redirects redirects, pl.shopivo.content.PublicContent publicContent,
-            pl.shopivo.content.Navigation navigation, pl.shopivo.content.LegalSettings legalSettings) {
+            pl.shopivo.content.Navigation navigation, pl.shopivo.content.LegalSettings legalSettings, BlogCategories blogCategories) {
+        this.blogCategories = blogCategories;
         this.legalSettings = legalSettings;
         this.navigation = navigation;
         this.publicContent = publicContent;
@@ -46,8 +49,84 @@ class ContentController {
     @GetMapping("/content")
     @PreAuthorize("@tenantAccess.can('STORE_READ')")
     PageResponse<Content.EntrySummary> list(@PathVariable UUID tenantId, @RequestParam ContentKind kind,
-            @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size) {
-        return PageResponse.of(content.list(kind, q, PageRequest.of(Math.clamp(page, 0, 1000), Math.clamp(size, 1, 100))), e -> e);
+            @RequestParam(required = false) String q, @RequestParam(required = false) Content.Status status,
+            @RequestParam(required = false) UUID categoryId, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        return PageResponse.of(content.list(kind, q, status, categoryId, PageRequest.of(Math.clamp(page, 0, 1000), Math.clamp(size, 1, 100))), e -> e);
+    }
+
+    @GetMapping("/content/counts")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    Content.StatusCounts counts(@PathVariable UUID tenantId, @RequestParam ContentKind kind) {
+        return content.counts(kind);
+    }
+
+    // ------------------------------------------------------------------------------------------------ post photos
+
+    @PostMapping(path = "/content/{id}/images", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    @ResponseStatus(HttpStatus.CREATED)
+    pl.shopivo.media.Media.ImageView uploadImage(@PathVariable UUID tenantId, @PathVariable UUID id,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(value = "alt", required = false) String alt) throws java.io.IOException {
+        if (file.getSize() > pl.shopivo.media.ImageProcessor.MAX_BYTES) {
+            throw new pl.shopivo.shared.error.BusinessRuleException("FILE_TOO_LARGE", "Zdjęcie może mieć najwyżej 10 MB.");
+        }
+        return content.addImage(id, file.getBytes(), alt);
+    }
+
+    record ImageAlt(String alt) {
+    }
+
+    @PutMapping("/content/{id}/images/{imageId}")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    pl.shopivo.media.Media.ImageView describeImage(@PathVariable UUID tenantId, @PathVariable UUID id, @PathVariable UUID imageId,
+            @RequestBody ImageAlt request) {
+        return content.describeImage(id, imageId, request.alt());
+    }
+
+    @DeleteMapping("/content/{id}/images/{imageId}")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteImage(@PathVariable UUID tenantId, @PathVariable UUID id, @PathVariable UUID imageId) {
+        content.deleteImage(id, imageId);
+    }
+
+    // ------------------------------------------------------------------------------------------------ blog categories
+
+    @GetMapping("/blog-categories")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    List<BlogCategories.CategoryView> blogCategories(@PathVariable UUID tenantId) {
+        return blogCategories.list();
+    }
+
+    @PostMapping("/blog-categories")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    @ResponseStatus(HttpStatus.CREATED)
+    BlogCategories.CategoryView createBlogCategory(@PathVariable UUID tenantId, @RequestBody BlogCategories.CategoryInput input) {
+        return blogCategories.create(input);
+    }
+
+    @PutMapping("/blog-categories/{id}")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    BlogCategories.CategoryView renameBlogCategory(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody BlogCategories.CategoryInput input) {
+        return blogCategories.rename(id, input);
+    }
+
+    record CategoryOrder(List<UUID> order) {
+    }
+
+    @PutMapping("/blog-categories")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    List<BlogCategories.CategoryView> reorderBlogCategories(@PathVariable UUID tenantId, @RequestBody CategoryOrder request) {
+        return blogCategories.reorder(request.order());
+    }
+
+    @DeleteMapping("/blog-categories/{id}")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteBlogCategory(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        blogCategories.delete(id);
     }
 
     record LegalStatus(LegalKey key, String title, boolean requiredForPublish, Content.EntrySummary entry, List<String> missing) {

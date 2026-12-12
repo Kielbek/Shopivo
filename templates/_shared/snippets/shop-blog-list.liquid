@@ -1,0 +1,12 @@
+{%- comment -%} The blog list: filters, the newest post large on the first page, then a grid. Params: blog, empty (text) {%- endcomment -%}
+{% render 'shop-blog-filters', blog: blog %}
+{%- if blog.posts.size > 0 %}
+<div class="shop-posts{% if blog.page == 1 and blog.filtered == false and blog.posts.size > 2 and blog.posts.first.cover %} shop-posts--lead{% endif %}">
+{%- for post in blog.posts %}{% render 'shop-post-card', post: post %}{% endfor %}
+</div>
+{%- else %}
+<div class="shop-blog-empty">
+<p>{% if blog.filtered %}Nie ma jeszcze wpisów w tym miejscu.{% else %}{{ empty | default: 'Wkrótce pojawią się tu pierwsze wpisy.' }}{% endif %}</p>
+<a href="{% if blog.filtered %}{{ blog.all_url }}{% else %}/{% endif %}">{% if blog.filtered %}Zobacz wszystkie wpisy{% else %}Wróć do sklepu{% endif %} →</a>
+</div>
+{%- endif %}

@@ -9,7 +9,8 @@ import { statusPage, type StatusKind } from './status-page';
 import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
-  type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
+  type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
+  blogCategoryUrl, blogTagUrl, toPostCard, toPostImage,
 } from './store-data';
 import { loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -355,21 +356,71 @@ export function templateEngine(apiOrigin: string) {
           if (e instanceof ApiError && e.status === 404) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
           throw e;
         }
+        if (entry.kind !== 'POST') {
+          return {
+            type: 'page', status: 200, title: entry.seoTitle || entry.title, data: {
+              entry: { kind: 'page', title: entry.title, slug: entry.slug, excerpt: entry.excerpt,
+                published_at: entry.publishedAt, blocks: parseRichText(entry.body), seo_description: entry.seoDescription },
+            },
+          };
+        }
+        // Photos resolve to the post's own images, product cards to the store's live products; anything else is left out
+        const images = new Map((entry.images ?? []).map((i) => [i.id.toLowerCase(), i]));
+        const parsed = parseRichText(entry.body);
+        const productIds = [...new Set([...parsed.flatMap((b) => (b.type === 'product' ? [b.id] : [])), ...(entry.relatedProductIds ?? []).map((id) => id.toLowerCase())])]
+          .filter((id) => UUID.test(id)).slice(0, 60);
+        const cards = productIds.length ? await api.optional<ApiCard[]>('/product-cards?ids=' + productIds.join(','), []) : [];
+        const products = new Map(cards.map((c) => [c.id.toLowerCase(), toProduct(c)]));
+        const blocks = parsed.flatMap((b): unknown[] => {
+          if (b.type === 'image') {
+            const image = toPostImage(images.get(b.id), entry.title);
+            return image ? [{ type: 'image', image: { ...image, alt: b.alt || image.alt }, caption: b.caption, wide: b.wide }] : [];
+          }
+          if (b.type === 'product') {
+            const product = products.get(b.id);
+            return product ? [{ type: 'product', product }] : [];
+          }
+          return [b];
+        });
+        const inText = new Set(parsed.flatMap((b) => (b.type === 'product' ? [b.id] : [])));
         return {
           type: 'page', status: 200, title: entry.seoTitle || entry.title, data: {
-            entry: { kind: entry.kind === 'POST' ? 'post' : 'page', title: entry.title, slug: entry.slug, excerpt: entry.excerpt,
-              published_at: entry.publishedAt, blocks: parseRichText(entry.body), seo_description: entry.seoDescription },
+            entry: {
+              kind: 'post', title: entry.title, slug: entry.slug, excerpt: entry.excerpt, published_at: entry.publishedAt, updated_at: entry.updatedAt,
+              blocks, seo_description: entry.seoDescription, cover: toPostImage(entry.cover, entry.title),
+              category: entry.category ? { name: entry.category.name, url: blogCategoryUrl(entry.category.slug) } : null,
+              author: entry.authorName ?? null, tags: (entry.tags ?? []).map((tag) => ({ name: tag, url: blogTagUrl(tag) })),
+              reading_minutes: entry.readingMinutes ?? null,
+              // Recommended under the article: the related list without the ones already shown in the text
+              related: (entry.relatedProductIds ?? []).map((id) => id.toLowerCase()).filter((id) => !inText.has(id)).flatMap((id) => products.get(id) ?? []),
+              more_posts: (entry.morePosts ?? []).map(toPostCard),
+            },
           },
         };
       }
       case 'blog': {
         const page = Math.min(500, Math.max(1, Number(t.query['strona']) || 1));
-        const posts = await api.get<ApiPage<ApiPostCard>>(`/posts?page=${page - 1}&size=12`);
+        const category = typeof t.query['kategoria'] === 'string' && SLUG.test(t.query['kategoria']) ? t.query['kategoria'] : null;
+        const tag = typeof t.query['tag'] === 'string' && t.query['tag'].trim() && t.query['tag'].length <= 30 ? t.query['tag'].trim() : null;
+        const filter = (category ? `&category=${encodeURIComponent(category)}` : '') + (tag ? `&tag=${encodeURIComponent(tag)}` : '');
+        const [posts, categories] = await Promise.all([
+          api.get<ApiPage<ApiPostCard>>(`/posts?page=${page - 1}&size=12${filter}`),
+          api.optional<ApiBlogCategory[]>('/blog-categories', []),
+        ]);
+        const active = categories.find((c) => c.slug === category) ?? null;
+        const urlFor = (n: number) => {
+          const q = [category ? `kategoria=${encodeURIComponent(category)}` : '', tag ? `tag=${encodeURIComponent(tag)}` : '', n > 1 ? `strona=${n}` : ''].filter(Boolean).join('&');
+          return '/blog' + (q ? '?' + q : '');
+        };
         return {
-          type: 'blog', status: 200, title: 'Blog', data: {
-            blog: { posts: posts.items.map((p) => ({ title: p.title, excerpt: p.excerpt, url: '/blog/' + encodeURIComponent(p.slug), published_at: p.publishedAt })),
-              page, total_pages: posts.totalPages, prev_url: page > 1 ? (page === 2 ? '/blog' : `/blog?strona=${page - 1}`) : null,
-              next_url: page < posts.totalPages ? `/blog?strona=${page + 1}` : null },
+          type: 'blog', status: 200, title: active ? `Blog: ${active.name}` : tag ? `Blog: #${tag}` : 'Blog', data: {
+            blog: {
+              posts: posts.items.map(toPostCard), total: posts.totalItems,
+              categories: categories.map((c) => ({ name: c.name, url: blogCategoryUrl(c.slug), posts: c.posts, active: c.slug === category })),
+              all_url: '/blog', category: active ? { name: active.name, url: blogCategoryUrl(active.slug) } : null, tag,
+              filtered: !!(category || tag), page, total_pages: posts.totalPages,
+              prev_url: page > 1 ? urlFor(page - 1) : null, next_url: page < posts.totalPages ? urlFor(page + 1) : null,
+            },
           },
         };
       }
@@ -380,14 +431,16 @@ export function templateEngine(apiOrigin: string) {
     }
   }
 
-  function head(pkg: TemplatePackage, store: ApiStore, title: string, req: express.Request, noindex: boolean, extra: string): string {
+  function head(pkg: TemplatePackage, store: ApiStore, title: string, req: express.Request, noindex: boolean, extra: string,
+    og: { type?: string; image?: string | null } = {}): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const full = title ? `${title} – ${store.name}` : store.name;
     const canonical = `${req.protocol}://${req.hostname}${req.path}`;
     return [
       `<title>${escapeHtml(full)}</title>`,
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
-      `<meta property="og:title" content="${escapeHtml(full)}"><meta property="og:type" content="website"><meta property="og:url" content="${escapeHtml(canonical)}">`,
+      `<meta property="og:title" content="${escapeHtml(full)}"><meta property="og:type" content="${og.type ?? 'website'}"><meta property="og:url" content="${escapeHtml(canonical)}">`,
+      og.image ? `<meta property="og:image" content="${escapeHtml(og.image)}"><meta name="twitter:card" content="summary_large_image">` : '',
       noindex ? '<meta name="robots" content="noindex, nofollow">' : '',
       `<link rel="stylesheet" href="${sharedCssUrl}">`,
       `<link rel="stylesheet" href="${base}/styles.css">`,
@@ -505,12 +558,26 @@ export function templateEngine(apiOrigin: string) {
         }
         const noindex = !!info.preview || !!info.demo || page.status === 404 || (page.type === 'catalog' && !!req.query['q'])
           || ['checkout', 'order', 'cart', 'favorites', 'auth', 'account', 'account_order', 'newsletter', 'review'].includes(page.type);
+        const og: { type?: string; image?: string | null } = {};
         if (page.type === 'page') {
-          const e = page.data['entry'] as { seo_description: string | null; excerpt: string | null };
+          const e = page.data['entry'] as { kind: string; title: string; seo_description: string | null; excerpt: string | null; published_at: string | null;
+            updated_at?: string; author?: string | null; cover?: { w1200: string } | null };
           const desc = e.seo_description || e.excerpt;
           if (desc) ld += `\n<meta name="description" content="${escapeHtml(desc.slice(0, 300))}">`;
+          if (e.kind === 'post') {
+            const origin = `${req.protocol}://${req.hostname}`;
+            og.type = 'article';
+            og.image = e.cover ? origin + e.cover.w1200 : null;
+            if (e.published_at) ld += `\n<meta property="article:published_time" content="${escapeHtml(e.published_at)}">`;
+            ld += `\n<script type="application/ld+json">${JSON.stringify({
+              '@context': 'https://schema.org', '@type': 'BlogPosting', headline: e.title.slice(0, 110), description: desc ?? undefined,
+              datePublished: e.published_at ?? undefined, dateModified: e.updated_at ?? undefined, image: og.image ?? undefined,
+              author: e.author ? { '@type': 'Person', name: e.author } : { '@type': 'Organization', name: ctx.store.name },
+              publisher: { '@type': 'Organization', name: ctx.store.name }, mainEntityOfPage: `${origin}${req.path}`,
+            }).replace(/</g, '\\u003c')}</script>`;
+          }
         }
-        ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld) + renderer.colorStyle(ctx);
+        ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld, og) + renderer.colorStyle(ctx);
         const tracking = ctx.editing || info.demo || info.preview ? null : trackingConfig(ctx.store.tracking);
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
           tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null);

@@ -467,19 +467,29 @@ export interface ProductImage { id: string; alt: string | null; width: number; h
 
 // ------------------------------------------------------------------------------------------------ content (pages, blog, redirects)
 export type ContentKind = 'PAGE' | 'POST';
-export type ContentStatus = 'DRAFT' | 'PUBLISHED';
+/** SCHEDULED: a blog post that goes live by itself at `scheduledAt`. */
+export type ContentStatus = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED';
 export type LegalKey = 'TERMS' | 'PRIVACY' | 'RETURNS' | 'SHIPPING';
 export interface ContentSummary {
   id: string; kind: ContentKind; systemKey: LegalKey | null; slug: string; path: string; title: string; status: ContentStatus;
   showInFooter: boolean; publishedAt: string | null; updatedAt: string; excerpt: string | null;
+  /** Small variant of the post's cover. */
+  coverUrl: string | null; categoryName: string | null; authorName: string | null; scheduledAt: string | null;
 }
 export interface ContentEntry extends ContentSummary {
   excerpt: string | null; body: string; seoTitle: string | null; seoDescription: string | null; publishedRevision: number; version: number;
+  coverImageId: string | null; categoryId: string | null; tags: string[]; relatedProductIds: string[];
+  /** The post's photos (cover and photos in the text). */
+  images: ProductImage[];
 }
 export interface ContentInput {
   kind: ContentKind; title: string; slug: string | null; excerpt: string | null; body: string; status: ContentStatus; showInFooter: boolean;
   seoTitle: string | null; seoDescription: string | null; version: number;
+  coverImageId?: string | null; categoryId?: string | null; authorName?: string | null; tags?: string[]; relatedProductIds?: string[];
+  scheduledAt?: string | null;
 }
+export interface ContentCounts { all: number; draft: number; scheduled: number; published: number; }
+export interface BlogCategory { id: string; name: string; slug: string; position: number; posts: number; }
 export interface LegalStatus { key: LegalKey; title: string; requiredForPublish: boolean; entry: ContentSummary | null; missing: string[]; }
 /** Facts used by the legal document templates besides the company data (version -1 = not saved yet). */
 export interface LegalSettings {

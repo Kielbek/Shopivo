@@ -413,3 +413,5 @@ a.google-btn{color:inherit;text-decoration:none}
 .ll-ship__track-fill{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--c-primary,#079b68);transition:width .4s}
 @media(max-width:860px){.ll-drop__inner,.ll-camp__panel{grid-template-columns:1fr}.ll-drop__media{order:-1}.ll-drop__media img{max-height:320px}}
 /* ==== end promo sections ==== */
+
+.ll-article--post{max-width:none}

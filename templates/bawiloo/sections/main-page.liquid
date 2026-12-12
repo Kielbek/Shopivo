@@ -1,9 +1,15 @@
+{%- if entry.kind == 'post' %}
+<article>
+<nav class="shop-article-head mb-8 text-sm text-[#6b625a]" aria-label="Ścieżka"><a href="/">Start</a> / <a href="/blog">Blog</a>{% if entry.category %} / <a href="{{ entry.category.url }}">{{ entry.category.name }}</a>{% endif %}</nav>
+<div class="shop-article-head">{% render 'page-title', text: entry.title %}</div>
+{% render 'shop-article', entry: entry %}
+</article>
+{%- else %}
 <article class="mx-auto narrow-3xl">
-{%- if entry.kind == 'post' %}<nav class="mb-8 text-sm text-[#6b625a]" aria-label="Ścieżka"><a href="/">Start</a> / <a href="/blog">Blog</a></nav>{% endif %}
 {% render 'page-title', text: entry.title %}
-{%- if entry.kind == 'post' and entry.published_at %}<p class="mb-8 text-sm text-[#6b625a]">{{ entry.published_at | date: '%d.%m.%Y' }}</p>{% endif %}
 {% render 'rich-text', blocks: entry.blocks %}
 </article>
+{%- endif %}
 
 {% schema %}
 { "name": "Strona z treścią", "settings": [] }

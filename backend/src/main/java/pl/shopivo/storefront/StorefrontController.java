@@ -236,10 +236,18 @@ class StorefrontController {
 
     @GetMapping("/posts")
     ResponseEntity<PageResponse<PublicContent.PostCard>> posts(HttpServletRequest request, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size) {
+            @RequestParam(defaultValue = "12") int size, @RequestParam(required = false) String category,
+            @RequestParam(required = false) String tag) {
         UUID tenant = storefront.resolvePublished(request);
-        var result = inTenant(tenant, () -> PageResponse.of(content.posts(PageRequest.of(Math.clamp(page, 0, 500), Math.clamp(size, 1, 48))), c -> c));
+        var result = inTenant(tenant, () -> PageResponse.of(content.posts(PageRequest.of(Math.clamp(page, 0, 500), Math.clamp(size, 1, 48)),
+                category, tag), c -> c));
         return cached(result, storefront.isPreview(request, tenant));
+    }
+
+    @GetMapping("/blog-categories")
+    ResponseEntity<List<PublicContent.CategoryCount>> blogCategories(HttpServletRequest request) {
+        UUID tenant = storefront.resolvePublished(request);
+        return cached(inTenant(tenant, content::categories), storefront.isPreview(request, tenant));
     }
 
     @GetMapping("/posts/{slug}")

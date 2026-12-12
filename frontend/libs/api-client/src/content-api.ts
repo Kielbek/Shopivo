@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  ContentEntry, ContentInput, ContentKind, ContentRevision, ContentSummary, LegalKey, LegalSettings, LegalStatus, LegalTemplate, NavigationItem, NavigationMenu, Page, Redirect,
+  BlogCategory, ContentCounts, ContentEntry, ContentInput, ContentStatus, ProductImage, ContentKind, ContentRevision, ContentSummary, LegalKey, LegalSettings, LegalStatus, LegalTemplate, NavigationItem, NavigationMenu, Page, Redirect,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
@@ -14,10 +14,52 @@ export class ContentApi {
     return `/api/v1/tenants/${encodeURIComponent(t)}`;
   }
 
-  list(t: string, kind: ContentKind, q: string, page: number): Observable<Page<ContentSummary>> {
-    let params = new HttpParams().set('kind', kind).set('page', page).set('size', 50);
+  list(t: string, kind: ContentKind, q: string, page: number, filter: { status?: ContentStatus | null; categoryId?: string | null; size?: number } = {}):
+    Observable<Page<ContentSummary>> {
+    let params = new HttpParams().set('kind', kind).set('page', page).set('size', filter.size ?? 50);
     if (q) params = params.set('q', q);
+    if (filter.status) params = params.set('status', filter.status);
+    if (filter.categoryId) params = params.set('categoryId', filter.categoryId);
     return this.http.get<Page<ContentSummary>>(`${this.base(t)}/content`, { params });
+  }
+
+  counts(t: string, kind: ContentKind): Observable<ContentCounts> {
+    return this.http.get<ContentCounts>(`${this.base(t)}/content/counts`, { params: { kind } });
+  }
+
+  uploadImage(t: string, id: string, file: File, alt?: string): Observable<ProductImage> {
+    const form = new FormData();
+    form.append('file', file);
+    if (alt) form.append('alt', alt);
+    return this.http.post<ProductImage>(`${this.base(t)}/content/${encodeURIComponent(id)}/images`, form);
+  }
+
+  describeImage(t: string, id: string, imageId: string, alt: string): Observable<ProductImage> {
+    return this.http.put<ProductImage>(`${this.base(t)}/content/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`, { alt });
+  }
+
+  deleteImage(t: string, id: string, imageId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base(t)}/content/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`);
+  }
+
+  blogCategories(t: string): Observable<BlogCategory[]> {
+    return this.http.get<BlogCategory[]>(`${this.base(t)}/blog-categories`);
+  }
+
+  createBlogCategory(t: string, name: string): Observable<BlogCategory> {
+    return this.http.post<BlogCategory>(`${this.base(t)}/blog-categories`, { name });
+  }
+
+  renameBlogCategory(t: string, id: string, name: string): Observable<BlogCategory> {
+    return this.http.put<BlogCategory>(`${this.base(t)}/blog-categories/${encodeURIComponent(id)}`, { name });
+  }
+
+  reorderBlogCategories(t: string, order: string[]): Observable<BlogCategory[]> {
+    return this.http.put<BlogCategory[]>(`${this.base(t)}/blog-categories`, { order });
+  }
+
+  deleteBlogCategory(t: string, id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base(t)}/blog-categories/${encodeURIComponent(id)}`);
   }
 
   legal(t: string): Observable<LegalStatus[]> {

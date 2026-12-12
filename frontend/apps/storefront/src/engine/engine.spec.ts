@@ -7,7 +7,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, groupAccount, toCart, toCheckout, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, groupAccount, toCart, toCheckout, toPostCard, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -255,6 +255,54 @@ describe('discount codes at checkout', () => {
       expect(problem, p.code).toContain('Kod &lt;LATO10&gt; wygasł.');
       expect(problem, p.code).toContain('data-discount="0"');
       expect(problem, p.code).not.toContain('shop-discount-line');
+    }
+  });
+});
+
+describe('blog', () => {
+  const image = { id: 'a1', alt: 'Miś <na półce>', width: 1600, height: 900, urls: { w400: '/m/a1/w400.jpg', w1200: '/m/a1/w1200.jpg' } };
+  const post = (i: number) => toPostCard({ slug: `wpis-${i}`, title: `Wpis <${i}>`, excerpt: 'Zajawka', publishedAt: '2026-12-01T10:00:00Z',
+    cover: i === 1 ? image : null, category: { name: 'Poradniki', slug: 'poradniki' }, authorName: 'Ania', tags: ['zima'], readingMinutes: 4 });
+
+  it('lists posts with covers, categories and reading time, with category filters, in every template', async () => {
+    const blog = { posts: [post(1), post(2), post(3)], total: 3, categories: [{ name: 'Poradniki', url: '/blog?kategoria=poradniki', posts: 3, active: true }],
+      all_url: '/blog', category: { name: 'Poradniki', url: '/blog?kategoria=poradniki' }, tag: null, filtered: true, page: 1, total_pages: 1, prev_url: null, next_url: null };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'blog', page: { blog }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('class="shop-post"');
+      expect(html, p.code).toContain('src="/m/a1/w400.jpg"');
+      expect(html, p.code).toContain('Wpis &lt;2&gt;');
+      expect(html, p.code).toContain('4 min czytania');
+      expect(html, p.code).toMatch(/href="\/blog\?kategoria=poradniki" aria-current="page"/);
+      const empty = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'blog', page: { blog: { ...blog, posts: [], total: 0 } }, cart: toCart(null), head: '', footer: '' });
+      expect(empty, p.code).toContain('Zobacz wszystkie wpisy');
+    }
+  });
+
+  it('shows the article with cover, photos, quotes, product cards, tags and posts to read next, in every template', async () => {
+    const product = toProduct(card(1));
+    const entry = {
+      kind: 'post', title: 'Jak wybrać misia', slug: 'jak', excerpt: null, published_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-02T10:00:00Z',
+      seo_description: null, cover: toPostImage(image), category: { name: 'Poradniki', url: '/blog?kategoria=poradniki' }, author: 'Ania <A>',
+      tags: [{ name: 'zima', url: '/blog?tag=zima' }], reading_minutes: 4, related: [toProduct(card(2))], more_posts: [post(2)],
+      blocks: [
+        { type: 'p', inlines: [{ text: 'Wstęp' }] }, { type: 'quote', inlines: [{ text: 'Cytat <b>' }] },
+        { type: 'image', image: toPostImage(image), caption: 'Podpis', wide: true }, { type: 'product', product },
+      ],
+    };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'page', page: { entry }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('<blockquote class="shop-quote"><p>Cytat &lt;b&gt;</p></blockquote>');
+      expect(html, p.code).toContain('class="shop-figure shop-figure--wide"');
+      expect(html, p.code).toContain('<figcaption>Podpis</figcaption>');
+      expect(html, p.code).toContain('alt="Miś &lt;na półce&gt;"');
+      expect(html, p.code).toContain(`data-product="${product.slug}"`);
+      expect(html, p.code).toContain('Ania &lt;A&gt;');
+      expect(html, p.code).toContain('href="/blog?tag=zima"');
+      expect(html, p.code).toContain('Polecane w tym wpisie');
+      expect(html, p.code).toContain('Czytaj też');
     }
   });
 });

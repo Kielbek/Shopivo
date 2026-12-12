@@ -28,11 +28,14 @@ public class Media {
     /** Store-wide library of images used by the storefront theme (banners, logo, image with text). */
     public static final String THEME_OWNER = "THEME";
     public static final String CATEGORY_OWNER = "CATEGORY";
+    /** Cover and photos in the text of a blog post. */
+    public static final String POST_OWNER = "POST";
 
     static int limit(String ownerType) {
         return switch (ownerType) {
             case THEME_OWNER -> 40;
             case CATEGORY_OWNER -> 1;
+            case POST_OWNER -> 30;
             default -> MAX_PER_OWNER;
         };
     }

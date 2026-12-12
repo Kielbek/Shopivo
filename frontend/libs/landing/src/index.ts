@@ -1323,6 +1323,8 @@ export function articleHtml(body: string): { html: string; toc: { id: string; te
   const used = new Set<string>();
   const html = parseRichText(body).map((b) => {
     if (b.type === 'hr') return '<hr>';
+    if (b.type === 'image' || b.type === 'product') return '';
+    if (b.type === 'quote') return `<blockquote>${inlineHtml(b.inlines)}</blockquote>`;
     if (b.type === 'ul' || b.type === 'ol') return `<${b.type}>${b.items.map((it) => `<li>${inlineHtml(it)}</li>`).join('')}</${b.type}>`;
     if (b.type === 'h2') {
       const text = b.inlines.map((i) => i.text).join('');

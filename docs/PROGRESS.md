@@ -1,6 +1,6 @@
 # Shopivo — postęp prac
 
-Ostatnia aktualizacja: 2026-12-10 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
+Ostatnia aktualizacja: 2026-12-12 · Ukończone: **Faza 0**, **Faza 1**, **Faza 2**, **Faza 3**, **Faza 4a**, **Faza 4b**, **Faza 4c — opinie**, **Faza 4d — konta klientów**, **Faza 4e — CAPTCHA i menu**, **Faza 5a — płatności online**, **Faza 5b — wysyłka InPost**, **usprawnienia UX katalogu**, **silnik wyglądu i newsletter**, **szablon Véra z grafikami szablonów** (z ograniczeniami opisanymi niżej).
 
 ## Wyniki testów (rzeczywiście uruchomione)
 
@@ -21,6 +21,53 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 | Ręczny przepływ E2E Fazy 3 (Playwright, poza repo) | kategorie i marka → produkt z 3 wariantami w edytorze → obniżka z Omnibusem → korekta magazynu i historia → wysyłka i płatności w ustawieniach → zamówienie przez API storefrontu → opłacenie, wysyłka z numerem, notatka → zamówienie ręczne → karta klienta; widoki mobilne bez poziomego przewijania, 0 błędów konsoli | ✔ |
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
+
+## Blog sklepu — edytor wpisów, planowanie publikacji i nowy wygląd w 4 szablonach (2026-12-12)
+
+**Backend**
+- Migracja `V53__blog.sql` dodaje tabelę `blog_categories` (z RLS po `tenant_id`) oraz nowe kolumny wpisów: okładka, kategoria, autor (tekst), tagi, polecane produkty, `scheduled_at`. Dochodzi też status `SCHEDULED` i właściciel mediów `POST`.
+- `Content`:
+  - zdjęcia wpisu: wgrywanie, alt i usuwanie; zdjęcia, z których tekst już nie korzysta, są usuwane przy zapisie;
+  - walidacja okładki, kategorii, tagów (maks. 10), produktów (maks. 8) i daty planowania;
+  - liczniki statusów.
+- `ScheduledPostsJob` publikuje wpisy zaplanowane, gdy nadejdzie ich termin. Do tego czasu witryna i tak pokazuje wpis, którego termin minął.
+- Endpointy panelu: `/content/counts`, zdjęcia wpisu, CRUD i kolejność kategorii bloga. Endpointy witryny: `/posts?category=&tag=` i `/blog-categories`.
+- `PublicContent` zwraca dla wpisu okładkę, zdjęcia, kategorię, autora, tagi, czas czytania, polecane produkty i „Czytaj też”.
+
+**Panel**
+- Nowa lista bloga:
+  - zakładki statusów z licznikami z serwera, wyszukiwanie, filtr kategorii;
+  - miniatury okładek, kropki statusu, stronicowanie;
+  - okno „Kategorie bloga” (dodaj, zmień nazwę, kolejność, usuń).
+- Nowy edytor wpisu (`blog/nowy`, `blog/:id`):
+  - okładka przeciągnij-i-upuść z tekstem alternatywnym; tytuł, adres, zajawka; podgląd; liczba słów i czas czytania; panel SEO;
+  - w tekście: cytaty, zdjęcia z podpisem i trybem „szeroko” oraz karty produktów (z ostrzeżeniem, gdy produkt jest nieaktywny);
+  - publikacja „od razu” albo „zaplanuj” (data i godzina w czasie polskim, szybkie wybory, walidacja);
+  - kategoria z tworzeniem w locie, tagi, autor, do 8 polecanych produktów;
+  - ochrona przed utratą niezapisanych zmian.
+- Stare adresy edycji wpisów przekierowują do nowego edytora.
+
+**Witryna (Nordivo, Lullora, Velmira, Bawiloo)**
+- Wspólne snippety: `shop-post-card`, `shop-blog-filters`, `shop-blog-list` (wyróżniony pierwszy wpis), `shop-article` i `shop-rich-embed`. Każdy szablon nadaje im własny wygląd przez zmienne `--shop-*`.
+- Lista bloga: filtry kategorii i tagów, stronicowanie zachowuje filtry.
+- Artykuł: meta (kategoria, autor, data, czas czytania), okładka, cytaty, zdjęcia z podpisami, karta produktu w tekście z „Do koszyka”, tagi, „Polecane w tym wpisie”, „Czytaj też”.
+- Karta produktu w tekście pokazuje tylko cenę bieżącą. Produkty nieaktywne lub nieznane nie są wyświetlane.
+- SEO: `og:type=article`, `og:image`, `article:published_time` i JSON-LD `BlogPosting`.
+
+**Testy (uruchomione)**
+
+| Zestaw | Wynik |
+|---|---|
+| Backend: BlogIT (nowy) | 2/2 ✔ |
+| Backend: ContentIT, StorefrontIT, ModularityTests | ✔ |
+| Panel (Vitest) | 134/134 ✔ (+2 testy edytora: parsowanie i round-trip zdjęcia, produktu i cytatu) |
+| Witryna (Vitest) | 57/57 ✔ (+2 testy bloga we wszystkich szablonach) |
+| Typecheck i build witryny, build panelu | ✔ |
+
+Ręczne E2E w Chromium objęło utworzenie wpisu z okładką, zdjęciem, cytatem, kartą produktu i polecanymi produktami, wpis zaplanowany, listę, kategorie oraz widok witryny we wszystkich 4 szablonach (także mobilnie). Nie było błędów JS.
+
+**Ograniczenia**
+- Adres wpisu jest skracany do limitu z panelu SEO.
 
 ## Panel: kalendarz okazji — własna ilustracja każdej okazji i okno „Wszystkie okazje” (2026-12-12)
 

@@ -272,6 +272,11 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
   private loadedId: string | null = null;
 
   constructor() {
+    // Blog posts have their own editor (old links to tresci/… keep working)
+    effect(() => {
+      const e = this.entry.hasValue() ? this.entry.value() : null;
+      if (e?.kind === 'POST') untracked(() => void this.leave(['/sklep', this.ctx.tenantId(), 'blog', e.id], { replaceUrl: true }));
+    });
     // Copy the loaded entry into the editable form once per entry (later saves keep the user's edits).
     effect(() => {
       const e = this.current();
@@ -293,6 +298,7 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
   private leaving = false;
 
   ngOnInit(): void {
+    if (!this.id() && this.rodzaj() === 'POST') void this.leave(['/sklep', this.ctx.tenantId(), 'blog', 'nowy'], { replaceUrl: true });
     if (!this.id()) this.changes.markSaved();
   }
 
