@@ -31,7 +31,13 @@ export class NewsletterApi {
   }
 }
 
-export type CampaignStatus = 'DRAFT' | 'SENDING' | 'SENT' | 'CANCELED';
+export type CampaignStatus = 'DRAFT' | 'SCHEDULED' | 'SENDING' | 'SENT' | 'CANCELED';
+
+export interface CampaignImage {
+  id: string;
+  alt: string | null;
+  urls: Record<string, string>;
+}
 
 export interface Campaign {
   id: string;
@@ -41,6 +47,9 @@ export interface Campaign {
   body: string;
   buttonLabel: string | null;
   buttonUrl: string | null;
+  image: CampaignImage | null;
+  productIds: string[];
+  scheduledAt: string | null;
   status: CampaignStatus;
   recipientsCount: number;
   sentCount: number;
@@ -59,6 +68,7 @@ export interface CampaignInput {
   body: string;
   buttonLabel: string | null;
   buttonUrl: string | null;
+  productIds: string[];
   version: number;
 }
 
@@ -104,6 +114,29 @@ export class CampaignsApi {
 
   send(t: string, id: string, version: number): Observable<Campaign> {
     return this.http.post<Campaign>(`${this.base(t)}/${encodeURIComponent(id)}/send`, { version });
+  }
+
+  schedule(t: string, id: string, at: string, version: number): Observable<Campaign> {
+    return this.http.post<Campaign>(`${this.base(t)}/${encodeURIComponent(id)}/schedule`, { at, version });
+  }
+
+  unschedule(t: string, id: string): Observable<Campaign> {
+    return this.http.post<Campaign>(`${this.base(t)}/${encodeURIComponent(id)}/unschedule`, {});
+  }
+
+  uploadImage(t: string, id: string, file: File, alt: string | null): Observable<Campaign> {
+    const form = new FormData();
+    form.append('file', file);
+    if (alt) form.append('alt', alt);
+    return this.http.post<Campaign>(`${this.base(t)}/${encodeURIComponent(id)}/image`, form);
+  }
+
+  describeImage(t: string, id: string, alt: string): Observable<Campaign> {
+    return this.http.put<Campaign>(`${this.base(t)}/${encodeURIComponent(id)}/image`, { alt });
+  }
+
+  removeImage(t: string, id: string): Observable<Campaign> {
+    return this.http.delete<Campaign>(`${this.base(t)}/${encodeURIComponent(id)}/image`);
   }
 
   cancel(t: string, id: string): Observable<Campaign> {

@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import pl.shopivo.email.EmailMessage;
 import pl.shopivo.shared.tenancy.TenantContext;
+import pl.shopivo.storefront.StorefrontIT;
 import pl.shopivo.support.ApiClient;
 import pl.shopivo.support.IntegrationTest;
 
@@ -144,5 +145,83 @@ class CampaignsIT extends IntegrationTest {
                 () -> jdbc.queryForObject("select count(*) from marketing_opt_outs where tenant_id = ?", Integer.class, UUID.fromString(t)));
         assertThat(optOuts).isEqualTo(2);
         assertThat(owner.get(base(t) + "/newsletter/campaigns").json().get("audience").asLong()).isZero();
+    }
+
+    @Test
+    void campaignWithPhotoProductsAndSchedule() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("plan-kampanii"));
+        String slug = uniqueSlug("plan-kampanii");
+        String host = slug + ".shopivo.test";
+        String t = createStore(owner, "Sklep Planu", slug);
+        Map<String, Object> v = new HashMap<>(Map.of("optionValues", Map.of(), "sku", "P-1", "priceMinor", 12990, "trackInventory", false,
+                "allowBackorder", false, "initialStock", 0));
+        var product = owner.post(base(t) + "/products", Map.of("name", "Wazon lniany", "status", "ACTIVE", "variants", List.of(v), "version", 0));
+        String productId = product.json().get("id").asString();
+        Map<String, Object> v2 = new HashMap<>(v);
+        v2.put("sku", "P-2");
+        String draftProduct = owner.post(base(t) + "/products", Map.of("name", "Szkic", "status", "DRAFT", "variants", List.of(v2), "version", 0))
+                .json().get("id").asString();
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0));
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0, "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+        String anna = uniqueEmail("anna-plan");
+        subscribe(host, anna);
+
+        Map<String, Object> draft = new HashMap<>(Map.of("subject", "Wazony na wiosnę", "heading", "Nowe wazony", "body", "Ręcznie robione.",
+                "productIds", List.of(productId, draftProduct), "version", 0));
+        // Only active products of this store
+        assertThat(owner.post(base(t) + "/newsletter/campaigns", draft).code()).isEqualTo("INVALID_PRODUCT");
+        draft.put("productIds", List.of(productId, UUID.randomUUID().toString(), UUID.randomUUID().toString(), UUID.randomUUID().toString(),
+                UUID.randomUUID().toString()));
+        assertThat(owner.post(base(t) + "/newsletter/campaigns", draft).code()).isEqualTo("TOO_MANY_PRODUCTS");
+        draft.put("productIds", List.of(productId));
+        var created = owner.post(base(t) + "/newsletter/campaigns", draft);
+        assertThat(created.status()).as(created.body()).isEqualTo(201);
+        String id = created.json().get("id").asString();
+        assertThat(created.json().get("productIds").get(0).asString()).isEqualTo(productId);
+
+        // Main photo: upload, describe, replace
+        var photo = owner.upload(base(t) + "/newsletter/campaigns/" + id + "/image", StorefrontIT.png(1600, 900), "wazon.png", "image/png");
+        assertThat(photo.status()).as(photo.body()).isEqualTo(200);
+        String firstImage = photo.json().get("image").get("id").asString();
+        var described = owner.put(base(t) + "/newsletter/campaigns/" + id + "/image", Map.of("alt", "Wazony na stole"));
+        assertThat(described.json().get("image").get("alt").asString()).isEqualTo("Wazony na stole");
+        var replaced = owner.upload(base(t) + "/newsletter/campaigns/" + id + "/image", StorefrontIT.png(1200, 800), "nowy.png", "image/png");
+        assertThat(replaced.json().get("image").get("id").asString()).isNotEqualTo(firstImage);
+        Integer images = TenantContext.callInTenant(UUID.fromString(t), () -> jdbc.queryForObject(
+                "select count(*) from media_assets where owner_type = 'CAMPAIGN' and owner_id = ?", Integer.class, UUID.fromString(id)));
+        assertThat(images).isEqualTo(1);
+
+        // Schedule: too soon is refused, then a proper time freezes the content
+        long version = replaced.json().get("version").asLong();
+        assertThat(owner.post(base(t) + "/newsletter/campaigns/" + id + "/schedule",
+                Map.of("at", java.time.Instant.now().plusSeconds(60).toString(), "version", version)).code()).isEqualTo("INVALID_SCHEDULE");
+        var scheduled = owner.post(base(t) + "/newsletter/campaigns/" + id + "/schedule",
+                Map.of("at", java.time.Instant.now().plus(java.time.Duration.ofDays(1)).toString(), "version", version));
+        assertThat(scheduled.status()).as(scheduled.body()).isEqualTo(200);
+        assertThat(scheduled.json().get("status").asString()).isEqualTo("SCHEDULED");
+        draft.put("version", scheduled.json().get("version").asLong());
+        assertThat(owner.put(base(t) + "/newsletter/campaigns/" + id, draft).status()).isIn(409, 422);
+        assertThat(owner.delete(base(t) + "/newsletter/campaigns/" + id + "/image").status()).isEqualTo(409);
+
+        // Back to a draft, schedule again, and let the job start it once the time has come
+        var unscheduled = owner.post(base(t) + "/newsletter/campaigns/" + id + "/unschedule", Map.of());
+        assertThat(unscheduled.json().get("status").asString()).isEqualTo("DRAFT");
+        assertThat(unscheduled.json().get("scheduledAt").isNull()).isTrue();
+        var again = owner.post(base(t) + "/newsletter/campaigns/" + id + "/schedule",
+                Map.of("at", java.time.Instant.now().plus(java.time.Duration.ofHours(2)).toString(), "version", unscheduled.json().get("version").asLong()));
+        assertThat(again.json().get("status").asString()).isEqualTo("SCHEDULED");
+        TenantContext.runAsSystem(() -> jdbc.update("update newsletter_campaigns set scheduled_at = now() - interval '1 minute' where id = ?",
+                UUID.fromString(id)));
+        campaigns.startScheduled();
+        assertThat(owner.get(base(t) + "/newsletter/campaigns/" + id).json().get("status").asString()).isEqualTo("SENDING");
+        while (campaigns.sendDue(50) > 0) {
+            // drains pending deliveries
+        }
+        assertThat(owner.get(base(t) + "/newsletter/campaigns/" + id).json().get("status").asString()).isEqualTo("SENT");
+
+        String html = emails.awaitEmail(anna, "Wazony na wiosnę").htmlBody();
+        assertThat(html).contains("Wazon lniany", "129,90", "https://" + host + "/produkt/", "Wazony na stole", "/api/v1/media/" + t);
+        assertThat(html).doesNotContain("Szkic");
     }
 }

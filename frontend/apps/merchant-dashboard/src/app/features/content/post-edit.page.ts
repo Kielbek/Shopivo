@@ -28,7 +28,7 @@ type ProductInfo = { name: string; price: string; priceMinor?: number; thumbnail
 const MAX_TAGS = 10;
 const MAX_RELATED = 8;
 const MAX_FILE = 10 * 1024 * 1024;
-const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const TYPES = ['image/jpeg', 'image/png'];
 const WHEN = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: '', seoDescription: '', coverImageId: null, categoryId: '', authorName: '', tags: [], related: [] };
 
@@ -57,8 +57,8 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
       </sv-edit-header>
       @if (error(); as e) {<sv-alert tone="error" class="mt-5">{{ e }}</sv-alert>}
 
-      <input #coverFile type="file" class="hidden" accept="image/jpeg,image/png,image/webp" (change)="picked($event, 'cover')" />
-      <input #bodyFile type="file" class="hidden" accept="image/jpeg,image/png,image/webp" (change)="picked($event, 'body')" />
+      <input #coverFile type="file" class="hidden" accept="image/jpeg,image/png" (change)="picked($event, 'cover')" />
+      <input #bodyFile type="file" class="hidden" accept="image/jpeg,image/png" (change)="picked($event, 'body')" />
 
       <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div class="min-w-0 space-y-6">
@@ -89,7 +89,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                 } @else {
                   <span class="grid size-10 place-items-center rounded-full bg-card text-ink-soft ring-1 ring-line"><svg [lucideIcon]="icons.imagePlus" [size]="18" /></span>
                   <span class="text-[13.5px] font-medium text-ink">Dodaj okładkę</span>
-                  <span class="text-[12.5px] text-ink-muted">Przeciągnij zdjęcie albo kliknij · JPG, PNG lub WebP do 10 MB · najlepiej poziome, ok. 1600 × 900 px</span>
+                  <span class="text-[12.5px] text-ink-muted">Przeciągnij zdjęcie albo kliknij · JPG lub PNG do 10 MB · najlepiej poziome, ok. 1600 × 900 px</span>
                 }
               </button>
             }
@@ -668,7 +668,7 @@ export class PostEditPage implements OnInit, HasUnsavedChanges {
 
   private async upload(file: File, purpose: 'cover' | 'body'): Promise<void> {
     if (!TYPES.includes(file.type)) {
-      this.toast.error('Wybierz zdjęcie JPG, PNG lub WebP.');
+      this.toast.error('Wybierz zdjęcie JPG lub PNG.');
       return;
     }
     if (file.size > MAX_FILE) {

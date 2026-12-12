@@ -3,6 +3,12 @@
 <head><title th:text="${subject}">Newsletter</title></head>
 <body>
 <section>
+  <table th:if="${imageUrl != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+    <tr><td>
+      <img th:src="${imageUrl}" th:alt="${imageAlt}" src="" alt="" width="516"
+           style="display:block;width:100%;max-width:516px;height:auto;border:0;border-radius:10px;" />
+    </td></tr>
+  </table>
   <th:block th:if="${heading != null}">
     <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
   </th:block>
@@ -14,6 +20,28 @@
       <td style="padding:12px 0;border-bottom:1px solid #EDF0F4;" th:text="${item.name}">Produkt</td>
       <td style="padding:12px 8px;border-bottom:1px solid #EDF0F4;color:#5B6478;white-space:nowrap;text-align:right;" th:text="${item.quantity} + ' szt.'">1 szt.</td>
       <td style="padding:12px 0;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;" th:text="${item.total}">0,00 zł</td>
+    </tr>
+  </table>
+  <table th:if="${productRows != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 4px 0;">
+    <tr th:each="row : ${productRows}">
+      <td th:each="p, c : ${row}" width="50%" valign="top"
+          th:style="${c.first} ? 'padding:0 6px 12px 0;' : 'padding:0 0 12px 6px;'">
+        <table th:if="${p != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="border:1px solid #E3E7EE;border-radius:10px;">
+          <tr th:if="${p.imageUrl != null}"><td style="padding:0;">
+            <a th:href="${p.url}" target="_blank" style="text-decoration:none;">
+              <img th:src="${p.imageUrl}" th:alt="${p.imageAlt}" src="" alt="" width="248"
+                   style="display:block;width:100%;height:auto;border:0;border-radius:10px 10px 0 0;" />
+            </a>
+          </td></tr>
+          <tr><td style="padding:12px 14px 14px 14px;">
+            <a th:href="${p.url}" th:text="${p.name}" target="_blank"
+               style="display:block;font-size:14px;line-height:1.4;font-weight:600;color:#161916;text-decoration:none;">Produkt</a>
+            <div th:text="${p.price}" style="margin-top:4px;font-size:14px;color:#161916;">0,00 zł</div>
+            <a th:href="${p.url}" target="_blank" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:#2E59AE;text-decoration:none;">Zobacz &rarr;</a>
+          </td></tr>
+        </table>
+      </td>
     </tr>
   </table>
   <th:block th:if="${actionUrl != null}">

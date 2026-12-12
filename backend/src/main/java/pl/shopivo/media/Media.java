@@ -30,12 +30,15 @@ public class Media {
     public static final String CATEGORY_OWNER = "CATEGORY";
     /** Cover and photos in the text of a blog post. */
     public static final String POST_OWNER = "POST";
+    /** Main photo of a newsletter campaign. */
+    public static final String CAMPAIGN_OWNER = "CAMPAIGN";
 
     static int limit(String ownerType) {
         return switch (ownerType) {
             case THEME_OWNER -> 40;
             case CATEGORY_OWNER -> 1;
             case POST_OWNER -> 30;
+            case CAMPAIGN_OWNER -> 1;
             default -> MAX_PER_OWNER;
         };
     }

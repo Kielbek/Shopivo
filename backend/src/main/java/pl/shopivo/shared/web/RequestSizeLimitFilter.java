@@ -25,9 +25,14 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
 
     static final long DEFAULT_LIMIT = 1024 * 1024;
     static final long WEBHOOK_LIMIT = 64 * 1024;
-    /** Image uploads (10 MB file + multipart overhead) and product CSV imports (5 MB). */
+    /** Image uploads (10 MB file + multipart overhead) and product CSV imports (5 MB). Every multipart endpoint is listed here. */
     static final long UPLOAD_LIMIT = 11 * 1024 * 1024;
-    static final java.util.regex.Pattern UPLOAD = java.util.regex.Pattern.compile("^/api/v1/tenants/[^/]+/products/([^/]+/images|import|import/preview)$");
+    static final java.util.regex.Pattern UPLOAD = java.util.regex.Pattern.compile("^/api/v1/tenants/[^/]+/("
+            + "products/([^/]+/images|import|import/preview)"
+            + "|categories/[^/]+/image"
+            + "|content/[^/]+/images"
+            + "|theme/images"
+            + "|newsletter/campaigns/[^/]+/image)$");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

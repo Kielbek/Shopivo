@@ -10,6 +10,7 @@ import { StoreContext } from '../store/store-context';
 
 export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' }> = {
   DRAFT: { label: 'Szkic', tone: 'neutral' },
+  SCHEDULED: { label: 'Zaplanowana', tone: 'info' },
   SENDING: { label: 'Wysyłanie', tone: 'info' },
   SENT: { label: 'Wysłana', tone: 'success' },
   CANCELED: { label: 'Zatrzymana', tone: 'warning' },
@@ -59,9 +60,11 @@ export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; tone: 'neu
                   <td class="px-4 py-3"><a [routerLink]="[c.id]" class="font-medium text-ink hover:underline" (click)="$event.stopPropagation()">{{ c.subject }}</a></td>
                   <td class="px-4 py-3"><sv-badge [tone]="status[c.status].tone">{{ status[c.status].label }}</sv-badge></td>
                   <td class="px-4 py-3 text-right tabular-nums text-ink-soft">
-                    @if (c.status === 'DRAFT') {—} @else {{{ c.sentCount }} / {{ c.recipientsCount }}@if (c.failedCount) {<span class="text-danger-ink"> · {{ c.failedCount }} błędów</span>}}
+                    @if (c.status === 'DRAFT' || c.status === 'SCHEDULED') {—} @else {{{ c.sentCount }} / {{ c.recipientsCount }}@if (c.failedCount) {<span class="text-danger-ink"> · {{ c.failedCount }} błędów</span>}}
                   </td>
-                  <td class="px-4 py-3 whitespace-nowrap text-ink-muted">{{ (c.sentAt ?? c.sendingAt ?? c.updatedAt) | svDate }}</td>
+                  <td class="px-4 py-3 whitespace-nowrap text-ink-muted">
+                    @if (c.status === 'SCHEDULED' && c.scheduledAt) {<span class="text-ink-soft">wyślemy {{ c.scheduledAt | svDate }}</span>}
+                    @else {{{ (c.sentAt ?? c.sendingAt ?? c.updatedAt) | svDate }}}</td>
                 </tr>
               }
             </tbody>

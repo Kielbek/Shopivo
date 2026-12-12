@@ -24,6 +24,7 @@ class CampaignJobs {
     @Scheduled(fixedDelayString = "${shopivo.newsletter.send-interval:PT30S}", initialDelayString = "PT20S")
     @SchedulerLock(name = "newsletter.send", lockAtMostFor = "PT10M")
     void send() {
+        campaigns.startScheduled();
         campaigns.sendDue(batch);
     }
 }

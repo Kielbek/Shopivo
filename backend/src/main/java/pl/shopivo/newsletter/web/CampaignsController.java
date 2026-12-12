@@ -39,6 +39,12 @@ class CampaignsController {
     record SendRequest(long version) {
     }
 
+    record ScheduleRequest(java.time.Instant at, long version) {
+    }
+
+    record ImageAlt(String alt) {
+    }
+
     @GetMapping
     @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
     Overview list(@PathVariable UUID tenantId) {
@@ -84,6 +90,41 @@ class CampaignsController {
     @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
     Campaigns.Campaign send(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody SendRequest request) {
         return campaigns.send(id, request.version());
+    }
+
+    @PostMapping("/{id}/schedule")
+    @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
+    Campaigns.Campaign schedule(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody ScheduleRequest request) {
+        return campaigns.schedule(id, request.at(), request.version());
+    }
+
+    @PostMapping("/{id}/unschedule")
+    @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
+    Campaigns.Campaign unschedule(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return campaigns.unschedule(id);
+    }
+
+    @PostMapping(path = "/{id}/image", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
+    Campaigns.Campaign uploadImage(@PathVariable UUID tenantId, @PathVariable UUID id,
+            @org.springframework.web.bind.annotation.RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @org.springframework.web.bind.annotation.RequestParam(value = "alt", required = false) String alt) throws java.io.IOException {
+        if (file.getSize() > pl.shopivo.media.ImageProcessor.MAX_BYTES) {
+            throw new pl.shopivo.shared.error.BusinessRuleException("FILE_TOO_LARGE", "Zdjęcie może mieć najwyżej 10 MB.");
+        }
+        return campaigns.setImage(id, file.getBytes(), alt);
+    }
+
+    @PutMapping("/{id}/image")
+    @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
+    Campaigns.Campaign describeImage(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody ImageAlt request) {
+        return campaigns.describeImage(id, request.alt());
+    }
+
+    @DeleteMapping("/{id}/image")
+    @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
+    Campaigns.Campaign removeImage(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return campaigns.removeImage(id);
     }
 
     @PostMapping("/{id}/cancel")
