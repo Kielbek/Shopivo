@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { AdminTenantRow, TenantStatus } from '@shopivo/shared-models';
 import {
+  PagerComponent, plural,
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent,
   PageHeaderComponent, SelectComponent, SelectOption,
 } from '@shopivo/shared-ui';
@@ -11,7 +12,7 @@ import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'sv-admin-tenants',
-  imports: [FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe,
+  imports: [PagerComponent, FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe,
     DialogComponent, EmptyStateComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -64,13 +65,7 @@ import { firstValueFrom } from 'rxjs';
           </tbody>
         </table>
         </div>
-        <div class="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>{{ rows.value()!.totalItems }} sklepów</span>
-          <div class="flex gap-2">
-            <button sv-button variant="secondary" size="sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button variant="secondary" size="sm" [disabled]="page() + 1 >= rows.value()!.totalPages" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        </div>
+        <sv-pager [(page)]="page" [totalPages]="rows.value()!.totalPages">{{ plural(rows.value()!.totalItems, 'sklep', 'sklepy', 'sklepów') }}</sv-pager>
       }
     </div>
 
@@ -86,6 +81,7 @@ import { firstValueFrom } from 'rxjs';
   `,
 })
 export class TenantsPage {
+  protected readonly plural = plural;
   private readonly api = inject(AdminApi);
   protected readonly session = inject(SessionStore);
   protected readonly statusOptions: SelectOption[] = [

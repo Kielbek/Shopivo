@@ -75,7 +75,7 @@ import { PASSWORD_MIN_LENGTH } from '../../shared/validators';
           <input type="checkbox" formControlName="acceptTerms" class="mt-px sv-checkbox" [attr.aria-invalid]="!!err('acceptTerms')" />
           <span>Akceptuję <a href="/regulamin" target="_blank" rel="noopener">Regulamin</a> platformy wraz z <a href="/umowa-powierzenia" target="_blank" rel="noopener">Umową powierzenia</a> i zapoznałem(-am) się z <a href="/polityka-prywatnosci" target="_blank" rel="noopener">Polityką prywatności</a>.</span>
         </label>
-        @if (err('acceptTerms')) {<p class="-mt-3 text-[12px] text-danger-ink">Akceptacja regulaminu jest wymagana.</p>}
+        @if (err('acceptTerms')) {<p class="sv-error-text -mt-3">Akceptacja regulaminu jest wymagana.</p>}
         <button sv-button type="submit" [block]="true" size="lg" [loading]="submitting()">Utwórz konto</button>
       </form>
       <p class="sv-auth-switch">Masz już konto? <a routerLink="/logowanie">Zaloguj się</a></p>

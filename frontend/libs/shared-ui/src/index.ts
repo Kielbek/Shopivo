@@ -25,3 +25,4 @@ export * from './lib/illustration';
 export * from './lib/unsaved';
 export * from './lib/edit-header';
 export * from './lib/period-picker';
+export * from './lib/pager';

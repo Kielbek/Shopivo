@@ -7,7 +7,7 @@ import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, NewsletterApi } from '@shopivo/api-client';
 import { NewsletterStatus, NewsletterSubscriber } from '@shopivo/shared-models';
-import {
+import { PagerComponent,
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, InfoTipComponent,
   LoadingComponent, PageHeaderComponent, ToastService, downloadBlob, icons, plural,
 } from '@shopivo/shared-ui';
@@ -26,7 +26,7 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: 'success' | 'info'
  */
 @Component({
   selector: 'sv-newsletter-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, InfoTipComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -94,13 +94,7 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: 'success' | 'info'
             </tbody>
           </table>
         </div>
-        <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>{{ total() }}</span>
-          <div class="flex gap-2">
-            <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button size="sm" variant="secondary" [disabled]="page() + 1 >= (rows.value()?.totalPages ?? 1)" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        </div>
+        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ total() }}</sv-pager>
       }
     </sv-card>
 

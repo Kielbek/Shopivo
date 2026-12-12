@@ -123,13 +123,13 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
                   <label class="text-[13px] font-medium text-ink" for="nip">NIP</label>
                   <input id="nip" class="sv-input big mt-1.5" maxlength="13" inputmode="numeric" placeholder="000-000-00-00" [attr.aria-invalid]="!!errors()['taxId']"
                     [value]="company().taxId" (input)="patch('taxId', $any($event.target).value)" />
-                  @if (errors()['taxId']; as e) {<p class="mt-1.5 text-[13px] text-danger-ink">{{ e }}</p>}
+                  @if (errors()['taxId']; as e) {<p class="sv-error-text mt-1.5">{{ e }}</p>}
                 </div>
                 <div>
                   <label class="text-[13px] font-medium text-ink" for="phone">Telefon <span class="font-normal text-ink-muted">(opcjonalnie)</span></label>
                   <input id="phone" type="tel" class="sv-input big mt-1.5" maxlength="30" autocomplete="tel" placeholder="+48 600 000 000"
                     [value]="company().phone" (input)="patch('phone', $any($event.target).value)" />
-                  @if (errors()['phone']; as e) {<p class="mt-1.5 text-[13px] text-danger-ink">{{ e }}</p>}
+                  @if (errors()['phone']; as e) {<p class="sv-error-text mt-1.5">{{ e }}</p>}
                 </div>
                 <div class="sm:col-span-2">
                   <label class="text-[13px] font-medium text-ink" for="street">Ulica i numer</label>
@@ -140,7 +140,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
                   <label class="text-[13px] font-medium text-ink" for="postal">Kod pocztowy</label>
                   <input id="postal" class="sv-input big mt-1.5" maxlength="6" inputmode="numeric" autocomplete="postal-code" placeholder="00-000" [attr.aria-invalid]="!!errors()['postalCode']"
                     [value]="company().postalCode" (input)="setPostal($any($event.target))" />
-                  @if (errors()['postalCode']; as e) {<p class="mt-1.5 text-[13px] text-danger-ink">{{ e }}</p>}
+                  @if (errors()['postalCode']; as e) {<p class="sv-error-text mt-1.5">{{ e }}</p>}
                 </div>
                 <div>
                   <label class="text-[13px] font-medium text-ink" for="city">Miejscowość</label>
@@ -148,7 +148,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
                     [value]="company().city" (input)="patch('city', $any($event.target).value)" />
                 </div>
               </div>
-              @if (errors()['company']; as e) {<p class="mt-3 text-[13px] text-danger-ink" role="alert">{{ e }}</p>}
+              @if (errors()['company']; as e) {<p class="sv-error-text mt-3" role="alert">{{ e }}</p>}
             }
             @case ('orders') {
               <h1 class="text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Ostatni krok — zamówienia</h1>
@@ -156,7 +156,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
               <label class="sr-only" for="orderEmail">E-mail do powiadomień o zamówieniach</label>
               <input #first id="orderEmail" type="email" class="sv-input big mt-8" maxlength="320" autocomplete="email"
                 [value]="orderEmail()" (input)="orderEmail.set($any($event.target).value); clearErrors('orderEmail')" [attr.aria-invalid]="!!errors()['orderEmail']" />
-              @if (errors()['orderEmail']; as e) {<p class="mt-2 text-[13px] text-danger-ink">{{ e }}</p>}
+              @if (errors()['orderEmail']; as e) {<p class="sv-error-text mt-2">{{ e }}</p>}
               <label class="mt-6 flex cursor-pointer items-center justify-between gap-4 rounded-[12px] bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(15,18,16,0.05)]">
                 <span>
                   <span class="block text-[14px] font-medium text-ink">Ceny w sklepie podaję z VAT (brutto)</span>

@@ -138,6 +138,18 @@
     animation: sv-shimmer 1.5s ease-in-out infinite;
   }
 
+  /* Skeleton on the dark navigation column: a faint light band instead of the light-grey one. */
+  .sv-shimmer-dark {
+    background: linear-gradient(90deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.06) 35%, rgba(255,255,255,.11) 50%, rgba(255,255,255,.06) 65%, rgba(255,255,255,.06) 100%);
+    background-size: 300% 100%;
+    animation: sv-shimmer 1.5s ease-in-out infinite;
+  }
+
+  /* Skeletons fade in after a short delay, so fast responses never flash a placeholder. */
+  .sv-skeleton-in {
+    animation: sv-skeleton-in 200ms ease-out 160ms both;
+  }
+
   /* Busy button: keeps its label, a light band sweeps across it. */
   .sv-btn-busy {
     position: relative;
@@ -194,6 +206,14 @@
 
   .sv-label {
     @apply block text-[12.5px] font-medium text-ink-soft;
+  }
+
+  /* One look for the text under a field: error (red) and hint (muted). */
+  .sv-error-text {
+    @apply text-[12px] leading-[1.45] text-danger-ink;
+  }
+  .sv-hint-text {
+    @apply text-[12px] leading-[1.45] text-ink-muted;
   }
 
   /* Card footer with actions (forms). */
@@ -405,13 +425,18 @@
   to { transform: none; }
 }
 
+@keyframes sv-skeleton-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes sv-shimmer {
   from { background-position: 100% 0; }
   to { background-position: -100% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sv-shimmer, .sv-btn-busy::after { animation: none; }
+  .sv-shimmer, .sv-shimmer-dark, .sv-btn-busy::after, .sv-skeleton-in { animation: none; }
 }
 
 /* The unsaved-changes bar when someone tries to leave without saving */

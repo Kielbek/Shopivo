@@ -66,7 +66,7 @@ export function toDisplay(value: number | null, divisor: number): string {
             <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">cm</span></div>
         </sv-field>
       </fieldset>
-      @if (error()) {<p class="mt-2 text-[12px] text-danger-ink" role="alert">{{ error() }}</p>}
+      @if (error()) {<p class="sv-error-text mt-2" role="alert">{{ error() }}</p>}
       @if (lockerFit(); as fit) {<p class="mt-2 text-[12px] text-ink-muted">{{ fit }}</p>}
       @if (variantsNote()) {<p class="mt-2 text-[12px] text-ink-muted">Wartości dotyczą wszystkich wariantów.</p>}
     </sv-card>

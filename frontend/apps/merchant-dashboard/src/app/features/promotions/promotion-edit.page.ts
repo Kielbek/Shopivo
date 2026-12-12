@@ -254,9 +254,9 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                   </div>
                   @if (!startNow) {
                     <div class="mt-3 grid max-w-sm grid-cols-[1fr_auto] gap-2">
-                      <label class="grid gap-1 text-[12px] font-medium text-ink-soft" for="pr-sd">Dzień
+                      <label class="sv-label grid gap-1" for="pr-sd">Dzień
                         <input id="pr-sd" name="start-date" type="date" class="sv-input" [min]="today" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" /></label>
-                      <label class="grid gap-1 text-[12px] font-medium text-ink-soft" for="pr-st">Godzina
+                      <label class="sv-label grid gap-1" for="pr-st">Godzina
                         <input id="pr-st" name="start-time" type="time" step="300" class="sv-input w-[7.5rem]" [ngModel]="startTime()" (ngModelChange)="startTime.set($event)" /></label>
                     </div>
                   }
@@ -268,9 +268,9 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                 <div>
                   <p class="mb-2 text-[13px] font-medium text-ink">Koniec</p>
                   <div class="grid max-w-sm grid-cols-[1fr_auto] gap-2">
-                    <label class="grid gap-1 text-[12px] font-medium text-ink-soft" for="pr-ed">Dzień
+                    <label class="sv-label grid gap-1" for="pr-ed">Dzień
                       <input id="pr-ed" name="end-date" type="date" class="sv-input" [min]="today" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" /></label>
-                    <label class="grid gap-1 text-[12px] font-medium text-ink-soft" for="pr-et">Godzina
+                    <label class="sv-label grid gap-1" for="pr-et">Godzina
                       <input id="pr-et" name="end-time" type="time" step="300" class="sv-input w-[7.5rem]" [ngModel]="endTime()" (ngModelChange)="endTime.set($event)" /></label>
                   </div>
                   <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Szybki wybór końca">

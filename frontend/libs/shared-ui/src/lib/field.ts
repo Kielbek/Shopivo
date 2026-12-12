@@ -15,9 +15,9 @@ import { AbstractControl } from '@angular/forms';
     </div>
     <div class="mt-1.5"><ng-content /></div>
     @if (error()) {
-      <p class="mt-1.5 text-[12px] text-danger-ink" [id]="for() + '-error'">{{ error() }}</p>
+      <p class="sv-error-text mt-1.5" role="alert" [id]="for() + '-error'">{{ error() }}</p>
     } @else if (hint()) {
-      <p class="mt-1.5 text-[12px] text-ink-muted" [id]="for() + '-hint'">{{ hint() }}</p>
+      <p class="sv-hint-text mt-1.5" [id]="for() + '-hint'">{{ hint() }}</p>
     }
   `,
 })

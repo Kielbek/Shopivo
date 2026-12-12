@@ -224,7 +224,7 @@ export class SubscriptionsPage {
     const tenantId = this.selected()?.tenantId;
     if (!tenantId) return;
     await this.run(() => this.api.extendTrial(tenantId, Number(this.extendDays), this.extendReason.trim()),
-      `Przedłużono okres próbny o ${this.extendDays} dni.`);
+      `Przedłużono okres próbny o ${this.extendDays === 1 ? '1 dzień' : this.extendDays + ' dni'}.`);
     this.extendReason = '';
   }
 

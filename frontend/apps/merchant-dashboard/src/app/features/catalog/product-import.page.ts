@@ -106,7 +106,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
               </table>
             </div>
             @if (p.products.length < p.toCreate + p.toUpdate) {
-              <p class="mt-1 text-[12px] text-ink-muted">Pokazujemy pierwsze {{ p.products.length }} produktów.</p>
+              <p class="mt-1 text-[12px] text-ink-muted">Pokazujemy pierwsze {{ p.products.length }} z {{ p.toCreate + p.toUpdate }}.</p>
             }
           }
           <ng-container [ngTemplateOutlet]="errorsList" [ngTemplateOutletContext]="{ $implicit: p }" />

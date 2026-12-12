@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TenantApi } from '@shopivo/api-client';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { AlertComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent, icons } from '@shopivo/shared-ui';
+import {
+  PagerComponent, AlertComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent, icons } from '@shopivo/shared-ui';
 import { StoreContext } from './store-context';
 import { auditActionLabel } from '../../shared/audit-labels';
 
 @Component({
   selector: 'sv-audit-page',
-  imports: [LucideDynamicIcon, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, ButtonComponent, DatePipe, CardComponent],
+  imports: [PagerComponent, LucideDynamicIcon, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, DatePipe, CardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Dziennik zdarzeń" />
@@ -41,15 +42,7 @@ import { auditActionLabel } from '../../shared/audit-labels';
             </tbody>
           </table>
         </div>
-        <div class="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>Strona {{ page() + 1 }} z {{ logs.value()!.totalPages || 1 }}</span>
-          <div class="flex gap-2">
-            <button sv-button variant="secondary" size="sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">
-              <svg [lucideIcon]="icons.chevronLeft" />Poprzednia</button>
-            <button sv-button variant="secondary" size="sm" [disabled]="page() + 1 >= logs.value()!.totalPages" (click)="page.set(page() + 1)">
-              Następna<svg [lucideIcon]="icons.chevronRight" /></button>
-          </div>
-        </div>
+        @if (logs.value()!.totalPages > 1) {<sv-pager [(page)]="page" [totalPages]="logs.value()!.totalPages" />}
       }
     </sv-card>
   `,

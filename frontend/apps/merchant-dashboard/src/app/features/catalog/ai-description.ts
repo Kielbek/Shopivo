@@ -29,24 +29,24 @@ export function factLines(text: string): string[] {
           <div class="mt-3 max-h-[46vh] overflow-auto whitespace-pre-line rounded-[10px] border border-line bg-canvas px-4 py-3 text-[13.5px] leading-relaxed text-ink">{{ d }}</div>
         } @else {
           <p class="text-[13px] text-ink-soft">Wpisz to, co wiesz o produkcie. AI napisze opis tylko na podstawie tych informacji — nie doda parametrów, których nie podasz.</p>
-          <label class="mt-4 block text-[13px] font-medium text-ink" for="ai-facts">Cechy i parametry <span class="font-normal text-ink-muted">(jedna w linii)</span></label>
+          <label class="sv-label mt-4" for="ai-facts">Cechy i parametry <span class="font-normal text-ink-muted">(jedna w linii)</span></label>
           <textarea id="ai-facts" name="facts" rows="5" maxlength="6000" class="sv-input mt-1.5 w-full" placeholder="np. bawełna organiczna 100%&#10;krój regularny&#10;pranie w 30°C"
             [ngModel]="facts()" (ngModelChange)="facts.set($event)"></textarea>
-          <label class="mt-3 block text-[13px] font-medium text-ink" for="ai-notes">Dla kogo, do czego <span class="font-normal text-ink-muted">(opcjonalnie)</span></label>
+          <label class="sv-label mt-3" for="ai-notes">Dla kogo, do czego <span class="font-normal text-ink-muted">(opcjonalnie)</span></label>
           <input id="ai-notes" name="notes" maxlength="500" class="sv-input mt-1.5 w-full" [ngModel]="notes()" (ngModelChange)="notes.set($event)" />
           <div class="mt-3 grid gap-3 sm:grid-cols-2">
-            <label class="block text-[13px] font-medium text-ink">Ton
+            <label class="sv-label">Ton
               <select name="tone" class="sv-input mt-1.5 w-full" [ngModel]="tone()" (ngModelChange)="tone.set($event)">
                 <option value="PROFESSIONAL">Rzeczowy</option><option value="FRIENDLY">Przyjazny</option><option value="PREMIUM">Elegancki</option>
               </select></label>
-            <label class="block text-[13px] font-medium text-ink">Długość
+            <label class="sv-label">Długość
               <select name="length" class="sv-input mt-1.5 w-full" [ngModel]="length()" (ngModelChange)="length.set($event)">
                 <option value="SHORT">Krótki</option><option value="MEDIUM">Średni</option><option value="LONG">Długi</option>
               </select></label>
           </div>
           <p class="mt-3 text-[12px] text-ink-muted">Do AI trafiają tylko dane produktu (nazwa, kategoria, marka i to, co tu wpiszesz).</p>
         }
-        @if (error(); as e) {<p class="mt-2 text-[12.5px] text-danger-ink" role="alert">{{ e }}</p>}
+        @if (error(); as e) {<p class="sv-error-text mt-2" role="alert">{{ e }}</p>}
         <ng-container dialog-actions>
           @if (draft()) {
             <button sv-button variant="secondary" type="button" [loading]="busy()" (click)="generate()">Napisz jeszcze raz</button>

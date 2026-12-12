@@ -7,6 +7,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, CatalogApi } from '@shopivo/api-client';
 import { InventoryRow, MOVEMENT_REASON_LABELS, MovementReason } from '@shopivo/shared-models';
 import {
+  PagerComponent, TooltipDirective, plural,
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, FieldComponent,
   LoadingComponent, PageHeaderComponent, IconName, ToastService, icons,
 } from '@shopivo/shared-ui';
@@ -18,7 +19,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
 
 @Component({
   selector: 'sv-inventory-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [TooltipDirective, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -52,7 +53,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
               <th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
             <tbody>
               @for (r of rows.value()!.items; track r.variantId) {
-                <tr>
+                <tr class="group">
                   <td>
                     <div class="flex items-center gap-3">
                       <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
@@ -75,22 +76,23 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
                     @else if (r.low) {<sv-badge tone="warning">Niski (≤ {{ r.lowStockThreshold }})</sv-badge>}
                     @else {<sv-badge tone="success">OK</sv-badge>}
                   </td>
-                  <td class="whitespace-nowrap text-right">
-                    <button sv-button size="sm" variant="ghost" (click)="openHistory(r)" [attr.aria-label]="'Historia: ' + r.productName"><svg [lucideIcon]="icons.history" /></button>
-                    @if (canWrite) {<button sv-button size="sm" variant="secondary" (click)="openAdjust(r)">Zmień stan</button>}
+                  <td class="w-px whitespace-nowrap text-right">
+                    <!-- Quiet row actions: icon buttons that come forward on row hover or keyboard focus (always visible on touch). -->
+                    <span class="inline-flex gap-0.5 transition-opacity [@media(hover:hover)]:opacity-40 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
+                      <button sv-button size="icon" variant="ghost" class="!size-8" (click)="openHistory(r)" svTooltip="Historia zmian" svTooltipSide="bottom"
+                        [attr.aria-label]="'Historia zmian: ' + r.productName"><svg [lucideIcon]="icons.history" /></button>
+                      @if (canWrite) {
+                        <button sv-button size="icon" variant="ghost" class="!size-8" (click)="openAdjust(r)" svTooltip="Zmień stan" svTooltipSide="bottom"
+                          [attr.aria-label]="'Zmień stan: ' + r.productName"><svg [lucideIcon]="icons.pencil" /></button>
+                      }
+                    </span>
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-        <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>{{ rows.value()!.totalItems }} pozycji</span>
-          <div class="flex gap-2">
-            <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button size="sm" variant="secondary" [disabled]="page() + 1 >= (rows.value()?.totalPages ?? 1)" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        </div>
+        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ plural(rows.value()!.totalItems, 'pozycja', 'pozycje', 'pozycji') }}</sv-pager>
       }
     </sv-card>
 
@@ -133,7 +135,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
               <p class="text-[13px] text-ink-soft" aria-live="polite">Stan: <span class="tabular-nums">{{ r.onHand }}</span> →
                 <strong class="tabular-nums" [class]="resultFor(r) < 0 ? 'text-danger-ink' : resultFor(r) === r.onHand ? 'text-ink' : resultFor(r) > r.onHand ? 'text-success-ink' : 'text-warning-ink'">{{ resultFor(r) }}</strong> szt.</p>
             </div>
-            @if (resultFor(r) < 0) {<p class="mt-1.5 text-[12px] text-danger-ink">Nie możesz wydać więcej, niż jest na stanie ({{ r.onHand }}).</p>}
+            @if (resultFor(r) < 0) {<p class="sv-error-text mt-1.5">Nie możesz wydać więcej, niż jest na stanie ({{ r.onHand }}).</p>}
             @else if (resultFor(r) < r.reserved) {<p class="mt-1.5 text-[12px] text-warning-ink">Stan będzie niższy niż sztuki zarezerwowane w zamówieniach ({{ r.reserved }}).</p>}
           </div>
 
@@ -198,6 +200,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
   `,
 })
 export class InventoryPage implements OnInit {
+  protected readonly plural = plural;
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(CatalogApi);
   private readonly toast = inject(ToastService);

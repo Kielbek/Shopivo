@@ -48,17 +48,17 @@ import { firstValueFrom } from 'rxjs';
         }
       </p>
       @if (status.value()?.hasPassword) {
-        <label class="mt-4 block text-[13px] font-medium text-ink" for="del-password">Potwierdź hasłem</label>
+        <label class="sv-label mt-4" for="del-password">Potwierdź hasłem</label>
         <input id="del-password" name="password" type="password" autocomplete="current-password" class="sv-input mt-1.5 w-full" [ngModel]="password()" (ngModelChange)="password.set($event)" />
       } @else {
-        <label class="mt-4 block text-[13px] font-medium text-ink" for="del-email">Wpisz adres e-mail konta</label>
+        <label class="sv-label mt-4" for="del-email">Wpisz adres e-mail konta</label>
         <input id="del-email" name="email" type="email" autocomplete="off" class="sv-input mt-1.5 w-full" [ngModel]="email()" (ngModelChange)="email.set($event)" />
       }
       @if (soleOwner().length) {
-        <label class="mt-4 block text-[13px] font-medium text-ink" for="del-note">Uwagi (opcjonalnie)</label>
+        <label class="sv-label mt-4" for="del-note">Uwagi (opcjonalnie)</label>
         <textarea id="del-note" name="note" rows="3" maxlength="1000" class="sv-input mt-1.5 w-full" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
       }
-      @if (error(); as e) {<p class="mt-2 text-[12.5px] text-danger-ink" role="alert">{{ e }}</p>}
+      @if (error(); as e) {<p class="sv-error-text mt-2" role="alert">{{ e }}</p>}
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="close()">Anuluj</button>
         <button sv-button variant="danger" type="button" [loading]="busy()" [disabled]="!confirmed()" (click)="submit()">

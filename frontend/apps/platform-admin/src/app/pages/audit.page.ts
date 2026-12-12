@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AdminApi } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent } from '@shopivo/shared-ui';
+import {
+  PagerComponent, AlertComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent } from '@shopivo/shared-ui';
 
 @Component({
   selector: 'sv-admin-audit',
-  imports: [PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, ButtonComponent, DatePipe],
+  imports: [PagerComponent, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Dziennik zdarzeń" />
@@ -33,13 +34,7 @@ import { AlertComponent, ButtonComponent, DatePipe, EmptyStateComponent, Loading
           </tbody>
         </table>
         </div>
-        <div class="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>Strona {{ page() + 1 }} z {{ logs.value()!.totalPages || 1 }}</span>
-          <div class="flex gap-2">
-            <button sv-button variant="secondary" size="sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button variant="secondary" size="sm" [disabled]="page() + 1 >= logs.value()!.totalPages" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        </div>
+        @if (logs.value()!.totalPages > 1) {<sv-pager [(page)]="page" [totalPages]="logs.value()!.totalPages" />}
       }
     </div>
   `,

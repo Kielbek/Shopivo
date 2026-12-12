@@ -1,7 +1,7 @@
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { DiscountCodeStatus, DiscountKind, DiscountMethod, DiscountScope, DiscountValueType } from '@shopivo/api-client';
-import { BadgeTone, IconName, formatMoney } from '@shopivo/shared-ui';
+import { BadgeTone, IconName, formatMoney, plural } from '@shopivo/shared-ui';
 
 /** The four kinds of discount, as the merchant picks them ("Wybierz typ rabatu"). */
 export const KINDS: { kind: DiscountKind; title: string; text: string; icon: IconName; target: string }[] = [
@@ -52,7 +52,7 @@ export function details(d: DetailsInput, now = Date.now()): string[] {
   const out: string[] = [];
   if (d.kind === 'PRODUCTS') {
     out.push(d.scope === 'CATEGORIES' ? `Kategorie: ${d.categoryNames.join(', ') || '—'}`
-      : d.scope === 'PRODUCTS' ? (d.productCount === 1 ? '1 produkt' : `${d.productCount} produktów`) : 'Wszystkie produkty');
+      : d.scope === 'PRODUCTS' ? plural(d.productCount, 'produkt', 'produkty', 'produktów') : 'Wszystkie produkty');
   }
   if (d.kind === 'FREE_SHIPPING') out.push(d.freeShippingMaxMinor ? `Stawki wysyłki do ${zl(d.freeShippingMaxMinor)}` : 'Wszystkie stawki wysyłki');
   if (d.kind !== 'BUY_X_GET_Y') {

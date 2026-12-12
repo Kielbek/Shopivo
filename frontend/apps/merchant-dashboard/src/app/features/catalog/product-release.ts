@@ -61,10 +61,10 @@ export function timeLeft(ms: number): string {
     @if (value().on) {
       <div class="mt-4 space-y-4 border-t border-line pt-4">
         <div class="grid grid-cols-[1fr_auto] gap-2">
-          <label class="grid gap-1 text-[12px] font-medium text-ink-soft" for="r-date">Dzień
+          <label class="sv-label grid gap-1" for="r-date">Dzień
             <input id="r-date" name="release-date" type="date" class="sv-input" [min]="today" [disabled]="disabled()"
               [ngModel]="value().date" (ngModelChange)="patch({ date: $event })" /></label>
-          <label class="grid gap-1 text-[12px] font-medium text-ink-soft" for="r-time">Godzina
+          <label class="sv-label grid gap-1" for="r-time">Godzina
             <input id="r-time" name="release-time" type="time" class="sv-input w-[7.5rem]" step="300" [disabled]="disabled()"
               [ngModel]="value().time" (ngModelChange)="patch({ time: $event })" /></label>
         </div>
@@ -94,7 +94,7 @@ export function timeLeft(ms: number): string {
             @else {Sprzedaż ruszy <b>{{ w.label }}</b> (czas polski) — {{ w.left }}.}
           </p>
         } @else {
-          <p class="text-[12.5px] text-danger-ink" role="alert">Wybierz dzień i godzinę premiery.</p>
+          <p class="sv-error-text" role="alert">Wybierz dzień i godzinę premiery.</p>
         }
         @if (status() !== 'ACTIVE') {
           <p class="text-[12px] leading-snug text-ink-soft">Ustaw status „Aktywny” — premiera dotyczy produktów w sprzedaży. Licznik i zapowiedź pojawią się po zapisaniu.</p>

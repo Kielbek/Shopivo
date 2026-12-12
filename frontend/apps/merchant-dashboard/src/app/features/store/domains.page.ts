@@ -110,7 +110,7 @@ const POLL_MS = 30_000;
                       ustawić CNAME dla samej domeny — użyj wtedy adresu www.{{ d.hostname }}, a domenę bez „www” przekieruj na niego u operatora.}
                   </p>
                 }
-                @if (d.lastError) {<p class="mt-2 text-[12.5px] text-danger-ink">Ostatni komunikat Cloudflare: {{ d.lastError }}</p>}
+                @if (d.lastError) {<p class="sv-error-text mt-2">Ostatni komunikat Cloudflare: {{ d.lastError }}</p>}
                 @if (d.lastCheckedAt) {<p class="mt-1 text-[12px] text-ink-muted">Sprawdzono {{ checkedAt(d.lastCheckedAt) }}.</p>}
               </div>
             }

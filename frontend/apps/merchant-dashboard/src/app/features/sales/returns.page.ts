@@ -7,7 +7,7 @@ import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ReturnsApi } from '@shopivo/api-client';
 import { ReturnRequest, ReturnStatus } from '@shopivo/shared-models';
-import {
+import { PagerComponent,
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent,
   MoneyPipe, PageHeaderComponent, TabOption, TabsComponent, ToastService, icons, plural,
 } from '@shopivo/shared-ui';
@@ -38,7 +38,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
 
 @Component({
   selector: 'sv-returns-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, TabsComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -70,12 +70,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
             </li>
           }
         </ul>
-        @if ((rows.value()?.totalPages ?? 1) > 1) {
-          <div class="flex justify-end gap-2 border-t border-line px-5 py-3">
-            <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button size="sm" variant="secondary" [disabled]="page() + 1 >= (rows.value()?.totalPages ?? 1)" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        }
+        @if ((rows.value()?.totalPages ?? 1) > 1) {<sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1" />}
       }
     </sv-card>
 

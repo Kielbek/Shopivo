@@ -11,7 +11,7 @@ import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys
 import {
   ORDER_STATUS_LABELS, Order, OrderPaymentStatus, OrderRow, OrderStatus, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS,
 } from '@shopivo/shared-models';
-import {
+import { PagerComponent,
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, MoneyPipe,
   PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent, ToastService, formatMoney, icons, plural,
 } from '@shopivo/shared-ui';
@@ -29,7 +29,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, StatCardComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -127,13 +127,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </div>
         }
 
-        <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span class="flex items-center gap-5">{{ ordersCount() }}<sv-list-keys-hint [select]="canWrite" /></span>
-          <div class="flex gap-2">
-            <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button size="sm" variant="secondary" [disabled]="page() + 1 >= (rows.value()?.totalPages ?? 1)" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        </div>
+        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ ordersCount() }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
       }
     </sv-card>
   `,

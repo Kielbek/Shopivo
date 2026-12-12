@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AdminApi, ApiError, ContactMessage, SessionStore } from '@shopivo/api-client';
-import { AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent } from '@shopivo/shared-ui';
+import {
+  PagerComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 const TOPICS: Record<ContactMessage['topic'], string> = {
@@ -11,7 +12,7 @@ const TOPICS: Record<ContactMessage['topic'], string> = {
 /** Messages from the contact form on Sklepo's website (/kontakt). */
 @Component({
   selector: 'sv-admin-messages',
-  imports: [PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, ButtonComponent, BadgeComponent, DatePipe],
+  imports: [PagerComponent, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, ButtonComponent, BadgeComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Wiadomości" description="Wiadomości z formularza kontaktowego na stronie Sklepo. Odpowiadasz z własnej skrzynki — na adres nadawcy." />
@@ -53,13 +54,7 @@ const TOPICS: Record<ContactMessage['topic'], string> = {
             <p class="mt-3 whitespace-pre-line break-words text-[14px] leading-relaxed text-ink">{{ m.message }}</p>
           </article>
         }
-        <div class="flex items-center justify-between px-1 py-2 text-[13px] text-ink-muted">
-          <span>Strona {{ page() + 1 }} z {{ messages.value()!.totalPages || 1 }}</span>
-          <div class="flex gap-2">
-            <button sv-button variant="secondary" size="sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button variant="secondary" size="sm" [disabled]="page() + 1 >= messages.value()!.totalPages" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        </div>
+        @if (messages.value()!.totalPages > 1) {<sv-pager class="!border-t-0 !px-1" [(page)]="page" [totalPages]="messages.value()!.totalPages" />}
       }
     </div>
   `,

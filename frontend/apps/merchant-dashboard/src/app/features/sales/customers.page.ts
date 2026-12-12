@@ -8,6 +8,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, OrdersApi } from '@shopivo/api-client';
 import { Customer, CustomerImportResult } from '@shopivo/shared-models';
 import {
+  PagerComponent,
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MoneyPipe,
   PageHeaderComponent, SelectComponent, SelectOption, ToastService, downloadBlob, icons,
 } from '@shopivo/shared-ui';
@@ -23,7 +24,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
 
 @Component({
   selector: 'sv-customers-page',
-  imports: [ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, SelectComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -116,13 +117,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             </tbody>
           </table>
         </div>
-        <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span class="flex items-center gap-5">{{ rows.value()!.totalItems }} {{ plural(rows.value()!.totalItems) }}<sv-list-keys-hint [select]="canWrite" /></span>
-          <div class="flex gap-2">
-            <button sv-button size="sm" variant="secondary" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button size="sm" variant="secondary" [disabled]="page() + 1 >= (rows.value()?.totalPages ?? 1)" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        </div>
+        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ rows.value()!.totalItems }} {{ plural(rows.value()!.totalItems) }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
       }
     </sv-card>
 

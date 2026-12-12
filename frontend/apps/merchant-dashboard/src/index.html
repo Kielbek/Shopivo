@@ -19,17 +19,36 @@
     <!-- Shown until Angular starts (replaced on bootstrap): a neutral skeleton, no spinner. -->
     <style>
       .boot{min-height:100vh;display:flex;background:#FFFFFF;font-family:system-ui,sans-serif}
-      .boot-side{width:252px;background:#0F1210;padding:20px;display:none}
-      .boot-side b{background:rgba(255,255,255,.08);animation:none}
-      .boot-main{flex:1;padding:24px 32px}
-      .boot b{display:block;border-radius:10px;margin-bottom:14px;background:linear-gradient(90deg,#E6E8E3 0%,#E6E8E3 35%,#F5F6F3 50%,#E6E8E3 65%,#E6E8E3 100%);background-size:300% 100%;animation:boot 1.5s ease-in-out infinite}
+      .boot-side{width:252px;flex-shrink:0;padding:20px;display:none}
+      .boot-main{flex:1;padding:24px 16px;background:#FFFFFF}
+      .boot-in{max-width:1360px;margin:0 auto}
+      .boot b{display:block;border-radius:6px;background:linear-gradient(90deg,#ECEDE9 0%,#ECEDE9 35%,#F7F8F5 50%,#ECEDE9 65%,#ECEDE9 100%);background-size:300% 100%;animation:boot 1.5s ease-in-out infinite}
+      .boot .boot-side b{border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.06) 35%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.06) 65%,rgba(255,255,255,.06) 100%);background-size:300% 100%}
+      .boot-cards{display:grid;gap:16px;margin-top:28px}
+      .boot-card{border:1px solid #E8EAE5;border-radius:14px;padding:16px 20px}
       @keyframes boot{from{background-position:100% 0}to{background-position:-100% 0}}
-      @media (min-width:1024px){.boot-side{display:block}}
+      @media (min-width:640px){.boot-cards{grid-template-columns:repeat(2,1fr)}}
+      @media (min-width:1024px){.boot{background:#0F1210;height:100vh;overflow:hidden}.boot-side{display:block}.boot-main{margin:10px 10px 10px 0;border-radius:18px;padding:36px 40px}}
+      @media (min-width:1280px){.boot-cards{grid-template-columns:repeat(4,1fr)}}
       @media (prefers-reduced-motion:reduce){.boot b{animation:none}}
     </style>
     <div class="boot" role="status" aria-busy="true" aria-label="Wczytywanie panelu">
-      <div class="boot-side"><b style="height:32px;width:60%"></b><b style="height:30px;margin-top:28px"></b><b style="height:30px;width:85%"></b><b style="height:30px;width:75%"></b><b style="height:30px;width:80%"></b><b style="height:30px;width:70%"></b></div>
-      <div class="boot-main"><b style="height:36px;width:280px"></b><b style="height:28px;width:220px;margin-top:32px"></b><b style="height:110px;margin-top:20px"></b><b style="height:260px"></b></div>
+      <div class="boot-side">
+        <b style="height:28px;width:112px"></b><b style="height:36px;margin-top:24px;border-radius:999px"></b>
+        <b style="height:28px;width:80%;margin-top:24px"></b><b style="height:10px;width:64px;margin-top:22px"></b>
+        <b style="height:28px;width:70%;margin-top:10px"></b><b style="height:28px;width:62%;margin-top:8px"></b><b style="height:28px;width:78%;margin-top:8px"></b><b style="height:28px;width:58%;margin-top:8px"></b>
+        <b style="height:10px;width:96px;margin-top:22px"></b><b style="height:28px;width:66%;margin-top:10px"></b><b style="height:28px;width:60%;margin-top:8px"></b>
+      </div>
+      <div class="boot-main"><div class="boot-in">
+        <b style="height:24px;width:208px"></b><b style="height:14px;width:320px;max-width:100%;margin-top:12px;border-radius:4px"></b>
+        <div class="boot-cards">
+          <div class="boot-card"><b style="height:12px;width:96px"></b><b style="height:24px;width:112px;margin-top:12px"></b></div>
+          <div class="boot-card"><b style="height:12px;width:96px"></b><b style="height:24px;width:112px;margin-top:12px"></b></div>
+          <div class="boot-card"><b style="height:12px;width:96px"></b><b style="height:24px;width:112px;margin-top:12px"></b></div>
+          <div class="boot-card"><b style="height:12px;width:96px"></b><b style="height:24px;width:112px;margin-top:12px"></b></div>
+        </div>
+        <div class="boot-card" style="margin-top:20px"><b style="height:16px;width:160px"></b><b style="height:208px;margin-top:12px;border-radius:12px;opacity:.6"></b></div>
+      </div></div>
     </div>
   </sv-root>
 </body>

@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { UserView } from '@shopivo/shared-models';
 import {
+  PagerComponent,
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'sv-admin-users',
-  imports: [FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe,
+  imports: [PagerComponent, FormsModule, PageHeaderComponent, LoadingComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe,
     EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -64,13 +65,7 @@ import { firstValueFrom } from 'rxjs';
           </tbody>
         </table>
         </div>
-        <div class="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-muted">
-          <span>{{ users.value()!.totalItems }} użytkowników</span>
-          <div class="flex gap-2">
-            <button sv-button variant="secondary" size="sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">Poprzednia</button>
-            <button sv-button variant="secondary" size="sm" [disabled]="page() + 1 >= users.value()!.totalPages" (click)="page.set(page() + 1)">Następna</button>
-          </div>
-        </div>
+        <sv-pager [(page)]="page" [totalPages]="users.value()!.totalPages">{{ users.value()!.totalItems }} użytkowników</sv-pager>
       }
     </div>
   `,

@@ -263,11 +263,11 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
 
           @if (!isNew() && canWrite) {
             <div class="mt-8 flex justify-between border-t border-line pt-5">
-              <button sv-button type="button" size="sm" variant="secondary" class="!text-danger-ink" (click)="confirmDelete.set(true)">Usuń rabat</button>
-              <button sv-button type="submit" size="sm" [loading]="saving()">Zapisz</button>
+              <button sv-button type="button" variant="secondary" class="!text-danger-ink" (click)="confirmDelete.set(true)">Usuń rabat</button>
+              <button sv-button type="submit" [loading]="saving()">Zapisz</button>
             </div>
           } @else if (canWrite) {
-            <div class="mt-8 flex justify-end border-t border-line pt-5"><button sv-button type="submit" size="sm" [loading]="saving()">Zapisz rabat</button></div>
+            <div class="mt-8 flex justify-end border-t border-line pt-5"><button sv-button type="submit" [loading]="saving()">Zapisz rabat</button></div>
           }
         </fieldset>
 

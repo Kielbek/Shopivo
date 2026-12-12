@@ -54,9 +54,9 @@ export function parseAmount(text: string): number | null {
 
         <sv-dialog heading="Zwróć pieniądze klientowi" [open]="open()" (closed)="open.set(false)">
           <p class="text-[13px] text-ink-soft">Zwrot trafi do klienta przez {{ r.providerName }} na kartę lub konto, z którego zapłacił. Tej operacji nie da się cofnąć.</p>
-          <label class="mt-4 block text-[13px] font-medium text-ink" for="refund-amount">Kwota zwrotu (maks. {{ left() | svMoney: r.currency ?? 'PLN' }})</label>
+          <label class="sv-label mt-4" for="refund-amount">Kwota zwrotu (maks. {{ left() | svMoney: r.currency ?? 'PLN' }})</label>
           <input id="refund-amount" name="amount" inputmode="decimal" autocomplete="off" class="sv-input mt-1.5 w-full" [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
-          @if (amountError(); as e) {<p class="mt-1.5 text-[12.5px] text-danger-ink" role="alert">{{ e }}</p>}
+          @if (amountError(); as e) {<p class="sv-error-text mt-1.5" role="alert">{{ e }}</p>}
           <ng-container dialog-actions>
             <button sv-button variant="secondary" type="button" (click)="open.set(false)">Anuluj</button>
             <button sv-button type="button" [loading]="busy()" [disabled]="!!amountError()" (click)="refund()">Zwróć {{ amountMinor() ? fmt(amountMinor()!, r.currency) : '' }}</button>
