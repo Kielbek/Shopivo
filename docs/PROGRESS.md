@@ -22,6 +22,11 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: spójne nazwy importu i eksportu (2026-12-12)
+
+- Klienci: przyciski „Eksportuj” / „Importuj” nazywają się teraz „Eksportuj CSV” / „Importuj CSV”, tak jak w Produktach. Okno eksportu ma tytuł „Eksportuj klientów do pliku CSV”.
+- Panel (Vitest): 134/134 ✔. Build ✔.
+
 ## Blog: przełącznik „Blog w sklepie” i dopracowanie wyglądu listy (2026-12-12)
 
 - **Przełącznik.** Sprzedawca może wyłączyć blog na karcie „Blog w sklepie”, na górze zakładki Blog. Ustawienie trzyma nowa tabela `blog_settings` (migracja `V54`, z RLS). Brak wiersza oznacza blog włączony, więc istniejące sklepy niczego nie tracą.

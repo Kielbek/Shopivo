@@ -30,10 +30,10 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
   template: `
     <sv-page-header title="Klienci" description="Kupujący w Twoim sklepie — karty klientów powstają same przy zamówieniach.">
       @if (canWrite || canExportMarketing) {
-        <button sv-button variant="secondary" (click)="exportOpen.set(true)"><svg [lucideIcon]="icons.download" />Eksportuj</button>
+        <button sv-button variant="secondary" (click)="exportOpen.set(true)"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
       }
       @if (canWrite) {
-        <button sv-button variant="secondary" (click)="openImport()"><svg [lucideIcon]="icons.upload" />Importuj</button>
+        <button sv-button variant="secondary" (click)="openImport()"><svg [lucideIcon]="icons.upload" />Importuj CSV</button>
         <a sv-button routerLink="nowy"><svg [lucideIcon]="icons.userPlus" />Dodaj klienta</a>
       }
     </sv-page-header>
@@ -78,7 +78,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
           <sv-empty-state icon="users" illustration="customers" title="Nie masz jeszcze klientów" description="Klienci pojawią się po pierwszych zamówieniach. Możesz też dodać ich ręcznie lub zaimportować z pliku CSV.">
             @if (canWrite) {
               <div class="mt-4 flex flex-wrap justify-center gap-2">
-                <button sv-button variant="secondary" (click)="openImport()"><svg [lucideIcon]="icons.upload" />Importuj</button>
+                <button sv-button variant="secondary" (click)="openImport()"><svg [lucideIcon]="icons.upload" />Importuj CSV</button>
                 <a sv-button routerLink="nowy"><svg [lucideIcon]="icons.userPlus" />Dodaj klienta</a>
               </div>
             }
@@ -122,7 +122,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
     </sv-card>
 
     <!-- Export -->
-    <sv-dialog heading="Eksportuj klientów" [open]="exportOpen()" (closed)="exportOpen.set(false)">
+    <sv-dialog heading="Eksportuj klientów do pliku CSV" [open]="exportOpen()" (closed)="exportOpen.set(false)">
       <fieldset class="space-y-1">
         <legend class="sr-only">Zakres eksportu</legend>
         @if (canWrite) {
