@@ -1,4 +1,5 @@
 import { ArtStyle, Motif } from './occasions';
+import { figureSvg } from './promo-figures';
 
 /**
  * Promotional graphic of a promotion, drawn as SVG from its occasion's style: eyebrow (occasion), the discount in
@@ -170,6 +171,21 @@ function motif(m: Motif, s: ArtStyle, W: number, H: number, box: Box, rand: () =
   return out.join('');
 }
 
+/** Motifs that are one big shape — with an illustration they would compete with it, so they are left out. */
+const BOLD_MOTIFS: Motif[] = ['bolt', 'sun', 'rings', 'eggs', 'moon', 'petals', 'numerals'];
+
+/** The pattern behind, then the occasion's illustration beside the discount (wide) or above it (square). */
+function background(s: ArtStyle, W: number, H: number, box: Box, rand: () => number, wide: boolean): string {
+  if (!s.figure) return motif(s.motif, s, W, H, box, rand);
+  const parts: string[] = [];
+  if (s.motif === 'stripes') parts.push(motif(s.motif, s, W, H, box, rand));
+  else if (!BOLD_MOTIFS.includes(s.motif)) parts.push(`<g opacity=".45">${motif(s.motif, s, W, H, box, rand)}</g>`);
+  const [cx, cy, size] = wide ? [W - 240, H / 2 + 4, 420] : [W - 300, 330, 330];
+  if (s.motif !== 'stripes') parts.push(`<circle cx="${cx}" cy="${cy + size * 0.04}" r="${r1(size * 0.47)}" fill="${s.accent}" opacity=".12"/>`);
+  parts.push(figureSvg(s.figure, s, cx, cy, size));
+  return parts.join('');
+}
+
 /** The graphic as an SVG document. */
 export function promoArt(input: ArtInput, format: ArtFormat = 'wide'): string {
   const { w: W, h: H } = ART_SIZE[format];
@@ -190,7 +206,7 @@ export function promoArt(input: ArtInput, format: ArtFormat = 'wide'): string {
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
     `<rect width="${W}" height="${H}" fill="${s.bg}"/>`,
-    motif(s.motif, s, W, H, box, rand),
+    background(s, W, H, box, rand, wide),
     `<rect x="${pad}" y="${eyebrowY - 22}" width="44" height="6" fill="${s.accent}"/>`,
     `<text x="${pad + 62}" y="${eyebrowY - 10}" font-family="${FONT}" font-weight="800" font-size="${wide ? 26 : 32}" letter-spacing="${wide ? 5 : 6}" fill="${s.ink}">${label}</text>`,
   ];
@@ -198,7 +214,8 @@ export function promoArt(input: ArtInput, format: ArtFormat = 'wide'): string {
     parts.push(`<text x="${pad - 4}" y="${r1(prefixY)}" font-family="${FONT}" font-weight="700" font-size="${wide ? 58 : 76}" fill="${s.ink}" opacity=".9">${esc(input.prefix)}</text>`);
   }
   // Long amounts ("−150 zł") shrink to fit
-  const maxWidth = wide ? W * 0.62 - pad : W - pad * 2;
+  // …and stay clear of the illustration
+  const maxWidth = wide ? W * (s.figure ? 0.58 : 0.62) - pad : W - pad * 2;
   const size = Math.min(discountSize, maxWidth / (input.discount.length * 0.72));
   parts.push(`<text x="${pad - size * 0.04}" y="${discountY}" font-family="${FONT}" font-weight="900" font-size="${r1(size)}" letter-spacing="${r1(-size * 0.045)}" fill="${s.ink}">${discount}</text>`);
   if (input.dates) parts.push(`<text x="${pad}" y="${bottomY}" font-family="${FONT}" font-weight="700" font-size="${wide ? 30 : 38}" fill="${s.ink}" opacity=".85">${esc(input.dates)}</text>`);
