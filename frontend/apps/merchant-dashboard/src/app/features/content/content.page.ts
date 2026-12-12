@@ -70,7 +70,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
           } @else if (redirects.error()) {
             <sv-alert tone="error" class="mt-4">Nie udało się wczytać przekierowań.</sv-alert>
           } @else if (!redirects.value()?.length) {
-            <sv-empty-state class="mt-2" icon="redirect" title="Brak przekierowań" description="Gdy zmienisz adres strony lub produktu, dodaj przekierowanie, żeby stare linki dalej działały." />
+            <sv-empty-state class="mt-2" icon="redirect" illustration="redirects" title="Brak przekierowań" description="Gdy zmienisz adres strony lub produktu, dodaj przekierowanie, żeby stare linki dalej działały." />
           } @else {
             <ul class="mt-5 divide-y divide-line">
               @for (r of redirects.value(); track r.id) {

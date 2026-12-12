@@ -174,7 +174,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
       @if (movements.isLoading()) {
         <sv-loading />
       } @else if (!movements.value()?.length) {
-        <sv-empty-state icon="history" title="Brak zmian stanu" description="Każda zmiana stanu tego wariantu pojawi się tutaj." />
+        <sv-empty-state icon="history" illustration="history" title="Brak zmian stanu" description="Każda zmiana stanu tego wariantu pojawi się tutaj." />
       } @else {
         <ol class="divide-y divide-line text-[13px]">
           @for (m of movements.value(); track m.id) {
