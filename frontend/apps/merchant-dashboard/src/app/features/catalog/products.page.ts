@@ -39,8 +39,8 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
     <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <sv-stat-card [loading]="stats.isLoading()" label="Produkty" icon="products" tone="blue" [value]="stat('products')" caption="Bez zarchiwizowanych" />
       <sv-stat-card [loading]="stats.isLoading()" label="Aktywne" icon="success" tone="green" [value]="stat('activeProducts')" caption="Widoczne w sklepie" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Niski stan" icon="inventory" tone="orange" [value]="stat('lowStockVariants')" caption="Warianty do uzupełnienia" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Brak w magazynie" icon="alert" tone="coral" [value]="stat('outOfStockVariants')" caption="Warianty niedostępne" />
+      <sv-stat-card [loading]="stats.isLoading()" label="Niski stan" icon="inventory" tone="orange" [value]="stat('lowStockVariants')" caption="Aktywne produkty do uzupełnienia" />
+      <sv-stat-card [loading]="stats.isLoading()" label="Brak w magazynie" icon="alert" tone="coral" [value]="stat('outOfStockVariants')" caption="Aktywne produkty niedostępne" />
     </div>
     }
 
@@ -108,7 +108,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
                   }
                   <td>
                     <div class="flex items-center gap-3">
-                    <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
+                    <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
                       @if (p.thumbnailUrl) {<img [src]="p.thumbnailUrl" alt="" class="size-full object-cover" loading="lazy" />}
                       @else {<svg [lucideIcon]="icons.image" [size]="16" />}
                     </span>
@@ -124,7 +124,8 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
                   <td class="whitespace-nowrap text-right tabular-nums">
                     @if (p.stock === null) {<span class="text-ink-muted">nie śledzony</span>}
                     @else {
-                      <span [class.text-danger-ink]="p.stock <= 0" [class.text-warning-ink]="p.lowStock && p.stock > 0">{{ p.stock }} szt.</span>
+                      <span [class.text-danger-ink]="p.status === 'ACTIVE' && p.stock <= 0" [class.text-warning-ink]="p.status === 'ACTIVE' && p.lowStock && p.stock > 0"
+                        [class.text-ink-muted]="p.status !== 'ACTIVE'">{{ p.stock }} szt.</span>
                     }
                   </td>
                   <td class="whitespace-nowrap text-right tabular-nums">{{ priceLabel(p) }}</td>

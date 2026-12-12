@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Directive, ElementRef, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Directive, ElementRef, inject, input, signal } from '@angular/core';
 
 /**
  * Keyboard shortcuts for a list (put on the element holding the rows; rows carry `data-row` and `tabindex="0"`):
@@ -34,19 +34,40 @@ export class ListKeysDirective {
   }
 }
 
-/** The shortcuts, shown under a list. */
+/**
+ * The shortcuts, behind a small "?" control under a list: hidden by default so the footer stays clean, shown on click
+ * or with the "?" key (Esc hides them). Desktop only — the keys mean nothing on a touch screen.
+ */
 @Component({
   selector: 'sv-list-keys-hint',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'hidden items-center gap-3 text-[12px] text-ink-muted lg:flex' },
+  host: { class: 'hidden items-center gap-3 text-[12px] text-ink-muted lg:flex', '(document:keydown)': 'onKey($event)' },
   template: `
-    <span><kbd class="kbd">J</kbd> <kbd class="kbd">K</kbd> wiersze</span>
-    <span><kbd class="kbd">Enter</kbd> otwórz</span>
-    @if (select()) {<span><kbd class="kbd">X</kbd> zaznacz</span>}
+    @if (open()) {
+      <span><kbd class="kbd">J</kbd> <kbd class="kbd">K</kbd> wiersze</span>
+      <span><kbd class="kbd">Enter</kbd> otwórz</span>
+      @if (select()) {<span><kbd class="kbd">X</kbd> zaznacz</span>}
+    }
+    <button type="button" class="kbd cursor-pointer hover:text-ink" [attr.aria-expanded]="open()"
+      [attr.aria-label]="open() ? 'Ukryj skróty klawiszowe' : 'Pokaż skróty klawiszowe'" [title]="open() ? 'Ukryj skróty' : 'Skróty klawiszowe'"
+      (click)="open.set(!open())">?</button>
   `,
   styles: `.kbd { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border: 1px solid var(--color-line-strong);
     border-bottom-width: 2px; border-radius: 5px; background: var(--color-card); font: 600 11px/1 var(--font-sans); color: var(--color-ink-soft); }`,
 })
 export class ListKeysHintComponent {
   readonly select = input(false);
+  protected readonly open = signal(false);
+
+  protected onKey(e: KeyboardEvent): void {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]') || document.querySelector('dialog[open]')) return;
+    if (e.key === '?') {
+      e.preventDefault();
+      this.open.set(!this.open());
+    } else if (e.key === 'Escape' && this.open()) {
+      this.open.set(false);
+    }
+  }
 }

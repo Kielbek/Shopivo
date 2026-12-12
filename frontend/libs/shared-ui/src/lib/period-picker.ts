@@ -95,10 +95,11 @@ const MAX_DAYS = 731;
   host: { class: 'relative inline-block', '(document:pointerdown)': 'outside($event)', '(document:keydown.escape)': 'open.set(false)' },
   template: `
     <button type="button" class="flex h-9 max-w-full items-center gap-2 rounded-[10px] bg-card px-3 text-left text-[13px] shadow-[var(--shadow-card)] hover:bg-hover"
-      [attr.aria-expanded]="open()" aria-haspopup="dialog" (click)="toggle()">
+      [attr.aria-expanded]="open()" aria-haspopup="dialog" (click)="toggle()"
+      [attr.title]="compareRange() ? 'Porównanie z: ' + label(compareRange()!.from, compareRange()!.to) : null">
       <svg [lucideIcon]="icons.calendar" [size]="15" class="shrink-0 text-ink-soft" />
       <span class="truncate font-medium text-ink">{{ presetLabel() ?? label(value().from, value().to) }}</span>
-      @if (compareRange(); as c) {<span class="hidden truncate text-ink-muted md:inline">vs {{ label(c.from, c.to) }}</span>}
+      @if (compareRange(); as c) {<span class="sr-only">, porównanie z: {{ label(c.from, c.to) }}</span>}
       <svg [lucideIcon]="icons.chevronDown" [size]="15" class="shrink-0 text-ink-muted" />
     </button>
 

@@ -24,7 +24,13 @@ import { StoreContext } from '../store/store-context';
           <span class="pub-dot" [class.is-live]="published()" [class.is-draft]="!published()" aria-hidden="true"></span>
           <div class="min-w-0">
             <h2 id="pub-title" class="text-[14px] font-semibold text-ink">{{ published() ? 'Sklep jest otwarty dla klientów' : 'Sklep nie jest jeszcze opublikowany' }}</h2>
-            <p class="mt-0.5 break-all text-[12.5px] text-[#707070]">{{ storeUrl() }}</p>
+            <p class="mt-0.5 flex min-w-0 items-center gap-1 text-[12.5px] text-[#707070]">
+              <span class="truncate" [title]="storeUrl()">{{ displayUrl() }}</span>
+              <button type="button" class="inline-flex size-6 shrink-0 items-center justify-center rounded-[6px] text-[#8a8a8a] hover:bg-[#f2f2f2] hover:text-ink"
+                aria-label="Kopiuj adres sklepu" title="Kopiuj adres" (click)="copyUrl()">
+                <svg [lucideIcon]="icons.copy" [size]="13" />
+              </button>
+            </p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -100,6 +106,13 @@ export class StorePublicationComponent {
     stream: ({ params }) => this.api.readiness(params),
   });
   protected readonly published = computed(() => this.ctx.store()?.status === 'PUBLISHED');
+  /** The address as people read it: no protocol, no trailing slash. */
+  protected readonly displayUrl = computed(() => this.storeUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''));
+
+  protected copyUrl(): void {
+    void navigator.clipboard?.writeText(this.storeUrl()).then(() => this.toast.success('Skopiowano adres sklepu.'));
+  }
+
   protected readonly storeUrl = computed(() => {
     const host = this.ctx.store()?.primaryHostname ?? '';
     return (this.config.value()?.storefrontUrlTemplate ?? 'https://{host}').replace('{host}', host);

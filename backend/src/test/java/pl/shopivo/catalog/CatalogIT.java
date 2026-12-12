@@ -129,6 +129,12 @@ class CatalogIT extends IntegrationTest {
         assertThat(low.size()).isEqualTo(1);
         assertThat(low.get(0).get("sku").asString()).isEqualTo("KOS-S");
         assertThat(owner.get(base(t) + "/products/stats").json().get("lowStockVariants").asInt()).isEqualTo(1);
+        // Stock alerts are about what is on sale: an empty draft is not "out of stock"
+        long outBefore = owner.get(base(t) + "/products/stats").json().get("outOfStockVariants").asLong();
+        Map<String, Object> draft = simpleProduct("Szkic bez stanu", "DRAFT-0", 1000, 0);
+        draft.put("status", "DRAFT");
+        assertThat(owner.post(base(t) + "/products", draft).status()).isEqualTo(201);
+        assertThat(owner.get(base(t) + "/products/stats").json().get("outOfStockVariants").asLong()).isEqualTo(outBefore);
 
         // CSV export neutralises spreadsheet formulas
         owner.post(base(t) + "/products", simpleProduct("=HYPERLINK(\"http://zlo\")", "CSV-1", 100, 0));

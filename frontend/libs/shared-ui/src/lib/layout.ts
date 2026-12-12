@@ -10,7 +10,7 @@ import { IconName, icons } from './icons';
   host: { class: 'flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between' },
   template: `
     <div class="min-w-0">
-      <h1 class="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">{{ title() }}</h1>
+      <h1 class="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">{{ title() }}</h1>
       @if (description()) {<p class="mt-1 max-w-2xl text-[13.5px] leading-[1.55] text-ink-soft">{{ description() }}</p>}
     </div>
     <div class="flex shrink-0 flex-wrap items-center gap-2"><ng-content /></div>
@@ -76,8 +76,8 @@ export class SectionComponent {
   host: { class: 'flex flex-col items-center px-6 py-9 text-center' },
   template: `
     @if (illustration(); as name) {
-      <sv-illustration [name]="name" class="w-[200px] max-w-full" />
-      <p class="mt-2 text-[15px] font-semibold text-ink">{{ title() }}</p>
+      <sv-illustration [name]="name" />
+      <p class="mt-4 text-[14px] font-semibold text-ink">{{ title() }}</p>
       @if (description()) {<p class="mt-1 max-w-sm text-[13px] leading-5 text-ink-soft">{{ description() }}</p>}
     } @else {
       <svg [lucideIcon]="ICONS[icon()]" [size]="22" [strokeWidth]="1.5" class="text-[#B9BDB6]" />
@@ -89,7 +89,7 @@ export class SectionComponent {
 })
 export class EmptyStateComponent {
   protected readonly ICONS = icons;
-  /** First-time empty state: a colourful spot illustration instead of the small icon. */
+  /** First-time empty state: a larger icon tile (with a status badge for state variants) instead of the small icon. */
   readonly illustration = input<IllustrationName>();
   readonly title = input.required<string>();
   readonly description = input<string>();

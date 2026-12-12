@@ -200,16 +200,26 @@ public class Products {
         return new PageImpl<>(rows, pageable, total == null ? 0 : total);
     }
 
+    /**
+     * Stock alerts count only variants that can actually be sold: of active products, with tracked stock and no
+     * backorders. Drafts and archived products are not on sale, so an empty stock there is not a problem.
+     */
+    private static final String ALERTABLE = """
+            join product_variants v on v.id = i.variant_id and v.track_inventory and not v.allow_backorder
+            join products p on p.id = v.product_id and p.status = 'ACTIVE'
+            where i.tenant_id = ?""";
+
     @Transactional(readOnly = true)
     public CatalogStats stats() {
         UUID tenant = TenantContext.requireTenantId();
+        String alerts = "select count(*) from inventory_items i " + ALERTABLE;
         return jdbc.queryForObject("""
                 select count(*) filter (where status <> 'ARCHIVED'), count(*) filter (where status = 'ACTIVE'),
                        count(*) filter (where status = 'DRAFT'),
-                       (select count(*) from inventory_items i where i.tenant_id = ? and i.on_hand - i.reserved <= i.low_stock_threshold and i.on_hand - i.reserved > 0),
-                       (select count(*) from inventory_items i where i.tenant_id = ? and i.on_hand - i.reserved <= 0)
+                       (%s and i.on_hand - i.reserved <= i.low_stock_threshold and i.on_hand - i.reserved > 0),
+                       (%s and i.on_hand - i.reserved <= 0)
                 from products where tenant_id = ?
-                """, (rs, i) -> new CatalogStats(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)),
+                """.formatted(alerts, alerts), (rs, i) -> new CatalogStats(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)),
                 tenant, tenant, tenant);
     }
 

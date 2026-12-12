@@ -65,6 +65,17 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     .overview-kpi[aria-pressed="true"]::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--ov-brand); }
     .overview-kpi[aria-pressed="true"] .overview-kpi-label { color: #111; }
     .overview-kpi:focus-visible { outline: 2px solid var(--ov-brand); outline-offset: -2px; }
+    /* Phone: the figures in one swipeable row of compact tiles instead of a tall 2x2 grid. */
+    @media (max-width: 639px) {
+      .overview-kpis { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+      .overview-kpis::-webkit-scrollbar { display: none; }
+      .overview-kpi { flex: 0 0 46%; scroll-snap-align: start; padding: 12px 14px 13px; }
+      .overview-kpi-value { font-size: 20px !important; margin-top: 4px !important; }
+      .overview-kpi-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .overview-kpi-label svg { display: none; }
+      .overview-action { width: 36px; padding: 0; }
+      .overview-action-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    }
     .ov-delta { font-weight: 600; font-variant-numeric: tabular-nums; }
     .ov-delta.up { color: #15803d; } .ov-delta.down { color: #b42318; } .ov-delta.flat { color: #707070; }
     .overview-progress { background: var(--ov-brand); }
@@ -83,12 +94,12 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     .ov-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
   `],
   template: `
-    <header class="flex flex-wrap items-end justify-between gap-4">
+    <header class="flex items-end justify-between gap-4">
       <div class="min-w-0">
         <p class="text-[12.5px] font-medium text-[#707070] first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
-        <h1 class="mt-1 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[#111]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
+        <h1 class="mt-1 text-[20px] font-semibold leading-tight tracking-[-0.025em] text-[#111] sm:text-[24px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
       </div>
-      @if (canProducts) {<a class="overview-action" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" [size]="16" />Dodaj produkt</a>}
+      @if (canProducts) {<a class="overview-action shrink-0" title="Dodaj produkt" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" [size]="16" /><span class="overview-action-label">Dodaj produkt</span></a>}
     </header>
 
     <sv-store-publication />
@@ -113,7 +124,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
               <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
             } @else {
-              <span class="mt-1.5 block break-words text-[clamp(21px,1.9vw,26px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
+              <span class="overview-kpi-value mt-1.5 block break-words text-[clamp(21px,1.9vw,26px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
               <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[#707070]">
                 @if (k.id === 'todo') {
                   <span class="truncate">{{ k.change?.text }}</span>

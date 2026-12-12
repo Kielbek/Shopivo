@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: spokojniejszy, gęstszy wygląd i uczciwe alarmy magazynowe (2026-12-12)
+
+- **Alarmy magazynowe tylko dla towaru w sprzedaży:** „Niski stan”, „Brak w magazynie” i „Brak lub niski stan” na Przeglądzie liczą tylko warianty aktywnych produktów ze śledzonym stanem i bez sprzedaży na zamówienie. Szkic z zerowym stanem nie jest już alarmem, a na liście produktów jego stan jest szary zamiast czerwonego. Test w `CatalogIT`.
+- **Gęstość:** wiersze tabel niższe (`py-2.5` zamiast `py-3.5`, wiersz produktu 69 → ok. 57 px), karty liczb niższe, nagłówki stron 22 px, cyfry o stałej szerokości w całych tabelach. Pomiar przed zmianą pokazał, że sam tekst (13–14 px) i przyciski (32–36 px) były już w normie, więc zmiana dotyczy odstępów, a nie wielkości liter.
+- **Puste stany:** kolorowe ilustracje (żółte, różowe, fioletowe akcenty) zastąpione jedną szarą ikoną na neutralnym kafelku, z małym znaczkiem stanu (szkic, wysłane itp.). Jedna zmiana w `sv-illustration`, wszystkie strony korzystają z niej automatycznie.
+- **Mniej szumu:** skróty klawiszowe pod listami schowane za przyciskiem „?” (lub klawiszem ?, Esc chowa); adres sklepu bez `https://` z przyciskiem kopiowania; daty okresu porównania przeniesione do podpowiedzi przycisku okresu.
+- **Telefon:** wskaźniki sprzedaży w jednym przewijanym rzędzie zwartych kafelków (100 px zamiast wysokiej siatki 2×2, etykiety w jednej linii), „Dodaj produkt” jako okrągły przycisk „+” obok powitania, mniejsze powitanie. Strona nie przewija się w poziomie.
+- Sprawdzone: `ng test merchant-dashboard` 132/132, buildy panelu i admina, `CatalogIT` 3/3, zrzuty przed/po (1440 px i telefon 390 px), brak błędów JS.
+
 ## Świadomie niezrobione z listy braków (2026-12-11)
 
 - **Redis jako pamięć sesji** — sesje są już w PostgreSQL (`user_sessions`, skrót SHA-256 tokenu), więc wiele instancji backendu działa bez zmian; cache oszczędziłby jedno zapytanie po indeksie na żądanie. Nie warto komplikować unieważniania sesji.

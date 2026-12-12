@@ -240,6 +240,8 @@
 
   .sv-table {
     @apply w-full text-left text-[13px];
+    /* Amounts, quantities and dates line up in columns. */
+    font-variant-numeric: tabular-nums;
   }
 
   /* Cells are positioned so absolutely positioned content (e.g. sr-only labels) stays inside scroll containers. */
@@ -249,12 +251,12 @@
   }
 
   .sv-table th {
-    @apply bg-[#F6F6F4] px-5 py-3 text-[12px] font-medium text-ink-muted first:rounded-l-[var(--radius-control)]
+    @apply bg-[#F6F6F4] px-5 py-2.5 text-[12px] font-medium text-ink-muted first:rounded-l-[var(--radius-control)]
       last:rounded-r-[var(--radius-control)];
   }
 
   .sv-table td {
-    @apply border-b border-line px-5 py-3.5 align-middle text-ink;
+    @apply border-b border-line px-5 py-2.5 align-middle text-ink;
   }
 
   .sv-table tbody tr:last-child td {
