@@ -70,7 +70,8 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
                   <td class="text-right tabular-nums text-ink-muted">{{ r.reserved }}</td>
                   <td class="text-right font-medium tabular-nums">{{ r.available }}</td>
                   <td>
-                    @if (r.available <= 0) {<sv-badge tone="danger">Brak</sv-badge>}
+                    @if (r.productStatus !== 'ACTIVE') {<sv-badge tone="neutral" title="Produkt nie jest w sprzedaży, więc stan nie jest alarmem">{{ r.productStatus === 'DRAFT' ? 'Szkic' : 'Archiwum' }}</sv-badge>}
+                    @else if (r.available <= 0) {<sv-badge tone="danger">Brak</sv-badge>}
                     @else if (r.low) {<sv-badge tone="warning">Niski (≤ {{ r.lowStockThreshold }})</sv-badge>}
                     @else {<sv-badge tone="success">OK</sv-badge>}
                   </td>
@@ -173,7 +174,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
       @if (movements.isLoading()) {
         <sv-loading />
       } @else if (!movements.value()?.length) {
-        <p class="text-[13px] text-ink-muted">Brak ruchów.</p>
+        <sv-empty-state icon="history" title="Brak zmian stanu" description="Każda zmiana stanu tego wariantu pojawi się tutaj." />
       } @else {
         <ol class="divide-y divide-line text-[13px]">
           @for (m of movements.value(); track m.id) {

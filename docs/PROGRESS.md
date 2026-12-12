@@ -22,6 +22,11 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: ikony we wszystkich pustych stanach, szkice poza listą do uzupełnienia (2026-12-12)
+
+- **Ikony w pustych stanach:** bloki Przeglądu („Wszystko załatwione”, „Brak zamówień w tym okresie”, „Nie masz jeszcze zamówień”, „Brak bestsellerów”, „Stany magazynowe w porządku”) i pusty wykres sprzedaży dostały ikonę na szarym kafelku. Przekierowania i historia zmian stanu w Magazynie używają teraz `sv-empty-state` z ikoną i krótkim opisem zamiast gołego tekstu.
+- **Lista „do uzupełnienia”:** filtr „Tylko do uzupełnienia” w Magazynie i widżet „Niski stan” na Przeglądzie pokazują tylko warianty aktywnych produktów ze śledzonym stanem i bez sprzedaży na zamówienie (`Inventory.list`). W tabeli Magazynu szkic ma neutralną plakietkę „Szkic” zamiast czerwonego „Brak”. Test w `CatalogIT` (3/3), testy panelu 132/132, build OK.
+
 ## Panel: spokojniejszy, gęstszy wygląd i uczciwe alarmy magazynowe (2026-12-12)
 
 - **Alarmy magazynowe tylko dla towaru w sprzedaży:** „Niski stan”, „Brak w magazynie” i „Brak lub niski stan” na Przeglądzie liczą tylko warianty aktywnych produktów ze śledzonym stanem i bez sprzedaży na zamówienie. Szkic z zerowym stanem nie jest już alarmem, a na liście produktów jego stan jest szary zamiast czerwonego. Test w `CatalogIT`.

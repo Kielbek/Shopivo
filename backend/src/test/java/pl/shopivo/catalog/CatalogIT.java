@@ -135,6 +135,7 @@ class CatalogIT extends IntegrationTest {
         draft.put("status", "DRAFT");
         assertThat(owner.post(base(t) + "/products", draft).status()).isEqualTo(201);
         assertThat(owner.get(base(t) + "/products/stats").json().get("outOfStockVariants").asLong()).isEqualTo(outBefore);
+        assertThat(owner.get(base(t) + "/inventory?lowStock=true").json().get("items").size()).isEqualTo(1);
 
         // CSV export neutralises spreadsheet formulas
         owner.post(base(t) + "/products", simpleProduct("=HYPERLINK(\"http://zlo\")", "CSV-1", 100, 0));

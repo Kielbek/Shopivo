@@ -197,7 +197,9 @@ public class Inventory {
             args.add(like);
         }
         if (lowOnly) {
-            where.append(" and i.on_hand - i.reserved <= i.low_stock_threshold");
+            // "To restock" means what is on sale: drafts and untracked/backorder variants are not alerts (as in stats).
+            where.append(" and i.on_hand - i.reserved <= i.low_stock_threshold and p.status = 'ACTIVE'"
+                    + " and v.track_inventory and not v.allow_backorder");
         }
         String from = " from inventory_items i join product_variants v on v.id = i.variant_id join products p on p.id = v.product_id";
         Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
