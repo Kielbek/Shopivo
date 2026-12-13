@@ -35,40 +35,74 @@ public class StripeConnect {
 
     private final RestClient.Builder http;
     private final JsonMapper json;
-    private final String secretKey;
-    private final String webhookSecret;
+    /** Keys from the server configuration (environment); used when the platform admin has not saved any in the panel. */
+    private final Keys environmentKeys;
     private final String apiBase;
-    private final int applicationFeeBps;
     private final Clock clock;
+    private final org.springframework.beans.factory.ObjectProvider<KeySource> keySource;
+
+    /** Platform keys: the secret API key, the Connect webhook's signing secret (may be blank) and the platform fee. */
+    public record Keys(String secretKey, String webhookSecret, int applicationFeeBps) {
+        public Keys {
+            secretKey = secretKey == null ? "" : secretKey.strip();
+            webhookSecret = webhookSecret == null ? "" : webhookSecret.strip();
+            applicationFeeBps = Math.clamp(applicationFeeBps, 0, 2000);
+        }
+    }
+
+    /** Keys the platform admin saved in the panel (they replace the environment's); empty = none saved. */
+    public interface KeySource {
+        java.util.Optional<Keys> savedKeys();
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     StripeConnect(@org.springframework.beans.factory.annotation.Qualifier("paymentOperatorsHttp") RestClient.Builder http, JsonMapper json, @Value("${shopivo.stripe.secret-key:}") String secretKey,
             @Value("${shopivo.stripe.connect-webhook-secret:}") String webhookSecret,
             @Value("${shopivo.stripe.api-base:https://api.stripe.com}") String apiBase,
-            @Value("${shopivo.stripe.application-fee-bps:0}") int applicationFeeBps) {
-        this(http, json, secretKey, webhookSecret, apiBase, applicationFeeBps, Clock.systemUTC());
+            @Value("${shopivo.stripe.application-fee-bps:0}") int applicationFeeBps,
+            org.springframework.beans.factory.ObjectProvider<KeySource> keySource) {
+        this(http, json, new Keys(secretKey, webhookSecret, applicationFeeBps), apiBase, Clock.systemUTC(), keySource);
     }
 
     public StripeConnect(RestClient.Builder http, JsonMapper json, String secretKey, String webhookSecret, String apiBase,
             int applicationFeeBps, Clock clock) {
+        this(http, json, new Keys(secretKey, webhookSecret, applicationFeeBps), apiBase, clock, null);
+    }
+
+    private StripeConnect(RestClient.Builder http, JsonMapper json, Keys environmentKeys, String apiBase, Clock clock,
+            org.springframework.beans.factory.ObjectProvider<KeySource> keySource) {
         this.http = http;
         this.json = json;
-        this.secretKey = secretKey == null ? "" : secretKey.strip();
-        this.webhookSecret = webhookSecret == null ? "" : webhookSecret.strip();
+        this.environmentKeys = environmentKeys;
         this.apiBase = apiBase;
-        this.applicationFeeBps = Math.clamp(applicationFeeBps, 0, 2000);
         this.clock = clock;
+        this.keySource = keySource;
+    }
+
+    /** The keys in force: saved in the admin panel, otherwise from the server configuration. */
+    public Keys keys() {
+        KeySource source = keySource == null ? null : keySource.getIfAvailable();
+        return source == null ? environmentKeys : source.savedKeys().orElse(environmentKeys);
+    }
+
+    /** Whether keys come from the server configuration (shown in the admin panel). */
+    public boolean environmentConfigured() {
+        return !environmentKeys.secretKey().isEmpty();
     }
 
     /** The platform has a secret key and a Connect webhook secret. Without them the Stripe option is shown as unavailable. */
     public boolean configured() {
         // The webhook secret is optional: without it payments are confirmed by asking Stripe (local development).
-        return !secretKey.isEmpty();
+        return !keys().secretKey().isEmpty();
     }
 
     /** Test-mode key (sk_test_…): accounts and payments are Stripe sandbox objects. */
     public boolean testMode() {
-        return secretKey.startsWith("sk_test_") || secretKey.startsWith("rk_test_");
+        return isTestKey(keys().secretKey());
+    }
+
+    public static boolean isTestKey(String key) {
+        return key.startsWith("sk_test_") || key.startsWith("rk_test_");
     }
 
     public record AccountStatus(String id, boolean chargesEnabled, boolean payoutsEnabled, boolean detailsSubmitted,
@@ -133,7 +167,7 @@ public class StripeConnect {
         form.put("payment_intent_data[metadata][shopivo_payment_id]", r.externalId());
         if (r.customerEmail() != null && !r.customerEmail().isBlank()) form.put("customer_email", r.customerEmail());
         form.put("locale", "pl");
-        long fee = r.amountMinor() * applicationFeeBps / 10_000;
+        long fee = r.amountMinor() * keys().applicationFeeBps() / 10_000;
         if (fee > 0 && fee < r.amountMinor()) form.put("payment_intent_data[application_fee_amount]", Long.toString(fee));
         JsonNode s = post("/v1/checkout/sessions", form, accountId);
         return new Checkout(s.path("id").asString(), s.path("url").asString());
@@ -144,6 +178,7 @@ public class StripeConnect {
      * in constant time with every v1 entry, timestamp within {@value #TOLERANCE_SECONDS} s. Then parses the event.
      */
     public ConnectEvent verifyEvent(String payload, String signatureHeader) {
+        String webhookSecret = keys().webhookSecret();
         if (webhookSecret.isEmpty()) throw new InvalidNotificationException("Stripe webhook secret not configured");
         if (payload == null || signatureHeader == null) throw new InvalidNotificationException("Missing Stripe signature");
         String timestamp = null;
@@ -222,8 +257,57 @@ public class StripeConnect {
         return call(() -> client().get().uri(path).header("Stripe-Account", stripeAccount).retrieve().body(String.class));
     }
 
+    // ---- platform administration (an explicit key: checked before it is saved) -----------------------------------------
+
+    /** The platform's own Stripe account behind a key. */
+    public record PlatformAccount(String id, String name, String country) {
+    }
+
+    /** Checks a key by reading the account it belongs to (GET /v1/account). */
+    public PlatformAccount platformAccount(String secretKey) {
+        JsonNode a = call(() -> client(secretKey).get().uri("/v1/account").retrieve().body(String.class));
+        String name = a.path("settings").path("dashboard").path("display_name").asString("");
+        if (name.isBlank()) name = a.path("business_profile").path("name").asString("");
+        return new PlatformAccount(a.path("id").asString(), name.isBlank() ? null : name, a.path("country").asString(null));
+    }
+
+    /** Events the Connect webhook endpoint subscribes to. */
+    public static final List<String> CONNECT_EVENTS = List.of("checkout.session.completed", "checkout.session.async_payment_succeeded",
+            "checkout.session.async_payment_failed", "checkout.session.expired", "account.updated");
+
+    public record WebhookEndpoint(String id, String secret) {
+    }
+
+    /** Registers the platform's Connect webhook (events of connected accounts) at {@code url}; Stripe returns its secret once. */
+    public WebhookEndpoint createConnectWebhook(String secretKey, String url) {
+        Map<String, String> form = new java.util.LinkedHashMap<>();
+        form.put("url", url);
+        form.put("connect", "true");
+        form.put("api_version", API_VERSION);
+        form.put("description", "Shopivo: płatności sklepów (Stripe Connect)");
+        for (int i = 0; i < CONNECT_EVENTS.size(); i++) form.put("enabled_events[" + i + "]", CONNECT_EVENTS.get(i));
+        String body = encode(form);
+        JsonNode w = call(() -> client(secretKey).post().uri("/v1/webhook_endpoints").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(body).retrieve().body(String.class));
+        return new WebhookEndpoint(w.path("id").asString(), w.path("secret").asString(""));
+    }
+
+    /** Removes a webhook endpoint (an earlier registration); a missing one is fine. */
+    public void deleteWebhook(String secretKey, String endpointId) {
+        if (endpointId == null || !endpointId.matches("we_[A-Za-z0-9]{1,100}")) return;
+        try {
+            call(() -> client(secretKey).delete().uri("/v1/webhook_endpoints/{id}", endpointId).retrieve().body(String.class));
+        } catch (GatewayException e) {
+            // already removed in the Stripe Dashboard, or the key changed account: nothing left to clean up
+        }
+    }
+
     private RestClient client() {
-        if (secretKey.isEmpty()) throw new GatewayException("Płatności Stripe nie są skonfigurowane na platformie.");
+        return client(keys().secretKey());
+    }
+
+    private RestClient client(String secretKey) {
+        if (secretKey == null || secretKey.isEmpty()) throw new GatewayException("Płatności Stripe nie są skonfigurowane na platformie.");
         return http.clone().baseUrl(apiBase)
                 .defaultHeaders(h -> {
                     h.setBasicAuth(secretKey, "");

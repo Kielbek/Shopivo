@@ -22,6 +22,10 @@ public final class FakeStripe implements AutoCloseable {
 
     public static final String SECRET_KEY = "sk_test_shopivo_fake";
     public static final String WEBHOOK_SECRET = "whsec_shopivo_fake";
+    /** A second valid key: another platform account (acct_platform_other). */
+    public static final String OTHER_KEY = "sk_test_shopivoOther12345";
+    /** Webhook endpoints registered through the API (id → url); their secret is "whsec_" + id. */
+    public final Map<String, String> webhooks = new ConcurrentHashMap<>();
 
     public record Call(String method, String path, Map<String, String> form, String stripeAccount, String authorization, String version) {
     }
@@ -60,9 +64,27 @@ public final class FakeStripe implements AutoCloseable {
         calls.add(new Call(ex.getRequestMethod(), path, form, h.getFirst("Stripe-Account"), h.getFirst("Authorization"), h.getFirst("Stripe-Version")));
         int status = 200;
         String response;
-        if (!("Basic " + java.util.Base64.getEncoder().encodeToString((SECRET_KEY + ":").getBytes(StandardCharsets.UTF_8))).equals(h.getFirst("Authorization"))) {
+        String auth = h.getFirst("Authorization");
+        boolean main = ("Basic " + java.util.Base64.getEncoder().encodeToString((SECRET_KEY + ":").getBytes(StandardCharsets.UTF_8))).equals(auth);
+        boolean other = ("Basic " + java.util.Base64.getEncoder().encodeToString((OTHER_KEY + ":").getBytes(StandardCharsets.UTF_8))).equals(auth);
+        if (!main && !other) {
             status = 401;
             response = "{\"error\":{\"message\":\"Invalid API Key provided\"}}";
+        } else if (path.equals("/v1/account") && ex.getRequestMethod().equals("GET")) {
+            response = "{\"id\":\"" + (main ? "acct_platform_main" : "acct_platform_other") + "\",\"object\":\"account\",\"country\":\"PL\","
+                    + "\"settings\":{\"dashboard\":{\"display_name\":\"Platforma testowa\"}}}";
+        } else if (path.equals("/v1/webhook_endpoints") && ex.getRequestMethod().equals("POST")) {
+            String id = "we_test" + seq.incrementAndGet();
+            webhooks.put(id, form.get("url"));
+            response = "{\"id\":\"" + id + "\",\"object\":\"webhook_endpoint\",\"url\":\"" + form.get("url") + "\",\"secret\":\"whsec_" + id + "\"}";
+        } else if (path.startsWith("/v1/webhook_endpoints/") && ex.getRequestMethod().equals("DELETE")) {
+            String id = path.substring("/v1/webhook_endpoints/".length());
+            if (webhooks.remove(id) == null) {
+                status = 404;
+                response = "{\"error\":{\"message\":\"No such webhook endpoint\"}}";
+            } else {
+                response = "{\"id\":\"" + id + "\",\"deleted\":true}";
+            }
         } else if (path.equals("/v1/accounts") && ex.getRequestMethod().equals("POST")) {
             response = "{\"id\":\"acct_test" + seq.incrementAndGet() + "\",\"object\":\"account\",\"charges_enabled\":false}";
         } else if (path.equals("/v1/account_links")) {

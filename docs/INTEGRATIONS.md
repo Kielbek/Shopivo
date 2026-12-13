@@ -22,6 +22,14 @@ Wszystkie integracje są przetestowane na lokalnych zamiennikach API (`FakeStrip
   w panelu Stripe), opcjonalnie `shopivo.stripe.application-fee-bps`. Bez klucza karta Stripe w panelu jest nieaktywna.
   Sekret webhooka jest opcjonalny: bez niego (np. lokalnie) płatność potwierdza sprawdzenie sesji Checkout w Stripe
   (`GET /v1/checkout/sessions/{id}` na koncie sklepu, przy powrocie klienta, w koncie klienta i co 2 min).
+- **Klucze w panelu administratora** (zalecane): Panel admina → Stripe. Administrator wkleja `sk_test_…`/`sk_live_…`
+  (albo klucz ograniczony `rk_…`), serwer sprawdza go w Stripe (`GET /v1/account`), zapisuje zaszyfrowany (tabela
+  `platform_stripe_settings`, V59) i pokazuje tylko skrót. Gdy adres API jest publiczny (https, nie localhost/IP prywatne),
+  webhook Connect zakłada się sam przez `POST /v1/webhook_endpoints` (`connect=true`, zdarzenia `checkout.session.*`,
+  `account.updated`), a jego sekret jest zapisywany zaszyfrowany; stary endpoint jest usuwany. Klucze z panelu mają
+  pierwszeństwo przed zmiennymi środowiskowymi. Zmiana na inne konto Stripe lub inny tryb wymaga potwierdzenia i odłącza
+  połączone sklepy (konta połączone należą do poprzedniego konta platformy). API: `GET/PUT/DELETE /api/v1/admin/stripe-connect`,
+  `POST …/webhook` (zmiany tylko PLATFORM_ADMIN, wpis w dzienniku).
 - Przelewy24 / PayU / Tpay — bez zmian: własne konto sprzedawcy i klucze (szyfrowane, tylko do zapisu).
 
 ## Przewoźnicy — agregatory

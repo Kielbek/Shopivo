@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Stripe: klucze w panelu administratora, webhook zakładany automatycznie (2026-12-13)
+
+- Panel admina → **Stripe**: wklejenie klucza tajnego (`sk_…`/`rk_…`) i prowizji platformy. Klucz jest sprawdzany w Stripe (`GET /v1/account`), szyfrowany (V59 `platform_stripe_settings`), nigdy nie wraca do przeglądarki (tylko skrót `sk_test_…abcd`). Zmienne środowiskowe nie są już potrzebne; klucze z panelu mają pierwszeństwo.
+- Webhook Connect zakładany przez API Stripe (`POST /v1/webhook_endpoints`, `connect=true`), sekret zapisywany zaszyfrowany, poprzedni endpoint usuwany. Tylko gdy adres API jest publiczny (https, nie localhost/`.test`/IP prywatne) — lokalnie płatności potwierdza sprawdzanie sesji Checkout.
+- Zmiana na inne konto Stripe (lub test ↔ produkcja) przy połączonych sklepach: 409 `STRIPE_ACCOUNT_CHANGE`, po potwierdzeniu sklepy są odłączane. Wpisy w dzienniku zdarzeń (`platform.stripe.*`). Zmiany tylko PLATFORM_ADMIN.
+- Testy: `StripePlatformSettingsIT` 2/2 (format i odrzucenie klucza, prowizja, zapis, brak klucza w odpowiedzi, 403 dla nie-admina, `API_NOT_PUBLIC`, zmiana konta z potwierdzeniem, usunięcie i powrót do kluczy z serwera, zakładanie/usuwanie webhooka), `StripeConnectIT` 1/1, `StorePaymentsIT` 1/1, `ModularityTests` 2/2; build `platform-admin` OK, testy 3/3.
+
 ## Stripe: działa bez webhooka (sprawdzanie sesji Checkout) (2026-12-13)
 
 - `StripeConnectGateway.checkPayment`: sesja Checkout (`cs_…`, zapisana przy starcie płatności) pobierana z konta sklepu. `payment_status = paid` → opłacone, `status = expired` → nieudane. Sesja musi mieć `client_reference_id` tej próby płatności. Dalej ta sama ścieżka co webhook (kwota, waluta, idempotencja).

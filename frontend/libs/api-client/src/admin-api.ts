@@ -154,3 +154,46 @@ export class AdminLoginProvidersApi {
     return this.http.put<GoogleLoginSettings>(this.url, { enabled, clientId, clientSecret });
   }
 }
+
+/** Stripe Connect keys of the platform (admin panel). The secret key is never returned, only a short hint. */
+export interface StripePlatformSettings {
+  /** panel = saved here; environment = SHOPIVO_STRIPE_* on the server; none = not configured. */
+  source: 'panel' | 'environment' | 'none';
+  configured: boolean;
+  testMode: boolean;
+  keyHint: string | null;
+  accountId: string | null;
+  accountName: string | null;
+  /** Platform fee in basis points (100 = 1%). */
+  applicationFeeBps: number;
+  /** AUTO = registered by Sklepo through the Stripe API; ENVIRONMENT = secret from the server env; NONE = no webhook. */
+  webhook: 'AUTO' | 'ENVIRONMENT' | 'NONE';
+  webhookUrl: string | null;
+  expectedWebhookUrl: string;
+  /** Whether Stripe can reach the API address (https, public host). */
+  apiPublic: boolean;
+  connectedStores: number;
+  updatedAt: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminStripeApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = '/api/v1/admin/stripe-connect';
+
+  settings(): Observable<StripePlatformSettings> {
+    return this.http.get<StripePlatformSettings>(this.url);
+  }
+
+  save(secretKey: string, applicationFeeBps: number, confirmAccountChange: boolean): Observable<StripePlatformSettings> {
+    return this.http.put<StripePlatformSettings>(this.url, { secretKey, applicationFeeBps, confirmAccountChange });
+  }
+
+  registerWebhook(): Observable<StripePlatformSettings> {
+    return this.http.post<StripePlatformSettings>(`${this.url}/webhook`, {});
+  }
+
+  remove(): Observable<StripePlatformSettings> {
+    return this.http.delete<StripePlatformSettings>(this.url);
+  }
+}
