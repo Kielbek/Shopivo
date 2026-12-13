@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Wyszukiwarka „/” po danych sklepu; linki klient ↔ zamówienia ↔ wiadomości (2026-12-13)
+
+- Wyszukiwarka w pasku bocznym (skrót „/”) oprócz stron panelu szuka teraz w danych: zamówienia (po numerze, kliencie, e-mailu), klienci, wiadomości z formularza, produkty (nazwa/SKU) — po kilka wyników z każdej grupy, tylko gdy rola ma uprawnienie (ORDERS_READ / CUSTOMERS_READ / PRODUCTS_READ). Korzysta z wyszukiwania istniejących list (bez nowego API), z opóźnieniem 250 ms i odrzucaniem spóźnionych odpowiedzi; strzałki + Enter działają jak wcześniej. `AppShellComponent` dostał ogólne wejście `search` (dostawca wyników `SearchHit`), a lista wyników jest szersza od paska.
+- Wiadomość: „Zamówienie nr …” jest linkiem do listy zamówień z tym numerem w wyszukiwarce.
+- Karta klienta: pod podsumowaniem linki „Wszystkie zamówienia”, „Wiadomości od klienta”, „Napisz e-mail”.
+- Sprawdzone (Playwright): „1001” → Zamówienie #1001 (Anna Testowa · 164,00 zł · Nowe), „anna.testowa” → zamówienie + klient, „kubek” → produkt, „zamów” → strony panelu; Enter na kliencie otwiera jego kartę z linkami; bez błędów. Testy panelu 143/143, build OK.
+
 ## Dzwonek z prawdziwymi powiadomieniami sklepu; liczniki odświeżają się same (2026-12-13)
 
 - **Backend:** nowy moduł `activity` (tylko odczyt, bez migracji) — `GET /api/v1/tenants/{t}/activity` (`STORE_READ`). Zbiera z istniejących tabel: nowe zamówienia (status NEW, 14 dni), zwroty/reklamacje czekające na decyzję, nieudane płatności online przy nieopłaconych zamówieniach (14 dni), nieprzeczytane wiadomości z formularza kontaktowego, warianty w sprzedaży z niskim stanem (ta sama reguła co „Do uzupełnienia”). Każdy rodzaj tylko gdy rola ma uprawnienie (ORDERS_READ / CUSTOMERS_READ / PRODUCTS_READ). Maks. 30 pozycji, od najnowszych. Bez adresów i treści wiadomości poza krótkim podglądem tematu.

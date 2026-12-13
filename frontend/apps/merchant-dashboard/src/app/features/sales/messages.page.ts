@@ -138,7 +138,7 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string }> = {
               <a class="sv-link inline-flex items-center gap-1.5" [href]="'mailto:' + m.email"><svg [lucideIcon]="icons.mail" [size]="14" />{{ m.email }}</a>
               @if (m.phone) {<a class="inline-flex items-center gap-1.5 text-ink-soft hover:text-ink" [href]="'tel:' + m.phone"><svg [lucideIcon]="icons.phone" [size]="14" />{{ m.phone }}</a>}
               @if (m.orderNumber) {
-                <span class="inline-flex items-center gap-1.5 text-ink-soft"><svg [lucideIcon]="icons.orders" [size]="14" />Zamówienie nr {{ m.orderNumber }}</span>
+                <a class="inline-flex items-center gap-1.5 text-ink-soft hover:text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" [queryParams]="{ szukaj: m.orderNumber }"><svg [lucideIcon]="icons.orders" [size]="14" />Zamówienie nr {{ m.orderNumber }}</a>
               }
             </div>
 

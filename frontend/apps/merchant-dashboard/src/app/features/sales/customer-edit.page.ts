@@ -59,6 +59,11 @@ const EMPTY: Form = {
               <div class="px-5 py-4"><p class="text-[12.5px] text-ink-muted">Ostatnie zamówienie</p>
                 <p class="mt-1 text-[15px] font-medium text-ink">{{ c.lastOrderAt ? (c.lastOrderAt | svDate: 'relative') : '—' }}</p></div>
             </section>
+            <nav class="-mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]" aria-label="Powiązane">
+              <a class="inline-flex items-center gap-1.5 text-ink-soft hover:text-primary-strong" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" [queryParams]="{ szukaj: c.email }"><svg [lucideIcon]="icons.orders" [size]="14" />Wszystkie zamówienia</a>
+              <a class="inline-flex items-center gap-1.5 text-ink-soft hover:text-primary-strong" [routerLink]="['/sklep', ctx.tenantId(), 'wiadomosci']" [queryParams]="{ szukaj: c.email }"><svg [lucideIcon]="icons.inbox" [size]="14" />Wiadomości od klienta</a>
+              <a class="inline-flex items-center gap-1.5 text-ink-soft hover:text-primary-strong" [href]="'mailto:' + c.email"><svg [lucideIcon]="icons.mail" [size]="14" />Napisz e-mail</a>
+            </nav>
           }
 
           <section aria-labelledby="c-overview">

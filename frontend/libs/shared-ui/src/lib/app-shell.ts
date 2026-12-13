@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, afterNextRender, computed, inject, input, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, afterNextRender, computed, effect, inject, input, signal, untracked,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -13,6 +13,21 @@ import { IconName, icons } from './icons';
 import { ToastOutletComponent } from './toast';
 import { NavIconComponent } from './nav-icon';
 import { TooltipDirective } from './tooltip';
+
+/** A record found by the navigation search (an order, a customer…), shown under the matching panel pages. */
+export interface SearchHit {
+  label: string;
+  /** Second line (e-mail, amount, status). */
+  detail?: string;
+  icon: IconName;
+  link: readonly unknown[];
+  queryParams?: Record<string, string>;
+  /** Group shown on the right ("Zamówienie", "Klient"…). */
+  section: string;
+}
+
+/** One row of the search list: a panel page or a found record. */
+type Result = Omit<SearchHit, 'link' | 'section'> & { link: string | readonly unknown[]; section?: string };
 
 export interface NavItem {
   label: string;
@@ -117,20 +132,24 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
           [attr.aria-expanded]="showResults()" aria-controls="sv-nav-results" />
         <kbd class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-[5px] border border-nav-line px-1.5 text-[10px] font-medium text-nav-muted sm:block">/</kbd>
         @if (showResults()) {
-          <ul id="sv-nav-results" role="listbox" class="absolute left-3 right-3 top-11 z-40 max-h-80 overflow-auto rounded-[12px] border border-line bg-card p-1.5 text-ink shadow-[var(--shadow-pop)]">
-            @for (r of results(); track r.label; let i = $index) {
+          <ul id="sv-nav-results" role="listbox" class="absolute left-3 top-11 z-40 max-h-[26rem] w-[min(28rem,calc(100vw-1.5rem))] overflow-auto rounded-[12px] border border-line bg-card p-1.5 text-ink shadow-[var(--shadow-pop)]">
+            @for (r of results(); track $index; let i = $index) {
               <li role="option" [attr.aria-selected]="i === activeResult()">
                 <button type="button" (mousedown)="go(r)"
                   class="flex w-full items-center gap-3 rounded-[8px] px-2.5 py-2 text-left text-[13px]"
                   [class.bg-hover]="i === activeResult()">
-                  <svg [lucideIcon]="icons[r.icon]" [size]="16" class="text-ink-muted" />
-                  <span class="flex-1 text-ink">{{ r.label }}</span>
-                  @if (r.section) {<span class="text-[11px] text-ink-muted">{{ r.section }}</span>}
+                  <svg [lucideIcon]="icons[r.icon]" [size]="16" class="shrink-0 text-ink-muted" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-ink">{{ r.label }}</span>
+                    @if (r.detail) {<span class="block truncate text-[11.5px] text-ink-muted">{{ r.detail }}</span>}
+                  </span>
+                  @if (r.section) {<span class="shrink-0 text-[11px] text-ink-muted">{{ r.section }}</span>}
                 </button>
               </li>
             } @empty {
-              <li class="px-3 py-3 text-[13px] text-ink-muted">Brak wyników dla „{{ query() }}”.</li>
+              <li class="px-3 py-3 text-[13px] text-ink-muted">{{ searching() ? 'Szukam…' : 'Brak wyników dla „' + query() + '”.' }}</li>
             }
+            @if (searching() && results().length) {<li class="px-3 py-2 text-[11.5px] text-ink-muted" aria-live="polite">Szukam w zamówieniach, klientach i produktach…</li>}
           </ul>
         }
       </div>
@@ -255,7 +274,35 @@ export class AppShellComponent {
   private readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)),
     { initialValue: this.router.url });
 
-  protected readonly results = computed(() => {
+  /** Searches the store's records (orders by number, customers by e-mail…); results join the matching pages. */
+  readonly search = input<((q: string) => Promise<SearchHit[]>) | null>(null);
+  protected readonly hits = signal<SearchHit[]>([]);
+  protected readonly searching = signal(false);
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private searchSeq = 0;
+  private readonly runSearch = effect(() => {
+    const q = this.query().trim();
+    const fn = this.search();
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    const seq = ++this.searchSeq;
+    if (!fn || q.length < 2) {
+      untracked(() => { this.hits.set([]); this.searching.set(false); });
+      return;
+    }
+    untracked(() => this.searching.set(true));
+    this.searchTimer = setTimeout(() => {
+      fn(q).then((h) => { if (seq === this.searchSeq) this.hits.set(h); })
+        .catch(() => { if (seq === this.searchSeq) this.hits.set([]); })
+        .finally(() => { if (seq === this.searchSeq) this.searching.set(false); });
+    }, 250);
+  });
+
+  protected readonly results = computed<Result[]>(() => [
+    ...this.pages().slice(0, this.hits().length ? 4 : 8).map((p) => ({ label: p.label, icon: p.icon, link: p.link!, section: p.section ?? undefined })),
+    ...this.hits(),
+  ]);
+
+  private readonly pages = computed(() => {
     const q = normalize(this.query());
     if (!q) return [];
     return [...this.sections(), ...this.bottomSections()]
@@ -320,11 +367,9 @@ export class AppShellComponent {
     return !!item.children?.length && (this.isActive(item) || !!item.active || this.hasActiveChild(item));
   }
 
-  protected go(item: NavItem): void {
+  protected go(item: Result): void {
     this.query.set('');
-    if (item.link) {
-      void this.router.navigate(Array.isArray(item.link) ? [...item.link] : [item.link]);
-    }
+    void this.router.navigate(Array.isArray(item.link) ? [...item.link] : [item.link], { queryParams: item.queryParams });
   }
 
   protected onSearchKey(event: KeyboardEvent): void {
