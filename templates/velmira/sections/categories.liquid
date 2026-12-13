@@ -1,4 +1,4 @@
-<section class="categories" id="{{ section.settings.anchor | default: 'rituals' }}">
+<section class="categories{% if section.settings.layout == 'compact' %} categories--compact{% endif %}" id="{{ section.settings.anchor | default: 'rituals' }}">
 {%- for block in section.blocks %}
 <a class="category" href="{{ block.settings.url | link }}"{{ block | block_attrs }}>
 {%- if block.settings.image %}<img src="{{ block.settings.image | image_url: 'w1200' }}" alt="{{ block.settings.image_alt }}" loading="lazy"{{ block | edit: 'image' }}>{% endif %}
@@ -16,6 +16,7 @@
 {
   "name": "Duże kafelki kategorii",
   "settings": [
+    { "id": "layout", "type": "select", "label": "Układ", "default": "large", "options": [ { "value": "large", "label": "Dwa duże kafelki w rzędzie" }, { "value": "compact", "label": "Cztery mniejsze kafelki w rzędzie" } ] },
     { "id": "anchor", "type": "text", "label": "Kotwica (do linków w menu)", "default": "rituals", "max": 30 }
   ],
   "blocks": [

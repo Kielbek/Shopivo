@@ -3,6 +3,7 @@
 <p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
 <p{{ section | edit: 'text' }}>{{ section.settings.text }}</p>
+{%- if section.settings.button_label != blank %}<a class="pill white faq-button" href="{{ section.settings.button_url | link }}"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
 </div>
 <div>
 {%- for block in section.blocks %}
@@ -21,6 +22,8 @@
     { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Jesteśmy dla Ciebie", "max": 50 },
     { "id": "heading", "type": "text", "label": "Nagłówek", "default": "Masz pytania?", "max": 60 },
     { "id": "text", "type": "textarea", "label": "Opis", "default": "", "max": 240 },
+    { "id": "button_label", "type": "text", "label": "Tekst przycisku (puste: bez przycisku)", "default": "", "max": 40 },
+    { "id": "button_url", "type": "url", "label": "Link przycisku", "default": "" },
     { "id": "anchor", "type": "text", "label": "Kotwica (do linków w menu)", "default": "faq", "max": 30 }
   ],
   "blocks": [

@@ -1,6 +1,6 @@
 {%- assign start = section.settings.start_tab | minus: 1 -%}
 {%- if start >= section.blocks.size -%}{%- assign start = 0 -%}{%- endif -%}
-<section id="{{ section.settings.anchor | default: 'products' }}" class="section" data-product-tabs>
+<section id="{{ section.settings.anchor | default: 'products' }}" class="section{% if section.settings.layout == 'grid' %} ptabs--grid{% endif %}" data-product-tabs>
 <div class="section-intro">
 {%- if section.settings.kicker != blank %}<p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
@@ -12,10 +12,12 @@
 <button class="tab" type="button" role="tab" id="tab-{{ section.id }}-{{ forloop.index0 }}" aria-controls="panel-{{ section.id }}-{{ forloop.index0 }}" data-tab="{{ forloop.index0 }}" aria-selected="{% if forloop.index0 == start %}true{% else %}false{% endif %}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</button>
 {%- endfor %}
 </div>
+{%- unless section.settings.layout == 'grid' %}
 <div class="arrows">
 <button class="arrow" type="button" data-track-prev aria-label="Poprzedni produkt">←</button>
 <button class="arrow" type="button" data-track-next aria-label="Następny produkt">→</button>
 </div>
+{%- endunless %}
 </div>
 <div class="product-window" data-track-window>
 {%- for block in section.blocks %}
@@ -24,7 +26,7 @@
 </div>
 {%- endfor %}
 </div>
-<div class="progress" data-track-progress></div>
+{%- unless section.settings.layout == 'grid' %}<div class="progress" data-track-progress></div>{% endunless %}
 {%- if section.settings.button_label != blank %}
 <div class="text-center mt-7"><a href="{{ section.settings.button_url | link }}" class="pill"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a></div>
 {%- endif %}
@@ -39,6 +41,7 @@
     { "id": "text", "type": "textarea", "label": "Opis", "default": "", "max": 240 },
     { "id": "button_label", "type": "text", "label": "Tekst przycisku", "default": "Wszystkie kosmetyki ↗", "max": 40 },
     { "id": "button_url", "type": "url", "label": "Link przycisku", "default": "/produkty" },
+    { "id": "layout", "type": "select", "label": "Układ", "default": "carousel", "options": [ { "value": "carousel", "label": "Karuzela (przewijanie strzałkami)" }, { "value": "grid", "label": "Siatka (wszystkie produkty zakładki naraz)" } ], "info": "W siatce widać do 9 produktów naraz — liczbę ustawisz w zakładce." },
     { "id": "start_tab", "type": "number", "label": "Zakładka otwarta na starcie (numer)", "default": 1, "min": 1, "max": 5 },
     { "id": "anchor", "type": "text", "label": "Kotwica (do linków w menu)", "default": "products", "max": 30 }
   ],

@@ -1,0 +1,33 @@
+{%- comment -%} The store's newest blog posts (the engine fills section.posts). No posts or blog off: nothing is shown to customers. {%- endcomment -%}
+{%- if section.posts.size > 0 or editing %}
+<section class="section journal" id="{{ section.settings.anchor | default: 'journal' }}">
+<div class="journal-head">
+<div>
+{%- if section.settings.kicker != blank %}<p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
+<h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
+</div>
+{%- if section.settings.button_label != blank and section.posts.size > 0 %}<a class="pill white journal-all" href="/blog"{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</a>{% endif %}
+</div>
+{%- if section.posts.size > 0 %}
+<div class="journal-grid">
+{%- for post in section.posts %}{% render 'shop-post-card', post: post, heading: 'h3' %}{% endfor %}
+</div>
+{%- else %}
+<p class="journal-empty">Ta sekcja pokaże 3 najnowsze wpisy z bloga. Klienci jej nie widzą, dopóki nie opublikujesz pierwszego wpisu (Treści → Blog) albo gdy blog jest wyłączony.</p>
+{%- endif %}
+</section>
+{%- endif %}
+
+{% schema %}
+{
+  "name": "Najnowsze wpisy z bloga",
+  "blog_posts": 3,
+  "settings": [
+    { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Velmira Journal", "max": 50 },
+    { "id": "heading", "type": "text", "label": "Nagłówek", "default": "Codzienna dawka inspiracji.", "max": 80 },
+    { "id": "button_label", "type": "text", "label": "Tekst przycisku do bloga (puste: bez przycisku)", "default": "Wszystkie artykuły ↗", "max": 40,
+      "info": "Sekcja pokazuje 3 najnowsze opublikowane wpisy. Bez wpisów (albo przy wyłączonym blogu) jest ukryta." },
+    { "id": "anchor", "type": "text", "label": "Kotwica (do linków w menu)", "default": "journal", "max": 30 }
+  ]
+}
+{% endschema %}

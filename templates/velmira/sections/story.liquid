@@ -1,4 +1,4 @@
-<section class="story" id="{{ section.settings.anchor | default: 'about' }}">
+<section class="story{% if section.settings.style == 'panel' %} story--panel{% endif %}" id="{{ section.settings.anchor | default: 'about' }}">
 <div>
 <p class="kicker" style="color:var(--accent)"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
@@ -19,6 +19,7 @@
     { "id": "button_url", "type": "url", "label": "Link przycisku", "default": "/produkty" },
     { "id": "image", "type": "image", "label": "Zdjęcie", "default": "asset:story.webp" },
     { "id": "image_alt", "type": "text", "label": "Opis zdjęcia", "default": "Kolekcja kosmetyków na naturalnym kamieniu", "max": 160 },
+    { "id": "style", "type": "select", "label": "Wygląd", "default": "plain", "options": [ { "value": "plain", "label": "Tekst obok zdjęcia" }, { "value": "panel", "label": "Panel: zdjęcie po lewej na jasnym tle" } ] },
     { "id": "anchor", "type": "text", "label": "Kotwica (do linków w menu)", "default": "about", "max": 30 }
   ]
 }

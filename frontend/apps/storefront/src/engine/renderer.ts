@@ -2,7 +2,7 @@ import { richTextHtml } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
-  isBlogUrl, storeMenu, toCategory, toProduct, toProductDetail, type ApiCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
+  isBlogUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
 import { colorVars, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
@@ -48,7 +48,8 @@ export interface RenderContext {
   footer: string;
 }
 
-interface Section { id: string; type: string; settings: Record<string, unknown>; blocks: Block[]; scheduled?: string; }
+interface Section { id: string; type: string; settings: Record<string, unknown>; blocks: Block[]; scheduled?: string; posts?: TplPostCard[]; }
+type TplPostCard = ReturnType<typeof toPostCard>;
 interface Block { id: string; type: string; settings: Record<string, unknown>; }
 
 /**
@@ -236,8 +237,15 @@ export class TemplateRenderer {
       blocks.push({ id: bid, type: b.type, settings: bs });
       if (def.schema.max_blocks && blocks.length >= def.schema.max_blocks) break;
     }
+    // Newest blog posts (sections with "blog_posts" in their schema); none while the merchant has the blog off
+    let posts: TplPostCard[] | undefined;
+    const nPosts = Math.min(12, Math.max(0, Math.round(def.schema.blog_posts ?? 0)));
+    if (nPosts) {
+      jobs.push(ctx.store.blogEnabled === false ? Promise.resolve() : ctx.api.optional<{ items: ApiPostCard[] }>(`/posts?page=0&size=${nPosts}`, { items: [] })
+        .then((r) => { posts = r.items.map(toPostCard); }));
+    }
     await Promise.all(jobs);
-    return { id, type: doc.type, settings, blocks, ...(doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
+    return { id, type: doc.type, settings, blocks, ...(nPosts ? { posts: posts ?? [] } : {}), ...(doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
   }
 
   private globals(ctx: RenderContext): Record<string, unknown> {

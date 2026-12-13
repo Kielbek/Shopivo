@@ -356,6 +356,33 @@ describe('header menu', () => {
   });
 });
 
+describe('blog posts on the home page', () => {
+  const doc = { order: ['journal'], sections: { journal: { type: 'blog-posts', settings: {} } } };
+  const apiPost = (i: number) => ({ slug: `porada-${i}`, title: `Porada ${i}`, excerpt: 'Zajawka', publishedAt: '2026-12-01T10:00:00Z',
+    cover: null, category: null, authorName: null, tags: [], readingMinutes: 3 });
+  const api = (calls: string[], n: number) => ({
+    optional: async (path: string, fallback: unknown) => { calls.push(path); return path.startsWith('/posts?') ? { items: Array.from({ length: n }, (_, i) => apiPost(i + 1)) } : fallback; },
+    get: async () => [], cart: async () => null,
+  }) as unknown as StoreApi;
+
+  it('shows the newest posts, and nothing without posts or with the blog off (Velmira)', async () => {
+    const p = packages.get('VELMIRA')!;
+    const r = new TemplateRenderer(p, '/_t/x/1');
+    const html = async (n: number, extra: object = {}, calls: string[] = []) => [...(await r.renderDoc({ pkg: p, api: api(calls, n), pageType: 'index', page: {},
+      cart: toCart(null), head: '', footer: '', store: { ...store, ...extra } }, doc)).values()].join('');
+    const calls: string[] = [];
+    const three = await html(3, {}, calls);
+    expect(calls).toContain('/posts?page=0&size=3');
+    expect(three).toContain('href="/blog/porada-1"');
+    expect(three).toContain('href="/blog/porada-3"');
+    expect(await html(0)).not.toContain('journal-grid');
+    expect(three).toContain('journal-grid');
+    const off: string[] = [];
+    expect(await html(3, { blogEnabled: false }, off)).not.toContain('journal-grid');
+    expect(off.some((c) => c.startsWith('/posts'))).toBe(false);
+  });
+});
+
 describe('drops', () => {
   it('show a countdown instead of the buy form before the release, and a release badge on cards, in every template', async () => {
     const at = new Date(Date.now() + 3 * 86_400_000 + 3_600_000).toISOString();

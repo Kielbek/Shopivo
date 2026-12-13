@@ -1,4 +1,4 @@
-<div class="benefits" id="{{ section.settings.anchor | default: 'benefits' }}">
+<div class="benefits{% if section.settings.style == 'row' %} benefits--row{% endif %}" id="{{ section.settings.anchor | default: 'benefits' }}">
 {%- for block in section.blocks %}
 <div{{ block | block_attrs }}>{% render 'icon', name: block.settings.icon, px: 27 %}<strong{{ block | edit: 'title' }}>{{ block.settings.title }}</strong><small{{ block | edit: 'text' }}>{{ block.settings.text }}</small></div>
 {%- endfor %}
@@ -8,6 +8,7 @@
 {
   "name": "Korzyści",
   "settings": [
+    { "id": "style", "type": "select", "label": "Wygląd", "default": "cards", "options": [ { "value": "cards", "label": "Wyśrodkowane kafelki" }, { "value": "row", "label": "Pasek w jednej linii (pod banerem)" } ] },
     { "id": "anchor", "type": "text", "label": "Kotwica (do linków w menu)", "default": "benefits", "max": 30 }
   ],
   "blocks": [

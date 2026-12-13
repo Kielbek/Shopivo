@@ -19,7 +19,11 @@ export interface SettingSchema {
   products_per_category?: number;
 }
 export interface BlockSchema { type: string; name: string; settings: SettingSchema[]; }
-export interface SectionSchema { name: string; settings: SettingSchema[]; blocks?: BlockSchema[]; max_blocks?: number; requires?: string; }
+export interface SectionSchema {
+  name: string; settings: SettingSchema[]; blocks?: BlockSchema[]; max_blocks?: number; requires?: string;
+  /** The section shows the store's newest blog posts: how many (1–12) it gets as `section.posts`. */
+  blog_posts?: number;
+}
 export interface SectionSource { type: string; source: string; schema: SectionSchema; }
 
 export interface SectionDoc {

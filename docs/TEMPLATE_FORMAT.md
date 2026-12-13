@@ -54,6 +54,8 @@ Sklep korzysta z silnika v2, gdy kod jego szablonu (`theme.code`) odpowiada kodo
 
 `"requires"` (opcjonalnie: `promotion`, `release`, `free_shipping`) — dane z panelu, bez których sekcja nie ma sensu. Edytor pokazuje wtedy, co i gdzie ustawić; sama sekcja w trybie edycji rysuje `{% render 'shop-editor-notice', title: …, text: … %}` (widoczne tylko w edytorze), a klientom nie pokazuje nic.
 
+`"blog_posts": N` (opcjonalnie, 1–12) — sekcja dostaje `section.posts`: N najnowszych opublikowanych wpisów bloga (te same pola co `blog.posts`). Przy wyłączonym blogu lista jest pusta i silnik w ogóle nie pyta o wpisy; sekcja powinna wtedy (albo bez wpisów) nic nie pokazywać klientom — w trybie edycji może pokazać podpowiedź. Przykład: `sections/blog-posts.liquid` w Velmirze.
+
 ### Typy ustawień
 
 | Typ | Wartość zapisana | W szablonie |

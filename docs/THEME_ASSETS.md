@@ -20,6 +20,8 @@ Zdjęcia wyciągnięte z pliku projektu `velmira-sklep-premium.html` dostarczone
 - w HTML mają ok. 410 px i tak zostały, bez powiększania.
 Do przykładowych produktów i kategorii zapisano je jako JPEG (warianty `w400`, `w1200` w rozmiarze oryginału).
 
+Velmira 3.1 (2026-12-13): zdjęcia z pliku podglądu „VELMIRA Studio 7.0” (`index.html`) od właściciela projektu — produkty z marką VELMIRA (serum, żel, krem, krem SPF 50, tonik, olejek, maska, krem pod oczy), zestaw, kolekcja, kampania i dziennik; ok. 418–627 px (kampania i dziennik ok. 1450–1500 px), bez powiększania. W szablonie jako WebP (`assets/`), w backendzie jako JPEG (`p-serum`, `p-zel`, `p-krem`, `p-zestaw` podmienione; nowe `p-spf`, `p-tonik`, `p-olejek`, `p-maska`, `p-krem-oczy`, `cat-spf`). Licencja jak przy pozostałych grafikach od właściciela (grafiki generowane AI, dostarczone przez niego).
+
 ## Bawiloo (backend/src/main/resources/themes/bawiloo/)
 
 Grafiki dostarczone przez właściciela projektu razem z szablonem (paczka „bawiloo-kompletny-sklep(-premium)”, 2026-11-27):

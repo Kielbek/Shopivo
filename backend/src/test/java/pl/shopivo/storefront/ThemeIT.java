@@ -112,7 +112,7 @@ class ThemeIT extends IntegrationTest {
         var theme = owner.get(base(t) + "/theme").json();
         assertThat(theme.get("sampleProducts").has("VERA")).isFalse();
         assertThat(theme.get("sampleProducts").get("BAWILOO").size()).isEqualTo(16);
-        assertThat(theme.get("sampleProducts").get("VELMIRA").size()).isEqualTo(4);
+        assertThat(theme.get("sampleProducts").get("VELMIRA").size()).isEqualTo(9);
         assertThat(theme.get("sampleProducts").get("LULLORA").size()).isEqualTo(9);
         assertThat(theme.get("sampleProducts").get("NORDIVO").size()).isEqualTo(10);
 

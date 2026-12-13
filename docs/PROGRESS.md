@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.1.0: wygląd z podglądu „Velmira Studio 7.0” (2026-12-13)
+
+Sprzedawca przysłał „VELMIRA Studio 7.0” — jednoplikowy podgląd HTML (nie szablon do instalacji). Na jego prośbę wygląd przeniesiony do prawdziwej Velmiry, na danych sklepu i edytowalny w edytorze:
+
+- Strona główna w nowym porządku: baner → pasek korzyści w jednej linii → produkty w siatce 3×3 z zakładkami → 4 mniejsze kafelki kategorii → kampania/premiera (gdy ustawione w panelu) → kroki rytuału ze zdjęciami produktów → zestaw → dwa panele „zdjęcie + tekst” → najnowsze wpisy z bloga → FAQ. Sekcje „Potrzeby” i „Konsystencje” zdjęte z domyślnej strony (dalej dostępne w „Dodaj sekcję”).
+- Nowe warianty sekcji (ustawienia w edytorze): Korzyści — „Pasek w jednej linii”; Karuzela produktów — układ „Siatka”; Kafelki kategorii — „Cztery mniejsze”; O nas — „Panel”; FAQ — opcjonalny przycisk.
+- Nowa sekcja „Najnowsze wpisy z bloga”: prawdziwe wpisy sklepu (klucz schematu `blog_posts` obsługiwany przez silnik → `section.posts`); bez wpisów albo przy wyłączonym blogu klienci jej nie widzą, w edytorze jest podpowiedź. Żadnych przykładowych artykułów.
+- Grafiki z podglądu: produkty z marką VELMIRA zamiast LUMÉA, kolekcja, kampania, dziennik. Demo Velmiry ma 9 produktów (nowe: krem SPF 50, tonik, olejek, maska, krem pod oczy) i kategorię „Ochrona SPF”.
+- Miniatury „Dodaj sekcję” wygenerowane ponownie (`frontend/tools/section-previews.mjs`).
+
+Testy: storefront 60/60 (nowy test wpisów bloga na stronie głównej), `ThemeRegistryTest` OK, build storefront OK. Sprawdzone w przeglądarce (demo, 1440 i 390 px): strona główna, katalog, kategoria „Ochrona SPF”, produkt, wyszukiwarka, koszyk, ulubione, blog — 200, bez błędów konsoli i poziomego przewijania. `ThemeIT` (oczekuje teraz 9 produktów demo Velmiry) i `TemplateDocsIT` nieuruchomione — Testcontainers nie znajduje tu Dockera.
+
 ## Velmira 3.0.0: ulepszenia z „Velmira Studio” zamiast poprzedniej Velmiry (2026-12-13)
 
 Sprzedawca przysłał rozszerzoną Velmirę (Velmira Studio 1.0.0). Na jego decyzję zastępuje ona Velmirę: ten sam kod `VELMIRA`, wersja 3.0.0, istniejące sklepy dostają aktualizację (zasoby są cache'owane po wersji).
