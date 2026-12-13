@@ -17,6 +17,7 @@ import { SeoPanelComponent } from '../catalog/seo-panel';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
 import { PickedProduct, ProductPickerComponent } from '../promotions/product-picker';
 import { StoreContext } from '../store/store-context';
+import { BlogCategoriesComponent, CategoryChange } from './blog-categories';
 import { DevicePreviewComponent } from './device-preview';
 
 interface PostForm {
@@ -39,7 +40,8 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
 @Component({
   selector: 'sv-post-edit-page',
   imports: [FormsModule, LucideDynamicIcon, DatePipe, EditHeaderComponent, UnsavedBarComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
-    LoadingComponent, DialogComponent, TabsComponent, FieldComponent, RichTextEditorComponent, SeoPanelComponent, DevicePreviewComponent, ProductPickerComponent, SelectComponent],
+    LoadingComponent, DialogComponent, TabsComponent, FieldComponent, RichTextEditorComponent, SeoPanelComponent, DevicePreviewComponent, ProductPickerComponent, SelectComponent,
+    BlogCategoriesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'touch()', '(change)': 'touch()', '(click)': 'touch()' },
   template: `
@@ -236,6 +238,10 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
                   <sv-select inputId="p-cat" [options]="categoryOptions()" [value]="f.categoryId" [disabled]="!canWrite"
                     leadingIcon="categories" (valueChange)="categoryChange($event ?? '')" />
                 }
+                @if (canWrite && !addingCategory()) {
+                  <button type="button" class="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline" title="Zmień nazwę, kolejność albo usuń kategorie"
+                    (click)="managingCategories.set(true)">Zarządzaj kategoriami</button>
+                }
               </sv-field>
 
               <div>
@@ -323,6 +329,9 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
         <button sv-button variant="secondary" type="button" (click)="productDialog.set(false)">Zamknij</button>
       </ng-container>
     </sv-dialog>
+
+    <sv-blog-categories [open]="managingCategories()" [categories]="categories.value()" [loading]="categories.isLoading()" [canWrite]="canWrite"
+      (closed)="managingCategories.set(false)" (changed)="categoriesChanged($event)" />
   `,
 })
 export class PostEditPage implements OnInit, HasUnsavedChanges {
@@ -582,6 +591,17 @@ export class PostEditPage implements OnInit, HasUnsavedChanges {
   protected categoryOptions(): SelectOption[] {
     return [{ value: '', label: 'Bez kategorii' }, ...(this.categories.value() ?? []).map((c) => ({ value: c.id, label: c.name })),
       ...(this.canWrite ? [{ value: '__new', label: '+ Nowa kategoria…' }] : [])];
+  }
+
+  protected readonly managingCategories = signal(false);
+
+  protected categoriesChanged(e: { change: CategoryChange; id: string }): void {
+    this.categories.reload();
+    // the server has already cleared the deleted category on its posts; the form follows
+    if (e.change === 'removed' && this.f.categoryId === e.id) {
+      this.f.categoryId = '';
+      this.touch();
+    }
   }
 
   protected categoryChange(value: string): void {

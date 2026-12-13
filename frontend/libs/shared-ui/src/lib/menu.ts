@@ -1,9 +1,14 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, booleanAttribute, inject, input, signal } from '@angular/core';
+
+/** Space kept between a floating panel and the trigger or the window edge. */
+const GAP = 8;
 
 /**
  * Dropdown menu. Project the trigger content into `[menu-trigger]` and items as
  * `<a sv-menu-item>` / `<button sv-menu-item>`. Closes on outside click, Escape and item activation;
- * arrow keys move focus between items.
+ * arrow keys move focus between items. With `floating`, the panel is placed against the window (position: fixed), so a
+ * scrolling container such as a wide table does not clip it; it opens upwards when there is no room below and follows
+ * the trigger when the page scrolls.
  */
 @Component({
   selector: 'sv-menu',
@@ -16,35 +21,84 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, i
       <ng-content select="[menu-trigger]" />
     </button>
     @if (open()) {
+      <!-- a single panel: with a second default slot in another branch the items would be projected there -->
       <div role="menu" [attr.aria-label]="label()" (click)="onPanelClick($event)" (keydown)="onKey($event)"
-        class="absolute z-40 min-w-[220px] rounded-[12px] border border-line bg-card p-1.5 text-ink shadow-[var(--shadow-pop)]"
-        [class.mt-2]="side() === 'bottom'" [class.bottom-full]="side() === 'top'" [class.mb-2]="side() === 'top'"
-        [class.right-0]="align() === 'end'" [class.left-0]="align() === 'start'">
+        class="min-w-[220px] rounded-[12px] border border-line bg-card p-1.5 text-ink shadow-[var(--shadow-pop)]"
+        [class.fixed]="!!place()" [class.z-50]="!!place()" [class.absolute]="!place()" [class.z-40]="!place()"
+        [class.mt-2]="!place() && side() === 'bottom'" [class.bottom-full]="!place() && side() === 'top'"
+        [class.mb-2]="!place() && side() === 'top'" [class.right-0]="!place() && align() === 'end'"
+        [class.left-0]="!place() && align() === 'start'"
+        [style.top.px]="place()?.top" [style.bottom.px]="place()?.bottom" [style.left.px]="place()?.left" [style.right.px]="place()?.right">
         <ng-content />
       </div>
     }
   `,
 })
-export class MenuComponent {
+export class MenuComponent implements OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>);
   readonly label = input.required<string>();
   readonly align = input<'start' | 'end'>('end');
   /** Where the panel opens (`top` for menus at the foot of the navigation). */
   readonly side = input<'top' | 'bottom'>('bottom');
   readonly triggerClass = input('');
+  /** Place the panel against the window instead of inside the page flow (for menus in tables and scrolling areas). */
+  readonly floating = input(false, { transform: booleanAttribute });
   protected readonly open = signal(false);
+  protected readonly place = signal<{ top: number | null; bottom: number | null; left: number | null; right: number | null } | null>(null);
 
   toggle(): void {
-    this.open.update((v) => !v);
+    if (this.open()) this.close();
+    else this.show();
   }
 
   close(): void {
+    if (this.place()) document.removeEventListener('scroll', this.follow, true);
     this.open.set(false);
+    this.place.set(null);
+  }
+
+  private show(): void {
+    if (this.floating()) {
+      this.position();
+      document.addEventListener('scroll', this.follow, true);
+    }
+    this.open.set(true);
+  }
+
+  /** Places a floating panel next to the trigger; it opens upwards when the space below is too short. */
+  private position(): void {
+    const r = ((this.host.nativeElement as HTMLElement).querySelector('button') as HTMLElement).getBoundingClientRect();
+    // a menu of a few items is about 200 px high
+    const up = window.innerHeight - r.bottom < 220 && r.top > window.innerHeight - r.bottom;
+    this.place.set({
+      top: up ? null : r.bottom + GAP, bottom: up ? window.innerHeight - r.top + GAP : null,
+      left: this.align() === 'start' ? Math.max(GAP, r.left) : null,
+      right: this.align() === 'end' ? Math.max(GAP, window.innerWidth - r.right) : null,
+    });
+  }
+
+  /** Scrolling (the page or a container such as the table) moves the trigger: the panel follows it, and closes once
+   *  the trigger has left the window. Scrolling inside the panel itself is ignored. */
+  private readonly follow = (e: Event): void => {
+    const host = this.host.nativeElement as HTMLElement;
+    if (e.target instanceof Node && host.querySelector('[role=menu]')?.contains(e.target)) return;
+    const r = (host.querySelector('button') as HTMLElement).getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) this.close();
+    else this.position();
+  };
+
+  ngOnDestroy(): void {
+    document.removeEventListener('scroll', this.follow, true);
+  }
+
+  @HostListener('window:resize')
+  protected onResize(): void {
+    if (this.place()) this.close();
   }
 
   protected openAndFocus(event: Event): void {
     event.preventDefault();
-    this.open.set(true);
+    this.show();
     queueMicrotask(() => this.items()[0]?.focus());
   }
 

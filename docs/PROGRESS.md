@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: menu akcji w tabelach i usuwanie kategorii bloga z edytora wpisu (2026-12-13)
+
+- **Menu akcji nie jest już ucinane przez tabelę.** `sv-menu` ma tryb `floating`: panel jest ustawiany względem okna (`position: fixed`), otwiera się w górę, gdy pod przyciskiem brakuje miejsca, i podąża za przyciskiem przy przewijaniu strony lub tabeli (zamyka się, gdy przycisk zniknie z ekranu). Użyty w wierszach listy kampanii. Przy okazji naprawiony błąd: elementy menu trafiały do drugiego, ukrytego `<ng-content>` — teraz jest jeden panel.
+- **Kategorie bloga z edytora wpisu.** Okno „Kategorie bloga” wydzielone do `blog-categories.ts` (dodawanie, zmiana nazwy, kolejność, usuwanie z potwierdzeniem) i dostępne z listy wpisów oraz pod polem „Kategoria” w edytorze wpisu („Zarządzaj kategoriami”). Usunięcie kategorii wybranej we wpisie czyści pole w formularzu (serwer i tak ustawia `NULL`). Strzałki kolejności zamienione na góra/dół.
+- Sprawdzone: testy panelu 142/142 ✔; w przeglądarce (Playwright) menu ostatniego wiersza na 1440 px i 390 px mieści się w oknie, kontener tabeli nie przewija się w pionie; dodanie i usunięcie kategorii z edytora wpisu — `DELETE 204`, kategoria znika z listy.
+
 ## Kampanie e-mail: odbiorcy, wyniki, formatowanie, szablony, kopie (2026-12-13)
 
 - **Grupy odbiorców (V56):** wszyscy potwierdzeni subskrybenci, klienci (co najmniej jedno nieanulowane zamówienie z tego samego adresu e-mail), osoby bez zamówień, kupujący z wybranej kategorii (z podkategoriami). Liczba odbiorców grupy na żywo (`GET /newsletter/campaigns/audience`), walidacja `INVALID_AUDIENCE`, przy wysyłce komunikat `NO_SUBSCRIBERS` dla pustej grupy. Indeks `orders (tenant_id, lower(email), created_at)`.

@@ -101,7 +101,7 @@ const TAB_STATUSES: Record<Tab, CampaignStatus[] | null> = {
                       @if (c.status === 'SCHEDULED' && c.scheduledAt) {<span class="text-ink-soft">wyślemy {{ c.scheduledAt | svDate }}</span>}
                       @else {{{ (c.sentAt ?? c.sendingAt ?? c.updatedAt) | svDate }}}</td>
                     <td class="px-2 py-3 text-right" (click)="$event.stopPropagation()">
-                      <sv-menu [label]="'Akcje: ' + c.subject" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
+                      <sv-menu floating [label]="'Akcje: ' + c.subject" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                         <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
                         <button sv-menu-item type="button" (click)="duplicate(c)"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
                         @if (c.status !== 'SENDING') {

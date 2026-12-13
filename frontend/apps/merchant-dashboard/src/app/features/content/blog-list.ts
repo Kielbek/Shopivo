@@ -4,27 +4,23 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi } from '@shopivo/api-client';
-import { BlogCategory, ContentStatus, ContentSummary } from '@shopivo/shared-models';
+import { ContentStatus, ContentSummary } from '@shopivo/shared-models';
 import {
-  AlertComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent, PagerComponent,
+  AlertComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PagerComponent,
   SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { BlogCategoriesComponent, CategoryChange, postsLabel } from './blog-categories';
 
 type StatusFilter = 'all' | ContentStatus;
 
-/** 1 wpis, 2–4 wpisy, 5+ wpisów (12–14 wpisów). */
-function postsLabel(n: number): string {
-  const tens = n % 100, ones = n % 10;
-  return `${n} ${n === 1 ? 'wpis' : ones >= 2 && ones <= 4 && (tens < 12 || tens > 14) ? 'wpisy' : 'wpisów'}`;
-}
 
 /** Blog posts: status tabs with counts, search, category filter, covers and dates; categories managed in a dialog. */
 @Component({
   selector: 'sv-blog-list',
   imports: [FormsModule, RouterLink, DatePipe, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, LoadingComponent, EmptyStateComponent,
-    TabsComponent, PagerComponent, DialogComponent, SelectComponent],
+    TabsComponent, PagerComponent, SelectComponent, BlogCategoriesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-card class="mt-6">
@@ -118,48 +114,8 @@ function postsLabel(n: number): string {
       }
     </sv-card>
 
-    <sv-dialog heading="Kategorie bloga" [open]="manage()" [width]="560" (closed)="closeManage()">
-      <p class="text-[13px] text-ink-soft">Kategorie porządkują wpisy — klienci filtrują po nich listę na blogu. Pokazujemy tylko te, w których są opublikowane wpisy.</p>
-      @if (categoryError(); as e) {<sv-alert tone="error" class="mt-3">{{ e }}</sv-alert>}
-      @if (categories.value()?.length) {
-        <ul class="mt-4 divide-y divide-line rounded-[10px] border border-line">
-          @for (c of categories.value()!; track c.id; let i = $index, last = $last) {
-            <li class="flex items-center gap-2 px-3 py-2">
-              @if (editing() === c.id) {
-                <label class="sr-only" [for]="'cat-' + c.id">Nazwa kategorii</label>
-                <input [id]="'cat-' + c.id" class="sv-input !h-8 flex-1" maxlength="60" [(ngModel)]="editName" (keydown.enter)="rename(c)" (keydown.escape)="editing.set(null)" />
-                <button sv-button size="sm" [loading]="busy()" (click)="rename(c)">Zapisz</button>
-                <button sv-button size="sm" variant="ghost" (click)="editing.set(null)">Anuluj</button>
-              } @else if (deleting() === c.id) {
-                <span class="min-w-0 flex-1 text-[13px] text-ink">Usunąć „{{ c.name }}”?@if (c.posts) { <span class="text-ink-muted">Wpisy ({{ c.posts }}) zostaną bez kategorii.</span>}</span>
-                <button sv-button size="sm" variant="danger" [loading]="busy()" (click)="removeCategory(c)">Usuń</button>
-                <button sv-button size="sm" variant="ghost" (click)="deleting.set(null)">Anuluj</button>
-              } @else {
-                <span class="min-w-0 flex-1 truncate text-[13.5px] text-ink">{{ c.name }} <span class="text-[12px] text-ink-muted">· {{ c.posts }} {{ c.posts === 1 ? 'wpis' : 'wpisów' }}</span></span>
-                @if (canWrite) {
-                  <button sv-button size="icon" variant="ghost" [disabled]="i === 0 || busy()" [attr.aria-label]="'Przesuń wyżej: ' + c.name" (click)="move(i, -1)"><svg [lucideIcon]="icons.arrowUp" /></button>
-                  <button sv-button size="icon" variant="ghost" [disabled]="last || busy()" [attr.aria-label]="'Przesuń niżej: ' + c.name" (click)="move(i, 1)"><svg [lucideIcon]="icons.arrowDown" /></button>
-                  <button sv-button size="icon" variant="ghost" [attr.aria-label]="'Zmień nazwę: ' + c.name" (click)="startEdit(c)"><svg [lucideIcon]="icons.pencil" /></button>
-                  <button sv-button size="icon" variant="ghost" class="!text-danger-ink" [attr.aria-label]="'Usuń: ' + c.name" (click)="deleting.set(c.id)"><svg [lucideIcon]="icons.trash" /></button>
-                }
-              }
-            </li>
-            }
-        </ul>
-      } @else if (!categories.isLoading()) {
-        <p class="mt-4 rounded-[10px] bg-canvas px-4 py-5 text-center text-[13px] text-ink-muted">Nie masz jeszcze kategorii. Dodaj pierwszą, np. „Poradniki” albo „Nowości”.</p>
-      }
-      @if (canWrite) {
-        <form class="mt-4 flex gap-2" (ngSubmit)="addCategory()">
-          <label class="sr-only" for="cat-new">Nowa kategoria</label>
-          <input id="cat-new" name="newCategory" class="sv-input flex-1" maxlength="60" placeholder="Nazwa nowej kategorii" [(ngModel)]="newName" />
-          <button sv-button type="submit" variant="secondary" [loading]="busy() && !editing() && !deleting()" [disabled]="!newName.trim()"><svg [lucideIcon]="icons.plus" />Dodaj</button>
-        </form>
-      }
-      <ng-container dialog-actions>
-        <button sv-button type="button" (click)="closeManage()">Gotowe</button>
-      </ng-container>
-    </sv-dialog>
+    <sv-blog-categories [open]="manage()" [categories]="categories.value()" [loading]="categories.isLoading()" [canWrite]="canWrite"
+      (closed)="manage.set(false)" (changed)="categoriesChanged($event.change)" />
   `,
 })
 export class BlogListComponent {
@@ -270,72 +226,10 @@ export class BlogListComponent {
   // ------------------------------------------------------------------------------------------------ categories
 
   protected readonly manage = signal(false);
-  protected readonly editing = signal<string | null>(null);
-  protected readonly deleting = signal<string | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly categoryError = signal<string | null>(null);
-  protected newName = '';
-  protected editName = '';
 
-  protected closeManage(): void {
-    this.manage.set(false);
-    this.editing.set(null);
-    this.deleting.set(null);
-    this.categoryError.set(null);
-  }
-
-  protected startEdit(c: BlogCategory): void {
-    this.deleting.set(null);
-    this.editName = c.name;
-    this.editing.set(c.id);
-  }
-
-  private async run(action: () => Promise<unknown>, done: string): Promise<boolean> {
-    this.categoryError.set(null);
-    this.busy.set(true);
-    try {
-      await action();
-      this.categories.reload();
-      this.toast.success(done);
-      return true;
-    } catch (e) {
-      this.categoryError.set(ApiError.from(e).message);
-      return false;
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  protected async addCategory(): Promise<void> {
-    const name = this.newName.trim();
-    if (!name) return;
-    if (await this.run(() => firstValueFrom(this.api.createBlogCategory(this.ctx.tenantId(), name)), 'Dodano kategorię.')) this.newName = '';
-  }
-
-  protected async rename(c: BlogCategory): Promise<void> {
-    const name = this.editName.trim();
-    if (!name || name === c.name) {
-      this.editing.set(null);
-      return;
-    }
-    if (await this.run(() => firstValueFrom(this.api.renameBlogCategory(this.ctx.tenantId(), c.id, name)), 'Zmieniono nazwę.')) {
-      this.editing.set(null);
-      this.posts.reload();
-    }
-  }
-
-  protected async removeCategory(c: BlogCategory): Promise<void> {
-    if (await this.run(() => firstValueFrom(this.api.deleteBlogCategory(this.ctx.tenantId(), c.id)), 'Usunięto kategorię.')) {
-      this.deleting.set(null);
-      this.posts.reload();
-    }
-  }
-
-  protected async move(i: number, by: number): Promise<void> {
-    const ids = (this.categories.value() ?? []).map((c) => c.id);
-    const j = i + by;
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    await this.run(() => firstValueFrom(this.api.reorderBlogCategories(this.ctx.tenantId(), ids)), 'Zmieniono kolejność.');
+  protected categoriesChanged(change: CategoryChange): void {
+    this.categories.reload();
+    // post rows show the category name
+    if (change === 'renamed' || change === 'removed') this.posts.reload();
   }
 }
