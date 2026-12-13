@@ -104,6 +104,18 @@ class FakeGateway implements PaymentGateway {
                 node.path("amount").asLong(), node.path("currency").asString(), "fake:" + paymentId + ":" + status);
     }
 
+    /** Payments "made on the operator's side" whose notification never arrived (tests: {@code FakeGatewayAccess}). */
+    static final java.util.Map<String, long[]> PAID_AT_OPERATOR = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @Override
+    public java.util.Optional<PaymentNotification> checkPayment(GatewayContext ctx, String externalId, String providerPaymentId) {
+        ctx.require("secret");
+        long[] paid = PAID_AT_OPERATOR.get(externalId);
+        if (paid == null) return java.util.Optional.empty();
+        return java.util.Optional.of(new PaymentNotification(externalId, providerPaymentId, PaymentStatus.PAID, paid[0], "PLN",
+                "fake:" + providerPaymentId + ":PAID:" + paid[0]));
+    }
+
     @Override
     public NotificationAck acknowledgement() {
         return NotificationAck.EMPTY;

@@ -145,6 +145,38 @@ class TpayGateway implements PaymentGateway {
     }
 
     @Override
+    public java.util.Optional<PaymentNotification> checkPayment(GatewayContext ctx, String externalId, String providerPaymentId) {
+        if (providerPaymentId == null || !providerPaymentId.matches("[A-Za-z0-9_-]{1,64}")) return java.util.Optional.empty();
+        JsonNode t;
+        try {
+            // providerPaymentId is the transaction title (TR-…), the same id Tpay sends as tr_id in notifications
+            t = http.clone().baseUrl(base(ctx)).build().get().uri("/transactions/{id}", providerPaymentId)
+                    .headers(h -> h.setBearerAuth(accessToken(ctx))).retrieve().body(JsonNode.class);
+        } catch (RestClientException e) {
+            throw new GatewayException("Nie udało się sprawdzić płatności w Tpay.");
+        }
+        if (t == null) return java.util.Optional.empty();
+        String hidden = t.path("hiddenDescription").asString("");
+        if (!hidden.isEmpty() && !hidden.equals(externalId)) return java.util.Optional.empty(); // not our payment
+        String status = t.path("status").asString("").toLowerCase(java.util.Locale.ROOT);
+        PaymentStatus mapped = switch (status) {
+            case "correct", "paid", "success" -> PaymentStatus.PAID;
+            case "declined", "expired", "canceled", "cancelled" -> PaymentStatus.FAILED;
+            default -> PaymentStatus.PENDING;
+        };
+        long amount;
+        try {
+            amount = new BigDecimal(t.path("amount").asString("0")).movePointRight(2).longValueExact();
+        } catch (ArithmeticException | NumberFormatException e) {
+            throw new GatewayException("Tpay zwrócił nieprawidłową kwotę.");
+        }
+        // Same event key as the notification for a paid transaction, so both are recorded once.
+        String key = "tpay:" + providerPaymentId + ":" + (mapped == PaymentStatus.PAID ? "TRUE" : status);
+        return java.util.Optional.of(new PaymentNotification(externalId, providerPaymentId, mapped, amount,
+                t.path("currency").asString("PLN"), key));
+    }
+
+    @Override
     public NotificationAck acknowledgement() {
         return new NotificationAck("TRUE", "text/plain");
     }

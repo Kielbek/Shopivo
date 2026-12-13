@@ -1,5 +1,6 @@
 package pl.shopivo.storepayments;
 
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +50,68 @@ public class StorePaymentNotifications {
             tx.executeWithoutResult(s -> apply(tenantId, providerId, active.gateway().descriptor().name(), n));
             return active.gateway().acknowledgement();
         });
+    }
+
+    record Pending(UUID id, String providerId, String providerPaymentId) {
+    }
+
+    private final java.util.Map<UUID, java.time.Instant> lastChecks = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Asks the operator about the order's unfinished online payments (current store). Used when the customer comes back
+     * from the operator and by the periodic check: without it an order stays unpaid whenever the operator's notification
+     * cannot reach us (local or sandbox environment, a lost webhook). The answer goes through the same checks as a
+     * notification (amount, currency, once per event). Never throws: a failed check leaves the order as it was.
+     */
+    public void reconcile(UUID orderId) {
+        UUID tenant = TenantContext.requireTenantId();
+        // At most one check of an order every few seconds (pages that refresh, several tabs).
+        java.time.Instant now = java.time.Instant.now();
+        java.time.Instant last = lastChecks.put(orderId, now);
+        if (last != null && last.isAfter(now.minusSeconds(5))) return;
+        if (lastChecks.size() > 10_000) lastChecks.clear();
+        List<Pending> pending = tx.execute(s -> jdbc.query("""
+                select id, provider_id, provider_payment_id from order_payments
+                where tenant_id = ? and order_id = ? and status = 'PENDING' and created_at > now() - interval '3 days'
+                order by created_at desc limit 3
+                """, (rs, i) -> new Pending(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), tenant, orderId));
+        if (pending == null || pending.isEmpty()) return;
+        var active = tx.execute(s -> providers.active()).orElse(null);
+        if (active == null) return;
+        for (Pending p : pending) {
+            if (!p.providerId().equals(active.gateway().id())) continue;
+            try {
+                // The operator call stays outside the database transaction.
+                var n = active.gateway().checkPayment(active.context(), p.id().toString(), p.providerPaymentId());
+                if (n.isPresent() && n.get().status() != PaymentStatus.PENDING) {
+                    tx.executeWithoutResult(s -> apply(tenant, p.providerId(), active.gateway().descriptor().name(), n.get()));
+                }
+            } catch (RuntimeException e) {
+                log.warn("Checking payment {} with {} failed: {}", p.id(), p.providerId(), e.getMessage());
+            }
+        }
+    }
+
+    /** Periodic check of recent unfinished payments of all stores (a few minutes after the customer left for the operator). */
+    @org.springframework.scheduling.annotation.Scheduled(cron = "${shopivo.store-payments.check-cron:30 */2 * * * *}")
+    @net.javacrumbs.shedlock.spring.annotation.SchedulerLock(name = "storePayments.check", lockAtMostFor = "PT5M")
+    public void reconcileRecent() {
+        record Due(UUID tenantId, UUID orderId) {
+        }
+        List<Due> due = TenantContext.callAsSystem(() -> tx.execute(s -> jdbc.query("""
+                select distinct p.tenant_id, p.order_id from order_payments p join orders o on o.id = p.order_id and o.tenant_id = p.tenant_id
+                where p.status = 'PENDING' and p.provider_payment_id is not null and o.payment_status = 'UNPAID'
+                  and p.created_at between now() - interval '6 hours' and now() - interval '1 minute'
+                limit 200
+                """, (rs, i) -> new Due(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)))));
+        if (due == null) return;
+        for (Due d : due) {
+            try {
+                TenantContext.runInTenant(d.tenantId(), () -> reconcile(d.orderId()));
+            } catch (RuntimeException e) {
+                log.warn("Periodic payment check of order {} failed: {}", d.orderId(), e.getMessage());
+            }
+        }
     }
 
     private void apply(UUID tenant, String providerId, String operatorName, PaymentNotification n) {

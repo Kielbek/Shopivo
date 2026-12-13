@@ -33,6 +33,15 @@ public interface PaymentGateway {
 
     NotificationAck acknowledgement();
 
+    /**
+     * Asks the operator for the current state of a payment (when its notification did not arrive: a local or sandbox
+     * environment the operator cannot reach, a lost webhook). Empty when the operator has no such query here. Operators
+     * that require it (Przelewy24) are confirmed here too, exactly like on a notification. Throws {@link GatewayException}.
+     */
+    default java.util.Optional<PaymentNotification> checkPayment(GatewayContext context, String externalId, String providerPaymentId) {
+        return java.util.Optional.empty();
+    }
+
     /** Checks credentials against the operator API. Throws {@link GatewayException} with a readable reason. */
     void testConnection(GatewayContext context);
 

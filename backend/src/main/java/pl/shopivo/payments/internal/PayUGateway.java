@@ -150,6 +150,25 @@ class PayUGateway implements PaymentGateway {
         } catch (RuntimeException e) {
             throw new InvalidNotificationException("Malformed PayU notification");
         }
+        return toNotification(order);
+    }
+
+    @Override
+    public java.util.Optional<PaymentNotification> checkPayment(GatewayContext ctx, String externalId, String providerPaymentId) {
+        if (providerPaymentId == null || !providerPaymentId.matches("[A-Za-z0-9]{1,64}")) return java.util.Optional.empty();
+        JsonNode order;
+        try {
+            order = http.clone().baseUrl(base(ctx)).build().get().uri("/api/v2_1/orders/{id}", providerPaymentId)
+                    .headers(h -> h.setBearerAuth(accessToken(ctx))).retrieve().body(JsonNode.class).path("orders").path(0);
+        } catch (RestClientException | NullPointerException e) {
+            throw new GatewayException("Nie udało się sprawdzić płatności w PayU.");
+        }
+        // Only the payment we registered (extOrderId is our attempt id).
+        if (!externalId.equals(order.path("extOrderId").asString(""))) return java.util.Optional.empty();
+        return java.util.Optional.of(toNotification(order));
+    }
+
+    private static PaymentNotification toNotification(JsonNode order) {
         String status = order.path("status").asString("");
         PaymentStatus mapped = switch (status) {
             case "COMPLETED" -> PaymentStatus.PAID;

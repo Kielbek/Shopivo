@@ -34,9 +34,12 @@ class StoreOnlinePayments implements OnlinePayments {
     private final Stores stores;
     private final ShopivoProperties properties;
     private final String urlTemplate;
+    private final org.springframework.beans.factory.ObjectProvider<StorePaymentNotifications> notifications;
 
     StoreOnlinePayments(StorePaymentProviders providers, JdbcTemplate jdbc, TransactionTemplate tx, Stores stores,
-            ShopivoProperties properties, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            ShopivoProperties properties, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate,
+            org.springframework.beans.factory.ObjectProvider<StorePaymentNotifications> notifications) {
+        this.notifications = notifications;
         this.providers = providers;
         this.jdbc = jdbc;
         this.tx = tx;
@@ -87,6 +90,13 @@ class StoreOnlinePayments implements OnlinePayments {
         tx.executeWithoutResult(s -> jdbc.update("update order_payments set provider_payment_id = ? where id = ? and tenant_id = ?",
                 truncate(link.providerPaymentId(), 200), paymentId, tenant));
         return url;
+    }
+
+    @Override
+    public void refresh(OrderView order) {
+        if (order.paymentMethod() != pl.shopivo.orders.OrderModel.PaymentMethod.ONLINE
+                || order.paymentStatus() != pl.shopivo.orders.OrderModel.PaymentStatus.UNPAID) return;
+        notifications.getObject().reconcile(order.id());
     }
 
     private static String truncate(String s, int max) {

@@ -22,6 +22,22 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Płatności online: sprawdzanie statusu u operatora, gdy powiadomienie nie dociera (2026-12-13)
+
+Problem: w środowisku testowym (sandbox PayU/Tpay/Przelewy24) zamówienie po opłaceniu zostawało „nieopłacone”. Status zmieniał się tylko po powiadomieniu (webhook) operatora na `publicApiUrl`; lokalnie to `http://localhost:8080`, do którego sandbox nie ma dostępu.
+
+Zmiany:
+- `PaymentGateway.checkPayment(...)` – aktywne zapytanie o status płatności u operatora:
+  - PayU: `GET /api/v2_1/orders/{id}`, sprawdzany `extOrderId` (musi być naszą próbą płatności); klucz zdarzenia jak w webhooku.
+  - Tpay: `GET /transactions/{title}` (status correct/paid → opłacone). **Nie zweryfikowane na prawdziwym API Tpay** – założenie na podstawie dokumentacji.
+  - Przelewy24: `GET /api/v1/transaction/by/sessionId/{id}`; dla statusu 1 wykonywana weryfikacja (`PUT /transaction/verify`), bez niej P24 nie rozlicza płatności.
+  - Stripe: bez zmian (tylko webhook).
+- `StorePaymentNotifications.reconcile(orderId)` – dla oczekujących prób płatności (ostatnie 3 dni) pyta operatora i stosuje wynik tą samą ścieżką co webhook (kontrola kwoty i waluty, deduplikacja w `store_payment_events`, idempotentne `markPaidOnline`). Ograniczenie: najwyżej raz na 5 s na zamówienie.
+- Kiedy sprawdzamy: strona powrotu z płatności (`GET /orders/status`), lista zamówień w koncie klienta (do 5 ostatnich nieopłaconych) i szczegóły zamówienia, oraz zadanie co 2 min (`shopivo.store-payments.check-cron`, ShedLock) dla prób z ostatnich 6 h.
+- Na produkcji podstawą nadal jest webhook na publiczny adres API; sprawdzanie jest zabezpieczeniem.
+
+Testy: `PaymentGatewaysTest` 14/14 (5 nowych), `ModularityTests` 2/2, `StorePaymentsIT` 1/1 (nowy scenariusz: zła kwota u operatora nie opłaca, poprawna opłaca), `RefundsIT` 1/1, `AccountsIT` 5/5, `OrdersIT` 5/5.
+
 ## Velmira 3.7.0: zamówienia w koncie klienta ze zdjęciami produktów (2026-12-13)
 
 - Backend: `GET /api/v1/storefront/account/orders` i `/orders/{number}` zwracają przy pozycji `imageUrl` (główne zdjęcie produktu w w400). Bierze się ono z istniejącego `Orders.items()`, które już dołączało zdjęcia dla panelu, więc nie ma nowego zapytania ani migracji. `AccountsIT` sprawdza obecność pola.

@@ -138,6 +138,12 @@ class Przelewy24Gateway implements PaymentGateway {
             throw new InvalidNotificationException("Invalid Przelewy24 signature");
         }
         // Mandatory confirmation — without it the payment is not settled by Przelewy24.
+        verify(ctx, merchantId, posId, sessionId, orderId, amount, currency);
+        return new PaymentNotification(sessionId, String.valueOf(orderId), PaymentStatus.PAID, amount, currency,
+                "p24:" + orderId + ":PAID");
+    }
+
+    private void verify(GatewayContext ctx, long merchantId, long posId, String sessionId, long orderId, long amount, String currency) {
         Map<String, Object> verify = new java.util.LinkedHashMap<>();
         verify.put("merchantId", merchantId);
         verify.put("posId", posId);
@@ -145,7 +151,7 @@ class Przelewy24Gateway implements PaymentGateway {
         verify.put("amount", amount);
         verify.put("currency", currency);
         verify.put("orderId", orderId);
-        verify.put("sign", verifySign(sessionId, orderId, amount, currency, crc));
+        verify.put("sign", verifySign(sessionId, orderId, amount, currency, ctx.require("crc")));
         try {
             JsonNode response = client(ctx).put().uri("/api/v1/transaction/verify")
                     .contentType(MediaType.APPLICATION_JSON).body(verify).retrieve().body(JsonNode.class);
@@ -155,8 +161,28 @@ class Przelewy24Gateway implements PaymentGateway {
         } catch (RestClientException e) {
             throw new GatewayException("Nie udało się potwierdzić transakcji w Przelewy24.");
         }
-        return new PaymentNotification(sessionId, String.valueOf(orderId), PaymentStatus.PAID, amount, currency,
-                "p24:" + orderId + ":PAID");
+    }
+
+    /** By our session id: 0 no payment, 1 paid but not confirmed yet (we confirm it now), 2 confirmed, 3 returned. */
+    @Override
+    public java.util.Optional<PaymentNotification> checkPayment(GatewayContext ctx, String externalId, String providerPaymentId) {
+        JsonNode data;
+        try {
+            data = client(ctx).get().uri("/api/v1/transaction/by/sessionId/{id}", externalId).retrieve().body(JsonNode.class).path("data");
+        } catch (RestClientException | NullPointerException e) {
+            throw new GatewayException("Nie udało się sprawdzić płatności w Przelewy24.");
+        }
+        if (!externalId.equals(data.path("sessionId").asString(""))) return java.util.Optional.empty();
+        int status = data.path("status").asInt(0);
+        if (status != 1 && status != 2) return java.util.Optional.empty();
+        long orderId = data.path("orderId").asLong();
+        long amount = data.path("amount").asLong();
+        String currency = data.path("currency").asString("PLN");
+        if (status == 1) {
+            verify(ctx, Long.parseLong(ctx.require("merchantId")), Long.parseLong(posId(ctx)), externalId, orderId, amount, currency);
+        }
+        return java.util.Optional.of(new PaymentNotification(externalId, String.valueOf(orderId), PaymentStatus.PAID, amount, currency,
+                "p24:" + orderId + ":PAID"));
     }
 
     @Override

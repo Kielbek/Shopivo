@@ -9,4 +9,9 @@ public final class FakeGatewayAccess {
     public static String sign(String body, String secret) {
         return FakeGateway.sign(body, secret);
     }
+
+    /** The customer paid at the simulated operator, but its notification never reached us. */
+    public static void payAtOperator(String externalId, long amountMinor) {
+        FakeGateway.PAID_AT_OPERATOR.put(externalId, new long[] {amountMinor});
+    }
 }

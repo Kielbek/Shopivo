@@ -203,7 +203,13 @@ class StorefrontCheckoutController {
 
     @GetMapping("/orders/status")
     OrderConfirmation order(HttpServletRequest request, @RequestHeader("X-Order-Token") String token) {
-        return inTenant(storefront.resolvePublished(request), () -> orders.confirmation(token));
+        UUID tenant = storefront.resolvePublished(request);
+        // Back from the operator: if its notification has not arrived (yet), ask the operator directly.
+        TenantContext.runInTenant(tenant, () -> {
+            OrderModel.OrderView o = tx.execute(s -> orders.byToken(token));
+            online.forEach(p -> p.refresh(o));
+        });
+        return inTenant(tenant, () -> orders.confirmation(token));
     }
 
     private <T> T inTenant(UUID tenant, java.util.function.Supplier<T> action) {

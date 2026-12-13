@@ -321,6 +321,13 @@ class StorefrontAccountController {
     ResponseEntity<List<CustomerOrder>> orders(HttpServletRequest request) {
         UUID tenant = guard(request);
         UUID id = signedIn(tenant, request).id();
+        // Unpaid online orders: ask the operator first, in case its notification did not reach us.
+        List<OrderView> unpaid = run(tenant, () -> accounts.orders(id)).stream()
+                .filter(o -> o.paymentMethod() == pl.shopivo.orders.OrderModel.PaymentMethod.ONLINE
+                        && o.paymentStatus() == pl.shopivo.orders.OrderModel.PaymentStatus.UNPAID
+                        && o.createdAt().isAfter(Instant.now().minus(Duration.ofDays(3))))
+                .limit(5).toList();
+        if (!unpaid.isEmpty()) TenantContext.runInTenant(tenant, () -> unpaid.forEach(o -> online.forEach(p -> p.refresh(o))));
         return noStore(run(tenant, () -> accounts.orders(id).stream().map(CustomerOrder::of).toList()));
     }
 
@@ -328,6 +335,8 @@ class StorefrontAccountController {
     ResponseEntity<CustomerOrder> order(HttpServletRequest request, @PathVariable long number) {
         UUID tenant = guard(request);
         UUID id = signedIn(tenant, request).id();
+        OrderView o = run(tenant, () -> accounts.order(id, number));
+        TenantContext.runInTenant(tenant, () -> online.forEach(p -> p.refresh(o)));
         return noStore(run(tenant, () -> CustomerOrder.of(accounts.order(id, number))));
     }
 

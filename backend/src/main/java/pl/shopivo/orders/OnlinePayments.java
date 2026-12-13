@@ -19,4 +19,11 @@ public interface OnlinePayments {
 
     /** Registers a payment of the (unpaid) order with the operator and returns the page the customer is sent to. */
     String start(OrderView order, String customerIp);
+
+    /**
+     * Asks the operator whether an unpaid online order has been paid meanwhile (its notification may not have arrived)
+     * and records the payment if so. Safe to call often; never throws.
+     */
+    default void refresh(OrderView order) {
+    }
 }

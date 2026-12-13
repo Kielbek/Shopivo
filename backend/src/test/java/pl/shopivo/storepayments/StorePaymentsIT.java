@@ -167,6 +167,21 @@ class StorePaymentsIT extends IntegrationTest {
         assertThat(canceled.get("paymentStatus").asString()).isEqualTo("UNPAID");
         assertThat(canceled.get("events").toString()).contains("po anulowaniu");
 
+        // No notification at all (an operator that cannot reach a local or sandbox API): coming back to the store asks the
+        // operator; a wrong amount is still refused, the right one marks the order paid
+        Res third = order(s, "ONLINE");
+        String token3 = third.json().get("orderToken").asString();
+        long number3 = third.json().get("number").asLong();
+        sf("POST", s.host(), "/orders/pay", Map.of("X-Order-Token", token3), null);
+        assertThat(sf("GET", s.host(), "/orders/status", Map.of("X-Order-Token", token3), null).json().get("paymentStatus").asString()).isEqualTo("UNPAID");
+        pl.shopivo.payments.internal.FakeGatewayAccess.payAtOperator(attemptId(s.tenant(), number3), 100);
+        Thread.sleep(5100); // checks of one order are spaced out
+        assertThat(sf("GET", s.host(), "/orders/status", Map.of("X-Order-Token", token3), null).json().get("paymentStatus").asString()).isEqualTo("UNPAID");
+        pl.shopivo.payments.internal.FakeGatewayAccess.payAtOperator(attemptId(s.tenant(), number3), 13845);
+        Thread.sleep(5100);
+        assertThat(sf("GET", s.host(), "/orders/status", Map.of("X-Order-Token", token3), null).json().get("paymentStatus").asString()).isEqualTo("PAID");
+        assertThat(orderByNumber(s, number3).get("events").toString()).contains("Opłacono online");
+
         // Isolation: another store cannot see the configuration, and a notification addressed to it is rejected
         ApiClient other = registeredUser(uniqueEmail("pay-b"));
         String tb = createStore(other, "Inny", uniqueSlug("pay-b"));

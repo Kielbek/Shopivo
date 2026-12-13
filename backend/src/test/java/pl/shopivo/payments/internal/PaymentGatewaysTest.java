@@ -72,6 +72,28 @@ class PaymentGatewaysTest {
         }
 
         @Test
+        void checksBySessionIdAndConfirmsAPaidTransaction() {
+            server.expect(requestTo("https://sandbox.przelewy24.pl/api/v1/transaction/by/sessionId/charge-1_x")).andExpect(method(HttpMethod.GET))
+                    .andRespond(withSuccess("{\"data\":{\"sessionId\":\"charge-1_x\",\"orderId\":777,\"amount\":9717,\"currency\":\"PLN\",\"status\":1}}",
+                            MediaType.APPLICATION_JSON));
+            server.expect(requestTo("https://sandbox.przelewy24.pl/api/v1/transaction/verify")).andExpect(method(HttpMethod.PUT))
+                    .andExpect(jsonPath("$.orderId").value(777))
+                    .andRespond(withSuccess("{\"data\":{\"status\":\"success\"}}", MediaType.APPLICATION_JSON));
+            var n = gateway.checkPayment(ctx, "charge-1_x", "token").orElseThrow();
+            assertThat(n.status()).isEqualTo(PaymentStatus.PAID);
+            assertThat(n.eventKey()).isEqualTo("p24:777:PAID");
+            server.verify();
+        }
+
+        @Test
+        void reportsNothingBeforeThePayment() {
+            server.expect(requestTo("https://sandbox.przelewy24.pl/api/v1/transaction/by/sessionId/charge-1_x"))
+                    .andRespond(withSuccess("{\"data\":{\"sessionId\":\"charge-1_x\",\"orderId\":0,\"amount\":9717,\"currency\":\"PLN\",\"status\":0}}",
+                            MediaType.APPLICATION_JSON));
+            assertThat(gateway.checkPayment(ctx, "charge-1_x", "token")).isEmpty();
+        }
+
+        @Test
         void signsRegistrationWithSha384OfDocumentedJson() throws Exception {
             String expected = sha("SHA-384", "{\"sessionId\":\"charge-1_x\",\"merchantId\":11111,\"amount\":9717,\"currency\":\"PLN\",\"crc\":\"crc-key\"}");
             assertThat(Przelewy24Gateway.registerSign("charge-1_x", 11111, 9717, "PLN", "crc-key")).isEqualTo(expected);
@@ -137,6 +159,32 @@ class PaymentGatewaysTest {
         }
 
         @Test
+        void checksOrderStatusWhenTheNotificationDidNotArrive() {
+            server.expect(requestTo("https://secure.snd.payu.com/pl/standard/user/oauth/authorize"))
+                    .andRespond(withSuccess("{\"access_token\":\"tok\",\"expires_in\":43199}", MediaType.APPLICATION_JSON));
+            server.expect(requestTo("https://secure.snd.payu.com/api/v2_1/orders/ABC")).andExpect(method(HttpMethod.GET))
+                    .andExpect(header("Authorization", "Bearer tok"))
+                    .andRespond(withSuccess("{\"orders\":[{\"orderId\":\"ABC\",\"extOrderId\":\"charge-1_x\",\"totalAmount\":\"9717\",\"currencyCode\":\"PLN\",\"status\":\"COMPLETED\"}],\"status\":{\"statusCode\":\"SUCCESS\"}}",
+                            MediaType.APPLICATION_JSON));
+            var n = gateway.checkPayment(ctx, "charge-1_x", "ABC").orElseThrow();
+            assertThat(n.status()).isEqualTo(PaymentStatus.PAID);
+            assertThat(n.amountMinor()).isEqualTo(9717);
+            assertThat(n.eventKey()).isEqualTo("payu:ABC:COMPLETED"); // same key as the notification: applied once
+            server.verify();
+        }
+
+        @Test
+        void ignoresAnOrderThatIsNotOurPayment() {
+            server.expect(requestTo("https://secure.snd.payu.com/pl/standard/user/oauth/authorize"))
+                    .andRespond(withSuccess("{\"access_token\":\"tok\",\"expires_in\":43199}", MediaType.APPLICATION_JSON));
+            server.expect(requestTo("https://secure.snd.payu.com/api/v2_1/orders/ABC"))
+                    .andRespond(withSuccess("{\"orders\":[{\"orderId\":\"ABC\",\"extOrderId\":\"someone-else\",\"totalAmount\":\"1\",\"currencyCode\":\"PLN\",\"status\":\"COMPLETED\"}]}",
+                            MediaType.APPLICATION_JSON));
+            assertThat(gateway.checkPayment(ctx, "charge-1_x", "ABC")).isEmpty();
+            assertThat(gateway.checkPayment(ctx, "charge-1_x", "../x")).isEmpty(); // never builds a URL from odd ids
+        }
+
+        @Test
         void obtainsTokenOnceAndReadsRedirectFrom302() {
             server.expect(ExpectedCount.once(), requestTo("https://secure.snd.payu.com/pl/standard/user/oauth/authorize"))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("grant_type=client_credentials")))
@@ -192,6 +240,20 @@ class PaymentGatewaysTest {
         @BeforeEach
         void create() {
             gateway = new TpayGateway(builder);
+        }
+
+        @Test
+        void checksTransactionStatusByTitle() {
+            server.expect(requestTo("https://openapi.sandbox.tpay.com/oauth/auth"))
+                    .andRespond(withSuccess("{\"access_token\":\"t\",\"expires_in\":7200}", MediaType.APPLICATION_JSON));
+            server.expect(requestTo("https://openapi.sandbox.tpay.com/transactions/TR-1")).andExpect(method(HttpMethod.GET))
+                    .andRespond(withSuccess("{\"result\":\"success\",\"title\":\"TR-1\",\"status\":\"correct\",\"amount\":97.17,\"currency\":\"PLN\",\"hiddenDescription\":\"charge-1_x\"}",
+                            MediaType.APPLICATION_JSON));
+            var n = gateway.checkPayment(ctx, "charge-1_x", "TR-1").orElseThrow();
+            assertThat(n.status()).isEqualTo(PaymentStatus.PAID);
+            assertThat(n.amountMinor()).isEqualTo(9717);
+            assertThat(n.eventKey()).isEqualTo("tpay:TR-1:TRUE");
+            server.verify();
         }
 
         @Test
