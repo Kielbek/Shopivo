@@ -131,7 +131,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
                   </td>
                   <td class="whitespace-nowrap text-right tabular-nums">{{ priceLabel(p) }}</td>
                   <td class="max-w-[220px] truncate text-ink-soft">{{ p.categories.join(', ') || '—' }}</td>
-                  <td class="whitespace-nowrap text-ink-muted">{{ p.updatedAt | svDate: 'relative' }}</td>
+                  <td class="whitespace-nowrap text-ink-muted"><time [attr.datetime]="p.updatedAt" [title]="p.updatedAt | svDate">{{ p.updatedAt | svDate: 'relative' }}</time></td>
                   <td class="text-right" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
                     <sv-menu floating [label]="'Akcje: ' + p.name" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                       <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />

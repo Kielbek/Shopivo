@@ -406,3 +406,6 @@ address{font-style:normal}
 /* ==== end promo sections ==== */
 
 .vm-article--post{max-width:none}
+
+.site-header .logo{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.site-header .logo--long{font-size:clamp(15px,1.45vw,21px);letter-spacing:.08em}.site-header .nav{min-width:0}@media(max-width:420px){.site-header .logo--long{font-size:15px;letter-spacing:.05em}}
+.footer .logo{white-space:normal;overflow-wrap:anywhere;line-height:1.15}

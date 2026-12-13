@@ -1,5 +1,6 @@
 <header class="site-header">
-<a class="logo" href="/"{{ section | edit: 'logo_text' }}>{{ section.settings.logo_text | default: shop.name | upcase }}</a>
+{%- assign logo_name = section.settings.logo_text | default: shop.name -%}
+<a class="logo{% if logo_name.size > 16 %} logo--long{% endif %}" href="/" title="{{ logo_name }}"{{ section | edit: 'logo_text' }}>{{ logo_name | upcase }}</a>
 <nav class="nav" aria-label="Menu główne">
 {%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>

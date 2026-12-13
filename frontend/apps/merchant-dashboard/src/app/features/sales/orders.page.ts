@@ -151,6 +151,15 @@ export class OrdersPage {
     const q = this.szukaj();
     if (q) untracked(() => { this.query.set(q); this.page.set(0); });
   });
+  /** `?status=` / `?platnosc=` (links from the overview's to-do list) open the list already filtered. */
+  private readonly presetFilters = effect(() => {
+    const st = this.status(), pay = this.platnosc();
+    untracked(() => {
+      if (st && st in ORDER_STATUS_LABELS) this.tab.set(st);
+      if (pay && pay in PAYMENT_STATUS_LABELS) this.payment.set(pay);
+      if (st || pay) this.page.set(0);
+    });
+  });
   private readonly ctx = inject(StoreContext);
   private readonly api = inject(OrdersApi);
   private readonly router = inject(Router);
@@ -171,6 +180,8 @@ export class OrdersPage {
   protected readonly tab = signal('');
   /** `?szukaj=` (links from a customer or a message) fills the search box. */
   readonly szukaj = input<string>();
+  readonly status = input<string>();
+  readonly platnosc = input<string>();
   protected readonly query = signal('');
   protected readonly payment = signal('');
   protected readonly page = signal(0);

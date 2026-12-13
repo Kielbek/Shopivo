@@ -210,6 +210,8 @@ export class InventoryPage implements OnInit {
 
   /** Optional `?q=` from the product editor link. */
   readonly q = input<string>();
+  /** `?niski=1` (overview to-do) shows only low and sold-out stock. */
+  readonly niski = input<string>();
 
   protected readonly modeCards: { id: Mode; label: string; hint: string; icon: IconName }[] = [
     { id: 'ADD', label: 'Przyjmij', hint: 'Dostawa, zwrot', icon: 'plus' },
@@ -242,6 +244,7 @@ export class InventoryPage implements OnInit {
 
   ngOnInit(): void {
     if (this.q()) this.query.set(this.q()!);
+    if (this.niski()) this.lowOnly.set(true);
   }
 
   protected resultFor(r: InventoryRow): number {

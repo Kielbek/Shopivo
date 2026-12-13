@@ -78,7 +78,7 @@ const MONTH_LABEL = new Intl.DateTimeFormat('pl-PL', { month: 'short', year: '2-
                 </div>
                 <div class="text-right">
                   <sv-badge [tone]="row.tenant.status === 'ACTIVE' ? 'success' : 'danger'">{{ row.tenant.status === 'ACTIVE' ? 'Aktywny' : 'Zawieszony' }}</sv-badge>
-                  <p class="mt-1 text-[11px] text-ink-muted">{{ row.tenant.createdAt | svDate: 'relative' }}</p>
+                  <p class="mt-1 text-[11px] text-ink-muted"><time [attr.datetime]="row.tenant.createdAt" [title]="row.tenant.createdAt | svDate">{{ row.tenant.createdAt | svDate: 'relative' }}</time></p>
                 </div>
               </li>
             }

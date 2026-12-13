@@ -215,7 +215,7 @@ interface Section { id: string; label: string; icon: IconName }
                       <div class="min-w-0 flex-1">
                         <p class="flex items-center gap-2 truncate text-[13.5px] font-medium text-ink">{{ device(s.userAgent) }}
                           @if (s.current) {<sv-badge tone="success">To urządzenie</sv-badge>}</p>
-                        <p class="truncate text-[12.5px] text-ink-muted">{{ s.ipAddress ?? 'IP nieznany' }} · {{ s.current ? 'aktywna teraz' : 'ostatnio ' + (s.lastSeenAt | svDate: 'relative') }}</p>
+                        <p class="truncate text-[12.5px] text-ink-muted">{{ s.ipAddress ?? 'IP nieznany' }} · @if (s.current) {aktywna teraz} @else {ostatnio <time [attr.datetime]="s.lastSeenAt" [title]="s.lastSeenAt | svDate">{{ s.lastSeenAt | svDate: 'relative' }}</time>}</p>
                       </div>
                       @if (!s.current) {<button sv-button variant="ghost" size="sm" (click)="revoke(s.id)">Wyloguj</button>}
                     </li>

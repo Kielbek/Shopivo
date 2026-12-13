@@ -66,7 +66,7 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string }> = {
                   <span class="min-w-0 flex-1">
                     <span class="flex items-baseline gap-2">
                       <span class="min-w-0 flex-1 truncate text-[13.5px]" [class.font-semibold]="!m.readAt" [class.text-ink]="true">{{ m.name }}</span>
-                      <span class="shrink-0 text-[11.5px] text-ink-muted">{{ m.createdAt | svDate: 'relative' }}</span>
+                      <span class="shrink-0 text-[11.5px] text-ink-muted"><time [attr.datetime]="m.createdAt" [title]="m.createdAt | svDate">{{ m.createdAt | svDate: 'relative' }}</time></span>
                     </span>
                     <span class="block truncate text-[13px]" [class]="m.readAt ? 'text-ink-soft' : 'font-medium text-ink'">{{ m.subject || 'Bez tematu' }}</span>
                     <span class="mt-0.5 line-clamp-2 text-[12.5px] leading-5 text-ink-muted">{{ m.preview }}</span>

@@ -337,7 +337,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                     <a [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', o.id]" class="overview-order-row border-t border-line px-5 py-3 transition-colors hover:bg-hover">
                       <span class="text-[13px] font-semibold tabular-nums text-ink">#{{ o.number }}</span>
                       <span class="truncate text-[13px] text-ink">{{ o.customerName }}</span>
-                      <span class="overview-order-meta text-[12.5px] text-ink-muted">{{ o.createdAt | svDate: 'relative' }}</span>
+                      <span class="overview-order-meta text-[12.5px] text-ink-muted"><time [attr.datetime]="o.createdAt" [title]="o.createdAt | svDate">{{ o.createdAt | svDate: 'relative' }}</time></span>
                       <span class="overview-order-meta"><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></span>
                       <span class="text-right text-[13px] font-medium tabular-nums text-ink">{{ o.totalMinor | svMoney }}</span>
                     </a>
@@ -644,14 +644,15 @@ export class OverviewPage {
     const base = ['/sklep', this.t()];
     const s = this.stats.value();
     const list: Todo[] = [
-      { icon: 'orders', label: 'Zamówienia do realizacji', count: s ? s.newOrders + s.processing : 0, link: [...base, 'zamowienia'], tone: 'plain' },
-      { icon: 'wallet', label: 'Czekają na płatność', count: s?.unpaid ?? 0, link: [...base, 'zamowienia'], tone: 'plain' },
+      { icon: 'orders', label: 'Nowe zamówienia do przyjęcia', count: s?.newOrders ?? 0, link: [...base, 'zamowienia'], query: { status: 'NEW' }, tone: 'plain' },
+      { icon: 'orders', label: 'Zamówienia w realizacji', count: s?.processing ?? 0, link: [...base, 'zamowienia'], query: { status: 'PROCESSING' }, tone: 'plain' },
+      { icon: 'wallet', label: 'Czekają na płatność', count: s?.unpaid ?? 0, link: [...base, 'zamowienia'], query: { platnosc: 'UNPAID' }, tone: 'plain' },
       { icon: 'undo', label: 'Zwroty i reklamacje', count: this.openReturns.value()?.count ?? 0, link: [...base, 'zwroty'], tone: 'warn' },
       { icon: 'inbox', label: 'Nowe wiadomości od klientów', count: this.ctx.inbox()?.unread ?? 0, link: [...base, 'wiadomosci'], query: { widok: 'UNREAD' }, tone: 'warn' },
       { icon: 'reply', label: 'Wiadomości bez odpowiedzi', count: this.ctx.inbox()?.unanswered ?? 0, link: [...base, 'wiadomosci'], query: { widok: 'UNANSWERED' }, tone: 'plain' },
       { icon: 'star', label: 'Opinie do sprawdzenia', count: this.pendingReviews.value()?.count ?? 0, link: [...base, 'opinie'], tone: 'plain' },
       { icon: 'inventory', label: 'Brak lub niski stan', count: (this.catalog.value()?.lowStockVariants ?? 0) + (this.catalog.value()?.outOfStockVariants ?? 0),
-        link: [...base, 'magazyn'], tone: 'warn' },
+        link: [...base, 'magazyn'], query: { niski: '1' }, tone: 'warn' },
     ];
     return list.filter((t) => t.count > 0);
   });

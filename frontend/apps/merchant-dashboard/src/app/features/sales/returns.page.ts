@@ -63,7 +63,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
                 <button type="button" class="text-left font-medium text-ink after:absolute after:inset-0 hover:underline" (click)="open(r)">
                   {{ r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja' }} nr {{ r.number }}</button>
                 <p class="truncate text-[12px] text-ink-muted">{{ r.customerName || r.customerEmail }} · zamówienie #{{ r.orderNumber }} ·
-                  {{ plural(count(r), 'produkt', 'produkty', 'produktów') }} · {{ r.createdAt | svDate: 'relative' }}</p>
+                  {{ plural(count(r), 'produkt', 'produkty', 'produktów') }} · <time [attr.datetime]="r.createdAt" [title]="r.createdAt | svDate">{{ r.createdAt | svDate: 'relative' }}</time></p>
               </div>
               <span class="text-[13px] tabular-nums text-ink">{{ r.valueMinor | svMoney: r.currency }}</span>
               <sv-badge [tone]="labels[r.status].tone">{{ labels[r.status].label }}</sv-badge>

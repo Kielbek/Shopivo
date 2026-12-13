@@ -3,11 +3,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, OrdersApi } from '@shopivo/api-client';
+import { ApiError, MessagesApi, OrdersApi } from '@shopivo/api-client';
 import { CONSENT_SOURCE_LABELS, Customer, CustomerAddress, CustomerInput, ORDER_STATUS_LABELS } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent, ButtonComponent, DatePipe, FieldComponent, LoadingComponent, MoneyPipe, SelectComponent,
-  SelectOption, ToastService, icons,
+  SelectOption, ToastService, formatMoney, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -57,7 +57,7 @@ const EMPTY: Form = {
               <div class="px-5 py-4"><p class="text-[12.5px] text-ink-muted">Wydana kwota</p><p class="mt-1 text-[18px] font-semibold tabular-nums text-ink">{{ c.totalSpentMinor | svMoney }}</p></div>
               <div class="px-5 py-4"><p class="text-[12.5px] text-ink-muted">Zamówienia</p><p class="mt-1 text-[18px] font-semibold tabular-nums text-ink">{{ c.ordersCount }}</p></div>
               <div class="px-5 py-4"><p class="text-[12.5px] text-ink-muted">Ostatnie zamówienie</p>
-                <p class="mt-1 text-[15px] font-medium text-ink">{{ c.lastOrderAt ? (c.lastOrderAt | svDate: 'relative') : '—' }}</p></div>
+                <p class="mt-1 text-[15px] font-medium text-ink">@if (c.lastOrderAt) {<time [attr.datetime]="c.lastOrderAt" [title]="c.lastOrderAt | svDate">{{ c.lastOrderAt | svDate: 'relative' }}</time>} @else {—}</p></div>
             </section>
             <nav class="-mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]" aria-label="Powiązane">
               <a class="inline-flex items-center gap-1.5 text-ink-soft hover:text-primary-strong" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" [queryParams]="{ szukaj: c.email }"><svg [lucideIcon]="icons.orders" [size]="14" />Wszystkie zamówienia</a>
@@ -146,6 +146,28 @@ const EMPTY: Form = {
                 }
               </div>
             </section>
+
+            <section aria-labelledby="c-activity">
+              <h2 id="c-activity" class="mb-2.5 text-[14.5px] font-semibold text-ink">Aktywność</h2>
+              <div class="sv-card px-5 py-4">
+                @if ((orders.isLoading() && !orders.value()) || (messages.isLoading() && !messages.value())) {<sv-loading [rows]="3" />}
+                @else {
+                  <ol class="relative space-y-3.5 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-line">
+                    @for (e of activity(); track e.key) {
+                      <li class="relative flex gap-3.5 text-[13px]">
+                        <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.dot" aria-hidden="true"></span>
+                        <div class="min-w-0 flex-1">
+                          @if (e.link) {<a class="text-ink hover:text-primary-strong" [routerLink]="e.link" [queryParams]="e.query ?? null">{{ e.text }}</a>}
+                          @else {<p class="text-ink">{{ e.text }}</p>}
+                          <p class="mt-0.5 text-[12px] text-ink-muted"><time [attr.datetime]="e.at" [title]="e.at | svDate">{{ e.at | svDate: 'relative' }}</time>@if (e.detail) { · {{ e.detail }}}</p>
+                        </div>
+                      </li>
+                    }
+                  </ol>
+                  @if (activityMore()) {<p class="mt-3 text-[12px] text-ink-muted">Pokazujemy 12 ostatnich zdarzeń.</p>}
+                }
+              </div>
+            </section>
           }
         </div>
 
@@ -216,6 +238,36 @@ export class CustomerEditPage implements HasUnsavedChanges {
     params: () => (this.current() ? { t: this.ctx.tenantId(), id: this.current()!.id } : undefined),
     stream: ({ params }) => this.api.orders(params.t, { customerId: params.id, page: 0, size: 20 }),
   });
+  private readonly messagesApi = inject(MessagesApi);
+  private readonly canMessagesRead = this.ctx.can('STORE_READ');
+  /** Contact-form messages from this customer's address (the search is fuzzy, so the address is matched exactly here). */
+  protected readonly messages = rxResource({
+    params: () => (this.current() && this.canMessagesRead ? { t: this.ctx.tenantId(), email: this.current()!.email } : undefined),
+    stream: ({ params }) => this.messagesApi.list(params.t, 'ALL', params.email, 0),
+  });
+  private readonly allActivity = computed(() => {
+    const c = this.current();
+    if (!c) return [];
+    const t = this.ctx.tenantId();
+    const out: { key: string; at: string; text: string; detail?: string; dot: string; link?: unknown[]; query?: Record<string, string> }[] = [
+      { key: 'created', at: c.createdAt, text: 'Dodany do klientów sklepu', dot: 'bg-[#B9BDB6]' },
+    ];
+    if (c.accountCreatedAt) out.push({ key: 'account', at: c.accountCreatedAt, text: 'Założył konto w sklepie', dot: 'bg-primary' });
+    if (c.marketingConsentAt && c.acceptsMarketing) {
+      out.push({ key: 'consent', at: c.marketingConsentAt, text: 'Zgoda na newsletter', detail: c.marketingConsentSource ? this.sourceLabels[c.marketingConsentSource] : undefined, dot: 'bg-violet' });
+    }
+    for (const o of this.orders.value()?.items ?? []) {
+      out.push({ key: 'o' + o.id, at: o.createdAt, text: `Zamówienie #${o.number} · ${formatMoney(o.totalMinor, o.currency)}`, detail: this.statusLabels[o.status], dot: 'bg-success', link: ['/sklep', t, 'zamowienia', o.id] });
+    }
+    const email = c.email.toLowerCase();
+    for (const m of this.messages.value()?.items ?? []) {
+      if (m.email.toLowerCase() !== email) continue;
+      out.push({ key: 'm' + m.id, at: m.createdAt, text: `Wiadomość: ${m.subject || m.preview}`, detail: m.repliedAt ? 'z odpowiedzią' : 'bez odpowiedzi', dot: 'bg-warning', link: ['/sklep', t, 'wiadomosci'], query: { szukaj: c.email } });
+    }
+    return out.sort((a, b) => b.at.localeCompare(a.at));
+  });
+  protected readonly activity = computed(() => this.allActivity().slice(0, 12));
+  protected readonly activityMore = computed(() => this.allActivity().length > 12);
   private readonly allTags = rxResource({
     params: () => ({ t: this.ctx.tenantId() }),
     stream: ({ params }) => (this.canWrite ? this.api.customerTags(params.t) : of([])),

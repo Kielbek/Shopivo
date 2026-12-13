@@ -99,7 +99,7 @@ type StatusFilter = 'all' | ContentStatus;
               <span class="hidden text-[12.5px] tabular-nums text-ink-soft md:block">
                 @if (e.status === 'SCHEDULED') {{{ e.scheduledAt | svDate }}}
                 @else if (e.status === 'PUBLISHED') {{{ e.publishedAt | svDate: 'date' }}}
-                @else {<span class="text-ink-muted">zmieniono</span> {{ e.updatedAt | svDate: 'relative' }}}
+                @else {<span class="text-ink-muted">zmieniono</span> <time [attr.datetime]="e.updatedAt" [title]="e.updatedAt | svDate">{{ e.updatedAt | svDate: 'relative' }}</time>}
               </span>
               <span class="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-ink-soft">
                 <span class="size-[7px] shrink-0 rounded-full" [style.background]="dot(e.status)"></span>{{ label(e.status) }}
