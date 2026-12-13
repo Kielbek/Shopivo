@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, Promotion, PromotionStatus, PromotionsApi } from '@shopivo/api-client';
 import {
-  AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, LoadingComponent,
+  AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent,
   PageHeaderComponent, TabOption, TabsComponent, ToastService, icons, plural,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
@@ -13,7 +13,7 @@ import { DiscountTabsComponent } from './discount-helpers';
 import { OccasionCalendarComponent } from './occasion-calendar';
 import { occasion } from './occasions';
 import { artDataUrl } from './promo-art';
-import { artFor, progress, rangeLabel, scopeLabel, shortDate } from './promotion-helpers';
+import { artFor, progress, rangeLabel, shortDate } from './promotion-helpers';
 import { PlanLock } from '../store/plan-lock';
 
 const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
@@ -24,7 +24,7 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
 @Component({
   selector: 'sv-promotions-page',
   imports: [PlanLock, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
-    LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, DiscountTabsComponent, OccasionCalendarComponent],
+    LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, MenuComponent, MenuItemComponent, DiscountTabsComponent, OccasionCalendarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Promocje" description="Obniżki na czas — ceny zmieniają się same o wybranej godzinie.">
@@ -48,8 +48,8 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
       <sv-tabs class="mt-6 block" label="Promocje" [tabs]="tabs()" [active]="tab()" (activeChange)="tab.set($event)" />
       <ul class="mt-4 grid gap-3">
         @for (p of shown(); track p.id) {
-          <li>
-            <a [routerLink]="[p.id]" class="group flex flex-col gap-4 rounded-[var(--radius-card,16px)] border border-line bg-card p-4 transition-colors hover:border-ink-muted sm:flex-row sm:items-center sm:p-5">
+          <li class="relative">
+            <a [routerLink]="[p.id]" class="group flex flex-col gap-4 rounded-[var(--radius-card,16px)] border border-line bg-card p-4 pr-14 transition-colors hover:border-ink-muted sm:flex-row sm:items-center sm:p-5 sm:pr-16">
               <img [src]="art(p)" alt="" class="aspect-[1200/628] w-full shrink-0 rounded-[10px] sm:w-36" [class.grayscale]="p.status === 'ENDED'"
                 [class.opacity-60]="p.status === 'ENDED'" />
               <span class="min-w-0 flex-1">
@@ -59,8 +59,28 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
                 </span>
                 <span class="mt-1 block text-[13px] font-semibold tabular-nums text-ink">{{ discount(p) }}
                   @if (occasionName(p); as o) {<span class="font-normal text-ink-muted"> · {{ o }}</span>}</span>
-                <span class="mt-1 block text-[13px] text-ink-soft">{{ scope(p) }}
-                  @if (p.status !== 'ENDED') {· <span class="tabular-nums">{{ count(p.productCount) }}</span> w sprzedaży}</span>
+                @if (p.scope === 'PRODUCTS' && p.products.length) {
+                  <span class="mt-2 flex items-center gap-2">
+                    <span class="flex -space-x-2">
+                      @for (x of p.products.slice(0, 4); track x.id) {
+                        @if (x.thumbnailUrl) {<img [src]="x.thumbnailUrl" alt="" class="size-7 rounded-full border-2 border-card object-cover" [title]="x.name" />}
+                        @else {<span class="grid size-7 place-items-center rounded-full border-2 border-card bg-canvas text-[10px] font-semibold text-ink-soft" [title]="x.name">{{ x.name.charAt(0) }}</span>}
+                      }
+                    </span>
+                    <span class="min-w-0 truncate text-[13px] text-ink-soft">{{ productNames(p) }}</span>
+                  </span>
+                } @else if (p.scope === 'CATEGORIES' && p.categories.length) {
+                  <span class="mt-2 flex flex-wrap items-center gap-1.5">
+                    @for (c of p.categories.slice(0, 3); track c.id) {
+                      <span class="inline-flex items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-[12px] text-ink-soft"><svg [lucideIcon]="icons.categories" [size]="12" />{{ c.name }}</span>
+                    }
+                    @if (p.categories.length > 3) {<span class="text-[12px] text-ink-muted">+{{ p.categories.length - 3 }}</span>}
+                    @if (p.status !== 'ENDED') {<span class="text-[12.5px] text-ink-muted">· {{ count(p.productCount) }} w sprzedaży</span>}
+                  </span>
+                } @else {
+                  <span class="mt-1 block text-[13px] text-ink-soft">Cały sklep
+                    @if (p.status !== 'ENDED') {· <span class="tabular-nums">{{ count(p.productCount) }}</span> w sprzedaży}</span>
+                }
                 <span class="mt-1 block text-[12.5px] tabular-nums text-ink-muted">{{ date(p.startsAt) }} → {{ date(p.endsAt) }}</span>
               </span>
               <span class="w-full shrink-0 sm:w-48">
@@ -71,11 +91,19 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
                     <span class="block h-full rounded-full bg-success" [style.width.%]="pct(p)"></span></span>
                 }
               </span>
-              @if (canWrite && p.status === 'ACTIVE') {
-                <button sv-button size="sm" variant="secondary" type="button" class="shrink-0" (click)="$event.preventDefault(); $event.stopPropagation(); ending.set(p)">
-                  Zakończ teraz</button>
-              }
             </a>
+            <div class="absolute right-3 top-3 sm:bottom-0 sm:right-4 sm:top-0 sm:flex sm:items-center">
+            <sv-menu floating [label]="'Akcje: ' + p.name"
+              triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
+              <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
+              <a sv-menu-item [routerLink]="[p.id]"><svg [lucideIcon]="icons.pencil" />{{ canWrite && p.status !== 'ENDED' ? 'Edytuj' : 'Otwórz' }}</a>
+              @if (canWrite) {
+                <a sv-menu-item routerLink="nowa" [queryParams]="{ z: p.id }"><svg [lucideIcon]="icons.copy" />Utwórz podobną</a>
+                @if (p.status === 'ACTIVE') {<button sv-menu-item type="button" (click)="ending.set(p)"><svg [lucideIcon]="icons.close" />Zakończ teraz</button>}
+                @if (p.deletable) {<button sv-menu-item type="button" class="!text-danger-ink" (click)="deleting.set(p)"><svg [lucideIcon]="icons.trash" />Usuń</button>}
+              }
+            </sv-menu>
+            </div>
           </li>
         } @empty {
           <li><sv-card>
@@ -96,6 +124,14 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
       <sv-card class="mt-6 block"><sv-occasion-calendar [promotions]="all" [canWrite]="canWrite" /></sv-card>
     }
 
+    <sv-dialog heading="Usunąć promocję?" [open]="!!deleting()" (closed)="deleting.set(null)">
+      Promocja „{{ deleting()?.name }}” zniknie z listy i kalendarza. Tego nie da się cofnąć.
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="deleting.set(null)">Anuluj</button>
+        <button sv-button variant="danger" type="button" [loading]="busy()" (click)="remove()">Usuń promocję</button>
+      </ng-container>
+    </sv-dialog>
+
     <sv-dialog heading="Zakończyć promocję teraz?" [open]="!!ending()" (closed)="ending.set(null)">
       Ceny produktów z promocji „{{ ending()?.name }}” od razu wrócą do zwykłych. Tej promocji nie da się potem wznowić — możesz utworzyć nową.
       <ng-container dialog-actions>
@@ -114,6 +150,7 @@ export class PromotionsPage {
   protected readonly canWrite = this.ctx.can('PRODUCTS_WRITE');
   protected readonly tab = signal<string>('ACTIVE');
   protected readonly ending = signal<Promotion | null>(null);
+  protected readonly deleting = signal<Promotion | null>(null);
   protected readonly busy = signal(false);
   private readonly now = signal(Date.now());
 
@@ -172,10 +209,6 @@ export class PromotionsPage {
     return url;
   }
 
-  protected scope(p: Promotion): string {
-    return scopeLabel(p);
-  }
-
   protected date(iso: string): string {
     return shortDate(iso);
   }
@@ -186,6 +219,27 @@ export class PromotionsPage {
 
   protected pct(p: Promotion): number {
     return Math.round(progress(p, this.now()).share * 100);
+  }
+
+  protected productNames(p: Promotion): string {
+    const names = p.products.map((x) => x.name);
+    return names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} i ${names.length - 2} więcej`;
+  }
+
+  protected async remove(): Promise<void> {
+    const p = this.deleting();
+    if (!p) return;
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.api.remove(this.ctx.tenantId(), p.id));
+      this.toast.success(`Usunięto promocję „${p.name}”.`);
+      this.deleting.set(null);
+      this.list.reload();
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async end(): Promise<void> {

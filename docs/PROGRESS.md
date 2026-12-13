@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Lista promocji: menu „⋯” i podpięte produkty/kategorie (2026-12-13)
+
+- Każda karta promocji ma menu „⋯”: Edytuj/Otwórz, Utwórz podobną (`nowa?z=<id>`, formularz wypełniony ustawieniami), Zakończ teraz (tylko trwająca), Usuń (tylko gdy backend pozwala — `deletable`: zaplanowana albo zakończona ponad 30 dni temu; z potwierdzeniem).
+- Zamiast samego „N produktów” karta pokazuje miniatury (do 4) i nazwy podpiętych produktów („… i N więcej”), a przy kategoriach — chipy z nazwami (+N). Cały sklep: „Cały sklep · N produktów w sprzedaży”.
+- Poprawka: menu w kontenerze z `transform` otwierało się w złym miejscu (fixed liczony względem przesuniętego rodzica) — wyśrodkowanie flexem.
+- Sprawdzone (Playwright): menu tuż pod przyciskiem, pozycje Edytuj | Utwórz podobną | Usuń dla zaplanowanej, „Utwórz podobną” wypełnia nazwę, usunięcie 204, brak przewijania w poziomie na 390 px, bez błędów.
+
 ## Edytor produktu: przyciski „Zapisz jako szkic” / „Opublikuj” i sprawdzanie braków przed publikacją (2026-12-13)
 
 - Nowy produkt: w nagłówku zawsze „Anuluj”, „Zapisz jako szkic” i „Opublikuj” zamiast paska „Niezapisany produkt / Odrzuć / Dodaj produkt”. Pasek niezapisanych zmian pokazuje się tylko przy edycji istniejącego produktu.
