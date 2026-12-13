@@ -3,7 +3,7 @@
  * tree-shaken; templates render them with `<svg [lucideIcon]="icons.x" />` (LucideDynamicIcon).
  */
 import {
-  LucideArrowDownRight, LucideArrowUpRight, LucideBadgePercent, LucideBell, LucideBlocks, LucideBookOpen, LucideBoxes,
+  LucideArrowDownRight, LucideArrowUpRight, LucideBadgePercent, LucideBell, LucideBellCheck, LucideBlocks, LucideBookOpen, LucideBoxes,
   LucideBuilding, LucideCalendar, LucideChartColumn, LucideChartLine, LucideChartPie, LucideCheck, LucideChevronDown,
   LucideChevronLeft, LucideChevronRight, LucideChevronsUpDown, LucideCircleExclamationPoint, LucideCircleCheck, LucideCircleQuestionMark,
   LucideClipboardList, LucideCreditCard, LucideFileText, LucideFolderTree, LucideGlobe, LucideClock, LucideInfo,
@@ -72,6 +72,7 @@ export const icons = {
   arrowDown: LucideArrowDownRight,
   discount: LucideBadgePercent,
   bell: LucideBell,
+  bellCheck: LucideBellCheck,
   integrations: LucideBlocks,
   help: LucideBookOpen,
   inventory: LucideBoxes,

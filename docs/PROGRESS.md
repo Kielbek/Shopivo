@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Zespół: potwierdzenie zmiany roli z porównaniem uprawnień; nowe okno powiadomień (2026-12-13)
+
+- **Zmiana roli wymaga potwierdzenia.** Wybór roli w wierszu członka zespołu otwiera okno „Zmienić rolę?”: osoba, rola obecna → nowa, opis roli i tabela części panelu z dostępem „teraz” i „po zmianie” (zielone — więcej dostępu, czerwone — mniej) oraz wiersz „Plan i płatności”. Przy nadaniu roli Właściciela ostrzeżenie o pełnym dostępie. Zapis (`PATCH …/members/{id}`) następuje dopiero po „Zmień rolę”; „Anuluj” przywraca poprzednią rolę w liście. Tabela korzysta z `role-access.ts` (`accessOf`, `accessChanges`) — tej samej tabeli co okno zaproszenia, odwzorowującej uprawnienia ról z backendu.
+- **Powiadomienia:** nagłówek z opisem i przyciskiem zamknięcia, pusty stan z ikoną `BellCheck` w kółku („Jesteś na bieżąco”), osobny stan wczytywania.
+- Sprawdzone: testy panelu 143/143 ✔ (nowy test porównania uprawnień), build ✔; w przeglądarce (Playwright, 1440 px i 390 px) wybór roli nie wysyła żądania przed potwierdzeniem, „Anuluj” przywraca rolę, potwierdzenie → `PATCH 200`. Do testu dodano lokalnie drugiego członka zespołu w bazie deweloperskiej i usunięto go po teście.
+
 ## Panel: menu akcji w tabelach i usuwanie kategorii bloga z edytora wpisu (2026-12-13)
 
 - **Menu akcji nie jest już ucinane przez tabelę.** `sv-menu` ma tryb `floating`: panel jest ustawiany względem okna (`position: fixed`), otwiera się w górę, gdy pod przyciskiem brakuje miejsca, i podąża za przyciskiem przy przewijaniu strony lub tabeli (zamyka się, gdy przycisk zniknie z ekranu). Użyty w wierszach listy kampanii. Przy okazji naprawiony błąd: elementy menu trafiały do drugiego, ukrytego `<ng-content>` — teraz jest jeden panel.

@@ -1,4 +1,4 @@
-import { InvitableRole } from '@shopivo/shared-models';
+import { InvitableRole, StoreRole } from '@shopivo/shared-models';
 
 export type AccessLevel = 'edit' | 'view' | 'none';
 
@@ -30,3 +30,21 @@ export const ROLE_ACCESS: Record<InvitableRole, AccessLevel[]> = {
   ORDER_MANAGER:    [V,   E,  V,   V,   V,   V,   N,   N],
   CUSTOMER_SUPPORT: [V,   V,  E,   V,   V,   V,   N,   N],
 };
+
+/** Access of any store role; the owner may do everything, including the plan and subscription payments. */
+export function accessOf(role: StoreRole): AccessLevel[] {
+  return role === 'OWNER' ? ACCESS_AREAS.map(() => E) : ROLE_ACCESS[role];
+}
+
+export const ACCESS_LABELS: Record<AccessLevel, string> = { edit: 'edycja', view: 'podgląd', none: 'brak' };
+const RANK: Record<AccessLevel, number> = { none: 0, view: 1, edit: 2 };
+
+/** One row of the before/after comparison shown when a member's role changes. */
+export interface AccessChange { area: string; before: AccessLevel; after: AccessLevel; change: 'up' | 'down' | 'same' }
+
+export function accessChanges(from: StoreRole, to: StoreRole): AccessChange[] {
+  const a = accessOf(from), b = accessOf(to);
+  return ACCESS_AREAS.map((area, i) => ({
+    area, before: a[i], after: b[i], change: RANK[b[i]] > RANK[a[i]] ? 'up' : RANK[b[i]] < RANK[a[i]] ? 'down' : 'same',
+  }));
+}

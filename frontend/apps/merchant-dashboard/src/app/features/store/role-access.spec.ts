@@ -1,4 +1,4 @@
-import { ACCESS_AREAS, ROLE_ACCESS } from './role-access';
+import { ACCESS_AREAS, ROLE_ACCESS, accessChanges, accessOf } from './role-access';
 
 describe('role access table', () => {
   it('has a level for every area and every invitable role', () => {
@@ -13,5 +13,15 @@ describe('role access table', () => {
     expect(at('CUSTOMER_SUPPORT', 'Klienci')).toBe('edit'); // CUSTOMERS_WRITE
     expect(at('MANAGER', 'Zespół')).toBe('view'); // TEAM_READ only
     expect(at('ADMIN', 'Zespół')).toBe('edit'); // TEAM_MANAGE
+  });
+
+  it('compares access before and after a role change', () => {
+    const rows = accessChanges('PRODUCT_MANAGER', 'ORDER_MANAGER');
+    const row = (area: (typeof ACCESS_AREAS)[number]) => rows.find((r) => r.area === area)!;
+    expect(row('Produkty, magazyn i promocje')).toMatchObject({ before: 'edit', after: 'view', change: 'down' });
+    expect(row('Zamówienia')).toMatchObject({ before: 'none', after: 'edit', change: 'up' });
+    expect(row('Wygląd sklepu').change).toBe('same');
+    expect(accessOf('OWNER').every((l) => l === 'edit')).toBe(true);
+    expect(accessChanges('OWNER', 'ADMIN').filter((r) => r.change === 'down').map((r) => r.area)).toEqual(['Dziennik zdarzeń']);
   });
 });

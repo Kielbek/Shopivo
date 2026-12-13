@@ -12,7 +12,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';
-import { ACCESS_AREAS, ROLE_ACCESS } from './role-access';
+import { ACCESS_AREAS, ACCESS_LABELS, ROLE_ACCESS, accessChanges } from './role-access';
 
 const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDER_MANAGER', 'CUSTOMER_SUPPORT'];
 
@@ -53,8 +53,8 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
                   </td>
                   <td>
                     @if (canChange(m)) {
-                      <sv-select size="sm" class="w-[190px]" [options]="roleOptions()" [value]="m.role"
-                        [ariaLabel]="'Rola: ' + m.fullName" (valueChange)="changeRole(m, $any($event))" />
+                      <sv-select size="sm" class="w-[190px]" [options]="roleOptions()" [value]="roleChange()?.member === m ? roleChange()!.role : m.role"
+                        [ariaLabel]="'Rola: ' + m.fullName" (valueChange)="askRole(m, $any($event))" />
                     } @else {
                       <sv-badge [tone]="m.role === 'OWNER' ? 'violet' : 'info'">{{ labels[m.role] }}</sv-badge>
                     }
@@ -157,6 +157,70 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
       </ng-container>
     </sv-dialog>
 
+    <sv-dialog heading="Zmienić rolę?" [width]="560" [open]="!!roleChange()" (closed)="cancelRole()">
+      @if (roleChange(); as rc) {
+        <div class="rounded-[12px] border border-line px-3.5 py-3">
+          <div class="flex items-center gap-3">
+            <sv-avatar [name]="rc.member.fullName" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[13.5px] font-medium text-ink">{{ rc.member.fullName }}</p>
+              <p class="truncate text-[12px] text-ink-muted">{{ rc.member.email }}</p>
+            </div>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-line pt-3 text-[12px]">
+            <span class="text-ink-muted">Rola:</span>
+            <sv-badge tone="neutral">{{ labels[rc.member.role] }}</sv-badge>
+            <svg [lucideIcon]="icons.arrowRight" [size]="14" class="text-ink-muted" aria-hidden="true" /><span class="sr-only">zmieni się na</span>
+            <sv-badge [tone]="rc.role === 'OWNER' ? 'violet' : 'info'">{{ labels[rc.role] }}</sv-badge>
+          </div>
+        </div>
+        <p class="mt-3 text-[13px] leading-5 text-ink-soft">{{ descriptions[rc.role] }}</p>
+        @if (rc.role === 'OWNER') {
+          <sv-alert tone="warning" class="mt-3">Ta osoba dostanie pełny dostęp do sklepu — także do planu, płatności za subskrypcję i usunięcia sklepu.</sv-alert>
+        }
+        <div class="mt-4 overflow-hidden rounded-[12px] border border-line">
+          <div class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 sm:gap-x-4 bg-page px-3.5 py-2 text-[11.5px] font-medium uppercase tracking-wide text-ink-muted">
+            <span>Część panelu</span><span class="w-14 text-right sm:w-16">Teraz</span><span class="w-[76px] text-right sm:w-[88px]">Po zmianie</span>
+          </div>
+          <ul class="divide-y divide-line">
+            @for (a of roleDiff(); track a.area) {
+              <li class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 sm:gap-x-4 px-3.5 py-2 text-[12.5px]">
+                <span class="flex min-w-0 items-start gap-2 leading-snug" [class.text-ink]="a.after !== 'none'" [class.text-ink-muted]="a.after === 'none'">
+                  @if (a.after === 'none') {<svg [lucideIcon]="icons.minus" [size]="13" class="mt-[3px] shrink-0 text-[#b5bac3]" />}
+                  @else {<svg [lucideIcon]="icons.check" [size]="13" class="mt-[3px] shrink-0 text-[#12b886]" [attr.stroke-width]="2.5" />}
+                  <span>{{ a.area }}</span>
+                </span>
+                <span class="w-14 text-right sm:w-16 text-ink-muted">{{ accessLabels[a.before] }}</span>
+                <span class="w-[76px] text-right sm:w-[88px]">
+                  <span class="inline-flex rounded-full px-2 py-0.5 text-[11.5px] font-medium"
+                    [class]="a.change === 'up' ? 'bg-[#e7f8f1] text-[#0b7a57]' : a.change === 'down' ? 'bg-[#fdecec] text-danger-ink' : 'text-ink-soft'">
+                    {{ accessLabels[a.after] }}</span>
+                </span>
+              </li>
+            }
+            <li class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 sm:gap-x-4 px-3.5 py-2 text-[12.5px]">
+              <span class="flex items-center gap-2 leading-snug" [class.text-ink-muted]="rc.role !== 'OWNER'">
+                @if (rc.role === 'OWNER') {<svg [lucideIcon]="icons.check" [size]="13" class="text-[#12b886]" [attr.stroke-width]="2.5" />}
+                @else {<svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />}
+                Plan i płatności
+              </span>
+              <span class="w-14 text-right sm:w-16 text-ink-muted">{{ rc.member.role === 'OWNER' ? 'edycja' : 'brak' }}</span>
+              <span class="w-[76px] text-right sm:w-[88px]"><span class="inline-flex rounded-full px-2 py-0.5 text-[11.5px] font-medium"
+                [class]="rc.role === 'OWNER' && rc.member.role !== 'OWNER' ? 'bg-[#e7f8f1] text-[#0b7a57]' : rc.role !== 'OWNER' && rc.member.role === 'OWNER' ? 'bg-[#fdecec] text-danger-ink' : 'text-ink-soft'">
+                {{ rc.role === 'OWNER' ? 'edycja' : 'brak' }}</span></span>
+            </li>
+          </ul>
+        </div>
+        @if (lost()) {
+          <p class="mt-3 text-[12.5px] text-ink-soft">Części oznaczone na czerwono będą dla tej osoby ograniczone lub niedostępne.</p>
+        }
+      }
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="cancelRole()">Anuluj</button>
+        <button sv-button type="button" [loading]="changingRole()" (click)="confirmRole()">Zmień rolę</button>
+      </ng-container>
+    </sv-dialog>
+
     <sv-dialog heading="Usunąć osobę z zespołu?" [open]="!!toRemove()" (closed)="toRemove.set(null)">
       {{ toRemove()?.fullName }} ({{ toRemove()?.email }}) natychmiast straci dostęp do panelu sklepu.
       <ng-container dialog-actions>
@@ -247,9 +311,37 @@ export class TeamPage {
     }
   }
 
-  async changeRole(member: TeamMember, role: StoreRole): Promise<void> {
-    await this.run(() => this.api.updateMember(this.ctx.tenantId(), member.membershipId, { role }),
-      `Zmieniono rolę: ${member.fullName} — ${STORE_ROLE_LABELS[role]}.`);
+  // ------------------------------------------------------------------------------------------------ role change
+
+  protected readonly accessLabels = ACCESS_LABELS;
+  protected readonly roleChange = signal<{ member: TeamMember; role: StoreRole } | null>(null);
+  protected readonly changingRole = signal(false);
+  protected readonly roleDiff = computed(() => {
+    const rc = this.roleChange();
+    return rc ? accessChanges(rc.member.role, rc.role) : [];
+  });
+  protected readonly lost = computed(() => this.roleDiff().filter((a) => a.change === 'down').length);
+
+  /** Picking a role in the row only asks: the change is made after confirming in the dialog. */
+  protected askRole(member: TeamMember, role: StoreRole): void {
+    if (!role || role === member.role) return;
+    this.roleChange.set({ member, role });
+  }
+
+  protected cancelRole(): void {
+    if (this.changingRole()) return;
+    // the row's select shows the pending role while the dialog is open; this puts the current one back
+    this.roleChange.set(null);
+  }
+
+  protected async confirmRole(): Promise<void> {
+    const rc = this.roleChange();
+    if (!rc) return;
+    this.changingRole.set(true);
+    await this.run(() => this.api.updateMember(this.ctx.tenantId(), rc.member.membershipId, { role: rc.role }),
+      `Zmieniono rolę: ${rc.member.fullName} — ${STORE_ROLE_LABELS[rc.role]}.`);
+    this.changingRole.set(false);
+    this.roleChange.set(null);
     this.roleRevision.update((v) => v + 1);
     this.members.reload();
   }

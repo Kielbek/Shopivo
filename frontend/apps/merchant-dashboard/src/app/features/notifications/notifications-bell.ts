@@ -34,9 +34,14 @@ const GUTTER = 12;
       style="position: fixed; right: auto; bottom: auto;"
       [style.top.px]="pos().top" [style.left.px]="pos().left" [style.width.px]="pos().width">
     @if (open()) {
-        <div class="flex items-center justify-between border-b border-line px-4 py-3">
-          <p class="text-[14px] font-semibold">Powiadomienia</p>
-          @if (count()) {<span class="rounded-full bg-primary-soft px-2 py-0.5 text-[11.5px] font-medium text-primary-strong">Nowe: {{ count() }}</span>}
+        <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <div class="min-w-0">
+            <p class="text-[14px] font-semibold leading-tight">Powiadomienia</p>
+            <p class="mt-0.5 text-[12px] text-ink-muted">Zaproszenia do zespołów sklepów</p>
+          </div>
+          @if (count()) {<span class="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11.5px] font-medium text-primary-strong">Nowe: {{ count() }}</span>}
+          <button type="button" class="-mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink"
+            aria-label="Zamknij powiadomienia" (click)="close(true)"><svg [lucideIcon]="icons.close" [size]="16" /></button>
         </div>
         @if (inbox.items().length) {
           <ul class="max-h-[min(440px,70vh)] divide-y divide-line overflow-y-auto">
@@ -46,11 +51,16 @@ const GUTTER = 12;
           </ul>
           <p class="border-t border-line bg-page px-4 py-2.5 text-[11.5px] text-ink-muted">Zaproszenia wysyłamy też e-mailem. Wygasają po 7 dniach.</p>
         } @else {
-          <div class="flex flex-col items-center px-6 py-9 text-center">
-            <span class="flex size-11 items-center justify-center rounded-full bg-page text-ink-muted"><svg [lucideIcon]="icons.bell" [size]="20" /></span>
-            <p class="mt-3 text-[13.5px] font-medium text-ink">{{ inbox.loaded() ? 'Wszystko przeczytane' : 'Wczytywanie…' }}</p>
+          <div class="flex flex-col items-center px-6 pb-8 pt-7 text-center">
             @if (inbox.loaded()) {
-              <p class="mt-1 max-w-[260px] text-[12.5px] leading-relaxed text-ink-muted">Tu pojawią się zaproszenia do zespołów innych sklepów.</p>
+              <span class="relative flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-strong ring-[6px] ring-primary-soft/40" aria-hidden="true">
+                <svg [lucideIcon]="icons.bellCheck" [size]="24" />
+              </span>
+              <p class="mt-4 text-[14px] font-semibold text-ink">Jesteś na bieżąco</p>
+              <p class="mt-1 max-w-[270px] text-[12.5px] leading-relaxed text-ink-muted">Nie masz nowych powiadomień. Gdy ktoś zaprosi Cię do zespołu swojego sklepu, zaproszenie pojawi się tutaj i w Twojej skrzynce e-mail.</p>
+            } @else {
+              <span class="flex size-14 items-center justify-center rounded-full bg-page" aria-hidden="true"><span class="size-5 animate-spin rounded-full border-2 border-line border-t-primary"></span></span>
+              <p class="mt-4 text-[13px] text-ink-muted">Wczytywanie…</p>
             }
           </div>
         }
