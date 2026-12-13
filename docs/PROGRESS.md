@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.6.0: nowa strona zamówienia (2026-12-13)
+
+- `sections/main-checkout.liquid`: zamiast trzech kremowych pudełek są numerowane sekcje bez ramek („01 / Dane kontaktowe”, „Adres dostawy”, „Sposób dostawy”, „Płatność”, „Dodatkowe informacje”) oddzielone liniami. Numeracja liczy się sama, bo sekcje dostawy pokazują się tylko przy produktach wymagających wysyłki.
+- Na górze krótka informacja o szyfrowanym połączeniu. Pola mają styl z 3.5, etykiety `vm-label`, zgody `vm-checkline`.
+- Metody dostawy i płatności to wiersze na tle powierzchni; wybrany wiersz ma ciemną ramkę i lekki odcień akcentu.
+- Podsumowanie „Twoje zamówienie”: miniatura produktu z liczbą sztuk, wariant, „N szt. × cena”, pasek darmowej dostawy, kod rabatowy, sumy, zgody i przycisk.
+- Wszystkie nazwy pól i atrybuty `data-shop-*` bez zmian, więc walidacja i wysyłka zamówienia w `shop.js` działają jak wcześniej.
+- Sprawdzone: zrzuty 1440 i 390 (sklep z podglądu, 1 produkt), bez poziomego przewijania i błędów JS. Wiersze wyboru oglądałem na markupie wstrzykniętym tylko na potrzeby zrzutu, bo sklep testowy nie ma włączonych metod płatności ani dostawy. `ng test storefront`: 60/60.
+
 ## Velmira 3.5.1: strona Kontakt to sam formularz (2026-12-13)
 
 - Na prośbę użytkownika `/kontakt` pokazuje tylko tytuł i formularz (wąska kolumna 720 px).
