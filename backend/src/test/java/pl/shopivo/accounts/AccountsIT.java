@@ -147,6 +147,8 @@ class AccountsIT extends IntegrationTest {
         JsonNode orders = acc(HttpMethod.GET, s.host(), "/account/orders", session, null).json();
         assertThat(orders.size()).isEqualTo(2);
         assertThat(orders.toString()).doesNotContain("events").doesNotContain("note");
+        // Each line carries its product photo field (null here: the test product has no photo), for thumbnails in the account
+        assertThat(orders.get(0).get("items").get(0).has("imageUrl")).isTrue();
         long foreign = order(s, uniqueEmail("ktos-inny"));
         assertThat(acc(HttpMethod.GET, s.host(), "/account/orders/" + foreign, session, null).status()).isEqualTo(404);
         assertThat(acc(HttpMethod.GET, s.host(), "/account/orders/" + first, session, null).json().get("items").get(0).get("quantity").asInt()).isEqualTo(2);

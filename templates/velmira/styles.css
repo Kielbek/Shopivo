@@ -799,3 +799,41 @@ label:has(>.field) small,.vm-label small{font-size:12px;font-weight:400;color:va
 .vm-co .shop-brand{width:68px;height:42px;border-radius:10px;border-color:var(--line);background:var(--c-page,#fff)}
 .vm-co .shop-brand img{max-width:78%;max-height:64%}
 .vm-co .shop-brand-icon{color:var(--ink)}
+
+/* 3.7 Konto: zamówienia jako karty ze zdjęciami produktów */
+.vm-ord{border:1px solid var(--line);border-radius:var(--studio-radius,18px);background:var(--c-page,#fff);overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.vm-ord:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line));box-shadow:0 10px 26px color-mix(in srgb,var(--ink) 6%,transparent)}
+.vm-ord-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px 36px;padding:16px 22px;background:var(--cream);border-bottom:1px solid var(--line)}
+.vm-ord-meta{display:grid;gap:2px;min-width:0}
+.vm-ord-meta span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.vm-ord-meta strong{font-size:14px;font-weight:600;white-space:nowrap}
+.vm-ord-tags{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.vm-ord-tags .account-badge{background:var(--c-page,#fff);border:1px solid var(--line);padding:4px 11px}
+.vm-ord-tags .account-badge.vm-pay-paid{background:var(--c-primary,#28372b);border-color:var(--c-primary,#28372b)}
+.vm-ord-body{display:flex;align-items:center;gap:18px;padding:18px 22px}
+.vm-ord-thumbs{display:flex;gap:8px;margin:0;padding:0;list-style:none;flex-shrink:0}
+.vm-ord-thumb{position:relative;width:64px;height:64px;flex-shrink:0;border-radius:12px;background:var(--cream);display:grid;place-items:center}
+.vm-ord-thumb img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+.vm-ord-noimg{color:var(--muted);opacity:.7}
+.vm-ord-qty{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--c-primary,#28372b);color:var(--c-page,#fff);font-size:11px;font-weight:600;line-height:20px;text-align:center}
+.vm-ord-more{font-size:13px;font-weight:600;color:var(--ink);border:1px dashed var(--line);background:transparent}
+.vm-ord-desc{display:grid;gap:3px;min-width:0;flex:1;font-size:14px}
+.vm-ord-desc strong{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vm-ord-desc span{font-size:13px;color:var(--muted)}
+.vm-ord-link{flex-shrink:0;padding:10px 18px;font-size:13px}
+@media(max-width:640px){
+.vm-ord-head{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:14px 16px}
+.vm-ord-meta:nth-child(3){grid-column:1/-1}
+.vm-ord-tags{grid-column:1/-1;margin-left:0}
+.vm-ord-body{flex-wrap:wrap;padding:16px}
+.vm-ord-thumb{width:56px;height:56px}
+.vm-ord-desc{flex-basis:100%;order:2}
+.vm-ord-link{order:3;width:100%;text-align:center}
+}
+.vm-ord-lines{display:grid;gap:0;margin:24px 0 0;padding:4px 20px;list-style:none;border:1px solid var(--line);border-radius:var(--studio-radius,18px)}
+.vm-ord-lines li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.vm-ord-lines li:last-child{border-bottom:0}
+.vm-ord-line-name{display:grid;gap:2px;font-size:14px;min-width:0}
+.vm-ord-line-name strong{font-weight:600}
+.vm-ord-line-name small{font-size:12px;color:var(--muted)}
+.vm-ord-line-total{font-size:14px;white-space:nowrap}

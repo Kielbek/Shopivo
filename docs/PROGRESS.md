@@ -22,6 +22,20 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.7.0: zamówienia w koncie klienta ze zdjęciami produktów (2026-12-13)
+
+- Backend: `GET /api/v1/storefront/account/orders` i `/orders/{number}` zwracają przy pozycji `imageUrl` (główne zdjęcie produktu w w400). Bierze się ono z istniejącego `Orders.items()`, które już dołączało zdjęcia dla panelu, więc nie ma nowego zapytania ani migracji. `AccountsIT` sprawdza obecność pola.
+- Sklep: `lineImage()` w `store-data.ts`. Lista zamówień przekazuje do szablonu do 4 pozycji z miniaturą, `more` (ile jeszcze) i `item_count`. Szczegóły zamówienia mają `image` przy każdej pozycji.
+- Velmira, zakładka Zamówienia: każde zamówienie to karta.
+  - Pasek u góry: numer, data, kwota, etykiety statusu i płatności.
+  - Niżej: miniatury produktów (licznik sztuk przy ilości > 1, kafelek „+N”, ikona torby, gdy produkt nie ma zdjęcia), nazwa pierwszego produktu z „i N inne produkty · X szt.” oraz przycisk „Szczegóły”.
+  - Na telefonie dane są w dwóch kolumnach, a przycisk ma pełną szerokość.
+- Szczegóły zamówienia: pozycje jako wiersze ze zdjęciem, wariantem, liczbą sztuk i kwotą.
+- Testy:
+  - nowy test w `engine.spec.ts` (miniatury, brak zdjęcia, „+2”, odmiana „inne produkty”, zdjęcia na stronie zamówienia); `ng test storefront` 61/61;
+  - `AccountsIT` 5/5.
+- Zrzuty 1440 i 390 zrobiłem z HTML-a wyrenderowanego w tym teście, z prawdziwymi arkuszami Velmiry; bez poziomego przewijania. Sklepu „semilio” nie ma w tym środowisku, więc na nim nie sprawdzałem.
+
 ## Velmira 3.6.1: ilustracje pustych stanów, loga w zamówieniu, nagłówek bez „Kategorie” (2026-12-13)
 
 - Nowy snippet `snippets/empty-art.liquid` z dwukolorowymi ilustracjami SVG 104 px. Kolory biorą się z palety: linia to `--c-primary`, wypełnienie to akcent zmieszany z tłem.

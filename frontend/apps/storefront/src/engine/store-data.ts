@@ -105,7 +105,7 @@ export interface ApiCustomerOrder {
   number: number; createdAt: string; status: string; paymentStatus: string; paymentMethod: string; totalMinor: number; currency: string;
   shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number;
   shippingAddress: { name: string; line1: string; line2: string | null; postalCode: string; city: string } | null;
-  items: { id: string; name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number }[];
+  items: { id: string; name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number; imageUrl?: string | null }[];
 }
 export interface ApiReturn {
   number: number; orderNumber: number; kind: 'WITHDRAWAL' | 'COMPLAINT'; status: string; merchantNote: string | null; createdAt: string;
@@ -203,6 +203,11 @@ export interface TplProduct {
 
 function variantUrl(url: string, from: string, to: string): string {
   return url.replace(new RegExp(`/${from}\\.(jpg|png)$`), `/${to}.$1`);
+}
+
+/** The main photo of an order line (w400 from the API) as a template image; null without one. */
+export function lineImage(url: string | null | undefined, alt: string): TplImage | null {
+  return url ? { w400: url, w1200: variantUrl(url, 'w400', 'w1200'), alt } : null;
 }
 
 export function toProduct(c: ApiCard): TplProduct {

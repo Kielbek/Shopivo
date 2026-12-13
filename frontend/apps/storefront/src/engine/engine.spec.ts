@@ -7,7 +7,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, groupAccount, isBlogUrl, toCart, toCheckout, toPostCard, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, groupAccount, isBlogUrl, lineImage, toCart, toCheckout, toPostCard, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -703,6 +703,41 @@ describe('variant links (product feeds)', () => {
     for (const p of packages.values()) {
       const src = readFileSync(join(p.dir, 'sections', 'main-product.liquid'), 'utf8');
       expect(src, p.code).toContain('{% if v.selected %} selected{% endif %}');
+    }
+  });
+});
+
+describe('account orders (Velmira)', () => {
+  const img = '/api/v1/theme-assets/velmira/p-serum-w400.jpg';
+  const tabs = [{ id: 'zamowienia', label: 'Zamówienia', url: '/konto', current: true }];
+  it('shows each order as a card with photos of its products, and photos on the order page', async () => {
+    const p = packages.get('VELMIRA')!;
+    const r = new TemplateRenderer(p, '/_t/velmira/' + p.version);
+    const items = [
+      { name: 'Serum <b>', variant_title: null, quantity: 2, image: lineImage(img, 'Serum') },
+      { name: 'Krem', variant_title: '50 ml', quantity: 1, image: lineImage(null, 'Krem') },
+    ];
+    const account = {
+      tab: 'zamowienia', email: 'klient@example.com', first_name: 'Ala', last_name: '', phone: '', tabs, reviews: [], returns: [], addresses: [],
+      orders: [{ number: 1042, url: '/konto/zamowienia/1042', date: '12.12.2026', status: 'Wysłane', payment: 'Opłacone', payment_code: 'PAID',
+        total: 23900, currency: 'PLN', item_count: 3, more: 2, items }],
+    };
+    const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
+    expect(html).toContain(`<img src="${img}" alt="Serum &lt;b&gt;"`);
+    expect(html).toContain('class="vm-ord-noimg"'); // a product without a photo gets a neutral icon
+    expect(html).toContain('<span class="vm-ord-qty">2</span>');
+    expect(html).toContain('+2</li>');
+    expect(html).toContain('i 3 inne produkty · 3 szt.');
+    expect(html).toContain('href="/konto/zamowienia/1042"');
+    const order = { number: 1042, date: '12.12.2026', status: 'Wysłane', payment: 'Opłacone', currency: 'PLN', subtotal: 23900, total: 23900,
+      shipping: 0, payment_fee: 0, items: items.map((i) => ({ ...i, id: 'x', line_total: 100, returnable: 0, choices: [0] })), return_kinds: [] };
+    const detail = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account_order', page: { account_order: order }, cart: toCart(null), head: '', footer: '' });
+    expect(detail).toContain('class="vm-ord-lines"');
+    expect(detail).toContain(`<img src="${img}" alt=""`);
+    if (process.env['SHOT_DIR']) {
+      const { writeFileSync } = await import('node:fs');
+      writeFileSync(join(process.env['SHOT_DIR'], 'acc.html'), html);
+      writeFileSync(join(process.env['SHOT_DIR'], 'accord.html'), detail);
     }
   });
 });
