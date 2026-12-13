@@ -22,6 +22,34 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.2.0: dopracowany cały szablon; naprawione podkategorie w menu „Kategorie” (2026-12-13)
+
+- **Błąd w menu „Kategorie”**: podkategorie wyświetlały się jako surowy kod (`<li><a href=…>`), co rozpychało panel i dawało poziomy pasek przewijania.
+  - Przyczyna: HTML zbierany przez `{% capture %}` jest przy wypisaniu escapowany.
+  - Teraz podkategorie są renderowane pętlą wprost.
+  - Panel jest na całą szerokość ekranu i nie ma poziomego przewijania (`overflow-x:hidden`).
+  - Test `header menu` sprawdza teraz, że podkategoria to link wewnątrz kolumny i że w wyniku nie ma `&lt;li&gt;`. Na starej wersji test nie przechodzi.
+- **Karty produktów**:
+  - Zdjęcia wypełniają kadr 4:5 (`object-fit:cover`), bez pustych pasów po bokach.
+  - Delikatny cień po najechaniu.
+  - Od 1200 px 4 kolumny (lista, ulubione, „Dopełnij swój rytuał”).
+  - Na telefonie 2 kolumny zamiast jednej.
+- **Strona produktu**:
+  - Galeria w tym samym kadrze 4:5.
+  - Wybór ilości przyciskami „− / +” obok szerokiego „Dodaj do koszyka”.
+  - „Do ulubionych” na całą szerokość pod spodem.
+- **Lista produktów**: jeden uporządkowany pasek filtrów (zaokrąglony):
+  - „Tylko promocje” jako przełącznik;
+  - pola na jasnym tle;
+  - na tablecie i telefonie układ w dwóch kolumnach.
+- **Puste stany** (koszyk, ulubione, brak wyników): wyśrodkowany blok z ikoną, tekstem i przyciskiem.
+- **Strona 404**: wyśrodkowana, z dużym „404”, wyszukiwarką w jednej linii i przyciskami „Odkryj kosmetyki” oraz „Strona główna”.
+- Sprawdzone:
+  - Playwright (1440 i 390): strona główna, lista, kategoria, produkt, wyszukiwanie, koszyk, ulubione, blog, 404;
+  - wynik: brak przewijania w poziomie, brak błędów JS;
+  - menu z 11 kategoriami i podkategoriami przy 1910 px: brak przewijania.
+- Testy: storefront 60/60.
+
 ## Velmira 3.1.2: nowa strona logowania i rejestracji klienta (2026-12-13)
 
 - **Logowanie, rejestracja, reset hasła i potwierdzenie konta** (`templates/velmira/sections/main-auth.liquid`):

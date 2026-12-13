@@ -184,6 +184,16 @@
       mobile.addEventListener('change',update); window.addEventListener('resize',update); update();
     });
   }
+  // Quantity stepper on the product page (− / +), within the field's own min and max
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-vm-step]');
+    if (!btn) return;
+    const input = btn.parentElement.querySelector('input[type=number]');
+    if (!input) return;
+    const min = Number(input.min) || 1, max = Number(input.max) || 99;
+    input.value = String(Math.min(max, Math.max(min, (Number(input.value) || min) + Number(btn.dataset.vmStep))));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   // "Pokaż" / "Ukryj" next to a password field
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-vm-reveal]');

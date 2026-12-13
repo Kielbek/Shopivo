@@ -9,7 +9,7 @@
 {%- if show_mega %}
 <details class="studio-mega" data-studio-anim><summary>Kategorie<svg class="studio-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="studio-mega-panel"><div class="studio-mega-inner">
 <div class="studio-mega-lead"><p class="kicker">Kategorie</p><p class="studio-mega-title">Znajdź to, czego szukasz</p><a class="studio-mega-all" href="/produkty">Wszystkie produkty<span aria-hidden="true">→</span></a><a class="studio-mega-sale" href="/produkty?promocje=tak">Promocje</a></div>
-<ul class="studio-mega-grid">{% for c in shop.categories %}{% capture kids %}{% for child in shop.all_categories %}{% if child.parent_id == c.id %}<li><a href="{{ child.url }}">{{ child.name }}</a></li>{% endif %}{% endfor %}{% endcapture %}<li class="studio-mega-column"><a class="studio-mega-top" href="{{ c.url }}">{{ c.name }}</a>{% if kids != blank %}<ul>{{ kids }}</ul>{% endif %}</li>{% endfor %}</ul>
+<ul class="studio-mega-grid">{% for c in shop.categories %}{% assign has_kids = false %}{% for child in shop.all_categories %}{% if child.parent_id == c.id %}{% assign has_kids = true %}{% endif %}{% endfor %}<li class="studio-mega-column"><a class="studio-mega-top" href="{{ c.url }}">{{ c.name }}</a>{% if has_kids %}<ul>{% for child in shop.all_categories %}{% if child.parent_id == c.id %}<li><a href="{{ child.url }}">{{ child.name }}</a></li>{% endif %}{% endfor %}</ul>{% endif %}</li>{% endfor %}</ul>
 </div></div></details>
 {%- endif %}
 {%- if use_links %}

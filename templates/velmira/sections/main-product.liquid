@@ -19,11 +19,11 @@
 {%- else %}
 <input type="hidden" name="variant" value="{{ product.variants.first.id }}">
 {%- endif %}
-<label class="vm-label vm-qty">Ilość<input class="field" type="number" name="quantity" value="1" min="1" max="99" required></label>
-<div class="flex flex-wrap gap-3 mt-6">
-{%- if product.available %}<button class="pill" type="submit">Dodaj do koszyka {% render 'icon', name: 'bag', px: 17 %}</button>{% else %}<button class="pill" type="button" disabled>Chwilowo niedostępny</button>{% endif %}
-<button class="pill vm-light" type="button" data-shop-fav="{{ product.id }}" aria-pressed="false" data-on="♥ Usuń z ulubionych" data-off="♡ Do ulubionych">♡ Do ulubionych</button>
+<div class="vm-buyrow">
+<div class="vm-stepper" role="group" aria-label="Ilość"><button type="button" data-vm-step="-1" aria-label="Mniej">−</button><input type="number" name="quantity" value="1" min="1" max="99" required aria-label="Ilość" inputmode="numeric"><button type="button" data-vm-step="1" aria-label="Więcej">+</button></div>
+{%- if product.available %}<button class="pill vm-add" type="submit">Dodaj do koszyka {% render 'icon', name: 'bag', px: 17 %}</button>{% else %}<button class="pill vm-add" type="button" disabled>Chwilowo niedostępny</button>{% endif %}
 </div>
+<button class="pill vm-light vm-fav-wide" type="button" data-shop-fav="{{ product.id }}" aria-pressed="false" data-on="♥ Usuń z ulubionych" data-off="♡ Do ulubionych">♡ Do ulubionych</button>
 {% if product.available %}<div class="studio-buy-mobile" data-studio-mobile-buy hidden><button type="button" class="pill">Dodaj do koszyka</button></div>{% endif %}
 <p class="vm-status" role="status" aria-live="polite" data-shop-status></p>
 </form>
