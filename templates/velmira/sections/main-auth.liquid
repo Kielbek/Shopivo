@@ -41,8 +41,14 @@
 <p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Zakładanie konta…">Załóż konto</button>
 </form>
+<div class="vm-auth-done" role="status" tabindex="-1" hidden data-shop-done>
+<span class="vm-auth-done-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg></span>
+<p class="vm-auth-done-title">Sprawdź skrzynkę e-mail</p>
+<p>Wysłaliśmy link do potwierdzenia konta na adres <strong data-shop-done-email>podany w formularzu</strong>.</p>
+<ol class="vm-auth-done-steps"><li>Otwórz wiadomość od sklepu i kliknij link.</li><li>Wpisz hasło ustawione przed chwilą — konto zostanie aktywowane.</li></ol>
+<p class="vm-auth-hint">Nie widzisz wiadomości? Sprawdź folder Spam lub Oferty.</p>
 </div>
-<div class="{{ card }} vm-auth-done" role="status" tabindex="-1" hidden data-shop-done><p class="vm-strong">Sprawdź skrzynkę e-mail</p><p class="vm-muted">Wysłaliśmy link do potwierdzenia konta. Po kliknięciu podasz hasło ustawione przed chwilą.</p></div>
+</div>
 <p class="vm-auth-switch">Masz już konto? <a href="/konto/logowanie">Zaloguj się</a></p>
 {%- endif %}
 </div>

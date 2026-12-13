@@ -22,6 +22,23 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Rejestracja klienta: widoczny komunikat „Sprawdź skrzynkę e-mail” (Velmira 3.2.1, 2026-12-13)
+
+- **Błąd:** po założeniu konta w Velmirze nic się nie działo, formularz zostawał na ekranie.
+  - Skrypt sklepu (`shop.js`) szukał bloku `[data-shop-done]` tylko obok formularza (`form.parentElement`).
+  - W nowym układzie logowania (3.1.2) formularz jest w dodatkowym pudełku, więc bloku nie znajdował.
+- **Poprawki:**
+  - `shop.js` szuka bloku obok formularza, a gdy go tam nie ma, w całej sekcji (`#shop-section-…`).
+  - Nowy znacznik `[data-shop-done-email]` dostaje adres wpisany w formularzu.
+  - Velmira: komunikat jest w pudełku formularza. Ikona koperty, „Sprawdź skrzynkę e-mail”, adres, dwa kroki (kliknij link, wpisz hasło) i podpowiedź o folderze Spam.
+  - Po wysłaniu znikają też przycisk Google i kreska „lub”.
+- Pozostałe szablony mają blok tuż obok formularza, więc działały i działają bez zmian.
+- **Sprawdzone w Playwright** na podglądzie sklepu na Velmirze (1440 i 390), z podstawioną odpowiedzią `POST …/account/register`:
+  - formularz się chowa, komunikat jest widoczny;
+  - w komunikacie jest wpisany adres;
+  - brak błędów.
+- Testy: storefront 60/60.
+
 ## Velmira 3.2.0: dopracowany cały szablon; naprawione podkategorie w menu „Kategorie” (2026-12-13)
 
 - **Błąd w menu „Kategorie”**: podkategorie wyświetlały się jako surowy kod (`<li><a href=…>`), co rozpychało panel i dawało poziomy pasek przewijania.

@@ -608,3 +608,13 @@ p.vm-auth-box,div.vm-auth-box[data-shop-done]{margin:0;color:var(--muted)}
 .studio-mega-column,.studio-mega-column a{min-width:0;overflow-wrap:anywhere}
 @media(max-width:420px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-grid .product-info{padding:11px 12px 12px;min-height:0}.product-grid .product-info a{font-size:13px}.product-grid .product-info p{display:none}.product-grid .add{width:34px;height:34px}.product-grid .heart{width:30px;height:30px;right:8px;top:8px}}
 @media(max-width:700px){.vm-buyrow{gap:8px}.vm-stepper button{width:38px}}
+/* Po rejestracji: komunikat „Sprawdź skrzynkę” zamiast formularza */
+.vm-auth-box:has(form[hidden]) .shop-oauth,.vm-auth-box:has(form[hidden]) .shop-oauth-or{display:none}
+.vm-auth-done{display:grid;gap:12px;justify-items:start;padding:clamp(22px,3vw,30px);border:1px solid var(--line);border-radius:var(--studio-radius);background:color-mix(in srgb,var(--cream) 60%,transparent);margin:0}
+.vm-auth-done[hidden]{display:none}
+.vm-auth-done p{margin:0;color:var(--muted);line-height:1.55}
+.vm-auth-done strong{color:var(--ink);overflow-wrap:anywhere}
+.vm-auth-done-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--ink);color:var(--c-page,#fff)}
+.vm-auth-done-title{font-size:22px;letter-spacing:-.03em;color:var(--ink)!important;margin-top:4px!important}
+.vm-auth-done-steps{list-style:decimal;margin:2px 0 0;padding-left:20px;display:grid;gap:6px;color:var(--ink);font-size:14px}
+.vm-auth-done:focus{outline:none}

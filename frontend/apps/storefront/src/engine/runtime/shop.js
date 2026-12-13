@@ -884,11 +884,16 @@
     try {
       const result = await api(req.method, req.path, req.body, null, extra);
       if (req.then === 'done') {
-        const done = form.parentElement.querySelector('[data-shop-done]');
+        // Next to the form, or anywhere in its section (templates may wrap the form in their own boxes)
+        const done = form.parentElement.querySelector('[data-shop-done]')
+          || form.closest('[id^="shop-section-"]')?.querySelector('[data-shop-done]');
         if (done) {
           done.hidden = false;
           const n = done.querySelector('[data-shop-done-number]');
           if (n && result && result.number) n.textContent = String(result.number);
+          const email = done.querySelector('[data-shop-done-email]');
+          const typed = form.querySelector('input[name="email"]');
+          if (email && typed && typed.value) email.textContent = typed.value;
           form.hidden = true;
           done.focus?.();
         }
