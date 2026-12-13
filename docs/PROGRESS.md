@@ -24,20 +24,19 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 ## Velmira 3.1.2: nowa strona logowania i rejestracji klienta (2026-12-13)
 
-- **Logowanie i rejestracja** (`templates/velmira/sections/main-auth.liquid`), układ w dwóch kolumnach:
-  - Po lewej: nagłówek „Konto klienta / Witaj ponownie”, a pod nim biała karta formularza z cieniem.
-  - Po prawej: ciemny panel „Wszystko w jednym miejscu” z funkcjami konta, które sklep naprawdę ma: historia zamówień, zapisane adresy, ulubione, opinie i zwroty.
-  - Na telefonie panel spada pod formularz.
-- **Formularz:**
+- **Logowanie, rejestracja, reset hasła i potwierdzenie konta** (`templates/velmira/sections/main-auth.liquid`):
+  - sam formularz, bez karty i bez bocznego panelu (na życzenie);
+  - jedna wąska kolumna (440 px) na środku.
+- **Na górze:** „Konto klienta / Witaj ponownie” i krótki opis.
+- **Pola:**
   - Etykiety nad polami, równe odstępy, pola 50 px ze stanem `focus`.
   - „Nie pamiętasz hasła?” przy etykiecie hasła.
   - Przycisk „Pokaż/Ukryj” hasło, z `aria-pressed` i `aria-label`.
-  - Przycisk logowania na całą szerokość.
+- **Przyciski i komunikaty:**
+  - „Zaloguj się” na całą szerokość.
   - Komunikat błędu jest ukryty, dopóki jest pusty.
-  - Przycisk Google (jeśli sklep ma go włączonego) jest w karcie, nad kreską „lub”.
-- „Kontynuuj jako gość” to teraz osobna linia z wyjaśnieniem pod formularzem, a nie trzeci przycisk w rzędzie.
-- Strony resetu hasła i potwierdzenia konta mają ten sam styl, w jednej kolumnie.
-- Nowe ikony w `snippets/icon.liquid`: `box`, `pin`, `star`.
+  - Przycisk Google (jeśli sklep go ma) nad kreską „lub”.
+- „Kontynuuj jako gość” to osobna linia z wyjaśnieniem pod formularzem, a nie trzeci przycisk w rzędzie.
 - Sprawdzone w Playwright (1440 i 390):
   - `/konto/logowanie` i `/konto/rejestracja`: brak przewijania w poziomie i brak błędów JS;
   - „Pokaż” przełącza typ pola hasła.

@@ -1,10 +1,10 @@
 {%- assign terms_url = 'legal:TERMS' | link -%}
 {%- assign field = 'field vm-auth-field' -%}
 {%- assign gold = 'pill vm-auth-submit' -%}
-{%- assign card = 'vm-card vm-auth-card' -%}
+{%- assign card = 'vm-auth-box' -%}
 {%- case auth.view %}
 {%- when 'login', 'register' %}
-<div class="vm-auth vm-auth--split">
+<div class="vm-auth">
 <div class="vm-auth-main">
 {%- if auth.view == 'login' %}
 <p class="kicker vm-auth-kicker">Konto klienta</p>
@@ -46,19 +46,9 @@
 <p class="vm-auth-switch">Masz już konto? <a href="/konto/logowanie">Zaloguj się</a></p>
 {%- endif %}
 </div>
-<aside class="vm-auth-aside" aria-label="Co daje konto">
-<p class="kicker">Twoje konto</p>
-<p class="vm-auth-aside-title">Wszystko w jednym miejscu.</p>
-<ul class="vm-auth-perks">
-<li>{% render 'icon', name: 'box' %}<span><strong>Historia zamówień</strong>Status każdej przesyłki i szczegóły zakupów.</span></li>
-<li>{% render 'icon', name: 'pin' %}<span><strong>Zapisane adresy</strong>Szybsze zamówienie bez ponownego wpisywania danych.</span></li>
-<li>{% render 'icon', name: 'heart' %}<span><strong>Ulubione</strong>Produkty, do których chcesz wrócić.</span></li>
-<li>{% render 'icon', name: 'star' %}<span><strong>Opinie i zwroty</strong>Oceń kupione produkty i zgłoś zwrot z konta.</span></li>
-</ul>
-</aside>
 </div>
 {%- else %}
-<div class="vm-auth vm-auth--single">
+<div class="vm-auth">
 {%- case auth.view %}
 {%- when 'verify' %}
 <h1 class="vm-auth-title">Potwierdź konto</h1>
