@@ -80,7 +80,7 @@ function normalize(s: string): string {
           [value]="query()" (input)="query.set($any($event.target).value)" />
       </div>
     }
-    <ul class="max-h-80 overflow-y-auto px-3 pb-3" role="tree" aria-label="Kategorie" aria-multiselectable="true">
+    <ul class="max-h-80 overflow-y-auto overscroll-contain px-3 pb-3" role="tree" aria-label="Kategorie" aria-multiselectable="true">
       @for (n of visible(); track n.category.id) {
         <li role="treeitem" [attr.aria-level]="n.depth + 1" [attr.aria-expanded]="n.childCount ? !collapsed().has(n.category.id) : null"
           [attr.aria-selected]="value().includes(n.category.id)" class="relative flex items-center gap-1 rounded-[8px] pr-2 hover:bg-hover"

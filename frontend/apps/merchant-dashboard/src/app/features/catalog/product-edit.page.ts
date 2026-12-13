@@ -277,7 +277,7 @@ function emptyVariant(): VariantRow {
                 <p class="px-5 pb-5 text-[13px] text-ink-muted">Nie masz jeszcze kategorii — pomagają klientom znaleźć produkt.
                   <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'kategorie']">Utwórz kategorie</a></p>
               } @else {
-                <div class="max-h-80 overflow-y-auto border-t border-line">
+                <div class="border-t border-line pt-3">
                   <sv-category-tree-select [categories]="categories.value() ?? []" [value]="categoryIds()" (valueChange)="categoryIds.set($event)" [disabled]="!canWrite" />
                 </div>
               }
