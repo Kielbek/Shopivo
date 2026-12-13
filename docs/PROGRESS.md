@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Premiera (drop) razem z promocją czasową (2026-12-13)
+- Edytor produktu → karta „Premiera”: sekcja „Razem z promocją czasową” z maks. 5 najbliższymi zaplanowanymi promocjami. Kliknięcie ustawia datę i godzinę premiery na start promocji; zaznaczenie wynika z równości godzin, więc ręczna zmiana terminu je zdejmuje.
+- Gdy promocja ma zakres „wybrane produkty” i nie obejmuje produktu, po zapisie produkt jest do niej dopisywany (`PUT /promotions/{id}` z dotychczasowymi produktami, ich własnymi rabatami i wersją, więc konflikt edycji jest wykrywany). Promocje kategorii/całego sklepu nie są zmieniane; podpowiedź mówi wtedy wprost, czy produkt dostanie rabat. Błąd dopisania nie cofa zapisu produktu (osobny komunikat).
+- Poprawka: komunikat „za 3 dni i 4 godz..” bez podwójnej kropki.
+- Testy: panel 143/143, build OK; Playwright: promocja PRODUCTS przez API → produkt → włączenie premiery → wybór promocji (godzina 12:00 = start) → zapis → PUT 200, produkt w promocji, `release.at` = `startsAt`; dane testowe usunięte; brak błędów strony.
+
 ## Wyszukiwarka „/” po danych sklepu; linki klient ↔ zamówienia ↔ wiadomości (2026-12-13)
 
 - Wyszukiwarka w pasku bocznym (skrót „/”) oprócz stron panelu szuka teraz w danych: zamówienia (po numerze, kliencie, e-mailu), klienci, wiadomości z formularza, produkty (nazwa/SKU) — po kilka wyników z każdej grupy, tylko gdy rola ma uprawnienie (ORDERS_READ / CUSTOMERS_READ / PRODUCTS_READ). Korzysta z wyszukiwania istniejących list (bez nowego API), z opóźnieniem 250 ms i odrzucaniem spóźnionych odpowiedzi; strzałki + Enter działają jak wcześniej. `AppShellComponent` dostał ogólne wejście `search` (dostawca wyników `SearchHit`), a lista wyników jest szersza od paska.

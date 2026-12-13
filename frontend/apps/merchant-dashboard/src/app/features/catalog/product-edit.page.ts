@@ -5,7 +5,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, CatalogApi, ProductInput, VariantInput } from '@shopivo/api-client';
+import { ApiError, CatalogApi, ProductInput, Promotion, PromotionsApi, VariantInput } from '@shopivo/api-client';
+import { of } from 'rxjs';
 import { PRODUCT_STATUS_LABELS, plainText, Product, ProductImage, ProductStatus, ProductType, VAT_RATES } from '@shopivo/shared-models';
 import { PendingImage, ProductImagesComponent } from './product-images';
 import { CategoryTreeSelectComponent } from './category-tree';
@@ -289,7 +290,9 @@ function emptyVariant(): VariantRow {
             </sv-card>
 
             <sv-card heading="Premiera (drop)">
-              <sv-product-release [(value)]="release" [status]="status" [disabled]="!canWrite" [saved]="savedRelease" />
+              <sv-product-release [(value)]="release" [status]="status" [disabled]="!canWrite" [saved]="savedRelease"
+                [promotions]="promotions.value() ?? []" [productId]="productId() ?? null" [productCategoryIds]="categoryIds()"
+                (promotionChosen)="joinPromotion = $event" />
               @if (drop(); as d) {<sv-show-in-store class="mt-4" kind="DROP" [ref]="d.slug" [offer]="d.offer" />}
             </sv-card>
 
@@ -339,6 +342,14 @@ function emptyVariant(): VariantRow {
 export class ProductEditPage implements OnInit, HasUnsavedChanges {
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(CatalogApi);
+  private readonly promotionsApi = inject(PromotionsApi);
+  /** Timed promotions a drop can start with (only for those who may change promotions). */
+  protected readonly promotions = rxResource({
+    params: () => (this.ctx.can('PRODUCTS_WRITE') ? this.ctx.tenantId() : undefined),
+    stream: ({ params }) => (params ? this.promotionsApi.list(params) : of([] as Promotion[])),
+  });
+  /** Chosen in the drop card: the product is added to it after saving (when it doesn't cover the product yet). */
+  protected joinPromotion: Promotion | null = null;
   private readonly media = inject(StorefrontAdminApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -711,6 +722,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
         : await firstValueFrom(this.api.createProduct(tenant, input));
       this.toast.success(id ? (input.status === 'ACTIVE' && this.saved?.status !== 'ACTIVE' ? 'Produkt opublikowany.' : 'Zapisano zmiany.')
         : input.status === 'ACTIVE' ? 'Produkt dodany i opublikowany.' : 'Produkt zapisany jako szkic.');
+      await this.addToPromotion(tenant, saved.id, saved.release?.at ?? null);
       if (id) {
         this.fill(saved);
       } else {
@@ -724,6 +736,27 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       if (err.code === 'VERSION_CONFLICT') this.toast.error(err.message);
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /** The drop starts with a promotion that doesn't include the product yet: add it there (same discount as the rest). */
+  private async addToPromotion(tenant: string, productId: string, releaseAt: string | null): Promise<void> {
+    const p = this.joinPromotion;
+    this.joinPromotion = null;
+    if (!p || !releaseAt || Date.parse(releaseAt) !== Date.parse(p.startsAt) || p.scope !== 'PRODUCTS') return;
+    if (p.products.some((x) => x.id === productId)) return;
+    const local = (iso: string) => { const w = toWarsaw(iso); return `${w.date}T${w.time}`; };
+    const productValues: Record<string, number> = {};
+    for (const x of p.products) if (x.value !== null && x.value !== p.value) productValues[x.id] = x.value;
+    try {
+      await firstValueFrom(this.promotionsApi.update(tenant, p.id, {
+        name: p.name, type: p.type, value: p.value, scope: p.scope, productIds: [...p.products.map((x) => x.id), productId], categoryIds: [],
+        startsAt: local(p.startsAt), endsAt: local(p.endsAt), version: p.version, productValues, occasion: p.occasion,
+      }));
+      this.toast.success(`Dodano produkt do promocji „${p.name}”.`);
+      this.promotions.reload();
+    } catch (e) {
+      this.toast.error(`Produkt zapisany, ale nie udało się dodać go do promocji: ${ApiError.from(e).message}`);
     }
   }
 

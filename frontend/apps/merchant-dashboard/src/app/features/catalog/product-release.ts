@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output, signal } from '@angular/core';
+import type { Promotion } from '@shopivo/api-client';
 import { FormsModule } from '@angular/forms';
 
 /** Drop of a product as edited here: Polish local date and time (what the merchant means), and the mode before it. */
@@ -75,6 +76,31 @@ export function timeLeft(ms: number): string {
           }
         </div>
 
+        @if (upcoming().length) {
+          <div>
+            <p class="mb-1.5 text-[12px] font-medium text-ink-soft">Razem z promocją czasową</p>
+            <ul class="space-y-1.5">
+              @for (p of upcoming(); track p.id) {
+                <li>
+                  <button type="button" class="flex w-full items-center gap-3 rounded-[10px] border px-3 py-2 text-left transition-colors disabled:opacity-50"
+                    [class]="linked()?.id === p.id ? 'border-ink bg-canvas' : 'border-line hover:border-ink-muted'"
+                    [attr.aria-pressed]="linked()?.id === p.id" [disabled]="disabled()" (click)="join(p)">
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-[13px] font-semibold text-ink">{{ p.name }}</span>
+                      <span class="block text-[12px] text-ink-soft">startuje {{ startLabel(p) }}</span>
+                    </span>
+                    @if (linked()?.id === p.id) {<span class="shrink-0 text-[11.5px] font-medium text-success-ink">wybrana</span>}
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (linked(); as l) {
+              <p class="mt-2 text-[12px] leading-snug text-ink-soft">Premiera ruszy razem z promocją „{{ l.name }}”{{ covers(l) ? '' : l.scope === 'PRODUCTS' ? ' — po zapisaniu dopiszemy produkt do tej promocji' : ' — ale jej kategorie nie obejmują tego produktu, więc nie dostanie rabatu' }}.
+                Gdy zmienisz termin promocji, zmień też godzinę premiery.</p>
+            }
+          </div>
+        }
+
         <fieldset class="space-y-2">
           <legend class="mb-1.5 text-[12px] font-medium text-ink-soft">Przed premierą</legend>
           @for (m of modes; track m.preview) {
@@ -91,7 +117,7 @@ export function timeLeft(ms: number): string {
         @if (when(); as w) {
           <p class="rounded-[10px] px-3 py-2.5 text-[12.5px] leading-snug" [class]="w.past ? 'bg-warning-soft text-warning-ink' : 'bg-success-soft text-success-ink'" role="status">
             @if (w.past) {Ta godzina już minęła{{ w.saved ? ' — produkt jest w sprzedaży.' : '. Wybierz późniejszą.' }}}
-            @else {Sprzedaż ruszy <b>{{ w.label }}</b> (czas polski) — {{ w.left }}.}
+            @else {Sprzedaż ruszy <b>{{ w.label }}</b> (czas polski) — {{ w.left }}{{ w.left.endsWith('.') ? '' : '.' }}}
           </p>
         } @else {
           <p class="sv-error-text" role="alert">Wybierz dzień i godzinę premiery.</p>
@@ -109,6 +135,37 @@ export class ProductReleaseComponent {
   readonly disabled = input(false);
   /** Release time as saved on the server (a past one may stay). */
   readonly saved = input<string | null>(null);
+  /** The store's timed promotions: a drop can start together with one that has not started yet. */
+  readonly promotions = input<Promotion[]>([]);
+  /** The product (null while new): whether a chosen promotion already covers it. */
+  readonly productId = input<string | null>(null);
+  readonly productCategoryIds = input<string[]>([]);
+  /** A promotion was chosen: the editor adds the product to it on save when it isn't covered yet. */
+  readonly promotionChosen = output<Promotion | null>();
+
+  protected readonly upcoming = computed(() => this.promotions().filter((p) => p.status === 'SCHEDULED')
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)).slice(0, 5));
+  /** The promotion starting exactly at the chosen time. */
+  protected readonly linked = computed(() => {
+    const at = fromWarsaw(this.value().date, this.value().time)?.getTime();
+    return at ? this.upcoming().find((p) => Date.parse(p.startsAt) === at) ?? null : null;
+  });
+
+  protected startLabel(p: Promotion): string {
+    return LABEL.format(new Date(p.startsAt));
+  }
+
+  protected covers(p: Promotion): boolean {
+    if (p.scope === 'ALL') return true;
+    if (p.scope === 'CATEGORIES') return p.categories.some((c) => this.productCategoryIds().includes(c.id));
+    return !!this.productId() && p.products.some((x) => x.id === this.productId());
+  }
+
+  protected join(p: Promotion): void {
+    if (this.linked()?.id === p.id) return;
+    this.patch(toWarsaw(p.startsAt));
+    this.promotionChosen.emit(this.covers(p) ? null : p);
+  }
 
   private readonly now = signal(Date.now());
   protected readonly today = toWarsaw(new Date()).date;
@@ -149,6 +206,7 @@ export class ProductReleaseComponent {
 
   protected pick(at: { date: string; time: string }): void {
     this.patch(at);
+    this.promotionChosen.emit(null);
   }
 
   private dayAt(days: number, time: string): { date: string; time: string } {
