@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.5.1: strona Kontakt to sam formularz (2026-12-13)
+
+- Na prośbę użytkownika `/kontakt` pokazuje tylko tytuł i formularz (wąska kolumna 720 px).
+- Usunięte zostały baner ze zdjęciem, trzy kafelki ze skrótami i kolumna „Jak możemy pomóc?”. Wraz z nimi zniknęło ustawienie zdjęcia w sekcji.
+- Jeśli sprzedawca ma stronę CMS „kontakt”, jej treść pokazuje się nad formularzem.
+- Zrzuty przy 1440 i 390 px: bez przewijania w poziomie.
+
 ## Velmira 3.5.0: jeden, spokojny styl pól we wszystkich formularzach (2026-12-13)
 
 - **Problem:** użytkownik ocenił formularze jako „AI slop”. Było kilka różnych stylów pól: białe z ramką, szare, pigułki. W formularzu kontaktowym tytuł się powtarzał, a dopiski „(opcjonalnie)” były rozjechane.

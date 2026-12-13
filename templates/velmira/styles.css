@@ -703,26 +703,11 @@ p.vm-auth-box,div.vm-auth-box[data-shop-done]{margin:0;color:var(--muted)}
 @media(max-width:700px){.product .product-info>a,.product-grid .product-info a{font-size:14px}.product .photo{border-radius:12px}.product .product-bottom .add{width:36px;height:36px}.product .product-bottom{min-height:36px}.product .heart,.product-grid .heart{width:36px;height:36px;right:8px;top:8px}.product .price{font-size:13px}}
 @media(max-width:420px){.product-grid .product-info{padding:10px 0 12px}.product .product-info>a,.product-grid .product-info a{font-size:13px}}
 
-/* Velmira 3.4: strona Kontakt (hero, skróty, formularz w dwóch kolumnach) */
-.vm-contact{padding:28px 0 20px}
-.vm-contact-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:18px;overflow:hidden;background:var(--c-surface,#f3f2ed)}
-.vm-contact-copy{padding:clamp(28px,5vw,70px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
-.vm-contact-copy h1{font-size:clamp(38px,5vw,68px);font-weight:400;letter-spacing:-.05em;line-height:1.04;margin:0 0 16px}
-.vm-contact-copy p:not(.kicker){max-width:420px;margin:0 0 22px;line-height:1.6}
-.vm-contact-hero img{width:100%;height:clamp(300px,34vw,480px);object-fit:cover;display:block}
-.vm-contact-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:28px 0 48px}
-.vm-contact-options a{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:24px;border-radius:18px;background:var(--c-surface,#f3f2ed);transition:background .2s}
-.vm-contact-options a:hover{background:var(--c-tint,#edf0e7)}
-.vm-contact-options svg{margin-bottom:12px}
-.vm-contact-options strong{font-size:17px;font-weight:600}
-.vm-contact-options span{font-size:14px;color:var(--c-muted,#6d7268)}
-.vm-contact-options em{font-style:normal;font-size:13px;margin-top:14px;padding:9px 18px;border-radius:100px;background:var(--c-page,#fff);border:1px solid var(--c-line,#e2e4da)}
-.vm-contact-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:start;scroll-margin-top:100px}
-.vm-contact-intro h2{font-size:clamp(30px,3.4vw,46px);font-weight:400;letter-spacing:-.045em;line-height:1.08;margin:0 0 14px}
-.vm-contact-intro p.vm-muted,.vm-contact-text{color:var(--c-muted,#6d7268);line-height:1.65}
-#vm-contact-form{scroll-margin-top:100px}
-@media(max-width:860px){.vm-contact-hero,.vm-contact-body{grid-template-columns:1fr}.vm-contact-hero img{max-height:280px}.vm-contact-options{grid-template-columns:1fr;margin:18px 0 32px}}
-.shop-tel__country{border-color:var(--c-line,#e2e4da)}
+/* Strona Kontakt: sam formularz */
+.vm-contact{max-width:720px;margin:0 auto;padding:clamp(28px,4vw,56px) 0}
+.vm-contact-text{color:var(--c-muted,#6d7268);line-height:1.65;margin-bottom:8px}
+.vm-contact .vm-form-title{display:none}
+.vm-contact .shop-contact{margin-top:24px}
 
 /* Velmira 3.5: jeden styl pól we wszystkich formularzach (jak w podglądzie Studio 7.0) */
 .field:not(select){font-size:15px}
