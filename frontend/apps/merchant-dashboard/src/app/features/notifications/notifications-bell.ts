@@ -1,6 +1,17 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { icons } from '@shopivo/shared-ui';
+import { RouterLink } from '@angular/router';
+import { StoreActivityItem, StoreActivityKind } from '@shopivo/api-client';
+import { DatePipe, MoneyPipe, icons } from '@shopivo/shared-ui';
+import { StoreContext } from '../store/store-context';
+
+const LOOK: Record<StoreActivityKind, { icon: keyof typeof icons; tint: string }> = {
+  ORDER: { icon: 'orders', tint: 'bg-primary-soft text-primary-strong' },
+  MESSAGE: { icon: 'inbox', tint: 'bg-[#e8f1fd] text-[#1d4ed8]' },
+  RETURN: { icon: 'refresh', tint: 'bg-[#fdf0e6] text-[#b45309]' },
+  PAYMENT_FAILED: { icon: 'alert', tint: 'bg-[#fdecec] text-danger-ink' },
+  LOW_STOCK: { icon: 'inventory', tint: 'bg-[#fff6db] text-[#a16207]' },
+};
 import { InvitationCard } from './invitation-card';
 import { InvitationInbox } from './invitation-inbox';
 
@@ -13,7 +24,7 @@ const GUTTER = 12;
  */
 @Component({
   selector: 'sv-notifications-bell',
-  imports: [LucideDynamicIcon, InvitationCard],
+  imports: [LucideDynamicIcon, InvitationCard, RouterLink, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative inline-flex' },
   template: `
@@ -37,20 +48,56 @@ const GUTTER = 12;
         <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div class="min-w-0">
             <p class="text-[14px] font-semibold leading-tight">Powiadomienia</p>
-            <p class="mt-0.5 text-[12px] text-ink-muted">Zaproszenia do zespołów sklepów</p>
+            <p class="mt-0.5 text-[12px] text-ink-muted">{{ store ? 'Ostatnie 14 dni w Twoim sklepie' : 'Zaproszenia do zespołów sklepów' }}</p>
           </div>
           @if (count()) {<span class="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11.5px] font-medium text-primary-strong">Nowe: {{ count() }}</span>}
           <button type="button" class="-mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink"
             aria-label="Zamknij powiadomienia" (click)="close(true)"><svg [lucideIcon]="icons.close" [size]="16" /></button>
         </div>
         @if (inbox.items().length) {
-          <ul class="max-h-[min(440px,70vh)] divide-y divide-line overflow-y-auto">
+          <p class="border-b border-line bg-page px-4 py-1.5 text-[11.5px] font-medium uppercase tracking-wide text-ink-muted">Zaproszenia do zespołów</p>
+          <ul class="max-h-[240px] divide-y divide-line overflow-y-auto border-b border-line">
             @for (inv of inbox.items(); track inv.id) {
               <li class="px-4 py-3.5"><sv-invitation-card [inv]="inv" (done)="afterAction()" /></li>
             }
           </ul>
-          <p class="border-t border-line bg-page px-4 py-2.5 text-[11.5px] text-ink-muted">Zaproszenia wysyłamy też e-mailem. Wygasają po 7 dniach.</p>
-        } @else {
+        }
+        @if (store) {
+          @if (feed().length) {
+            <ul class="max-h-[min(420px,60vh)] divide-y divide-line overflow-y-auto">
+              @for (a of feed(); track a.id) {
+                <li>
+                  <a [routerLink]="link(a)" (click)="close()" class="flex gap-3 px-4 py-3 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none">
+                    <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full" [class]="look[a.kind].tint">
+                      <svg [lucideIcon]="icons[look[a.kind].icon]" [size]="15" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="flex items-baseline gap-2">
+                        <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{{ a.title }}</span>
+                        @if (isNew(a)) {<span class="size-2 shrink-0 rounded-full bg-primary" aria-label="nowe"></span>}
+                      </span>
+                      <span class="mt-0.5 block truncate text-[12.5px] text-ink-soft">{{ a.detail }}</span>
+                      <span class="mt-0.5 block text-[11.5px] text-ink-muted" [title]="a.at | svDate">{{ a.at | svDate: 'relative' }}@if (a.amountMinor !== null) { · <span class="tabular-nums">{{ a.amountMinor | svMoney: a.currency ?? 'PLN' }}</span>}</span>
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else if (!inbox.items().length) {
+            <div class="flex flex-col items-center px-6 pb-8 pt-7 text-center">
+              @if (store.activity() !== null) {
+                <span class="relative flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-strong ring-[6px] ring-primary-soft/40" aria-hidden="true">
+                  <svg [lucideIcon]="icons.bellCheck" [size]="24" />
+                </span>
+                <p class="mt-4 text-[14px] font-semibold text-ink">Jesteś na bieżąco</p>
+                <p class="mt-1 max-w-[280px] text-[12.5px] leading-relaxed text-ink-muted">Tu pojawią się nowe zamówienia, wiadomości od klientów, zwroty, nieudane płatności i kończące się produkty.</p>
+              } @else {
+                <span class="flex size-14 items-center justify-center rounded-full bg-page" aria-hidden="true"><span class="size-5 animate-spin rounded-full border-2 border-line border-t-primary"></span></span>
+                <p class="mt-4 text-[13px] text-ink-muted">Wczytywanie…</p>
+              }
+            </div>
+          }
+        } @else if (!inbox.items().length) {
           <div class="flex flex-col items-center px-6 pb-8 pt-7 text-center">
             @if (inbox.loaded()) {
               <span class="relative flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-strong ring-[6px] ring-primary-soft/40" aria-hidden="true">
@@ -79,7 +126,28 @@ export class NotificationsBell implements OnInit {
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   protected readonly open = signal(false);
   protected readonly pos = signal({ top: 0, left: 0, width: PANEL_WIDTH });
-  protected readonly count = computed(() => this.inbox.items().length);
+  /** Set inside a store: the bell then also shows the store's activity. */
+  protected readonly store = inject(StoreContext, { optional: true });
+  protected readonly look = LOOK;
+  protected readonly feed = computed(() => this.store?.activity() ?? []);
+  protected readonly count = computed(() => this.inbox.items().length + (this.store?.unseen() ?? 0));
+  /** "New" dots stay as they were when the panel opened (opening it marks everything as seen). */
+  private readonly seenBefore = signal(0);
+
+  protected isNew(a: StoreActivityItem): boolean {
+    return Date.parse(a.at) > this.seenBefore();
+  }
+
+  protected link(a: StoreActivityItem): unknown[] {
+    const base = ['/sklep', this.store!.tenantId()];
+    switch (a.kind) {
+      case 'ORDER': case 'PAYMENT_FAILED': return [...base, 'zamowienia', a.ref];
+      case 'MESSAGE': return [...base, 'wiadomosci', a.ref];
+      case 'RETURN': return [...base, 'zwroty'];
+      case 'LOW_STOCK': return [...base, 'produkty', a.ref];
+      default: return base;
+    }
+  }
 
   ngOnInit(): void {
     void this.inbox.refresh();
@@ -94,6 +162,11 @@ export class NotificationsBell implements OnInit {
     this.open.set(true);
     (this.panel().nativeElement as HTMLElement & { showPopover?: () => void }).showPopover?.();
     void this.inbox.refresh(true);
+    if (this.store) {
+      this.seenBefore.set(this.store.seenAt());
+      void this.store.refreshActivity();
+      this.store.markActivitySeen();
+    }
   }
 
   protected close(focusTrigger = false): void {

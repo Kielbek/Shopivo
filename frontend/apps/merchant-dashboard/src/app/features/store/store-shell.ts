@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -303,6 +303,21 @@ export class StoreShell {
     effect(() => {
       this.url();
       if (this.ctx.membership()) void this.ctx.refreshInbox();
+    });
+    effect(() => {
+      if (this.ctx.membership()) void this.ctx.refreshActivity();
+    });
+    // …and refresh on their own every minute while the tab is visible, and right after coming back to it
+    const tick = () => {
+      if (document.visibilityState !== 'visible' || !this.ctx.membership()) return;
+      void this.ctx.refreshInbox();
+      void this.ctx.refreshActivity();
+    };
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
     });
   }
 

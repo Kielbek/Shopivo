@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { ApiError, BillingApi, MessagesApi, StoreMessageCounts, StoresApi, TenantApi } from '@shopivo/api-client';
+import { ActivityApi, ApiError, BillingApi, MessagesApi, StoreActivityItem, StoreMessageCounts, StoresApi, TenantApi } from '@shopivo/api-client';
 import { MyStore, Store, StorePermission, Subscription } from '@shopivo/shared-models';
 import { firstValueFrom } from 'rxjs';
 
@@ -10,6 +10,7 @@ export class StoreContext {
   private readonly tenantApi = inject(TenantApi);
   private readonly billingApi = inject(BillingApi);
   private readonly messagesApi = inject(MessagesApi);
+  private readonly activityApi = inject(ActivityApi);
 
   private readonly _membership = signal<MyStore | null>(null);
   private readonly _store = signal<Store | null>(null);
@@ -28,6 +29,14 @@ export class StoreContext {
   private readonly _inbox = signal<StoreMessageCounts | null>(null);
   /** Counters of the contact form inbox (navigation badge, overview); null when unknown or not permitted. */
   readonly inbox = this._inbox.asReadonly();
+
+  private readonly _activity = signal<StoreActivityItem[] | null>(null);
+  /** The bell's feed (new orders, messages, returns, failed payments, low stock); null until first loaded. */
+  readonly activity = this._activity.asReadonly();
+  /** When the merchant last opened the bell in this store (kept per browser). */
+  private readonly _seenAt = signal(0);
+  readonly unseen = computed(() => (this._activity() ?? []).filter((a) => Date.parse(a.at) > this._seenAt()).length);
+  readonly seenAt = this._seenAt.asReadonly();
 
   /**
    * Whether the plan includes an on/off function (e.g. `marketing.tools`). True while the subscription is unknown —
@@ -80,6 +89,25 @@ export class StoreContext {
   }
 
   /** Re-reads the inbox counters (after opening, answering or archiving a message, and on navigation). */
+  async refreshActivity(): Promise<void> {
+    const tenantId = this.tenantId();
+    if (!tenantId) return;
+    if (!this._seenAt()) {
+      try { this._seenAt.set(Number(localStorage.getItem('sv-activity-seen:' + tenantId)) || 1); } catch { this._seenAt.set(1); }
+    }
+    try {
+      this._activity.set(await firstValueFrom(this.activityApi.recent(tenantId)));
+    } catch {
+      // The feed is a hint; each list shows its own errors.
+    }
+  }
+
+  markActivitySeen(): void {
+    const now = Date.now();
+    this._seenAt.set(now);
+    try { localStorage.setItem('sv-activity-seen:' + this.tenantId(), String(now)); } catch { /* per-browser only */ }
+  }
+
   async refreshInbox(): Promise<void> {
     const tenantId = this.tenantId();
     if (!tenantId || !this.can('CUSTOMERS_READ')) {
