@@ -248,6 +248,8 @@ export class TemplateRenderer {
         categories: s.categories.map(toCategory).filter((c) => c.depth === 0),
         all_categories: s.categories.map(toCategory),
         menu: storeMenu(s),
+        // true when the header menu is the merchant's own (Menu sklepu), false when it falls back to the categories
+        menu_custom: (s.menu ?? []).length > 0,
         legal_links: s.footerLinks.filter((l) => l.systemKey).map((l) => ({ title: l.title, url: l.path, key: l.systemKey })),
         // The lowest free-shipping threshold of the active shipping methods (minor units), null when nothing ships free
         free_shipping_from: s.freeShippingFromMinor ?? null,

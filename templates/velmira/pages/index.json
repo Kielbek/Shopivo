@@ -135,13 +135,24 @@
               "count": 8
             }
           }
+        },
+        "rated": {
+          "type": "tab",
+          "settings": {
+            "label": "Najwyżej oceniane",
+            "products": {
+              "source": "top_rated",
+              "count": 8
+            }
+          }
         }
       },
       "block_order": [
         "tab-1",
         "tab-2",
         "tab-3",
-        "tab-4"
+        "tab-4",
+        "rated"
       ]
     },
     "rituals": {
@@ -380,17 +391,45 @@
         "benefit-3",
         "benefit-4"
       ]
+    },
+    "campaign": {
+      "type": "campaign-banner",
+      "settings": {}
+    },
+    "drop": {
+      "type": "countdown",
+      "settings": {}
+    },
+    "shipping": {
+      "type": "free-shipping-bar",
+      "settings": {}
+    },
+    "journal": {
+      "type": "story",
+      "settings": {
+        "kicker": "Dziennik pielęgnacji",
+        "heading": "Piękno zaczyna się od wiedzy",
+        "text": "Odkrywaj porady, inspiracje i nowości w naszym dzienniku.",
+        "button_label": "Czytaj blog ↗",
+        "button_url": "/blog",
+        "image": "asset:story.webp",
+        "anchor": "journal"
+      }
     }
   },
   "order": [
     "hero",
+    "shipping",
+    "campaign",
     "needs",
     "products",
+    "drop",
     "rituals",
     "set",
     "guide",
     "textures",
     "story",
+    "journal",
     "faq",
     "benefits"
   ]

@@ -13,7 +13,7 @@
 <ul class="mt-8 grid stack-6" data-shop-review-items></ul>
 <template data-shop-review-item><li class="{{ card }}"><h2 class="vm-h3" data-shop-review-name></h2>
 <form class="mt-4 grid gap-4" data-shop-form="invite-review"><input type="hidden" name="productId">
-<fieldset><legend class="mb-2 text-sm font-bold">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
+<fieldset><legend class="mb-2 text-sm font-bold">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
 <label class="grid gap-2 text-sm">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="4" class="{{ field }}"></textarea></label>
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button type="submit" class="{{ gold }} self-start-x" data-busy-label="Wysyłanie…">Wyślij opinię</button></form>

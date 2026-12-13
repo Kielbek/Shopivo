@@ -22,6 +22,19 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.0.0: ulepszenia z „Velmira Studio” zamiast poprzedniej Velmiry (2026-12-13)
+
+Sprzedawca przysłał rozszerzoną Velmirę (Velmira Studio 1.0.0). Na jego decyzję zastępuje ona Velmirę: ten sam kod `VELMIRA`, wersja 3.0.0, istniejące sklepy dostają aktualizację (zasoby są cache'owane po wersji).
+
+- Przejęte ze Studio: style, układ (`layout/theme.liquid`), sekcje `main-*`, karta produktu, zakładki produktu, odliczanie, stopka, nowe snippety `studio-shipping` i `studio-steps`, `template.js` (wyszukiwarka w nagłówku, powiększanie zdjęć, przyciski wariantów, szuflada filtrów, pasek zakupu na telefonie — sam DOM, bez zapytań sieciowych i `innerHTML`) oraz domyślne grupy nagłówka i stopki. `_shared` w paczce był identyczny z naszym.
+- Nagłówek scalony ręcznie: rozwijane „Kategorie” ze zdjęciami i podkategoriami (nowe ustawienie `show_categories`, ukryte, gdy sklep nie ma kategorii) + „Menu sklepu” z panelu (`menu_source`). Bez własnego menu obok „Kategorii” pokazują się linki z bloków.
+- Poprawki błędów Studio: podkategorie nigdy się nie pokazywały (`child.parentId` nie istnieje) — silnik daje teraz `parent_id` w kategoriach; linki kategorii przez `c.url`. Usunięty domyślny link „Kontakt” → `/strona/kontakt` (taka strona nie istnieje, dopóki sprzedawca jej nie utworzy).
+- Silnik: `shop.menu_custom`; `toCategory` zwraca `parent_id`. Test „header menu” sprawdza mega-menu Velmiry z podkategorią.
+- Sprawdzone w przeglądarce (demo `?szablon=VELMIRA` i sklep z tokenem podglądu, 1440 i 390 px): strona główna, katalog, wyszukiwarka, produkt, koszyk, ulubione, zamówienie, blog, 404 — bez błędów konsoli i bez poziomego przewijania.
+- Do zrobienia osobno: oceny/opinie wymagają rozszerzenia backendu (opis w paczce Studio, `OPINIE-INTEGRACJA.md`); licencje domyślnych zdjęć Studio niezweryfikowane; miniatury sekcji w galerii mogą być nieaktualne.
+
+Testy: storefront 59/59, panel 145/145, `ThemeRegistryTest` OK, buildy storefront i merchant-dashboard OK. `TemplateDocsIT` nieuruchomiony (Testcontainers nie znajduje Dockera w tym środowisku).
+
 ## Nagłówek sklepu bierze „Menu sklepu” z panelu; przycisk „Wyjdź” w edytorze ze strzałką (2026-12-13)
 
 - **Błąd:** panel miał stronę „Strony i blog → Menu sklepu” („bez własnego menu wyświetlamy główne kategorie”), ale żaden szablon v2 jej nie czytał. W nagłówku były zawsze linki demo szablonu (np. „Rytuały”, „Zestawy” w sklepie z ceramiką).

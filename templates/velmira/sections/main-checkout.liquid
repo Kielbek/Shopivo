@@ -1,6 +1,7 @@
 {%- assign field = 'field' -%}
 {%- assign gold = 'pill' -%}
 {% render 'page-title', text: section.settings.title %}
+{% render 'studio-steps', step: 'checkout' %}
 {%- if cart.lines.size == 0 %}
 {% render 'empty', text: 'Twój koszyk jest pusty.' %}
 {%- else %}
@@ -62,7 +63,7 @@
 </fieldset>
 </div>
 <aside class="vm-card vm-summary checkout-summary">
-<h2 class="vm-h2">Podsumowanie</h2>
+<h2 class="vm-h2">Podsumowanie</h2>{% render 'studio-shipping' %}
 <ul class="grid gap-2 text-sm">
 {%- for line in cart.lines %}<li class="flex justify-between gap-3"><span>{{ line.quantity }} × {{ line.name }}{% if line.variant_title != blank and line.variant_title != line.name %} ({{ line.variant_title }}){% endif %}</span><strong>{{ line.line_total | money: cart.currency }}</strong></li>{% endfor %}
 </ul>

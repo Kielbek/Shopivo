@@ -275,7 +275,7 @@ export function storeMenu(s: Pick<ApiStore, 'menu' | 'categories' | 'blogEnabled
 
 export function toCategory(c: ApiCategory) {
   return {
-    id: c.id, name: c.name, slug: c.slug, url: '/kategoria/' + encodeURIComponent(c.slug), depth: c.depth,
+    id: c.id, parent_id: c.parentId, name: c.name, slug: c.slug, url: '/kategoria/' + encodeURIComponent(c.slug), depth: c.depth,
     image: c.image ? { w400: c.image['w400'], w1200: c.image['w1200'], alt: c.name } : null,
   };
 }

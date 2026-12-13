@@ -45,6 +45,10 @@
               {
                 "label": "Moje konto",
                 "url": "/konto"
+              },
+              {
+                "label": "Regulamin",
+                "url": "legal:TERMS"
               }
             ]
           }
@@ -69,6 +73,10 @@
               {
                 "label": "Najczęstsze pytania",
                 "url": "/#faq"
+              },
+              {
+                "label": "Blog",
+                "url": "/blog"
               }
             ]
           }

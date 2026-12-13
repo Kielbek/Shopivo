@@ -346,7 +346,9 @@ describe('header menu', () => {
       expect(noBlog, p.code).not.toContain('>Porady<');
       const fallback = await html({ ...base, store: { ...store, categories: cats, menu: [] } });
       expect(fallback, p.code).toContain('href="/kategoria/kubki"');
-      expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
+      // Velmira: the categories (with subcategories) are in the "Kategorie" drop-down menu
+      if (p.code === 'VELMIRA') expect(fallback).toMatch(/studio-mega[\s\S]*href="\/kategoria\/duze"/);
+      else expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
       const links = await html({ ...base, docs: { header: { ...header, sections: { header: { ...header.sections.header, settings: { menu_source: 'links' } } } } },
         store: { ...store, categories: cats, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }] } });
       expect(links, p.code).toContain('LINK SZABLONU');

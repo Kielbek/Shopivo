@@ -20,7 +20,7 @@
 <div class="product-window" data-track-window>
 {%- for block in section.blocks %}
 <div class="track" role="tabpanel" id="panel-{{ section.id }}-{{ forloop.index0 }}" aria-labelledby="tab-{{ section.id }}-{{ forloop.index0 }}" data-track="{{ forloop.index0 }}"{% unless forloop.index0 == start %} hidden{% endunless %}>
-{%- for product in block.settings.products.items %}{% render 'product-card', product: product %}{% endfor -%}
+{%- for product in block.settings.products.items %}{% render 'product-card', product: product %}{% else %}<p class="studio-tab-empty">Produkty pojawią się tutaj, gdy będą dostępne.</p>{% endfor -%}
 </div>
 {%- endfor %}
 </div>

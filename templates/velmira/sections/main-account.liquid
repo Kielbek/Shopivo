@@ -24,7 +24,7 @@
 {%- if account.reviews.size > 0 %}
 <ul class="grid gap-4">{% for r in account.reviews %}<li class="{{ card }}"><p class="vm-strong">{{ r.name }}</p><p class="text-xs vm-muted">Zamówienie nr {{ r.order_number }}</p>
 <form class="mt-4 grid gap-4" data-shop-form="review"><input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
-<fieldset><legend class="mb-2 text-sm font-bold">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
+<fieldset><legend class="mb-2 text-sm font-bold">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
 <label class="grid gap-2 text-sm">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>
 <p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
 <button type="submit" class="{{ gold }} self-start-x">Wyślij opinię</button></form>

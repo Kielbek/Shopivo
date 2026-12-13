@@ -21,29 +21,15 @@
         "link-3": {
           "type": "link",
           "settings": {
-            "label": "Rytuały",
-            "url": "/#rituals"
+            "label": "Wyprzedaż",
+            "url": "/produkty?promocje=tak"
           }
         },
         "link-4": {
           "type": "link",
           "settings": {
-            "label": "Zestawy",
-            "url": "/#sets"
-          }
-        },
-        "link-5": {
-          "type": "link",
-          "settings": {
-            "label": "O nas",
-            "url": "/#about"
-          }
-        },
-        "link-6": {
-          "type": "link",
-          "settings": {
-            "label": "Kontakt",
-            "url": "#contact"
+            "label": "Blog",
+            "url": "/blog"
           }
         }
       },
@@ -51,18 +37,20 @@
         "link-1",
         "link-2",
         "link-3",
-        "link-4",
-        "link-5",
-        "link-6"
+        "link-4"
       ]
     },
     "announcement": {
       "type": "announcement",
-      "settings": {}
+      "settings": {
+        "link_label": "Odkryj aktualne promocje",
+        "link_url": "/produkty?promocje=tak",
+        "text": "Pielęgnacja w Twoim rytmie"
+      }
     }
   },
   "order": [
-    "header",
-    "announcement"
+    "announcement",
+    "header"
   ]
 }

@@ -1,8 +1,18 @@
 <header class="site-header">
 {%- assign logo_name = section.settings.logo_text | default: shop.name -%}
+{%- assign show_mega = false -%}
+{%- if section.settings.show_categories and shop.categories.size > 0 %}{% assign show_mega = true %}{% endif -%}
+{%- assign use_links = false -%}
+{%- if section.settings.menu_source == 'links' %}{% assign use_links = true %}{% elsif shop.menu_custom == false %}{% if show_mega or shop.menu.size == 0 %}{% assign use_links = true %}{% endif %}{% endif -%}
 <a class="logo{% if logo_name.size > 16 %} logo--long{% endif %}" href="/" title="{{ logo_name }}"{{ section | edit: 'logo_text' }}>{{ logo_name | upcase }}</a>
 <nav class="nav" aria-label="Menu główne">
-{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
+{%- if show_mega %}
+<details class="studio-mega"><summary>Kategorie <span aria-hidden="true">⌄</span></summary><div class="studio-mega-panel">
+<a class="studio-all" href="/produkty">Wszystkie produkty →</a>
+<div class="studio-mega-grid">{% for c in shop.categories %}<div class="studio-mega-column"><a href="{{ c.url }}">{% if c.image %}<img src="{{ c.image | image_url: 'w400' }}" alt="" loading="lazy">{% endif %}<strong>{{ c.name }}</strong></a>{% for child in shop.all_categories %}{% if child.parent_id == c.id %}<a href="{{ child.url }}">{{ child.name }}</a>{% endif %}{% endfor %}</div>{% endfor %}</div></div></details>
+{%- endif %}
+{%- if use_links %}
+{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
 {%- endfor %}
 {%- else %}
@@ -12,20 +22,25 @@
 {%- endif %}
 </nav>
 <div class="tools" id="headerTools">
-<a class="iconbtn" href="/produkty" aria-label="Szukaj">{% render 'icon', name: 'search' %}</a>
+<button type="button" class="iconbtn" data-studio-search aria-controls="studioSearch" aria-expanded="false" aria-label="Otwórz wyszukiwarkę">{% render 'icon', name: 'search' %}</button>
 <a class="iconbtn" href="/ulubione" aria-label="Ulubione" data-shop-fav-label="Ulubione ({count})">{% render 'icon', name: 'heart' %}<span class="count" data-shop-fav-count data-count="0">0</span></a>
 <a class="iconbtn" href="/konto" aria-label="Moje konto">{% render 'icon', name: 'user' %}</a>
 <a class="iconbtn" href="/koszyk" aria-label="Koszyk ({{ cart.item_count }})" data-shop-cart-label="Koszyk ({count})">{% render 'icon', name: 'bag' %}<span class="count" data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</span></a>
 <button class="iconbtn mobile-menu" type="button" data-menu aria-controls="mobileLinks" aria-label="Menu" aria-expanded="false">{% render 'icon', name: 'menu' %}</button>
 </div>
+<form class="studio-search" id="studioSearch" action="/szukaj" method="get" role="search" hidden><label for="studioQ">Czego szukasz?</label><div><input class="field" id="studioQ" type="search" name="q" required maxlength="100" placeholder="Nazwa produktu…"><button type="submit" class="pill">Szukaj</button></div><a href="/produkty?promocje=tak">Zobacz promocje →</a></form>
 <nav class="mobile-links" id="mobileLinks" aria-label="Menu" hidden>
-{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
+{%- if use_links %}
+{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}">{{ block.settings.label }}</a>
 {%- endfor %}
 {%- else %}
 {%- for item in shop.menu %}
 <a href="{{ item.url | link }}">{{ item.label }}</a>
 {%- endfor %}
+{%- endif %}
+{%- if show_mega %}
+<details><summary>Kategorie</summary><a href="/produkty">Wszystkie produkty</a>{% for c in shop.categories %}<a href="{{ c.url }}">{{ c.name }}</a>{% for child in shop.all_categories %}{% if child.parent_id == c.id %}<a class="studio-sub" href="{{ child.url }}">{{ child.name }}</a>{% endif %}{% endfor %}{% endfor %}</details>
 {%- endif %}
 </nav>
 </header>
@@ -37,6 +52,7 @@
     { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
       "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
       "info": "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie). Linki poniżej działają po wybraniu „Własne linki”." },
+    { "id": "show_categories", "type": "checkbox", "label": "Rozwijane menu „Kategorie” ze zdjęciami i podkategoriami", "default": true },
     { "id": "logo_text", "type": "text", "label": "Nazwa w logo", "default": "", "info": "Puste pole: nazwa sklepu (wielkimi literami)." }
   ],
   "blocks": [

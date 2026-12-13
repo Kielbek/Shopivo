@@ -3,6 +3,7 @@
 {%- if order %}
 <p class="kicker">Zamówienie przyjęte</p>
 {% render 'page-title', text: 'Dziękujemy!' %}
+{% render 'studio-steps', step: 'order' %}
 <p class="text-lg font-bold">Zamówienie nr {{ order.number }}</p>
 <p class="mt-2 vm-muted">Potwierdzenie wysłaliśmy e-mailem.</p>
 {%- if order.payment_method == 'ONLINE' %}

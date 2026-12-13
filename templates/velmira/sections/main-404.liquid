@@ -1,5 +1,6 @@
 {% render 'page-title', text: section.settings.title %}
 {% render 'empty', text: section.settings.text, label: 'Odkryj kosmetyki' %}
+<form class="studio-404-search" action="/szukaj" method="get" role="search"><label for="studio404q">Szukaj w sklepie</label><input id="studio404q" class="field" name="q" type="search" required maxlength="100"><button class="pill" type="submit">Szukaj</button></form>
 
 {% schema %}
 {
