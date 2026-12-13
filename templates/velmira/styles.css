@@ -618,3 +618,131 @@ p.vm-auth-box,div.vm-auth-box[data-shop-done]{margin:0;color:var(--muted)}
 .vm-auth-done-title{font-size:22px;letter-spacing:-.03em;color:var(--ink)!important;margin-top:4px!important}
 .vm-auth-done-steps{list-style:decimal;margin:2px 0 0;padding-left:20px;display:grid;gap:6px;color:var(--ink);font-size:14px}
 .vm-auth-done:focus{outline:none}
+
+/* Velmira 3.3: konto klienta – zamówienia, adresy, ustawienia */
+.vm-acc-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-top:clamp(8px,2vw,24px)}
+.vm-acc-title{font-size:clamp(32px,4vw,50px);line-height:1.04;letter-spacing:-.05em;font-weight:400;margin:0}
+.vm-acc-email{margin:8px 0 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.vm-acc-tabs{gap:6px;border:0;margin:26px 0 30px;padding:5px;background:var(--cream);border-radius:99px;width:max-content;max-width:100%;scrollbar-width:none}
+.vm-acc-tabs::-webkit-scrollbar{display:none}
+.vm-acc-tabs a{border:0;border-radius:99px;padding:10px 18px;font-size:13.5px;font-weight:600;color:var(--muted);transition:background .2s,color .2s}
+.vm-acc-tabs a:hover{color:var(--ink)}
+.vm-acc-tabs a[aria-current="page"]{background:var(--c-page,#fff);color:var(--ink);box-shadow:0 2px 8px color-mix(in srgb,var(--ink) 8%,transparent)}
+.vm-acc-h2{font-size:22px;letter-spacing:-.03em;font-weight:400;margin:0 0 4px}
+.vm-acc-muted{color:var(--muted);font-size:13.5px;margin:0}
+.vm-opt{font-weight:400;color:var(--muted)}
+.vm-acc-note{color:var(--muted);font-size:13px;margin:18px 0 0}
+.vm-acc-note--top{margin:0 0 20px;max-width:680px}
+.vm-acc-note a{color:var(--ink);font-weight:600;text-decoration:underline}
+.vm-acc-box{border:1px solid var(--line);border-radius:var(--studio-radius);padding:clamp(20px,2.6vw,30px);background:var(--c-page,#fff)}
+.vm-acc-form{display:grid;gap:18px;align-content:start}
+.vm-acc-form[hidden]{display:none}
+.vm-acc-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vm-span-2{grid-column:1/-1}
+.vm-acc-btn{justify-self:start;min-height:48px;padding-inline:28px}
+.vm-acc-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.vm-acc-ok{margin:0;font-size:13px;font-weight:600;color:var(--c-primary,#28372b)}
+.vm-acc-ok:empty{display:none}
+.vm-acc-readonly{margin:0;height:50px;display:flex;align-items:center;padding:0 16px;border-radius:12px;background:var(--cream);font-weight:400;color:var(--muted);overflow-wrap:anywhere}
+.vm-acc-textarea{border-radius:12px;padding:12px 16px;font-weight:400}
+.vm-acc-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.vm-acc-boxhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.vm-acc-boxhead a{text-decoration:underline;font-size:13.5px}
+.vm-acc-boxtitle{font-weight:600;margin:0 0 2px}
+/* Orders */
+.vm-acc-orders{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.vm-acc-order{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) auto auto;align-items:center;gap:12px 20px;padding:18px 22px;border:1px solid var(--line);border-radius:var(--studio-radius);background:var(--c-page,#fff);transition:border-color .2s,box-shadow .2s}
+.vm-acc-order:hover{border-color:var(--ink);box-shadow:0 8px 22px color-mix(in srgb,var(--ink) 6%,transparent)}
+.vm-acc-order-main{display:grid;gap:2px}.vm-acc-order-main span{color:var(--muted);font-size:13px}
+.vm-acc-order-tags{display:flex;flex-wrap:wrap;gap:6px}
+.vm-acc-order-total{font-size:15px;white-space:nowrap}
+.vm-acc-order-go{font-size:18px;color:var(--muted);transition:transform .2s}
+.vm-acc-order:hover .vm-acc-order-go{transform:translateX(3px);color:var(--ink)}
+.account-badge.vm-pay-paid{background:var(--c-primary,#28372b);color:var(--c-page,#fff)}
+.account-badge.vm-pay-refunded{background:var(--cream)}
+/* Addresses */
+.vm-acc-sectionhead{margin-bottom:18px}
+.vm-acc-addresses{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:20px}
+.vm-acc-address{position:relative;display:flex;flex-direction:column;gap:14px;padding:22px;border:1px solid var(--line);border-radius:var(--studio-radius);background:var(--c-page,#fff)}
+.vm-acc-address.is-default{border-color:var(--ink)}
+.vm-acc-address address{font-style:normal;line-height:1.6;font-size:14px}
+.vm-acc-default{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--ink);color:var(--c-page,#fff)}
+.vm-acc-actions{display:flex;gap:16px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.vm-acc-link{border:0;background:none;padding:0;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.vm-acc-link--danger{color:var(--c-sale,#a0473c)}
+.vm-acc-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;border:1.5px dashed var(--line);border-radius:var(--studio-radius);background:transparent;font-size:14px;font-weight:600;color:var(--muted);transition:border-color .2s,color .2s,background .2s}
+.vm-acc-add span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--cream);font-size:22px;font-weight:400;color:var(--ink)}
+.vm-acc-add:hover{border-color:var(--ink);color:var(--ink);background:color-mix(in srgb,var(--cream) 50%,transparent)}
+/* Settings */
+.vm-acc-settings{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
+.vm-acc-danger{margin-top:16px;border:1px solid var(--line);border-radius:var(--studio-radius);padding:16px 22px}
+.vm-acc-danger summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--c-sale,#a0473c)}
+.vm-acc-danger>p{margin:12px 0 0;max-width:620px}
+.vm-acc-dangerform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:14px}
+.vm-acc-dangerform .vm-auth-label{min-width:240px;flex:0 1 320px}
+@media(max-width:860px){.vm-acc-settings{grid-template-columns:1fr}.vm-acc-order{grid-template-columns:minmax(0,1fr) auto;}.vm-acc-order-tags{grid-column:1/-1;order:3}.vm-acc-order-go{display:none}}
+@media(max-width:480px){.vm-acc-grid{grid-template-columns:1fr}.vm-acc-tabs{width:100%;border-radius:16px}.vm-acc-head form{width:100%}.vm-acc-head .pill{width:100%}}
+
+/* Velmira 3.4: nagłówek, ikony i karty produktów jak w podglądzie Studio 7.0 */
+.site-header{box-shadow:0 3px 14px #00000005;border-bottom-color:var(--c-line,#e2e4da)}
+.site-header .logo{font-weight:600;font-size:23px;letter-spacing:.13em}
+.site-header .nav{gap:clamp(10px,1.4vw,22px)}
+.site-header .nav>a,.site-header .studio-mega>summary{font-size:14px;font-weight:500;min-height:44px;display:inline-flex;align-items:center;padding:0 7px}
+.site-header .vm-tools{gap:4px}
+.site-header .vm-act,.studio-header-wrap .site-header .vm-act{border-radius:100px;width:auto;min-width:44px;height:44px;padding:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative}
+.site-header .vm-act svg{width:21px;height:21px;flex:none}
+.site-header .vm-act-label{display:none;font-size:12px;white-space:nowrap}
+.site-header .vm-act .count{font-size:9px;min-width:15px;height:15px;padding:0 3px;border:0;top:2px;right:0;background:var(--c-text,#283129);color:var(--c-page,#fff)}
+@media(min-width:1360px){
+.site-header .vm-act{padding:8px 9px}
+.site-header .vm-act-label{display:inline}
+.site-header .vm-act .count,.site-header .vm-act .count[data-count="0"]{position:static;display:inline-grid;place-items:center}
+}
+@media(max-width:700px){.site-header .logo{font-size:17px;letter-spacing:.1em}.site-header .vm-act{min-width:36px;height:44px;padding:4px}.site-header .vm-act svg{width:20px;height:20px}}
+
+/* Karta produktu: bez tła, zaokrąglone zdjęcie, cena i okrągły przycisk + */
+.product{background:transparent;border-radius:0;overflow:visible;box-shadow:none}
+.product:hover{box-shadow:none;transform:none}
+.product .photo{aspect-ratio:1/1;border-radius:14px;background:var(--c-surface,#f3f2ed);overflow:hidden}
+.product .photo img{object-fit:cover}
+.product .tag,.product .studio-card-label{top:10px;left:8px;border-radius:100px;background:var(--c-text,#283129);color:var(--c-page,#fff);font-size:9px;letter-spacing:.07em;padding:5px 9px;text-transform:uppercase}
+.product .heart{width:42px;height:42px;right:10px;top:10px;background:var(--c-page,#fff);border:0}
+.product .heart svg{width:19px;height:19px}
+.product .product-info,.product-grid .product-info{padding:13px 0 15px;min-height:0;position:relative}
+.product .product-info>a,.product-grid .product-info a{font-size:15px;font-weight:500;line-height:1.3;letter-spacing:-.015em;padding-right:4px}
+.product .product-info>p{font-size:11px;color:var(--c-muted,#6d7268);margin:3px 0 0;line-height:1.5}
+.product .product-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px;min-height:42px}
+.product .price{font-size:15px;font-weight:600}
+.product .product-bottom .add{position:static;width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--c-surface,#f3f2ed);color:var(--ink)}
+.product .add:hover{background:var(--c-primary,#28372b);color:var(--c-page,#fff)}
+@media(min-width:1200px){.product-grid{gap:24px 18px}}
+@media(max-width:700px){.product .product-info>a,.product-grid .product-info a{font-size:14px}.product .photo{border-radius:12px}.product .product-bottom .add{width:36px;height:36px}.product .product-bottom{min-height:36px}.product .heart,.product-grid .heart{width:36px;height:36px;right:8px;top:8px}.product .price{font-size:13px}}
+@media(max-width:420px){.product-grid .product-info{padding:10px 0 12px}.product .product-info>a,.product-grid .product-info a{font-size:13px}}
+
+/* Velmira 3.4: strona Kontakt (hero, skróty, formularz w dwóch kolumnach) */
+.vm-contact{padding:28px 0 20px}
+.vm-contact-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:18px;overflow:hidden;background:var(--c-surface,#f3f2ed);min-height:420px}
+.vm-contact-copy{padding:clamp(28px,5vw,70px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.vm-contact-copy h1{font-size:clamp(38px,5vw,68px);font-weight:400;letter-spacing:-.05em;line-height:1.04;margin:0 0 16px}
+.vm-contact-copy p:not(.kicker){max-width:420px;margin:0 0 22px;line-height:1.6}
+.vm-contact-hero img{width:100%;height:100%;object-fit:cover;min-height:280px;display:block}
+.vm-contact-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:28px 0 48px}
+.vm-contact-options a{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:24px;border-radius:18px;background:var(--c-surface,#f3f2ed);transition:background .2s}
+.vm-contact-options a:hover{background:var(--c-tint,#edf0e7)}
+.vm-contact-options svg{margin-bottom:12px}
+.vm-contact-options strong{font-size:17px;font-weight:600}
+.vm-contact-options span{font-size:14px;color:var(--c-muted,#6d7268)}
+.vm-contact-options em{font-style:normal;font-size:13px;margin-top:14px;padding:9px 18px;border-radius:100px;background:var(--c-page,#fff);border:1px solid var(--c-line,#e2e4da)}
+.vm-contact-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:start;scroll-margin-top:100px}
+.vm-contact-intro h2{font-size:clamp(30px,3.4vw,46px);font-weight:400;letter-spacing:-.045em;line-height:1.08;margin:0 0 14px}
+.vm-contact-intro p.vm-muted,.vm-contact-text{color:var(--c-muted,#6d7268);line-height:1.65}
+#vm-contact-form{scroll-margin-top:100px}
+.vm-contact .shop-contact{margin:0}
+.vm-contact .shop-contact__title{font-size:clamp(24px,2.4vw,32px);font-weight:400;letter-spacing:-.035em;margin:0 0 6px}
+.vm-contact .shop-contact form.vm-card{background:transparent;border:0;padding:0;box-shadow:none}
+.vm-contact .shop-contact .field{background:var(--c-surface,#f3f2ed);border-color:transparent}
+.vm-contact .shop-contact .field:focus{background:var(--c-page,#fff);border-color:var(--c-line,#e2e4da)}
+.vm-contact .shop-contact button.pill{width:100%}
+@media(max-width:860px){.vm-contact-hero,.vm-contact-body{grid-template-columns:1fr}.vm-contact-hero img{max-height:280px}.vm-contact-options{grid-template-columns:1fr;margin:18px 0 32px}}
+.shop-tel__country{border-color:var(--c-line,#e2e4da)}
+.vm-contact .shop-tel__country{background:var(--c-surface,#f3f2ed);border-color:transparent}

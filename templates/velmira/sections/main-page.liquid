@@ -4,14 +4,34 @@
 {% render 'page-title', text: entry.title %}</div>
 {% render 'shop-article', entry: entry %}
 </article>
+{%- elsif entry.slug == 'kontakt' %}
+{%- assign shipping_url = 'legal:SHIPPING' | link -%}
+<div class="vm-contact">
+<section class="vm-contact-hero">
+<div class="vm-contact-copy"><p class="kicker">{{ shop.name }} / Obsługa klienta</p><h1>{{ entry.title | default: 'Kontakt' }}</h1><p>Masz pytanie o produkt, dostawę lub zamówienie? Napisz do nas, odpowiemy e-mailem.</p><a class="pill" href="#vm-contact-form">Napisz do nas <span aria-hidden="true">↓</span></a></div>
+{%- if section.settings.contact_image %}<img src="{{ section.settings.contact_image | image_url: 'w1200' }}" alt="" loading="lazy" decoding="async"{{ section | edit: 'contact_image' }}>{% endif %}
+</section>
+<div class="vm-contact-options">
+<a href="#vm-contact-form">{% render 'icon', name: 'chat', px: 28 %}<strong>Napisz do nas</strong><span>Formularz kontaktowy</span><em>Przejdź ↗</em></a>
+<a href="{{ shipping_url }}">{% render 'icon', name: 'truck', px: 28 %}<strong>Dostawa i zwroty</strong><span>Informacje o przesyłkach i zwrotach</span><em>Przejdź ↗</em></a>
+<a href="/konto">{% render 'icon', name: 'user', px: 28 %}<strong>Moje zamówienia</strong><span>Przejdź do konta klienta</span><em>Przejdź ↗</em></a>
+</div>
+<div class="vm-contact-body">
+<div class="vm-contact-intro"><p class="kicker">Kontakt</p><h2>Jak możemy pomóc?</h2>
+{%- if entry.blocks.size > 0 %}<div class="vm-contact-text">{% render 'rich-text', blocks: entry.blocks %}</div>{% else %}<p class="vm-muted">Opisz swoją sprawę w formularzu. Jeśli pytanie dotyczy zamówienia, podaj jego numer — szybciej je odnajdziemy.</p>{% endif %}
+</div>
+<div id="vm-contact-form">{% render 'contact-form' %}</div>
+</div>
+</div>
 {%- else %}
 <article class="vm-article">
 {% render 'page-title', text: entry.title %}
 {% render 'rich-text', blocks: entry.blocks %}
-{%- if entry.slug == 'kontakt' %}{% render 'contact-form' %}{% endif %}
 </article>
 {%- endif %}
 
 {% schema %}
-{ "name": "Strona z treścią", "settings": [] }
+{ "name": "Strona z treścią", "settings": [
+  { "id": "contact_image", "type": "image", "label": "Zdjęcie na stronie Kontakt", "default": "asset:kolekcja.webp" }
+] }
 {% endschema %}

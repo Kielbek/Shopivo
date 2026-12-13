@@ -83,6 +83,14 @@ const ORDER_STATUS: Record<string, string> = {
   NEW: 'Przyjęte', PROCESSING: 'W realizacji', SHIPPED: 'Wysłane', COMPLETED: 'Zrealizowane', CANCELED: 'Anulowane',
 };
 const PAYMENT_STATUS: Record<string, string> = { UNPAID: 'Nieopłacone', PAID: 'Opłacone', REFUNDED: 'Zwrócone' };
+/** What the customer sees about paying: cash on delivery is not "unpaid", it is paid to the courier on delivery. */
+export function paymentLabel(o: { paymentStatus: string; paymentMethod?: string; status?: string }): string {
+  if (o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
+    if (o.paymentMethod === 'COD') return 'Płatność przy odbiorze';
+    if (o.paymentMethod === 'BANK_TRANSFER') return 'Oczekuje na przelew';
+  }
+  return PAYMENT_STATUS[o.paymentStatus] ?? o.paymentStatus;
+}
 const RETURN_STATUS: Record<string, string> = { REQUESTED: 'Oczekuje', ACCEPTED: 'Przyjęte', REJECTED: 'Odrzucone', COMPLETED: 'Zakończone' };
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 const date = (iso: string | null) => (iso ? DATE.format(new Date(iso)) : '');
@@ -100,6 +108,8 @@ export function routeOf(path: string): Route | null {
   if (path === '/konto') return { type: 'account' };
   if (path === '/newsletter') return { type: 'newsletter' };
   if (path === '/opinia') return { type: 'review' };
+  // The contact page: the store's CMS page "kontakt" when it has one, otherwise a page with just the contact form
+  if (path === '/kontakt') return { type: 'page', slug: 'kontakt' };
   const order = /^\/konto\/zamowienia\/(\d{1,9})$/.exec(path);
   if (order) return { type: 'account_order', number: Number(order[1]) };
   const m = /^\/(kategoria|produkt|strona|blog)\/([^/]+)$/.exec(path);
@@ -241,7 +251,7 @@ export function templateEngine(apiOrigin: string) {
               tabs: [['zamowienia', 'Zamówienia'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
                 .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
               orders: orders.map((o) => ({ number: o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
-                payment: PAYMENT_STATUS[o.paymentStatus] ?? o.paymentStatus, total: o.totalMinor, currency: o.currency })),
+                payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency })),
               reviews: reviews.map((r) => ({ order_number: r.orderNumber, product_id: r.productId, name: r.name })),
               returns: returns.map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber,
                 order_url: `/konto/zamowienia/${r.orderNumber}`, date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
@@ -266,7 +276,7 @@ export function templateEngine(apiOrigin: string) {
           type: 'account_order', status: 200, title: `Zamówienie nr ${o.number}`, data: {
             account_order: {
               number: o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
-              payment: PAYMENT_STATUS[o.paymentStatus] ?? o.paymentStatus, awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
+              payment: paymentLabel(o), payment_code: o.paymentStatus, awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
               tracking: o.trackingNumber, currency: o.currency, subtotal: o.subtotalMinor, shipping: o.shippingMinor, shipping_method: o.shippingMethodName,
               payment_fee: o.paymentFeeMinor, total: o.totalMinor,
               address: o.shippingAddress ? { name: o.shippingAddress.name, line1: o.shippingAddress.line1, line2: o.shippingAddress.line2,
@@ -370,7 +380,12 @@ export function templateEngine(apiOrigin: string) {
         try {
           entry = await api.get<ApiEntry>(`/${route.post ? 'posts' : 'pages'}/${encodeURIComponent(route.slug!)}`);
         } catch (e) {
-          if (e instanceof ApiError && e.status === 404) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
+          if (e instanceof ApiError && e.status === 404) {
+            if (!route.post && route.slug === 'kontakt') {
+              return { type: 'page', status: 200, title: 'Kontakt', data: { entry: { kind: 'page', title: 'Kontakt', slug: 'kontakt', blocks: [] } } };
+            }
+            return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
+          }
           throw e;
         }
         if (entry.kind !== 'POST') {

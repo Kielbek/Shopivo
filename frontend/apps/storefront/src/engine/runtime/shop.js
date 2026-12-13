@@ -1252,6 +1252,124 @@ Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony
     });
   }
 
+  // ------------------------------------------------------------------------------------------- phone numbers
+
+  // Every phone field gets a country picker with the flag and dialling code (+48 by default). The field shows only the
+  // number; its value (read by the forms, and sent) is "+48 600 100 200". A number typed with its own "+…" is kept as typed.
+  const COUNTRIES = [
+    ['PL', 'Polska', '+48'], ['DE', 'Niemcy', '+49'], ['CZ', 'Czechy', '+420'], ['SK', 'Słowacja', '+421'],
+    ['UA', 'Ukraina', '+380'], ['LT', 'Litwa', '+370'], ['LV', 'Łotwa', '+371'], ['EE', 'Estonia', '+372'],
+    ['AT', 'Austria', '+43'], ['CH', 'Szwajcaria', '+41'], ['HU', 'Węgry', '+36'], ['RO', 'Rumunia', '+40'],
+    ['FR', 'Francja', '+33'], ['IT', 'Włochy', '+39'], ['ES', 'Hiszpania', '+34'], ['NL', 'Holandia', '+31'],
+    ['BE', 'Belgia', '+32'], ['IE', 'Irlandia', '+353'], ['GB', 'Wielka Brytania', '+44'], ['SE', 'Szwecja', '+46'],
+    ['NO', 'Norwegia', '+47'], ['DK', 'Dania', '+45'], ['FI', 'Finlandia', '+358'], ['US', 'Stany Zjednoczone', '+1'],
+  ];
+  const stripes = (dir, colors) => colors.map((c, i) => dir === 'h'
+    ? `<rect y="${(14 / colors.length) * i}" width="20" height="${14 / colors.length + 0.05}" fill="${c}"/>`
+    : `<rect x="${(20 / colors.length) * i}" width="${20 / colors.length + 0.05}" height="14" fill="${c}"/>`).join('');
+  const nordic = (bg, cross, inner) => `<rect width="20" height="14" fill="${bg}"/><path d="M0 7h20M7 0v14" stroke="${cross}" stroke-width="${inner ? 4 : 2.6}"/>`
+    + (inner ? `<path d="M0 7h20M7 0v14" stroke="${inner}" stroke-width="2"/>` : '');
+  const FLAGS = {
+    PL: stripes('h', ['#fff', '#dc143c']), DE: stripes('h', ['#000', '#dd0000', '#ffce00']),
+    CZ: stripes('h', ['#fff', '#d7141a']) + '<path d="M0 0l10 7-10 7z" fill="#11457e"/>', SK: stripes('h', ['#fff', '#0b4ea2', '#ee1c25']),
+    UA: stripes('h', ['#0057b7', '#ffd700']), LT: stripes('h', ['#fdb913', '#006a44', '#c1272d']),
+    LV: stripes('h', ['#9e3039', '#9e3039', '#fff', '#9e3039', '#9e3039']), EE: stripes('h', ['#0072ce', '#000', '#fff']),
+    AT: stripes('h', ['#ed2939', '#fff', '#ed2939']), HU: stripes('h', ['#ce2939', '#fff', '#477050']),
+    RO: stripes('v', ['#002b7f', '#fcd116', '#ce1126']), FR: stripes('v', ['#002395', '#fff', '#ed2939']),
+    IT: stripes('v', ['#009246', '#fff', '#ce2b37']), ES: stripes('h', ['#aa151b', '#f1bf00', '#f1bf00', '#aa151b']),
+    NL: stripes('h', ['#ae1c28', '#fff', '#21468b']), BE: stripes('v', ['#000', '#fdda24', '#ef3340']),
+    IE: stripes('v', ['#169b62', '#fff', '#ff883e']), SE: nordic('#006aa7', '#fecc00'), NO: nordic('#ba0c2f', '#fff', '#00205b'),
+    DK: nordic('#c8102e', '#fff'), FI: nordic('#fff', '#002f6c'),
+    CH: '<rect width="20" height="14" fill="#da291c"/><path d="M10 3.5v7M6.5 7h7" stroke="#fff" stroke-width="2.2"/>',
+    GB: '<rect width="20" height="14" fill="#012169"/><path d="M0 0l20 14M20 0L0 14" stroke="#fff" stroke-width="2.8"/><path d="M0 0l20 14M20 0L0 14" stroke="#c8102e" stroke-width="1"/><path d="M10 0v14M0 7h20" stroke="#fff" stroke-width="4"/><path d="M10 0v14M0 7h20" stroke="#c8102e" stroke-width="2.2"/>',
+    US: stripes('h', ['#b22234', '#fff', '#b22234', '#fff', '#b22234', '#fff', '#b22234']) + '<rect width="9" height="7.5" fill="#3c3b6e"/>',
+  };
+  const flagSvg = (code) => FLAGS[code]
+    ? `<svg class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">${FLAGS[code]}<rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>`
+    : '<svg class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="2" fill="#e6e6e3"/><path d="M6 7h8M10 3v8" stroke="#8a8a85" stroke-width="1.4"/></svg>';
+  const BY_LENGTH = [...COUNTRIES].sort((a, b) => b[2].length - a[2].length);
+  const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+
+  function enhancePhone(input) {
+    if (input.dataset.shopTel || input.closest('.shop-tel') || !input.parentNode) return;
+    input.dataset.shopTel = '1';
+    const raw = { get: () => valueDesc.get.call(input), set: (v) => valueDesc.set.call(input, v) };
+    const box = document.createElement('span');
+    box.className = 'shop-tel';
+    const pick = document.createElement('span');
+    pick.className = 'shop-tel__country';
+    const select = document.createElement('select');
+    select.className = 'shop-tel__select';
+    select.setAttribute('aria-label', 'Kraj numeru telefonu');
+    select.innerHTML = COUNTRIES.map(([code, name, dial]) => `<option value="${code}">${name} (${dial})</option>`).join('')
+      + '<option value="">Inny kraj (wpisz numer z +)</option>';
+    const shown = document.createElement('span');
+    shown.className = 'shop-tel__shown';
+    shown.setAttribute('aria-hidden', 'true');
+    pick.append(shown, select);
+    input.parentNode.insertBefore(box, input);
+    box.append(pick, input);
+    const dial = () => COUNTRIES.find((c) => c[0] === select.value)?.[2] || '';
+    const paint = () => {
+      const typedPlus = raw.get().trim().startsWith('+');
+      shown.innerHTML = flagSvg(typedPlus ? '' : select.value) + `<b>${typedPlus ? '+…' : dial() || '+…'}</b>`
+        + '<svg class="shop-tel__chev" width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    };
+    const split = (v) => {
+      const text = String(v ?? '').trim();
+      if (!text.startsWith('+')) return [null, text];
+      const compact = text.replace(/[\s()-]/g, '');
+      const hit = BY_LENGTH.find((c) => compact.startsWith(c[2]));
+      if (!hit) return ['', text];
+      // Drop the code and whatever separated it from the number
+      let i = 0, n = 0;
+      while (i < text.length && n < hit[2].length) { if (!/[\s()-]/.test(text[i])) n++; i++; }
+      return [hit[0], text.slice(i).replace(/^[\s()-]+/, '')];
+    };
+    const full = () => {
+      const number = raw.get().trim();
+      if (!number || number.startsWith('+') || !dial()) return number;
+      return `${dial()} ${number}`;
+    };
+    const setValue = (v) => {
+      const [code, number] = split(v);
+      if (code !== null) select.value = code;
+      raw.set(code === '' ? String(v ?? '').trim() : number);
+      paint();
+    };
+    Object.defineProperty(input, 'value', { configurable: true, get: full, set: setValue });
+    const lang = document.documentElement.lang || '';
+    select.value = /^de/i.test(lang) ? 'DE' : 'PL';
+    setValue(raw.get());
+    input.dataset.shopTelFull = '1';
+    select.addEventListener('change', () => {
+      paint();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    });
+    input.addEventListener('input', paint);
+    input.addEventListener('blur', () => { if (raw.get().trim().startsWith('+')) setValue(raw.get()); });
+  }
+  const enhancePhones = (root) => root.querySelectorAll?.('input[type="tel"]').forEach(enhancePhone);
+  // Forms read their fields through FormData, which sees only what is typed: for the moment of sending, the field holds
+  // the whole number with its code
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    for (const input of form.querySelectorAll('input[data-shop-tel-full]')) {
+      const number = input.value;
+      const typed = valueDesc.get.call(input);
+      valueDesc.set.call(input, number);
+      setTimeout(() => { if (valueDesc.get.call(input) === number) valueDesc.set.call(input, typed); }, 0);
+    }
+  }, true);
+  enhancePhones(document);
+  new MutationObserver((records) => {
+    for (const r of records) for (const node of r.addedNodes) if (node.nodeType === 1) {
+      if (node.matches?.('input[type="tel"]')) enhancePhone(node); else enhancePhones(node);
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+
   // ------------------------------------------------------------------------------------------- start
 
   syncFavButtons();

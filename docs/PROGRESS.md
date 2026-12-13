@@ -22,6 +22,50 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.4.0: nagłówek, ikony i karty jak w Studio 7.0; strona Kontakt; telefon z krajem; konto klienta (2026-12-13)
+
+- **Wygląd ze Studio 7.0** (zip od użytkownika, ten sam co przy 3.1.0). Porównane zrzuty zipa i szablonu oraz style policzone w przeglądarce.
+  - Ikony mają kształty i grubość linii (1.55) z zipa. Doszła ikona „chat”; stara nazwa „headset” rysuje teraz dymek, więc zapisane sklepy działają bez zmian.
+  - Nagłówek:
+    - logo pogrubione, 23 px, rozstrzelone;
+    - menu ma 14 px i grubość 500;
+    - lekki cień;
+    - od 1360 px przy ikonach są podpisy (Szukaj, Ulubione, Konto, Koszyk) i liczniki obok, także przy 0; poniżej tej szerokości same ikony.
+    - Nowe ustawienie „Link Kontakt w menu” jest domyślnie włączone. Link nie powtarza się, jeśli menu sklepu już prowadzi do `/kontakt` lub `/strona/kontakt`.
+  - Karta produktu:
+    - bez tła;
+    - kwadratowe zdjęcie z zaokrągleniem 14 px;
+    - nazwa 15 px/500, podpis 11 px, cena 600;
+    - okrągły przycisk „+” na jasnym tle;
+    - serduszko 42 px;
+    - etykiety jako ciemne pigułki.
+  - Stopki nie zmieniałem (na prośbę użytkownika). Paleta kolorów też bez zmian.
+- **Strona `/kontakt` z formularzem.** Wcześniej był 404, bo formularz pokazywał się tylko na stronie CMS o adresie „kontakt”.
+  - Nowa trasa `/kontakt`. Gdy sklep ma stronę CMS „kontakt”, pokazuje jej treść; gdy nie ma, wyświetla gotową stronę z samym formularzem, bez zmyślonych danych firmy.
+  - W Velmirze strona ma:
+    - górny baner ze zdjęciem (ustawienie sekcji „Zdjęcie na stronie Kontakt”);
+    - trzy skróty z prawdziwymi linkami: formularz, Dostawa i zwroty (`legal:SHIPPING`), konto;
+    - poniżej dwie kolumny: wprowadzenie albo treść strony CMS oraz formularz.
+  - Wiadomości trafiają, jak dotąd, do skrzynki sklepu w panelu.
+- **Numer telefonu z wyborem kraju, we wszystkich szablonach.** Runtime (`shop.js`) dokłada do każdego `input[type=tel]` wybór kraju:
+  - flaga w SVG (bez emoji, więc działa też na Windows), numer kierunkowy i strzałki;
+  - lista 24 krajów plus „Inny kraj”; domyślnie +48.
+  - Pole pokazuje sam numer. Formularz wysyła np. „+420 777 888 999”, co spełnia reguły backendu.
+  - Numer wpisany z własnym „+…” zostaje bez zmian, a kraj ustawia się sam.
+  - Numer wstawiany przez skrypt (np. edycja adresu) jest rozdzielany na kraj i numer.
+  - Style są w `_shared/shared.css`.
+- **Konto klienta** (Velmira 3.3, w tym samym commicie):
+  - nowy wygląd zakładek Zamówienia, Adresy i Ustawienia;
+  - adresy jako kafelki z „Domyślny”, Edytuj, Usuń i kafelkiem „Dodaj adres”;
+  - Ustawienia: osobne bloki „Dane osobowe” i „Hasło” oraz rozwijana „strefa usuwania konta”.
+  - Zamówienia złożone bez logowania na ten sam e-mail są widoczne po potwierdzeniu adresu (backend dopasowuje je po e-mailu).
+  - Zamówienie za pobraniem pokazuje „Płatność przy odbiorze” zamiast „Nieopłacone”, a przelew pokazuje „Oczekuje na przelew”. Pobranie **nie** jest oznaczane jako opłacone, bo byłoby to nieprawdą w księgowości: oznacza je sprzedawca w panelu po odebraniu pieniędzy.
+- **Testy:**
+  - `ng test storefront`: 60/60.
+  - Audyt 10 stron × 1440 i 390 px: bez przewijania w poziomie i bez błędów JS; `/kontakt` zwraca 200.
+  - Playwright na sklepie podglądu z podstawionym żądaniem: zmiana kraju na DE daje „+49 600 100 200”, a wstawienie „+420 …” ustawia CZ. Formularz kontaktowy wysłał `phone: "+420 777 888 999"`, a w polu został sam numer.
+  - **Nie sprawdzone w przeglądarce:** zakładki konta z prawdziwie zalogowanym klientem.
+
 ## Rejestracja klienta: widoczny komunikat „Sprawdź skrzynkę e-mail” (Velmira 3.2.1, 2026-12-13)
 
 - **Błąd:** po założeniu konta w Velmirze nic się nie działo, formularz zostawał na ekranie.

@@ -1,68 +1,87 @@
-{%- assign field = 'field' -%}
+{%- assign field = 'field vm-auth-field' -%}
 {%- assign gold = 'pill' -%}
 {%- assign outline = 'pill vm-light' -%}
-{%- assign card = 'vm-card' -%}
-<div class="vm-wide">
-<div class="flex flex-wrap items-end justify-between gap-3">
+<div class="vm-wide vm-acc">
+<header class="vm-acc-head">
+<div><p class="kicker vm-auth-kicker">Moje konto</p>
 {%- assign hello = 'Cześć, ' | append: account.first_name -%}
-<div>{% render 'page-title', text: hello %}<p class="pull-up vm-muted">{{ account.email }}</p></div>
+<h1 class="vm-acc-title">{% if account.first_name != blank %}{{ hello }}{% else %}Twoje konto{% endif %}</h1>
+<p class="vm-acc-email">{{ account.email }}</p></div>
 <form data-shop-form="logout"><button type="submit" class="{{ outline }}">Wyloguj się</button></form>
-</div>
-<nav class="account-tabs" aria-label="Konto">{% for t in account.tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
+</header>
+<nav class="account-tabs vm-acc-tabs" aria-label="Konto">{% for t in account.tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
 {%- case account.tab %}
 {%- when 'zamowienia' %}
 {%- if account.orders.size > 0 %}
-<ul class="grid gap-3">{% for o in account.orders %}<li class="account-row"><a href="{{ o.url }}" class="vm-strong underline">Zamówienie nr {{ o.number }}</a><span class="text-sm vm-muted">{{ o.date }}</span><span class="text-sm">{{ o.status }} · {{ o.payment }}</span><strong class="account-row-end">{{ o.total | money: o.currency }}</strong></li>{% endfor %}</ul>
-{%- else %}{% render 'empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.' %}{% endif %}
+<ul class="vm-acc-orders">{% for o in account.orders %}<li><a class="vm-acc-order" href="{{ o.url }}">
+<span class="vm-acc-order-main"><strong>Zamówienie nr {{ o.number }}</strong><span>{{ o.date }}</span></span>
+<span class="vm-acc-order-tags"><span class="account-badge">{{ o.status }}</span><span class="account-badge vm-pay-{{ o.payment_code | downcase }}">{{ o.payment }}</span></span>
+<strong class="vm-acc-order-total">{{ o.total | money: o.currency }}</strong><span class="vm-acc-order-go" aria-hidden="true">→</span></a></li>{% endfor %}</ul>
+<p class="vm-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>
+{%- else %}{% render 'empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.', icon: 'bag' %}{% endif %}
 {%- when 'zwroty' %}
-<p class="mb-6 narrow-2xl text-sm vm-muted">Zwrot (14 dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a class="font-bold underline" href="/konto">Zamówienia</a>.</p>
+<p class="vm-acc-note vm-acc-note--top">Zwrot (14 dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a href="/konto">Zamówienia</a>.</p>
 {%- if account.returns.size > 0 %}
-<ul class="grid gap-3">{% for r in account.returns %}<li class="{{ card }}"><div class="flex flex-wrap items-center gap-3"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}" class="text-sm underline">zamówienie nr {{ r.order_number }}</a><span class="text-sm vm-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p class="mt-2 text-sm">{{ r.items }}</p>{% if r.merchant_note != blank %}<p class="mt-2 text-sm"><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
-{%- else %}<p>Nie masz zgłoszeń zwrotów ani reklamacji.</p>{% endif %}
+<ul class="vm-acc-list">{% for r in account.returns %}<li class="vm-acc-box"><div class="vm-acc-boxhead"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}">zamówienie nr {{ r.order_number }}</a><span class="vm-acc-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p>{{ r.items }}</p>{% if r.merchant_note != blank %}<p><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
+{%- else %}{% render 'empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: '', icon: 'return' %}{% endif %}
 {%- when 'opinie' %}
-<p class="mb-6 narrow-2xl text-sm vm-muted">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
+<p class="vm-acc-note vm-acc-note--top">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
 {%- if account.reviews.size > 0 %}
-<ul class="grid gap-4">{% for r in account.reviews %}<li class="{{ card }}"><p class="vm-strong">{{ r.name }}</p><p class="text-xs vm-muted">Zamówienie nr {{ r.order_number }}</p>
-<form class="mt-4 grid gap-4" data-shop-form="review"><input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
-<fieldset><legend class="mb-2 text-sm font-bold">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
-<label class="grid gap-2 text-sm">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
-<button type="submit" class="{{ gold }} self-start-x">Wyślij opinię</button></form>
-<p class="mt-3 font-bold vm-accent" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
-{%- else %}<p>Nie masz produktów do oceny.</p>{% endif %}
+<ul class="vm-acc-list">{% for r in account.reviews %}<li class="vm-acc-box"><p class="vm-acc-boxtitle">{{ r.name }}</p><p class="vm-acc-muted">Zamówienie nr {{ r.order_number }}</p>
+<form class="vm-auth-form" data-shop-form="review"><input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
+<fieldset><legend class="vm-auth-label">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
+<label class="vm-auth-label">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="field vm-acc-textarea"></textarea></label>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
+<button type="submit" class="{{ gold }} vm-acc-btn">Wyślij opinię</button></form>
+<p class="vm-acc-ok" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
+{%- else %}{% render 'empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'heart' %}{% endif %}
 {%- when 'adresy' %}
-<div class="account-addresses">{% for a in account.addresses %}<div class="{{ card }} text-sm">{% if a.is_default %}<p class="mb-tiny text-xs vm-strong vm-accent">Domyślny</p>{% endif %}<address class="leading-relaxed">{{ a.name }}{% if a.company %}<br>{{ a.company }}{% endif %}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.postal_code }} {{ a.city }}{% if a.phone %}<br>{{ a.phone }}{% endif %}</address>
-<div class="mt-3 flex gap-4 text-sm"><button type="button" class="underline" data-shop-address-edit='{"id":{{ a.id | json }},"name":{{ a.name | json }},"company":{{ a.company | json }},"line1":{{ a.line1 | json }},"line2":{{ a.line2 | json }},"postalCode":{{ a.postal_code | json }},"city":{{ a.city | json }},"phone":{{ a.phone | json }},"isDefault":{{ a.is_default | json }}}'>Edytuj</button><form data-shop-form="address-delete"><input type="hidden" name="id" value="{{ a.id }}"><button type="submit" class="underline">Usuń</button></form></div></div>{% endfor %}</div>
-<button type="button" class="{{ outline }} mt-6" data-shop-address-edit="">Dodaj adres</button>
-<form class="{{ card }} account-address-form mt-6" data-shop-form="address" hidden>
-<h2 class="vm-h3" data-shop-address-title>Nowy adres</h2><input type="hidden" name="id">
-<label class="grid gap-2">Imię i nazwisko<input name="name" required autocomplete="name" class="{{ field }}"></label>
-<label class="grid gap-2">Firma (opcjonalnie)<input name="company" class="{{ field }}"></label>
-<label class="grid gap-2">Ulica i numer<input name="line1" required autocomplete="address-line1" class="{{ field }}"></label>
-<label class="grid gap-2">Kod pocztowy<input name="postalCode" required placeholder="00-000" autocomplete="postal-code" class="{{ field }}"></label>
-<label class="grid gap-2">Miejscowość<input name="city" required autocomplete="address-level2" class="{{ field }}"></label>
-<label class="grid gap-2">Telefon (opcjonalnie)<input name="phone" autocomplete="tel" class="{{ field }}"></label>
-<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="isDefault" class="size-4 vm-check">Adres domyślny</label>
-<input type="hidden" name="line2">
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
-<div class="flex gap-3"><button type="submit" class="{{ gold }}">Zapisz adres</button><button type="button" class="{{ outline }}" data-shop-hide-form>Anuluj</button></div>
+<div class="vm-acc-sectionhead"><div><h2 class="vm-acc-h2">Adresy dostawy</h2><p class="vm-acc-muted">Zapisany adres podstawimy w zamówieniu jednym kliknięciem.</p></div></div>
+<div class="vm-acc-addresses">
+{%- for a in account.addresses %}
+<article class="vm-acc-address{% if a.is_default %} is-default{% endif %}">
+{% if a.is_default %}<span class="vm-acc-default">Domyślny</span>{% endif %}
+<address><strong>{{ a.name }}</strong>{% if a.company %}<br>{{ a.company }}{% endif %}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.postal_code }} {{ a.city }}{% if a.phone %}<br><span class="vm-acc-muted">tel. {{ a.phone }}</span>{% endif %}</address>
+<div class="vm-acc-actions"><button type="button" class="vm-acc-link" data-shop-address-edit='{"id":{{ a.id | json }},"name":{{ a.name | json }},"company":{{ a.company | json }},"line1":{{ a.line1 | json }},"line2":{{ a.line2 | json }},"postalCode":{{ a.postal_code | json }},"city":{{ a.city | json }},"phone":{{ a.phone | json }},"isDefault":{{ a.is_default | json }}}'>Edytuj</button><form data-shop-form="address-delete"><input type="hidden" name="id" value="{{ a.id }}"><button type="submit" class="vm-acc-link vm-acc-link--danger">Usuń</button></form></div>
+</article>
+{%- endfor %}
+<button type="button" class="vm-acc-add" data-shop-address-edit=""><span aria-hidden="true">+</span>Dodaj adres</button>
+</div>
+<form class="vm-acc-box vm-acc-form" data-shop-form="address" hidden>
+<h2 class="vm-acc-h2" data-shop-address-title>Nowy adres</h2><input type="hidden" name="id"><input type="hidden" name="line2">
+<div class="vm-acc-grid">
+<label class="vm-auth-label vm-span-2">Imię i nazwisko<input name="name" required autocomplete="name" class="{{ field }}"></label>
+<label class="vm-auth-label vm-span-2">Firma <span class="vm-opt">(opcjonalnie)</span><input name="company" autocomplete="organization" class="{{ field }}"></label>
+<label class="vm-auth-label vm-span-2">Ulica i numer<input name="line1" required autocomplete="address-line1" class="{{ field }}"></label>
+<label class="vm-auth-label">Kod pocztowy<input name="postalCode" required placeholder="00-000" autocomplete="postal-code" inputmode="numeric" class="{{ field }}"></label>
+<label class="vm-auth-label">Miejscowość<input name="city" required autocomplete="address-level2" class="{{ field }}"></label>
+<label class="vm-auth-label vm-span-2">Telefon <span class="vm-opt">(opcjonalnie)</span><input name="phone" type="tel" autocomplete="tel" class="{{ field }}"></label>
+</div>
+<label class="vm-auth-check"><input type="checkbox" name="isDefault" class="vm-check"><span>Ustaw jako adres domyślny</span></label>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
+<div class="vm-acc-buttons"><button type="submit" class="{{ gold }}">Zapisz adres</button><button type="button" class="{{ outline }}" data-shop-hide-form>Anuluj</button></div>
 </form>
 {%- when 'ustawienia' %}
-<div class="account-settings">
-<form class="{{ card }} grid gap-4" data-shop-form="profile"><h2 class="vm-h3">Dane</h2>
-<label class="grid gap-2">Imię<input name="firstName" value="{{ account.first_name }}" class="{{ field }}"></label>
-<label class="grid gap-2">Nazwisko<input name="lastName" value="{{ account.last_name }}" class="{{ field }}"></label>
-<label class="grid gap-2">Telefon<input name="phone" value="{{ account.phone }}" class="{{ field }}"></label>
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p><p class="text-sm font-bold vm-accent" role="status" data-shop-status></p>
-<button type="submit" class="{{ gold }} self-start-x">Zapisz</button></form>
-<form class="{{ card }} grid gap-4" data-shop-form="password"><h2 class="vm-h3">Hasło</h2>
-<label class="grid gap-2">Obecne hasło<input name="currentPassword" type="password" required autocomplete="current-password" class="{{ field }}"></label>
-<label class="grid gap-2">Nowe hasło<input name="newPassword" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"></label>
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p><p class="text-sm font-bold vm-accent" role="status" data-shop-status></p>
-<button type="submit" class="{{ gold }} self-start-x">Zmień hasło</button></form>
+<div class="vm-acc-settings">
+<form class="vm-acc-box vm-acc-form" data-shop-form="profile">
+<div><h2 class="vm-acc-h2">Dane osobowe</h2><p class="vm-acc-muted">Podstawimy je przy kolejnych zamówieniach.</p></div>
+<div class="vm-acc-grid">
+<label class="vm-auth-label">Imię<input name="firstName" value="{{ account.first_name }}" autocomplete="given-name" class="{{ field }}"></label>
+<label class="vm-auth-label">Nazwisko<input name="lastName" value="{{ account.last_name }}" autocomplete="family-name" class="{{ field }}"></label>
+<label class="vm-auth-label vm-span-2">Telefon <span class="vm-opt">(opcjonalnie)</span><input name="phone" type="tel" value="{{ account.phone }}" autocomplete="tel" class="{{ field }}"></label>
+<div class="vm-auth-label vm-span-2">E-mail<p class="vm-acc-readonly">{{ account.email }}</p></div>
 </div>
-<details class="{{ card }} mt-6"><summary class="cursor-pointer font-bold">Usuń konto</summary><p class="mt-2 text-sm vm-muted">Usuniemy konto, zapisane adresy i sesje. Złożone zamówienia sklep przechowuje nadal — wymagają tego przepisy podatkowe.</p>
-<form class="mt-4 flex flex-wrap items-end gap-3" data-shop-form="delete-account"><label class="grid gap-2">Hasło<input name="password" type="password" required autocomplete="current-password" class="{{ field }}"></label><button type="submit" class="account-danger">Usuń konto na stałe</button><p class="checkout-error w-full text-sm font-bold" role="alert" data-shop-error></p></form></details>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p><p class="vm-acc-ok" role="status" data-shop-status></p>
+<button type="submit" class="{{ gold }} vm-acc-btn">Zapisz zmiany</button></form>
+<form class="vm-acc-box vm-acc-form" data-shop-form="password">
+<div><h2 class="vm-acc-h2">Hasło</h2><p class="vm-acc-muted">Po zmianie wylogujemy Cię z innych urządzeń.</p></div>
+<div class="vm-auth-label"><label for="vm-cur-pass">Obecne hasło</label><span class="vm-auth-pass"><input id="vm-cur-pass" name="currentPassword" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
+<div class="vm-auth-label"><label for="vm-new-pass">Nowe hasło</label><span class="vm-auth-pass"><input id="vm-new-pass" name="newPassword" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span><span class="vm-auth-hint">Co najmniej 10 znaków.</span></div>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p><p class="vm-acc-ok" role="status" data-shop-status></p>
+<button type="submit" class="{{ gold }} vm-acc-btn">Zmień hasło</button></form>
+</div>
+<details class="vm-acc-danger"><summary>Usuń konto</summary><p class="vm-acc-muted">Usuniemy konto, zapisane adresy i sesje. Złożone zamówienia sklep przechowuje nadal — wymagają tego przepisy podatkowe.</p>
+<form class="vm-acc-dangerform" data-shop-form="delete-account"><div class="vm-auth-label"><label for="vm-del-pass">Hasło</label><span class="vm-auth-pass"><input id="vm-del-pass" name="password" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div><button type="submit" class="account-danger">Usuń konto na stałe</button><p class="checkout-error vm-auth-error" role="alert" data-shop-error></p></form></details>
 {%- endcase %}
 </div>
 
