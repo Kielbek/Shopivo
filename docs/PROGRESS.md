@@ -22,6 +22,27 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.1.2: nowa strona logowania i rejestracji klienta (2026-12-13)
+
+- **Logowanie i rejestracja** (`templates/velmira/sections/main-auth.liquid`), układ w dwóch kolumnach:
+  - Po lewej: nagłówek „Konto klienta / Witaj ponownie”, a pod nim biała karta formularza z cieniem.
+  - Po prawej: ciemny panel „Wszystko w jednym miejscu” z funkcjami konta, które sklep naprawdę ma: historia zamówień, zapisane adresy, ulubione, opinie i zwroty.
+  - Na telefonie panel spada pod formularz.
+- **Formularz:**
+  - Etykiety nad polami, równe odstępy, pola 50 px ze stanem `focus`.
+  - „Nie pamiętasz hasła?” przy etykiecie hasła.
+  - Przycisk „Pokaż/Ukryj” hasło, z `aria-pressed` i `aria-label`.
+  - Przycisk logowania na całą szerokość.
+  - Komunikat błędu jest ukryty, dopóki jest pusty.
+  - Przycisk Google (jeśli sklep ma go włączonego) jest w karcie, nad kreską „lub”.
+- „Kontynuuj jako gość” to teraz osobna linia z wyjaśnieniem pod formularzem, a nie trzeci przycisk w rzędzie.
+- Strony resetu hasła i potwierdzenia konta mają ten sam styl, w jednej kolumnie.
+- Nowe ikony w `snippets/icon.liquid`: `box`, `pin`, `star`.
+- Sprawdzone w Playwright (1440 i 390):
+  - `/konto/logowanie` i `/konto/rejestracja`: brak przewijania w poziomie i brak błędów JS;
+  - „Pokaż” przełącza typ pola hasła.
+- Testy: storefront 60/60.
+
 ## Velmira 3.1.1: rozwijane menu „Kategorie”; podgląd wersji roboczej działa na wszystkich podstronach (2026-12-13)
 
 - **Menu „Kategorie” (Velmira)**: bez zdjęć, same nazwy kategorii z podkategoriami. Po lewej panel „Znajdź to, czego szukasz”

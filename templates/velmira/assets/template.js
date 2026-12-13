@@ -184,6 +184,18 @@
       mobile.addEventListener('change',update); window.addEventListener('resize',update); update();
     });
   }
+  // "Pokaż" / "Ukryj" next to a password field
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-vm-reveal]');
+    if (!btn) return;
+    const input = btn.parentElement.querySelector('input');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Ukryj' : 'Pokaż';
+    btn.setAttribute('aria-pressed', String(show));
+    btn.setAttribute('aria-label', show ? 'Ukryj hasło' : 'Pokaż hasło');
+  });
   // Drop-downs that slide open and closed (Kategorie in the header and in the phone menu); without JS they still work as <details>
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   function openAnim(el) {

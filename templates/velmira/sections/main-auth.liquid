@@ -1,76 +1,102 @@
 {%- assign terms_url = 'legal:TERMS' | link -%}
-{%- assign field = 'field' -%}
-{%- assign gold = 'pill' -%}
-{%- assign card = 'vm-card' -%}
-<div class="vm-narrow-md">
+{%- assign field = 'field vm-auth-field' -%}
+{%- assign gold = 'pill vm-auth-submit' -%}
+{%- assign card = 'vm-card vm-auth-card' -%}
 {%- case auth.view %}
-{%- when 'login' %}
-{% render 'page-title', text: section.settings.login_title %}
-<p class="mb-6 vm-muted">Konto pozwala śledzić zamówienia, zapisać adresy i oceniać kupione produkty.</p>
+{%- when 'login', 'register' %}
+<div class="vm-auth vm-auth--split">
+<div class="vm-auth-main">
+{%- if auth.view == 'login' %}
+<p class="kicker vm-auth-kicker">Konto klienta</p>
+<h1 class="vm-auth-title">{{ section.settings.login_title }}</h1>
+<p class="vm-auth-lead">Zaloguj się, aby śledzić zamówienia, korzystać z zapisanych adresów i ulubionych produktów.</p>
 {% render 'shop-auth-error', auth: auth %}
+<div class="{{ card }}">
 {% render 'shop-google-button', auth: auth, terms: terms_url %}
-<form class="{{ card }}" data-shop-form="login">
-<label class="grid gap-2">E-mail<input name="email" type="email" required autocomplete="email" class="{{ field }}"></label>
-<label class="grid gap-2">Hasło<input name="password" type="password" required autocomplete="current-password" class="{{ field }}"></label>
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
+<form class="vm-auth-form" data-shop-form="login">
+<label class="vm-auth-label">E-mail<input name="email" type="email" required autocomplete="email" placeholder="adres@email.pl" class="{{ field }}"></label>
+<div class="vm-auth-label"><span class="vm-auth-row"><label for="vm-login-pass">Hasło</label><a href="/konto/reset" class="vm-auth-link">Nie pamiętasz hasła?</a></span><span class="vm-auth-pass"><input id="vm-login-pass" name="password" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Logowanie…">Zaloguj się</button>
-<a href="/konto/reset" class="text-center text-sm underline">Nie pamiętasz hasła?</a>
-<a href="/produkty" class="text-center text-sm vm-muted">Kontynuuj jako gość</a>
 </form>
-<p class="mt-6 text-center text-sm vm-muted">Nie masz konta? <a href="/konto/rejestracja" class="font-bold underline">Załóż konto</a></p>
-{%- when 'register' %}
-{% render 'page-title', text: 'Załóż konto' %}
-{% render 'shop-auth-error', auth: auth %}
-{% render 'shop-google-button', auth: auth, label: 'Załóż konto przez Google', terms: terms_url %}
-<form class="{{ card }}" data-shop-form="register">
-<div class="checkout-grid">
-<label class="grid gap-2">Imię<input name="firstName" autocomplete="given-name" maxlength="100" class="{{ field }}"></label>
-<label class="grid gap-2">Nazwisko<input name="lastName" autocomplete="family-name" maxlength="100" class="{{ field }}"></label>
 </div>
-<label class="grid gap-2">E-mail<input name="email" type="email" required autocomplete="email" class="{{ field }}"></label>
-<label class="grid gap-2">Hasło<input name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}" aria-describedby="pass-hint"><span id="pass-hint" class="text-xs vm-muted">Co najmniej 10 znaków. Najlepiej kilka słów.</span></label>
-<label class="flex cursor-pointer items-start gap-2 text-xs leading-relaxed"><input type="checkbox" name="termsAccepted" class="mt-0.5 size-4 shrink-0 vm-check"><span>Akceptuję <a class="font-bold underline" href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a>.</span></label>
+<p class="vm-auth-switch">Nie masz konta? <a href="/konto/rejestracja">Załóż konto</a></p>
+<p class="vm-auth-guest">Zamówienie możesz złożyć także bez konta. <a href="/produkty">Kontynuuj jako gość →</a></p>
+{%- else %}
+<p class="kicker vm-auth-kicker">Nowe konto</p>
+<h1 class="vm-auth-title">Załóż konto</h1>
+<p class="vm-auth-lead">Zajmie to chwilę. Potwierdzisz je linkiem wysłanym na e-mail.</p>
+{% render 'shop-auth-error', auth: auth %}
+<div class="{{ card }}">
+{% render 'shop-google-button', auth: auth, label: 'Załóż konto przez Google', terms: terms_url %}
+<form class="vm-auth-form" data-shop-form="register">
+<div class="vm-auth-pair">
+<label class="vm-auth-label">Imię<input name="firstName" autocomplete="given-name" maxlength="100" class="{{ field }}"></label>
+<label class="vm-auth-label">Nazwisko<input name="lastName" autocomplete="family-name" maxlength="100" class="{{ field }}"></label>
+</div>
+<label class="vm-auth-label">E-mail<input name="email" type="email" required autocomplete="email" placeholder="adres@email.pl" class="{{ field }}"></label>
+<div class="vm-auth-label"><label for="vm-reg-pass">Hasło</label><span class="vm-auth-pass"><input id="vm-reg-pass" name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}" aria-describedby="pass-hint"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span><span id="pass-hint" class="vm-auth-hint">Co najmniej 10 znaków. Najlepiej kilka słów.</span></div>
+<label class="vm-auth-check"><input type="checkbox" name="termsAccepted" class="vm-check"><span>Akceptuję <a href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a>.</span></label>
 {%- if auth.captcha_site_key %}<div data-shop-captcha="{{ auth.captcha_site_key }}"></div>{% endif %}
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Zakładanie konta…">Załóż konto</button>
 </form>
-<div class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done><p class="vm-strong">Sprawdź skrzynkę e-mail</p><p class="vm-muted">Wysłaliśmy link do potwierdzenia konta. Po kliknięciu podasz hasło ustawione przed chwilą.</p></div>
-<p class="mt-6 text-center text-sm vm-muted">Masz już konto? <a href="/konto/logowanie" class="font-bold underline">Zaloguj się</a></p>
+</div>
+<div class="{{ card }} vm-auth-done" role="status" tabindex="-1" hidden data-shop-done><p class="vm-strong">Sprawdź skrzynkę e-mail</p><p class="vm-muted">Wysłaliśmy link do potwierdzenia konta. Po kliknięciu podasz hasło ustawione przed chwilą.</p></div>
+<p class="vm-auth-switch">Masz już konto? <a href="/konto/logowanie">Zaloguj się</a></p>
+{%- endif %}
+</div>
+<aside class="vm-auth-aside" aria-label="Co daje konto">
+<p class="kicker">Twoje konto</p>
+<p class="vm-auth-aside-title">Wszystko w jednym miejscu.</p>
+<ul class="vm-auth-perks">
+<li>{% render 'icon', name: 'box' %}<span><strong>Historia zamówień</strong>Status każdej przesyłki i szczegóły zakupów.</span></li>
+<li>{% render 'icon', name: 'pin' %}<span><strong>Zapisane adresy</strong>Szybsze zamówienie bez ponownego wpisywania danych.</span></li>
+<li>{% render 'icon', name: 'heart' %}<span><strong>Ulubione</strong>Produkty, do których chcesz wrócić.</span></li>
+<li>{% render 'icon', name: 'star' %}<span><strong>Opinie i zwroty</strong>Oceń kupione produkty i zgłoś zwrot z konta.</span></li>
+</ul>
+</aside>
+</div>
+{%- else %}
+<div class="vm-auth vm-auth--single">
+{%- case auth.view %}
 {%- when 'verify' %}
-{% render 'page-title', text: 'Potwierdź konto' %}
+<h1 class="vm-auth-title">Potwierdź konto</h1>
 <div data-shop-needs-link-token>
-<p class="mb-6 vm-muted">Dla bezpieczeństwa wpisz hasło ustawione przy zakładaniu konta.</p>
-<form class="{{ card }}" data-shop-form="verify">
-<label class="grid gap-2">Hasło<input name="password" type="password" required autocomplete="current-password" class="{{ field }}"></label>
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
+<p class="vm-auth-lead">Dla bezpieczeństwa wpisz hasło ustawione przy zakładaniu konta.</p>
+<form class="{{ card }} vm-auth-form" data-shop-form="verify">
+<div class="vm-auth-label"><label for="vm-verify-pass">Hasło</label><span class="vm-auth-pass"><input id="vm-verify-pass" name="password" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Potwierdzanie…">Potwierdź i zaloguj</button>
 </form>
 <p class="{{ card }}" hidden data-shop-link-missing>Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.</p>
-<p class="mt-6 text-sm vm-muted">Nie zakładałeś(-aś) konta? Zamknij tę stronę — bez hasła konto nie zostanie aktywowane.</p>
+<p class="vm-auth-guest">Nie zakładałeś(-aś) konta? Zamknij tę stronę — bez hasła konto nie zostanie aktywowane.</p>
 </div>
 {%- when 'reset_request' %}
-{% render 'page-title', text: 'Nie pamiętasz hasła?' %}
-<form class="{{ card }}" data-shop-form="reset-request">
-<label class="grid gap-2">E-mail<input name="email" type="email" required autocomplete="email" class="{{ field }}"></label>
+<h1 class="vm-auth-title">Nie pamiętasz hasła?</h1>
+<p class="vm-auth-lead">Podaj adres e-mail konta, a wyślemy link do ustawienia nowego hasła.</p>
+<form class="{{ card }} vm-auth-form" data-shop-form="reset-request">
+<label class="vm-auth-label">E-mail<input name="email" type="email" required autocomplete="email" placeholder="adres@email.pl" class="{{ field }}"></label>
 {%- if auth.captcha_site_key %}<div data-shop-captcha="{{ auth.captcha_site_key }}"></div>{% endif %}
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Wysyłanie…">Wyślij link</button>
 </form>
 <p class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done>Jeśli konto z tym adresem istnieje, wysłaliśmy na nie link do ustawienia nowego hasła (ważny 1 godzinę).</p>
-<p class="mt-6 text-center text-sm"><a href="/konto/logowanie" class="underline">Wróć do logowania</a></p>
+<p class="vm-auth-switch"><a href="/konto/logowanie">← Wróć do logowania</a></p>
 {%- when 'reset' %}
-{% render 'page-title', text: 'Ustaw nowe hasło' %}
+<h1 class="vm-auth-title">Ustaw nowe hasło</h1>
 <div data-shop-needs-link-token>
-<form class="{{ card }}" data-shop-form="reset">
-<label class="grid gap-2">Nowe hasło<input name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"></label>
-<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
+<form class="{{ card }} vm-auth-form" data-shop-form="reset">
+<div class="vm-auth-label"><label for="vm-reset-pass">Nowe hasło</label><span class="vm-auth-pass"><input id="vm-reset-pass" name="password" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"><button type="button" class="vm-auth-reveal" data-vm-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span><span class="vm-auth-hint">Co najmniej 10 znaków.</span></div>
+<p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button class="{{ gold }}" type="submit" data-busy-label="Zapisywanie…">Zapisz hasło</button>
 </form>
-<div class="{{ card }}" role="status" tabindex="-1" hidden data-shop-done><p>Hasło zostało zmienione. Wylogowaliśmy Cię ze wszystkich urządzeń.</p><a href="/konto/logowanie" class="{{ gold }} text-center">Zaloguj się</a></div>
-<p class="{{ card }}" hidden data-shop-link-missing>Link jest niepełny. <a href="/konto/reset" class="font-bold underline">Poproś o nowy</a>.</p>
+<div class="{{ card }} vm-auth-form" role="status" tabindex="-1" hidden data-shop-done><p>Hasło zostało zmienione. Wylogowaliśmy Cię ze wszystkich urządzeń.</p><a href="/konto/logowanie" class="{{ gold }}">Zaloguj się</a></div>
+<p class="{{ card }}" hidden data-shop-link-missing>Link jest niepełny. <a href="/konto/reset" class="vm-auth-link">Poproś o nowy</a>.</p>
 </div>
 {%- endcase %}
 </div>
+{%- endcase %}
 
 {% schema %}
 {
