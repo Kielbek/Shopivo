@@ -3,9 +3,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, StorefrontAdminApi } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, DatePipe, IconName, LoadingComponent, ToastService, icons } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, DatePipe, IconName, LoadingComponent, PageHeaderComponent, ToastService, icons } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { SectionTabsComponent } from '../store/section-tabs';
 import { templatePreview } from './theme-meta';
 
 function luminance(hex: string): number {
@@ -27,7 +28,7 @@ export function contrast(a: string, b: string): number {
  */
 @Component({
   selector: 'sv-appearance-page',
-  imports: [RouterLink, LucideDynamicIcon, AlertComponent, ButtonComponent, DatePipe, LoadingComponent],
+  imports: [RouterLink, LucideDynamicIcon, AlertComponent, ButtonComponent, DatePipe, LoadingComponent, PageHeaderComponent, SectionTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .ap-card { border: 1px solid var(--color-line); border-radius: 12px; background: #fff; }
@@ -55,13 +56,10 @@ export function contrast(a: string, b: string): number {
       @let ts = tpl.value()?.state;
       @let draft = ts?.unpublishedChanges ?? d.state.unpublishedChanges;
       @let at = ts?.publishedAt ?? d.state.publishedAt;
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 class="text-[24px] font-semibold tracking-[-0.02em] text-ink">Wygląd sklepu</h1>
-          <p class="mt-1 text-[13px] text-ink-soft">Szablon i jego ustawienia. Zmiany zapisujesz jako szkic i publikujesz, gdy są gotowe.</p>
-        </div>
+      <sv-page-header title="Wygląd sklepu" description="Szablon i jego ustawienia. Zmiany zapisujesz jako szkic i publikujesz, gdy są gotowe.">
         <a sv-button variant="secondary" routerLink="szablony"><svg [lucideIcon]="icons.grid" />Zmień szablon</a>
-      </div>
+      </sv-page-header>
+      <sv-section-tabs section="wyglad" />
 
       <section class="ap-card mt-6" aria-labelledby="ap-current">
         <a class="ap-stage block" [routerLink]="canWrite ? ['/sklep', ctx.tenantId(), 'edytor-wygladu'] : null" aria-label="Otwórz edytor wyglądu">

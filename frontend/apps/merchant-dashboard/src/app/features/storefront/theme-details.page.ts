@@ -5,12 +5,13 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, StorefrontAdminApi } from '@shopivo/api-client';
 import { ThemePreset } from '@shopivo/shared-models';
-import { AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, LoadingComponent, ToastService, icons } from '@shopivo/shared-ui';
+import { AlertComponent, BadgeComponent, ButtonComponent, EditHeaderComponent, LoadingComponent, ToastService, icons } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { industryOf, storeIndustries } from '../catalog/industries';
 import { StoreContext } from '../store/store-context';
 import { storesLabel } from './theme-choice';
 import { STYLE_LABELS, isPreview, metaOf } from './theme-meta';
+import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
 
 type Device = 'desktop' | 'phone';
 
@@ -21,40 +22,34 @@ type Device = 'desktop' | 'phone';
  */
 @Component({
   selector: 'sv-theme-details-page',
-  imports: [RouterLink, LucideDynamicIcon, AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, LoadingComponent],
+  imports: [RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, EditHeaderComponent, LoadingComponent, ThemeSwitchDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink=".." class="group inline-flex items-center text-[13px] text-ink-muted hover:text-ink"><sv-back-icon icon="appearance" [size]="14" label="Szablony" /></a>
     @if (data.isLoading() && !data.hasValue()) {
       <sv-loading class="mt-6" variant="cards" [rows]="2" />
     } @else if (!preset()) {
+      <sv-edit-header back=".." parent="Szablony" icon="appearance" title="Szablon" />
       <sv-alert tone="error" class="mt-6">Nie znaleziono szablonu.</sv-alert>
     } @else {
       @let p = preset()!;
       @let meta = metaFor(p.code);
-      <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-[28px] font-semibold tracking-[-0.02em] text-ink">{{ p.name }}</h1>
-            <sv-badge tone="success">Darmowy</sv-badge>
-            @if (isCurrent()) {<sv-badge tone="info">Twój szablon</sv-badge>}
-            @else if (recommended()) {<sv-badge tone="success">Polecany dla Twojej branży</sv-badge>}
-          </div>
-          <p class="mt-1 max-w-2xl text-[14px] text-ink-soft">{{ p.description }}</p>
-          <p class="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">
-            <svg [lucideIcon]="icons.store" [size]="15" class="text-ink-soft" />
-            {{ usage() ? 'Korzysta z niego ' + stores(usage()) : 'Nikt jeszcze nie korzysta z tego szablonu — możesz być pierwszy' }}
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          @if (demoHref(); as href) {<a sv-button variant="secondary" [href]="href" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Otwórz podgląd w nowej karcie</a>}
+      <sv-edit-header back=".." parent="Szablony" icon="appearance" [title]="p.name">
+        @if (isCurrent()) {<sv-badge edit-badge tone="info">Twój szablon</sv-badge>}
+        @if (!isCurrent() && recommended()) {<sv-badge edit-badge tone="success">Dla Twojej branży</sv-badge>}
+        <div edit-actions class="flex flex-wrap gap-2">
+          @if (demoHref(); as href) {<a sv-button variant="secondary" [href]="href" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Otwórz w nowej karcie</a>}
           @if (canWrite && !isCurrent()) {
-            <button sv-button [loading]="choosing()" (click)="choose(p)">Wybierz szablon „{{ p.name }}”</button>
-          } @else if (isCurrent()) {
-            <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'edytor-wygladu']">Dostosuj w edytorze</a>
+            <button sv-button [loading]="choosing() && !confirm()" (click)="pick(p)">Wybierz szablon</button>
+          } @else if (canWrite && isCurrent()) {
+            <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'edytor-wygladu']"><svg [lucideIcon]="icons.pencil" />Dostosuj</a>
           }
         </div>
-      </div>
+      </sv-edit-header>
+      <p class="mt-2 max-w-3xl text-[14px] text-ink-soft">{{ p.description }}</p>
+      <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-muted">
+        <span>{{ styleLabels[meta.style] }}</span><span aria-hidden="true">·</span><span>Bezpłatny</span><span aria-hidden="true">·</span>
+        <span>{{ usage() ? 'Korzysta z niego ' + stores(usage()) : 'Nowy szablon' }}</span>
+      </p>
 
       <!-- live demo -->
       <section class="mt-6 overflow-hidden rounded-[16px] border border-line bg-canvas" aria-label="Podgląd szablonu">
@@ -109,6 +104,9 @@ type Device = 'desktop' | 'phone';
         (przykładowe możesz dodać do sklepu jednym przyciskiem w edytorze, jeśli chcesz od nich zacząć).
       </p>
     }
+
+    <sv-theme-switch-dialog [from]="currentName() ?? ''" [to]="confirm()?.name ?? null" [loading]="choosing()"
+      (confirmed)="choose(confirm()!)" (cancelled)="confirm.set(null)" />
   `,
 })
 export class ThemeDetailsPage {
@@ -184,6 +182,18 @@ export class ThemeDetailsPage {
 
   protected industryNames(ids: string[]): string {
     return ids.map((i) => industryOf(i as never)?.label).filter(Boolean).join(', ');
+  }
+
+  /** Name of the store's template when it has one (switching from it asks first). */
+  protected readonly currentName = computed(() => {
+    const d = this.data.hasValue() ? this.data.value() : null;
+    return d && d.state.version >= 0 ? d.presets.find((x) => x.code === d.state.draft.code)?.name ?? null : null;
+  });
+  protected readonly confirm = signal<ThemePreset | null>(null);
+
+  protected pick(p: ThemePreset): void {
+    if (this.currentName()) this.confirm.set(p);
+    else void this.choose(p);
   }
 
   protected async choose(p: ThemePreset): Promise<void> {
