@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { DiscountCode, DiscountCodesApi, DiscountKind } from '@shopivo/api-client';
+import { ApiError, DiscountCode, DiscountCodesApi, DiscountKind } from '@shopivo/api-client';
+import { firstValueFrom } from 'rxjs';
 import {
-  AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, EmptyStateComponent, LoadingComponent, PageHeaderComponent, icons,
+  AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, PageHeaderComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { CODE_STATUS, DiscountTabsComponent, KINDS, KIND_TITLES } from './discount-helpers';
@@ -14,7 +15,7 @@ import { PlanLock } from '../store/plan-lock';
 @Component({
   selector: 'sv-discount-codes-page',
   imports: [PlanLock, RouterLink, LucideDynamicIcon, PageHeaderComponent, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent,
-    EmptyStateComponent, DialogComponent, DiscountTabsComponent],
+    EmptyStateComponent, DialogComponent, MenuComponent, MenuItemComponent, DiscountTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Promocje" description="Kody rabatowe i rabaty naliczane automatycznie w koszyku.">
@@ -40,7 +41,7 @@ import { PlanLock } from '../store/plan-lock';
           <thead class="border-b border-line bg-canvas/60 text-[12px] text-ink-muted">
             <tr><th scope="col" class="px-4 py-2.5 font-medium">Tytuł</th><th scope="col" class="px-4 py-2.5 font-medium">Status</th>
               <th scope="col" class="px-4 py-2.5 font-medium">Metoda</th><th scope="col" class="px-4 py-2.5 font-medium">Typ</th>
-              <th scope="col" class="px-4 py-2.5 text-right font-medium">Wykorzystano</th></tr>
+              <th scope="col" class="px-4 py-2.5 text-right font-medium">Wykorzystano</th><th scope="col" class="w-12"><span class="sr-only">Akcje</span></th></tr>
           </thead>
           <tbody>
             @for (c of list.value(); track c.id) {
@@ -53,12 +54,28 @@ import { PlanLock } from '../store/plan-lock';
                 <td class="px-4 py-3 text-ink-soft">{{ c.method === 'CODE' ? 'Kod rabatowy' : 'Automatyczny' }}</td>
                 <td class="px-4 py-3 text-ink-soft"><span class="inline-flex items-center gap-1.5"><svg [lucideIcon]="icon(c.kind)" [size]="14" class="text-ink-muted" />{{ kindTitles[c.kind] }}</span></td>
                 <td class="px-4 py-3 text-right tabular-nums text-ink-soft">{{ c.usedCount }}{{ c.usageLimit ? ' / ' + c.usageLimit : '' }}</td>
+                <td class="px-2 py-3 text-right" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+                  <sv-menu floating [label]="'Akcje: ' + (c.code ?? c.title)" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
+                    <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
+                    <a sv-menu-item [routerLink]="[c.id]"><svg [lucideIcon]="icons.pencil" />{{ canWrite ? 'Edytuj' : 'Otwórz' }}</a>
+                    @if (c.code) {<button sv-menu-item type="button" (click)="copy(c.code)"><svg [lucideIcon]="icons.copy" />Kopiuj kod</button>}
+                    @if (canWrite) {<button sv-menu-item type="button" class="!text-danger-ink" (click)="deleting.set(c)"><svg [lucideIcon]="icons.trash" />Usuń</button>}
+                  </sv-menu>
+                </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
     }
+
+    <sv-dialog heading="Usunąć rabat?" [open]="!!deleting()" (closed)="deleting.set(null)">
+      Rabat „{{ deleting()?.code ?? deleting()?.title }}” przestanie działać od razu{{ deleting()?.usedCount ? ' — złożone już zamówienia zachowają naliczony rabat' : '' }}. Tego nie da się cofnąć.
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="deleting.set(null)">Anuluj</button>
+        <button sv-button variant="danger" type="button" [loading]="busy()" (click)="remove()">Usuń rabat</button>
+      </ng-container>
+    </sv-dialog>
 
     <sv-dialog heading="Wybierz typ rabatu" [width]="600" [open]="choosing()" (closed)="choosing.set(false)">
       <ul class="-mx-3 -mt-1">
@@ -89,6 +106,34 @@ export class DiscountCodesPage {
   protected readonly status = CODE_STATUS;
   protected readonly canWrite = this.ctx.can('PRODUCTS_WRITE');
   protected readonly choosing = signal(false);
+  protected readonly deleting = signal<DiscountCode | null>(null);
+  protected readonly busy = signal(false);
+  private readonly toast = inject(ToastService);
+
+  protected async copy(code: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(code);
+      this.toast.success(`Skopiowano kod ${code}.`);
+    } catch {
+      this.toast.error('Nie udało się skopiować kodu.');
+    }
+  }
+
+  protected async remove(): Promise<void> {
+    const c = this.deleting();
+    if (!c) return;
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.api.remove(this.ctx.tenantId(), c.id));
+      this.toast.success('Rabat usunięty.');
+      this.deleting.set(null);
+      this.list.reload();
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
 
   protected readonly list = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.list(params) });
 

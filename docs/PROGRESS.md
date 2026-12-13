@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Menu „⋯” w wierszach wszystkich list; linki klient → zamówienia / wiadomości (2026-12-13)
+
+- **Zamówienia:** Otwórz, Przyjmij do realizacji (nowe), Oznacz jako opłacone (nieopłacone), Oznacz jako wysłane (nowe/w realizacji), Oznacz jako zrealizowane (wysłane), Napisz do klienta (mailto z tematem „Zamówienie #N”), Kopiuj numer. Akcje z wiersza idą tą samą ścieżką co akcje zbiorcze (wspólne `apply`).
+- **Klienci:** Otwórz profil, Zamówienia klienta, Wiadomości od klienta, Napisz e-mail, Dodaj tag (okno tagu dla jednej osoby).
+- **Kody rabatowe:** Edytuj, Kopiuj kod, Usuń (z potwierdzeniem).
+- **Strony i blog:** Edytuj, Usuń (z potwierdzeniem; dokumentów prawnych nie da się usunąć z menu).
+- Nowy parametr `?szukaj=` na listach Zamówienia i Wiadomości (wypełnia wyszukiwarkę; w Wiadomościach przełącza na „wszystkie”), używany przez linki z klienta.
+- Sprawdzone (Playwright, na danych testowych w dev: klient, zamówienie #1001, metoda dostawy, kod TESTMENU10): menu w 5 listach otwiera się przy przycisku, „Zamówienia klienta” → lista z 1 zamówieniem, „Wiadomości od klienta” → wyszukiwarka z e-mailem; bez błędów strony. Testy panelu 143/143, build OK.
+
 ## Lista promocji: menu „⋯” i podpięte produkty/kategorie (2026-12-13)
 
 - Każda karta promocji ma menu „⋯”: Edytuj/Otwórz, Utwórz podobną (`nowa?z=<id>`, formularz wypełniony ustawieniami), Zakończ teraz (tylko trwająca), Usuń (tylko gdy backend pozwala — `deletable`: zaplanowana albo zakończona ponad 30 dni temu; z potwierdzeniem).

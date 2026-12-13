@@ -1,6 +1,6 @@
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -12,7 +12,7 @@ import {
   ORDER_STATUS_LABELS, Order, OrderPaymentStatus, OrderRow, OrderStatus, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS,
 } from '@shopivo/shared-models';
 import { PagerComponent,
-  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, MoneyPipe,
+  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, MoneyPipe,
   PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent, ToastService, formatMoney, icons, plural,
 } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
@@ -29,7 +29,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, StatCardComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -83,7 +83,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
               @if (canWrite) {<th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
                 [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>}
               <th scope="col">Zamówienie</th><th scope="col">Klient</th><th scope="col">Status</th><th scope="col">Płatność</th>
-              <th scope="col" class="text-right">Kwota</th><th scope="col" class="text-right">Data</th></tr></thead>
+              <th scope="col" class="text-right">Kwota</th><th scope="col" class="text-right">Data</th><th scope="col" class="w-12"><span class="sr-only">Akcje</span></th></tr></thead>
             <tbody>
               @for (o of rows.value()!.items; track o.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" [class.!bg-primary-soft]="selected().has(o.id)" (click)="open(o)" [attr.aria-label]="'Zamówienie #' + o.number">
@@ -99,6 +99,20 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
                     <p class="mt-0.5 text-[11px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}</p></td>
                   <td class="whitespace-nowrap text-right font-medium tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</td>
                   <td class="whitespace-nowrap text-right tabular-nums text-ink-muted">{{ o.createdAt | svDate }}</td>
+                  <td class="text-right" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+                    <sv-menu floating [label]="'Akcje: zamówienie #' + o.number" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
+                      <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
+                      <a sv-menu-item [routerLink]="[o.id]"><svg [lucideIcon]="icons.eye" />Otwórz</a>
+                      @if (canWrite) {
+                        @if (o.status === 'NEW') {<button sv-menu-item type="button" (click)="rowAction(o, 'PROCESSING')"><svg [lucideIcon]="icons.box" />Przyjmij do realizacji</button>}
+                        @if (o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {<button sv-menu-item type="button" (click)="rowAction(o, 'PAID')"><svg [lucideIcon]="icons.check" />Oznacz jako opłacone</button>}
+                        @if (o.status === 'NEW' || o.status === 'PROCESSING') {<button sv-menu-item type="button" (click)="rowAction(o, 'SHIPPED')"><svg [lucideIcon]="icons.shipping" />Oznacz jako wysłane</button>}
+                        @if (o.status === 'SHIPPED') {<button sv-menu-item type="button" (click)="rowAction(o, 'COMPLETED')"><svg [lucideIcon]="icons.check" />Oznacz jako zrealizowane</button>}
+                      }
+                      <a sv-menu-item [href]="'mailto:' + o.email + '?subject=' + mailSubject(o)"><svg [lucideIcon]="icons.mail" />Napisz do klienta</a>
+                      <button sv-menu-item type="button" (click)="copyNumber(o)"><svg [lucideIcon]="icons.copy" />Kopiuj numer</button>
+                    </sv-menu>
+                  </td>
                 </tr>
               }
             </tbody>
@@ -133,6 +147,10 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
   `,
 })
 export class OrdersPage {
+  private readonly presetSearch = effect(() => {
+    const q = this.szukaj();
+    if (q) untracked(() => { this.query.set(q); this.page.set(0); });
+  });
   private readonly ctx = inject(StoreContext);
   private readonly api = inject(OrdersApi);
   private readonly router = inject(Router);
@@ -151,6 +169,8 @@ export class OrdersPage {
     ...(['UNPAID', 'PAID', 'REFUNDED'] as OrderPaymentStatus[]).map((s) => ({ value: s, label: PAYMENT_STATUS_LABELS[s] }))];
 
   protected readonly tab = signal('');
+  /** `?szukaj=` (links from a customer or a message) fills the search box. */
+  readonly szukaj = input<string>();
   protected readonly query = signal('');
   protected readonly payment = signal('');
   protected readonly page = signal(0);
@@ -202,9 +222,29 @@ export class OrdersPage {
     this.selected.set(on ? new Set((this.rows.value()?.items ?? []).map((o) => o.id)) : new Set());
   }
 
+  protected rowAction(o: OrderRow, action: 'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED'): void {
+    void this.apply([o], action);
+  }
+
+  protected mailSubject(o: OrderRow): string {
+    return encodeURIComponent(`Zamówienie #${o.number}`);
+  }
+
+  protected async copyNumber(o: OrderRow): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(String(o.number));
+      this.toast.success(`Skopiowano numer #${o.number}.`);
+    } catch {
+      this.toast.error('Nie udało się skopiować numeru.');
+    }
+  }
+
   protected async bulk(action: 'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED'): Promise<void> {
     const ids = [...this.selected()];
-    const rows = (this.rows.value()?.items ?? []).filter((o) => ids.includes(o.id));
+    await this.apply((this.rows.value()?.items ?? []).filter((o) => ids.includes(o.id)), action);
+  }
+
+  private async apply(rows: OrderRow[], action: 'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED'): Promise<void> {
     const t = this.ctx.tenantId();
     this.bulkBusy.set(action);
     const failed: string[] = [];

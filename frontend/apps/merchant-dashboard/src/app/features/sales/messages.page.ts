@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -192,6 +192,8 @@ export class MessagesPage {
   /** Route params. */
   readonly messageId = input<string>();
   readonly widok = input<string>();
+  /** `?szukaj=` (from a customer or an order): show all of that person's messages. */
+  readonly szukaj = input<string>();
 
   protected readonly filter = signal<StoreMessageFilter>('OPEN');
   protected readonly query = signal('');
@@ -235,6 +237,10 @@ export class MessagesPage {
     effect(() => {
       const w = this.widok();
       if (w && w in EMPTY) this.filter.set(w as StoreMessageFilter);
+    });
+    effect(() => {
+      const q = this.szukaj();
+      if (q) untracked(() => { this.query.set(q); this.filter.set('ALL'); this.page.set(0); });
     });
     // Opening a message marks it read: refresh the counters and the dot in the list
     effect(() => {

@@ -6,7 +6,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi } from '@shopivo/api-client';
 import { ContentStatus, ContentSummary } from '@shopivo/shared-models';
 import {
-  AlertComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PagerComponent,
+  AlertComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PagerComponent, DialogComponent, MenuComponent, MenuItemComponent,
   SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
@@ -19,7 +19,7 @@ type StatusFilter = 'all' | ContentStatus;
 /** Blog posts: status tabs with counts, search, category filter, covers and dates; categories managed in a dialog. */
 @Component({
   selector: 'sv-blog-list',
-  imports: [FormsModule, RouterLink, DatePipe, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, LoadingComponent, EmptyStateComponent,
+  imports: [DialogComponent, MenuComponent, MenuItemComponent, FormsModule, RouterLink, DatePipe, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, LoadingComponent, EmptyStateComponent,
     TabsComponent, PagerComponent, SelectComponent, BlogCategoriesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -86,7 +86,7 @@ type StatusFilter = 'all' | ContentStatus;
         </div>
         <ul [class.opacity-60]="posts.isLoading()">
           @for (e of posts.value()!.items; track e.id) {
-            <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 last:border-b-0 hover:bg-hover md:grid-cols-[minmax(0,1fr)_170px_150px_16px]">
+            <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 last:border-b-0 hover:bg-hover md:grid-cols-[minmax(0,1fr)_170px_150px_32px]">
               <div class="flex min-w-0 items-center gap-3.5">
                 <span class="flex h-[46px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted ring-1 ring-line">
                   @if (e.coverUrl) {<img [src]="e.coverUrl" alt="" class="size-full object-cover" loading="lazy" />} @else {<svg [lucideIcon]="icons.image" [size]="16" />}
@@ -104,7 +104,13 @@ type StatusFilter = 'all' | ContentStatus;
               <span class="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-ink-soft">
                 <span class="size-[7px] shrink-0 rounded-full" [style.background]="dot(e.status)"></span>{{ label(e.status) }}
               </span>
-              <svg [lucideIcon]="icons.chevronRight" [size]="16" class="hidden shrink-0 text-ink-muted md:block" aria-hidden="true" />
+              <div class="relative z-10 hidden md:block" (click)="$event.stopPropagation()">
+                <sv-menu floating [label]="'Akcje: ' + e.title" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-card hover:text-ink">
+                  <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
+                  <a sv-menu-item [routerLink]="['/sklep', ctx.tenantId(), 'blog', e.id]"><svg [lucideIcon]="icons.pencil" />{{ canWrite ? 'Edytuj' : 'Otwórz' }}</a>
+                  @if (canWrite) {<button sv-menu-item type="button" class="!text-danger-ink" (click)="deleting.set(e)"><svg [lucideIcon]="icons.trash" />Usuń</button>}
+                </sv-menu>
+              </div>
             </li>
           }
         </ul>
@@ -116,6 +122,14 @@ type StatusFilter = 'all' | ContentStatus;
 
     <sv-blog-categories [open]="manage()" [categories]="categories.value()" [loading]="categories.isLoading()" [canWrite]="canWrite"
       (closed)="manage.set(false)" (changed)="categoriesChanged($event.change)" />
+
+    <sv-dialog heading="Usunąć wpis?" [open]="!!deleting()" (closed)="deleting.set(null)">
+      „{{ deleting()?.title }}” zniknie ze sklepu i z panelu. Tego nie da się cofnąć.
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="deleting.set(null)">Anuluj</button>
+        <button sv-button variant="danger" type="button" [loading]="removing()" (click)="removeEntry()">Usuń</button>
+      </ng-container>
+    </sv-dialog>
   `,
 })
 export class BlogListComponent {
@@ -124,6 +138,26 @@ export class BlogListComponent {
   private readonly toast = inject(ToastService);
   protected readonly icons = icons;
   protected readonly canWrite = this.ctx.can('CONTENT_WRITE');
+  protected readonly deleting = signal<{ id: string; title: string } | null>(null);
+  protected readonly removing = signal(false);
+
+  protected async removeEntry(): Promise<void> {
+    const e = this.deleting();
+    if (!e) return;
+    this.removing.set(true);
+    try {
+      await firstValueFrom(this.api.delete(this.ctx.tenantId(), e.id));
+      this.toast.success('Wpis usunięty.');
+      this.deleting.set(null);
+      this.posts.reload();
+    } catch (err) {
+      this.toast.error(ApiError.from(err).message);
+    } finally {
+      this.removing.set(false);
+    }
+  }
+
+
 
   protected readonly status = signal<StatusFilter>('all');
   protected readonly query = signal('');

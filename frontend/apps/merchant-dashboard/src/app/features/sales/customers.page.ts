@@ -9,7 +9,7 @@ import { ApiError, OrdersApi } from '@shopivo/api-client';
 import { Customer, CustomerImportResult } from '@shopivo/shared-models';
 import {
   PagerComponent,
-  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MoneyPipe,
+  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, MoneyPipe,
   PageHeaderComponent, SelectComponent, SelectOption, ToastService, downloadBlob, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
@@ -24,7 +24,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
 
 @Component({
   selector: 'sv-customers-page',
-  imports: [PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent, MenuComponent, MenuItemComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, SelectComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -93,6 +93,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
                   [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
                 <th scope="col">Klient</th><th scope="col">Subskrypcja e-maili</th><th scope="col">Lokalizacja</th>
                 <th scope="col" class="text-right">Zamówienia</th><th scope="col" class="text-right">Wydana kwota</th>
+                <th scope="col" class="w-12"><span class="sr-only">Akcje</span></th>
               </tr>
             </thead>
             <tbody>
@@ -112,6 +113,16 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
                   <td class="text-ink-soft">{{ location(c) }}</td>
                   <td class="text-right tabular-nums">{{ c.ordersCount }}</td>
                   <td class="text-right tabular-nums">{{ c.totalSpentMinor | svMoney }}</td>
+                  <td class="text-right" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+                    <sv-menu floating [label]="'Akcje: ' + name(c)" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
+                      <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
+                      <a sv-menu-item [routerLink]="[c.id]"><svg [lucideIcon]="icons.user" />Otwórz profil</a>
+                      <a sv-menu-item [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia']" [queryParams]="{ szukaj: c.email }"><svg [lucideIcon]="icons.orders" />Zamówienia klienta</a>
+                      @if (canMessages) {<a sv-menu-item [routerLink]="['/sklep', ctx.tenantId(), 'wiadomosci']" [queryParams]="{ szukaj: c.email }"><svg [lucideIcon]="icons.inbox" />Wiadomości od klienta</a>}
+                      <a sv-menu-item [href]="'mailto:' + c.email"><svg [lucideIcon]="icons.mail" />Napisz e-mail</a>
+                      @if (canWrite) {<button sv-menu-item type="button" (click)="tagOne(c)"><svg [lucideIcon]="icons.tag" />Dodaj tag</button>}
+                    </sv-menu>
+                  </td>
                 </tr>
               }
             </tbody>
@@ -230,6 +241,13 @@ export class CustomersPage implements OnInit {
   protected consentConfirmed = false;
 
   protected readonly tagOpen = signal(false);
+  protected readonly canMessages = this.ctx.can('CUSTOMERS_READ');
+
+  /** "Dodaj tag" from a row's menu: tag just that customer. */
+  protected tagOne(c: Customer): void {
+    this.selected.set(new Set([c.id]));
+    this.tagOpen.set(true);
+  }
   protected readonly tagging = signal(false);
   protected bulkTag = '';
 

@@ -7,7 +7,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi } from '@shopivo/api-client';
 import { ContentKind, ContentStatus, Redirect } from '@shopivo/shared-models';
 import {
-  AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, EmptyStateComponent, FieldComponent, LoadingComponent,
+  AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, EmptyStateComponent, FieldComponent, LoadingComponent, DialogComponent, MenuComponent, MenuItemComponent,
   PageHeaderComponent, TabOption, TabsComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
@@ -23,7 +23,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
 /** Pages (with the legal documents checklist), blog posts and redirects. */
 @Component({
   selector: 'sv-content-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, DatePipe, NgTemplateOutlet, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [DialogComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, DatePipe, NgTemplateOutlet, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent, BlogListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -116,7 +116,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
         </div>
         <ul>
           @for (e of shown(); track e.id) {
-            <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 last:border-b-0 hover:bg-hover md:grid-cols-[minmax(0,1fr)_150px_140px_16px]">
+            <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 last:border-b-0 hover:bg-hover md:grid-cols-[minmax(0,1fr)_150px_140px_32px]">
               <div class="min-w-0">
                 <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ e.title }}</a>
                 <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">
@@ -127,12 +127,26 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
               <span class="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-ink-soft">
                 <span class="size-[7px] shrink-0 rounded-full" [style.background]="e.status === 'PUBLISHED' ? '#16a34a' : '#a3a3a3'"></span>{{ statusLabel(e.status) }}
               </span>
-              <svg [lucideIcon]="icons.chevronRight" [size]="16" class="hidden shrink-0 text-ink-muted md:block" aria-hidden="true" />
+              <div class="relative z-10 hidden md:block" (click)="$event.stopPropagation()">
+                <sv-menu floating [label]="'Akcje: ' + e.title" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-card hover:text-ink">
+                  <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
+                  <a sv-menu-item [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]"><svg [lucideIcon]="icons.pencil" />{{ canWrite ? 'Edytuj' : 'Otwórz' }}</a>
+                  @if (canWrite && !e.systemKey) {<button sv-menu-item type="button" class="!text-danger-ink" (click)="deleting.set(e)"><svg [lucideIcon]="icons.trash" />Usuń</button>}
+                </sv-menu>
+              </div>
             </li>
           }
         </ul>
       }
     </ng-template>
+
+    <sv-dialog heading="Usunąć stronę?" [open]="!!deleting()" (closed)="deleting.set(null)">
+      „{{ deleting()?.title }}” zniknie ze sklepu i z panelu. Tego nie da się cofnąć.
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="deleting.set(null)">Anuluj</button>
+        <button sv-button variant="danger" type="button" [loading]="removing()" (click)="removeEntry()">Usuń</button>
+      </ng-container>
+    </sv-dialog>
   `,
 })
 export class ContentPage {
@@ -143,6 +157,26 @@ export class ContentPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly icons = icons;
   protected readonly canWrite = this.ctx.can('CONTENT_WRITE');
+  protected readonly deleting = signal<{ id: string; title: string } | null>(null);
+  protected readonly removing = signal(false);
+
+  protected async removeEntry(): Promise<void> {
+    const e = this.deleting();
+    if (!e) return;
+    this.removing.set(true);
+    try {
+      await firstValueFrom(this.api.delete(this.ctx.tenantId(), e.id));
+      this.toast.success('Usunięto.');
+      this.deleting.set(null);
+      this.entries.reload();
+    } catch (err) {
+      this.toast.error(ApiError.from(err).message);
+    } finally {
+      this.removing.set(false);
+    }
+  }
+
+
   protected readonly canSeo = this.ctx.can('SEO_WRITE');
 
   /** The sub-page (route data); old links with ?zakladka= still open the right one. */
