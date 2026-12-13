@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, firstValueFrom, map } from 'rxjs';
 import { customerName } from '../sales/customer-format';
@@ -8,8 +8,7 @@ import { CatalogApi, MessagesApi, OrdersApi, SessionStore, StoresApi } from '@sh
 import { ORDER_STATUS_LABELS, STORE_ROLE_LABELS, StorePermission } from '@shopivo/shared-models';
 import {
   AlertComponent, AppShellComponent, AvatarComponent, BadgeComponent, ButtonComponent, LoadingComponent, LogoComponent,
-  MenuComponent, MenuItemComponent, NavIconComponent, NavItem, NavSection, SearchHit, formatMoney, icons,
-} from '@shopivo/shared-ui';
+  MenuComponent, MenuItemComponent, NavIconComponent, NavItem, NavSection, SearchHit, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { BackIconComponent } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
 import { SubscriptionOffer } from './subscription-offer';

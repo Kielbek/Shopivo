@@ -9,7 +9,8 @@ export interface TabOption {
 
 /**
  * Pill tabs (Shopify-like filter views) (WAI-ARIA tabs pattern: roving focus with arrow keys).
- * Panels should use `role="tabpanel"` with `id="panel-<id>"` and `aria-labelledby="tab-<id>"`.
+ * Panels should use `role="tabpanel"` with `id="panel-<id>"` and `aria-labelledby="tab-<id>"`. Tabs that only filter one list
+ * (no separate panels) set `[panels]="false"`, so they don't point `aria-controls` at elements that don't exist.
  */
 @Component({
   selector: 'sv-tabs',
@@ -18,7 +19,7 @@ export interface TabOption {
   template: `
     @for (t of tabs(); track t.id) {
       <button type="button" role="tab" [id]="'tab-' + t.id" [attr.aria-selected]="active() === t.id"
-        [attr.aria-controls]="'panel-' + t.id" [tabIndex]="active() === t.id ? 0 : -1"
+        [attr.aria-controls]="panels() ? 'panel-' + t.id : null" [tabIndex]="active() === t.id ? 0 : -1"
         (click)="active.set(t.id)" (keydown)="onKey($event)"
         class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors"
         [class]="active() === t.id ? 'bg-[#E3E6E0] text-ink' : 'text-ink-soft hover:bg-[#EEF0EC] hover:text-ink'">
@@ -36,6 +37,7 @@ export class TabsComponent {
   readonly tabs = input.required<TabOption[]>();
   readonly label = input.required<string>();
   readonly active = model.required<string>();
+  readonly panels = input(true);
 
   protected onKey(event: KeyboardEvent): void {
     const ids = this.tabs().map((t) => t.id);

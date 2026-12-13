@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, StorefrontAdminApi } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, DatePipe, IconName, LoadingComponent, PageHeaderComponent, ToastService, icons } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, DatePipe, IconName, LoadingComponent, PageHeaderComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { SectionTabsComponent } from '../store/section-tabs';

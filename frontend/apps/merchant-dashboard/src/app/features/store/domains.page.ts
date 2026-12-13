@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, DomainStatus, DomainsApi, StoreDomain, TenantApi } from '@shopivo/api-client';
 import {
-  AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, DialogComponent, LoadingComponent, PageHeaderComponent, ToastService, icons,
-} from '@shopivo/shared-ui';
+  AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, DialogComponent, LoadingComponent, PageHeaderComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { PlanLock } from './plan-lock';
 import { StoreContext } from './store-context';

@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, StorefrontAdminApi } from '@shopivo/api-client';
 import { ThemePreset } from '@shopivo/shared-models';
-import { AlertComponent, BadgeComponent, ButtonComponent, EditHeaderComponent, LoadingComponent, ToastService, icons } from '@shopivo/shared-ui';
+import { AlertComponent, BadgeComponent, ButtonComponent, EditHeaderComponent, LoadingComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { industryOf, storeIndustries } from '../catalog/industries';
 import { StoreContext } from '../store/store-context';

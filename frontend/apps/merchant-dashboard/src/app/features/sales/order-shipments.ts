@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ShippingApi } from '@shopivo/api-client';
 import { Order, SHIPMENT_STATUS_LABELS, Shipment, ShipmentInput, ShipmentStatus } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, DatePipe, icons, FieldComponent, LoadingComponent, SelectComponent, SelectOption,
-  ToastService, downloadBlob,
-} from '@shopivo/shared-ui';
+  ToastService, downloadBlob, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 

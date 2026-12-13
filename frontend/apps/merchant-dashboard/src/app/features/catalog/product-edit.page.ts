@@ -1,7 +1,6 @@
 import { AiDescriptionComponent } from './ai-description';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ProductReleaseComponent, ReleaseDraft, fromWarsaw, toWarsaw } from './product-release';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -18,8 +17,7 @@ import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { RichTextEditorComponent } from './rich-text-editor';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges, LoadingComponent,
-  MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney,
-} from '@shopivo/shared-ui';
+  MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';

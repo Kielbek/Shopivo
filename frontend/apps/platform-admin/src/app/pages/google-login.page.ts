@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminLoginProvidersApi, ApiError, GoogleLoginSettings, SessionStore } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, FieldComponent, LoadingComponent,
-  PageHeaderComponent, ToastService, icons,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 /**

@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, SessionStore, StoresApi } from '@shopivo/api-client';
 import { STORE_ROLE_LABELS } from '@shopivo/shared-models';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, LoadingComponent, icons } from '@shopivo/shared-ui';
+import { AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, LoadingComponent, icons, rxResource } from '@shopivo/shared-ui';
 import { TopBar } from './top-bar';
 import { InvitationCard } from '../notifications/invitation-card';
 import { InvitationInbox } from '../notifications/invitation-inbox';

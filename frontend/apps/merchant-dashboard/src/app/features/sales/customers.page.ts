@@ -1,7 +1,6 @@
 import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -10,8 +9,7 @@ import { Customer, CustomerImportResult } from '@shopivo/shared-models';
 import {
   PagerComponent,
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, MoneyPipe,
-  PageHeaderComponent, SelectComponent, SelectOption, ToastService, downloadBlob, icons,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, SelectComponent, SelectOption, ToastService, downloadBlob, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { countryName, customerName } from './customer-format';
@@ -86,7 +84,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         }
       } @else {
         <div class="sv-table-scroll mx-5 my-3" svListKeys>
-          <table class="sv-table min-w-[760px]">
+          <table class="sv-table sv-table--cards min-w-[760px]">
             <thead>
               <tr>
                 <th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkich na stronie"
@@ -99,9 +97,9 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             <tbody>
               @for (c of rows.value()!.items; track c.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" (click)="open(c)">
-                  <td (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
+                  <td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
                     [checked]="selected().has(c.id)" (change)="toggle(c.id, $any($event.target).checked)" /></td>
-                  <td>
+                  <td data-card="full">
                     <a [routerLink]="[c.id]" class="font-medium text-ink hover:text-primary-strong" (click)="$event.stopPropagation()">{{ name(c) }}</a>
                     @if (name(c) !== c.email) {<p class="truncate text-[12px] text-ink-muted">{{ c.email }}</p>}
                     @if (c.tags.length) {
@@ -111,9 +109,9 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
                   </td>
                   <td>@if (c.acceptsMarketing) {<sv-badge tone="success">Zasubskrybowano</sv-badge>} @else {<sv-badge>Nie subskrybuje</sv-badge>}</td>
                   <td class="text-ink-soft">{{ location(c) }}</td>
-                  <td class="text-right tabular-nums">{{ c.ordersCount }}</td>
-                  <td class="text-right tabular-nums">{{ c.totalSpentMinor | svMoney }}</td>
-                  <td class="text-right" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+                  <td class="text-right tabular-nums" data-label="Zamówienia">{{ c.ordersCount }}</td>
+                  <td class="text-right tabular-nums" data-label="Wydał">{{ c.totalSpentMinor | svMoney }}</td>
+                  <td class="text-right" data-card="actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
                     <sv-menu floating [label]="'Akcje: ' + name(c)" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                       <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
                       <a sv-menu-item [routerLink]="[c.id]"><svg [lucideIcon]="icons.user" />Otwórz profil</a>

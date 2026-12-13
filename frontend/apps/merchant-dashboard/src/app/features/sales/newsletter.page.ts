@@ -1,7 +1,6 @@
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -9,8 +8,7 @@ import { ApiError, NewsletterApi } from '@shopivo/api-client';
 import { NewsletterStatus, NewsletterSubscriber } from '@shopivo/shared-models';
 import { PagerComponent,
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, InfoTipComponent,
-  LoadingComponent, PageHeaderComponent, ToastService, downloadBlob, icons, plural,
-} from '@shopivo/shared-ui';
+  LoadingComponent, PageHeaderComponent, ToastService, downloadBlob, icons, plural, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
@@ -75,19 +73,19 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: 'success' | 'info'
         }
       } @else {
         <div class="overflow-x-auto px-5 py-3">
-          <table class="sv-table min-w-[640px]">
+          <table class="sv-table sv-table--cards min-w-[640px]">
             <thead><tr><th scope="col">E-mail</th><th scope="col">Status</th><th scope="col">Zapisany</th>
               <th scope="col">Potwierdzenie <sv-info-tip text="Data kliknięcia linku w e-mailu potwierdzającym. Zapisujemy ją wraz z treścią zgody — to dowód zgody na wysyłkę (RODO)." /></th>
               @if (canWrite) {<th scope="col"><span class="sr-only">Akcje</span></th>}</tr></thead>
             <tbody>
               @for (s of rows.value()!.items; track s.id) {
                 <tr>
-                  <td class="break-all font-medium text-ink">{{ s.email }}</td>
+                  <td class="break-all font-medium text-ink" data-card="full">{{ s.email }}</td>
                   <td><sv-badge [tone]="labels[s.status].tone">{{ labels[s.status].label }}</sv-badge></td>
-                  <td class="whitespace-nowrap text-ink-muted">{{ s.createdAt | svDate: 'date' }}</td>
-                  <td class="whitespace-nowrap text-ink-muted">{{ s.status === 'UNSUBSCRIBED' ? 'wypisany ' + (s.unsubscribedAt | svDate: 'date') : s.confirmedAt ? (s.confirmedAt | svDate: 'date') : '—' }}</td>
+                  <td class="whitespace-nowrap text-ink-muted" data-label="Zapisany">{{ s.createdAt | svDate: 'date' }}</td>
+                  <td class="whitespace-nowrap text-ink-muted" data-label="Potwierdzenie">{{ s.status === 'UNSUBSCRIBED' ? 'wypisany ' + (s.unsubscribedAt | svDate: 'date') : s.confirmedAt ? (s.confirmedAt | svDate: 'date') : '—' }}</td>
                   @if (canWrite) {
-                    <td class="text-right"><button sv-button variant="ghost" size="icon" [attr.aria-label]="'Usuń ' + s.email" (click)="toDelete.set(s)"><svg [lucideIcon]="icons.trash" /></button></td>
+                    <td class="text-right" data-card="actions"><button sv-button variant="ghost" size="icon" [attr.aria-label]="'Usuń ' + s.email" (click)="toDelete.set(s)"><svg [lucideIcon]="icons.trash" /></button></td>
                   }
                 </tr>
               }

@@ -2,7 +2,6 @@ import type { IllustrationName } from '@shopivo/shared-ui';
 import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -11,8 +10,7 @@ import { PRODUCT_STATUS_LABELS, ProductRow, ProductStatus } from '@shopivo/share
 import { PagerComponent,
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent,
   LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent,
-  ToastService, formatMoney, icons, MenuComponent, MenuItemComponent,
-} from '@shopivo/shared-ui';
+  ToastService, formatMoney, icons, MenuComponent, MenuItemComponent, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
@@ -46,7 +44,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
     <sv-card class="mt-4" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5">
-        <sv-tabs label="Status produktów" [tabs]="statusTabs" [active]="statusTab()" (activeChange)="setStatus($event)" />
+        <sv-tabs label="Status produktów" [panels]="false" [tabs]="statusTabs" [active]="statusTab()" (activeChange)="setStatus($event)" />
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div class="relative lg:w-80">
             <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
@@ -88,7 +86,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
         }
       } @else {
         <div class="sv-table-scroll mx-5 my-3" svListKeys>
-          <table class="sv-table min-w-[860px]">
+          <table class="sv-table sv-table--cards min-w-[860px]">
             <thead>
               <tr>
                 @if (canWrite) {
@@ -104,10 +102,10 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
               @for (p of rows.value()!.items; track p.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" (click)="open(p)">
                   @if (canWrite) {
-                    <td (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + p.name"
+                    <td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + p.name"
                       [checked]="selected().has(p.id)" (change)="toggle(p.id, $any($event.target).checked)" /></td>
                   }
-                  <td>
+                  <td data-card="full">
                     <div class="flex items-center gap-3">
                     <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
                       @if (p.thumbnailUrl) {<img [src]="p.thumbnailUrl" alt="" class="size-full object-cover" loading="lazy" />}
@@ -130,9 +128,9 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
                     }
                   </td>
                   <td class="whitespace-nowrap text-right tabular-nums">{{ priceLabel(p) }}</td>
-                  <td class="max-w-[220px] truncate text-ink-soft">{{ p.categories.join(', ') || '—' }}</td>
-                  <td class="whitespace-nowrap text-ink-muted"><time [attr.datetime]="p.updatedAt" [title]="p.updatedAt | svDate">{{ p.updatedAt | svDate: 'relative' }}</time></td>
-                  <td class="text-right" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+                  <td class="max-w-[220px] truncate text-ink-soft" data-card="hide">{{ p.categories.join(', ') || '—' }}</td>
+                  <td class="whitespace-nowrap text-ink-muted" data-card="hide"><time [attr.datetime]="p.updatedAt" [title]="p.updatedAt | svDate">{{ p.updatedAt | svDate: 'relative' }}</time></td>
+                  <td class="text-right" data-card="actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
                     <sv-menu floating [label]="'Akcje: ' + p.name" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                       <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
                       <button sv-menu-item type="button" (click)="open(p)"><svg [lucideIcon]="icons.pencil" />Edytuj</button>

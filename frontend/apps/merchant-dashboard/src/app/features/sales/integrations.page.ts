@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { PageHeaderComponent, TabOption, TabsComponent, icons } from '@shopivo/shared-ui';
+import { PageHeaderComponent, TabOption, TabsComponent, icons, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { BrandLogoComponent } from './brand-logo';
 import { CATEGORY_LABELS, CATEGORY_ORDER, INTEGRATIONS, IntegrationCategory, IntegrationDef } from './integration-catalog';

@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
   ApiError, CatalogApi, DiscountCode, DiscountCodeInput, DiscountCodesApi, DiscountKind, DiscountMethod, DiscountScope, DiscountValueType,
 } from '@shopivo/api-client';
-import { AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, HasUnsavedChanges, LoadingComponent, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney } from '@shopivo/shared-ui';
+import { AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, HasUnsavedChanges, LoadingComponent, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { CategoryTreeSelectComponent } from '../catalog/category-tree';
 import { fromWarsaw, toWarsaw } from '../catalog/product-release';

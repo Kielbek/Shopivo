@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminBillingApi, ApiError, PlanInput, SessionStore } from '@shopivo/api-client';
 import { EntitlementDefinition, Plan, formatEntitlement } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, FieldComponent, LoadingComponent,
-  MoneyPipe, PageHeaderComponent, ToastService, icons,
-} from '@shopivo/shared-ui';
+  MoneyPipe, PageHeaderComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 interface PlanForm {

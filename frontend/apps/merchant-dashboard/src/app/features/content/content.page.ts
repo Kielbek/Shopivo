@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -8,8 +7,7 @@ import { ApiError, ContentApi } from '@shopivo/api-client';
 import { ContentKind, ContentStatus, Redirect } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, EmptyStateComponent, FieldComponent, LoadingComponent, DialogComponent, MenuComponent, MenuItemComponent,
-  PageHeaderComponent, TabOption, TabsComponent, ToastService, icons,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, TabOption, TabsComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { NavigationEditorComponent } from './navigation-editor';
@@ -96,7 +94,7 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
           <label class="sr-only" for="c-q">Szukaj</label>
           <input id="c-q" type="search" class="sv-input pl-9" [placeholder]="tab() === 'blog' ? 'Szukaj wpisów…' : 'Szukaj stron…'" [ngModel]="query()" (ngModelChange)="query.set($event)" />
         </div>
-        <sv-tabs label="Status" [tabs]="statusTabs()" [active]="status()" (activeChange)="status.set($any($event))" />
+        <sv-tabs label="Status" [panels]="false" [tabs]="statusTabs()" [active]="status()" (activeChange)="status.set($any($event))" />
       </div>
       @if (entries.isLoading() && !entries.value()) {
         <sv-loading />

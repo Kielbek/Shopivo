@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
@@ -7,8 +6,7 @@ import { AdminApi, ApiError, PlatformArticleInput, PlatformArticleRow, SessionSt
 import { BLOG_CATEGORIES, BLOG_COVERS, articleHtml, readingMinutes, wordCount } from '@shopivo/landing';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, FieldComponent, LoadingComponent, PageHeaderComponent,
-  SelectComponent, ToastService,
-} from '@shopivo/shared-ui';
+  SelectComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
 
 const CATEGORY_LABEL = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.code, c.label])) as Record<string, string>;

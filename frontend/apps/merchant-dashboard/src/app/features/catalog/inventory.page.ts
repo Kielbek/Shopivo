@@ -1,6 +1,5 @@
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -9,8 +8,7 @@ import { InventoryRow, MOVEMENT_REASON_LABELS, MovementReason } from '@shopivo/s
 import {
   PagerComponent, TooltipDirective, plural,
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, FieldComponent,
-  LoadingComponent, PageHeaderComponent, IconName, ToastService, icons,
-} from '@shopivo/shared-ui';
+  LoadingComponent, PageHeaderComponent, IconName, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
@@ -47,14 +45,14 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
           [description]="query() ? 'Zmień wyszukiwaną frazę.' : lowOnly() ? 'Żaden wariant nie spadł poniżej progu niskiego stanu.' : 'Stany pojawią się po dodaniu produktów ze śledzeniem magazynu.'" />
       } @else {
         <div class="overflow-x-auto px-5 py-3">
-          <table class="sv-table min-w-[780px]">
+          <table class="sv-table sv-table--cards min-w-[780px]">
             <thead><tr><th scope="col">Produkt</th><th scope="col">SKU</th><th scope="col" class="text-right">Na stanie</th>
               <th scope="col" class="text-right">Zarezerwowane</th><th scope="col" class="text-right">Dostępne</th><th scope="col">Status</th>
               <th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
             <tbody>
               @for (r of rows.value()!.items; track r.variantId) {
                 <tr class="group">
-                  <td>
+                  <td data-card="full">
                     <div class="flex items-center gap-3">
                       <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
                         @if (r.thumbnailUrl) {<img [src]="r.thumbnailUrl" alt="" class="size-full object-cover" loading="lazy" />}
@@ -66,17 +64,17 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
                       </div>
                     </div>
                   </td>
-                  <td class="text-ink-soft">{{ r.sku || '—' }}</td>
-                  <td class="text-right tabular-nums">{{ r.onHand }}</td>
-                  <td class="text-right tabular-nums text-ink-muted">{{ r.reserved }}</td>
-                  <td class="text-right font-medium tabular-nums">{{ r.available }}</td>
+                  <td class="text-ink-soft" data-label="SKU">{{ r.sku || '—' }}</td>
+                  <td class="text-right tabular-nums" data-label="Na stanie">{{ r.onHand }}</td>
+                  <td class="text-right tabular-nums text-ink-muted" data-label="Zarezerw.">{{ r.reserved }}</td>
+                  <td class="text-right font-medium tabular-nums" data-label="Dostępne">{{ r.available }}</td>
                   <td>
                     @if (r.productStatus !== 'ACTIVE') {<sv-badge tone="neutral" title="Produkt nie jest w sprzedaży, więc stan nie jest alarmem">{{ r.productStatus === 'DRAFT' ? 'Szkic' : 'Archiwum' }}</sv-badge>}
                     @else if (r.available <= 0) {<sv-badge tone="danger">Brak</sv-badge>}
                     @else if (r.low) {<sv-badge tone="warning">Niski (≤ {{ r.lowStockThreshold }})</sv-badge>}
                     @else {<sv-badge tone="success">OK</sv-badge>}
                   </td>
-                  <td class="w-px whitespace-nowrap text-right">
+                  <td class="w-px whitespace-nowrap text-right" data-card="full">
                     <!-- Quiet row actions: icon buttons that come forward on row hover or keyboard focus (always visible on touch). -->
                     <span class="inline-flex gap-0.5 transition-opacity [@media(hover:hover)]:opacity-40 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
                       <button sv-button size="icon" variant="ghost" class="!size-8" (click)="openHistory(r)" svTooltip="Historia zmian" svTooltipSide="bottom"

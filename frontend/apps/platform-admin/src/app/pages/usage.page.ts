@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AdminBillingApi } from '@shopivo/api-client';
 import { SUBSCRIPTION_STATUS_LABELS, UsageRow } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, CardComponent, EmptyStateComponent, FieldComponent, LoadingComponent, MoneyPipe,
-  PageHeaderComponent, StatCardComponent, formatMoney, formatNumber,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, StatCardComponent, formatMoney, formatNumber, rxResource } from '@shopivo/shared-ui';
 
 /**
  * Answers "does a store cost us more than it pays?": revenue (monthly net price) against an estimated infrastructure

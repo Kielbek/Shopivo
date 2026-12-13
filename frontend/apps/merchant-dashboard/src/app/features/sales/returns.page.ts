@@ -1,7 +1,6 @@
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -9,8 +8,7 @@ import { ApiError, ReturnsApi } from '@shopivo/api-client';
 import { ReturnRequest, ReturnStatus } from '@shopivo/shared-models';
 import { PagerComponent,
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent,
-  MoneyPipe, PageHeaderComponent, TabOption, TabsComponent, ToastService, icons, plural,
-} from '@shopivo/shared-ui';
+  MoneyPipe, PageHeaderComponent, TabOption, TabsComponent, ToastService, icons, plural, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
@@ -46,7 +44,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
     <sv-section-tabs section="zamowienia" />
 
     <sv-card class="mt-6" [flush]="true">
-      <div class="border-b border-line px-5 py-3"><sv-tabs label="Status zgłoszeń" [tabs]="tabs" [active]="filter()" (activeChange)="setFilter($any($event))" /></div>
+      <div class="border-b border-line px-5 py-3"><sv-tabs label="Status zgłoszeń" [panels]="false" [tabs]="tabs" [active]="filter()" (activeChange)="setFilter($any($event))" /></div>
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="list" />
       } @else if (rows.error()) {

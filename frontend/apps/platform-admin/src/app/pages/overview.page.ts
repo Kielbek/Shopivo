@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AdminApi, AdminBillingApi } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, CardComponent, ChartSeries, DateRangeComponent, DateRangeOption, DatePipe,
-  DonutChartComponent, DonutSegment, EmptyStateComponent, LineChartComponent, LoadingComponent, StatCardComponent, formatMoney,
-} from '@shopivo/shared-ui';
+  DonutChartComponent, DonutSegment, EmptyStateComponent, LineChartComponent, LoadingComponent, StatCardComponent, formatMoney, rxResource } from '@shopivo/shared-ui';
 
 const DAY_LABEL = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const MONTH_LABEL = new Intl.DateTimeFormat('pl-PL', { month: 'short', year: '2-digit' });

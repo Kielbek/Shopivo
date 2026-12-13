@@ -1,6 +1,5 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -8,8 +7,7 @@ import { ApiError, CatalogApi, ContentApi, StorefrontAdminApi, StoresApi } from 
 import { BlogCategory, ContentEntry, ContentInput, ContentStatus, ProductImage, RICH_PRODUCT, plainText } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges,
-  LoadingComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, UnsavedBarComponent, formatMoney, icons, slugify,
-} from '@shopivo/shared-ui';
+  LoadingComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, UnsavedBarComponent, formatMoney, icons, slugify, rxResource } from '@shopivo/shared-ui';
 import { Subject, catchError, debounceTime, firstValueFrom, of, switchMap } from 'rxjs';
 import { FormChanges } from '../../shared/form-changes';
 import { EditorEmbeds, EmbeddedImage, RichTextEditorComponent } from '../catalog/rich-text-editor';

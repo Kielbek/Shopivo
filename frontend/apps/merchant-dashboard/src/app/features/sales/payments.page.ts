@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiError, OrdersApi } from '@shopivo/api-client';
 import {
   AlertComponent, ButtonComponent, FieldComponent, LoadingComponent, PageHeaderComponent, SectionComponent, ToastService, moneyInput,
   parseMoney,
-  HasUnsavedChanges, UnsavedBarComponent,
-} from '@shopivo/shared-ui';
+  HasUnsavedChanges, UnsavedBarComponent, rxResource } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -24,6 +22,9 @@ import { IntegrationsSummaryComponent } from './integrations-summary';
     <h2 class="mt-9 text-[14.5px] font-semibold text-ink">Płatności tradycyjne</h2>
     @if (settings.isLoading() && !settings.value()) {
       <sv-loading variant="form" />
+    } @else if (settings.error()) {
+      <sv-alert tone="error" class="mt-3 block">Nie udało się wczytać ustawień płatności — nie pokazujemy formularza, żeby nie zapisać pustych danych.
+        <button type="button" class="ml-1 font-medium underline underline-offset-2" (click)="settings.reload()">Spróbuj ponownie</button></sv-alert>
     } @else {
       <form (ngSubmit)="save()" (input)="changes.touch()" (change)="changes.touch()" (click)="changes.touch()">
         <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" (save)="save()" (discard)="discard()" />

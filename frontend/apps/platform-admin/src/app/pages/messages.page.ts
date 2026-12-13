@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { AdminApi, ApiError, ContactMessage, SessionStore } from '@shopivo/api-client';
 import {
-  PagerComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent } from '@shopivo/shared-ui';
+  PagerComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 const TOPICS: Record<ContactMessage['topic'], string> = {

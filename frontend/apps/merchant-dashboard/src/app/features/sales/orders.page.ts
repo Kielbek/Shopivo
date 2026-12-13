@@ -1,7 +1,6 @@
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -13,8 +12,7 @@ import {
 } from '@shopivo/shared-models';
 import { PagerComponent,
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, MoneyPipe,
-  PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent, ToastService, formatMoney, icons, plural,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent, ToastService, formatMoney, icons, plural, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
 
@@ -49,7 +47,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
     <sv-card class="mt-4" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5">
-        <sv-tabs label="Status zamówień" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); page.set(0)" />
+        <sv-tabs label="Status zamówień" [panels]="false" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); page.set(0)" />
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div class="relative sm:w-80">
             <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
@@ -78,7 +76,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </div>
         }
         <div class="sv-table-scroll mx-5 my-3" svListKeys>
-          <table class="sv-table min-w-[860px]">
+          <table class="sv-table sv-table--cards min-w-[860px]">
             <thead><tr>
               @if (canWrite) {<th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
                 [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>}
@@ -87,19 +85,19 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
             <tbody>
               @for (o of rows.value()!.items; track o.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" [class.!bg-primary-soft]="selected().has(o.id)" (click)="open(o)" [attr.aria-label]="'Zamówienie #' + o.number">
-                  @if (canWrite) {<td (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
+                  @if (canWrite) {<td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
                     [checked]="selected().has(o.id)" (change)="toggle(o.id, $any($event.target).checked)" /></td>}
                   <td (mouseenter)="hover(o, $event)" (mouseleave)="unhover()">
                     <a class="font-medium text-ink hover:text-primary-strong" [routerLink]="[o.id]" (click)="$event.stopPropagation()" (focus)="hover(o, $event)" (blur)="unhover()">#{{ o.number }}</a>
                     <p class="text-[12px] text-ink-muted">{{ o.itemCount }} szt.</p>
                   </td>
-                  <td><p class="text-ink">{{ o.customerName }}</p><p class="text-[12px] text-ink-muted">{{ o.email }}</p></td>
+                  <td data-card="full"><p class="text-ink">{{ o.customerName }}</p><p class="text-[12px] text-ink-muted">{{ o.email }}</p></td>
                   <td><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></td>
                   <td><sv-badge [tone]="paymentTone[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</sv-badge>
                     <p class="mt-0.5 text-[11px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}</p></td>
                   <td class="whitespace-nowrap text-right font-medium tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</td>
-                  <td class="whitespace-nowrap text-right tabular-nums text-ink-muted">{{ o.createdAt | svDate }}</td>
-                  <td class="text-right" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+                  <td class="whitespace-nowrap text-right tabular-nums text-ink-muted" data-card="full">{{ o.createdAt | svDate }}</td>
+                  <td class="text-right" data-card="actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
                     <sv-menu floating [label]="'Akcje: zamówienie #' + o.number" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                       <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
                       <a sv-menu-item [routerLink]="[o.id]"><svg [lucideIcon]="icons.eye" />Otwórz</a>

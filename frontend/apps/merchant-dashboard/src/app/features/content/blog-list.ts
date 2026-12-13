@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -7,8 +6,7 @@ import { ApiError, ContentApi } from '@shopivo/api-client';
 import { ContentStatus, ContentSummary } from '@shopivo/shared-models';
 import {
   AlertComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PagerComponent, DialogComponent, MenuComponent, MenuItemComponent,
-  SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, icons,
-} from '@shopivo/shared-ui';
+  SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { BlogCategoriesComponent, CategoryChange, postsLabel } from './blog-categories';
@@ -54,7 +52,7 @@ type StatusFilter = 'all' | ContentStatus;
 
     <sv-card class="mt-4" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pb-4 pt-5">
-        <sv-tabs label="Status wpisów" [tabs]="statusTabs()" [active]="status()" (activeChange)="setStatus($any($event))" />
+        <sv-tabs label="Status wpisów" [panels]="false" [tabs]="statusTabs()" [active]="status()" (activeChange)="setStatus($any($event))" />
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div class="relative lg:w-80">
             <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />

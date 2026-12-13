@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { AdminTenantRow, TenantStatus } from '@shopivo/shared-models';
 import {
   PagerComponent, plural,
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent,
-  PageHeaderComponent, SelectComponent, SelectOption,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, SelectComponent, SelectOption, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 @Component({

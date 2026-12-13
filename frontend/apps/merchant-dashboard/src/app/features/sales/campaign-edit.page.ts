@@ -1,14 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Location } from '@angular/common';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, Campaign, CampaignAudience, CampaignInput, CampaignsApi, CatalogApi, SessionStore } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EditHeaderComponent, HasUnsavedChanges, LoadingComponent, MenuComponent,
-  MenuItemComponent, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, formatMoney, icons,
-} from '@shopivo/shared-ui';
+  MenuItemComponent, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
 import { PickedProduct, ProductPickerComponent } from '../promotions/product-picker';

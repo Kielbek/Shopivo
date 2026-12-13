@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { AdminApi } from '@shopivo/api-client';
 import {
-  PagerComponent, AlertComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent } from '@shopivo/shared-ui';
+  PagerComponent, AlertComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent, rxResource } from '@shopivo/shared-ui';
 
 @Component({
   selector: 'sv-admin-audit',

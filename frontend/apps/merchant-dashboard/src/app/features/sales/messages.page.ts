@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, MessagesApi, StoreMessage, StoreMessageFilter, StoreMessageSummary } from '@shopivo/api-client';
 import {
   AlertComponent, AvatarComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent,
-  PageHeaderComponent, PagerComponent, TabOption, TabsComponent, ToastService, icons,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, PagerComponent, TabOption, TabsComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { StoreContext } from '../store/store-context';
@@ -38,7 +36,7 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string }> = {
       <!-- List -->
       <section class="flex min-w-0 flex-col border-line lg:border-r" [class.hidden]="!!messageId()" [class.lg:flex]="true" aria-label="Lista wiadomości">
         <div class="space-y-3 border-b border-line p-4">
-          <sv-tabs label="Filtr wiadomości" [tabs]="tabs()" [active]="filter()" (activeChange)="setFilter($any($event))" />
+          <sv-tabs label="Filtr wiadomości" [panels]="false" [tabs]="tabs()" [active]="filter()" (activeChange)="setFilter($any($event))" />
           <div class="relative">
             <svg [lucideIcon]="icons.search" [size]="15" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <input class="sv-input !h-9 pl-9 !text-[13px]" type="search" placeholder="Szukaj: nadawca, temat, treść, nr zamówienia" aria-label="Szukaj wiadomości"

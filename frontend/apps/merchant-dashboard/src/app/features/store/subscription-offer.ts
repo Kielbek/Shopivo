@@ -1,11 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { BillingApi } from '@shopivo/api-client';
 import { Plan, PlanPrice, Subscription, formatEntitlement } from '@shopivo/shared-models';
-import { ButtonComponent, MoneyPipe, TabOption, TabsComponent, icons } from '@shopivo/shared-ui';
+import { ButtonComponent, MoneyPipe, TabOption, TabsComponent, icons, rxResource } from '@shopivo/shared-ui';
 import { catchError, of } from 'rxjs';
 
 /** What the plan cards list, in this order (only keys the plan catalogue defines are shown). */
@@ -56,7 +55,7 @@ export function offerReason(s: Subscription): { badge: string; title: string } {
 
       @if (plans.value(); as p) {
         <div class="mt-8 flex justify-center">
-          <sv-tabs label="Okres rozliczeniowy" [tabs]="intervals" [(active)]="interval" />
+          <sv-tabs label="Okres rozliczeniowy" [panels]="false" [tabs]="intervals" [(active)]="interval" />
         </div>
         <div class="mt-6 grid gap-4" [class]="p.plans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'">
           @for (plan of p.plans; track plan.id; let i = $index) {

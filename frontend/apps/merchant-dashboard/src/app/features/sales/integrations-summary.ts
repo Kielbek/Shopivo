@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { icons } from '@shopivo/shared-ui';
+import { icons, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { BrandLogoComponent } from './brand-logo';
 import { INTEGRATIONS } from './integration-catalog';

@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AccountApi, ApiError, SessionStore, StoresApi } from '@shopivo/api-client';
 import { MyStore, STORE_ROLE_LABELS, TotpSetup } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, FieldComponent, LoadingComponent,
-  AvatarComponent, IconName, ToastService, controlError, describeUserAgent, icons,
-} from '@shopivo/shared-ui';
+  AvatarComponent, IconName, ToastService, controlError, describeUserAgent, icons, rxResource } from '@shopivo/shared-ui';
 import { BackIconComponent, HasUnsavedChanges, UnsavedBarComponent } from '@shopivo/shared-ui';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TopBar } from '../onboarding/top-bar';

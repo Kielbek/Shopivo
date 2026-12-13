@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, OnlinePaymentsApi } from '@shopivo/api-client';
 import { OnlinePaymentsState, OperatorDescriptor, StripeConnectStatus } from '@shopivo/shared-models';
-import { AlertComponent, ButtonComponent, FieldComponent, LoadingComponent, ToastService, icons } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, FieldComponent, LoadingComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { BrandLogoComponent } from './brand-logo';

@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { TenantApi } from '@shopivo/api-client';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
-  PagerComponent, AlertComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent, icons } from '@shopivo/shared-ui';
+  PagerComponent, AlertComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent, icons, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from './store-context';
 import { auditActionLabel } from '../../shared/audit-labels';
 

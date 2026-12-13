@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AccountApi, ApiError, SessionStore } from '@shopivo/api-client';
-import { ButtonComponent, DialogComponent, ToastService } from '@shopivo/shared-ui';
+import { ButtonComponent, DialogComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 /**

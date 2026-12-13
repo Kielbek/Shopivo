@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -7,8 +6,7 @@ import { ApiError, ContentApi, StorefrontAdminApi, StoresApi } from '@shopivo/ap
 import { ContentEntry, ContentInput, ContentKind, ContentStatus } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, DatePipe, ButtonComponent, CardComponent, DialogComponent, LoadingComponent,
-  TabOption, TabsComponent, ToastService, icons, slugify,
-} from '@shopivo/shared-ui';
+  TabOption, TabsComponent, ToastService, icons, slugify, rxResource } from '@shopivo/shared-ui';
 import { EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';

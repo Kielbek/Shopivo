@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiError, SessionStore, TenantApi } from '@shopivo/api-client';
 import { InvitableRole, STORE_ROLE_DESCRIPTIONS, STORE_ROLE_LABELS, StoreRole, TeamMember } from '@shopivo/shared-models';
@@ -7,8 +6,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import {
   AlertComponent, AvatarComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent,
   EmptyStateComponent, FieldComponent, LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService,
-  controlError, icons,
-} from '@shopivo/shared-ui';
+  controlError, icons, rxResource } from '@shopivo/shared-ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';

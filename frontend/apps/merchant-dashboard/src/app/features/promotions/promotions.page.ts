@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, Promotion, PromotionStatus, PromotionsApi } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent,
-  PageHeaderComponent, TabOption, TabsComponent, ToastService, icons, plural,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, TabOption, TabsComponent, ToastService, icons, plural, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { DiscountTabsComponent } from './discount-helpers';
@@ -45,7 +43,7 @@ const STATUS: Record<PromotionStatus, { label: string; tone: BadgeTone }> = {
         </sv-empty-state>
       </sv-card>
     } @else {
-      <sv-tabs class="mt-6 block" label="Promocje" [tabs]="tabs()" [active]="tab()" (activeChange)="tab.set($event)" />
+      <sv-tabs class="mt-6 block" label="Promocje" [panels]="false" [tabs]="tabs()" [active]="tab()" (activeChange)="tab.set($event)" />
       <ul class="mt-4 grid gap-3">
         @for (p of shown(); track p.id) {
           <li class="relative">

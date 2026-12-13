@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, DiscountCode, DiscountCodesApi, DiscountKind } from '@shopivo/api-client';
 import { firstValueFrom } from 'rxjs';
 import {
-  AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, PageHeaderComponent, ToastService, icons,
-} from '@shopivo/shared-ui';
+  AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, PageHeaderComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { CODE_STATUS, DiscountTabsComponent, KINDS, KIND_TITLES } from './discount-helpers';
 import { PlanLock } from '../store/plan-lock';

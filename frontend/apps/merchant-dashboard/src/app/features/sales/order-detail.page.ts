@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -7,8 +6,7 @@ import { ApiError, ContentApi, OrdersApi } from '@shopivo/api-client';
 import { ContentRevision, ORDER_STATUS_LABELS, Order, OrderAddress, OrderStatus, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, FieldComponent, LoadingComponent,
-  MoneyPipe, ToastService, icons, MenuComponent, MenuItemComponent, AvatarComponent,
-} from '@shopivo/shared-ui';
+  MoneyPipe, ToastService, icons, MenuComponent, MenuItemComponent, AvatarComponent, rxResource } from '@shopivo/shared-ui';
 import { EditHeaderComponent } from '@shopivo/shared-ui';
 import { Observable, firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';

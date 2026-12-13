@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -11,8 +10,7 @@ import {
 import {
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent,
   FieldComponent, LoadingComponent, MoneyPipe, PageHeaderComponent, TabOption, TabsComponent, ToastService, formatMoney, isSafeRedirectUrl,
-  formatNumber, icons,
-} from '@shopivo/shared-ui';
+  formatNumber, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';
 
@@ -133,7 +131,7 @@ type Dialog =
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
           <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-[15px] font-semibold text-ink">Plany</h2>
-            <sv-tabs label="Okres rozliczeniowy" [tabs]="intervals" [(active)]="interval" />
+            <sv-tabs label="Okres rozliczeniowy" [panels]="false" [tabs]="intervals" [(active)]="interval" />
           </div>
 
           @if (plans.isLoading() && !plans.value()) {

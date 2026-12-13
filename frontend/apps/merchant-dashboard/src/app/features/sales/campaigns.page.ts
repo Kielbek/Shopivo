@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, Campaign, CampaignStatus, CampaignsApi } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent,
-  PageHeaderComponent, ToastService, formatMoney, icons,
-} from '@shopivo/shared-ui';
+  PageHeaderComponent, ToastService, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { AUDIENCE } from './campaign-text';
 import { PlanLock } from '../store/plan-lock';

@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AdminBillingApi, ApiError, SessionStore } from '@shopivo/api-client';
 import {
@@ -9,8 +8,7 @@ import {
 import {
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent,
   FieldComponent, LoadingComponent, MoneyPipe, PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent,
-  ToastService, formatMoney,
-} from '@shopivo/shared-ui';
+  ToastService, formatMoney, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 const TONE: Record<SubscriptionStatus, BadgeTone> = {

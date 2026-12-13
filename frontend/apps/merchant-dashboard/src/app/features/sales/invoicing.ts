@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiError, InvoicingApi, InvoicingSettings } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, DialogComponent, FieldComponent, LoadingComponent, ToastService } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, DialogComponent, FieldComponent, LoadingComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { BrandLogoComponent } from './brand-logo';
 import { StoreContext } from '../store/store-context';

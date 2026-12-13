@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ApiError, AllegroApi, AllegroSettings } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, DatePipe, DialogComponent, LoadingComponent, ToastService } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, DatePipe, DialogComponent, LoadingComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { BrandLogoComponent } from './brand-logo';
 import { StoreContext } from '../store/store-context';

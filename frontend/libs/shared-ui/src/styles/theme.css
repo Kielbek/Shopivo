@@ -7,7 +7,7 @@
  * Contrast rules (WCAG AA):
  *  - the accent fill (neon, #2E59AE) always carries white text (6.9:1);
  *  - accent text/links use primary-strong (#24478C, 9:1 on white); primary (#2E59AE) is for icons, borders and focus;
- *  - ink-muted (#8A8F88) is for meta labels and icons only, body text uses ink-soft (#575D58, 6.6:1).
+ *  - ink-muted (#696E67, 5.2:1 on white, 4.5:1 on #F0F0ED) is for meta labels and icons; body text uses ink-soft (#575D58, 6.6:1).
  */
 @import "@fontsource-variable/inter";
 
@@ -56,7 +56,7 @@
 
   --color-ink: #161916;
   --color-ink-soft: #575D58;
-  --color-ink-muted: #8A8F88;
+  --color-ink-muted: #696E67;
 
   --color-line: #E8EAE5;
   --color-line-strong: #D8DBD4;
@@ -303,6 +303,24 @@
     outline: none;
     background: #F1F3EE;
     box-shadow: inset 3px 0 0 var(--color-primary);
+  }
+}
+
+/* ---------------------------------------------------------------- sv-table--cards: rows become cards on phones
+ * Below 640px the header is hidden and each row wraps its cells; cells with `data-label` show it, a cell with
+ * `data-card="actions"` sits in the card's top-right corner, `data-card="hide"` is dropped, `data-card="full"` takes a line. */
+@layer components {
+  @media (max-width: 639.98px) {
+    .sv-table--cards { min-width: 0 !important; }
+    .sv-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .sv-table--cards, .sv-table--cards tbody { display: block; }
+    .sv-table--cards tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 44px 12px 0; border-bottom: 1px solid var(--color-line); }
+    .sv-table--cards tbody tr:last-child { border-bottom: 0; }
+    .sv-table--cards tbody td { display: block; padding: 0; border: 0; text-align: left !important; white-space: normal !important; }
+    .sv-table--cards tbody td[data-label]::before { content: attr(data-label) ": "; color: var(--color-ink-muted); font-size: 12px; }
+    .sv-table--cards tbody td[data-card="full"] { flex: 1 0 100%; }
+    .sv-table--cards tbody td[data-card="hide"] { display: none; }
+    .sv-table--cards tbody td[data-card="actions"] { position: absolute; top: 8px; right: 0; }
   }
 }
 

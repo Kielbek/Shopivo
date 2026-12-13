@@ -1,6 +1,5 @@
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -8,8 +7,7 @@ import { ApiError, CatalogApi } from '@shopivo/api-client';
 import { Brand, Category } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, FieldComponent,
-  LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService, icons, plural, slugify,
-} from '@shopivo/shared-ui';
+  LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService, icons, plural, slugify, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ART_BACKGROUNDS, ART_MOTIFS, ArtBackground, ArtMotif, artSvg, renderArtPng, suggestBackground, suggestMotif } from './category-art';

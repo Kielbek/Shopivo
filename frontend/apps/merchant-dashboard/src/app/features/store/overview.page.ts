@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
@@ -8,8 +7,7 @@ import {
 import { DailySales, ORDER_STATUS_LABELS, OrderPaymentMethod, OrderStatus, PAYMENT_METHOD_LABELS, ReportSplit, ReportSummary } from '@shopivo/shared-models';
 import {
   BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, LineChartComponent, MoneyPipe, PeriodPickerComponent, PeriodValue,
-  comparePeriod, daysBetween, formatMoney, icons, periodLabel, plural, refreshPeriod, todayPl,
-} from '@shopivo/shared-ui';
+  comparePeriod, daysBetween, formatMoney, icons, periodLabel, plural, refreshPeriod, todayPl, rxResource, AlertComponent } from '@shopivo/shared-ui';
 import { catchError, of } from 'rxjs';
 import { StoreContext } from './store-context';
 import { PlanLock } from './plan-lock';
@@ -49,7 +47,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
  */
 @Component({
   selector: 'sv-overview-page',
-  imports: [PlanLock, RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, DatePipe, MoneyPipe],
+  imports: [PlanLock, RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, AlertComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display: block; --ov-line: #e6e6e6; --ov-brand: #2e59ae; --color-ink: #111; --color-ink-soft: #525252; --color-ink-muted: #707070; --color-line: #ececec; --color-canvas: #f5f5f5; --color-hover: #fafafa; --color-night: #080808; --color-night-3: #333; --color-neon: #111; --color-on-neon: #fff; }
@@ -111,6 +109,10 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#111]">Wyniki sprzedaży</h2>
         <sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />
       </div>
+      @if (loadFailed()) {
+        <sv-alert tone="error" class="mt-3 block">Nie udało się wczytać części danych — liczby poniżej mogą być niepełne.
+          <button type="button" class="ml-1 font-medium underline underline-offset-2" (click)="reloadAll()">Spróbuj ponownie</button></sv-alert>
+      }
       @if (historyLocked()) {
         <sv-plan-lock class="mt-3 block" feature="analytics.advanced" />
       } @else if (compareLocked()) {
@@ -240,6 +242,8 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           </ul>
         } @else if (todosLoading()) {
           <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-10 rounded-[10px]"></span>}</div>
+        } @else if (loadFailed()) {
+          <p class="px-5 pb-5 text-[13px] text-ink-soft">Nie udało się sprawdzić, co czeka na Ciebie.</p>
         } @else {
           <div class="overview-empty"><span class="ov-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.check" [size]="16" [strokeWidth]="1.7" /></span><div><strong>Wszystko załatwione</strong>Nowe zamówienia, zwroty, wiadomości i opinie pojawią się tutaj.</div></div>
         }
@@ -656,6 +660,11 @@ export class OverviewPage {
     ];
     return list.filter((t) => t.count > 0);
   });
+  /** A source of the numbers failed: say so instead of showing zeros or "all done". */
+  protected readonly loadFailed = computed(() => [this.stats, this.summary, this.daily, this.catalog, this.openReturns, this.pendingReviews].some((r) => !!r.error()));
+  protected reloadAll(): void {
+    for (const r of [this.stats, this.summary, this.summaryPrev, this.daily, this.dailyPrev, this.top, this.recent, this.catalog, this.lowStock, this.openReturns, this.pendingReviews]) r.reload();
+  }
   protected readonly todosLoading = computed(() => (this.canOrders && this.stats.isLoading()) || (this.canProducts && this.catalog.isLoading()));
 
   constructor() {
