@@ -14,6 +14,7 @@ import {
   LucideArrowLeft, LucideArrowRight, LucideStar, LucideChevronUp, LucideExternalLink, LucideEye, LucideFolderPlus, LucideTrash2, LucideHistory, LucidePencil, LucideEyeOff, LucideTablet, LucideRefreshCw, LucideScale,
   LucideShirt, LucideFootprints, LucideSmartphone, LucideMonitor, LucideSofa, LucideHouse, LucideSprout, LucideSparkles, LucideSprayCan, LucideGem, LucideDumbbell, LucideCar, LucidePawPrint, LucideToyBrick, LucideBaby, LucideShoppingBasket, LucideWrench, LucideHardHat, LucideHammer, LucidePenLine, LucideMusic, LucideGamepad2, LucideScissors, LucideGift, LucideWatch, LucideGlasses, LucideHeartPulse, LucideLeaf, LucideApple, LucideBriefcase, LucideTent, LucideLayoutGrid, LucideImagePlus, LucideUpload, LucideGripVertical, LucideLightbulb, LucideRuler, LucideWeight, LucideTag, LucideUndo2, LucideRedo2, LucideLockKeyhole,
   LucideList, LucideListOrdered, LucideLink, LucideBold, LucideMousePointerClick, LucideEraser, LucideQuote, LucideMoveHorizontal,
+  LucideInbox, LucideReply, LucideArchive, LucideArchiveRestore, LucideMailOpen, LucidePhone,
 } from '@lucide/angular';
 
 export const icons = {
@@ -101,6 +102,12 @@ export const icons = {
   support: LucideLifeBuoy,
   logout: LucideLogOut,
   mail: LucideMail,
+  inbox: LucideInbox,
+  reply: LucideReply,
+  archive: LucideArchive,
+  archiveRestore: LucideArchiveRestore,
+  mailOpen: LucideMailOpen,
+  phone: LucidePhone,
   marketing: LucideMegaphone,
   menu: LucideMenu,
   products: LucidePackage,

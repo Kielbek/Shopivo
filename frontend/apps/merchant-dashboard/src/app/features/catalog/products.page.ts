@@ -11,7 +11,7 @@ import { PRODUCT_STATUS_LABELS, ProductRow, ProductStatus } from '@shopivo/share
 import { PagerComponent,
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent,
   LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent,
-  ToastService, formatMoney, icons,
+  ToastService, formatMoney, icons, MenuComponent, MenuItemComponent,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -21,7 +21,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
 @Component({
   selector: 'sv-products-page',
-  imports: [PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent, StatCardComponent,
     DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,6 +97,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
                 }
                 <th scope="col">Produkt</th><th scope="col">Status</th><th scope="col" class="text-right">Stan</th>
                 <th scope="col" class="text-right">Cena</th><th scope="col">Kategorie</th><th scope="col">Zmieniono</th>
+                <th scope="col" class="w-12"><span class="sr-only">Akcje</span></th>
               </tr>
             </thead>
             <tbody>
@@ -131,6 +132,19 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
                   <td class="whitespace-nowrap text-right tabular-nums">{{ priceLabel(p) }}</td>
                   <td class="max-w-[220px] truncate text-ink-soft">{{ p.categories.join(', ') || '—' }}</td>
                   <td class="whitespace-nowrap text-ink-muted">{{ p.updatedAt | svDate: 'relative' }}</td>
+                  <td class="text-right" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+                    <sv-menu floating [label]="'Akcje: ' + p.name" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
+                      <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
+                      <button sv-menu-item type="button" (click)="open(p)"><svg [lucideIcon]="icons.pencil" />Edytuj</button>
+                      @if (canWrite) {
+                        <button sv-menu-item type="button" (click)="duplicate(p)"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
+                        @if (p.status !== 'ACTIVE') {<button sv-menu-item type="button" (click)="rowAction(p, 'ACTIVATE')"><svg [lucideIcon]="icons.check" />Aktywuj</button>}
+                        @if (p.status !== 'DRAFT') {<button sv-menu-item type="button" (click)="rowAction(p, 'DRAFT')"><svg [lucideIcon]="icons.pages" />Przenieś do szkiców</button>}
+                        @if (p.status !== 'ARCHIVED') {<button sv-menu-item type="button" (click)="rowAction(p, 'ARCHIVE')"><svg [lucideIcon]="icons.archive" />Archiwizuj</button>}
+                        <button sv-menu-item type="button" class="!text-danger-ink" (click)="deleting.set(p)"><svg [lucideIcon]="icons.trash" />Usuń</button>
+                      }
+                    </sv-menu>
+                  </td>
                 </tr>
               }
             </tbody>
@@ -146,6 +160,15 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="confirmDelete.set(false)">Anuluj</button>
         <button sv-button variant="danger" type="button" [loading]="busy()" (click)="bulk('DELETE')">Usuń na stałe</button>
+      </ng-container>
+    </sv-dialog>
+
+    <sv-dialog heading="Usunąć produkt?" [open]="!!deleting()" (closed)="deleting.set(null)">
+      Produktu „{{ deleting()?.name }}” nie da się przywrócić, razem z jego wariantami i historią stanów.
+      Jeśli chcesz go tylko ukryć, użyj archiwizacji.
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="deleting.set(null)">Anuluj</button>
+        <button sv-button variant="danger" type="button" [loading]="busy()" (click)="rowAction(deleting()!, 'DELETE')">Usuń na stałe</button>
       </ng-container>
     </sv-dialog>
   `,
@@ -268,6 +291,41 @@ export class ProductsPage implements OnInit {
       this.confirmDelete.set(false);
       this.rows.reload();
       this.stats.reload();
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** One product from its row menu (the same server action as the bulk bar). */
+  protected readonly deleting = signal<ProductRow | null>(null);
+
+  protected async rowAction(p: ProductRow, action: BulkAction): Promise<void> {
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.api.bulk(this.ctx.tenantId(), [p.id], action));
+      const verb = { ACTIVATE: 'Aktywowano', DRAFT: 'Przeniesiono do szkiców', ARCHIVE: 'Zarchiwizowano', DELETE: 'Usunięto' }[action];
+      this.toast.success(`${verb}: ${p.name}.`);
+      this.deleting.set(null);
+      const next = new Set(this.selected());
+      next.delete(p.id);
+      this.selected.set(next);
+      this.rows.reload();
+      this.stats.reload();
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async duplicate(p: ProductRow): Promise<void> {
+    this.busy.set(true);
+    try {
+      const copy = await firstValueFrom(this.api.duplicateProduct(this.ctx.tenantId(), p.id));
+      this.toast.success('Utworzono kopię jako szkic.');
+      void this.router.navigate(['/sklep', this.ctx.tenantId(), 'produkty', copy.id]);
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
     } finally {

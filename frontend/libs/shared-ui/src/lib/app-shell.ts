@@ -26,6 +26,8 @@ export interface NavItem {
   active?: boolean;
   /** Sub-pages, listed under the item while it (or one of them) is open. */
   children?: NavItem[];
+  /** A count that needs attention (e.g. unread messages); hidden when 0 or missing. */
+  badge?: number;
 }
 
 export interface NavSection {
@@ -181,6 +183,10 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
             <sv-nav-icon [name]="it.icon" [active]="current || open" [size]="19"
               [class]="current || open ? 'text-nav-active-text' : 'text-nav-muted group-hover:text-nav-strong'" />
             <span class="min-w-0 flex-1 truncate" [class.lg:sr-only]="rail()">{{ it.label }}</span>
+            @if (it.badge && !open) {
+              <span class="rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-[18px] text-white" [class.lg:hidden]="rail()"
+                [attr.aria-label]="it.badge + ' do obsłużenia'">{{ it.badge > 99 ? '99+' : it.badge }}</span>
+            }
           </a>
           @if (open && it.children?.length && !rail()) {
             <ul class="relative mb-1 ml-[21px] mt-0.5 space-y-0.5 border-l border-nav-line pl-3">
@@ -190,7 +196,9 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
                   <li><a [routerLink]="c.link" [attr.aria-current]="cur ? 'page' : null"
                     class="group flex h-8 items-center gap-2.5 rounded-[8px] px-2.5 text-[13px] transition-colors"
                     [class]="cur ? 'bg-nav-active font-medium text-nav-active-text' : 'text-nav-muted hover:bg-nav-hover hover:text-nav-strong'">
-                    <svg [lucideIcon]="icons[c.icon]" [size]="15" [class]="cur ? 'text-nav-active-text' : 'text-nav-muted group-hover:text-nav-strong'" />{{ c.label }}</a></li>
+                    <svg [lucideIcon]="icons[c.icon]" [size]="15" [class]="cur ? 'text-nav-active-text' : 'text-nav-muted group-hover:text-nav-strong'" />
+                    <span class="min-w-0 flex-1 truncate">{{ c.label }}</span>
+                    @if (c.badge) {<span class="rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-[18px] text-white" [attr.aria-label]="c.badge + ' do obsłużenia'">{{ c.badge > 99 ? '99+' : c.badge }}</span>}</a></li>
                 }
               }
             </ul>

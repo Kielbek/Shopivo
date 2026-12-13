@@ -76,6 +76,8 @@ export const routes: Routes = [
       { path: 'promocje/nowa', canDeactivate: [unsavedChangesGuard], title: 'Nowa promocja', loadComponent: () => import('./features/promotions/promotion-edit.page').then((m) => m.PromotionEditPage) },
       { path: 'promocje/:promotionId', canDeactivate: [unsavedChangesGuard], title: 'Promocja', loadComponent: () => import('./features/promotions/promotion-edit.page').then((m) => m.PromotionEditPage) },
       { path: 'magazyn', title: 'Magazyn', loadComponent: () => import('./features/catalog/inventory.page').then((m) => m.InventoryPage) },
+      { path: 'wiadomosci', title: 'Wiadomości', loadComponent: () => import('./features/sales/messages.page').then((m) => m.MessagesPage) },
+      { path: 'wiadomosci/:messageId', title: 'Wiadomość', loadComponent: () => import('./features/sales/messages.page').then((m) => m.MessagesPage) },
       { path: 'newsletter', title: 'Newsletter', loadComponent: () => import('./features/sales/newsletter.page').then((m) => m.NewsletterPage) },
       { path: 'newsletter/kampanie', title: 'Kampanie e-mail', loadComponent: () => import('./features/sales/campaigns.page').then((m) => m.CampaignsPage) },
       { path: 'newsletter/kampanie/nowa', canDeactivate: [unsavedChangesGuard], title: 'Nowa kampania', loadComponent: () => import('./features/sales/campaign-edit.page').then((m) => m.CampaignEditPage) },

@@ -1,0 +1,22 @@
+{%- comment -%} The store's contact form (on the CMS page "kontakt"): messages go to the store's inbox in the panel and the reply comes by e-mail. {%- endcomment -%}
+{%- assign field = 'field' -%}
+<section class="shop-contact" aria-labelledby="shop-contact-title">
+<h2 id="shop-contact-title" class="shop-contact__title font-bold">Napisz do nas</h2>
+<p class="mb-6 text-sm nd-muted">Odpowiemy e-mailem na adres podany w formularzu.</p>
+<form class="nd-card" data-shop-form="contact" novalidate>
+<div class="shop-contact__row">
+<label class="grid gap-2 text-sm">Imię i nazwisko<input name="name" required maxlength="120" autocomplete="name" class="{{ field }}"></label>
+<label class="grid gap-2 text-sm">E-mail<input name="email" type="email" required maxlength="320" autocomplete="email" class="{{ field }}"></label>
+<label class="grid gap-2 text-sm"><span>Telefon <span class="text-xs nd-muted">(opcjonalnie)</span></span><input name="phone" type="tel" maxlength="40" autocomplete="tel" class="{{ field }}"></label>
+<label class="grid gap-2 text-sm"><span>Numer zamówienia <span class="text-xs nd-muted">(jeśli dotyczy)</span></span><input name="orderNumber" maxlength="40" inputmode="numeric" class="{{ field }}"></label>
+</div>
+<label class="grid gap-2 text-sm"><span>Temat <span class="text-xs nd-muted">(opcjonalnie)</span></span><input name="subject" maxlength="160" class="{{ field }}"></label>
+<label class="grid gap-2 text-sm">Wiadomość<textarea name="message" required minlength="10" maxlength="5000" rows="6" class="{{ field }}"></textarea></label>
+<div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>Nie wypełniaj tego pola<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label class="flex cursor-pointer items-start gap-2 text-xs leading-relaxed"><input type="checkbox" name="consent" class="mt-0.5 size-4 shrink-0 nd-check"><span>Wyrażam zgodę na przetwarzanie podanych danych w celu odpowiedzi na wiadomość. Więcej w <a class="font-bold underline" href="{{ 'legal:PRIVACY' | link }}" target="_blank" rel="noopener">polityce prywatności</a>.</span></label>
+{%- if shop.captcha_site_key %}<div data-shop-captcha="{{ shop.captcha_site_key }}"></div>{% endif %}
+<p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p>
+<button class="pill" type="submit" data-busy-label="Wysyłanie…">Wyślij wiadomość</button>
+</form>
+<div class="nd-card" role="status" tabindex="-1" hidden data-shop-done><p class="font-bold">Dziękujemy, wiadomość została wysłana.</p><p class="nd-muted">Odpowiemy najszybciej, jak to możliwe, na podany adres e-mail.</p></div>
+</section>

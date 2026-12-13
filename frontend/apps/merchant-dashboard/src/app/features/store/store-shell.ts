@@ -43,6 +43,7 @@ export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
       ] },
       { label: 'Klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ', children: [
         { label: 'Wszyscy klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ' },
+        { label: 'Wiadomości', icon: 'inbox', path: 'wiadomosci', permission: 'CUSTOMERS_READ' },
         { label: 'Newsletter', icon: 'mail', path: 'newsletter', exact: true, permission: 'CUSTOMERS_READ' },
         { label: 'Kampanie e-mail', icon: 'marketing', path: 'newsletter/kampanie', permission: 'MARKETING_WRITE' },
         { label: 'Porzucone koszyki', icon: 'cart', path: 'porzucone-koszyki', permission: 'MARKETING_WRITE' },
@@ -280,7 +281,10 @@ export class StoreShell {
   }
   private linked(i: MerchantNavItem): NavItem {
     const children = i.children?.filter((c) => !c.permission || this.ctx.can(c.permission)).map((c) => this.linked(c));
-    return { ...i, link: i.path === undefined ? undefined : [...this.base(), ...(i.path ? i.path.split('/') : [])], children };
+    // Unread contact form messages: on "Wiadomości" and, while the submenu is closed, on its parent
+    const unread = this.ctx.inbox()?.unread ?? 0;
+    const badge = i.path === 'wiadomosci' ? unread : children?.some((c) => c.badge) ? unread : undefined;
+    return { ...i, link: i.path === undefined ? undefined : [...this.base(), ...(i.path ? i.path.split('/') : [])], children, badge };
   }
   protected readonly fullName = computed(() => {
     const u = this.session.user();
@@ -294,6 +298,11 @@ export class StoreShell {
   constructor() {
     effect(() => {
       void this.ctx.load(this.tenantId());
+    });
+    // Inbox counters follow the merchant around the panel (a new message shows up on the next page change)
+    effect(() => {
+      this.url();
+      if (this.ctx.membership()) void this.ctx.refreshInbox();
     });
   }
 

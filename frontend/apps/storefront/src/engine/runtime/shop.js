@@ -819,6 +819,10 @@
         items: [...form.querySelectorAll('[data-return-item]')].map((s) => ({ orderItemId: s.dataset.returnItem, quantity: Number(s.value) })).filter((i) => i.quantity > 0) } }),
     logout: () => ({ method: 'POST', path: ACCOUNT + '/logout', then: '/' }),
     'order-pay': (d) => ({ method: 'POST', path: ACCOUNT + `/orders/${Number(d.orderNumber)}/pay`, then: 'payment' }),
+    // The store's contact form (CMS page "kontakt"): goes to the store's inbox in the panel
+    contact: (d) => ({ method: 'POST', path: '/contact', captcha: true, then: 'done',
+      body: { name: d.name.trim(), email: d.email.trim(), phone: (d.phone || '').trim() || null, orderNumber: (d.orderNumber || '').trim() || null,
+        subject: (d.subject || '').trim() || null, message: d.message.trim(), website: d.website || '' } }),
     // Review from an e-mail invitation (/opinia): authorised by the link's token, not by an account
     'invite-review': (d, form) => ({ method: 'POST', path: '/reviews', then: 'done', headers: { 'X-Review-Token': reviewToken },
       body: { productId: d.productId, rating: Number(d.rating), body: (d.body || '').trim() || null,
@@ -828,6 +832,12 @@
   /** Checks a form action can be sent; returns the problem in words or null. */
   function precheck(name, d, form) {
     if (name === 'register' && !d.termsAccepted) return 'Zaakceptuj regulamin sklepu.';
+    if (name === 'contact') {
+      if (!d.name.trim()) return 'Podaj imię i nazwisko.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) return 'Podaj prawidłowy adres e-mail.';
+      if (d.message.trim().length < 10) return 'Napisz wiadomość (co najmniej 10 znaków).';
+      if (!d.consent) return 'Zaznacz zgodę na przetwarzanie danych w celu odpowiedzi.';
+    }
     if ((name === 'verify' || name === 'reset') && !linkToken) return 'Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.';
     if ((name === 'review' || name === 'invite-review') && !Number(d.rating)) return 'Wybierz ocenę od 1 do 5.';
     if (name === 'return') {

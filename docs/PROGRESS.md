@@ -22,6 +22,37 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Formularz kontaktowy w sklepie i skrzynka „Wiadomości” w panelu; menu akcji w produktach; stałe nagłówki popupów (2026-12-13)
+
+- **Backend (moduł `pl.shopivo.inbox`, migracja V57):** tabele `store_messages` i `store_message_replies` z RLS (`tenant_id`). `StoreMessages` obsługuje:
+  - przyjęcie wiadomości z walidacją (imię i temat bez znaków nowej linii, e-mail, wiadomość 10–5000 znaków, opcjonalnie telefon i numer zamówienia);
+  - listę z filtrami (otwarte / nieprzeczytane / bez odpowiedzi / z odpowiedzią / archiwum) i wyszukiwaniem;
+  - liczniki; otwarcie oznacza wiadomość jako przeczytaną;
+  - odpowiedź, oznaczenie jako nieprzeczytana, archiwum, usunięcie (z wpisem w audycie).
+- **API sklepu `POST /api/v1/storefront/contact`:** wymaga nagłówka `X-Requested-With` i opublikowanego sklepu (albo podglądu), CAPTCHA, limitów (5 na 30 min z jednego IP, 3 na godzinę z jednego adresu e-mail w sklepie) i pola-pułapki `website`; odpowiada 202.
+- **API panelu `/api/v1/tenants/{id}/messages`:** odczyt z uprawnieniem `CUSTOMERS_READ`, odpowiedź, archiwum i usuwanie z `CUSTOMERS_WRITE`.
+- **E-maile (po zatwierdzeniu transakcji, asynchronicznie):**
+  - sprzedawca dostaje powiadomienie na adres zamówień albo adres kontaktowy, z Reply-To klienta i linkiem do wiadomości w panelu;
+  - klient dostaje odpowiedź od nazwy sklepu, z cytatem swojej wiadomości i Reply-To na adres kontaktowy sklepu;
+  - w logach nie ma danych osobowych.
+- **Sklep:** formularz `snippets/contact-form.liquid` w 4 szablonach, wyświetlany na stronie CMS ze slugiem `kontakt` (`/strona/kontakt`).
+  - Pola: imię i nazwisko, e-mail, opcjonalnie telefon, numer zamówienia i temat, wiadomość, zgoda z linkiem do polityki prywatności, CAPTCHA (gdy skonfigurowana), pułapka na boty.
+  - Obsługa w `shop.js` (akcja `contact`) ze sprawdzeniem pól przed wysłaniem; style we wspólnym `shared.css`.
+  - Linki „Kontakt” w nagłówkach nadal prowadzą do stopki (`#contact`), bo `/strona/kontakt` dawałoby 404 w sklepach bez tej strony.
+- **Panel „Klienci → Wiadomości”:**
+  - lista z zakładkami Wszystkie / Nieprzeczytane / Bez odpowiedzi / Archiwum (z licznikami) i wyszukiwarką;
+  - podgląd rozmowy z danymi klienta i polem odpowiedzi (Ctrl+Enter wysyła);
+  - archiwizacja, oznaczenie jako nieprzeczytana, usuwanie z potwierdzeniem;
+  - adres `wiadomosci/:id` dla linków z e-maili; na telefonie widać listę albo rozmowę.
+- **Liczniki:** liczba nieprzeczytanych przy „Klienci” i „Wiadomości” w menu (nowe pole `badge` w `NavItem`). Na Przeglądzie w „Do zrobienia” są pozycje „Nowe wiadomości od klientów” i „Wiadomości bez odpowiedzi”.
+- **Produkty:** menu „⋯” w każdym wierszu: Edytuj, Duplikuj, Aktywuj / Przenieś do szkiców / Archiwizuj, Usuń z potwierdzeniem.
+- **Popupy (`sv-dialog`):** tytuł, X i przyciski na dole zostają na miejscu, przewija się tylko treść; pusta stopka jest ukryta. W edytorze produktu karta „Kategorie” ma jeden obszar przewijania.
+- **Sprawdzone:**
+  - backend `StoreMessagesIT` ✔ i `ModularityTests` ✔;
+  - witryna 58/58 ✔, panel 143/143 ✔, build panelu i witryny ✔;
+  - Playwright na pełnym stosie: formularz w podglądzie sklepu → 202 → Przegląd pokazuje 1 nową i 1 bez odpowiedzi → odpowiedź z panelu → liczniki 0. W Mailpit oba e-maile mają poprawne Reply-To;
+  - 1440 px i 390 px bez poziomego przewijania i bez błędów strony; menu produktu: duplikat 201, usunięcie 200.
+
 ## Wygląd sklepu: nawigacja jak w innych sekcjach, nowa galeria szablonów, potwierdzenie zmiany szablonu (2026-12-13)
 
 - **Nawigacja:** „Wygląd sklepu” ma podmenu w bocznym pasku („Mój szablon”, „Szablony”) i te same zakładki pod tytułem (`sv-section-tabs`), tak jak Klienci czy Strony i blog. Strona szczegółów szablonu ma nagłówek `sv-edit-header` („‹ Szablony / Nordivo”) jak inne podstrony.

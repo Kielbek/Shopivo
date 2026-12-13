@@ -3,7 +3,8 @@
 <div id="pageBody" class="ll-article ll-article--post">{% render 'shop-article', entry: entry %}</div>
 {%- else -%}
 {% render 'page-head', title: entry.title, kicker: shop.name %}
-<div id="pageBody" class="ll-article">{% render 'rich-text', blocks: entry.blocks %}</div>
+<div id="pageBody" class="ll-article">{% render 'rich-text', blocks: entry.blocks %}
+{%- if entry.slug == 'kontakt' %}{% render 'contact-form' %}{% endif %}</div>
 {%- endif %}
 
 {% schema %}

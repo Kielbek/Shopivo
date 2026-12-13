@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { ApiError, BillingApi, StoresApi, TenantApi } from '@shopivo/api-client';
+import { ApiError, BillingApi, MessagesApi, StoreMessageCounts, StoresApi, TenantApi } from '@shopivo/api-client';
 import { MyStore, Store, StorePermission, Subscription } from '@shopivo/shared-models';
 import { firstValueFrom } from 'rxjs';
 
@@ -9,6 +9,7 @@ export class StoreContext {
   private readonly storesApi = inject(StoresApi);
   private readonly tenantApi = inject(TenantApi);
   private readonly billingApi = inject(BillingApi);
+  private readonly messagesApi = inject(MessagesApi);
 
   private readonly _membership = signal<MyStore | null>(null);
   private readonly _store = signal<Store | null>(null);
@@ -24,6 +25,9 @@ export class StoreContext {
   readonly subscription = this._subscription.asReadonly();
   readonly readOnly = computed(() => this._subscription()?.access === 'READ_ONLY');
   readonly tenantId = computed(() => this._membership()?.tenantId ?? '');
+  private readonly _inbox = signal<StoreMessageCounts | null>(null);
+  /** Counters of the contact form inbox (navigation badge, overview); null when unknown or not permitted. */
+  readonly inbox = this._inbox.asReadonly();
 
   /**
    * Whether the plan includes an on/off function (e.g. `marketing.tools`). True while the subscription is unknown —
@@ -51,6 +55,7 @@ export class StoreContext {
       this._membership.set(membership);
       this._store.set(await firstValueFrom(this.tenantApi.store(tenantId)));
       void this.refreshSubscription();
+      void this.refreshInbox();
     } catch (e) {
       this._membership.set(null);
       this._store.set(null);
@@ -71,6 +76,20 @@ export class StoreContext {
     } catch {
       this._subscription.set(null);
       return null;
+    }
+  }
+
+  /** Re-reads the inbox counters (after opening, answering or archiving a message, and on navigation). */
+  async refreshInbox(): Promise<void> {
+    const tenantId = this.tenantId();
+    if (!tenantId || !this.can('CUSTOMERS_READ')) {
+      this._inbox.set(null);
+      return;
+    }
+    try {
+      this._inbox.set(await firstValueFrom(this.messagesApi.counts(tenantId)));
+    } catch {
+      // Counters are a hint only; the inbox page shows its own errors.
     }
   }
 

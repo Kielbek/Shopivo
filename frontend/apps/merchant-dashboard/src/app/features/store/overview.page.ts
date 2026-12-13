@@ -25,7 +25,7 @@ interface SetupStep {
   done: boolean;
 }
 
-interface Todo { icon: IconName; label: string; count: number; link: unknown[]; tone: 'warn' | 'plain' }
+interface Todo { icon: IconName; label: string; count: number; link: unknown[]; tone: 'warn' | 'plain'; query?: Record<string, string> }
 
 type Metric = 'revenue' | 'orders' | 'aov' | 'todo';
 
@@ -229,7 +229,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <ul>
             @for (t of todos(); track t.label) {
               <li>
-                <a [routerLink]="t.link" class="group flex items-center gap-3 border-t border-line px-5 py-2.5 transition-colors hover:bg-hover">
+                <a [routerLink]="t.link" [queryParams]="t.query" class="group flex items-center gap-3 border-t border-line px-5 py-2.5 transition-colors hover:bg-hover">
                   <svg [lucideIcon]="icons[t.icon]" [size]="16" class="shrink-0 text-[#8a8a8a]" />
                   <span class="flex-1 text-[13.5px] text-ink">{{ t.label }}</span>
                   <span class="ov-count" [class.is-warn]="t.tone === 'warn'">{{ t.count }}</span>
@@ -241,7 +241,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         } @else if (todosLoading()) {
           <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-10 rounded-[10px]"></span>}</div>
         } @else {
-          <div class="overview-empty"><span class="ov-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.check" [size]="16" [strokeWidth]="1.7" /></span><div><strong>Wszystko załatwione</strong>Nowe zamówienia, zwroty i opinie pojawią się tutaj.</div></div>
+          <div class="overview-empty"><span class="ov-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.check" [size]="16" [strokeWidth]="1.7" /></span><div><strong>Wszystko załatwione</strong>Nowe zamówienia, zwroty, wiadomości i opinie pojawią się tutaj.</div></div>
         }
       </section>
       </div>
@@ -647,6 +647,8 @@ export class OverviewPage {
       { icon: 'orders', label: 'Zamówienia do realizacji', count: s ? s.newOrders + s.processing : 0, link: [...base, 'zamowienia'], tone: 'plain' },
       { icon: 'wallet', label: 'Czekają na płatność', count: s?.unpaid ?? 0, link: [...base, 'zamowienia'], tone: 'plain' },
       { icon: 'undo', label: 'Zwroty i reklamacje', count: this.openReturns.value()?.count ?? 0, link: [...base, 'zwroty'], tone: 'warn' },
+      { icon: 'inbox', label: 'Nowe wiadomości od klientów', count: this.ctx.inbox()?.unread ?? 0, link: [...base, 'wiadomosci'], query: { widok: 'UNREAD' }, tone: 'warn' },
+      { icon: 'reply', label: 'Wiadomości bez odpowiedzi', count: this.ctx.inbox()?.unanswered ?? 0, link: [...base, 'wiadomosci'], query: { widok: 'UNANSWERED' }, tone: 'plain' },
       { icon: 'star', label: 'Opinie do sprawdzenia', count: this.pendingReviews.value()?.count ?? 0, link: [...base, 'opinie'], tone: 'plain' },
       { icon: 'inventory', label: 'Brak lub niski stan', count: (this.catalog.value()?.lowStockVariants ?? 0) + (this.catalog.value()?.outOfStockVariants ?? 0),
         link: [...base, 'magazyn'], tone: 'warn' },

@@ -8,6 +8,7 @@
 <article class="vm-article">
 {% render 'page-title', text: entry.title %}
 {% render 'rich-text', blocks: entry.blocks %}
+{%- if entry.slug == 'kontakt' %}{% render 'contact-form' %}{% endif %}
 </article>
 {%- endif %}
 
