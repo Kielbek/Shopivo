@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Płatności online: poprawka sprawdzania po powrocie z płatności (2026-12-13)
+
+Problem: po opłaceniu przy składaniu zamówienia status zostawał „nieopłacone”, a po „Ponów płatność” działało. Strona potwierdzenia pyta o status co 2,5 s, a ograniczenie „najwyżej raz na 5 s na zamówienie” odnawiało się przy każdym zapytaniu, więc po pierwszym sprawdzeniu (operator często jeszcze „w toku”) sklep nie pytał operatora ponownie, dopóki strona była otwarta (blokowało to też zadanie co 2 min).
+
+- Okno ograniczenia przesuwa tylko faktycznie wykonane sprawdzenie (`StorePaymentNotifications.CHECK_EVERY` = 4 s).
+- Strona potwierdzenia czeka na operatora do 30 s (12 × 2,5 s) zamiast 15 s.
+- `StorePaymentsIT`: nowy scenariusz – operator potwierdza po pierwszym sprawdzeniu, strona odpytuje co 2,5 s → zamówienie opłacone (1/1).
+
 ## Płatności online: sprawdzanie statusu u operatora, gdy powiadomienie nie dociera (2026-12-13)
 
 Problem: w środowisku testowym (sandbox PayU/Tpay/Przelewy24) zamówienie po opłaceniu zostawało „nieopłacone”. Status zmieniał się tylko po powiadomieniu (webhook) operatora na `publicApiUrl`; lokalnie to `http://localhost:8080`, do którego sandbox nie ma dostępu.

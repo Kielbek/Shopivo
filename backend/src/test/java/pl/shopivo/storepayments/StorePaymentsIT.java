@@ -175,11 +175,16 @@ class StorePaymentsIT extends IntegrationTest {
         sf("POST", s.host(), "/orders/pay", Map.of("X-Order-Token", token3), null);
         assertThat(sf("GET", s.host(), "/orders/status", Map.of("X-Order-Token", token3), null).json().get("paymentStatus").asString()).isEqualTo("UNPAID");
         pl.shopivo.payments.internal.FakeGatewayAccess.payAtOperator(attemptId(s.tenant(), number3), 100);
-        Thread.sleep(5100); // checks of one order are spaced out
+        Thread.sleep(StorePaymentNotifications.CHECK_EVERY.toMillis() + 100); // checks of one order are spaced out
         assertThat(sf("GET", s.host(), "/orders/status", Map.of("X-Order-Token", token3), null).json().get("paymentStatus").asString()).isEqualTo("UNPAID");
         pl.shopivo.payments.internal.FakeGatewayAccess.payAtOperator(attemptId(s.tenant(), number3), 13845);
-        Thread.sleep(5100);
-        assertThat(sf("GET", s.host(), "/orders/status", Map.of("X-Order-Token", token3), null).json().get("paymentStatus").asString()).isEqualTo("PAID");
+        // The confirmation page polls every 2.5 s: the polls must not keep postponing the next check with the operator
+        String status = "UNPAID";
+        for (int i = 0; i < 6 && "UNPAID".equals(status); i++) {
+            Thread.sleep(2500);
+            status = sf("GET", s.host(), "/orders/status", Map.of("X-Order-Token", token3), null).json().get("paymentStatus").asString();
+        }
+        assertThat(status).isEqualTo("PAID");
         assertThat(orderByNumber(s, number3).get("events").toString()).contains("Opłacono online");
 
         // Isolation: another store cannot see the configuration, and a notification addressed to it is rejected

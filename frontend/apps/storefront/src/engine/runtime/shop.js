@@ -739,7 +739,7 @@
         } catch {
           tries = 99;
         }
-        if (++tries < 6) setTimeout(poll, 2500);
+        if (++tries < 12) setTimeout(poll, 2500);
         else {
           if (waiting) waiting.hidden = true;
           if (retry) retry.hidden = false;

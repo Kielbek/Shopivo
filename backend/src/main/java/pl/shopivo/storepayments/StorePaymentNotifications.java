@@ -55,6 +55,8 @@ public class StorePaymentNotifications {
     record Pending(UUID id, String providerId, String providerPaymentId) {
     }
 
+    /** Shortest time between two checks of the same order with the operator. */
+    static final java.time.Duration CHECK_EVERY = java.time.Duration.ofSeconds(4);
     private final java.util.Map<UUID, java.time.Instant> lastChecks = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
@@ -65,10 +67,16 @@ public class StorePaymentNotifications {
      */
     public void reconcile(UUID orderId) {
         UUID tenant = TenantContext.requireTenantId();
-        // At most one check of an order every few seconds (pages that refresh, several tabs).
+        // At most one check of an order every few seconds (pages that refresh, several tabs). Only a check that runs
+        // moves the window: a page polling every 2.5 s must not keep postponing the next check forever.
         java.time.Instant now = java.time.Instant.now();
-        java.time.Instant last = lastChecks.put(orderId, now);
-        if (last != null && last.isAfter(now.minusSeconds(5))) return;
+        boolean[] due = {false};
+        lastChecks.compute(orderId, (k, last) -> {
+            if (last != null && last.isAfter(now.minus(CHECK_EVERY))) return last;
+            due[0] = true;
+            return now;
+        });
+        if (!due[0]) return;
         if (lastChecks.size() > 10_000) lastChecks.clear();
         List<Pending> pending = tx.execute(s -> jdbc.query("""
                 select id, provider_id, provider_payment_id from order_payments
