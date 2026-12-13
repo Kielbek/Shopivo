@@ -130,7 +130,7 @@
       button.addEventListener('click', () => {
         const open = form.hidden;
         form.hidden = !open; button.setAttribute('aria-expanded', String(open));
-        if (open) { document.querySelectorAll('.studio-mega[open]').forEach(el => el.open = false); form.querySelector('input')?.focus(); }
+        if (open) { document.querySelectorAll('.studio-mega[open]').forEach(closeAnim); form.querySelector('input')?.focus(); }
       });
     });
     root.querySelectorAll('.studio-gallery').forEach(gallery => {
@@ -184,18 +184,52 @@
       mobile.addEventListener('change',update); window.addEventListener('resize',update); update();
     });
   }
+  // Drop-downs that slide open and closed (Kategorie in the header and in the phone menu); without JS they still work as <details>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function openAnim(el) {
+    if (el.open && el.classList.contains('is-open')) return;
+    clearTimeout(el._studioTimer);
+    if (el.classList.contains('studio-mega')) document.querySelectorAll('.studio-mega[open]').forEach(o => { if (o !== el) closeAnim(o); });
+    el.open = true;
+    el.querySelector('summary')?.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-open')));
+  }
+  function closeAnim(el) {
+    if (!el.open) return;
+    el.classList.remove('is-open');
+    el.querySelector('summary')?.setAttribute('aria-expanded', 'false');
+    clearTimeout(el._studioTimer);
+    el._studioTimer = setTimeout(() => { if (!el.classList.contains('is-open')) el.open = false; }, reduced.matches ? 0 : 260);
+  }
+  const hover = matchMedia('(hover: hover) and (pointer: fine)');
+  function setupAnim(root) {
+    root.querySelectorAll('details[data-studio-anim]').forEach(el => {
+      if (el.dataset.studioAnimReady) return;
+      el.dataset.studioAnimReady = '1';
+      const summary = el.querySelector('summary');
+      summary?.setAttribute('aria-expanded', String(el.open));
+      if (el.open) el.classList.add('is-open');
+      summary?.addEventListener('click', e => { e.preventDefault(); el.classList.contains('is-open') ? closeAnim(el) : openAnim(el); });
+      if (el.classList.contains('studio-mega')) {
+        // Desktop: opens on hover too, closes a moment after the pointer leaves (no flicker on the way to the panel)
+        el.addEventListener('mouseenter', () => { if (hover.matches) { clearTimeout(el._studioLeave); openAnim(el); } });
+        el.addEventListener('mouseleave', () => { if (hover.matches) el._studioLeave = setTimeout(() => closeAnim(el), 180); });
+        el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) closeAnim(el); });
+      }
+    });
+  }
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls')); if(form){closeSearch(button,form);button.focus();}});
-    document.querySelectorAll('.studio-mega[open]').forEach(el => {el.open=false;el.querySelector('summary')?.focus();});
+    document.querySelectorAll('details[data-studio-anim][open]').forEach(el => {if(!el.closest('.mobile-links')||el.classList.contains('is-open')){closeAnim(el);el.querySelector('summary')?.focus();}});
     document.querySelectorAll('[data-studio-filter][aria-expanded=true]').forEach(el => {el.setAttribute('aria-expanded','false');el.focus();});
   });
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element)) return;
-    document.querySelectorAll('.studio-mega[open]').forEach(el => {if(!el.contains(e.target))el.open=false;});
+    document.querySelectorAll('.studio-mega[open]').forEach(el => {if(!el.contains(e.target))closeAnim(el);});
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls'));if(form&&!form.contains(e.target)&&!button.contains(e.target))closeSearch(button,form);});
   });
   const header = document.querySelector('.studio-header-wrap');
   if (header && 'ResizeObserver' in window) new ResizeObserver(() => {document.documentElement.style.setProperty('--studio-header-height',`${header.offsetHeight+12}px`);}).observe(header);
-  setup(); document.addEventListener('shop:section-load',e=>setup(e.target));
+  setup(); setupAnim(document); document.addEventListener('shop:section-load',e=>{setup(e.target);setupAnim(e.target);});
 })();

@@ -22,6 +22,34 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.1.1: rozwijane menu „Kategorie”; podgląd wersji roboczej działa na wszystkich podstronach (2026-12-13)
+
+- **Menu „Kategorie” (Velmira)**: bez zdjęć, same nazwy kategorii z podkategoriami. Po lewej panel „Znajdź to, czego szukasz”
+  z przyciskami „Wszystkie produkty →” i „Promocje”, obok kolumny kategorii (nagłówek z linią, podkategorie wyszarzone).
+  Menu płynnie się rozwija i zwija (przezroczystość, przesunięcie, odsłanianie od góry), a kolumny pojawiają się kolejno.
+  Strzałka przy „Kategorie” obraca się, pod nazwą pojawia się podkreślenie.
+  - Na komputerze menu otwiera się po kliknięciu albo najechaniu i zamyka chwilę po zjechaniu myszką.
+  - Zamykają je też Esc, klik obok i wyjście fokusem.
+  - Ustawiane jest `aria-expanded`.
+  - Bez JS działa dalej jako zwykłe `<details>`.
+  - W menu na telefonie „Kategorie” rozwijają się płynnie (wysokość, `grid-template-rows`).
+  - `prefers-reduced-motion` wyłącza animacje.
+- **Podgląd sklepu przed publikacją (`?podglad=TOKEN`)**: wcześniej działała tylko strona, na której otwarto link.
+  Kliknięty link gubił token i pokazywał „Sklep w przygotowaniu”.
+  - Serwer sklepu zapamiętuje token na czas sesji przeglądarki: ciasteczko `shopivo_store_preview` (HttpOnly, SameSite=Lax, tylko ten host).
+  - Proxy `/api` dołącza go jako `x-store-preview`, więc koszyk i inne wywołania w podglądzie też działają.
+  - Backend nadal sprawdza podpisany token przy każdym wywołaniu.
+  - Pusty `?podglad=`, wygasły lub cudzy token kończą podgląd: ciasteczko jest usuwane.
+- Sprawdzone: przejścia w podglądzie (curl, z ciasteczkami):
+  - `/?podglad=…`, potem `/koszyk`, `/produkty`, `/blog`, `/szukaj`: wszystkie 200 i sklep;
+  - `/?podglad=`, potem `/koszyk`: „Sklep w przygotowaniu”;
+  - zły token: podgląd zakończony.
+- Sprawdzone: menu w Playwright (1440 i 390):
+  - otwiera się, zamyka po zjechaniu myszką, Esc działa;
+  - 0 obrazków w menu;
+  - brak błędów konsoli.
+- Testy: storefront 60/60.
+
 ## Velmira 3.1.0: wygląd z podglądu „Velmira Studio 7.0” (2026-12-13)
 
 Sprzedawca przysłał „VELMIRA Studio 7.0” — jednoplikowy podgląd HTML (nie szablon do instalacji). Na jego prośbę wygląd przeniesiony do prawdziwej Velmiry, na danych sklepu i edytowalny w edytorze:

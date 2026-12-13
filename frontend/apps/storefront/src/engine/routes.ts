@@ -25,6 +25,9 @@ export const ORDER_COOKIE = 'shopivo_order';
 const CUSTOMER_COOKIE = 'shopivo_customer';
 /** Template preview kept for the browser session while the visitor moves between pages. */
 const DEMO_COOKIE = 'shopivo_template_demo';
+/** The merchant's draft preview token (`?podglad=`), kept for the browser session so links inside the preview keep working. */
+export const PREVIEW_COOKIE = 'shopivo_store_preview';
+const PREVIEW_TOKEN = /^[A-Za-z0-9._-]{10,600}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SORTS = new Set(['PRICE_ASC', 'PRICE_DESC', 'NAME']);
@@ -151,7 +154,12 @@ export function templateEngine(apiOrigin: string) {
   interface Target { path: string; query: Record<string, unknown>; }
 
   function requestInfo(req: express.Request, t: Target): RequestInfo {
-    const preview = typeof t.query['podglad'] === 'string' && /^[A-Za-z0-9._-]{10,600}$/.test(t.query['podglad']) ? t.query['podglad'] : null;
+    // `?podglad=TOKEN` starts (or replaces) the preview, a bare `?podglad=` ends it; without it the session's token applies.
+    // The backend checks the signed token (store, expiry) on every call: the cookie only saves retyping it.
+    const asked = t.query['podglad'];
+    const kept = asked === undefined ? cookie(req.headers.cookie, PREVIEW_COOKIE) : null;
+    const value = typeof asked === 'string' ? asked : kept;
+    const preview = value && PREVIEW_TOKEN.test(value) ? value : null;
     const cart = cookie(req.headers.cookie, CART_COOKIE);
     const customer = cookie(req.headers.cookie, CUSTOMER_COOKIE);
     const order = cookie(req.headers.cookie, ORDER_COOKIE);
@@ -167,9 +175,14 @@ export function templateEngine(apiOrigin: string) {
     return /^[A-Z]{2,20}$/.test(code) && renderers.has(code) ? code : null;
   }
 
-  /** Remembers or ends the template preview for the following pages. */
+  /** Remembers or ends the template preview and the store's draft preview for the following pages. */
   function keepDemo(req: express.Request, res: express.Response, info: { demo?: string | null; preview: string | null }) {
     const asked = req.query['szablon'];
+    const previewAsked = req.query['podglad'];
+    if (typeof previewAsked === 'string') {
+      if (info.preview) res.cookie(PREVIEW_COOKIE, info.preview, { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
+      else if (cookie(req.headers.cookie, PREVIEW_COOKIE)) res.clearCookie(PREVIEW_COOKIE, { path: '/' });
+    }
     if (typeof asked === 'string' || info.preview) {
       if (info.demo) res.cookie(DEMO_COOKIE, info.demo, { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
       else if (cookie(req.headers.cookie, DEMO_COOKIE)) res.clearCookie(DEMO_COOKIE, { path: '/' });
@@ -671,6 +684,8 @@ export function templateEngine(apiOrigin: string) {
     const kind: StatusKind = err instanceof StoreClosed ? 'closed' : err instanceof ApiError && err.status === 404 ? 'no_store' : 'unavailable';
     if (kind === 'unavailable') console.error('Strona sklepu:', req.method, req.path, err instanceof Error ? err.message : err);
     const page = statusPage(kind, err instanceof StoreClosed ? err.storeName : undefined);
+    // The store refused the preview (ended with `?podglad=`, expired or not this store's token): it is not kept any longer
+    if (kind === 'closed' && cookie(req.headers.cookie, PREVIEW_COOKIE)) res.clearCookie(PREVIEW_COOKIE, { path: '/' });
     res.status(page.status).setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
     if (req.path.startsWith('/_shop/')) return res.end();

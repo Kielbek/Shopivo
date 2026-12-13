@@ -1,7 +1,7 @@
 import { createNodeRequestHandler, isMainModule } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
-import { templateEngine } from './engine/routes';
+import { PREVIEW_COOKIE, templateEngine } from './engine/routes';
 import { demoHost, isPlatformHost, platformLanding } from './landing/landing';
 import { statusPage } from './engine/status-page';
 
@@ -30,6 +30,11 @@ async function proxy(req: express.Request, res: express.Response, next: express.
     for (const h of FORWARDED_REQUEST_HEADERS) {
       const v = req.headers[h];
       if (typeof v === 'string') headers[h] = v;
+    }
+    // Inside a draft preview the page links carry no token: the runtime's API calls use the one the page remembered
+    if (!headers['x-store-preview']) {
+      const kept = cookieValue(req.headers.cookie, PREVIEW_COOKIE);
+      if (kept && /^[A-Za-z0-9._-]{10,600}$/.test(kept)) headers['x-store-preview'] = kept;
     }
     const session = customerSession(req.headers.cookie);
     const google = path.startsWith('/api/v1/storefront/account/google/');

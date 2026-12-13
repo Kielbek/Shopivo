@@ -424,8 +424,7 @@ body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-seri
 .studio-mega summary,.mobile-links summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}
 .studio-mega summary::-webkit-details-marker{display:none}
 .studio-mega-panel,.studio-search{position:absolute;top:100%;left:clamp(12px,3vw,48px);right:clamp(12px,3vw,48px);background:var(--c-page,#fff);border:1px solid var(--line);border-radius:0 0 var(--studio-radius) var(--studio-radius);box-shadow:var(--studio-shadow);padding:clamp(16px,3vw,36px);max-height:65vh;overflow:auto;z-index:50}
-.studio-mega-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:22px;margin-top:18px}
-.studio-mega-column{display:grid;align-content:start;gap:8px;min-width:0}.studio-mega-column img{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:12px;margin-bottom:8px}.studio-mega-column a{display:block;white-space:normal}.studio-mega-column strong{font-size:15px}.studio-all{font-weight:700;text-decoration:underline}
+.studio-all{font-weight:700;text-decoration:underline}
 .studio-search{max-width:760px;margin:auto;display:grid;gap:12px}.studio-search>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.studio-search>a,.studio-continue{text-decoration:underline;font-size:14px}.studio-sub{padding-left:22px!important}
 .studio-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--c-muted,#6d7268)}.studio-crumb a{text-decoration:underline}
 .studio-gallery-main{position:relative;border-radius:var(--studio-radius);overflow:hidden;background:var(--c-surface,#f3f2ed);width:100%;display:block;padding:0;border:0}.studio-gallery-main img{width:100%;height:auto;max-height:720px;aspect-ratio:1/1;object-fit:contain;display:block}.studio-zoom-label{position:absolute;bottom:14px;right:14px;background:var(--c-page,#fff);border:1px solid var(--line);border-radius:30px;padding:8px 14px;font-size:13px}
@@ -474,3 +473,42 @@ body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-seri
 @media(max-width:800px){.benefits--row{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:14px}.benefits--row div{padding:12px 8px}.benefits--row div:nth-child(odd){border-left:0}.ptabs--grid .track{grid-template-columns:repeat(2,minmax(0,1fr))}.story--panel{grid-template-columns:minmax(0,1fr)}.story--panel>img{min-height:0;aspect-ratio:1.3}.journal-grid{grid-template-columns:minmax(0,1fr)}.journal-head{flex-wrap:wrap;align-items:flex-start}}
 @media(max-width:800px){.categories--compact .category{padding:16px 46px 16px 16px;aspect-ratio:1.15}.categories--compact .category h2{font-size:clamp(17px,4.6vw,24px);overflow-wrap:anywhere}.categories--compact .category .roundlink{width:30px;height:30px;right:12px;bottom:12px}.categories--compact .kicker{font-size:9px;letter-spacing:.12em;margin-bottom:6px}}
 @media(max-width:420px){.ptabs--grid .track{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ptabs--grid .product-info{padding:12px}.ptabs--grid .product-info a{font-size:13px}.ptabs--grid .product-info p{display:none}}
+
+/* Velmira 3.1.1: the Kategorie menu slides open and closed, with plain text categories only (no photos) */
+.studio-mega summary{gap:7px;position:relative}
+.studio-chev{flex:none;opacity:.7;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+details.is-open>summary .studio-chev{transform:rotate(180deg)}
+.studio-mega>summary:after{content:'';position:absolute;left:0;right:0;bottom:6px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.studio-mega.is-open>summary:after,.studio-mega>summary:hover:after{transform:scaleX(1)}
+.studio-mega-panel{padding:0;max-height:min(72vh,640px);border-top:0;opacity:0;transform:translateY(-10px);clip-path:inset(0 0 100% 0 round 0 0 var(--studio-radius) var(--studio-radius));transition:opacity .22s ease,transform .26s cubic-bezier(.2,.8,.2,1),clip-path .3s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.studio-mega.is-open .studio-mega-panel{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 0 0 var(--studio-radius) var(--studio-radius));pointer-events:auto}
+.studio-mega-panel:before{content:'';position:absolute;left:0;right:0;top:-18px;height:18px}
+.studio-mega-inner{display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);min-height:100%}
+.studio-mega-lead{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:clamp(22px,2.6vw,36px);background:var(--c-surface,#f3f1ef);border-right:1px solid var(--line)}
+.studio-mega-lead .kicker{margin:0;color:var(--muted)}
+.studio-mega-title{margin:0 0 10px;font-size:clamp(21px,1.8vw,27px);line-height:1.15;letter-spacing:-.035em;font-weight:400;white-space:normal}
+.studio-mega-all{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:11px 18px;border-radius:99px;background:var(--ink);color:var(--c-page,#fff);transition:gap .2s,opacity .2s}
+.studio-mega-all:hover{gap:12px;opacity:.9}
+.studio-mega-sale{font-size:13px;font-weight:600;color:var(--accent);border-bottom:1px solid currentColor;padding-bottom:1px;margin-top:4px}
+.studio-mega-grid,.studio-mega-grid ul{list-style:none;margin:0;padding:0}
+.studio-mega-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:clamp(20px,2.4vw,34px) clamp(20px,3vw,44px);padding:clamp(22px,2.6vw,36px);align-content:start}
+.studio-mega-column{min-width:0;opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+.studio-mega.is-open .studio-mega-column{opacity:1;transform:none}
+.studio-mega.is-open .studio-mega-column:nth-child(2){transition-delay:.03s}.studio-mega.is-open .studio-mega-column:nth-child(3){transition-delay:.06s}.studio-mega.is-open .studio-mega-column:nth-child(4){transition-delay:.09s}.studio-mega.is-open .studio-mega-column:nth-child(n+5){transition-delay:.12s}
+.studio-mega-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;font-weight:600;padding-bottom:10px;border-bottom:1px solid var(--line);white-space:normal;transition:color .2s,border-color .2s}
+.studio-mega-top:after{content:'→';font-weight:400;opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s}
+.studio-mega-top:hover{color:var(--accent);border-color:var(--accent)}
+.studio-mega-top:hover:after{opacity:1;transform:none}
+.studio-mega-column ul{display:grid;gap:2px;margin-top:10px}
+.studio-mega-column ul a{display:block;padding:5px 0;font-size:13.5px;color:var(--muted);white-space:normal;transition:color .2s,transform .2s}
+.studio-mega-column ul a:hover{color:var(--ink);transform:translateX(3px)}
+/* Phone menu: Kategorie expands smoothly */
+.studio-mcats>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px;font-weight:600;border-bottom:1px solid var(--line)}
+.studio-mcats>summary::-webkit-details-marker{display:none}
+.studio-mcats-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1)}
+.studio-mcats.is-open .studio-mcats-body{grid-template-rows:1fr}
+.studio-mcats-body>div{overflow:hidden;min-height:0;padding-left:12px}
+.mobile-links .studio-mcats-body a{padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.mobile-links .studio-mcats-body a.studio-sub{padding-left:26px;font-size:13px;color:var(--muted)}
+@media(max-width:1100px){.studio-mega-inner{grid-template-columns:minmax(0,1fr)}.studio-mega-lead{flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}.studio-mega-lead .kicker{display:none}.studio-mega-title{margin:0 auto 0 0}}
+@media(prefers-reduced-motion:reduce){.studio-mega-panel,.studio-mega-column,.studio-mcats-body,.studio-chev{transition:none!important}}
