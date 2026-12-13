@@ -309,7 +309,7 @@ describe('blog', () => {
     const p = packages.get('BAWILOO')!;
     const r = new TemplateRenderer(p, '/_t/x/1');
     const header = {
-      order: ['header'], sections: { header: { type: 'header', settings: {}, block_order: ['a', 'b'], blocks: {
+      order: ['header'], sections: { header: { type: 'header', settings: { menu_source: 'links' }, block_order: ['a', 'b'], blocks: {
         a: { type: 'link', settings: { label: 'SKLEP', url: '/produkty', style: 'plain' } },
         b: { type: 'link', settings: { label: 'NASZ BLOG', url: '/blog?kategoria=porady', style: 'plain' } },
       } } },
@@ -322,6 +322,35 @@ describe('blog', () => {
     expect(isBlogUrl('/blog')).toBe(true);
     expect(isBlogUrl('/blog/wpis')).toBe(true);
     expect(isBlogUrl('/blogowanie')).toBe(false);
+  });
+});
+
+describe('header menu', () => {
+  const header = {
+    order: ['header'], sections: { header: { type: 'header', settings: {}, block_order: ['a'], blocks: {
+      a: { type: 'link', settings: { label: 'LINK SZABLONU', url: '/produkty', style: 'plain' } },
+    } } },
+  };
+  const cats = [{ id: 'c1', parentId: null, name: 'Kubki', slug: 'kubki', depth: 0, image: null },
+    { id: 'c2', parentId: 'c1', name: 'Duże', slug: 'duze', depth: 1, image: null }];
+
+  it('shows the store menu from the panel in every template, top categories without one, template links on request', async () => {
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header } };
+      const html = async (ctx: Parameters<typeof r.renderDoc>[0]) => [...(await r.renderDoc(ctx, ctx.docs!.header!)).values()].join('');
+      const own = await html({ ...base, store: { ...store, categories: cats, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }, { label: 'Porady', path: '/blog' }] } });
+      expect(own, p.code).toContain('href="/strona/o-nas"');
+      expect(own, p.code).not.toContain('LINK SZABLONU');
+      const noBlog = await html({ ...base, store: { ...store, categories: cats, blogEnabled: false, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }, { label: 'Porady', path: '/blog' }] } });
+      expect(noBlog, p.code).not.toContain('>Porady<');
+      const fallback = await html({ ...base, store: { ...store, categories: cats, menu: [] } });
+      expect(fallback, p.code).toContain('href="/kategoria/kubki"');
+      expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
+      const links = await html({ ...base, docs: { header: { ...header, sections: { header: { ...header.sections.header, settings: { menu_source: 'links' } } } } },
+        store: { ...store, categories: cats, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }] } });
+      expect(links, p.code).toContain('LINK SZABLONU');
+    }
   });
 });
 

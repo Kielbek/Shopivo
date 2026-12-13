@@ -2,9 +2,14 @@
 <div class="wrap nav-inner">
 <a aria-label="{{ shop.name }}, strona główna" class="brand" href="/">{% render 'brand', first: section.settings.logo_first, second: section.settings.logo_second, shop: shop %}</a>
 <nav aria-label="Główna" class="nav">
-{%- for block in section.blocks %}
+{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
 {%- endfor %}
+{%- else %}
+{%- for item in shop.menu %}
+<a href="{{ item.url | link }}">{{ item.label }}</a>
+{%- endfor %}
+{%- endif %}
 </nav>
 <div class="tools">
 <button aria-expanded="false" aria-controls="mobileNav" aria-label="Menu" class="icon-btn menu-btn" type="button" data-menu>{% render 'icon', name: 'menu' %}</button>
@@ -15,9 +20,14 @@
 </div>
 </div>
 <nav class="mobile-nav" hidden id="mobileNav" aria-label="Menu">
-{%- for block in section.blocks %}
+{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}">{{ block.settings.label }}</a>
 {%- endfor %}
+{%- else %}
+{%- for item in shop.menu %}
+<a href="{{ item.url | link }}">{{ item.label }}</a>
+{%- endfor %}
+{%- endif %}
 </nav>
 </header>
 
@@ -25,6 +35,9 @@
 {
   "name": "Nagłówek",
   "settings": [
+    { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
+      "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
+      "info": "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie). Linki poniżej działają po wybraniu „Własne linki”." },
     { "id": "logo_first", "type": "text", "label": "Nazwa w logo — początek", "default": "", "max": 20, "info": "Puste pola: nazwa sklepu." },
     { "id": "logo_second", "type": "text", "label": "Nazwa w logo — koniec (kolor akcentu)", "default": "", "max": 20 }
   ],

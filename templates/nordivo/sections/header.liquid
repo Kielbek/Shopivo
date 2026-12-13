@@ -2,9 +2,14 @@
 <div class="wrap header-inner">
 <a href="/" class="logo">{% render 'logo', text: section.settings.logo_text, mark: section.settings.logo_mark, shop: shop %}</a>
 <nav class="nav" aria-label="Menu główne">
-{%- for block in section.blocks %}
+{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
 {%- endfor %}
+{%- else %}
+{%- for item in shop.menu %}
+<a href="{{ item.url | link }}">{{ item.label }}</a>
+{%- endfor %}
+{%- endif %}
 </nav>
 <div class="tools">
 <button class="iconbtn" type="button" aria-label="Szukaj" aria-controls="searchbar" aria-expanded="false" data-search-toggle>{% render 'icon', name: 'search' %}</button>
@@ -21,9 +26,14 @@
 </form>
 </div>
 <nav id="mobileNav" class="mobile-nav" aria-label="Menu" hidden>
-{%- for block in section.blocks %}
+{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}">{{ block.settings.label }}</a>
 {%- endfor %}
+{%- else %}
+{%- for item in shop.menu %}
+<a href="{{ item.url | link }}">{{ item.label }}</a>
+{%- endfor %}
+{%- endif %}
 </nav>
 </header>
 
@@ -31,6 +41,9 @@
 {
   "name": "Nagłówek",
   "settings": [
+    { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
+      "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
+      "info": "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie). Linki poniżej działają po wybraniu „Własne linki”." },
     { "id": "logo_text", "type": "text", "label": "Nazwa w logo", "default": "", "max": 30, "info": "Puste pole: nazwa sklepu." },
     { "id": "logo_mark", "type": "text", "label": "Znak po nazwie (kolor akcentu)", "default": ".", "max": 3 },
     { "id": "search_placeholder", "type": "text", "label": "Podpowiedź w wyszukiwarce", "default": "Szukaj mebli…", "max": 40 }

@@ -6,7 +6,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, CatalogApi, ContentApi, OrdersApi, PromotionsApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { ProductImage, TemplatePageDoc, TemplateRequirement, TemplateResponse, TemplateSectionSchema } from '@shopivo/shared-models';
 import {
-  AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, IconName, MenuComponent, MenuItemComponent, ToastOutletComponent, ToastService, icons,
+  AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, IconName, MenuComponent, MenuItemComponent, ToastOutletComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { buildTree } from '../catalog/category-tree';
@@ -64,7 +64,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
  */
 @Component({
   selector: 'sv-template-editor-page',
-  imports: [LucideDynamicIcon, MenuComponent, MenuItemComponent, AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, ToastOutletComponent,
+  imports: [LucideDynamicIcon, MenuComponent, MenuItemComponent, AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, ToastOutletComponent,
     ImagePickerComponent, SettingFieldsComponent, SectionThumbComponent, ColorFieldComponent],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,7 +73,8 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     <sv-toast-outlet />
     <header class="te-top">
       <div class="flex min-w-0 items-center gap-2">
-        <button type="button" class="group te-btn" (click)="exit()"><sv-back-icon icon="appearance" label="Wyjdź" hoverLabel="Wróć" /></button>
+        <button type="button" class="group te-btn te-exit" title="Wróć do panelu (Wygląd sklepu)" aria-label="Wyjdź z edytora" (click)="exit()">
+          <svg [lucideIcon]="icons.arrowLeft" [size]="16" class="transition-transform group-hover:-translate-x-0.5" aria-hidden="true" /><span>Wyjdź</span></button>
         <span class="te-sep hidden md:block"></span>
         <div class="hidden min-w-0 md:block">
           <p class="truncate text-[13.5px] font-semibold leading-[1.2] text-ink">{{ tpl()?.name }}</p>

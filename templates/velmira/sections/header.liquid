@@ -2,9 +2,14 @@
 {%- assign logo_name = section.settings.logo_text | default: shop.name -%}
 <a class="logo{% if logo_name.size > 16 %} logo--long{% endif %}" href="/" title="{{ logo_name }}"{{ section | edit: 'logo_text' }}>{{ logo_name | upcase }}</a>
 <nav class="nav" aria-label="Menu główne">
-{%- for block in section.blocks %}
+{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
 {%- endfor %}
+{%- else %}
+{%- for item in shop.menu %}
+<a href="{{ item.url | link }}">{{ item.label }}</a>
+{%- endfor %}
+{%- endif %}
 </nav>
 <div class="tools" id="headerTools">
 <a class="iconbtn" href="/produkty" aria-label="Szukaj">{% render 'icon', name: 'search' %}</a>
@@ -14,9 +19,14 @@
 <button class="iconbtn mobile-menu" type="button" data-menu aria-controls="mobileLinks" aria-label="Menu" aria-expanded="false">{% render 'icon', name: 'menu' %}</button>
 </div>
 <nav class="mobile-links" id="mobileLinks" aria-label="Menu" hidden>
-{%- for block in section.blocks %}
+{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}">{{ block.settings.label }}</a>
 {%- endfor %}
+{%- else %}
+{%- for item in shop.menu %}
+<a href="{{ item.url | link }}">{{ item.label }}</a>
+{%- endfor %}
+{%- endif %}
 </nav>
 </header>
 
@@ -24,6 +34,9 @@
 {
   "name": "Nagłówek",
   "settings": [
+    { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
+      "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
+      "info": "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie). Linki poniżej działają po wybraniu „Własne linki”." },
     { "id": "logo_text", "type": "text", "label": "Nazwa w logo", "default": "", "info": "Puste pole: nazwa sklepu (wielkimi literami)." }
   ],
   "blocks": [

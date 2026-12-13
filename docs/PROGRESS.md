@@ -22,6 +22,23 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Nagłówek sklepu bierze „Menu sklepu” z panelu; przycisk „Wyjdź” w edytorze ze strzałką (2026-12-13)
+
+- **Błąd:** panel miał stronę „Strony i blog → Menu sklepu” („bez własnego menu wyświetlamy główne kategorie”), ale żaden szablon v2 jej nie czytał. W nagłówku były zawsze linki demo szablonu (np. „Rytuały”, „Zestawy” w sklepie z ceramiką).
+- **Silnik:** nowy obiekt `shop.menu` (`[{label, url}]`). To własne menu sklepu z API (`menu`), a bez niego główne kategorie. Linki do bloga są ukryte, gdy blog jest wyłączony.
+- **Szablony (Velmira 2.0.2, Bawiloo, Lullora, Nordivo 2.0.1):** nagłówek, desktop i menu mobilne, ma ustawienie „Pozycje menu” z opcjami:
+  - „Menu sklepu z panelu” (domyślnie);
+  - „Własne linki poniżej” (dotychczasowe bloki).
+  
+  Gdy sklep nie ma ani menu, ani kategorii, zostają linki szablonu.
+- **Edytor:** przycisk „Wyjdź” ma strzałkę w lewo zamiast ikony palety; podpowiedź „Wróć do panelu (Wygląd sklepu)”.
+- `TEMPLATE_FORMAT.md` uzupełniony o `shop.menu` i `menu_source`.
+- **Testy:**
+  - sklep 59/59 (nowy test: menu z panelu, ukrywanie bloga, kategorie jako zapas, tryb własnych linków — w 4 szablonach);
+  - panel 145/145;
+  - `ThemeRegistryTest` OK;
+  - buildy OK.
+
 ## Edytor szablonu: wybór strony jako menu z grupami (2026-12-13)
 
 - Natywna lista `<select>` w górnym pasku edytora (systemowa, niebieskie zaznaczenie, bez stylu) zastąpiona menu `sv-menu`:

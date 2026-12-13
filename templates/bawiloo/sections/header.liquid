@@ -2,13 +2,18 @@
 <a class="shrink-0 font-['Fredoka',sans-serif] text-3xl font-semibold tracking-[-0.055em] lg:text-[46px]" href="/"{{ section | edit: 'logo_text' }}>{{ section.settings.logo_text | default: shop.name }}</a>
 <div id="headerNavSlot" class="flex min-w-0 flex-1 justify-center overflow-hidden">
 <nav aria-label="Menu główne" id="headerNav" class="flex w-max shrink-0 flex-nowrap items-center gap-x-5 whitespace-nowrap text-[11px] font-extrabold" style="visibility:hidden">
-{%- for block in section.blocks %}
+{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
 {%- if block.settings.style == 'pill' %}
 <a class="rounded-full border border-[#382319] bg-[#382319] px-4 py-2 text-white hover:bg-white hover:text-black" href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
 {%- else %}
 <a class="hover:opacity-70" href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
 {%- endif %}
 {%- endfor %}
+{%- else %}
+{%- for item in shop.menu %}
+<a class="hover:opacity-70" href="{{ item.url | link }}">{{ item.label }}</a>
+{%- endfor %}
+{%- endif %}
 </nav>
 </div>
 <div class="ml-auto flex shrink-0 items-center gap-0 sm:gap-2">
@@ -39,6 +44,9 @@
 {
   "name": "Nagłówek",
   "settings": [
+    { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
+      "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
+      "info": "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie). Linki poniżej działają po wybraniu „Własne linki”." },
     { "id": "logo_text", "type": "text", "label": "Nazwa w logo", "default": "", "info": "Puste pole: nazwa sklepu." }
   ],
   "blocks": [

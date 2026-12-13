@@ -74,7 +74,7 @@ Zapisana wartość, która nie pasuje do schematu (np. po zmianie szablonu), jes
 
 ### Obiekty w szablonie
 
-- `shop`: `name`, `currency`, `categories` (główne), `all_categories`, `legal_links`, `free_shipping_from` (najniższy próg darmowej dostawy aktywnych metod, w groszach, albo `nil`).
+- `shop`: `name`, `currency`, `categories` (główne), `all_categories`, `menu` (menu nagłówka `[{label, url}]`: z panelu „Strony i blog → Menu sklepu”, a bez niego główne kategorie; nagłówek każdego szablonu ma ustawienie `menu_source`: `store` (domyślnie) albo `links` — własne linki z bloków), `legal_links`, `free_shipping_from` (najniższy próg darmowej dostawy aktywnych metod, w groszach, albo `nil`).
 - `cart`: `item_count`, `subtotal`, `lines[]` (`name`, `variant_title`, `quantity`, `unit_price`, `line_total`, `url`, `image`, `color`, `available`), `checkout_ready`.
 - **produkt:** `id`, `slug`, `url`, `name`, `price`, `has_range`, `compare_at`, `on_sale`, `discount` (%), `lowest_30d` (Omnibus), `available`, `image`, `color`.
   - `color` to główny kolor zdjęcia, liczony przy wgrywaniu. Tła kart są przyciemniane tym kolorem.

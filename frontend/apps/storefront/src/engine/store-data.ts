@@ -83,6 +83,8 @@ export interface ApiStore {
   theme: { code: string; settings: Record<string, string> };
   categories: ApiCategory[];
   footerLinks: { title: string; path: string; systemKey: string | null }[];
+  /** The merchant's header menu (Strony i blog → Menu sklepu); empty = not set up, the storefront shows top categories. */
+  menu?: { label: string; path: string }[];
   themeImages: Record<string, Record<string, string>>;
   panelOrigin: string | null;
   captchaSiteKey?: string | null;
@@ -262,6 +264,13 @@ export function toCart(c: ApiCart | null) {
       color: l.imageColor ?? null,
     })),
   };
+}
+
+/** Header menu: the merchant's own (Strony i blog → Menu sklepu) or, when none is set, the top-level categories. */
+export function storeMenu(s: Pick<ApiStore, 'menu' | 'categories' | 'blogEnabled'>): { label: string; url: string }[] {
+  const own = (s.menu ?? []).filter((i) => !(s.blogEnabled === false && isBlogUrl(i.path))).map((i) => ({ label: i.label, url: i.path }));
+  if (own.length) return own;
+  return s.categories.filter((c) => c.depth === 0).map((c) => ({ label: c.name, url: '/kategoria/' + encodeURIComponent(c.slug) }));
 }
 
 export function toCategory(c: ApiCategory) {
