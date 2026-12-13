@@ -117,6 +117,14 @@ public class Media {
         }
     }
 
+    /** The originally uploaded file of an image (e.g. to copy it to another owner), if it is still stored. */
+    public java.util.Optional<byte[]> original(String ownerType, UUID ownerId, UUID imageId) {
+        UUID tenant = TenantContext.requireTenantId();
+        return jdbc.query("select storage_key, content_type from media_assets where id = ? and tenant_id = ? and owner_type = ? and owner_id = ?",
+                (rs, i) -> rs.getString(1) + "orig." + ("image/png".equals(rs.getString(2)) ? "png" : "jpg"), imageId, tenant, ownerType, ownerId)
+                .stream().findFirst().flatMap(storage::get);
+    }
+
     /** Returns the number of images the owner already has (= position of the next one) or refuses when full. */
     private int checkCount(UUID tenant, String ownerType, UUID ownerId) {
         Integer count = jdbc.queryForObject("select count(*) from media_assets where tenant_id = ? and owner_type = ? and owner_id = ?",

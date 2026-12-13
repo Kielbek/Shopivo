@@ -4,16 +4,17 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, Campaign, CampaignInput, CampaignsApi, CatalogApi } from '@shopivo/api-client';
+import { ApiError, Campaign, CampaignAudience, CampaignInput, CampaignsApi, CatalogApi, SessionStore } from '@shopivo/api-client';
 import {
-  AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EditHeaderComponent, HasUnsavedChanges, LoadingComponent, SelectComponent,
-  SelectOption, ToastService, UnsavedBarComponent, formatMoney, icons,
+  AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EditHeaderComponent, HasUnsavedChanges, LoadingComponent, MenuComponent,
+  MenuItemComponent, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, formatMoney, icons,
 } from '@shopivo/shared-ui';
-import { Observable, catchError, firstValueFrom, of } from 'rxjs';
+import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
 import { PickedProduct, ProductPickerComponent } from '../promotions/product-picker';
 import { PlanLock } from '../store/plan-lock';
 import { StoreContext } from '../store/store-context';
+import { AUDIENCE, CampaignTemplate, TEMPLATES, bodyLinkError, formatted, placeholders, plain, subscribersLabel, validLink } from './campaign-text';
 import { CAMPAIGN_STATUS } from './campaigns.page';
 
 interface Form {
@@ -24,11 +25,15 @@ interface Form {
   buttonLabel: string;
   buttonUrl: string;
   productIds: string[];
+  audience: CampaignAudience;
+  audienceCategoryId: string | null;
 }
 
 interface ProductInfo { name: string; priceMinor?: number; maxPriceMinor?: number; thumbnailUrl: string | null; active: boolean; }
 
-const EMPTY: Form = { subject: '', preheader: '', heading: '', body: '', buttonLabel: '', buttonUrl: '', productIds: [] };
+const EMPTY: Form = { subject: '', preheader: '', heading: '', body: '', buttonLabel: '', buttonUrl: '', productIds: [], audience: 'ALL', audienceCategoryId: null };
+const MAX_TEST = 3;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MAX_PRODUCTS = 4;
 const MAX_FILE = 10 * 1024 * 1024;
 const TYPES = ['image/jpeg', 'image/png'];
@@ -37,33 +42,25 @@ const CUSTOM = '__custom';
 
 function toForm(c: Campaign): Form {
   return { subject: c.subject, preheader: c.preheader ?? '', heading: c.heading ?? '', body: c.body, buttonLabel: c.buttonLabel ?? '',
-    buttonUrl: c.buttonUrl ?? '', productIds: [...(c.productIds ?? [])] };
+    buttonUrl: c.buttonUrl ?? '', productIds: [...(c.productIds ?? [])], audience: c.audience ?? 'ALL', audienceCategoryId: c.audienceCategoryId ?? null };
 }
 
-/** Blank lines split paragraphs; single line breaks stay inside a paragraph (as the e-mail renders it). */
-export function paragraphs(body: string): string[][] {
-  return body.split(/\n\s*\n/).map((p) => p.split('\n').map((l) => l.trim()).filter(Boolean)).filter((p) => p.length);
-}
-
-/** "1 subskrybent", "3 subskrybentów"… as Polish counts it. */
-export function subscribersLabel(n: number): string {
-  const tens = n % 100;
-  const ones = n % 10;
-  if (n === 1) return '1 subskrybent';
-  if (ones >= 2 && ones <= 4 && (tens < 12 || tens > 14)) return `${n} subskrybenci`;
-  return `${n} subskrybentów`;
+/** Test addresses typed in one field: commas, semicolons or spaces between them. */
+export function testAddresses(text: string): string[] {
+  return [...new Set(text.split(/[\s,;]+/).map((a) => a.trim()).filter(Boolean))];
 }
 
 /**
- * One campaign (routes `newsletter/kampanie/nowa`, `newsletter/kampanie/:id`): who gets it, how it looks in the inbox
- * (sender, subject, preview text), the message (main photo, heading, text, button to a store page, up to four product
- * cards) and when it goes out — now or at a planned time — after a test sent to yourself. The preview follows the real
- * e-mail layout, on a computer or a phone.
+ * One campaign (routes `newsletter/kampanie/nowa`, `newsletter/kampanie/:id`): a ready template to start from, who gets
+ * it (all subscribers, customers, those who have not bought yet, buyers from a category), how it looks in the inbox, the
+ * message (main photo, heading, text with bold and links, button to a store page, up to four product cards) and when it
+ * goes out — now or at a planned time — after a test to up to three addresses. A sent campaign shows its results:
+ * clicks per link and orders placed within seven days of a click. The preview follows the real e-mail layout.
  */
 @Component({
   selector: 'sv-campaign-edit-page',
   imports: [PlanLock, FormsModule, RouterLink, LucideDynamicIcon, EditHeaderComponent, AlertComponent, BadgeComponent, ButtonComponent, DialogComponent,
-    LoadingComponent, UnsavedBarComponent, SelectComponent, ProductPickerComponent, DatePipe],
+    LoadingComponent, UnsavedBarComponent, SelectComponent, ProductPickerComponent, DatePipe, MenuComponent, MenuItemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-unsaved-bar [dirty]="dirty()" [saving]="saving()" [canSave]="valid()" [label]="campaign() ? 'Niezapisane zmiany' : 'Niezapisana kampania'"
@@ -71,6 +68,17 @@ export function subscribersLabel(n: number): string {
     <sv-edit-header [back]="listLink()" parent="Kampanie e-mail" icon="mail" [title]="campaign()?.subject || 'Nowa kampania'">
       @if (campaign(); as c) {
         <sv-badge edit-badge [tone]="status[c.status].tone">{{ status[c.status].label }}</sv-badge>
+      }
+      @if (campaign(); as c) {
+        @if (canWrite) {
+          <sv-menu edit-actions label="Więcej akcji" triggerClass="h-10 gap-1.5 rounded-full border border-line-strong bg-card px-4 text-[13.5px] font-medium text-ink hover:bg-hover">
+            <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
+            <button sv-menu-item type="button" (click)="duplicate()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
+            @if (c.status !== 'SENDING') {
+              <button sv-menu-item type="button" class="!text-danger-ink" (click)="deleting.set(true)"><svg [lucideIcon]="icons.trash" />Usuń kampanię</button>
+            }
+          </sv-menu>
+        }
       }
     </sv-edit-header>
     <sv-plan-lock class="mt-6 block" feature="marketing.tools" text="Kampanie wysyłasz w planie z narzędziami marketingowymi." />
@@ -86,7 +94,7 @@ export function subscribersLabel(n: number): string {
             <span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary-strong"><svg [lucideIcon]="icons.schedule" [size]="18" /></span>
             <div class="min-w-0 flex-1">
               <p class="text-[14px] font-semibold text-ink">Wysyłka zaplanowana na {{ whenLabel(c.scheduledAt) }}</p>
-              <p class="text-[13px] text-ink-soft">{{ left(c.scheduledAt) }} · trafi do wszystkich, którzy wtedy będą potwierdzonymi subskrybentami. Treść jest zablokowana.</p>
+              <p class="text-[13px] text-ink-soft">{{ left(c.scheduledAt) }} · trafi do grupy „{{ groupName() }}” — do osób, które wtedy będą w niej potwierdzonymi subskrybentami. Treść jest zablokowana.</p>
             </div>
             @if (canWrite) {
               <button sv-button variant="secondary" size="sm" [loading]="busy()" (click)="unschedule()"><svg [lucideIcon]="icons.pencil" />Cofnij do szkicu</button>
@@ -112,7 +120,44 @@ export function subscribersLabel(n: number): string {
               </div>
               <p class="mt-2 text-[12.5px] text-ink-muted">Wysyłamy partiami w tle — możesz zamknąć tę stronę.</p>
             }
+            <p class="mt-3 text-[12.5px] text-ink-muted">Odbiorcy: {{ groupName() }}</p>
           </section>
+          @if (c.stats; as st) {
+            <section class="sv-card mt-6 p-5" aria-labelledby="h-results">
+              <h2 id="h-results" class="text-[14px] font-semibold text-ink">Wyniki</h2>
+              <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div class="rounded-[10px] border border-line p-3"><dt class="text-[12px] text-ink-muted">Kliknęli link</dt>
+                  <dd class="mt-0.5 text-[20px] font-semibold tabular-nums text-ink">{{ st.clickers }}
+                    <span class="text-[13px] font-normal text-ink-muted">{{ percent(st.clickers, c.sentCount) }}</span></dd></div>
+                <div class="rounded-[10px] border border-line p-3"><dt class="text-[12px] text-ink-muted">Kliknięcia</dt>
+                  <dd class="mt-0.5 text-[20px] font-semibold tabular-nums text-ink">{{ st.clicks }}</dd></div>
+                <div class="rounded-[10px] border border-line p-3"><dt class="text-[12px] text-ink-muted">Zamówienia</dt>
+                  <dd class="mt-0.5 text-[20px] font-semibold tabular-nums text-ink">{{ st.orders }}</dd></div>
+                <div class="rounded-[10px] border border-line p-3"><dt class="text-[12px] text-ink-muted">Wartość zamówień</dt>
+                  <dd class="mt-0.5 text-[20px] font-semibold tabular-nums text-ink">{{ money(st.revenueMinor) }}</dd></div>
+              </dl>
+              @if (st.links.length) {
+                <table class="mt-4 w-full text-left text-[13px]">
+                  <caption class="sr-only">Kliknięcia według linku</caption>
+                  <thead class="border-b border-line text-[12px] text-ink-muted"><tr><th scope="col" class="py-2 font-medium">Link</th>
+                    <th scope="col" class="py-2 text-right font-medium">Osoby</th><th scope="col" class="py-2 text-right font-medium">Kliknięcia</th></tr></thead>
+                  <tbody>
+                    @for (l of st.links; track l.url) {
+                      <tr class="border-b border-line last:border-0"><td class="max-w-0 py-2 pr-3" [title]="l.url">@let lp = linkParts(l.url);<span class="block truncate text-ink">{{ lp.page }}</span>
+                        @if (lp.site) {<span class="block truncate text-[12px] text-ink-muted">{{ lp.site }}</span>}</td>
+                        <td class="py-2 text-right tabular-nums">{{ l.clickers }}</td><td class="py-2 text-right tabular-nums text-ink-soft">{{ l.clicks }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <p class="mt-4 text-[13px] text-ink-soft">Nikt jeszcze nie kliknął linku w tej wiadomości.</p>
+              }
+              <p class="mt-4 text-[12px] leading-relaxed text-ink-muted">Zamówienia liczymy, gdy ktoś złożył je z tego samego adresu e-mail w ciągu 7 dni od
+                pierwszego kliknięcia (bez anulowanych). Nie mierzymy otwarć — programy pocztowe, np. Apple Mail, otwierają wiadomości automatycznie i zawyżają
+                ten wynik. Kliknięcia mogą czasem wykonać też skanery bezpieczeństwa w firmowych skrzynkach. Linki mają oznaczenia UTM
+                (utm_source=newsletter), więc ruch zobaczysz również w Google Analytics.</p>
+            </section>
+          }
         }
       }
 
@@ -120,22 +165,63 @@ export function subscribersLabel(n: number): string {
 
       <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
         <form class="min-w-0 space-y-6" (ngSubmit)="save()">
+          @if (choosingTemplate()) {
+            <section class="sv-card p-5" aria-labelledby="h-template">
+              <h2 id="h-template" class="text-[14px] font-semibold text-ink">Zacznij od szablonu</h2>
+              <p class="mt-0.5 text-[13px] text-ink-soft">Gotowy układ wiadomości. Miejsca w «takich nawiasach» uzupełnij własnym tekstem.</p>
+              <div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                @for (t of templates; track t.key) {
+                  <button type="button" class="flex flex-col items-start gap-2 rounded-[10px] border border-line p-3.5 text-left transition-colors hover:border-ink-muted hover:bg-hover"
+                    (click)="useTemplate(t)">
+                    <span class="grid size-8 place-items-center rounded-full bg-canvas text-ink-soft ring-1 ring-line"><svg [lucideIcon]="icons[t.icon]" [size]="15" /></span>
+                    <span><span class="block text-[13.5px] font-semibold text-ink">{{ t.label }}</span>
+                      <span class="block text-[12px] text-ink-muted">{{ t.description }}</span></span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+
           <!-- Audience -->
-          <section class="sv-card flex flex-wrap items-center gap-4 p-5" aria-labelledby="h-audience">
-            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink-soft ring-1 ring-line"><svg [lucideIcon]="icons.users" [size]="18" /></span>
-            <div class="min-w-0 flex-1 basis-[220px]">
-              <h2 id="h-audience" class="text-[14px] font-semibold text-ink">Odbiorcy</h2>
-              @if (audience() === undefined) {
-                <p class="text-[13px] text-ink-muted">Liczymy subskrybentów…</p>
-              } @else {
-                <p class="text-[13px] text-ink-soft">Wszyscy potwierdzeni subskrybenci newslettera: <strong class="tabular-nums text-ink">{{ audienceLabel() }}</strong>.
-                  Osoby, które nie potwierdziły zapisu albo się wypisały, nie dostaną wiadomości.</p>
+          <section class="sv-card p-5" aria-labelledby="h-audience">
+            <div class="flex flex-wrap items-start gap-4">
+              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-ink-soft ring-1 ring-line"><svg [lucideIcon]="icons.users" [size]="18" /></span>
+              <div class="min-w-0 flex-1 basis-[220px]">
+                <h2 id="h-audience" class="text-[14px] font-semibold text-ink">Odbiorcy</h2>
+                <p class="text-[13px] text-ink-soft">Tylko potwierdzeni subskrybenci. Osoby, które nie potwierdziły zapisu albo się wypisały, nie dostaną wiadomości.</p>
+              </div>
+              <a sv-button variant="ghost" size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'newsletter']">Subskrybenci<svg [lucideIcon]="icons.chevronRight" /></a>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <div>
+                <span class="text-[12.5px] font-medium text-ink-soft">Grupa</span>
+                <sv-select class="mt-1 block" inputId="c-audience" ariaLabel="Grupa odbiorców" leadingIcon="users" [disabled]="locked()"
+                  [options]="audienceOptions" [value]="form().audience" (valueChange)="setAudience($event)" />
+              </div>
+              @if (form().audience === 'CATEGORY_BUYERS') {
+                <div>
+                  <span class="text-[12.5px] font-medium text-ink-soft">Kategoria <span class="font-normal text-ink-muted">(z podkategoriami)</span></span>
+                  <sv-select class="mt-1 block" inputId="c-audience-cat" ariaLabel="Kategoria" leadingIcon="categories" [disabled]="locked()"
+                    placeholder="Wybierz kategorię" [options]="categoryOptions()" [value]="form().audienceCategoryId" (valueChange)="setAudienceCategory($event)" />
+                </div>
               }
             </div>
-            <a sv-button variant="ghost" size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'newsletter']">Subskrybenci<svg [lucideIcon]="icons.chevronRight" /></a>
-            @if (audience() === 0) {
-              <sv-alert tone="warning" class="basis-full">Nikt jeszcze nie potwierdził zapisu. Kampanię możesz przygotować i wysłać test do siebie — wyślesz ją,
+            @if (!sent()) {
+            <p class="mt-3 text-[13px] text-ink-soft" aria-live="polite">
+              @if (audienceError(); as e) {<span class="text-danger-ink">{{ e }}</span>}
+              @else if (audience() === undefined) {Liczymy odbiorców…}
+              @else {Teraz w tej grupie: <strong class="tabular-nums text-ink">{{ audienceLabel() }}</strong>@if (form().audience !== 'ALL' && total() !== undefined) {<span class="text-ink-muted"> z {{ total() }} potwierdzonych</span>}.}
+            </p>
+            }
+            @if (form().audience === 'CUSTOMERS' || form().audience === 'NON_CUSTOMERS' || form().audience === 'CATEGORY_BUYERS') {
+              <p class="mt-1 text-[12px] text-ink-muted">Zamówienia łączymy z subskrybentem po adresie e-mail; anulowanych nie liczymy.</p>
+            }
+            @if (sent()) {
+            } @else if (total() === 0) {
+              <sv-alert tone="warning" class="mt-3">Nikt jeszcze nie potwierdził zapisu. Kampanię możesz przygotować i wysłać test — wyślesz ją,
                 gdy pojawią się subskrybenci (formularz zapisu jest w stopce sklepu).</sv-alert>
+            } @else if (audience() === 0 && !audienceError()) {
+              <sv-alert tone="warning" class="mt-3">W tej grupie nie ma teraz nikogo. Wybierz inną grupę albo zaplanuj wysyłkę na później.</sv-alert>
             }
           </section>
 
@@ -227,14 +313,44 @@ export function subscribersLabel(n: number): string {
                   [ngModel]="form().heading" (ngModelChange)="set('heading', $event)" />
               </div>
               <div>
-                <div class="flex items-baseline justify-between gap-3">
+                <div class="flex items-end justify-between gap-3">
                   <label for="c-body" class="text-[13px] font-medium text-ink">Tekst</label>
-                  <span class="text-[12px] tabular-nums text-ink-muted">{{ words() }} słów</span>
+                  <div class="flex items-center gap-1" role="toolbar" aria-label="Formatowanie tekstu">
+                    <button type="button" class="grid size-8 place-items-center rounded-[8px] text-ink-soft hover:bg-hover hover:text-ink" title="Pogrubienie"
+                      aria-label="Pogrubienie" (mousedown)="$event.preventDefault()" (click)="bold(bodyArea)"><svg [lucideIcon]="icons.bold" [size]="15" /></button>
+                    <button type="button" class="grid size-8 place-items-center rounded-[8px] hover:bg-hover hover:text-ink" title="Link" aria-label="Link"
+                      [class]="linking() ? 'bg-hover text-ink' : 'text-ink-soft'" [attr.aria-expanded]="linking()"
+                      (mousedown)="$event.preventDefault()" (click)="startLink(bodyArea)"><svg [lucideIcon]="icons.link" [size]="15" /></button>
+                    <span class="ml-2 text-[12px] tabular-nums text-ink-muted">{{ words() }} słów</span>
+                  </div>
                 </div>
-                <textarea id="c-body" name="body" class="sv-input mt-1.5 min-h-[200px] resize-y py-2.5 leading-relaxed" maxlength="20000" required
+                @if (linking()) {
+                  <div class="mt-1.5 rounded-[10px] border border-line bg-canvas/60 p-3" role="group" aria-label="Wstaw link">
+                    <div class="grid gap-2 sm:grid-cols-2">
+                      <div><label for="l-text" class="text-[12px] font-medium text-ink-soft">Tekst linku</label>
+                        <input id="l-text" name="linkText" class="sv-input mt-1 !h-9" maxlength="200" placeholder="np. zobacz kolekcję" [(ngModel)]="linkText" /></div>
+                      <div><span class="text-[12px] font-medium text-ink-soft">Prowadzi do</span>
+                        <sv-select class="mt-1 block" inputId="l-target" ariaLabel="Link prowadzi do" leadingIcon="link"
+                          [options]="linkOptions()" [value]="linkTarget()" (valueChange)="linkTarget.set($event ?? '/')" /></div>
+                    </div>
+                    @if (linkTarget() === custom) {
+                      <input id="l-url" name="linkUrl" class="sv-input mt-2 !h-9" maxlength="500" placeholder="/strona-sklepu albo https://…" [(ngModel)]="linkUrl" />
+                    }
+                    <div class="mt-2 flex justify-end gap-2">
+                      <button sv-button type="button" size="sm" variant="ghost" (click)="linking.set(false)">Anuluj</button>
+                      <button sv-button type="button" size="sm" (click)="insertLink(bodyArea)">Wstaw link</button>
+                    </div>
+                  </div>
+                }
+                <textarea #bodyArea id="c-body" name="body" class="sv-input mt-1.5 min-h-[200px] resize-y py-2.5 leading-relaxed" maxlength="20000" required
                   placeholder="Napisz, co nowego — krótko, jak do stałego klienta. Pusta linia zaczyna nowy akapit."
                   [ngModel]="form().body" (ngModelChange)="set('body', $event)"></textarea>
-                <p class="mt-1 text-[12px] text-ink-muted">Wysyłamy czysty tekst bez formatowania — tak wiadomość pewniej trafia do skrzynki, a nie do spamu.</p>
+                @if (linkError(); as e) {
+                  <p class="mt-1 text-[12.5px] text-danger-ink" role="alert">{{ e }}</p>
+                } @else {
+                  <p class="mt-1 text-[12px] text-ink-muted">Pogrubienie: <code class="text-ink-soft">**tekst**</code> · link: <code class="text-ink-soft">[tekst](/adres)</code>.
+                    Poza tym wysyłamy prosty tekst — tak wiadomość pewniej trafia do skrzynki, a nie do spamu.</p>
+                }
               </div>
               <div class="rounded-[10px] border border-line p-4">
                 <p class="text-[13px] font-medium text-ink">Przycisk <span class="font-normal text-ink-muted">(opcjonalnie)</span></p>
@@ -287,9 +403,18 @@ export function subscribersLabel(n: number): string {
                 <p class="mt-1 text-[13px] text-ink-soft">Uzupełnij temat i tekst, a potem zapisz szkic — wtedy wyślesz test do siebie i kampanię.</p>
                 <button sv-button type="button" class="mt-4 w-full" [loading]="saving()" [disabled]="!valid()" (click)="save()">Zapisz szkic</button>
               } @else {
-                <button sv-button type="button" variant="secondary" class="mt-3 w-full" [disabled]="dirty() || busy()" (click)="test()">
-                  <svg [lucideIcon]="icons.mail" />Wyślij test do siebie</button>
-                <p class="mt-1.5 text-[12px] text-ink-muted">Sprawdź wiadomość w swojej skrzynce, zanim trafi do klientów.</p>
+                <label for="t-to" class="mt-3 block text-[12.5px] font-medium text-ink-soft">Test na adres</label>
+                <div class="mt-1 flex gap-2">
+                  <input id="t-to" class="sv-input !h-9 min-w-0 flex-1" autocomplete="off" [placeholder]="myEmail() || 'twoj@adres.pl'"
+                    [ngModel]="testTo()" (ngModelChange)="testTo.set($event)" (keydown.enter)="$event.preventDefault(); test()" />
+                  <button sv-button type="button" size="sm" variant="secondary" class="!h-9 shrink-0" [disabled]="dirty() || busy() || !!testError()" (click)="test()">
+                    <svg [lucideIcon]="icons.mail" />Wyślij test</button>
+                </div>
+                <p class="mt-1.5 text-[12px]" [class]="testError() ? 'text-danger-ink' : 'text-ink-muted'">
+                  {{ testError() ?? 'Puste pole: test trafi do Ciebie. Do ' + maxTest + ' adresów, oddziel przecinkiem. Linki w teście nie liczą się do wyników.' }}</p>
+                @if (blanks()) {
+                  <sv-alert tone="warning" class="mt-3">Uzupełnij miejsca w «nawiasach» ({{ blanks() }}) — dopiero wtedy wyślesz kampanię do klientów.</sv-alert>
+                }
 
                 <div class="mt-4 border-t border-line pt-4">
                   <div class="grid grid-cols-2 gap-1 rounded-[10px] bg-canvas p-1" role="radiogroup" aria-label="Kiedy wysłać">
@@ -318,7 +443,7 @@ export function subscribersLabel(n: number): string {
                   <button sv-button type="button" class="mt-3 w-full" [disabled]="!canSend() || (when() === 'later' && !!scheduleError())" (click)="confirming.set(true)">
                     @if (when() === 'later') {<svg [lucideIcon]="icons.schedule" />Zaplanuj wysyłkę} @else {<svg [lucideIcon]="icons.mail" />Wyślij do subskrybentów}
                   </button>
-                  @if (audience() === 0) {<p class="mt-1.5 text-[12px] text-ink-muted">Wyślesz, gdy ktoś potwierdzi zapis do newslettera.</p>}
+                  @if (audience() === 0) {<p class="mt-1.5 text-[12px] text-ink-muted">Wyślesz, gdy w wybranej grupie będą potwierdzeni subskrybenci.</p>}
                 </div>
               }
             </section>
@@ -346,7 +471,7 @@ export function subscribersLabel(n: number): string {
                     }
                     @if (form().heading) {<h3 class="mb-3.5 text-[20px] font-bold leading-tight tracking-[-0.015em]">{{ form().heading }}</h3>}
                     @for (p of preview(); track $index) {
-                      <p class="mb-3">@for (l of p; track $index) {{{ l }}@if (!$last) {<br />}}</p>
+                      <p class="mb-3">@for (l of p; track $index) {@for (s of l; track $index) {@if (s.href) {<span class="text-[#2E59AE] underline" [title]="s.href">{{ s.text }}</span>} @else if (s.bold) {<strong>{{ s.text }}</strong>} @else {{{ s.text }}}}@if (!$last) {<br />}}</p>
                     }
                     @if (previewProducts().length) {
                       <div class="mt-5 grid grid-cols-2 gap-3">
@@ -381,7 +506,7 @@ export function subscribersLabel(n: number): string {
       <dl class="space-y-2 text-[13.5px]">
         <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-muted">Temat</dt><dd class="min-w-0 font-medium text-ink">{{ campaign()?.subject }}</dd></div>
         <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-muted">Odbiorcy</dt><dd class="text-ink">
-          {{ when() === 'later' ? 'potwierdzeni subskrybenci w chwili wysyłki (dziś ' + audienceLabel() + ')' : 'potwierdzeni subskrybenci: ' + audienceLabel() }}</dd></div>
+          {{ groupName() }}: {{ when() === 'later' ? 'potwierdzeni w chwili wysyłki (dziś ' + audienceLabel() + ')' : audienceLabel() }}</dd></div>
         <div class="flex gap-3"><dt class="w-24 shrink-0 text-ink-muted">Kiedy</dt><dd class="text-ink">{{ when() === 'later' ? scheduleSummary() : 'teraz' }}</dd></div>
       </dl>
       <p class="mt-4 text-[13px] text-ink-soft">
@@ -390,6 +515,14 @@ export function subscribersLabel(n: number): string {
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="confirming.set(false)">Anuluj</button>
         <button sv-button type="button" [loading]="busy()" (click)="when() === 'later' ? scheduleSend() : send()">{{ when() === 'later' ? 'Zaplanuj' : 'Wyślij teraz' }}</button>
+      </ng-container>
+    </sv-dialog>
+
+    <sv-dialog heading="Usunąć kampanię?" [open]="deleting()" (closed)="deleting.set(false)">
+      <p class="text-[13.5px] text-ink-soft">„{{ campaign()?.subject }}” zniknie z listy razem ze zdjęciem@if (campaign()?.stats) { i wynikami (kliknięcia, zamówienia)}. Wysłanych wiadomości to nie cofnie. Tej operacji nie da się odwrócić.</p>
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="deleting.set(false)">Anuluj</button>
+        <button sv-button variant="danger" type="button" [loading]="busy()" (click)="remove()">Usuń</button>
       </ng-container>
     </sv-dialog>
   `,
@@ -401,7 +534,11 @@ export class CampaignEditPage implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  private readonly session = inject(SessionStore);
   protected readonly icons = icons;
+  protected readonly templates = TEMPLATES;
+  protected readonly maxTest = MAX_TEST;
+  protected readonly money = formatMoney;
   protected readonly status = CAMPAIGN_STATUS;
   protected readonly maxProducts = MAX_PRODUCTS;
   protected readonly custom = CUSTOM;
@@ -419,8 +556,37 @@ export class CampaignEditPage implements HasUnsavedChanges {
     params: () => this.ctx.tenantId(),
     stream: ({ params }) => this.catalog.categories(params).pipe(catchError(() => of([]))),
   });
-  protected readonly audience = computed(() => this.overview.value()?.audience);
+  /** Already (being) sent: the group is history, no live count. */
+  protected readonly sent = computed(() => ['SENDING', 'SENT', 'CANCELED'].includes(this.campaign()?.status ?? ''));
+  /** Every confirmed subscriber. */
+  protected readonly total = computed(() => this.overview.value()?.audience);
+  private readonly group = rxResource({
+    params: () => {
+      const f = this.form();
+      if (this.sent() || (this.campaignId() && !this.campaign()) || (f.audience === 'CATEGORY_BUYERS' && !f.audienceCategoryId)) return undefined;
+      return { t: this.ctx.tenantId(), type: f.audience, cat: f.audienceCategoryId };
+    },
+    stream: ({ params }) => this.api.audienceCount(params.t, params.type, params.type === 'CATEGORY_BUYERS' ? params.cat : null).pipe(map((r) => r.count)),
+  });
+  /** Confirmed subscribers in the chosen group now; undefined while counting. */
+  protected readonly audience = computed(() => {
+    const f = this.form();
+    if (f.audience === 'CATEGORY_BUYERS' && !f.audienceCategoryId) return 0;
+    return this.group.value();
+  });
   protected readonly audienceLabel = computed(() => subscribersLabel(this.audience() ?? 0));
+  protected readonly audienceError = computed(() =>
+    this.form().audience === 'CATEGORY_BUYERS' && !this.form().audienceCategoryId ? 'Wybierz kategorię.' : null);
+  protected readonly audienceOptions: SelectOption[] = (Object.keys(AUDIENCE) as CampaignAudience[])
+    .map((k) => ({ value: k, label: AUDIENCE[k].label, description: AUDIENCE[k].description }));
+  protected readonly categoryOptions = computed<SelectOption[]>(() =>
+    (this.categories.value() ?? []).map((c) => ({ value: c.id, label: `${'— '.repeat(c.depth)}${c.name}` })));
+  protected readonly groupName = computed(() => {
+    const f = this.form();
+    if (f.audience !== 'CATEGORY_BUYERS') return AUDIENCE[f.audience].label.toLowerCase();
+    const cat = (this.categories.value() ?? []).find((c) => c.id === f.audienceCategoryId);
+    return `kupili z kategorii ${cat ? '„' + cat.name + '”' : ''}`.trim();
+  });
 
   protected readonly campaign = signal<Campaign | null>(null);
   protected readonly form = signal<Form>(EMPTY);
@@ -430,6 +596,24 @@ export class CampaignEditPage implements HasUnsavedChanges {
   protected readonly uploading = signal(false);
   protected readonly dragging = signal(false);
   protected readonly confirming = signal(false);
+  protected readonly deleting = signal(false);
+  /** A new campaign starts with the template picker until one is chosen or something is typed. */
+  private readonly started = signal(false);
+  protected readonly choosingTemplate = computed(() =>
+    !this.campaignId() && !this.campaign() && !this.started() && !this.locked() && JSON.stringify(this.form()) === JSON.stringify(EMPTY));
+  protected readonly testTo = signal('');
+  protected readonly myEmail = computed(() => this.session.user()?.email ?? '');
+  protected readonly testError = computed(() => {
+    const list = testAddresses(this.testTo());
+    if (list.length > MAX_TEST) return `Najwyżej ${MAX_TEST} adresy naraz.`;
+    const bad = list.find((a) => !EMAIL.test(a));
+    return bad ? `„${bad}” nie wygląda na adres e-mail.` : null;
+  });
+  protected readonly linking = signal(false);
+  protected readonly linkTarget = signal<string>('/');
+  protected linkText = '';
+  protected linkUrl = '';
+  private selection: [number, number] = [0, 0];
   protected readonly device = signal<'desktop' | 'phone'>('desktop');
   protected readonly when = signal<'now' | 'later'>('now');
   protected readonly schedule = signal({ date: toWarsaw(new Date(Date.now() + 86_400_000)).date, time: '09:00' });
@@ -455,14 +639,21 @@ export class CampaignEditPage implements HasUnsavedChanges {
     if (!(u.startsWith('/') && !u.startsWith('//')) && !u.toLowerCase().startsWith('https://')) return 'Adres musi zaczynać się od / albo https://';
     return this.form().buttonLabel.trim() ? null : 'Wpisz tekst przycisku albo wybierz „Bez przycisku”.';
   });
-  protected readonly valid = computed(() => !!this.form().subject.trim() && !!this.form().body.trim() && !this.urlError());
+  protected readonly linkError = computed(() => bodyLinkError(this.form().body));
+  protected readonly valid = computed(() =>
+    !!this.form().subject.trim() && !!this.form().body.trim() && !this.urlError() && !this.linkError() && !this.audienceError());
+  /** Spots of a template still to fill in: the campaign is not sent with them. */
+  protected readonly blanks = computed(() => {
+    const f = this.form();
+    return placeholders(f.subject, f.preheader, f.heading, f.body, f.buttonLabel);
+  });
   protected readonly canSend = computed(() =>
-    !!this.campaign() && !this.dirty() && !this.busy() && !!this.audience() && this.ctx.hasFeature('marketing.tools') && this.valid());
-  protected readonly preview = computed(() => paragraphs(this.form().body || 'Treść wiadomości…'));
-  protected readonly words = computed(() => this.form().body.split(/\s+/).filter((w) => /\p{L}|\d/u.test(w)).length);
+    !!this.campaign() && !this.dirty() && !this.busy() && !!this.audience() && !this.blanks() && this.ctx.hasFeature('marketing.tools') && this.valid());
+  protected readonly preview = computed(() => formatted(this.form().body || 'Treść wiadomości…'));
+  protected readonly words = computed(() => plain(this.form().body).split(/\s+/).filter((w) => /\p{L}|\d/u.test(w)).length);
   protected readonly inboxSnippet = computed(() => {
     const f = this.form();
-    return f.preheader.trim() || [f.heading, f.body].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 120) || 'zajawka wiadomości';
+    return f.preheader.trim() || plain([f.heading, f.body].filter(Boolean).join(' ')).replace(/\s+/g, ' ').slice(0, 120) || 'zajawka wiadomości';
   });
   protected readonly inboxTime = computed(() => {
     const c = this.campaign();
@@ -481,6 +672,7 @@ export class CampaignEditPage implements HasUnsavedChanges {
     })),
     { value: CUSTOM, label: 'Inny adres…', description: 'Strona sklepu albo adres https://' },
   ]);
+  protected readonly linkOptions = computed(() => this.targetOptions().filter((o) => o.value !== ''));
   protected readonly target = computed(() => {
     const url = this.form().buttonUrl.trim();
     if (this.customTarget()) return CUSTOM;
@@ -524,6 +716,15 @@ export class CampaignEditPage implements HasUnsavedChanges {
       const c = this.loaded.value();
       if (c) this.apply(c);
     });
+    // While the campaign goes out, progress and first clicks show up without reloading the page
+    effect((onCleanup) => {
+      const c = this.campaign();
+      if (c?.status !== 'SENDING') return;
+      const timer = setInterval(() => {
+        this.api.get(this.ctx.tenantId(), c.id).subscribe({ next: (fresh) => this.refresh(fresh), error: () => undefined });
+      }, 5000);
+      onCleanup(() => clearInterval(timer));
+    });
     effect(() => {
       const ids = this.form().productIds;
       untracked(() => ids.forEach((id) => this.loadProduct(id)));
@@ -534,8 +735,81 @@ export class CampaignEditPage implements HasUnsavedChanges {
     return this.dirty();
   }
 
-  protected set(key: Exclude<keyof Form, 'productIds'>, value: string): void {
+  protected set(key: 'subject' | 'preheader' | 'heading' | 'body' | 'buttonLabel' | 'buttonUrl', value: string): void {
     this.form.update((f) => ({ ...f, [key]: value }));
+  }
+
+  protected setAudience(value: string | null): void {
+    const audience = (value ?? 'ALL') as CampaignAudience;
+    this.form.update((f) => ({ ...f, audience, audienceCategoryId: audience === 'CATEGORY_BUYERS' ? f.audienceCategoryId : null }));
+  }
+
+  protected setAudienceCategory(value: string | null): void {
+    this.form.update((f) => ({ ...f, audienceCategoryId: value }));
+  }
+
+  protected useTemplate(t: CampaignTemplate): void {
+    this.started.set(true);
+    if (t.key === 'blank') return;
+    this.form.update((f) => ({ ...f, subject: t.subject, heading: t.heading, body: t.body, buttonLabel: t.buttonLabel, buttonUrl: t.buttonUrl }));
+    this.customTarget.set(false);
+    setTimeout(() => document.getElementById('c-subject')?.focus());
+  }
+
+  // ------------------------------------------------------------------------------------------------ formatting
+
+  /** Wraps the selection in **…**, or inserts a bold word to overwrite. */
+  protected bold(area: HTMLTextAreaElement): void {
+    if (this.locked()) return;
+    const { selectionStart: a, selectionEnd: b, value } = area;
+    const picked = value.slice(a, b);
+    // spaces around the selection stay outside the markers, or the bold would not apply
+    const lead = picked.trim() ? picked.match(/^\s*/)![0] : '';
+    const trail = picked.trim() ? picked.match(/\s*$/)![0] : '';
+    const text = picked.trim() || 'pogrubienie';
+    const start = a + lead.length + 2;
+    this.replace(area, a, b, `${lead}**${text}**${trail}`, start, start + text.length);
+  }
+
+  protected startLink(area: HTMLTextAreaElement): void {
+    if (this.locked()) return;
+    if (this.linking()) {
+      this.linking.set(false);
+      return;
+    }
+    this.selection = [area.selectionStart, area.selectionEnd];
+    this.linkText = area.value.slice(area.selectionStart, area.selectionEnd).replace(/\s+/g, ' ').trim();
+    this.linkUrl = '';
+    this.linkTarget.set('/produkty');
+    this.linking.set(true);
+    setTimeout(() => document.getElementById('l-text')?.focus());
+  }
+
+  protected insertLink(area: HTMLTextAreaElement): void {
+    const url = (this.linkTarget() === CUSTOM ? this.linkUrl : this.linkTarget()).trim();
+    const text = this.linkText.replace(/[[\]\n]/g, ' ').trim();
+    if (!text) {
+      this.toast.error('Wpisz tekst linku.');
+      return;
+    }
+    if (!validLink(url) || /[\s)]/.test(url)) {
+      this.toast.error('Adres musi zaczynać się od / albo https:// i nie może mieć spacji.');
+      return;
+    }
+    const [a, b] = this.selection;
+    const before = this.form().body.slice(0, a);
+    const md = `${before && !/\s$/.test(before) ? ' ' : ''}[${text}](${url})`;
+    this.replace(area, a, b, md, a + md.length, a + md.length);
+    this.linking.set(false);
+  }
+
+  private replace(area: HTMLTextAreaElement, a: number, b: number, insert: string, selA: number, selB: number): void {
+    const body = this.form().body;
+    this.set('body', body.slice(0, a) + insert + body.slice(b));
+    setTimeout(() => {
+      area.focus();
+      area.setSelectionRange(selA, selB);
+    });
   }
 
   protected setTarget(value: string): void {
@@ -620,7 +894,8 @@ export class CampaignEditPage implements HasUnsavedChanges {
     const f = this.form();
     const opt = (s: string) => s.trim() || null;
     return { subject: f.subject.trim(), preheader: opt(f.preheader), heading: opt(f.heading), body: f.body, buttonLabel: opt(f.buttonLabel),
-      buttonUrl: opt(f.buttonUrl), productIds: f.productIds, version: this.campaign()?.version ?? 0 };
+      buttonUrl: opt(f.buttonUrl), productIds: f.productIds, audience: f.audience,
+      audienceCategoryId: f.audience === 'CATEGORY_BUYERS' ? f.audienceCategoryId : null, version: this.campaign()?.version ?? 0 };
   }
 
   protected async save(): Promise<void> {
@@ -712,12 +987,60 @@ export class CampaignEditPage implements HasUnsavedChanges {
 
   // ------------------------------------------------------------------------------------------------ sending
 
-  protected async test(): Promise<void> {
+  /** A link in two parts: the page (`/produkty?…`) and the site it is on. */
+  protected linkParts(url: string): { page: string; site: string } {
+    try {
+      const u = new URL(url);
+      return { page: u.pathname + u.search + u.hash, site: u.host };
+    } catch {
+      return { page: url, site: '' };
+    }
+  }
+
+  protected percent(part: number, of: number): string {
+    return of ? `${new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 }).format((100 * part) / of)}%` : '';
+  }
+
+  protected async duplicate(): Promise<void> {
+    const c = this.campaign();
+    if (!c) return;
+    if (this.dirty() && !confirm('Kopia powstanie z ostatnio zapisanej wersji — niezapisane zmiany nie trafią do kopii. Kontynuować?')) return;
+    this.busy.set(true);
+    try {
+      const copy = await firstValueFrom(this.api.duplicate(this.ctx.tenantId(), c.id));
+      this.toast.success('Utworzono kopię kampanii.');
+      this.saved.set(this.form());
+      await this.router.navigate(['/sklep', this.ctx.tenantId(), 'newsletter', 'kampanie', copy.id]);
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async remove(): Promise<void> {
     const c = this.campaign();
     if (!c) return;
     this.busy.set(true);
     try {
-      const r = await firstValueFrom(this.api.sendTest(this.ctx.tenantId(), c.id));
+      await firstValueFrom(this.api.delete(this.ctx.tenantId(), c.id));
+      this.saved.set(this.form());
+      this.deleting.set(false);
+      this.toast.success('Usunięto kampanię.');
+      await this.router.navigate(this.listLink());
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async test(): Promise<void> {
+    const c = this.campaign();
+    if (!c || this.testError() || this.dirty() || this.busy()) return;
+    this.busy.set(true);
+    try {
+      const r = await firstValueFrom(this.api.sendTest(this.ctx.tenantId(), c.id, testAddresses(this.testTo())));
       this.toast.success(`Wysłano test na ${r.sentTo}.`);
     } catch (e) {
       this.toast.error(ApiError.from(e).message);

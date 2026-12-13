@@ -40,8 +40,10 @@ class NewsletterController {
     private final Newsletter newsletter;
     private final StorefrontTenants storefront;
     private final RateLimiter rateLimiter;
+    private final pl.shopivo.newsletter.Campaigns campaigns;
 
-    NewsletterController(Newsletter newsletter, StorefrontTenants storefront, RateLimiter rateLimiter) {
+    NewsletterController(Newsletter newsletter, StorefrontTenants storefront, RateLimiter rateLimiter, pl.shopivo.newsletter.Campaigns campaigns) {
+        this.campaigns = campaigns;
         this.newsletter = newsletter;
         this.storefront = storefront;
         this.rateLimiter = rateLimiter;
@@ -92,6 +94,19 @@ class NewsletterController {
         rateLimiter.consume("nl-unsub:" + request.getRemoteAddr(), 30, Duration.ofMinutes(10));
         if (token.indexOf('.') > 0) TenantContext.runInTenant(tenant, () -> newsletter.unsubscribe(token));
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    /**
+     * A link in a sent campaign: counts the click and redirects. Links that were not signed by us lead to the store's
+     * home page, so this is not an open redirect.
+     */
+    @GetMapping("/api/v1/storefront/newsletter/click")
+    ResponseEntity<Void> click(HttpServletRequest request, @RequestParam("c") UUID campaign, @RequestParam("s") UUID subscriber,
+            @RequestParam("u") String target, @RequestParam("k") String signature) {
+        UUID tenant = storefront.resolve(request);
+        rateLimiter.consume("nl-click:" + request.getRemoteAddr(), 120, Duration.ofMinutes(10));
+        String to = campaigns.click(tenant, campaign, subscriber, target, signature).orElse("/");
+        return ResponseEntity.status(HttpStatus.FOUND).location(java.net.URI.create(to)).cacheControl(CacheControl.noStore()).build();
     }
 
     private UUID guard(HttpServletRequest request) {

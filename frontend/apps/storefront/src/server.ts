@@ -62,6 +62,11 @@ async function proxy(req: express.Request, res: express.Response, next: express.
     // Google sign-in redirects: only to Google's sign-in page or back into this store
     const location = upstream.headers.get('location');
     if (google && location && (location.startsWith('https://accounts.google.com/') || /^\/(?!\/)/.test(location))) res.setHeader('location', location);
+    // Tracked links in newsletter e-mails: the API checked the link's signature, so its target (the store's own address —
+    // http only on a local machine — a store page or an https address) goes on
+    if (path.startsWith('/api/v1/storefront/newsletter/click') && location && (/^https?:\/\//.test(location) || /^\/(?!\/)/.test(location))) {
+      res.setHeader('location', location);
+    }
     res.send(Buffer.from(await upstream.arrayBuffer()));
   } catch (error) {
     next(error);

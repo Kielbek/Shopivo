@@ -45,6 +45,9 @@ class CampaignsController {
     record ImageAlt(String alt) {
     }
 
+    record TestRequest(List<String> to) {
+    }
+
     @GetMapping
     @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
     Overview list(@PathVariable UUID tenantId) {
@@ -54,7 +57,23 @@ class CampaignsController {
     @GetMapping("/{id}")
     @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
     Campaigns.Campaign get(@PathVariable UUID tenantId, @PathVariable UUID id) {
-        return campaigns.get(id);
+        return campaigns.details(id);
+    }
+
+    /** How many confirmed subscribers the chosen group has now. */
+    @GetMapping("/audience")
+    @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
+    Map<String, Long> audience(@PathVariable UUID tenantId, @org.springframework.web.bind.annotation.RequestParam(defaultValue = "ALL") Campaigns.Audience type,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) UUID categoryId) {
+        if (type == Campaigns.Audience.CATEGORY_BUYERS && categoryId == null) return Map.of("count", 0L);
+        return Map.of("count", campaigns.audience(type, categoryId));
+    }
+
+    @PostMapping("/{id}/duplicate")
+    @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
+    @ResponseStatus(HttpStatus.CREATED)
+    Campaigns.Campaign duplicate(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return campaigns.duplicate(id, SecurityUtils.requireUser().id());
     }
 
     @PostMapping
@@ -77,13 +96,14 @@ class CampaignsController {
         campaigns.delete(id);
     }
 
-    /** Sends the campaign to the signed-in merchant's own address. */
+    /** Sends a test to the given addresses (up to 3), or to the signed-in merchant's own address when none are given. */
     @PostMapping("/{id}/test")
     @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
-    Map<String, String> test(@PathVariable UUID tenantId, @PathVariable UUID id) {
-        String to = SecurityUtils.requireUser().email();
-        campaigns.sendTest(id, to);
-        return Map.of("sentTo", to);
+    Map<String, String> test(@PathVariable UUID tenantId, @PathVariable UUID id,
+            @RequestBody(required = false) TestRequest request) {
+        List<String> to = request == null || request.to() == null || request.to().isEmpty()
+                ? List.of(SecurityUtils.requireUser().email()) : request.to();
+        return Map.of("sentTo", String.join(", ", campaigns.sendTest(id, to)));
     }
 
     @PostMapping("/{id}/send")

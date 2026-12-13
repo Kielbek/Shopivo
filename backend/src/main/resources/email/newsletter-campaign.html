@@ -13,7 +13,7 @@
     <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
   </th:block>
   <th:block th:each="paragraph : ${paragraphs}">
-    <p style="margin:0 0 14px 0;"><th:block th:each="line, s : ${paragraph}"><th:block th:text="${line}">Treść</th:block><br th:unless="${s.last}" /></th:block></p>
+    <p style="margin:0 0 14px 0;"><th:block th:each="line, s : ${paragraph}"><th:block th:each="seg : ${line}"><a th:if="${seg.href != null}" th:href="${seg.href}" th:text="${seg.text}" target="_blank" style="color:#2E59AE;text-decoration:underline;">link</a><strong th:if="${seg.href == null and seg.bold}" th:text="${seg.text}" style="font-weight:700;">tekst</strong><th:block th:if="${seg.href == null and !seg.bold}" th:text="${seg.text}">tekst</th:block></th:block><br th:unless="${s.last}" /></th:block></p>
   </th:block>
   <table th:if="${items != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;border-collapse:collapse;font-size:14px;">
     <tr th:each="item : ${items}">

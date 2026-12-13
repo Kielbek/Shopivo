@@ -33,6 +33,28 @@ export class NewsletterApi {
 
 export type CampaignStatus = 'DRAFT' | 'SCHEDULED' | 'SENDING' | 'SENT' | 'CANCELED';
 
+/** Who gets the campaign: every confirmed subscriber, or those who have (not) ordered, or bought from one category. */
+export type CampaignAudience = 'ALL' | 'CUSTOMERS' | 'NON_CUSTOMERS' | 'CATEGORY_BUYERS';
+
+export interface CampaignLinkStat {
+  /** Address without the newsletter UTM tags. */
+  url: string;
+  clickers: number;
+  clicks: number;
+}
+
+/**
+ * What a sent campaign brought: people who clicked a link, all clicks, and orders placed with a clicking address within
+ * seven days of their first click. {@code links} is only filled for a single campaign.
+ */
+export interface CampaignStats {
+  clickers: number;
+  clicks: number;
+  orders: number;
+  revenueMinor: number;
+  links: CampaignLinkStat[];
+}
+
 export interface CampaignImage {
   id: string;
   alt: string | null;
@@ -50,6 +72,8 @@ export interface Campaign {
   image: CampaignImage | null;
   productIds: string[];
   scheduledAt: string | null;
+  audience: CampaignAudience;
+  audienceCategoryId: string | null;
   status: CampaignStatus;
   recipientsCount: number;
   sentCount: number;
@@ -58,6 +82,7 @@ export interface Campaign {
   updatedAt: string;
   sendingAt: string | null;
   sentAt: string | null;
+  stats: CampaignStats | null;
   version: number;
 }
 
@@ -69,6 +94,8 @@ export interface CampaignInput {
   buttonLabel: string | null;
   buttonUrl: string | null;
   productIds: string[];
+  audience: CampaignAudience;
+  audienceCategoryId: string | null;
   version: number;
 }
 
@@ -108,8 +135,21 @@ export class CampaignsApi {
     return this.http.delete<void>(`${this.base(t)}/${encodeURIComponent(id)}`);
   }
 
-  sendTest(t: string, id: string): Observable<{ sentTo: string }> {
-    return this.http.post<{ sentTo: string }>(`${this.base(t)}/${encodeURIComponent(id)}/test`, {});
+  /** Confirmed subscribers in the group right now. */
+  audienceCount(t: string, type: CampaignAudience, categoryId: string | null): Observable<{ count: number }> {
+    let params = new HttpParams().set('type', type);
+    if (categoryId) params = params.set('categoryId', categoryId);
+    return this.http.get<{ count: number }>(`${this.base(t)}/audience`, { params });
+  }
+
+  /** A new draft with the same content, recipients, products and photo. */
+  duplicate(t: string, id: string): Observable<Campaign> {
+    return this.http.post<Campaign>(`${this.base(t)}/${encodeURIComponent(id)}/duplicate`, {});
+  }
+
+  /** A test to up to three addresses; without any, to the signed-in user. */
+  sendTest(t: string, id: string, to: string[] = []): Observable<{ sentTo: string }> {
+    return this.http.post<{ sentTo: string }>(`${this.base(t)}/${encodeURIComponent(id)}/test`, to.length ? { to } : {});
   }
 
   send(t: string, id: string, version: number): Observable<Campaign> {

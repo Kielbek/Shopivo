@@ -124,7 +124,7 @@ class CampaignsIT extends IntegrationTest {
         assertThat(emails.count(pending, "Nowa kolekcja jesienna")).isZero();
 
         EmailMessage toAnna = emails.awaitEmail(anna, "Nowa kolekcja jesienna");
-        assertThat(toAnna.htmlBody()).contains("Jesień w sklepie", "Zajrzyj do nas.", "https://" + host + "/kolekcje/jesien", "Wypisz się");
+        assertThat(toAnna.htmlBody()).contains("Jesień w sklepie", "Zajrzyj do nas.", "https://" + host + "/api/v1/storefront/newsletter/click?c=", "Wypisz się");
         assertThat(toAnna.headers()).containsEntry("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
         assertThat(toAnna.headers().get("List-Unsubscribe")).contains("/api/v1/storefront/newsletter/unsubscribe-one-click?t=");
 
@@ -221,7 +221,131 @@ class CampaignsIT extends IntegrationTest {
         assertThat(owner.get(base(t) + "/newsletter/campaigns/" + id).json().get("status").asString()).isEqualTo("SENT");
 
         String html = emails.awaitEmail(anna, "Wazony na wiosnę").htmlBody();
-        assertThat(html).contains("Wazon lniany", "129,90", "https://" + host + "/produkt/", "Wazony na stole", "/api/v1/media/" + t);
+        assertThat(html).contains("Wazon lniany", "129,90", "https://" + host + "/api/v1/storefront/newsletter/click?c=", "Wazony na stole", "/api/v1/media/" + t);
         assertThat(html).doesNotContain("Szkic");
+    }
+
+    private Map<String, Object> panelOrder(String email, String shippingId) {
+        Map<String, Object> c = new HashMap<>();
+        c.put("email", email);
+        c.put("phone", "+48 600 100 200");
+        c.put("firstName", "Anna");
+        c.put("lastName", "Klientka");
+        c.put("shippingAddress", Map.of("name", "Anna Klientka", "line1", "ul. Piotrkowska 1", "postalCode", "90-001", "city", "Łódź", "countryCode", "PL"));
+        c.put("shippingMethodId", shippingId);
+        c.put("paymentMethod", "COD");
+        c.put("termsAccepted", true);
+        c.put("marketingConsent", false);
+        return c;
+    }
+
+    private static final Pattern CLICK = Pattern.compile("href=\"(https://[^\"]+/api/v1/storefront/newsletter/click\\?[^\"]+)\"");
+
+    @Test
+    void audienceGroupsFormattingClicksRevenueTestsAndCopies() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("wyniki"));
+        String slug = uniqueSlug("wyniki");
+        String host = slug + ".shopivo.test";
+        String t = createStore(owner, "Sklep Wyników", slug);
+        String ceramics = owner.post(base(t) + "/categories", Map.of("name", "Ceramika", "visible", true, "version", 0)).json().get("id").asString();
+        String mugs = owner.post(base(t) + "/categories", Map.of("name", "Kubki", "parentId", ceramics, "visible", true, "version", 0))
+                .json().get("id").asString();
+        String other = owner.post(base(t) + "/categories", Map.of("name", "Tekstylia", "visible", true, "version", 0)).json().get("id").asString();
+        Map<String, Object> v = new HashMap<>(Map.of("optionValues", Map.of(), "sku", "W-1", "priceMinor", 5000, "trackInventory", false,
+                "allowBackorder", false, "initialStock", 0));
+        Map<String, Object> product = new HashMap<>(Map.of("name", "Kubek", "status", "ACTIVE", "variants", List.of(v), "version", 0));
+        product.put("categoryIds", List.of(mugs));
+        String variant = owner.post(base(t) + "/products", product).json().get("variants").get(0).get("id").asString();
+        String shipping = owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0))
+                .json().get("id").asString();
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0, "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+
+        String anna = uniqueEmail("anna-wyniki");
+        String jan = uniqueEmail("jan-wyniki");
+        subscribe(host, anna);
+        subscribe(host, jan);
+        // Anna has bought a mug before (a subcategory of Ceramika)
+        var first = owner.post(base(t) + "/orders", Map.of("lines", List.of(Map.of("variantId", variant, "quantity", 1)), "customer", panelOrder(anna, shipping)));
+        assertThat(first.status()).as(first.body()).isEqualTo(201);
+
+        String camp = base(t) + "/newsletter/campaigns";
+        assertThat(owner.get(camp + "/audience").json().get("count").asLong()).isEqualTo(2);
+        assertThat(owner.get(camp + "/audience?type=CUSTOMERS").json().get("count").asLong()).isEqualTo(1);
+        assertThat(owner.get(camp + "/audience?type=NON_CUSTOMERS").json().get("count").asLong()).isEqualTo(1);
+        assertThat(owner.get(camp + "/audience?type=CATEGORY_BUYERS&categoryId=" + ceramics).json().get("count").asLong()).isEqualTo(1);
+        assertThat(owner.get(camp + "/audience?type=CATEGORY_BUYERS&categoryId=" + other).json().get("count").asLong()).isZero();
+
+        Map<String, Object> draft = new HashMap<>(Map.of("subject", "Dziękujemy za zakupy", "body", "**Nowość** w sklepie. Zobacz [zły link](javascript:alert(1)).",
+                "buttonLabel", "Do sklepu", "buttonUrl", "/produkty", "audience", "CUSTOMERS", "version", 0));
+        assertThat(owner.post(camp, draft).code()).isEqualTo("INVALID_LINK");
+        draft.put("body", "**Nowość** w sklepie. Przeczytaj [poradnik](/produkty?promocje=tak).");
+        draft.put("audience", "CATEGORY_BUYERS");
+        assertThat(owner.post(camp, draft).code()).isEqualTo("INVALID_AUDIENCE");
+        draft.put("audience", "CUSTOMERS");
+        var created = owner.post(camp, draft);
+        assertThat(created.status()).as(created.body()).isEqualTo(201);
+        String id = created.json().get("id").asString();
+        assertThat(created.json().get("audience").asString()).isEqualTo("CUSTOMERS");
+        owner.upload(camp + "/" + id + "/image", pl.shopivo.storefront.StorefrontIT.png(1200, 600), "foto.png", "image/png");
+
+        // Tests to other addresses: direct links with UTM tags, at most 3 at once
+        String partner = uniqueEmail("wspolnik");
+        String second = uniqueEmail("drugi");
+        var tested = owner.post(camp + "/" + id + "/test", Map.of("to", List.of(partner, second)));
+        assertThat(tested.status()).as(tested.body()).isEqualTo(200);
+        String testHtml = emails.awaitEmail(partner, "Dziękujemy za zakupy").htmlBody();
+        assertThat(emails.awaitEmail(second, "Dziękujemy za zakupy").subject()).startsWith("[TEST]");
+        assertThat(testHtml).contains("<strong", "Nowość", "https://" + host + "/produkty?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=dziekujemy-za-zakupy")
+                .doesNotContain("/newsletter/click");
+        assertThat(owner.post(camp + "/" + id + "/test", Map.of("to", List.of("a@x.pl", "b@x.pl", "c@x.pl", "d@x.pl"))).code()).isEqualTo("TOO_MANY_ADDRESSES");
+        assertThat(owner.post(camp + "/" + id + "/test", Map.of("to", List.of("to-nie-adres"))).code()).isEqualTo("INVALID_EMAIL");
+
+        long version = owner.get(camp + "/" + id).json().get("version").asLong();
+        var sent = owner.post(camp + "/" + id + "/send", Map.of("version", version));
+        assertThat(sent.json().get("recipientsCount").asInt()).isEqualTo(1); // only Anna ordered
+        while (campaigns.sendDue(50) > 0) {
+            // drains pending deliveries
+        }
+        assertThat(emails.count(jan, "Dziękujemy za zakupy")).isZero();
+        String html = emails.awaitEmail(anna, "Dziękujemy za zakupy").htmlBody();
+        Matcher m = CLICK.matcher(html);
+        List<String> links = new java.util.ArrayList<>();
+        while (m.find()) links.add(m.group(1).replace("&amp;", "&"));
+        assertThat(links).hasSize(2); // the link in the text and the button
+
+        // Clicking redirects to the store with UTM tags and is counted (twice the same link = one person, two clicks)
+        String button = links.get(1);
+        String path = button.substring(button.indexOf("/api/"));
+        for (int i = 0; i < 2; i++) {
+            var res = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).header("Host", host)).andReturn().getResponse();
+            assertThat(res.getStatus()).isEqualTo(302);
+            assertThat(res.getHeader("Location")).isEqualTo("https://" + host + "/produkty?utm_source=newsletter&utm_medium=email&utm_campaign=dziekujemy-za-zakupy");
+        }
+        // An altered target leads to the home page, not anywhere else
+        String forged = path.replaceAll("u=[^&]+", "u=" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("https://zlo.example".getBytes()));
+        var res = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(forged).header("Host", host)).andReturn().getResponse();
+        assertThat(res.getHeader("Location")).isEqualTo("/");
+
+        // Anna orders after the click: attributed to the campaign (the order from before is not)
+        var after = owner.post(base(t) + "/orders", Map.of("lines", List.of(Map.of("variantId", variant, "quantity", 2)), "customer", panelOrder(anna, shipping)));
+        long total = after.json().get("totalMinor").asLong();
+        var details = owner.get(camp + "/" + id).json().get("stats");
+        assertThat(details.get("clickers").asInt()).isEqualTo(1);
+        assertThat(details.get("clicks").asInt()).isEqualTo(2);
+        assertThat(details.get("orders").asInt()).isEqualTo(1);
+        assertThat(details.get("revenueMinor").asLong()).isEqualTo(total);
+        assertThat(details.get("links").get(0).get("url").asString()).isEqualTo("https://" + host + "/produkty");
+        var listed = owner.get(camp).json().get("campaigns").get(0);
+        assertThat(listed.get("stats").get("orders").asInt()).isEqualTo(1);
+
+        // Copy: a new draft with the same content, recipients and photo
+        var copy = owner.post(camp + "/" + id + "/duplicate", Map.of());
+        assertThat(copy.status()).as(copy.body()).isEqualTo(201);
+        assertThat(copy.json().get("subject").asString()).isEqualTo("Kopia: Dziękujemy za zakupy");
+        assertThat(copy.json().get("status").asString()).isEqualTo("DRAFT");
+        assertThat(copy.json().get("audience").asString()).isEqualTo("CUSTOMERS");
+        assertThat(copy.json().get("image").isNull()).isFalse();
+        assertThat(owner.delete(camp + "/" + copy.json().get("id").asString()).status()).isEqualTo(204);
     }
 }

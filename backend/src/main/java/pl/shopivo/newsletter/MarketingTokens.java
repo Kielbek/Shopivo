@@ -55,6 +55,16 @@ public class MarketingTokens {
         }
     }
 
+    /** Signature of a tracked link in a campaign e-mail, so the click endpoint only ever redirects to links we wrote. */
+    public String signLink(UUID tenantId, UUID campaignId, UUID subscriberId, String url) {
+        return sign("click|" + tenantId + "|" + campaignId + "|" + subscriberId + "|" + url).substring(0, 22);
+    }
+
+    public boolean linkValid(UUID tenantId, UUID campaignId, UUID subscriberId, String url, String signature) {
+        return signature != null && MessageDigest.isEqual(signLink(tenantId, campaignId, subscriberId, url).getBytes(StandardCharsets.US_ASCII),
+                signature.getBytes(StandardCharsets.US_ASCII));
+    }
+
     private String sign(String payload) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
