@@ -20,7 +20,7 @@ shopivo:
       # 32 zero-bytes key, base64 — DEV ONLY
       keys: "1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
   public-api-url: http://localhost:8080
-  # Storefront dev server (npm run start:storefront) serves every store on <slug>.shopivo.localhost:4000.
+  # Storefront SSR server (README: ng build storefront + node dist/storefront/server/server.mjs) serves every store on <slug>.shopivo.localhost:4000.
   storefront-url-template: "http://{host}:4000"
   shipping:
     # Simulated carrier for local development and tests only (refused in production profiles).
