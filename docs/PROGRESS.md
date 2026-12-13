@@ -22,6 +22,29 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.5.0: jeden, spokojny styl pól we wszystkich formularzach (2026-12-13)
+
+- **Problem:** użytkownik ocenił formularze jako „AI slop”. Było kilka różnych stylów pól: białe z ramką, szare, pigułki. W formularzu kontaktowym tytuł się powtarzał, a dopiski „(opcjonalnie)” były rozjechane.
+- **Pola:** wszystkie mają teraz styl z podglądu Studio 7.0:
+  - miękkie tło bez ramki, zaokrąglenie 10 px, wysokość 48 px;
+  - po kliknięciu białe tło z delikatną obwódką;
+  - błędne pole z czerwoną ramką;
+  - listy rozwijane z własną strzałką;
+  - etykiety 13 px/500, a dopiski „(opcjonalnie)” w tej samej linii;
+  - na telefonie tekst 16 px, żeby iOS nie powiększał strony.
+- **Gdzie:** logowanie i rejestracja, konto, zamówienie (w kremowych kartach pola są białe), kontakt, opinie.
+- **Formularz kontaktowy** przepisany na klasy szablonu, bez klas narzędziowych:
+  - nagłówek „Formularz kontaktowy”;
+  - siatka 2 kolumn (na telefonie 1);
+  - podpowiedź w polu wiadomości;
+  - zgoda jako zwykła linia z checkboxem;
+  - przycisk na całą szerokość;
+  - po wysłaniu komunikat w delikatnym kafelku.
+- **Strona Kontakt:** baner nie jest już za wysoki (zdjęcie 300–480 px).
+- **Testy:**
+  - `ng test storefront`: 60/60;
+  - zrzuty kontaktu, logowania, rejestracji i zamówienia przy 1440 i 390 px: bez przewijania w poziomie i bez błędów JS.
+
 ## Velmira 3.4.1: nagłówek przywrócony do wyglądu sprzed 3.4.0 (2026-12-13)
 
 - Na prośbę użytkownika nagłówek wygląda jak wcześniej:
