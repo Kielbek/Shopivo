@@ -92,7 +92,7 @@ export const routes: Routes = [
       { path: 'blog/:id', canDeactivate: [unsavedChangesGuard], title: 'Edycja wpisu', loadComponent: () => import('./features/content/post-edit.page').then((m) => m.PostEditPage) },
       { path: 'tresci/nowa', canDeactivate: [unsavedChangesGuard], title: 'Nowa strona', loadComponent: () => import('./features/content/content-edit.page').then((m) => m.ContentEditPage) },
       { path: 'tresci/:id', canDeactivate: [unsavedChangesGuard], title: 'Edycja strony', loadComponent: () => import('./features/content/content-edit.page').then((m) => m.ContentEditPage) },
-      { path: 'wyglad', title: 'Wygląd sklepu', loadComponent: () => import('./features/storefront/appearance.page').then((m) => m.AppearancePage) },
+      { path: 'wyglad', pathMatch: 'full', redirectTo: 'wyglad/szablony' },
       { path: 'wyglad/szablony', title: 'Szablony sklepu', loadComponent: () => import('./features/storefront/theme-gallery.page').then((m) => m.ThemeGalleryPage) },
       { path: 'wyglad/szablony/:code', title: 'Szablon sklepu', loadComponent: () => import('./features/storefront/theme-details.page').then((m) => m.ThemeDetailsPage) },
       { path: 'subskrypcja', title: 'Subskrypcja', loadComponent: () => import('./features/store/subscription.page').then((m) => m.SubscriptionPage) },

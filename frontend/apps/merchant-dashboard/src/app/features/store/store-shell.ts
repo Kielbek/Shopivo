@@ -53,10 +53,7 @@ export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
   {
     title: 'Sklep internetowy',
     items: [
-      { label: 'Wygląd sklepu', icon: 'appearance', path: 'wyglad', permission: 'STORE_READ', children: [
-        { label: 'Mój szablon', icon: 'appearance', path: 'wyglad', exact: true, permission: 'STORE_READ' },
-        { label: 'Szablony', icon: 'grid', path: 'wyglad/szablony', permission: 'STORE_READ' },
-      ] },
+      { label: 'Wygląd sklepu', icon: 'appearance', path: 'wyglad/szablony', permission: 'STORE_READ' },
       { label: 'Strony i blog', icon: 'pages', path: 'tresci', permission: 'STORE_READ', children: [
         { label: 'Strony', icon: 'pages', path: 'tresci', permission: 'STORE_READ' },
         { label: 'Blog', icon: 'pen', path: 'blog', permission: 'STORE_READ' },

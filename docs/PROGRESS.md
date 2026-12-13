@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Wygląd sklepu: jedna strona „Szablony” zamiast „Mój szablon” + „Szablony” (2026-12-13)
+
+- W menu „Wygląd sklepu” nie ma już podmenu. Pozycja prowadzi wprost do `wyglad/szablony`, a stary adres `wyglad` przekierowuje tam samo. Usunięty `appearance.page.ts`. Funkcja `contrast` przeniesiona do `theme-meta.ts`.
+- Karta „Twój szablon” na stronie Szablony przejęła rolę „Mojego szablonu”:
+  - prawdziwy stan publikacji (także zmian w dokumencie szablonu, nie tylko wyboru szablonu);
+  - data ostatniej publikacji;
+  - przycisk „Opublikuj zmiany”, gdy jest szkic.
+- Lista „Do zrobienia” na Przeglądzie i powrót z edytora szablonu prowadzą od razu do Szablonów.
+- Testy: panel 145/145, build OK.
+
 ## Edytor szablonu: tryb telefonu, podpisane akcje sekcji, miniatury zdjęć szablonu (2026-12-13)
 - **Telefon i mały tablet (< 1024 px):** wcześniej trzy kolumny ściśnięte do nieczytelności. Teraz jeden widok naraz z przełącznikiem na dole: „Sekcje / Podgląd / Ustawienia” (kropka przy „Ustawienia”, gdy coś jest zaznaczone). Wybór sekcji lub kolorów z listy od razu otwiera „Ustawienia”. Na wąskim ekranie podgląd startuje w szerokości telefonu (390 px, 94%) zamiast komputera (ok. 30%).
 - Pasek akcji zaznaczonej sekcji: pod ikonami krótkie podpisy (Wyżej, Niżej, Powiel, Ukryj/Pokaż, Usuń); pełne nazwy zostają w `title`/`aria-label`.

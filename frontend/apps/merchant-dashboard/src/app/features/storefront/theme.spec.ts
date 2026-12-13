@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INDUSTRIES } from '../catalog/industries';
-import { contrast } from './appearance.page';
-import { THEME_META, onColor, radiusOf } from './theme-meta';
+import { THEME_META, contrast, onColor, radiusOf } from './theme-meta';
 
 describe('theme helpers', () => {
   it('computes WCAG contrast', () => {

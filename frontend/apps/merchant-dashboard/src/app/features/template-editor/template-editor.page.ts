@@ -1187,6 +1187,6 @@ export class TemplateEditorPage {
   protected async exit(): Promise<void> {
     clearTimeout(this.saveTimer);
     if (this.status() === 'pending') await this.save();
-    await this.router.navigate(['/sklep', this.ctx.tenantId(), 'wyglad']);
+    await this.router.navigate(['/sklep', this.ctx.tenantId(), 'wyglad', 'szablony']);
   }
 }

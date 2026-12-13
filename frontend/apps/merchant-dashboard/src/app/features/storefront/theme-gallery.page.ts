@@ -3,11 +3,10 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, StorefrontAdminApi } from '@shopivo/api-client';
 import { StoreIndustry, ThemePreset } from '@shopivo/shared-models';
-import { AlertComponent, BadgeComponent, ButtonComponent, LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService, icons, rxResource } from '@shopivo/shared-ui';
+import { AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { INDUSTRIES, industryLabels, industryOf, storeIndustries } from '../catalog/industries';
 import { StoreContext } from '../store/store-context';
-import { SectionTabsComponent } from '../store/section-tabs';
 import { STYLE_LABELS, THEME_META, ThemeStyle, metaOf, templatePreview } from './theme-meta';
 import { storesLabel } from './theme-choice';
 import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
@@ -18,14 +17,13 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
  */
 @Component({
   selector: 'sv-theme-gallery-page',
-  imports: [PageHeaderComponent, SectionTabsComponent, RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, LoadingComponent, SelectComponent, ThemeSwitchDialogComponent],
+  imports: [PageHeaderComponent, DatePipe, RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, LoadingComponent, SelectComponent, ThemeSwitchDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header [title]="chosen() ? 'Wygląd sklepu' : 'Wybierz szablon sklepu'"
       description="Gotowe wyglądy sklepu — kolory, kroje pisma i układ stron. Każdy dopasujesz w edytorze, a klienci zobaczą zmiany dopiero po opublikowaniu.">
       <p class="inline-flex items-center gap-1.5 text-[13px] text-ink-soft"><svg [lucideIcon]="icons.check" [size]="14" class="text-success-ink" />Wszystkie szablony są bezpłatne</p>
     </sv-page-header>
-    @if (chosen()) {<sv-section-tabs section="wyglad" />}
 
     @if (data.isLoading() && !data.hasValue()) {
       <sv-loading class="mt-6" variant="cards" [rows]="6" />
@@ -44,14 +42,18 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
               <p class="text-[12px] font-medium uppercase tracking-wide text-ink-muted">Twój szablon</p>
               <h2 id="cur-name" class="mt-0.5 text-[18px] font-semibold text-ink">{{ cur.name }}</h2>
               <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-soft">
-                <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full" [style.background]="state()!.unpublishedChanges ? '#d97706' : state()!.publishedAt ? '#16a34a' : '#a3a3a3'"></span>
-                  {{ state()!.unpublishedChanges ? 'Nieopublikowane zmiany' : state()!.publishedAt ? 'Opublikowany' : 'Jeszcze nie opublikowany' }}</span>
+                <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full" [style.background]="draftChanges() ? '#d97706' : publishedAt() ? '#16a34a' : '#a3a3a3'"></span>
+                  {{ draftChanges() ? 'Nieopublikowane zmiany' : publishedAt() ? 'Opublikowany' : 'Jeszcze nie opublikowany' }}</span>
+                @if (publishedAt(); as at) {<span class="text-ink-muted" aria-hidden="true">·</span><span class="text-ink-muted">ostatnia publikacja <time [attr.datetime]="at" [title]="at | svDate">{{ at | svDate:'relative' }}</time></span>}
                 <span class="text-ink-muted" aria-hidden="true">·</span>
                 <span>{{ styleLabels[metaFor(cur.code).style] }}</span>
               </p>
             </div>
             <div class="flex flex-wrap gap-2 sm:justify-end">
               <a sv-button variant="secondary" [routerLink]="[cur.code]"><svg [lucideIcon]="icons.eye" />Podgląd</a>
+              @if (canWrite && draftChanges()) {
+                <button sv-button variant="secondary" [loading]="publishing()" (click)="publish()">Opublikuj zmiany</button>
+              }
               @if (canWrite) {
                 <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'edytor-wygladu']"><svg [lucideIcon]="icons.pencil" />Dostosuj</a>
               }
@@ -169,6 +171,26 @@ export class ThemeGalleryPage {
   protected readonly chosen = computed(() => (this.data.hasValue() ? this.data.value().state.version >= 0 : false));
 
   protected readonly state = computed(() => (this.data.hasValue() ? this.data.value().state : null));
+  /** The template document (sections, colours) — its own draft counts as unpublished changes too. */
+  protected readonly tpl = rxResource({ params: () => (this.chosen() ? this.ctx.tenantId() : undefined), stream: ({ params }) => this.api.template(params) });
+  protected readonly draftChanges = computed(() => !!(this.tpl.value()?.state.unpublishedChanges ?? this.state()?.unpublishedChanges));
+  protected readonly publishedAt = computed(() => this.tpl.value()?.state.publishedAt ?? this.state()?.publishedAt ?? null);
+  protected readonly publishing = signal(false);
+
+  protected async publish(): Promise<void> {
+    this.publishing.set(true);
+    try {
+      // The template document goes live together with the template choice
+      await firstValueFrom(this.api.publishTemplate(this.ctx.tenantId()));
+      this.tpl.reload();
+      this.data.reload();
+      this.toast.success('Opublikowano — klienci widzą nowy wygląd.');
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.publishing.set(false);
+    }
+  }
   /** The store's template, shown above the gallery instead of in it. */
   protected readonly current = computed(() => (this.chosen() ? this.data.value()!.presets.find((p) => p.code === this.state()!.draft.code) ?? null : null));
   protected readonly industryOptions = computed<SelectOption[]>(() => [{ value: '', label: 'Wszystkie branże' },

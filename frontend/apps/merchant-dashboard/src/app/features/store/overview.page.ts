@@ -512,7 +512,7 @@ export class OverviewPage {
         link: [...base, 'tresci'], done: required.length > 0 && required.every((l) => l.entry?.status === 'PUBLISHED' && !l.missing.length) },
       { id: 'theme', icon: 'appearance', title: 'Wybierz wygląd sklepu', action: 'Wybierz szablon',
         text: 'Darmowe szablony do wyboru; baner, sekcje strony głównej i kolory zmienisz w edytorze z podglądem na żywo.',
-        link: [...base, 'wyglad'], done: !!theme && theme.state.version >= 0 },
+        link: [...base, 'wyglad', 'szablony'], done: !!theme && theme.state.version >= 0 },
       { id: 'mfa', icon: 'shieldCheck', title: 'Zabezpiecz konto weryfikacją dwuetapową', action: 'Włącz 2FA',
         text: 'Kod z aplikacji przy logowaniu chroni sklep, nawet gdy ktoś pozna Twoje hasło.',
         link: '/konto', done: !!this.session.user()?.mfaEnabled },
