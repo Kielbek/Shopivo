@@ -1,5 +1,5 @@
 import { formatDate, rxResource } from '@shopivo/shared-ui';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -112,7 +112,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
       <div class="flex flex-1 gap-3 p-3"><span class="sv-shimmer w-72 rounded-[12px]"></span><span class="sv-shimmer flex-1 rounded-[12px]"></span></div>
     } @else {
       @if (conflict()) {<div class="border-b border-line bg-card px-4 py-2"><sv-alert tone="warning">Wygląd sklepu zmieniono w innym oknie. <button type="button" class="font-semibold underline" (click)="reload()">Wczytaj najnowszą wersję</button> (zmiany z tego okna od ostatniego zapisu zostaną utracone).</sv-alert></div>}
-      <div class="flex min-h-0 flex-1">
+      <div class="te-body flex min-h-0 flex-1" [attr.data-pane]="pane()">
         <!-- Left: sections of the page -->
         <aside class="te-side" aria-label="Sekcje strony">
           <div class="border-b border-line p-3 lg:hidden">
@@ -234,7 +234,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
               <div class="te-tools" role="toolbar" [attr.aria-label]="'Działania: ' + x.title">
                 @for (a of tools; track a.id) {
                   <button type="button" [class.is-danger]="a.id === 'remove'" [title]="a.id === 'hide' ? (x.hidden ? 'Pokaż' : 'Ukryj') : a.label" [attr.aria-label]="a.id === 'hide' ? (x.hidden ? 'Pokaż' : 'Ukryj') : a.label" (click)="act(a.id)">
-                    <svg [lucideIcon]="icons[a.id === 'hide' && x.hidden ? 'eyeOff' : a.icon]" [size]="15" /></button>
+                    <svg [lucideIcon]="icons[a.id === 'hide' && x.hidden ? 'eyeOff' : a.icon]" [size]="15" /><span aria-hidden="true">{{ a.id === 'hide' && x.hidden ? 'Pokaż' : a.short }}</span></button>
                 }
               </div>
             }
@@ -309,6 +309,15 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
           }
         </aside>
       </div>
+      <!-- Narrow screens: one pane at a time -->
+      <nav class="te-panes" aria-label="Widok edytora">
+        @for (v of paneTabs; track v.id) {
+          <button type="button" [attr.aria-pressed]="pane() === v.id" (click)="pane.set(v.id)">
+            <svg [lucideIcon]="icons[v.icon]" [size]="18" />{{ v.label }}
+            @if (v.id === 'settings' && selected()) {<span class="te-panes-dot" aria-hidden="true"></span>}
+          </button>
+        }
+      </nav>
     }
 
     <sv-dialog [open]="adding()" [width]="1040" [heading]="addTo() === 'header' ? 'Dodaj do nagłówka' : addTo() === 'footer' ? 'Dodaj do stopki' : 'Dodaj sekcję'" (closed)="adding.set(false)">
@@ -450,7 +459,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--color-ink-muted); }
     .te-title { margin-top: 2px; font-size: 15.5px; font-weight: 600; line-height: 1.25; color: var(--color-ink); }
     .te-tools { display: flex; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--color-line); }
-    .te-tools button { display: grid; place-items: center; flex: 1; height: 32px; border-radius: 8px; color: var(--color-ink-soft); transition: background-color .12s, color .12s; }
+    .te-tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 1; height: 44px; border-radius: 8px; font-size: 10.5px; font-weight: 500; color: var(--color-ink-soft); transition: background-color .12s, color .12s; }
     .te-tools button:hover { background: var(--color-hover); color: var(--color-ink); }
     .te-tools button.is-danger:hover { background: #fdecec; color: #b3261e; }
     .te-panel-body { padding: 16px; }
@@ -472,6 +481,16 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px;
       background: var(--color-card); font: 600 10.5px/1.4 ui-monospace, monospace; color: var(--color-ink-soft); text-align: center; }
     @media (max-width: 1365px) { .te-side { width: 256px; } .te-panel { width: 296px; } .te-page { min-width: 220px; } }
+    .te-panes { display: none; }
+    @media (max-width: 1023.98px) {
+      .te-body > .te-side, .te-body > .te-stage, .te-body > .te-panel { display: none; }
+      .te-body[data-pane='sections'] > .te-side, .te-body[data-pane='settings'] > .te-panel { display: flex; width: 100%; border: 0; }
+      .te-body[data-pane='preview'] > .te-stage { display: flex; }
+      .te-panes { display: grid; grid-template-columns: repeat(3, 1fr); flex-shrink: 0; background: var(--color-card); border-top: 1px solid var(--color-line); padding-bottom: env(safe-area-inset-bottom); }
+      .te-panes button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 9px; font-size: 11.5px; font-weight: 500; color: var(--color-ink-soft); }
+      .te-panes button[aria-pressed='true'] { color: var(--color-ink); box-shadow: inset 0 2px 0 var(--color-ink); }
+      .te-panes-dot { position: absolute; top: 7px; left: calc(50% + 10px); width: 7px; height: 7px; border-radius: 50%; background: var(--color-primary); }
+    }
     @media (prefers-reduced-motion: reduce) { .te-dot, .te-spin { animation: none; } }
   `,
 })
@@ -489,9 +508,9 @@ export class TemplateEditorPage {
   protected readonly devices = DEVICES;
   protected readonly pages = PAGES;
   protected readonly groupsInOrder = ['header', 'page', 'footer'];
-  protected readonly tools: { id: string; label: string; icon: IconName }[] = [
-    { id: 'up', label: 'Przesuń wyżej', icon: 'chevronUp' }, { id: 'down', label: 'Przesuń niżej', icon: 'chevronDown' },
-    { id: 'duplicate', label: 'Powiel', icon: 'copy' }, { id: 'hide', label: 'Ukryj', icon: 'eye' }, { id: 'remove', label: 'Usuń', icon: 'trash' },
+  protected readonly tools: { id: string; label: string; short: string; icon: IconName }[] = [
+    { id: 'up', label: 'Przesuń wyżej', short: 'Wyżej', icon: 'chevronUp' }, { id: 'down', label: 'Przesuń niżej', short: 'Niżej', icon: 'chevronDown' },
+    { id: 'duplicate', label: 'Powiel', short: 'Powiel', icon: 'copy' }, { id: 'hide', label: 'Ukryj', short: 'Ukryj', icon: 'eye' }, { id: 'remove', label: 'Usuń', short: 'Usuń', icon: 'trash' },
   ];
   protected readonly hints: { icon: IconName; text: string }[] = [
     { icon: 'pencil', text: 'Kliknij tekst na podglądzie, aby go poprawić od razu na stronie.' },
@@ -541,7 +560,12 @@ export class TemplateEditorPage {
   protected readonly adding = signal(false);
   protected readonly historyOpen = signal(false);
   protected readonly picking = signal<string | null>(null);
-  protected readonly device = signal<Device>('desktop');
+  /** On a phone or small tablet the editor shows one pane at a time and starts with the phone-width preview. */
+  protected readonly device = signal<Device>(typeof window !== 'undefined' && window.innerWidth < 1024 ? 'phone' : 'desktop');
+  protected readonly pane = signal<'sections' | 'preview' | 'settings'>('preview');
+  protected readonly paneTabs: { id: 'sections' | 'preview' | 'settings'; label: string; icon: IconName }[] = [
+    { id: 'sections', label: 'Sekcje', icon: 'list' }, { id: 'preview', label: 'Podgląd', icon: 'eye' }, { id: 'settings', label: 'Ustawienia', icon: 'settings' },
+  ];
   protected readonly dropAt = signal<string | null>(null);
   protected drag: { group: string; id: string; block?: string } | null = null;
   private readonly history = new History<{ docs: Docs; own: string[]; palette: Record<string, string> }>();
@@ -738,6 +762,11 @@ export class TemplateEditorPage {
 
   constructor() {
     effect(() => void this.ctx.load(this.tenantId()));
+    // Narrow screens: picking a section in the list (or the colours) opens its settings.
+    effect(() => {
+      const picked = !!this.sel() || this.colorsOpen();
+      untracked(() => { if (picked && this.pane() === 'sections') this.pane.set('settings'); });
+    });
     effect(() => {
       if (!this.res.hasValue()) return;
       const t = this.res.value();

@@ -47,7 +47,7 @@ const SOURCES: { value: string; label: string }[] = [
                 @case ('image') {
                   <div class="flex items-center gap-3">
                     <button type="button" class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-canvas transition-[border-color,box-shadow] hover:border-[#2e59ae] hover:shadow-[0_0_0_3px_#2e59ae1f]" [attr.aria-label]="'Zmień: ' + s.label" (click)="pickImage.emit(s.id)">
-                      @if (imageUrl()(v); as url) {<img [src]="url" alt="" class="size-full object-cover" />} @else {<span class="text-[11px] text-ink-muted">Brak</span>}
+                      @if (imageUrl()(v); as url) {<img [src]="url" alt="" class="size-full object-cover" (error)="$any($event.target).hidden = true" />} @else {<span class="text-[11px] text-ink-muted">Brak</span>}
                     </button>
                     <div class="flex flex-col items-start gap-1 text-[12px]">
                       <button type="button" class="font-semibold text-[#2e59ae] hover:underline" (click)="pickImage.emit(s.id)">Zmień zdjęcie</button>

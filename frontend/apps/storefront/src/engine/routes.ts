@@ -135,6 +135,9 @@ export function templateEngine(apiOrigin: string) {
       res.send(css);
     });
     router.use(base, express.static(join(p.dir, 'assets'), { maxAge: '1y', immutable: true, index: false, redirect: false, dotfiles: 'deny' }));
+    // The same images under another version of this template (a panel or saved page built against the previous
+    // release while servers roll over): served, but cached only briefly so they don't stick when the version moves.
+    router.use(`/_t/${p.code.toLowerCase()}/:version`, express.static(join(p.dir, 'assets'), { maxAge: '1h', index: false, redirect: false, dotfiles: 'deny' }));
   }
   for (const [url, file] of [['/_shop/runtime.js', 'shop.js'], ['/_shop/editor.js', 'editor.js']]) {
     router.get(url, (_req, res) => {
