@@ -25,11 +25,11 @@
 {%- endif %}
 {%- if show_contact %}<a href="/kontakt">Kontakt</a>{% endif %}
 </nav>
-<div class="tools vm-tools" id="headerTools">
-<button type="button" class="iconbtn vm-act" data-studio-search aria-controls="studioSearch" aria-expanded="false" aria-label="Otwórz wyszukiwarkę">{% render 'icon', name: 'search' %}<span class="vm-act-label">Szukaj</span></button>
-<a class="iconbtn vm-act" href="/ulubione" aria-label="Ulubione" data-shop-fav-label="Ulubione ({count})">{% render 'icon', name: 'heart' %}<span class="count" data-shop-fav-count data-count="0">0</span><span class="vm-act-label">Ulubione</span></a>
-<a class="iconbtn vm-act" href="/konto" aria-label="Moje konto">{% render 'icon', name: 'user' %}<span class="vm-act-label">Konto</span></a>
-<a class="iconbtn vm-act" href="/koszyk" aria-label="Koszyk ({{ cart.item_count }})" data-shop-cart-label="Koszyk ({count})">{% render 'icon', name: 'bag' %}<span class="count" data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</span><span class="vm-act-label">Koszyk</span></a>
+<div class="tools" id="headerTools">
+<button type="button" class="iconbtn" data-studio-search aria-controls="studioSearch" aria-expanded="false" aria-label="Otwórz wyszukiwarkę">{% render 'icon', name: 'search' %}</button>
+<a class="iconbtn" href="/ulubione" aria-label="Ulubione" data-shop-fav-label="Ulubione ({count})">{% render 'icon', name: 'heart' %}<span class="count" data-shop-fav-count data-count="0">0</span></a>
+<a class="iconbtn" href="/konto" aria-label="Moje konto">{% render 'icon', name: 'user' %}</a>
+<a class="iconbtn" href="/koszyk" aria-label="Koszyk ({{ cart.item_count }})" data-shop-cart-label="Koszyk ({count})">{% render 'icon', name: 'bag' %}<span class="count" data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</span></a>
 <button class="iconbtn mobile-menu" type="button" data-menu aria-controls="mobileLinks" aria-label="Menu" aria-expanded="false">{% render 'icon', name: 'menu' %}</button>
 </div>
 <form class="studio-search" id="studioSearch" action="/szukaj" method="get" role="search" hidden><label for="studioQ">Czego szukasz?</label><div><input class="field" id="studioQ" type="search" name="q" required maxlength="100" placeholder="Nazwa produktu…"><button type="submit" class="pill">Szukaj</button></div><a href="/produkty?promocje=tak">Zobacz promocje →</a></form>

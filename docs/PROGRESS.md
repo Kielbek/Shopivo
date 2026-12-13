@@ -22,6 +22,21 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.4.1: nagłówek przywrócony do wyglądu sprzed 3.4.0 (2026-12-13)
+
+- Na prośbę użytkownika nagłówek wygląda jak wcześniej:
+  - same ikony, bez podpisów i liczników obok;
+  - logo cienkie, jak dawniej;
+  - poprzednie kształty ikon wyszukiwania, ulubionych, konta, koszyka i menu, z linią 1.5.
+- Bez zmian zostają:
+  - link „Kontakt” w menu (wyłączany w ustawieniach nagłówka);
+  - nowe karty produktów;
+  - strona Kontakt;
+  - pole telefonu z krajem.
+- Testy:
+  - `ng test storefront`: 60/60;
+  - audyt 10 stron × 1440 i 390 px: bez błędów JS i bez przewijania w poziomie.
+
 ## Velmira 3.4.0: nagłówek, ikony i karty jak w Studio 7.0; strona Kontakt; telefon z krajem; konto klienta (2026-12-13)
 
 - **Wygląd ze Studio 7.0** (zip od użytkownika, ten sam co przy 3.1.0). Porównane zrzuty zipa i szablonu oraz style policzone w przeglądarce.
