@@ -1,3 +1,3 @@
 {%- comment -%} Empty state: a calm centred block. Params: text, label (empty string hides the button), link, icon (default bag) {%- endcomment -%}
 {%- assign empty_icon = icon | default: 'bag' -%}
-<div class="vm-empty"><span class="vm-empty-icon">{% render 'icon', name: empty_icon, px: 26 %}</span><p class="empty">{{ text }}</p>{% if label != '' %}<a class="pill" href="{{ link | default: '/produkty' }}">{{ label | default: 'Odkryj kosmetyki' }}</a>{% endif %}</div>
+<div class="vm-empty">{% render 'empty-art', name: empty_icon %}<p class="empty">{{ text }}</p>{% if label != '' %}<a class="pill" href="{{ link | default: '/produkty' }}">{{ label | default: 'Odkryj kosmetyki' }}</a>{% endif %}</div>

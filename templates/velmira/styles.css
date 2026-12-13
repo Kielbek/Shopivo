@@ -790,3 +790,12 @@ label:has(>.field) small,.vm-label small{font-size:12px;font-weight:400;color:va
 .vm-co-submit{margin-top:20px;min-height:52px}
 .vm-co-fine{margin:12px 0 0;text-align:center;font-size:12px;color:var(--c-muted,#6d7268)}
 @media(max-width:999px){.vm-co-summary{order:2}}
+
+/* 3.6 Ilustracje pustych stanów */
+.vm-empty-art{width:104px;height:104px;color:var(--c-primary,#28372b);--vm-empty-fill:color-mix(in srgb,var(--c-accent,#68765d) 22%,var(--c-page,#fff))}
+.vm-empty-art .vm-ea-bg{fill:var(--c-page,#fff)}
+.vm-empty-art .vm-ea-fill{fill:var(--vm-empty-fill)}
+.vm-empty .empty{color:var(--ink)}
+.vm-co .shop-brand{width:68px;height:42px;border-radius:10px;border-color:var(--line);background:var(--c-page,#fff)}
+.vm-co .shop-brand img{max-width:78%;max-height:64%}
+.vm-co .shop-brand-icon{color:var(--ink)}

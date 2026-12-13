@@ -18,7 +18,7 @@
 <span class="vm-acc-order-tags"><span class="account-badge">{{ o.status }}</span><span class="account-badge vm-pay-{{ o.payment_code | downcase }}">{{ o.payment }}</span></span>
 <strong class="vm-acc-order-total">{{ o.total | money: o.currency }}</strong><span class="vm-acc-order-go" aria-hidden="true">→</span></a></li>{% endfor %}</ul>
 <p class="vm-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>
-{%- else %}{% render 'empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.', icon: 'bag' %}{% endif %}
+{%- else %}{% render 'empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.', icon: 'box' %}{% endif %}
 {%- when 'zwroty' %}
 <p class="vm-acc-note vm-acc-note--top">Zwrot (14 dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a href="/konto">Zamówienia</a>.</p>
 {%- if account.returns.size > 0 %}
@@ -34,7 +34,7 @@
 <p class="checkout-error vm-auth-error" role="alert" data-shop-error></p>
 <button type="submit" class="{{ gold }} vm-acc-btn">Wyślij opinię</button></form>
 <p class="vm-acc-ok" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
-{%- else %}{% render 'empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'heart' %}{% endif %}
+{%- else %}{% render 'empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'star' %}{% endif %}
 {%- when 'adresy' %}
 <div class="vm-acc-sectionhead"><div><h2 class="vm-acc-h2">Adresy dostawy</h2><p class="vm-acc-muted">Zapisany adres podstawimy w zamówieniu jednym kliknięciem.</p></div></div>
 <div class="vm-acc-addresses">

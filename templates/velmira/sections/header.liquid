@@ -1,19 +1,11 @@
 <header class="site-header">
 {%- assign logo_name = section.settings.logo_text | default: shop.name -%}
-{%- assign show_mega = false -%}
-{%- if section.settings.show_categories and shop.categories.size > 0 %}{% assign show_mega = true %}{% endif -%}
 {%- assign use_links = false -%}
 {%- assign show_contact = section.settings.show_contact -%}
 {%- for item in shop.menu %}{% assign item_url = item.url | link %}{% if item_url == '/kontakt' or item_url == '/strona/kontakt' %}{% assign show_contact = false %}{% endif %}{% endfor -%}
-{%- if section.settings.menu_source == 'links' %}{% assign use_links = true %}{% elsif shop.menu_custom == false %}{% if show_mega or shop.menu.size == 0 %}{% assign use_links = true %}{% endif %}{% endif -%}
+{%- if section.settings.menu_source == 'links' %}{% assign use_links = true %}{% elsif shop.menu_custom == false %}{% assign use_links = true %}{% endif -%}
 <a class="logo{% if logo_name.size > 16 %} logo--long{% endif %}" href="/" title="{{ logo_name }}"{{ section | edit: 'logo_text' }}>{{ logo_name | upcase }}</a>
 <nav class="nav" aria-label="Menu główne">
-{%- if show_mega %}
-<details class="studio-mega" data-studio-anim><summary>Kategorie<svg class="studio-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="studio-mega-panel"><div class="studio-mega-inner">
-<div class="studio-mega-lead"><p class="kicker">Kategorie</p><p class="studio-mega-title">Znajdź to, czego szukasz</p><a class="studio-mega-all" href="/produkty">Wszystkie produkty<span aria-hidden="true">→</span></a><a class="studio-mega-sale" href="/produkty?promocje=tak">Promocje</a></div>
-<ul class="studio-mega-grid">{% for c in shop.categories %}{% assign has_kids = false %}{% for child in shop.all_categories %}{% if child.parent_id == c.id %}{% assign has_kids = true %}{% endif %}{% endfor %}<li class="studio-mega-column"><a class="studio-mega-top" href="{{ c.url }}">{{ c.name }}</a>{% if has_kids %}<ul>{% for child in shop.all_categories %}{% if child.parent_id == c.id %}<li><a href="{{ child.url }}">{{ child.name }}</a></li>{% endif %}{% endfor %}</ul>{% endif %}</li>{% endfor %}</ul>
-</div></div></details>
-{%- endif %}
 {%- if use_links %}
 {%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
@@ -44,9 +36,6 @@
 {%- endfor %}
 {%- endif %}
 {%- if show_contact %}<a href="/kontakt">Kontakt</a>{% endif %}
-{%- if show_mega %}
-<details class="studio-mcats" data-studio-anim><summary>Kategorie<svg class="studio-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="studio-mcats-body"><div><a href="/produkty">Wszystkie produkty</a>{% for c in shop.categories %}<a href="{{ c.url }}">{{ c.name }}</a>{% for child in shop.all_categories %}{% if child.parent_id == c.id %}<a class="studio-sub" href="{{ child.url }}">{{ child.name }}</a>{% endif %}{% endfor %}{% endfor %}</div></div></details>
-{%- endif %}
 </nav>
 </header>
 
@@ -57,7 +46,6 @@
     { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
       "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
       "info": "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie). Linki poniżej działają po wybraniu „Własne linki”." },
-    { "id": "show_categories", "type": "checkbox", "label": "Rozwijane menu „Kategorie” ze zdjęciami i podkategoriami", "default": true },
     { "id": "show_contact", "type": "checkbox", "label": "Link „Kontakt” w menu (strona z formularzem kontaktowym)", "default": true },
     { "id": "logo_text", "type": "text", "label": "Nazwa w logo", "default": "", "info": "Puste pole: nazwa sklepu (wielkimi literami)." }
   ],

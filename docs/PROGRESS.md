@@ -22,6 +22,20 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Velmira 3.6.1: ilustracje pustych stanów, loga w zamówieniu, nagłówek bez „Kategorie” (2026-12-13)
+
+- Nowy snippet `snippets/empty-art.liquid` z dwukolorowymi ilustracjami SVG 104 px. Kolory biorą się z palety: linia to `--c-primary`, wypełnienie to akcent zmieszany z tłem.
+  - Warianty: koszyk, serce, pudełko (zamówienia), zwrot, gwiazdka (oceny), lupa, pinezka.
+  - `empty.liquid` rysuje ilustrację zamiast małej ikony.
+  - Konto: brak zamówień pokazuje pudełko, brak produktów do oceny pokazuje gwiazdkę (wcześniej było serce).
+- Zamówienie: kafelki z logami operatorów i kurierów są większe (68×42, białe, z zaokrągleniem) i pasują do nowych wierszy wyboru. Loga pochodzą z `templates/_shared/brands` przez `toBrand()`, jak wcześniej.
+- Nagłówek: usunięte rozwijane menu „Kategorie” (desktop i mobile) razem z ustawieniem `show_categories`. Bez własnego menu sklepu nagłówek pokazuje linki z bloków sekcji (Sklep, Nowości…).
+- Sprawdzone:
+  - zrzuty demo (ulubione 390, pusty koszyk / zamówienie 1440): nagłówek bez „Kategorie”, ilustracje widoczne;
+  - loga na wierszach wstrzykniętych do zrzutu z prawdziwymi plikami z `/_shop/brands` (Przelewy24, BLIK, InPost);
+  - `ng test storefront`: 60/60.
+- Nie sprawdzone: pusty stan zwrotów i ocen, bo wymaga zalogowanego klienta.
+
 ## Velmira 3.6.0: nowa strona zamówienia (2026-12-13)
 
 - `sections/main-checkout.liquid`: zamiast trzech kremowych pudełek są numerowane sekcje bez ramek („01 / Dane kontaktowe”, „Adres dostawy”, „Sposób dostawy”, „Płatność”, „Dodatkowe informacje”) oddzielone liniami. Numeracja liczy się sama, bo sekcje dostawy pokazują się tylko przy produktach wymagających wysyłki.
