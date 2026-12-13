@@ -17,6 +17,7 @@ export * from './newsletter-api';
 export * from './returns-api';
 export * from './google-sign-in-api';
 export * from './baselinker-api';
+export * from './furgonetka-feed-api';
 export * from './invoicing-api';
 export * from './allegro-api';
 export * from './promotions-api';

@@ -6,6 +6,7 @@ import { EditHeaderComponent, icons } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { AllegroComponent } from './allegro';
 import { BaseLinkerComponent } from './baselinker';
+import { FurgonetkaFeedComponent } from './furgonetka-feed';
 import { BrandLogoComponent } from './brand-logo';
 import { CarrierAccountsComponent } from './carrier-accounts';
 import { OnlinePaymentsComponent } from './online-payments';
@@ -20,7 +21,7 @@ import { PlanLock } from '../store/plan-lock';
 @Component({
   selector: 'sv-integration-detail-page',
   imports: [PlanLock, EditHeaderComponent, BrandLogoComponent, RouterLink, LucideDynamicIcon,
-    OnlinePaymentsComponent, CarrierAccountsComponent, AllegroComponent, BaseLinkerComponent, InvoicingComponent, ProductFeedsComponent, GoogleSignInComponent, TrackingTagsComponent],
+    OnlinePaymentsComponent, CarrierAccountsComponent, AllegroComponent, BaseLinkerComponent, FurgonetkaFeedComponent, InvoicingComponent, ProductFeedsComponent, GoogleSignInComponent, TrackingTagsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (def(); as d) {
@@ -44,7 +45,7 @@ import { PlanLock } from '../store/plan-lock';
               @case ('payu') {<sv-online-payments only="payu" />}
               @case ('tpay') {<sv-online-payments only="tpay" />}
               @case ('inpost') {<sv-carrier-accounts only="inpost" />}
-              @case ('furgonetka') {<sv-carrier-accounts only="furgonetka" [connected]="polaczono() ?? null" [connectError]="blad() ?? null" />}
+              @case ('furgonetka') {<sv-carrier-accounts only="furgonetka" [connected]="polaczono() ?? null" [connectError]="blad() ?? null" /><sv-furgonetka-feed />}
               @case ('apaczka') {<sv-carrier-accounts only="apaczka" />}
               @case ('allegro') {<sv-allegro [heading]="false" [result]="allegro() ?? null" />}
               @case ('baselinker') {<sv-baselinker [heading]="false" />}

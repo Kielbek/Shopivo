@@ -22,6 +22,21 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Furgonetka.pl: integracja „Własne” (zamówienia do Furgonetki, numery przesyłek do sklepu) (2026-12-13)
+
+Według „Wzoru API integracji e-commerce” Furgonetki (`universal-integration-structure-documentation.yaml`):
+- `GET {adres}/orders?datetime=…&limit=100`: zamówienia do wysłania zmienione po `datetime`, od najstarszej zmiany. Do wysłania są zamówienia opłacone albo za pobraniem, z dostawą przewoźnikiem (bez odbioru osobistego i produktów cyfrowych).
+  - Pola: numer zamówienia jako `sourceOrderId`, kwoty, `codAmount`, `totalPaid`, koszt i nazwa dostawy, kurier (`service`: dpd/inpost/inpostkurier/… gdy sposób dostawy jest powiązany z kurierem), punkt odbioru, adres (imię/nazwisko z pełnej nazwy), dane do faktury z NIP, produkty (cena brutto, VAT, waga, SKU, zdjęcie), waga całkowita, komentarz, data płatności.
+  - Daty jak w dokumentacji: ISO 8601 bez strefy, w czasie polskim.
+  - Zwracamy tylko zakończone sekundy, a strona nie kończy się w środku sekundy, więc zmiana nie przepada przy kursorze z dokładnością do sekundy.
+- `POST {adres}/orders/{id}/tracking_number`: numer przesyłki trafia do zamówienia i jego historii („Przesyłka Furgonetka (DPD) nr …”). Status zmienia sprzedawca, jak przy innych przewoźnikach.
+- Autoryzacja: token w nagłówku `Authorization` (sam token, „Bearer …” albo „Token …”). Token generowany w panelu, w bazie skrót SHA-256 oraz kopia zaszyfrowana do ponownego pokazania. Sklep jest określony adresem (`/api/v1/webhooks/furgonetka/{tenantId}`), a nowy token unieważnia stary. Limit żądań na IP.
+- Migracja `V58__furgonetka_order_feed.sql` (tabela z RLS + indeks `orders(tenant_id, updated_at)`).
+- Panel: na stronie integracji Furgonetka sekcja „Zamówienia w panelu Furgonetki (integracja „Własne”)”: generowanie tokenu, adres i token do skopiowania, instrukcja, ostatnie pobranie i ostatni numer przesyłki, nowy token, wyłączenie.
+- Furgonetka musi mieć dostęp do adresu API przez internet; `localhost` nie zadziała (w testach lokalnych potrzebny publiczny `publicApiUrl`, np. tunel).
+
+Testy: `FurgonetkaFeedIT` 1/1 (token, 401 bez/zły/cudzy/stary token, pobranie tylko zamówienia z kurierem, pola, kursor, numer przesyłki, 404 dla nieznanego zamówienia, wyłączenie), `ShippingIT` 1/1, `ModularityTests` 2/2, panel 145/145, sklep 61/61, build panelu OK.
+
 ## Płatności online: poprawka sprawdzania po powrocie z płatności (2026-12-13)
 
 Problem: po opłaceniu przy składaniu zamówienia status zostawał „nieopłacone”, a po „Ponów płatność” działało. Strona potwierdzenia pyta o status co 2,5 s, a ograniczenie „najwyżej raz na 5 s na zamówienie” odnawiało się przy każdym zapytaniu, więc po pierwszym sprawdzeniu (operator często jeszcze „w toku”) sklep nie pytał operatora ponownie, dopóki strona była otwarta (blokowało to też zadanie co 2 min).

@@ -158,6 +158,32 @@ public class Orders {
         return found.getFirst();
     }
 
+    /** An order to ship and when it last changed (for shipping tools that pull orders). */
+    public record ShippableChange(UUID id, long number, Instant changedAt) {
+    }
+
+    /**
+     * Orders to be shipped (paid or cash on delivery, delivered by a carrier — not pickup or digital), changed at or after
+     * {@code from} and before {@code to}, oldest change first.
+     */
+    @Transactional(readOnly = true)
+    public List<ShippableChange> shippableChangedSince(Instant from, Instant to, int limit) {
+        return jdbc.query("""
+                select o.id, o.number, o.updated_at from orders o left join shipping_methods m on m.id = o.shipping_method_id
+                where o.tenant_id = ? and o.updated_at >= ? and o.updated_at < ? and o.shipping_method_name is not null
+                  and coalesce(m.type, 'COURIER') not in ('PICKUP', 'DIGITAL')
+                  and (o.payment_status in ('PAID', 'REFUNDED') or o.payment_method = 'COD')
+                order by o.updated_at, o.number limit ?
+                """, (rs, i) -> new ShippableChange(rs.getObject(1, UUID.class), rs.getLong(2), rs.getTimestamp(3).toInstant()),
+                TenantContext.requireTenantId(), java.sql.Timestamp.from(from), java.sql.Timestamp.from(to), limit);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<UUID> idByNumber(long number) {
+        return jdbc.query("select id from orders where tenant_id = ? and number = ?", (rs, i) -> rs.getObject(1, UUID.class),
+                TenantContext.requireTenantId(), number).stream().findFirst();
+    }
+
     @Transactional(readOnly = true)
     public OrderStats stats() {
         UUID tenant = TenantContext.requireTenantId();
