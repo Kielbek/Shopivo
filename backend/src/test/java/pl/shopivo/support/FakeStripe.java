@@ -31,6 +31,8 @@ public final class FakeStripe implements AutoCloseable {
     public final List<Call> calls = new CopyOnWriteArrayList<>();
     /** Accounts Stripe has finished verifying (charges_enabled = true). */
     public final Set<String> chargesEnabled = ConcurrentHashMap.newKeySet();
+    /** Checkout Sessions paid at "Stripe" (session id → {client_reference_id, amount_total}) — answered on GET. */
+    public final Map<String, String[]> paidSessions = new ConcurrentHashMap<>();
 
     public FakeStripe() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -81,7 +83,11 @@ public final class FakeStripe implements AutoCloseable {
             }
         } else if (path.startsWith("/v1/checkout/sessions/") && ex.getRequestMethod().equals("GET")) {
             String id = path.substring("/v1/checkout/sessions/".length());
-            response = "{\"id\":\"" + id + "\",\"object\":\"checkout.session\",\"payment_intent\":\"pi_for_" + id + "\"}";
+            String[] paid = paidSessions.get(id);
+            response = "{\"id\":\"" + id + "\",\"object\":\"checkout.session\",\"payment_intent\":\"pi_for_" + id + "\""
+                    + (paid == null ? ",\"status\":\"open\",\"payment_status\":\"unpaid\""
+                            : ",\"status\":\"complete\",\"payment_status\":\"paid\",\"client_reference_id\":\"" + paid[0]
+                                    + "\",\"amount_total\":" + paid[1] + ",\"currency\":\"pln\"") + "}";
         } else if (path.equals("/v1/refunds") && ex.getRequestMethod().equals("POST")) {
             if (h.getFirst("Stripe-Account") == null || h.getFirst("Idempotency-Key") == null || !form.getOrDefault("payment_intent", "").startsWith("pi_")) {
                 status = 400;

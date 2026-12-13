@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Stripe: działa bez webhooka (sprawdzanie sesji Checkout) (2026-12-13)
+
+- `StripeConnectGateway.checkPayment`: sesja Checkout (`cs_…`, zapisana przy starcie płatności) pobierana z konta sklepu. `payment_status = paid` → opłacone, `status = expired` → nieudane. Sesja musi mieć `client_reference_id` tej próby płatności. Dalej ta sama ścieżka co webhook (kwota, waluta, idempotencja).
+- `shopivo.stripe.connect-webhook-secret` jest opcjonalny: do pracy lokalnej wystarczy klucz `sk_test_…` (bez Stripe CLI i tunelu). Webhook bez sekretu jest odrzucany jak dotąd. Na produkcji webhook nadal zalecany.
+- `StripeConnectIT`: nowy scenariusz bez webhooka (sesja innej płatności nie opłaca, właściwa opłaca) 1/1. `StorePaymentsIT` 1/1, `PaymentGatewaysTest` 14/14, `ModularityTests` 2/2.
+
 ## Furgonetka.pl: integracja „Własne” (zamówienia do Furgonetki, numery przesyłek do sklepu) (2026-12-13)
 
 Według „Wzoru API integracji e-commerce” Furgonetki (`universal-integration-structure-documentation.yaml`):

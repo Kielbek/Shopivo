@@ -147,6 +147,23 @@ class StripeConnectIT extends IntegrationTest {
         assertThat(refundCall.form().get("payment_intent")).startsWith("pi_for_cs_test_");
         assertThat(owner.get(base(t) + "/orders/" + orderId).json().get("paymentStatus").asString()).isEqualTo("REFUNDED");
 
+        // No webhook at all (local development without Stripe CLI): coming back to the store asks Stripe about the session;
+        // a session of another payment does not count, the right one marks the order paid
+        String cart2 = sf("POST", host, "/cart", Map.of(), null).get("token").asString();
+        sf("POST", host, "/cart/items", Map.of("X-Cart-Token", cart2), Map.of("variantId", variant, "quantity", 1));
+        JsonNode placed2 = sf("POST", host, "/checkout", Map.of("X-Cart-Token", cart2), Map.of("email", uniqueEmail("kl"), "firstName", "Ola",
+                "lastName", "Stripe", "paymentMethod", "ONLINE", "shippingMethodId", shipping, "termsAccepted", true, "marketingConsent", false,
+                "shippingAddress", Map.of("name", "Ola", "line1", "ul. A 1", "postalCode", "00-001", "city", "Warszawa", "countryCode", "PL")));
+        String token2 = placed2.get("orderToken").asString();
+        String sessionId = sf("POST", host, "/orders/pay", Map.of("X-Order-Token", token2), null).get("redirectUrl").asString()
+                .replace("https://checkout.stripe.com/c/pay/", "");
+        String paymentId2 = STRIPE.calls("/v1/checkout/sessions").getLast().form().get("client_reference_id");
+        STRIPE.paidSessions.put(sessionId, new String[] {paymentId, "11500"});
+        assertThat(sf("GET", host, "/orders/status", Map.of("X-Order-Token", token2), null).get("paymentStatus").asString()).isEqualTo("UNPAID");
+        STRIPE.paidSessions.put(sessionId, new String[] {paymentId2, "11500"});
+        Thread.sleep(StorePaymentNotifications.CHECK_EVERY.toMillis() + 100);
+        assertThat(sf("GET", host, "/orders/status", Map.of("X-Order-Token", token2), null).get("paymentStatus").asString()).isEqualTo("PAID");
+
         // Another merchant cannot start or read this store's Stripe connection
         ApiClient other = registeredUser(uniqueEmail("stripe-obcy"));
         createStore(other, "Obcy", uniqueSlug("stripe-obcy"));

@@ -62,7 +62,8 @@ public class StripeConnect {
 
     /** The platform has a secret key and a Connect webhook secret. Without them the Stripe option is shown as unavailable. */
     public boolean configured() {
-        return !secretKey.isEmpty() && !webhookSecret.isEmpty();
+        // The webhook secret is optional: without it payments are confirmed by asking Stripe (local development).
+        return !secretKey.isEmpty();
     }
 
     /** Test-mode key (sk_test_…): accounts and payments are Stripe sandbox objects. */
@@ -210,6 +211,11 @@ public class StripeConnect {
         JsonNode r = call(() -> client().post().uri("/v1/refunds").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .header("Stripe-Account", accountId).header("Idempotency-Key", idempotencyKey).body(encode(form)).retrieve().body(String.class));
         return new Refund(r.path("id").asString(), r.path("status").asString(""));
+    }
+
+    /** A Checkout Session of the connected account (checking a payment whose webhook did not arrive). */
+    public JsonNode checkoutSession(String accountId, String sessionId) {
+        return get("/v1/checkout/sessions/" + URLEncoder.encode(sessionId, StandardCharsets.UTF_8), accountId);
     }
 
     private JsonNode get(String path, String stripeAccount) {

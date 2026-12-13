@@ -19,7 +19,9 @@ Wszystkie integracje są przetestowane na lokalnych zamiennikach API (`FakeStrip
   (HMAC-SHA256 „t.payload”, tolerancja 5 min), sklep po polu `account`; `checkout.session.*` → opłacenie zamówienia
   (zgodność kwoty, idempotencja), `account.updated` → status konta.
 - Konfiguracja serwera: `shopivo.stripe.secret-key`, `shopivo.stripe.connect-webhook-secret` (endpoint „Connected accounts”
-  w panelu Stripe), opcjonalnie `shopivo.stripe.application-fee-bps`. Bez nich karta Stripe w panelu jest nieaktywna.
+  w panelu Stripe), opcjonalnie `shopivo.stripe.application-fee-bps`. Bez klucza karta Stripe w panelu jest nieaktywna.
+  Sekret webhooka jest opcjonalny: bez niego (np. lokalnie) płatność potwierdza sprawdzenie sesji Checkout w Stripe
+  (`GET /v1/checkout/sessions/{id}` na koncie sklepu, przy powrocie klienta, w koncie klienta i co 2 min).
 - Przelewy24 / PayU / Tpay — bez zmian: własne konto sprzedawcy i klucze (szyfrowane, tylko do zapisu).
 
 ## Przewoźnicy — agregatory

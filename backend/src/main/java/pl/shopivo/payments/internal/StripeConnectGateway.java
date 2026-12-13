@@ -66,6 +66,23 @@ class StripeConnectGateway implements PaymentGateway {
                 s.path("currency").asString("").toUpperCase(java.util.Locale.ROOT), "stripe:" + e.id());
     }
 
+    /**
+     * Asks Stripe about the Checkout Session started for this payment (its id is the provider payment id): paid → PAID,
+     * expired → FAILED, otherwise nothing yet. The session must belong to this payment ({@code client_reference_id}).
+     */
+    @Override
+    public java.util.Optional<PaymentNotification> checkPayment(GatewayContext ctx, String externalId, String providerPaymentId) {
+        if (providerPaymentId == null || !providerPaymentId.matches("cs_[A-Za-z0-9_]{1,200}")) return java.util.Optional.empty();
+        JsonNode s = stripe.checkoutSession(ctx.require("accountId"), providerPaymentId);
+        if (!externalId.equals(s.path("client_reference_id").asString(""))) return java.util.Optional.empty();
+        PaymentStatus status = "paid".equals(s.path("payment_status").asString("")) ? PaymentStatus.PAID
+                : "expired".equals(s.path("status").asString("")) ? PaymentStatus.FAILED : PaymentStatus.PENDING;
+        if (status == PaymentStatus.PENDING) return java.util.Optional.empty();
+        String providerId = s.path("payment_intent").isString() ? s.path("payment_intent").asString() : providerPaymentId;
+        return java.util.Optional.of(new PaymentNotification(externalId, providerId, status, s.path("amount_total").asLong(),
+                s.path("currency").asString("").toUpperCase(java.util.Locale.ROOT), "stripe:" + providerPaymentId + ":" + status));
+    }
+
     @Override
     public NotificationAck acknowledgement() {
         return NotificationAck.EMPTY;
