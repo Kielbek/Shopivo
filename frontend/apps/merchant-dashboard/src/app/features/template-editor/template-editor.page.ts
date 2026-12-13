@@ -6,7 +6,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, CatalogApi, ContentApi, OrdersApi, PromotionsApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { ProductImage, TemplatePageDoc, TemplateRequirement, TemplateResponse, TemplateSectionSchema } from '@shopivo/shared-models';
 import {
-  AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, IconName, ToastOutletComponent, ToastService, icons,
+  AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, IconName, MenuComponent, MenuItemComponent, ToastOutletComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { buildTree } from '../catalog/category-tree';
@@ -28,23 +28,26 @@ const DEVICES: { id: Device; label: string; width: number; icon: IconName }[] = 
 ];
 
 /** Pages of a template, in the order a merchant thinks of them, with the address shown in the preview. */
-const PAGES: { id: string; label: string; path: string }[] = [
-  { id: 'index', label: 'Strona główna', path: '/' },
-  { id: 'catalog', label: 'Lista produktów', path: '/produkty' },
-  { id: 'product', label: 'Produkt', path: '/produkty' },
-  { id: 'cart', label: 'Koszyk', path: '/koszyk' },
-  { id: 'checkout', label: 'Zamówienie', path: '/zamowienie' },
-  { id: 'order', label: 'Potwierdzenie zamówienia', path: '/zamowienie/potwierdzenie' },
-  { id: 'favorites', label: 'Ulubione', path: '/ulubione' },
-  { id: 'page', label: 'Strona z treścią (regulamin…)', path: '/strona/regulamin' },
-  { id: 'blog', label: 'Blog', path: '/blog' },
-  { id: 'auth', label: 'Logowanie i rejestracja', path: '/konto/logowanie' },
-  { id: 'account', label: 'Konto klienta', path: '/konto' },
-  { id: 'account_order', label: 'Zamówienie w koncie', path: '/konto' },
-  { id: 'newsletter', label: 'Potwierdzenie newslettera', path: '/newsletter' },
-  { id: 'review', label: 'Opinia z zaproszenia', path: '/opinia' },
-  { id: 'not_found', label: 'Nie znaleziono (404)', path: '/nie-znaleziono' },
+type PageGroup = 'Sklep' | 'Zakupy' | 'Konto klienta' | 'Inne';
+const PAGES: { id: string; label: string; path: string; group: PageGroup; icon: IconName }[] = [
+  { id: 'index', label: 'Strona główna', path: '/', group: 'Sklep', icon: 'house' },
+  { id: 'catalog', label: 'Lista produktów', path: '/produkty', group: 'Sklep', icon: 'grid' },
+  { id: 'product', label: 'Produkt', path: '/produkty', group: 'Sklep', icon: 'products' },
+  { id: 'page', label: 'Strona z treścią', path: '/strona/regulamin', group: 'Sklep', icon: 'pages' },
+  { id: 'blog', label: 'Blog', path: '/blog', group: 'Sklep', icon: 'pen' },
+  { id: 'cart', label: 'Koszyk', path: '/koszyk', group: 'Zakupy', icon: 'cart' },
+  { id: 'checkout', label: 'Zamówienie', path: '/zamowienie', group: 'Zakupy', icon: 'payments' },
+  { id: 'order', label: 'Potwierdzenie zamówienia', path: '/zamowienie/potwierdzenie', group: 'Zakupy', icon: 'success' },
+  { id: 'favorites', label: 'Ulubione', path: '/ulubione', group: 'Zakupy', icon: 'heart' },
+  { id: 'auth', label: 'Logowanie i rejestracja', path: '/konto/logowanie', group: 'Konto klienta', icon: 'lock' },
+  { id: 'account', label: 'Konto klienta', path: '/konto', group: 'Konto klienta', icon: 'user' },
+  { id: 'account_order', label: 'Zamówienie w koncie', path: '/konto', group: 'Konto klienta', icon: 'receipt' },
+  { id: 'newsletter', label: 'Potwierdzenie newslettera', path: '/newsletter', group: 'Inne', icon: 'mail' },
+  { id: 'review', label: 'Opinia z zaproszenia', path: '/opinia', group: 'Inne', icon: 'star' },
+  { id: 'not_found', label: 'Nie znaleziono (404)', path: '/nie-znaleziono', group: 'Inne', icon: 'search' },
 ];
+const PAGE_GROUPS: { name: PageGroup; pages: typeof PAGES }[] = (['Sklep', 'Zakupy', 'Konto klienta', 'Inne'] as PageGroup[])
+  .map((name) => ({ name, pages: PAGES.filter((p) => p.group === name) }));
 
 type Selection = (Target & { group: string }) | null;
 type SaveStatus = 'saved' | 'pending' | 'saving' | 'error';
@@ -61,7 +64,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
  */
 @Component({
   selector: 'sv-template-editor-page',
-  imports: [LucideDynamicIcon, AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, ToastOutletComponent,
+  imports: [LucideDynamicIcon, MenuComponent, MenuItemComponent, AlertComponent, BackIconComponent, BadgeComponent, ButtonComponent, DialogComponent, ToastOutletComponent,
     ImagePickerComponent, SettingFieldsComponent, SectionThumbComponent, ColorFieldComponent],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,13 +81,25 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
             <span class="te-dot" [attr.data-state]="dotState()" aria-hidden="true"></span>{{ statusText() }}</p>
         </div>
       </div>
-      <label class="te-page hidden lg:flex">
-        <svg [lucideIcon]="icons.pages" [size]="15" aria-hidden="true" />
-        <select [value]="page()" (change)="openPage($any($event.target).value)" aria-label="Edytowana strona">
-          @for (p of pages; track p.id) {<option [value]="p.id">{{ p.label }}</option>}
-        </select>
-        <svg [lucideIcon]="icons.chevronsUpDown" [size]="14" aria-hidden="true" />
-      </label>
+      <div class="te-pagemenu hidden lg:block"><sv-menu label="Edytowana strona" align="start" floating triggerClass="te-page">
+        <span menu-trigger class="contents">
+          <svg [lucideIcon]="icons[currentPage().icon]" [size]="15" class="shrink-0 text-ink-muted" aria-hidden="true" />
+          <span class="min-w-0 flex-1 truncate text-left text-[13px] font-semibold text-ink">{{ currentPage().label }}</span>
+          <svg [lucideIcon]="icons.chevronsUpDown" [size]="14" class="shrink-0 text-ink-muted" aria-hidden="true" />
+        </span>
+        <div class="te-pagelist">
+          @for (g of pageGroups; track g.name) {
+            <p class="te-pagegroup" role="presentation">{{ g.name }}</p>
+            @for (p of g.pages; track p.id) {
+              <button sv-menu-item type="button" [active]="p.id === page()" [attr.aria-current]="p.id === page() ? 'page' : null" (click)="openPage(p.id)">
+                <svg [lucideIcon]="icons[p.icon]" />
+                <span class="min-w-0 flex-1 truncate">{{ p.label }}</span>
+                @if (p.id === page()) {<svg [lucideIcon]="icons.check" class="!text-[var(--te-brand)]" />}
+              </button>
+            }
+          }
+        </div>
+      </sv-menu></div>
       <div class="flex items-center justify-end gap-1.5">
         <div class="hidden items-center sm:flex">
           <button type="button" class="te-icon" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" [disabled]="!canUndo()" (click)="undo()"><svg [lucideIcon]="icons.undo" [size]="16" /></button>
@@ -117,7 +132,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
         <aside class="te-side" aria-label="Sekcje strony">
           <div class="border-b border-line p-3 lg:hidden">
             <select class="sv-input" [value]="page()" (change)="openPage($any($event.target).value)" aria-label="Edytowana strona">
-              @for (p of pages; track p.id) {<option [value]="p.id">{{ p.label }}</option>}
+              @for (g of pageGroups; track g.name) {<optgroup [label]="g.name">@for (p of g.pages; track p.id) {<option [value]="p.id">{{ p.label }}</option>}</optgroup>}
             </select>
           </div>
           <div class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4 pt-2.5">
@@ -396,12 +411,14 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-dot[data-state="busy"] { background: var(--te-brand); animation: te-pulse 1s ease-in-out infinite; }
     .te-dot[data-state="error"] { background: #d93025; }
     @keyframes te-pulse { 50% { opacity: .35; } }
-    .te-page { position: relative; align-items: center; gap: 8px; height: 36px; min-width: 260px; padding: 0 10px; border: 1px solid var(--color-line);
-      border-radius: 10px; background: var(--color-card); color: var(--color-ink-soft); transition: border-color .15s, box-shadow .15s; }
-    .te-page:hover { border-color: #c6cac2; }
-    .te-page:focus-within { border-color: var(--te-brand); box-shadow: 0 0 0 3px #2e59ae1f; }
-    .te-page select { appearance: none; background: none; border: 0; outline: 0; flex: 1; min-width: 0; font-size: 13px; font-weight: 600;
-      color: var(--color-ink); cursor: pointer; padding-right: 4px; }
+    .te-pagemenu { justify-self: center; }
+    :host ::ng-deep .te-page { gap: 8px; height: 36px; width: 280px; padding: 0 10px; border: 1px solid var(--color-line);
+      border-radius: 10px; background: var(--color-card); transition: border-color .15s, box-shadow .15s; }
+    :host ::ng-deep .te-page:hover { border-color: #c6cac2; }
+    :host ::ng-deep .te-page[aria-expanded="true"] { border-color: var(--te-brand); box-shadow: 0 0 0 3px #2e59ae1f; }
+    .te-pagelist { width: 280px; max-height: min(520px, calc(100vh - 90px)); overflow-y: auto; }
+    .te-pagegroup { padding: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-ink-muted); }
+    .te-pagegroup:first-child { padding-top: 4px; }
     .te-seg { padding: 3px; gap: 2px; border-radius: 10px; background: var(--color-canvas); }
     .te-seg button { display: grid; place-items: center; width: 34px; height: 28px; border-radius: 7px; color: var(--color-ink-muted); transition: all .15s; }
     .te-seg button:hover { color: var(--color-ink); }
@@ -480,7 +497,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-chip.is-live { background: var(--te-brand-soft); color: var(--te-brand); }
     .te-kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px;
       background: var(--color-card); font: 600 10.5px/1.4 ui-monospace, monospace; color: var(--color-ink-soft); text-align: center; }
-    @media (max-width: 1365px) { .te-side { width: 256px; } .te-panel { width: 296px; } .te-page { min-width: 220px; } }
+    @media (max-width: 1365px) { .te-side { width: 256px; } .te-panel { width: 296px; } :host ::ng-deep .te-page { width: 236px; } }
     .te-panes { display: none; }
     @media (max-width: 1023.98px) {
       .te-body > .te-side, .te-body > .te-stage, .te-body > .te-panel { display: none; }
@@ -507,6 +524,8 @@ export class TemplateEditorPage {
   protected readonly icons = icons;
   protected readonly devices = DEVICES;
   protected readonly pages = PAGES;
+  protected readonly pageGroups = PAGE_GROUPS;
+  protected readonly currentPage = computed(() => PAGES.find((p) => p.id === this.page()) ?? PAGES[0]);
   protected readonly groupsInOrder = ['header', 'page', 'footer'];
   protected readonly tools: { id: string; label: string; short: string; icon: IconName }[] = [
     { id: 'up', label: 'Przesuń wyżej', short: 'Wyżej', icon: 'chevronUp' }, { id: 'down', label: 'Przesuń niżej', short: 'Niżej', icon: 'chevronDown' },

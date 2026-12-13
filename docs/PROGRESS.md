@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Edytor szablonu: wybór strony jako menu z grupami (2026-12-13)
+
+- Natywna lista `<select>` w górnym pasku edytora (systemowa, niebieskie zaznaczenie, bez stylu) zastąpiona menu `sv-menu`:
+  - grupy Sklep / Zakupy / Konto klienta / Inne;
+  - ikona przy każdej stronie;
+  - znacznik bieżącej strony;
+  - klawiatura (strzałki, Esc);
+  - przewijanie przy niskim oknie.
+- Na telefonie zostaje natywna lista (lepsza na dotyk), teraz z grupami (`optgroup`).
+- Ikona `heart` dodana do `shared-ui`.
+- Testy: panel 145/145, buildy OK. W przeglądarce: menu otwiera się, wybór „Koszyk” przełącza podgląd, brak błędów w konsoli.
+
 ## Wygląd sklepu: jedna strona „Szablony” zamiast „Mój szablon” + „Szablony” (2026-12-13)
 
 - W menu „Wygląd sklepu” nie ma już podmenu. Pozycja prowadzi wprost do `wyglad/szablony`, a stary adres `wyglad` przekierowuje tam samo. Usunięty `appearance.page.ts`. Funkcja `contrast` przeniesiona do `theme-meta.ts`.
