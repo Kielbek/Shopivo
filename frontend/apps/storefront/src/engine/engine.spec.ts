@@ -346,13 +346,9 @@ describe('header menu', () => {
       expect(noBlog, p.code).not.toContain('>Porady<');
       const fallback = await html({ ...base, store: { ...store, categories: cats, menu: [] } });
       expect(fallback, p.code).toContain('href="/kategoria/kubki"');
-      // Velmira: the categories (with subcategories) are in the "Kategorie" drop-down menu
-      if (p.code === 'VELMIRA') {
-        // Subcategories are real links inside the drop-down, never escaped markup shown as text
-        expect(fallback).toMatch(/class="studio-mega-column"><a class="studio-mega-top"[^>]*>[^<]*<\/a><ul><li><a href="\/kategoria\/duze">/);
-        expect(fallback).not.toContain('&lt;li&gt;');
-      }
-      else expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
+      // No template has a "Kategorie" drop-down any more: only top categories, no subcategories
+      expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
+      expect(fallback, p.code).not.toContain('studio-mega');
       const links = await html({ ...base, docs: { header: { ...header, sections: { header: { ...header.sections.header, settings: { menu_source: 'links' } } } } },
         store: { ...store, categories: cats, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }] } });
       expect(links, p.code).toContain('LINK SZABLONU');

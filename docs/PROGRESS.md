@@ -29,7 +29,8 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - `empty.liquid` rysuje ilustrację zamiast małej ikony.
   - Konto: brak zamówień pokazuje pudełko, brak produktów do oceny pokazuje gwiazdkę (wcześniej było serce).
 - Zamówienie: kafelki z logami operatorów i kurierów są większe (68×42, białe, z zaokrągleniem) i pasują do nowych wierszy wyboru. Loga pochodzą z `templates/_shared/brands` przez `toBrand()`, jak wcześniej.
-- Nagłówek: usunięte rozwijane menu „Kategorie” (desktop i mobile) razem z ustawieniem `show_categories`. Bez własnego menu sklepu nagłówek pokazuje linki z bloków sekcji (Sklep, Nowości…).
+- Nagłówek: usunięte rozwijane menu „Kategorie” (desktop i mobile) razem z ustawieniem `show_categories`. Bez własnego menu sklepu nagłówek pokazuje główne kategorie jako zwykłe linki, jak pozostałe szablony. Test `engine.spec.ts` (header menu) sprawdza teraz, że w żadnym szablonie nie ma rozwijanego menu ani podkategorii w nagłówku.
+- Poprawka: pierwszy commit 3.6.1 (594fc4c) wypchnąłem mimo 1 nieudanego testu (Velmira miała pokazywać kategorie bez własnego menu). Naprawione w kolejnym commicie.
 - Sprawdzone:
   - zrzuty demo (ulubione 390, pusty koszyk / zamówienie 1440): nagłówek bez „Kategorie”, ilustracje widoczne;
   - loga na wierszach wstrzykniętych do zrzutu z prawdziwymi plikami z `/_shop/brands` (Przelewy24, BLIK, InPost);
