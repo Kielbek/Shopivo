@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Edytor produktu: przyciski „Zapisz jako szkic” / „Opublikuj” i sprawdzanie braków przed publikacją (2026-12-13)
+
+- Nowy produkt: w nagłówku zawsze „Anuluj”, „Zapisz jako szkic” i „Opublikuj” zamiast paska „Niezapisany produkt / Odrzuć / Dodaj produkt”. Pasek niezapisanych zmian pokazuje się tylko przy edycji istniejącego produktu.
+- Istniejący szkic ma w nagłówku przycisk „Opublikuj”.
+- Przy publikacji (nowy produkt albo zmiana statusu na Aktywny) panel sprawdza: brak zdjęć, brak kategorii, brak lub bardzo krótki opis (<30 znaków), stan 0 we wszystkich wariantach bez sprzedaży na zamówienie. Gdy czegoś brakuje — okno „Opublikować z brakami?” z listą i przyciskami „Uzupełnię” / „Opublikuj mimo to”.
+- Wyjście z niezapisanego nowego produktu: okno „Wyjść bez zapisywania?” (Zostań / Zapisz jako szkic / Wyjdź bez zapisu). Strażnik `unsavedChangesGuard` przekazuje teraz docelowy adres w zdarzeniu `sv-unsaved-attempt`.
+- Sprawdzone: testy panelu 143/143, build OK; Playwright — okno braków pokazuje 4 pozycje, okno wyjścia działa, zapis szkicu 201 i przejście do edycji, przycisk „Opublikuj” przy szkicu; bez błędów strony.
+
 ## Formularz kontaktowy w sklepie i skrzynka „Wiadomości” w panelu; menu akcji w produktach; stałe nagłówki popupów (2026-12-13)
 
 - **Backend (moduł `pl.shopivo.inbox`, migracja V57):** tabele `store_messages` i `store_message_replies` z RLS (`tenant_id`). `StoreMessages` obsługuje:

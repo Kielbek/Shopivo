@@ -5,9 +5,10 @@ import { CanDeactivateFn } from '@angular/router';
  * unsaved-changes bar (shared-ui) shakes instead, until the merchant saves or discards. Kept free of the UI library so
  * the routes stay light.
  */
-export const unsavedChangesGuard: CanDeactivateFn<{ hasUnsavedChanges?: () => boolean }> = (page) => {
+export const unsavedChangesGuard: CanDeactivateFn<{ hasUnsavedChanges?: () => boolean }> = (page, _route, _state, next) => {
   if (page?.hasUnsavedChanges?.()) {
-    window.dispatchEvent(new CustomEvent('sv-unsaved-attempt'));
+    // `url`: where the merchant wanted to go (a page may offer "leave without saving")
+    window.dispatchEvent(new CustomEvent('sv-unsaved-attempt', { detail: { url: next?.url ?? null } }));
     return false;
   }
   return true;

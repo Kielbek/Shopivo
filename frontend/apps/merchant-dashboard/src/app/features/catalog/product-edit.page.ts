@@ -1,5 +1,5 @@
 import { AiDescriptionComponent } from './ai-description';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ProductReleaseComponent, ReleaseDraft, fromWarsaw, toWarsaw } from './product-release';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -63,14 +63,16 @@ function emptyVariant(): VariantRow {
       <sv-alert tone="error" class="mt-6">{{ e }}</sv-alert>
     } @else {
       <form (ngSubmit)="save()" (input)="changes.touch()" (change)="changes.touch()" (click)="changes.touch()" novalidate>
-        <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" [label]="isNew() ? 'Niezapisany produkt' : 'Niezapisane zmiany'"
-          [saveLabel]="isNew() ? 'Dodaj produkt' : 'Zapisz'" (save)="save()" (discard)="discard()" />
+        @if (!isNew()) {
+          <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" label="Niezapisane zmiany" saveLabel="Zapisz" (save)="save()" (discard)="discard()" />
+        }
         <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'produkty']" parent="Produkty" icon="products" [title]="isNew() ? 'Nowy produkt' : (name || 'Produkt')">
           @if (!isNew()) {<sv-badge edit-badge [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>}
-          @if (canWrite && isNew() && !changes.dirty()) {
+          @if (canWrite && isNew()) {
             <ng-container edit-actions>
-              <a sv-button variant="secondary" size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'produkty']">Anuluj</a>
-              <button sv-button type="submit" size="sm" [loading]="saving()">Dodaj produkt</button>
+              <a sv-button variant="ghost" size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'produkty']">Anuluj</a>
+              <button sv-button type="button" variant="secondary" size="sm" [disabled]="saving()" (click)="saveAs('DRAFT')">Zapisz jako szkic</button>
+              <button sv-button type="button" size="sm" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
             </ng-container>
           }
           @if (canWrite && !isNew()) {
@@ -78,6 +80,9 @@ function emptyVariant(): VariantRow {
               @if (productUrl(); as u) {<a sv-button variant="secondary" size="sm" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
               <button sv-button type="button" variant="secondary" size="sm" (click)="duplicate()" [loading]="duplicating()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
               <button sv-button type="button" variant="secondary" size="sm" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
+              @if (saved?.status === 'DRAFT' && !changes.dirty()) {
+                <button sv-button type="button" size="sm" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
+              }
             </ng-container>
           }
         </sv-edit-header>
@@ -304,6 +309,31 @@ function emptyVariant(): VariantRow {
         <button sv-button variant="danger" type="button" [loading]="saving()" (click)="remove()">Usuń produkt</button>
       </ng-container>
     </sv-dialog>
+
+    <sv-dialog heading="Opublikować z brakami?" [width]="480" [open]="!!publishCheck()" (closed)="publishCheck.set(null)">
+      <p>Produkt będzie widoczny w sklepie, ale brakuje w nim rzeczy, które pomagają go sprzedać:</p>
+      <ul class="mt-3 space-y-2">
+        @for (w of publishCheck() ?? []; track w.label) {
+          <li class="flex gap-2.5 rounded-[10px] bg-canvas px-3 py-2.5">
+            <svg [lucideIcon]="icons.alert" [size]="16" class="mt-0.5 shrink-0" style="color:#d97706" />
+            <span><span class="font-medium text-ink">{{ w.label }}</span><span class="block text-[12.5px] text-ink-muted">{{ w.hint }}</span></span>
+          </li>
+        }
+      </ul>
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="publishCheck.set(null)">Uzupełnię</button>
+        <button sv-button type="button" [loading]="saving()" (click)="publishCheck.set(null); save(true)">Opublikuj mimo to</button>
+      </ng-container>
+    </sv-dialog>
+
+    <sv-dialog heading="Wyjść bez zapisywania?" [open]="!!leaveTo()" (closed)="leaveTo.set(null)">
+      <p>Nowy produkt nie został zapisany. Jeśli wyjdziesz, wpisane dane i dodane zdjęcia przepadną.</p>
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="leaveTo.set(null)">Zostań</button>
+        <button sv-button variant="secondary" type="button" [disabled]="saving()" (click)="leaveTo.set(null); saveAs('DRAFT')">Zapisz jako szkic</button>
+        <button sv-button variant="danger" type="button" (click)="leaveNow()">Wyjdź bez zapisu</button>
+      </ng-container>
+    </sv-dialog>
   `,
 })
 export class ProductEditPage implements OnInit, HasUnsavedChanges {
@@ -456,7 +486,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     this.changes.markSaved();
   }
 
-  private saved: Product | null = null;
+  protected saved: Product | null = null;
   private readonly config = rxResource({ stream: () => this.storesApi.config() });
   /** The product's page in the store (saved, active and the store published). */
   protected readonly productUrl = computed(() => {
@@ -622,11 +652,55 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     };
   }
 
-  protected async save(): Promise<void> {
+  /** What a product being published lacks (asked once before it goes live; the merchant may publish anyway). */
+  protected readonly publishCheck = signal<{ label: string; hint: string }[] | null>(null);
+  /** A new product the merchant tried to leave: where to (asked in a dialog instead of the unsaved bar). */
+  protected readonly leaveTo = signal<string | null>(null);
+
+  @HostListener('window:sv-unsaved-attempt', ['$event'])
+  protected onLeaveAttempt(e: Event): void {
+    if (!this.isNew()) return;
+    this.leaveTo.set((e as CustomEvent<{ url: string | null }>).detail?.url ?? '/sklep/' + this.ctx.tenantId() + '/produkty');
+  }
+
+  protected leaveNow(): void {
+    const url = this.leaveTo();
+    this.leaveTo.set(null);
+    this.leaving = true;
+    for (const p of this.pendingImages()) URL.revokeObjectURL(p.url);
+    void this.router.navigateByUrl(url ?? '/').then((ok) => { if (!ok) this.leaving = false; });
+  }
+
+  /** Header buttons: save with this status (publishing goes through the missing-data check). */
+  protected saveAs(status: ProductStatus): void {
+    this.status = status;
+    this.changes.touch();
+    void this.save();
+  }
+
+  private missingForSale(): { label: string; hint: string }[] {
+    const out: { label: string; hint: string }[] = [];
+    if (!this.images().length && !this.pendingImages().length) out.push({ label: 'Brak zdjęć', hint: 'Produkty ze zdjęciem sprzedają się dużo lepiej; zdjęcie trafia też do Google i porównywarek.' });
+    if (!this.categoryIds().length) out.push({ label: 'Brak kategorii', hint: 'Bez kategorii produkt nie pojawi się w menu sklepu ani w filtrach.' });
+    if (plainText(this.description, 5000).trim().length < 30) out.push({ label: 'Brak opisu lub bardzo krótki opis', hint: 'Opisz materiał, wymiary i zastosowanie — klient i wyszukiwarki tego szukają.' });
+    const soldOut = this.variants().every((v) => v.trackInventory && !v.allowBackorder && Number(v.onHand ?? v.stock ?? 0) <= 0);
+    if (soldOut) out.push({ label: 'Stan magazynu: 0', hint: 'Klient zobaczy produkt jako niedostępny i nie doda go do koszyka.' });
+    return out;
+  }
+
+  protected async save(force = false): Promise<void> {
     const input = this.buildInput();
     if (typeof input === 'string') {
       this.error.set(input);
       return;
+    }
+    // Going live (new, or from draft/archive): say what is missing first
+    if (!force && input.status === 'ACTIVE' && this.saved?.status !== 'ACTIVE') {
+      const missing = this.missingForSale();
+      if (missing.length) {
+        this.publishCheck.set(missing);
+        return;
+      }
     }
     this.saving.set(true);
     this.error.set(null);
@@ -635,7 +709,8 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       const id = this.productId();
       const saved = id ? await firstValueFrom(this.api.updateProduct(tenant, id, input))
         : await firstValueFrom(this.api.createProduct(tenant, input));
-      this.toast.success(id ? 'Zapisano zmiany.' : 'Dodano produkt.');
+      this.toast.success(id ? (input.status === 'ACTIVE' && this.saved?.status !== 'ACTIVE' ? 'Produkt opublikowany.' : 'Zapisano zmiany.')
+        : input.status === 'ACTIVE' ? 'Produkt dodany i opublikowany.' : 'Produkt zapisany jako szkic.');
       if (id) {
         this.fill(saved);
       } else {
