@@ -4,19 +4,19 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, MessagesApi, StoreMessage, StoreMessageFilter, StoreMessageSummary } from '@shopivo/api-client';
 import {
-  AlertComponent, AvatarComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent,
+  AlertComponent, AvatarComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EmptyStateComponent, IllustrationComponent, IllustrationName, LoadingComponent,
   PageHeaderComponent, PagerComponent, TabOption, TabsComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { StoreContext } from '../store/store-context';
 
-const EMPTY: Record<StoreMessageFilter, { title: string; text: string }> = {
-  OPEN: { title: 'Brak wiadomości', text: 'Gdy klient napisze przez formularz na stronie „Kontakt”, wiadomość pojawi się tutaj, a Ty dostaniesz e-mail.' },
-  UNREAD: { title: 'Wszystko przeczytane', text: 'Nie ma nowych wiadomości od klientów.' },
-  UNANSWERED: { title: 'Na wszystko odpowiedziano', text: 'Żadna wiadomość nie czeka na odpowiedź.' },
-  ANSWERED: { title: 'Brak odpowiedzianych wiadomości', text: 'Tu trafią rozmowy, na które już odpowiedziałeś(-aś).' },
-  ARCHIVED: { title: 'Archiwum jest puste', text: 'Zarchiwizowane wiadomości znikają z listy, ale zostają tutaj.' },
-  ALL: { title: 'Brak wiadomości', text: '' },
+const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustration: IllustrationName }> = {
+  OPEN: { illustration: 'messages', title: 'Brak wiadomości', text: 'Gdy klient napisze przez formularz na stronie „Kontakt”, wiadomość pojawi się tutaj, a Ty dostaniesz e-mail.' },
+  UNREAD: { illustration: 'messages-answered', title: 'Wszystko przeczytane', text: 'Nie ma nowych wiadomości od klientów.' },
+  UNANSWERED: { illustration: 'messages-answered', title: 'Na wszystko odpowiedziano', text: 'Żadna wiadomość nie czeka na odpowiedź.' },
+  ANSWERED: { illustration: 'messages', title: 'Brak odpowiedzianych wiadomości', text: 'Tu trafią rozmowy, na które już odpowiedziałeś(-aś).' },
+  ARCHIVED: { illustration: 'messages-archived', title: 'Archiwum jest puste', text: 'Zarchiwizowane wiadomości znikają z listy, ale zostają tutaj.' },
+  ALL: { illustration: 'messages', title: 'Brak wiadomości', text: '' },
 };
 
 /**
@@ -25,7 +25,7 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string }> = {
  */
 @Component({
   selector: 'sv-messages-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, SectionTabsComponent, TabsComponent, PagerComponent, AlertComponent,
+  imports: [FormsModule, RouterLink, LucideDynamicIcon, IllustrationComponent, PageHeaderComponent, SectionTabsComponent, TabsComponent, PagerComponent, AlertComponent,
     AvatarComponent, BadgeComponent, ButtonComponent, DialogComponent, EmptyStateComponent, LoadingComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -51,7 +51,7 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string }> = {
           @if (query()) {
             <sv-empty-state icon="search" illustration="search" title="Nic nie znaleziono" [description]="'Brak wiadomości pasujących do „' + query() + '”.'" />
           } @else {
-            <sv-empty-state icon="inbox" [title]="empty().title" [description]="empty().text" />
+            <sv-empty-state icon="inbox" [illustration]="empty().illustration" [title]="empty().title" [description]="empty().text" />
           }
         } @else {
           <ul class="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
@@ -89,9 +89,8 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string }> = {
       <section class="min-w-0 flex-col" [class.hidden]="!messageId()" [class.flex]="!!messageId()" [class.lg:flex]="true" aria-label="Wiadomość">
         @if (!messageId()) {
           <div class="m-auto max-w-xs p-8 text-center">
-            <span class="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary ring-8 ring-primary-soft/40">
-              <svg [lucideIcon]="icons.inbox" [size]="22" /></span>
-            <p class="mt-4 text-[14px] font-semibold text-ink">Wybierz wiadomość</p>
+            <sv-illustration class="mx-auto" [name]="ctx.inbox()?.unread ? 'messages-unread' : ctx.inbox()?.unanswered === 0 ? 'messages-answered' : 'messages'" />
+            <p class="mt-3 text-[14px] font-semibold text-ink">Wybierz wiadomość</p>
             <p class="mt-1 text-[13px] text-ink-muted">
               @if (ctx.inbox(); as c) {
                 {{ c.unread ? c.unread + ' nieprzeczytanych · ' : '' }}{{ c.unanswered ? c.unanswered + ' bez odpowiedzi' : 'Wszystkie mają odpowiedź' }}

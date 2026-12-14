@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel: ilustracje w pustych stanach Wiadomości (2026-12-14)
+
+- Nowa scena `messages` w `libs/shared-ui/src/lib/illustration.ts` (lista rozmów, dymek odpowiedzi, koperta) w palecie panelu, z wariantami `messages-unread`, `messages-answered` i `messages-archived` (wyszarzona).
+- `messages.page.ts`: każdy filtr listy ma własną ilustrację zamiast małej, szarej ikonki. Panel „Wybierz wiadomość” pokazuje tę samą scenę; wariant zależy od liczników: nieprzeczytane albo „Wszystkie mają odpowiedź”.
+- Testy: `ng test merchant-dashboard` 146/146, build panelu OK. Ilustracja sprawdzona na zrzucie.
+
 ## FAQ jako moduł sklepu, weryfikacja Google Search Console i Bing — etap 1 (2026-12-14)
 
 - **Backend.** Migracja V61 dodaje tabele `faq_settings`, `faq_items` i `seo_settings` z RLS. Usługa `Faq`: ustawienia (bez wiersza = włączone), pytania (dodaj, zmień, usuń, kolejność) oraz 16 gotowych pytań w 5 tematach. Gotowe pytania opisują działanie platformy (zakup bez konta, status zamówienia, 14 dni na odstąpienie) i odsyłają do regulaminu — bez wymyślonych cen i terminów. Usługa `SeoSettings` przyjmuje cały tag `<meta>` albo samą wartość (Google, Bing) i plik `googleXXXX.html` po nazwie albo po treści.

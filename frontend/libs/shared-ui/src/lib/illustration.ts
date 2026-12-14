@@ -7,9 +7,9 @@ export type IllustrationName = 'brands' | 'customers' | 'products' | 'orders' | 
   | 'orders-new' | 'orders-processing' | 'orders-shipped' | 'orders-completed' | 'orders-canceled'
   | 'returns-open' | 'returns-accepted' | 'returns-completed' | 'returns-rejected'
   | 'search' | 'products-active' | 'products-draft' | 'products-archived' | 'stock-ok' | 'reviews-pending' | 'reviews-approved' | 'reviews-rejected' | 'newsletter-confirmed' | 'newsletter-pending' | 'newsletter-unsubscribed' | 'page-published' | 'page-draft' | 'receipts' | 'audit'
-  | 'redirects' | 'history';
+  | 'redirects' | 'history' | 'messages' | 'messages-unread' | 'messages-answered' | 'messages-archived';
 
-type Scene = 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects';
+type Scene = 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
 type Badge = 'check' | 'done' | 'clock' | 'cross' | 'truck' | 'pencil' | 'spark' | 'archive';
 
 /** Each illustration is a scene; state variants (shipped, draft, rejected…) add a status badge to the same scene. */
@@ -40,6 +40,10 @@ const MAP: Record<IllustrationName, { scene: Scene; badge?: Badge; muted?: boole
   'newsletter-unsubscribed': { scene: 'newsletter', badge: 'cross', muted: true },
   'page-published': { scene: 'pages', badge: 'check' },
   'page-draft': { scene: 'pages', badge: 'pencil' },
+  messages: { scene: 'messages' },
+  'messages-unread': { scene: 'messages', badge: 'spark' },
+  'messages-answered': { scene: 'messages', badge: 'check' },
+  'messages-archived': { scene: 'messages', badge: 'archive', muted: true },
 };
 
 const BADGE: Record<Badge, { icon: IconName; bg: string }> = {
@@ -89,6 +93,14 @@ const percent = (cx: number, cy: number, r: number) =>
   `<line x1="${cx + r * 0.38}" y1="${cy - r * 0.42}" x2="${cx - r * 0.38}" y2="${cy + r * 0.42}" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>`;
 
 const SCENES: Record<Scene, string> = {
+  messages:
+    card(30, 22, 116, 106, 10) + bar(40, 32, 38, 5, K, 0.85) + bar(118, 32.5, 18, 4) +
+    [46, 72, 98].map((y, i) => `<rect x="36" y="${y}" width="104" height="22" rx="6" fill="${i === 0 ? PS : '#fff'}"/>` +
+      avatar(47, y + 11, 7, i === 0 ? PR : S, i === 0 ? P : S2) + bar(58, y + 6, 40, 4, i === 0 ? K : S2, i === 0 ? 0.8 : 1) + bar(58, y + 13, 56, 3.5, S) +
+      (i === 0 ? `<circle cx="132" cy="${y + 8}" r="3" fill="${P}"/>` : '')).join('') +
+    `<path d="M126 58h74a10 10 0 0 1 10 10v34a10 10 0 0 1-10 10h-48l-14 12v-12h-12a10 10 0 0 1-10-10V68a10 10 0 0 1 10-10z" fill="#fff" stroke="${LN}" stroke-linejoin="round" filter="url(#svl-sh)"/>` +
+    bar(130, 70, 58, 4.5, K, 0.8) + bar(130, 80, 70, 3.5) + bar(130, 88, 50, 3.5, S) + bar(130, 96, 62, 3.5, S) +
+    `<rect x="168" y="24" width="36" height="26" rx="5" fill="${P}"/><path d="M170 27l16 12 16-12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
   products:
     `<g transform="rotate(-7 74 82)" opacity=".75">${card(40, 36, 70, 88)}${tile(47, 43, 56, 44, S)}${bar(47, 95, 36)}${bar(47, 104, 22, 4, S)}</g>` +
     card(98, 20, 94, 112, 10) + tile(105, 27, 80, 58, PS, 7) + cube(145, 56, 17, PR, P, PD) +
