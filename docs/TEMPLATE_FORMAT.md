@@ -114,7 +114,7 @@ Skrypt platformy (`engine/runtime/shop.js`, adres `/_shop/runtime.js`) podpina s
 |---|---|
 | `button[data-shop-add][data-product=slug]` | dodaje do koszyka; produkt z wariantami otwiera swoją stronę |
 | `form[data-shop-add-form]` z polami `variant`, `quantity` | dodanie ze strony produktu |
-| `[data-shop-variants]` (snippet `shop-variant-picker`), `template[data-shop-variant-price|omnibus="{id}"]`, `[data-shop-price]`, `[data-shop-omnibus]` | wybór wariantu przyciskami / kolorami, cena i Omnibus wybranego wariantu |
+| `[data-shop-variants]` (snippet `shop-variant-picker`), `template[data-shop-variant-price="{id}"]`, `template[data-shop-variant-omnibus="{id}"]`, `[data-shop-price]`, `[data-shop-omnibus]` | wybór wariantu przyciskami / kolorami, cena i Omnibus wybranego wariantu |
 | `[data-shop-fav=productId]` (`data-on`/`data-off`, `data-aria-on`/`data-aria-off`) | ulubione: `aria-pressed`, tekst, etykieta |
 | `[data-shop-cart-set=variantId][data-quantity=n]` | ustawia ilość (0 = usuń), potem odświeża sekcję |
 | `[data-shop-cart-count]`, `[data-shop-cart-label="Koszyk ({count})"]`, `[data-shop-fav-count]`, `[data-shop-fav-label]` | liczniki i etykiety |
