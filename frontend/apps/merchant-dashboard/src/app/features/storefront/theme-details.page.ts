@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRe
 import { DomSanitizer } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, StorefrontAdminApi } from '@shopivo/api-client';
+import { ApiError, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
 import { ThemePreset } from '@shopivo/shared-models';
 import { AlertComponent, BadgeComponent, ButtonComponent, EditHeaderComponent, LoadingComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
@@ -36,7 +36,8 @@ type Device = 'desktop' | 'phone';
         @if (isCurrent()) {<sv-badge edit-badge tone="info">Twój szablon</sv-badge>}
         @if (!isCurrent() && recommended()) {<sv-badge edit-badge tone="success">Dla Twojej branży</sv-badge>}
         <div edit-actions class="flex flex-wrap gap-2">
-          @if (demoHref(); as href) {<a sv-button variant="secondary" [href]="href" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Otwórz w nowej karcie</a>}
+          @if (isCurrent() && ownStoreHref(); as own) {<a sv-button variant="secondary" [href]="own" target="_blank" rel="noopener"><svg [lucideIcon]="icons.external" />Mój sklep</a>}
+          @if (demoHref(); as href) {<a sv-button variant="secondary" [href]="href" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Przykładowy sklep w nowej karcie</a>}
           @if (canWrite && !isCurrent()) {
             <button sv-button [loading]="choosing() && !confirm()" (click)="pick(p)">Wybierz szablon</button>
           } @else if (canWrite && isCurrent()) {
@@ -53,7 +54,7 @@ type Device = 'desktop' | 'phone';
       <!-- live demo -->
       <section class="mt-6 overflow-hidden rounded-[16px] border border-line bg-canvas" aria-label="Podgląd szablonu">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-card px-4 py-2.5">
-          <p class="text-[13px] text-ink-soft">Podgląd z przykładowymi produktami — klikaj, przeglądaj kategorie i produkty.</p>
+          <p class="text-[13px] text-ink-soft">Przykładowy sklep z produktami szablonu (osobny adres demo, nie Twój sklep) — klikaj, przeglądaj kategorie i produkty.</p>
           <div class="flex rounded-[10px] bg-canvas p-1" role="group" aria-label="Urządzenie">
             <button type="button" class="flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px]" [class]="device() === 'desktop' ? 'bg-card font-medium text-ink shadow-sm' : 'text-ink-soft'"
               [attr.aria-pressed]="device() === 'desktop'" (click)="device.set('desktop')"><svg [lucideIcon]="icons.monitor" [size]="15" />Komputer</button>
@@ -120,8 +121,12 @@ export class ThemeDetailsPage {
   protected readonly canWrite = this.ctx.can('THEMES_WRITE');
 
   protected readonly data = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.theme(params) });
-  /** The store's own storefront address (from a preview link) — the demo runs there in template-preview mode. */
-  private readonly link = rxResource({ params: () => this.ctx.tenantId() || undefined, stream: ({ params }) => this.api.previewLink(params) });
+  /** Sklepo's demo address (demo.<platform domain>): the template's example catalogue never runs on the store's own address. */
+  private readonly storesApi = inject(StoresApi);
+  private readonly config = rxResource({ stream: () => this.storesApi.config() });
+  /** The merchant's own store (draft preview link) — shown next to the demo of the template it uses, never mixed with it. */
+  private readonly link = rxResource({ params: () => (this.isCurrent() ? this.ctx.tenantId() : undefined), stream: ({ params }) => this.api.previewLink(params) });
+  protected readonly ownStoreHref = computed(() => (this.link.hasValue() ? this.link.value()?.url ?? null : null));
   protected readonly preset = computed<ThemePreset | null>(() => (this.data.hasValue() ? this.data.value().presets.find((p) => p.code === this.code()) ?? null : null));
   protected readonly usage = computed(() => (this.data.hasValue() ? this.data.value().usage?.[this.code() ?? ''] ?? 0 : 0));
   protected readonly images = computed(() => (this.data.hasValue() ? this.data.value().templateImages.filter((i) => i.template === (this.code() ?? '').toLowerCase() && !isPreview(i.ref)) : []));
@@ -131,12 +136,9 @@ export class ThemeDetailsPage {
   protected readonly device = signal<Device>('desktop');
 
   protected readonly demoHref = computed(() => {
-    const u = this.link.hasValue() ? this.link.value()?.url : null;
-    try {
-      return u && this.code() ? `${new URL(u).origin}/?szablon=${encodeURIComponent(this.code()!)}` : null;
-    } catch {
-      return null;
-    }
+    const c = this.config.hasValue() ? this.config.value() : null;
+    if (!c?.platformDomain || !c.storefrontUrlTemplate.includes('{host}') || !this.code()) return null;
+    return `${c.storefrontUrlTemplate.replace('{host}', `demo.${c.platformDomain}`).replace(/\/+$/, '')}/?szablon=${encodeURIComponent(this.code()!)}`;
   });
   protected readonly demoUrl = computed(() => {
     const h = this.demoHref();

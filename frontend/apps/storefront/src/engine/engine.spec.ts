@@ -1002,3 +1002,55 @@ describe('account pages in the template editor', () => {
     }
   });
 });
+
+describe('template preview and the store\'s own address', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function get(host: string, path: string, cookie?: string): Promise<{ status: number; body: string; setCookie: string[]; apiCalls: string[] }> {
+    const { templateEngine } = await import('./routes');
+    const express = (await import('express')).default;
+    const http = await import('node:http');
+    const apiCalls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      const p = url.replace('http://api/api/v1/storefront', '');
+      apiCalls.push(p);
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (p === '/store' || p.endsWith('/store')) return json({ ...store, theme: { code: 'VELMIRA', settings: {} }, preview: false, panelOrigin: null });
+      if (p.includes('/products?')) return json({ items: [card(1)], page: 0, size: 3, totalItems: 1, totalPages: 1 });
+      return new Response('{}', { status: 404 });
+    });
+    const app = express();
+    app.use(templateEngine('http://api', { demoHost: 'demo.sklepo.test' }).router);
+    const server = app.listen(0);
+    const port = (server.address() as { port: number }).port;
+    try {
+      return await new Promise((resolve, reject) => {
+        http.get({ port, path, headers: { host, ...(cookie ? { cookie } : {}) } }, (res) => {
+          let body = '';
+          res.on('data', (c) => (body += c));
+          res.on('end', () => resolve({ status: res.statusCode ?? 0, body, setCookie: res.headers['set-cookie'] ?? [], apiCalls }));
+        }).on('error', reject);
+      });
+    } finally {
+      server.close();
+    }
+  }
+
+  it('never sticks to the store\'s own address, and clears a preview remembered there before', async () => {
+    const once = await get('sklep.example', '/?szablon=VELMIRA');
+    expect(once.setCookie.join(';')).not.toContain('shopivo_template_demo=VELMIRA');
+
+    const own = await get('sklep.example', '/', 'shopivo_template_demo=VELMIRA');
+    expect(own.status).toBe(200);
+    expect(own.apiCalls.some((p) => p.startsWith('/demo/'))).toBe(false);
+    expect(own.body).not.toContain('Podgląd szablonu ·');
+    expect(own.setCookie.join(';')).toMatch(/shopivo_template_demo=;/);
+  });
+
+  it('is remembered on the demo address for the following pages', async () => {
+    const first = await get('demo.sklepo.test', '/?szablon=VELMIRA');
+    expect(first.setCookie.join(';')).toContain('shopivo_template_demo=VELMIRA');
+    const next = await get('demo.sklepo.test', '/', 'shopivo_template_demo=VELMIRA');
+    expect(next.apiCalls.some((p) => p.startsWith('/demo/'))).toBe(true);
+  });
+});

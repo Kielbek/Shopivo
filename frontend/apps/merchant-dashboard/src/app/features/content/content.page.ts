@@ -14,18 +14,20 @@ import { NavigationEditorComponent } from './navigation-editor';
 import { BlogListComponent } from './blog-list';
 import { LegalDocumentsComponent } from './legal-documents';
 import { StarterPagesComponent } from './starter-pages';
+import { FaqManagerComponent } from './faq-manager';
+import { SeoGoogleComponent } from './seo-google';
 import { SectionTabsComponent } from '../store/section-tabs';
 
-type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
+type Tab = 'strony' | 'blog' | 'faq' | 'seo' | 'menu' | 'przekierowania';
 
 /** Pages (with the legal documents checklist), blog posts and redirects. */
 @Component({
   selector: 'sv-content-page',
   imports: [DialogComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, DatePipe, NgTemplateOutlet, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent, BlogListComponent],
+    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent, BlogListComponent, FaqManagerComponent, SeoGoogleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Strony i blog" description="Treści sklepu: dokumenty prawne, strony informacyjne, wpisy na blogu i menu.">
+    <sv-page-header title="Strony i blog" description="Treści sklepu: dokumenty prawne, strony informacyjne, blog, FAQ, menu i widoczność w wyszukiwarkach.">
       @if (canWrite && (tab() === 'strony' || tab() === 'blog')) {
         @if (tab() === 'blog') {
           <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'blog', 'nowy']"><svg [lucideIcon]="icons.plus" />Nowy wpis</a>
@@ -51,6 +53,10 @@ type Tab = 'strony' | 'blog' | 'menu' | 'przekierowania';
       </div>
     } @else if (tab() === 'blog') {
       <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog"><sv-blog-list /></div>
+    } @else if (tab() === 'faq') {
+      <div role="tabpanel" id="panel-faq" aria-labelledby="tab-faq"><sv-faq-manager /></div>
+    } @else if (tab() === 'seo') {
+      <div role="tabpanel" id="panel-seo" aria-labelledby="tab-seo"><sv-seo-google /></div>
     } @else if (tab() === 'menu') {
       <div role="tabpanel" id="panel-menu" aria-labelledby="tab-menu"><sv-navigation-editor /></div>
     } @else {

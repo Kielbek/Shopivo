@@ -124,7 +124,14 @@ export function routeOf(path: string): Route | null {
   return null;
 }
 
-export function templateEngine(apiOrigin: string) {
+/**
+ * `demoHost`: the host of Sklepo's template demos (demo.<platform domain>). Only there a template preview (`?szablon=`) is
+ * remembered for the following pages; on a store's own address it shows that one page, so the store never gets stuck
+ * showing a template's example catalogue instead of its own products.
+ */
+export function templateEngine(apiOrigin: string, options: { demoHost?: string } = {}) {
+  const demoHostname = options.demoHost?.toLowerCase() ?? null;
+  const sticky = (req: express.Request) => !demoHostname || req.hostname.toLowerCase() === demoHostname;
   const packages = loadAll();
   const renderers = new Map<string, TemplateRenderer>();
   for (const p of packages.values()) renderers.set(p.code, new TemplateRenderer(p, `/_t/${p.code.toLowerCase()}/${p.version}`));
@@ -184,7 +191,7 @@ export function templateEngine(apiOrigin: string) {
   /** `?szablon=CODE` (or the session cookie it set) of a template this engine has; `?szablon=` or a store preview ends it. */
   function demoOf(req: express.Request, t: Target): string | null {
     const asked = typeof t.query['szablon'] === 'string' ? t.query['szablon'] : null;
-    const code = (asked ?? cookie(req.headers.cookie, DEMO_COOKIE) ?? '').toUpperCase();
+    const code = (asked ?? (sticky(req) ? cookie(req.headers.cookie, DEMO_COOKIE) : null) ?? '').toUpperCase();
     return /^[A-Z]{2,20}$/.test(code) && renderers.has(code) ? code : null;
   }
 
@@ -196,7 +203,10 @@ export function templateEngine(apiOrigin: string) {
       if (info.preview) res.cookie(PREVIEW_COOKIE, info.preview, { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
       else if (cookie(req.headers.cookie, PREVIEW_COOKIE)) res.clearCookie(PREVIEW_COOKIE, { path: '/' });
     }
-    if (typeof asked === 'string' || info.preview) {
+    if (!sticky(req)) {
+      // A store's own address: a preview left over from before never sticks to it
+      if (cookie(req.headers.cookie, DEMO_COOKIE)) res.clearCookie(DEMO_COOKIE, { path: '/' });
+    } else if (typeof asked === 'string' || info.preview) {
       if (info.demo) res.cookie(DEMO_COOKIE, info.demo, { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
       else if (cookie(req.headers.cookie, DEMO_COOKIE)) res.clearCookie(DEMO_COOKIE, { path: '/' });
     }

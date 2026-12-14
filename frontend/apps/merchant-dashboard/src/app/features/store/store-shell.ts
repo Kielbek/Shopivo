@@ -57,8 +57,10 @@ export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
       { label: 'Strony i blog', icon: 'pages', path: 'tresci', permission: 'STORE_READ', children: [
         { label: 'Strony', icon: 'pages', path: 'tresci', permission: 'STORE_READ' },
         { label: 'Blog', icon: 'pen', path: 'blog', permission: 'STORE_READ' },
+        { label: 'FAQ', icon: 'question', path: 'faq', permission: 'STORE_READ' },
         { label: 'Menu sklepu', icon: 'menu', path: 'menu-sklepu', permission: 'STORE_READ' },
         { label: 'Przekierowania', icon: 'redirect', path: 'przekierowania', permission: 'STORE_READ' },
+        { label: 'SEO i Google', icon: 'search', path: 'seo', permission: 'STORE_READ' },
       ] },
     ],
   },

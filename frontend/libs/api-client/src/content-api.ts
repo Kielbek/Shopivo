@@ -5,6 +5,12 @@ import {
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
+export interface FaqSettings { enabled: boolean; title: string | null; intro: string | null; }
+export interface FaqItem { id: string; topic: string; question: string; answer: string; visible: boolean; position: number; updatedAt: string; }
+export interface FaqItemInput { topic: string; question: string; answer: string; visible?: boolean; }
+export interface FaqSuggestion { topic: string; question: string; answer: string; }
+export interface SeoSettings { googleVerification: string | null; googleHtmlFile: string | null; bingVerification: string | null; }
+
 /** Pages, blog posts and redirects of a store (merchant panel). */
 @Injectable({ providedIn: 'root' })
 export class ContentApi {
@@ -48,6 +54,55 @@ export class ContentApi {
 
   saveBlogSettings(t: string, enabled: boolean): Observable<{ enabled: boolean }> {
     return this.http.put<{ enabled: boolean }>(`${this.base(t)}/blog-settings`, { enabled });
+  }
+
+  // ------------------------------------------------------------------------------------------------ FAQ
+
+  faqSettings(t: string): Observable<FaqSettings> {
+    return this.http.get<FaqSettings>(`${this.base(t)}/faq-settings`);
+  }
+
+  saveFaqSettings(t: string, s: FaqSettings): Observable<FaqSettings> {
+    return this.http.put<FaqSettings>(`${this.base(t)}/faq-settings`, s);
+  }
+
+  faq(t: string): Observable<FaqItem[]> {
+    return this.http.get<FaqItem[]>(`${this.base(t)}/faq`);
+  }
+
+  createFaq(t: string, input: FaqItemInput): Observable<FaqItem> {
+    return this.http.post<FaqItem>(`${this.base(t)}/faq`, input);
+  }
+
+  updateFaq(t: string, id: string, input: FaqItemInput): Observable<FaqItem> {
+    return this.http.put<FaqItem>(`${this.base(t)}/faq/${encodeURIComponent(id)}`, input);
+  }
+
+  deleteFaq(t: string, id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base(t)}/faq/${encodeURIComponent(id)}`);
+  }
+
+  reorderFaq(t: string, order: string[]): Observable<FaqItem[]> {
+    return this.http.put<FaqItem[]>(`${this.base(t)}/faq/order`, { order });
+  }
+
+  faqSuggestions(t: string): Observable<FaqSuggestion[]> {
+    return this.http.get<FaqSuggestion[]>(`${this.base(t)}/faq/suggestions`);
+  }
+
+  /** Adds the ready questions at these positions of {@link faqSuggestions}; ones already in the FAQ are skipped. */
+  addFaqSuggestions(t: string, indexes: number[]): Observable<FaqItem[]> {
+    return this.http.post<FaqItem[]>(`${this.base(t)}/faq/suggestions`, { indexes });
+  }
+
+  // ------------------------------------------------------------------------------------------------ SEO
+
+  seoSettings(t: string): Observable<SeoSettings> {
+    return this.http.get<SeoSettings>(`${this.base(t)}/seo-settings`);
+  }
+
+  saveSeoSettings(t: string, s: SeoSettings): Observable<SeoSettings> {
+    return this.http.put<SeoSettings>(`${this.base(t)}/seo-settings`, s);
   }
 
   blogCategories(t: string): Observable<BlogCategory[]> {

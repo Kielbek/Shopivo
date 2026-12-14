@@ -22,6 +22,31 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## FAQ i „SEO i Google” w panelu; Twój sklep oddzielony od podglądu szablonów (2026-12-14)
+
+- **Strony i blog → FAQ** (`features/content/faq-manager.ts`, trasa `/sklep/:id/faq`):
+  - przełącznik „FAQ w sklepie” (jak blog), tytuł strony i krótki wstęp;
+  - pytania pogrupowane według tematu, kolejność strzałkami (`PUT /faq/order`), przełącznik „Widoczne” w każdym wierszu, edycja i usuwanie;
+  - „Dodaj pytanie”: temat z podpowiedziami (datalist), pytanie, odpowiedź;
+  - „Gotowe pytania”: 16 propozycji z backendu, z zaznaczaniem pojedynczo lub wszystkich nowych; pytania już dodane są wyszarzone;
+  - link „Zobacz FAQ w sklepie” po publikacji. W edytorze menu doszedł link „FAQ” (`/faq`).
+- **Strony i blog → SEO i Google** (`features/content/seo-google.ts`, trasa `/sklep/:id/seo`):
+  - adresy `sitemap.xml` i `robots.txt` do skopiowania;
+  - Search Console w 3 krokach (prefiks URL z adresem sklepu do skopiowania, tag albo plik, „Zweryfikuj” i mapa witryn);
+  - pole na tag HTML (cały `<meta>` albo sam kod);
+  - wybór pobranego pliku `google….html`: panel sprawdza nazwę i czy zawartość pasuje, zapisuje tylko nazwę;
+  - kod Bing (`msvalidate.01`), błędy walidacji z backendu przy polach.
+- `ContentApi`: metody FAQ i SEO.
+- **Podgląd szablonu nie przejmuje już Twojego sklepu:**
+  - Wcześniej panel uruchamiał demo szablonu pod adresem sklepu (`?szablon=`). Ciasteczko `shopivo_template_demo` zostawało na tym adresie, więc Twój sklep dalej pokazywał przykładowe produkty jako „Podgląd szablonu”.
+  - Teraz silnik (`templateEngine(api, { demoHost })`) zapamiętuje szablon tylko na `demo.<domena platformy>`. Na adresie sklepu `?szablon=` dotyczy jednej strony, a stare ciasteczko jest ignorowane i usuwane.
+  - Panel pokazuje demo z adresu `demo.…`. Przy obecnym szablonie jest osobny przycisk „Mój sklep”.
+  - W ramce z innej domeny przeglądarka nie wysyła ciasteczka. Dlatego adres demo przenosi szablon w linku (z `Referer` tej samej strony demo), a `frame-ancestors` pozwala osadzać każdą stronę demo w panelu.
+- Testy:
+  - silnik: 2 nowe (sklep nie zostaje w podglądzie; adres demo pamięta szablon), storefront 76/76;
+  - panel: 146/146, build OK;
+  - na żywo (Playwright): dodanie 16 gotowych pytań, zapis tagu Google i pliku, telefon bez przewijania w bok; klik w ramce podglądu przechodzi na `/produkty?szablon=DISTRICTSTUDIO`.
+
 ## Panel: ilustracje w pustych stanach Wiadomości (2026-12-14)
 
 - Nowa scena `messages` w `libs/shared-ui/src/lib/illustration.ts` (lista rozmów, dymek odpowiedzi, koperta) w palecie panelu, z wariantami `messages-unread`, `messages-answered` i `messages-archived` (wyszarzona).

@@ -168,8 +168,10 @@ function previewFramers(hostname: string): string[] {
  * website, whose template catalogue shows the demo store in a preview dialog. Everything else only this origin.
  */
 function frameAncestors(req: express.Request): string {
-  const framers = 'podglad' in req.query || 'szablon' in req.query ? [...previewFramers(req.hostname)] : [];
-  if ('szablon' in req.query) framers.push(`${req.protocol}://${PLATFORM_DOMAIN}${/:\d+$/.exec(req.headers.host ?? '')?.[0] ?? ''}`);
+  // On the demo host every page is a template demo, also the ones clicked to inside the panel's or the catalogue's frame
+  const demo = 'szablon' in req.query || req.hostname.toLowerCase() === demoHost(PLATFORM_DOMAIN);
+  const framers = 'podglad' in req.query || demo ? [...previewFramers(req.hostname)] : [];
+  if (demo) framers.push(`${req.protocol}://${PLATFORM_DOMAIN}${/:\d+$/.exec(req.headers.host ?? '')?.[0] ?? ''}`);
   return `frame-ancestors 'self'${framers.length ? ' ' + framers.join(' ') : ''}`;
 }
 
@@ -215,13 +217,36 @@ app.use((req, res, next) => {
   const asked = req.query['szablon'];
   const remembered = /(?:^|;\s*)shopivo_template_demo=[A-Za-z]/.test(req.headers.cookie ?? '');
   if ((typeof asked === 'string' && asked !== '') || (asked === undefined && remembered)) return next();
+  // In a frame on another site (the panel's template preview) the browser keeps the cookie to itself: a link clicked in
+  // the demo carries the template on in its address instead, taken from the page it was clicked on
+  if (asked === undefined) {
+    const code = demoFromReferer(req);
+    if (code) {
+      const url = new URL(req.originalUrl, 'http://demo');
+      url.searchParams.set('szablon', code);
+      res.redirect(302, url.pathname + url.search);
+      return;
+    }
+  }
   if (remembered) res.clearCookie('shopivo_template_demo', { path: '/' });
   const port = /:\d+$/.exec(req.get('host') ?? '')?.[0] ?? '';
   res.redirect(302, `${req.protocol}://${PLATFORM_DOMAIN}${port}/szablony#katalog`);
 });
 
+/** The template of the demo page a request came from (same demo host), from its `?szablon=`. */
+function demoFromReferer(req: express.Request): string | null {
+  try {
+    const from = new URL(req.get('referer') ?? '');
+    if (from.host.toLowerCase() !== (req.get('host') ?? '').toLowerCase()) return null;
+    const code = from.searchParams.get('szablon') ?? '';
+    return /^[A-Za-z]{2,20}$/.test(code) ? code.toUpperCase() : null;
+  } catch {
+    return null;
+  }
+}
+
 // Every store page is rendered by the template engine from the store's template package (templates/<name>/).
-app.use(templateEngine(apiOrigin).router);
+app.use(templateEngine(apiOrigin, { demoHost: demoHost(PLATFORM_DOMAIN) }).router);
 
 // Static files of the storefront (fonts shared by templates).
 app.use(express.static(browserDistFolder, { maxAge: '1y', index: false, redirect: false }));

@@ -100,6 +100,7 @@ export class NavigationEditorComponent {
       if (p.status === 'PUBLISHED') map.set('page:' + p.id, { item: { label: p.title, path: p.path }, label: p.title, description: 'Strona' });
     }
     map.set('blog', { item: { label: 'Blog', path: '/blog' }, label: 'Blog', description: 'Lista wpisów' });
+    map.set('faq', { item: { label: 'FAQ', path: '/faq' }, label: 'FAQ', description: 'Najczęstsze pytania' });
     return map;
   });
   protected readonly sources = computed<SelectOption[]>(() => [
