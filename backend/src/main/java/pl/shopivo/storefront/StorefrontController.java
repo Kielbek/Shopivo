@@ -156,9 +156,9 @@ class StorefrontController {
             @RequestParam(required = false) String kategoria, @RequestParam(required = false) String q,
             @RequestParam(required = false) PublicCatalog.Sort sort, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue = "false") boolean promocje,
-            @RequestParam(required = false) UUID promocja) {
+            @RequestParam(required = false) UUID promocja, @RequestParam(defaultValue = "false") boolean premiery) {
         UUID tenant = storefront.resolvePublished(request);
-        var result = inTenant(tenant, () -> PageResponse.of(catalog.products(kategoria, q, sort, promocje, promocja,
+        var result = inTenant(tenant, () -> PageResponse.of(catalog.products(kategoria, q, sort, promocje, promocja, premiery,
                 PageRequest.of(Math.clamp(page, 0, 500), Math.clamp(size, 1, 48))), c -> c));
         return cached(result, storefront.isPreview(request, tenant));
     }

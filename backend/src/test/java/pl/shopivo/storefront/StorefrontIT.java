@@ -131,6 +131,22 @@ public class StorefrontIT extends IntegrationTest {
         assertThat(json(sf(host, "/products?q=kubek", null)).get("totalItems").asInt()).isEqualTo(1);
         assertThat(sf(host, "/products?kategoria=ukryta", null).getStatus()).isEqualTo(404);
 
+        // Sold-out products (Talerz: no stock): as usual by default, after the available ones, or left out of lists
+        assertThat(owner.get(base(t) + "/catalog-display").json().get("soldOut").asString()).isEqualTo("SHOW");
+        assertThat(owner.put(base(t) + "/catalog-display", Map.of("soldOut", "LAST")).json().get("soldOut").asString()).isEqualTo("LAST");
+        JsonNode last = json(sf(host, "/products?kategoria=ceramika&sort=PRICE_ASC", null));
+        assertThat(last.get("items").get(0).get("name").asString()).isEqualTo("Kubek Glina");
+        assertThat(last.get("items").get(1).get("name").asString()).isEqualTo("Talerz Biały");
+        owner.put(base(t) + "/catalog-display", Map.of("soldOut", "HIDE"));
+        JsonNode hiddenSoldOut = json(sf(host, "/products?kategoria=ceramika", null));
+        assertThat(hiddenSoldOut.get("totalItems").asInt()).isEqualTo(1);
+        assertThat(hiddenSoldOut.toString()).doesNotContain("Talerz Biały");
+        assertThat(sf(host, "/products/talerz-bialy", null).getStatus()).as("the product page still opens").isEqualTo(200);
+        String plate = list.get("items").get(0).get("id").asString();
+        assertThat(json(sf(host, "/product-cards?ids=" + plate, null)).size()).as("favourites keep it").isEqualTo(1);
+        assertThat(owner.put(base(t) + "/catalog-display", Map.of()).code()).isEqualTo("INVALID_SOLD_OUT");
+        owner.put(base(t) + "/catalog-display", Map.of("soldOut", "SHOW"));
+
         JsonNode detail = json(sf(host, "/products/kubek-glina", null));
         assertThat(detail.get("variants").get(0).get("available").asBoolean()).isTrue();
         assertThat(detail.get("variants").get(0).get("lowStock").asBoolean()).isTrue();
@@ -164,7 +180,7 @@ public class StorefrontIT extends IntegrationTest {
         owner.post(base(t) + "/products", product("Produkt", "ACTIVE", "P-1", 1000, 1, List.of()));
 
         var theme = owner.get(base(t) + "/theme").json();
-        assertThat(theme.get("presets").size()).isEqualTo(4);
+        assertThat(theme.get("presets").size()).isEqualTo(5);
         assertThat(owner.put(base(t) + "/theme", Map.of("code", "VERA", "version", -1)).code()).isEqualTo("INVALID_THEME");
         var saved = owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", -1));
         assertThat(saved.status()).as(saved.body()).isEqualTo(200);

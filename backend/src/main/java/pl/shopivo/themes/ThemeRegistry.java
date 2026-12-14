@@ -35,7 +35,9 @@ public final class ThemeRegistry {
             new Preset("LULLORA", "Lullora", "Jasny sklep dla rodziców i maluszków: zieleń i mięta, zdjęcie z wycięciami, katalog z filtrem kategorii na stronie głównej.",
                     List.of("#079B68", "#075D43", "#FFFFFF", "#24352F")),
             new Preset("NORDIVO", "Nordivo", "Jasny sklep meblowy: zdjęcie aranżacji z cenami produktów, karuzela nowości, katalog z filtrem kategorii i slider zestawów.",
-                    List.of("#1F201E", "#A7683D", "#FFFFFF", "#22221F")));
+                    List.of("#1F201E", "#A7683D", "#FFFFFF", "#22221F")),
+            new Preset("DISTRICTSTUDIO", "DISTRICT / 02 — Grid edition", "Katalog fotograficzny streetwear. Centralne menu, siatka 6/4/2, typografia condensed i minimalistyczny koszyk.",
+                    List.of("#111111", "#A72B25", "#FFFFFF", "#111111")));
 
     /** Current template code for a stored one: retired and unknown codes get their successor or the default. */
     public static String current(String code) {

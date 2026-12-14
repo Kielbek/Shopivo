@@ -11,6 +11,20 @@ const ESCAPE: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;',
 export const escapeHtml = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
 
 const money = new Map<string, Intl.NumberFormat>();
+/**
+ * A template that lists variants in its own `<select name="variant">` as „title — price”: when every variant costs the
+ * same, the price says nothing and the engine drops it from the options (and so from buttons a template script builds
+ * from them). Different prices stay as the template prints them. The template itself is not changed.
+ */
+export function withoutSamePrice(html: string, product: unknown): string {
+  const p = product as { currency?: string; variants?: { price?: number }[] } | null;
+  const prices = new Set((p?.variants ?? []).map((v) => v.price));
+  if (prices.size !== 1 || (p?.variants?.length ?? 0) < 2) return html;
+  const label = ' — ' + escapeHtml(formatMoney([...prices][0], p?.currency));
+  return html.replace(/<select\b[^>]*\bname="variant"[^>]*>[\s\S]*?<\/select>/g, (select) =>
+    select.replace(/(<option\b[^>]*>)([^<]*)(<\/option>)/g, (_m, open: string, text: string, close: string) => open + text.split(label).join('') + close));
+}
+
 export function formatMoney(minor: unknown, currency: unknown = 'PLN'): string {
   const n = Number(minor);
   if (!Number.isFinite(n)) return '';
@@ -237,6 +251,14 @@ export class TemplateRenderer {
       blocks.push({ id: bid, type: b.type, settings: bs });
       if (def.schema.max_blocks && blocks.length >= def.schema.max_blocks) break;
     }
+    // A header that does not know the store menu: its link blocks become the store menu (no ids: not editable as blocks)
+    const menu = def.schema.store_menu;
+    if (menu && settings['menu_source'] === 'store') {
+      const bdef = def.schema.blocks!.find((x) => x.type === menu.block)!;
+      blocks.splice(0, blocks.length, ...storeMenu(ctx.store).slice(0, def.schema.max_blocks ?? 20).map((m) => ({
+        id: '', type: menu.block, settings: { ...settingsOf(bdef.settings, {}), [menu.label]: m.label, [menu.url]: m.url },
+      })));
+    }
     // Newest blog posts (sections with "blog_posts" in their schema); none while the merchant has the blog off
     let posts: TplPostCard[] | undefined;
     const nPosts = Math.min(12, Math.max(0, Math.round(def.schema.blog_posts ?? 0)));
@@ -330,7 +352,8 @@ export class TemplateRenderer {
     };
     // Section output and the head are already escaped HTML: the layout prints them raw.
     const layout = this.pkg.layout.replace(/\{\{\s*(content_for_layout|header_group|footer_group|content_for_header|content_for_footer)\s*\}\}/g, '{{ $1 | raw }}');
-    return this.liquid.render(this.template('layout', layout), scope, { globals: this.globals(ctx) });
+    const html = await this.liquid.render(this.template('layout', layout), scope, { globals: this.globals(ctx) });
+    return ctx.pageType === 'product' ? withoutSamePrice(html, ctx.page['product']) : html;
   }
 
   /** Re-rendered sections of a page (the runtime swaps them in after a cart change, a filter…). */

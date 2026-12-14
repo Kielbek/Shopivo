@@ -1,0 +1,22 @@
+{
+  "sections": {
+    "district": {
+      "type": "district-index",
+      "settings": {
+        "heading": "DROP 001 / COLLECTION",
+        "products": {
+          "source": "newest",
+          "count": 12
+        }
+      }
+    },
+    "drop": {
+      "type": "countdown",
+      "settings": {}
+    }
+  },
+  "order": [
+    "district",
+    "drop"
+  ]
+}

@@ -49,12 +49,23 @@ export interface DescriptionBrief {
   tone: 'PROFESSIONAL' | 'FRIENDLY' | 'PREMIUM'; length: 'SHORT' | 'MEDIUM' | 'LONG';
 }
 
+export type SoldOutDisplay = 'SHOW' | 'LAST' | 'HIDE';
+
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly http = inject(HttpClient);
 
   private base(tenantId: string): string {
     return `/api/v1/tenants/${encodeURIComponent(tenantId)}`;
+  }
+
+  /** How the store lists sold-out products: as usual, after the available ones, or not at all. */
+  catalogDisplay(tenantId: string): Observable<{ soldOut: SoldOutDisplay }> {
+    return this.http.get<{ soldOut: SoldOutDisplay }>(`${this.base(tenantId)}/catalog-display`);
+  }
+
+  saveCatalogDisplay(tenantId: string, soldOut: SoldOutDisplay): Observable<{ soldOut: SoldOutDisplay }> {
+    return this.http.put<{ soldOut: SoldOutDisplay }>(`${this.base(tenantId)}/catalog-display`, { soldOut });
   }
 
   products(tenantId: string, query: ProductQuery): Observable<Page<ProductRow>> {

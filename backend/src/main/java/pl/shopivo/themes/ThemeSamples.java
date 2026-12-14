@@ -56,6 +56,9 @@ public class ThemeSamples {
             "LULLORA", List.of(new SampleCategory("Pielęgnacja", "tpl:lullora/p-cream"), new SampleCategory("Higiena", "tpl:lullora/p-wipes"),
                     new SampleCategory("Karmienie", "tpl:lullora/p-bowl"), new SampleCategory("Zabawki", "tpl:lullora/p-bunny"),
                     new SampleCategory("Kąpiel", "tpl:lullora/p-shampoo")),
+            "DISTRICTSTUDIO", List.of(new SampleCategory("Kurtki", "tpl:district/p-1"), new SampleCategory("Bluzy", "tpl:district/p-5"),
+                    new SampleCategory("T-shirty", "tpl:district/p-7"), new SampleCategory("Spodnie", "tpl:district/p-9"),
+                    new SampleCategory("Czapki", "tpl:district/p-11"), new SampleCategory("Akcesoria", "tpl:district/p-12")),
             "NORDIVO", List.of(new SampleCategory("Fotele", "tpl:nordivo/p-fotel-chester"), new SampleCategory("Stoły i stoliki", "tpl:nordivo/p-stolik-orbit"),
                     new SampleCategory("Komody i regały", "tpl:nordivo/p-komoda-rustic"), new SampleCategory("Sypialnia", "tpl:nordivo/p-lozko-aurora"),
                     new SampleCategory("Krzesła", "tpl:nordivo/p-krzeslo-maple"), new SampleCategory("Biurka", "tpl:nordivo/p-biurko-elmo"),
@@ -65,7 +68,7 @@ public class ThemeSamples {
      * Demo catalogue used by each template: several templates can share one (e.g. all fashion templates show the same
      * clothes). The catalogue is keyed by the template that owns its pictures.
      */
-    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO");
+    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO");
 
     /** Example products shown in a template's demo (its catalogue). */
     public static List<Sample> productsFor(String template) {
@@ -138,6 +141,19 @@ public class ThemeSamples {
             baby("Miękki króliczek", "Zabawki", 6990, null, "bunny"),
             baby("Gryzak kolorowy", "Zabawki", 3590, null, "teether"),
             baby("Miseczka z łyżeczką", "Karmienie", 5990, null, "bowl")),
+            "DISTRICTSTUDIO", List.of(
+            street("UTILITY PUFFER", "Kurtki", 64900, null, "S,M,L,XL", 1, "Pikowana kurtka z kapturem, wzór kamuflażowy."),
+            street("CANVAS WORK JACKET", "Kurtki", 44900, null, "S,M,L,XL", 2, "Luźna kurtka robocza z naszywanymi kieszeniami."),
+            street("GARAGE ZIP JACKET", "Kurtki", 47900, null, "S,M,L,XL", 3, "Krótka kurtka z zamkiem i kontrastowym kołnierzem."),
+            street("FLIGHT BOMBER", "Kurtki", 49900, 59900L, "S,M,L,XL", 4, "Kurtka bomber o klasycznych proporcjach."),
+            street("WASHED HOODIE", "Bluzy", 28900, null, "S,M,L,XL,XXL", 5, "Bluza z kapturem i kieszenią kangurką."),
+            street("CORE CREWNECK", "Bluzy", 23900, 29900L, "S,M,L,XL", 6, "Bluza z okrągłym dekoltem i minimalistycznym nadrukiem."),
+            street("ORBIT GRAPHIC TEE", "T-shirty", 14900, null, "S,M,L,XL", 7, "T-shirt o swobodnym kroju z grafiką Orbit."),
+            street("GRID LOGO TEE", "T-shirty", 12900, 15900L, "S,M,L,XL", 8, "Czarny T-shirt z graficznym znakiem District."),
+            street("LOOSE DENIM", "Spodnie", 32900, null, "28,30,32,34,36", 9, "Jeansy o szerokich nogawkach z efektem sprania."),
+            street("FIELD CARGO", "Spodnie", 34900, null, "28,30,32,34,36", 10, "Spodnie cargo z dużymi kieszeniami."),
+            street("D LOGO CAP", "Czapki", 11900, null, "", 11, "Czapka z regulacją obwodu."),
+            street("UTILITY CROSSBODY", "Akcesoria", 18900, 22900L, "", 12, "Torba z regulowanym paskiem i kieszeniami.")),
             "NORDIVO", List.of(
             furniture("Fotel Chester", "Fotele", 189900, null, "fotel-chester"),
             furniture("Stolik kawowy Orbit", "Stoły i stoliki", 84900, null, "stolik-orbit"),
@@ -149,6 +165,12 @@ public class ThemeSamples {
             furniture("Krzesło Maple", "Krzesła", 37900, null, "krzeslo-maple"),
             furniture("Fotel Coastal", "Fotele", 99900, null, "fotel-coastal"),
             furniture("Zestaw salonowy Nordic", "Zestawy", 399900, 459900L, "zestaw-salon")));
+
+    /** Streetwear of District: sizes become the product's variants; photos from the template's demo package. */
+    private static Sample street(String name, String category, long price, Long compareAt, String sizes, int image, String description) {
+        return new Sample(name, category, price, compareAt, sizes.isEmpty() ? List.of() : List.of(sizes.split(",")), "tpl:district/p-" + image,
+                description + "\n" + DESC);
+    }
 
     /** The first line of the description (shown on the cards) is the category, as in the design. */
     private static Sample furniture(String name, String category, long price, Long compareAt, String image) {

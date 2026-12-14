@@ -90,6 +90,9 @@ export class NavigationEditorComponent {
   private readonly targets = computed(() => {
     const map = new Map<string, { item: NavigationItem; label: string; description?: string }>();
     map.set('all', { item: { label: 'Wszystkie produkty', path: '/produkty' }, label: 'Wszystkie produkty' });
+    map.set('sale', { item: { label: 'Promocje', path: '/produkty?promocje=tak' }, label: 'Promocje', description: 'Produkty w obniżonej cenie' });
+    map.set('drops', { item: { label: 'Premiery', path: '/premiery' }, label: 'Premiery', description: 'Produkty z zapowiedzianą premierą' });
+    map.set('contact', { item: { label: 'Kontakt', path: '/kontakt' }, label: 'Kontakt', description: 'Formularz kontaktowy' });
     for (const c of this.categories.hasValue() ? this.categories.value() : []) {
       if (c.visible) map.set('cat:' + c.id, { item: { label: c.name, path: '/kategoria/' + c.slug }, label: '— '.repeat(c.depth) + c.name, description: 'Kategoria' });
     }

@@ -221,3 +221,8 @@
 .shop-option__sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .shop-option[data-missing] .shop-option__legend{color:#b42318}
 .shop-option[data-missing] .shop-option__text,.shop-option[data-missing] .shop-option__swatch{border-color:#b42318}
+
+/* Wyprzedane: etykieta na karcie produktu (snippet shop-sold-out), przygaszone zdjęcie */
+:has(> .shop-sold-out){position:relative}
+.shop-sold-out{position:absolute;z-index:3;top:10px;left:10px;padding:5px 10px;border-radius:var(--shop-radius,999px);background:var(--shop-ink,#1d1d1b);color:var(--shop-bg,#fff);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;pointer-events:none}
+:has(> .shop-sold-out) img{opacity:.62;filter:grayscale(.35)}

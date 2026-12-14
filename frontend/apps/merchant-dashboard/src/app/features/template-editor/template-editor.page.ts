@@ -767,6 +767,7 @@ export class TemplateEditorPage {
     (this.productRes.hasValue() ? this.productRes.value().items : []).map((p) => ({ slug: p.slug, label: p.name })));
   protected readonly linkOptions = computed<LinkOption[]>(() => [
     { value: '/', label: 'Strona główna' }, { value: '/produkty', label: 'Wszystkie produkty' }, { value: '/produkty?promocje=tak', label: 'Promocje' },
+    { value: '/premiery', label: 'Premiery (zapowiedziane produkty)' }, { value: '/kontakt', label: 'Kontakt (formularz)' },
     ...this.categoryOptions().map((c) => ({ value: '/kategoria/' + c.slug, label: 'Kategoria: ' + c.label })),
     ...(this.pagesRes.hasValue() ? this.pagesRes.value().items : []).map((p) => ({ value: p.path, label: 'Strona: ' + p.title })),
     { value: '/blog', label: 'Blog' }, { value: '/konto', label: 'Konto klienta' }, { value: '/koszyk', label: 'Koszyk' },

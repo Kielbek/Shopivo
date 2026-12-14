@@ -1,0 +1,20 @@
+package pl.shopivo.themes;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+class TemplatePackagesTest {
+
+    private final TemplatePackages packages = new TemplatePackages(JsonMapper.builder().build());
+
+    @Test
+    void aHeaderWithOwnLinkBlocksGetsTheStoreMenuSettingWhileTemplatesThatHaveItKeepTheirs() {
+        var district = packages.get("DISTRICTSTUDIO").orElseThrow().sections().get("header");
+        assertThat(district.settings().getFirst().id()).isEqualTo("menu_source");
+        assertThat(district.settings().getFirst().defaultValue().asString()).isEqualTo("links");
+        var velmira = packages.get("VELMIRA").orElseThrow().sections().get("header");
+        assertThat(velmira.settings().stream().filter(s -> s.id().equals("menu_source")).count()).isEqualTo(1);
+    }
+}

@@ -52,13 +52,21 @@ public class PublicCatalog {
 
     public record ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor,
             Long compareAtMinor, Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt,
-            String imageColor, String summary, Instant releaseAt) {
+            String imageColor, String summary, Instant releaseAt, String hoverImageUrl) {
+
+        /** Cards without a second photo (templates swap to it on hover). */
+        public ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor, Long compareAtMinor,
+                Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt, String imageColor, String summary,
+                Instant releaseAt) {
+            this(id, slug, name, brand, priceMinor, maxPriceMinor, compareAtMinor, lowestPrice30dMinor, currency, available, imageUrl, imageAlt,
+                    imageColor, summary, releaseAt, null);
+        }
 
         /** Cards built elsewhere (no drop). */
         public ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor, Long compareAtMinor,
                 Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt, String imageColor, String summary) {
             this(id, slug, name, brand, priceMinor, maxPriceMinor, compareAtMinor, lowestPrice30dMinor, currency, available, imageUrl, imageAlt,
-                    imageColor, summary, null);
+                    imageColor, summary, null, null);
         }
     }
 
@@ -110,13 +118,23 @@ public class PublicCatalog {
     /** {@code onSale}: only products with a variant priced below its "before discount" price. */
     @Transactional(readOnly = true)
     public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, Pageable pageable) {
-        return products(categorySlug, query, sort, onSale, null, null, pageable);
+        return products(categorySlug, query, sort, onSale, null, null, false, pageable);
     }
 
     /** {@code promotion}: only products a running timed promotion covers (a campaign banner linked to it). */
     @Transactional(readOnly = true)
     public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, UUID promotion, Pageable pageable) {
-        return products(categorySlug, query, sort, onSale, null, promotion, pageable);
+        return products(categorySlug, query, sort, onSale, null, promotion, false, pageable);
+    }
+
+    /**
+     * {@code upcoming}: only products announced for a later release (drops), the nearest release first — the store's
+     * "Premiery" page. Every listing follows the store's choice for sold-out products ({@link CatalogDisplay}).
+     */
+    @Transactional(readOnly = true)
+    public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, UUID promotion, boolean upcoming,
+            Pageable pageable) {
+        return products(categorySlug, query, sort, onSale, null, promotion, upcoming, pageable);
     }
 
     /**
@@ -149,13 +167,13 @@ public class PublicCatalog {
         if (ids == null || ids.isEmpty()) return List.of();
         List<UUID> wanted = ids.stream().distinct().limit(60).toList();
         Map<UUID, ProductCard> found = new HashMap<>();
-        products(null, null, Sort.NEWEST, false, wanted, null, org.springframework.data.domain.PageRequest.of(0, wanted.size()))
+        products(null, null, Sort.NEWEST, false, wanted, null, false, org.springframework.data.domain.PageRequest.of(0, wanted.size()))
                 .forEach(c -> found.put(c.id(), c));
         return wanted.stream().map(found::get).filter(java.util.Objects::nonNull).toList();
     }
 
     private Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, List<UUID> ids, UUID promotion,
-            Pageable pageable) {
+            boolean upcoming, Pageable pageable) {
         UUID tenant = TenantContext.requireTenantId();
         StringBuilder where = new StringBuilder(" where p.tenant_id = ? and p.status = 'ACTIVE' and " + VISIBLE);
         List<Object> args = new ArrayList<>(List.of(tenant));
@@ -163,6 +181,7 @@ public class PublicCatalog {
             where.append(" and p.id = any(?)");
             args.add(ids.toArray(UUID[]::new));
         }
+        if (upcoming) where.append(" and p.release_at > now()");
         if (onSale) {
             where.append(" and exists (select 1 from variant_prices sv where sv.product_id = p.id and sv.compare_at_minor is not null and sv.compare_at_minor > sv.price_minor)");
         }
@@ -195,13 +214,17 @@ public class PublicCatalog {
                         left join inventory_items i on i.variant_id = v.id where v.product_id = p.id) a on true
                  left join brands b on b.id = p.brand_id
                 """;
+        // Sold-out products in lists (cards asked for by id — favourites, recently viewed — always come back)
+        CatalogDisplay.SoldOut soldOut = ids == null ? CatalogDisplay.soldOut(jdbc) : CatalogDisplay.SoldOut.SHOW;
+        if (soldOut == CatalogDisplay.SoldOut.HIDE) where.append(" and a.available");
         Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
-        String order = switch (sort == null ? Sort.NEWEST : sort) {
+        String order = upcoming ? "p.release_at asc" : switch (sort == null ? Sort.NEWEST : sort) {
             case NEWEST -> "coalesce(p.published_at, p.created_at) desc";
             case PRICE_ASC -> "a.min_price asc";
             case PRICE_DESC -> "a.min_price desc";
             case NAME -> "lower(p.name) asc";
         };
+        if (soldOut == CatalogDisplay.SoldOut.LAST) order = "a.available desc, " + order;
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageable.getPageSize());
         pageArgs.add(pageable.getOffset());
@@ -234,7 +257,8 @@ public class PublicCatalog {
                     cmp == null ? null : gross(cmp, r.vat(), gross), cmp == null || lowest.get(r.cheapest()) == null ? null : gross(lowest.get(r.cheapest()), r.vat(), gross),
                     r.currency(), r.available(), img.isEmpty() ? null : img.getFirst().urls().get("w400"),
                     img.isEmpty() ? null : img.getFirst().alt(), img.isEmpty() ? null : img.getFirst().color(),
-                    r.summary() == null || r.summary().isBlank() ? null : r.summary().strip(), r.releaseAt());
+                    r.summary() == null || r.summary().isBlank() ? null : r.summary().strip(), r.releaseAt(),
+                    img.size() > 1 ? img.get(1).urls().get("w400") : null);
         }).toList();
         return new PageImpl<>(cards, pageable, total == null ? 0 : total);
     }

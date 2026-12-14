@@ -23,6 +23,11 @@ export interface SectionSchema {
   name: string; settings: SettingSchema[]; blocks?: BlockSchema[]; max_blocks?: number; requires?: string;
   /** The section shows the store's newest blog posts: how many (1–12) it gets as `section.posts`. */
   blog_posts?: number;
+  /**
+   * Set by the engine, not by templates: a header whose links are its own blocks (label + url) and which has no
+   * `menu_source` setting gets one, and the engine fills those blocks from the store menu (see `adaptHeaderMenu`).
+   */
+  store_menu?: { block: string; label: string; url: string };
 }
 export interface SectionSource { type: string; source: string; schema: SectionSchema; }
 
@@ -121,6 +126,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
 
   const sections = readSections(join(dir, 'sections'));
   const snippets = readSnippets(join(dir, 'snippets'));
+  if (snippets['product-card'] !== undefined) snippets['product-card'] = withSoldOutLabel(snippets['product-card']);
   // Shared sections and snippets: a template may restyle one by shipping a file of the same name
   const shared = new Set<string>();
   for (const [type, src] of sharedParts?.sections ?? []) {
@@ -160,7 +166,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
       id: c.id, label: c.label ?? c.id, default: c.default ?? '#000000',
       vars: (c.vars ?? []).filter((v) => /^--[a-z][a-z0-9-]{0,40}$/.test(v)),
     })),
-    shades: (manifest.shades ?? []).filter((s) => /^--c-[a-z0-9_]+-\d{1,3}$/.test(s.var) && (s.toward === 'black' || s.toward === 'white')
+    shades: (manifest.shades ?? []).filter((s) => /^--c-[a-z0-9_][a-z0-9_-]*-\d{1,3}$/.test(s.var) && (s.toward === 'black' || s.toward === 'white')
       && Number.isInteger(s.amount) && s.amount >= 1 && s.amount <= 100).map((s) => ({ var: s.var, role: s.role, toward: s.toward as 'black' | 'white', amount: s.amount })),
   };
 }
@@ -174,9 +180,43 @@ function readSections(dir: string): Map<string, SectionSource> {
     const m = SCHEMA.exec(raw);
     if (!m) throw new Error(`${file}: missing {% schema %}`);
     const schema = JSON.parse(m[1]) as SectionSchema;
+    if (file === 'header.liquid') adaptHeaderMenu(schema);
     sections.set(file.slice(0, -'.liquid'.length), { type: file.slice(0, -'.liquid'.length), source: raw.replace(SCHEMA, ''), schema });
   }
   return sections;
+}
+
+/**
+ * A template's header may list its menu as its own link blocks and know nothing of the store menu (Strony i blog → Menu
+ * sklepu). The template stays as it is: by default its own links are shown; the engine only adds a „Pozycje menu” setting
+ * and, when the merchant picks „Menu sklepu z panelu”, renders the store menu (or top categories) through the same blocks.
+ */
+export function adaptHeaderMenu(schema: SectionSchema): void {
+  if (schema.settings.some((s) => s.id === 'menu_source')) return;
+  for (const b of schema.blocks ?? []) {
+    const url = b.settings.find((s) => s.type === 'url');
+    const label = b.settings.find((s) => s.type === 'text');
+    if (!url || !label) continue;
+    schema.store_menu = { block: b.type, label: label.id, url: url.id };
+    // default: the template's own links, exactly as delivered; the store menu only when the merchant picks it
+    schema.settings = [{ id: 'menu_source', type: 'select', label: 'Pozycje menu', default: 'links',
+      options: [{ value: 'links', label: 'Linki szablonu (poniżej)' }, { value: 'store', label: 'Menu sklepu z panelu' }],
+      info: 'Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie).' },
+      ...schema.settings];
+    return;
+  }
+}
+
+/**
+ * Sold out products (`product.sold_out`) are marked on cards. A card that marks unavailable products itself (its own
+ * „SOLD OUT”, „Chwilowo niedostępny”…) stays as designed; any other card gets the shared „Wyprzedane” label from the
+ * engine, right inside its root element. The template file is not changed.
+ */
+export function withSoldOutLabel(card: string): string {
+  if (/product\.sold_out|unless\s+product\.available|product\.available\s*==\s*false|not\s+product\.available/.test(card)) return card;
+  const label = "{% render 'shop-sold-out', product: product %}";
+  const root = /^((?:\s|\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\})*<[a-z][a-z0-9]*\b[^>]*>)/i.exec(card);
+  return root ? root[1] + label + card.slice(root[1].length) : label + card;
 }
 
 function readSnippets(dir: string): Record<string, string> {

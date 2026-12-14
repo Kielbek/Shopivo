@@ -1,0 +1,9 @@
+<section class="district-home-grid" id="products">
+<nav class="district-category-rail" aria-label="Kategorie produktów"><a href="/produkty" aria-current="page">WSZYSTKIE</a>{% for c in shop.categories %}<a href="/kategoria/{{ c.slug }}">{{ c.name | upcase }}</a>{% endfor %}<a href="/produkty?promocje=tak">WYPRZEDAŻ</a></nav>
+<div class="district-index-label"><h1{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h1><a href="/produkty">KATALOG ↗</a></div>
+{% render 'product-grid', products: section.settings.products.items %}
+<a class="district-index-more pill" href="/produkty#filtry">FILTRUJ</a>
+</section>
+{% schema %}
+{"name":"DISTRICT — katalog startowy","settings":[{"id":"heading","type":"text","label":"Tytuł kolekcji","default":"DROP 001 / COLLECTION","max":60},{"id":"products","type":"product_list","label":"Produkty","default":{"source":"newest","count":12}}]}
+{% endschema %}

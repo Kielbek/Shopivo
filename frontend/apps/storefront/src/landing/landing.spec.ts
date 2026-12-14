@@ -116,7 +116,7 @@ describe('platform landing page', () => {
     // v32 mega menus: pictures that exist, and only things the platform does (no automations or e-mail campaigns yet)
     for (const [, src] of header.matchAll(/src="\/_sklepo\/(mega\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
     expect(header.match(/class="v-mega"/g)).toHaveLength(2);
-    expect(header).toContain('4 szablony z podglądem na żywo');
+    expect(header).toContain('5 szablonów z podglądem na żywo');
     expect(header).not.toMatch(/Automatyzacje|E-mail marketing|wiosna/);
     // No "about us" page, sustainability claims or custom domains (still being prepared) in the menus
     expect(header).not.toMatch(/o-nas|Zrównoważony|Domeny/);
@@ -224,7 +224,7 @@ describe('platform landing page', () => {
     expect(dom).toContain('<input type="checkbox" data-tpl-cat value="dom" checked>');
     expect(dom).toMatch(/data-name="Nordivo"[^>]*data-cats="[^"]*dom[^"]*" data-style="Minimalistyczny">/);
     expect(dom).toMatch(/data-name="Velmira"[^>]*hidden>/);
-    expect(dom).toContain('1 z 4 szablonów');
+    expect(dom).toContain('1 z 5 szablonów');
     // Search, filters and sorting (shared by the page script and the panel)
     const items = TEMPLATES.map((t, i) => ({ name: t.name, search: searchText(t.name + ' ' + t.description), cats: [], style: TEMPLATE_DETAILS[t.code].style, order: i }));
     expect(filterTemplates(items, 'Kosmetykami', [], [], 'featured').visible).toEqual(TEMPLATES.map((t) => t.code === 'velmira'));

@@ -1,5 +1,11 @@
 # Grafiki i fonty szablonów — źródła i licencje
 
+## District (templates/district/assets/, backend/src/main/resources/themes/district/)
+
+Grafiki z paczki `district-grid-shopivo-2.7.0.zip` dostarczonej przez właściciela projektu (2026-12-14). Paczka opisuje je jako „produkty i grafiki koncepcyjne” — przed użyciem w prawdziwym sklepie trzeba je zatwierdzić. Licencja jak przy pozostałych grafikach od właściciela (dostarczone przez niego, pochodzenie niezweryfikowane przez nas):
+- `assets/`: 12 zdjęć produktów i 12 detali (ok. 360 px), kampania, editorial, trzy zdjęcia „O marce” i trzy grafiki do wpisów bloga (WebP, do 1500 px);
+- backend: 12 zdjęć produktów jako JPEG `p-1`…`p-12` (`w400` i `w1200` w rozmiarze oryginału, bez powiększania).
+
 ## Nordivo (templates/nordivo/assets/, backend/src/main/resources/themes/nordivo/)
 
 Zdjęcia z pliku projektu `nordivo-sklep-newsletter.html` dostarczonego przez właściciela projektu (2026-11-28):

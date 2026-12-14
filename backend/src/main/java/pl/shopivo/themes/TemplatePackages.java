@@ -136,11 +136,32 @@ public class TemplatePackages {
             JsonNode s = json.readTree(m.group(1));
             List<Block> blocks = new ArrayList<>();
             for (JsonNode b : s.path("blocks")) blocks.add(new Block(b.get("type").asString(), b.path("name").asString(""), settings(b.path("settings"))));
-            sections.put(type, new Section(type, s.path("name").asString(type), settings(s.path("settings")), blocks,
+            List<Setting> settings = settings(s.path("settings"));
+            if (type.equals("header")) settings = withStoreMenu(json, settings, blocks);
+            sections.put(type, new Section(type, s.path("name").asString(type), settings, blocks,
                     s.has("max_blocks") ? s.get("max_blocks").asInt() : null, shared || s.path("shared").asBoolean(false),
                     s.has("requires") ? s.get("requires").asString() : null));
         }
         return sections;
+    }
+
+    /**
+     * A header whose menu is its own link blocks and which does not know the store menu gets the usual „Pozycje menu”
+     * setting (default: its own links); with „Menu sklepu z panelu” the storefront engine renders the store menu through those blocks (template-package.ts,
+     * adaptHeaderMenu). The template package itself is not changed.
+     */
+    static List<Setting> withStoreMenu(JsonMapper json, List<Setting> settings, List<Block> blocks) {
+        if (settings.stream().anyMatch(x -> x.id().equals("menu_source"))) return settings;
+        boolean links = blocks.stream().anyMatch(b -> b.settings().stream().anyMatch(x -> x.type().equals("url"))
+                && b.settings().stream().anyMatch(x -> x.type().equals("text")));
+        if (!links) return settings;
+        List<Setting> out = new ArrayList<>();
+        // default: the template's own links, as delivered; the store menu only when the merchant picks it
+        out.add(new Setting("menu_source", "select", "Pozycje menu", json.getNodeFactory().stringNode("links"),
+                "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie).",
+                null, null, List.of(Map.of("value", "links", "label", "Linki szablonu (poniżej)"), Map.of("value", "store", "label", "Menu sklepu z panelu"))));
+        out.addAll(settings);
+        return out;
     }
 
     private static List<Setting> settings(JsonNode list) {

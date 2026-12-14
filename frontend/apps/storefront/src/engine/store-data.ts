@@ -3,7 +3,7 @@
  * templates see. Templates never get raw API objects: everything goes through the `to*` functions below, so the
  * template contract (docs/TEMPLATE_FORMAT.md) stays stable when the API changes.
  */
-import { swatchFor } from '@shopivo/shared-models';
+import { swatchFor, type Block } from '@shopivo/shared-models';
 import { toBrand, type TplBrand } from './brands';
 import { toTplPromotion, toTplRelease } from './schedule';
 
@@ -169,6 +169,8 @@ export interface ApiCard {
   lowestPrice30dMinor: number | null; currency: string; available: boolean; imageUrl: string | null; imageAlt: string | null; imageColor?: string | null; summary?: string | null;
   /** Drop not released yet: on sale from this instant. */
   releaseAt?: string | null;
+  /** The product's second photo (w400), if it has one. */
+  hoverImageUrl?: string | null;
 }
 export interface ApiPage<T> { items: T[]; page: number; size: number; totalItems: number; totalPages: number; }
 export interface ApiProduct {
@@ -201,6 +203,10 @@ export interface TplProduct {
   id: string; slug: string; url: string; name: string; brand: string | null; price: number; has_range: boolean;
   compare_at: number | null; on_sale: boolean; discount: number; lowest_30d: number | null; currency: string;
   available: boolean; image: TplImage | null; color: string | null; summary: string | null;
+  /** Nothing to buy now (no stock, no backorders) and not an announced drop: templates mark it „Wyprzedane”. */
+  sold_out: boolean;
+  /** Main photo and, when the product has one, the second photo (cards swap to it on hover). */
+  images: TplImage[];
   /** Upcoming drop (null once on sale): {iso, label, short, remaining}. */
   release: ReturnType<typeof toTplRelease>;
 }
@@ -223,6 +229,8 @@ export function toProduct(c: ApiCard): TplProduct {
     currency: c.currency, available: c.available,
     image: c.imageUrl ? { w400: c.imageUrl, w1200: variantUrl(c.imageUrl, 'w400', 'w1200'), alt: c.imageAlt ?? c.name } : null,
     color: c.imageColor ?? null, summary: c.summary ?? null, release: toTplRelease(c.releaseAt),
+    sold_out: !c.available && !c.releaseAt,
+    images: [c.imageUrl, c.hoverImageUrl].flatMap((url) => (url ? [{ w400: url, w1200: variantUrl(url, 'w400', 'w1200'), alt: c.imageAlt ?? c.name }] : [])),
   };
 }
 
@@ -354,4 +362,36 @@ export function toOrder(o: ApiOrder) {
       bank: o.bankTransfer.bankName, cancel_days: o.bankTransfer.unpaidCancelDays } : null,
     pickup_point: o.pickupPoint,
   };
+}
+
+/**
+ * Questions and answers of a page, read from its own text: `## Temat` starts a topic, `### Pytanie?` a question, and what
+ * follows (paragraphs, lists) is its answer. Text before the first question is the introduction. A template shows it as
+ * an FAQ (accordions, search) — the merchant edits it like any other page, nothing is written into the template.
+ */
+export interface TplFaq {
+  intro: Block[];
+  topics: { id: string; title: string; questions: { question: string; blocks: Block[] }[] }[];
+  count: number;
+}
+export function toFaq(blocks: Block[]): TplFaq {
+  const intro: Block[] = [];
+  const topics: TplFaq['topics'] = [];
+  let topic: TplFaq['topics'][number] | null = null;
+  let question: { question: string; blocks: Block[] } | null = null;
+  const text = (b: Block) => ('inlines' in b ? b.inlines.map((i) => i.text).join('').trim() : '');
+  for (const b of blocks) {
+    if (b.type === 'h2') {
+      topic = { id: `t${topics.length + 1}`, title: text(b), questions: [] };
+      topics.push(topic);
+      question = null;
+    } else if (b.type === 'h3') {
+      if (!topic) topics.push((topic = { id: `t${topics.length + 1}`, title: '', questions: [] }));
+      question = { question: text(b), blocks: [] };
+      topic.questions.push(question);
+    } else if (question) question.blocks.push(b);
+    else if (!topic) intro.push(b);
+  }
+  const kept = topics.filter((t) => t.questions.length > 0);
+  return { intro, topics: kept, count: kept.reduce((n, t) => n + t.questions.length, 0) };
 }

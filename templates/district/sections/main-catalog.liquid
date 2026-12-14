@@ -1,0 +1,40 @@
+{%- if catalog.sale -%}{%- assign heading = section.settings.sale_title -%}
+{%- elsif catalog.category_name -%}{%- assign heading = catalog.category_name -%}
+{%- elsif catalog.q != blank -%}{%- assign heading = 'Wyniki wyszukiwania' -%}
+{%- else -%}{%- assign heading = section.settings.title -%}{%- endif -%}
+<nav class="district-category-rail" aria-label="Kategorie produktów"><a href="/produkty">WSZYSTKIE</a>{% for c in shop.categories %}<a href="/kategoria/{{ c.slug }}"{% if c.slug == catalog.category %} aria-current="page"{% endif %}>{{ c.name | upcase }}</a>{% endfor %}<a href="/produkty?promocje=tak">WYPRZEDAŻ</a></nav><div class="studio-catalog-hero">{% for c in shop.all_categories %}{% if c.slug == catalog.category and c.image %}<img src="{{ c.image | image_url: 'w1200' }}" alt="" loading="eager">{% endif %}{% endfor %}<div>{% render 'page-title', text: heading %}{% if catalog.q != blank %}<p>Wyniki dla: „{{ catalog.q }}”</p>{% endif %}</div></div>
+<button type="button" class="pill vm-light studio-filter-button" data-studio-filter aria-controls="studioFilters" aria-expanded="false">FILTRUJ</button>
+<form action="/produkty" method="get" id="studioFilters" class="catalog-filters" role="search" data-shop-filter>
+<label class="studio-sale-filter"><input type="checkbox" name="promocje" value="tak"{% if catalog.sale %} checked{% endif %}> Tylko promocje</label>
+<input class="field" name="q" type="search" value="{{ catalog.q }}" placeholder="{{ section.settings.search_placeholder }}" aria-label="{{ section.settings.search_placeholder }}" maxlength="100">
+<select class="field" name="kategoria" aria-label="Kategoria"><option value="">Wszystkie</option>{% for c in shop.categories %}<option value="{{ c.slug }}"{% if c.slug == catalog.category %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+<select class="field" name="sort" aria-label="Sortowanie"><option value="">Polecane</option><option value="PRICE_ASC"{% if catalog.sort == 'PRICE_ASC' %} selected{% endif %}>Cena rosnąco</option><option value="PRICE_DESC"{% if catalog.sort == 'PRICE_DESC' %} selected{% endif %}>Cena malejąco</option><option value="NAME"{% if catalog.sort == 'NAME' %} selected{% endif %}>Nazwa A–Z</option></select>
+<button type="submit" class="pill">Pokaż</button>
+</form>
+<div data-shop-region="results">
+<div class="studio-chips">{% if catalog.q != blank %}<span>Szukasz: {{ catalog.q }}</span>{% endif %}{% if catalog.category_name %}<span>{{ catalog.category_name }}</span>{% endif %}{% if catalog.sale %}<span>Promocje</span>{% endif %}{% if catalog.sort != blank %}<span>Sortowanie aktywne</span>{% endif %}{% if catalog.q != blank or catalog.category_name or catalog.sale or catalog.sort != blank %}<a href="/produkty">Wyczyść wszystkie ×</a>{% endif %}</div><p class="tiny vm-count" aria-live="polite">Znaleziono: {{ catalog.total }}</p>
+{%- if catalog.items.size > 0 %}
+{% render 'product-grid', products: catalog.items %}
+{%- if catalog.total_pages > 1 %}
+<nav class="vm-pager" aria-label="Strony wyników">
+{%- if catalog.prev_url %}<a class="arrow" href="{{ catalog.prev_url }}" rel="prev" aria-label="Poprzednia strona">←</a>{% endif %}
+<span class="tiny">Strona {{ catalog.page }} z {{ catalog.total_pages }}</span>
+{%- if catalog.next_url %}<a class="arrow" href="{{ catalog.next_url }}" rel="next" aria-label="Następna strona">→</a>{% endif %}
+</nav>
+{%- endif %}
+{%- else %}
+{% render 'empty', text: section.settings.empty_text, link: '/produkty', label: 'Wszystkie produkty' %}
+{%- endif %}
+</div>
+
+{% schema %}
+{
+  "name": "Lista produktów",
+  "settings": [
+    { "id": "title", "type": "text", "label": "Tytuł listy wszystkich produktów", "default": "Odkryj kolekcję", "max": 60 },
+    { "id": "sale_title", "type": "text", "label": "Tytuł listy promocji", "default": "Promocje", "max": 60 },
+    { "id": "search_placeholder", "type": "text", "label": "Podpowiedź w wyszukiwarce", "default": "Szukaj ubrań…", "max": 40 },
+    { "id": "empty_text", "type": "text", "label": "Tekst, gdy nic nie znaleziono", "default": "Brak produktów.", "max": 120 }
+  ]
+}
+{% endschema %}

@@ -10,7 +10,7 @@ import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
-  blogCategoryUrl, blogTagUrl, lineImage, toPostCard, toPostImage,
+  blogCategoryUrl, blogTagUrl, lineImage, toFaq, toPostCard, toPostImage,
 } from './store-data';
 import { loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -49,7 +49,7 @@ export function cookie(header: string | undefined, name: string): string | null 
   return null;
 }
 
-interface Route { type: PageType; slug?: string; post?: boolean; view?: string; number?: number; }
+interface Route { type: PageType; slug?: string; post?: boolean; view?: string; number?: number; drops?: boolean; }
 
 /** The store's template document (validated by the backend on save): pages and groups it changed. */
 interface StoreDoc { pages?: Partial<Record<PageType, PageDoc>>; groups?: { header?: PageDoc; footer?: PageDoc }; colors?: Record<string, string>; }
@@ -99,6 +99,8 @@ const date = (iso: string | null) => (iso ? DATE.format(new Date(iso)) : '');
 export function routeOf(path: string): Route | null {
   if (path === '/') return { type: 'index' };
   if (path === '/produkty' || path === '/szukaj') return { type: 'catalog' };
+  // Announced drops (products with a later release date), the nearest first
+  if (path === '/premiery') return { type: 'catalog', drops: true };
   if (path === '/koszyk') return { type: 'cart' };
   if (path === '/ulubione') return { type: 'favorites' };
   if (path === '/zamowienie') return { type: 'checkout' };
@@ -368,6 +370,7 @@ export function templateEngine(apiOrigin: string) {
         if (sort) params.set('sort', sort);
         if (promotion) params.set('promocja', promotion);
         else if (sale) params.set('promocje', 'true');
+        if (route.drops) params.set('premiery', 'true');
         const result = await api.get<ApiPage<ApiCard>>('/products?' + params);
         const urlFor = (n: number) => {
           const u = new URLSearchParams();
@@ -382,11 +385,13 @@ export function templateEngine(apiOrigin: string) {
         };
         return {
           type: 'catalog', status: 200,
-          title: sale ? 'Promocje' : category?.name ?? (q ? `Wyniki: ${q}` : 'Wszystkie produkty'),
+          title: route.drops ? 'Premiery' : sale ? 'Promocje' : category?.name ?? (q ? `Wyniki: ${q}` : 'Wszystkie produkty'),
           data: {
             catalog: {
-              items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q, sort, sale,
-              category: slug, category_name: category?.name ?? null,
+              items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q, sort, sale, drops: !!route.drops,
+              category: slug,
+              // the list of drops: templates title it like a category (their catalogue has no own heading for it)
+              category_name: route.drops ? 'Premiery' : category?.name ?? null,
               prev_url: page > 1 ? urlFor(page - 1) : null, next_url: page < result.totalPages ? urlFor(page + 1) : null,
             },
           },
@@ -438,7 +443,7 @@ export function templateEngine(apiOrigin: string) {
         } catch (e) {
           if (e instanceof ApiError && e.status === 404) {
             if (!route.post && route.slug === 'kontakt') {
-              return { type: 'page', status: 200, title: 'Kontakt', data: { entry: { kind: 'page', title: 'Kontakt', slug: 'kontakt', blocks: [] } } };
+              return { type: 'page', status: 200, title: 'Kontakt', data: { entry: { kind: 'page', title: 'Kontakt', slug: 'kontakt', blocks: [], faq: toFaq([]) } } };
             }
             return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
           }
@@ -448,7 +453,7 @@ export function templateEngine(apiOrigin: string) {
           return {
             type: 'page', status: 200, title: entry.seoTitle || entry.title, data: {
               entry: { kind: 'page', title: entry.title, slug: entry.slug, excerpt: entry.excerpt,
-                published_at: entry.publishedAt, blocks: parseRichText(entry.body), seo_description: entry.seoDescription },
+                published_at: entry.publishedAt, blocks: parseRichText(entry.body), faq: toFaq(parseRichText(entry.body)), seo_description: entry.seoDescription },
             },
           };
         }

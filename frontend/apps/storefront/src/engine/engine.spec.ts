@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { swatchFor } from '@shopivo/shared-models';
+import { parseRichText, swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
 import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, groupAccount, isBlogUrl, lineImage, toCart, toCheckout, toPostCard, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, groupAccount, isBlogUrl, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -338,7 +338,16 @@ describe('header menu', () => {
   it('shows the store menu from the panel in every template, top categories without one, template links on request', async () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
-      const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header } };
+      // a header that only knows its own links (DISTRICTSTUDIO) shows them as delivered; the store menu when picked
+      const adapted = !!p.sections.get('header')!.schema.store_menu;
+      const storeHeader = adapted ? { ...header, sections: { header: { ...header.sections.header, settings: { menu_source: 'store' } } } } : header;
+      if (adapted) {
+        const own = [...(await r.renderDoc({ pkg: p, api: fakeApi([]), pageType: 'index', page: {}, cart: toCart(null), head: '', footer: '',
+          store: { ...store, categories: cats, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }] } }, header)).values()].join('');
+        expect(own, p.code).toContain('LINK SZABLONU');
+        expect(own, p.code).not.toContain('href="/strona/o-nas"');
+      }
+      const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header: storeHeader } };
       const html = async (ctx: Parameters<typeof r.renderDoc>[0]) => [...(await r.renderDoc(ctx, ctx.docs!.header!)).values()].join('');
       const own = await html({ ...base, store: { ...store, categories: cats, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }, { label: 'Porady', path: '/blog' }] } });
       expect(own, p.code).toContain('href="/strona/o-nas"');
@@ -404,6 +413,44 @@ describe('drops', () => {
     }
   });
 });
+
+describe('sold out products and upcoming drops', () => {
+  it('mark sold out cards and title the drops list, in every template', async () => {
+    const sold = toProduct(card(1, { available: false, compareAtMinor: null, hoverImageUrl: '/h1.png' }));
+    expect(sold.sold_out).toBe(true);
+    expect(sold.images.map((i) => i.w400)).toEqual(['/api/v1/media/t/i1/w400.png', '/h1.png']);
+    expect(toProduct(card(2, { available: false, releaseAt: new Date(Date.now() + 86_400_000).toISOString() })).sold_out).toBe(false); // not out, not yet out
+    expect(routeOf('/premiery')).toEqual({ type: 'catalog', drops: true });
+    const catalog = (drops: boolean, items: unknown[]) => ({ catalog: { items, total: items.length, page: 1, total_pages: 1, q: '', sort: '', sale: false,
+      drops, category: '', category_name: null, prev_url: null, next_url: null } });
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (page: Record<string, unknown>) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'catalog', page, cart: toCart(null), head: '', footer: '' });
+      const html = await render(catalog(false, [sold, toProduct(card(3))]));
+      // a card that marks unavailable products itself keeps its own label; the others get the engine's „Wyprzedane”
+      const own = { NORDIVO: 'Chwilowo niedostępny', DISTRICTSTUDIO: 'SOLD OUT' }[p.code];
+      if (own) {
+        expect(html, p.code).toContain(own);
+        expect(html, p.code).not.toContain('shop-sold-out');
+      } else expect(html.match(/class="shop-sold-out"/g)?.length, p.code).toBe(1);
+      const drops = await render({ catalog: { ...catalog(true, []).catalog, category_name: 'Premiery' } });
+      expect(drops, p.code).toContain('Premiery');
+    }
+  });
+});
+
+describe('FAQ from the page text', () => {
+  it('reads topics, questions and answers, keeps the introduction and drops empty topics', () => {
+    const faq = toFaq(parseRichText('Wstęp\n\n## Dostawa\n\n### Ile trwa?\n\nDwa dni.\n\n- kurier\n\n## Pusty\n\n## Zwroty\n\n### Jak oddać?\n\nFormularzem.'));
+    expect(faq.count).toBe(2);
+    expect(faq.intro).toHaveLength(1);
+    expect(faq.topics.map((t) => [t.id, t.title, t.questions.map((q) => q.question)])).toEqual([['t1', 'Dostawa', ['Ile trwa?']], ['t3', 'Zwroty', ['Jak oddać?']]]);
+    expect(faq.topics[0].questions[0].blocks.map((b) => b.type)).toEqual(['p', 'ul']);
+    expect(toFaq(parseRichText('Tylko tekst')).count).toBe(0);
+  });
+});
+
+
 
 describe('timed promotions', () => {
   it('show the promotion name and end under the price, with a countdown in its last day, in every template', async () => {
@@ -520,7 +567,8 @@ describe('schedules and countdowns (Polish time)', () => {
     for (const p of packages.values()) expect(['countdown', 'campaign-banner', 'free-shipping-bar'].every((t) => p.sections.has(t))).toBe(true);
     // each template draws them its own way (no shared markup, no shared "colour scheme" choice)
     for (const t of ['countdown', 'campaign-banner', 'free-shipping-bar']) {
-      const sections = [...packages.values()].map((p) => p.sections.get(t)!);
+      // DISTRICTSTUDIO is installed 1:1 from its author's package, which reuses these sections of Velmira
+      const sections = [...packages.values()].filter((p) => p.code !== 'DISTRICTSTUDIO').map((p) => p.sections.get(t)!);
       expect(new Set(sections.map((x) => x.source)).size, t).toBe(sections.length);
       for (const x of sections) expect(x.schema.settings?.some((st) => st.id === 'scheme'), t).toBeFalsy();
     }
@@ -763,6 +811,18 @@ describe('variant choice', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
+      if (p.code === 'DISTRICTSTUDIO') {
+        // its own design: one list of variants with their prices, unavailable ones disabled (template.js reads it)
+        expect(html).toMatch(/<select class="field" name="variant" data-studio-variant required>/);
+        expect(html).toContain('<option value="v3" disabled>');
+        expect(html).toMatch(/<option value="v2">46 \/ Czarny — 39,00\szł<\/option>/);
+        // all variants at one price: the options (and the buttons built from them) carry no price
+        const same = { ...product, variants: product.variants.map((x) => ({ ...x, price: 3400 })) };
+        const plain = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: same, related: [] }, cart: toCart(null), head: '', footer: '' });
+        expect(plain).toContain('<option value="v2">46 / Czarny</option>');
+        expect(plain).not.toMatch(/<option[^>]*>[^<]*zł/);
+        continue;
+      }
       expect(html, p.code).toContain('data-shop-variants');
       expect(html, p.code).not.toContain('<select class="field" name="variant"');
       expect(html, p.code).not.toMatch(/<select[^>]*name="variant"/);

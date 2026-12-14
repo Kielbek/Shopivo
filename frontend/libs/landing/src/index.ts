@@ -21,6 +21,7 @@ export interface LandingTemplate { code: string; name: string; description: stri
 /** The template packages (templates/<name>/template.json: code in lower case, name, description). */
 export const TEMPLATES: LandingTemplate[] = [
   { code: 'bawiloo', name: 'Bawiloo', description: 'Radosny, jasny sklep z zabawkami: złoty nagłówek, kategorie ze zdjęciami bez tła, slider promocji i ilustrowane korzyści.' },
+  { code: 'districtstudio', name: 'DISTRICT / 02 — Grid edition', description: 'Katalog fotograficzny streetwear. Centralne menu, siatka 6/4/2, typografia condensed i minimalistyczny koszyk.' },
   { code: 'lullora', name: 'Lullora', description: 'Jasny sklep dla rodziców i maluszków: zieleń i mięta, zdjęcie z wycięciami, katalog z filtrem kategorii na stronie głównej, osobne widoki sklepu.' },
   { code: 'nordivo', name: 'Nordivo', description: 'Jasny sklep meblowy: zdjęcie aranżacji z cenami produktów, karuzela nowości, katalog z filtrem kategorii, slider zestawów i redakcyjny newsletter.' },
   { code: 'velmira', name: 'Velmira', description: 'Spokojny, premium sklep z kosmetykami: szałwiowa zieleń, duży slider, karuzela produktów z zakładkami, rytuały krok po kroku i FAQ.' },
@@ -941,6 +942,8 @@ export const CUSTOMER_BRANDS: readonly { id: string; name: string; w: number; h:
 export const TEMPLATE_DETAILS: Record<string, { style: string; industries: string[]; features: string[] }> = {
   bawiloo: { style: 'Radosny', industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'],
     features: ['Jasny, złoty wygląd', 'Kategorie ze zdjęciami bez tła i slider promocji', 'Ilustrowane ikony korzyści'] },
+  districtstudio: { style: 'Minimalistyczny', industries: ['FASHION', 'FOOTWEAR'],
+    features: ['Fotograficzna siatka 6/4/2 kolumny z opisem po najechaniu', 'Odliczanie do premiery (dropu) na stronie głównej', 'Centralne menu i kompaktowy koszyk'] },
   lullora: { style: 'Delikatny', industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'],
     features: ['Zdjęcie z wycięciami i kafelki pod banerem', 'Katalog z filtrem kategorii na stronie głównej', 'Spójne widoki koszyka, konta i zamówienia'] },
   nordivo: { style: 'Minimalistyczny', industries: ['FURNITURE', 'HOME', 'GARDEN', 'HANDMADE'],
@@ -951,11 +954,12 @@ export const TEMPLATE_DETAILS: Record<string, { style: string; industries: strin
 
 const INDUSTRY_LABELS: Record<string, string> = {
   TOYS: 'Zabawki', KIDS: 'Dla dzieci', GIFTS: 'Prezenty', HOBBY: 'Hobby', COSMETICS: 'Kosmetyki', PERFUMES: 'Perfumy', MEDICAL: 'Zdrowie',
-  ECO: 'Eko', FURNITURE: 'Meble', HOME: 'Dom i wnętrza', GARDEN: 'Ogród', HANDMADE: 'Rękodzieło',
+  ECO: 'Eko', FASHION: 'Moda', FOOTWEAR: 'Obuwie', FURNITURE: 'Meble', HOME: 'Dom i wnętrza', GARDEN: 'Ogród', HANDMADE: 'Rękodzieło',
 };
 
 /** Filters of the template catalogue: a template shows under a filter when it declares one of its industries. */
 export const TEMPLATE_FILTERS = [
+  { code: 'moda', label: 'Moda i obuwie', industries: ['FASHION', 'FOOTWEAR'] },
   { code: 'dzieci', label: 'Dzieci i zabawki', industries: ['TOYS', 'KIDS'] },
   { code: 'uroda', label: 'Kosmetyki i uroda', industries: ['COSMETICS', 'PERFUMES'] },
   { code: 'dom', label: 'Dom i wnętrza', industries: ['FURNITURE', 'HOME', 'GARDEN'] },

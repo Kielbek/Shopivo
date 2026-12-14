@@ -142,10 +142,12 @@ class TemplateDemoController {
     @GetMapping("/products")
     ResponseEntity<PageResponse<PublicCatalog.ProductCard>> products(@PathVariable String code, @RequestParam(required = false) String kategoria,
             @RequestParam(required = false) String q, @RequestParam(required = false) PublicCatalog.Sort sort,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue = "false") boolean promocje) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue = "false") boolean promocje,
+            @RequestParam(defaultValue = "false") boolean premiery) {
         Demo d = demo(code);
         String query = q == null ? "" : q.strip().toLowerCase(Locale.ROOT);
         List<PublicCatalog.ProductCard> all = inCategory(d, kategoria).stream().map(TemplateDemoController::card)
+                .filter(c -> !premiery) // example products are on sale already: no announced drops
                 .filter(c -> !promocje || (c.compareAtMinor() != null && c.compareAtMinor() > c.priceMinor()))
                 .filter(c -> query.isEmpty() || c.name().toLowerCase(Locale.ROOT).contains(query))
                 .sorted(switch (sort == null ? PublicCatalog.Sort.NEWEST : sort) {

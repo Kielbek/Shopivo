@@ -97,6 +97,10 @@ class ProductReleaseIT extends IntegrationTest {
         var hidden = owner.post(base(t) + "/products", product("Sekretna czapka", "D-2", Map.of("at", later, "preview", false))).json();
         assertThat(sf("GET", host, "/products/" + hidden.get("slug").asString(), Map.of(), null).status()).isEqualTo(404);
         assertThat(sf("GET", host, "/products?size=50", Map.of(), null).json().toString()).doesNotContain("Sekretna czapka");
+        // "Premiery" (?premiery=true): only announced drops, not products on sale already, not hidden ones
+        var drops = sf("GET", host, "/products?premiery=true", Map.of(), null).json();
+        assertThat(drops.get("totalItems").asInt()).isEqualTo(1);
+        assertThat(drops.get("items").get(0).get("name").asString()).isEqualTo("Bluza Drop");
 
         // The panel's product list knows the upcoming drops (the template editor offers them for a countdown)
         var rows = owner.get(base(t) + "/products?size=50").json().get("items");
