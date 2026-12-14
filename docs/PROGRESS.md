@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Edytor produktu: propozycje wariantów wg branży i stan każdego wariantu (2026-12-14)
+
+- Sekcja „Warianty”: gotowe zestawy dla branży sklepu jako karty z podglądem wartości (kółka kolorów, rozmiary), pod nimi „Więcej zestawów (N)” z wyszukiwarką (po nazwie, opcji i wartości) i „Własna opcja”. Dodany zestaw jest oznaczony i nieaktywny.
+- Stan sztuk: kolumna „Stan” zaraz za ceną, pole edytowalne dla każdego śledzonego wariantu — także już zapisanych (wcześniej było tylko „X szt.” bez zmiany). Po zapisie zmienione stany trafiają do magazynu jako korekta (`adjust SET`, powód CORRECTION, w historii ruchów); nieruszone wartości nie są nadpisywane (sprzedaż od otwarcia strony zostaje). To samo dla produktu bez wariantów. Hurtowe „Ustaw dla…” ustawia też stan zapisanych wariantów.
+- Testy: panel 146/146, build OK. Nie sprawdzone w przeglądarce na działającym panelu.
+
 ## Warianty: barwy nie tylko dla odzieży, naturalna paleta, bez „Wielokolorowy” (2026-12-14)
 
 - Jedna paleta dla panelu i sklepu (`libs/shared-models/src/swatches.ts`), w naturalnych, „produktowych” odcieniach zamiast jaskrawych: kolory (odzież, dom, elektronika — m.in. szary melanż, butelkowa zieleń, camel, szałwiowy), odcienie kosmetyków (porcelanowy → bardzo ciemny), wykończenia mebli (dęby, orzech, wenge, biały/czarny mat, antracyt, beton, marmur) i metale (żółte/różowe/białe złoto, srebro, stal, mosiądz).

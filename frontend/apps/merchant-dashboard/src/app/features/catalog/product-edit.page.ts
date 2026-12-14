@@ -155,15 +155,10 @@ function emptyVariant(): VariantRow {
                   </label>
                   @if (v.trackInventory) {
                     <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
-                      @if (v.onHand === null) {
-                        <sv-field label="Ilość na start" for="v0-stock"><div class="relative"><input id="v0-stock" name="v0-stock" class="sv-input pr-11" type="number" min="0" [(ngModel)]="v.stock" />
+                      <sv-field [label]="v.id ? 'Stan magazynowy' : 'Ilość na start'" for="v0-stock"
+                        [hint]="v.id ? 'Zmiana zapisze się w historii magazynu jako korekta.' : undefined">
+                        <div class="relative"><input id="v0-stock" name="v0-stock" class="sv-input pr-11" type="number" min="0" step="1" inputmode="numeric" [(ngModel)]="v.stock" />
                           <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">szt.</span></div></sv-field>
-                      } @else {
-                        <div class="flex items-center justify-between gap-3 rounded-[10px] border border-line px-3.5 py-2.5">
-                          <p class="text-[12.5px] text-ink-soft">Dostępne <strong class="ml-1 text-[15px] font-semibold tabular-nums text-ink">{{ v.onHand }}</strong> szt.</p>
-                          <a sv-button size="sm" variant="secondary" [routerLink]="['/sklep', ctx.tenantId(), 'magazyn']" [queryParams]="{ q: v.sku || name }">Zmień stan</a>
-                        </div>
-                      }
                       <label class="flex items-start gap-3 sm:pt-6">
                         <input type="checkbox" role="switch" class="sv-switch mt-0.5" name="v0-back" [(ngModel)]="v.allowBackorder" />
                         <span><span class="block text-[13px] font-medium text-ink">Sprzedawaj, gdy brak</span>
@@ -190,28 +185,29 @@ function emptyVariant(): VariantRow {
                       </select>
                     }
                     <input class="sv-input !h-9 w-28" inputmode="decimal" placeholder="Cena" aria-label="Cena dla zaznaczonych wariantów" [value]="bulkPrice()" (input)="bulkPrice.set($any($event.target).value)" />
-                    @if (allTracked() && anyNew()) {
-                      <input class="sv-input !h-9 w-24" type="number" min="0" placeholder="Stan" aria-label="Stan dla zaznaczonych wariantów" [value]="bulkStock()" (input)="bulkStock.set($any($event.target).value)" />
+                    @if (allTracked()) {
+                      <input class="sv-input !h-9 w-24" type="number" min="0" placeholder="Stan (szt.)" aria-label="Stan dla zaznaczonych wariantów" [value]="bulkStock()" (input)="bulkStock.set($any($event.target).value)" />
                     }
                     <button sv-button type="button" size="sm" variant="secondary" [disabled]="!bulkPrice().trim() && !bulkStock().trim()" (click)="applyBulk(bulkPrice(), bulkStock())">Zastosuj</button>
                   </div>
                   <div class="-mx-5 mt-4 overflow-x-auto border-t border-line px-5 pt-3">
                     <table class="sv-table min-w-[640px]">
-                      <thead><tr><th scope="col">Wariant</th><th scope="col">Cena (brutto)</th><th scope="col">Przed obniżką</th><th scope="col">SKU</th><th scope="col">EAN</th><th scope="col">Stan</th></tr></thead>
+                      <thead><tr><th scope="col">Wariant</th><th scope="col">Cena (brutto)</th><th scope="col">Stan</th><th scope="col">Przed obniżką</th><th scope="col">SKU</th><th scope="col">EAN</th></tr></thead>
                       <tbody>
                         @for (v of variants(); track v.key; let i = $index) {
                           <tr>
                             <td class="whitespace-nowrap font-medium text-ink">{{ v.title }}</td>
                             <td><input class="sv-input !h-9 w-24" inputmode="decimal" [name]="'vp-' + i" [attr.aria-label]="'Cena ' + v.title" [(ngModel)]="v.price" /></td>
+                            <td>
+                              @if (!v.trackInventory) {<span class="whitespace-nowrap text-[12px] text-ink-muted">bez limitu</span>}
+                              @else {<div class="relative w-24"><input class="sv-input !h-9 w-full pr-9" type="number" min="0" step="1" inputmode="numeric" [name]="'vq-' + i"
+                                [attr.aria-label]="'Stan ' + v.title + ' (sztuki)'" [(ngModel)]="v.stock" />
+                                <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">szt.</span></div>}
+                            </td>
                             <td><input class="sv-input !h-9 w-24" inputmode="decimal" [name]="'vc-' + i" [attr.aria-label]="'Cena przed obniżką ' + v.title" [(ngModel)]="v.compareAt" />
                               @if (v.compareAt && v.lowest !== null) {<span class="mt-1 block text-[11px] text-ink-muted">min. 30 dni: {{ v.lowest | svMoney }}</span>}</td>
                             <td><input class="sv-input !h-9 w-28" maxlength="64" [name]="'vs-' + i" [attr.aria-label]="'SKU ' + v.title" [(ngModel)]="v.sku" /></td>
                             <td><input class="sv-input !h-9 w-32" inputmode="numeric" maxlength="14" [name]="'ve-' + i" [attr.aria-label]="'EAN ' + v.title" [(ngModel)]="v.ean" /></td>
-                            <td>
-                              @if (!v.trackInventory) {<span class="text-ink-muted">nie śledzony</span>}
-                              @else if (v.onHand === null) {<input class="sv-input !h-9 w-16" type="number" min="0" [name]="'vq-' + i" [attr.aria-label]="'Stan ' + v.title" [(ngModel)]="v.stock" />}
-                              @else {<span class="tabular-nums">{{ v.onHand }} szt.</span>}
-                            </td>
                           </tr>
                         }
                       </tbody>
@@ -487,7 +483,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     this.variants.set(p.variants.map((v) => ({
       id: v.id, key: keyOf(v.optionValues), optionValues: v.optionValues, title: v.title || 'Domyślny',
       price: moneyInput(v.priceMinor), compareAt: moneyInput(v.compareAtMinor), cost: moneyInput(v.costMinor), sku: v.sku ?? '',
-      ean: v.ean ?? '', stock: '0', trackInventory: v.trackInventory, allowBackorder: v.allowBackorder,
+      ean: v.ean ?? '', stock: String(v.trackInventory ? v.onHand ?? 0 : 0), trackInventory: v.trackInventory, allowBackorder: v.allowBackorder,
       onHand: v.trackInventory ? v.onHand : null, lowest: v.compareAtMinor ? v.lowestPrice30dMinor : null,
     })));
     this.combinations.set(this.variants().length);
@@ -583,7 +579,6 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   protected readonly bulkPrice = signal('');
   protected readonly bulkStock = signal('');
   protected readonly bulkGroups = computed(() => this.parsedOptionsSignal()[0]?.values ?? []);
-  protected readonly anyNew = computed(() => this.variants().some((v) => v.onHand === null));
   protected bulkScopeLabel(): string {
     const scope = this.bulkScope();
     const first = this.parsedOptionsSignal()[0]?.name;
@@ -607,7 +602,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     this.variants.update((vs) => vs.map((v) => {
       if (scope && first && v.optionValues[first] !== scope) return v;
       return { ...v, price: price !== null && price !== undefined ? priceText.trim() : v.price,
-        stock: stock && v.onHand === null ? String(Math.max(0, Math.floor(Number(stock) || 0))) : v.stock };
+        stock: stock ? String(Math.max(0, Math.floor(Number(stock) || 0))) : v.stock };
     }));
     this.bulkPrice.set('');
     this.bulkStock.set('');
@@ -646,8 +641,10 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       const compareAt = parseMoney(v.compareAt);
       const cost = parseMoney(v.cost);
       if (compareAt === undefined || cost === undefined) return `Nieprawidłowa kwota${label}.`;
-      const stock = v.onHand === null && v.trackInventory ? Number(v.stock || 0) : null;
-      if (stock !== null && (!Number.isInteger(stock) || stock < 0)) return `Stan musi być liczbą całkowitą ≥ 0${label}.`;
+      const wanted = Number(v.stock || 0);
+      if (v.trackInventory && (!Number.isInteger(wanted) || wanted < 0 || wanted > 1_000_000)) return `Stan musi być liczbą całkowitą od 0${label}.`;
+      // new variants get it at creation; saved ones are corrected in the inventory after saving
+      const stock = v.trackInventory && v.id === null ? wanted : null;
       variants.push({
         id: v.id, optionValues: v.optionValues, sku: v.sku.trim() || null, ean: v.ean.trim() || null, priceMinor: price,
         compareAtMinor: compareAt, costMinor: cost, weightGrams: num(this.weight), lengthMm: num(this.length),
@@ -696,7 +693,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     if (!this.images().length && !this.pendingImages().length) out.push({ label: 'Brak zdjęć', hint: 'Produkty ze zdjęciem sprzedają się dużo lepiej; zdjęcie trafia też do Google i porównywarek.' });
     if (!this.categoryIds().length) out.push({ label: 'Brak kategorii', hint: 'Bez kategorii produkt nie pojawi się w menu sklepu ani w filtrach.' });
     if (plainText(this.description, 5000).trim().length < 30) out.push({ label: 'Brak opisu lub bardzo krótki opis', hint: 'Opisz materiał, wymiary i zastosowanie — klient i wyszukiwarki tego szukają.' });
-    const soldOut = this.variants().every((v) => v.trackInventory && !v.allowBackorder && Number(v.onHand ?? v.stock ?? 0) <= 0);
+    const soldOut = this.variants().every((v) => v.trackInventory && !v.allowBackorder && Number(v.stock || 0) <= 0);
     if (soldOut) out.push({ label: 'Stan magazynu: 0', hint: 'Klient zobaczy produkt jako niedostępny i nie doda go do koszyka.' });
     return out;
   }
@@ -720,8 +717,10 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     try {
       const tenant = this.ctx.tenantId();
       const id = this.productId();
-      const saved = id ? await firstValueFrom(this.api.updateProduct(tenant, id, input))
+      const stockBefore = this.variants().filter((v) => v.id && v.trackInventory).map((v) => ({ id: v.id!, wanted: Number(v.stock || 0), loaded: v.onHand }));
+      let saved = id ? await firstValueFrom(this.api.updateProduct(tenant, id, input))
         : await firstValueFrom(this.api.createProduct(tenant, input));
+      if (await this.correctStock(tenant, saved, stockBefore)) saved = await firstValueFrom(this.api.product(tenant, saved.id));
       this.toast.success(id ? (input.status === 'ACTIVE' && this.saved?.status !== 'ACTIVE' ? 'Produkt opublikowany.' : 'Zapisano zmiany.')
         : input.status === 'ACTIVE' ? 'Produkt dodany i opublikowany.' : 'Produkt zapisany jako szkic.');
       await this.addToPromotion(tenant, saved.id, saved.release?.at ?? null);
@@ -739,6 +738,25 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /**
+   * Stock typed for saved variants: set in the inventory (as a correction, in its history) when the merchant changed it,
+   * or when tracking was just switched on. Untouched values are left alone, so sales since the page opened stay counted.
+   */
+  private async correctStock(tenant: string, saved: Product, rows: { id: string; wanted: number; loaded: number | null }[]): Promise<boolean> {
+    let changed = false;
+    for (const r of rows) {
+      const now = saved.variants.find((v) => v.id === r.id);
+      if (!now?.trackInventory || (r.loaded !== null && r.wanted === r.loaded) || now.onHand === r.wanted) continue;
+      try {
+        await firstValueFrom(this.api.adjust(tenant, r.id, 'SET', r.wanted, 'CORRECTION', 'Zmiana w edytorze produktu'));
+        changed = true;
+      } catch (e) {
+        this.toast.error(`Stan „${now.title}” nie został zmieniony: ${ApiError.from(e).message}`);
+      }
+    }
+    return changed;
   }
 
   /** The drop starts with a promotion that doesn't include the product yet: add it there (same discount as the rest). */

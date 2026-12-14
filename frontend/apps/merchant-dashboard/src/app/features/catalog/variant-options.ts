@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { SWATCHES, StoreIndustry, swatchFor, swatchGroupOf } from '@shopivo/shared-models';
 import { ButtonComponent, icons } from '@shopivo/shared-ui';
-import { OPTION_PRESETS, OptionPreset, presetsFor } from './industries';
+import { OPTION_PRESETS, OptionPreset, industryLabels, presetsFor } from './industries';
 
 /** `type` unset = guessed from the name (Kolor → swatches); `colors`: value → #rrggbb (set by the merchant). */
 export interface OptionRow { name: string; values: string[]; type?: 'text' | 'color'; colors?: Record<string, string>; }
@@ -59,31 +59,42 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!disabled() && options().length < max) {
-      <div class="rounded-[10px] bg-canvas p-3">
-        <p class="text-[12px] font-medium text-ink-soft">{{ options().length ? 'Dodaj kolejną opcję' : 'Dodaj opcję — gotowy zestaw albo własną:' }}</p>
-        <div class="mt-2 flex flex-wrap gap-1.5">
-          @for (p of quick(); track p.id) {
-            @if (!used(p)) {
-              <button type="button" class="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[12px] text-ink transition-colors hover:border-primary hover:text-primary-strong"
-                (click)="addPreset(p)"><svg [lucideIcon]="icons.plus" [size]="12" />{{ p.label }}</button>
-            }
-          }
-          <button type="button" class="inline-flex items-center gap-1 rounded-full border border-dashed border-line-strong px-2.5 py-1 text-[12px] text-ink-soft hover:border-primary hover:text-primary-strong"
-            (click)="addCustom()"><svg [lucideIcon]="icons.plus" [size]="12" />Własna opcja</button>
+      <div class="rounded-[12px] border border-line bg-canvas p-3.5">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <p class="text-[13px] font-medium text-ink">{{ options().length ? 'Dodaj kolejną opcję' : 'Czym różnią się warianty tego produktu?' }}</p>
+          @if (industryLabel(); as label) {<p class="text-[12px] text-ink-muted">Propozycje dla branży: {{ label }}</p>}
         </div>
-        @if (more().length) {
-        <details class="mt-2 text-[12px]">
-          <summary class="cursor-pointer text-ink-muted hover:text-ink">Więcej gotowych zestawów</summary>
-          <div class="mt-2 flex flex-wrap gap-1.5">
-            @for (p of more(); track p.id) {
-              @if (!used(p)) {
-                <button type="button" class="rounded-full border border-line bg-card px-2.5 py-1 text-[12px] text-ink-soft hover:border-primary hover:text-primary-strong"
-                  (click)="addPreset(p)">{{ p.label }}</button>
-              }
-            }
-          </div>
-        </details>
+        @if (showAll()) {
+          <input class="sv-input !h-9 mt-3 w-full max-w-xs !text-[13px]" type="search" placeholder="Szukaj zestawu, np. pojemność, smak…" aria-label="Szukaj gotowego zestawu"
+            [value]="filter()" (input)="filter.set($any($event.target).value)" />
         }
+        <div class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          @for (p of visible(); track p.id) {
+            <button type="button" class="flex min-w-0 flex-col items-start gap-1.5 rounded-[10px] border border-line bg-card p-3 text-left transition-colors hover:border-primary disabled:cursor-default disabled:opacity-55 disabled:hover:border-line"
+              [disabled]="used(p)" (click)="addPreset(p)" [attr.aria-label]="'Dodaj opcję: ' + p.label">
+              <span class="flex w-full items-center gap-1.5 text-[13px] font-medium text-ink">
+                <svg [lucideIcon]="used(p) ? icons.check : icons.plus" [size]="13" class="shrink-0 text-ink-muted" />
+                <span class="truncate">{{ p.label }}</span>
+              </span>
+              <span class="flex flex-wrap items-center gap-1" aria-hidden="true">
+                @for (v of p.values.slice(0, 6); track v) {
+                  @if (previewColor(p, v); as sw) {<span class="size-4 rounded-full border border-black/10" [style.background]="sw" [title]="v"></span>}
+                  @else {<span class="rounded-[5px] bg-canvas px-1.5 py-0.5 text-[11px] text-ink-soft">{{ v }}</span>}
+                }
+                @if (p.values.length > 6) {<span class="text-[11px] text-ink-muted">+{{ p.values.length - 6 }}</span>}
+              </span>
+            </button>
+          } @empty {
+            <p class="col-span-full py-2 text-[12.5px] text-ink-muted">Nic nie pasuje — dodaj własną opcję.</p>
+          }
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          @if (more().length) {
+            <button sv-button type="button" size="sm" variant="secondary" [attr.aria-expanded]="showAll()" (click)="toggleAll()">
+              {{ showAll() ? 'Pokaż tylko propozycje' : 'Więcej zestawów (' + more().length + ')' }}</button>
+          }
+          <button sv-button type="button" size="sm" variant="ghost" (click)="addCustom()"><svg [lucideIcon]="icons.plus" [size]="14" />Własna opcja</button>
+        </div>
       </div>
     }
 
@@ -161,6 +172,29 @@ export class VariantOptionsComponent {
   });
   protected readonly more = computed(() => { const p = this.presets(), shown = new Set(this.quick().map((o) => o.id)); return p.other.filter((o) => !shown.has(o.id)); });
   protected readonly optionNames = [...new Set(OPTION_PRESETS.map((p) => p.name))];
+  protected readonly showAll = signal(false);
+  protected readonly filter = signal('');
+  protected readonly industryLabel = computed(() => {
+    const i = this.industry();
+    const ids = (Array.isArray(i) ? i : i ? [i] : []).filter((x) => x !== 'GENERAL');
+    return ids.length ? industryLabels(ids) : '';
+  });
+  /** The industry's sets; with "Więcej" all sets (searchable by label, name or value). */
+  protected readonly visible = computed(() => {
+    if (!this.showAll()) return this.quick();
+    const q = this.filter().trim().toLowerCase();
+    const all = [...this.quick(), ...this.more()];
+    return q ? all.filter((p) => [p.label, p.name, ...p.values].some((t) => t.toLowerCase().includes(q))) : all;
+  });
+
+  protected toggleAll(): void {
+    this.showAll.set(!this.showAll());
+    this.filter.set('');
+  }
+
+  protected previewColor(p: OptionPreset, value: string): string | null {
+    return isColorOption(p.name) ? swatchFor(value, p.name) : null;
+  }
 
   protected isColor(o: OptionRow): boolean {
     return optionType(o) === 'color';
