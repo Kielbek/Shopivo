@@ -22,7 +22,7 @@ class ThemeIT extends IntegrationTest {
         var theme = owner.get(base(t) + "/theme").json();
         List<String> codes = new java.util.ArrayList<>();
         theme.get("presets").forEach(p -> codes.add(p.get("code").asString()));
-        assertThat(codes).containsExactly("BAWILOO", "VELMIRA", "LULLORA", "NORDIVO", "DISTRICTSTUDIO");
+        assertThat(codes).containsExactly("BAWILOO", "VELMIRA", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "AUTOMOTO");
         // The old engine's colours, fonts and sections are gone from the API
         assertThat(theme.has("fields")).isFalse();
         assertThat(theme.has("sectionTypes")).isFalse();

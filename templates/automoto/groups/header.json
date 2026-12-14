@@ -1,0 +1,73 @@
+{
+  "sections": {
+    "header": {
+      "type": "header",
+      "settings": {
+        "logo_text": "AutoMoto"
+      },
+      "blocks": {
+        "link-1": {
+          "type": "link",
+          "settings": {
+            "label": "Sklep",
+            "url": "/produkty"
+          }
+        },
+        "link-2": {
+          "type": "link",
+          "settings": {
+            "label": "Nowości",
+            "url": "/produkty"
+          }
+        },
+        "link-3": {
+          "type": "link",
+          "settings": {
+            "label": "Wyprzedaż",
+            "url": "/produkty?promocje=tak"
+          }
+        },
+        "link-4": {
+          "type": "link",
+          "settings": {
+            "label": "Blog",
+            "url": "/blog"
+          }
+        },
+        "link-5": {
+          "type": "link",
+          "settings": {
+            "label": "Kontakt",
+            "url": "/strona/kontakt"
+          }
+        },
+        "link-6": {
+          "type": "link",
+          "settings": {
+            "label": "O sklepie",
+            "url": "/strona/o-marce"
+          }
+        },
+        "faq-link": {
+          "type": "link",
+          "settings": {
+            "label": "FAQ",
+            "url": "/strona/faq"
+          }
+        }
+      },
+      "block_order": [
+        "link-1",
+        "link-2",
+        "link-3",
+        "link-4",
+        "link-5",
+        "link-6",
+        "faq-link"
+      ]
+    }
+  },
+  "order": [
+    "header"
+  ]
+}

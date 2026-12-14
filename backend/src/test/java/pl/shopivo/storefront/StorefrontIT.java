@@ -180,7 +180,7 @@ public class StorefrontIT extends IntegrationTest {
         owner.post(base(t) + "/products", product("Produkt", "ACTIVE", "P-1", 1000, 1, List.of()));
 
         var theme = owner.get(base(t) + "/theme").json();
-        assertThat(theme.get("presets").size()).isEqualTo(5);
+        assertThat(theme.get("presets").size()).isEqualTo(6);
         assertThat(owner.put(base(t) + "/theme", Map.of("code", "VERA", "version", -1)).code()).isEqualTo("INVALID_THEME");
         var saved = owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", -1));
         assertThat(saved.status()).as(saved.body()).isEqualTo(200);

@@ -1,0 +1,17 @@
+<div class="studio-journal-intro"><div><p class="kicker">AutoMoto / Journal</p>{% render 'page-title', text: section.settings.title %}</div><p>Moda, wiedza i inspiracje dla Twojej codzienności.</p></div>
+{% render 'shop-blog-list', blog: blog %}
+{%- if blog.total_pages > 1 %}
+<nav class="vm-pager" aria-label="Strony bloga">
+{%- if blog.prev_url %}<a class="arrow" href="{{ blog.prev_url }}" rel="prev" aria-label="Nowsze wpisy">←</a>{% endif %}
+<span class="tiny">Strona {{ blog.page }} z {{ blog.total_pages }}</span>
+{%- if blog.next_url %}<a class="arrow" href="{{ blog.next_url }}" rel="next" aria-label="Starsze wpisy">→</a>{% endif %}
+</nav>
+{%- endif %}
+
+
+{% schema %}
+{
+  "name": "Lista wpisów bloga",
+  "settings": [ { "id": "title", "type": "text", "label": "Tytuł", "default": "AutoMoto Journal", "max": 40 } ]
+}
+{% endschema %}

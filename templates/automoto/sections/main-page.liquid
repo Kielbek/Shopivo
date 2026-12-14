@@ -1,0 +1,22 @@
+{%- if entry.kind == 'post' %}
+<article class="vm-article vm-article--post">
+<div class="shop-article-head"><a class="tiny" href="/blog">← Blog</a>
+{% render 'page-title', text: entry.title %}</div>
+{% render 'shop-article', entry: entry %}
+</article>
+{%- elsif entry.slug == 'faq' or entry.title == 'FAQ' or entry.title == 'Najczęstsze pytania' %}
+<div class="district-faq-page">{% render 'district-help' %}</div>
+{%- elsif entry.slug == 'kontakt' %}
+<div class="district-contact-plain">{% render 'contact-form' %}</div>
+{%- elsif entry.slug == 'o-marce' %}
+<article class="vm-article"><h1>O sklepie</h1>{% render 'rich-text', blocks: entry.blocks %}<a class="pill" href="/produkty">Przejdź do katalogu</a></article>
+{%- else %}
+<article class="vm-article">
+{% render 'page-title', text: entry.title %}
+{% render 'rich-text', blocks: entry.blocks %}
+</article>
+{%- endif %}
+
+{% schema %}
+{ "name": "Strona z treścią", "settings": [] }
+{% endschema %}

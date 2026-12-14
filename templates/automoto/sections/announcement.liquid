@@ -1,0 +1,16 @@
+<div class="announcement">
+{%- if section.settings.link_label != blank %}<a href="{{ section.settings.link_url | link }}"{{ section | edit: 'link_label' }}>{{ section.settings.link_label }}</a>{% if section.settings.text != blank %} &nbsp;·&nbsp; {% endif %}{% endif -%}
+<span{{ section | edit: 'text' }}>{{ section.settings.text }}</span>
+</div>
+{% if shop.free_shipping_from and shop.free_shipping_from > 0 %}<div class="studio-header-shipping">{% render 'icon', name: 'truck', px: 16 %} Darmowa dostawa od {{ shop.free_shipping_from | money: shop.currency }} dla wybranych metod</div>{% endif %}
+
+{% schema %}
+{
+  "name": "Pasek informacyjny",
+  "settings": [
+    { "id": "link_label", "type": "text", "label": "Tekst linku", "default": "Zobacz wyprzedaż", "max": 60 },
+    { "id": "link_url", "type": "url", "label": "Adres linku", "default": "/#about" },
+    { "id": "text", "type": "text", "label": "Tekst", "default": "Season edit — odkryj aktualne oferty", "max": 80 }
+  ]
+}
+{% endschema %}

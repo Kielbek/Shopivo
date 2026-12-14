@@ -70,6 +70,12 @@ export interface TemplatePackage {
   shared: Set<string>;
   /** Colour roles (template.json "colors"): each sets --c-<id> and the template's own variables listed in vars. */
   colors: ColorRole[];
+  /**
+   * The template's own palette (template.json defaults), set by the engine when the stylesheet relies on it: a colour
+   * role used without a fallback (`var(--c-primary)`) or a default that differs from the colours the CSS falls back to.
+   * The merchant's palette goes on top. Empty for templates whose CSS already looks right without a palette.
+   */
+  base_colors: Record<string, string>;
   /** Shades of the roles used by the template's CSS (var(--c-<role>-<n>,#original)), recomputed from a chosen colour. */
   shades: ColorShade[];
 }
@@ -97,6 +103,13 @@ export function colorVars(roles: ColorRole[], chosen: Record<string, unknown> | 
   return out.join(';');
 }
 
+function basePalette(colors: { id: string; default?: string; hexes?: string[] }[], css: string): Record<string, string> {
+  const roles = colors.filter((c) => /^[a-z][a-z0-9_]{0,30}$/.test(c.id) && HEX.test(c.default ?? ''));
+  const bare = roles.some((c) => new RegExp(`var\\(--c-${c.id}\\)`).test(css));
+  const differs = roles.some((c) => (c.hexes ?? []).length > 0 && !(c.hexes ?? []).some((h) => h.toLowerCase() === c.default!.toLowerCase()));
+  return bare || differs ? Object.fromEntries(roles.map((c) => [c.id, c.default!.toLowerCase()])) : {};
+}
+
 /** Sections and snippets every template offers (countdown, campaign banner…), from `templates/_shared/`. */
 export interface SharedParts { sections: Map<string, SectionSource>; snippets: Record<string, string>; css: string; }
 
@@ -118,7 +131,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
   const manifest = json<{
     code: string; name: string; version: string; description?: string; styles?: string[]; scripts?: string[];
     pages: Record<string, string>; groups: { header: string; footer: string };
-    colors?: { id: string; label?: string; default?: string; vars?: string[] }[];
+    colors?: { id: string; label?: string; default?: string; vars?: string[]; hexes?: string[] }[];
     shades?: { var: string; role: string; toward: string; amount: number }[];
   }>(join(dir, 'template.json'));
   if (!/^[A-Z][A-Z0-9_]{1,30}$/.test(manifest.code)) throw new Error(`${dir}: invalid template code`);
@@ -166,6 +179,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
       id: c.id, label: c.label ?? c.id, default: c.default ?? '#000000',
       vars: (c.vars ?? []).filter((v) => /^--[a-z][a-z0-9-]{0,40}$/.test(v)),
     })),
+    base_colors: basePalette(manifest.colors ?? [], (manifest.styles ?? []).map((f) => SAFE_NAME.test(f) && existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '').join('\n')),
     shades: (manifest.shades ?? []).filter((s) => /^--c-[a-z0-9_][a-z0-9_-]*-\d{1,3}$/.test(s.var) && (s.toward === 'black' || s.toward === 'white')
       && Number.isInteger(s.amount) && s.amount >= 1 && s.amount <= 100).map((s) => ({ var: s.var, role: s.role, toward: s.toward as 'black' | 'white', amount: s.amount })),
   };

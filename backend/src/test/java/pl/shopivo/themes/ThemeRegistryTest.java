@@ -8,7 +8,7 @@ class ThemeRegistryTest {
 
     @Test
     void onlyTemplatePackagesAreOfferedAndRetiredCodesMapToOne() {
-        assertThat(ThemeRegistry.PRESETS).extracting(ThemeRegistry.Preset::code).containsExactly("BAWILOO", "VELMIRA", "LULLORA", "NORDIVO", "DISTRICTSTUDIO");
+        assertThat(ThemeRegistry.PRESETS).extracting(ThemeRegistry.Preset::code).containsExactly("BAWILOO", "VELMIRA", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "AUTOMOTO");
         assertThat(ThemeRegistry.preset(ThemeRegistry.DEFAULT_CODE)).isPresent();
         assertThat(ThemeRegistry.current("HOME")).isEqualTo("NORDIVO");
         assertThat(ThemeRegistry.current("BEAUTY")).isEqualTo("VELMIRA");

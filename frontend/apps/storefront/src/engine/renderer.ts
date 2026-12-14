@@ -326,14 +326,14 @@ export class TemplateRenderer {
 
   /** The store's palette as a style element (after the template's stylesheet), or nothing when no colour was chosen. */
   colorStyle(ctx: RenderContext): string {
-    const vars = colorVars(this.pkg.colors, ctx.docs?.colors, this.pkg.shades);
+    const vars = colorVars(this.pkg.colors, { ...this.pkg.base_colors, ...ctx.docs?.colors }, this.pkg.shades);
     return `<style id="shop-colors">${vars ? `:root{${vars}}` : ''}</style>`;
   }
 
   /** Every section of the page, by group (the editor rebuilds the page from it after a change). */
   async renderGroups(ctx: RenderContext): Promise<Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string }> {
     const d = this.docsOf(ctx);
-    const out = { colors: colorVars(this.pkg.colors, ctx.docs?.colors, this.pkg.shades) } as Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string };
+    const out = { colors: colorVars(this.pkg.colors, { ...this.pkg.base_colors, ...ctx.docs?.colors }, this.pkg.shades) } as Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string };
     await Promise.all((['page', 'header', 'footer'] as const).map(async (g) => {
       const html = await this.renderDoc(ctx, d[g]);
       out[g] = { order: d[g].order.filter((id) => html.has(id)), html: Object.fromEntries(html) };

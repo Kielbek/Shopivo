@@ -59,6 +59,10 @@ public class ThemeSamples {
             "DISTRICTSTUDIO", List.of(new SampleCategory("Kurtki", "tpl:district/p-1"), new SampleCategory("Bluzy", "tpl:district/p-5"),
                     new SampleCategory("T-shirty", "tpl:district/p-7"), new SampleCategory("Spodnie", "tpl:district/p-9"),
                     new SampleCategory("Czapki", "tpl:district/p-11"), new SampleCategory("Akcesoria", "tpl:district/p-12")),
+            "AUTOMOTO", List.of(new SampleCategory("Oleje i płyny", "tpl:automoto/p-1"), new SampleCategory("Filtry", "tpl:automoto/p-2"),
+                    new SampleCategory("Hamulce", "tpl:automoto/p-4"), new SampleCategory("Wycieraczki", "tpl:automoto/p-6"),
+                    new SampleCategory("Elektryka", "tpl:automoto/p-7"), new SampleCategory("Warsztat", "tpl:automoto/p-9"),
+                    new SampleCategory("Oświetlenie", "tpl:automoto/p-12")),
             "NORDIVO", List.of(new SampleCategory("Fotele", "tpl:nordivo/p-fotel-chester"), new SampleCategory("Stoły i stoliki", "tpl:nordivo/p-stolik-orbit"),
                     new SampleCategory("Komody i regały", "tpl:nordivo/p-komoda-rustic"), new SampleCategory("Sypialnia", "tpl:nordivo/p-lozko-aurora"),
                     new SampleCategory("Krzesła", "tpl:nordivo/p-krzeslo-maple"), new SampleCategory("Biurka", "tpl:nordivo/p-biurko-elmo"),
@@ -68,7 +72,7 @@ public class ThemeSamples {
      * Demo catalogue used by each template: several templates can share one (e.g. all fashion templates show the same
      * clothes). The catalogue is keyed by the template that owns its pictures.
      */
-    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO");
+    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO", "AUTOMOTO", "AUTOMOTO");
 
     /** Example products shown in a template's demo (its catalogue). */
     public static List<Sample> productsFor(String template) {
@@ -141,6 +145,19 @@ public class ThemeSamples {
             baby("Miękki króliczek", "Zabawki", 6990, null, "bunny"),
             baby("Gryzak kolorowy", "Zabawki", 3590, null, "teether"),
             baby("Miseczka z łyżeczką", "Karmienie", 5990, null, "bowl")),
+            "AUTOMOTO", List.of(
+            auto("Olej silnikowy 5W-30, 5 l", "Oleje i płyny", 15990, 18990L, 1, "Przykładowy olej silnikowy. Dobierz normę i aprobatę do instrukcji pojazdu."),
+            auto("Filtr oleju – wkład", "Filtry", 2490, null, 2, "Wkład filtracyjny. Wymiary i numer OE wymagają potwierdzenia."),
+            auto("Filtr kabinowy", "Filtry", 4590, null, 3, "Filtr do układu wentylacji. Sprawdź dopasowanie do modelu pojazdu."),
+            auto("Tarcze hamulcowe – komplet", "Hamulce", 25900, null, 4, "Komplet tarcz. Średnicę, grubość i numer OE należy potwierdzić przed zakupem."),
+            auto("Klocki hamulcowe – komplet", "Hamulce", 11990, 14990L, 5, "Zestaw klocków. Zgodność z zaciskiem i pojazdem wymaga weryfikacji."),
+            auto("Wycieraczki płaskie – zestaw", "Wycieraczki", 6990, null, 6, "Para wycieraczek. Sprawdź długości i typ mocowania."),
+            auto("Świece zapłonowe – komplet", "Elektryka", 8990, null, 7, "Komplet świec zapłonowych. Typ gwintu i numer referencyjny wymagają potwierdzenia."),
+            auto("Akumulator 12 V 60 Ah", "Elektryka", 32900, 36900L, 8, "Przykładowy akumulator. Sprawdź technologię, wymiary, biegunowość i wymagania pojazdu."),
+            auto("Kompresor samochodowy 12 V", "Warsztat", 13900, null, 9, "Przenośny kompresor do opon. Parametry i instrukcja wymagają uzupełnienia."),
+            auto("Podnośnik hydrauliczny 2 t", "Warsztat", 19900, null, 10, "Podnośnik warsztatowy. Udźwig jest przykładowy; rzeczywiste parametry muszą pochodzić od producenta."),
+            auto("Płyn do spryskiwaczy, 5 l", "Oleje i płyny", 1990, null, 11, "Płyn do spryskiwaczy. Temperatura stosowania zależy od rzeczywistego produktu."),
+            auto("Żarówki halogenowe H7 – para", "Oświetlenie", 3990, null, 12, "Para żarówek. Dobierz typ do reflektora i homologacji pojazdu.")),
             "DISTRICTSTUDIO", List.of(
             street("UTILITY PUFFER", "Kurtki", 64900, null, "S,M,L,XL", 1, "Pikowana kurtka z kapturem, wzór kamuflażowy."),
             street("CANVAS WORK JACKET", "Kurtki", 44900, null, "S,M,L,XL", 2, "Luźna kurtka robocza z naszywanymi kieszeniami."),
@@ -170,6 +187,10 @@ public class ThemeSamples {
     private static Sample street(String name, String category, long price, Long compareAt, String sizes, int image, String description) {
         return new Sample(name, category, price, compareAt, sizes.isEmpty() ? List.of() : List.of(sizes.split(",")), "tpl:district/p-" + image,
                 description + "\n" + DESC);
+    }
+
+    private static Sample auto(String name, String category, long price, Long compareAt, int image, String description) {
+        return new Sample(name, category, price, compareAt, List.of(), "tpl:automoto/p-" + image, description + "\n" + DESC);
     }
 
     /** The first line of the description (shown on the cards) is the category, as in the design. */

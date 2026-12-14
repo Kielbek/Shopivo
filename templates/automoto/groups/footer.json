@@ -1,0 +1,106 @@
+{
+  "sections": {
+    "newsletter": {
+      "type": "newsletter",
+      "settings": {
+        "kicker": "Listy z AutoMoto"
+      }
+    },
+    "footer": {
+      "type": "footer",
+      "settings": {
+        "links": [
+          {
+            "label": "Sklep",
+            "url": "/produkty"
+          },
+          {
+            "label": "Wyprzedaż",
+            "url": "/produkty?promocje=tak"
+          },
+          {
+            "label": "Nowości",
+            "url": "/produkty"
+          }
+        ],
+        "text": "Części i akcesoria samochodowe"
+      },
+      "blocks": {
+        "links-1": {
+          "type": "links",
+          "settings": {
+            "title": "Pomoc i informacje",
+            "links": [
+              {
+                "label": "FAQ",
+                "url": "/strona/faq"
+              },
+              {
+                "label": "Dostawa i zwroty",
+                "url": "legal:SHIPPING"
+              },
+              {
+                "label": "Polityka prywatności",
+                "url": "legal:PRIVACY"
+              },
+              {
+                "label": "Ulubione",
+                "url": "/ulubione"
+              },
+              {
+                "label": "Moje konto",
+                "url": "/konto"
+              },
+              {
+                "label": "Regulamin",
+                "url": "legal:TERMS"
+              },
+              {
+                "label": "Kontakt",
+                "url": "/strona/kontakt"
+              }
+            ]
+          }
+        },
+        "links-2": {
+          "type": "links",
+          "settings": {
+            "title": "Odkrywaj",
+            "links": [
+              {
+                "label": "Katalog",
+                "url": "/produkty"
+              },
+              {
+                "label": "Poradniki",
+                "url": "/blog"
+              },
+              {
+                "label": "Kontakt",
+                "url": "/strona/kontakt"
+              }
+            ]
+          }
+        },
+        "text-3": {
+          "type": "text",
+          "settings": {
+            "title": "Klub AutoMoto",
+            "text": "Informacje o nowościach i promocjach.",
+            "link_label": "Dołącz do newslettera ↗",
+            "link_url": "/#newsletter"
+          }
+        }
+      },
+      "block_order": [
+        "links-1",
+        "links-2",
+        "text-3"
+      ]
+    }
+  },
+  "order": [
+    "footer",
+    "newsletter"
+  ]
+}

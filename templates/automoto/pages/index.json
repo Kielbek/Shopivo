@@ -1,0 +1,17 @@
+{
+  "sections": {
+    "district": {
+      "type": "district-index",
+      "settings": {
+        "heading": "Polecane produkty",
+        "products": {
+          "source": "newest",
+          "count": 12
+        }
+      }
+    }
+  },
+  "order": [
+    "district"
+  ]
+}

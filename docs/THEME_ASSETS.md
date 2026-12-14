@@ -1,5 +1,11 @@
 # Grafiki i fonty szablonów — źródła i licencje
 
+## AutoMoto (templates/automoto/assets/, backend/src/main/resources/themes/automoto/)
+
+Grafiki z paczki `automoto-shopivo-1.0.0.zip` dostarczonej przez właściciela projektu (2026-12-14). README paczki opisuje je jako grafiki koncepcyjne, które nie przedstawiają prawdziwych, homologowanych części — przed użyciem w prawdziwym sklepie trzeba je zatwierdzić. Pochodzenie niezweryfikowane przez nas:
+- `assets/`: zdjęcia produktów i grafiki sekcji z paczki (WebP);
+- backend: 12 zdjęć produktów jako JPEG `p-1`…`p-12` (`w400` i `w1200` z oryginału ok. 356 px, bez powiększania).
+
 ## District (templates/district/assets/, backend/src/main/resources/themes/district/)
 
 Grafiki z paczki `district-grid-shopivo-2.7.0.zip` dostarczonej przez właściciela projektu (2026-12-14). Paczka opisuje je jako „produkty i grafiki koncepcyjne” — przed użyciem w prawdziwym sklepie trzeba je zatwierdzić. Licencja jak przy pozostałych grafikach od właściciela (dostarczone przez niego, pochodzenie niezweryfikowane przez nas):

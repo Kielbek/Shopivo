@@ -18,6 +18,8 @@ export const THEME_META: Record<string, ThemeMeta> = {
     features: ['Jasny, złoty wygląd i 16 przykładowych zabawek', 'Kategorie ze zdjęciami bez tła i slider promocji', 'Ilustrowane ikony korzyści'] },
   VELMIRA: { industries: ['COSMETICS', 'PERFUMES', 'MEDICAL', 'ECO'], style: 'natural',
     features: ['Duży slider z bocznym kafelkiem', 'Karuzela produktów z zakładkami i rytuały krok po kroku', 'Pytania i odpowiedzi, wyróżniony zestaw z ceną'] },
+  AUTOMOTO: { industries: ['AUTOMOTIVE'], style: 'technical',
+    features: ['Wyszukiwarka i kategorie części na stronie głównej', 'Czytelne karty produktów z ceną i dostępnością', 'Responsywny koszyk i proces zakupu'] },
   DISTRICTSTUDIO: { industries: ['FASHION', 'FOOTWEAR'], style: 'minimal',
     features: ['Fotograficzna siatka 6/4/2 kolumny z opisem po najechaniu', 'Odliczanie do premiery (dropu) na stronie głównej', 'Centralne menu, kompaktowy koszyk i dolne skróty na telefonie'] },
   LULLORA: { industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'], style: 'colorful',

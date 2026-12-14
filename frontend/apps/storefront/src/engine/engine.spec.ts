@@ -13,6 +13,9 @@ import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } f
 
 const packages = loadAll(templatesDir());
 
+/** Template packages installed 1:1 as their authors delivered them: the engine adapts to them, not the other way round. */
+const AUTHOR_PACKAGES = new Set(['DISTRICTSTUDIO', 'AUTOMOTO']);
+
 function card(i: number, extra: Partial<ApiCard> = {}): ApiCard {
   return {
     id: `00000000-0000-4000-8000-00000000000${i}`, slug: `zabawka-${i}`, name: `Zabawka <${i}>`, brand: null, priceMinor: 1799,
@@ -450,6 +453,21 @@ describe('FAQ from the page text', () => {
   });
 });
 
+describe('template palette', () => {
+  it('is set from template.json for templates whose stylesheet relies on it, the merchant palette on top', () => {
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const base = { pkg: p, api: fakeApi([]), store, pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' };
+      if (AUTHOR_PACKAGES.has(p.code)) {
+        const primary = p.colors.find((c) => c.id === 'primary')!.default.toLowerCase();
+        expect(r.colorStyle(base), p.code).toContain(`--c-primary:${primary}`);
+        expect(r.colorStyle(base), p.code).toContain('--c-page:#ffffff');
+        expect(r.colorStyle({ ...base, docs: { colors: { primary: '#336699' } } }), p.code).toContain('--c-primary:#336699');
+      } else expect(r.colorStyle(base), p.code).toBe('<style id="shop-colors"></style>');
+    }
+  });
+});
+
 
 
 describe('timed promotions', () => {
@@ -567,8 +585,8 @@ describe('schedules and countdowns (Polish time)', () => {
     for (const p of packages.values()) expect(['countdown', 'campaign-banner', 'free-shipping-bar'].every((t) => p.sections.has(t))).toBe(true);
     // each template draws them its own way (no shared markup, no shared "colour scheme" choice)
     for (const t of ['countdown', 'campaign-banner', 'free-shipping-bar']) {
-      // DISTRICTSTUDIO is installed 1:1 from its author's package, which reuses these sections of Velmira
-      const sections = [...packages.values()].filter((p) => p.code !== 'DISTRICTSTUDIO').map((p) => p.sections.get(t)!);
+      // packages installed 1:1 from their authors (DISTRICT, AutoMoto) reuse these sections of Velmira
+      const sections = [...packages.values()].filter((p) => !AUTHOR_PACKAGES.has(p.code)).map((p) => p.sections.get(t)!);
       expect(new Set(sections.map((x) => x.source)).size, t).toBe(sections.length);
       for (const x of sections) expect(x.schema.settings?.some((st) => st.id === 'scheme'), t).toBeFalsy();
     }
@@ -811,16 +829,16 @@ describe('variant choice', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
-      if (p.code === 'DISTRICTSTUDIO') {
+      if (AUTHOR_PACKAGES.has(p.code)) {
         // its own design: one list of variants with their prices, unavailable ones disabled (template.js reads it)
-        expect(html).toMatch(/<select class="field" name="variant" data-studio-variant required>/);
-        expect(html).toContain('<option value="v3" disabled>');
-        expect(html).toMatch(/<option value="v2">46 \/ Czarny — 39,00\szł<\/option>/);
+        expect(html, p.code).toMatch(/<select class="field" name="variant" data-studio-variant required>/);
+        expect(html, p.code).toContain('<option value="v3" disabled>');
+        expect(html, p.code).toMatch(/<option value="v2">46 \/ Czarny — 39,00\szł<\/option>/);
         // all variants at one price: the options (and the buttons built from them) carry no price
         const same = { ...product, variants: product.variants.map((x) => ({ ...x, price: 3400 })) };
         const plain = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: same, related: [] }, cart: toCart(null), head: '', footer: '' });
-        expect(plain).toContain('<option value="v2">46 / Czarny</option>');
-        expect(plain).not.toMatch(/<option[^>]*>[^<]*zł/);
+        expect(plain, p.code).toContain('<option value="v2">46 / Czarny</option>');
+        expect(plain, p.code).not.toMatch(/<option[^>]*>[^<]*zł/);
         continue;
       }
       expect(html, p.code).toContain('data-shop-variants');

@@ -20,6 +20,7 @@ export interface LandingTemplate { code: string; name: string; description: stri
 
 /** The template packages (templates/<name>/template.json: code in lower case, name, description). */
 export const TEMPLATES: LandingTemplate[] = [
+  { code: 'automoto', name: 'AutoMoto — części i akcesoria', description: 'Klasyczny sklep motoryzacyjny, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.' },
   { code: 'bawiloo', name: 'Bawiloo', description: 'Radosny, jasny sklep z zabawkami: złoty nagłówek, kategorie ze zdjęciami bez tła, slider promocji i ilustrowane korzyści.' },
   { code: 'districtstudio', name: 'DISTRICT / 02 — Grid edition', description: 'Katalog fotograficzny streetwear. Centralne menu, siatka 6/4/2, typografia condensed i minimalistyczny koszyk.' },
   { code: 'lullora', name: 'Lullora', description: 'Jasny sklep dla rodziców i maluszków: zieleń i mięta, zdjęcie z wycięciami, katalog z filtrem kategorii na stronie głównej, osobne widoki sklepu.' },
@@ -940,6 +941,8 @@ export const CUSTOMER_BRANDS: readonly { id: string; name: string; w: number; h:
 ];
 
 export const TEMPLATE_DETAILS: Record<string, { style: string; industries: string[]; features: string[] }> = {
+  automoto: { style: 'Techniczny', industries: ['AUTOMOTIVE'],
+    features: ['Wyszukiwarka i kategorie części na stronie głównej', 'Czytelne karty produktów z ceną i dostępnością', 'Responsywny koszyk i proces zakupu'] },
   bawiloo: { style: 'Radosny', industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'],
     features: ['Jasny, złoty wygląd', 'Kategorie ze zdjęciami bez tła i slider promocji', 'Ilustrowane ikony korzyści'] },
   districtstudio: { style: 'Minimalistyczny', industries: ['FASHION', 'FOOTWEAR'],
@@ -955,6 +958,7 @@ export const TEMPLATE_DETAILS: Record<string, { style: string; industries: strin
 const INDUSTRY_LABELS: Record<string, string> = {
   TOYS: 'Zabawki', KIDS: 'Dla dzieci', GIFTS: 'Prezenty', HOBBY: 'Hobby', COSMETICS: 'Kosmetyki', PERFUMES: 'Perfumy', MEDICAL: 'Zdrowie',
   ECO: 'Eko', FASHION: 'Moda', FOOTWEAR: 'Obuwie', FURNITURE: 'Meble', HOME: 'Dom i wnętrza', GARDEN: 'Ogród', HANDMADE: 'Rękodzieło',
+  AUTOMOTIVE: 'Motoryzacja',
 };
 
 /** Filters of the template catalogue: a template shows under a filter when it declares one of its industries. */
@@ -964,6 +968,7 @@ export const TEMPLATE_FILTERS = [
   { code: 'uroda', label: 'Kosmetyki i uroda', industries: ['COSMETICS', 'PERFUMES'] },
   { code: 'dom', label: 'Dom i wnętrza', industries: ['FURNITURE', 'HOME', 'GARDEN'] },
   { code: 'prezenty', label: 'Prezenty i hobby', industries: ['GIFTS', 'HOBBY', 'HANDMADE'] },
+  { code: 'motoryzacja', label: 'Motoryzacja', industries: ['AUTOMOTIVE'] },
 ] as const;
 
 export interface TemplatesPageData extends LandingData {
