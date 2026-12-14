@@ -282,6 +282,53 @@
     }
   });
 
+  // ------------------------------------------------------------------------------------------- variant choice
+
+  /*
+   * Product options as buttons / colour swatches (shop-variant-picker): the chosen values select the variant, values
+   * that cannot be bought with the other choices are marked, and the price and Omnibus line follow the variant.
+   */
+  function syncVariantPicker(box) {
+    const form = box.closest('form');
+    const scope = box.closest('section, [data-section], main') || document;
+    const groups = [...box.querySelectorAll('[data-shop-option]')];
+    const variants = [...box.querySelectorAll('template[data-shop-variant]')].map((t) => {
+      let options = [];
+      try { options = JSON.parse(t.dataset.options || '[]'); } catch { /* malformed: never matches */ }
+      return { id: t.dataset.shopVariant, options, available: t.dataset.available === 'true' };
+    });
+    const chosen = groups.map((g) => g.querySelector('input:checked')?.value ?? null);
+    groups.forEach((g, i) => {
+      for (const input of g.querySelectorAll('input[type="radio"]')) {
+        const possible = variants.some((v) => v.available && v.options[i] === input.value
+          && chosen.every((c, j) => j === i || c === null || v.options[j] === c));
+        input.closest('label')?.classList.toggle('is-unavailable', !possible);
+      }
+      const current = g.querySelector('[data-shop-option-current]');
+      if (current) current.textContent = chosen[i] ? ': ' + chosen[i] : '';
+      if (chosen[i] !== null) g.removeAttribute('data-missing');
+    });
+    const match = chosen.every((c) => c !== null) ? variants.find((v) => v.options.every((o, i) => o === chosen[i])) ?? null : null;
+    const field = box.querySelector('input[name="variant"]');
+    if (field) field.value = match ? match.id : '';
+    const swap = (target, kind) => {
+      const tpl = match && scope.querySelector(`template[data-shop-variant-${kind}="${match.id}"]`);
+      const el = scope.querySelector(target);
+      if (tpl && el) el.innerHTML = tpl.innerHTML;
+    };
+    swap('[data-shop-price]', 'price');
+    swap('[data-shop-omnibus]', 'omnibus');
+    const add = form?.querySelector('button[type="submit"]');
+    const status = form?.querySelector('[data-shop-status]');
+    if (add) add.disabled = !!match && !match.available;
+    if (status) status.textContent = match && !match.available ? 'Ten wariant jest chwilowo niedostępny.' : '';
+  }
+  document.addEventListener('change', (e) => {
+    const box = e.target instanceof HTMLInputElement && e.target.closest('[data-shop-variants]');
+    if (box) syncVariantPicker(box);
+  });
+  document.querySelectorAll('[data-shop-variants]').forEach((box) => { if (box.querySelector('input:checked')) syncVariantPicker(box); });
+
   document.addEventListener('submit', (e) => {
     const form = e.target;
     if (!(form instanceof HTMLFormElement)) return;
@@ -293,6 +340,14 @@
       const data = new FormData(form);
       const variant = String(data.get('variant') || '');
       const quantity = Number(data.get('quantity') || 1);
+      const picker = form.querySelector('[data-shop-variants]');
+      if (picker && !UUID.test(variant)) {
+        const missing = [...picker.querySelectorAll('[data-shop-option]')].filter((g) => !g.querySelector('input:checked'));
+        missing.forEach((g) => g.setAttribute('data-missing', ''));
+        say(missing.length ? 'Wybierz: ' + missing.map((g) => g.dataset.name).join(', ') + '.' : 'Tej kombinacji nie ma w ofercie — wybierz inną.');
+        missing[0]?.querySelector('input')?.focus();
+        return;
+      }
       if (!UUID.test(variant) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
         say('Wybierz wariant i ilość (1–99).');
         return;

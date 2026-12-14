@@ -172,7 +172,10 @@ export interface ApiCard {
 export interface ApiPage<T> { items: T[]; page: number; size: number; totalItems: number; totalPages: number; }
 export interface ApiProduct {
   id: string; slug: string; name: string; description: string | null; brand: string | null; currency: string;
-  variants: { id: string; title: string; sku: string | null; priceMinor: number; compareAtMinor: number | null; lowestPrice30dMinor: number | null; available: boolean }[];
+  variants: { id: string; title: string; sku: string | null; priceMinor: number; compareAtMinor: number | null; lowestPrice30dMinor: number | null; available: boolean;
+    optionValues?: Record<string, string> }[];
+  /** Options (size, colour…): `type` text = buttons, color = swatches; `colors` value → #rrggbb or "multi". */
+  options?: { name: string; values: string[]; type?: string | null; colors?: Record<string, string> | null }[];
   images: { alt: string | null; width: number; height: number; urls: Record<string, string>; color?: string | null }[];
   breadcrumbs: { name: string; slug: string }[];
   seoTitle: string | null; seoDescription: string | null;
@@ -222,6 +225,23 @@ export function toProduct(c: ApiCard): TplProduct {
   };
 }
 
+/** Common colour names → swatch, for colour values saved without their own colour. */
+const COLOR_NAMES: Record<string, string> = {
+  'czarny': '#111111', 'biały': '#ffffff', 'szary': '#9ca3af', 'grafitowy': '#374151', 'granatowy': '#1e3a8a', 'niebieski': '#2563eb',
+  'błękitny': '#7dd3fc', 'turkusowy': '#14b8a6', 'zielony': '#16a34a', 'oliwkowy': '#6b7035', 'miętowy': '#a7f3d0',
+  'żółty': '#facc15', 'musztardowy': '#ca8a04', 'pomarańczowy': '#f97316', 'czerwony': '#dc2626', 'bordowy': '#7f1d1d',
+  'różowy': '#f9a8d4', 'pudrowy róż': '#f3d1d1', 'fioletowy': '#7c3aed', 'liliowy': '#c4b5fd', 'brązowy': '#78350f',
+  'beżowy': '#e7d8bf', 'kremowy': '#fdf6e3', 'ecru': '#f2ead3', 'khaki': '#a3a27a', 'złoty': '#d4af37', 'srebrny': '#c0c0c0',
+  'miedziany': '#b87333', 'wielokolorowy': 'multi',
+};
+const MULTI = 'conic-gradient(#dc2626, #facc15, #16a34a, #2563eb, #7c3aed, #dc2626)';
+
+/** CSS background of a colour value: its saved colour, else a known colour name; null shows the value as text. */
+export function swatchCss(saved: string | null | undefined, value: string): string | null {
+  const c = saved && /^(#[0-9a-f]{6}|multi)$/i.test(saved) ? saved.toLowerCase() : COLOR_NAMES[value.trim().toLowerCase()] ?? null;
+  return c === 'multi' ? MULTI : c;
+}
+
 /** `selected`: the variant to preselect (a variant link from a product feed); unknown ids are ignored. */
 export function toProductDetail(p: ApiProduct, selected: string | null = null) {
   const chosen = selected ? p.variants.find((v) => v.id === selected) ?? null : null;
@@ -230,6 +250,18 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
   const max = chosen ? chosen.priceMinor : Math.max(...p.variants.map((v) => v.priceMinor));
   const onSale = !!cheapest?.compareAtMinor && cheapest.compareAtMinor > cheapest.priceMinor;
   const img = p.images[0];
+  const opts = (p.options ?? []).filter((o) => o.name && o.values?.length);
+  const names = opts.map((o) => o.name);
+  const picked = chosen ?? (p.variants.length === 1 ? p.variants[0] : null);
+  const options = opts.map((o, index) => {
+    const type = o.type === 'color' ? 'color' : 'text';
+    // an option with one value is chosen already
+    const current = picked?.optionValues?.[o.name] ?? (o.values.length === 1 ? o.values[0] : null);
+    return { name: o.name, type, index, current: current ?? '',
+      values: o.values.map((value) => ({ value, selected: value === current,
+        color: type === 'color' ? swatchCss(o.colors?.[value], value) : null,
+        available: p.variants.some((v) => v.available && v.optionValues?.[o.name] === value) })) };
+  });
   return {
     id: p.id, slug: p.slug, url: '/produkt/' + encodeURIComponent(p.slug), name: p.name, brand: p.brand,
     description: p.description ?? '', currency: p.currency,
@@ -241,8 +273,17 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
     image: img ? { w400: img.urls['w400'], w1200: img.urls['w1200'], alt: img.alt ?? p.name, width: img.width, height: img.height } : null,
     images: p.images.map((i) => ({ w400: i.urls['w400'], w1200: i.urls['w1200'], alt: i.alt ?? p.name, width: i.width, height: i.height })),
     color: img?.color ?? null,
-    variants: p.variants.map((v) => ({ id: v.id, title: v.title, sku: v.sku, price: v.priceMinor, compare_at: v.compareAtMinor, available: v.available,
-      selected: v.id === selected })),
+    variants: p.variants.map((v) => {
+      const sale = !!v.compareAtMinor && v.compareAtMinor > v.priceMinor;
+      return { id: v.id, title: v.title, sku: v.sku, price: v.priceMinor, compare_at: sale ? v.compareAtMinor : null, available: v.available,
+        selected: v.id === chosen?.id,
+        // the price snippets take it like a product
+        on_sale: sale, has_range: false, lowest_30d: sale ? v.lowestPrice30dMinor : null, currency: p.currency,
+        options_key: JSON.stringify(names.map((n) => v.optionValues?.[n] ?? '')) };
+    }),
+    options,
+    /** The variant in the form: the one picked, or the only one; empty until the customer chooses. */
+    selected_variant_id: picked?.id ?? '',
     breadcrumbs: p.breadcrumbs,
     category_name: p.breadcrumbs.at(-1)?.name ?? null,
     seo_title: p.seoTitle, seo_description: p.seoDescription,

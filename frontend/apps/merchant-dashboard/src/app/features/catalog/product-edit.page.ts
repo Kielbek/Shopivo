@@ -9,7 +9,7 @@ import { of } from 'rxjs';
 import { PRODUCT_STATUS_LABELS, plainText, Product, ProductImage, ProductStatus, ProductType, VAT_RATES } from '@shopivo/shared-models';
 import { PendingImage, ProductImagesComponent } from './product-images';
 import { CategoryTreeSelectComponent } from './category-tree';
-import { OptionRow, VariantOptionsComponent } from './variant-options';
+import { OptionRow, VariantOptionsComponent, optionColors, optionType } from './variant-options';
 import { SeoPanelComponent } from './seo-panel';
 import { ParcelFieldsComponent } from './parcel-fields';
 import { industryOf, storeIndustries } from './industries';
@@ -481,7 +481,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     this.length = first?.lengthMm ?? null;
     this.width = first?.widthMm ?? null;
     this.height = first?.heightMm ?? null;
-    this.options.set(p.options.map((o) => ({ name: o.name, values: [...o.values] })));
+    this.options.set(p.options.map((o) => ({ name: o.name, values: [...o.values], type: o.type, colors: { ...(o.colors ?? {}) } })));
     this.categoryIds.set(p.categories.map((c) => c.id));
     this.images.set(p.images ?? []);
     this.variants.set(p.variants.map((v) => ({
@@ -542,9 +542,13 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     if (!(await this.router.navigate(path, { replaceUrl, queryParams }))) this.leaving = false;
   }
 
-  private parsedOptions(): { name: string; values: string[] }[] {
+  private parsedOptions(): { name: string; values: string[]; type: 'text' | 'color'; colors: Record<string, string> }[] {
     return this.options()
-      .map((o) => ({ name: o.name.trim(), values: [...new Set(o.values.map((v) => v.trim()).filter(Boolean))] }))
+      .map((o) => {
+        const values = [...new Set(o.values.map((v) => v.trim()).filter(Boolean))];
+        const type = optionType(o);
+        return { name: o.name.trim(), values, type, colors: type === 'color' ? optionColors(o, values) : {} };
+      })
       .filter((o) => o.name && o.values.length);
   }
 

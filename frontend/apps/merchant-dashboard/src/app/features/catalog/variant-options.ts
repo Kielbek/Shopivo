@@ -4,7 +4,8 @@ import { StoreIndustry } from '@shopivo/shared-models';
 import { ButtonComponent, icons } from '@shopivo/shared-ui';
 import { COLOR_SWATCHES, OPTION_PRESETS, OptionPreset, presetsFor } from './industries';
 
-export interface OptionRow { name: string; values: string[]; }
+/** `type` unset = guessed from the name (Kolor → swatches); `colors`: value → #rrggbb or "multi" (set by the merchant). */
+export interface OptionRow { name: string; values: string[]; type?: 'text' | 'color'; colors?: Record<string, string>; }
 
 export const MAX_OPTIONS = 3;
 const MAX_VALUES = 50;
@@ -13,6 +14,28 @@ const COLOR_NAMES = ['kolor', 'barwa', 'kolor ramy', 'kolor obudowy'];
 export function isColorOption(name: string): boolean {
   return COLOR_NAMES.includes(name.trim().toLowerCase());
 }
+
+export function optionType(o: OptionRow): 'text' | 'color' {
+  return o.type ?? (isColorOption(o.name) ? 'color' : 'text');
+}
+
+/** A palette colour for a known colour name: #rrggbb, "multi" for "Wielokolorowy", null when unknown. */
+export function paletteColor(value: string): string | null {
+  const c = COLOR_SWATCHES[value] ?? Object.entries(COLOR_SWATCHES).find(([k]) => k.toLowerCase() === value.toLowerCase())?.[1] ?? null;
+  return c === null ? null : c.startsWith('#') ? c : 'multi';
+}
+
+/** Colours to save: the merchant's choice, else the palette's for known names. */
+export function optionColors(o: OptionRow, values: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const v of values) {
+    const c = o.colors?.[v] ?? paletteColor(v);
+    if (c && /^(#[0-9a-f]{6}|multi)$/i.test(c)) out[v] = c.toLowerCase();
+  }
+  return out;
+}
+
+const MULTI_CSS = 'conic-gradient(#dc2626, #facc15, #16a34a, #2563eb, #7c3aed, #dc2626)';
 
 /** Values typed or pasted as "S, M; L" become separate values (trimmed, duplicates ignored, case-insensitive). */
 export function splitValues(text: string): string[] {
@@ -81,6 +104,12 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
             <input class="sv-input !h-9 max-w-[220px] font-medium" [id]="'opt-name-' + i" maxlength="40" placeholder="Nazwa, np. Rozmiar" list="sv-option-names"
               [attr.aria-label]="'Nazwa opcji ' + (i + 1)" [value]="o.name" (input)="rename(i, $any($event.target).value)" />
             <span class="flex-1"></span>
+            <div class="inline-flex rounded-[8px] border border-line p-0.5 text-[12px]" role="group" [attr.aria-label]="'Wygląd w sklepie: ' + (o.name || 'opcja ' + (i + 1))">
+              <button type="button" class="rounded-[6px] px-2.5 py-1" [class]="isColor(o) ? 'text-ink-muted hover:text-ink' : 'bg-canvas font-medium text-ink'"
+                [attr.aria-pressed]="!isColor(o)" (click)="setType(i, 'text')" title="W sklepie: przyciski z wartością, np. S M L">Przyciski</button>
+              <button type="button" class="rounded-[6px] px-2.5 py-1" [class]="isColor(o) ? 'bg-canvas font-medium text-ink' : 'text-ink-muted hover:text-ink'"
+                [attr.aria-pressed]="isColor(o)" (click)="setType(i, 'color')" title="W sklepie: kółka w kolorze wartości">Kolory</button>
+            </div>
             <button sv-button type="button" variant="ghost" size="icon" [attr.aria-label]="'Usuń opcję ' + (o.name || i + 1)" (click)="remove(i)">
               <svg [lucideIcon]="icons.trash" /></button>
           </div>
@@ -88,7 +117,14 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
             focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--color-primary-soft)]">
             @for (v of o.values; track v; let j = $index) {
               <span class="inline-flex items-center gap-1.5 rounded-[6px] bg-canvas py-0.5 pl-2 pr-1 text-[13px] text-ink">
-                @if (isColor(o.name) && swatch(v); as sw) {<span class="size-3 rounded-full border border-black/10" [style.background]="sw" aria-hidden="true"></span>}
+                @if (isColor(o)) {
+                  <label class="relative inline-flex cursor-pointer" [title]="'Zmień kolor: ' + v">
+                    <span class="size-3.5 rounded-full border border-black/15" [style.background]="colorCss(o, v) ?? 'transparent'"
+                      [class.border-dashed]="!colorCss(o, v)" aria-hidden="true"></span>
+                    <input type="color" class="absolute inset-0 size-full cursor-pointer opacity-0" [value]="colorHex(o, v)"
+                      [attr.aria-label]="'Kolor wartości ' + v" (change)="setColor(i, v, $any($event.target).value)" />
+                  </label>
+                }
                 {{ v }}
                 <button type="button" class="rounded-[4px] p-0.5 text-ink-muted hover:bg-line hover:text-ink" [attr.aria-label]="'Usuń wartość ' + v" (click)="removeValue(i, j)">
                   <svg [lucideIcon]="icons.close" [size]="12" /></button>
@@ -105,7 +141,7 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
                 @for (s of sug; track s) {
                   <button type="button" class="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-ink-soft hover:border-primary hover:text-primary-strong"
                     (click)="addValues(i, [s])">
-                    @if (isColor(o.name) && swatch(s); as sw) {<span class="size-2.5 rounded-full border border-black/10" [style.background]="sw" aria-hidden="true"></span>}
+                    @if (isColor(o) && swatch(s); as sw) {<span class="size-2.5 rounded-full border border-black/10" [style.background]="sw" aria-hidden="true"></span>}
                     {{ s }}</button>
                 }
               </div>
@@ -135,8 +171,28 @@ export class VariantOptionsComponent {
   protected readonly more = computed(() => { const p = this.presets(), shown = new Set(this.quick().map((o) => o.id)); return p.other.filter((o) => !shown.has(o.id)); });
   protected readonly optionNames = [...new Set(OPTION_PRESETS.map((p) => p.name))];
 
-  protected isColor(name: string): boolean {
-    return isColorOption(name);
+  protected isColor(o: OptionRow): boolean {
+    return optionType(o) === 'color';
+  }
+
+  /** The swatch of a value: the merchant's colour, else the palette's; null = not set yet (dashed circle). */
+  protected colorCss(o: OptionRow, value: string): string | null {
+    const c = o.colors?.[value] ?? paletteColor(value);
+    return c === 'multi' ? MULTI_CSS : c;
+  }
+
+  protected colorHex(o: OptionRow, value: string): string {
+    const c = o.colors?.[value] ?? paletteColor(value);
+    return c && c.startsWith('#') ? c : '#888888';
+  }
+
+  protected setType(i: number, type: 'text' | 'color'): void {
+    this.options.set(this.options().map((o, j) => (j === i ? { ...o, type } : o)));
+  }
+
+  protected setColor(i: number, value: string, color: string): void {
+    if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+    this.options.set(this.options().map((o, j) => (j === i ? { ...o, colors: { ...(o.colors ?? {}), [value]: color.toLowerCase() } } : o)));
   }
 
   protected swatch(value: string): string | null {
@@ -151,7 +207,7 @@ export class VariantOptionsComponent {
   protected suggestions(o: OptionRow): string[] {
     const name = o.name.trim().toLowerCase();
     if (!name) return [];
-    const pool = isColorOption(name) ? Object.keys(COLOR_SWATCHES)
+    const pool = optionType(o) === 'color' ? Object.keys(COLOR_SWATCHES)
       : [...new Set(this.orderedPresets().filter((p) => p.name.toLowerCase() === name).flatMap((p) => p.values))];
     const have = new Set(o.values.map((v) => v.toLowerCase()));
     return pool.filter((v) => !have.has(v.toLowerCase())).slice(0, 16);
@@ -163,7 +219,7 @@ export class VariantOptionsComponent {
 
   protected addPreset(p: OptionPreset): void {
     if (this.options().length >= MAX_OPTIONS) return;
-    this.options.set([...this.options(), { name: p.name, values: [...p.values] }]);
+    this.options.set([...this.options(), { name: p.name, values: [...p.values], type: isColorOption(p.name) ? 'color' : 'text' }]);
   }
 
   protected addCustom(): void {

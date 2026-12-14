@@ -741,3 +741,34 @@ describe('account orders (Velmira)', () => {
     }
   });
 });
+
+describe('variant choice', () => {
+  it('shows sizes as buttons and colours as swatches, with per-variant prices, in every template', async () => {
+    const v = (id: string, size: string, color: string, price: number, available = true) => ({ id, title: `${size} / ${color}`, sku: null,
+      priceMinor: price, compareAtMinor: price === 3400 ? 5000 : null, lowestPrice30dMinor: price === 3400 ? 3400 : null, available,
+      optionValues: { Rozmiar: size, Kolor: color } });
+    const product = toProductDetail({ id: 'p1', slug: 'bluza', name: 'Bluza', description: null, brand: null, currency: 'PLN',
+      options: [{ name: 'Rozmiar', values: ['45', '46'], type: 'text' },
+        { name: 'Kolor', values: ['Czarny', 'Mięta"x', 'Tęcza'], type: 'color', colors: { 'Mięta"x': '#A7F3D0', 'Tęcza': 'multi' } }],
+      variants: [v('v1', '45', 'Czarny', 3400), v('v2', '46', 'Czarny', 3900), v('v3', '45', 'Mięta"x', 3400, false), v('v4', '46', 'Tęcza', 3900)],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null });
+    expect(product.selected_variant_id).toBe(''); // the customer chooses
+    expect(product.options[1].values.map((x) => x.color)).toEqual(['#111111', '#a7f3d0', expect.stringContaining('conic-gradient')]);
+    expect(product.options[1].values[1].available).toBe(false);
+    expect(product.variants[0].options_key).toBe('["45","Czarny"]');
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('data-shop-variants');
+      expect(html, p.code).not.toContain('<select class="field" name="variant"');
+      expect(html, p.code).not.toMatch(/<select[^>]*name="variant"/);
+      expect(html, p.code).toContain('<span class="shop-option__text">45</span>');
+      expect(html, p.code).toContain('style="background: #a7f3d0"');
+      expect(html, p.code).toMatch(/value="Mięta(&quot;|&#34;)x"/); // merchant text escaped
+      expect(html, p.code).not.toContain('Mięta"x');
+      expect(html, p.code).toContain('data-shop-variant-price="v2"');
+      expect(html, p.code).toContain('data-shop-omnibus');
+      expect(html, p.code).toContain('<input type="hidden" name="variant" value="">');
+    }
+  });
+});

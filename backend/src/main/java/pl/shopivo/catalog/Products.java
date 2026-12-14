@@ -82,7 +82,11 @@ public class Products {
         this.auditLog = auditLog;
     }
 
-    public record OptionInput(String name, List<String> values) {
+    /** {@code type}: text | color (empty = guessed from the name); {@code colors}: value → #rrggbb or "multi". */
+    public record OptionInput(String name, List<String> values, String type, Map<String, String> colors) {
+        public OptionInput(String name, List<String> values) {
+            this(name, values, null, null);
+        }
     }
 
     public record VariantInput(UUID id, Map<String, String> optionValues, String sku, String ean, long priceMinor,
@@ -321,7 +325,7 @@ public class Products {
         return create(new ProductInput(truncate(src.name() + " (kopia)", 200), null, src.description(), ProductStatus.DRAFT,
                 src.type(), src.brand() == null ? null : src.brand().id(), src.vatRateBps(),
                 src.categories().stream().map(CategoryRef::id).toList(), src.seoTitle(), src.seoDescription(),
-                src.options().stream().map(o -> new OptionInput(o.name(), o.values())).toList(), vs, 0));
+                src.options().stream().map(o -> new OptionInput(o.name(), o.values(), o.type(), o.colors())).toList(), vs, 0));
     }
 
     // ------------------------------------------------------------------------------------------------ images
@@ -458,7 +462,24 @@ public class Products {
             }
             if (values.isEmpty()) throw new BusinessRuleException("OPTION_WITHOUT_VALUES", "Opcja „" + n + "” nie ma wartości.");
             if (values.size() > MAX_VALUES) throw new BusinessRuleException("TOO_MANY_VALUES", "Opcja może mieć najwyżej 50 wartości.");
-            result.add(new OptionInput(n, values));
+            String type = OptionTypes.type(o.type(), n);
+            if (o.type() != null && !o.type().isBlank() && !OptionTypes.TYPES.contains(o.type())) {
+                throw new BusinessRuleException("INVALID_OPTION_TYPE", "Sposób wyświetlania opcji: przyciski albo kolory.");
+            }
+            Map<String, String> colors = new LinkedHashMap<>();
+            if (type.equals(OptionTypes.COLOR) && o.colors() != null) {
+                for (String v : values) {
+                    String c = o.colors().entrySet().stream().filter(e -> e.getKey() != null && e.getKey().trim().equalsIgnoreCase(v))
+                            .map(Map.Entry::getValue).findFirst().orElse(null);
+                    if (c == null || c.isBlank()) continue;
+                    String norm = c.trim().toLowerCase(java.util.Locale.ROOT);
+                    if (!OptionTypes.isColor(norm)) {
+                        throw new BusinessRuleException("INVALID_OPTION_COLOR", "Kolor wartości „" + v + "” musi mieć postać #RRGGBB.");
+                    }
+                    colors.put(v, norm);
+                }
+            }
+            result.add(new OptionInput(n, values, type, colors));
         }
         return result;
     }

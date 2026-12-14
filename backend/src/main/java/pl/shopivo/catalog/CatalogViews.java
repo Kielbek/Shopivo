@@ -21,7 +21,20 @@ public final class CatalogViews {
     public record BrandView(UUID id, String name, String slug, long productCount) {
     }
 
-    public record OptionView(String name, List<String> values) {
+    /**
+     * A product option. {@code type} says how the shop shows it: {@code text} as buttons with the value (sizes,
+     * capacities…), {@code color} as colour swatches; {@code colors} maps a value to {@code #rrggbb} (or {@code multi}).
+     * Options saved before types existed get {@code color} when named like a colour.
+     */
+    public record OptionView(String name, List<String> values, String type, Map<String, String> colors) {
+        public OptionView {
+            type = OptionTypes.type(type, name);
+            colors = colors == null ? Map.of() : colors;
+        }
+
+        public OptionView(String name, List<String> values) {
+            this(name, values, null, null);
+        }
     }
 
     public record VariantView(UUID id, Map<String, String> optionValues, String title, String sku, String ean, long priceMinor,

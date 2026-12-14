@@ -461,7 +461,14 @@ public class ProductImport {
             variants.add(new Products.VariantInput(null, r.options(), r.get("sku"), r.get("ean"), r.price(), r.compareAt(), null, r.weight(),
                     null, null, null, r.stock() != null, false, r.stock()));
         }
-        List<Products.OptionInput> options = optionValues.entrySet().stream().map(e -> new Products.OptionInput(e.getKey(), e.getValue())).toList();
+        // keep how each existing option is shown (buttons / colour swatches) and its colours
+        Map<String, CatalogViews.OptionView> previous = new java.util.HashMap<>();
+        p.options().forEach(o -> previous.put(o.name(), o));
+        List<Products.OptionInput> options = optionValues.entrySet().stream().map(e -> {
+            CatalogViews.OptionView was = previous.get(e.getKey());
+            return was == null ? new Products.OptionInput(e.getKey(), e.getValue())
+                    : new Products.OptionInput(e.getKey(), e.getValue(), was.type(), was.colors());
+        }).toList();
         String release = p.release() == null || p.release().at() == null ? null
                 : LocalDateTime.ofInstant(p.release().at(), Products.WARSAW).toString();
         Products.ReleaseInput releaseInput = release == null ? null : new Products.ReleaseInput(release, p.release().preview());

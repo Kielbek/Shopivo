@@ -62,7 +62,8 @@ class CatalogIT extends IntegrationTest {
         product.put("vatRateBps", 2300);
         product.put("brandId", brandId);
         product.put("categoryIds", List.of(childId));
-        product.put("options", List.of(Map.of("name", "Rozmiar", "values", List.of("S", "M")), Map.of("name", "Kolor", "values", List.of("Biały"))));
+        product.put("options", List.of(Map.of("name", "Rozmiar", "values", List.of("S", "M")),
+                Map.of("name", "Kolor", "values", List.of("Biały"), "colors", Map.of("biały", "#FAFAF5"))));
         product.put("variants", List.of(variant(Map.of("Rozmiar", "S", "Kolor", "Biały"), "KOS-S", 7900, 4),
                 variant(Map.of("rozmiar", "m", "kolor", "biały"), "KOS-M", 7900, 10)));
         product.put("version", 0);
@@ -76,6 +77,19 @@ class CatalogIT extends IntegrationTest {
         assertThat(p.get("variants").get(0).get("onHand").asInt()).isEqualTo(4);
         assertThat(p.get("brand").get("name").asString()).isEqualTo("Łódzka Manufaktura");
         assertThat(p.get("publishedAt").isNull()).isFalse();
+        // How options show in the shop: sizes as buttons, a colour option (by name) as swatches with its colours
+        assertThat(p.get("options").get(0).get("type").asString()).isEqualTo("text");
+        assertThat(p.get("options").get(1).get("type").asString()).isEqualTo("color");
+        assertThat(p.get("options").get(1).get("colors").get("Biały").asString()).isEqualTo("#fafaf5");
+        Map<String, Object> badColor = new HashMap<>(product);
+        badColor.put("name", "Zły kolor");
+        badColor.put("options", List.of(Map.of("name", "Rozmiar", "values", List.of("S", "M")),
+                Map.of("name", "Kolor", "values", List.of("Biały"), "type", "color", "colors", Map.of("Biały", "red;background:url(x)"))));
+        assertThat(owner.post(base(t) + "/products", badColor).code()).isEqualTo("INVALID_OPTION_COLOR");
+        Map<String, Object> badType = new HashMap<>(product);
+        badType.put("name", "Zły typ");
+        badType.put("options", List.of(Map.of("name", "Rozmiar", "values", List.of("S", "M"), "type", "dropdown"), Map.of("name", "Kolor", "values", List.of("Biały"))));
+        assertThat(owner.post(base(t) + "/products", badType).code()).isEqualTo("INVALID_OPTION_TYPE");
 
         // Search by SKU and by parent category (includes sub-categories)
         assertThat(owner.get(base(t) + "/products?q=kos-m").json().get("totalItems").asInt()).isEqualTo(1);
