@@ -1565,10 +1565,94 @@ Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony
     }
   }).observe(document.body, { childList: true, subtree: true });
 
+  // ------------------------------------------------------------------------------------------- FAQ
+
+  // The /faq page (sections/main-faq.liquid): search, topic filter and „Rozwiń wszystkie”. Without the script the page is
+  // a plain list of open-able questions and the topics are anchors.
+  const FAQ = '[data-shop-faq]';
+  const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
+  const plural = (n) => (n === 1 ? '1 pytanie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} pytania` : `${n} pytań`);
+  function faqRefresh(root) {
+    const active = root.querySelector('[data-shop-faq-topic][aria-current="true"]')?.getAttribute('data-shop-faq-topic') || 'all';
+    const input = root.querySelector('[data-shop-faq-search]');
+    const q = fold(input ? input.value.trim() : '');
+    let total = 0;
+    root.querySelectorAll('[data-shop-faq-group]').forEach((group) => {
+      let shown = 0;
+      group.querySelectorAll('.shop-faq__item').forEach((item) => {
+        const show = (active === 'all' || active === group.getAttribute('data-shop-faq-group')) && (!q || fold(item.textContent).includes(q));
+        item.hidden = !show;
+        if (show) {
+          shown++;
+          if (q) item.open = true;
+        }
+      });
+      group.hidden = !shown;
+      total += shown;
+    });
+    const count = root.querySelector('[data-shop-faq-count]');
+    if (count) count.textContent = plural(total);
+    const empty = root.querySelector('[data-shop-faq-empty]');
+    if (empty) empty.hidden = total > 0;
+    const clear = root.querySelector('[data-shop-faq-clear]');
+    if (clear) clear.hidden = !q;
+    faqSync(root);
+  }
+  function faqSync(root) {
+    const button = root.querySelector('[data-shop-faq-expand]');
+    if (!button) return;
+    const items = [...root.querySelectorAll('.shop-faq__item:not([hidden])')];
+    const all = items.length > 0 && items.every((d) => d.open);
+    button.disabled = items.length === 0;
+    button.textContent = all ? 'Zwiń wszystkie' : 'Rozwiń wszystkie';
+    button.setAttribute('aria-expanded', String(all));
+  }
+  function faqInit() {
+    document.querySelectorAll(FAQ + ':not([data-shop-faq-ready])').forEach((root) => {
+      root.setAttribute('data-shop-faq-ready', '');
+      root.querySelectorAll('[data-shop-faq-controls]').forEach((x) => { x.hidden = false; });
+      // A link to one question (/faq#q3) opens it
+      const target = location.hash.length > 1 ? root.querySelector(`.shop-faq__item[id="${CSS.escape(location.hash.slice(1))}"]`) : null;
+      if (target) target.open = true;
+      faqRefresh(root);
+    });
+  }
+  document.addEventListener('input', (e) => {
+    const input = e.target instanceof Element ? e.target.closest('[data-shop-faq-search]') : null;
+    if (input) faqRefresh(input.closest(FAQ));
+  });
+  document.addEventListener('click', (e) => {
+    const el = e.target instanceof Element ? e.target.closest('[data-shop-faq-topic], [data-shop-faq-clear], [data-shop-faq-reset], [data-shop-faq-expand]') : null;
+    const root = el?.closest(FAQ);
+    if (!el || !root) return;
+    if (el.hasAttribute('data-shop-faq-topic')) {
+      e.preventDefault();
+      root.querySelectorAll('[data-shop-faq-topic]').forEach((x) => x.setAttribute('aria-current', String(x === el)));
+      faqRefresh(root);
+      root.querySelector('.shop-faq__main')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } else if (el.hasAttribute('data-shop-faq-expand')) {
+      const open = el.getAttribute('aria-expanded') !== 'true';
+      root.querySelectorAll('.shop-faq__item:not([hidden])').forEach((d) => { d.open = open; });
+      faqSync(root);
+    } else {
+      const input = root.querySelector('[data-shop-faq-search]');
+      if (input) input.value = '';
+      if (el.hasAttribute('data-shop-faq-reset')) root.querySelectorAll('[data-shop-faq-topic]').forEach((x) => x.setAttribute('aria-current', String(x.getAttribute('data-shop-faq-topic') === 'all')));
+      faqRefresh(root);
+      input?.focus();
+    }
+  });
+  document.addEventListener('toggle', (e) => {
+    const root = e.target instanceof Element && e.target.matches('.shop-faq__item') ? e.target.closest(FAQ) : null;
+    if (root) faqSync(root);
+  }, true);
+  document.addEventListener('shop:section-load', faqInit);
+
   // ------------------------------------------------------------------------------------------- start
 
   syncFavButtons();
   setCounts();
+  faqInit();
   // The link from a cart reminder e-mail: a new cart with the reminded products, in this browser
   const restore = new URLSearchParams(location.search).get('przywroc');
   if (restore && !config.demo) {

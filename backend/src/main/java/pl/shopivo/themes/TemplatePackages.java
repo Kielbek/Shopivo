@@ -31,7 +31,9 @@ public class TemplatePackages {
     private static final Pattern SCHEMA = Pattern.compile("\\{%-?\\s*schema\\s*-?%}([\\s\\S]*?)\\{%-?\\s*endschema\\s*-?%}");
     /** Pages every package provides (same list as the storefront engine). */
     public static final List<String> PAGES = List.of("index", "catalog", "product", "cart", "favorites", "not_found", "checkout", "order",
-            "page", "blog", "auth", "account", "account_order", "newsletter", "review");
+            "page", "blog", "auth", "account", "account_order", "newsletter", "review", "faq");
+    /** A page a package may leave out: the engine gives it the shared page section (templates/_shared/sections/main-faq.liquid). */
+    static final Map<String, String> OPTIONAL_PAGES = Map.of("faq", "main-faq");
     public static final List<String> GROUPS = List.of("header", "footer");
 
     public record Setting(String id, String type, String label, JsonNode defaultValue, String info, Integer max, Integer min,
@@ -112,7 +114,12 @@ public class TemplatePackages {
         // A template may restyle a shared section by shipping one of the same name
         shared.forEach(sections::putIfAbsent);
         Map<String, JsonNode> defaults = new LinkedHashMap<>();
-        for (String page : PAGES) defaults.put(page, json.readTree(read(resolver.getResource(base + manifest.path("pages").path(page).asString()))));
+        for (String page : PAGES) {
+            String path = manifest.path("pages").path(page).asString("");
+            defaults.put(page, path.isEmpty() && OPTIONAL_PAGES.containsKey(page)
+                    ? json.readTree("{\"sections\":{\"main\":{\"type\":\"" + OPTIONAL_PAGES.get(page) + "\",\"settings\":{}}},\"order\":[\"main\"]}")
+                    : json.readTree(read(resolver.getResource(base + path))));
+        }
         for (String group : GROUPS) defaults.put(group, json.readTree(read(resolver.getResource(base + manifest.path("groups").path(group).asString()))));
         List<ColorRole> colors = new ArrayList<>();
         for (JsonNode c : manifest.path("colors")) {
@@ -139,7 +146,7 @@ public class TemplatePackages {
             List<Setting> settings = settings(s.path("settings"));
             if (type.equals("header")) settings = withDrawers(json, withStoreMenu(json, settings, blocks));
             sections.put(type, new Section(type, s.path("name").asString(type), settings, blocks,
-                    s.has("max_blocks") ? s.get("max_blocks").asInt() : null, shared || s.path("shared").asBoolean(false),
+                    s.has("max_blocks") ? s.get("max_blocks").asInt() : null, (shared && !type.startsWith("main-")) || s.path("shared").asBoolean(false),
                     s.has("requires") ? s.get("requires").asString() : null));
         }
         return sections;

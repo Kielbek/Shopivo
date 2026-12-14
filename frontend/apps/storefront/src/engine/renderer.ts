@@ -2,7 +2,7 @@ import { richTextHtml } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
-  isBlogUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
+  faqLink, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
 import { colorVars, DRAWER_SETTING, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
@@ -174,9 +174,10 @@ export class TemplateRenderer {
     const jobs: Promise<void>[] = [];
     for (const s of schemaSettings) {
       const v = values[s.id];
-      if (ctx.store.blogEnabled === false && s.type === 'url' && isBlogUrl(v)) values[s.id] = '';
-      else if (ctx.store.blogEnabled === false && s.type === 'link_list' && Array.isArray(v)) {
-        values[s.id] = v.filter((l) => !isBlogUrl((l as { url?: unknown })?.url));
+      if (s.type === 'url') values[s.id] = isOffUrl(ctx.store, v) ? '' : faqLink(ctx.store, v);
+      else if (s.type === 'link_list' && Array.isArray(v)) {
+        values[s.id] = v.filter((l) => !isOffUrl(ctx.store, (l as { url?: unknown })?.url))
+          .map((l) => (l && typeof l === 'object' ? { ...(l as object), url: faqLink(ctx.store, (l as { url?: unknown }).url) } : l));
       }
       else if (s.type === 'image') values[s.id] = this.image(v, ctx.store);
       else if (s.type === 'datetime') values[s.id] = toTplDate(v);
@@ -245,8 +246,8 @@ export class TemplateRenderer {
       const bdef = def.schema.blocks?.find((x) => x.type === b?.type);
       if (!b || !bdef || b.disabled) continue;
       const bs = settingsOf(bdef.settings, b.settings);
-      // Blog switched off: a link block pointing at it (menu item, footer link) is not shown
-      if (ctx.store.blogEnabled === false && bdef.settings.some((x) => x.type === 'url' && isBlogUrl(bs[x.id]))) continue;
+      // Blog switched off, no FAQ: a link block pointing at it (menu item, footer link) is not shown
+      if (bdef.settings.some((x) => x.type === 'url' && isOffUrl(ctx.store, bs[x.id]))) continue;
       jobs.push(this.resolve(ctx, bdef.settings, bs));
       blocks.push({ id: bid, type: b.type, settings: bs });
       if (def.schema.max_blocks && blocks.length >= def.schema.max_blocks) break;
@@ -283,6 +284,8 @@ export class TemplateRenderer {
         legal_links: s.footerLinks.filter((l) => l.systemKey).map((l) => ({ title: l.title, url: l.path, key: l.systemKey })),
         // The lowest free-shipping threshold of the active shipping methods (minor units), null when nothing ships free
         free_shipping_from: s.freeShippingFromMinor ?? null,
+        // The FAQ page when the merchant has one (switched on, at least one question), otherwise null
+        faq_url: s.faq === true ? '/faq' : null,
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

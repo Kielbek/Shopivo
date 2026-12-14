@@ -69,13 +69,18 @@ class StorefrontController {
     private final pl.shopivo.orders.ShippingMethods shippingMethods;
     private final PlanFeatures planFeatures;
     private final StoreTracking tracking;
+    private final pl.shopivo.content.Faq faq;
+    private final pl.shopivo.content.SeoSettings seoSettings;
 
     StorefrontController(StorefrontTenants storefront, Stores stores, Themes themes, PublicCatalog catalog, PublicContent content, Redirects redirects, Navigation navigation, Reviews reviews,
             RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
             @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.themes.ThemeImages themeImages,
             pl.shopivo.themes.TemplateDocs templateDocs,
             pl.shopivo.shared.config.ShopivoProperties properties, pl.shopivo.accounts.GoogleSignIn googleSignIn,
-            pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures, StoreTracking tracking) {
+            pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures, StoreTracking tracking,
+            pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings) {
+        this.faq = faq;
+        this.seoSettings = seoSettings;
         this.tracking = tracking;
         this.planFeatures = planFeatures;
         this.googleSignIn = googleSignIn;
@@ -105,7 +110,7 @@ class StorefrontController {
             String hostname, Themes.ThemeConfig theme, Seller seller, List<PublicCatalog.PublicCategory> categories,
             List<PublicContent.Link> footerLinks, boolean blog, boolean blogEnabled, List<Navigation.Item> menu, String captchaSiteKey,
             Map<String, Map<String, String>> themeImages, String panelOrigin, boolean googleSignIn, Long freeShippingFromMinor,
-            StoreTracking.Tracking tracking) {
+            StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification) {
     }
 
     /**
@@ -140,7 +145,10 @@ class StorefrontController {
                     captcha.siteKey(), themeImages.urls(), preview ? panelOrigin : null, open && googleSignIn.enabled(),
                     open ? shippingMethods.freeShippingFrom() : null,
                     // Tags only on the live store: never in previews, where the merchant's own visits would be counted
-                    open && !preview && tracking.current().any() ? tracking.current() : null);
+                    open && !preview && tracking.current().any() ? tracking.current() : null,
+                    open && faq.published().isPresent(),
+                    // Ownership proof for Google / Bing only on the live store; previews are not indexed
+                    open && !preview && seoSettings.verification().any() ? seoSettings.verification() : null);
         });
         return cached(body, preview);
     }
@@ -281,6 +289,7 @@ class StorefrontController {
             catalog.sitemap().forEach(e -> entries.add(new Entry(e.path(), e.lastModified())));
             content.sitemap().forEach(e -> entries.add(new Entry(e.path(), e.lastModified())));
             if (content.hasPosts()) entries.add(new Entry("/blog", null));
+            faq.published().ifPresent(f -> entries.add(new Entry("/faq", f.updatedAt())));
             return null;
         });
         for (var e : entries) {
@@ -311,13 +320,32 @@ class StorefrontController {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(30)).cachePublic()).body(body);
     }
 
+    /** The store's FAQ (404 when it is switched off or empty). */
+    @GetMapping("/faq")
+    ResponseEntity<pl.shopivo.content.Faq.PublicFaq> faq(HttpServletRequest request) {
+        UUID tenant = storefront.resolvePublished(request);
+        return cached(inTenant(tenant, () -> faq.published().orElseThrow(NotFoundException::new)), storefront.isPreview(request, tenant));
+    }
+
+    /**
+     * Google Search Console's HTML verification file (`/googleXXXX.html` on the store, proxied here by the SSR server).
+     * Only the file the merchant registered exists; its content is the line Google expects.
+     */
+    @GetMapping(value = "/verification/{file:google[a-f0-9]{8,32}\\.html}", produces = MediaType.TEXT_HTML_VALUE)
+    ResponseEntity<String> googleFile(HttpServletRequest request, @PathVariable String file) {
+        UUID tenant = storefront.resolvePublished(request);
+        if (!inTenant(tenant, () -> seoSettings.isGoogleFile(file))) throw new NotFoundException();
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePublic())
+                .body("google-site-verification: " + file);
+    }
+
     /** Unpublished stores ask crawlers to stay away. */
     @GetMapping(value = "/robots.txt", produces = MediaType.TEXT_PLAIN_VALUE)
     ResponseEntity<String> robots(HttpServletRequest request) {
         UUID tenant = storefront.resolve(request);
         boolean open = inTenant(tenant, () -> stores.current().status() == StoreStatus.PUBLISHED);
         String body = open
-                ? "User-agent: *\nAllow: /\nDisallow: /koszyk\nDisallow: /zamowienie\nDisallow: /szukaj\n\nSitemap: " + base(request) + "/sitemap.xml\n"
+                ? "User-agent: *\nAllow: /\nDisallow: /koszyk\nDisallow: /zamowienie\nDisallow: /szukaj\nDisallow: /konto\nDisallow: /ulubione\n\nSitemap: " + base(request) + "/sitemap.xml\n"
                 : "User-agent: *\nDisallow: /\n";
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic()).body(body);
     }

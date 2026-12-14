@@ -22,6 +22,24 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## FAQ jako moduł sklepu, weryfikacja Google Search Console i Bing — etap 1 (2026-12-14)
+
+- **Backend.** Migracja V61 dodaje tabele `faq_settings`, `faq_items` i `seo_settings` z RLS. Usługa `Faq`: ustawienia (bez wiersza = włączone), pytania (dodaj, zmień, usuń, kolejność) oraz 16 gotowych pytań w 5 tematach. Gotowe pytania opisują działanie platformy (zakup bez konta, status zamówienia, 14 dni na odstąpienie) i odsyłają do regulaminu — bez wymyślonych cen i terminów. Usługa `SeoSettings` przyjmuje cały tag `<meta>` albo samą wartość (Google, Bing) i plik `googleXXXX.html` po nazwie albo po treści.
+- **API.**
+  - Panel: `/faq-settings`, `/faq`, `/faq/order`, `/faq/suggestions` (zapis wymaga CONTENT_WRITE) oraz `/seo-settings` (zapis wymaga SEO_WRITE).
+  - Sklep: `/faq` (404, gdy FAQ jest wyłączone albo nie ma widocznych pytań) i `/verification/googleXXXX.html`.
+  - `PublicStore` ma pola `faq` i `verification`. Tagi weryfikacyjne są tylko w opublikowanym sklepie, nie w podglądzie.
+  - Mapa strony zawiera `/faq`. `robots.txt` blokuje też `/konto` i `/ulubione`.
+  - Podgląd szablonu pokazuje gotowe pytania jako przykładowe FAQ.
+- **Silnik.**
+  - Nowy typ strony `faq`. Szablon bez własnej strony FAQ dostaje wspólną sekcję `_shared/sections/main-faq.liquid` (wyszukiwarka, tematy z licznikami, numerowane grupy, rozwijane odpowiedzi, „Rozwiń wszystkie”, odnośnik do kontaktu) w kolorach i fontach szablonu.
+  - DISTRICT i AutoMoto mają własną sekcję `main-faq` w ich układzie centrum pomocy.
+  - Strona FAQ ma dane strukturalne FAQPage i opis meta.
+  - Linki `/faq` znikają, gdy FAQ nie ma (tak jak przy wyłączonym blogu). Linki `/strona/faq` prowadzą do `/faq`.
+  - Serwer sklepu udostępnia plik `googleXXXX.html`.
+- **Testy:** `FaqIT` 2/2; ThemeIT, StorefrontIT, TemplateDocsIT, BlogIT, TemplatePackagesTest i ThemeRegistryTest przechodzą; storefront 74/74.
+- **Do zrobienia:** strony w panelu (FAQ w „Strony i blog”, ustawienia „SEO i Google”).
+
 ## Panel koszyka i ulubionych w stylu DISTRICT (2026-12-14)
 
 - DISTRICT ma własny snippet `shop-drawer`: ciemny, półprzezroczysty panel pod nagłówkiem, w stylu menu „Informacje” (`.district-info-panel`).

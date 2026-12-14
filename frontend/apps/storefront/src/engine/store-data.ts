@@ -3,7 +3,7 @@
  * templates see. Templates never get raw API objects: everything goes through the `to*` functions below, so the
  * template contract (docs/TEMPLATE_FORMAT.md) stays stable when the API changes.
  */
-import { swatchFor, type Block } from '@shopivo/shared-models';
+import { parseRichText, swatchFor, type Block } from '@shopivo/shared-models';
 import { toBrand, type TplBrand } from './brands';
 import { toTplPromotion, toTplRelease } from './schedule';
 
@@ -96,6 +96,10 @@ export interface ApiStore {
   blogEnabled?: boolean;
   /** Lowest free-shipping threshold of the active shipping methods (minor units); null when none ships free. */
   freeShippingFromMinor?: number | null;
+  /** The FAQ is switched on and has at least one visible question (/faq exists). */
+  faq?: boolean;
+  /** Search Console / Bing Webmaster Tools ownership meta tags (live store only). */
+  verification?: { google: string | null; bing: string | null } | null;
   /** Analytics and advertising tags (live store only). */
   tracking?: { ga4Id: string | null; gtmId: string | null; metaPixelId: string | null } | null;
 }
@@ -152,6 +156,13 @@ export function toPostImage(i: ApiPostImage | null | undefined, fallbackAlt = ''
 }
 /** A link to the store's blog (list, filters or a post). */
 export const isBlogUrl = (url: unknown) => typeof url === 'string' && /^\/blog(?:[/?#]|$)/.test(url.trim());
+export const isFaqUrl = (url: unknown) => typeof url === 'string' && /^\/faq(?:[?#]|$)/.test(url.trim());
+/** A link to a part of the store the merchant switched off (blog) or has not filled in (FAQ): menus and sections leave it out. */
+export const isOffUrl = (store: Pick<ApiStore, 'blogEnabled' | 'faq'>, url: unknown) =>
+  (store.blogEnabled === false && isBlogUrl(url)) || (store.faq !== true && isFaqUrl(url));
+/** The templates' own FAQ page links (/strona/faq) go straight to the FAQ module when it is on. */
+export const faqLink = (store: Pick<ApiStore, 'faq'>, url: unknown) =>
+  store.faq === true && typeof url === 'string' && /^\/strona\/faq(?:[?#]|$)/.test(url.trim()) ? url.trim().replace(/^\/strona\/faq/, '/faq') : url;
 
 export const blogCategoryUrl = (slug: string) => '/blog?kategoria=' + encodeURIComponent(slug);
 export const blogTagUrl = (tag: string) => '/blog?tag=' + encodeURIComponent(tag);
@@ -310,8 +321,8 @@ export function toCart(c: ApiCart | null) {
 }
 
 /** Header menu: the merchant's own (Strony i blog → Menu sklepu) or, when none is set, the top-level categories. */
-export function storeMenu(s: Pick<ApiStore, 'menu' | 'categories' | 'blogEnabled'>): { label: string; url: string }[] {
-  const own = (s.menu ?? []).filter((i) => !(s.blogEnabled === false && isBlogUrl(i.path))).map((i) => ({ label: i.label, url: i.path }));
+export function storeMenu(s: Pick<ApiStore, 'menu' | 'categories' | 'blogEnabled' | 'faq'>): { label: string; url: string }[] {
+  const own = (s.menu ?? []).filter((i) => !isOffUrl(s, i.path)).map((i) => ({ label: i.label, url: String(faqLink(s, i.path)) }));
   if (own.length) return own;
   return s.categories.filter((c) => c.depth === 0).map((c) => ({ label: c.name, url: '/kategoria/' + encodeURIComponent(c.slug) }));
 }
@@ -394,4 +405,29 @@ export function toFaq(blocks: Block[]): TplFaq {
   }
   const kept = topics.filter((t) => t.questions.length > 0);
   return { intro, topics: kept, count: kept.reduce((n, t) => n + t.questions.length, 0) };
+}
+
+/** The store's FAQ as the API returns it (Strony i blog → FAQ in the panel). */
+export interface ApiFaq { title: string; intro: string | null; items: { id: string; topic: string; question: string; answer: string }[]; updatedAt: string | null; }
+export interface TplFaqPage {
+  title: string; intro: string; count: number;
+  topics: { id: string; number: string; title: string; count: number; questions: { id: string; question: string; answer: string; blocks: Block[] }[] }[];
+}
+/** Questions grouped by topic in the order the merchant set (a topic's place is that of its first question). */
+export function toFaqPage(faq: ApiFaq): TplFaqPage {
+  const topics: TplFaqPage['topics'] = [];
+  const byName = new Map<string, TplFaqPage['topics'][number]>();
+  let n = 0;
+  for (const item of faq.items) {
+    const name = item.topic.trim();
+    let topic = byName.get(name.toLowerCase());
+    if (!topic) {
+      topic = { id: `temat-${topics.length + 1}`, number: String(topics.length + 1).padStart(2, '0'), title: name, count: 0, questions: [] };
+      byName.set(name.toLowerCase(), topic);
+      topics.push(topic);
+    }
+    topic.questions.push({ id: `pytanie-${++n}`, question: item.question, answer: item.answer, blocks: parseRichText(item.answer) });
+    topic.count++;
+  }
+  return { title: faq.title, intro: faq.intro ?? '', count: n, topics };
 }

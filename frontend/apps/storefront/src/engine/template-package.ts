@@ -45,10 +45,12 @@ export interface SectionDoc {
 export interface PageDoc { sections: Record<string, SectionDoc>; order: string[]; }
 
 export type PageType = 'index' | 'catalog' | 'product' | 'cart' | 'favorites' | 'not_found' | 'checkout' | 'order' | 'page' | 'blog'
-  | 'auth' | 'account' | 'account_order' | 'newsletter' | 'review';
+  | 'auth' | 'account' | 'account_order' | 'newsletter' | 'review' | 'faq';
 /** Every package provides all of these (each template styles its own checkout too). */
 export const PAGE_TYPES: PageType[] = ['index', 'catalog', 'product', 'cart', 'favorites', 'not_found', 'checkout', 'order', 'page', 'blog',
-  'auth', 'account', 'account_order', 'newsletter', 'review'];
+  'auth', 'account', 'account_order', 'newsletter', 'review', 'faq'];
+/** Pages a package may leave out: they get the shared page section of that type (templates/_shared/sections). */
+export const OPTIONAL_PAGES: Partial<Record<PageType, string>> = { faq: 'main-faq' };
 
 export interface TemplatePackage {
   code: string;
@@ -145,7 +147,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
   for (const [type, src] of sharedParts?.sections ?? []) {
     if (!sections.has(type)) {
       sections.set(type, src);
-      shared.add(type);
+      if (!type.startsWith('main-')) shared.add(type);
     }
   }
   for (const [name, src] of Object.entries(sharedParts?.snippets ?? {})) snippets[name] ??= src;
@@ -153,6 +155,11 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
   const pages = {} as Record<PageType, PageDoc>;
   for (const type of PAGE_TYPES) {
     const path = manifest.pages[type];
+    const fallback = OPTIONAL_PAGES[type];
+    if (!path && fallback) {
+      pages[type] = checkPage({ sections: { main: { type: fallback, settings: {} } }, order: ['main'] }, sections, `${type}`);
+      continue;
+    }
     if (!path) throw new Error(`${dir}: page "${type}" is missing`);
     pages[type] = checkPage(json<PageDoc>(join(dir, path)), sections, `${type}`);
   }

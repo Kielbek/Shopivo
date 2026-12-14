@@ -10,7 +10,7 @@ import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
-  blogCategoryUrl, blogTagUrl, lineImage, toFaq, toPostCard, toPostImage,
+  blogCategoryUrl, blogTagUrl, lineImage, toFaq, toFaqPage, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
 import { loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -106,6 +106,7 @@ export function routeOf(path: string): Route | null {
   if (path === '/zamowienie') return { type: 'checkout' };
   if (path === '/zamowienie/potwierdzenie') return { type: 'order' };
   if (path === '/blog') return { type: 'blog' };
+  if (path === '/faq') return { type: 'faq' };
   if (AUTH_VIEWS[path]) return { type: 'auth', view: AUTH_VIEWS[path] };
   if (path === '/konto') return { type: 'account' };
   if (path === '/newsletter') return { type: 'newsletter' };
@@ -437,6 +438,8 @@ export function templateEngine(apiOrigin: string) {
         return { type: 'order', status: 200, title: 'Potwierdzenie zamówienia', data: { order: order ? toOrder(order) : null } };
       }
       case 'page': {
+        // The templates' own FAQ links (/strona/faq) lead to the FAQ module when it is on
+        if (!route.post && route.slug === 'faq' && store.faq) return { type: 'page', status: 302, title: '', data: {}, redirect: '/faq' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '') };
         if (route.post && store.blogEnabled === false) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
         let entry: ApiEntry;
         try {
@@ -520,6 +523,13 @@ export function templateEngine(apiOrigin: string) {
           },
         };
       }
+      case 'faq': {
+        // Switched off or no visible question: no FAQ page (and no links to it)
+        if (!store.faq) return { type: 'not_found', status: 404, title: 'Nie znaleziono strony', data: {} };
+        const faq = await api.optional<ApiFaq | null>('/faq', null);
+        if (!faq || !faq.items.length) return { type: 'not_found', status: 404, title: 'Nie znaleziono strony', data: {} };
+        return { type: 'faq', status: 200, title: faq.title, data: { faq: toFaqPage(faq) } };
+      }
       case 'not_found':
         return { type: 'not_found', status: 404, title: 'Nie znaleziono strony', data: {} };
       default:
@@ -538,6 +548,9 @@ export function templateEngine(apiOrigin: string) {
       `<meta property="og:title" content="${escapeHtml(full)}"><meta property="og:type" content="${og.type ?? 'website'}"><meta property="og:url" content="${escapeHtml(canonical)}">`,
       og.image ? `<meta property="og:image" content="${escapeHtml(og.image)}"><meta name="twitter:card" content="summary_large_image">` : '',
       noindex ? '<meta name="robots" content="noindex, nofollow">' : '',
+      // Ownership proof for Google Search Console / Bing Webmaster Tools (the API sends it for the live store only)
+      store.verification?.google ? `<meta name="google-site-verification" content="${escapeHtml(store.verification.google)}">` : '',
+      store.verification?.bing ? `<meta name="msvalidate.01" content="${escapeHtml(store.verification.bing)}">` : '',
       `<link rel="stylesheet" href="${sharedCssUrl}">`,
       `<link rel="stylesheet" href="${base}/styles.css">`,
       extra,
@@ -672,6 +685,17 @@ export function templateEngine(apiOrigin: string) {
               publisher: { '@type': 'Organization', name: ctx.store.name }, mainEntityOfPage: `${origin}${req.path}`,
             }).replace(/</g, '\\u003c')}</script>`;
           }
+        }
+        if (page.type === 'faq' && page.status === 200) {
+          const f = page.data['faq'] as TplFaqPage;
+          const desc = f.intro || `Odpowiedzi na najczęstsze pytania klientów sklepu ${ctx.store.name}: ${f.topics.map((t) => t.title).filter(Boolean).join(', ')}.`;
+          ld += `\n<meta name="description" content="${escapeHtml(desc.slice(0, 300))}">`;
+          ld += `\n<script type="application/ld+json">${JSON.stringify({
+            '@context': 'https://schema.org', '@type': 'FAQPage',
+            mainEntity: f.topics.flatMap((t) => t.questions).map((q) => ({
+              '@type': 'Question', name: q.question, acceptedAnswer: { '@type': 'Answer', text: plainText(q.answer, 5000) },
+            })),
+          }).replace(/</g, '\\u003c')}</script>`;
         }
         ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld, og) + renderer.colorStyle(ctx);
         const tracking = ctx.editing || info.demo || info.preview ? null : trackingConfig(ctx.store.tracking);

@@ -8,7 +8,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, groupAccount, isBlogUrl, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -450,6 +450,53 @@ describe('FAQ from the page text', () => {
     expect(faq.topics.map((t) => [t.id, t.title, t.questions.map((q) => q.question)])).toEqual([['t1', 'Dostawa', ['Ile trwa?']], ['t3', 'Zwroty', ['Jak oddać?']]]);
     expect(faq.topics[0].questions[0].blocks.map((b) => b.type)).toEqual(['p', 'ul']);
     expect(toFaq(parseRichText('Tylko tekst')).count).toBe(0);
+  });
+});
+
+describe('FAQ module (/faq)', () => {
+  const api: ApiFaq = { title: 'Pomoc <i>', intro: 'Wstęp', updatedAt: null, items: [
+    { id: 'a', topic: 'Dostawa', question: 'Ile trwa <wysyłka>?', answer: 'Zwykle **dwa** dni.' },
+    { id: 'b', topic: 'Zwroty', question: 'Jak oddać?', answer: 'Formularzem.\n\n- krok 1\n- krok 2' },
+    { id: 'c', topic: 'dostawa', question: 'Czy jest paczkomat?', answer: 'Tak.' },
+  ] };
+  it('groups questions by topic in the merchant\'s order, numbered', () => {
+    const f = toFaqPage(api);
+    expect(f.count).toBe(3);
+    expect(f.topics.map((t) => [t.number, t.title, t.count])).toEqual([['01', 'Dostawa', 2], ['02', 'Zwroty', 1]]);
+    expect(f.topics[1].questions[0].blocks.map((b) => b.type)).toEqual(['p', 'ul']);
+  });
+  it('is a page of every template, in its look, with search, topics and every answer', async () => {
+    for (const p of packages.values()) {
+      expect(p.pages.faq.order.length, p.code).toBeGreaterThan(0);
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store: { ...store, faq: true }, pageType: 'faq', page: { faq: toFaqPage(api) },
+        cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('Pomoc &lt;i&gt;');
+      expect(html, p.code).toContain('Ile trwa &lt;wysyłka&gt;?');
+      expect(html, p.code).toContain('<strong>dwa</strong>');
+      expect(html, p.code).toContain('Czy jest paczkomat?');
+      expect(html, p.code).toMatch(/data-(shop-)?faq-search/);
+      expect(html, p.code).toContain('Zwroty');
+      expect(html, p.code).toMatch(/href="\/(strona\/)?kontakt"/);
+    }
+  });
+  it('hides links to /faq until the store has one and sends /strona/faq links to it', async () => {
+    expect(isOffUrl({ faq: false }, '/faq')).toBe(true);
+    expect(isOffUrl({ faq: true }, '/faq#dostawa')).toBe(false);
+    expect(isOffUrl({}, '/faqs')).toBe(false);
+    expect(faqLink({ faq: true }, '/strona/faq')).toBe('/faq');
+    expect(faqLink({ faq: false }, '/strona/faq')).toBe('/strona/faq');
+    const p = packages.get('BAWILOO')!;
+    const r = new TemplateRenderer(p, '/_t/x/1');
+    const header = {
+      order: ['header'], sections: { header: { type: 'header', settings: { menu_source: 'links' }, block_order: ['a', 'b'], blocks: {
+        a: { type: 'link', settings: { label: 'SKLEP', url: '/produkty', style: 'plain' } },
+        b: { type: 'link', settings: { label: 'POMOC FAQ', url: '/faq', style: 'plain' } },
+      } } },
+    };
+    const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header } };
+    expect(await r.renderPage({ ...base, store: { ...store, faq: true } })).toContain('POMOC FAQ');
+    expect(await r.renderPage({ ...base, store })).not.toContain('POMOC FAQ');
   });
 });
 

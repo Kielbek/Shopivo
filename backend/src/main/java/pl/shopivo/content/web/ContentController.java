@@ -36,10 +36,14 @@ class ContentController {
     private final pl.shopivo.content.LegalSettings legalSettings;
     private final BlogCategories blogCategories;
     private final pl.shopivo.content.BlogSettings blogSettings;
+    private final pl.shopivo.content.Faq faq;
+    private final pl.shopivo.content.SeoSettings seoSettings;
 
     ContentController(Content content, Redirects redirects, pl.shopivo.content.PublicContent publicContent,
             pl.shopivo.content.Navigation navigation, pl.shopivo.content.LegalSettings legalSettings, BlogCategories blogCategories,
-            pl.shopivo.content.BlogSettings blogSettings) {
+            pl.shopivo.content.BlogSettings blogSettings, pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings) {
+        this.faq = faq;
+        this.seoSettings = seoSettings;
         this.blogSettings = blogSettings;
         this.blogCategories = blogCategories;
         this.legalSettings = legalSettings;
@@ -93,6 +97,84 @@ class ContentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteImage(@PathVariable UUID tenantId, @PathVariable UUID id, @PathVariable UUID imageId) {
         content.deleteImage(id, imageId);
+    }
+
+    // ------------------------------------------------------------------------------------------------ FAQ
+
+    @GetMapping("/faq-settings")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    pl.shopivo.content.Faq.Settings faqSettings(@PathVariable UUID tenantId) {
+        return faq.settings();
+    }
+
+    @PutMapping("/faq-settings")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    pl.shopivo.content.Faq.Settings saveFaqSettings(@PathVariable UUID tenantId, @RequestBody pl.shopivo.content.Faq.Settings input) {
+        return faq.saveSettings(input);
+    }
+
+    @GetMapping("/faq")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    List<pl.shopivo.content.Faq.Item> faqItems(@PathVariable UUID tenantId) {
+        return faq.list();
+    }
+
+    @GetMapping("/faq/suggestions")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    List<pl.shopivo.content.Faq.Suggestion> faqSuggestions(@PathVariable UUID tenantId) {
+        return pl.shopivo.content.Faq.suggestions();
+    }
+
+    record SuggestionPick(List<Integer> indexes) {
+    }
+
+    @PostMapping("/faq/suggestions")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    List<pl.shopivo.content.Faq.Item> addFaqSuggestions(@PathVariable UUID tenantId, @RequestBody SuggestionPick request) {
+        return faq.addSuggestions(request.indexes());
+    }
+
+    @PostMapping("/faq")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    @ResponseStatus(HttpStatus.CREATED)
+    pl.shopivo.content.Faq.Item createFaqItem(@PathVariable UUID tenantId, @RequestBody pl.shopivo.content.Faq.ItemInput input) {
+        return faq.create(input);
+    }
+
+    record FaqOrder(List<UUID> order) {
+    }
+
+    @PutMapping("/faq/order")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    List<pl.shopivo.content.Faq.Item> reorderFaq(@PathVariable UUID tenantId, @RequestBody FaqOrder request) {
+        return faq.reorder(request.order());
+    }
+
+    @PutMapping("/faq/{id}")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    pl.shopivo.content.Faq.Item updateFaqItem(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody pl.shopivo.content.Faq.ItemInput input) {
+        return faq.update(id, input);
+    }
+
+    @DeleteMapping("/faq/{id}")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteFaqItem(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        faq.delete(id);
+    }
+
+    // ------------------------------------------------------------------------------------------------ SEO and search engines
+
+    @GetMapping("/seo-settings")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    pl.shopivo.content.SeoSettings.View seoSettings(@PathVariable UUID tenantId) {
+        return seoSettings.current();
+    }
+
+    @PutMapping("/seo-settings")
+    @PreAuthorize("@tenantAccess.can('SEO_WRITE')")
+    pl.shopivo.content.SeoSettings.View saveSeoSettings(@PathVariable UUID tenantId, @RequestBody pl.shopivo.content.SeoSettings.View input) {
+        return seoSettings.save(input);
     }
 
     // ------------------------------------------------------------------------------------------------ blog categories

@@ -135,6 +135,10 @@ app.get('/api/v1/theme-assets/{*path}', (req, res, next) => void proxy(req, res,
 // The platform's own domain has its own (served by the landing router below).
 app.get('/sitemap.xml', (req, res, next) => isPlatformHost(req.hostname, PLATFORM_DOMAIN) ? next() : void proxy(req, res, next, '/api/v1/storefront/sitemap.xml'));
 app.get('/robots.txt', (req, res, next) => isPlatformHost(req.hostname, PLATFORM_DOMAIN) ? next() : void proxy(req, res, next, '/api/v1/storefront/robots.txt'));
+// Google Search Console's HTML verification file (the one the merchant registered in the panel → SEO i Google).
+app.get(/^\/google[a-f0-9]{8,32}\.html$/, (req, res, next) => isPlatformHost(req.hostname, PLATFORM_DOMAIN) ? next()
+  : void proxy(req, res, next, '/api/v1/storefront/verification' + req.path));
+
 // Product feeds for Google Merchant Center / Meta (google.xml) and Ceneo (ceneo.xml).
 app.get('/feeds/:name.xml', (req, res, next) => {
   const name = req.params['name'];
