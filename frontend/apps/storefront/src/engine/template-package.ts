@@ -194,7 +194,10 @@ function readSections(dir: string): Map<string, SectionSource> {
     const m = SCHEMA.exec(raw);
     if (!m) throw new Error(`${file}: missing {% schema %}`);
     const schema = JSON.parse(m[1]) as SectionSchema;
-    if (file === 'header.liquid') adaptHeaderMenu(schema);
+    if (file === 'header.liquid') {
+      adaptHeaderMenu(schema);
+      adaptHeaderDrawers(schema);
+    }
     sections.set(file.slice(0, -'.liquid'.length), { type: file.slice(0, -'.liquid'.length), source: raw.replace(SCHEMA, ''), schema });
   }
   return sections;
@@ -219,6 +222,21 @@ export function adaptHeaderMenu(schema: SectionSchema): void {
       ...schema.settings];
     return;
   }
+}
+
+/** Header setting added by the engine: cart and favourites open as panels sliding in from the side (or as their pages). */
+export const DRAWER_SETTING = 'cart_drawer';
+
+/**
+ * Cart and favourites in a panel sliding in from the side (mini-cart): the engine's own feature, for every template. The
+ * header's links to /koszyk and /ulubione open it; the panel is the shared `shop-drawer` snippet (a template may ship its
+ * own). The header gets a „Koszyk i ulubione” setting; „Osobna strona” keeps the links as plain links.
+ */
+export function adaptHeaderDrawers(schema: SectionSchema): void {
+  if (schema.settings.some((s) => s.id === DRAWER_SETTING)) return;
+  schema.settings = [...schema.settings, { id: DRAWER_SETTING, type: 'select', label: 'Koszyk i ulubione', default: 'drawer',
+    options: [{ value: 'drawer', label: 'Panel wysuwany z boku' }, { value: 'page', label: 'Osobna strona' }],
+    info: 'Panel otwiera się po kliknięciu koszyka lub ulubionych w nagłówku i po dodaniu produktu do koszyka.' }];
 }
 
 /**

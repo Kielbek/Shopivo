@@ -23,7 +23,7 @@
 </nav>
 {%- endif %}
 {%- else %}
-{% render 'empty', text: section.settings.empty_text, link: '/produkty', label: 'Wszystkie produkty' %}
+{% render 'empty', icon: 'search', title: 'Nic nie znaleźliśmy', text: section.settings.empty_text, link: '/produkty', label: 'Wszystkie produkty' %}
 {%- endif %}
 </div>
 
@@ -34,7 +34,7 @@
     { "id": "title", "type": "text", "label": "Tytuł listy wszystkich produktów", "default": "Zobacz produkty", "max": 60 },
     { "id": "sale_title", "type": "text", "label": "Tytuł listy promocji", "default": "Promocje", "max": 60 },
     { "id": "search_placeholder", "type": "text", "label": "Podpowiedź w wyszukiwarce", "default": "Szukaj części…", "max": 40 },
-    { "id": "empty_text", "type": "text", "label": "Tekst, gdy nic nie znaleziono", "default": "Brak produktów.", "max": 120 }
+    { "id": "empty_text", "type": "text", "label": "Tekst, gdy nic nie znaleziono", "default": "Zmień wyszukiwaną frazę albo filtry — lub przejrzyj wszystkie produkty.", "max": 120 }
   ]
 }
 {% endschema %}

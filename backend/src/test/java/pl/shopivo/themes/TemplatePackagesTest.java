@@ -17,4 +17,14 @@ class TemplatePackagesTest {
         var velmira = packages.get("VELMIRA").orElseThrow().sections().get("header");
         assertThat(velmira.settings().stream().filter(s -> s.id().equals("menu_source")).count()).isEqualTo(1);
     }
+
+    @Test
+    void everyHeaderGetsTheCartDrawerSettingOnByDefault() {
+        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "AUTOMOTO")) {
+            var header = packages.get(code).orElseThrow().sections().get("header");
+            var drawer = header.settings().stream().filter(s -> s.id().equals("cart_drawer")).toList();
+            assertThat(drawer).as(code).hasSize(1);
+            assertThat(drawer.getFirst().defaultValue().asString()).isEqualTo("drawer");
+        }
+    }
 }

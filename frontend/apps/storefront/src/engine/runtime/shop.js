@@ -219,7 +219,7 @@
       }
       const cart = await addToCart(available[0].id, 1);
       setCounts(cart.itemCount, cart);
-      toast('Dodano do koszyka');
+      if (!openDrawer('cart')) toast('Dodano do koszyka');
     } catch (e) {
       toast(e.message);
     } finally {
@@ -236,6 +236,7 @@
     syncFavButtons();
     setCounts();
     toast(was ? 'Usunięto z ulubionych' : 'Dodano do ulubionych');
+    if (button.closest('[data-shop-drawer]')) void loadDrawer('favorites');
     const favPage = document.querySelector('[data-shop-favorites]');
     if (was && favPage) {
       const section = sectionOf(favPage);
@@ -252,6 +253,14 @@
     try {
       const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variant), { quantity }, token);
       setCounts(cart.itemCount, cart);
+      if (button.closest('[data-shop-drawer]')) {
+        await loadDrawer('cart');
+        // the cart page under the panel shows the same lines
+        const page = document.querySelector('[data-shop-section] [data-shop-cart-set]');
+        const section = page && sectionOf(page);
+        if (section) refreshSections([section]).catch(() => {});
+        return;
+      }
       const section = sectionOf(button);
       if (section) await refreshSections([section]);
     } catch (e) {
@@ -280,6 +289,137 @@
       e.preventDefault();
       void setQuantity(set);
     }
+  });
+
+  // ------------------------------------------------------------------------------------------- side panel
+
+  /*
+   * Cart and favourites in a panel sliding in from the right (mini-cart). The engine renders its content with the
+   * template's `shop-drawer` snippet (/_shop/drawer); the header's links to /koszyk and /ulubione open it. Off when the
+   * merchant chose „Osobna strona” in the header (config.drawers) and on the cart / favourites pages themselves.
+   */
+  const DRAWER_PATHS = { '/koszyk': 'cart', '/ulubione': 'favorites' };
+  let drawer = null;
+  let drawerKind = null;
+  let drawerReturn = null;
+  let drawerSeq = 0;
+
+  function drawersOn(kind) {
+    return !!config.drawers && location.pathname !== (kind === 'cart' ? '/koszyk' : '/ulubione');
+  }
+
+  function drawerShell() {
+    if (drawer) return drawer;
+    const scrim = document.createElement('div');
+    scrim.className = 'shop-drawer-scrim';
+    scrim.setAttribute('data-shop-drawer-close', '');
+    scrim.hidden = true;
+    const panel = document.createElement('aside');
+    panel.className = 'shop-drawer';
+    panel.setAttribute('data-shop-drawer', '');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'shop-drawer-title');
+    panel.hidden = true;
+    panel.innerHTML = '<div class="shop-drawer__body" data-shop-drawer-body></div>';
+    document.body.append(scrim, panel);
+    panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDrawer();
+      if (e.key !== 'Tab') return;
+      const items = [...panel.querySelectorAll('a[href], button:not([disabled]), input, select, textarea')].filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    drawer = { scrim, panel, body: panel.querySelector('[data-shop-drawer-body]') };
+    return drawer;
+  }
+
+  async function loadDrawer(kind) {
+    const d = drawerShell();
+    const seq = ++drawerSeq;
+    d.body.setAttribute('data-busy', '');
+    try {
+      const res = await fetch('/_shop/drawer?typ=' + (kind === 'cart' ? 'koszyk' : 'ulubione'), { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+      if (!res.ok) throw new Error('drawer ' + res.status);
+      const html = await res.text();
+      if (seq !== drawerSeq) return;
+      d.body.innerHTML = html;
+      syncFavButtons(d.body);
+      if (drawerKind === kind && !d.panel.contains(document.activeElement)) d.body.querySelector('[data-shop-drawer-close]')?.focus();
+    } catch {
+      if (seq !== drawerSeq) return;
+      // the panel cannot be shown: the page itself
+      closeDrawer();
+      location.href = kind === 'cart' ? '/koszyk' : '/ulubione';
+    } finally {
+      if (seq === drawerSeq) d.body.removeAttribute('data-busy');
+    }
+  }
+
+  /** Opens the panel; false when panels are off (the caller then does what it did before). */
+  function openDrawer(kind) {
+    if (!drawersOn(kind)) return false;
+    const d = drawerShell();
+    if (!drawerKind) drawerReturn = document.activeElement;
+    if (drawerKind !== kind) d.body.innerHTML = '<p class="shop-drawer__loading" role="status">Wczytuję…</p>';
+    drawerKind = kind;
+    d.scrim.hidden = false;
+    d.panel.hidden = false;
+    document.documentElement.classList.add('shop-drawer-lock');
+    // next frame: the slide-in transition starts from the closed position
+    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('shop-drawer-open')));
+    void loadDrawer(kind);
+    return true;
+  }
+
+  function closeDrawer() {
+    if (!drawer || !drawerKind) return;
+    drawerKind = null;
+    drawerSeq++;
+    const root = document.documentElement;
+    root.classList.remove('shop-drawer-open', 'shop-drawer-lock');
+    const { scrim, panel } = drawer;
+    const done = () => { if (!drawerKind) { scrim.hidden = true; panel.hidden = true; } };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
+    else setTimeout(done, 300);
+    if (drawerReturn instanceof HTMLElement) drawerReturn.focus();
+    drawerReturn = null;
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+    // Template preview: „Zaloguj się przez Google” is shown, but signs in only in the merchant's store
+    if (config.demo && target.closest('a[href="#podglad-google"]')) {
+      e.preventDefault();
+      toast('To podgląd szablonu — logowanie przez Google działa w Twoim sklepie po włączeniu go w panelu.');
+      return;
+    }
+    if (target.closest('[data-shop-drawer-close]')) {
+      e.preventDefault();
+      closeDrawer();
+      return;
+    }
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = target.closest('a[href]');
+    if (!link || link.target === '_blank' || link.closest('[data-shop-drawer]')) return;
+    let url;
+    try {
+      url = new URL(link.href, location.href);
+    } catch {
+      return;
+    }
+    const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[url.pathname] : undefined;
+    if (!kind || !drawersOn(kind)) return;
+    e.preventDefault();
+    // a menu of the template (mobile drawer) that the link sat in stays as the template leaves it
+    openDrawer(kind);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawerKind) closeDrawer();
   });
 
   // ------------------------------------------------------------------------------------------- variant choice
@@ -358,7 +498,7 @@
         .then((cart) => {
           setCounts(cart.itemCount, cart);
           say('');
-          toast('Dodano do koszyka');
+          if (!openDrawer('cart')) toast('Dodano do koszyka');
         })
         .catch((err) => say(err.message))
         .finally(() => { if (button) button.disabled = false; });

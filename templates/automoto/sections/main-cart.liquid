@@ -1,7 +1,7 @@
 {% render 'page-title', text: section.settings.title %}
 {% render 'studio-steps', step: 'cart' %}
 {%- if cart.lines.size == 0 %}
-{% render 'empty', text: 'Twój koszyk jest pusty.', label: 'Zobacz produkty' %}
+{% render 'empty', icon: 'cart', title: 'Twój koszyk jest pusty', text: 'Dodaj części lub akcesoria, a pojawią się tutaj. Koszyk zapamiętamy na tym urządzeniu.', label: 'Przeglądaj produkty' %}
 {%- else %}
 <div class="studio-cart-layout"><div>{% render 'studio-shipping' %}
 {%- for line in cart.lines %}

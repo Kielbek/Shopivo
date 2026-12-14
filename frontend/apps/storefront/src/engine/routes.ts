@@ -312,7 +312,8 @@ export function templateEngine(apiOrigin: string) {
         };
         const error = typeof t.query['blad'] === 'string' ? errors[t.query['blad']] ?? null : null;
         return { type: 'auth', status: 200, title: titles[route.view!], data: { auth: { view: route.view, captcha_site_key: store.captchaSiteKey ?? null,
-          google: store.googleSignIn ? `/api/v1/storefront/account/google/start?powrot=${encodeURIComponent(back)}` : null, error } } };
+          // Template preview (?szablon=): the button as the template shows it; the runtime explains that nothing logs in here
+          google: demoOf(req, t) ? '#podglad-google' : store.googleSignIn ? `/api/v1/storefront/account/google/start?powrot=${encodeURIComponent(back)}` : null, error } } };
       }
       case 'account': {
         const tab = typeof t.query['zakladka'] === 'string' && ACCOUNT_TABS.includes(t.query['zakladka']) ? t.query['zakladka'] : 'zamowienia';
@@ -543,10 +544,10 @@ export function templateEngine(apiOrigin: string) {
     ].filter(Boolean).join('\n');
   }
 
-  function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null): string {
+  function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
-    const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo,
+    const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo, drawers,
       ...(tracking ? { tracking, event } : {}) })
       .replace(/</g, '\\u003c');
     return [
@@ -675,7 +676,7 @@ export function templateEngine(apiOrigin: string) {
         ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld, og) + renderer.colorStyle(ctx);
         const tracking = ctx.editing || info.demo || info.preview ? null : trackingConfig(ctx.store.tracking);
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
-          tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null);
+          tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx));
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
         const html = await renderer.renderPage(ctx);
         keepDemo(req, res, info);
@@ -716,6 +717,31 @@ export function templateEngine(apiOrigin: string) {
         c.ctx.docs = docsOf(body.doc as StoreDoc);
         res.setHeader('Cache-Control', 'private, no-store');
         res.json(await c.renderer.renderGroups(c.ctx));
+      } catch (e) {
+        next(e);
+      }
+    })();
+  });
+
+  // Side panel (mini-cart / favourites) for the runtime: /_shop/drawer?typ=koszyk|ulubione — the visitor's own cart and
+  // favourites from their cookies, rendered by the shared `shop-drawer` snippet in the template's style
+  router.get('/_shop/drawer', (req, res, next) => {
+    const kind = req.query['typ'] === 'koszyk' ? 'cart' : req.query['typ'] === 'ulubione' ? 'favorites' : null;
+    if (!kind) {
+      res.status(400).end();
+      return;
+    }
+    void (async () => {
+      try {
+        const c = await context(req, { type: kind }, { path: kind === 'cart' ? '/koszyk' : '/ulubione', query: {} });
+        if (!c) {
+          res.status(404).end();
+          return;
+        }
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(await c.renderer.renderDrawer(c.ctx, kind));
       } catch (e) {
         next(e);
       }

@@ -17,10 +17,6 @@
           {
             "label": "Wyprzedaż",
             "url": "/produkty?promocje=tak"
-          },
-          {
-            "label": "Nowości",
-            "url": "/produkty"
           }
         ],
         "text": "Części i akcesoria samochodowe"
@@ -57,7 +53,7 @@
               },
               {
                 "label": "Kontakt",
-                "url": "/strona/kontakt"
+                "url": "/kontakt"
               }
             ]
           }
@@ -77,7 +73,7 @@
               },
               {
                 "label": "Kontakt",
-                "url": "/strona/kontakt"
+                "url": "/kontakt"
               }
             ]
           }
@@ -100,7 +96,7 @@
     }
   },
   "order": [
-    "footer",
-    "newsletter"
+    "newsletter",
+    "footer"
   ]
 }

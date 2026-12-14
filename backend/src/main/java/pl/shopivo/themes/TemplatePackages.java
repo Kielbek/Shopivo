@@ -137,7 +137,7 @@ public class TemplatePackages {
             List<Block> blocks = new ArrayList<>();
             for (JsonNode b : s.path("blocks")) blocks.add(new Block(b.get("type").asString(), b.path("name").asString(""), settings(b.path("settings"))));
             List<Setting> settings = settings(s.path("settings"));
-            if (type.equals("header")) settings = withStoreMenu(json, settings, blocks);
+            if (type.equals("header")) settings = withDrawers(json, withStoreMenu(json, settings, blocks));
             sections.put(type, new Section(type, s.path("name").asString(type), settings, blocks,
                     s.has("max_blocks") ? s.get("max_blocks").asInt() : null, shared || s.path("shared").asBoolean(false),
                     s.has("requires") ? s.get("requires").asString() : null));
@@ -161,6 +161,19 @@ public class TemplatePackages {
                 "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie).",
                 null, null, List.of(Map.of("value", "links", "label", "Linki szablonu (poniżej)"), Map.of("value", "store", "label", "Menu sklepu z panelu"))));
         out.addAll(settings);
+        return out;
+    }
+
+    /**
+     * Cart and favourites in a side panel (mini-cart) are the storefront engine's own feature: every header gets the
+     * „Koszyk i ulubione” setting (default: the panel), as the engine adds it (template-package.ts, adaptHeaderDrawers).
+     */
+    static List<Setting> withDrawers(JsonMapper json, List<Setting> settings) {
+        if (settings.stream().anyMatch(x -> x.id().equals("cart_drawer"))) return settings;
+        List<Setting> out = new ArrayList<>(settings);
+        out.add(new Setting("cart_drawer", "select", "Koszyk i ulubione", json.getNodeFactory().stringNode("drawer"),
+                "Panel otwiera się po kliknięciu koszyka lub ulubionych w nagłówku i po dodaniu produktu do koszyka.",
+                null, null, List.of(Map.of("value", "drawer", "label", "Panel wysuwany z boku"), Map.of("value", "page", "label", "Osobna strona"))));
         return out;
     }
 

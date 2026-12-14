@@ -4,7 +4,7 @@ import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
   isBlogUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
-import { colorVars, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
+import { colorVars, DRAWER_SETTING, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
 
 const ESCAPE: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -354,6 +354,24 @@ export class TemplateRenderer {
     const layout = this.pkg.layout.replace(/\{\{\s*(content_for_layout|header_group|footer_group|content_for_header|content_for_footer)\s*\}\}/g, '{{ $1 | raw }}');
     const html = await this.liquid.render(this.template('layout', layout), scope, { globals: this.globals(ctx) });
     return ctx.pageType === 'product' ? withoutSamePrice(html, ctx.page['product']) : html;
+  }
+
+  /** Cart and favourites open as side panels: the header's „Koszyk i ulubione” setting (engine-added), on unless „Osobna strona”. */
+  drawersEnabled(ctx: RenderContext): boolean {
+    if (ctx.editing) return false;
+    const header = this.docsOf(ctx).header;
+    for (const id of header.order) {
+      const doc = header.sections[id];
+      const def = doc && !doc.disabled ? this.pkg.sections.get(doc.type) : undefined;
+      if (def?.schema.settings.some((x) => x.id === DRAWER_SETTING)) return settingsOf(def.schema.settings, doc.settings)[DRAWER_SETTING] !== 'page';
+    }
+    return false;
+  }
+
+  /** The side panel's content (shared snippet `shop-drawer`, or the template's own): the cart, or the favourites page's data. */
+  async renderDrawer(ctx: RenderContext, kind: 'cart' | 'favorites'): Promise<string> {
+    return this.liquid.render(this.template('drawer', `{% render 'shop-drawer', kind: kind, cart: cart, favorites: favorites %}`),
+      { kind, favorites: ctx.page['favorites'] ?? [] }, { globals: this.globals(ctx) });
   }
 
   /** Re-rendered sections of a page (the runtime swaps them in after a cart change, a filter…). */

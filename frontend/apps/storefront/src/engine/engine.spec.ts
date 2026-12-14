@@ -470,6 +470,52 @@ describe('template palette', () => {
 
 
 
+describe('cart and favourites side panel', () => {
+  const line = { variantId: '00000000-0000-4000-8000-0000000000a1', productId: 'p1', name: 'Olej <5W-30>', variantTitle: '5 l', quantity: 2,
+    unitPriceMinor: 15990, lineTotalMinor: 31980, available: true, productSlug: 'olej', imageUrl: '/api/v1/media/t/o/w400.png', imageColor: null };
+  const cartOf = (lines: unknown[]) => toCart({ currency: 'PLN', itemCount: lines.length ? 2 : 0, subtotalMinor: lines.length ? 31980 : 0,
+    checkoutReady: lines.length > 0, discount: null, lines } as unknown as Parameters<typeof toCart>[0]);
+
+  it('is on by default in every template, off with „Osobna strona” and while editing', () => {
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const base = { pkg: p, api: fakeApi([]), store, pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '' };
+      expect(r.drawersEnabled(base), p.code).toBe(true);
+      expect(r.drawersEnabled({ ...base, editing: true }), p.code).toBe(false);
+      const header = structuredClone(p.groups.header);
+      const id = header.order.find((x) => header.sections[x].type === 'header')!;
+      header.sections[id].settings = { ...header.sections[id].settings, cart_drawer: 'page' };
+      expect(r.drawersEnabled({ ...base, docs: { header } }), p.code).toBe(false);
+    }
+  });
+
+  it('shows the cart lines with quantity buttons and the checkout link, or an empty cart, in every template', async () => {
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const base = { pkg: p, api: fakeApi([]), store, pageType: 'cart' as const, page: {}, head: '', footer: '' };
+      const html = await r.renderDrawer({ ...base, cart: cartOf([line]) }, 'cart');
+      expect(html, p.code).toContain('Olej &lt;5W-30&gt;');
+      expect(html, p.code).toContain(`data-shop-cart-set="${line.variantId}" data-quantity="3"`);
+      expect(html, p.code).toContain('data-quantity="0"');
+      expect(html, p.code).toContain('href="/zamowienie"');
+      expect(html, p.code).toContain(formatMoney(31980, 'PLN'));
+      expect(html, p.code).toContain('data-shop-drawer-close');
+      expect(await r.renderDrawer({ ...base, cart: cartOf([]) }, 'cart'), p.code).toContain('Twój koszyk jest pusty');
+    }
+  });
+
+  it('shows the favourites with a remove button, or an empty list', async () => {
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const base = { pkg: p, api: fakeApi([]), store, pageType: 'favorites' as const, cart: toCart(null), head: '', footer: '' };
+      const html = await r.renderDrawer({ ...base, page: { favorites: [toProduct(card(1))] } }, 'favorites');
+      expect(html, p.code).toContain('Zabawka &lt;1&gt;');
+      expect(html, p.code).toContain(`data-shop-fav="${card(1).id}"`);
+      expect(await r.renderDrawer({ ...base, page: { favorites: [] } }, 'favorites'), p.code).toContain('Nie masz jeszcze ulubionych');
+    }
+  });
+});
+
 describe('timed promotions', () => {
   it('show the promotion name and end under the price, with a countdown in its last day, in every template', async () => {
     const base = { id: 'p1', slug: 'kubek', name: 'Kubek', description: null, brand: null, currency: 'PLN',

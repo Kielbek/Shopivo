@@ -3,7 +3,7 @@
 {% render 'page-title', text: section.settings.title %}
 {% render 'studio-steps', step: 'checkout' %}
 {%- if cart.lines.size == 0 %}
-{% render 'empty', text: 'Twój koszyk jest pusty.' %}
+{% render 'empty', icon: 'cart', title: 'Twój koszyk jest pusty', text: 'Aby złożyć zamówienie, najpierw dodaj produkty do koszyka.', label: 'Przeglądaj produkty' %}
 {%- else %}
 {%- assign c = checkout.customer -%}
 <form class="vm-checkout studio-checkout-v4" data-shop-checkout novalidate>

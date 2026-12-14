@@ -1,4 +1,4 @@
-<div class="studio-journal-intro"><div><p class="kicker">AutoMoto / Journal</p>{% render 'page-title', text: section.settings.title %}</div><p>Moda, wiedza i inspiracje dla Twojej codzienności.</p></div>
+<div class="studio-journal-intro"><div><p class="kicker">AutoMoto / Poradniki</p>{% render 'page-title', text: section.settings.title %}</div><p>Porady serwisowe, poradniki zakupowe i nowości ze świata motoryzacji.</p></div>
 {% render 'shop-blog-list', blog: blog %}
 {%- if blog.total_pages > 1 %}
 <nav class="vm-pager" aria-label="Strony bloga">
@@ -12,6 +12,6 @@
 {% schema %}
 {
   "name": "Lista wpisów bloga",
-  "settings": [ { "id": "title", "type": "text", "label": "Tytuł", "default": "AutoMoto Journal", "max": 40 } ]
+  "settings": [ { "id": "title", "type": "text", "label": "Tytuł", "default": "Poradniki", "max": 40 } ]
 }
 {% endschema %}
