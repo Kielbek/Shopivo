@@ -41,7 +41,7 @@ const PAGES: { id: string; label: string; path: string; group: PageGroup; icon: 
   { id: 'favorites', label: 'Ulubione', path: '/ulubione', group: 'Zakupy', icon: 'heart' },
   { id: 'auth', label: 'Logowanie i rejestracja', path: '/konto/logowanie', group: 'Konto klienta', icon: 'lock' },
   { id: 'account', label: 'Konto klienta', path: '/konto', group: 'Konto klienta', icon: 'user' },
-  { id: 'account_order', label: 'Zamówienie w koncie', path: '/konto', group: 'Konto klienta', icon: 'receipt' },
+  { id: 'account_order', label: 'Zamówienie w koncie', path: '/konto/zamowienia/1002', group: 'Konto klienta', icon: 'receipt' },
   { id: 'newsletter', label: 'Potwierdzenie newslettera', path: '/newsletter', group: 'Inne', icon: 'mail' },
   { id: 'review', label: 'Opinia z zaproszenia', path: '/opinia', group: 'Inne', icon: 'star' },
   { id: 'not_found', label: 'Nie znaleziono (404)', path: '/nie-znaleziono', group: 'Inne', icon: 'search' },

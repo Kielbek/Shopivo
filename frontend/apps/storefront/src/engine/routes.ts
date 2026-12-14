@@ -215,6 +215,84 @@ export function templateEngine(apiOrigin: string) {
     type: 'auth', data: {}, title: '', status: 302, redirect: '/konto/logowanie?powrot=' + encodeURIComponent(t.path + (t.query['zakladka'] ? `?zakladka=${t.query['zakladka']}` : '')),
   });
 
+  /** The merchant's template editor (draft preview token + `edycja=1`): account pages get sample data instead of a sign-in redirect. */
+  const sampleAccount = (store: ApiStore, t: Target) => t.query['edycja'] === '1' && !!store.preview && !!store.panelOrigin;
+
+  /**
+   * Sample customer data for the editor preview: a fictional customer (example.com address) with orders made of the store's
+   * own products, so the merchant sees the account pages in their template. Never shown to shoppers, nothing is stored.
+   */
+  async function sampleData(api: StoreApi, store: ApiStore) {
+    const page = await api.optional<ApiPage<ApiCard>>('/products?page=0&size=3', { items: [], page: 0, size: 3, totalItems: 0, totalPages: 0 });
+    const cards = page.items.length ? page.items : [{ id: 'przyklad', name: 'Przykładowy produkt', priceMinor: 9900, imageUrl: null } as ApiCard];
+    const currency = store.currency || 'PLN';
+    const day = 86_400_000;
+    const at = (days: number) => new Date(Date.now() - days * day).toISOString();
+    const items = (n: number) => cards.slice(0, n).map((c, i) => ({ id: `przyklad-${i + 1}`, name: c.name, variantTitle: null, quantity: i === 0 ? 2 : 1,
+      lineTotalMinor: c.priceMinor * (i === 0 ? 2 : 1), imageUrl: c.imageUrl }));
+    const address = { name: 'Klient Przykładowy', line1: 'ul. Przykładowa 1', line2: null, postalCode: '00-001', city: 'Warszawa' };
+    const order = (number: number, days: number, status: string, paymentStatus: string, n: number): ApiCustomerOrder => {
+      const lines = items(n);
+      const subtotal = lines.reduce((sum, l) => sum + l.lineTotalMinor, 0);
+      return { number, createdAt: at(days), status, paymentStatus, paymentMethod: 'ONLINE', currency, subtotalMinor: subtotal, shippingMinor: 1499,
+        paymentFeeMinor: 0, totalMinor: subtotal + 1499, shippingMethodName: 'Kurier', trackingNumber: status === 'SHIPPED' ? 'PRZYKLAD-123' : null,
+        shippingAddress: address, items: lines };
+    };
+    const orders = [order(1002, 2, 'SHIPPED', 'PAID', 3), order(1001, 30, 'COMPLETED', 'PAID', 1)];
+    return {
+      account: { id: 'przyklad', email: 'klient@example.com', firstName: 'Klient', lastName: 'Przykładowy', phone: null, emailVerified: true } as ApiAccountFull,
+      orders,
+      reviews: cards[0].id !== 'przyklad' ? [{ orderNumber: 1001, productId: cards[0].id, name: cards[0].name }] : [],
+      returns: [{ number: 1, orderNumber: 1001, kind: 'WITHDRAWAL', status: 'REQUESTED', merchantNote: null, createdAt: at(5),
+        items: [{ name: cards[0].name, quantity: 1 }] }] as ApiReturn[],
+      addresses: [{ id: 'przyklad', company: null, phone: null, isDefault: true, ...address }] as ApiSavedAddress[],
+      returnOptions: { kinds: ['WITHDRAWAL', 'COMPLAINT'], returnable: Object.fromEntries(orders[0].items.map((i) => [i.id, i.quantity])) },
+    };
+  }
+
+  function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: { orderNumber: number; productId: string; name: string }[],
+    returns: ApiReturn[], addresses: ApiSavedAddress[]): PageResult {
+    return {
+      type: 'account', status: 200, title: 'Moje konto', data: {
+        account: {
+          tab, email: account.email, first_name: account.firstName, last_name: account.lastName, phone: account.phone ?? '',
+          tabs: [['zamowienia', 'Zamówienia'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
+            .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
+          orders: orders.map((o) => ({ number: o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
+            payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
+            item_count: o.items.reduce((n, i) => n + i.quantity, 0), more: Math.max(0, o.items.length - 4),
+            items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
+          reviews: reviews.map((r) => ({ order_number: r.orderNumber, product_id: r.productId, name: r.name })),
+          returns: returns.map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber,
+            order_url: `/konto/zamowienia/${r.orderNumber}`, date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
+            merchant_note: r.merchantNote, items: r.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') })),
+          addresses: addresses.map((a) => ({ id: a.id, name: a.name, company: a.company, line1: a.line1, line2: a.line2, postal_code: a.postalCode,
+            city: a.city, phone: a.phone, is_default: a.isDefault })),
+        },
+      },
+    };
+  }
+
+  function accountOrderPage(o: ApiCustomerOrder, options: { kinds: string[]; returnable: Record<string, number> }): PageResult {
+    return {
+      type: 'account_order', status: 200, title: `Zamówienie nr ${o.number}`, data: {
+        account_order: {
+          number: o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
+          payment: paymentLabel(o), payment_code: o.paymentStatus, awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
+          tracking: o.trackingNumber, currency: o.currency, subtotal: o.subtotalMinor, shipping: o.shippingMinor, shipping_method: o.shippingMethodName,
+          payment_fee: o.paymentFeeMinor, total: o.totalMinor,
+          address: o.shippingAddress ? { name: o.shippingAddress.name, line1: o.shippingAddress.line1, line2: o.shippingAddress.line2,
+            postal_code: o.shippingAddress.postalCode, city: o.shippingAddress.city } : null,
+          items: o.items.map((i) => ({ id: i.id, name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor,
+            image: lineImage(i.imageUrl, i.name),
+            returnable: options.returnable[i.id] ?? 0, choices: Array.from({ length: (options.returnable[i.id] ?? 0) + 1 }, (_, n) => n) })),
+          return_kinds: options.kinds, can_return: options.kinds.length > 0 && Object.values(options.returnable).some((n) => n > 0),
+          withdrawal: options.kinds.includes('WITHDRAWAL'),
+        },
+      },
+    };
+  }
+
   async function pageData(api: StoreApi, store: ApiStore, route: Route, req: express.Request, t: Target): Promise<PageResult> {
     switch (route.type) {
       case 'auth': {
@@ -235,36 +313,27 @@ export function templateEngine(apiOrigin: string) {
           google: store.googleSignIn ? `/api/v1/storefront/account/google/start?powrot=${encodeURIComponent(back)}` : null, error } } };
       }
       case 'account': {
+        const tab = typeof t.query['zakladka'] === 'string' && ACCOUNT_TABS.includes(t.query['zakladka']) ? t.query['zakladka'] : 'zamowienia';
+        // The template editor: no customer is signed in there, so the page is shown with labelled sample data
+        if (sampleAccount(store, t)) {
+          const s = await sampleData(api, store);
+          return accountPage(s.account, tab, s.orders, s.reviews, s.returns, s.addresses);
+        }
         const account = await api.get<ApiAccountFull>('/account/me').catch(() => null);
         if (!account) return toLogin(t);
-        const tab = typeof t.query['zakladka'] === 'string' && ACCOUNT_TABS.includes(t.query['zakladka']) ? t.query['zakladka'] : 'zamowienia';
         const [orders, reviews, returns, addresses] = await Promise.all([
           tab === 'zamowienia' ? api.optional<ApiCustomerOrder[]>('/account/orders', []) : Promise.resolve([]),
           api.optional<{ orderNumber: number; productId: string; name: string }[]>('/account/reviews/pending', []),
           tab === 'zwroty' ? api.optional<ApiReturn[]>('/account/returns', []) : Promise.resolve([]),
           tab === 'adresy' ? api.optional<ApiSavedAddress[]>('/account/addresses', []) : Promise.resolve([]),
         ]);
-        return {
-          type: 'account', status: 200, title: 'Moje konto', data: {
-            account: {
-              tab, email: account.email, first_name: account.firstName, last_name: account.lastName, phone: account.phone ?? '',
-              tabs: [['zamowienia', 'Zamówienia'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
-                .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
-              orders: orders.map((o) => ({ number: o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
-                payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
-                item_count: o.items.reduce((n, i) => n + i.quantity, 0), more: Math.max(0, o.items.length - 4),
-                items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
-              reviews: reviews.map((r) => ({ order_number: r.orderNumber, product_id: r.productId, name: r.name })),
-              returns: returns.map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber,
-                order_url: `/konto/zamowienia/${r.orderNumber}`, date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
-                merchant_note: r.merchantNote, items: r.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') })),
-              addresses: addresses.map((a) => ({ id: a.id, name: a.name, company: a.company, line1: a.line1, line2: a.line2, postal_code: a.postalCode,
-                city: a.city, phone: a.phone, is_default: a.isDefault })),
-            },
-          },
-        };
+        return accountPage(account, tab, orders, reviews, returns, addresses);
       }
       case 'account_order': {
+        if (sampleAccount(store, t)) {
+          const s = await sampleData(api, store);
+          return accountOrderPage({ ...s.orders[0], number: route.number! }, s.returnOptions);
+        }
         if (!(await api.account())) return toLogin(t);
         let o: ApiCustomerOrder;
         try {
@@ -274,23 +343,7 @@ export function templateEngine(apiOrigin: string) {
           throw e;
         }
         const options = await api.optional<{ kinds: string[]; returnable: Record<string, number> }>(`/account/orders/${o.number}/return-options`, { kinds: [], returnable: {} });
-        return {
-          type: 'account_order', status: 200, title: `Zamówienie nr ${o.number}`, data: {
-            account_order: {
-              number: o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
-              payment: paymentLabel(o), payment_code: o.paymentStatus, awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
-              tracking: o.trackingNumber, currency: o.currency, subtotal: o.subtotalMinor, shipping: o.shippingMinor, shipping_method: o.shippingMethodName,
-              payment_fee: o.paymentFeeMinor, total: o.totalMinor,
-              address: o.shippingAddress ? { name: o.shippingAddress.name, line1: o.shippingAddress.line1, line2: o.shippingAddress.line2,
-                postal_code: o.shippingAddress.postalCode, city: o.shippingAddress.city } : null,
-              items: o.items.map((i) => ({ id: i.id, name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor,
-                image: lineImage(i.imageUrl, i.name),
-                returnable: options.returnable[i.id] ?? 0, choices: Array.from({ length: (options.returnable[i.id] ?? 0) + 1 }, (_, n) => n) })),
-              return_kinds: options.kinds, can_return: options.kinds.length > 0 && Object.values(options.returnable).some((n) => n > 0),
-              withdrawal: options.kinds.includes('WITHDRAWAL'),
-            },
-          },
-        };
+        return accountOrderPage(o, options);
       }
       case 'review':
         // The invitation is loaded in the browser: its token (from the e-mail link fragment) never reaches this server

@@ -776,3 +776,58 @@ describe('variant choice', () => {
     }
   });
 });
+
+describe('account pages in the template editor', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Renders `path` through the engine against a stand-in storefront API; nobody is signed in. */
+  async function get(path: string, preview: boolean): Promise<{ status: number; location?: string; body: string; apiCalls: string[] }> {
+    const { templateEngine } = await import('./routes');
+    const express = (await import('express')).default;
+    const http = await import('node:http');
+    const apiCalls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      const p = url.replace('http://api/api/v1/storefront', '');
+      apiCalls.push(p);
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (p === '/store') return json({ ...store, theme: { code: 'VELMIRA', settings: {} }, preview, panelOrigin: preview ? 'https://panel.example' : null });
+      if (p.startsWith('/products?')) return json({ items: [card(1), card(2)], page: 0, size: 3, totalItems: 2, totalPages: 1 });
+      if (p.startsWith('/account') || p.startsWith('/cart')) return new Response('{}', { status: 401 });
+      return new Response('{}', { status: 404 });
+    });
+    const app = express();
+    app.use(templateEngine('http://api').router);
+    const server = app.listen(0);
+    const port = (server.address() as { port: number }).port;
+    try {
+      return await new Promise((resolve, reject) => {
+        http.get({ port, path, headers: { host: 'sklep.example' } }, (res) => {
+          let body = '';
+          res.on('data', (c) => (body += c));
+          res.on('end', () => resolve({ status: res.statusCode ?? 0, location: res.headers.location, body, apiCalls }));
+        }).on('error', reject);
+      });
+    } finally {
+      server.close();
+    }
+  }
+
+  it('show labelled sample data made of the store\'s products instead of the sign-in redirect, only in the editor', async () => {
+    const account = await get('/konto?edycja=1&podglad=' + 't'.repeat(20), true);
+    expect(account.status).toBe(200);
+    expect(account.body).toContain('klient@example.com');
+    expect(account.body).toContain('1002');
+    expect(account.apiCalls.some((p) => p.startsWith('/account'))).toBe(false);
+
+    const order = await get('/konto/zamowienia/1002?edycja=1&podglad=' + 't'.repeat(20), true);
+    expect(order.status).toBe(200);
+    expect(order.body).toContain('Zabawka &lt;1&gt;');
+
+    // A shopper (no editor, or edycja=1 without the merchant's preview) still has to sign in
+    for (const [path, preview] of [['/konto', false], ['/konto?edycja=1', false], ['/konto', true]] as const) {
+      const r = await get(path, preview);
+      expect(r.status).toBe(302);
+      expect(r.location).toContain('/konto/logowanie');
+    }
+  });
+});

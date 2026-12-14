@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Edytor szablonu: podgląd stron konta klienta (2026-12-14)
+
+- „Konto klienta” i „Zamówienie w koncie” w edytorze szablonu przekierowywały do logowania (w podglądzie nikt nie jest zalogowany), więc nie było czego edytować.
+- Silnik sklepu (`routes.ts`): tylko w edytorze (token podglądu sprzedawcy + `edycja=1` + adres panelu) strony konta dostają przykładowe dane zamiast przekierowania: fikcyjny klient `klient@example.com` („Klient Przykładowy”), dwa zamówienia złożone z produktów sklepu (pierwsze 3), zwrot, produkt do oceny i adres. Nic nie jest zapisywane, konta klientów nie są odpytywane; zwykły klient i podgląd bez edytora nadal idą do logowania.
+- Mapowanie danych konta i zamówienia wydzielone do `accountPage` / `accountOrderPage` (te same pola dla danych prawdziwych i przykładowych).
+- Panel: „Zamówienie w koncie” otwiera `/konto/zamowienia/1002` (wcześniej `/konto`, czyli listę).
+- Test silnika: w edytorze 200 z danymi przykładowymi (bez zapytań `/account*`), bez edytora / bez tokenu → 302 do logowania. Storefront 63/63, panel 146/146, buildy storefront i merchant-dashboard OK.
+
 ## Edytor produktu: propozycje wariantów wg branży i stan każdego wariantu (2026-12-14)
 
 - Sekcja „Warianty”: gotowe zestawy dla branży sklepu jako karty z podglądem wartości (kółka kolorów, rozmiary), pod nimi „Więcej zestawów (N)” z wyszukiwarką (po nazwie, opcji i wartości) i „Własna opcja”. Dodany zestaw jest oznaczony i nieaktywny.
