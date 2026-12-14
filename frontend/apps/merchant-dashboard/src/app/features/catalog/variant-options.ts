@@ -1,41 +1,32 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { StoreIndustry } from '@shopivo/shared-models';
+import { SWATCHES, StoreIndustry, swatchFor, swatchGroupOf } from '@shopivo/shared-models';
 import { ButtonComponent, icons } from '@shopivo/shared-ui';
-import { COLOR_SWATCHES, OPTION_PRESETS, OptionPreset, presetsFor } from './industries';
+import { OPTION_PRESETS, OptionPreset, presetsFor } from './industries';
 
-/** `type` unset = guessed from the name (Kolor → swatches); `colors`: value → #rrggbb or "multi" (set by the merchant). */
+/** `type` unset = guessed from the name (Kolor → swatches); `colors`: value → #rrggbb (set by the merchant). */
 export interface OptionRow { name: string; values: string[]; type?: 'text' | 'color'; colors?: Record<string, string>; }
 
 export const MAX_OPTIONS = 3;
 const MAX_VALUES = 50;
-const COLOR_NAMES = ['kolor', 'barwa', 'kolor ramy', 'kolor obudowy'];
-
+/** Options named like colours, shades, finishes or metal colours are shown as colour circles by default. */
 export function isColorOption(name: string): boolean {
-  return COLOR_NAMES.includes(name.trim().toLowerCase());
+  return swatchGroupOf(name) !== null;
 }
 
 export function optionType(o: OptionRow): 'text' | 'color' {
   return o.type ?? (isColorOption(o.name) ? 'color' : 'text');
 }
 
-/** A palette colour for a known colour name: #rrggbb, "multi" for "Wielokolorowy", null when unknown. */
-export function paletteColor(value: string): string | null {
-  const c = COLOR_SWATCHES[value] ?? Object.entries(COLOR_SWATCHES).find(([k]) => k.toLowerCase() === value.toLowerCase())?.[1] ?? null;
-  return c === null ? null : c.startsWith('#') ? c : 'multi';
-}
-
-/** Colours to save: the merchant's choice, else the palette's for known names. */
+/** Colours to save: the merchant's choice, else the shared palette's for known names. */
 export function optionColors(o: OptionRow, values: string[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const v of values) {
-    const c = o.colors?.[v] ?? paletteColor(v);
-    if (c && /^(#[0-9a-f]{6}|multi)$/i.test(c)) out[v] = c.toLowerCase();
+    const c = o.colors?.[v] ?? swatchFor(v, o.name);
+    if (c && /^#[0-9a-f]{6}$/i.test(c)) out[v] = c.toLowerCase();
   }
   return out;
 }
-
-const MULTI_CSS = 'conic-gradient(#dc2626, #facc15, #16a34a, #2563eb, #7c3aed, #dc2626)';
 
 /** Values typed or pasted as "S, M; L" become separate values (trimmed, duplicates ignored, case-insensitive). */
 export function splitValues(text: string): string[] {
@@ -141,7 +132,7 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
                 @for (s of sug; track s) {
                   <button type="button" class="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-ink-soft hover:border-primary hover:text-primary-strong"
                     (click)="addValues(i, [s])">
-                    @if (isColor(o) && swatch(s); as sw) {<span class="size-2.5 rounded-full border border-black/10" [style.background]="sw" aria-hidden="true"></span>}
+                    @if (isColor(o) && swatch(s, o); as sw) {<span class="size-2.5 rounded-full border border-black/10" [style.background]="sw" aria-hidden="true"></span>}
                     {{ s }}</button>
                 }
               </div>
@@ -177,13 +168,12 @@ export class VariantOptionsComponent {
 
   /** The swatch of a value: the merchant's colour, else the palette's; null = not set yet (dashed circle). */
   protected colorCss(o: OptionRow, value: string): string | null {
-    const c = o.colors?.[value] ?? paletteColor(value);
-    return c === 'multi' ? MULTI_CSS : c;
+    const c = o.colors?.[value];
+    return c && c.startsWith('#') ? c : swatchFor(value, o.name);
   }
 
   protected colorHex(o: OptionRow, value: string): string {
-    const c = o.colors?.[value] ?? paletteColor(value);
-    return c && c.startsWith('#') ? c : '#888888';
+    return this.colorCss(o, value) ?? '#888888';
   }
 
   protected setType(i: number, type: 'text' | 'color'): void {
@@ -195,8 +185,8 @@ export class VariantOptionsComponent {
     this.options.set(this.options().map((o, j) => (j === i ? { ...o, colors: { ...(o.colors ?? {}), [value]: color.toLowerCase() } } : o)));
   }
 
-  protected swatch(value: string): string | null {
-    return COLOR_SWATCHES[value] ?? Object.entries(COLOR_SWATCHES).find(([k]) => k.toLowerCase() === value.toLowerCase())?.[1] ?? null;
+  protected swatch(value: string, o: OptionRow): string | null {
+    return swatchFor(value, o.name);
   }
 
   protected used(p: OptionPreset): boolean {
@@ -207,7 +197,7 @@ export class VariantOptionsComponent {
   protected suggestions(o: OptionRow): string[] {
     const name = o.name.trim().toLowerCase();
     if (!name) return [];
-    const pool = optionType(o) === 'color' ? Object.keys(COLOR_SWATCHES)
+    const pool = optionType(o) === 'color' ? Object.keys(SWATCHES[swatchGroupOf(o.name) ?? 'color'])
       : [...new Set(this.orderedPresets().filter((p) => p.name.toLowerCase() === name).flatMap((p) => p.values))];
     const have = new Set(o.values.map((v) => v.toLowerCase()));
     return pool.filter((v) => !have.has(v.toLowerCase())).slice(0, 16);

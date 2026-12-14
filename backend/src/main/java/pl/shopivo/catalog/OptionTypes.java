@@ -11,7 +11,9 @@ public final class OptionTypes {
     public static final String COLOR = "color";
     public static final Set<String> TYPES = Set.of(TEXT, COLOR);
 
-    private static final Set<String> COLOR_NAMES = Set.of("kolor", "kolory", "barwa", "kolor ramy", "kolor obudowy", "color", "colour");
+    /** Shown as colour circles by default (the panel and the shop use the same list). */
+    private static final Set<String> COLOR_NAMES = Set.of("kolor", "kolory", "barwa", "kolor ramy", "kolor obudowy", "kolor oprawek",
+            "kolor tkaniny", "kolor obicia", "color", "colour", "odcień", "odcien", "wykończenie", "kolor frontu", "kolor drewna", "kolor metalu");
     private static final Pattern HEX = Pattern.compile("^#[0-9a-f]{6}$");
 
     private OptionTypes() {
@@ -23,8 +25,8 @@ public final class OptionTypes {
         return name != null && COLOR_NAMES.contains(name.trim().toLowerCase(Locale.ROOT)) ? COLOR : TEXT;
     }
 
-    /** {@code #rrggbb} (lower case) or {@code multi} for a multicoloured value. */
+    /** {@code #rrggbb} in lower case. */
     public static boolean isColor(String value) {
-        return value != null && (value.equals("multi") || HEX.matcher(value).matches());
+        return value != null && HEX.matcher(value).matches();
     }
 }

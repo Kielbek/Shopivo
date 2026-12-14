@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Warianty: barwy nie tylko dla odzieży, naturalna paleta, bez „Wielokolorowy” (2026-12-14)
+
+- Jedna paleta dla panelu i sklepu (`libs/shared-models/src/swatches.ts`), w naturalnych, „produktowych” odcieniach zamiast jaskrawych: kolory (odzież, dom, elektronika — m.in. szary melanż, butelkowa zieleń, camel, szałwiowy), odcienie kosmetyków (porcelanowy → bardzo ciemny), wykończenia mebli (dęby, orzech, wenge, biały/czarny mat, antracyt, beton, marmur) i metale (żółte/różowe/białe złoto, srebro, stal, mosiądz).
+- Jako kółka domyślnie pokazują się też: Odcień, Wykończenie, Kolor metalu, Kolor obudowy, Kolor obicia, Kolor oprawek, Kolor frontu, Kolor drewna (backend `OptionTypes` ma tę samą listę). Ta sama nazwa wartości może mieć różną barwę wg opcji (np. „Beżowy” podkładu ≠ „Beżowy” bluzy).
+- Usunięty „Wielokolorowy” (tęczowe kółko) i wartość `multi` — kolor to tylko `#rrggbb`; wartość bez znanej barwy pokazuje się jako przycisk z nazwą, dopóki sprzedawca nie wybierze barwy.
+- Nowe gotowe zestawy opcji: kolor obicia, rozmiary łóżek i pościeli, kolor metalu, smak, mielenie kawy, długość przewodu, moc, kolor obudowy; podpięte pod branże (meble, dom, elektronika, komputery, jubiler, biżuteria, spożywczy, żywność, eko, narzędzia, art. przemysłowe). Odcienie podkładu rozszerzone.
+- Testy: panel 146/146 (opcje kolorów spoza odzieży, brak tęczy), witryna 62/62, `CatalogIT` 3/3; build panelu i witryny OK. Zrzut w Chromium (Velmira): bluza, podkład, komoda, pierścionek, słuchawki.
+
 ## Warianty w sklepie: rozmiary jako przyciski, kolory jako kółka (2026-12-14)
 
 - Karta produktu we wszystkich 4 szablonach: zamiast listy rozwijanej „Wariant — cena” każda opcja ma własną grupę — rozmiary i inne wartości jako przyciski z samą wartością, kolory jako kółka w barwie (nazwa koloru obok etykiety). Wartości, których nie da się kupić z resztą wyboru, są przekreślone. Po wyborze cena i „najniższa cena z 30 dni” zmieniają się na cenę wariantu (w stylu szablonu). Bez wybrania wszystkich opcji przycisk koszyka pokazuje „Wybierz: Rozmiar.” — nic nie jest zaznaczane za klienta, chyba że opcja ma jedną wartość albo wariant przyszedł z linku.

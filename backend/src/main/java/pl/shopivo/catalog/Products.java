@@ -82,7 +82,7 @@ public class Products {
         this.auditLog = auditLog;
     }
 
-    /** {@code type}: text | color (empty = guessed from the name); {@code colors}: value → #rrggbb or "multi". */
+    /** {@code type}: text | color (empty = guessed from the name); {@code colors}: value → #rrggbb. */
     public record OptionInput(String name, List<String> values, String type, Map<String, String> colors) {
         public OptionInput(String name, List<String> values) {
             this(name, values, null, null);

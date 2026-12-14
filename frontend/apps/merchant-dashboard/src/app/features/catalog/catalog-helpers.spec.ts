@@ -5,7 +5,8 @@ import { INDUSTRIES, OPTION_PRESETS, PACKAGE_PRESETS, presetsFor } from './indus
 import { parseDecimal, toDisplay } from './parcel-fields';
 import { reorder } from './product-images';
 import { clip, suggestDescription, suggestTitle } from './seo-panel';
-import { isColorOption, mergeValues, splitValues } from './variant-options';
+import { SWATCHES } from '@shopivo/shared-models';
+import { isColorOption, mergeValues, optionColors, splitValues } from './variant-options';
 
 const cat = (id: string, name: string, parentId: string | null, position = 0): Category => ({
   id, name, parentId, position, slug: id, description: null, depth: 0, visible: true, seoTitle: null, seoDescription: null, productCount: 0, version: 0, image: null,
@@ -37,6 +38,17 @@ describe('variant values', () => {
   it('recognises colour options', () => {
     expect(isColorOption(' Kolor ')).toBe(true);
     expect(isColorOption('Rozmiar')).toBe(false);
+    // not only clothing: make-up shades, furniture finishes, metal colours
+    expect(isColorOption('Odcień')).toBe(true);
+    expect(isColorOption('Wykończenie')).toBe(true);
+    expect(isColorOption('Kolor metalu')).toBe(true);
+    expect(isColorOption('Pojemność')).toBe(false);
+  });
+
+  it('saves natural palette colours for known values and never a rainbow', () => {
+    expect(optionColors({ name: 'Wykończenie', values: [] }, ['Dąb naturalny', 'Wenge', 'Coś innego'])).toEqual({ 'Dąb naturalny': '#c39a6b', 'Wenge': '#3e2b22' });
+    expect(optionColors({ name: 'Kolor', values: [], colors: { 'Biały': '#ffffff' } }, ['Biały', 'Wielokolorowy'])).toEqual({ 'Biały': '#ffffff' });
+    expect(Object.keys(SWATCHES.color)).not.toContain('Wielokolorowy');
   });
 });
 

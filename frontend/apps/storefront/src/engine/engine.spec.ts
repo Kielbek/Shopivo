@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
 import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
@@ -753,7 +754,10 @@ describe('variant choice', () => {
       variants: [v('v1', '45', 'Czarny', 3400), v('v2', '46', 'Czarny', 3900), v('v3', '45', 'Mięta"x', 3400, false), v('v4', '46', 'Tęcza', 3900)],
       images: [], breadcrumbs: [], seoTitle: null, seoDescription: null });
     expect(product.selected_variant_id).toBe(''); // the customer chooses
-    expect(product.options[1].values.map((x) => x.color)).toEqual(['#111111', '#a7f3d0', expect.stringContaining('conic-gradient')]);
+    // saved colour, palette by name, nothing for an unknown name (shown as text, no rainbow)
+    expect(product.options[1].values.map((x) => x.color)).toEqual(['#1c1c1c', '#a7f3d0', null]);
+    expect(swatchFor('Beżowy', 'Odcień')).toBe('#c99a77'); // make-up shade, not the clothing beige
+    expect(swatchFor('Beżowy', 'Kolor')).toBe('#d8c5a5');
     expect(product.options[1].values[1].available).toBe(false);
     expect(product.variants[0].options_key).toBe('["45","Czarny"]');
     for (const p of packages.values()) {

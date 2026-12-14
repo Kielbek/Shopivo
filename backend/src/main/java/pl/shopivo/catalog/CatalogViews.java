@@ -23,7 +23,7 @@ public final class CatalogViews {
 
     /**
      * A product option. {@code type} says how the shop shows it: {@code text} as buttons with the value (sizes,
-     * capacities…), {@code color} as colour swatches; {@code colors} maps a value to {@code #rrggbb} (or {@code multi}).
+     * capacities…), {@code color} as colour swatches; {@code colors} maps a value to {@code #rrggbb}.
      * Options saved before types existed get {@code color} when named like a colour.
      */
     public record OptionView(String name, List<String> values, String type, Map<String, String> colors) {

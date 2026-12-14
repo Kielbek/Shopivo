@@ -501,6 +501,7 @@ export interface LegalTemplate { key: LegalKey; body: string; missing: string[];
 export interface Redirect { id: string; fromPath: string; toPath: string; automatic: boolean; createdAt: string; }
 export interface ContentRevision { title: string; body: string; publishedAt: string; }
 export * from './rich-text';
+export * from './swatches';
 
 // ------------------------------------------------------------------------------------------------ reviews
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
