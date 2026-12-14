@@ -1,0 +1,37 @@
+{%- comment -%}
+  Cart and favourites panel in DISTRICT's look: the dark glass panel under the header pill (like .district-info-panel),
+  condensed capitals, „ULUBIONE / 1”. Same params and data-shop-* actions as the shared shop-drawer snippet; styles at the
+  end of styles.css („Panel koszyka i ulubionych”).
+{%- endcomment -%}
+{%- if kind == 'cart' -%}{%- assign count = cart.item_count -%}{%- else -%}{%- assign count = favorites.size -%}{%- endif -%}
+{%- assign mod10 = count | modulo: 10 -%}{%- assign mod100 = count | modulo: 100 -%}
+{%- if count == 1 -%}{%- assign noun = 'produkt' -%}{%- elsif mod10 >= 2 and mod10 <= 4 and mod100 < 12 -%}{%- assign noun = 'produkty' -%}{%- elsif mod10 >= 2 and mod10 <= 4 and mod100 > 14 -%}{%- assign noun = 'produkty' -%}{%- else -%}{%- assign noun = 'produktów' -%}{%- endif -%}
+<div class="dd-panel">
+<div class="dd-head"><h2 id="shop-drawer-title">{% if kind == 'cart' %}Koszyk{% else %}Ulubione{% endif %} / {{ count }}</h2><button type="button" class="dd-close" data-shop-drawer-close aria-label="{% if kind == 'cart' %}Zamknij koszyk{% else %}Zamknij ulubione{% endif %}">×</button></div>
+{%- if count == 0 -%}
+<div class="dd-empty"><p>{% if kind == 'cart' %}Twój koszyk jest pusty.{% else %}Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby go tu zapisać.{% endif %}</p><a class="dd-button" href="/produkty">Przejdź do sklepu <span aria-hidden="true">↗</span></a></div>
+{%- elsif kind == 'cart' -%}
+<ul class="dd-list">
+{%- for line in cart.lines -%}
+<li class="dd-item"><a class="dd-thumb" href="{{ line.url }}"{% if line.color %} style="background:{{ line.color }}"{% endif %}>{% if line.image %}<img src="{{ line.image | image_url: 'w400' }}" alt="{{ line.name }}" loading="lazy">{% endif %}</a>
+<div class="dd-info"><a class="dd-name" href="{{ line.url }}">{{ line.name }}</a>{% if line.variant_title != blank and line.variant_title != line.name %}<span class="dd-meta">{{ line.variant_title }}</span>{% endif %}{% unless line.available %}<span class="dd-problem">Niedostępny w tej ilości</span>{% endunless %}
+<div class="dd-actions"><span class="dd-qty"><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | minus: 1 }}" aria-label="Zmniejsz ilość: {{ line.name }}">−</button><span aria-label="Ilość">{{ line.quantity }}</span><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | plus: 1 }}" aria-label="Zwiększ ilość: {{ line.name }}">+</button></span><button type="button" class="dd-small" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0">Usuń</button></div></div>
+<strong class="dd-price">{{ line.line_total | money: cart.currency }}</strong></li>
+{%- endfor -%}
+</ul>
+<div class="dd-foot">
+<div class="dd-sum">{%- if cart.discount and cart.discount.active -%}<span class="dd-meta">Rabat ({{ cart.discount.name }}) −{{ cart.discount.amount | money: cart.currency }}</span>{%- endif -%}<b>Razem {{ cart.total | money: cart.currency }}</b><span class="dd-meta">{{ count }} {{ noun }} · dostawę wybierzesz w następnym kroku</span></div>
+<div class="dd-buttons"><a class="dd-link" href="/koszyk">Zobacz koszyk</a>{% if cart.checkout_ready %}<a class="dd-button" href="/zamowienie">Do zamówienia <span aria-hidden="true">↗</span></a>{% else %}<span class="dd-problem">Zmień ilość niedostępnych produktów.</span>{% endif %}</div>
+</div>
+{%- else -%}
+<ul class="dd-list">
+{%- for product in favorites -%}
+<li class="dd-item"><a class="dd-thumb" href="{{ product.url }}"{% if product.color %} style="background:{{ product.color }}"{% endif %}>{% if product.image %}<img src="{{ product.image | image_url: 'w400' }}" alt="{{ product.image.alt }}" loading="lazy">{% endif %}</a>
+<div class="dd-info"><a class="dd-name" href="{{ product.url }}">{{ product.name }}</a>{% if product.brand != blank %}<span class="dd-meta">{{ product.brand }}</span>{% endif %}{% unless product.available %}<span class="dd-meta">{% if product.sold_out %}Wyprzedane{% else %}Niedostępny{% endif %}</span>{% endunless %}
+<div class="dd-actions">{% if product.available %}<button type="button" class="dd-small" data-shop-add data-product="{{ product.slug }}">Do koszyka</button>{% endif %}<button type="button" class="dd-small" data-shop-fav="{{ product.id }}" aria-pressed="true">Usuń</button></div></div>
+<strong class="dd-price">{% if product.has_range %}od {% endif %}{{ product.price | money: product.currency }}{% if product.compare_at %}<s>{{ product.compare_at | money: product.currency }}</s>{% endif %}</strong></li>
+{%- endfor -%}
+</ul>
+<div class="dd-foot"><div class="dd-sum"><b>{{ count }} {{ noun }}</b></div><div class="dd-buttons"><a class="dd-button" href="/ulubione">Zobacz ulubione <span aria-hidden="true">↗</span></a></div></div>
+{%- endif -%}
+</div>

@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel koszyka i ulubionych w stylu DISTRICT (2026-12-14)
+
+- DISTRICT ma własny snippet `shop-drawer`: ciemny, półprzezroczysty panel pod nagłówkiem, w stylu menu „Informacje” (`.district-info-panel`).
+- Nagłówek panelu ma postać „ULUBIONE / 2” albo „KOSZYK / 1”. Przy każdym produkcie są przyciski „Do koszyka” i „Usuń”, a w koszyku także zmiana ilości. Niżej liczba produktów z poprawną odmianą (1 produkt, 2 produkty, 5 produktów) i przycisk „Zobacz ulubione ↗” albo „Do zamówienia ↗”.
+- Style są w `templates/district/styles.css`. Skrypt sklepu i inne szablony się nie zmieniły.
+- Testy: storefront 74/74. Zrzuty DISTRICT przy 1440, 770 i 390 px: panel pod nagłówkiem, bez błędów w konsoli.
+
 ## Wysuwany koszyk i ulubione, AutoMoto 1.1 (2026-12-14)
 
 - **Panel koszyka i ulubionych (silnik, każdy szablon).** Kliknięcie koszyka lub ulubionych w nagłówku i dodanie produktu do koszyka otwiera panel z prawej: produkty ze zdjęciem, zmiana ilości, usuwanie, suma, „Przejdź do zamówienia”, „Zobacz koszyk”; w ulubionych cena, „Zobacz produkt”, „Usuń”. Puste stany z przyciskiem do sklepu. Panel bierze kolory, fonty i klasę przycisku szablonu. Treść renderuje serwer (`/_shop/drawer?typ=koszyk|ulubione`, wspólny fragment `shop-drawer`, szablon może dać własny), więc ceny, rabat i dostępność są te same co w koszyku. Zamykanie: ×, tło, Esc; fokus zostaje w panelu. Na stronie koszyka/ulubionych i w edytorze linki działają jak dotąd.
