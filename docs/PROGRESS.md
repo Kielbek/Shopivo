@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Menu sklepu i Przekierowania: podgląd, ostrzeżenia o martwych linkach, wyszukiwanie (2026-12-15)
+
+- **Menu sklepu** przebudowane: przy menu domyślnym widać, które kategorie są teraz w nagłówku, i przycisk „Edytuj to menu” (kopiuje je do listy). Pozycje mają ikonę i rodzaj (kategoria, strona, strona wbudowana…), przeciąganie myszą oraz strzałki, licznik „N z 12”. Dodawanie jednym kliknięciem (Wszystkie produkty, Promocje, Kontakt, FAQ, Blog) albo z listy. Zapis aktywny tylko przy zmianach, „Odrzuć zmiany”.
+- **Ostrzeżenia przy pozycjach**: nieopublikowana lub nieistniejąca strona, ukryta lub nieistniejąca kategoria (link → „nie znaleziono”), wyłączony blog, FAQ bez widocznych pytań (sklep ukrywa pozycję). Podgląd nagłówka (komputer i telefon) pokazuje tylko pozycje, które sklep naprawdę wyświetli.
+- Zapisana pusta lista = menu domyślne, tak jak w sklepie (wcześniej panel pokazywał wtedy „Menu jest puste”, a sklep kategorie).
+- **Usunięty martwy przełącznik** „Pokaż link w stopce sklepu” w edytorze strony: stopki szablonów nie czytały tego ustawienia (kolumny stopki ustawia się w edytorze wyglądu). Zamiast niego karta „Wyświetlanie” prowadzi do Menu sklepu i do edytora wyglądu, a zakładka Menu ma kartę „Stopka” z wyjaśnieniem (dokumenty prawne trafiają do stopki same).
+- **Przekierowania**: podpowiedzi przy polach, wyszukiwanie po adresie, filtr Wszystkie / Dodane ręcznie / Automatyczne z licznikami, data dodania, poprawiony układ wiersza na telefonie.
+- Blog, FAQ, SEO i Google: przejrzane na 1440 i 390 px (bez poziomego przewijania), bez zmian.
+- Testy: panel 146/146, build OK; sprawdzone na żywo (zapis menu, ostrzeżenie o szkicu strony, przywrócenie domyślnego, dodanie/wyszukanie przekierowań, błąd adresu bez „/”).
+
 ## Strony: galeria wzorów, pola do uzupełnienia, blokada publikacji, strony wbudowane (2026-12-15)
 
 - **Galeria „Wzory stron”** (przycisk „Dodaj ze wzoru”): 10 wzorów z treścią — O nas, Nasze wartości, Jak złożyć zamówienie, Odbiór osobisty, Bezpieczne zakupy, Zasady publikowania opinii, Dla firm, Tabela rozmiarów, Pielęgnacja produktów, Deklaracja dostępności. Podgląd z zaznaczonymi polami, informacja „masz już”, utworzenie szkicu i przejście do edytora. Wzory zawierają tylko zdania prawdziwe dla każdego sklepu w Sklepo; dane sklepu oznaczone są `[Uzupełnij: …]`. Usunięty wzór „Najczęstsze pytania” (FAQ to osobny moduł), brak wzoru Kontakt (moduł) i duplikatów dokumentów prawnych.

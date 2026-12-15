@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
 import { ContentEntry, ContentInput, ContentKind, ContentStatus } from '@shopivo/shared-models';
@@ -25,7 +25,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
 /** Editor of a page or blog post (route `tresci/nowa?rodzaj=` or `tresci/:id`). */
 @Component({
   selector: 'sv-content-edit-page',
-  imports: [EditHeaderComponent, UnsavedBarComponent, DevicePreviewComponent, LegalDataFormComponent, FormsModule, DatePipe, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [RouterLink, EditHeaderComponent, UnsavedBarComponent, DevicePreviewComponent, LegalDataFormComponent, FormsModule, DatePipe, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, DialogComponent, TabsComponent, RichTextEditorComponent, SeoPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'changes.touch()', '(change)': 'changes.touch()', '(click)': 'changes.touch()' },
@@ -194,7 +194,11 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
               @if (current()?.systemKey) {
                 <p class="text-[13px] text-ink-muted">Dokumenty prawne są zawsze w stopce sklepu, a regulamin i polityka prywatności także przy zamówieniu.</p>
               } @else {
-                <label class="flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="footer" [disabled]="!canWrite" [(ngModel)]="f.showInFooter" />Pokaż link w stopce sklepu</label>
+                <p class="text-[13px] text-ink-muted">Opublikowana strona działa pod swoim adresem. Żeby klienci do niej trafili, dodaj link:</p>
+                <ul class="mt-3 space-y-2 text-[13px]">
+                  <li><a class="inline-flex items-center gap-1.5 font-semibold text-[#2e59ae] hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'menu-sklepu']"><svg [lucideIcon]="icons.menu" [size]="14" />w menu nagłówka</a></li>
+                  <li><a class="inline-flex items-center gap-1.5 font-semibold text-[#2e59ae] hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'edytor-wygladu']"><svg [lucideIcon]="icons.appearance" [size]="14" />w kolumnie stopki (edytor wyglądu → Stopka)</a></li>
+                </ul>
               }
             </sv-card>
           }

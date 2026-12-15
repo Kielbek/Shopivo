@@ -72,10 +72,10 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
       <div role="tabpanel" id="panel-przekierowania" aria-labelledby="tab-przekierowania">
         <sv-card class="mt-6" heading="Przekierowania 301" subheading="Kierują klientów i wyszukiwarki ze starych adresów pod nowe. Gdy zmienisz adres produktu, kategorii, strony lub wpisu, przekierowanie dodamy automatycznie.">
           @if (canSeo) {
-            <form class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" (ngSubmit)="addRedirect()">
-              <sv-field label="Stary adres" for="r-from"><input id="r-from" name="from" class="sv-input" placeholder="/stary-sklep/kubki" maxlength="300" [(ngModel)]="from" /></sv-field>
-              <sv-field label="Nowy adres" for="r-to"><input id="r-to" name="to" class="sv-input" placeholder="/kategoria/kubki" maxlength="300" [(ngModel)]="to" /></sv-field>
-              <button sv-button type="submit" [loading]="addingRedirect()">Dodaj</button>
+            <form class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start" (ngSubmit)="addRedirect()">
+              <sv-field label="Stary adres" for="r-from" hint="Ścieżka, którą znają klienci lub Google, np. ze starego sklepu."><input id="r-from" name="from" class="sv-input" placeholder="/stary-sklep/kubki" maxlength="300" [(ngModel)]="from" /></sv-field>
+              <sv-field label="Nowy adres" for="r-to" hint="Strona w Twoim sklepie, zaczyna się od /."><input id="r-to" name="to" class="sv-input" placeholder="/kategoria/kubki" maxlength="300" [(ngModel)]="to" /></sv-field>
+              <button sv-button type="submit" class="sm:mt-[26px]" [loading]="addingRedirect()">Dodaj</button>
             </form>
             @if (redirectError(); as e) {<sv-alert tone="error" class="mt-3">{{ e }}</sv-alert>}
           }
@@ -86,13 +86,32 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
           } @else if (!redirects.value()?.length) {
             <sv-empty-state class="mt-2" icon="redirect" illustration="redirects" title="Brak przekierowań" description="Gdy zmienisz adres strony lub produktu, dodaj przekierowanie, żeby stare linki dalej działały." />
           } @else {
-            <ul class="mt-5 divide-y divide-line">
-              @for (r of redirects.value(); track r.id) {
+            <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
+              <label class="relative min-w-0 flex-1 basis-[220px]">
+                <span class="sr-only">Szukaj przekierowania</span>
+                <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" [lucideIcon]="icons.search" [size]="15" />
+                <input class="sv-input !pl-9" placeholder="Szukaj po adresie…" [ngModel]="redirectQuery()" (ngModelChange)="redirectQuery.set($event)" />
+              </label>
+              <div class="flex rounded-[10px] border border-line p-0.5 text-[12.5px]" role="group" aria-label="Rodzaj przekierowań">
+                @for (o of redirectKinds; track o.id) {
+                  <button type="button" class="rounded-[8px] px-3 py-1.5 transition-colors" [class]="redirectKind() === o.id ? 'bg-ink text-white' : 'text-ink-soft hover:bg-hover'"
+                    [attr.aria-pressed]="redirectKind() === o.id" (click)="redirectKind.set(o.id)">{{ o.label }} ({{ redirectCount(o.id) }})</button>
+                }
+              </div>
+            </div>
+            @if (!shownRedirects().length) {
+              <p class="mt-4 text-[13px] text-ink-muted">Brak przekierowań pasujących do wyszukiwania.</p>
+            }
+            <ul class="mt-3 divide-y divide-line">
+              @for (r of shownRedirects(); track r.id) {
                 <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-[13px]">
-                  <code class="min-w-0 break-all text-ink">{{ r.fromPath }}</code>
-                  <svg [lucideIcon]="icons.arrowRight" [size]="14" class="shrink-0 text-ink-soft" />
-                  <code class="min-w-0 flex-1 break-all text-ink">{{ r.toPath }}</code>
+                  <span class="flex min-w-0 basis-full flex-wrap items-center gap-x-2 sm:flex-1 sm:basis-auto">
+                    <code class="min-w-0 break-all text-ink">{{ r.fromPath }}</code>
+                    <svg [lucideIcon]="icons.arrowRight" [size]="14" class="shrink-0 text-ink-soft" />
+                    <code class="min-w-0 break-all text-ink">{{ r.toPath }}</code>
+                  </span>
                   @if (r.automatic) {<sv-badge>Automatyczne</sv-badge>}
+                  <span class="text-[12px] text-ink-muted sm:ml-0" [class.ml-auto]="!r.automatic">{{ r.createdAt | svDate }}</span>
                   @if (canSeo) {<button sv-button variant="ghost" size="icon" [attr.aria-label]="'Usuń przekierowanie z ' + r.fromPath" (click)="removeRedirect(r)"><svg [lucideIcon]="icons.trash" /></button>}
                 </li>
               }
@@ -133,7 +152,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
               <div class="min-w-0">
                 <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ e.title }}</a>
                 <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">
-                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}@if (e.showInFooter && !e.systemKey) { · w stopce}@if (e.slug === 'kontakt') { · tekst pod danymi na stronie /kontakt}@if (e.slug === 'faq') { · gdy FAQ jest włączone, link prowadzi do /faq}}
+                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}@if (e.slug === 'kontakt') { · tekst pod danymi na stronie /kontakt}@if (e.slug === 'faq') { · gdy FAQ jest włączone, link prowadzi do /faq}}
                 </p>
               </div>
               <span class="hidden text-[12.5px] text-ink-soft tabular-nums md:block">{{ (e.status === 'PUBLISHED' && e.publishedAt ? e.publishedAt : e.updatedAt) | svDate }}</span>
@@ -210,6 +229,21 @@ export class ContentPage {
   protected readonly redirects = rxResource({
     params: () => (this.tab() === 'przekierowania' ? this.ctx.tenantId() : undefined),
     stream: ({ params }) => this.api.redirects(params),
+  });
+
+  protected readonly redirectQuery = signal('');
+  protected readonly redirectKind = signal<'all' | 'manual' | 'auto'>('all');
+  protected readonly redirectKinds = [{ id: 'all' as const, label: 'Wszystkie' }, { id: 'manual' as const, label: 'Dodane ręcznie' }, { id: 'auto' as const, label: 'Automatyczne' }];
+  private matchesKind(r: Redirect, k: 'all' | 'manual' | 'auto'): boolean {
+    return k === 'all' || (k === 'auto') === r.automatic;
+  }
+  protected redirectCount(k: 'all' | 'manual' | 'auto'): number {
+    return (this.redirects.value() ?? []).filter((r) => this.matchesKind(r, k)).length;
+  }
+  protected readonly shownRedirects = computed(() => {
+    const q = this.redirectQuery().trim().toLowerCase();
+    return (this.redirects.value() ?? []).filter((r) => this.matchesKind(r, this.redirectKind())
+      && (!q || r.fromPath.toLowerCase().includes(q) || r.toPath.toLowerCase().includes(q)));
   });
 
   /** Status filter of the list (the API lists every status; filtered here). */
