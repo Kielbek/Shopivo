@@ -1,0 +1,222 @@
+import type { TemplatePackage } from './template-package';
+
+/**
+ * The template contract (silnik v3, docs/TEMPLATE_ARCHITECTURE.md): every part of the storefront a template must draw
+ * itself, and what it gets from the engine to do so. One list feeds the contract check (tests, `npm run template:check`)
+ * and docs/TEMPLATE_CONTRACT.md, so a new feature starts by adding its part here and the check shows at once which
+ * templates still lack their own version.
+ *
+ * Layers: A = the storefront, wholly the template's; B = buying (checkout, order, customer account), one platform screen
+ * in the store's colours; C = platform overlays required by law (cookie consent), styled with the template's tokens.
+ */
+export type Layer = 'A' | 'B' | 'C';
+/** Where a part comes from when the template does not ship its own file. */
+export type Fallback = 'shared' | 'engine' | 'none';
+
+export interface ContractPart {
+  id: string;
+  /** Polish name, as in the report. */
+  name: string;
+  layer: Layer;
+  /** Template files of the part (any one of them counts), e.g. `sections/cart-drawer.liquid`. */
+  files: string[];
+  /** Older files that carry part of the look while the engine still draws the rest (reported as „częściowo”). */
+  legacy?: string[];
+  fallback: Fallback;
+  /** From this stage of docs/TEMPLATE_ARCHITECTURE.md §5 every template must have its own version (the check fails). */
+  requiredFrom: number;
+  /** Liquid data available to the part. */
+  data: string[];
+  /** data-shop-* attributes and runtime actions the part uses. */
+  actions: string[];
+  /** States the template must design. */
+  states: string[];
+  /** What a part looks like when it is missing, for the report. */
+  note?: string;
+}
+
+/** The stage the platform is at: parts with `requiredFrom` up to this one are required now. */
+export const CONTRACT_STAGE = 1;
+
+const snippet = (n: string) => `snippets/${n}.liquid`;
+const section = (n: string) => `sections/${n}.liquid`;
+
+export const CONTRACT: ContractPart[] = [
+  // ------------------------------------------------------------------ the template's own building blocks (required)
+  { id: 'product-card', name: 'Karta produktu', layer: 'A', files: [snippet('product-card')], fallback: 'none', requiredFrom: 1,
+    data: ['product (name, url, price, compare_at_price, images, sold_out, release, promotion)'], actions: ['data-shop-add', 'data-shop-fav'],
+    states: ['zwykła', 'promocja', 'wyprzedane', 'premiera'] },
+  { id: 'product-grid', name: 'Siatka produktów', layer: 'A', files: [snippet('product-grid')], fallback: 'none', requiredFrom: 1,
+    data: ['products'], actions: [], states: ['z produktami', 'pusta'] },
+  { id: 'omnibus', name: 'Najniższa cena z 30 dni (Omnibus)', layer: 'A', files: [snippet('omnibus')], fallback: 'none', requiredFrom: 1,
+    data: ['product.lowest_price_30d'], actions: ['data-shop-omnibus'], states: ['przy promocji'] },
+  { id: 'empty', name: 'Pusty stan', layer: 'A', files: [snippet('empty')], fallback: 'none', requiredFrom: 1,
+    data: ['title', 'text', 'link'], actions: [], states: ['koszyk', 'ulubione', 'wyniki', 'zamówienia'] },
+  { id: 'page-title', name: 'Tytuł strony', layer: 'A', files: [snippet('page-title')], fallback: 'none', requiredFrom: 1,
+    data: ['text'], actions: [], states: [] },
+  { id: 'rich-text', name: 'Treść stron i wpisów', layer: 'A', files: [snippet('rich-text')], fallback: 'none', requiredFrom: 1,
+    data: ['blocks (nagłówki, akapity, listy, cytaty, zdjęcia, produkty)'], actions: [], states: [] },
+  { id: 'rich-inline', name: 'Tekst z wyróżnieniami', layer: 'A', files: [snippet('rich-inline')], fallback: 'none', requiredFrom: 1,
+    data: ['parts'], actions: [], states: [] },
+  { id: 'contact-form', name: 'Formularz kontaktowy', layer: 'A', files: [snippet('contact-form')], fallback: 'none', requiredFrom: 1,
+    data: ['shop.captcha_site_key'], actions: ['data-shop-form="contact"', 'data-shop-captcha', 'data-shop-error', 'data-shop-done'],
+    states: ['pusty', 'błędy pól', 'wysyłanie', 'wysłano'] },
+  { id: 'button-class', name: 'Klasy przycisku', layer: 'A', files: [snippet('shop-button-class')], fallback: 'shared', requiredFrom: 1,
+    data: [], actions: [], states: [], note: 'wspólne części użyją ogólnego przycisku' },
+  { id: 'field-class', name: 'Klasy pola formularza', layer: 'A', files: [snippet('shop-field-class')], fallback: 'shared', requiredFrom: 1,
+    data: [], actions: [], states: [], note: 'wspólne części użyją ogólnego pola' },
+  { id: 'toast', name: 'Komunikat (toast)', layer: 'A', files: ['layout/theme.liquid#data-shop-toast'], fallback: 'none', requiredFrom: 1,
+    data: [], actions: ['data-shop-toast', 'Shop.toast(text)', 'zdarzenie shop:toast'], states: ['widoczny', 'ukryty'],
+    note: 'komunikaty (np. „Dodano do koszyka”) nie pojawią się' },
+
+  // ------------------------------------------------------------------ parts that still use the engine's or the shared look
+  { id: 'cart-drawer', name: 'Panel koszyka i ulubionych', layer: 'A', files: [section('cart-drawer')], legacy: [snippet('shop-drawer')],
+    fallback: 'engine', requiredFrom: 2,
+    data: ['kind (cart | favorites)', 'cart (lines, total, discount, checkout_ready)', 'favorites'],
+    actions: ['data-shop-drawer', 'data-shop-drawer-close', 'data-shop-cart-set', 'data-shop-fav', 'Shop.drawer.open/close', 'shop:drawer:open', 'shop:drawer:close'],
+    states: ['otwarty', 'ładowanie', 'pusty koszyk', 'z produktami', 'produkt niedostępny', 'telefon'],
+    note: 'obudowę panelu (wysuwany pasek z prawej) rysuje silnik' },
+  { id: 'faq', name: 'FAQ', layer: 'A', files: [section('main-faq')], fallback: 'shared', requiredFrom: 3,
+    data: ['faq (title, intro, groups[topic, items])'], actions: ['data-shop-faq-search', 'data-shop-faq-topic', 'data-shop-faq-expand', 'data-shop-faq-reset'],
+    states: ['lista', 'wyszukiwanie', 'brak wyników', 'telefon'] },
+  { id: 'contact-page', name: 'Strona kontaktu', layer: 'A', files: [snippet('shop-contact-page')], fallback: 'shared', requiredFrom: 3,
+    data: ['contact (title, intro, channels, hours, response_time, address)', 'entry'], actions: [], states: ['z formularzem', 'bez formularza'] },
+  { id: 'promo-note', name: 'Notka promocji', layer: 'A', files: [snippet('shop-promo-note')], fallback: 'shared', requiredFrom: 3,
+    data: ['product.promotion'], actions: ['data-shop-countdown'], states: ['trwa', 'kończy się'] },
+  { id: 'discount-code', name: 'Kod rabatowy w koszyku', layer: 'A', files: [snippet('shop-discount-code'), snippet('shop-discount-row')], fallback: 'shared', requiredFrom: 3,
+    data: ['cart.discount'], actions: ['data-shop-discount-input', 'data-shop-discount-apply', 'data-shop-discount-remove'],
+    states: ['pusty', 'zastosowany', 'błędny kod'] },
+  { id: 'sold-out', name: 'Oznaczenie „wyprzedane”', layer: 'A', files: [snippet('shop-sold-out'), 'snippets/product-card.liquid#product.sold_out'], fallback: 'shared', requiredFrom: 3,
+    data: ['product.sold_out'], actions: [], states: [] },
+  { id: 'variant-picker', name: 'Wybór wariantu', layer: 'A', files: [snippet('shop-variant-picker')], fallback: 'shared', requiredFrom: 3,
+    data: ['product.options', 'product.variants'], actions: ['data-shop-variants', 'data-shop-option', 'data-shop-variant'],
+    states: ['nic nie wybrano', 'wybrano', 'brak kombinacji', 'niedostępny'] },
+  { id: 'release', name: 'Premiera (odliczanie i zamknięta sprzedaż)', layer: 'A',
+    files: [snippet('shop-release-badge'), snippet('shop-release-open'), snippet('shop-release-close')], fallback: 'shared', requiredFrom: 3,
+    data: ['product.release'], actions: ['data-shop-countdown'], states: ['przed premierą', 'w sprzedaży', 'zakończona'] },
+  { id: 'blog', name: 'Blog: lista, karta wpisu, artykuł', layer: 'A',
+    files: [snippet('shop-blog-list'), snippet('shop-post-card'), snippet('shop-article'), snippet('shop-blog-filters')], fallback: 'shared', requiredFrom: 3,
+    data: ['posts', 'post', 'blog_categories'], actions: [], states: ['lista', 'kategoria', 'pusty', 'artykuł'] },
+  { id: 'google-button', name: 'Przycisk „Zaloguj przez Google”', layer: 'A', files: [snippet('shop-google-button')], fallback: 'shared', requiredFrom: 3,
+    data: ['shop.google_login'], actions: [], states: [] },
+
+  // ------------------------------------------------------------------ platform layers (moved out of templates in stages 4–5)
+  { id: 'checkout', name: 'Checkout, potwierdzenie zamówienia, konto klienta', layer: 'B',
+    files: [section('main-checkout'), section('main-order'), section('main-account')], fallback: 'none', requiredFrom: 99,
+    data: ['template.json → brand (logo, kolory, fonty, zaokrąglenia)'], actions: [], states: [],
+    note: 'dziś osobno w każdym szablonie; w etapie 4 jeden ekran platformy' },
+  { id: 'phone-pickup', name: 'Telefon z krajem, punkty odbioru', layer: 'B', files: [], fallback: 'engine', requiredFrom: 99,
+    data: [], actions: ['data-shop-pickup', 'type="tel"'], states: [], note: 'rysuje silnik; trafi do checkoutu platformy' },
+  { id: 'consent', name: 'Baner zgody na cookies', layer: 'C', files: [snippet('consent')], fallback: 'engine', requiredFrom: 99,
+    data: ['tokeny szablonu'], actions: ['Shop.consent.open()'], states: ['pierwsza wizyta', 'ustawienia'],
+    note: 'treść i zachowanie wspólne (RODO); wygląd z tokenów w etapie 5' },
+];
+
+export type PartStatus = 'own' | 'partial' | 'shared' | 'engine' | 'missing';
+export interface PartResult { part: ContractPart; status: PartStatus; file: string | null; required: boolean; ok: boolean; }
+export interface ContractReport { code: string; name: string; results: PartResult[]; missing: PartResult[]; }
+
+/** Whether the template itself ships `file` (`dir/file` or `dir/file#marker`: the file must also contain the marker). */
+function ships(pkg: TemplatePackage, file: string): boolean {
+  const [path, marker] = file.split('#');
+  let source: string | undefined;
+  if (path === 'layout/theme.liquid') source = pkg.layout;
+  else if (path.startsWith('snippets/')) {
+    const name = path.slice('snippets/'.length, -'.liquid'.length);
+    source = pkg.own.snippets.has(name) ? pkg.snippets[name] : undefined;
+  } else if (path.startsWith('sections/')) {
+    const name = path.slice('sections/'.length, -'.liquid'.length);
+    source = pkg.own.sections.has(name) ? pkg.sections.get(name)?.source : undefined;
+  }
+  if (source === undefined) return false;
+  return !marker || source.includes(marker);
+}
+
+export function checkPart(pkg: TemplatePackage, part: ContractPart, stage = CONTRACT_STAGE): PartResult {
+  const required = part.requiredFrom <= stage;
+  const own = part.files.find((f) => ships(pkg, f)) ?? null;
+  const legacy = own ? null : (part.legacy ?? []).find((f) => ships(pkg, f)) ?? null;
+  const status: PartStatus = own ? 'own' : legacy ? 'partial' : part.fallback === 'none' ? 'missing' : part.fallback;
+  return { part, status, file: own ?? legacy, required, ok: status === 'own' || !required };
+}
+
+export function checkContract(pkg: TemplatePackage, stage = CONTRACT_STAGE): ContractReport {
+  const results = CONTRACT.map((p) => checkPart(pkg, p, stage));
+  return { code: pkg.code, name: pkg.name, results, missing: results.filter((r) => !r.ok) };
+}
+
+const LABEL: Record<PartStatus, string> = {
+  own: 'własny', partial: 'częściowo (resztę rysuje silnik)', shared: 'wygląd wspólny (_shared)', engine: 'rysuje silnik', missing: 'BRAK',
+};
+
+/** The report as Markdown: one table per template, then what each still needs (stage of the plan in brackets). */
+export function formatReport(reports: ContractReport[], stage = CONTRACT_STAGE): string {
+  const out: string[] = [`# Raport kontraktu szablonów (etap ${stage})`, ''];
+  for (const r of reports) {
+    const own = r.results.filter((x) => x.status === 'own').length;
+    out.push(`## ${r.name} (${r.code}) — własne: ${own} z ${r.results.length}${r.missing.length ? ` · wymagane braki: ${r.missing.length}` : ''}`, '',
+      '| Element | Warstwa | Stan | Wymagany od etapu |', '|---|---|---|---|');
+    for (const x of r.results) {
+      const when = x.part.requiredFrom >= 99 ? 'platforma' : String(x.part.requiredFrom);
+      const label = x.part.layer !== 'A' && x.status === 'own' ? 'w szablonie (przejdzie do platformy)' : LABEL[x.status];
+      const state = label + (x.file && x.status !== 'own' ? ` — \`${x.file}\`` : '') + (!x.ok ? ' ⚠' : '');
+      out.push(`| ${x.part.name} | ${x.part.layer} | ${state} | ${when} |`);
+    }
+    out.push('');
+  }
+  return out.join('\n');
+}
+
+/** docs/TEMPLATE_CONTRACT.md: generated from CONTRACT (`npm run template:check -- --write`); a test keeps it in sync. */
+export function formatContract(): string {
+  const out: string[] = [
+    '# Kontrakt szablonu (silnik v3)',
+    '',
+    '> Plik generowany z `apps/storefront/src/engine/contract.ts` poleceniem `npm run template:check -- --write`. Nie edytuj ręcznie.',
+    '',
+    'Szablon rysuje całą witrynę (warstwa A). Silnik nie tworzy HTML-a: daje dane Liquid, akcje (`data-shop-*`), publiczne API',
+    '`window.Shop` i zdarzenia `shop:*`. Checkout, zamówienie i konto klienta (warstwa B) oraz baner cookies (warstwa C) są',
+    'ekranami platformy w barwach szablonu. Plan: `docs/TEMPLATE_ARCHITECTURE.md`. Stan szablonów: `docs/TEMPLATE_REPORT.md`.',
+    '',
+    `Obecny etap: **${CONTRACT_STAGE}**. Element z „wymagany od” ≤ etap musi być w szablonie, inaczej test kontraktu nie przejdzie.`,
+    '',
+    '## API `window.Shop` (wersja 1)',
+    '',
+    '| Wywołanie | Działanie |',
+    '|---|---|',
+    '| `Shop.cart.get()` | koszyk odwiedzającego albo `null` |',
+    '| `Shop.cart.add(variantId, ilość = 1)` | dodaje do koszyka, zwraca koszyk |',
+    '| `Shop.cart.set(variantId, ilość)` | ustawia ilość (0 = usuń), zwraca koszyk |',
+    '| `Shop.favorites.list()` / `Shop.favorites.has(id)` | ulubione produkty (id) |',
+    '| `Shop.drawer.open("cart" \\| "favorites")` / `Shop.drawer.close()` | panel koszyka / ulubionych; `false`, gdy sprzedawca wybrał osobne strony |',
+    '| `Shop.toast(tekst)` | komunikat |',
+    '| `Shop.refreshSections(ids)` | ponowne renderowanie sekcji strony na serwerze |',
+    '| `Shop.on(nazwa, fn)` | nasłuch zdarzenia `shop:<nazwa>`: `fn(detail, zdarzenie)`; zwraca funkcję wyłączającą |',
+    '',
+    '## Zdarzenia (na `document`)',
+    '',
+    '| Zdarzenie | `detail` | Uwagi |',
+    '|---|---|---|',
+    '| `shop:cart:updated` | `{ cart, count }` | po każdej zmianie koszyka |',
+    '| `shop:favorites:updated` | `{ ids, id, added }` | po dodaniu / usunięciu z ulubionych |',
+    '| `shop:drawer:open` / `shop:drawer:close` | `{ kind }` | panel koszyka lub ulubionych |',
+    '| `shop:toast` | `{ message }` | można anulować (`preventDefault()`) i pokazać własny komunikat |',
+    '',
+    '## Elementy',
+    '',
+  ];
+  for (const layer of ['A', 'B', 'C'] as Layer[]) {
+    out.push(`### Warstwa ${layer}`, '');
+    for (const p of CONTRACT.filter((x) => x.layer === layer)) {
+      const when = p.requiredFrom >= 99 ? 'przechodzi do platformy' : `wymagany od etapu ${p.requiredFrom}`;
+      out.push(`#### ${p.name} (\`${p.id}\`) — ${when}`, '');
+      if (p.files.length) out.push(`- Plik: ${p.files.map((f) => `\`${f}\``).join(' albo ')}${p.legacy?.length ? ` (dotychczas: ${p.legacy.map((f) => `\`${f}\``).join(', ')})` : ''}`);
+      out.push(`- Bez pliku w szablonie: ${p.fallback === 'shared' ? 'wygląd wspólny z `templates/_shared`' : p.fallback === 'engine' ? 'rysuje silnik' : 'błąd — element jest obowiązkowy'}${p.note ? ` (${p.note})` : ''}`);
+      if (p.data.length) out.push(`- Dane: ${p.data.map((d) => `\`${d}\``).join(', ')}`);
+      if (p.actions.length) out.push(`- Akcje: ${p.actions.map((a) => `\`${a}\``).join(', ')}`);
+      if (p.states.length) out.push(`- Stany do zaprojektowania: ${p.states.join(', ')}`);
+      out.push('');
+    }
+  }
+  return out.join('\n');
+}

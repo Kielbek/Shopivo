@@ -9,7 +9,8 @@
     "build": "ng build merchant-dashboard && ng build platform-admin && ng build storefront",
     "test": "ng test merchant-dashboard --watch=false && ng test platform-admin --watch=false && ng test storefront --watch=false",
     "serve:ssr:storefront": "node dist/storefront/server/server.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "template:check": "esbuild apps/storefront/src/engine/contract-cli.ts --bundle --platform=node --format=esm --log-level=warning --outfile=dist/tools/template-check.mjs && node dist/tools/template-check.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

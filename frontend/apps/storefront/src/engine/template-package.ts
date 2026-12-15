@@ -70,6 +70,8 @@ export interface TemplatePackage {
   assets: Map<string, { width: number; height: number } | null>;
   /** Types of the sections that come from templates/_shared (offered by every template). */
   shared: Set<string>;
+  /** Sections and snippets the template ships itself (not filled in from templates/_shared): the contract check uses it. */
+  own: { sections: Set<string>; snippets: Set<string> };
   /** Colour roles (template.json "colors"): each sets --c-<id> and the template's own variables listed in vars. */
   colors: ColorRole[];
   /**
@@ -141,6 +143,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
 
   const sections = readSections(join(dir, 'sections'));
   const snippets = readSnippets(join(dir, 'snippets'));
+  const own = { sections: new Set(sections.keys()), snippets: new Set(Object.keys(snippets)) };
   if (snippets['product-card'] !== undefined) snippets['product-card'] = withSoldOutLabel(snippets['product-card']);
   // Shared sections and snippets: a template may restyle one by shipping a file of the same name
   const shared = new Set<string>();
@@ -181,7 +184,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
   return {
     code: manifest.code, name: manifest.name, version: manifest.version, description: manifest.description ?? '', dir,
     layout: readFileSync(join(dir, 'layout', 'theme.liquid'), 'utf8'), sections, snippets, pages, groups,
-    styles: manifest.styles ?? [], scripts: manifest.scripts ?? [], assets, shared,
+    styles: manifest.styles ?? [], scripts: manifest.scripts ?? [], assets, shared, own,
     colors: (manifest.colors ?? []).filter((c) => /^[a-z][a-z0-9_]{0,30}$/.test(c.id)).map((c) => ({
       id: c.id, label: c.label ?? c.id, default: c.default ?? '#000000',
       vars: (c.vars ?? []).filter((v) => /^--[a-z][a-z0-9-]{0,40}$/.test(v)),

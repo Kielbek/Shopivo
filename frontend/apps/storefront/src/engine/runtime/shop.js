@@ -72,6 +72,16 @@
     local(FAV_KEY, ids.length ? JSON.stringify(ids) : null);
   }
 
+  // ------------------------------------------------------------------------------------------- events
+
+  /**
+   * Template events (docs/TEMPLATE_CONTRACT.md): `shop:<name>` on document, detail = data. Cancelable ones let a
+   * template replace the engine's default behaviour (e.g. its own toast) with event.preventDefault().
+   */
+  function emit(name, detail, cancelable = false) {
+    return document.dispatchEvent(new CustomEvent('shop:' + name, { detail, cancelable }));
+  }
+
   // ------------------------------------------------------------------------------------------- API
 
   async function api(method, path, body, token, extra) {
@@ -123,6 +133,7 @@
 
   let toastTimer;
   function toast(message) {
+    if (!emit('toast', { message }, true)) return;
     const el = document.querySelector('[data-shop-toast]');
     if (!el) return;
     el.textContent = message;
@@ -152,6 +163,7 @@
 
   function setCounts(cartCount, cart) {
     if (cart && typeof cart.subtotalMinor === 'number') syncFreeShipping(cart.subtotalMinor);
+    if (cart) emit('cart:updated', { cart, count: cartCount });
     if (typeof cartCount === 'number') {
       document.querySelectorAll('[data-shop-cart-count]').forEach((el) => { el.textContent = String(cartCount); el.dataset.count = String(cartCount); });
       document.querySelectorAll('[data-shop-cart-label]').forEach((el) => {
@@ -233,6 +245,7 @@
     const ids = favourites();
     const was = ids.includes(id);
     saveFavourites(was ? ids.filter((x) => x !== id) : [...ids, id].slice(-60));
+    emit('favorites:updated', { ids: favourites(), id, added: !was });
     syncFavButtons();
     setCounts();
     toast(was ? 'Usunięto z ulubionych' : 'Dodano do ulubionych');
@@ -372,11 +385,13 @@
     // next frame: the slide-in transition starts from the closed position
     requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('shop-drawer-open')));
     void loadDrawer(kind);
+    emit('drawer:open', { kind });
     return true;
   }
 
   function closeDrawer() {
     if (!drawer || !drawerKind) return;
+    const closed = drawerKind;
     drawerKind = null;
     drawerSeq++;
     const root = document.documentElement;
@@ -387,6 +402,7 @@
     else setTimeout(done, 300);
     if (drawerReturn instanceof HTMLElement) drawerReturn.focus();
     drawerReturn = null;
+    emit('drawer:close', { kind: closed });
   }
 
   document.addEventListener('click', (e) => {
@@ -1678,5 +1694,49 @@ Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony
     const token = cartToken();
     api('GET', '/cart', undefined, token).then((cart) => setCounts(cart.itemCount, cart)).catch(() => saveCartToken(null));
   }
-  window.Shopivo = Object.freeze({ toast, refreshSections });
+  /*
+   * Public API for templates' own scripts (docs/TEMPLATE_CONTRACT.md). Stable: new members may be added, none removed
+   * without a new `version`. Everything returns promises or plain values; nothing here draws HTML.
+   */
+  const Shop = Object.freeze({
+    version: 1,
+    toast,
+    refreshSections,
+    on(name, fn) {
+      const handler = (e) => fn(e.detail, e);
+      document.addEventListener('shop:' + name, handler);
+      return () => document.removeEventListener('shop:' + name, handler);
+    },
+    cart: Object.freeze({
+      async get() {
+        const token = cartToken();
+        return token ? api('GET', '/cart', undefined, token) : null;
+      },
+      async add(variantId, quantity = 1) {
+        if (!UUID.test(String(variantId))) throw new Error('Nieprawidłowy wariant.');
+        const cart = await addToCart(variantId, Math.max(1, Math.min(99, Number(quantity) || 1)));
+        setCounts(cart.itemCount, cart);
+        return cart;
+      },
+      async set(variantId, quantity) {
+        const token = cartToken();
+        if (!token || !UUID.test(String(variantId))) return null;
+        const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variantId), { quantity: Math.max(0, Math.min(99, Number(quantity) || 0)) }, token);
+        setCounts(cart.itemCount, cart);
+        return cart;
+      },
+    }),
+    favorites: Object.freeze({
+      list: () => favourites(),
+      has: (id) => favourites().includes(id),
+    }),
+    drawer: Object.freeze({
+      /** false when panels are off (the merchant chose separate pages) — then follow the link instead. */
+      open: (kind) => openDrawer(kind === 'favorites' ? 'favorites' : 'cart'),
+      close: () => closeDrawer(),
+    }),
+  });
+  window.Shop = Shop;
+  // the name used before v3 (editor, older template scripts)
+  window.Shopivo = Shop;
 })();

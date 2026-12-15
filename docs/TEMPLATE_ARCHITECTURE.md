@@ -1,4 +1,4 @@
-# Architektura szablonów (silnik v3) — plan do akceptacji
+# Architektura szablonów (silnik v3) — plan zaakceptowany
 
 Cel: każdy sklep wygląda jak produkt premium, a nowa funkcja nie wymaga ręcznego „łatania” każdego szablonu z osobna.
 Wzorem jest podział ról, jaki stosuje Shopify (Online Store 2.0 i jego motywy, np. Dawn). Wzorujemy się na zasadach,

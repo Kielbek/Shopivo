@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Silnik v3, etap 1: kontrakt szablonu, raport braków, `window.Shop`
+
+Plan z `docs/TEMPLATE_ARCHITECTURE.md` zaakceptowany: szablon rysuje całą witrynę (warstwa A), checkout + konto to ekrany platformy (B), baner zgody – platforma w barwach szablonu (C). Etap 1 nie zmienia wyglądu sklepów.
+
+- `engine/contract.ts`: kontrakt jako dane – 24 elementy (karta produktu, siatka, Omnibus, puste stany, formularz kontaktu, panel koszyka i ulubionych, FAQ, kody rabatowe, premiery, blog…) z plikami, danymi Liquid, akcjami `data-shop-*`, stanami do zaprojektowania i etapem, od którego są wymagane. `checkContract` rozróżnia: własny plik szablonu / częściowy (stara nazwa) / wspólny z `_shared` / rysowany przez silnik / brak.
+- `TemplatePackage.own`: sekcje i snippety, które szablon ma sam (przed uzupełnieniem z `_shared`).
+- `npm run template:check [-- --stage=N] [-- --write]`: raport dla wszystkich szablonów; kod wyjścia 1, gdy brakuje elementu wymaganego na danym etapie. `--write` zapisuje `docs/TEMPLATE_REPORT.md` i `docs/TEMPLATE_CONTRACT.md` (dokumentacja generowana z kontraktu; test pilnuje zgodności).
+- Stan: każdy szablon ma 12–13 z 24 elementów; panel koszyka rysuje silnik wszędzie poza DISTRICT (częściowo, stara nazwa `shop-drawer`). Etap 1: zero braków.
+- `runtime/shop.js`: publiczne, zamrożone API `window.Shop` (wersja 1: `cart.get/add/set`, `favorites.list/has`, `drawer.open/close`, `toast`, `refreshSections`, `on`) i zdarzenia na `document`: `shop:cart:updated`, `shop:favorites:updated`, `shop:drawer:open/close`, `shop:toast` (anulowalne – szablon może pokazać własny komunikat). `window.Shopivo` zostaje jako alias.
+
+Testy: storefront 90/90 (nowy `contract.spec.ts`: kontrakt, 6 szablonów, statusy, raport, zgodność dokumentacji). Na żywo (Nordivo, Playwright): `Shop.version` 1, obiekt zamrożony, zdarzenia toast/ulubione/panel dochodzą, `preventDefault` na `shop:toast` blokuje wbudowany komunikat, bez błędów JS.
+
 ## Strona /kontakt w sklepie: prostszy, typograficzny wygląd (2026-12-15)
 
 - Zamiast kart z ikonami w kółkach, etykiet wielkimi literami i szarej karty godzin: grupy „E-mail i telefon” / „Godziny obsługi klienta” / „Dane firmy” oddzielone cienką linią, adresy i numery większym krojem nagłówków szablonu (podkreślenie po najechaniu), godziny jako zwykła tabela, czas odpowiedzi i uwagi zwykłym tekstem. Nagłówek grupy dopasowuje się do danych (tylko e-mail → „E-mail”).
