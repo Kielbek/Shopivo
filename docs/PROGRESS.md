@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Baner zgody na cookies w stylu każdego szablonu (silnik v3, etap 5) (2026-12-15)
+
+- Treść, cel zgód i zachowanie bez zmian i wspólne dla wszystkich sklepów (RODO): nic z Google ani Meta nie ładuje się przed wyborem, „Odrzuć wszystkie” i „Akceptuję wszystkie” mają tę samą wagę, „Ustawienia” pokazują przełączniki celów, zgoda w ciasteczku na 180 dni, przycisk „Cookies” w rogu pozwala ją zmienić.
+- Silnik nie wstrzykuje już CSS z JS. Nowe znaczniki `.shop-consent__*` (ikona ciasteczka, przełączniki `role="switch"`, przycisk „Cookies” z ikoną). Okno nie podświetla żadnego wyboru na start (fokus na samym oknie).
+- Wygląd: bazowy w `_shared/shared.css` z tokenów palety (`--c-page`, `--c-text`, `--c-primary`…), plus własny w każdym `styles.css`: Velmira kremowa karta, Bawiloo karta w złotej ramce z Fredoką, Lullora miętowa karta, Nordivo pasek na całą szerokość w stylu redakcyjnym, AutoMoto granatowy nagłówek i pomarańczowe przyciski, DISTRICT czarny panel z wersalikami. Na telefonie pełna szerokość, w Nordivo i DISTRICT przyciski jeden pod drugim.
+- `window.Shop.consent.get()` / `.open()` (kontrakt wymieniał tę akcję, a jej nie było). Kontrakt i `TEMPLATE_ARCHITECTURE.md` zaktualizowane.
+- Strona 404 w AutoMoto i DISTRICT bez zdjęcia produktu.
+- Testy: storefront 94/94, `template:check` bez braków. Zrzuty 6 szablonów × (baner, ustawienia, po wyborze) × 1440/390 na stronie demo z podstawionym testowym identyfikatorem GA4/Pixela (skrypty Google/Meta zablokowane w teście): „Odrzuć” zapisuje `1.00`, `Shop.consent.get()` zwraca wybór, `Shop.consent.open()` otwiera baner, bez przewijania w poziomie i błędów JS.
+
 ## Ikony w pustych stanach i nowe strony 404 (2026-12-15)
 
 - Bawiloo, Nordivo i DISTRICT: `snippets/empty.liquid` dostał ikonę (koszyk, serce, paczka, lupa, zwrot, gwiazdka, strona) i opcjonalne `title`/`note`, każdy w stylu szablonu: Bawiloo złoty krąg i Fredoka, Nordivo cienka ikona w kwadracie z linkiem „↗”, DISTRICT czarny kwadrat i wersaliki. Ikony podane w koszyku, ulubionych, braku wyników i zamówieniach w koncie. Lullora: zamówienia w koncie z ikoną dostawy zamiast koszyka.

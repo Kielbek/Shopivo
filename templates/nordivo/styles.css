@@ -521,3 +521,21 @@ address{font-style:normal}
 .nd-404__links a::after{content:"↗"}
 .nd-404__links a:hover{border-color:var(--ink);color:var(--accent)}
 @media(max-width:760px){.nd-404{grid-template-columns:1fr;align-items:start}.nd-empty{grid-template-columns:1fr;gap:20px}.nd-empty__icon{width:72px;height:72px}}
+
+/* Baner zgody na cookies (warstwa C), wygląd szablonu */
+/* Nordivo: pełna szerokość u dołu, redakcyjnie: tekst po lewej, przyciski po prawej, ostre krawędzie, wersaliki */
+.shop-consent{--consent-radius:0;--consent-btn-radius:0;--consent-accent:var(--c-text,#22221f);left:0;right:0;bottom:0;width:auto;max-width:none;border:0;border-top:1px solid var(--consent-line);
+  box-shadow:0 -12px 40px rgba(0,0,0,.08)}
+.shop-consent__inner{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:clamp(24px,5vw,72px);max-width:1360px;margin:0 auto;padding:24px clamp(20px,4vw,56px)}
+.shop-consent__head,.shop-consent__text,.shop-consent__purposes{grid-column:1}
+.shop-consent__actions{grid-column:2;grid-row:1/span 3;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.shop-consent__icon{width:44px;height:44px;border-radius:0;border:1px solid var(--consent-line);background:none}
+.shop-consent__title{font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.shop-consent__text{font-size:15px;max-width:78ch}
+.shop-consent__btn{min-height:46px;padding:0 22px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.shop-consent__btn--link{order:0;padding:0 4px;letter-spacing:.14em}
+.shop-consent .shop-consent__switch{border-radius:0}.shop-consent__switch::after{border-radius:0}
+.shop-consent-reopen{border-radius:0;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+@media(max-width:860px){.shop-consent__inner{grid-template-columns:1fr}.shop-consent__actions{grid-column:1;grid-row:auto;display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.shop-consent__actions{grid-template-columns:1fr}
+  .shop-consent__btn--link{grid-column:1/-1;order:3}}

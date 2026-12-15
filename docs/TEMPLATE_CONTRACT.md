@@ -17,6 +17,7 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 | `Shop.cart.set(variantId, ilość)` | ustawia ilość (0 = usuń), zwraca koszyk |
 | `Shop.favorites.list()` / `Shop.favorites.has(id)` | ulubione produkty (id) |
 | `Shop.drawer.open("cart" \| "favorites")` / `Shop.drawer.close()` | panel koszyka / ulubionych; `false`, gdy sprzedawca wybrał osobne strony |
+| `Shop.consent.get()` / `Shop.consent.open()` | wybór gościa `{ analytics, marketing }` (lub `null`) / otwiera baner cookies; `false` w sklepie bez tagów |
 | `Shop.toast(tekst)` | komunikat |
 | `Shop.refreshSections(ids)` | ponowne renderowanie sekcji strony na serwerze |
 | `Shop.on(nazwa, fn)` | nasłuch zdarzenia `shop:<nazwa>`: `fn(detail, zdarzenie)`; zwraca funkcję wyłączającą |
@@ -200,8 +201,8 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 #### Baner zgody na cookies (`consent`) — przechodzi do platformy
 
 - Plik: `snippets/consent.liquid`
-- Bez pliku w szablonie: rysuje silnik (treść i zachowanie wspólne (RODO); wygląd z tokenów w etapie 5)
-- Dane: `tokeny szablonu`
-- Akcje: `Shop.consent.open()`
-- Stany do zaprojektowania: pierwsza wizyta, ustawienia
+- Bez pliku w szablonie: rysuje silnik (treść i zachowanie wspólne (RODO), znaczniki daje silnik; wygląd: shared.css z tokenów + reguły .shop-consent w styles.css szablonu)
+- Dane: `tokeny szablonu (--c-page, --c-text, --c-muted, --c-line, --c-primary, --c-surface)`
+- Akcje: `Shop.consent.open()`, `Shop.consent.get()`, `data-shop-cookie-settings`, `klasy .shop-consent__*`
+- Stany do zaprojektowania: pierwsza wizyta, ustawienia (przełączniki), przycisk „Cookies” po wyborze, telefon
 

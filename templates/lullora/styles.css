@@ -476,3 +476,10 @@ a.google-btn{color:inherit;text-decoration:none}
 .ll-404__links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .ll-404__links .btn-line{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border:1px solid var(--c-line,#dcebe4);border-radius:99px;background:var(--c-page,#fff);color:inherit;font-weight:700;text-decoration:none}
 .ll-404__links .btn-line:hover{border-color:var(--c-primary,#079b68)}
+
+/* Baner zgody na cookies (warstwa C), wygląd szablonu */
+/* Lullora: miętowa karta, zielone przyciski i przełączniki, miękkie zaokrąglenia */
+.shop-consent{--consent-bg:var(--c-surface,#e1faf0);--consent-soft:var(--c-page,#fff);--consent-line:var(--c-line,#d5eee3);--consent-radius:24px;border-color:transparent;box-shadow:0 22px 56px rgba(7,93,67,.18)}
+.shop-consent__icon{color:var(--c-primary,#079b68)}
+.shop-consent__title{font-size:19px;font-weight:700;color:var(--c-deep,#075d43)}
+.shop-consent__btn{font-weight:700}

@@ -110,8 +110,10 @@ export const CONTRACT: ContractPart[] = [
   { id: 'phone-pickup', name: 'Telefon z krajem, punkty odbioru', layer: 'B', files: [], fallback: 'engine', requiredFrom: 99,
     data: [], actions: ['data-shop-pickup', 'type="tel"'], states: [], note: 'rysuje silnik; trafi do checkoutu platformy' },
   { id: 'consent', name: 'Baner zgody na cookies', layer: 'C', files: [snippet('consent')], fallback: 'engine', requiredFrom: 99,
-    data: ['tokeny szablonu'], actions: ['Shop.consent.open()'], states: ['pierwsza wizyta', 'ustawienia'],
-    note: 'treść i zachowanie wspólne (RODO); wygląd z tokenów w etapie 5' },
+    data: ['tokeny szablonu (--c-page, --c-text, --c-muted, --c-line, --c-primary, --c-surface)'],
+    actions: ['Shop.consent.open()', 'Shop.consent.get()', 'data-shop-cookie-settings', 'klasy .shop-consent__*'],
+    states: ['pierwsza wizyta', 'ustawienia (przełączniki)', 'przycisk „Cookies” po wyborze', 'telefon'],
+    note: 'treść i zachowanie wspólne (RODO), znaczniki daje silnik; wygląd: shared.css z tokenów + reguły .shop-consent w styles.css szablonu' },
 ];
 
 export type PartStatus = 'own' | 'partial' | 'shared' | 'engine' | 'missing';
@@ -199,6 +201,7 @@ export function formatContract(): string {
     '| `Shop.cart.set(variantId, ilość)` | ustawia ilość (0 = usuń), zwraca koszyk |',
     '| `Shop.favorites.list()` / `Shop.favorites.has(id)` | ulubione produkty (id) |',
     '| `Shop.drawer.open("cart" \\| "favorites")` / `Shop.drawer.close()` | panel koszyka / ulubionych; `false`, gdy sprzedawca wybrał osobne strony |',
+    '| `Shop.consent.get()` / `Shop.consent.open()` | wybór gościa `{ analytics, marketing }` (lub `null`) / otwiera baner cookies; `false` w sklepie bez tagów |',
     '| `Shop.toast(tekst)` | komunikat |',
     '| `Shop.refreshSections(ids)` | ponowne renderowanie sekcji strony na serwerze |',
     '| `Shop.on(nazwa, fn)` | nasłuch zdarzenia `shop:<nazwa>`: `fn(detail, zdarzenie)`; zwraca funkcję wyłączającą |',

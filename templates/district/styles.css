@@ -561,3 +561,18 @@ body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;backg
 /* Pasek kategorii nad katalogiem: linki się nie ściskają, pasek przewija się w poziomie */
 .district-category-rail a{flex:none}
 @media(max-width:560px){.district-empty{grid-template-columns:1fr;padding:24px}.district-empty__icon{width:68px;height:68px}}
+
+/* Baner zgody na cookies (warstwa C), wygląd szablonu */
+/* DISTRICT: czarny panel, biały tekst, wersaliki, ostre krawędzie, białe przyciski */
+.shop-consent{--consent-bg:var(--c-primary,#111);--consent-fg:var(--c-page,#fff);--consent-muted:color-mix(in srgb,var(--c-page,#fff) 70%,transparent);
+  --consent-line:color-mix(in srgb,var(--c-page,#fff) 18%,transparent);--consent-accent:var(--c-page,#fff);--consent-on-accent:var(--c-primary,#111);
+  --consent-soft:color-mix(in srgb,var(--c-page,#fff) 10%,transparent);--consent-radius:0;--consent-btn-radius:0;width:min(500px,calc(100vw - 32px));border:0;box-shadow:0 24px 60px rgba(0,0,0,.35);
+  font-family:Arial,Helvetica,sans-serif}
+.shop-consent__icon{border-radius:0}
+.shop-consent__title{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.shop-consent__btn{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.shop-consent__purpose strong{text-transform:uppercase;letter-spacing:.08em;font-size:12.5px}
+.shop-consent .shop-consent__switch{border-radius:0}.shop-consent__switch::after{border-radius:0;background:var(--c-primary,#111)}
+.shop-consent__switch:not(:checked)::after{background:var(--c-page,#fff)}
+@media(max-width:560px){.shop-consent__actions{grid-template-columns:1fr}}
+.shop-consent-reopen{border-radius:0;border-color:var(--c-primary,#111);background:var(--c-primary,#111);color:var(--c-page,#fff);text-transform:uppercase;letter-spacing:.12em;font-size:11px}

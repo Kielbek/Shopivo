@@ -11,7 +11,7 @@ Silnik nie tylko dostarcza dane i zachowanie, ale też sam rysuje część wygl�
 | Element | Kto rysuje dziś | Skutek |
 |---|---|---|
 | Obudowa panelu koszyka / ulubionych (`shop.js` → `drawerShell()`, boczny pasek) | silnik (JS) | każdy szablon dostaje ten sam wysuwany pasek; DISTRICT trzeba było przerobić ręcznie |
-| Baner zgody na cookies (`consentBanner()`, styl wstrzykiwany z JS) | silnik (JS) | jeden wygląd we wszystkich szablonach |
+| Baner zgody na cookies (`consentBanner()`) | silnik (JS): treść, zachowanie, znaczniki | wygląd z tokenów (`_shared/shared.css`) i reguł `.shop-consent` w `styles.css` szablonu (etap 5, zrobione) |
 | Wybór kraju przy telefonie (`enhancePhone()`) | silnik (JS) | jw. |
 | Lista paczkomatów, „Wczytuję…”, „Szukam…” | silnik (JS) | jw. |
 | 21 wspólnych snippetów + `main-faq` + `_shared/shared.css` | wspólny wygląd | szablony nadpisują tylko klasy przycisku i pola; reszta ma wygląd „ogólny” |

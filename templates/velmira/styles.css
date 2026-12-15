@@ -886,3 +886,10 @@ label:has(>.field) small,.vm-label small{font-size:12px;font-weight:400;color:va
   .vm-dr__head{padding:20px 20px 14px}.vm-dr__title h2{font-size:26px}.vm-dr__list{padding:0 20px}.vm-dr__ship{margin:0 20px 6px}
   .vm-dr__item{grid-template-columns:68px minmax(0,1fr) auto;gap:12px}.vm-dr__thumb{width:68px;border-radius:14px}.vm-dr__foot{margin:0 8px 8px}.vm-dr__empty{padding:4px 20px 24px}}
 @media (prefers-reduced-motion:reduce){.vm-dr__panel,.vm-dr__scrim,.vm-dr__ship b{transition:none}}
+
+/* Baner zgody na cookies (warstwa C), wygląd szablonu */
+/* Velmira: kremowa karta z zaokrągleniem 22px, ikona w białym kole, butelkowa zieleń */
+.shop-consent{--consent-bg:var(--c-surface,#f3f2ed);--consent-soft:var(--c-page,#fff);--consent-radius:24px;border-color:transparent;box-shadow:0 24px 60px rgba(40,49,41,.18)}
+.shop-consent__inner{padding:24px 24px 20px}
+.shop-consent__title{font-size:20px;font-weight:400;letter-spacing:-.03em}
+.shop-consent__icon{color:var(--c-primary,#28372b)}

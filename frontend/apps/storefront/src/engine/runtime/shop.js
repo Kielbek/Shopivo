@@ -1436,50 +1436,40 @@
     track(e);
   }
 
+  // The banner's text and behaviour are the same in every template (legal reasons); its look comes from the template:
+  // shared.css draws it with the palette tokens and each template's styles.css restyles the .shop-consent classes.
+  const COOKIE_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" '
+    + 'stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.9 12.6A9 9 0 1 1 11.4 3a3.5 3.5 0 0 0 4.6 4.4 3.5 3.5 0 0 0 4.9 5.2Z"/>'
+    + '<circle cx="8.5" cy="10" r=".9" fill="currentColor"/><circle cx="12.5" cy="15.5" r=".9" fill="currentColor"/>'
+    + '<circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="7.8" cy="15.2" r=".6" fill="currentColor"/></svg>';
+
   function consentBanner(initial) {
     document.querySelector('.shop-consent')?.remove();
-    if (!document.getElementById('shop-consent-style')) {
-      const style = document.createElement('style');
-      style.id = 'shop-consent-style';
-      style.textContent = `
-.shop-consent{position:fixed;z-index:2147482000;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;background:#fff;color:#1a1a1a;
-  border:1px solid #0002;border-radius:14px;box-shadow:0 12px 40px #0003;padding:18px 20px;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-.shop-consent h2{margin:0 0 6px;font-size:16px;font-weight:650}
-.shop-consent p{margin:0 0 12px;color:#444}
-.shop-consent a{color:inherit;text-decoration:underline}
-.shop-consent label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #0001}
-.shop-consent label span{display:block;color:#666;font-size:12.5px}
-.shop-consent input{margin-top:3px;width:16px;height:16px;accent-color:#111}
-.shop-consent .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.shop-consent button{flex:1 1 140px;border-radius:10px;padding:10px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #111;background:#fff;color:#111}
-.shop-consent button.primary{background:#111;color:#fff}
-.shop-consent button:focus-visible{outline:2px solid #111;outline-offset:2px}
-.shop-consent-reopen{position:fixed;z-index:2147481000;left:12px;bottom:12px;border:1px solid #0002;background:#fff;color:#333;border-radius:999px;
-  padding:6px 12px;font:500 12px system-ui,sans-serif;box-shadow:0 4px 14px #0002;cursor:pointer}
-@media (prefers-color-scheme:dark){.shop-consent,.shop-consent-reopen{background:#1c1c1c;color:#f2f2f2;border-color:#fff3}.shop-consent p,.shop-consent label span{color:#bbb}
-  .shop-consent button{background:#1c1c1c;color:#f2f2f2;border-color:#f2f2f2}.shop-consent button.primary{background:#f2f2f2;color:#111}}`;
-      document.head.appendChild(style);
-    }
     const c = initial || { analytics: false, marketing: false };
     const box = document.createElement('section');
     box.className = 'shop-consent';
+    box.dataset.view = 'short';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-labelledby', 'shop-consent-h');
+    box.setAttribute('aria-describedby', 'shop-consent-d');
     const purposes = [];
     if (tracking.ga4Id || tracking.gtmId) purposes.push(['analytics', 'Analityczne', 'Statystyki odwiedzin (Google Analytics), które pomagają ulepszać sklep.']);
     if (tracking.metaPixelId || tracking.gtmId) purposes.push(['marketing', 'Marketingowe', 'Pomiar i dopasowanie reklam (Google, Meta), także poza tym sklepem.']);
-    box.innerHTML = `<h2 id="shop-consent-h">Pliki cookie</h2>
-<p>Używamy niezbędnych plików cookie, aby sklep działał (koszyk, logowanie). Za Twoją zgodą użyjemy też plików analitycznych i marketingowych.
-Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony. <a href="/strona/polityka-prywatnosci">Polityka prywatności</a></p>
-<div class="purposes" hidden>
-  <label><input type="checkbox" checked disabled><div>Niezbędne<span>Koszyk, logowanie, bezpieczeństwo — zawsze włączone.</span></div></label>
-  ${purposes.map(([id, name, text]) => `<label><input type="checkbox" data-purpose="${id}"${c[id] ? ' checked' : ''}><div>${name}<span>${text}</span></div></label>`).join('')}
+    box.innerHTML = `<div class="shop-consent__inner">
+<div class="shop-consent__head"><span class="shop-consent__icon">${COOKIE_ICON}</span><h2 id="shop-consent-h" class="shop-consent__title">Pliki cookie</h2></div>
+<p id="shop-consent-d" class="shop-consent__text">Używamy niezbędnych plików cookie, aby sklep działał (koszyk, logowanie). Za Twoją zgodą użyjemy też plików
+analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony.
+<a href="/strona/polityka-prywatnosci">Polityka prywatności</a></p>
+<div class="shop-consent__purposes" hidden>
+  <div class="shop-consent__purpose"><div><strong>Niezbędne</strong><span>Koszyk, logowanie, bezpieczeństwo.</span></div><em class="shop-consent__always">Zawsze włączone</em></div>
+  ${purposes.map(([id, name, text]) => `<label class="shop-consent__purpose"><div><strong>${name}</strong><span>${text}</span></div>`
+    + `<input type="checkbox" role="switch" class="shop-consent__switch" data-purpose="${id}"${c[id] ? ' checked' : ''}></label>`).join('')}
 </div>
-<div class="row">
-  <button type="button" data-act="reject">Odrzuć</button>
-  <button type="button" data-act="settings">Ustawienia</button>
-  <button type="button" class="primary" data-act="accept">Akceptuję wszystkie</button>
-</div>`;
+<div class="shop-consent__actions">
+  <button type="button" class="shop-consent__btn shop-consent__btn--link" data-act="settings">Ustawienia</button>
+  <button type="button" class="shop-consent__btn" data-act="reject">Odrzuć wszystkie</button>
+  <button type="button" class="shop-consent__btn" data-act="accept">Akceptuję wszystkie</button>
+</div></div>`;
     const finish = (choice) => {
       setCookie(CONSENT_COOKIE, '1.' + (choice.analytics ? 1 : 0) + (choice.marketing ? 1 : 0), CONSENT_DAYS);
       box.remove();
@@ -1488,21 +1478,26 @@ Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony
       if (!initial) pageEventOnce();
     };
     box.addEventListener('click', (e) => {
-      const act = e.target.closest('button')?.dataset.act;
+      const b = e.target.closest('button');
+      const act = b?.dataset.act;
       if (act === 'accept') finish({ analytics: true, marketing: true });
       else if (act === 'reject') finish({ analytics: false, marketing: false });
       else if (act === 'settings') {
-        box.querySelector('.purposes').hidden = false;
-        const b = e.target.closest('button');
+        box.dataset.view = 'settings';
+        box.querySelector('.shop-consent__purposes').hidden = false;
         b.dataset.act = 'save';
         b.textContent = 'Zapisz wybór';
+        box.querySelector('.shop-consent__switch')?.focus({ preventScroll: true });
       } else if (act === 'save') {
         const on = (id) => !!box.querySelector(`[data-purpose="${id}"]`)?.checked;
         finish({ analytics: on('analytics'), marketing: on('marketing') });
       }
     });
+    document.querySelector('.shop-consent-reopen')?.remove();
     document.body.appendChild(box);
-    box.querySelector('[data-act="accept"]').focus({ preventScroll: true });
+    // Non-modal: the dialog takes focus (so keyboard users start in it) without highlighting either choice
+    box.tabIndex = -1;
+    box.focus({ preventScroll: true });
   }
 
   function reopenButton() {
@@ -1510,7 +1505,7 @@ Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'shop-consent-reopen';
-    b.textContent = 'Cookies';
+    b.innerHTML = `${COOKIE_ICON}<span>Cookies</span>`;
     b.setAttribute('aria-label', 'Ustawienia plików cookie');
     b.addEventListener('click', () => consentBanner(readConsent() || { analytics: false, marketing: false }));
     document.body.appendChild(b);
@@ -1804,6 +1799,16 @@ Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony
       /** false when panels are off (the merchant chose separate pages) — then follow the link instead. */
       open: (kind) => openDrawer(kind === 'favorites' ? 'favorites' : 'cart'),
       close: () => closeDrawer(),
+    }),
+    consent: Object.freeze({
+      /** The visitor's choice ({ analytics, marketing }) or null before one; null also in a store without tags. */
+      get: () => (tracking ? readConsent() : null),
+      /** Opens the banner to change the choice. false in a store without analytics or ad tags (no banner there). */
+      open() {
+        if (!tracking || config.demo || editingPreview) return false;
+        consentBanner(readConsent() || { analytics: false, marketing: false });
+        return true;
+      },
     }),
   });
   window.Shop = Shop;
