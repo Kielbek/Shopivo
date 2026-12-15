@@ -1,7 +1,7 @@
 {% render 'page-title', text: section.settings.title %}
 {% render 'studio-steps', step: 'cart' %}
 {%- if cart.lines.size == 0 %}
-{% render 'empty', text: 'Twój koszyk jest pusty.', label: 'Odkryj kolekcję' %}
+{% render 'empty', icon: 'cart', text: 'Twój koszyk jest pusty.', label: 'Odkryj kolekcję' %}
 {%- else %}
 <div class="studio-cart-layout"><div>{% render 'studio-shipping' %}
 {%- for line in cart.lines %}

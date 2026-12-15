@@ -1,6 +1,6 @@
 {% render 'page-title', text: section.settings.title %}
 {%- if cart.lines.size == 0 %}
-{% render 'empty', text: 'Twój koszyk jest pusty.' %}
+{% render 'empty', icon: 'cart', text: 'Twój koszyk jest pusty.' %}
 {%- else %}
 <div class="grid gap-8 lg:grid-cols-[1fr_360px]"><div class="grid gap-4">
 {%- for line in cart.lines %}

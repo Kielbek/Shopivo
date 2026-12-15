@@ -1,1 +1,24 @@
-<div class="rounded-3xl border border-black/10 py-16 text-center"><p class="mb-6 text-black/65">{{ text }}</p><a href="{{ link | default: '/produkty' }}" class="inline-block rounded-full bg-[#f8bf73] px-5 py-3 text-sm font-extrabold text-[#151513] transition hover:bg-[#ffe0a6]">{{ label | default: 'Zobacz zabawki' }}</a></div>
+{%- comment -%}
+  Empty state with an icon. Params: text, icon (cart, heart, box, search, return, star, page; default cart),
+  title (optional heading), note (optional second line), label ('' = no button), link.
+{%- endcomment -%}
+{%- assign i = icon | default: 'cart' -%}
+<div class="bw-empty">
+<span class="bw-empty__icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- case i -%}
+{%- when 'heart' -%}<path d="M12 20s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/>
+{%- when 'box' -%}<path d="M12 3 20 7v10l-8 4-8-4V7Z"/><path d="m4 7 8 4 8-4M12 11v10M8 5l8 4"/>
+{%- when 'search' -%}<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>
+{%- when 'return' -%}<path d="M9 8H5V4"/><path d="M5.6 8A8 8 0 1 1 4 13"/>
+{%- when 'star' -%}<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>
+{%- when 'page' -%}<path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4M10 12h5M10 16h3"/>
+{%- else -%}<path d="M5.5 8h13l-1.2 12.5H6.7Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>
+{%- endcase -%}
+</svg></span>
+<div class="bw-empty__body">
+{%- if title != blank %}<h2 class="bw-empty__title">{{ title }}</h2>{% endif %}
+<p class="bw-empty__text">{{ text }}</p>
+{%- if note != blank %}<p class="bw-empty__note">{{ note }}</p>{% endif %}
+{%- if label != '' %}<a class="bw-empty__btn" href="{{ link | default: '/produkty' }}">{{ label | default: 'Zobacz zabawki' }}</a>{% endif %}
+</div>
+</div>

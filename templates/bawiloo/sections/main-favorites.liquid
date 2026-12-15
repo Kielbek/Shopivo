@@ -1,6 +1,6 @@
 {% render 'page-title', text: section.settings.title %}
 <div data-shop-favorites>
-{%- if favorites.size > 0 %}{% render 'product-grid', products: favorites %}{% else %}{% render 'empty', text: 'Dodaj zabawki do ulubionych, klikając serduszko.' %}{% endif %}
+{%- if favorites.size > 0 %}{% render 'product-grid', products: favorites %}{% else %}{% render 'empty', icon: 'heart', text: 'Dodaj zabawki do ulubionych, klikając serduszko.' %}{% endif %}
 </div>
 
 {% schema %}

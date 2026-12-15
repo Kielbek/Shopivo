@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Ikony w pustych stanach i nowe strony 404 (2026-12-15)
+
+- Bawiloo, Nordivo i DISTRICT: `snippets/empty.liquid` dostał ikonę (koszyk, serce, paczka, lupa, zwrot, gwiazdka, strona) i opcjonalne `title`/`note`, każdy w stylu szablonu: Bawiloo złoty krąg i Fredoka, Nordivo cienka ikona w kwadracie z linkiem „↗”, DISTRICT czarny kwadrat i wersaliki. Ikony podane w koszyku, ulubionych, braku wyników i zamówieniach w koncie. Lullora: zamówienia w koncie z ikoną dostawy zamiast koszyka.
+- Strona 404 od nowa w Bawiloo (4🔍4 w złotym kole), Nordivo (duże redakcyjne 404 z akcentem, kreskowa wyszukiwarka) i Lullora (404 z sercem w miętowym panelu): tytuł i tekst z ustawień sekcji, wyszukiwarka do `/szukaj`, linki do produktów i strony głównej. AutoMoto i DISTRICT: wyszukiwarka 404 w jednym wierszu zamiast nieostylowanego pola.
+- DISTRICT: pasek kategorii nad katalogiem na telefonie nie ściska już linków na siebie (przewija się w poziomie).
+- Testy: storefront 94/94, `template:check` bez braków. Zrzuty 6 szablonów × koszyk, ulubione, brak wyników, 404 × 1440/390: bez przewijania w poziomie i błędów JS, 404 zwraca status 404.
+
 ## Silnik v3, etap 2: panel koszyka i ulubionych rysuje szablon (2026-12-15)
 
 - Nowa sekcja układu `sections/cart-drawer.liquid` w każdym szablonie (Velmira, Bawiloo, Lullora, Nordivo, AutoMoto, DISTRICT) i wersja ogólna w `_shared`. Szablon rysuje cały panel: tło, okno, nagłówek, pasek darmowej dostawy, pozycje, podsumowanie i przyciski. Silnik tylko wstawia ją do strony, otwiera, zamyka, przenosi fokus i odświeża po zmianie koszyka lub ulubionych.

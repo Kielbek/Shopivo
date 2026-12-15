@@ -1,5 +1,5 @@
 <section class="studio-error"><div><p class="kicker">DISTRICT / Poza kolekcją</p><p class="studio-error-number" aria-hidden="true">404</p>{% render 'page-title', text: section.settings.title %}<p>{{ section.settings.text }}</p><div class="studio-error-actions"><a class="pill" href="/">Strona główna</a><a class="pill vm-light" href="/produkty">Odkryj kolekcję</a></div></div><img src="{{ 'product-9.webp' | asset_url }}" alt="Torebka z kolekcji DISTRICT"></section>
-<form class="studio-404-search" action="/szukaj" method="get" role="search"><label for="studio404q">Szukaj w sklepie</label><input id="studio404q" class="field" name="q" type="search" required maxlength="100"><button class="pill" type="submit">Szukaj</button></form>
+<form class="studio-404-search" action="/szukaj" method="get" role="search"><label class="sr-only" for="studio404q">Szukaj w sklepie</label><input id="studio404q" class="field" name="q" type="search" required maxlength="100" placeholder="Czego szukasz?"><button class="pill" type="submit">Szukaj</button></form>
 
 {% schema %}
 {

@@ -1,5 +1,10 @@
-{% render 'page-title', text: section.settings.title %}
-{% render 'empty', text: section.settings.text, label: 'Zobacz zabawki' %}
+<div class="bw-404">
+<p class="bw-404__code" aria-hidden="true">4<span class="bw-404__zero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg></span>4</p>
+<h1>{{ section.settings.title }}</h1>
+<p class="bw-404__text">{{ section.settings.text }}</p>
+<form class="bw-404__search" action="/szukaj" method="get" role="search"><label class="bw-sr" for="bw404q">Szukaj w sklepie</label><input id="bw404q" name="q" type="search" required maxlength="100" placeholder="Jakiej zabawki szukasz?"><button type="submit">Szukaj</button></form>
+<div class="bw-404__links"><a class="bw-404__btn" href="/produkty">Zobacz zabawki</a><a class="bw-404__btn bw-404__btn--line" href="/">Strona główna</a></div>
+</div>
 
 {% schema %}
 {

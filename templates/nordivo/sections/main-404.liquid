@@ -1,5 +1,13 @@
-{% render 'page-title', text: section.settings.title %}
-{% render 'empty', text: section.settings.text, label: 'Zobacz meble' %}
+<div class="nd-404">
+<p class="nd-404__code" aria-hidden="true">4<span>0</span>4</p>
+<div class="nd-404__body">
+<p class="nd-404__kicker">Błąd 404</p>
+<h1>{{ section.settings.title }}</h1>
+<p class="nd-404__text">{{ section.settings.text }}</p>
+<form class="nd-404__search" action="/szukaj" method="get" role="search">{% render 'icon', name: 'search', px: 20 %}<label class="sr-only" for="nd404q">Szukaj w sklepie</label><input id="nd404q" name="q" type="search" required maxlength="100" placeholder="Szukaj mebli"><button type="submit">Szukaj</button></form>
+<div class="nd-404__links"><a href="/produkty">Wszystkie meble</a><a href="/">Strona główna</a></div>
+</div>
+</div>
 
 {% schema %}
 {

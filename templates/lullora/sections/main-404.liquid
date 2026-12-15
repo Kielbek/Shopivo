@@ -1,5 +1,10 @@
-{% render 'page-head', title: section.settings.title %}
-<div id="pageBody">{% render 'empty', icon: 'search', text: section.settings.text, note: 'Strona nie istnieje albo została przeniesiona.' %}</div>
+<div class="ll-404">
+<p class="ll-404__code" aria-hidden="true">4{% render 'icon', name: 'heart' %}4</p>
+<h1>{{ section.settings.title }}</h1>
+<p class="ll-404__text">{{ section.settings.text }} Strona mogła zostać przeniesiona albo usunięta.</p>
+<form class="ll-404__search" action="/szukaj" method="get" role="search"><label class="sr-only" for="ll404q">Szukaj w sklepie</label><input id="ll404q" name="q" type="search" required maxlength="100" placeholder="Czego szukasz?"><button class="btn" type="submit">Szukaj</button></form>
+<div class="ll-404__links"><a class="btn" href="/produkty">Przeglądaj sklep ↗</a><a class="btn-line" href="/">Strona główna</a></div>
+</div>
 
 {% schema %}
 {

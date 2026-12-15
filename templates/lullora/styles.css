@@ -460,3 +460,19 @@ a.google-btn{color:inherit;text-decoration:none}
 .ll-dr__panel :focus-visible{outline:2px solid var(--green,#079b68);outline-offset:2px}
 @media(max-width:560px){.ll-dr__panel{border-radius:0}.ll-dr__head{padding:20px 18px 16px}.ll-dr__ship{padding:12px 18px 14px}.ll-dr__list{padding:12px}.ll-dr__item{grid-template-columns:64px minmax(0,1fr) auto;gap:10px}.ll-dr__thumb{width:64px}.ll-dr__foot{padding:16px 18px 18px}}
 @media (prefers-reduced-motion:reduce){.ll-dr__panel,.ll-dr__scrim,.ll-dr__ship b{transition:none}}
+
+/* Puste stany i strona 404 (etap ikon) */
+/* Strona 404: miętowy panel, duże 404 z sercem, wyszukiwarka i przyciski */
+.ll-404{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px;margin:8px 0 24px;padding:clamp(48px,8vw,96px) 20px;border-radius:28px;background:var(--c-secondary-24,#f4faf7);text-align:center}
+.ll-404__code{display:flex;align-items:center;gap:clamp(4px,1vw,10px);margin:0;font-size:clamp(92px,15vw,170px);font-weight:700;line-height:.9;letter-spacing:-.05em;color:var(--c-primary,#079b68)}
+.ll-404__code .icon{width:.78em;height:.78em;color:var(--c-primary,#079b68)}
+.ll-404 h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.08}
+.ll-404__text{margin:0 0 10px;color:var(--muted);max-width:44ch}
+.ll-404__search{display:flex;gap:6px;width:100%;max-width:480px;padding:6px;box-sizing:border-box;border:1px solid var(--c-line,#dcebe4);border-radius:99px;background:var(--c-page,#fff)}
+.ll-404__search:focus-within{border-color:var(--c-primary,#079b68)}
+.ll-404__search input{flex:1;min-width:0;height:46px;padding:0 18px;border:0;background:transparent;font:inherit;font-size:16px;color:inherit}
+.ll-404__search input:focus{outline:none}
+.ll-404__search .btn{height:46px;min-height:46px}
+.ll-404__links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.ll-404__links .btn-line{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border:1px solid var(--c-line,#dcebe4);border-radius:99px;background:var(--c-page,#fff);color:inherit;font-weight:700;text-decoration:none}
+.ll-404__links .btn-line:hover{border-color:var(--c-primary,#079b68)}

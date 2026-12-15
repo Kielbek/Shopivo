@@ -15,7 +15,7 @@
 {%- when 'zamowienia' %}
 {%- if account.orders.size > 0 %}
 <ul class="grid gap-3">{% for o in account.orders %}<li class="account-row"><a href="{{ o.url }}" class="ll-strong underline">Zamówienie nr {{ o.number }}</a><span class="text-sm shop-muted">{{ o.date }}</span><span class="text-sm">{{ o.status }} · {{ o.payment }}</span><strong class="account-row-end">{{ o.total | money: o.currency }}</strong></li>{% endfor %}</ul>
-{%- else %}{% render 'empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.' %}{% endif %}
+{%- else %}{% render 'empty', icon: 'truck', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.' %}{% endif %}
 {%- when 'zwroty' %}
 <p class="mb-6 narrow-2xl text-sm shop-muted">Zwrot (14 dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a class="font-bold underline" href="/konto">Zamówienia</a>.</p>
 {%- if account.returns.size > 0 %}

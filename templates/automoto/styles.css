@@ -605,3 +605,9 @@ body:not(.district-view-auth){padding-bottom:0!important}
 .am-dr__panel :focus-visible{outline:2px solid var(--c-primary,#bf4b0d);outline-offset:2px}
 @media(max-width:560px){.am-dr__item{grid-template-columns:64px minmax(0,1fr) auto;gap:10px}.am-dr__thumb{width:64px}}
 @media (prefers-reduced-motion:reduce){.am-dr__panel,.am-dr__scrim,.am-dr__ship b{transition:none}}
+
+/* Puste stany i strona 404 (etap ikon) */
+/* Strona 404: wyszukiwarka w jednym wierszu (pole + przycisk), jak w nagłówku */
+.studio-404-search{display:flex;gap:8px;max-width:560px;margin:32px auto 8px}
+.studio-404-search .field{flex:1;min-width:0}
+.studio-404-search .pill{justify-self:auto;flex:none}

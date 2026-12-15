@@ -1885,3 +1885,32 @@ address{font-style:normal}
 .bw-dr__panel :focus-visible{outline:3px solid var(--amber,#92520d);outline-offset:2px}
 @media(max-width:560px){.bw-dr__panel{border-radius:0}.bw-dr__head{padding:18px 16px 18px 20px}.bw-dr__title h2{font-size:24px}.bw-dr__list{padding:12px}.bw-dr__ship{margin:12px 12px 2px}.bw-dr__item{grid-template-columns:68px minmax(0,1fr) auto;gap:10px;padding:10px}.bw-dr__thumb{width:68px;border-radius:14px}.bw-dr__name,.bw-dr__price{font-size:16px}}
 @media (prefers-reduced-motion:reduce){.bw-dr__panel,.bw-dr__scrim,.bw-dr__ship b,.bw-dr__close,.bw-dr__qty button{transition:none}}
+
+/* Puste stany i strona 404 (etap ikon) */
+/* Puste stany (snippets/empty.liquid) i strona 404: złoty krąg z ikoną, Fredoka, białe karty */
+.bw-empty{display:grid;justify-items:center;gap:18px;padding:clamp(40px,6vw,64px) 20px;border:2px solid var(--line,#eee2d5);border-radius:32px;background:#fff;text-align:center}
+.bw-empty__icon{position:relative;display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:var(--gold,#f8bf73);color:var(--c-dark,#151513);transform:rotate(-6deg)}
+.bw-empty__icon svg{width:44px;height:44px}
+.bw-empty__icon::after{content:"";position:absolute;right:-4px;top:6px;width:18px;height:18px;border-radius:50%;background:var(--cream,#fff8ee);border:3px solid var(--gold,#f8bf73)}
+.bw-empty__body{display:grid;justify-items:center;gap:10px;max-width:420px}
+.bw-empty__title{margin:0;font:600 26px/1.15 Fredoka,sans-serif;color:var(--c-dark,#151513)}
+.bw-empty__text{margin:0;padding:0;font:600 19px/1.35 Fredoka,sans-serif;color:var(--c-dark,#151513)}
+.bw-empty__note{margin:0;font-size:15px;color:var(--muted)}
+.bw-empty__btn,.bw-404__btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;padding:0 24px;border-radius:99px;background:var(--gold,#f8bf73);color:var(--c-dark,#151513);font:600 16px/1 Fredoka,sans-serif;text-decoration:none;transition:transform .2s cubic-bezier(.3,1.25,.4,1),background-color .2s}
+.bw-empty__btn:hover,.bw-404__btn:hover{background:#ffe0a6;transform:translateY(-2px)}
+.bw-404{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px;max-width:640px;margin:0 auto;padding:clamp(40px,7vw,90px) 0 clamp(48px,7vw,96px);text-align:center}
+.bw-404__code{display:flex;align-items:center;gap:clamp(6px,1.5vw,14px);margin:0 0 6px;font:600 clamp(96px,17vw,180px)/.9 Fredoka,sans-serif;color:var(--c-dark,#151513);letter-spacing:-.02em}
+.bw-404__zero{display:grid;place-items:center;width:.82em;height:.82em;border-radius:50%;background:var(--gold,#f8bf73);transform:rotate(-8deg)}
+.bw-404__zero svg{width:.42em;height:.42em}
+.bw-404 h1{margin:0;font:600 clamp(30px,4.4vw,46px)/1.08 Fredoka,sans-serif;color:var(--c-dark,#151513)}
+.bw-404__text{margin:0 0 10px;font-size:17px;color:var(--muted)}
+.bw-404__search{display:flex;gap:6px;width:100%;max-width:480px;padding:6px;box-sizing:border-box;border:2px solid var(--line,#eee2d5);border-radius:99px;background:#fff;transition:border-color .2s}
+.bw-404__search:focus-within{border-color:var(--gold,#f8bf73)}
+.bw-404__search input{flex:1;min-width:0;height:46px;padding:0 18px;border:0;background:transparent;font:inherit;font-size:16px;color:inherit}
+.bw-404__search input:focus{outline:none}
+.bw-404__search button{height:46px;padding:0 22px;border:0;border-radius:99px;background:var(--c-dark,#151513);color:#fff;font:600 16px/1 Fredoka,sans-serif;cursor:pointer}
+.bw-404__links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.bw-404__btn--line{background:#fff;border:2px solid var(--line,#eee2d5)}
+.bw-404__btn--line:hover{background:#fff;border-color:var(--gold,#f8bf73)}
+.bw-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:560px){.bw-404__search button{padding:0 16px}.bw-404__links{flex-direction:column;align-self:stretch}.bw-404__links a{margin-top:0}}

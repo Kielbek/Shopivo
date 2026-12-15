@@ -540,3 +540,22 @@ body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;backg
 .dd-dialog :focus-visible{outline:2px solid var(--c-page);outline-offset:2px}
 @media(max-width:760px){.dd-dialog{top:66px;border-radius:20px}.dd-item{grid-template-columns:64px minmax(0,1fr) auto;gap:10px}.dd-thumb{width:64px}.dd-foot{align-items:stretch}.dd-buttons{width:100%;justify-content:space-between;margin-left:0}}
 @media (prefers-reduced-motion:reduce){.dd-dialog,.dd-scrim,.dd-ship b{transition:none}}
+
+/* Puste stany i strona 404 (etap ikon) */
+/* Puste stany (snippets/empty.liquid): czarny kwadrat z białą ikoną, wersaliki; wyszukiwarka na stronie 404 */
+.district-empty{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;padding:32px;margin-bottom:24px;background:var(--cream);border:1px solid var(--line)}
+.district-empty__icon{display:grid;place-items:center;width:84px;height:84px;background:var(--c-primary,#111);color:var(--c-page,#fff)}
+.district-empty__icon svg{width:34px;height:34px}
+.district-empty__body{display:grid;justify-items:start;gap:8px;min-width:0}
+.district-empty__title{margin:0;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.district-empty__text{margin:0;padding:0;color:var(--ink);font-size:clamp(18px,2vw,24px);font-weight:700;line-height:1.2;letter-spacing:-.01em;text-transform:uppercase}
+.district-empty__note{margin:0;font-size:14px;color:var(--muted)}
+.district-empty__btn{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 22px;background:var(--c-primary,#111);color:var(--c-page,#fff);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;transition:opacity .2s}
+.district-empty__btn:hover{opacity:.82}
+.studio-404-search{display:flex;align-items:stretch;gap:0;max-width:560px;margin:32px auto 8px;border:1px solid var(--c-primary,#111)}
+.studio-404-search .field{flex:1;min-width:0;height:52px;border:0!important;border-radius:0!important;padding:0 18px;background:var(--c-page,#fff);font-size:15px}
+.studio-404-search .field:focus{outline:2px solid var(--c-primary,#111);outline-offset:-3px}
+.studio-404-search .pill{justify-self:auto;height:auto;border-radius:0;padding:0 26px;letter-spacing:.14em;text-transform:uppercase}
+/* Pasek kategorii nad katalogiem: linki się nie ściskają, pasek przewija się w poziomie */
+.district-category-rail a{flex:none}
+@media(max-width:560px){.district-empty{grid-template-columns:1fr;padding:24px}.district-empty__icon{width:68px;height:68px}}
