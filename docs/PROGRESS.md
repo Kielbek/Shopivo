@@ -22,6 +22,10 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Plan: architektura szablonów v3 (2026-12-15)
+
+- `docs/TEMPLATE_ARCHITECTURE.md`: diagnoza (silnik sam rysuje część wyglądu witryny, więc każdy szablon trzeba łatać ręcznie) i plan do akceptacji. Trzy warstwy: witryna w całości szablonu, wspólny checkout premium w barwach sklepu, nakładki prawne stylowane tokenami. Do tego kontrakt szablonu, test kontraktu, próg jakości i etapy. Bez zmian w kodzie.
+
 ## FAQ i „SEO i Google” w panelu; Twój sklep oddzielony od podglądu szablonów (2026-12-14)
 
 - **Strony i blog → FAQ** (`features/content/faq-manager.ts`, trasa `/sklep/:id/faq`):
