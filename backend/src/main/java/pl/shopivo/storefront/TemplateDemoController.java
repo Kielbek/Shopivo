@@ -202,6 +202,13 @@ class TemplateDemoController {
         return ok(List.of());
     }
 
+    /** The preview's contact page: a sample address and weekday hours. */
+    @GetMapping("/contact")
+    ResponseEntity<pl.shopivo.content.ContactPage.PublicView> contact(@PathVariable String code) {
+        demo(code);
+        return ok(pl.shopivo.content.ContactPage.demo());
+    }
+
     /** The preview's FAQ: the ready questions a merchant can add in the panel. */
     @GetMapping("/faq")
     ResponseEntity<pl.shopivo.content.Faq.PublicFaq> faq(@PathVariable String code) {

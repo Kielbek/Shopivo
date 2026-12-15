@@ -16,15 +16,16 @@ import { LegalDocumentsComponent } from './legal-documents';
 import { StarterPagesComponent } from './starter-pages';
 import { FaqManagerComponent } from './faq-manager';
 import { SeoGoogleComponent } from './seo-google';
+import { ContactEditorComponent } from './contact-editor';
 import { SectionTabsComponent } from '../store/section-tabs';
 
-type Tab = 'strony' | 'blog' | 'faq' | 'seo' | 'menu' | 'przekierowania';
+type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowania';
 
 /** Pages (with the legal documents checklist), blog posts and redirects. */
 @Component({
   selector: 'sv-content-page',
   imports: [DialogComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, DatePipe, NgTemplateOutlet, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent, BlogListComponent, FaqManagerComponent, SeoGoogleComponent],
+    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent, BlogListComponent, FaqManagerComponent, SeoGoogleComponent, ContactEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Strony i blog" description="Treści sklepu: dokumenty prawne, strony informacyjne, blog, FAQ, menu i widoczność w wyszukiwarkach.">
@@ -53,6 +54,8 @@ type Tab = 'strony' | 'blog' | 'faq' | 'seo' | 'menu' | 'przekierowania';
       </div>
     } @else if (tab() === 'blog') {
       <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog"><sv-blog-list /></div>
+    } @else if (tab() === 'kontakt') {
+      <div role="tabpanel" id="panel-kontakt" aria-labelledby="tab-kontakt"><sv-contact-editor /></div>
     } @else if (tab() === 'faq') {
       <div role="tabpanel" id="panel-faq" aria-labelledby="tab-faq"><sv-faq-manager /></div>
     } @else if (tab() === 'seo') {

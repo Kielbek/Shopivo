@@ -6,8 +6,8 @@
 </article>
 {%- elsif entry.slug == 'faq' or entry.title == 'FAQ' or entry.title == 'Najczęstsze pytania' %}
 <div class="district-faq-page">{% render 'district-help' %}</div>
-{%- elsif entry.slug == 'kontakt' %}
-<div class="district-contact-plain">{% render 'contact-form' %}</div>
+{%- elsif contact %}
+{% render 'shop-contact-page', entry: entry, contact: contact %}
 {%- elsif entry.slug == 'o-marce' %}
 <article class="vm-article"><h1>O sklepie</h1>{% render 'rich-text', blocks: entry.blocks %}<a class="pill" href="/produkty">Przejdź do katalogu</a></article>
 {%- else %}

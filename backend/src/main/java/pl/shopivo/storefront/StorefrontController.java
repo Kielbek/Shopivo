@@ -70,6 +70,7 @@ class StorefrontController {
     private final PlanFeatures planFeatures;
     private final StoreTracking tracking;
     private final pl.shopivo.content.Faq faq;
+    private final pl.shopivo.content.ContactPage contactPage;
     private final pl.shopivo.content.SeoSettings seoSettings;
 
     StorefrontController(StorefrontTenants storefront, Stores stores, Themes themes, PublicCatalog catalog, PublicContent content, Redirects redirects, Navigation navigation, Reviews reviews,
@@ -78,7 +79,9 @@ class StorefrontController {
             pl.shopivo.themes.TemplateDocs templateDocs,
             pl.shopivo.shared.config.ShopivoProperties properties, pl.shopivo.accounts.GoogleSignIn googleSignIn,
             pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures, StoreTracking tracking,
-            pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings) {
+            pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings,
+            pl.shopivo.content.ContactPage contactPage) {
+        this.contactPage = contactPage;
         this.faq = faq;
         this.seoSettings = seoSettings;
         this.tracking = tracking;
@@ -325,6 +328,13 @@ class StorefrontController {
     ResponseEntity<pl.shopivo.content.Faq.PublicFaq> faq(HttpServletRequest request) {
         UUID tenant = storefront.resolvePublished(request);
         return cached(inTenant(tenant, () -> faq.published().orElseThrow(NotFoundException::new)), storefront.isPreview(request, tenant));
+    }
+
+    /** The contact page (/kontakt): ways to reach customer service, its hours and whether the form is on. */
+    @GetMapping("/contact")
+    ResponseEntity<pl.shopivo.content.ContactPage.PublicView> contact(HttpServletRequest request) {
+        UUID tenant = storefront.resolvePublished(request);
+        return cached(inTenant(tenant, contactPage::published), storefront.isPreview(request, tenant));
     }
 
     /**

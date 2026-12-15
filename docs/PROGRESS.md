@@ -22,6 +22,32 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Kontakt jako moduł: kilka e-maili i telefonów, godziny obsługi klienta, formularz wł./wył. (2026-12-15)
+
+- **Backend:** migracja `V62__contact_page.sql` (tabela `contact_settings` z RLS), serwis `ContactPage`. Panel: `GET/PUT /api/v1/tenants/{t}/contact-settings` (STORE_READ / CONTENT_WRITE). Sklep: `GET /api/v1/storefront/contact`. Podgląd szablonu: `/storefront/demo/{code}/contact` z adresem `sklep@example.com` (domena zarezerwowana na przykłady).
+- **Walidacja:** co najmniej jeden e-mail, bo ustawa o prawach konsumenta (art. 12) wymaga go od sklepu. Telefon ma co najmniej 6 cyfr. Najwyżej 10 kontaktów, duplikaty są pomijane. Godziny podaje się dla wszystkich 7 dni albo wcale, „od” musi być przed „do”. Każda zmiana trafia do audytu (`content.contact.updated`).
+- **Przed pierwszym zapisem** strona korzysta z e-maila zamówień i telefonu z ustawień sklepu, więc nigdy nie jest pusta. Nie wymyślamy żadnych danych.
+- **Panel → Strony i blog → Kontakt** (nowa zakładka i pozycja w menu):
+  - tytuł i wstęp;
+  - lista e-maili i telefonów, każdy z opisem (np. „Zwroty i reklamacje”) i dopiskiem;
+  - godziny dla każdego dnia (przełącznik, „ustaw poniedziałek na cały tydzień roboczy”), czas odpowiedzi, uwagi do godzin;
+  - przełączniki „Formularz kontaktowy” i „Nazwa i adres firmy” (adres pochodzi z danych firmy);
+  - podgląd na żywo obok formularza;
+  - pasek zapisu z „Odrzuć”; błąd przy konkretnym polu (np. zły numer).
+- **Sklep `/kontakt`:**
+  - wspólny fragment `_shared/snippets/shop-contact-page.liquid` + style w `shared.css` na zmiennych `--shop-*`;
+  - użyty we wszystkich 6 szablonach: karty kontaktów (`mailto:`/`tel:`), godziny pogrupowane („Pon–Pt 9:00–17:00”), czas odpowiedzi, dane firmy;
+  - obok formularz szablonu, tylko gdy włączony; treść strony CMS „kontakt”, jeśli istnieje, pokazuje się pod danymi;
+  - `/strona/kontakt` przekierowuje na `/kontakt`;
+  - dane strukturalne `ContactPage` z `contactPoint` i `hoursAvailable`.
+- **Testy:**
+  - backend `ContactPageIT`: 1/1 (oraz FaqIT, ContentIT, ContactIT zielone);
+  - sklep: 78/78 (2 nowe: kontakt w 6 szablonach, formularz wł./wył.);
+  - panel: 146/146, build OK.
+- **Sprawdzone na żywo:**
+  - zrzuty `/kontakt` w 6 szablonach na 1440 i 390, bez poziomego przewijania; poprawione niewidoczne pola formularza w DISTRICT/AutoMoto;
+  - panel: zapis, błąd numeru przy polu, „Odrzuć”.
+
 ## Plan: architektura szablonów v3 (2026-12-15)
 
 - `docs/TEMPLATE_ARCHITECTURE.md`: diagnoza (silnik sam rysuje część wyglądu witryny, więc każdy szablon trzeba łatać ręcznie) i plan do akceptacji. Trzy warstwy: witryna w całości szablonu, wspólny checkout premium w barwach sklepu, nakładki prawne stylowane tokenami. Do tego kontrakt szablonu, test kontraktu, próg jakości i etapy. Bez zmian w kodzie.

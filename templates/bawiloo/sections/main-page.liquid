@@ -4,11 +4,12 @@
 <div class="shop-article-head">{% render 'page-title', text: entry.title %}</div>
 {% render 'shop-article', entry: entry %}
 </article>
+{%- elsif contact %}
+{% render 'shop-contact-page', entry: entry, contact: contact %}
 {%- else %}
 <article class="mx-auto narrow-3xl">
 {% render 'page-title', text: entry.title %}
 {% render 'rich-text', blocks: entry.blocks %}
-{%- if entry.slug == 'kontakt' %}{% render 'contact-form' %}{% endif %}
 </article>
 {%- endif %}
 

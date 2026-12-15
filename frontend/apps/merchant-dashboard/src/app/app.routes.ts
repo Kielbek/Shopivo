@@ -86,6 +86,7 @@ export const routes: Routes = [
       { path: 'opinie', title: 'Opinie', loadComponent: () => import('./features/reviews/reviews.page').then((m) => m.ReviewsPage) },
       { path: 'tresci', title: 'Strony', data: { tab: 'strony' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
       { path: 'blog', title: 'Blog', data: { tab: 'blog' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
+      { path: 'kontakt', title: 'Kontakt', data: { tab: 'kontakt' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
       { path: 'faq', title: 'FAQ', data: { tab: 'faq' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
       { path: 'seo', title: 'SEO i Google', data: { tab: 'seo' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
       { path: 'menu-sklepu', title: 'Menu sklepu', data: { tab: 'menu' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },

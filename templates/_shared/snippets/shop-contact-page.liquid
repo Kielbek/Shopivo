@@ -1,0 +1,54 @@
+{%- comment -%}
+  The store's contact page (/kontakt): what the merchant set in the panel (Strony i blog → Kontakt) — the intro, e-mails and
+  phones with their labels, customer service hours, the response time and the company address — next to the template's
+  own contact form (snippets/contact-form.liquid), shown only when the form is on. The text of a CMS page "kontakt", if the
+  store has one, follows the intro. Takes the look from --shop-* (shared.css); a template may ship its own fragment of this name.
+  Params: entry (title, blocks), contact (title, intro, form_enabled, channels[type, label, value, note, href], hours[days,
+  hours, open], hours_note, response_time, company, address); hide_title when the template shows the title itself.
+{%- endcomment -%}
+<section class="shop-contact-page{% unless contact.form_enabled %} shop-contact-page--no-form{% endunless %}{% if hide_title %} shop-contact-page--bare{% endif %}"{% unless hide_title %} aria-labelledby="shop-contact-page-title"{% endunless %}{% if hide_title %} aria-label="{{ contact.title }}"{% endif %}>
+{%- unless hide_title and contact.intro == blank %}
+<header class="shop-contact-page__head">
+{%- unless hide_title %}<div class="shop-contact-page__title" id="shop-contact-page-title">{% render 'page-title', text: contact.title %}</div>{% endunless %}
+{%- if contact.intro != blank %}<p class="shop-contact-page__intro">{{ contact.intro | lines }}</p>{% endif %}
+</header>
+{%- endunless %}
+<div class="shop-contact-page__layout">
+<div class="shop-contact-page__info">
+{%- if contact.channels.size > 0 %}
+<ul class="shop-contact-page__channels" role="list">
+{%- for c in contact.channels %}
+<li class="shop-contact-page__card">
+<span class="shop-contact-page__icon" aria-hidden="true">{% if c.type == 'phone' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>{% else %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>{% endif %}</span>
+<span class="shop-contact-page__card-body">
+<span class="shop-contact-page__label">{{ c.label | default: c.kind }}</span>
+<a class="shop-contact-page__value" href="{{ c.href }}">{{ c.value }}</a>
+{%- if c.note != blank %}<span class="shop-contact-page__note">{{ c.note }}</span>{% endif %}
+</span>
+</li>
+{%- endfor %}
+</ul>
+{%- endif %}
+{%- if contact.hours.size > 0 or contact.response_time != blank or contact.hours_note != blank %}
+<div class="shop-contact-page__box">
+<h2 class="shop-contact-page__heading">Obsługa klienta</h2>
+{%- if contact.hours.size > 0 %}
+<dl class="shop-contact-page__hours">
+{%- for h in contact.hours %}<div{% unless h.open %} class="is-closed"{% endunless %}><dt>{{ h.days }}</dt><dd>{{ h.hours }}</dd></div>{% endfor %}
+</dl>
+{%- endif %}
+{%- if contact.hours_note != blank %}<p class="shop-contact-page__small">{{ contact.hours_note }}</p>{% endif %}
+{%- if contact.response_time != blank %}<p class="shop-contact-page__response"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ contact.response_time }}</p>{% endif %}
+</div>
+{%- endif %}
+{%- if contact.address != blank %}
+<div class="shop-contact-page__box">
+<h2 class="shop-contact-page__heading">Dane firmy</h2>
+<address class="shop-contact-page__address">{% if contact.company != blank %}<strong>{{ contact.company }}</strong><br>{% endif %}{{ contact.address }}</address>
+</div>
+{%- endif %}
+{%- if entry.blocks.size > 0 %}<div class="shop-contact-page__text">{% render 'rich-text', blocks: entry.blocks %}</div>{% endif %}
+</div>
+{%- if contact.form_enabled %}<div class="shop-contact-page__form">{% render 'contact-form' %}</div>{% endif %}
+</div>
+</section>

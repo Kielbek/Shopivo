@@ -38,10 +38,13 @@ class ContentController {
     private final pl.shopivo.content.BlogSettings blogSettings;
     private final pl.shopivo.content.Faq faq;
     private final pl.shopivo.content.SeoSettings seoSettings;
+    private final pl.shopivo.content.ContactPage contactPage;
 
     ContentController(Content content, Redirects redirects, pl.shopivo.content.PublicContent publicContent,
             pl.shopivo.content.Navigation navigation, pl.shopivo.content.LegalSettings legalSettings, BlogCategories blogCategories,
-            pl.shopivo.content.BlogSettings blogSettings, pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings) {
+            pl.shopivo.content.BlogSettings blogSettings, pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings,
+            pl.shopivo.content.ContactPage contactPage) {
+        this.contactPage = contactPage;
         this.faq = faq;
         this.seoSettings = seoSettings;
         this.blogSettings = blogSettings;
@@ -161,6 +164,20 @@ class ContentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteFaqItem(@PathVariable UUID tenantId, @PathVariable UUID id) {
         faq.delete(id);
+    }
+
+    // ------------------------------------------------------------------------------------------------ contact page
+
+    @GetMapping("/contact-settings")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    pl.shopivo.content.ContactPage.View contactSettings(@PathVariable UUID tenantId) {
+        return contactPage.current();
+    }
+
+    @PutMapping("/contact-settings")
+    @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
+    pl.shopivo.content.ContactPage.View saveContactSettings(@PathVariable UUID tenantId, @RequestBody pl.shopivo.content.ContactPage.Input input) {
+        return contactPage.save(input);
     }
 
     // ------------------------------------------------------------------------------------------------ SEO and search engines

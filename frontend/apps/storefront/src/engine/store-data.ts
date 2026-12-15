@@ -408,6 +408,35 @@ export function toFaq(blocks: Block[]): TplFaq {
 }
 
 /** The store's FAQ as the API returns it (Strony i blog → FAQ in the panel). */
+/** The contact page from the panel (Strony i blog → Kontakt). */
+export interface ApiContact {
+  title: string; intro: string | null; formEnabled: boolean;
+  channels: { type: 'EMAIL' | 'PHONE'; label: string | null; value: string; note: string | null }[];
+  hours: { days: string; hours: string; open: boolean }[];
+  openingSpec: { days: string[]; opens: string; closes: string }[];
+  hoursNote: string | null; responseTime: string | null; company: string | null; address: string | null;
+}
+export interface TplContact {
+  title: string; intro: string; form_enabled: boolean;
+  channels: { type: 'email' | 'phone'; kind: string; label: string; value: string; note: string; href: string }[];
+  hours: { days: string; hours: string; open: boolean }[];
+  hours_note: string; response_time: string; company: string; address: string;
+  opening_spec: ApiContact['openingSpec'];
+}
+/** What a store without contact settings shows: the title and the form, as before the module existed. */
+export const NO_CONTACT: ApiContact = { title: 'Kontakt', intro: null, formEnabled: true, channels: [], hours: [], openingSpec: [], hoursNote: null,
+  responseTime: null, company: null, address: null };
+export function toContact(c: ApiContact): TplContact {
+  return {
+    title: c.title || 'Kontakt', intro: c.intro ?? '', form_enabled: c.formEnabled !== false,
+    channels: (c.channels ?? []).filter((ch) => ch.value).map((ch) => ch.type === 'PHONE'
+      ? { type: 'phone' as const, kind: 'Telefon', label: ch.label ?? '', value: ch.value, note: ch.note ?? '', href: 'tel:' + ch.value.replace(/[^\d+]/g, '') }
+      : { type: 'email' as const, kind: 'E-mail', label: ch.label ?? '', value: ch.value, note: ch.note ?? '', href: 'mailto:' + ch.value }),
+    hours: c.hours ?? [], hours_note: c.hoursNote ?? '', response_time: c.responseTime ?? '', company: c.company ?? '', address: c.address ?? '',
+    opening_spec: c.openingSpec ?? [],
+  };
+}
+
 export interface ApiFaq { title: string; intro: string | null; items: { id: string; topic: string; question: string; answer: string }[]; updatedAt: string | null; }
 export interface TplFaqPage {
   title: string; intro: string; count: number;

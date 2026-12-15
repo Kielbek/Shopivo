@@ -6,8 +6,8 @@
 </article>
 {%- elsif entry.slug == 'faq' or entry.title == 'FAQ' or entry.title == 'Najczęstsze pytania' %}
 <div class="district-faq-page">{% render 'district-help' %}</div>
-{%- elsif entry.slug == 'kontakt' %}
-<div class="district-contact-plain">{% render 'contact-form' %}</div>
+{%- elsif contact %}
+{% render 'shop-contact-page', entry: entry, contact: contact %}
 {%- elsif entry.slug == 'o-marce' %}
 <article class="district-about"><div class="district-about-lead"><div><p class="kicker">DISTRICT / O MARCE</p><h1>Ubrania do codziennego rytmu miasta.</h1><p>Streetwear inspirowany skate i workwear. Proste kroje, neutralna paleta i użytkowe detale.</p><a class="pill" href="/produkty">Odkryj kolekcję</a></div><img src="{{ 'about-hero.webp' | asset_url }}" alt="Streetwear w industrialnym wnętrzu"></div><div class="district-about-row"><img src="{{ 'about-flatlay.webp' | asset_url }}" alt="Ubrania i dodatki DISTRICT"><div><h2>Elementy, które pracują razem.</h2><p>Swobodne fasony i spokojna kolorystyka tworzą bazę codziennych zestawów.</p></div></div><div class="district-about-row"><img src="{{ 'about-detail.webp' | asset_url }}" alt="Detale tkanin i przeszyć"><div><h2>Materiał, szew, detal.</h2><p>Charakter kolekcji budują proporcje, faktury i funkcjonalne wykończenia.</p></div></div>{% render 'rich-text', blocks: entry.blocks %}</article>
 {%- else %}

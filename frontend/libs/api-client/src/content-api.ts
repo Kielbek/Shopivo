@@ -9,6 +9,16 @@ export interface FaqSettings { enabled: boolean; title: string | null; intro: st
 export interface FaqItem { id: string; topic: string; question: string; answer: string; visible: boolean; position: number; updatedAt: string; }
 export interface FaqItemInput { topic: string; question: string; answer: string; visible?: boolean; }
 export interface FaqSuggestion { topic: string; question: string; answer: string; }
+export type ContactChannelType = 'EMAIL' | 'PHONE';
+export interface ContactChannel { type: ContactChannelType; label: string | null; value: string; note: string | null; }
+/** One day of the week: 1 = Monday … 7 = Sunday; hours as HH:MM. */
+export interface ContactDay { day: number; open: boolean; from: string | null; to: string | null; }
+export interface ContactSettings {
+  formEnabled: boolean; title: string | null; intro: string | null; channels: ContactChannel[]; hours: ContactDay[];
+  hoursNote: string | null; responseTime: string | null; showAddress: boolean;
+  /** False until the merchant saves the page for the first time (then the e-mail and phone come from the store's settings). */
+  saved?: boolean;
+}
 export interface SeoSettings { googleVerification: string | null; googleHtmlFile: string | null; bingVerification: string | null; }
 
 /** Pages, blog posts and redirects of a store (merchant panel). */
@@ -96,6 +106,14 @@ export class ContentApi {
   }
 
   // ------------------------------------------------------------------------------------------------ SEO
+
+  contactSettings(t: string): Observable<ContactSettings> {
+    return this.http.get<ContactSettings>(`${this.base(t)}/contact-settings`);
+  }
+
+  saveContactSettings(t: string, s: ContactSettings): Observable<ContactSettings> {
+    return this.http.put<ContactSettings>(`${this.base(t)}/contact-settings`, s);
+  }
 
   seoSettings(t: string): Observable<SeoSettings> {
     return this.http.get<SeoSettings>(`${this.base(t)}/seo-settings`);

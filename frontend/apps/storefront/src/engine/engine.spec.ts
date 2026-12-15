@@ -8,7 +8,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -497,6 +497,44 @@ describe('FAQ module (/faq)', () => {
     const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header } };
     expect(await r.renderPage({ ...base, store: { ...store, faq: true } })).toContain('POMOC FAQ');
     expect(await r.renderPage({ ...base, store })).not.toContain('POMOC FAQ');
+  });
+});
+
+describe('contact page (/kontakt)', () => {
+  const api: ApiContact = {
+    title: 'Napisz <do nas>', intro: 'Pomagamy w dni robocze.', formEnabled: true, hoursNote: 'W święta nieczynne.', responseTime: 'Odpowiadamy w 24 h',
+    channels: [
+      { type: 'EMAIL', label: 'Obsługa klienta', value: 'pomoc@sklep.pl', note: null },
+      { type: 'EMAIL', label: 'Zwroty', value: 'zwroty@sklep.pl', note: 'tylko zwroty' },
+      { type: 'PHONE', label: 'Infolinia', value: '+48 600 100 200', note: null },
+    ],
+    hours: [{ days: 'Pon–Pt', hours: '9:00–17:00', open: true }, { days: 'Sob–Nd', hours: 'nieczynne', open: false }],
+    openingSpec: [{ days: ['Monday'], opens: '09:00', closes: '17:00' }], company: 'Sklep Sp. z o.o.', address: 'ul. Testowa 1, 00-001 Warszawa',
+  };
+  it('shows every e-mail and phone, the hours and the address in every template; the form only when it is on', async () => {
+    const contact = toContact(api);
+    expect(contact.channels[2].href).toBe('tel:+48600100200');
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const base = { pkg: p, api: fakeApi([]), store, pageType: 'page' as const, cart: toCart(null), head: '', footer: '' };
+      const entry = { kind: 'page', title: contact.title, slug: 'kontakt', blocks: parseRichText('Dodatkowa informacja z treści strony.') };
+      const html = await r.renderPage({ ...base, page: { contact, entry } });
+      expect(html, p.code).toContain('Napisz &lt;do nas&gt;');
+      expect(html, p.code).toContain('href="mailto:zwroty@sklep.pl"');
+      expect(html, p.code).toContain('tylko zwroty');
+      expect(html, p.code).toContain('href="tel:+48600100200"');
+      expect(html, p.code).toContain('9:00–17:00');
+      expect(html, p.code).toContain('ul. Testowa 1, 00-001 Warszawa');
+      expect(html, p.code).toContain('Dodatkowa informacja z treści strony.');
+      expect(html, p.code).toContain('data-shop-form="contact"');
+      const off = await r.renderPage({ ...base, page: { contact: { ...contact, form_enabled: false }, entry } });
+      expect(off, p.code).not.toContain('data-shop-form="contact"');
+      expect(off, p.code).toContain('pomoc@sklep.pl');
+    }
+  });
+  it('without settings keeps the old page: the title and the form', () => {
+    const c = toContact(NO_CONTACT);
+    expect([c.title, c.form_enabled, c.channels.length]).toEqual(['Kontakt', true, 0]);
   });
 });
 

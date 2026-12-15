@@ -1,10 +1,12 @@
 {%- if entry.kind == 'post' -%}
 {% render 'page-head', title: entry.title, kicker: 'Blog', crumb: 'Blog', crumb_url: '/blog' %}
 <div id="pageBody" class="ll-article ll-article--post">{% render 'shop-article', entry: entry %}</div>
+{%- elsif contact -%}
+{% render 'page-head', title: contact.title, kicker: shop.name %}
+{% render 'shop-contact-page', entry: entry, contact: contact, hide_title: true %}
 {%- else -%}
 {% render 'page-head', title: entry.title, kicker: shop.name %}
-<div id="pageBody" class="ll-article">{% render 'rich-text', blocks: entry.blocks %}
-{%- if entry.slug == 'kontakt' %}{% render 'contact-form' %}{% endif %}</div>
+<div id="pageBody" class="ll-article">{% render 'rich-text', blocks: entry.blocks %}</div>
 {%- endif %}
 
 {% schema %}

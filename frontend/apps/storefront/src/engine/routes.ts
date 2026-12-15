@@ -10,7 +10,7 @@ import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
-  blogCategoryUrl, blogTagUrl, lineImage, toFaq, toFaqPage, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
+  blogCategoryUrl, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
 import { loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -450,18 +450,32 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       case 'page': {
         // The templates' own FAQ links (/strona/faq) lead to the FAQ module when it is on
         if (!route.post && route.slug === 'faq' && store.faq) return { type: 'page', status: 302, title: '', data: {}, redirect: '/faq' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '') };
+        // One address for the contact page
+        if (!route.post && route.slug === 'kontakt' && t.path !== '/kontakt') return { type: 'page', status: 302, title: '', data: {}, redirect: '/kontakt' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '') };
         if (route.post && store.blogEnabled === false) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
+        // The contact page: the settings from the panel (Strony i blog → Kontakt); a CMS page "kontakt" adds its text below them
+        const contactData = !route.post && route.slug === 'kontakt' ? api.optional<ApiContact>('/contact', NO_CONTACT) : null;
         let entry: ApiEntry;
         try {
           entry = await api.get<ApiEntry>(`/${route.post ? 'posts' : 'pages'}/${encodeURIComponent(route.slug!)}`);
         } catch (e) {
           if (e instanceof ApiError && e.status === 404) {
-            if (!route.post && route.slug === 'kontakt') {
-              return { type: 'page', status: 200, title: 'Kontakt', data: { entry: { kind: 'page', title: 'Kontakt', slug: 'kontakt', blocks: [], faq: toFaq([]) } } };
+            if (contactData) {
+              const contact = toContact(await contactData);
+              return { type: 'page', status: 200, title: contact.title, data: { contact, entry: { kind: 'page', title: contact.title, slug: 'kontakt', blocks: [], faq: toFaq([]) } } };
             }
             return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
           }
           throw e;
+        }
+        if (contactData) {
+          const contact = toContact(await contactData);
+          return {
+            type: 'page', status: 200, title: contact.title, data: {
+              contact, entry: { kind: 'page', title: contact.title, slug: 'kontakt', excerpt: entry.excerpt, blocks: parseRichText(entry.body), faq: toFaq([]),
+                seo_description: entry.seoDescription },
+            },
+          };
         }
         if (entry.kind !== 'POST') {
           return {
@@ -695,6 +709,25 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
               publisher: { '@type': 'Organization', name: ctx.store.name }, mainEntityOfPage: `${origin}${req.path}`,
             }).replace(/</g, '\\u003c')}</script>`;
           }
+        }
+        if (page.type === 'page' && page.status === 200 && page.data['contact']) {
+          const c = page.data['contact'] as TplContact;
+          const origin = `${req.protocol}://${req.hostname}`;
+          const e = page.data['entry'] as { seo_description?: string | null; excerpt?: string | null };
+          const desc = c.intro || `Kontakt ze sklepem ${ctx.store.name}: ${c.channels.map((ch) => ch.value).join(', ')}.`;
+          if (!e.seo_description && !e.excerpt) ld += `\n<meta name="description" content="${escapeHtml(desc.slice(0, 300))}">`;
+          ld += `\n<script type="application/ld+json">${JSON.stringify({
+            '@context': 'https://schema.org', '@type': 'ContactPage', name: c.title, url: `${origin}${req.path}`,
+            mainEntity: {
+              '@type': 'Organization', name: c.company || ctx.store.name, url: origin,
+              address: c.address || undefined,
+              contactPoint: c.channels.map((ch) => ({
+                '@type': 'ContactPoint', contactType: ch.label || 'customer service', ...(ch.type === 'email' ? { email: ch.value } : { telephone: ch.value }),
+                availableLanguage: 'pl',
+                hoursAvailable: c.opening_spec.length ? c.opening_spec.map((o) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: o.days, opens: o.opens, closes: o.closes })) : undefined,
+              })),
+            },
+          }).replace(/</g, '\\u003c')}</script>`;
         }
         if (page.type === 'faq' && page.status === 200) {
           const f = page.data['faq'] as TplFaqPage;
