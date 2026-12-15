@@ -25,7 +25,7 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 ## Ikony w pustych stanach i nowe strony 404 (2026-12-15)
 
 - Bawiloo, Nordivo i DISTRICT: `snippets/empty.liquid` dostał ikonę (koszyk, serce, paczka, lupa, zwrot, gwiazdka, strona) i opcjonalne `title`/`note`, każdy w stylu szablonu: Bawiloo złoty krąg i Fredoka, Nordivo cienka ikona w kwadracie z linkiem „↗”, DISTRICT czarny kwadrat i wersaliki. Ikony podane w koszyku, ulubionych, braku wyników i zamówieniach w koncie. Lullora: zamówienia w koncie z ikoną dostawy zamiast koszyka.
-- Strona 404 od nowa w Bawiloo (4🔍4 w złotym kole), Nordivo (duże redakcyjne 404 z akcentem, kreskowa wyszukiwarka) i Lullora (404 z sercem w miętowym panelu): tytuł i tekst z ustawień sekcji, wyszukiwarka do `/szukaj`, linki do produktów i strony głównej. AutoMoto i DISTRICT: wyszukiwarka 404 w jednym wierszu zamiast nieostylowanego pola.
+- Strona 404 od nowa w Bawiloo (4🔍4 w złotym kole), Nordivo (duże redakcyjne 404 z akcentem, kreskowa wyszukiwarka) i Lullora (404 z sercem w miętowym panelu): tytuł i tekst z ustawień sekcji, wyszukiwarka do `/szukaj`, linki do produktów i strony głównej. AutoMoto i DISTRICT: 404 bez zdjęcia produktu (jeden panel: 404, tytuł, tekst, wyszukiwarka w jednym wierszu, przyciski). Żaden szablon nie pokazuje produktów na stronie 404.
 - DISTRICT: pasek kategorii nad katalogiem na telefonie nie ściska już linków na siebie (przewija się w poziomie).
 - Testy: storefront 94/94, `template:check` bez braków. Zrzuty 6 szablonów × koszyk, ulubione, brak wyników, 404 × 1440/390: bez przewijania w poziomie i błędów JS, 404 zwraca status 404.
 

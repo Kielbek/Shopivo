@@ -607,7 +607,9 @@ body:not(.district-view-auth){padding-bottom:0!important}
 @media (prefers-reduced-motion:reduce){.am-dr__panel,.am-dr__scrim,.am-dr__ship b{transition:none}}
 
 /* Puste stany i strona 404 (etap ikon) */
-/* Strona 404: wyszukiwarka w jednym wierszu (pole + przycisk), jak w nagłówku */
-.studio-404-search{display:flex;gap:8px;max-width:560px;margin:32px auto 8px}
+/* Strona 404: jeden panel bez zdjęcia, wyszukiwarka w jednym wierszu (pole + przycisk) */
+.studio-error--solo{grid-template-columns:minmax(0,1fr)!important}
+.studio-error--solo>div{width:100%;max-width:760px;box-sizing:border-box}
+.studio-404-search{display:flex;gap:8px;max-width:560px;margin:28px 0 0}
 .studio-404-search .field{flex:1;min-width:0}
 .studio-404-search .pill{justify-self:auto;flex:none}
