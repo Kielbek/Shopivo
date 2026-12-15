@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strona /kontakt w sklepie: prostszy, typograficzny wygląd (2026-12-15)
+
+- Zamiast kart z ikonami w kółkach, etykiet wielkimi literami i szarej karty godzin: grupy „E-mail i telefon” / „Godziny obsługi klienta” / „Dane firmy” oddzielone cienką linią, adresy i numery większym krojem nagłówków szablonu (podkreślenie po najechaniu), godziny jako zwykła tabela, czas odpowiedzi i uwagi zwykłym tekstem. Nagłówek grupy dopasowuje się do danych (tylko e-mail → „E-mail”).
+- Tytuł formularza w kontakcie ma umiarkowaną wielkość we wszystkich szablonach; na telefonie formularz oddzielony linią od danych.
+- Zrzuty 6 szablonów (1440 i 390 px) bez poziomego przewijania; testy silnika 78/78.
+
 ## Menu sklepu i Przekierowania: podgląd, ostrzeżenia o martwych linkach, wyszukiwanie (2026-12-15)
 
 - **Menu sklepu** przebudowane: przy menu domyślnym widać, które kategorie są teraz w nagłówku, i przycisk „Edytuj to menu” (kopiuje je do listy). Pozycje mają ikonę i rodzaj (kategoria, strona, strona wbudowana…), przeciąganie myszą oraz strzałki, licznik „N z 12”. Dodawanie jednym kliknięciem (Wszystkie produkty, Promocje, Kontakt, FAQ, Blog) albo z listy. Zapis aktywny tylko przy zmianach, „Odrzuć zmiany”.

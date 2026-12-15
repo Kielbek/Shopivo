@@ -333,36 +333,37 @@ html.shop-drawer-lock,html.shop-drawer-lock body{overflow:hidden}
   .shop-faq__answer{padding-right:0}
 }
 
-/* Contact page (/kontakt, snippets/shop-contact-page.liquid): the merchant's e-mails, phones and hours next to the template's form */
-.shop-contact-page{--cp-line:var(--shop-line,color-mix(in srgb,var(--shop-ink,#1d1d1b) 13%,transparent));--cp-soft:color-mix(in srgb,var(--shop-accent,#1d1d1b) 6%,var(--shop-bg,#fff));
+/* Contact page (/kontakt, snippets/shop-contact-page.liquid): the merchant's e-mails, phones and hours next to the template's form.
+   Deliberately plain: type, hairlines and the template's own fonts and colours — no cards, no icon badges. */
+.shop-contact-page{--cp-line:var(--shop-line,color-mix(in srgb,var(--shop-ink,#1d1d1b) 14%,transparent));
   box-sizing:border-box;width:100%;max-width:var(--shop-max,1200px);margin:0 auto;padding:clamp(24px,4vw,56px) 0 clamp(40px,6vw,88px);color:var(--shop-ink,#1d1d1b);font-family:var(--shop-font,inherit)}
 .shop-contact-page *{box-sizing:border-box}
-.shop-contact-page__head{display:grid;gap:12px;max-width:760px;margin-bottom:clamp(24px,4vw,44px)}
+.shop-contact-page__head{display:grid;gap:14px;max-width:720px;margin-bottom:clamp(28px,5vw,56px)}
 .shop-contact-page__title :is(h1,h2){margin:0}
-.shop-contact-page__intro{margin:0;max-width:62ch;font-size:17px;line-height:1.6;color:var(--shop-muted,#6b6b66)}
-.shop-contact-page__layout{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,64px);align-items:start}
-.shop-contact-page--no-form .shop-contact-page__layout{grid-template-columns:minmax(0,1fr);max-width:860px}
-.shop-contact-page__info{display:grid;gap:16px;min-width:0}
-.shop-contact-page--no-form .shop-contact-page__channels{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-.shop-contact-page__channels{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.shop-contact-page__card{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--cp-line);border-radius:min(var(--shop-radius,14px),22px);background:var(--shop-bg,#fff)}
-.shop-contact-page__icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:min(var(--shop-radius,12px),999px);background:var(--cp-soft);color:var(--shop-accent,#1d1d1b)}
-.shop-contact-page__card-body{display:grid;gap:2px;min-width:0}
-.shop-contact-page__label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--shop-muted,#6b6b66)}
-.shop-contact-page__value{color:var(--shop-ink,#1d1d1b);font-size:17px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
-.shop-contact-page__value:hover{text-decoration:underline;text-underline-offset:3px}
-.shop-contact-page__note,.shop-contact-page__small{margin:0;font-size:14px;line-height:1.5;color:var(--shop-muted,#6b6b66)}
-.shop-contact-page__box{padding:18px;border-radius:min(var(--shop-radius,14px),22px);background:var(--cp-soft)}
-.shop-contact-page__heading{margin:0 0 10px;font-size:15px;font-weight:800}
-.shop-contact-page__hours{display:grid;gap:4px;margin:0 0 8px}
-.shop-contact-page__hours div{display:flex;justify-content:space-between;gap:16px;font-size:15px}
-.shop-contact-page__hours dt{color:var(--shop-muted,#6b6b66)}
-.shop-contact-page__hours dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
-.shop-contact-page__hours .is-closed dd{font-weight:500;color:var(--shop-muted,#6b6b66)}
-.shop-contact-page__response{display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:600}
-.shop-contact-page__address{font-style:normal;font-size:15px;line-height:1.6}
+.shop-contact-page__intro{margin:0;max-width:56ch;font-size:clamp(16px,1.3vw,18px);line-height:1.6;color:var(--shop-muted,#6b6b66)}
+.shop-contact-page__layout{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(32px,7vw,112px);align-items:start;padding-top:clamp(24px,3vw,36px);border-top:1px solid var(--cp-line)}
+.shop-contact-page--no-form .shop-contact-page__layout{grid-template-columns:minmax(0,1fr);max-width:720px}
+.shop-contact-page__info{min-width:0}
+.shop-contact-page__group{padding:24px 0;border-top:1px solid var(--cp-line)}
+.shop-contact-page__group:first-child{padding-top:0;border-top:0}
+.shop-contact-page__heading{margin:0 0 16px;font-family:var(--shop-font,inherit);font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--shop-ink,#1d1d1b)}
+.shop-contact-page__list{display:grid;gap:18px;margin:0}
+.shop-contact-page__item{display:grid;gap:3px;min-width:0}
+.shop-contact-page__item dt{font-size:14px;color:var(--shop-muted,#6b6b66)}
+.shop-contact-page__item dd{display:grid;gap:3px;margin:0;min-width:0}
+.shop-contact-page__value{width:fit-content;max-width:100%;font-family:var(--shop-heading-font,var(--shop-font,inherit));font-size:clamp(18px,1.6vw,21px);font-weight:500;line-height:1.3;color:var(--shop-ink,#1d1d1b);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;text-decoration-thickness:1px;transition:text-decoration-color .15s;overflow-wrap:anywhere}
+.shop-contact-page__value:hover,.shop-contact-page__value:focus-visible{text-decoration-color:currentColor}
+.shop-contact-page__note,.shop-contact-page__small{margin:0;font-size:14px;line-height:1.55;color:var(--shop-muted,#6b6b66)}
+.shop-contact-page__small+.shop-contact-page__small{margin-top:4px}
+.shop-contact-page__hours{display:grid;margin:0 0 12px;max-width:360px}
+.shop-contact-page__hours div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:15px}
+.shop-contact-page__hours dt{color:var(--shop-ink,#1d1d1b)}
+.shop-contact-page__hours dd{margin:0;font-variant-numeric:tabular-nums;color:var(--shop-ink,#1d1d1b)}
+.shop-contact-page__hours .is-closed :is(dt,dd){color:var(--shop-muted,#6b6b66)}
+.shop-contact-page__address{font-style:normal;font-size:15px;line-height:1.65;color:var(--shop-ink,#1d1d1b)}
 .shop-contact-page__text{min-width:0}
 .shop-contact-page__form{min-width:0}
 .shop-contact-page__form .shop-contact{margin-top:0}
-@media (max-width:860px){.shop-contact-page__layout{grid-template-columns:minmax(0,1fr)}}
+.shop-contact-page__form :is(.shop-contact__title,.vm-form-title){margin-top:0;font-size:clamp(20px,1.8vw,24px);line-height:1.25}
+@media (max-width:860px){.shop-contact-page__layout{grid-template-columns:minmax(0,1fr)}.shop-contact-page__form{padding-top:28px;border-top:1px solid var(--cp-line)}}
 .shop-contact-page--bare{padding-top:0}
