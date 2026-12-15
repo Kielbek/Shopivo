@@ -33,10 +33,12 @@ export interface ContractPart {
   states: string[];
   /** What a part looks like when it is missing, for the report. */
   note?: string;
+  /** Attributes / ids the template's own file must contain for the runtime to work with it (missing ones: „częściowo”). */
+  markup?: string[];
 }
 
 /** The stage the platform is at: parts with `requiredFrom` up to this one are required now. */
-export const CONTRACT_STAGE = 1;
+export const CONTRACT_STAGE = 2;
 
 const snippet = (n: string) => `snippets/${n}.liquid`;
 const section = (n: string) => `sections/${n}.liquid`;
@@ -70,12 +72,12 @@ export const CONTRACT: ContractPart[] = [
     note: 'komunikaty (np. „Dodano do koszyka”) nie pojawią się' },
 
   // ------------------------------------------------------------------ parts that still use the engine's or the shared look
-  { id: 'cart-drawer', name: 'Panel koszyka i ulubionych', layer: 'A', files: [section('cart-drawer')], legacy: [snippet('shop-drawer')],
-    fallback: 'engine', requiredFrom: 2,
-    data: ['kind (cart | favorites)', 'cart (lines, total, discount, checkout_ready)', 'favorites'],
-    actions: ['data-shop-drawer', 'data-shop-drawer-close', 'data-shop-cart-set', 'data-shop-fav', 'Shop.drawer.open/close', 'shop:drawer:open', 'shop:drawer:close'],
-    states: ['otwarty', 'ładowanie', 'pusty koszyk', 'z produktami', 'produkt niedostępny', 'telefon'],
-    note: 'obudowę panelu (wysuwany pasek z prawej) rysuje silnik' },
+  { id: 'cart-drawer', name: 'Panel koszyka i ulubionych', layer: 'A', files: [section('cart-drawer')], fallback: 'shared', requiredFrom: 2,
+    data: ['kind (cart | favorites)', 'cart (lines, item_count, subtotal, total, discount, checkout_ready)', 'favorites (karty produktów)', 'shop.free_shipping_from'],
+    actions: ['data-shop-drawer-root', 'data-shop-drawer', 'data-shop-drawer-close', 'data-shop-cart-set', 'data-shop-fav', 'data-shop-add', 'Shop.drawer.open/close', 'shop:drawer:open', 'shop:drawer:close'],
+    states: ['zamknięty', 'otwarty (html.shop-drawer-open)', 'odświeżanie (data-busy na korzeniu)', 'pusty koszyk', 'puste ulubione', 'z produktami', 'produkt niedostępny', 'próg darmowej dostawy', 'telefon'],
+    markup: ['data-shop-drawer-root', 'data-shop-drawer ', 'data-shop-drawer-close', 'id="shop-drawer-title"'],
+    note: 'cały panel, z tłem i animacją, rysuje sekcja; silnik wstawia ją do strony, otwiera, zamyka i odświeża' },
   { id: 'faq', name: 'FAQ', layer: 'A', files: [section('main-faq')], fallback: 'shared', requiredFrom: 3,
     data: ['faq (title, intro, groups[topic, items])'], actions: ['data-shop-faq-search', 'data-shop-faq-topic', 'data-shop-faq-expand', 'data-shop-faq-reset'],
     states: ['lista', 'wyszukiwanie', 'brak wyników', 'telefon'] },
@@ -113,21 +115,27 @@ export const CONTRACT: ContractPart[] = [
 ];
 
 export type PartStatus = 'own' | 'partial' | 'shared' | 'engine' | 'missing';
-export interface PartResult { part: ContractPart; status: PartStatus; file: string | null; required: boolean; ok: boolean; }
+export interface PartResult { part: ContractPart; status: PartStatus; file: string | null; required: boolean; ok: boolean; lacks?: string[] }
 export interface ContractReport { code: string; name: string; results: PartResult[]; missing: PartResult[]; }
+
+/** The template's own source of a contract file (`sections/x.liquid`, `snippets/x.liquid`, the layout), or undefined. */
+function ownSource(pkg: TemplatePackage, path: string): string | undefined {
+  if (path === 'layout/theme.liquid') return pkg.layout;
+  if (path.startsWith('snippets/')) {
+    const name = path.slice('snippets/'.length, -'.liquid'.length);
+    return pkg.own.snippets.has(name) ? pkg.snippets[name] : undefined;
+  }
+  if (path.startsWith('sections/')) {
+    const name = path.slice('sections/'.length, -'.liquid'.length);
+    return pkg.own.sections.has(name) ? pkg.sections.get(name)?.source : undefined;
+  }
+  return undefined;
+}
 
 /** Whether the template itself ships `file` (`dir/file` or `dir/file#marker`: the file must also contain the marker). */
 function ships(pkg: TemplatePackage, file: string): boolean {
   const [path, marker] = file.split('#');
-  let source: string | undefined;
-  if (path === 'layout/theme.liquid') source = pkg.layout;
-  else if (path.startsWith('snippets/')) {
-    const name = path.slice('snippets/'.length, -'.liquid'.length);
-    source = pkg.own.snippets.has(name) ? pkg.snippets[name] : undefined;
-  } else if (path.startsWith('sections/')) {
-    const name = path.slice('sections/'.length, -'.liquid'.length);
-    source = pkg.own.sections.has(name) ? pkg.sections.get(name)?.source : undefined;
-  }
+  const source = ownSource(pkg, path);
   if (source === undefined) return false;
   return !marker || source.includes(marker);
 }
@@ -136,8 +144,10 @@ export function checkPart(pkg: TemplatePackage, part: ContractPart, stage = CONT
   const required = part.requiredFrom <= stage;
   const own = part.files.find((f) => ships(pkg, f)) ?? null;
   const legacy = own ? null : (part.legacy ?? []).find((f) => ships(pkg, f)) ?? null;
-  const status: PartStatus = own ? 'own' : legacy ? 'partial' : part.fallback === 'none' ? 'missing' : part.fallback;
-  return { part, status, file: own ?? legacy, required, ok: status === 'own' || !required };
+  // its own file, but without what the runtime looks for: counted as „częściowo”
+  const lacks = own ? (part.markup ?? []).filter((m) => !ownSource(pkg, own.split('#')[0])!.includes(m)) : [];
+  const status: PartStatus = own ? (lacks.length ? 'partial' : 'own') : legacy ? 'partial' : part.fallback === 'none' ? 'missing' : part.fallback;
+  return { part, status, file: own ?? legacy, required, ok: status === 'own' || !required, ...(lacks.length ? { lacks } : {}) };
 }
 
 export function checkContract(pkg: TemplatePackage, stage = CONTRACT_STAGE): ContractReport {
@@ -146,7 +156,7 @@ export function checkContract(pkg: TemplatePackage, stage = CONTRACT_STAGE): Con
 }
 
 const LABEL: Record<PartStatus, string> = {
-  own: 'własny', partial: 'częściowo (resztę rysuje silnik)', shared: 'wygląd wspólny (_shared)', engine: 'rysuje silnik', missing: 'BRAK',
+  own: 'własny', partial: 'częściowo', shared: 'wygląd wspólny (_shared)', engine: 'rysuje silnik', missing: 'BRAK',
 };
 
 /** The report as Markdown: one table per template, then what each still needs (stage of the plan in brackets). */
@@ -159,7 +169,7 @@ export function formatReport(reports: ContractReport[], stage = CONTRACT_STAGE):
     for (const x of r.results) {
       const when = x.part.requiredFrom >= 99 ? 'platforma' : String(x.part.requiredFrom);
       const label = x.part.layer !== 'A' && x.status === 'own' ? 'w szablonie (przejdzie do platformy)' : LABEL[x.status];
-      const state = label + (x.file && x.status !== 'own' ? ` — \`${x.file}\`` : '') + (!x.ok ? ' ⚠' : '');
+      const state = label + (x.file && x.status !== 'own' ? ` — \`${x.file}\`` : '') + (x.lacks ? ` (brak: ${x.lacks.map((m) => `\`${m.trim()}\``).join(', ')})` : '') + (!x.ok ? ' ⚠' : '');
       out.push(`| ${x.part.name} | ${x.part.layer} | ${state} | ${when} |`);
     }
     out.push('');
@@ -211,7 +221,8 @@ export function formatContract(): string {
       const when = p.requiredFrom >= 99 ? 'przechodzi do platformy' : `wymagany od etapu ${p.requiredFrom}`;
       out.push(`#### ${p.name} (\`${p.id}\`) — ${when}`, '');
       if (p.files.length) out.push(`- Plik: ${p.files.map((f) => `\`${f}\``).join(' albo ')}${p.legacy?.length ? ` (dotychczas: ${p.legacy.map((f) => `\`${f}\``).join(', ')})` : ''}`);
-      out.push(`- Bez pliku w szablonie: ${p.fallback === 'shared' ? 'wygląd wspólny z `templates/_shared`' : p.fallback === 'engine' ? 'rysuje silnik' : 'błąd — element jest obowiązkowy'}${p.note ? ` (${p.note})` : ''}`);
+      out.push(`- Bez pliku w szablonie: ${p.fallback === 'shared' ? 'wygląd wspólny z `templates/_shared`' : p.fallback === 'engine' ? 'rysuje silnik' : 'błąd — element jest obowiązkowy'}${p.note && !p.markup ? ` (${p.note})` : ''}`);
+      if (p.markup?.length) out.push(`- Wymagane w pliku: ${p.markup.map((m) => `\`${m.trim()}\``).join(', ')}${p.note ? ` — ${p.note}` : ''}`);
       if (p.data.length) out.push(`- Dane: ${p.data.map((d) => `\`${d}\``).join(', ')}`);
       if (p.actions.length) out.push(`- Akcje: ${p.actions.map((a) => `\`${a}\``).join(', ')}`);
       if (p.states.length) out.push(`- Stany do zaprojektowania: ${p.states.join(', ')}`);

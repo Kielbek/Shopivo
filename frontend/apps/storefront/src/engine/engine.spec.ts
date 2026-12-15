@@ -1092,3 +1092,30 @@ describe('template preview and the store\'s own address', () => {
     expect(next.apiCalls.some((p) => p.startsWith('/demo/'))).toBe(true);
   });
 });
+
+describe('cart and favourites panel (cart-drawer)', () => {
+  const cart = toCart({ currency: 'PLN', itemCount: 3, subtotalMinor: 15800, checkoutReady: false, discount: null, lines: [
+    { variantId: 'v1', productId: 'p1', name: 'Kubek', variantTitle: 'Niebieski', quantity: 2, unitPriceMinor: 4900, lineTotalMinor: 9800, available: true,
+      productSlug: 'kubek', imageUrl: null, imageColor: '#d9e4ef' },
+    { variantId: 'v2', productId: 'p2', name: 'Talerz', variantTitle: null, quantity: 1, unitPriceMinor: 6000, lineTotalMinor: 6000, available: false,
+      productSlug: 'talerz', imageUrl: null, imageColor: null }] } as never);
+
+  it('every template draws the whole panel with lines, quantities, the free-shipping progress and the blocked checkout', async () => {
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const ctx = { pkg: p, api: fakeApi([]), store: { ...store, freeShippingFromMinor: 20000 }, pageType: 'cart' as const, page: {}, cart, head: '', footer: '' };
+      const html = await r.renderDrawer(ctx, 'cart');
+      expect(html, p.code).toMatch(/^\s*<div[^>]+data-shop-drawer-root/);
+      expect(html, p.code).toContain('id="shop-drawer-title"');
+      expect(html, p.code).toContain('data-shop-cart-set="v1" data-quantity="3"');
+      expect(html, p.code).toContain('data-shop-cart-set="v2" data-quantity="0"');
+      expect(html, p.code).toContain('Niedostępny w tej ilości');
+      expect(html, p.code).toMatch(/42(,00)?\s*zł/); // 200 − 158 still missing to free delivery
+      expect(html, p.code).not.toContain('href="/zamowienie"'); // an unavailable line blocks the checkout
+      const empty = await r.renderDrawer({ ...ctx, cart: toCart(null) }, 'cart');
+      expect(empty, p.code).toContain('Twój koszyk jest pusty');
+      expect(empty, p.code).not.toMatch(/darmowej dostawy/i);
+      if (process.env['DRAWER_DUMP']) (await import('node:fs')).writeFileSync(`${process.env['DRAWER_DUMP']}/${p.code}.html`, html);
+    }
+  });
+});

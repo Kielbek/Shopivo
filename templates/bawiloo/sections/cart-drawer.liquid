@@ -1,0 +1,43 @@
+{%- comment -%}
+  Bawiloo: a cream panel with a gold header band, white rounded cards, round gold quantity buttons, Fredoka.
+  Contract part „cart-drawer” (docs/TEMPLATE_CONTRACT.md): rendered by the engine at /_shop/drawer, placed and opened by the
+  runtime. Data: kind ('cart' | 'favorites'), cart, favorites, shop.free_shipping_from. Styles: styles.css, „Panel koszyka”.
+{%- endcomment -%}
+{%- if kind == 'cart' -%}{%- assign count = cart.item_count -%}{%- else -%}{%- assign count = favorites.size -%}{%- endif -%}
+{%- assign mod10 = count | modulo: 10 -%}{%- assign mod100 = count | modulo: 100 -%}
+{%- if count == 1 -%}{%- assign noun = 'produkt' -%}{%- elsif mod10 >= 2 and mod10 <= 4 and mod100 < 12 -%}{%- assign noun = 'produkty' -%}{%- elsif mod10 >= 2 and mod10 <= 4 and mod100 > 14 -%}{%- assign noun = 'produkty' -%}{%- else -%}{%- assign noun = 'produktów' -%}{%- endif -%}
+{%- assign ship_from = shop.free_shipping_from -%}{%- assign ship = false -%}
+{%- if kind == 'cart' and count > 0 and ship_from and ship_from > 0 -%}{%- assign ship = true -%}{%- assign ship_missing = ship_from | minus: cart.subtotal -%}{%- assign ship_pct = cart.subtotal | times: 100 | divided_by: ship_from | at_most: 100 -%}{%- endif -%}
+<div class="bw-dr" data-shop-drawer-root data-kind="{{ kind }}">
+<div class="bw-dr__scrim" data-shop-drawer-close></div>
+<aside class="bw-dr__panel" data-shop-drawer role="dialog" aria-modal="true" aria-labelledby="shop-drawer-title" tabindex="-1">
+<header class="bw-dr__head"><div class="bw-dr__title"><h2 id="shop-drawer-title">{% if kind == 'cart' %}Koszyk{% else %}Ulubione{% endif %}</h2>{% if count > 0 %}<span>{{ count }}</span>{% endif %}</div><button type="button" class="bw-dr__close" data-shop-drawer-close aria-label="{% if kind == 'cart' %}Zamknij koszyk{% else %}Zamknij ulubione{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+{%- if ship -%}
+<div class="bw-dr__ship"><p>{% if ship_missing > 0 %}Do darmowej dostawy brakuje <strong>{{ ship_missing | money: cart.currency | remove: ',00' }}</strong>{% else %}<strong>Masz darmową dostawę</strong>{% endif %}</p><i aria-hidden="true"><b style="width:{{ ship_pct }}%"></b></i><small>Dotyczy wybranych metod dostawy.</small></div>
+{%- endif -%}
+{%- if count == 0 -%}
+<div class="bw-dr__empty">{% if kind == 'cart' %}<p>Twój koszyk jest pusty. Dodaj coś, co Ci się spodobało — zostanie tu do zamówienia.</p>{% else %}<p>Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby zapisać go na później.</p>{% endif %}<a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
+{%- elsif kind == 'cart' -%}
+<ul class="bw-dr__list">
+{%- for line in cart.lines -%}
+<li class="bw-dr__item"><a class="bw-dr__thumb" href="{{ line.url }}" tabindex="-1"{% if line.color %} style="background:{{ line.color }}"{% endif %}>{% if line.image %}<img src="{{ line.image | image_url: 'w400' }}" alt="" loading="lazy">{% endif %}</a><div class="bw-dr__info"><a class="bw-dr__name" href="{{ line.url }}">{{ line.name }}</a>{% if line.variant_title != blank and line.variant_title != line.name %}<span class="bw-dr__meta">{{ line.variant_title }}</span>{% endif %}{% unless line.available %}<span class="bw-dr__problem">Niedostępny w tej ilości</span>{% endunless %}<div class="bw-dr__ctrl"><span class="bw-dr__qty"><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | minus: 1 }}" aria-label="Zmniejsz ilość: {{ line.name }}">−</button><span aria-label="Ilość">{{ line.quantity }}</span><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | plus: 1 }}" aria-label="Zwiększ ilość: {{ line.name }}">+</button></span><button type="button" class="bw-dr__remove" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0" aria-label="Usuń z koszyka: {{ line.name }}">Usuń</button></div></div><strong class="bw-dr__price">{{ line.line_total | money: cart.currency }}</strong></li>
+{%- endfor -%}
+</ul>
+<div class="bw-dr__foot">{%- if cart.discount and cart.discount.active -%}<p class="bw-dr__row"><span>Rabat ({{ cart.discount.name }})</span><span>−{{ cart.discount.amount | money: cart.currency }}</span></p>{%- endif -%}<p class="bw-dr__row bw-dr__total"><span>Razem</span><strong>{{ cart.total | money: cart.currency }}</strong></p><p class="bw-dr__note">Dostawę i płatność wybierzesz w następnym kroku.</p>{% if cart.checkout_ready %}<a class="{% render 'shop-button-class' %} bw-dr__cta" href="/zamowienie">Przejdź do zamówienia</a>{% else %}<p class="bw-dr__problem">Zmień ilość produktów oznaczonych jako niedostępne, aby przejść dalej.</p>{% endif %}<a class="bw-dr__link" href="/koszyk">Zobacz cały koszyk</a></div>
+{%- else -%}
+<ul class="bw-dr__list">
+{%- for product in favorites -%}
+<li class="bw-dr__item"><a class="bw-dr__thumb" href="{{ product.url }}" tabindex="-1"{% if product.color %} style="background:{{ product.color }}"{% endif %}>{% if product.image %}<img src="{{ product.image | image_url: 'w400' }}" alt="" loading="lazy">{% endif %}</a><div class="bw-dr__info"><a class="bw-dr__name" href="{{ product.url }}">{{ product.name }}</a>{% unless product.available %}<span class="bw-dr__meta">{% if product.sold_out %}Wyprzedane{% else %}Niedostępny{% endif %}</span>{% endunless %}<div class="bw-dr__ctrl">{% if product.available %}<button type="button" class="bw-dr__add" data-shop-add data-product="{{ product.slug }}">Do koszyka</button>{% endif %}<button type="button" class="bw-dr__remove" data-shop-fav="{{ product.id }}" aria-pressed="true" aria-label="Usuń z ulubionych: {{ product.name }}">Usuń</button></div></div><strong class="bw-dr__price">{% if product.has_range %}od {% endif %}{{ product.price | money: product.currency }}{% if product.compare_at %} <s>{{ product.compare_at | money: product.currency }}</s>{% endif %}</strong></li>
+{%- endfor -%}
+</ul>
+<div class="bw-dr__foot"><a class="{% render 'shop-button-class' %} bw-dr__cta" href="/ulubione">Zobacz wszystkie ulubione</a></div>
+{%- endif -%}
+</aside>
+</div>
+
+{% schema %}
+{
+  "name": "Panel koszyka i ulubionych",
+  "settings": []
+}
+{% endschema %}

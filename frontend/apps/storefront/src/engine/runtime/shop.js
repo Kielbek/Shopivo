@@ -163,7 +163,10 @@
 
   function setCounts(cartCount, cart) {
     if (cart && typeof cart.subtotalMinor === 'number') syncFreeShipping(cart.subtotalMinor);
-    if (cart) emit('cart:updated', { cart, count: cartCount });
+    if (cart) {
+      emit('cart:updated', { cart, count: cartCount });
+      void drawerChanged('cart');
+    }
     if (typeof cartCount === 'number') {
       document.querySelectorAll('[data-shop-cart-count]').forEach((el) => { el.textContent = String(cartCount); el.dataset.count = String(cartCount); });
       document.querySelectorAll('[data-shop-cart-label]').forEach((el) => {
@@ -249,7 +252,7 @@
     syncFavButtons();
     setCounts();
     toast(was ? 'Usunięto z ulubionych' : 'Dodano do ulubionych');
-    if (button.closest('[data-shop-drawer]')) void loadDrawer('favorites');
+    void drawerChanged('favorites');
     const favPage = document.querySelector('[data-shop-favorites]');
     if (was && favPage) {
       const section = sectionOf(favPage);
@@ -267,8 +270,7 @@
       const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variant), { quantity }, token);
       setCounts(cart.itemCount, cart);
       if (button.closest('[data-shop-drawer]')) {
-        await loadDrawer('cart');
-        // the cart page under the panel shows the same lines
+        // setCounts re-renders the panel; the cart page under it shows the same lines
         const page = document.querySelector('[data-shop-section] [data-shop-cart-set]');
         const section = page && sectionOf(page);
         if (section) refreshSections([section]).catch(() => {});
@@ -307,102 +309,170 @@
   // ------------------------------------------------------------------------------------------- side panel
 
   /*
-   * Cart and favourites in a panel sliding in from the right (mini-cart). The engine renders its content with the
-   * template's `shop-drawer` snippet (/_shop/drawer); the header's links to /koszyk and /ulubione open it. Off when the
-   * merchant chose „Osobna strona” in the header (config.drawers) and on the cart / favourites pages themselves.
+   * Cart and favourites in a panel (mini-cart). The template draws all of it: its `cart-drawer` section, rendered by the
+   * engine at /_shop/drawer (docs/TEMPLATE_CONTRACT.md). The runtime only puts that HTML in the page, opens and closes
+   * it and refreshes it after a change. The section's markup:
+   *   [data-shop-drawer-root]        the whole thing, appended to <body>; hidden + inert while closed
+   *     [data-shop-drawer-close]     backdrop / close buttons (any number)
+   *     [data-shop-drawer]           the dialog itself (role="dialog", aria-labelledby="shop-drawer-title")
+   * Open state: html.shop-drawer-open (the template's CSS animates from it), html.shop-drawer-lock stops page scroll.
+   * Off when the merchant chose „Osobna strona” in the header (config.drawers) and on the cart / favourites pages.
    */
   const DRAWER_PATHS = { '/koszyk': 'cart', '/ulubione': 'favorites' };
-  let drawer = null;
+  let drawerRoot = null;
   let drawerKind = null;
   let drawerReturn = null;
   let drawerSeq = 0;
+  const drawerPrefetch = {};
 
   function drawersOn(kind) {
     return !!config.drawers && location.pathname !== (kind === 'cart' ? '/koszyk' : '/ulubione');
   }
 
-  function drawerShell() {
-    if (drawer) return drawer;
-    const scrim = document.createElement('div');
-    scrim.className = 'shop-drawer-scrim';
-    scrim.setAttribute('data-shop-drawer-close', '');
-    scrim.hidden = true;
-    const panel = document.createElement('aside');
-    panel.className = 'shop-drawer';
-    panel.setAttribute('data-shop-drawer', '');
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-modal', 'true');
-    panel.setAttribute('aria-labelledby', 'shop-drawer-title');
-    panel.hidden = true;
-    panel.innerHTML = '<div class="shop-drawer__body" data-shop-drawer-body></div>';
-    document.body.append(scrim, panel);
-    panel.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeDrawer();
-      if (e.key !== 'Tab') return;
-      const items = [...panel.querySelectorAll('a[href], button:not([disabled]), input, select, textarea')].filter((el) => el.offsetParent !== null);
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    });
-    drawer = { scrim, panel, body: panel.querySelector('[data-shop-drawer-body]') };
-    return drawer;
+  function fetchDrawer(kind) {
+    return fetch('/_shop/drawer?typ=' + (kind === 'cart' ? 'koszyk' : 'ulubione'), { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+      .then((res) => {
+        if (!res.ok) throw new Error('drawer ' + res.status);
+        return res.text();
+      });
+  }
+
+  /** Warms the panel up when the pointer reaches a cart / favourites link (dropped after any change). */
+  function prefetchDrawer(kind) {
+    if (!drawersOn(kind) || drawerKind || drawerPrefetch[kind]) return;
+    const p = fetchDrawer(kind);
+    drawerPrefetch[kind] = p;
+    p.catch(() => {});
+    setTimeout(() => { if (drawerPrefetch[kind] === p) delete drawerPrefetch[kind]; }, 15000);
+  }
+
+  function dropPrefetch() {
+    delete drawerPrefetch.cart;
+    delete drawerPrefetch.favorites;
+  }
+
+  function focusables(root) {
+    return [...root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
+  }
+
+  /** Puts the section's HTML in the page: the first time as a new element, then in place of the previous content. */
+  function placeDrawer(html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    const fresh = tpl.content.querySelector('[data-shop-drawer-root]');
+    if (!fresh || !fresh.querySelector('[data-shop-drawer]')) throw new Error('cart-drawer: [data-shop-drawer-root] / [data-shop-drawer] missing');
+    if (!drawerRoot) {
+      fresh.hidden = true;
+      fresh.inert = true;
+      document.body.append(fresh);
+      drawerRoot = fresh;
+      drawerRoot.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab') return;
+        const items = focusables(drawerRoot);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+      return;
+    }
+    // Same element (its open state and transitions stay): the new attributes and content; focus kept at the same place
+    const before = focusables(drawerRoot);
+    const at = before.indexOf(document.activeElement);
+    for (const a of [...drawerRoot.attributes]) if (a.name !== 'hidden' && a.name !== 'inert' && !fresh.hasAttribute(a.name)) drawerRoot.removeAttribute(a.name);
+    for (const a of [...fresh.attributes]) if (a.name !== 'hidden' && a.name !== 'inert') drawerRoot.setAttribute(a.name, a.value);
+    drawerRoot.replaceChildren(...fresh.childNodes);
+    if (at >= 0) {
+      const after = focusables(drawerRoot);
+      (after[Math.min(at, after.length - 1)] ?? drawerRoot.querySelector('[data-shop-drawer-close]'))?.focus();
+    }
   }
 
   async function loadDrawer(kind) {
-    const d = drawerShell();
     const seq = ++drawerSeq;
-    d.body.setAttribute('data-busy', '');
+    drawerRoot?.setAttribute('data-busy', '');
+    const pending = drawerPrefetch[kind];
+    delete drawerPrefetch[kind];
     try {
-      const res = await fetch('/_shop/drawer?typ=' + (kind === 'cart' ? 'koszyk' : 'ulubione'), { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
-      if (!res.ok) throw new Error('drawer ' + res.status);
-      const html = await res.text();
-      if (seq !== drawerSeq) return;
-      d.body.innerHTML = html;
-      syncFavButtons(d.body);
-      if (drawerKind === kind && !d.panel.contains(document.activeElement)) d.body.querySelector('[data-shop-drawer-close]')?.focus();
+      const html = await (pending ?? fetchDrawer(kind)).catch(() => fetchDrawer(kind));
+      if (seq !== drawerSeq) return false;
+      placeDrawer(html);
+      syncFavButtons(drawerRoot);
+      return true;
     } catch {
-      if (seq !== drawerSeq) return;
+      if (seq !== drawerSeq) return false;
       // the panel cannot be shown: the page itself
       closeDrawer();
       location.href = kind === 'cart' ? '/koszyk' : '/ulubione';
+      return false;
     } finally {
-      if (seq === drawerSeq) d.body.removeAttribute('data-busy');
+      if (seq === drawerSeq) drawerRoot?.removeAttribute('data-busy');
     }
   }
 
   /** Opens the panel; false when panels are off (the caller then does what it did before). */
   function openDrawer(kind) {
     if (!drawersOn(kind)) return false;
-    const d = drawerShell();
+    const root = document.documentElement;
     if (!drawerKind) drawerReturn = document.activeElement;
-    if (drawerKind !== kind) d.body.innerHTML = '<p class="shop-drawer__loading" role="status">Wczytuję…</p>';
     drawerKind = kind;
-    d.scrim.hidden = false;
-    d.panel.hidden = false;
-    document.documentElement.classList.add('shop-drawer-lock');
-    // next frame: the slide-in transition starts from the closed position
-    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('shop-drawer-open')));
-    void loadDrawer(kind);
-    emit('drawer:open', { kind });
+    root.classList.add('shop-drawer-loading');
+    void loadDrawer(kind).then((ok) => {
+      root.classList.remove('shop-drawer-loading');
+      if (!ok || drawerKind !== kind) return;
+      const wasOpen = !drawerRoot.hidden;
+      drawerRoot.hidden = false;
+      drawerRoot.inert = false;
+      root.classList.add('shop-drawer-lock');
+      // next frame: the template's slide-in starts from its closed position
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('shop-drawer-open')));
+      const panel = drawerRoot.querySelector('[data-shop-drawer]');
+      if (!panel.contains(document.activeElement)) (panel.querySelector('[data-shop-drawer-close]') ?? panel).focus();
+      if (!wasOpen) emit('drawer:open', { kind });
+    });
     return true;
   }
 
   function closeDrawer() {
-    if (!drawer || !drawerKind) return;
+    if (!drawerKind) return;
     const closed = drawerKind;
     drawerKind = null;
     drawerSeq++;
     const root = document.documentElement;
-    root.classList.remove('shop-drawer-open', 'shop-drawer-lock');
-    const { scrim, panel } = drawer;
-    const done = () => { if (!drawerKind) { scrim.hidden = true; panel.hidden = true; } };
+    root.classList.remove('shop-drawer-open', 'shop-drawer-lock', 'shop-drawer-loading');
+    if (!drawerRoot || drawerRoot.hidden) return;
+    const el = drawerRoot;
+    el.inert = true;
+    const done = () => { if (!drawerKind) el.hidden = true; };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
-    else setTimeout(done, 300);
+    else setTimeout(done, 320);
     if (drawerReturn instanceof HTMLElement) drawerReturn.focus();
     drawerReturn = null;
     emit('drawer:close', { kind: closed });
+  }
+
+  /** After a change (here or through window.Shop): the open panel shows it, prefetched copies are dropped. */
+  function drawerChanged(kind) {
+    dropPrefetch();
+    if (drawerKind === kind && drawerRoot && !drawerRoot.hidden) return loadDrawer(kind);
+    return Promise.resolve(false);
+  }
+
+  for (const type of ['pointerover', 'focusin', 'touchstart']) {
+    document.addEventListener(type, (e) => {
+      const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+      if (!link || link.closest('[data-shop-drawer]')) return;
+      let url;
+      try {
+        url = new URL(link.href, location.href);
+      } catch {
+        return;
+      }
+      const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[url.pathname] : undefined;
+      if (kind) prefetchDrawer(kind);
+    }, { passive: true });
   }
 
   document.addEventListener('click', (e) => {

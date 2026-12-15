@@ -1,11 +1,22 @@
 {%- comment -%}
-  Side panel content (mini-cart / favourites), rendered by the engine at /_shop/drawer and shown by the runtime in its
-  sliding panel. Params: kind ('cart' | 'favorites'), cart, favorites (product cards). Buttons use the shop runtime's
-  data-shop-* actions (quantity, remove, favourite), so the panel refreshes itself after each change. A template may
-  ship its own `shop-drawer` snippet with the same params.
+  Cart and favourites panel (mini-cart), the shared default: a template restyles it by shipping its own
+  sections/cart-drawer.liquid (docs/TEMPLATE_CONTRACT.md, „Panel koszyka i ulubionych”). The engine renders it at
+  /_shop/drawer and the runtime puts it in the page; the template draws all of it. Required markup: a root with
+  data-shop-drawer-root, inside it the dialog with data-shop-drawer (heading id="shop-drawer-title") and any number of
+  data-shop-drawer-close elements (backdrop, ×). Open: html.shop-drawer-open. Busy (re-rendering): data-busy on the root.
+  Data: kind ('cart' | 'favorites'), cart, favorites (product cards), shop.free_shipping_from.
 {%- endcomment -%}
+{%- if kind == 'cart' -%}{%- assign count = cart.item_count -%}{%- else -%}{%- assign count = favorites.size -%}{%- endif -%}
+<div class="shop-drawer-root" data-shop-drawer-root data-kind="{{ kind }}">
+<div class="shop-drawer-scrim" data-shop-drawer-close></div>
+<aside class="shop-drawer" data-shop-drawer role="dialog" aria-modal="true" aria-labelledby="shop-drawer-title" tabindex="-1">
+<div class="shop-drawer__head"><h2 class="shop-drawer__title" id="shop-drawer-title">{% if kind == 'cart' %}Koszyk{% else %}Ulubione{% endif %}{% if count > 0 %} <span>({{ count }})</span>{% endif %}</h2><button type="button" class="shop-drawer__close" data-shop-drawer-close aria-label="{% if kind == 'cart' %}Zamknij koszyk{% else %}Zamknij ulubione{% endif %}">×</button></div>
 {%- if kind == 'cart' -%}
-<div class="shop-drawer__head"><h2 class="shop-drawer__title" id="shop-drawer-title">Koszyk{% if cart.item_count > 0 %} <span>({{ cart.item_count }})</span>{% endif %}</h2><button type="button" class="shop-drawer__close" data-shop-drawer-close aria-label="Zamknij koszyk">×</button></div>
+{%- assign from = shop.free_shipping_from -%}
+{%- if from and from > 0 and count > 0 -%}
+{%- assign missing = from | minus: cart.subtotal -%}{%- assign pct = cart.subtotal | times: 100 | divided_by: from -%}{%- if pct > 100 %}{% assign pct = 100 %}{% endif -%}
+<div class="shop-drawer__ship"><p>{% if missing > 0 %}Do darmowej dostawy brakuje <strong>{{ missing | money: cart.currency | remove: ',00' }}</strong>{% else %}Masz darmową dostawę{% endif %} <span>(wybrane metody)</span></p><span class="shop-drawer__ship-track" aria-hidden="true"><span style="width:{{ pct }}%"></span></span></div>
+{%- endif -%}
 {%- if cart.lines.size == 0 -%}
 <div class="shop-drawer__empty"><p>Twój koszyk jest pusty.</p><a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
 {%- else -%}
@@ -14,7 +25,7 @@
 <li class="shop-drawer__item"><a class="shop-drawer__thumb" href="{{ line.url }}"{% if line.color %} style="background:{{ line.color }}"{% endif %}>{% if line.image %}<img src="{{ line.image | image_url: 'w400' }}" alt="{{ line.name }}" loading="lazy">{% endif %}</a>
 <div class="shop-drawer__info"><a class="shop-drawer__name" href="{{ line.url }}">{{ line.name }}</a>{% if line.variant_title != blank and line.variant_title != line.name %}<span class="shop-drawer__meta">{{ line.variant_title }}</span>{% endif %}{% unless line.available %}<span class="shop-drawer__problem">Niedostępny w tej ilości</span>{% endunless %}
 <div class="shop-drawer__row"><div class="shop-drawer__qty"><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | minus: 1 }}" aria-label="Zmniejsz ilość: {{ line.name }}">−</button><span aria-label="Ilość">{{ line.quantity }}</span><button type="button" data-shop-cart-set="{{ line.variant_id }}" data-quantity="{{ line.quantity | plus: 1 }}" aria-label="Zwiększ ilość: {{ line.name }}">+</button></div><strong>{{ line.line_total | money: cart.currency }}</strong></div>
-<button type="button" class="shop-drawer__remove" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0">Usuń</button></div></li>
+<button type="button" class="shop-drawer__remove" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0" aria-label="Usuń z koszyka: {{ line.name }}">Usuń</button></div></li>
 {%- endfor -%}
 </ul>
 <div class="shop-drawer__foot">
@@ -26,7 +37,6 @@
 </div>
 {%- endif -%}
 {%- else -%}
-<div class="shop-drawer__head"><h2 class="shop-drawer__title" id="shop-drawer-title">Ulubione{% if favorites.size > 0 %} <span>({{ favorites.size }})</span>{% endif %}</h2><button type="button" class="shop-drawer__close" data-shop-drawer-close aria-label="Zamknij ulubione">×</button></div>
 {%- if favorites.size == 0 -%}
 <div class="shop-drawer__empty"><p>Nie masz jeszcze ulubionych produktów. Kliknij serduszko przy produkcie, aby go tu zapisać.</p><a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
 {%- else -%}
@@ -35,9 +45,18 @@
 <li class="shop-drawer__item"><a class="shop-drawer__thumb" href="{{ product.url }}"{% if product.color %} style="background:{{ product.color }}"{% endif %}>{% if product.image %}<img src="{{ product.image | image_url: 'w400' }}" alt="{{ product.image.alt }}" loading="lazy">{% endif %}</a>
 <div class="shop-drawer__info"><a class="shop-drawer__name" href="{{ product.url }}">{{ product.name }}</a>
 <div class="shop-drawer__row"><span class="shop-drawer__price">{% if product.has_range %}od {% endif %}{{ product.price | money: product.currency }}{% if product.compare_at %} <s>{{ product.compare_at | money: product.currency }}</s>{% endif %}</span>{% unless product.available %}<span class="shop-drawer__meta">{% if product.sold_out %}Wyprzedane{% else %}Niedostępny{% endif %}</span>{% endunless %}</div>
-<div class="shop-drawer__row"><a class="shop-drawer__link" href="{{ product.url }}">Zobacz produkt</a><button type="button" class="shop-drawer__remove" data-shop-fav="{{ product.id }}" aria-pressed="true">Usuń</button></div></div></li>
+<div class="shop-drawer__row">{% if product.available %}<button type="button" class="shop-drawer__link shop-drawer__add" data-shop-add data-product="{{ product.slug }}">Do koszyka</button>{% else %}<a class="shop-drawer__link" href="{{ product.url }}">Zobacz produkt</a>{% endif %}<button type="button" class="shop-drawer__remove" data-shop-fav="{{ product.id }}" aria-pressed="true" aria-label="Usuń z ulubionych: {{ product.name }}">Usuń</button></div></div></li>
 {%- endfor -%}
 </ul>
 <div class="shop-drawer__foot"><a class="shop-drawer__cta {% render 'shop-button-class' %}" href="/ulubione">Wszystkie ulubione</a></div>
 {%- endif -%}
 {%- endif -%}
+</aside>
+</div>
+
+{% schema %}
+{
+  "name": "Panel koszyka i ulubionych",
+  "settings": []
+}
+{% endschema %}

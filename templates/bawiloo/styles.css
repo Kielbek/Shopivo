@@ -1837,3 +1837,51 @@ address{font-style:normal}
 .bw-ship__track-fill{position:absolute;inset:0 auto 0 0;background:var(--c-pink,#ff8fab);transition:width .4s}
 @media(max-width:860px){.bw-drop__inner,.bw-camp__panel{grid-template-columns:1fr}.bw-drop__media img{max-height:320px}}
 /* ==== end promo sections ==== */
+
+/* Panel koszyka i ulubionych (sections/cart-drawer.liquid): kremowy panel, złoty pas, białe karty, Fredoka */
+.bw-dr[hidden]{display:none!important}
+.bw-dr__scrim{position:fixed;inset:0;z-index:2147482000;background:rgba(56,35,25,.4);opacity:0;transition:opacity .3s ease}
+.bw-dr__panel{position:fixed;z-index:2147482001;top:0;right:0;bottom:0;width:min(440px,100vw);display:flex;flex-direction:column;box-sizing:border-box;background:var(--cream,#fff8ee);color:var(--ink);font-family:'Nunito Sans',Arial,sans-serif;border-radius:32px 0 0 32px;overflow:hidden;box-shadow:-18px 0 50px rgba(56,35,25,.2);transform:translateX(105%);transition:transform .45s cubic-bezier(.3,1.25,.4,1);outline:0;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom,0px)}
+.shop-drawer-open .bw-dr__panel{transform:none}.shop-drawer-open .bw-dr__scrim{opacity:1}
+.bw-dr__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 22px 22px 26px;background:var(--gold,#f8bf73);border-radius:0 0 28px 28px}
+.bw-dr__title{display:flex;align-items:center;gap:10px}
+.bw-dr__title h2{margin:0;font-family:Fredoka,sans-serif;font-size:28px;font-weight:600;line-height:1;color:var(--c-dark,#151513)}
+.bw-dr__title span{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;box-sizing:border-box;border-radius:99px;background:var(--c-dark,#151513);color:#fff;font:600 15px/1 Fredoka,sans-serif}
+.bw-dr__close{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#fff;color:var(--c-dark,#151513);cursor:pointer;transition:transform .2s}
+.bw-dr__close:hover{transform:rotate(90deg) scale(1.05)}
+.bw-dr__ship{display:grid;gap:8px;margin:16px 18px 4px;padding:14px 16px;border-radius:20px;background:#fff;border:2px dashed var(--gold,#f8bf73);font-size:14px}
+.bw-dr__ship p{margin:0}.bw-dr__ship strong{font-family:Fredoka,sans-serif;font-weight:600;color:var(--amber,#92520d)}
+.bw-dr__ship small{font-size:12px;color:var(--muted)}
+.bw-dr__ship i{display:block;height:10px;border-radius:99px;background:var(--line,#eee2d5);overflow:hidden}.bw-dr__ship b{display:block;height:100%;border-radius:inherit;background:var(--amber,#92520d);transition:width .5s cubic-bezier(.3,1.25,.4,1)}
+.bw-dr__list{list-style:none;margin:0;padding:12px 18px;overflow:auto;flex:1;min-height:0;display:grid;align-content:start;gap:12px;transition:opacity .15s}
+.bw-dr[data-busy] .bw-dr__list,.bw-dr[data-busy] .bw-dr__foot{opacity:.5;pointer-events:none}
+.bw-dr__item{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:14px;padding:12px;border:2px solid var(--line,#eee2d5);border-radius:24px;background:#fff}
+.bw-dr__thumb{display:block;width:84px;aspect-ratio:1;border-radius:18px;overflow:hidden;background:var(--cream,#fff8ee)}
+.bw-dr__thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bw-dr__info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bw-dr__name{color:inherit;text-decoration:none;font-family:Fredoka,sans-serif;font-size:18px;font-weight:600;line-height:1.15}
+.bw-dr__name:hover{color:var(--amber,#92520d)}
+.bw-dr__meta{font-size:13px;color:var(--muted)}
+.bw-dr__problem{margin:0;font-size:13px;font-weight:700;color:#b3261e}
+.bw-dr__ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.bw-dr__qty{display:inline-flex;align-items:center;gap:4px}
+.bw-dr__qty button{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--gold,#f8bf73);color:var(--c-dark,#151513);font:600 18px/1 Fredoka,sans-serif;cursor:pointer;transition:transform .15s}
+.bw-dr__qty button:hover{transform:scale(1.1)}
+.bw-dr__qty span{min-width:24px;text-align:center;font:600 16px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.bw-dr__remove,.bw-dr__add{padding:4px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.bw-dr__add{padding:7px 14px;border-radius:99px;background:var(--gold,#f8bf73);color:var(--c-dark,#151513);font-family:Fredoka,sans-serif;font-weight:600}
+.bw-dr__remove:hover{color:var(--ink);text-decoration:underline}
+.bw-dr__price{font-family:Fredoka,sans-serif;font-size:18px;font-weight:600;color:var(--amber,#92520d);white-space:nowrap;text-align:right}
+.bw-dr__price s{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.bw-dr__foot{display:grid;gap:10px;padding:20px 22px 22px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -10px 30px rgba(56,35,25,.07)}
+.bw-dr__row{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:14px}
+.bw-dr__total{font-family:Fredoka,sans-serif;font-size:22px;font-weight:600}
+.bw-dr__note{margin:0;font-size:13px;color:var(--muted)}
+.bw-dr__foot .bw-dr__cta,.bw-dr__foot .bw-dr__cta:hover{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;box-sizing:border-box;border-radius:99px;font-family:Fredoka,sans-serif;font-size:18px;font-weight:600;text-decoration:none}
+.bw-dr__foot .bw-dr__cta{background:var(--c-dark,#151513);color:#fff}.bw-dr__foot .bw-dr__cta:hover{background:var(--amber,#92520d);color:#fff}
+.bw-dr__link{justify-self:center;color:inherit;font-size:14px;font-weight:700;text-underline-offset:3px}
+.bw-dr__empty{display:grid;justify-items:start;gap:18px;padding:26px}
+.bw-dr__empty p{margin:0;font-size:16px;line-height:1.5;color:var(--muted)}
+.bw-dr__panel :focus-visible{outline:3px solid var(--amber,#92520d);outline-offset:2px}
+@media(max-width:560px){.bw-dr__panel{border-radius:0}.bw-dr__head{padding:18px 16px 18px 20px}.bw-dr__title h2{font-size:24px}.bw-dr__list{padding:12px}.bw-dr__ship{margin:12px 12px 2px}.bw-dr__item{grid-template-columns:68px minmax(0,1fr) auto;gap:10px;padding:10px}.bw-dr__thumb{width:68px;border-radius:14px}.bw-dr__name,.bw-dr__price{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.bw-dr__panel,.bw-dr__scrim,.bw-dr__ship b,.bw-dr__close,.bw-dr__qty button{transition:none}}

@@ -1,6 +1,6 @@
-# Raport kontraktu szablonów (etap 1)
+# Raport kontraktu szablonów (etap 2)
 
-## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 13 z 24
+## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 14 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -15,7 +15,7 @@
 | Klasy przycisku | A | własny | 1 |
 | Klasy pola formularza | A | własny | 1 |
 | Komunikat (toast) | A | własny | 1 |
-| Panel koszyka i ulubionych | A | rysuje silnik | 2 |
+| Panel koszyka i ulubionych | A | własny | 2 |
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
@@ -29,7 +29,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Bawiloo (BAWILOO) — własne: 12 z 24
+## Bawiloo (BAWILOO) — własne: 13 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -44,7 +44,7 @@
 | Klasy przycisku | A | własny | 1 |
 | Klasy pola formularza | A | własny | 1 |
 | Komunikat (toast) | A | własny | 1 |
-| Panel koszyka i ulubionych | A | rysuje silnik | 2 |
+| Panel koszyka i ulubionych | A | własny | 2 |
 | FAQ | A | wygląd wspólny (_shared) | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
@@ -58,7 +58,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 13 z 24
+## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 14 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -73,7 +73,7 @@
 | Klasy przycisku | A | własny | 1 |
 | Klasy pola formularza | A | własny | 1 |
 | Komunikat (toast) | A | własny | 1 |
-| Panel koszyka i ulubionych | A | częściowo (resztę rysuje silnik) — `snippets/shop-drawer.liquid` | 2 |
+| Panel koszyka i ulubionych | A | własny | 2 |
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
@@ -87,7 +87,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Lullora (LULLORA) — własne: 12 z 24
+## Lullora (LULLORA) — własne: 13 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -102,7 +102,7 @@
 | Klasy przycisku | A | własny | 1 |
 | Klasy pola formularza | A | własny | 1 |
 | Komunikat (toast) | A | własny | 1 |
-| Panel koszyka i ulubionych | A | rysuje silnik | 2 |
+| Panel koszyka i ulubionych | A | własny | 2 |
 | FAQ | A | wygląd wspólny (_shared) | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
@@ -116,7 +116,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Nordivo (NORDIVO) — własne: 12 z 24
+## Nordivo (NORDIVO) — własne: 13 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -131,7 +131,7 @@
 | Klasy przycisku | A | własny | 1 |
 | Klasy pola formularza | A | własny | 1 |
 | Komunikat (toast) | A | własny | 1 |
-| Panel koszyka i ulubionych | A | rysuje silnik | 2 |
+| Panel koszyka i ulubionych | A | własny | 2 |
 | FAQ | A | wygląd wspólny (_shared) | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
@@ -145,7 +145,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Velmira (VELMIRA) — własne: 12 z 24
+## Velmira (VELMIRA) — własne: 13 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -160,7 +160,7 @@
 | Klasy przycisku | A | własny | 1 |
 | Klasy pola formularza | A | własny | 1 |
 | Komunikat (toast) | A | własny | 1 |
-| Panel koszyka i ulubionych | A | rysuje silnik | 2 |
+| Panel koszyka i ulubionych | A | własny | 2 |
 | FAQ | A | wygląd wspólny (_shared) | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |

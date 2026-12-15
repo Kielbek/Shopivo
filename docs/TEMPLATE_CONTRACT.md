@@ -6,7 +6,7 @@ Szablon rysuje całą witrynę (warstwa A). Silnik nie tworzy HTML-a: daje dane 
 `window.Shop` i zdarzenia `shop:*`. Checkout, zamówienie i konto klienta (warstwa B) oraz baner cookies (warstwa C) są
 ekranami platformy w barwach szablonu. Plan: `docs/TEMPLATE_ARCHITECTURE.md`. Stan szablonów: `docs/TEMPLATE_REPORT.md`.
 
-Obecny etap: **1**. Element z „wymagany od” ≤ etap musi być w szablonie, inaczej test kontraktu nie przejdzie.
+Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, inaczej test kontraktu nie przejdzie.
 
 ## API `window.Shop` (wersja 1)
 
@@ -109,11 +109,12 @@ Obecny etap: **1**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 
 #### Panel koszyka i ulubionych (`cart-drawer`) — wymagany od etapu 2
 
-- Plik: `sections/cart-drawer.liquid` (dotychczas: `snippets/shop-drawer.liquid`)
-- Bez pliku w szablonie: rysuje silnik (obudowę panelu (wysuwany pasek z prawej) rysuje silnik)
-- Dane: `kind (cart | favorites)`, `cart (lines, total, discount, checkout_ready)`, `favorites`
-- Akcje: `data-shop-drawer`, `data-shop-drawer-close`, `data-shop-cart-set`, `data-shop-fav`, `Shop.drawer.open/close`, `shop:drawer:open`, `shop:drawer:close`
-- Stany do zaprojektowania: otwarty, ładowanie, pusty koszyk, z produktami, produkt niedostępny, telefon
+- Plik: `sections/cart-drawer.liquid`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
+- Wymagane w pliku: `data-shop-drawer-root`, `data-shop-drawer`, `data-shop-drawer-close`, `id="shop-drawer-title"` — cały panel, z tłem i animacją, rysuje sekcja; silnik wstawia ją do strony, otwiera, zamyka i odświeża
+- Dane: `kind (cart | favorites)`, `cart (lines, item_count, subtotal, total, discount, checkout_ready)`, `favorites (karty produktów)`, `shop.free_shipping_from`
+- Akcje: `data-shop-drawer-root`, `data-shop-drawer`, `data-shop-drawer-close`, `data-shop-cart-set`, `data-shop-fav`, `data-shop-add`, `Shop.drawer.open/close`, `shop:drawer:open`, `shop:drawer:close`
+- Stany do zaprojektowania: zamknięty, otwarty (html.shop-drawer-open), odświeżanie (data-busy na korzeniu), pusty koszyk, puste ulubione, z produktami, produkt niedostępny, próg darmowej dostawy, telefon
 
 #### FAQ (`faq`) — wymagany od etapu 3
 

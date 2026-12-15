@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -35,6 +36,8 @@ public class TemplatePackages {
     /** A page a package may leave out: the engine gives it the shared page section (templates/_shared/sections/main-faq.liquid). */
     static final Map<String, String> OPTIONAL_PAGES = Map.of("faq", "main-faq");
     public static final List<String> GROUPS = List.of("header", "footer");
+    /** Parts of the layout the storefront engine renders itself (the cart panel): never in a document, not offered in the editor. */
+    static final Set<String> LAYOUT_SECTIONS = Set.of("cart-drawer");
 
     public record Setting(String id, String type, String label, JsonNode defaultValue, String info, Integer max, Integer min,
             List<Map<String, String>> options) {
@@ -138,6 +141,7 @@ public class TemplatePackages {
         for (Resource r : resolver.getResources(base + "sections/*.liquid")) {
             String file = r.getFilename();
             String type = file.substring(0, file.length() - ".liquid".length());
+            if (LAYOUT_SECTIONS.contains(type)) continue;
             Matcher m = SCHEMA.matcher(read(r));
             if (!m.find()) throw new IllegalStateException(file + ": no schema");
             JsonNode s = json.readTree(m.group(1));

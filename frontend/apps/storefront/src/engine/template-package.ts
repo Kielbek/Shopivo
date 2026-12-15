@@ -150,7 +150,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
   for (const [type, src] of sharedParts?.sections ?? []) {
     if (!sections.has(type)) {
       sections.set(type, src);
-      if (!type.startsWith('main-')) shared.add(type);
+      if (!type.startsWith('main-') && !LAYOUT_SECTIONS.has(type)) shared.add(type);
     }
   }
   for (const [name, src] of Object.entries(sharedParts?.snippets ?? {})) snippets[name] ??= src;
@@ -238,8 +238,14 @@ export function adaptHeaderMenu(schema: SectionSchema): void {
 export const DRAWER_SETTING = 'cart_drawer';
 
 /**
+ * Sections that are part of the layout, not of a page: the engine renders them itself (the cart panel at /_shop/drawer).
+ * They never go into page documents and the editor does not offer them (the backend skips them the same way).
+ */
+export const LAYOUT_SECTIONS: ReadonlySet<string> = new Set(['cart-drawer']);
+
+/**
  * Cart and favourites in a panel sliding in from the side (mini-cart): the engine's own feature, for every template. The
- * header's links to /koszyk and /ulubione open it; the panel is the shared `shop-drawer` snippet (a template may ship its
+ * header's links to /koszyk and /ulubione open it; the panel is the template's `cart-drawer` section (or the shared one; its
  * own). The header gets a „Koszyk i ulubione” setting; „Osobna strona” keeps the links as plain links.
  */
 export function adaptHeaderDrawers(schema: SectionSchema): void {

@@ -1,13 +1,18 @@
 {%- comment -%}
-  Cart and favourites panel in DISTRICT's look: the dark glass panel under the header pill (like .district-info-panel),
-  condensed capitals, „ULUBIONE / 1”. Same params and data-shop-* actions as the shared shop-drawer snippet; styles at the
-  end of styles.css („Panel koszyka i ulubionych”).
+  DISTRICT's cart and favourites panel (contract part „cart-drawer”, docs/TEMPLATE_CONTRACT.md): the dark glass panel under
+  the header pill, like .district-info-panel, condensed capitals, „ULUBIONE / 1”. Styles: styles.css, „Panel koszyka i ulubionych”.
 {%- endcomment -%}
 {%- if kind == 'cart' -%}{%- assign count = cart.item_count -%}{%- else -%}{%- assign count = favorites.size -%}{%- endif -%}
 {%- assign mod10 = count | modulo: 10 -%}{%- assign mod100 = count | modulo: 100 -%}
 {%- if count == 1 -%}{%- assign noun = 'produkt' -%}{%- elsif mod10 >= 2 and mod10 <= 4 and mod100 < 12 -%}{%- assign noun = 'produkty' -%}{%- elsif mod10 >= 2 and mod10 <= 4 and mod100 > 14 -%}{%- assign noun = 'produkty' -%}{%- else -%}{%- assign noun = 'produktów' -%}{%- endif -%}
-<div class="dd-panel">
+<div class="dd-root" data-shop-drawer-root data-kind="{{ kind }}">
+<div class="dd-scrim" data-shop-drawer-close></div>
+<aside class="dd-dialog" data-shop-drawer role="dialog" aria-modal="true" aria-labelledby="shop-drawer-title" tabindex="-1"><div class="dd-panel">
 <div class="dd-head"><h2 id="shop-drawer-title">{% if kind == 'cart' %}Koszyk{% else %}Ulubione{% endif %} / {{ count }}</h2><button type="button" class="dd-close" data-shop-drawer-close aria-label="{% if kind == 'cart' %}Zamknij koszyk{% else %}Zamknij ulubione{% endif %}">×</button></div>
+{%- if kind == 'cart' and count > 0 and shop.free_shipping_from and shop.free_shipping_from > 0 -%}
+{%- assign missing = shop.free_shipping_from | minus: cart.subtotal -%}{%- assign pct = cart.subtotal | times: 100 | divided_by: shop.free_shipping_from -%}{%- if pct > 100 %}{% assign pct = 100 %}{% endif -%}
+<div class="dd-ship"><span>{% if missing > 0 %}Do darmowej dostawy {{ missing | money: cart.currency | remove: ',00' }}{% else %}Darmowa dostawa{% endif %}</span><span class="dd-meta">wybrane metody</span><i aria-hidden="true"><b style="width:{{ pct }}%"></b></i></div>
+{%- endif -%}
 {%- if count == 0 -%}
 <div class="dd-empty"><p>{% if kind == 'cart' %}Twój koszyk jest pusty.{% else %}Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby go tu zapisać.{% endif %}</p><a class="dd-button" href="/produkty">Przejdź do sklepu <span aria-hidden="true">↗</span></a></div>
 {%- elsif kind == 'cart' -%}
@@ -34,4 +39,12 @@
 </ul>
 <div class="dd-foot"><div class="dd-sum"><b>{{ count }} {{ noun }}</b></div><div class="dd-buttons"><a class="dd-button" href="/ulubione">Zobacz ulubione <span aria-hidden="true">↗</span></a></div></div>
 {%- endif -%}
+</div></aside>
 </div>
+
+{% schema %}
+{
+  "name": "Panel koszyka i ulubionych",
+  "settings": []
+}
+{% endschema %}

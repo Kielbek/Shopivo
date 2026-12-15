@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONTRACT, CONTRACT_STAGE, checkContract, checkPart, formatContract, formatReport } from './contract';
-import { loadAll, templatesDir } from './template-package';
+import { loadAll, loadShared, templatesDir } from './template-package';
 
 const packages = loadAll(templatesDir());
 
@@ -28,14 +28,11 @@ describe('template contract', () => {
     });
   }
 
-  it('tells a template’s own file from the shared fallback and the engine', () => {
-    const district = packages.get('DISTRICTSTUDIO')!;
+  it('tells a template’s own file from the shared fallback', () => {
     const velmira = packages.get('VELMIRA')!;
     const drawer = CONTRACT.find((p) => p.id === 'cart-drawer')!;
-    // DISTRICT ships its own panel content, but the sliding shell is still drawn by the engine
-    expect(checkPart(district, drawer)).toMatchObject({ status: 'partial', file: 'snippets/shop-drawer.liquid' });
-    expect(checkPart(velmira, drawer).status).toBe('engine');
-    // FAQ: no template has its own yet, the shared section is used
+    for (const pkg of packages.values()) expect(checkPart(pkg, drawer), pkg.code).toMatchObject({ status: 'own', file: 'sections/cart-drawer.liquid' });
+    // FAQ: the shared section is used
     expect(checkPart(velmira, CONTRACT.find((p) => p.id === 'faq')!).status).toBe('shared');
     expect(checkPart(velmira, CONTRACT.find((p) => p.id === 'product-card')!).status).toBe('own');
   });
@@ -44,13 +41,37 @@ describe('template contract', () => {
     const velmira = packages.get('VELMIRA')!;
     const faq = checkPart(velmira, CONTRACT.find((p) => p.id === 'faq')!, 3);
     expect(faq).toMatchObject({ required: true, ok: false });
-    expect(checkContract(velmira, 2).missing.map((r) => r.part.id)).toContain('cart-drawer');
+  });
+
+  it('a template without its own panel gets the shared one, and from stage 2 that is a gap', () => {
+    const velmira = packages.get('VELMIRA')!;
+    const sections = new Set(velmira.own.sections);
+    sections.delete('cart-drawer');
+    const bare = { ...velmira, own: { ...velmira.own, sections } };
+    const drawer = CONTRACT.find((p) => p.id === 'cart-drawer')!;
+    expect(checkPart(bare, drawer, 1)).toMatchObject({ status: 'shared', ok: true });
+    expect(checkContract(bare, 2).missing.map((r) => r.part.id)).toEqual(['cart-drawer']);
+  });
+
+  it('an own panel without the markup the runtime needs is only partly done', () => {
+    const velmira = packages.get('VELMIRA')!;
+    const sectionsMap = new Map(velmira.sections);
+    const def = sectionsMap.get('cart-drawer')!;
+    sectionsMap.set('cart-drawer', { ...def, source: def.source.replace('data-shop-drawer-root', 'data-x') });
+    const r = checkPart({ ...velmira, sections: sectionsMap }, CONTRACT.find((p) => p.id === 'cart-drawer')!);
+    expect(r).toMatchObject({ status: 'partial', ok: false, lacks: ['data-shop-drawer-root'] });
   });
 
   it('formats a Markdown report', () => {
     const md = formatReport([checkContract(packages.get('NORDIVO')!)]);
     expect(md).toContain('## Nordivo');
-    expect(md).toContain('| Panel koszyka i ulubionych | A | rysuje silnik | 2 |');
+    expect(md).toContain('| Panel koszyka i ulubionych | A | własny | 2 |');
+  });
+
+  it('the shared panel has the markup the runtime needs', () => {
+    const shared = loadShared(templatesDir());
+    const src = shared.sections.get('cart-drawer')?.source ?? '';
+    for (const m of CONTRACT.find((p) => p.id === 'cart-drawer')!.markup!) expect(src, m).toContain(m);
   });
 
   it('docs/TEMPLATE_CONTRACT.md is generated from the contract (npm run template:check -- --write)', () => {

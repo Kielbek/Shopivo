@@ -371,10 +371,13 @@ export class TemplateRenderer {
     return false;
   }
 
-  /** The side panel's content (shared snippet `shop-drawer`, or the template's own): the cart, or the favourites page's data. */
+  /** The cart / favourites panel: the template's `cart-drawer` section (or the shared one), whole, for the runtime to place. */
   async renderDrawer(ctx: RenderContext, kind: 'cart' | 'favorites'): Promise<string> {
-    return this.liquid.render(this.template('drawer', `{% render 'shop-drawer', kind: kind, cart: cart, favorites: favorites %}`),
-      { kind, favorites: ctx.page['favorites'] ?? [] }, { globals: this.globals(ctx) });
+    const def = this.pkg.sections.get('cart-drawer');
+    if (!def) throw new Error(`${this.pkg.code}: no cart-drawer section`);
+    const section = { id: 'cart-drawer', type: 'cart-drawer', settings: settingsOf(def.schema.settings, {}), blocks: [] };
+    return this.liquid.render(this.template('section:cart-drawer', def.source), { section, kind, favorites: ctx.page['favorites'] ?? [] },
+      { globals: this.globals(ctx) });
   }
 
   /** Re-rendered sections of a page (the runtime swaps them in after a cart change, a filter…). */

@@ -12,7 +12,7 @@ import {
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
   blogCategoryUrl, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
-import { loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
+import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
 /**
  * Storefront pages of stores whose template is a template package (templates/<name>/): rendered on the server from the
@@ -620,7 +620,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   // Preview token or template demo required; no header, footer or editor overlay.
   router.get('/_shop/editor/section', (req, res, next) => {
     const type = typeof req.query['type'] === 'string' ? req.query['type'] : '';
-    if (!/^[a-z0-9_-]{1,60}$/.test(type) || type.startsWith('main-')) {
+    if (!/^[a-z0-9_-]{1,60}$/.test(type) || type.startsWith('main-') || LAYOUT_SECTIONS.has(type)) {
       res.status(400).end();
       return;
     }
@@ -791,7 +791,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   });
 
   // Side panel (mini-cart / favourites) for the runtime: /_shop/drawer?typ=koszyk|ulubione — the visitor's own cart and
-  // favourites from their cookies, rendered by the shared `shop-drawer` snippet in the template's style
+  // favourites from their cookies, drawn by the template's `cart-drawer` section
   router.get('/_shop/drawer', (req, res, next) => {
     const kind = req.query['typ'] === 'koszyk' ? 'cart' : req.query['typ'] === 'ulubione' ? 'favorites' : null;
     if (!kind) {

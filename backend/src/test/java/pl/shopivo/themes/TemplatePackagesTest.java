@@ -27,4 +27,11 @@ class TemplatePackagesTest {
             assertThat(drawer.getFirst().defaultValue().asString()).isEqualTo("drawer");
         }
     }
+
+    @Test
+    void theCartPanelIsALayoutPartAndNotASectionTheMerchantCanPlace() {
+        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "AUTOMOTO")) {
+            assertThat(packages.get(code).orElseThrow().sections()).as(code).doesNotContainKey("cart-drawer");
+        }
+    }
 }

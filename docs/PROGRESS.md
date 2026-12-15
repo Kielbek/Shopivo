@@ -22,6 +22,14 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Silnik v3, etap 2: panel koszyka i ulubionych rysuje szablon (2026-12-15)
+
+- Nowa sekcja układu `sections/cart-drawer.liquid` w każdym szablonie (Velmira, Bawiloo, Lullora, Nordivo, AutoMoto, DISTRICT) i wersja ogólna w `_shared`. Szablon rysuje cały panel: tło, okno, nagłówek, pasek darmowej dostawy, pozycje, podsumowanie i przyciski. Silnik tylko wstawia ją do strony, otwiera, zamyka, przenosi fokus i odświeża po zmianie koszyka lub ulubionych.
+- Usunięto powłokę panelu budowaną w `shop.js` i snippety `shop-drawer.liquid`. Wymagane znaczniki: `data-shop-drawer-root`, `data-shop-drawer`, `data-shop-drawer-close`, `id="shop-drawer-title"`. Kontrakt (etap 2) sprawdza je w pliku i oznacza panel bez nich jako „częściowo”.
+- `cart-drawer` to część układu: nie trafia do dokumentu strony, edytor jej nie proponuje (silnik i backend `TemplatePackages`).
+- Pięć szablonów dostało własny projekt panelu w swoim stylu; DISTRICT zachował swój ciemny panel.
+- Testy: storefront 94/94 (nowy test renderu panelu z pozycjami dla 6 szablonów), backend `TemplatePackagesTest` 3/3, `ThemeRegistryTest` 1/1, `template:check` bez braków. Zrzuty 1440/390 panelu ulubionych, pustego koszyka i koszyka z pozycjami: bez przewijania w poziomie i błędów JS.
+
 ## Silnik v3, etap 1: kontrakt szablonu, raport braków, `window.Shop`
 
 Plan z `docs/TEMPLATE_ARCHITECTURE.md` zaakceptowany: szablon rysuje całą witrynę (warstwa A), checkout + konto to ekrany platformy (B), baner zgody – platforma w barwach szablonu (C). Etap 1 nie zmienia wyglądu sklepów.
