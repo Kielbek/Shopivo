@@ -13,7 +13,8 @@ import { StoreContext } from '../store/store-context';
 import { NavigationEditorComponent } from './navigation-editor';
 import { BlogListComponent } from './blog-list';
 import { LegalDocumentsComponent } from './legal-documents';
-import { StarterPagesComponent } from './starter-pages';
+import { PageTemplatesComponent } from './starter-pages';
+import { StoreModulesComponent } from './store-modules';
 import { FaqManagerComponent } from './faq-manager';
 import { SeoGoogleComponent } from './seo-google';
 import { ContactEditorComponent } from './contact-editor';
@@ -25,7 +26,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
 @Component({
   selector: 'sv-content-page',
   imports: [DialogComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, DatePipe, NgTemplateOutlet, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, StarterPagesComponent, BlogListComponent, FaqManagerComponent, SeoGoogleComponent, ContactEditorComponent],
+    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, FieldComponent, NavigationEditorComponent, LegalDocumentsComponent, PageTemplatesComponent, StoreModulesComponent, BlogListComponent, FaqManagerComponent, SeoGoogleComponent, ContactEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Strony i blog" description="Treści sklepu: dokumenty prawne, strony informacyjne, blog, FAQ, menu i widoczność w wyszukiwarkach.">
@@ -44,13 +45,18 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
       <div role="tabpanel" id="panel-strony" aria-labelledby="tab-strony">
         <sv-legal-documents />
         <section class="mt-8" aria-labelledby="pages-heading">
-          <h2 id="pages-heading" class="text-[15px] font-semibold text-ink">Strony informacyjne</h2>
-          <p class="mt-0.5 text-[13px] text-ink-soft">Na przykład O nas, Kontakt i Najczęstsze pytania. Linki do nich możesz pokazać w stopce sklepu.</p>
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="pages-heading" class="text-[15px] font-semibold text-ink">Strony informacyjne</h2>
+              <p class="mt-0.5 text-[13px] text-ink-soft">Na przykład O nas, Jak złożyć zamówienie czy Tabela rozmiarów. Linki możesz pokazać w stopce i w menu sklepu.</p>
+            </div>
+            @if (canWrite) {<sv-page-templates />}
+          </div>
           <sv-card class="mt-3" [flush]="true">
-            @if (canWrite) {<sv-starter-pages />}
             <ng-container *ngTemplateOutlet="list" />
           </sv-card>
         </section>
+        <sv-store-modules />
       </div>
     } @else if (tab() === 'blog') {
       <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog"><sv-blog-list /></div>
@@ -112,7 +118,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
       } @else if (!shown().length) {
         <sv-empty-state [icon]="'pages'" [illustration]="query() ? 'search' : status() === 'PUBLISHED' ? 'page-published' : status() === 'DRAFT' ? 'page-draft' : 'pages'"
           [title]="query() ? 'Brak wyników' : status() === 'PUBLISHED' ? (tab() === 'blog' ? 'Brak opublikowanych wpisów' : 'Brak opublikowanych stron') : status() === 'DRAFT' ? 'Brak szkiców' : tab() === 'blog' ? 'Brak wpisów' : 'Brak stron'"
-          [description]="query() ? 'Zmień wyszukiwaną frazę.' : status() === 'PUBLISHED' ? 'Klienci widzą tylko opublikowane treści. Opublikuj szkic, gdy będzie gotowy.' : status() === 'DRAFT' ? 'Szkice są widoczne tylko w panelu — klienci ich nie widzą.' : tab() === 'blog' ? 'Poradniki, nowości i kulisy marki pomagają klientom w wyborze i poprawiają widoczność sklepu w wyszukiwarkach.' : 'Dodaj własną stronę albo zacznij od gotowego wzoru powyżej.'">
+          [description]="query() ? 'Zmień wyszukiwaną frazę.' : status() === 'PUBLISHED' ? 'Klienci widzą tylko opublikowane treści. Opublikuj szkic, gdy będzie gotowy.' : status() === 'DRAFT' ? 'Szkice są widoczne tylko w panelu — klienci ich nie widzą.' : tab() === 'blog' ? 'Poradniki, nowości i kulisy marki pomagają klientom w wyborze i poprawiają widoczność sklepu w wyszukiwarkach.' : 'Dodaj własną stronę („Nowa strona”) albo zacznij od jednego z gotowych wzorów („Dodaj ze wzoru”).'">
           @if (canWrite && !query() && status() === 'all' && tab() === 'blog') {
             <a sv-button [routerLink]="['/sklep', ctx.tenantId(), 'tresci', 'nowa']" [queryParams]="{ rodzaj: 'POST' }"><svg [lucideIcon]="icons.plus" />Napisz pierwszy wpis</a>
           }
@@ -127,7 +133,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
               <div class="min-w-0">
                 <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ e.title }}</a>
                 <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">
-                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}@if (e.showInFooter && !e.systemKey) { · w stopce}}
+                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}@if (e.showInFooter && !e.systemKey) { · w stopce}@if (e.slug === 'kontakt') { · tekst pod danymi na stronie /kontakt}@if (e.slug === 'faq') { · gdy FAQ jest włączone, link prowadzi do /faq}}
                 </p>
               </div>
               <span class="hidden text-[12.5px] text-ink-soft tabular-nums md:block">{{ (e.status === 'PUBLISHED' && e.publishedAt ? e.publishedAt : e.updatedAt) | svDate }}</span>

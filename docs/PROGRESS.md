@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strony: galeria wzorów, pola do uzupełnienia, blokada publikacji, strony wbudowane (2026-12-15)
+
+- **Galeria „Wzory stron”** (przycisk „Dodaj ze wzoru”): 10 wzorów z treścią — O nas, Nasze wartości, Jak złożyć zamówienie, Odbiór osobisty, Bezpieczne zakupy, Zasady publikowania opinii, Dla firm, Tabela rozmiarów, Pielęgnacja produktów, Deklaracja dostępności. Podgląd z zaznaczonymi polami, informacja „masz już”, utworzenie szkicu i przejście do edytora. Wzory zawierają tylko zdania prawdziwe dla każdego sklepu w Sklepo; dane sklepu oznaczone są `[Uzupełnij: …]`. Usunięty wzór „Najczęstsze pytania” (FAQ to osobny moduł), brak wzoru Kontakt (moduł) i duplikatów dokumentów prawnych.
+- **Pola do uzupełnienia**: w edytorze treści fragmenty `[Uzupełnij: …]` są podświetlone na żółto; panel „Do uzupełnienia: N pól” z numerowanymi przyciskami — kliknięcie zaznacza pole w treści. Uzupełnione pole przestaje być liczone.
+- **Blokada publikacji**: backend (`Content.publish`) odrzuca publikację strony z polami `[Uzupełnij…]` (kod `PLACEHOLDERS_LEFT`, lista brakujących pól). Szkic można zapisać.
+- **Informacja o prawniku**: dokumenty prawne i wzory prawne pokazują ostrzeżenie „Wzór dokumentu, nie porada prawna — daj do sprawdzenia prawnikowi”; pozostałe strony — uwagę, by nie publikować obietnic, których sklep nie spełnia.
+- **Strony wbudowane**: na dole zakładki Strony karty Kontakt / FAQ / Blog ze statusem i skrótem, z linkiem do ich edytorów.
+- Testy: `PagePlaceholdersIT` (nowy), `ContentIT` zaktualizowany, panel 146/146, pełne IT backendu 139/139 (BUILD SUCCESS). Sprawdzone na żywo (1440 i 390 px): galeria, utworzenie szkicu, skok do pola, komunikat blokady.
+
 ## Kontakt jako moduł: kilka e-maili i telefonów, godziny obsługi klienta, formularz wł./wył. (2026-12-15)
 
 - **Backend:** migracja `V62__contact_page.sql` (tabela `contact_settings` z RLS), serwis `ContactPage`. Panel: `GET/PUT /api/v1/tenants/{t}/contact-settings` (STORE_READ / CONTENT_WRITE). Sklep: `GET /api/v1/storefront/contact`. Podgląd szablonu: `/storefront/demo/{code}/contact` z adresem `sklep@example.com` (domena zarezerwowana na przykłady).

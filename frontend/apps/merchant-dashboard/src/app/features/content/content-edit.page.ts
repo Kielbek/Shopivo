@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -20,7 +20,7 @@ interface Form {
   title: string; slug: string; excerpt: string; body: string; showInFooter: boolean; seoTitle: string; seoDescription: string;
 }
 
-const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
+const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
 
 /** Editor of a page or blog post (route `tresci/nowa?rodzaj=` or `tresci/:id`). */
 @Component({
@@ -43,29 +43,56 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
         }
       </sv-edit-header>
 
-      @if (current()?.systemKey) {
-        <section class="sv-card mt-5 p-5" aria-labelledby="legal-panel">
-          <div class="flex flex-wrap items-start gap-4">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px]" [class]="placeholders() ? 'bg-warning/20 text-warning-ink' : 'bg-success/15 text-success-ink'">
-              <svg [lucideIcon]="placeholders() ? icons.legal : icons.check" [size]="18" /></span>
+      @if (current()?.systemKey || placeholders()) {
+        <section class="sv-card mt-5 overflow-hidden" aria-labelledby="fields-panel">
+          <div class="flex flex-wrap items-start gap-4 p-5">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px]" [class]="placeholders() ? 'bg-[#FFF1C2] text-[#6B4E00]' : 'bg-success/15 text-success-ink'">
+              <svg [lucideIcon]="placeholders() ? (current()?.systemKey ? icons.legal : icons.pencil) : icons.check" [size]="18" /></span>
             <div class="min-w-0 flex-1">
-              <h2 id="legal-panel" class="text-[15px] font-semibold text-ink">Dokument prawny ze wzoru</h2>
-              <p class="mt-0.5 text-[13px] text-ink-soft">Wzór wypełniamy danymi Twojej firmy. Sklepo nie świadczy porad prawnych — przeczytaj go i dostosuj do swojej
-                działalności (najlepiej z prawnikiem).</p>
+              <h2 id="fields-panel" class="text-[15px] font-semibold text-ink">
+                @if (placeholders()) {Do uzupełnienia: {{ fieldCount(placeholders()) }}} @else {Wszystkie pola ze wzoru są uzupełnione}
+              </h2>
+              <p class="mt-0.5 text-[13px] text-ink-soft">
+                @if (placeholders()) {
+                  Fragmenty na żółtym tle w treści czekają na Twoje dane. Kliknij pole poniżej, aby do niego przejść, i wpisz w jego miejsce właściwy tekst.
+                  Strony z nieuzupełnionymi polami nie da się opublikować — możesz ją zapisać jako szkic.
+                } @else {
+                  Przeczytaj jeszcze całość i sprawdź, czy opis pasuje do Twojego sklepu.
+                }
+              </p>
               @if (placeholders()) {
-                <p class="mt-3 text-[13px] text-warning-ink"><strong class="font-semibold">Do uzupełnienia ({{ placeholders() }}):</strong> {{ missingItems().join(' · ') }}</p>
-              } @else {
-                <p class="mt-3 text-[13px] text-success-ink">Wszystkie dane są uzupełnione.</p>
+                <ol class="mt-3 flex flex-wrap gap-1.5">
+                  @for (m of missingItems(); track $index; let i = $index) {
+                    <li><button type="button" class="inline-flex max-w-[340px] items-center gap-1.5 rounded-full border border-[#E8C25A] bg-[#FFF8E1] px-2.5 py-1 text-left text-[12.5px] text-[#6B4E00] hover:bg-[#FFF1C2]"
+                      [title]="m" (click)="goToField(i)"><span class="font-semibold tabular-nums">{{ i + 1 }}</span><span class="truncate">{{ m }}</span></button></li>
+                  }
+                </ol>
               }
             </div>
-            @if (canWrite) {
+            @if (canWrite && current()?.systemKey) {
               <div class="flex flex-wrap gap-2">
-                <button sv-button size="sm" [variant]="placeholders() ? 'primary' : 'secondary'" (click)="dataForm.openForm()"><svg [lucideIcon]="icons.pencil" />Dane w dokumentach</button>
+                <button sv-button size="sm" [variant]="placeholders() ? 'primary' : 'secondary'" (click)="legalForm()?.openForm()"><svg [lucideIcon]="icons.pencil" />Dane w dokumentach</button>
                 <button sv-button size="sm" variant="ghost" (click)="confirmTemplate.set(true)"><svg [lucideIcon]="icons.refresh" />Wstaw aktualny wzór</button>
               </div>
             }
           </div>
+          @if (current()?.systemKey) {
+            <div class="flex gap-3 border-t border-[#F0D9A0] bg-[#FFFAEB] px-5 py-3.5 text-[13px] text-[#5C4500]">
+              <svg class="mt-0.5 shrink-0" [lucideIcon]="icons.legal" [size]="16" />
+              <p><strong class="font-semibold">Wzór dokumentu prawnego, nie porada prawna.</strong> Wypełniamy go danymi Twojej firmy, ale tylko Ty znasz zasady
+                swojej sprzedaży. Przed publikacją daj dokument do sprawdzenia prawnikowi, zwłaszcza gdy sprzedajesz firmom, za granicę, produkty na zamówienie
+                lub z krótkim terminem przydatności.</p>
+            </div>
+          } @else if (placeholders()) {
+            <div class="flex gap-3 border-t border-line bg-canvas px-5 py-3 text-[12.5px] text-ink-soft">
+              <svg class="mt-0.5 shrink-0" [lucideIcon]="icons.info" [size]="15" />
+              <p>Wzór zawiera tylko ogólne zdania. Nie publikuj obietnic, których sklep nie spełnia (np. terminów dostawy czy darmowych zwrotów) — za treść strony
+                odpowiada sprzedawca. Jeśli opisujesz zasady zwrotów lub reklamacji, muszą być zgodne z regulaminem.</p>
+            </div>
+          }
         </section>
+      }
+      @if (current()?.systemKey) {
         <sv-legal-data-form #dataForm (saved)="confirmTemplate.set(true)" />
         <sv-dialog heading="Wstawić aktualny wzór?" [open]="confirmTemplate()" (closed)="confirmTemplate.set(false)">
           <p class="text-[14px] text-ink-soft">Treść w edytorze zastąpimy wzorem wypełnionym aktualnymi danymi. Zmiana nie jest zapisana, dopóki nie klikniesz
@@ -104,7 +131,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/g;
             </div>
             @if (view() === 'edycja') {
               <div role="tabpanel" id="panel-edycja" aria-labelledby="tab-edycja" class="mt-3">
-                <sv-rich-text-editor [long]="true" label="Treść" [placeholder]="kind() === 'POST' ? 'Zacznij pisać wpis…' : 'Treść strony…'"
+                <sv-rich-text-editor #editor [long]="true" [fields]="kind() === 'PAGE'" label="Treść" [placeholder]="kind() === 'POST' ? 'Zacznij pisać wpis…' : 'Treść strony…'"
                   [disabled]="!canWrite" [value]="f.body" (valueChange)="onBody($event)" />
                 <p class="mt-2 text-[12px] text-ink-muted">Wklejony tekst trafia bez formatowania — użyj paska, aby dodać nagłówki, listy i linki (np. <code>/strona/regulamin</code>).</p>
               </div>
@@ -243,6 +270,16 @@ export class ContentEditPage implements OnInit, HasUnsavedChanges {
     this.current();
     return (this.f.body.match(PLACEHOLDER) ?? []).map((m) => m.replace(/^\[uzupełnij:?\s*/i, '').replace(/\]$/, '').trim() || 'uzupełnij');
   });
+  private readonly editor = viewChild<RichTextEditorComponent>('editor');
+  protected readonly legalForm = viewChild(LegalDataFormComponent);
+  protected fieldCount(n: number): string {
+    return n === 1 ? '1 pole' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} pola` : `${n} pól`;
+  }
+  /** Shows the n-th field in the editor (switching from the store preview if needed). */
+  protected goToField(n: number): void {
+    this.view.set('edycja');
+    setTimeout(() => this.editor()?.focusField(n));
+  }
   protected readonly confirmTemplate = signal(false);
   protected readonly loadingTemplate = signal(false);
 

@@ -402,6 +402,17 @@ public class Content {
 
     // ------------------------------------------------------------------------------------------------ internals
 
+    private static final java.util.regex.Pattern PLACEHOLDER = java.util.regex.Pattern.compile("\\[uzupełnij:?\\s*([^\\]]*)\\]",
+            java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
+
+    /** What the "[Uzupełnij: …]" markers of a page template still ask for, in order and without repeats. */
+    static List<String> placeholders(String text) {
+        var out = new java.util.LinkedHashSet<String>();
+        var m = PLACEHOLDER.matcher(text == null ? "" : text);
+        while (m.find()) out.add(m.group(1).isBlank() ? "uzupełnij" : m.group(1).strip());
+        return List.copyOf(out);
+    }
+
     /** Marks the entry published; snapshots a new revision when the published text changed (or on first publication). */
     private void publish(UUID id) {
         UUID tenant = TenantContext.requireTenantId();
@@ -409,6 +420,12 @@ public class Content {
         }
         Snapshot s = jdbc.queryForObject("select title, body, published_revision, status from content_entries where id = ? and tenant_id = ?",
                 (rs, i) -> new Snapshot(rs.getString(1), rs.getString(2), rs.getInt(3), rs.getString(4)), id, tenant);
+        List<String> left = placeholders(s.title() + "\n" + s.body());
+        if (!left.isEmpty()) {
+            throw new BusinessRuleException("PLACEHOLDERS_LEFT", "Przed publikacją uzupełnij " + (left.size() == 1 ? "fragment" : left.size() + " fragmenty")
+                    + " oznaczone [Uzupełnij…]: " + String.join(" · ", left.stream().limit(5).toList()) + (left.size() > 5 ? " …" : "")
+                    + ". Możesz zapisać stronę jako szkic.");
+        }
         boolean changed = s.revision() == 0 || !"PUBLISHED".equals(s.status()) || jdbc.queryForObject("""
                 select not exists(select 1 from content_revisions where entry_id = ? and tenant_id = ? and revision = ? and title = ? and body = ?)
                 """, Boolean.class, id, tenant, s.revision(), s.title(), s.body());

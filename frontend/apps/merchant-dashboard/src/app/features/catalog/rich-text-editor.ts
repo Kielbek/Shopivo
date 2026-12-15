@@ -89,6 +89,8 @@ export interface EmbeddedImage { id: string; alt: string; caption: string; wide:
     .sv-rich .sv-tools button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
     .sv-rich .sv-tools button[aria-pressed="true"] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
     .sv-rich .sv-tools .sv-danger { color: var(--color-danger-ink); }
+    .sv-rich mark.sv-fill { background: #FFF1C2; color: #6B4E00; border-radius: 4px; padding: 1px 3px; box-shadow: inset 0 -1px 0 #E8C25A; }
+    .sv-rich mark.sv-fill.is-done { background: none; color: inherit; padding: 0; box-shadow: none; }
   `,
 })
 export class RichTextEditorComponent {
@@ -108,6 +110,8 @@ export class RichTextEditorComponent {
   protected readonly icons = icons;
   /** Long documents (pages, blog posts): a taller writing area that grows with the text, and a divider tool. */
   readonly long = input(false);
+  /** Marks the "[Uzupełnij: …]" fields of a page template in the text, so they are easy to spot and replace. */
+  readonly fields = input(false);
   protected readonly tools: { cmd: string; label: string; icon?: 'list' | 'listOrdered' | 'link' | 'eraser' | 'minus' | 'image' | 'tag' | 'quote';
     text?: string; css?: string; sep?: boolean; longOnly?: boolean; blogOnly?: boolean }[] = [
     { cmd: 'bold', label: 'Pogrubienie (Ctrl+B)', text: 'B', css: 'font-bold' },
@@ -156,6 +160,23 @@ export class RichTextEditorComponent {
     el.innerHTML = this.html(markdown);
     this.emitted = markdown;
     this.hydrate();
+    if (this.fields()) markFields(el);
+  }
+
+  /** Selects the n-th field still to fill in (counted in the text's order) and scrolls to it. */
+  focusField(n: number): void {
+    const el = this.area()?.nativeElement;
+    if (!el) return;
+    const mark = [...el.querySelectorAll<HTMLElement>('mark.sv-fill')].filter((m) => FIELD_TEST.test(m.textContent ?? ''))[n];
+    if (!mark) return;
+    el.focus({ preventScroll: true });
+    mark.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const range = document.createRange();
+    range.selectNodeContents(mark);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    this.refresh();
   }
 
   /** The Markdown as editor HTML: photos and products become empty, non-editable shells that `hydrate` fills. */
@@ -268,6 +289,8 @@ export class RichTextEditorComponent {
   }
 
   protected changed(): void {
+    // A field whose text was replaced stops being highlighted (only the class changes: the caret stays where it is)
+    if (this.fields()) for (const m of this.area().nativeElement.querySelectorAll<HTMLElement>('mark.sv-fill')) m.classList.toggle('is-done', !FIELD_TEST.test(m.textContent ?? ''));
     const md = toMarkdown(this.area().nativeElement);
     this.emitted = md;
     this.valueChange.emit(md);
@@ -351,6 +374,31 @@ export class RichTextEditorComponent {
 }
 
 /** The editor's content as the Markdown subset (only what the store can show survives). */
+const FIELD = /\[uzupełnij[^\]]*\]/gi;
+const FIELD_TEST = /\[uzupełnij[^\]]*\]/i;
+
+/** Wraps each "[Uzupełnij: …]" of the text in a highlight (marks carry no Markdown: they turn back into plain text). */
+function markFields(root: HTMLElement): void {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) if (FIELD_TEST.test(walker.currentNode.textContent ?? '')) nodes.push(walker.currentNode as Text);
+  for (const node of nodes) {
+    const text = node.textContent ?? '';
+    const parts = document.createDocumentFragment();
+    let last = 0;
+    for (const m of text.matchAll(FIELD)) {
+      if (m.index! > last) parts.append(text.slice(last, m.index));
+      const mark = document.createElement('mark');
+      mark.className = 'sv-fill';
+      mark.textContent = m[0];
+      parts.append(mark);
+      last = m.index! + m[0].length;
+    }
+    if (last < text.length) parts.append(text.slice(last));
+    node.replaceWith(parts);
+  }
+}
+
 export function toMarkdown(root: HTMLElement): string {
   const inline = (n: Node): string => {
     if (n.nodeType === Node.TEXT_NODE) return (n.textContent ?? '').replace(/ /g, ' ');

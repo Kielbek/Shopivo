@@ -24,7 +24,7 @@ class ContentPublishCheck implements StorePublishCheck {
         for (LegalKey key : LegalKey.values()) {
             record Row(String status, boolean placeholders) {
             }
-            Row row = jdbc.query("select status, position('[uzupełnij' in body) > 0 from content_entries where tenant_id = ? and system_key = ?",
+            Row row = jdbc.query("select status, position('[uzupełnij' in lower(body)) > 0 from content_entries where tenant_id = ? and system_key = ?",
                     (rs, i) -> new Row(rs.getString(1), rs.getBoolean(2)), TenantContext.requireTenantId(), key.name())
                     .stream().findFirst().orElse(null);
             if (key.requiredForPublish() && (row == null || !"PUBLISHED".equals(row.status()))) {

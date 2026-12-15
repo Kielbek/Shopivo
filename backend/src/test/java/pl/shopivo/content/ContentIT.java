@@ -75,18 +75,21 @@ class ContentIT extends IntegrationTest {
         // Drafts are not public
         assertThat(sf(host, "/pages/regulamin").getStatus()).isEqualTo(404);
 
-        // Published with template placeholders left → readiness says so
-        var pub = owner.put(base(t) + "/content/" + termsId, entry("PAGE", "Regulamin sklepu", null, terms.json().get("body").asString(),
+        // Template placeholders left → not published, the draft stays
+        var blocked = owner.put(base(t) + "/content/" + termsId, entry("PAGE", "Regulamin sklepu", null, terms.json().get("body").asString(),
+                "PUBLISHED", terms.json().get("version").asLong()));
+        assertThat(blocked.code()).isEqualTo("PLACEHOLDERS_LEFT");
+        String filled = terms.json().get("body").asString().replaceAll("\\[uzupełnij[^\\]]*\\]", "1 grudnia 2026 r.");
+        var pub = owner.put(base(t) + "/content/" + termsId, entry("PAGE", "Regulamin sklepu", null, filled,
                 "PUBLISHED", terms.json().get("version").asLong()));
         assertThat(pub.status()).as(pub.body()).isEqualTo(200);
         assertThat(pub.json().get("publishedRevision").asInt()).isEqualTo(1);
-        assertThat(owner.get(base(t) + "/store/publish-readiness").json().get("missing").toString()).contains("[uzupełnij");
 
         // Saving identical text does not create a revision; changed text does
-        var same = owner.put(base(t) + "/content/" + termsId, entry("PAGE", "Regulamin sklepu", null, terms.json().get("body").asString(),
+        var same = owner.put(base(t) + "/content/" + termsId, entry("PAGE", "Regulamin sklepu", null, filled,
                 "PUBLISHED", pub.json().get("version").asLong()));
         assertThat(same.json().get("publishedRevision").asInt()).isEqualTo(1);
-        String finalBody = terms.json().get("body").asString().replaceAll("\\[uzupełnij[^\\]]*\\]", "1 grudnia 2026 r.");
+        String finalBody = filled + "\n\nPostanowienia końcowe obowiązują od dnia publikacji.";
         var v2 = owner.put(base(t) + "/content/" + termsId, entry("PAGE", "Regulamin sklepu", null, finalBody, "PUBLISHED",
                 same.json().get("version").asLong()));
         assertThat(v2.json().get("publishedRevision").asInt()).isEqualTo(2);
