@@ -432,13 +432,12 @@ describe('sold out products and upcoming drops', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const render = (page: Record<string, unknown>) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'catalog', page, cart: toCart(null), head: '', footer: '' });
-      const html = await render(catalog(false, [sold, toProduct(card(3))]));
-      // a card that marks unavailable products itself keeps its own label; the others get the engine's „Wyprzedane”
-      const own = { NORDIVO: 'Chwilowo niedostępny', DISTRICTSTUDIO: 'SOLD OUT' }[p.code];
-      if (own) {
-        expect(html, p.code).toContain(own);
-        expect(html, p.code).not.toContain('shop-sold-out');
-      } else expect(html.match(/class="shop-sold-out"/g)?.length, p.code).toBe(1);
+      const release = toProduct(card(2, { available: false, releaseAt: new Date(Date.now() + 86_400_000).toISOString() }));
+      const html = await render(catalog(false, [sold, release, toProduct(card(3))]));
+      // One semantic sold-out marker, regardless of the theme's label or styling. A release must have its own badge.
+      expect(html.match(/\bdata-shop-sold-out(?:\s|>)/g)?.length, p.code).toBe(1);
+      expect(html, p.code).toContain('class="shop-release-badge');
+      expect(html, p.code).not.toContain('class="shop-sold-out"');
       const drops = await render({ catalog: { ...catalog(true, []).catalog, category_name: 'Premiery' } });
       expect(drops, p.code).toContain('Premiery');
     }

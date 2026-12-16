@@ -154,6 +154,7 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Plik: `snippets/shop-sold-out.liquid` albo `snippets/product-card.liquid#product.sold_out`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
 - Dane: `product.sold_out`
+- Akcje: `data-shop-sold-out`
 
 #### Wybór wariantu (`variant-picker`) — wymagany od etapu 3
 

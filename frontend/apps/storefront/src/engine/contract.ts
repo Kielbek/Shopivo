@@ -92,7 +92,7 @@ export const CONTRACT: ContractPart[] = [
     data: ['cart.discount'], actions: ['data-shop-discount-input', 'data-shop-discount-apply', 'data-shop-discount-remove'],
     states: ['pusty', 'zastosowany', 'błędny kod'] },
   { id: 'sold-out', name: 'Oznaczenie „wyprzedane”', layer: 'A', files: [snippet('shop-sold-out'), 'snippets/product-card.liquid#product.sold_out'], fallback: 'shared', requiredFrom: 3,
-    data: ['product.sold_out'], actions: [], states: [] },
+    data: ['product.sold_out'], actions: ['data-shop-sold-out'], states: [] },
   { id: 'variant-picker', name: 'Wybór wariantu', layer: 'A', files: [snippet('shop-variant-picker')], fallback: 'shared', requiredFrom: 3,
     data: ['product.options', 'product.variants', 'product.selected_variant_id'], actions: ['data-shop-variants', 'data-shop-option', 'data-shop-variant', 'select[name="variant"]', 'data-shop-variant-price', 'data-shop-variant-omnibus'],
     states: ['nic nie wybrano', 'wybrano', 'brak kombinacji', 'niedostępny'] },
