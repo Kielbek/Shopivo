@@ -110,6 +110,12 @@ try {
       lines.push(line);
       console.log(line);
       if (!target) { failed = true; console.warn('Quality target not met for ' + code); }
+      for (const id of ['color-contrast', 'errors-in-console']) {
+        if (report.audits?.[id]?.score !== 1) {
+          failed = true;
+          console.warn('Required audit not passed: ' + code + ' / ' + id);
+        }
+      }
       // Print failed accessibility checks to CI, so they can be located without downloading each report.
       for (const ref of report.categories.accessibility.auditRefs) {
         const audit = report.audits[ref.id];
@@ -128,7 +134,7 @@ try {
   server.closeAllConnections();
   await new Promise<void>(ok => server.close(() => ok()));
   const summary = '# Checkout — Lighthouse mobile (lokalne dane testowe)\n\n' + lines.join('\n') +
-    '\n\nProgi 90/95/0,1 oraz błąd uruchomienia audytu blokują CI. Nie jest to pomiar produkcji, płatności ani danych rzeczywistych.\n';
+    '\n\nProgi 90/95/0,1, kontrast, błędy konsoli oraz błąd uruchomienia audytu blokują CI. Nie jest to pomiar produkcji, płatności ani danych rzeczywistych.\n';
   writeFileSync(resolve(out, 'summary.md'), summary);
   if (process.env['GITHUB_STEP_SUMMARY']) appendFileSync(process.env['GITHUB_STEP_SUMMARY'], summary);
 }

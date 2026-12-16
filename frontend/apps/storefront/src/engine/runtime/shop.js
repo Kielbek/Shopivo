@@ -1490,7 +1490,7 @@
   const CONSENT_DAYS = 180;
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
-  let loaded = { google: false, meta: false };
+  let loaded = { ga4: false, gtm: false, meta: false };
 
   function readConsent() {
     const m = /^1\.([01])([01])$/.exec(getCookie(CONSENT_COOKIE) || '');
@@ -1516,17 +1516,17 @@
   function applyConsent(c) {
     if (!tracking) return;
     gtag('consent', 'update', googleConsent(c));
-    if ((c.analytics || c.marketing) && !loaded.google && (tracking.ga4Id || tracking.gtmId)) {
-      loaded.google = true;
-      if (tracking.gtmId) {
-        window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-        loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(tracking.gtmId));
-      }
-      if (tracking.ga4Id) {
-        loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(tracking.ga4Id));
-        gtag('js', new Date());
-        gtag('config', tracking.ga4Id);
-      }
+    if ((c.analytics || c.marketing) && !loaded.gtm && tracking.gtmId) {
+      loaded.gtm = true;
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(tracking.gtmId));
+    }
+    // A marketing-only choice must never initialize the standalone analytics integration.
+    if (c.analytics && !loaded.ga4 && tracking.ga4Id) {
+      loaded.ga4 = true;
+      loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(tracking.ga4Id));
+      gtag('js', new Date());
+      gtag('config', tracking.ga4Id);
     }
     if (tracking.metaPixelId) {
       if (c.marketing && !loaded.meta) {
@@ -1541,8 +1541,8 @@
         fbq('consent', 'grant');
         fbq('init', tracking.metaPixelId);
         fbq('track', 'PageView');
-      } else if (!c.marketing && window.fbq) {
-        window.fbq('consent', 'revoke');
+      } else if (window.fbq) {
+        window.fbq('consent', c.marketing ? 'grant' : 'revoke');
       }
     }
     // Withdrawn consent: remove the cookies the tags had set on this site (best effort; set by their scripts)
@@ -1572,7 +1572,7 @@
         window.dataLayer.push({ ecommerce: null });
         window.dataLayer.push({ event: event.name, ecommerce: params });
       }
-      if (tracking.ga4Id) gtag('event', event.name, params);
+      if (c.analytics && loaded.ga4) gtag('event', event.name, params);
     }
     const metaName = META_EVENTS[event.name];
     if (c.marketing && window.fbq && metaName) {
@@ -1592,7 +1592,8 @@
 
   function pageEventOnce() {
     const e = config.event;
-    if (!e) return;
+    const consent = readConsent();
+    if (!e || !consent || (!consent.analytics && !consent.marketing)) return;
     if (e.name === 'purchase') {
       // The confirmation page can be reloaded: report each order once per browser
       const key = 'shopivo.tracked.' + e.transaction_id;
@@ -1623,7 +1624,7 @@
       box.remove();
       applyConsent(choice);
       reopenButton();
-      if (!initial) pageEventOnce();
+      if (!initial || (!initial.analytics && !initial.marketing)) pageEventOnce();
     };
     box.addEventListener('click', (e) => {
       const b = e.target.closest('button');

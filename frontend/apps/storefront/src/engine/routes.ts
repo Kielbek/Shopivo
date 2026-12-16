@@ -130,6 +130,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   const renderers = new Map<string, TemplateRenderer>();
   for (const p of packages.values()) renderers.set(p.code, new TemplateRenderer(p, `/_t/${p.code.toLowerCase()}/${p.version}`));
   const runtime: Record<string, string> = {};
+  // Runtime and declarative UI must change as one release; don't reuse an older cached script with new HTML.
+  runtime['shop.js'] = runtimeSource('shop.js');
+  const runtimeUrl = `/_shop/runtime.js?v=${createHash('sha256').update(runtime['shop.js']).digest('hex').slice(0, 10)}`;
   const router = express.Router();
   // Relax framing only after the backend has verified the signed preview token, including cookie-based navigation.
   function allowPreviewFrame(req: express.Request, res: express.Response, store: ApiStore) {
@@ -602,7 +605,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         + 'border-radius:999px;background:#111;color:#fff;padding:6px 14px;font:600 11px/1.4 system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 24px #0004">'
         + 'Podgląd szablonu · <a href="/?szablon=" target="_top" style="color:#fff;text-decoration:underline">Zamknij</a></div>'] : []),
       `<script type="application/json" id="shop-config">${config}</script>`,
-      '<script src="/_shop/runtime.js" defer></script>',
+      `<script src="${runtimeUrl}" defer></script>`,
       // The merchant edits in the panel's preview: the editor overlay, talking only to the panel's origin
       ...(editing && store.panelOrigin ? [
         `<script type="application/json" id="shop-editor-config">${JSON.stringify({ panelOrigin: store.panelOrigin }).replace(/</g, '\\u003c')}</script>`,

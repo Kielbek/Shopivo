@@ -234,7 +234,8 @@ test('platform phone picker keeps the label, country, and submitted full number'
   const country = page.getByLabel('Kraj numeru telefonu');
   const input = page.getByRole('textbox', { name: 'Telefon' });
   await expect(country).toHaveValue('DE');
-  await expect(input).toHaveValue('+49 123456');
+  await expect(input).toHaveValue('123456'); // the editable part excludes the dial code
+  expect(await page.evaluate(() => (document.getElementById('contact-phone') as HTMLInputElement).value)).toBe('+49 123456');
   await country.selectOption('PL');
   await input.fill('600100200');
   const submitted = await page.evaluate(() => {
@@ -270,4 +271,28 @@ test('platform cookie dialog rejects all, reopens and only enables the configure
   await dialog.getByRole('button', { name: 'Zapisz wybór' }).click();
   await expect.poll(() => requests).toBe(1);
   expect((await page.context().cookies()).find(c => c.name === 'shopivo_consent')?.value).toBe('1.10');
+});
+
+test('marketing-only cookie consent never loads standalone analytics; later consent can enable it', async ({ page }) => {
+  const markup = await runtimeMarkup();
+  let analytics = 0, marketing = 0;
+  await page.route('https://www.googletagmanager.com/**', route => { analytics++; return route.fulfill({ contentType: 'text/javascript', body: '' }); });
+  await page.route('https://connect.facebook.net/**', route => { marketing++; return route.fulfill({ contentType: 'text/javascript', body: '' }); });
+  const cfg = '{"currency":"PLN","drawers":false,"tracking":{"ga4Id":"G-TEST12345","metaPixelId":"111111111111111"}}';
+  await page.route(origin + '/consent-purposes', route => route.fulfill({ contentType: 'text/html; charset=utf-8',
+    body: html.replace('{"currency":"PLN","drawers":false}', cfg).replace('</body>', markup + '</body>') }));
+  await page.goto(origin + '/consent-purposes');
+  await page.addScriptTag({ content: runtime });
+  const dialog = page.getByRole('dialog', { name: 'Pliki cookie' });
+  await dialog.getByRole('button', { name: 'Ustawienia', exact: true }).click();
+  await dialog.getByRole('switch', { name: /Marketingowe/ }).check();
+  await dialog.getByRole('button', { name: 'Zapisz wybór' }).click();
+  await expect.poll(() => marketing).toBe(1);
+  expect(analytics).toBe(0);
+  await page.getByRole('button', { name: 'Ustawienia plików cookie' }).click();
+  await dialog.getByRole('button', { name: 'Ustawienia', exact: true }).click();
+  await dialog.getByRole('switch', { name: /Analityczne/ }).check();
+  await dialog.getByRole('button', { name: 'Zapisz wybór' }).click();
+  await expect.poll(() => analytics).toBe(1);
+  expect(marketing).toBe(1);
 });

@@ -27,6 +27,18 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Cache Maven wrapper distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Bootstrap Maven wrapper (retry download only)
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B --version; then exit 0; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 5))"
+          done
       - name: 'Verify (Testcontainers: PostgreSQL + Redis)'
         run: ./mvnw -B verify
       - name: Upload test reports
