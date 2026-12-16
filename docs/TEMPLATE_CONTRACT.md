@@ -6,7 +6,7 @@ Szablon rysuje całą witrynę (warstwa A). Silnik nie tworzy HTML-a: daje dane 
 `window.Shop` i zdarzenia `shop:*`. Checkout, zamówienie i konto klienta (warstwa B) oraz baner cookies (warstwa C) są
 ekranami platformy w barwach szablonu. Plan: `docs/TEMPLATE_ARCHITECTURE.md`. Stan szablonów: `docs/TEMPLATE_REPORT.md`.
 
-Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, inaczej test kontraktu nie przejdzie.
+Obecny etap: **3**. Element z „wymagany od” ≤ etap musi być w szablonie, inaczej test kontraktu nie przejdzie.
 
 ## API `window.Shop` (wersja 1)
 

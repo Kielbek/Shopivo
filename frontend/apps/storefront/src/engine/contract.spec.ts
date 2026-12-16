@@ -32,14 +32,20 @@ describe('template contract', () => {
     const velmira = packages.get('VELMIRA')!;
     const drawer = CONTRACT.find((p) => p.id === 'cart-drawer')!;
     for (const pkg of packages.values()) expect(checkPart(pkg, drawer), pkg.code).toMatchObject({ status: 'own', file: 'sections/cart-drawer.liquid' });
-    // FAQ: the shared section is used
-    expect(checkPart(velmira, CONTRACT.find((p) => p.id === 'faq')!).status).toBe('shared');
+    // FAQ is owned; simulate a package which deliberately leaves it to the fallback.
+    const sections = new Set(velmira.own.sections);
+    sections.delete('main-faq');
+    const fallback = { ...velmira, own: { ...velmira.own, sections } };
+    expect(checkPart(velmira, CONTRACT.find((p) => p.id === 'faq')!).status).toBe('own');
+    expect(checkPart(fallback, CONTRACT.find((p) => p.id === 'faq')!).status).toBe('shared');
     expect(checkPart(velmira, CONTRACT.find((p) => p.id === 'product-card')!).status).toBe('own');
   });
 
   it('a later stage turns the shared look into a required part', () => {
     const velmira = packages.get('VELMIRA')!;
-    const faq = checkPart(velmira, CONTRACT.find((p) => p.id === 'faq')!, 3);
+    const sections = new Set(velmira.own.sections);
+    sections.delete('main-faq');
+    const faq = checkPart({ ...velmira, own: { ...velmira.own, sections } }, CONTRACT.find((p) => p.id === 'faq')!, 3);
     expect(faq).toMatchObject({ required: true, ok: false });
   });
 
@@ -75,6 +81,21 @@ describe('template contract', () => {
     });
     for (const f of part.files) snippets.add(f.slice('snippets/'.length, -'.liquid'.length));
     expect(checkPart(incomplete, part, 3)).toMatchObject({ status: 'own', ok: true });
+  });
+
+  it('every storefront component is local and each package delivers its own component CSS', () => {
+    const css = new Set<string>();
+    for (const pkg of packages.values()) {
+      const owned = checkContract(pkg, 3).results.filter((r) => r.part.layer === 'A');
+      expect(owned.every((r) => r.status === 'own'), pkg.code).toBe(true);
+      expect(pkg.styles, pkg.code).toContain('component-base.css');
+      expect(pkg.styles, pkg.code).toContain('components.css');
+      const design = readFileSync(join(pkg.dir, 'components.css'), 'utf8');
+      for (const marker of ['.shop-faq', '.shop-contact-page', '.shop-post', '.shop-option', '.shop-google', '.shop-release', '.shop-discount'])
+        expect(design, pkg.code).toContain(marker);
+      css.add(design);
+    }
+    expect(css.size).toBe(packages.size);
   });
 
   it('formats a Markdown report', () => {

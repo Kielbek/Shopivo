@@ -1,7 +1,7 @@
 {
   "code": "BAWILOO",
   "name": "Bawiloo",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Radosny, jasny sklep z zabawkami: złoty nagłówek, kategorie ze zdjęciami bez tła, slider promocji i ilustrowane korzyści.",
   "industries": [
     "TOYS",
@@ -10,9 +10,7 @@
     "HOBBY"
   ],
   "source": "bawiloo-sklep-jasny-premium.html (2026-11-28)",
-  "styles": [
-    "styles.css"
-  ],
+  "styles": ["component-base.css", "styles.css", "components.css"],
   "scripts": [
     "template.js"
   ],

@@ -1,7 +1,7 @@
 {
   "code": "NORDIVO",
   "name": "Nordivo",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Jasny sklep meblowy: zdjęcie aranżacji z cenami produktów, karuzela nowości, katalog z filtrem kategorii, slider zestawów i redakcyjny newsletter.",
   "industries": [
     "FURNITURE",
@@ -10,9 +10,7 @@
     "HANDMADE"
   ],
   "source": "nordivo-sklep-newsletter.html (2026-11-28)",
-  "styles": [
-    "styles.css"
-  ],
+  "styles": ["component-base.css", "styles.css", "components.css"],
   "scripts": [
     "template.js"
   ],

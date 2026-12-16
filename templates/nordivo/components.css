@@ -1,0 +1,24 @@
+/* NORDIVO — independent storefront components. Data attributes are the Shop runtime contract. */
+.shop-faq,.shop-contact-page{--shop-ink:var(--c-text,#22221f);--shop-accent:var(--c-accent,#a7683d);--shop-on-accent:#fff;--shop-bg:var(--c-surface,#f4f3ef);--shop-radius:8px;width:min(100%,var(--shop-max,1200px));padding-inline:clamp(16px,3vw,32px);overflow-wrap:anywhere}
+.shop-contact-page--bare{padding-inline:0}
+.shop-faq__hero,.shop-faq__contact,.shop-contact-page__form{min-width:0}
+.shop-faq__search,.shop-faq__topics a,.shop-faq__contact,.shop-blog-filters a,.shop-article__tags a,.shop-google{border-radius:4px}
+.shop-faq__item summary{font-weight:500}
+.shop-faq__icon{border-radius:4px}
+.shop-posts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shop-post__cover{aspect-ratio:3/2;border-radius:8px;background:var(--c-surface,#f4f3ef)}
+.shop-blog-filters a[aria-current],.shop-option__value input:checked+.shop-option__text{background:var(--c-accent,#a7683d);border-color:var(--c-accent,#a7683d);color:#fff}
+.shop-blog-empty,.shop-article__cover img{border-radius:8px}
+.shop-post__category,.shop-article__category{color:var(--c-text,#22221f)}
+.shop-post__title{font-weight:500}
+.shop-option__text,.shop-discount__input,.shop-discount__apply,.shop-discount__applied{border-radius:8px}
+.shop-google{border-color:var(--c-line,#ddd);font-weight:500}
+.shop-release-badge{border-radius:4px;background:var(--c-accent,#a7683d);color:#fff;white-space:normal}
+.shop-discount__row{min-width:0}
+.shop-discount__label,.shop-discount__tag,.shop-post__title,.shop-faq__group-title{overflow-wrap:anywhere}
+.shop-faq [hidden],.shop-promo-note [hidden],.shop-release [hidden]{display:none!important}
+.shop-faq__hero{border-bottom:1px solid var(--c-line,#e4e2dc);padding:0 0 30px;max-width:none}.shop-faq__group-title,.shop-contact-page__value,.shop-post__title{font-family:Georgia,'Times New Roman',serif;font-weight:400}.shop-faq__contact{background:var(--c-surface,#f4f3ef);border-left:3px solid var(--c-accent,#a7683d)}.shop-contact-page__layout{gap:clamp(30px,7vw,100px)}.shop-posts--lead>.shop-post:first-child{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.shop-post__body{padding:8px 0 18px;border-bottom:1px solid var(--c-line,#e4e2dc)}.shop-option__text{min-width:52px}
+@media(max-width:960px){.shop-posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.shop-contact-page__layout{grid-template-columns:minmax(0,1fr)}.shop-faq__topics{max-width:100%}}
+@media(max-width:640px){.shop-posts,.shop-posts--lead>.shop-post:first-child{grid-template-columns:minmax(0,1fr)}.shop-faq,.shop-contact-page{padding-inline:12px}.shop-faq__hero,.shop-contact-page__info,.shop-contact-page__form{padding-inline:16px}.shop-discount__row{flex-wrap:wrap!important}.shop-discount__input{min-width:0!important}.shop-discount__apply{flex:1 0 auto!important}.shop-release__timer{gap:6px}.shop-release__unit{min-width:48px}}
+@media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}

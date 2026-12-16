@@ -1,0 +1,17 @@
+{%- comment -%} VELMIRA — własny komponent warstwy A; styl w components.css / styles.css. {%- endcomment -%}
+{%- comment -%}
+  A blog post below its title: category, author, date, reading time, cover, the text, tags, recommended products and
+  posts to read next. Params: entry, products_heading (default „Polecane w tym wpisie”)
+{%- endcomment -%}
+<div class="shop-article">
+<p class="shop-article__meta">{% if entry.category %}<a class="shop-article__category" href="{{ entry.category.url }}">{{ entry.category.name }}</a>{% endif %}{% if entry.author != blank %}<span>{{ entry.author }}</span>{% endif %}{% if entry.published_at %}<time datetime="{{ entry.published_at }}">{{ entry.published_at | date: '%d.%m.%Y' }}</time>{% endif %}{% if entry.reading_minutes %}<span>{{ entry.reading_minutes }} min czytania</span>{% endif %}</p>
+{%- if entry.cover %}<figure class="shop-article__cover"><img src="{{ entry.cover.w1200 }}" srcset="{{ entry.cover.w400 }} 400w, {{ entry.cover.w1200 }} 1200w" sizes="(max-width: 1100px) 100vw, 1100px" alt="{{ entry.cover.alt }}" fetchpriority="high" decoding="async"{% if entry.cover.width > 0 %} width="{{ entry.cover.width }}" height="{{ entry.cover.height }}"{% endif %}></figure>{% endif %}
+<div class="shop-article__text">{% render 'rich-text', blocks: entry.blocks %}</div>
+{%- if entry.tags.size > 0 %}<ul class="shop-article__tags" aria-label="Tagi">{% for t in entry.tags %}<li><a href="{{ t.url }}">#{{ t.name }}</a></li>{% endfor %}</ul>{% endif %}
+</div>
+{%- if entry.related.size > 0 %}
+<section class="shop-article__more" aria-labelledby="post-products"><h2 id="post-products" class="shop-article__heading">{{ products_heading | default: 'Polecane w tym wpisie' }}</h2>{% render 'product-grid', products: entry.related %}</section>
+{%- endif %}
+{%- if entry.more_posts.size > 0 %}
+<section class="shop-article__more" aria-labelledby="post-next"><div class="shop-article__heading-row"><h2 id="post-next" class="shop-article__heading">Czytaj też</h2><a href="/blog">Wszystkie wpisy →</a></div><div class="shop-posts">{% for post in entry.more_posts %}{% render 'shop-post-card', post: post, heading: 'h3' %}{% endfor %}</div></section>
+{%- endif %}

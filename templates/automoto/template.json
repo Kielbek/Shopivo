@@ -1,13 +1,11 @@
 {
   "code": "AUTOMOTO",
   "name": "AutoMoto — części i akcesoria",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Klasyczny sklep motoryzacyjny, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.",
   "industries": [],
   "source": "AutoMoto / adaptacja Shopivo v2",
-  "styles": [
-    "styles.css"
-  ],
+  "styles": ["component-base.css", "styles.css", "components.css"],
   "scripts": [
     "template.js"
   ],
