@@ -66,7 +66,7 @@
 <label class="sp-auth-label sp-span-2">Ulica i numer<input name="line1" required autocomplete="address-line1" class="{{ field }}"></label>
 <label class="sp-auth-label">Kod pocztowy<input name="postalCode" required placeholder="00-000" autocomplete="postal-code" inputmode="numeric" class="{{ field }}"></label>
 <label class="sp-auth-label">Miejscowość<input name="city" required autocomplete="address-level2" class="{{ field }}"></label>
-<label class="sp-auth-label sp-span-2">Telefon <span class="sp-opt">(opcjonalnie)</span><input name="phone" type="tel" autocomplete="tel" class="{{ field }}"></label>
+<div class="sp-auth-label sp-span-2"><label for="account-address-phone">Telefon <span class="sp-opt">(opcjonalnie)</span></label><input id="account-address-phone" name="phone" type="tel" autocomplete="tel" class="{{ field }}"></div>
 </div>
 <label class="sp-auth-check"><input type="checkbox" name="isDefault" class="sp-check"><span>Ustaw jako adres domyślny</span></label>
 <p class="checkout-error sp-auth-error" role="alert" data-shop-error></p>
@@ -79,7 +79,7 @@
 <div class="sp-acc-grid">
 <label class="sp-auth-label">Imię<input name="firstName" value="{{ account.first_name }}" autocomplete="given-name" class="{{ field }}"></label>
 <label class="sp-auth-label">Nazwisko<input name="lastName" value="{{ account.last_name }}" autocomplete="family-name" class="{{ field }}"></label>
-<label class="sp-auth-label sp-span-2">Telefon <span class="sp-opt">(opcjonalnie)</span><input name="phone" type="tel" value="{{ account.phone }}" autocomplete="tel" class="{{ field }}"></label>
+<div class="sp-auth-label sp-span-2"><label for="account-profile-phone">Telefon <span class="sp-opt">(opcjonalnie)</span></label><input id="account-profile-phone" name="phone" type="tel" value="{{ account.phone }}" autocomplete="tel" class="{{ field }}"></div>
 <div class="sp-auth-label sp-span-2">E-mail<p class="sp-acc-readonly">{{ account.email }}</p></div>
 </div>
 <p class="checkout-error sp-auth-error" role="alert" data-shop-error></p><p class="sp-acc-ok" role="status" data-shop-status></p>

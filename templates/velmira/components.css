@@ -24,3 +24,6 @@
 @media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
 
 :root{--shop-platform-radius:24px}
+
+/* A slightly darker muted tone on cream order-summary cards. */
+.shop-platform{--sp-muted:color-mix(in srgb,var(--c-muted,#6d7268) 88%,var(--c-text,#283129))}

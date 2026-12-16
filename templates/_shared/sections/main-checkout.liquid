@@ -17,7 +17,7 @@
 <legend class="sp-co-legend"><span>0{{ n }}</span> / Dane kontaktowe</legend>
 <div class="checkout-grid">
 <label class="sp-label">E-mail<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ c.email }}" class="{{ field }}"></label>
-<label class="sp-label">Telefon<input name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ c.phone }}" class="{{ field }}"></label>
+<div class="sp-label"><label for="checkout-phone">Telefon</label><input id="checkout-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ c.phone }}" class="{{ field }}"></div>
 <label class="sp-label">Imię<input name="firstName" autocomplete="given-name" required maxlength="100" value="{{ c.first_name }}" class="{{ field }}"></label>
 <label class="sp-label">Nazwisko<input name="lastName" autocomplete="family-name" required maxlength="100" value="{{ c.last_name }}" class="{{ field }}"></label>
 </div>

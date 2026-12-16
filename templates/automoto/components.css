@@ -24,3 +24,6 @@
 @media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
 
 :root{--shop-platform-radius:4px}
+
+/* Accessible newsletter eyebrow on the tinted panel. */
+#newsletter .kicker{color:color-mix(in srgb,var(--c-primary,#bf4b0d) 78%,var(--c-text,#172437))}

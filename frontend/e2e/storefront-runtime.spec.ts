@@ -146,6 +146,7 @@ platformLiquid.registerFilter('image_url', () => '');
 platformLiquid.registerFilter('link', () => '/regulamin');
 platformLiquid.registerFilter('edit', () => '');
 const platformSource = (name: string) => readFileSync(join(sharedRoot, 'sections', name + '.liquid'), 'utf8').replace(/\{%\s*schema\s*%\}[\s\S]*?\{%\s*endschema\s*%\}/, '');
+const runtimeMarkup = () => platformLiquid.parseAndRender(platformSnippets['platform-runtime'], {});
 const platformShop = { name: 'Sklep testowy', currency: 'PLN', free_shipping_from: 5000 };
 const platformCart = { checkout_ready: true, subtotal: 2300, total: 2300, currency: 'PLN', item_count: 1, discount: null,
   lines: [{ name: 'Produkt testowy', variant_title: 'Wariant A', quantity: 1, unit_price: 2300, line_total: 2300 }] };
@@ -157,7 +158,8 @@ for (const theme of ['automoto', 'bawiloo', 'district', 'lullora', 'nordivo', 'v
     const palette = manifest.colors.map(c => '--c-' + c.id + ':' + c.default).join(';');
     const css = readFileSync(join(sharedRoot, 'shared.css'), 'utf8') + '\n' + manifest.styles.map(f => readFileSync(join(dir, f), 'utf8')).join('\n')
       + '\n:root{' + palette + '}';
-    const wrap = (markup: string) => '<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' + css + '</style></head><body><main>' + markup + '</main><script type="application/json" id="shop-config">{"currency":"PLN","drawers":false}</script></body></html>';
+    const platformControls = await runtimeMarkup();
+    const wrap = (markup: string) => '<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' + css + '</style></head><body><main>' + markup + '</main>' + platformControls + '<script type="application/json" id="shop-config">{"currency":"PLN","drawers":false}</script></body></html>';
     let markup = '';
     const orders: Array<Record<string, unknown>> = [];
     const customer = { email: 'test@example.invalid', first_name: 'Jan', last_name: 'Testowy', line1: 'Testowa 1', postal_code: '00-001', city: 'Warszawa' };
@@ -221,4 +223,51 @@ test('platform account password control works without any theme script', async (
   await expect(control).toHaveAttribute('aria-pressed', 'true');
   await control.click();
   await expect(input).toHaveAttribute('type', 'password');
+});
+
+test('platform phone picker keeps the label, country, and submitted full number', async ({ page }) => {
+  const markup = await runtimeMarkup();
+  const form = '<form id="phone-form"><label for="contact-phone">Telefon</label><input id="contact-phone" name="phone" type="tel" value="+49 123456"></form>';
+  await page.route(origin + '/phone', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', form + markup + '</body>') }));
+  await page.goto(origin + '/phone');
+  await page.addScriptTag({ content: runtime });
+  const country = page.getByLabel('Kraj numeru telefonu');
+  const input = page.getByRole('textbox', { name: 'Telefon' });
+  await expect(country).toHaveValue('DE');
+  await expect(input).toHaveValue('+49 123456');
+  await country.selectOption('PL');
+  await input.fill('600100200');
+  const submitted = await page.evaluate(() => {
+    const form = document.getElementById('phone-form') as HTMLFormElement;
+    let value = '';
+    form.addEventListener('submit', event => { event.preventDefault(); value = String(new FormData(form).get('phone')); });
+    form.requestSubmit();
+    return value;
+  });
+  expect(submitted).toBe('+48 600100200');
+});
+
+test('platform cookie dialog rejects all, reopens and only enables the configured purpose', async ({ page }) => {
+  const markup = await runtimeMarkup();
+  let requests = 0;
+  await page.route('https://www.googletagmanager.com/**', route => { requests++; return route.fulfill({ contentType: 'text/javascript', body: '' }); });
+  const cfg = '{"currency":"PLN","drawers":false,"tracking":{"ga4Id":"G-TEST12345"}}';
+  await page.route(origin + '/cookies', route => route.fulfill({ contentType: 'text/html; charset=utf-8',
+    body: html.replace('{"currency":"PLN","drawers":false}', cfg).replace('</body>', markup + '</body>') }));
+  await page.goto(origin + '/cookies');
+  await page.addScriptTag({ content: runtime });
+  const dialog = page.getByRole('dialog', { name: 'Pliki cookie' });
+  await expect(dialog).toBeVisible();
+  expect(requests).toBe(0);
+  await dialog.getByRole('button', { name: 'Odrzuć wszystkie' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await page.context().cookies()).find(c => c.name === 'shopivo_consent')?.value).toBe('1.00');
+  expect(requests).toBe(0);
+  await page.getByRole('button', { name: 'Ustawienia plików cookie' }).click();
+  await dialog.getByRole('button', { name: 'Ustawienia', exact: true }).click();
+  await expect(dialog.getByRole('switch')).toHaveCount(1);
+  await dialog.getByRole('switch').check();
+  await dialog.getByRole('button', { name: 'Zapisz wybór' }).click();
+  await expect.poll(() => requests).toBe(1);
+  expect((await page.context().cookies()).find(c => c.name === 'shopivo_consent')?.value).toBe('1.10');
 });

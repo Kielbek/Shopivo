@@ -1,0 +1,76 @@
+{%- comment -%} Platform controls rendered once per page; JavaScript only clones these templates and wires their behavior. {%- endcomment -%}
+<template data-shop-consent-template>
+<section class="shop-consent" data-view="short" role="dialog" aria-labelledby="shop-consent-h" aria-describedby="shop-consent-d" tabindex="-1">
+<div class="shop-consent__inner">
+<div class="shop-consent__head"><span class="shop-consent__icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.9 12.6A9 9 0 1 1 11.4 3a3.5 3.5 0 0 0 4.6 4.4 3.5 3.5 0 0 0 4.9 5.2Z"/><circle cx="8.5" cy="10" r=".9" fill="currentColor"/><circle cx="12.5" cy="15.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="7.8" cy="15.2" r=".6" fill="currentColor"/></svg></span><h2 id="shop-consent-h" class="shop-consent__title">Pliki cookie</h2></div>
+<p id="shop-consent-d" class="shop-consent__text">Używamy niezbędnych plików cookie, aby sklep działał (koszyk, logowanie). Za Twoją zgodą użyjemy też plików analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony.
+<a href="{{ 'legal:PRIVACY' | link }}">Polityka prywatności</a></p>
+<div class="shop-consent__purposes" hidden>
+<div class="shop-consent__purpose"><div><strong>Niezbędne</strong><span>Koszyk, logowanie, bezpieczeństwo.</span></div><em class="shop-consent__always">Zawsze włączone</em></div>
+<label class="shop-consent__purpose" data-shop-consent-purpose="analytics"><div><strong>Analityczne</strong><span>Statystyki odwiedzin (Google Analytics), które pomagają ulepszać sklep.</span></div><input type="checkbox" role="switch" class="shop-consent__switch" data-purpose="analytics"></label>
+<label class="shop-consent__purpose" data-shop-consent-purpose="marketing"><div><strong>Marketingowe</strong><span>Pomiar i dopasowanie reklam (Google, Meta), także poza tym sklepem.</span></div><input type="checkbox" role="switch" class="shop-consent__switch" data-purpose="marketing"></label>
+</div>
+<div class="shop-consent__actions">
+<button type="button" class="shop-consent__btn shop-consent__btn--link" data-act="settings">Ustawienia</button>
+<button type="button" class="shop-consent__btn" data-act="reject">Odrzuć wszystkie</button>
+<button type="button" class="shop-consent__btn" data-act="accept">Akceptuję wszystkie</button>
+</div></div></section>
+</template>
+<template data-shop-consent-reopen><button class="shop-consent-reopen" type="button" aria-label="Ustawienia plików cookie"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.9 12.6A9 9 0 1 1 11.4 3a3.5 3.5 0 0 0 4.6 4.4 3.5 3.5 0 0 0 4.9 5.2Z"/><circle cx="8.5" cy="10" r=".9" fill="currentColor"/><circle cx="12.5" cy="15.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="7.8" cy="15.2" r=".6" fill="currentColor"/></svg><span>Cookies</span></button></template>
+<template data-shop-phone-template>
+<span class="shop-tel"><span class="shop-tel__country"><span class="shop-tel__shown" aria-hidden="true"><span data-shop-phone-flag></span><b data-shop-phone-dial>+48</b><svg class="shop-tel__chev" width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<select class="shop-tel__select" aria-label="Kraj numeru telefonu">
+<option value="PL" data-dial="+48">Polska (+48)</option>
+<option value="DE" data-dial="+49">Niemcy (+49)</option>
+<option value="CZ" data-dial="+420">Czechy (+420)</option>
+<option value="SK" data-dial="+421">Słowacja (+421)</option>
+<option value="UA" data-dial="+380">Ukraina (+380)</option>
+<option value="LT" data-dial="+370">Litwa (+370)</option>
+<option value="LV" data-dial="+371">Łotwa (+371)</option>
+<option value="EE" data-dial="+372">Estonia (+372)</option>
+<option value="AT" data-dial="+43">Austria (+43)</option>
+<option value="CH" data-dial="+41">Szwajcaria (+41)</option>
+<option value="HU" data-dial="+36">Węgry (+36)</option>
+<option value="RO" data-dial="+40">Rumunia (+40)</option>
+<option value="FR" data-dial="+33">Francja (+33)</option>
+<option value="IT" data-dial="+39">Włochy (+39)</option>
+<option value="ES" data-dial="+34">Hiszpania (+34)</option>
+<option value="NL" data-dial="+31">Holandia (+31)</option>
+<option value="BE" data-dial="+32">Belgia (+32)</option>
+<option value="IE" data-dial="+353">Irlandia (+353)</option>
+<option value="GB" data-dial="+44">Wielka Brytania (+44)</option>
+<option value="SE" data-dial="+46">Szwecja (+46)</option>
+<option value="NO" data-dial="+47">Norwegia (+47)</option>
+<option value="DK" data-dial="+45">Dania (+45)</option>
+<option value="FI" data-dial="+358">Finlandia (+358)</option>
+<option value="US" data-dial="+1">Stany Zjednoczone (+1)</option>
+<option value="">Inny kraj (wpisz numer z +)</option>
+</select></span></span>
+</template>
+<template data-shop-phone-flags>
+<svg data-country="PL" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="7.05" fill="#fff"/><rect y="7" width="20" height="7.05" fill="#dc143c"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="DE" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="4.716666666666667" fill="#000"/><rect y="4.666666666666667" width="20" height="4.716666666666667" fill="#dd0000"/><rect y="9.333333333333334" width="20" height="4.716666666666667" fill="#ffce00"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="CZ" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="7.05" fill="#fff"/><rect y="7" width="20" height="7.05" fill="#d7141a"/><path d="M0 0l10 7-10 7z" fill="#11457e"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="SK" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="4.716666666666667" fill="#fff"/><rect y="4.666666666666667" width="20" height="4.716666666666667" fill="#0b4ea2"/><rect y="9.333333333333334" width="20" height="4.716666666666667" fill="#ee1c25"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="UA" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="7.05" fill="#0057b7"/><rect y="7" width="20" height="7.05" fill="#ffd700"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="LT" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="4.716666666666667" fill="#fdb913"/><rect y="4.666666666666667" width="20" height="4.716666666666667" fill="#006a44"/><rect y="9.333333333333334" width="20" height="4.716666666666667" fill="#c1272d"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="LV" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="2.8499999999999996" fill="#9e3039"/><rect y="2.8" width="20" height="2.8499999999999996" fill="#9e3039"/><rect y="5.6" width="20" height="2.8499999999999996" fill="#fff"/><rect y="8.399999999999999" width="20" height="2.8499999999999996" fill="#9e3039"/><rect y="11.2" width="20" height="2.8499999999999996" fill="#9e3039"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="EE" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="4.716666666666667" fill="#0072ce"/><rect y="4.666666666666667" width="20" height="4.716666666666667" fill="#000"/><rect y="9.333333333333334" width="20" height="4.716666666666667" fill="#fff"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="AT" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="4.716666666666667" fill="#ed2939"/><rect y="4.666666666666667" width="20" height="4.716666666666667" fill="#fff"/><rect y="9.333333333333334" width="20" height="4.716666666666667" fill="#ed2939"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="CH" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" fill="#da291c"/><path d="M10 3.5v7M6.5 7h7" stroke="#fff" stroke-width="2.2"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="HU" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="4.716666666666667" fill="#ce2939"/><rect y="4.666666666666667" width="20" height="4.716666666666667" fill="#fff"/><rect y="9.333333333333334" width="20" height="4.716666666666667" fill="#477050"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="RO" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect x="0" width="6.716666666666667" height="14" fill="#002b7f"/><rect x="6.666666666666667" width="6.716666666666667" height="14" fill="#fcd116"/><rect x="13.333333333333334" width="6.716666666666667" height="14" fill="#ce1126"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="FR" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect x="0" width="6.716666666666667" height="14" fill="#002395"/><rect x="6.666666666666667" width="6.716666666666667" height="14" fill="#fff"/><rect x="13.333333333333334" width="6.716666666666667" height="14" fill="#ed2939"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="IT" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect x="0" width="6.716666666666667" height="14" fill="#009246"/><rect x="6.666666666666667" width="6.716666666666667" height="14" fill="#fff"/><rect x="13.333333333333334" width="6.716666666666667" height="14" fill="#ce2b37"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="ES" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="3.55" fill="#aa151b"/><rect y="3.5" width="20" height="3.55" fill="#f1bf00"/><rect y="7" width="20" height="3.55" fill="#f1bf00"/><rect y="10.5" width="20" height="3.55" fill="#aa151b"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="NL" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="4.716666666666667" fill="#ae1c28"/><rect y="4.666666666666667" width="20" height="4.716666666666667" fill="#fff"/><rect y="9.333333333333334" width="20" height="4.716666666666667" fill="#21468b"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="BE" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect x="0" width="6.716666666666667" height="14" fill="#000"/><rect x="6.666666666666667" width="6.716666666666667" height="14" fill="#fdda24"/><rect x="13.333333333333334" width="6.716666666666667" height="14" fill="#ef3340"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="IE" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect x="0" width="6.716666666666667" height="14" fill="#169b62"/><rect x="6.666666666666667" width="6.716666666666667" height="14" fill="#fff"/><rect x="13.333333333333334" width="6.716666666666667" height="14" fill="#ff883e"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="GB" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" fill="#012169"/><path d="M0 0l20 14M20 0L0 14" stroke="#fff" stroke-width="2.8"/><path d="M0 0l20 14M20 0L0 14" stroke="#c8102e" stroke-width="1"/><path d="M10 0v14M0 7h20" stroke="#fff" stroke-width="4"/><path d="M10 0v14M0 7h20" stroke="#c8102e" stroke-width="2.2"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="SE" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" fill="#006aa7"/><path d="M0 7h20M7 0v14" stroke="#fecc00" stroke-width="2.6"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="NO" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" fill="#ba0c2f"/><path d="M0 7h20M7 0v14" stroke="#fff" stroke-width="4"/><path d="M0 7h20M7 0v14" stroke="#00205b" stroke-width="2"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="DK" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" fill="#c8102e"/><path d="M0 7h20M7 0v14" stroke="#fff" stroke-width="2.6"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="FI" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" fill="#fff"/><path d="M0 7h20M7 0v14" stroke="#002f6c" stroke-width="2.6"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="US" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect y="0" width="20" height="2.05" fill="#b22234"/><rect y="2" width="20" height="2.05" fill="#fff"/><rect y="4" width="20" height="2.05" fill="#b22234"/><rect y="6" width="20" height="2.05" fill="#fff"/><rect y="8" width="20" height="2.05" fill="#b22234"/><rect y="10" width="20" height="2.05" fill="#fff"/><rect y="12" width="20" height="2.05" fill="#b22234"/><rect width="9" height="7.5" fill="#3c3b6e"/><rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>
+<svg data-country="" class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="2" fill="#e6e6e3"/><path d="M6 7h8M10 3v8" stroke="#8a8a85" stroke-width="1.4"/></svg>
+</template>

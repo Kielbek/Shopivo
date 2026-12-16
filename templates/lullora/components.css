@@ -24,3 +24,6 @@
 @media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
 
 :root{--shop-platform-radius:18px}
+
+/* The deeper brand green keeps white checkout labels legible. */
+.shop-platform{--sp-accent:var(--c-deep,#075d43)}

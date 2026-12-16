@@ -1606,39 +1606,19 @@
 
   // The banner's text and behaviour are the same in every template (legal reasons); its look comes from the template:
   // shared.css draws it with the palette tokens and each template's styles.css restyles the .shop-consent classes.
-  const COOKIE_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" '
-    + 'stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.9 12.6A9 9 0 1 1 11.4 3a3.5 3.5 0 0 0 4.6 4.4 3.5 3.5 0 0 0 4.9 5.2Z"/>'
-    + '<circle cx="8.5" cy="10" r=".9" fill="currentColor"/><circle cx="12.5" cy="15.5" r=".9" fill="currentColor"/>'
-    + '<circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="7.8" cy="15.2" r=".6" fill="currentColor"/></svg>';
-
   function consentBanner(initial) {
     document.querySelector('.shop-consent')?.remove();
     const c = initial || { analytics: false, marketing: false };
-    const box = document.createElement('section');
-    box.className = 'shop-consent';
-    box.dataset.view = 'short';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-labelledby', 'shop-consent-h');
-    box.setAttribute('aria-describedby', 'shop-consent-d');
-    const purposes = [];
-    if (tracking.ga4Id || tracking.gtmId) purposes.push(['analytics', 'Analityczne', 'Statystyki odwiedzin (Google Analytics), które pomagają ulepszać sklep.']);
-    if (tracking.metaPixelId || tracking.gtmId) purposes.push(['marketing', 'Marketingowe', 'Pomiar i dopasowanie reklam (Google, Meta), także poza tym sklepem.']);
-    box.innerHTML = `<div class="shop-consent__inner">
-<div class="shop-consent__head"><span class="shop-consent__icon">${COOKIE_ICON}</span><h2 id="shop-consent-h" class="shop-consent__title">Pliki cookie</h2></div>
-<p id="shop-consent-d" class="shop-consent__text">Używamy niezbędnych plików cookie, aby sklep działał (koszyk, logowanie). Za Twoją zgodą użyjemy też plików
-analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony.
-<a href="/strona/polityka-prywatnosci">Polityka prywatności</a></p>
-<div class="shop-consent__purposes" hidden>
-  <div class="shop-consent__purpose"><div><strong>Niezbędne</strong><span>Koszyk, logowanie, bezpieczeństwo.</span></div><em class="shop-consent__always">Zawsze włączone</em></div>
-  ${purposes.map(([id, name, text]) => `<label class="shop-consent__purpose"><div><strong>${name}</strong><span>${text}</span></div>`
-    + `<input type="checkbox" role="switch" class="shop-consent__switch" data-purpose="${id}"${c[id] ? ' checked' : ''}></label>`).join('')}
-</div>
-<div class="shop-consent__actions">
-  <button type="button" class="shop-consent__btn shop-consent__btn--link" data-act="settings">Ustawienia</button>
-  <button type="button" class="shop-consent__btn" data-act="reject">Odrzuć wszystkie</button>
-  <button type="button" class="shop-consent__btn" data-act="accept">Akceptuję wszystkie</button>
-</div></div>`;
+    const box = document.querySelector('template[data-shop-consent-template]')?.content.firstElementChild?.cloneNode(true);
+    if (!box) return; // A mismatched cached page must never grant tracking consent automatically.
+    const enabled = { analytics: !!(tracking.ga4Id || tracking.gtmId), marketing: !!(tracking.metaPixelId || tracking.gtmId) };
+    for (const id of ['analytics', 'marketing']) {
+      const row = box.querySelector(`[data-shop-consent-purpose="${id}"]`);
+      if (!enabled[id]) row?.remove();
+      else row.querySelector('input').checked = !!c[id];
+    }
     const finish = (choice) => {
+      choice = { analytics: enabled.analytics && choice.analytics, marketing: enabled.marketing && choice.marketing };
       setCookie(CONSENT_COOKIE, '1.' + (choice.analytics ? 1 : 0) + (choice.marketing ? 1 : 0), CONSENT_DAYS);
       box.remove();
       applyConsent(choice);
@@ -1670,11 +1650,8 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
 
   function reopenButton() {
     if (document.querySelector('.shop-consent-reopen')) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'shop-consent-reopen';
-    b.innerHTML = `${COOKIE_ICON}<span>Cookies</span>`;
-    b.setAttribute('aria-label', 'Ustawienia plików cookie');
+    const b = document.querySelector('template[data-shop-consent-reopen]')?.content.firstElementChild?.cloneNode(true);
+    if (!b) return;
     b.addEventListener('click', () => consentBanner(readConsent() || { analytics: false, marketing: false }));
     document.body.appendChild(b);
   }
@@ -1700,74 +1677,46 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
 
   // Every phone field gets a country picker with the flag and dialling code (+48 by default). The field shows only the
   // number; its value (read by the forms, and sent) is "+48 600 100 200". A number typed with its own "+…" is kept as typed.
-  const COUNTRIES = [
-    ['PL', 'Polska', '+48'], ['DE', 'Niemcy', '+49'], ['CZ', 'Czechy', '+420'], ['SK', 'Słowacja', '+421'],
-    ['UA', 'Ukraina', '+380'], ['LT', 'Litwa', '+370'], ['LV', 'Łotwa', '+371'], ['EE', 'Estonia', '+372'],
-    ['AT', 'Austria', '+43'], ['CH', 'Szwajcaria', '+41'], ['HU', 'Węgry', '+36'], ['RO', 'Rumunia', '+40'],
-    ['FR', 'Francja', '+33'], ['IT', 'Włochy', '+39'], ['ES', 'Hiszpania', '+34'], ['NL', 'Holandia', '+31'],
-    ['BE', 'Belgia', '+32'], ['IE', 'Irlandia', '+353'], ['GB', 'Wielka Brytania', '+44'], ['SE', 'Szwecja', '+46'],
-    ['NO', 'Norwegia', '+47'], ['DK', 'Dania', '+45'], ['FI', 'Finlandia', '+358'], ['US', 'Stany Zjednoczone', '+1'],
-  ];
-  const stripes = (dir, colors) => colors.map((c, i) => dir === 'h'
-    ? `<rect y="${(14 / colors.length) * i}" width="20" height="${14 / colors.length + 0.05}" fill="${c}"/>`
-    : `<rect x="${(20 / colors.length) * i}" width="${20 / colors.length + 0.05}" height="14" fill="${c}"/>`).join('');
-  const nordic = (bg, cross, inner) => `<rect width="20" height="14" fill="${bg}"/><path d="M0 7h20M7 0v14" stroke="${cross}" stroke-width="${inner ? 4 : 2.6}"/>`
-    + (inner ? `<path d="M0 7h20M7 0v14" stroke="${inner}" stroke-width="2"/>` : '');
-  const FLAGS = {
-    PL: stripes('h', ['#fff', '#dc143c']), DE: stripes('h', ['#000', '#dd0000', '#ffce00']),
-    CZ: stripes('h', ['#fff', '#d7141a']) + '<path d="M0 0l10 7-10 7z" fill="#11457e"/>', SK: stripes('h', ['#fff', '#0b4ea2', '#ee1c25']),
-    UA: stripes('h', ['#0057b7', '#ffd700']), LT: stripes('h', ['#fdb913', '#006a44', '#c1272d']),
-    LV: stripes('h', ['#9e3039', '#9e3039', '#fff', '#9e3039', '#9e3039']), EE: stripes('h', ['#0072ce', '#000', '#fff']),
-    AT: stripes('h', ['#ed2939', '#fff', '#ed2939']), HU: stripes('h', ['#ce2939', '#fff', '#477050']),
-    RO: stripes('v', ['#002b7f', '#fcd116', '#ce1126']), FR: stripes('v', ['#002395', '#fff', '#ed2939']),
-    IT: stripes('v', ['#009246', '#fff', '#ce2b37']), ES: stripes('h', ['#aa151b', '#f1bf00', '#f1bf00', '#aa151b']),
-    NL: stripes('h', ['#ae1c28', '#fff', '#21468b']), BE: stripes('v', ['#000', '#fdda24', '#ef3340']),
-    IE: stripes('v', ['#169b62', '#fff', '#ff883e']), SE: nordic('#006aa7', '#fecc00'), NO: nordic('#ba0c2f', '#fff', '#00205b'),
-    DK: nordic('#c8102e', '#fff'), FI: nordic('#fff', '#002f6c'),
-    CH: '<rect width="20" height="14" fill="#da291c"/><path d="M10 3.5v7M6.5 7h7" stroke="#fff" stroke-width="2.2"/>',
-    GB: '<rect width="20" height="14" fill="#012169"/><path d="M0 0l20 14M20 0L0 14" stroke="#fff" stroke-width="2.8"/><path d="M0 0l20 14M20 0L0 14" stroke="#c8102e" stroke-width="1"/><path d="M10 0v14M0 7h20" stroke="#fff" stroke-width="4"/><path d="M10 0v14M0 7h20" stroke="#c8102e" stroke-width="2.2"/>',
-    US: stripes('h', ['#b22234', '#fff', '#b22234', '#fff', '#b22234', '#fff', '#b22234']) + '<rect width="9" height="7.5" fill="#3c3b6e"/>',
-  };
-  const flagSvg = (code) => FLAGS[code]
-    ? `<svg class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">${FLAGS[code]}<rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>`
-    : '<svg class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="2" fill="#e6e6e3"/><path d="M6 7h8M10 3v8" stroke="#8a8a85" stroke-width="1.4"/></svg>';
-  const BY_LENGTH = [...COUNTRIES].sort((a, b) => b[2].length - a[2].length);
+  const phoneTemplate = document.querySelector('template[data-shop-phone-template]');
+  const phoneFlags = document.querySelector('template[data-shop-phone-flags]');
+  const countries = [...(phoneTemplate?.content.querySelectorAll('option[data-dial]') || [])]
+    .map(option => [option.value, option.dataset.dial]);
+  const BY_LENGTH = [...countries].sort((a, b) => b[1].length - a[1].length);
   const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
 
   function enhancePhone(input) {
-    if (input.dataset.shopTel || input.closest('.shop-tel') || !input.parentNode) return;
+    if (!phoneTemplate || !phoneFlags || input.dataset.shopTel || input.closest('.shop-tel') || !input.parentNode) return;
+    const box = phoneTemplate.content.firstElementChild.cloneNode(true);
+    const select = box.querySelector('select');
+    const flag = box.querySelector('[data-shop-phone-flag]');
+    const dialLabel = box.querySelector('[data-shop-phone-dial]');
+    if (!select || !flag || !dialLabel) return;
+    // Keep an implicit label useful: otherwise the inserted country select becomes its first labelable control.
+    if (!input.hasAttribute('aria-label') && !input.hasAttribute('aria-labelledby')) {
+      const label = input.labels?.[0]?.textContent.trim();
+      if (label) input.setAttribute('aria-label', label);
+    }
     input.dataset.shopTel = '1';
     const raw = { get: () => valueDesc.get.call(input), set: (v) => valueDesc.set.call(input, v) };
-    const box = document.createElement('span');
-    box.className = 'shop-tel';
-    const pick = document.createElement('span');
-    pick.className = 'shop-tel__country';
-    const select = document.createElement('select');
-    select.className = 'shop-tel__select';
-    select.setAttribute('aria-label', 'Kraj numeru telefonu');
-    select.innerHTML = COUNTRIES.map(([code, name, dial]) => `<option value="${code}">${name} (${dial})</option>`).join('')
-      + '<option value="">Inny kraj (wpisz numer z +)</option>';
-    const shown = document.createElement('span');
-    shown.className = 'shop-tel__shown';
-    shown.setAttribute('aria-hidden', 'true');
-    pick.append(shown, select);
     input.parentNode.insertBefore(box, input);
-    box.append(pick, input);
-    const dial = () => COUNTRIES.find((c) => c[0] === select.value)?.[2] || '';
+    box.append(input);
+    const dial = () => select.selectedOptions[0]?.dataset.dial || '';
     const paint = () => {
       const typedPlus = raw.get().trim().startsWith('+');
-      shown.innerHTML = flagSvg(typedPlus ? '' : select.value) + `<b>${typedPlus ? '+…' : dial() || '+…'}</b>`
-        + '<svg class="shop-tel__chev" width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const code = typedPlus ? '' : select.value;
+      const svg = phoneFlags.content.querySelector(`[data-country="${CSS.escape(code)}"]`);
+      flag.replaceChildren(...(svg ? [svg.cloneNode(true)] : []));
+      dialLabel.textContent = typedPlus ? '+…' : dial() || '+…';
     };
     const split = (v) => {
       const text = String(v ?? '').trim();
       if (!text.startsWith('+')) return [null, text];
       const compact = text.replace(/[\s()-]/g, '');
-      const hit = BY_LENGTH.find((c) => compact.startsWith(c[2]));
+      const hit = BY_LENGTH.find((c) => compact.startsWith(c[1]));
       if (!hit) return ['', text];
       // Drop the code and whatever separated it from the number
       let i = 0, n = 0;
-      while (i < text.length && n < hit[2].length) { if (!/[\s()-]/.test(text[i])) n++; i++; }
+      while (i < text.length && n < hit[1].length) { if (!/[\s()-]/.test(text[i])) n++; i++; }
       return [hit[0], text.slice(i).replace(/^[\s()-]+/, '')];
     };
     const full = () => {

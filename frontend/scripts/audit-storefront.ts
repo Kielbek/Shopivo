@@ -109,11 +109,14 @@ try {
       const line = '| ' + code + ' | ' + performance + ' | ' + accessibility + ' | ' + practices + ' | ' + cls.toFixed(3) + ' | ' + (target ? 'OK' : 'do poprawy') + ' |';
       lines.push(line);
       console.log(line);
-      if (!target) console.warn('Quality target not yet met for ' + code);
+      if (!target) { failed = true; console.warn('Quality target not met for ' + code); }
       // Print failed accessibility checks to CI, so they can be located without downloading each report.
       for (const ref of report.categories.accessibility.auditRefs) {
         const audit = report.audits[ref.id];
-        if (ref.weight > 0 && audit?.score === 0) console.warn(code + ': ' + ref.id + ' — ' + audit.title);
+        if (ref.weight > 0 && audit?.score === 0) {
+          console.warn(code + ': ' + ref.id + ' — ' + audit.title);
+          for (const item of audit.details?.items ?? []) if (item.node?.selector) console.warn('  ' + item.node.selector + ': ' + (item.node.explanation ?? ''));
+        }
       }
     } catch (error) {
       failed = true;
@@ -125,7 +128,7 @@ try {
   server.closeAllConnections();
   await new Promise<void>(ok => server.close(() => ok()));
   const summary = '# Checkout — Lighthouse mobile (lokalne dane testowe)\n\n' + lines.join('\n') +
-    '\n\nProgi są raportowane, nie blokują pierwszej linii bazowej. Błąd uruchomienia audytu blokuje CI. Nie jest to pomiar produkcji, płatności ani danych rzeczywistych.\n';
+    '\n\nProgi 90/95/0,1 oraz błąd uruchomienia audytu blokują CI. Nie jest to pomiar produkcji, płatności ani danych rzeczywistych.\n';
   writeFileSync(resolve(out, 'summary.md'), summary);
   if (process.env['GITHUB_STEP_SUMMARY']) appendFileSync(process.env['GITHUB_STEP_SUMMARY'], summary);
 }

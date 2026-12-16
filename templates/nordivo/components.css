@@ -24,3 +24,6 @@
 @media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
 
 :root{--shop-platform-radius:8px}
+
+/* Preserve the muted tone without dropping below contrast on the stone footer. */
+#contact .footer-bottom{color:color-mix(in srgb,var(--c-muted,#77766d) 82%,var(--c-text,#22221f))}

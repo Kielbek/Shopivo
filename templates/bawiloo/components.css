@@ -24,3 +24,6 @@
 @media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
 
 :root{--shop-platform-radius:24px}
+
+/* The footer's text-black/50 utility was too faint on the cream surface. */
+#contact .mt-12{color:var(--c-muted,#675b50)}

@@ -24,3 +24,6 @@
 @media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
 
 :root{--shop-platform-radius:0px}
+
+/* This theme has a white footer, not the original dark one. */
+#contact .foot-bottom{color:var(--c-muted,#666)}

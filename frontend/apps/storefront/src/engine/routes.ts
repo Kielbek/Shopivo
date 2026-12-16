@@ -13,7 +13,7 @@ import {
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
   blogCategoryUrl, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
-import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
+import { LAYOUT_SECTIONS, loadAll, loadShared, templatesDir, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
 /**
  * Storefront pages of stores whose template is a template package (templates/<name>/): rendered on the server from the
@@ -143,6 +143,14 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   router.get('/_shop/shared.css', (_req, res) => {
     res.type('text/css').setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.send(sharedCss);
+  });
+
+  // A store without a custom icon still gets a real, local favicon (not a missing browser request).
+  const root = templatesDir();
+  const favicon = root ? join(root, '_shared', 'favicon.svg') : null;
+  if (favicon && existsSync(favicon)) router.get('/_shop/favicon.svg', (_req, res) => {
+    res.type('image/svg+xml').setHeader('Cache-Control', 'public, max-age=86400');
+    res.sendFile(favicon);
   });
 
   // Courier and payment operator logos at checkout (templates/_shared/brands)
@@ -570,6 +578,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     return [
       `<title>${escapeHtml(full)}</title>`,
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
+      ...(favicon && existsSync(favicon) ? ['<link rel="icon" type="image/svg+xml" href="/_shop/favicon.svg">'] : []),
       `<meta property="og:title" content="${escapeHtml(full)}"><meta property="og:type" content="${og.type ?? 'website'}"><meta property="og:url" content="${escapeHtml(canonical)}">`,
       og.image ? `<meta property="og:image" content="${escapeHtml(og.image)}"><meta name="twitter:card" content="summary_large_image">` : '',
       noindex ? '<meta name="robots" content="noindex, nofollow">' : '',

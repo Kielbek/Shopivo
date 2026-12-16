@@ -163,6 +163,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
       own.snippets.delete(name);
     } else snippets[name] ??= src;
   }
+  if (sharedParts && !sharedParts.snippets['platform-runtime']) throw new Error(`${dir}: platform runtime snippet is missing`);
   if (sharedParts) for (const type of PLATFORM_SECTIONS) {
     if (!sharedParts.sections.has(type)) throw new Error(`${dir}: platform section ${type} is missing`);
   }

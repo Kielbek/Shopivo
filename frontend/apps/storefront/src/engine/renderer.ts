@@ -350,14 +350,17 @@ export class TemplateRenderer {
     const { page, header, footer } = this.docsOf(ctx);
     const [main, head, foot] = await Promise.all([this.renderDoc(ctx, page), this.renderDoc(ctx, header), this.renderDoc(ctx, footer)]);
     const e = !!ctx.editing;
+    const globals = this.globals(ctx);
+    const runtimeSource = this.pkg.snippets['platform-runtime'];
+    const runtimeMarkup = runtimeSource ? await this.liquid.render(this.template('platform-runtime', runtimeSource), {}, { globals }) : '';
     const scope = {
       content_for_layout: this.joined(page, main, 'page', e), header_group: this.joined(header, head, 'header', e),
       footer_group: this.joined(footer, foot, 'footer', e),
-      content_for_header: ctx.head, content_for_footer: ctx.footer,
+      content_for_header: ctx.head, content_for_footer: runtimeMarkup + ctx.footer,
     };
     // Section output and the head are already escaped HTML: the layout prints them raw.
     const layout = this.pkg.layout.replace(/\{\{\s*(content_for_layout|header_group|footer_group|content_for_header|content_for_footer)\s*\}\}/g, '{{ $1 | raw }}');
-    const html = await this.liquid.render(this.template('layout', layout), scope, { globals: this.globals(ctx) });
+    const html = await this.liquid.render(this.template('layout', layout), scope, { globals });
     return ctx.pageType === 'product' ? withoutSamePrice(html, ctx.page['product']) : html;
   }
 
