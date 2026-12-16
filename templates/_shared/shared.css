@@ -585,3 +585,12 @@ button.shop-drawer__link{border:0;background:none;padding:4px 0;font:inherit;fon
 @media(max-width:900px){.shop-platform .sp-checkout,.shop-platform .sp-acc-settings{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){.shop-platform{padding-inline:14px}.shop-platform .checkout-grid,.shop-platform .sp-acc-grid{grid-template-columns:minmax(0,1fr)}.shop-platform .sp-co-summary{padding:16px}.shop-platform .checkout-choice{gap:8px;padding:10px}.shop-platform .checkout-choice .shop-brand{width:42px;height:30px}.shop-platform .checkout-pickup-search{flex-wrap:wrap}.shop-platform .checkout-pickup-search .sp-field{flex:1 0 100%}.shop-platform .sp-co-line,.shop-platform .sp-ord-lines li{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.shop-platform .sp-co-thumb,.shop-platform .sp-ord-thumb{width:48px;height:48px}.shop-platform .sp-ord-tags{margin-left:0}.shop-platform .sp-ord-body{padding:14px}.shop-platform .sp-ord-desc{flex-basis:100%}.shop-platform .sp-ord-link{width:100%}.shop-platform .sp-acc-tabs a{flex-grow:1}.shop-platform .order-transfer{grid-template-columns:1fr}.shop-platform .order-transfer dd{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.shop-platform *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Explicit account and checkout states used by the platform section contract. */
+.shop-platform.sp-screen{min-width:0}
+.shop-platform .sp-auth-kicker{margin-bottom:8px}
+.shop-platform .sp-acc-note--top{max-width:70ch;margin:0 0 20px}
+.shop-platform .sp-acc-textarea{min-height:96px;resize:vertical}
+.shop-platform .sp-auth-error,.shop-platform .sp-co-error{margin:8px 0 0;color:var(--sp-danger);font-weight:600}
+.shop-platform .sp-acc-sectionhead{margin-bottom:18px}
+.shop-platform .sp-auth-field{min-height:48px}
