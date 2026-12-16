@@ -102,3 +102,10 @@ do kontraktu, a test od razu pokazuje, którym szablonom brakuje własnej wersji
 - Tokeny: widoki czytają aktywną paletę `--c-*`, typografię `--shop-font` / `--shop-heading-font`, kontrast akcentu `--shop-accent` / `--shop-on-accent` i zaokrąglenie `--shop-platform-radius` z pakietu. Logo pozostaje w nagłówku sklepu. Własny wygląd witryny nie zmienia formularza platformy.
 - Kontrakt ustawiono na etap 4: brak elementu warstwy A lub wspólnego ekranu B blokuje CI. Testy zakupowe Playwright renderują rzeczywisty wspólny Liquid w sześciu motywach przy 390, 768 i 1440 px, z izolowanym API testowym (bez realnych zamówień).
 - Testy automatyczne i makieta API nie zastępują odrębnych pomiarów Lighthouse, wizualnej akceptacji ekranów i rzeczywistej integracji płatności na środowisku testowym. Pozostawiono wspólny runtime zgód i telefonu/punktów odbioru oraz zapasowe komponenty dla starszych pakietów.
+
+## 8. Kontrola jakości checkoutu i sprzątanie runtime
+
+- `npm run audit:storefront` mierzy przez Lighthouse mobilny checkout każdego z sześciu motywów. Uruchamia właściwy router SSR, silnik Liquid, wersjonowane style, zasoby i skrypty; serwer na loopback dostarcza tylko fikcyjne dane i odrzuca modyfikacje API. W CI używa Chromium z Playwright, zapisuje raporty JSON i podsumowanie jako artefakt `storefront-lighthouse`.
+- Pierwsza linia bazowa raportuje cele wydajności 90, dostępności 95 i CLS < 0,1. Błąd audytu lub niepoprawne renderowanie blokuje CI; nieosiągnięty cel jest widoczny w raporcie i pozostaje zadaniem do poprawy. To nie jest pomiar realnej sieci, sklepu produkcyjnego ani płatności.
+- Wynik wyszukiwania punktów odbioru jest wzorcem HTML w wspólnym snippecie checkoutu. Runtime kopiuje go i uzupełnia wyłącznie tekstem, zachowując możliwość ręcznego wpisania kodu. Test przeglądarkowy weryfikuje odpowiedzi poza kolejnością, nieinterpretowanie danych jako HTML i wybór punktu.
+- Audyt zależności produkcyjnych blokuje od teraz podatności od poziomu moderate. Pozostałe nakładki platformowe (telefon, zgoda) nadal są wspólne.

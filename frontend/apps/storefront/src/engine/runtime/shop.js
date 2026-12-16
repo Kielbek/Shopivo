@@ -859,23 +859,27 @@
       const points = await api('GET', `/pickup-points?metoda=${encodeURIComponent(box.dataset.shopPickup)}&q=${encodeURIComponent(q)}`);
       if (pickupRequests.get(box) !== ticket) return;
       status.textContent = points.length ? '' : 'Nie znaleźliśmy paczkomatów — spróbuj innej frazy albo wpisz kod paczkomatu.';
+      const template = box.querySelector('template[data-shop-pickup-result]');
+      if (!template && points.length) {
+        status.textContent = 'Wpisz kod paczkomatu ręcznie.';
+        return;
+      }
       for (const p of points) {
-        const li = document.createElement('li');
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.dataset.code = p.code;
-        const strong = document.createElement('strong');
-        strong.textContent = p.code;
-        b.append(strong, ` · ${p.address}`);
-        if (p.description) {
-          const small = document.createElement('span');
-          small.className = 'checkout-muted';
-          small.style.display = 'block';
-          small.textContent = p.description;
-          b.append(small);
+        const row = template.content.cloneNode(true);
+        const button = row.querySelector('button');
+        const code = row.querySelector('[data-shop-pickup-result-code]');
+        const address = row.querySelector('[data-shop-pickup-result-address]');
+        const description = row.querySelector('[data-shop-pickup-result-description]');
+        if (!button || !code || !address || !description) {
+          status.textContent = 'Wpisz kod paczkomatu ręcznie.';
+          break;
         }
-        li.append(b);
-        list.append(li);
+        button.dataset.code = p.code;
+        code.textContent = p.code;
+        address.textContent = p.address;
+        description.textContent = p.description || '';
+        description.hidden = !p.description;
+        list.append(row);
       }
     } catch (e) {
       if (pickupRequests.get(box) === ticket) status.textContent = e.message || 'Nie udało się wyszukać paczkomatów. Wpisz kod paczkomatu.';

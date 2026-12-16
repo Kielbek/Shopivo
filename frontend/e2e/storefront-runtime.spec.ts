@@ -102,7 +102,7 @@ test('native selects and swatches share the same variant price and Omnibus behav
 test('pickup search ignores a response for an older query', async ({ page }) => {
   const checkout = '<form data-shop-checkout><label><input type="radio" name="shippingMethodId" value="locker" data-price="0" data-free-from="" data-pickup checked></label>'
     + '<div data-shop-pickup="locker"><input type="search" data-shop-pickup-query><button type="button" data-shop-pickup-search>Szukaj</button>'
-    + '<ul data-shop-pickup-results></ul><input data-shop-pickup-code><p data-shop-pickup-status></p></div></form>';
+    + '<ul data-shop-pickup-results></ul><template data-shop-pickup-result><li><button type="button"><strong data-shop-pickup-result-code></strong> · <span data-shop-pickup-result-address></span><span data-shop-pickup-result-description hidden></span></button></li></template><input data-shop-pickup-code><p data-shop-pickup-status></p></div></form>';
   let requests = 0;
   await page.route(origin + '/**', async (route) => {
     const url = new URL(route.request().url());
@@ -111,7 +111,7 @@ test('pickup search ignores a response for an older query', async ({ page }) => 
       requests++;
       const q = url.searchParams.get('q');
       await new Promise(resolve => setTimeout(resolve, q === 'Kraków' ? 350 : 15));
-      return route.fulfill({ json: [{ code: q === 'Kraków' ? 'KRA001' : 'SZZ001', address: q }] });
+      return route.fulfill({ json: [{ code: q === 'Kraków' ? 'KRA001' : 'SZZ001', address: q, description: '<img src=x onerror=alert(1)>' }] });
     }
     return route.fulfill({ status: 404 });
   });
@@ -125,7 +125,12 @@ test('pickup search ignores a response for an older query', async ({ page }) => 
   await page.getByRole('button', { name: 'Szukaj' }).click();
   await expect(page.locator('[data-shop-pickup-results]')).toContainText('SZZ001');
   await page.waitForTimeout(450);
-  await expect(page.locator('[data-shop-pickup-results]')).not.toContainText('KRA001');
+  const results = page.locator('[data-shop-pickup-results]');
+  await expect(results).not.toContainText('KRA001');
+  await expect(results.locator('img')).toHaveCount(0);
+  await expect(results).toContainText('<img src=x onerror=alert(1)>');
+  await results.getByRole('button').click();
+  await expect(page.locator('[data-shop-pickup-code]')).toHaveValue('SZZ001');
 });
 
 /** Exercise the actual platform Liquid checkout, with every theme's delivered CSS and the real browser runtime.
