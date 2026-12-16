@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { Liquid } from 'liquidjs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
@@ -125,4 +126,94 @@ test('pickup search ignores a response for an older query', async ({ page }) => 
   await expect(page.locator('[data-shop-pickup-results]')).toContainText('SZZ001');
   await page.waitForTimeout(450);
   await expect(page.locator('[data-shop-pickup-results]')).not.toContainText('KRA001');
+});
+
+/** Exercise the actual platform Liquid checkout, with every theme's delivered CSS and the real browser runtime.
+ * The API is isolated: these tests never create real orders or send real customer data.
+ */
+const templatesRoot = join(process.cwd(), '..', 'templates');
+const sharedRoot = join(templatesRoot, '_shared');
+const platformSnippets = Object.fromEntries(readdirSync(join(sharedRoot, 'snippets')).filter(f => f.endsWith('.liquid'))
+  .map(f => [f.slice(0, -7), readFileSync(join(sharedRoot, 'snippets', f), 'utf8')]));
+const platformLiquid = new Liquid({ templates: platformSnippets, outputEscape: 'escape', strictFilters: true, extname: '' });
+platformLiquid.registerFilter('money', (n: unknown, currency: string) => new Intl.NumberFormat('pl-PL', { style: 'currency', currency: currency || 'PLN' }).format(Number(n) / 100));
+platformLiquid.registerFilter('image_url', () => '');
+platformLiquid.registerFilter('link', () => '/regulamin');
+platformLiquid.registerFilter('edit', () => '');
+const platformSource = (name: string) => readFileSync(join(sharedRoot, 'sections', name + '.liquid'), 'utf8').replace(/\{%\s*schema\s*%\}[\s\S]*?\{%\s*endschema\s*%\}/, '');
+const platformShop = { name: 'Sklep testowy', currency: 'PLN', free_shipping_from: 5000 };
+const platformCart = { checkout_ready: true, subtotal: 2300, total: 2300, currency: 'PLN', item_count: 1, discount: null,
+  lines: [{ name: 'Produkt testowy', variant_title: 'Wariant A', quantity: 1, unit_price: 2300, line_total: 2300 }] };
+
+for (const theme of ['automoto', 'bawiloo', 'district', 'lullora', 'nordivo', 'velmira']) {
+  test('platform checkout: ' + theme + ' buys physical and digital products at all viewport sizes', async ({ page }) => {
+    const dir = join(templatesRoot, theme);
+    const manifest = JSON.parse(readFileSync(join(dir, 'template.json'), 'utf8')) as { styles: string[]; colors: { id: string; default: string }[] };
+    const palette = manifest.colors.map(c => '--c-' + c.id + ':' + c.default).join(';');
+    const css = readFileSync(join(sharedRoot, 'shared.css'), 'utf8') + '\n' + manifest.styles.map(f => readFileSync(join(dir, f), 'utf8')).join('\n')
+      + '\n:root{' + palette + '}';
+    const wrap = (markup: string) => '<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' + css + '</style></head><body><main>' + markup + '</main><script type="application/json" id="shop-config">{"currency":"PLN","drawers":false}</script></body></html>';
+    let markup = '';
+    const orders: Array<Record<string, unknown>> = [];
+    const customer = { email: 'test@example.invalid', first_name: 'Jan', last_name: 'Testowy', line1: 'Testowa 1', postal_code: '00-001', city: 'Warszawa' };
+    const confirmed = await platformLiquid.parseAndRender(platformSource('main-order'), {
+      order: { number: 123, payment_method: 'BANK_TRANSFER', items: [{ name: 'Produkt testowy', quantity: 1, line_total: 2300 }], total: 2300, currency: 'PLN', discount: 0 },
+      shop: platformShop,
+    });
+    await page.route(origin + '/**', async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/zamowienie') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: wrap(markup) });
+      if (path === '/zamowienie/potwierdzenie') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: wrap(confirmed) });
+      if (path === '/api/v1/storefront/checkout') {
+        orders.push(route.request().postDataJSON());
+        return route.fulfill({ json: { orderToken: 'test-order-token-1234567890' } });
+      }
+      return route.fulfill({ status: 404 });
+    });
+    for (const physical of [true, false]) {
+      const checkout = {
+        customer, requires_shipping: physical,
+        shipping_methods: physical ? [{ id: 'courier', name: 'Kurier', price: 1200, free_from: null, pickup_point: false, kind: 'COURIER' }] : [],
+        payment_methods: [{ method: 'BANK_TRANSFER', label: 'Przelew', fee: 0, accepts: [] }],
+      };
+      markup = await platformLiquid.parseAndRender(platformSource('main-checkout'), { checkout, cart: platformCart, shop: platformShop, section: { settings: { title: 'Zamówienie' } } });
+      await page.goto(origin + '/zamowienie');
+      await page.context().addCookies([{ name: 'shopivo_cart', value: 'test-cart-token-1234567890', url: origin }]);
+      await page.addScriptTag({ content: runtime });
+      await expect(page.locator('[data-shop-platform-page="checkout"]')).toBeVisible();
+      await expect(page.locator('[data-shop-needs-shipping]')).toHaveCount(physical ? 1 : 0);
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        expect(overflow, theme + ' overflow at ' + width).toBeLessThanOrEqual(1);
+        await expect(page.locator('form[data-shop-checkout] button[type="submit"]')).toBeVisible();
+      }
+      const form = page.locator('form[data-shop-checkout]');
+      await form.locator('input[name="termsAccepted"]').check();
+      await form.locator('button[type="submit"]').click();
+      await expect(page).toHaveURL(origin + '/zamowienie/potwierdzenie');
+      await expect(page.locator('[data-shop-platform-page="order"]')).toContainText('Zamówienie nr 123');
+      const body = orders.at(-1)!;
+      expect(body.shippingMethodId).toBe(physical ? 'courier' : null);
+      expect(body.shippingAddress === null).toBe(!physical);
+      expect(body.paymentMethod).toBe('BANK_TRANSFER');
+    }
+    expect(orders).toHaveLength(2);
+  });
+}
+
+test('platform account password control works without any theme script', async ({ page }) => {
+  const account = { tab: 'ustawienia', first_name: 'Jan', email: 'test@example.invalid', tabs: [] };
+  const markup = await platformLiquid.parseAndRender(platformSource('main-account'), { account, shop: platformShop });
+  await page.route(origin + '/account', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', markup + '</body>') }));
+  await page.goto(origin + '/account');
+  await page.addScriptTag({ content: runtime });
+  const control = page.locator('[data-shop-password-reveal]').first();
+  const input = page.locator('input[name="currentPassword"]');
+  await expect(input).toHaveAttribute('type', 'password');
+  await control.click();
+  await expect(input).toHaveAttribute('type', 'text');
+  await expect(control).toHaveAttribute('aria-pressed', 'true');
+  await control.click();
+  await expect(input).toHaveAttribute('type', 'password');
 });

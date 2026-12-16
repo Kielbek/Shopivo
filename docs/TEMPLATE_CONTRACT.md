@@ -6,7 +6,7 @@ Szablon rysuje całą witrynę (warstwa A). Silnik nie tworzy HTML-a: daje dane 
 `window.Shop` i zdarzenia `shop:*`. Checkout, zamówienie i konto klienta (warstwa B) oraz baner cookies (warstwa C) są
 ekranami platformy w barwach szablonu. Plan: `docs/TEMPLATE_ARCHITECTURE.md`. Stan szablonów: `docs/TEMPLATE_REPORT.md`.
 
-Obecny etap: **3**. Element z „wymagany od” ≤ etap musi być w szablonie, inaczej test kontraktu nie przejdzie.
+Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej warstwie (A: motyw, B: platforma), inaczej test kontraktu nie przejdzie.
 
 ## API `window.Shop` (wersja 1)
 
@@ -187,18 +187,20 @@ Obecny etap: **3**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 
 ### Warstwa B
 
-#### Checkout, potwierdzenie zamówienia, konto klienta (`checkout`) — przechodzi do platformy
+#### Checkout, potwierdzenie zamówienia, konto klienta (`checkout`) — platforma — wymagany od etapu 4
 
-- Plik: `sections/main-checkout.liquid` oraz `sections/main-order.liquid` oraz `sections/main-account.liquid`
-- Bez pliku w szablonie: błąd — element jest obowiązkowy (wspólne kontrolki dostawy i płatności w _shared; w etapie 4 jeden ekran platformy)
+- Plik: `sections/main-checkout.liquid` oraz `sections/main-order.liquid` oraz `sections/main-account.liquid` oraz `sections/main-account-order.liquid`
+- Źródło: wspólne pliki platformy w `templates/_shared`; motyw nie zastępuje ich drugim widokiem. własność platformy; cztery wspólne sekcje używają tokenów sklepu i tego samego runtime
 - Dane: `template.json → brand (logo, kolory, fonty, zaokrąglenia)`, `checkout.requires_shipping`, `checkout.shipping_methods`, `checkout.payment_methods`, `cart.checkout_ready`
 - Akcje: `data-shop-checkout`
 - Stany do zaprojektowania: koszyk fizyczny/mieszany, koszyk cyfrowy, brak dostępnej metody, niedostępny produkt
 
-#### Telefon z krajem, punkty odbioru (`phone-pickup`) — przechodzi do platformy
+#### Telefon z krajem, punkty odbioru (`phone-pickup`) — platforma — wymagany od etapu 4
 
-- Bez pliku w szablonie: rysuje silnik (rysuje silnik; trafi do checkoutu platformy)
+- Plik: `sections/main-checkout.liquid#type="tel"` oraz `snippets/shop-checkout-shipping-options.liquid#data-shop-pickup`
+- Źródło: wspólne pliki platformy w `templates/_shared`; motyw nie zastępuje ich drugim widokiem. wspólny checkout; interakcje obsługuje runtime
 - Akcje: `data-shop-pickup`, `type="tel"`
+- Stany do zaprojektowania: adres, telefon, punkt odbioru
 
 ### Warstwa C
 

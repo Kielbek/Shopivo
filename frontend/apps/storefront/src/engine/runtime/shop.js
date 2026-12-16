@@ -1352,6 +1352,19 @@
     void submitAction(form);
   });
 
+  // Platform account controls do not depend on a particular theme script.
+  document.addEventListener('click', (e) => {
+    const button = e.target instanceof Element ? e.target.closest('[data-shop-password-reveal]') : null;
+    if (!button) return;
+    const input = button.parentElement?.querySelector('input');
+    if (!input || !['password', 'text'].includes(input.type)) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(show));
+    button.setAttribute('aria-label', show ? 'Ukryj hasło' : 'Pokaż hasło');
+    button.textContent = show ? 'Ukryj' : 'Pokaż';
+  });
+
   // "Edytuj" opens the address form filled in; "Dodaj adres" opens it empty
   document.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target.closest('[data-shop-address-edit]') : null;

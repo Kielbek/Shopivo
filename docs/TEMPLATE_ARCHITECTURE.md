@@ -35,7 +35,7 @@ Strony, sekcje, karty produktów, nagłówek i stopka, **panel koszyka i ulubion
   (`shop:cart:updated`, `shop:favorites:updated`, `shop:drawer:open`…).
 
 ### B. Zakup — wspólny, dopracowany raz, w barwach sklepu
-**Checkout, potwierdzenie zamówienia i (do decyzji) konto klienta** robimy jako jeden ekran platformy, tak jak checkout
+**Checkout, potwierdzenie zamówienia i konto klienta** mają wspólne widoki platformy, tak jak checkout
 Shopify. Wygląda spójnie z szablonem dzięki tokenom z szablonu: logo, kolory, fonty, zaokrąglenia, styl przycisków.
 
 - Jeden ekran można dopracować do poziomu premium: walidacja na żywo, paczkomaty, telefon z krajem, płatności, telefon
@@ -91,5 +91,14 @@ do kontraktu, a test od razu pokazuje, którym szablonom brakuje własnej wersji
 ## 6. Do decyzji
 
 1. Akceptacja kierunku (warstwy A / B / C).
-2. **Konto klienta**: zostaje w szablonie (warstwa A) czy przechodzi do platformy razem z checkoutem (warstwa B, jak nowe konta Shopify)?
+2. **Konto klienta**: przyjęto warstwę B razem z checkoutem, z zachowaniem istniejących tras i danych.
 3. Kto robi wygląd elementów w szablonach autorskich (DISTRICT, AutoMoto): ja w ich stylu, czy autor według kontraktu?
+
+
+## 7. Implementacja etapów 3–4
+
+- Warstwa A: sześć pakietów ma własne pliki wszystkich 21 elementów kontraktu. Motywy dostarczają własne style komponentów (`component-base.css`, `components.css`), a wspólne atrybuty danych zachowują zachowanie silnika. AutoMoto i District zachowują swój wybór wariantu oraz dotychczasowe FAQ.
+- Warstwa B: `templates/_shared/sections/main-checkout.liquid`, `main-order.liquid`, `main-account.liquid`, `main-account-order.liquid` są sekcjami zastrzeżonymi dla platformy. Import pakietu i walidacja panelu używają tej samej definicji, niezależnie od motywu. Nie istnieje sześć alternatywnych formularzy.
+- Tokeny: widoki czytają aktywną paletę `--c-*`, typografię `--shop-font` / `--shop-heading-font`, kontrast akcentu `--shop-accent` / `--shop-on-accent` i zaokrąglenie `--shop-platform-radius` z pakietu. Logo pozostaje w nagłówku sklepu. Własny wygląd witryny nie zmienia formularza platformy.
+- Kontrakt ustawiono na etap 4: brak elementu warstwy A lub wspólnego ekranu B blokuje CI. Testy zakupowe Playwright renderują rzeczywisty wspólny Liquid w sześciu motywach przy 390, 768 i 1440 px, z izolowanym API testowym (bez realnych zamówień).
+- Testy automatyczne i makieta API nie zastępują odrębnych pomiarów Lighthouse, wizualnej akceptacji ekranów i rzeczywistej integracji płatności na środowisku testowym. Pozostawiono wspólny runtime zgód i telefonu/punktów odbioru oraz zapasowe komponenty dla starszych pakietów.

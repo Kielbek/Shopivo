@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONTRACT, CONTRACT_STAGE, REQUIRED_TEMPLATE_CODES, checkContract, checkPart, formatContract, formatReport } from './contract';
-import { loadAll, loadShared, templatesDir } from './template-package';
+import { loadAll, loadShared, PLATFORM_SECTIONS, templatesDir } from './template-package';
 
 const packages = loadAll(templatesDir());
 
@@ -96,6 +96,22 @@ describe('template contract', () => {
       css.add(design);
     }
     expect(css.size).toBe(packages.size);
+  });
+
+  it('all themes use the same fixed platform checkout, confirmation and account screens', () => {
+    const shared = loadShared(templatesDir());
+    for (const pkg of packages.values()) {
+      for (const name of PLATFORM_SECTIONS) {
+        expect(pkg.own.sections.has(name), pkg.code).toBe(false);
+        expect(pkg.sections.get(name)?.source, pkg.code).toBe(shared.sections.get(name)?.source);
+      }
+      const result = checkContract(pkg, 4);
+      expect(result.results.filter((r) => r.part.layer === 'B').every((r) => r.status === 'platform'), pkg.code).toBe(true);
+    }
+    const p = packages.get('VELMIRA')!;
+    const sections = new Map(p.sections);
+    sections.delete('main-account');
+    expect(checkContract({ ...p, sections }, 4).missing.map((r) => r.part.id)).toContain('checkout');
   });
 
   it('formats a Markdown report', () => {

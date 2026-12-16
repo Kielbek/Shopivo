@@ -22,3 +22,5 @@
 @media(max-width:860px){.shop-contact-page__layout{grid-template-columns:minmax(0,1fr)}.shop-faq__topics{max-width:100%}}
 @media(max-width:640px){.shop-posts,.shop-posts--lead>.shop-post:first-child{grid-template-columns:minmax(0,1fr)}.shop-faq,.shop-contact-page{padding-inline:12px}.shop-faq__hero,.shop-contact-page__info,.shop-contact-page__form{padding-inline:16px}.shop-discount__row{flex-wrap:wrap!important}.shop-discount__input{min-width:0!important}.shop-discount__apply{flex:1 0 auto!important}.shop-release__timer{gap:6px}.shop-release__unit{min-width:48px}}
 @media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
+
+:root{--shop-platform-radius:0px}
