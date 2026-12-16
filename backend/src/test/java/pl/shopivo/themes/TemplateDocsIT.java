@@ -147,14 +147,18 @@ class TemplateDocsIT extends IntegrationTest {
         long themeVersion = owner.get(base(t) + "/theme").json().get("state").get("version").asLong();
         assertThat(owner.put(base(t) + "/theme", Map.of("code", "NORDIVO", "version", themeVersion)).status()).isEqualTo(200);
         long version = owner.get(base(t) + "/template").json().get("state").get("version").asLong();
-        var saved = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("primary", "#445566")), "version", version));
+        // Nordivo has its own palette; a color from Bawiloo must not be stored in its draft.
+        var invalid = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("primary", "#445566")), "version", version));
+        assertThat(invalid.status()).as(invalid.body()).isEqualTo(422);
+        assertThat(invalid.code()).isEqualTo("INVALID_TEMPLATE_DOC");
+        var saved = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("accent", "#445566")), "version", version));
         assertThat(saved.status()).as(saved.body()).isEqualTo(200);
         assertThat(saved.json().path("published").isObject()).isFalse();
         assertThat(body(sf(host, "/template", null))).isEqualTo(liveBefore);
         String token = owner.post(base(t) + "/store/preview-token", Map.of()).json().get("token").asString();
         JsonNode draft = body(sf(host, "/template", token));
         assertThat(draft.get("code").asString()).isEqualTo("NORDIVO");
-        assertThat(draft.get("doc").get("colors").get("primary").asString()).isEqualTo("#445566");
+        assertThat(draft.get("doc").get("colors").get("accent").asString()).isEqualTo("#445566");
 
         // A quick change on the unpublished theme also leaves the old live customization untouched.
         var quick = owner.post(base(t) + "/template/quick-sections", Map.of("kind", "FREE_SHIPPING", "show", true));
@@ -165,7 +169,7 @@ class TemplateDocsIT extends IntegrationTest {
         assertThat(owner.post(base(t) + "/template/publish", Map.of()).status()).isEqualTo(200);
         JsonNode liveAfter = body(sf(host, "/template", null));
         assertThat(liveAfter.get("code").asString()).isEqualTo("NORDIVO");
-        assertThat(liveAfter.get("doc").get("colors").get("primary").asString()).isEqualTo("#445566");
+        assertThat(liveAfter.get("doc").get("colors").get("accent").asString()).isEqualTo("#445566");
     }
 
     /** Fixed pages ignore stale schedules so a checkout cannot disappear. */

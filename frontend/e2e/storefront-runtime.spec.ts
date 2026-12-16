@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 const origin = 'https://shopivo-runtime.test';
 const runtime = readFileSync(join(process.cwd(), 'apps/storefront/src/engine/runtime/shop.js'), 'utf8');
 const uuid = '00000000-0000-4000-8000-000000000001';
-const html = '<!doctype html><html><head></head><body><span data-shop-cart-count>0</span>'
+const html = '<!doctype html><html><head><meta charset="utf-8"></head><body><span data-shop-cart-count>0</span>'
   + '<div data-shop-section="main">Początek</div><div data-shop-toast hidden></div>'
   + '<script type="application/json" id="shop-config">{"currency":"PLN","drawers":false}</script></body></html>';
 
@@ -15,7 +15,7 @@ test('concurrent first adds create exactly one cart and keep both items', async 
   const tokens: (string | undefined)[] = [];
   await page.route(origin + '/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === '/') return route.fulfill({ contentType: 'text/html', body: html });
+    if (path === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
     if (path === '/api/v1/storefront/cart') {
       creates++;
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -43,7 +43,7 @@ test('out-of-order section responses cannot overwrite the latest view and sectio
   let requests = 0;
   await page.route(origin + '/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === '/') return route.fulfill({ contentType: 'text/html', body: html });
+    if (path === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
     if (path === '/_shop/sections') {
       const current = ++requests;
       if (current === 1) await new Promise((resolve) => setTimeout(resolve, 150));
@@ -76,7 +76,7 @@ test('native selects and swatches share the same variant price and Omnibus behav
     + '<template data-shop-variant-price="' + other + '">20 zł</template><template data-shop-variant-omnibus="' + other + '"></template>'
     + '<button type="submit">Kup</button><p data-shop-status></p></form></section>';
   for (const mode of ['select', 'swatch'] as const) {
-    await page.route(origin + '/variant-' + mode, route => route.fulfill({ contentType: 'text/html', body: html.replace('</body>', markup(mode) + '</body>') }));
+    await page.route(origin + '/variant-' + mode, route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', markup(mode) + '</body>') }));
     await page.goto(origin + '/variant-' + mode);
     await page.addScriptTag({ content: runtime });
     if (mode === 'select') {
@@ -105,7 +105,7 @@ test('pickup search ignores a response for an older query', async ({ page }) => 
   let requests = 0;
   await page.route(origin + '/**', async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: html.replace('</body>', checkout + '</body>') });
+    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', checkout + '</body>') });
     if (url.pathname.endsWith('/pickup-points')) {
       requests++;
       const q = url.searchParams.get('q');
