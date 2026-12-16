@@ -9,7 +9,7 @@ import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
 import { statusPage, type StatusKind } from './status-page';
 import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
-  ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
+  ApiError, StoreApi, type ApiCart, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
   blogCategoryUrl, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
@@ -306,7 +306,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     };
   }
 
-  async function pageData(api: StoreApi, store: ApiStore, route: Route, req: express.Request, t: Target): Promise<PageResult> {
+  async function pageData(api: StoreApi, store: ApiStore, route: Route, req: express.Request, t: Target, cartPromise: Promise<ApiCart | null>): Promise<PageResult> {
     switch (route.type) {
       case 'auth': {
         if (route.view === 'login' || route.view === 'register') {
@@ -424,20 +424,20 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       }
       case 'favorites': {
         const ids = api.isDemo ? [] : (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(0, 60);
-        const cards = ids.length ? await api.optional<ApiCard[]>('/product-cards?ids=' + ids.join(','), []) : [];
+        const cards = ids.length ? await api.get<ApiCard[]>('/product-cards?ids=' + ids.join(',')) : [];
         return { type: 'favorites', status: 200, title: 'Ulubione', data: { favorites: cards.map(toProduct) } };
       }
       case 'cart':
         return { type: 'cart', status: 200, title: 'Koszyk', data: {} };
       case 'checkout': {
-        const [options, account] = await Promise.all([
+        const [options, account, cart] = await Promise.all([
           api.isDemo ? Promise.resolve<ApiCheckoutOptions>({ shippingMethods: [], paymentMethods: [] })
-            : api.get<ApiCheckoutOptions>('/checkout/options'), api.account()]);
+            : api.get<ApiCheckoutOptions>('/checkout/options'), api.account(), cartPromise]);
         const address = account ? (await api.optional<ApiAddress[]>('/account/addresses', [])).find((a) => a.isDefault) ?? null : null;
         return {
           type: 'checkout', status: 200, title: 'Zamówienie', data: {
             checkout: {
-              ...toCheckout(options), captcha_site_key: store.captchaSiteKey ?? null,
+              ...toCheckout(options, cart?.requiresShipping ?? true), captcha_site_key: store.captchaSiteKey ?? null,
               customer: account ? { email: account.email, first_name: account.firstName, last_name: account.lastName, phone: account.phone ?? '',
                 line1: address ? address.line1 + (address.line2 ? ', ' + address.line2 : '') : '', postal_code: address?.postalCode ?? '', city: address?.city ?? '' } : null,
             },
@@ -607,10 +607,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     const api = new StoreApi(apiOrigin, info);
     const { store, renderer } = await storeFor(api);
     if (!store.open && !store.preview) throw new StoreClosed(store.name);
-    const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t), api.cart(),
+    const cartPromise = api.cart();
+    const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t, cartPromise), cartPromise,
       api.expected<{ code: string; doc: StoreDoc }>('/template', { code: '', doc: {} })]);
     const ctx: RenderContext = {
-      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart), head: '', footer: '',
+      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart, store.currency), head: '', footer: '',
       docs: docsOf(template.doc), editing: t.query['edycja'] === '1' && store.preview && !!store.panelOrigin,
     };
     return { ctx, renderer, page, info };

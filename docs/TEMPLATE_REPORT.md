@@ -1,6 +1,6 @@
 # Raport kontraktu szablonów (etap 2)
 
-## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 14 z 24
+## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 15 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -20,7 +20,7 @@
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
-| Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Oznaczenie „wyprzedane” | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -29,7 +29,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Bawiloo (BAWILOO) — własne: 13 z 24
+## Bawiloo (BAWILOO) — własne: 14 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -49,7 +49,7 @@
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
-| Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Oznaczenie „wyprzedane” | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -87,7 +87,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Lullora (LULLORA) — własne: 13 z 24
+## Lullora (LULLORA) — własne: 14 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -107,7 +107,7 @@
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
-| Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Oznaczenie „wyprzedane” | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -116,7 +116,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Nordivo (NORDIVO) — własne: 13 z 24
+## Nordivo (NORDIVO) — własne: 14 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -136,7 +136,7 @@
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
-| Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Oznaczenie „wyprzedane” | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -145,7 +145,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Velmira (VELMIRA) — własne: 13 z 24
+## Velmira (VELMIRA) — własne: 14 z 24
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -165,7 +165,7 @@
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
-| Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Oznaczenie „wyprzedane” | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -173,3 +173,4 @@
 | Checkout, potwierdzenie zamówienia, konto klienta | B | w szablonie (przejdzie do platformy) | platforma |
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
+

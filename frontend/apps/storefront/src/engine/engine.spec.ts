@@ -405,9 +405,11 @@ describe('drops', () => {
       images: [], breadcrumbs: [], seoTitle: null, seoDescription: null, releaseAt: at });
     expect(product.release?.remaining.d).toBe('03');
     expect(toProduct(card(1, { releaseAt: new Date(Date.now() - 1000).toISOString() })).release).toBeNull(); // already on sale
+    const expired = toProduct(card(1, { available: false, releaseAt: new Date(Date.now() - 1000).toISOString() }));
+    expect(expired.sold_out).toBe(true);
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
-      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [toProduct(card(1, { releaseAt: at }))] }, cart: toCart(null), head: '', footer: '' });
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [toProduct(card(1, { available: false, releaseAt: at }))] }, cart: toCart(null), head: '', footer: '' });
       expect(html, p.code).toContain(`data-shop-countdown="${new Date(at).toISOString()}" data-after="message"`);
       expect(html, p.code).toMatch(/data-shop-countdown-ended hidden>\s*<form/);
       expect(html, p.code).toContain('class="shop-release-badge');
@@ -995,6 +997,9 @@ describe('variant choice', () => {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
       if (AUTHOR_PACKAGES.has(p.code)) {
+        expect(html, p.code).toContain('data-shop-variant-price="v2"');
+        expect(html, p.code).toContain('data-shop-variant-omnibus="v2"');
+        expect(html, p.code).toContain('data-shop-omnibus');
         // its own design: one list of variants with their prices, unavailable ones disabled (template.js reads it)
         expect(html, p.code).toMatch(/<select class="field" name="variant" data-studio-variant required>/);
         expect(html, p.code).toContain('<option value="v3" disabled>');
@@ -1150,6 +1155,46 @@ describe('cart and favourites panel (cart-drawer)', () => {
       expect(empty, p.code).toContain('Twój koszyk jest pusty');
       expect(empty, p.code).not.toMatch(/darmowej dostawy/i);
       if (process.env['DRAWER_DUMP']) (await import('node:fs')).writeFileSync(`${process.env['DRAWER_DUMP']}/${p.code}.html`, html);
+    }
+  });
+});
+
+describe('checkout shipping contract', () => {
+  const options = {
+    shippingMethods: [
+      { id: 'courier', name: 'Kurier', type: 'COURIER', description: null, priceMinor: 1200, freeFromMinor: null, requiresPickupPoint: false },
+      { id: 'download', name: 'Pobranie pliku', type: 'DIGITAL', description: null, priceMinor: 0, freeFromMinor: null, requiresPickupPoint: false },
+    ],
+    paymentMethods: [
+      { method: 'BANK_TRANSFER' as const, label: 'Przelew', feeMinor: 0 },
+      { method: 'COD' as const, label: 'Pobranie', feeMinor: 500 },
+    ],
+  };
+  const cart = toCart({ currency: 'PLN', itemCount: 1, subtotalMinor: 1000, checkoutReady: true,
+    lines: [{ variantId: 'v', productId: 'p', name: 'E-book', variantTitle: '', quantity: 1, unitPriceMinor: 1000, lineTotalMinor: 1000, available: true }] });
+  it('only offers delivery for physical/mixed carts, and never COD for digital-only carts', async () => {
+    expect(toCart(null, 'EUR').currency).toBe('EUR');
+    expect(toCheckout(options, true).shipping_methods.map((m) => m.id)).toEqual(['courier']);
+    const digital = toCheckout(options, false);
+    expect(digital.shipping_methods).toEqual([]);
+    expect(digital.payment_methods.map((p) => p.method)).toEqual(['BANK_TRANSFER']);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (checkout: ReturnType<typeof toCheckout>, current = cart) =>
+        r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart: current, head: '', footer: '' });
+      const html = await render(digital);
+      expect(html, p.code).toContain('data-shop-checkout');
+      expect(html, p.code).not.toContain('data-shop-needs-shipping');
+      expect(html, p.code).not.toContain('value="COD"');
+      const physical = await render(toCheckout(options, true));
+      expect(physical, p.code).toContain('data-shop-needs-shipping');
+      expect(physical, p.code).toContain('value="courier"');
+      const unavailable = await render(toCheckout({ ...options, shippingMethods: [] }, true));
+      expect(unavailable, p.code).toContain('Sklep nie ma obecnie dostępnej metody dostawy.');
+      expect(unavailable, p.code).toMatch(/<button type="submit"[^>]+disabled/);
+      const notReady = await render(digital, { ...cart, checkout_ready: false });
+      expect(notReady, p.code).toContain('Nie wszystkie produkty są dostępne.');
+      expect(notReady, p.code).not.toContain('data-shop-checkout');
     }
   });
 });

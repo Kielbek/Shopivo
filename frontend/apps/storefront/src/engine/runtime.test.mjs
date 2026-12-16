@@ -43,3 +43,52 @@ assert.equal(count.textContent,'3');
 await Promise.all([shop.refreshSections(['main']),shop.refreshSections(['main'])]);
 assert.equal(section.textContent,'Widok 2');assert.deepEqual(seen,['Widok 2']);
 });
+
+test('native variant selects update both price and Omnibus and keep unavailable variants disabled', () => {
+  class Element {
+    constructor(props = {}) { Object.assign(this, props); }
+    querySelectorAll() { return []; }
+  }
+  const events = new Map(), price = { innerHTML: 'od 10 zł' }, omnibus = { innerHTML: 'Najniższa 9 zł' };
+  const button = { disabled: false }, status = { textContent: '' };
+  const optionA = { value: 'a', disabled: false }, optionB = { value: 'b', disabled: true };
+  const templates = {
+    'template[data-shop-variant-price="a"]': { innerHTML: '10 zł' },
+    'template[data-shop-variant-omnibus="a"]': { innerHTML: 'Najniższa 9 zł' },
+    'template[data-shop-variant-price="b"]': { innerHTML: '20 zł' },
+    'template[data-shop-variant-omnibus="b"]': { innerHTML: '' },
+  };
+  const scope = { querySelector(sel) { return sel === '[data-shop-price]' ? price : sel === '[data-shop-omnibus]' ? omnibus : null; } };
+  const form = {
+    closest(sel) { return sel === '[data-shop-section]' ? scope : null; },
+    querySelector(sel) { return templates[sel] || (sel === 'button[type="submit"]' ? button : sel === '[data-shop-status]' ? status : null); },
+  };
+  const select = new Element({
+    selectedOptions: [optionA],
+    matches(sel) { return sel === '[data-shop-add-form] select[name="variant"]'; },
+    closest(sel) { return sel === 'form' ? form : null; },
+  });
+  const doc = {
+    body: {}, cookie: '', getElementById() { return null; }, querySelector() { return null; },
+    querySelectorAll(sel) { return sel === '[data-shop-add-form] select[name="variant"]' ? [select] : []; },
+    addEventListener(name, fn) { if (!events.has(name)) events.set(name, []); events.get(name).push(fn); },
+    dispatchEvent() { return true; },
+  };
+  const storage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+  const context = { document: doc, localStorage: storage, sessionStorage: storage, location: new URL('https://shop.example/'),
+    URL, URLSearchParams, Intl, Date, JSON, Math, Element, HTMLElement: Element, HTMLInputElement: class extends Element {},
+    MutationObserver: class { observe() {} }, CSS: { escape: x => x }, setTimeout, clearTimeout, console };
+  context.window = context; vm.createContext(context); vm.runInContext(script, context);
+  assert.equal(price.innerHTML, '10 zł');
+  select.selectedOptions = [optionB];
+  for (const fn of events.get('change')) fn({ target: select });
+  assert.equal(price.innerHTML, '20 zł');
+  assert.equal(omnibus.innerHTML, '');
+  assert.equal(button.disabled, true);
+  assert.match(status.textContent, /niedostępny/);
+  select.selectedOptions = [optionA];
+  for (const fn of events.get('change')) fn({ target: select });
+  assert.equal(price.innerHTML, '10 zł');
+  assert.equal(omnibus.innerHTML, 'Najniższa 9 zł');
+  assert.equal(button.disabled, false);
+});

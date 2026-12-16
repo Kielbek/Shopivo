@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.shopivo.catalog.CatalogLookup;
 import pl.shopivo.catalog.CatalogLookup.VariantSnapshot;
 import pl.shopivo.catalog.ProductStatus;
+import pl.shopivo.catalog.ProductType;
 import pl.shopivo.orders.OrderModel.CartLine;
 import pl.shopivo.orders.OrderModel.CartView;
 import pl.shopivo.shared.crypto.Tokens;
@@ -205,12 +206,17 @@ public class Carts {
         long subtotal = 0;
         int count = 0;
         boolean ready = !items.isEmpty();
+        boolean requiresShipping = false;
         String currency = stores.current().defaultCurrency();
         Map<UUID, pl.shopivo.catalog.PublicCatalog.ProductCard> shown = new java.util.HashMap<>();
         for (var c : cards.cards(variants.values().stream().map(VariantSnapshot::productId).distinct().toList())) shown.put(c.id(), c);
         for (Item item : items) {
             VariantSnapshot v = variants.get(item.variantId());
-            if (v == null) continue;
+            if (v == null) {
+                ready = false;
+                continue;
+            }
+            requiresShipping |= v.type() == ProductType.PHYSICAL;
             boolean available = v.status() == ProductStatus.ACTIVE && v.released() && v.canSell(item.quantity());
             long unit = OrderPlacement.grossUnitPrice(v, grossPrices);
             long line = unit * item.quantity();
@@ -234,7 +240,7 @@ public class Carts {
             discount = new OrderModel.CartDiscount(r.code(), r.label(), r.discountMinor(), r.freeShipping(), r.problem(), r.automatic(), r.name(),
                     r.freeShippingMaxMinor());
         }
-        return new CartView(currency, lines, count, subtotal, ready, discount);
+        return new CartView(currency, lines, count, subtotal, ready, discount, requiresShipping);
     }
 
     private static final java.time.format.DateTimeFormatter RELEASE_LABEL =

@@ -70,6 +70,22 @@ class OrdersIT extends IntegrationTest {
         return res.json().get("variants").get(0).get("id").asString();
     }
 
+    @Test
+    void cartDistinguishesDigitalAndPhysicalShippingNeeds() throws Exception {
+        Shop s = shop(5);
+        String token = newCart(s.host());
+        assertThat(sf("GET", s.host(), "/cart", token, null).json().get("requiresShipping").asBoolean()).isFalse();
+        Res digital = sf("POST", s.host(), "/cart/items", token, Map.of("variantId", s.digital(), "quantity", 1));
+        assertThat(digital.status()).isEqualTo(200);
+        assertThat(digital.json().get("requiresShipping").asBoolean()).isFalse();
+        Res mixed = sf("POST", s.host(), "/cart/items", token, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(mixed.status()).isEqualTo(200);
+        assertThat(mixed.json().get("requiresShipping").asBoolean()).isTrue();
+        Res backToDigital = sf("PATCH", s.host(), "/cart/items/" + s.tracked(), token, Map.of("quantity", 0));
+        assertThat(backToDigital.status()).isEqualTo(200);
+        assertThat(backToDigital.json().get("requiresShipping").asBoolean()).isFalse();
+    }
+
     // ---------------------------------------------------------------- storefront http helpers
 
     record Res(int status, JsonNode json, String body) {

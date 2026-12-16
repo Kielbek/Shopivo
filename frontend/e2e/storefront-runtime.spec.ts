@@ -63,3 +63,66 @@ test('out-of-order section responses cannot overwrite the latest view and sectio
   await expect(page.locator('[data-shop-section="main"]')).toHaveText('Widok 2');
   expect(events).toEqual(['Widok 2']);
 });
+
+test('native selects and swatches share the same variant price and Omnibus behaviour', async ({ page }) => {
+  const other = '00000000-0000-4000-8000-000000000002';
+  const markup = (mode: 'select' | 'swatch') => '<section data-shop-section="product"><div data-shop-price>od 10 zł</div>'
+    + '<div data-shop-omnibus>Najniższa 9 zł</div><form data-shop-add-form>'
+    + (mode === 'select'
+      ? '<select name="variant"><option value="' + uuid + '">A</option><option value="' + other + '">B</option></select>'
+      : '<div data-shop-variants><fieldset data-shop-option="0" data-name="Rozmiar"><label><input type="radio" name="size" value="A">A</label><label><input type="radio" name="size" value="B">B</label><label><input type="radio" name="size" value="C">C</label></fieldset>'
+        + '<input type="hidden" name="variant"><template data-shop-variant="' + uuid + '" data-options="[&quot;A&quot;]" data-available="true"></template><template data-shop-variant="' + other + '" data-options="[&quot;B&quot;]" data-available="false"></template></div>')
+    + '<template data-shop-variant-price="' + uuid + '">10 zł</template><template data-shop-variant-omnibus="' + uuid + '">Najniższa 9 zł</template>'
+    + '<template data-shop-variant-price="' + other + '">20 zł</template><template data-shop-variant-omnibus="' + other + '"></template>'
+    + '<button type="submit">Kup</button><p data-shop-status></p></form></section>';
+  for (const mode of ['select', 'swatch'] as const) {
+    await page.route(origin + '/variant-' + mode, route => route.fulfill({ contentType: 'text/html', body: html.replace('</body>', markup(mode) + '</body>') }));
+    await page.goto(origin + '/variant-' + mode);
+    await page.addScriptTag({ content: runtime });
+    if (mode === 'select') {
+      await page.locator('select[name="variant"]').selectOption(other);
+      await expect(page.locator('[data-shop-price]')).toHaveText('20 zł');
+      await expect(page.locator('[data-shop-omnibus]')).toBeEmpty();
+      await page.locator('select[name="variant"]').selectOption(uuid);
+      await expect(page.locator('[data-shop-price]')).toHaveText('10 zł');
+    } else {
+      await page.getByLabel('A', { exact: true }).check();
+      await expect(page.locator('[data-shop-price]')).toHaveText('10 zł');
+      await page.getByLabel('B', { exact: true }).check();
+      await expect(page.locator('[data-shop-price]')).toHaveText('20 zł');
+      await expect(page.locator('button[type="submit"]')).toBeDisabled();
+      await page.getByLabel('C', { exact: true }).check();
+      await expect(page.locator('[data-shop-price]')).toHaveText('od 10 zł');
+      await expect(page.locator('[data-shop-omnibus]')).toHaveText('Najniższa 9 zł');
+    }
+  }
+});
+
+test('pickup search ignores a response for an older query', async ({ page }) => {
+  const checkout = '<form data-shop-checkout><label><input type="radio" name="shippingMethodId" value="locker" data-price="0" data-free-from="" data-pickup checked></label>'
+    + '<div data-shop-pickup="locker"><input type="search" data-shop-pickup-query><button type="button" data-shop-pickup-search>Szukaj</button>'
+    + '<ul data-shop-pickup-results></ul><input data-shop-pickup-code><p data-shop-pickup-status></p></div></form>';
+  let requests = 0;
+  await page.route(origin + '/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: html.replace('</body>', checkout + '</body>') });
+    if (url.pathname.endsWith('/pickup-points')) {
+      requests++;
+      const q = url.searchParams.get('q');
+      await new Promise(resolve => setTimeout(resolve, q === 'Kraków' ? 350 : 15));
+      return route.fulfill({ json: [{ code: q === 'Kraków' ? 'KRA001' : 'SZZ001', address: q }] });
+    }
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto(origin);
+  await page.addScriptTag({ content: runtime });
+  const input = page.locator('[data-shop-pickup-query]');
+  await input.fill('Kraków');
+  await page.getByRole('button', { name: 'Szukaj' }).click();
+  await expect.poll(() => requests).toBe(1);
+  await input.fill('Szczecin');
+  await page.getByRole('button', { name: 'Szukaj' }).click();
+  await expect(page.locator('[data-shop-pickup-results]')).toContainText('SZZ001');
+  await page.waitForTimeout(450);
+  await expect(page.locator('[data-shop-pickup-results]')).not.toContainText('KRA001');
+});

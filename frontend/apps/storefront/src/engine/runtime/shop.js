@@ -572,9 +572,32 @@
    * Product options as buttons / colour swatches (shop-variant-picker): the chosen values select the variant, values
    * that cannot be bought with the other choices are marked, and the price and Omnibus line follow the variant.
    */
+  const initialVariantMarkup = new WeakMap();
+  const addingForms = new WeakSet();
+
+  // All themes render their own price/Omnibus markup; the engine only swaps it.
+  function showVariant(form, id, available) {
+    if (!form) return;
+    const scope = form.closest('[data-shop-section]') || form.closest('section, [data-section], main') || document;
+    for (const kind of ['price', 'omnibus']) {
+      const el = scope.querySelector('[data-shop-' + kind + ']');
+      if (!el) continue;
+      if (!initialVariantMarkup.has(el)) initialVariantMarkup.set(el, el.innerHTML);
+      const tpl = id && form.querySelector('template[data-shop-variant-' + kind + '="' + CSS.escape(id) + '"]');
+      el.innerHTML = tpl ? tpl.innerHTML : initialVariantMarkup.get(el);
+    }
+    const add = form.querySelector('button[type="submit"]');
+    const status = form.querySelector('[data-shop-status]');
+    if (add) add.disabled = addingForms.has(form) || available === false;
+    if (status && !addingForms.has(form)) status.textContent = available === false
+      ? (id ? 'Ten wariant jest chwilowo niedostępny.' : 'Tej kombinacji nie ma w ofercie — wybierz inną.') : '';
+  }
+  function syncVariantSelect(select) {
+    const option = select.selectedOptions[0];
+    showVariant(select.closest('form'), option?.value || '', option ? !option.disabled : false);
+  }
   function syncVariantPicker(box) {
     const form = box.closest('form');
-    const scope = box.closest('section, [data-section], main') || document;
     const groups = [...box.querySelectorAll('[data-shop-option]')];
     const variants = [...box.querySelectorAll('template[data-shop-variant]')].map((t) => {
       let options = [];
@@ -592,26 +615,19 @@
       if (current) current.textContent = chosen[i] ? ': ' + chosen[i] : '';
       if (chosen[i] !== null) g.removeAttribute('data-missing');
     });
-    const match = chosen.every((c) => c !== null) ? variants.find((v) => v.options.every((o, i) => o === chosen[i])) ?? null : null;
+    const complete = chosen.every((c) => c !== null);
+    const match = complete ? variants.find((v) => v.options.length === chosen.length && v.options.every((o, i) => o === chosen[i])) ?? null : null;
     const field = box.querySelector('input[name="variant"]');
     if (field) field.value = match ? match.id : '';
-    const swap = (target, kind) => {
-      const tpl = match && scope.querySelector(`template[data-shop-variant-${kind}="${match.id}"]`);
-      const el = scope.querySelector(target);
-      if (tpl && el) el.innerHTML = tpl.innerHTML;
-    };
-    swap('[data-shop-price]', 'price');
-    swap('[data-shop-omnibus]', 'omnibus');
-    const add = form?.querySelector('button[type="submit"]');
-    const status = form?.querySelector('[data-shop-status]');
-    if (add) add.disabled = !!match && !match.available;
-    if (status) status.textContent = match && !match.available ? 'Ten wariant jest chwilowo niedostępny.' : '';
+    showVariant(form, match?.id || '', complete ? !!match?.available : null);
   }
   document.addEventListener('change', (e) => {
     const box = e.target instanceof HTMLInputElement && e.target.closest('[data-shop-variants]');
     if (box) syncVariantPicker(box);
+    else if (e.target instanceof Element && e.target.matches('[data-shop-add-form] select[name="variant"]')) syncVariantSelect(e.target);
   });
-  document.querySelectorAll('[data-shop-variants]').forEach((box) => { if (box.querySelector('input:checked')) syncVariantPicker(box); });
+  document.querySelectorAll('[data-shop-variants]').forEach(syncVariantPicker);
+  document.querySelectorAll('[data-shop-add-form] select[name="variant"]').forEach(syncVariantSelect);
 
   document.addEventListener('submit', (e) => {
     const form = e.target;
@@ -621,9 +637,12 @@
 
     if (form.matches('[data-shop-add-form]')) {
       e.preventDefault();
+      if (addingForms.has(form)) return;
       const data = new FormData(form);
       const variant = String(data.get('variant') || '');
       const quantity = Number(data.get('quantity') || 1);
+      const select = form.querySelector('select[name="variant"]');
+      if (select?.selectedOptions[0]?.disabled) { say('Ten wariant jest chwilowo niedostępny.'); return; }
       const picker = form.querySelector('[data-shop-variants]');
       if (picker && !UUID.test(variant)) {
         const missing = [...picker.querySelectorAll('[data-shop-option]')].filter((g) => !g.querySelector('input:checked'));
@@ -632,11 +651,16 @@
         missing[0]?.querySelector('input')?.focus();
         return;
       }
+      if (picker && UUID.test(variant) && picker.querySelector('template[data-shop-variant="' + CSS.escape(variant) + '"]')?.dataset.available === 'false') {
+        say('Ten wariant jest chwilowo niedostępny.');
+        return;
+      }
       if (!UUID.test(variant) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
         say('Wybierz wariant i ilość (1–99).');
         return;
       }
       const button = form.querySelector('[type="submit"]');
+      addingForms.add(form);
       if (button) button.disabled = true;
       addToCart(variant, quantity)
         .then(() => {
@@ -644,7 +668,14 @@
           if (!openDrawer('cart')) toast('Dodano do koszyka');
         })
         .catch((err) => say(err.message))
-        .finally(() => { if (button) button.disabled = false; });
+        .finally(() => {
+          addingForms.delete(form);
+          // Keep the latest choice's availability if the customer changed it while adding.
+          const current = String(form.elements['variant']?.value || '');
+          if (current !== variant && picker) syncVariantPicker(picker);
+          else if (current !== variant && select) syncVariantSelect(select);
+          else if (button) button.disabled = !!select?.selectedOptions[0]?.disabled;
+        });
       return;
     }
 
@@ -757,7 +788,8 @@
       root.querySelectorAll(selector).forEach(fn);
     };
     init('[data-shop-captcha]', setupCaptcha);
-    init('[data-shop-variants]', (box) => { if (box.querySelector('input:checked')) syncVariantPicker(box); });
+    init('[data-shop-variants]', syncVariantPicker);
+    init('[data-shop-add-form] select[name="variant"]', syncVariantSelect);
   });
 
   // ------------------------------------------------------------------------------------------- checkout
@@ -774,7 +806,7 @@
     const freeShippingMax = totals?.dataset.freeShippingMax ? Number(totals.dataset.freeShippingMax) : null;
     const ship = form.querySelector('input[name="shippingMethodId"]:checked');
     const pay = form.querySelector('input[name="paymentMethod"]:checked');
-    const freeFrom = ship && ship.dataset.freeFrom !== '' ? Number(ship.dataset.freeFrom) : null;
+    const freeFrom = ship && ship.dataset.freeFrom != null && ship.dataset.freeFrom !== '' ? Number(ship.dataset.freeFrom) : null;
     const freeFor = (price) => freeShipping && (freeShippingMax === null || price <= freeShippingMax);
     const shipping = ship ? (freeFor(Number(ship.dataset.price || 0)) || (freeFrom !== null && subtotal >= freeFrom) ? 0 : Number(ship.dataset.price || 0)) : null;
     const fee = pay ? Number(pay.dataset.fee || 0) : 0;
@@ -787,7 +819,7 @@
     form.querySelectorAll('input[name="shippingMethodId"]').forEach((input) => {
       const label = input.closest('label')?.querySelector('[data-shop-shipping-price]');
       if (!label) return;
-      const free = st.freeFor(Number(input.dataset.price || 0)) || (input.dataset.freeFrom !== '' && st.subtotal >= Number(input.dataset.freeFrom));
+      const free = st.freeFor(Number(input.dataset.price || 0)) || (input.dataset.freeFrom != null && input.dataset.freeFrom !== '' && st.subtotal >= Number(input.dataset.freeFrom));
       label.textContent = free || Number(input.dataset.price) === 0 ? 'Gratis' : fmt(Number(input.dataset.price));
     });
     const set = (k, v) => { const el = form.querySelector(`[data-shop-total="${k}"]`); if (el) el.textContent = v; };
@@ -809,15 +841,23 @@
   }
 
   // Parcel lockers: search by postal code / city, or type the code
+  const pickupRequests = new WeakMap();
+  function invalidatePickup(box) {
+    const sequence = (pickupRequests.get(box) || 0) + 1;
+    pickupRequests.set(box, sequence);
+    return sequence;
+  }
   async function searchPickup(box) {
+    const ticket = invalidatePickup(box);
     const q = box.querySelector('[data-shop-pickup-query]').value.trim();
     const list = box.querySelector('[data-shop-pickup-results]');
     const status = box.querySelector('[data-shop-pickup-status]');
-    if (q.length < 2) return;
-    status.textContent = 'Szukam…';
     list.replaceChildren();
+    if (q.length < 2) { status.textContent = 'Wpisz co najmniej 2 znaki.'; return; }
+    status.textContent = 'Szukam…';
     try {
       const points = await api('GET', `/pickup-points?metoda=${encodeURIComponent(box.dataset.shopPickup)}&q=${encodeURIComponent(q)}`);
+      if (pickupRequests.get(box) !== ticket) return;
       status.textContent = points.length ? '' : 'Nie znaleźliśmy paczkomatów — spróbuj innej frazy albo wpisz kod paczkomatu.';
       for (const p of points) {
         const li = document.createElement('li');
@@ -838,7 +878,7 @@
         list.append(li);
       }
     } catch (e) {
-      status.textContent = e.message || 'Nie udało się wyszukać paczkomatów. Wpisz kod paczkomatu.';
+      if (pickupRequests.get(box) === ticket) status.textContent = e.message || 'Nie udało się wyszukać paczkomatów. Wpisz kod paczkomatu.';
     }
   }
 
@@ -901,12 +941,19 @@
         if (el.type === 'radio') { if (el.checked) fields[el.name] = el.value; } else if (el.type === 'checkbox') fields[el.name] = el.checked;
         else fields[el.name] = el.value;
       }
-      sessionStorage.setItem('shopivo.checkoutFields', JSON.stringify(fields));
+      const pickup = {};
+      form.querySelectorAll('[data-shop-pickup]').forEach((box) => {
+        const code = box.querySelector('[data-shop-pickup-code]')?.value;
+        if (code) pickup[box.dataset.shopPickup] = code;
+      });
+      sessionStorage.setItem('shopivo.checkoutFields', JSON.stringify({ fields, pickup }));
     } catch { /* the reload still shows the new totals */ }
     location.reload();
   }
 
+  const checkoutBusy = new WeakSet();
   async function discountCode(form, box, remove) {
+    if (checkoutBusy.has(form)) return;
     const error = box.querySelector('[data-shop-discount-error]');
     const input = box.querySelector('[data-shop-discount-input]');
     const button = box.querySelector(remove ? '[data-shop-discount-remove]' : '[data-shop-discount-apply]');
@@ -918,12 +965,17 @@
     }
     const token = cartToken();
     if (!token) return;
+    const submit = form.querySelector('button[type="submit"]');
+    checkoutBusy.add(form);
     busy(button, true);
+    if (submit) submit.disabled = true;
     try {
-      await api(remove ? 'DELETE' : 'POST', '/cart/discount', remove ? undefined : { code }, token);
+      await queueCart(() => api(remove ? 'DELETE' : 'POST', '/cart/discount', remove ? undefined : { code }, token));
       reloadCheckout(form, remove ? '' : null);
     } catch (e) {
+      checkoutBusy.delete(form);
       busy(button, false);
+      if (submit) submit.disabled = false;
       if (error) error.textContent = e.message;
       else alert(e.message);
       input?.focus();
@@ -931,6 +983,7 @@
   }
 
   async function submitCheckout(form) {
+    if (checkoutBusy.has(form)) return;
     const error = form.querySelector('[data-shop-error]');
     const say = (t) => { if (error) error.textContent = t || ''; };
     const problem = validateCheckout(form);
@@ -966,6 +1019,7 @@
       expectedDiscountMinor: form.querySelector('[data-shop-totals]') ? st.discount : null,
     };
     const button = form.querySelector('[type="submit"]');
+    checkoutBusy.add(form);
     busy(button, true);
     say('');
     try {
@@ -994,13 +1048,17 @@
       }
       location.assign('/zamowienie/potwierdzenie');
     } catch (e) {
+      checkoutBusy.delete(form);
       resetCaptcha(form); // tokens are single-use
       say(e.message);
       busy(button, false);
     }
   }
 
-  document.querySelectorAll('form[data-shop-checkout]').forEach((form) => {
+  const initializedCheckouts = new WeakSet();
+  function initCheckout(form) {
+    if (initializedCheckouts.has(form)) return;
+    initializedCheckouts.add(form);
     try {
       const notice = sessionStorage.getItem('shopivo.checkoutNotice');
       if (notice) {
@@ -1008,16 +1066,22 @@
         const error = form.querySelector('[data-shop-error]');
         if (error) error.textContent = notice;
       }
-      const saved = JSON.parse(sessionStorage.getItem('shopivo.checkoutFields') || 'null');
+      const stored = JSON.parse(sessionStorage.getItem('shopivo.checkoutFields') || 'null');
       sessionStorage.removeItem('shopivo.checkoutFields');
+      const saved = stored?.fields || stored; // accepts the previous version's storage format
       if (saved) {
         for (const el of form.elements) {
           if (!el.name || !(el.name in saved)) continue;
           if (el.type === 'radio' || el.type === 'checkbox') {
             el.checked = el.type === 'radio' ? el.value === saved[el.name] : !!saved[el.name];
             el.dispatchEvent(new Event('change', { bubbles: true }));
-          } else if (el.type !== 'password' && el.type !== 'hidden') el.value = saved[el.name];
+          } else if (el.type !== 'password' && el.type !== 'hidden' && el.type !== 'submit') el.value = saved[el.name];
         }
+        form.querySelectorAll('[data-shop-pickup]').forEach((box) => {
+          const code = stored?.pickup?.[box.dataset.shopPickup];
+          const input = box.querySelector('[data-shop-pickup-code]');
+          if (input && typeof code === 'string') input.value = code;
+        });
       }
     } catch { /* no storage: nothing to show */ }
     updateCheckout(form);
@@ -1047,6 +1111,13 @@
       });
     }
     form.addEventListener('input', (e) => {
+      if (e.target.matches?.('[data-shop-pickup-query]')) {
+        const box = e.target.closest('[data-shop-pickup]');
+        invalidatePickup(box);
+        box.querySelector('[data-shop-pickup-results]')?.replaceChildren();
+        const status = box.querySelector('[data-shop-pickup-status]');
+        if (status) status.textContent = '';
+      }
       if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') e.target.setAttribute('aria-invalid', 'false');
     });
     form.addEventListener('click', (e) => {
@@ -1070,6 +1141,13 @@
       e.preventDefault();
       void submitCheckout(form);
     });
+  }
+  document.querySelectorAll('form[data-shop-checkout]').forEach(initCheckout);
+  document.addEventListener('shop:section-load', (e) => {
+    const root = e.target;
+    if (!(root instanceof Element)) return;
+    if (root.matches('form[data-shop-checkout]')) initCheckout(root);
+    root.querySelectorAll('form[data-shop-checkout]').forEach(initCheckout);
   });
 
   // Order confirmation: after an online payment the operator's notice usually arrives within seconds
@@ -1357,7 +1435,7 @@
     document.querySelectorAll('[data-shop-countdown]').forEach((el) => {
       const end = Date.parse(el.dataset.shopCountdown);
       if (Number.isNaN(end)) return;
-      const left = Math.max(0, Math.floor((end - now) / 1000));
+      const left = Math.max(0, Math.ceil((end - now) / 1000));
       const two = (n) => String(n).padStart(2, '0');
       const parts = { d: Math.floor(left / 86400), h: Math.floor(left / 3600) % 24, m: Math.floor(left / 60) % 60, s: left % 60 };
       el.querySelectorAll('[data-unit]').forEach((u) => { u.textContent = two(parts[u.dataset.unit]); });
@@ -1377,10 +1455,14 @@
       el.querySelectorAll('[data-shop-countdown-ended]').forEach((x) => { x.hidden = false; });
     });
   }
-  if (document.querySelector('[data-shop-countdown]') || editingPreview) {
+  let countdownTimer;
+  function startCountdowns() {
+    if (!document.querySelector('[data-shop-countdown]') && !editingPreview) return;
     tickCountdowns();
-    setInterval(tickCountdowns, 1000);
+    countdownTimer ??= setInterval(tickCountdowns, 1000);
   }
+  startCountdowns();
+  document.addEventListener('shop:section-load', startCountdowns);
 
   // ------------------------------------------------------------------------------------------- consent and analytics
 
@@ -1826,8 +1908,10 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
   // A cart started on the checkout pages: show its count here too
   if (!config.demo && !getCookie(CART_COOKIE) && local(CART_KEY)) {
     const token = cartToken();
-    api('GET', '/cart', undefined, token).then((cart) => setCounts(cart.itemCount, cart)).catch((e) => {
-      if (e.status === 404) saveCartToken(null);
+    queueCart(() => api('GET', '/cart', undefined, token)).then((cart) => {
+      if (cartToken() === token) setCounts(cart.itemCount, cart);
+    }).catch((e) => {
+      if (e.status === 404 && cartToken() === token) saveCartToken(null);
       else toast(e.message);
     });
   }

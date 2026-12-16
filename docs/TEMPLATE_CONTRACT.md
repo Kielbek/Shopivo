@@ -159,8 +159,8 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 
 - Plik: `snippets/shop-variant-picker.liquid`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
-- Dane: `product.options`, `product.variants`
-- Akcje: `data-shop-variants`, `data-shop-option`, `data-shop-variant`
+- Dane: `product.options`, `product.variants`, `product.selected_variant_id`
+- Akcje: `data-shop-variants`, `data-shop-option`, `data-shop-variant`, `select[name="variant"]`, `data-shop-variant-price`, `data-shop-variant-omnibus`
 - Stany do zaprojektowania: nic nie wybrano, wybrano, brak kombinacji, niedostępny
 
 #### Premiera (odliczanie i zamknięta sprzedaż) (`release`) — wymagany od etapu 3
@@ -189,8 +189,10 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 #### Checkout, potwierdzenie zamówienia, konto klienta (`checkout`) — przechodzi do platformy
 
 - Plik: `sections/main-checkout.liquid` oraz `sections/main-order.liquid` oraz `sections/main-account.liquid`
-- Bez pliku w szablonie: błąd — element jest obowiązkowy (dziś osobno w każdym szablonie; w etapie 4 jeden ekran platformy)
-- Dane: `template.json → brand (logo, kolory, fonty, zaokrąglenia)`
+- Bez pliku w szablonie: błąd — element jest obowiązkowy (wspólne kontrolki dostawy i płatności w _shared; w etapie 4 jeden ekran platformy)
+- Dane: `template.json → brand (logo, kolory, fonty, zaokrąglenia)`, `checkout.requires_shipping`, `checkout.shipping_methods`, `checkout.payment_methods`, `cart.checkout_ready`
+- Akcje: `data-shop-checkout`
+- Stany do zaprojektowania: koszyk fizyczny/mieszany, koszyk cyfrowy, brak dostępnej metody, niedostępny produkt
 
 #### Telefon z krajem, punkty odbioru (`phone-pickup`) — przechodzi do platformy
 
@@ -206,3 +208,4 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Dane: `tokeny szablonu (--c-page, --c-text, --c-muted, --c-line, --c-primary, --c-surface)`
 - Akcje: `Shop.consent.open()`, `Shop.consent.get()`, `data-shop-cookie-settings`, `klasy .shop-consent__*`
 - Stany do zaprojektowania: pierwsza wizyta, ustawienia (przełączniki), przycisk „Cookies” po wyborze, telefon
+

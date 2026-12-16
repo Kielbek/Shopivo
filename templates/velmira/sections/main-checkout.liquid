@@ -4,6 +4,8 @@
 {% render 'studio-steps', step: 'checkout' %}
 {%- if cart.lines.size == 0 %}
 {% render 'empty', text: 'Twój koszyk jest pusty.' %}
+{%- elsif cart.checkout_ready == false %}
+<p role="alert" class="checkout-error">Nie wszystkie produkty są dostępne. <a href="/koszyk">Wróć do koszyka</a> i popraw zamówienie.</p>
 {%- else %}
 {%- assign c = checkout.customer -%}
 <form class="vm-checkout vm-co" data-shop-checkout novalidate>
@@ -21,7 +23,7 @@
 {%- if c %}<p class="vm-co-note">Uzupełniliśmy dane z Twojego konta ({{ c.email }}). Możesz je zmienić dla tego zamówienia.</p>
 {%- else %}<p class="vm-co-note">Masz konto? <a href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
 </fieldset>
-{%- if checkout.shipping_methods.size > 0 %}
+{%- if checkout.requires_shipping != false %}
 {%- assign n = n | plus: 1 -%}
 <fieldset class="vm-co-step" data-shop-needs-shipping>
 <legend class="vm-co-legend"><span>0{{ n }}</span> / Adres dostawy</legend>
@@ -35,18 +37,7 @@
 <fieldset class="vm-co-step">
 <legend class="vm-co-legend"><span>0{{ n }}</span> / Sposób dostawy</legend>
 <div class="vm-co-choices">
-{%- for m in checkout.shipping_methods %}
-<label class="checkout-choice"><input type="radio" name="shippingMethodId" value="{{ m.id }}" required data-price="{{ m.price }}" data-free-from="{{ m.free_from }}"{% if m.pickup_point %} data-pickup{% endif %}{% if forloop.first %} checked{% endif %}>{% render 'shop-brand-logo', brand: m.brand, icon: m.kind %}<span class="checkout-choice-text"><strong>{{ m.name }}</strong>{% if m.description != blank %}<span class="checkout-muted">{{ m.description }}</span>{% endif %}</span><span class="checkout-price" data-shop-shipping-price>{{ m.price | money: cart.currency }}</span></label>
-{%- if m.pickup_point %}
-<div class="checkout-pickup" data-shop-pickup="{{ m.id }}" hidden>
-<p class="vm-co-pickup-title">Wybierz paczkomat</p>
-<div class="checkout-pickup-search"><label class="sr-only" for="pp-q-{{ m.id }}">Kod pocztowy lub miasto</label><input id="pp-q-{{ m.id }}" type="search" placeholder="Kod pocztowy lub miasto, np. 30-001" maxlength="60" class="{{ field }}" data-shop-pickup-query><button type="button" class="{{ gold }}" data-shop-pickup-search>Szukaj</button></div>
-<ul class="checkout-pickup-list" aria-label="Paczkomaty" data-shop-pickup-results></ul>
-<label class="vm-label">…albo wpisz kod paczkomatu<input type="text" maxlength="12" placeholder="np. KRA010" class="{{ field }} checkout-upper" data-shop-pickup-code></label>
-<p class="vm-co-note" role="status" aria-live="polite" data-shop-pickup-status></p>
-</div>
-{%- endif %}
-{%- endfor %}
+{% render 'shop-checkout-shipping-options', checkout: checkout, cart: cart, field: field, gold: gold, pickup_title_class: 'vm-co-pickup-title', pickup_label_class: 'vm-label', pickup_status_class: 'vm-co-note' %}
 </div>
 </fieldset>
 {%- endif %}
@@ -54,11 +45,7 @@
 <fieldset class="vm-co-step">
 <legend class="vm-co-legend"><span>0{{ n }}</span> / Płatność</legend>
 <div class="vm-co-choices">
-{%- for p in checkout.payment_methods %}
-<label class="checkout-choice"><input type="radio" name="paymentMethod" value="{{ p.method }}" required data-fee="{{ p.fee }}"{% if p.submit_label %} data-submit-label="{{ p.submit_label }}"{% endif %}{% if forloop.first %} checked{% endif %}>{% render 'shop-brand-logo', brand: p.brand, icon: p.method %}<span class="checkout-choice-text"><strong>{{ p.label }}</strong>{% render 'shop-accepts', accepts: p.accepts %}</span>{% if p.fee > 0 %}<span class="checkout-price">+ {{ p.fee | money: cart.currency }}</span>{% endif %}</label>
-{%- else %}
-<p class="vm-co-note">Sklep nie ma jeszcze metod płatności.</p>
-{%- endfor %}
+{% render 'shop-checkout-payment-options', checkout: checkout, cart: cart, payment_note_class: 'vm-co-note' %}
 </div>
 </fieldset>
 {%- assign n = n | plus: 1 -%}
@@ -82,7 +69,7 @@
 <div class="vm-co-totals" data-subtotal="{{ cart.subtotal }}" data-discount="{% if cart.discount.active %}{{ cart.discount.amount }}{% else %}0{% endif %}" data-free-shipping="{% if cart.discount.active and cart.discount.free_shipping %}1{% endif %}" data-free-shipping-max="{% if cart.discount.active and cart.discount.free_shipping %}{{ cart.discount.free_shipping_max }}{% endif %}" data-currency="{{ cart.currency }}" data-shop-totals>
 <div class="vm-co-row"><span>Produkty</span><strong>{{ cart.subtotal | money: cart.currency }}</strong></div>
 {% render 'shop-discount-row', cart: cart %}
-{%- if checkout.shipping_methods.size > 0 %}<div class="vm-co-row"><span>Dostawa</span><span data-shop-total="shipping">—</span></div>{% endif %}
+{%- if checkout.requires_shipping != false %}<div class="vm-co-row"><span>Dostawa</span><span data-shop-total="shipping">—</span></div>{% endif %}
 <div class="vm-co-row" data-shop-fee-row hidden><span>Opłata za pobranie</span><span data-shop-total="fee"></span></div>
 <div class="vm-co-row vm-co-grand"><span>Do zapłaty</span><span data-shop-total="total">{{ cart.total | money: cart.currency }}</span></div>
 </div>
@@ -92,7 +79,7 @@
 </div>
 {%- if checkout.captcha_site_key %}<div class="vm-co-captcha" data-shop-captcha="{{ checkout.captcha_site_key }}"></div>{% endif %}
 <p class="checkout-error vm-co-error" role="alert" data-shop-error></p>
-<button type="submit" class="pill vm-block vm-co-submit" data-busy-label="Składanie zamówienia…">Zamawiam i płacę</button>
+<button type="submit" class="pill vm-block vm-co-submit" data-busy-label="Składanie zamówienia…"{% if checkout.payment_methods.size == 0 %} disabled{% elsif checkout.requires_shipping != false and checkout.shipping_methods.size == 0 %} disabled{% endif %}>Zamawiam i płacę</button>
 <p class="vm-co-fine">Kliknięcie oznacza zamówienie z obowiązkiem zapłaty.</p>
 </aside>
 </form>

@@ -63,10 +63,14 @@ public final class OrderModel {
     }
 
     public record CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
-            CartDiscount discount) {
+            CartDiscount discount, boolean requiresShipping) {
 
         public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady) {
-            this(currency, lines, itemCount, subtotalMinor, checkoutReady, null);
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, null, !lines.isEmpty());
+        }
+
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady, CartDiscount discount) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, !lines.isEmpty());
         }
     }
 

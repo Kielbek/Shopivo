@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, 'claude/confident-hypatia-6vbln0']
+    branches: [main, 'claude/confident-hypatia-6vbln0', 'codex/shopivo-engine-stability']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Verify (Testcontainers: PostgreSQL + Redis)
+      - name: 'Verify (Testcontainers: PostgreSQL + Redis)'
         run: ./mvnw -B verify
       - name: Upload test reports
         if: failure()
@@ -54,6 +55,8 @@ jobs:
       - run: npm run test:runtime
       - run: npm test
       - run: npm run template:check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- storefront-runtime.spec.ts
       - run: npm run build
       - name: Dependency audit (high and above)
         run: npm audit --omit=dev --audit-level=high
