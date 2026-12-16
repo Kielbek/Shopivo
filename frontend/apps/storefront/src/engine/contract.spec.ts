@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONTRACT, CONTRACT_STAGE, checkContract, checkPart, formatContract, formatReport } from './contract';
+import { CONTRACT, CONTRACT_STAGE, REQUIRED_TEMPLATE_CODES, checkContract, checkPart, formatContract, formatReport } from './contract';
 import { loadAll, loadShared, templatesDir } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -18,7 +18,7 @@ describe('template contract', () => {
   });
 
   it('loads all six templates', () => {
-    expect([...packages.keys()].sort()).toEqual(['AUTOMOTO', 'BAWILOO', 'DISTRICTSTUDIO', 'LULLORA', 'NORDIVO', 'VELMIRA']);
+    expect([...packages.keys()].sort()).toEqual([...REQUIRED_TEMPLATE_CODES]);
   });
 
   for (const [code, pkg] of packages) {
@@ -60,6 +60,21 @@ describe('template contract', () => {
     sectionsMap.set('cart-drawer', { ...def, source: def.source.replace('data-shop-drawer-root', 'data-x') });
     const r = checkPart({ ...velmira, sections: sectionsMap }, CONTRACT.find((p) => p.id === 'cart-drawer')!);
     expect(r).toMatchObject({ status: 'partial', ok: false, lacks: ['data-shop-drawer-root'] });
+  });
+
+  it('requires every file of a multi-piece feature, not just the first one', () => {
+    const pkg = packages.get('VELMIRA')!;
+    const part = CONTRACT.find((p) => p.id === 'blog')!;
+    const snippets = new Set(pkg.own.snippets);
+    for (const f of part.files) snippets.delete(f.slice('snippets/'.length, -'.liquid'.length));
+    snippets.add('shop-blog-list');
+    const incomplete = { ...pkg, own: { ...pkg.own, snippets } };
+    expect(checkPart(incomplete, part, 3)).toMatchObject({
+      status: 'partial', required: true, ok: false,
+      lacks: ['snippets/shop-post-card.liquid', 'snippets/shop-article.liquid', 'snippets/shop-blog-filters.liquid'],
+    });
+    for (const f of part.files) snippets.add(f.slice('snippets/'.length, -'.liquid'.length));
+    expect(checkPart(incomplete, part, 3)).toMatchObject({ status: 'own', ok: true });
   });
 
   it('formats a Markdown report', () => {

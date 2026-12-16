@@ -33,6 +33,8 @@ export class ApiError extends Error {
 export class StoreApi {
   constructor(private readonly origin: string, private readonly req: RequestInfo) {}
 
+  get isDemo(): boolean { return !!this.req.demo; }
+
   async get<T>(path: string, extra: Record<string, string> = {}): Promise<T> {
     if (this.req.demo) {
       if (NOT_IN_DEMO.test(path)) throw new ApiError(404, path);
@@ -62,17 +64,27 @@ export class StoreApi {
     }
   }
 
-  /** The signed-in customer, or null for guests. */
-  account(): Promise<ApiAccount | null> {
-    return this.req.customer && !this.req.demo ? this.optional<ApiAccount | null>('/account/me', null) : Promise.resolve(null);
+  /** Only known absence is a fallback. Critical data must never turn a timeout or server error into an empty view. */
+  async expected<T>(path: string, fallback: T, statuses: readonly number[] = [404], extra: Record<string, string> = {}): Promise<T> {
+    try {
+      return await this.get<T>(path, extra);
+    } catch (e) {
+      if (e instanceof ApiError && statuses.includes(e.status)) return fallback;
+      throw e;
+    }
+  }
+
+  /** The signed-in customer, or null for guests (not for an unavailable account service). */
+  account<T extends ApiAccount = ApiAccount>(): Promise<T | null> {
+    return this.req.customer && !this.req.demo ? this.expected<T | null>('/account/me', null, [401, 404]) : Promise.resolve(null);
   }
 
   order(): Promise<ApiOrder | null> {
-    return this.req.orderToken && !this.req.demo ? this.optional<ApiOrder | null>('/orders/status', null, { 'x-order-token': this.req.orderToken }) : Promise.resolve(null);
+    return this.req.orderToken && !this.req.demo ? this.expected<ApiOrder | null>('/orders/status', null, [404], { 'x-order-token': this.req.orderToken }) : Promise.resolve(null);
   }
 
   cart(): Promise<ApiCart | null> {
-    return this.req.cartToken && !this.req.demo ? this.optional<ApiCart | null>('/cart', null, { 'x-cart-token': this.req.cartToken }) : Promise.resolve(null);
+    return this.req.cartToken && !this.req.demo ? this.expected<ApiCart | null>('/cart', null, [404], { 'x-cart-token': this.req.cartToken }) : Promise.resolve(null);
   }
 }
 

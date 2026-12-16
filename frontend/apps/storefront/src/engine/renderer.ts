@@ -234,9 +234,11 @@ export class TemplateRenderer {
 
   private async section(ctx: RenderContext, id: string, doc: SectionDoc): Promise<Section | null> {
     const def = this.pkg.sections.get(doc.type);
-    if (!def || doc.disabled) return null;
-    // Outside its "show from–to" window a section is not rendered; while editing it stays visible, marked as scheduled
-    const shown = isShown(doc.schedule);
+    if (!def) return null;
+    // A fixed main view is the page itself. Ignore stale hidden/scheduled flags from older documents.
+    const fixed = doc.type.startsWith('main-');
+    if (!fixed && doc.disabled) return null;
+    const shown = fixed || isShown(doc.schedule);
     if (!shown && !ctx.editing) return null;
     const settings = settingsOf(def.schema.settings, doc.settings);
     const jobs = [this.resolve(ctx, def.schema.settings, settings)];
@@ -268,7 +270,7 @@ export class TemplateRenderer {
         .then((r) => { posts = r.items.map(toPostCard); }));
     }
     await Promise.all(jobs);
-    return { id, type: doc.type, settings, blocks, ...(nPosts ? { posts: posts ?? [] } : {}), ...(doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
+    return { id, type: doc.type, settings, blocks, ...(nPosts ? { posts: posts ?? [] } : {}), ...(!fixed && doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
   }
 
   private globals(ctx: RenderContext): Record<string, unknown> {

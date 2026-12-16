@@ -1116,6 +1116,9 @@ export class TemplateEditorPage {
         if (this.own.size || Object.keys(this.palette()).length || this.status() !== 'saved') this.renderPreview();
         if (this.sel()) this.select(this.sel());
         break;
+      case 'shop:render-error':
+        this.toast.error('Nie udało się odświeżyć podglądu. Zapis szkicu działa niezależnie — spróbuj ponownie lub przeładuj podgląd.');
+        break;
       case 'shop:select':
         if (typeof m.section === 'string') this.sel.set({ group: group(m.section), section: m.section, ...(typeof m.block === 'string' ? { block: m.block } : {}) });
         break;

@@ -172,7 +172,8 @@ final class TemplateDocValidator {
             out.put("disabled", true);
         }
         JsonNode schedule = s.path("schedule");
-        if (!schedule.isMissingNode() && !schedule.isNull()) out.set("schedule", schedule(schedule));
+        // Fixed page sections must always render, even when an older document contains a schedule.
+        if (!schema.main() && !schedule.isMissingNode() && !schedule.isNull()) out.set("schedule", schedule(schedule));
         JsonNode colors = s.path("colors");
         if (!colors.isMissingNode() && !colors.isNull()) {
             ObjectNode c = colors(colors);

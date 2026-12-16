@@ -128,6 +128,61 @@ class TemplateDocsIT extends IntegrationTest {
         assertThat(other.put(base(t) + "/template/draft", Map.of("doc", Map.of(), "version", 0)).status()).isEqualTo(404);
     }
 
+    /** Saving a new theme's draft must not change the live document or expose its old JSON to the new theme. */
+    @Test
+    void switchingDraftKeepsPublishedTemplateUntilPublication() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("zmiana-szablonu"));
+        String slug = uniqueSlug("zmiana-szablonu");
+        String host = slug + ".shopivo.test";
+        String t = createStore(owner, "Zmiana szablonu", slug);
+        var theme = owner.get(base(t) + "/theme").json();
+        assertThat(owner.put(base(t) + "/theme", Map.of("code", "BAWILOO", "version", theme.get("state").get("version").asLong())).status()).isEqualTo(200);
+        var old = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("primary", "#112233")), "version", -1));
+        assertThat(old.status()).as(old.body()).isEqualTo(200);
+        assertThat(owner.post(base(t) + "/template/publish", Map.of()).status()).isEqualTo(200);
+        JsonNode liveBefore = body(sf(host, "/template", null));
+        assertThat(liveBefore.get("code").asString()).isEqualTo("BAWILOO");
+        assertThat(liveBefore.get("doc").get("colors").get("primary").asString()).isEqualTo("#112233");
+
+        long themeVersion = owner.get(base(t) + "/theme").json().get("state").get("version").asLong();
+        assertThat(owner.put(base(t) + "/theme", Map.of("code", "NORDIVO", "version", themeVersion)).status()).isEqualTo(200);
+        long version = owner.get(base(t) + "/template").json().get("state").get("version").asLong();
+        var saved = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("primary", "#445566")), "version", version));
+        assertThat(saved.status()).as(saved.body()).isEqualTo(200);
+        assertThat(saved.json().path("published").isObject()).isFalse();
+        assertThat(body(sf(host, "/template", null))).isEqualTo(liveBefore);
+        String token = owner.post(base(t) + "/store/preview-token", Map.of()).json().get("token").asString();
+        JsonNode draft = body(sf(host, "/template", token));
+        assertThat(draft.get("code").asString()).isEqualTo("NORDIVO");
+        assertThat(draft.get("doc").get("colors").get("primary").asString()).isEqualTo("#445566");
+
+        // A quick change on the unpublished theme also leaves the old live customization untouched.
+        var quick = owner.post(base(t) + "/template/quick-sections", Map.of("kind", "FREE_SHIPPING", "show", true));
+        assertThat(quick.status()).as(quick.body()).isEqualTo(200);
+        assertThat(quick.json().get("live").asBoolean()).isFalse();
+        assertThat(body(sf(host, "/template", null))).isEqualTo(liveBefore);
+
+        assertThat(owner.post(base(t) + "/template/publish", Map.of()).status()).isEqualTo(200);
+        JsonNode liveAfter = body(sf(host, "/template", null));
+        assertThat(liveAfter.get("code").asString()).isEqualTo("NORDIVO");
+        assertThat(liveAfter.get("doc").get("colors").get("primary").asString()).isEqualTo("#445566");
+    }
+
+    /** Fixed pages ignore stale schedules so a checkout cannot disappear. */
+    @Test
+    void fixedPageSectionCannotBeScheduledAway() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("staly-widok"));
+        String t = createStore(owner, "Staly widok", uniqueSlug("staly-widok"));
+        var tpl = owner.get(base(t) + "/template").json();
+        ObjectNode checkout = (ObjectNode) tpl.get("defaults").get("checkout").deepCopy();
+        String id = checkout.get("order").get(0).asString();
+        ((ObjectNode) checkout.get("sections").get(id)).putObject("schedule").put("to", "2000-01-01T00:00");
+        var saved = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("pages", Map.of("checkout", checkout)),
+                "version", tpl.get("state").get("version").asLong()));
+        assertThat(saved.status()).as(saved.body()).isEqualTo(200);
+        assertThat(saved.json().get("draft").get("pages").get("checkout").get("sections").get(id).has("schedule")).isFalse();
+    }
+
     /** Prices on the Nordivo photo: points in percent, rounded to 0.1; an optional phone point may be null. */
     @Test
     void pointsOnAPictureAreValidatedAndRounded() throws Exception {

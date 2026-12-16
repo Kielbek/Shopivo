@@ -7,6 +7,7 @@
     "start:admin": "ng serve platform-admin",
     "start:storefront": "ng serve storefront",
     "build": "ng build merchant-dashboard && ng build platform-admin && ng build storefront",
+    "test:runtime": "node --test apps/storefront/src/engine/runtime.test.mjs",
     "test": "ng test merchant-dashboard --watch=false && ng test platform-admin --watch=false && ng test storefront --watch=false",
     "serve:ssr:storefront": "node dist/storefront/server/server.mjs",
     "e2e": "playwright test",

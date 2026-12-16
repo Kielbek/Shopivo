@@ -27,7 +27,9 @@
   function getCookie(name) {
     for (const part of document.cookie.split(';')) {
       const [k, ...v] = part.trim().split('=');
-      if (k === name) return decodeURIComponent(v.join('='));
+      if (k === name) {
+        try { return decodeURIComponent(v.join('=')); } catch { return null; }
+      }
     }
     return null;
   }
@@ -59,6 +61,7 @@
   }
 
   function favourites() {
+    if (config.demo) return [];
     const ids = new Set((getCookie(FAV_COOKIE) || '').split(',').filter((id) => UUID.test(id)));
     try {
       for (const id of JSON.parse(local(FAV_KEY) || '[]')) if (UUID.test(id)) ids.add(id);
@@ -105,10 +108,32 @@
     return data;
   }
 
-  async function addToCart(variantId, quantity) {
-    const cart = await addToCartRaw(variantId, quantity);
-    trackAddToCart(cart, variantId, quantity);
-    return cart;
+  // Serialize cart changes in this page, including creation of the first token. A failed operation
+  // must not poison the queue; the next action can still run against the current cart.
+  let cartQueue = Promise.resolve();
+  function queueCart(operation) {
+    const next = cartQueue.then(operation);
+    cartQueue = next.catch(() => {});
+    return next;
+  }
+
+  function addToCart(variantId, quantity) {
+    return queueCart(async () => {
+      const cart = await addToCartRaw(variantId, quantity);
+      trackAddToCart(cart, variantId, quantity);
+      setCounts(cart.itemCount, cart);
+      return cart;
+    });
+  }
+
+  function changeQuantity(variantId, quantity) {
+    return queueCart(async () => {
+      const token = cartToken();
+      if (!token) return null;
+      const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variantId), { quantity }, token);
+      setCounts(cart.itemCount, cart);
+      return cart;
+    });
   }
 
   async function addToCartRaw(variantId, quantity) {
@@ -122,10 +147,17 @@
       return await api('POST', '/cart/items', { variantId, quantity }, token);
     } catch (e) {
       if (e.status !== 404) throw e;
-      // The cart expired: start a new one
-      const created = await api('POST', '/cart', null);
-      saveCartToken(created.token);
-      return api('POST', '/cart/items', { variantId, quantity }, created.token);
+      // A missing variant can also return 404. Only replace the cart after confirming that the cart
+      // itself expired; otherwise the shopper would lose all previous items on a deleted product.
+      try {
+        await api('GET', '/cart', undefined, token);
+      } catch (missing) {
+        if (missing.status !== 404) throw missing;
+        const created = await api('POST', '/cart', null);
+        saveCartToken(created.token);
+        return api('POST', '/cart/items', { variantId, quantity }, created.token);
+      }
+      throw e;
     }
   }
 
@@ -191,28 +223,49 @@
   }
 
   /** Re-renders sections of the current page on the server and swaps them in (cart page after a change…). */
+  const refreshTickets = new Map();
+  let refreshTicket = 0;
+  function previewPath() {
+    const url = new URL(location.href);
+    if (config.demo) url.searchParams.set('szablon', config.demo);
+    return url.pathname + url.search;
+  }
+
   async function refreshSections(ids, onlyRegions) {
-    const path = location.pathname + location.search;
-    const res = await fetch(`/_shop/sections?path=${encodeURIComponent(path)}&ids=${encodeURIComponent(ids.join(','))}`, {
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) throw new Error('sections ' + res.status);
-    const html = await res.json();
-    for (const [id, markup] of Object.entries(html)) {
-      const current = document.querySelector(`[data-shop-section="${CSS.escape(id)}"]`);
-      if (!current) continue;
-      const next = new DOMParser().parseFromString(markup, 'text/html').body.firstElementChild;
-      if (!next) continue;
-      if (onlyRegions) {
-        next.querySelectorAll('[data-shop-region]').forEach((region) => {
-          const old = current.querySelector(`[data-shop-region="${CSS.escape(region.dataset.shopRegion)}"]`);
-          if (old) old.replaceWith(region);
-        });
-      } else {
-        current.replaceWith(next);
+    const ticket = ++refreshTicket;
+    for (const id of ids) refreshTickets.set(id, ticket);
+    const path = previewPath();
+    try {
+      const res = await fetch(`/_shop/sections?path=${encodeURIComponent(path)}&ids=${encodeURIComponent(ids.join(','))}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error('sections ' + res.status);
+      const html = await res.json();
+      for (const [id, markup] of Object.entries(html)) {
+        // An older request finishing late cannot overwrite a more recent cart/filter state.
+        if (refreshTickets.get(id) !== ticket) continue;
+        const current = document.querySelector(`[data-shop-section="${CSS.escape(id)}"]`);
+        if (!current) continue;
+        const next = new DOMParser().parseFromString(markup, 'text/html').body.firstElementChild;
+        if (!next) continue;
+        const notify = (node) => {
+          syncFavButtons(node);
+          node.dispatchEvent(new CustomEvent('shop:section-load', { bubbles: true, detail: { id, partial: !!onlyRegions } }));
+        };
+        if (onlyRegions) {
+          next.querySelectorAll('[data-shop-region]').forEach((region) => {
+            const old = current.querySelector(`[data-shop-region="${CSS.escape(region.dataset.shopRegion)}"]`);
+            if (old) { old.replaceWith(region); notify(region); }
+          });
+        } else {
+          current.replaceWith(next);
+          notify(next);
+        }
       }
+    } catch (e) {
+      // Superseded filter requests must not reload the old URL on failure.
+      if (ids.some((id) => refreshTickets.get(id) === ticket)) throw e;
     }
-    syncFavButtons();
   }
 
   function sectionOf(el) {
@@ -232,8 +285,7 @@
         location.href = '/produkt/' + encodeURIComponent(slug);
         return;
       }
-      const cart = await addToCart(available[0].id, 1);
-      setCounts(cart.itemCount, cart);
+      await addToCart(available[0].id, 1);
       if (!openDrawer('cart')) toast('Dodano do koszyka');
     } catch (e) {
       toast(e.message);
@@ -243,6 +295,7 @@
   }
 
   function toggleFavourite(button) {
+    if (config.demo) { toast('To podgląd szablonu — ulubione zapisujesz w swoim sklepie.'); return; }
     const id = button.dataset.shopFav;
     if (!UUID.test(id)) return;
     const ids = favourites();
@@ -262,13 +315,12 @@
 
   async function setQuantity(button) {
     const variant = button.dataset.shopCartSet;
-    const quantity = Math.max(0, Math.min(99, Number(button.dataset.quantity) || 0));
-    const token = cartToken();
-    if (!token) return;
+    const quantity = Math.round(Math.max(0, Math.min(99, Number(button.dataset.quantity) || 0)));
+    if (!UUID.test(variant)) return;
     button.disabled = true;
     try {
-      const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variant), { quantity }, token);
-      setCounts(cart.itemCount, cart);
+      const cart = await changeQuantity(variant, quantity);
+      if (!cart) return;
       if (button.closest('[data-shop-drawer]')) {
         // setCounts re-renders the panel; the cart page under it shows the same lines
         const page = document.querySelector('[data-shop-section] [data-shop-cart-set]');
@@ -280,6 +332,7 @@
       if (section) await refreshSections([section]);
     } catch (e) {
       toast(e.message);
+    } finally {
       button.disabled = false;
     }
   }
@@ -330,7 +383,10 @@
   }
 
   function fetchDrawer(kind) {
-    return fetch('/_shop/drawer?typ=' + (kind === 'cart' ? 'koszyk' : 'ulubione'), { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+    const query = new URLSearchParams({ typ: kind === 'cart' ? 'koszyk' : 'ulubione' });
+    if (config.demo) query.set('szablon', config.demo);
+    if (preview) query.set('podglad', preview);
+    return fetch('/_shop/drawer?' + query, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
       .then((res) => {
         if (!res.ok) throw new Error('drawer ' + res.status);
         return res.text();
@@ -420,14 +476,16 @@
     drawerKind = kind;
     root.classList.add('shop-drawer-loading');
     void loadDrawer(kind).then((ok) => {
-      root.classList.remove('shop-drawer-loading');
       if (!ok || drawerKind !== kind) return;
+      root.classList.remove('shop-drawer-loading');
       const wasOpen = !drawerRoot.hidden;
       drawerRoot.hidden = false;
       drawerRoot.inert = false;
       root.classList.add('shop-drawer-lock');
       // next frame: the template's slide-in starts from its closed position
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('shop-drawer-open')));
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (drawerKind === kind && drawerRoot && !drawerRoot.inert) root.classList.add('shop-drawer-open');
+      }));
       const panel = drawerRoot.querySelector('[data-shop-drawer]');
       if (!panel.contains(document.activeElement)) (panel.querySelector('[data-shop-drawer-close]') ?? panel).focus();
       if (!wasOpen) emit('drawer:open', { kind });
@@ -581,8 +639,7 @@
       const button = form.querySelector('[type="submit"]');
       if (button) button.disabled = true;
       addToCart(variant, quantity)
-        .then((cart) => {
-          setCounts(cart.itemCount, cart);
+        .then(() => {
           say('');
           if (!openDrawer('cart')) toast('Dodano do koszyka');
         })
@@ -626,6 +683,7 @@
     const params = new URLSearchParams();
     for (const [k, v] of new FormData(form)) if (String(v).trim()) params.set(k, String(v).trim());
     if (preview) params.set('podglad', preview);
+    if (config.demo) params.set('szablon', config.demo);
     const category = params.get('kategoria');
     // A category on its own page keeps its address; with other filters the list is /produkty?kategoria=…
     const base = form.getAttribute('action') || location.pathname;
@@ -664,6 +722,7 @@
     });
   }
   function setupCaptcha(box) {
+    if (captchas.has(box)) return;
     const state = { token: null, widget: null };
     captchas.set(box, state);
     loadTurnstile().then((t) => {
@@ -690,6 +749,16 @@
     }
   }
   document.querySelectorAll('[data-shop-captcha]').forEach(setupCaptcha);
+  document.addEventListener('shop:section-load', (e) => {
+    const root = e.target;
+    if (!(root instanceof Element)) return;
+    const init = (selector, fn) => {
+      if (root.matches(selector)) fn(root);
+      root.querySelectorAll(selector).forEach(fn);
+    };
+    init('[data-shop-captcha]', setupCaptcha);
+    init('[data-shop-variants]', (box) => { if (box.querySelector('input:checked')) syncVariantPicker(box); });
+  });
 
   // ------------------------------------------------------------------------------------------- checkout
 
@@ -1755,9 +1824,12 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
     }
   } catch { /* no storage */ }
   // A cart started on the checkout pages: show its count here too
-  if (!getCookie(CART_COOKIE) && local(CART_KEY)) {
+  if (!config.demo && !getCookie(CART_COOKIE) && local(CART_KEY)) {
     const token = cartToken();
-    api('GET', '/cart', undefined, token).then((cart) => setCounts(cart.itemCount, cart)).catch(() => saveCartToken(null));
+    api('GET', '/cart', undefined, token).then((cart) => setCounts(cart.itemCount, cart)).catch((e) => {
+      if (e.status === 404) saveCartToken(null);
+      else toast(e.message);
+    });
   }
   /*
    * Public API for templates' own scripts (docs/TEMPLATE_CONTRACT.md). Stable: new members may be added, none removed
@@ -1773,22 +1845,27 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
       return () => document.removeEventListener('shop:' + name, handler);
     },
     cart: Object.freeze({
-      async get() {
-        const token = cartToken();
-        return token ? api('GET', '/cart', undefined, token) : null;
+      get() {
+        if (config.demo) return Promise.resolve(null);
+        return queueCart(async () => {
+          const token = cartToken();
+          if (!token) return null;
+          try {
+            return await api('GET', '/cart', undefined, token);
+          } catch (e) {
+            if (e.status !== 404) throw e;
+            if (cartToken() === token) saveCartToken(null);
+            return null;
+          }
+        });
       },
       async add(variantId, quantity = 1) {
         if (!UUID.test(String(variantId))) throw new Error('Nieprawidłowy wariant.');
-        const cart = await addToCart(variantId, Math.max(1, Math.min(99, Number(quantity) || 1)));
-        setCounts(cart.itemCount, cart);
-        return cart;
+        return addToCart(variantId, Math.round(Math.max(1, Math.min(99, Number(quantity) || 1))));
       },
       async set(variantId, quantity) {
-        const token = cartToken();
-        if (!token || !UUID.test(String(variantId))) return null;
-        const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variantId), { quantity: Math.max(0, Math.min(99, Number(quantity) || 0)) }, token);
-        setCounts(cart.itemCount, cart);
-        return cart;
+        if (!UUID.test(String(variantId))) return null;
+        return changeQuantity(variantId, Math.round(Math.max(0, Math.min(99, Number(quantity) || 0))));
       },
     }),
     favorites: Object.freeze({

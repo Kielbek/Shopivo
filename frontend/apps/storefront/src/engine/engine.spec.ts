@@ -5,6 +5,7 @@ import { parseRichText, swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
 import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
+import { pageNumber, readCookie, validPreviewToken } from './request-utils';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
@@ -668,6 +669,39 @@ describe('helpers', () => {
     const p = toProduct(card(1));
     expect(p).toMatchObject({ on_sale: true, discount: 22, url: '/produkt/zabawka-1', color: '#963bb0' });
     expect(p.image?.w1200).toBe('/api/v1/media/t/i1/w1200.png');
+  });
+});
+
+describe('untrusted request inputs', () => {
+  it('accepts a signed preview token from the cookie without treating it as a customer session', () => {
+    const token = '00000000-0000-4000-8000-000000000001.1893456000.' + 'A'.repeat(43);
+    expect(validPreviewToken(readCookie('shopivo_store_preview=' + token, 'shopivo_store_preview'))).toBe(true);
+    expect(readCookie('shopivo_cart=%ZZ', 'shopivo_cart')).toBeNull();
+    expect(routeOf('/produkt/%ZZ')).toEqual({ type: 'not_found' });
+  });
+
+  it('only sends an integer page index to the API', () => {
+    for (const bad of ['1.5', 'Infinity', '-1', '0', 'NaN', ['2']]) expect(pageNumber(bad)).toBe(1);
+    expect(pageNumber('3')).toBe(3);
+    expect(pageNumber('600')).toBe(500);
+  });
+});
+
+describe('critical storefront data', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const info = { host: 'shop.example', proto: 'https', ip: '', preview: null, cartToken: 'c'.repeat(20), customer: 'k'.repeat(20), orderToken: 'o'.repeat(20) };
+
+  it('distinguishes an expired cart or signed-out customer from backend unavailability', async () => {
+    const api = new Api('http://api', info);
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
+    expect(await api.cart()).toBeNull();
+    expect(await api.order()).toBeNull();
+    expect(await api.account()).toBeNull();
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 503 }));
+    await expect(api.cart()).rejects.toMatchObject({ status: 503 });
+    await expect(api.order()).rejects.toMatchObject({ status: 503 });
+    await expect(api.account()).rejects.toMatchObject({ status: 503 });
+    await expect(api.expected('/template', {})).rejects.toMatchObject({ status: 503 });
   });
 });
 
