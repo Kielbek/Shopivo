@@ -45,6 +45,18 @@ async function setup(page: Page, app: 'merchant-dashboard' | 'platform-admin') {
   });
 }
 
+/** Full-page screenshots must be captured at the top, after drawer and menu animations settle. */
+async function capture(page: Page, path: string) {
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    window.scrollTo(0, 0);
+    const panel = document.querySelector('main')?.parentElement;
+    if (panel) panel.scrollTop = 0;
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.screenshot({ path, fullPage: true, animations: 'disabled' });
+}
+
 test('admin: persistent account menu, keyboard search and phone navigation', async ({ page }, info) => {
   await setup(page, 'platform-admin');
   const errors: string[] = [];
@@ -57,7 +69,7 @@ test('admin: persistent account menu, keyboard search and phone navigation', asy
   await account.click();
   await expect(page.getByText('Administrator platformy', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.screenshot({ path: info.outputPath('panel-admin-desktop.png'), fullPage: true });
+  await capture(page, info.outputPath('panel-admin-desktop.png'));
 
   await page.keyboard.press('Control+k');
   const search = page.locator('#sv-nav-search');
@@ -78,7 +90,7 @@ test('admin: persistent account menu, keyboard search and phone navigation', asy
   await expect(drawer).toBeFocused();
   await expect(search).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: info.outputPath('panel-admin-mobile.png'), fullPage: true });
+  await capture(page, info.outputPath('panel-admin-mobile.png'));
   expect(errors).toEqual([]);
 });
 
@@ -91,7 +103,7 @@ test('merchant: global store/account controls and safe phone selection and filte
   await expect(page.getByText(product.name, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Wybierz sklep' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Menu użytkownika' })).toBeVisible();
-  await page.screenshot({ path: info.outputPath('panel-merchant-desktop.png'), fullPage: true });
+  await capture(page, info.outputPath('panel-merchant-desktop.png'));
   await page.setViewportSize({ width: 390, height: 844 });
   const checkbox = page.getByRole('checkbox', { name: 'Zaznacz ' + product.name });
   await expect(checkbox).toBeVisible();
@@ -104,6 +116,6 @@ test('merchant: global store/account controls and safe phone selection and filte
   await expect(page.getByText(product.name, { exact: true })).toBeVisible();
   await expect(checkbox).not.toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: info.outputPath('panel-merchant-mobile.png'), fullPage: true });
+  await capture(page, info.outputPath('panel-merchant-mobile.png'));
   expect(errors).toEqual([]);
 });

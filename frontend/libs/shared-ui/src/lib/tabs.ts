@@ -8,7 +8,7 @@ export interface TabOption {
 }
 
 /**
- * Pill tabs (Shopify-like filter views) (WAI-ARIA tabs pattern: roving focus with arrow keys).
+ * Compact filter tabs (WAI-ARIA tabs pattern: roving focus with arrow keys).
  * Panels should use `role="tabpanel"` with `id="panel-<id>"` and `aria-labelledby="tab-<id>"`. Tabs that only filter one list
  * (no separate panels) set `[panels]="false"`, so they don't point `aria-controls` at elements that don't exist.
  */
@@ -21,12 +21,12 @@ export interface TabOption {
       <button type="button" role="tab" [id]="'tab-' + t.id" [attr.aria-selected]="active() === t.id"
         [attr.aria-controls]="panels() ? 'panel-' + t.id : null" [tabIndex]="active() === t.id ? 0 : -1"
         (click)="active.set(t.id)" (keydown)="onKey($event)"
-        class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors"
-        [class]="active() === t.id ? 'bg-[#E3E6E0] text-ink' : 'text-ink-soft hover:bg-[#EEF0EC] hover:text-ink'">
+        class="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2.5 text-[13px] font-medium sm:px-3.5 transition-colors"
+        [class]="active() === t.id ? 'bg-primary-soft font-semibold text-primary-strong' : 'text-ink-soft hover:bg-hover hover:text-ink'">
         {{ t.label }}
         @if (t.count !== undefined) {
           <span class="min-w-[20px] rounded-full px-1.5 text-center text-[11.5px] font-medium tabular-nums leading-[18px]"
-            [class]="active() === t.id ? 'bg-white text-ink' : 'bg-[#EEF0EC] text-ink-muted'">{{ t.count }}</span>
+            [class]="active() === t.id ? 'bg-white text-ink' : 'bg-canvas text-ink-muted'">{{ t.count }}</span>
         }
       </button>
     }
@@ -42,7 +42,9 @@ export class TabsComponent {
   protected onKey(event: KeyboardEvent): void {
     const ids = this.tabs().map((t) => t.id);
     const i = ids.indexOf(this.active());
-    const next = event.key === 'ArrowRight' ? ids[(i + 1) % ids.length]
+    if (!ids.length) return;
+    const next = event.key === 'Home' ? ids[0] : event.key === 'End' ? ids[ids.length - 1]
+      : event.key === 'ArrowRight' ? ids[(i + 1) % ids.length]
       : event.key === 'ArrowLeft' ? ids[(i - 1 + ids.length) % ids.length] : null;
     if (next) {
       event.preventDefault();
