@@ -45,7 +45,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
     <sv-section-tabs section="zamowienia" />
 
     <sv-card class="mt-6" [flush]="true">
-      <div class="border-b border-line px-5 py-3"><sv-tabs label="Status zgłoszeń" [panels]="false" [tabs]="tabs" [active]="filter()" (activeChange)="setFilter($any($event))" /></div>
+      <div class="border-b border-line px-5 py-3"><sv-tabs class="flex-wrap" label="Status zgłoszeń" [panels]="false" [tabs]="tabs" [active]="filter()" (activeChange)="setFilter($any($event))" /></div>
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="list" />
       } @else if (rows.error()) {
@@ -55,17 +55,16 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
       } @else {
         <ul>
           @for (r of items(); track r.id) {
-            <li class="relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3.5 last:border-b-0 hover:bg-hover">
-              <span class="flex size-9 shrink-0 items-center justify-center rounded-[10px]" [class]="r.kind === 'WITHDRAWAL' ? 'bg-primary-soft text-primary' : 'bg-warning-soft text-warning-ink'">
+            <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-line px-4 py-4 last:border-b-0 hover:bg-hover sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:px-5">
+              <span class="hidden size-9 items-center justify-center rounded-[10px] sm:row-span-2 sm:flex" [class]="r.kind === 'WITHDRAWAL' ? 'bg-primary-soft text-primary' : 'bg-warning-soft text-warning-ink'">
                 <svg [lucideIcon]="r.kind === 'WITHDRAWAL' ? icons.undo : icons.wrench" [size]="16" /></span>
-              <div class="min-w-0 flex-1">
-                <button type="button" class="text-left font-medium text-ink after:absolute after:inset-0 hover:underline" (click)="open(r)">
-                  {{ r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja' }} nr {{ r.number }}</button>
-                <p class="truncate text-[12px] text-ink-muted">{{ r.customerName || r.customerEmail }} · zamówienie #{{ r.orderNumber }} ·
-                  {{ plural(count(r), 'produkt', 'produkty', 'produktów') }} · <time [attr.datetime]="r.createdAt" [title]="r.createdAt | svDate">{{ r.createdAt | svDate: 'relative' }}</time></p>
-              </div>
-              <span class="text-[13px] tabular-nums text-ink">{{ r.valueMinor | svMoney: r.currency }}</span>
-              <sv-badge [tone]="labels[r.status].tone">{{ labels[r.status].label }}</sv-badge>
+              <button type="button" class="min-w-0 text-left font-semibold text-ink [overflow-wrap:anywhere] after:absolute after:inset-0 hover:underline sm:col-start-2 sm:row-start-1" (click)="open(r)">
+                {{ r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja' }} nr {{ r.number }}</button>
+              <span class="tabular-nums text-right text-[13px] font-medium text-ink sm:col-start-3 sm:row-span-2 sm:row-start-1">{{ r.valueMinor | svMoney: r.currency }}</span>
+              <p class="col-span-2 min-w-0 text-[12px] text-ink-muted [overflow-wrap:anywhere] sm:col-span-1 sm:col-start-2 sm:row-start-2">
+                {{ r.customerName || r.customerEmail }} · zamówienie #{{ r.orderNumber }}
+                <span class="block sm:inline"><span class="hidden sm:inline"> · </span>{{ plural(count(r), 'produkt', 'produkty', 'produktów') }} · <time [attr.datetime]="r.createdAt" [title]="r.createdAt | svDate">{{ r.createdAt | svDate: 'relative' }}</time></span></p>
+              <sv-badge class="col-span-2 justify-self-start sm:col-span-1 sm:col-start-4 sm:row-span-2 sm:row-start-1" [tone]="labels[r.status].tone">{{ labels[r.status].label }}</sv-badge>
             </li>
           }
         </ul>
@@ -75,13 +74,13 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
 
     <sv-dialog [heading]="selected() ? (selected()!.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja') + ' nr ' + selected()!.number : ''" [open]="!!selected()" (closed)="close()">
       @if (selected(); as r) {
-        <div class="space-y-4 text-[13px]">
+        <div class="space-y-4 text-[13px] [overflow-wrap:anywhere]">
           <div class="flex flex-wrap items-center gap-2">
             <sv-badge [tone]="labels[r.status].tone">{{ labels[r.status].label }}</sv-badge>
             <span class="text-ink-muted">zgłoszono {{ r.createdAt | svDate }}</span>
           </div>
           <button sv-button type="button" size="sm" variant="secondary" (click)="printCard(r)"><svg [lucideIcon]="icons.printer" />Karta zgłoszenia · Drukuj / PDF</button>
-          <dl class="grid grid-cols-2 gap-3">
+          <dl class="grid gap-3 min-[400px]:grid-cols-2">
             <div><dt class="text-ink-muted">Klient</dt><dd class="break-all text-ink">{{ r.customerName }}<br />{{ r.customerEmail }}</dd></div>
             <div><dt class="text-ink-muted">Zamówienie</dt><dd><a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', r.orderId]">#{{ r.orderNumber }}</a></dd></div>
             <div><dt class="text-ink-muted">Rodzaj</dt><dd class="text-ink">{{ r.kind === 'WITHDRAWAL' ? 'Odstąpienie od umowy (14 dni)' : 'Reklamacja' }}</dd></div>
@@ -89,10 +88,10 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
           </dl>
           <ul class="divide-y divide-line rounded-[10px] border border-line">
             @for (i of r.items; track i.orderItemId) {
-              <li class="flex justify-between gap-3 px-3 py-2"><span>{{ i.quantity }} × {{ i.name }}@if (i.variantTitle) { <span class="text-ink-muted">({{ i.variantTitle }})</span>}</span>
+              <li class="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2"><span>{{ i.quantity }} × {{ i.name }}@if (i.variantTitle) { <span class="ml-1 text-ink-muted">({{ i.variantTitle }})</span>}</span>
                 <span class="tabular-nums">{{ (i.lineValueMinor ?? i.quantity * i.unitPriceMinor) | svMoney: r.currency }}</span></li>
             }
-            <li class="flex justify-between gap-3 px-3 py-2 font-medium"><span>Wartość produktów</span><span class="tabular-nums">{{ r.valueMinor | svMoney: r.currency }}</span></li>
+            <li class="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2 font-medium"><span>Wartość produktów</span><span class="tabular-nums">{{ r.valueMinor | svMoney: r.currency }}</span></li>
           </ul>
           @if (r.reason) {<div><p class="text-ink-muted">{{ r.kind === 'COMPLAINT' ? 'Opis wady' : 'Powód' }}</p><p class="mt-0.5 whitespace-pre-line text-ink">{{ r.reason }}</p></div>}
           @if (r.kind === 'COMPLAINT' && r.status === 'REQUESTED') {
@@ -108,30 +107,37 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
             <section class="space-y-3 rounded-xl border border-line p-3">
               <h3 class="font-semibold">Zamknięcie sprawy</h3>
               <p>Ten formularz nie zleca wypłaty. <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', r.orderId]">Sprawdź płatność w zamówieniu</a></p>
-              <label class="block">Jak rozliczono zgłoszenie?
-                <select class="sv-input mt-1" [(ngModel)]="resolution">
-                  <option value="">Wybierz sposób rozliczenia</option>
-                  <option value="OPERATOR">{{ resolutions['OPERATOR'] }}</option>
-                  <option value="EXTERNAL">{{ resolutions['EXTERNAL'] }}</option>
-                  @if (r.kind === 'COMPLAINT') {
-                    <option value="REPAIR">{{ resolutions['REPAIR'] }}</option>
-                    <option value="EXCHANGE">{{ resolutions['EXCHANGE'] }}</option>
-                  }
-                </select>
-              </label>
+              <fieldset>
+                <legend class="mb-1 font-medium text-ink">Jak rozliczono zgłoszenie?</legend>
+                @for (method of (r.kind === 'COMPLAINT' ? complaintMethods : returnMethods); track method) {
+                  <label class="sv-choice" [class.bg-primary-soft]="resolution === method">
+                    <input type="radio" name="resolution" class="sv-radio" [value]="method" [(ngModel)]="resolution" />
+                    {{ resolutions[method] }}
+                  </label>
+                }
+              </fieldset>
               @if (resolution === 'EXTERNAL') {
                 <label class="block">Numer potwierdzenia rozliczenia
                   <input class="sv-input mt-1" maxlength="140" [(ngModel)]="reference" placeholder="Np. identyfikator przelewu" />
                 </label>
               }
-              <label class="block">Co z towarem?
-                <select class="sv-input mt-1" [(ngModel)]="disposition">
-                  <option value="">Wybierz decyzję magazynową</option>
-                  @if (canRestock) { <option value="RESTOCK">Przywróć wszystkie sztuki do sprzedaży</option> }
-                  <option value="HOLD">{{ dispositions['HOLD'] }}</option>
-                  <option value="NO_PARCEL">{{ dispositions['NO_PARCEL'] }}</option>
-                </select>
-              </label>
+              <fieldset>
+                <legend class="mb-1 font-medium text-ink">Co z towarem?</legend>
+                @if (canRestock) {
+                  <label class="sv-choice" [class.bg-primary-soft]="disposition === 'RESTOCK'">
+                    <input type="radio" name="disposition" class="sv-radio" value="RESTOCK" [(ngModel)]="disposition" />
+                    Przywróć wszystkie sztuki do sprzedaży
+                  </label>
+                }
+                <label class="sv-choice" [class.bg-primary-soft]="disposition === 'HOLD'">
+                  <input type="radio" name="disposition" class="sv-radio" value="HOLD" [(ngModel)]="disposition" />
+                  Przyjmij bez zmiany zapasu
+                </label>
+                <label class="sv-choice" [class.bg-primary-soft]="disposition === 'NO_PARCEL'">
+                  <input type="radio" name="disposition" class="sv-radio" value="NO_PARCEL" [(ngModel)]="disposition" />
+                  Bez odsyłania towaru
+                </label>
+              </fieldset>
               @if (disposition === 'RESTOCK') {
                 <p class="text-warning-ink">Zapas wzrośnie o {{ count(r) }} szt. Wybierz tylko dla sprawdzonych produktów, których jeszcze nie przyjęto.</p>
               }
@@ -184,6 +190,8 @@ export class ReturnsPage {
   protected disposition = '';
   protected reference = '';
   protected readonly canRestock = this.ctx.can('PRODUCTS_WRITE');
+  protected readonly returnMethods = ['OPERATOR', 'EXTERNAL'];
+  protected readonly complaintMethods = [...this.returnMethods, 'REPAIR', 'EXCHANGE'];
   protected readonly resolutions: Record<string, string> = {
     OPERATOR: 'Zwrot potwierdzony przez operatora', EXTERNAL: 'Rozliczono poza panelem',
     REPAIR: 'Naprawiono produkt', EXCHANGE: 'Wymieniono produkt',
@@ -283,7 +291,7 @@ export class ReturnsPage {
     const r = this.selected();
     if (!r) return;
     await this.run('complete', () => this.api.complete(this.ctx.tenantId(), r.id, this.note.trim() || null, r.version,
-      this.resolution, this.disposition, this.reference.trim() || null), 'Zgłoszenie zakończone.');
+      this.resolution, this.disposition, this.resolution === 'EXTERNAL' ? this.reference.trim() : null), 'Zgłoszenie zakończone.');
   }
 
   private async run(kind: 'accept' | 'reject' | 'complete', call: () => ReturnType<ReturnsApi['decide']>, done: string): Promise<void> {

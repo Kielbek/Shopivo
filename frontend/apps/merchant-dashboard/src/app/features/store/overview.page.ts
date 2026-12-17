@@ -67,9 +67,9 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     @media (max-width: 639px) {
       .overview-kpis { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
       .overview-kpis::-webkit-scrollbar { display: none; }
-      .overview-kpi { flex: 0 0 46%; scroll-snap-align: start; padding: 12px 14px 13px; }
+      .overview-kpi { flex: 0 0 max(46%, 175px); scroll-snap-align: start; padding: 12px 14px 13px; }
       .overview-kpi-value { font-size: 20px !important; margin-top: 4px !important; }
-      .overview-kpi-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .overview-kpi-label { display: block; }
       .overview-kpi-label svg { display: none; }
       .overview-action { width: 36px; padding: 0; }
       .overview-action-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -103,6 +103,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
 
     <sv-store-publication />
 
+    <div class="flex flex-col xl:block">
     <!-- Key figures of the period, each compared with the period before -->
     @if (canOrders) {
       <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
@@ -142,10 +143,10 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
       </div>
     }
 
-    <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="contents xl:mt-5 xl:grid xl:items-start xl:gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <!-- Chart of the chosen figure -->
       @if (canOrders) {
-        <section class="overview-card min-w-0 overflow-hidden" aria-labelledby="perf-h">
+        <section class="overview-card min-w-0 overflow-hidden max-xl:mt-5" aria-labelledby="perf-h">
           <div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
             <div>
               <h2 id="perf-h" class="overview-heading">{{ metricLabel() }}</h2>
@@ -168,10 +169,10 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         </section>
       }
 
-      <div class="min-w-0 space-y-4">
+      <div class="contents xl:block xl:min-w-0 xl:space-y-4">
         <!-- Setup guide -->
         @if (showGuide()) {
-          <section class="overview-card overflow-hidden" aria-labelledby="guide-h">
+          <section class="overview-card overflow-hidden max-xl:mt-5" aria-labelledby="guide-h">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4">
               <div class="min-w-0 flex-1">
                 <h2 id="guide-h" class="overview-heading">Konfiguracja sklepu</h2>
@@ -222,15 +223,15 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         }
 
       <!-- To do -->
-      <section class="overview-card self-start overflow-hidden" aria-labelledby="todo-h">
-        <div class="flex items-center justify-between px-5 pb-3 pt-4">
+      <section class="overview-card overflow-hidden max-xl:mt-5" [class]="todos().length ? 'max-xl:order-first' : ''" aria-labelledby="todo-h">
+        <div class="flex flex-wrap items-center justify-between gap-1 px-5 pb-3 pt-4">
           <h2 id="todo-h" class="overview-heading">Do zrobienia</h2>
           @if (stats.value(); as st) {<span class="text-[12px] text-ink-muted">Dziś: <b class="font-semibold tabular-nums text-ink">{{ st.revenueTodayMinor | svMoney: currency() }}</b> · {{ ordersWord(st.ordersToday) }}</span>}
         </div>
         @if (todos().length) {
-          <ul>
-            @for (t of todos(); track t.label) {
-              <li>
+          <ul id="overview-tasks">
+            @for (t of todos(); track t.label; let i = $index) {
+              <li [class]="i >= 3 && !showAllTasks() ? 'max-xl:hidden' : ''">
                 <a [routerLink]="t.link" [queryParams]="t.query" class="group flex items-center gap-3 border-t border-line px-5 py-2.5 transition-colors hover:bg-hover">
                   <svg [lucideIcon]="icons[t.icon]" [size]="16" class="shrink-0 text-[#8a8a8a]" />
                   <span class="flex-1 text-[13.5px] text-ink">{{ t.label }}</span>
@@ -240,6 +241,12 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               </li>
             }
           </ul>
+          @if (todos().length > 3) {
+            <button type="button" class="overview-link w-full border-t border-line px-5 py-3 text-left xl:hidden"
+              aria-controls="overview-tasks" [attr.aria-expanded]="showAllTasks()" (click)="showAllTasks.set(!showAllTasks())">
+              {{ showAllTasks() ? 'Pokaż mniej' : 'Pokaż wszystkie zadania (' + todos().length + ')' }}
+            </button>
+          }
         } @else if (todosLoading()) {
           <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-10 rounded-[10px]"></span>}</div>
         } @else if (loadFailed()) {
@@ -249,6 +256,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         }
       </section>
       </div>
+    </div>
     </div>
 
     @if (canOrders) {
@@ -646,15 +654,16 @@ export class OverviewPage {
     try { localStorage.setItem('sv-overview-period', JSON.stringify(v)); } catch { /* private mode */ }
   }
 
+  protected readonly showAllTasks = signal(false);
   protected readonly todos = computed<Todo[]>(() => {
     const base = ['/sklep', this.t()];
     const s = this.stats.value();
     const list: Todo[] = [
       { icon: 'wallet', label: 'Anulowane do rozliczenia', count: s?.refundDue ?? 0, link: [...base, 'zamowienia'], query: { kolejka: 'REFUND_DUE' }, tone: 'warn' },
       { icon: 'orders', label: 'Nowe zamówienia do przyjęcia', count: s?.newOrders ?? 0, link: [...base, 'zamowienia'], query: { status: 'NEW' }, tone: 'plain' },
+      { icon: 'undo', label: 'Zwroty i reklamacje', count: this.openReturns.value()?.count ?? 0, link: [...base, 'zwroty'], tone: 'warn' },
       { icon: 'orders', label: 'Zamówienia w realizacji', count: s?.processing ?? 0, link: [...base, 'zamowienia'], query: { status: 'PROCESSING' }, tone: 'plain' },
       { icon: 'wallet', label: 'Czekają na przedpłatę', count: s?.unpaid ?? 0, link: [...base, 'zamowienia'], query: { kolejka: 'PREPAYMENT' }, tone: 'plain' },
-      { icon: 'undo', label: 'Zwroty i reklamacje', count: this.openReturns.value()?.count ?? 0, link: [...base, 'zwroty'], tone: 'warn' },
       { icon: 'inbox', label: 'Nowe wiadomości od klientów', count: this.ctx.inbox()?.unread ?? 0, link: [...base, 'wiadomosci'], query: { widok: 'UNREAD' }, tone: 'warn' },
       { icon: 'reply', label: 'Wiadomości bez odpowiedzi', count: this.ctx.inbox()?.unanswered ?? 0, link: [...base, 'wiadomosci'], query: { widok: 'UNANSWERED' }, tone: 'plain' },
       { icon: 'star', label: 'Opinie do sprawdzenia', count: this.pendingReviews.value()?.count ?? 0, link: [...base, 'opinie'], tone: 'plain' },

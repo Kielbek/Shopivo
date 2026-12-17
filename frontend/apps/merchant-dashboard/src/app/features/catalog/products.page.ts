@@ -90,8 +90,8 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
             <thead>
               <tr>
                 @if (canWrite) {
-                  <th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
-                    [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
+                  <th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
+                    [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkie na stronie</span></label></th>
                 }
                 <th scope="col">Produkt</th><th scope="col">Status</th><th scope="col" class="text-right">Stan</th>
                 <th scope="col" class="text-right">Cena</th><th scope="col">Kategorie</th><th scope="col">Zmieniono</th>
@@ -102,8 +102,8 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
               @for (p of rows.value()!.items; track p.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" (click)="open(p)">
                   @if (canWrite) {
-                    <td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + p.name"
-                      [checked]="selected().has(p.id)" (change)="toggle(p.id, $any($event.target).checked)" /></td>
+                    <td data-card="select" (click)="$event.stopPropagation()"><label><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + p.name"
+                      [checked]="selected().has(p.id)" (change)="toggle(p.id, $any($event.target).checked)" /></label></td>
                   }
                   <td data-card="full">
                     <div class="flex items-center gap-3">

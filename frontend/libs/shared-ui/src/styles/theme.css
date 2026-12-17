@@ -306,21 +306,38 @@
   }
 }
 
-/* ---------------------------------------------------------------- sv-table--cards: rows become cards on phones
- * Below 640px the header is hidden and each row wraps its cells; cells with `data-label` show it, a cell with
- * `data-card="actions"` sits in the card's top-right corner, `data-card="hide"` is dropped, `data-card="full"` takes a line. */
+/* Use the space inside the panel, accounting for the sidebar, gutters and zoom. */
 @layer components {
-  @media (max-width: 639.98px) {
+  div:has(> .sv-table--cards) { container: sv-list / inline-size; }
+  .sv-table--cards td { overflow-wrap: anywhere; }
+  .sv-table--cards th[data-card="all"] { width: 40px; }
+  .sv-table--cards th[data-card="all"] span { display: none; }
+  .sv-table--cards td[data-card="select"] label { display: inline-flex; cursor: pointer; vertical-align: middle; }
+  @container sv-list (860px <= width < 1040px) {
+    .sv-table--cards :is(th, td) { padding-inline: 10px; }
+  }
+  @container sv-list (width < 860px) {
     .sv-table--cards { min-width: 0 !important; }
-    .sv-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .sv-table--cards thead, .sv-table--cards thead tr { display: block; }
+    .sv-table--cards thead th { display: none; }
+    .sv-table--cards thead th[data-card="all"] { display: block; width: auto; padding: 0; background: none; }
+    .sv-table--cards th[data-card="all"] label { display: flex; width: fit-content; min-height: 40px; align-items: center; gap: 8px; cursor: pointer; }
+    .sv-table--cards th[data-card="all"] span { display: inline; }
+    .sv-table--cards tbody td[data-card="number"] { order: -2; }
+    .sv-table--cards tbody td[data-card="amount"] { order: -1; margin-left: auto; font-size: 14px; }
     .sv-table--cards, .sv-table--cards tbody { display: block; }
-    .sv-table--cards tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 44px 12px 0; border-bottom: 1px solid var(--color-line); }
+    .sv-table--cards tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 14px 0; border-bottom: 1px solid var(--color-line); }
     .sv-table--cards tbody tr:last-child { border-bottom: 0; }
-    .sv-table--cards tbody td { display: block; padding: 0; border: 0; text-align: left !important; white-space: normal !important; }
+    .sv-table--cards tbody td { display: block; min-width: 0; max-width: 100%; padding: 0; border: 0; text-align: left !important; white-space: normal !important; }
     .sv-table--cards tbody td[data-label]::before { content: attr(data-label) ": "; color: var(--color-ink-muted); font-size: 12px; }
-    .sv-table--cards tbody td[data-card="full"] { flex: 1 0 100%; }
+    .sv-table--cards tbody td[data-card="full"] { flex: 1 0 100%; width: 100%; }
     .sv-table--cards tbody td[data-card="hide"] { display: none; }
+    .sv-table--cards tbody tr:has([data-card="actions"]) { padding-right: 40px; }
     .sv-table--cards tbody td[data-card="actions"] { position: absolute; top: 8px; right: 0; }
+    .sv-table--cards tbody tr:has([data-card="select"]) { padding-left: 36px; }
+    .sv-table--cards tbody td[data-card="select"] { position: absolute; top: 4px; left: 0; }
+    .sv-table--cards tbody td[data-card="select"] label { width: 36px; height: 44px; align-items: center; }
+    .sv-table--cards th[data-card="all"] input, .sv-table--cards tbody td[data-card="select"] input { width: 19px; height: 19px; }
   }
 }
 

@@ -32,25 +32,34 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, StatCardComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Zamówienia" description="Zamówienia ze sklepu i dodane ręcznie w panelu.">
-      @if (canWrite) {<a sv-button routerLink="nowe"><svg [lucideIcon]="icons.plus" />Dodaj zamówienie</a>}
+    <sv-page-header title="Zamówienia" class="max-sm:!flex-row max-sm:items-center max-sm:justify-between">
+      @if (canWrite) {<a sv-button routerLink="nowe" aria-label="Dodaj zamówienie"><svg [lucideIcon]="icons.plus" /><span class="sm:hidden">Dodaj</span><span class="max-sm:hidden">Dodaj zamówienie</span></a>}
     </sv-page-header>
     <sv-section-tabs section="zamowienia" />
 
     @if (showStats()) {
-    <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      <sv-stat-card [loading]="stats.isLoading()" label="Nowe" icon="orders" tone="violet" [value]="stat('newOrders')" caption="Czekają na realizację" />
-      <sv-stat-card [loading]="stats.isLoading()" label="W realizacji" icon="shipping" tone="blue" [value]="stat('processing')" caption="Do wysłania" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Nieopłacone" icon="alert" tone="orange" [value]="stat('unpaid')" caption="Bez pobrań i anulowanych" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Wartość zamówień · 30 dni" icon="dollar" tone="green" [value]="revenue()" [caption]="ordersCaption()" />
-    </div>
+      <button type="button" class="sv-card mt-4 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 text-left sm:hidden"
+        [attr.aria-expanded]="statsExpanded()" aria-controls="order-stats" (click)="statsExpanded.set(!statsExpanded())">
+        <span class="text-[12px] text-ink-soft">Wartość zamówień · 30 dni</span>
+        <span class="flex items-center gap-2 font-semibold tabular-nums [overflow-wrap:anywhere]">
+          {{ revenue() ?? '—' }} <svg [lucideIcon]="icons.chevronDown" [size]="16" [class.rotate-180]="statsExpanded()" />
+        </span>
+      </button>
+      <div id="order-stats" class="mt-3 grid gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4" [class]="statsExpanded() ? '' : 'max-sm:hidden'">
+        @if (ordersCaption()) {<p class="px-1 text-[13px] text-ink-soft sm:hidden">Ostatnie 30 dni · {{ ordersCaption() }}</p>}
+        <sv-stat-card [loading]="stats.isLoading()" label="Nowe" icon="orders" tone="violet" [value]="stat('newOrders')" caption="Czekają na realizację" />
+        <sv-stat-card [loading]="stats.isLoading()" label="W realizacji" icon="shipping" tone="blue" [value]="stat('processing')" caption="Do wysłania" />
+        <sv-stat-card [loading]="stats.isLoading()" label="Nieopłacone" icon="alert" tone="orange" [value]="stat('unpaid')" caption="Bez pobrań i anulowanych" />
+        <sv-stat-card class="max-sm:!hidden" [loading]="stats.isLoading()" label="Wartość zamówień · 30 dni" icon="dollar" tone="green" [value]="revenue()" [caption]="ordersCaption()" />
+      </div>
     }
 
-    <div class="mt-4 flex flex-wrap gap-2" aria-label="Kolejki zamówień" role="group">
+    <div class="mt-3 flex flex-wrap gap-1 sm:mt-4 sm:gap-2" aria-label="Kolejki zamówień" role="group">
       @for (q of queues; track q.id) {
-        <button type="button" class="rounded-full border border-line px-3 py-1.5 text-[13px] font-medium hover:bg-hover"
+        <button type="button" class="rounded-full border border-line px-1.5 py-2 text-[11.5px] min-[360px]:px-2.5 min-[360px]:text-[12px] sm:px-3 sm:py-1.5 sm:text-[13px] font-medium hover:bg-hover"
           [class.bg-primary-soft]="queue() === q.id" [class.text-primary-strong]="queue() === q.id"
-          [attr.aria-pressed]="queue() === q.id" (click)="setQueue(q.id)">{{ q.label }}
+          [attr.aria-pressed]="queue() === q.id" (click)="setQueue(q.id)">
+          <span class="sm:hidden">{{ q.short }}</span><span class="max-sm:hidden">{{ q.label }}</span>
           @if (q.id && stats.value(); as st) { · {{ q.id === 'PREPAYMENT' ? st.unpaid : st.refundDue ?? 0 }} }
         </button>
       }
@@ -70,9 +79,9 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
       </section>
     }
     <sv-card class="mt-4" [flush]="true">
-      <div class="flex flex-col gap-3 px-5 pt-5">
-        <sv-tabs label="Status zamówień" [panels]="false" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); resetList()" />
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="flex flex-col gap-2 px-3 pt-3 sm:gap-3 sm:px-5 sm:pt-5">
+        <sv-tabs class="flex-wrap max-sm:[&_button]:px-2 max-sm:[&_button]:text-[12px]" label="Status zamówień" [panels]="false" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); resetList()" />
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <div class="relative sm:w-80">
             <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <input class="sv-input pl-9" type="search" placeholder="Numer, klient lub e-mail…" aria-label="Szukaj zamówień"
@@ -99,19 +108,19 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
             <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'COMPLETED'" (click)="bulk('COMPLETED')">Oznacz jako zrealizowane</button>
           </div>
         }
-        <div class="sv-table-scroll mx-5 my-3" svListKeys>
+        <div class="sv-table-scroll mx-3 my-2 sm:mx-5 sm:my-3" svListKeys>
           <table class="sv-table sv-table--cards min-w-[860px]">
             <thead><tr>
-              @if (canWrite) {<th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
-                [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>}
+              @if (canWrite) {<th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
+                [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkie na stronie</span></label></th>}
               <th scope="col">Zamówienie</th><th scope="col">Klient</th><th scope="col">Status</th><th scope="col">Płatność</th>
               <th scope="col" class="text-right">Kwota</th><th scope="col" class="text-right">Data</th><th scope="col" class="w-12"><span class="sr-only">Akcje</span></th></tr></thead>
             <tbody>
               @for (o of rows.value()!.items; track o.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" [class.!bg-primary-soft]="selected().has(o.id)" (click)="open(o)" [attr.aria-label]="'Zamówienie #' + o.number">
-                  @if (canWrite) {<td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
-                    [checked]="selected().has(o.id)" (change)="toggle(o, $any($event.target).checked)" /></td>}
-                  <td (mouseenter)="hover(o, $event)" (mouseleave)="unhover()">
+                  @if (canWrite) {<td data-card="select" (click)="$event.stopPropagation()"><label><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
+                    [checked]="selected().has(o.id)" (change)="toggle(o, $any($event.target).checked)" /></label></td>}
+                  <td data-card="number" (mouseenter)="hover(o, $event)" (mouseleave)="unhover()">
                     <a class="font-medium text-ink hover:text-primary-strong" [routerLink]="[o.id]" (click)="$event.stopPropagation()" (focus)="hover(o, $event)" (blur)="unhover()">#{{ o.number }}</a>
                     <p class="text-[12px] text-ink-muted">{{ o.itemCount }} szt.</p>
                   </td>
@@ -119,7 +128,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
                   <td><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></td>
                   <td><sv-badge [tone]="paymentTone[o.paymentStatus]">{{ queue() === 'REFUND_DUE' ? 'Do rozliczenia' : paymentLabels[o.paymentStatus] }}</sv-badge>
                     <p class="mt-0.5 text-[11px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}</p></td>
-                  <td class="whitespace-nowrap text-right font-medium tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</td>
+                  <td data-card="amount" class="whitespace-nowrap text-right font-medium tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</td>
                   <td class="whitespace-nowrap text-right tabular-nums text-ink-muted" data-card="full">{{ o.createdAt | svDate: 'datetime': zone() }}</td>
                   <td class="text-right" data-card="actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
                     <sv-menu floating [label]="'Akcje: zamówienie #' + o.number" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
@@ -168,7 +177,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
     </sv-card>
     @if (pending(); as batch) {
       <sv-dialog [open]="true" [heading]="actions[batch.action]" (closed)="pending.set(null)">
-        <p class="text-[14px]">Liczba zamówień we wszystkich zaznaczonych stronach: <b>{{ batch.rows.length }}</b></p>
+        <p class="text-[14px]">Wybrane zamówienia ze wszystkich stron: <b>{{ batch.rows.length }}</b></p>
         @if (batch.action === 'SHIPPED') {
           <p class="mt-2 text-[13px]">Zostanie rozliczony stan magazynu. Klienci otrzymają powiadomienia o wysyłce.</p>
         }
@@ -231,9 +240,9 @@ export class OrdersPage {
   readonly platnosc = input<string>();
   readonly kolejka = input<string>();
   protected readonly queues = [
-    { id: '', label: 'Wszystkie zamówienia' },
-    { id: 'PREPAYMENT', label: 'Czekają na przedpłatę' },
-    { id: 'REFUND_DUE', label: 'Anulowane do rozliczenia' },
+    { id: '', label: 'Wszystkie zamówienia', short: 'Wszystkie' },
+    { id: 'PREPAYMENT', label: 'Czekają na przedpłatę', short: 'Przedpłata' },
+    { id: 'REFUND_DUE', label: 'Anulowane do rozliczenia', short: 'Do rozliczenia' },
   ];
   protected readonly queue = signal('');
   private readonly queuePreset = effect(() => {
@@ -257,6 +266,7 @@ export class OrdersPage {
   protected readonly payment = signal('');
   protected readonly page = signal(0);
 
+  protected readonly statsExpanded = signal(false);
   protected readonly stats = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.stats(params) });
   protected readonly rows = rxResource({
     params: () => ({ t: this.ctx.tenantId(), q: this.query(), queue: this.queue(), status: (this.tab() || null) as OrderStatus | null,

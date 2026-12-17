@@ -15,17 +15,17 @@ export type StatTone = 'coral' | 'violet' | 'orange' | 'blue' | 'green';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'sv-card flex flex-col gap-0.5 px-4 py-3.5 sm:px-5' },
   template: `
-    <p class="truncate text-[12.5px] font-medium text-ink-muted">{{ label() }}</p>
+    <p class="[overflow-wrap:anywhere] text-[12.5px] font-medium text-ink-muted">{{ label() }}</p>
     <div class="min-w-0">
       @if (loading()) {
-        <span class="sv-shimmer mt-1.5 block h-5 w-20 rounded-[5px]" aria-hidden="true"></span><span class="sr-only">Wczytywanie…</span>
+        <span class="sv-shimmer mt-1.5 block h-5 w-20 max-w-full rounded-[5px]" aria-hidden="true"></span><span class="sr-only">Wczytywanie…</span>
       } @else if (value() !== null) {
-        <p class="mt-0.5 truncate text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink tabular-nums">{{ value() }}</p>
+        <p class="mt-0.5 [overflow-wrap:anywhere] text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink tabular-nums">{{ value() }}</p>
       } @else {
         <p class="mt-0.5 text-[22px] font-semibold leading-tight text-[#C2C6BF]" aria-label="Brak danych">—</p>
       }
       @if (loading()) {
-        <span class="sv-shimmer mt-2 block h-3 w-28 rounded-[4px]" aria-hidden="true"></span>
+        <span class="sv-shimmer mt-2 block h-3 w-28 max-w-full rounded-[4px]" aria-hidden="true"></span>
       } @else if (change() !== null && change() !== undefined) {
         <p class="mt-1 flex items-center gap-1 text-[12px]">
           <span class="inline-flex items-center font-medium" [class.text-success-ink]="change()! >= 0" [class.text-danger-ink]="change()! < 0">
@@ -35,7 +35,7 @@ export type StatTone = 'coral' | 'violet' | 'orange' | 'blue' | 'green';
           @if (comparison()) {<span class="text-ink-muted">{{ comparison() }}</span>}
         </p>
       } @else if (caption()) {
-        <p class="mt-1 truncate text-[12px] text-ink-muted">{{ caption() }}</p>
+        <p class="mt-1 [overflow-wrap:anywhere] text-[12px] text-ink-muted">{{ caption() }}</p>
       }
     </div>
   `,

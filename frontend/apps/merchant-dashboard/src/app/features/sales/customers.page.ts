@@ -87,8 +87,8 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
           <table class="sv-table sv-table--cards min-w-[760px]">
             <thead>
               <tr>
-                <th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkich na stronie"
-                  [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
+                <th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkich na stronie"
+                  [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkich na stronie</span></label></th>
                 <th scope="col">Klient</th><th scope="col">Subskrypcja e-maili</th><th scope="col">Lokalizacja</th>
                 <th scope="col" class="text-right">Zamówienia</th><th scope="col" class="text-right">Wartość zamówień</th>
                 <th scope="col" class="w-12"><span class="sr-only">Akcje</span></th>
@@ -97,11 +97,11 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             <tbody>
               @for (c of rows.value()!.items; track c.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" (click)="open(c)">
-                  <td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
-                    [checked]="selected().has(c.id)" (change)="toggle(c.id, $any($event.target).checked)" /></td>
+                  <td data-card="select" (click)="$event.stopPropagation()"><label><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
+                    [checked]="selected().has(c.id)" (change)="toggle(c.id, $any($event.target).checked)" /></label></td>
                   <td data-card="full">
                     <a [routerLink]="[c.id]" class="font-medium text-ink hover:text-primary-strong" (click)="$event.stopPropagation()">{{ name(c) }}</a>
-                    @if (name(c) !== c.email) {<p class="truncate text-[12px] text-ink-muted">{{ c.email }}</p>}
+                    @if (name(c) !== c.email) {<p class="text-[12px] text-ink-muted [overflow-wrap:anywhere]">{{ c.email }}</p>}
                     @if (c.tags.length) {
                       <p class="mt-1 flex flex-wrap gap-1">@for (t of c.tags.slice(0, 3); track t) {<span class="sv-chip">{{ t }}</span>}
                         @if (c.tags.length > 3) {<span class="text-[11.5px] text-ink-muted">+{{ c.tags.length - 3 }}</span>}</p>

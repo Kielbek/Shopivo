@@ -1,0 +1,114 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Exercise the real panel without creating a shop or submitting payments.
+async function mockShop(page: Page, restock = true) {
+  const permissions = ['STORE_READ', 'ORDERS_READ', 'ORDERS_WRITE'];
+  if (restock) permissions.push('PRODUCTS_WRITE');
+  const shop = { tenantId: 'demo', name: 'Sklep testowy', role: 'OWNER', tenantStatus: 'ACTIVE',
+    status: 'PUBLISHED', permissions, defaultCurrency: 'PLN', timezone: 'Europe/Warsaw' };
+  const createdAt = '2026-01-19T10:00:00Z';
+  const customerName = 'Aleksandra Kowalska-Wiśniewska';
+  const orders = [1084, 1083].map(number => ({ id: String(number), number, customerName, createdAt,
+    email: 'aleksandra.kowalska-wisniewska@example.test', itemCount: 1, currency: 'PLN',
+    totalMinor: 19800, paymentMethod: 'ONLINE', paymentStatus: 'PAID', status: 'NEW' }));
+  const cases = [41, 40].map(number => ({ id: String(number), number, customerName, createdAt,
+    customerEmail: orders[0].email, orderId: '1084', orderNumber: 1084, currency: 'PLN', valueMinor: 19800,
+    kind: number === 41 ? 'WITHDRAWAL' : 'COMPLAINT', status: number === 41 ? 'ACCEPTED' : 'REQUESTED',
+    items: [{ orderItemId: 'line', name: 'Koszula lniana', quantity: 1, unitPriceMinor: 19800 }], version: 1 }));
+  const data: Record<string, unknown> = {
+    '/auth/csrf': { token: 'test' }, '/auth/me': { id: 'user', firstName: 'Anna', lastName: 'Test', email: 'anna@example.test' },
+    '/stores': [shop], '/store': shop, '/stores/config': { platformDomain: 'example.test', storefrontUrlTemplate: 'https://{host}' },
+    '/subscription': { status: 'ACTIVE', access: 'FULL', plan: { code: 'PRO' }, entitlements: [], usage: [], unpaidCharges: [] },
+    '/activity': [], '/invitations/mine': [], '/returns/open-count': { count: 2 },
+    '/orders/stats': { newOrders: 2, processing: 0, unpaid: 0, orders30d: 2, revenue30dMinor: 123456789, currency: 'PLN' },
+    '/orders': { items: orders, totalItems: 2, totalPages: 1 }, '/returns': { items: cases, totalItems: 2, totalPages: 1 },
+  };
+  await page.route('**/api/v1/**', route => {
+    const path = new URL(route.request().url()).pathname.replace(/^\/api\/v1(\/tenants\/demo)?/, '');
+    if (route.request().method() !== 'GET' || !(path in data)) return route.fulfill({ status: 404 });
+    return route.fulfill({ json: data[path] });
+  });
+}
+
+test('zwroty: numer nie zachodzi na kwotę, a rozliczenie poza panelem wymaga potwierdzenia', async ({ page }) => {
+  await mockShop(page);
+  await page.goto('/sklep/demo/zwroty');
+  const open = page.getByRole('button', { name: 'Zwrot nr 41' });
+  await expect(open).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 360, 385, 390, 393, 430, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const button of [open, page.getByRole('button', { name: 'Reklamacja nr 40' })]) {
+      const row = page.getByRole('listitem').filter({ has: button });
+      const amount = await row.getByText('198,00 zł', { exact: true }).boundingBox();
+      const right = await button.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect().right;
+      });
+      expect(right).toBeLessThan(amount!.x);
+      expect(amount!.x + amount!.width).toBeLessThanOrEqual(width);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('radio', { name: 'Rozliczono poza panelem' }).check();
+  await dialog.getByRole('radio', { name: /Przywróć wszystkie/ }).check();
+  const done = dialog.getByRole('button', { name: 'Zakończ zgłoszenie' });
+  await expect(done).toBeDisabled();
+  await dialog.getByLabel('Numer potwierdzenia rozliczenia').fill('TEST-01');
+  await expect(done).toBeEnabled();
+  await expect(dialog.getByText(/Zapas wzrośnie o 1 szt/)).toBeVisible();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  // Changing the settlement method must not forward the earlier external reference.
+  await dialog.getByRole('radio', { name: /Zwrot potwierdzony przez operatora/ }).check();
+  await page.route('**/returns/41/complete', route => route.fulfill({ json: { status: 'COMPLETED' } }));
+  const submitted = page.waitForRequest('**/returns/41/complete');
+  await done.click();
+  expect((await submitted).postDataJSON()).toMatchObject({ resolution: 'OPERATOR', disposition: 'RESTOCK', reference: null });
+});
+
+test('zwroty: bez uprawnienia magazynowego nie można przywrócić zapasu', async ({ page }) => {
+  await mockShop(page, false);
+  await page.goto('/sklep/demo/zwroty');
+  await page.getByRole('button', { name: 'Zwrot nr 41' }).click();
+  await expect(page.getByRole('radio', { name: /Przyjmij bez zmiany/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Przywróć wszystkie/ })).toHaveCount(0);
+});
+
+test('zamówienia: kwota, wybór na stronie i potwierdzenie wysyłki mieszczą się na ekranie', async ({ page }) => {
+  await mockShop(page);
+  await page.goto('/sklep/demo/zamowienia');
+  const checks = page.getByRole('checkbox', { name: /Zaznacz zamówienie/ });
+  await expect(checks).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 1280, 768, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const value = page.getByText('1 234 567,89 zł', { exact: true }).filter({ visible: true }).first();
+    await expect(value).toBeVisible();
+    expect(await value.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    await expect(checks.first()).toBeVisible();
+    const table = page.locator('sv-orders-page table');
+    expect(await table.evaluate(el => el.parentElement!.scrollWidth <= el.parentElement!.clientWidth)).toBeTruthy();
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(page.getByRole('link', { name: '#1084' }).first()).toBeInViewport();
+  const summary = page.getByRole('button', { name: /Wartość zamówień/ });
+  await summary.click();
+  await expect(page.getByText('Czekają na realizację')).toBeVisible();
+  await summary.click();
+  await expect(page.getByText('Czekają na realizację')).toBeHidden();
+  const all = page.getByRole('checkbox', { name: 'Zaznacz wszystkie na stronie' });
+  await all.check();
+  await expect(checks.last()).toBeChecked();
+  await checks.first().uncheck();
+  await expect(checks.last()).toBeChecked();
+  await checks.first().check();
+  await page.getByRole('button', { name: 'Oznacz jako wysłane', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Oznacz jako wysłane (2)' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Wróć' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(checks.first()).toBeChecked();
+});
