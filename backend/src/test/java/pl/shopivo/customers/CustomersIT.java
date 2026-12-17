@@ -77,6 +77,9 @@ class CustomersIT extends IntegrationTest {
         assertThat(owner.get(base(t) + "?tag=vip").json().get("totalItems").asInt()).isEqualTo(2);
 
         // Export (selected) uses the import columns and guards formulas
+        assertThat(owner.post(base(t) + "/export.csv", Map.of("ids", List.of())).code()).isEqualTo("EXPORT_SCOPE");
+        assertThat(owner.post(base(t) + "/export.csv", Map.of("ids", ids, "all", true)).code()).isEqualTo("EXPORT_SCOPE");
+        assertThat(owner.post(base(t) + "/export.csv", Map.of("all", true)).status()).isEqualTo(200);
         var csv = owner.post(base(t) + "/export.csv", Map.of("ids", List.of(id)));
         assertThat(csv.status()).isEqualTo(200);
         assertThat(csv.body()).startsWith("﻿email;imie;nazwisko").contains("anna.nowak@example.com", "\"'+48 600 100 200\"")

@@ -392,7 +392,7 @@ class StorefrontAccountController {
     record CustomerReturn(long number, long orderNumber, String kind, String status, String reason, String merchantNote,
             long valueMinor, String currency, List<pl.shopivo.orders.Returns.Item> items, Instant createdAt, Instant decidedAt, Instant completedAt) {
         static CustomerReturn of(pl.shopivo.orders.Returns.ReturnView r) {
-            return new CustomerReturn(r.number(), r.orderNumber(), r.kind().name(), r.status().name(), r.reason(), r.merchantNote(),
+            return new CustomerReturn(r.number(), r.orderNumber(), r.kind().name(), r.status().name(), r.reason(), r.closingNote() != null ? r.closingNote() : r.merchantNote(),
                     r.valueMinor(), r.currency(), r.items(), r.createdAt(), r.decidedAt(), r.completedAt());
         }
     }

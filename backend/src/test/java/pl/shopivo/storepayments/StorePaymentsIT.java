@@ -166,6 +166,10 @@ class StorePaymentsIT extends IntegrationTest {
         assertThat(canceled.get("status").asString()).isEqualTo("CANCELED");
         assertThat(canceled.get("paymentStatus").asString()).isEqualTo("UNPAID");
         assertThat(canceled.get("events").toString()).contains("po anulowaniu");
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/stats").json().get("refundDue").asInt()).isEqualTo(1);
+        assertThat(s.owner().get(base(s.tenant()) + "/orders?queue=REFUND_DUE").json().get("items").get(0).get("id").asString())
+                .isEqualTo(o2.get("id").asString());
+        assertThat(s.owner().get(base(s.tenant()) + "/orders?queue=PREPAYMENT").body()).doesNotContain(o2.get("id").asString());
 
         // No notification at all (an operator that cannot reach a local or sandbox API): coming back to the store asks the
         // operator; a wrong amount is still refused, the right one marks the order paid

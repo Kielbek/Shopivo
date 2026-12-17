@@ -186,10 +186,11 @@ export class CatalogApi {
     return this.http.get<Page<InventoryRow>>(`${this.base(tenantId)}/inventory`, { params });
   }
 
-  adjust(tenantId: string, variantId: string, mode: 'DELTA' | 'SET', quantity: number, reason: MovementReason, note: string | null)
+  adjust(tenantId: string, variantId: string, mode: 'DELTA' | 'SET', quantity: number, reason: MovementReason, note: string | null,
+      threshold?: number, expectedOnHand?: number)
     : Observable<{ onHand: number; reserved: number }> {
     return this.http.post<{ onHand: number; reserved: number }>(`${this.base(tenantId)}/inventory/${encodeURIComponent(variantId)}/adjust`,
-      { mode, quantity, reason, note });
+      { mode, quantity, reason, note, threshold, expectedOnHand });
   }
 
   setThreshold(tenantId: string, variantId: string, threshold: number): Observable<void> {

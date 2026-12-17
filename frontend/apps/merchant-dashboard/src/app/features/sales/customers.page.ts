@@ -28,7 +28,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
   template: `
     <sv-page-header title="Klienci" description="Kupujący w Twoim sklepie — karty klientów powstają same przy zamówieniach.">
       @if (canWrite || canExportMarketing) {
-        <button sv-button variant="secondary" (click)="exportOpen.set(true)"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
+        <button sv-button variant="secondary" (click)="openExport()"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
       }
       @if (canWrite) {
         <button sv-button variant="secondary" (click)="openImport()"><svg [lucideIcon]="icons.upload" />Importuj CSV</button>
@@ -90,7 +90,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
                 <th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkich na stronie"
                   [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
                 <th scope="col">Klient</th><th scope="col">Subskrypcja e-maili</th><th scope="col">Lokalizacja</th>
-                <th scope="col" class="text-right">Zamówienia</th><th scope="col" class="text-right">Wydana kwota</th>
+                <th scope="col" class="text-right">Zamówienia</th><th scope="col" class="text-right">Wartość zamówień</th>
                 <th scope="col" class="w-12"><span class="sr-only">Akcje</span></th>
               </tr>
             </thead>
@@ -110,7 +110,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
                   <td>@if (c.acceptsMarketing) {<sv-badge tone="success">Zasubskrybowano</sv-badge>} @else {<sv-badge>Nie subskrybuje</sv-badge>}</td>
                   <td class="text-ink-soft">{{ location(c) }}</td>
                   <td class="text-right tabular-nums" data-label="Zamówienia">{{ c.ordersCount }}</td>
-                  <td class="text-right tabular-nums" data-label="Wydał">{{ c.totalSpentMinor | svMoney }}</td>
+                  <td class="text-right tabular-nums" data-label="Wartość zamówień">{{ c.totalSpentMinor | svMoney: (ctx.store()?.defaultCurrency ?? 'PLN') }}</td>
                   <td class="text-right" data-card="actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
                     <sv-menu floating [label]="'Akcje: ' + name(c)" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                       <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
@@ -136,7 +136,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <legend class="sr-only">Zakres eksportu</legend>
         @if (canWrite) {
           <label class="sv-choice"><input type="radio" name="scope" class="sv-radio" value="ALL" [(ngModel)]="scope" />
-            <span><span class="block font-medium text-ink">Wszyscy klienci</span><span class="block text-[12.5px] text-ink-muted">{{ rows.value()?.totalItems ?? 0 }} {{ plural(rows.value()?.totalItems ?? 0) }} bez filtrów</span></span></label>
+            <span><span class="block font-medium text-ink">Wszyscy klienci</span><span class="block text-[12.5px] text-ink-muted">Pełna baza sklepu, również osoby spoza aktywnych filtrów</span></span></label>
           <label class="sv-choice" [class.opacity-50]="!selected().size"><input type="radio" name="scope" class="sv-radio" value="SELECTED" [(ngModel)]="scope" [disabled]="!selected().size" />
             <span><span class="block font-medium text-ink">Zaznaczeni</span><span class="block text-[12.5px] text-ink-muted">{{ selected().size }} {{ plural(selected().size) }}</span></span></label>
         }
@@ -149,7 +149,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         Plik zawiera dane osobowe — przechowuj go bezpiecznie.</p>
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="exportOpen.set(false)">Anuluj</button>
-        <button sv-button type="button" [loading]="exporting()" (click)="export(scope)">Eksportuj</button>
+        <button sv-button type="button" [loading]="exporting()" [disabled]="scope === 'SELECTED' && !selected().size" (click)="export(scope)">Eksportuj</button>
       </ng-container>
     </sv-dialog>
 
@@ -308,7 +308,13 @@ export class CustomersPage implements OnInit {
     this.selected.set(next);
   }
 
+  protected openExport(): void {
+    this.scope = !this.canWrite ? 'MARKETING' : this.selected().size ? 'SELECTED' : 'ALL';
+    this.exportOpen.set(true);
+  }
+
   protected async export(scope: ExportScope): Promise<void> {
+    if (this.exporting() || (scope === 'SELECTED' && !this.selected().size)) return;
     this.exporting.set(true);
     const day = new Date().toISOString().slice(0, 10);
     try {
@@ -316,7 +322,7 @@ export class CustomersPage implements OnInit {
         downloadBlob(await firstValueFrom(this.api.marketingExport(this.ctx.tenantId())), `zgody-marketingowe-${day}.csv`);
       } else {
         const ids = scope === 'SELECTED' ? [...this.selected()] : [];
-        downloadBlob(await firstValueFrom(this.api.customersExport(this.ctx.tenantId(), ids)), `klienci-${day}.csv`);
+        downloadBlob(await firstValueFrom(this.api.customersExport(this.ctx.tenantId(), ids, scope === 'ALL')), `klienci-${day}.csv`);
       }
       this.exportOpen.set(false);
     } catch (e) {

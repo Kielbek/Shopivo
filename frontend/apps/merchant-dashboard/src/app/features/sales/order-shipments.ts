@@ -47,7 +47,10 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
             @if (s.error) {<p class="mt-1.5 text-danger">{{ s.error }}</p>}
             @if (canWrite && s.status !== 'FAILED' && s.status !== 'CANCELED') {
               <div class="mt-2 flex flex-wrap gap-2">
-                @if (s.labelAvailable) {
+                @if (s.status === 'DELIVERED' && (order().status === 'NEW' || order().status === 'PROCESSING')) {
+                    <sv-alert tone="warning">Doręczenie potwierdzone. Oznacz zamówienie jako wysłane, aby rozliczyć stan i zakończyć zamówienie. Klient nie dostanie spóźnionego e-maila o wysyłce.</sv-alert>
+                  }
+                  @if (s.labelAvailable) {
                   <button sv-button size="sm" [loading]="busy() === s.id + ':label'" (click)="label(s)"><svg [lucideIcon]="icons.download" />Pobierz etykietę PDF</button>
                 }
                 @if (s.status !== 'DELIVERED') {

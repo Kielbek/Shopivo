@@ -408,7 +408,7 @@ export interface OrderRow {
   id: string; number: number; status: OrderStatus; paymentStatus: OrderPaymentStatus; paymentMethod: OrderPaymentMethod;
   customerName: string; email: string; itemCount: number; totalMinor: number; currency: string; createdAt: string;
 }
-export interface OrderStats { newOrders: number; processing: number; unpaid: number; ordersToday: number; revenueTodayMinor: number; revenue30dMinor: number; orders30d: number; currency: string; }
+export interface OrderStats { refundDue?: number; newOrders: number; processing: number; unpaid: number; ordersToday: number; revenueTodayMinor: number; revenue30dMinor: number; orders30d: number; currency: string; }
 export interface DailySales { day: string; orders: number; revenueMinor: number; }
 /** Orders and revenue of one group of a report (a payment method, an order source). */
 export interface ReportSplit { key: string; orders: number; revenueMinor: number; }
@@ -570,8 +570,9 @@ export type ReturnStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'COMPLETED';
 
 export interface ReturnRequest {
   id: string; number: number; orderId: string; orderNumber: number; kind: ReturnKind; status: ReturnStatus; reason: string | null;
+  closingNote?: string | null; resolution?: string | null; disposition?: string | null; settlementReference?: string | null;
   refundAccount: string | null; merchantNote: string | null; customerEmail: string; customerName: string; valueMinor: number; currency: string;
-  items: { orderItemId: string; name: string; variantTitle: string | null; quantity: number; unitPriceMinor: number }[];
+  items: { orderItemId: string; name: string; variantTitle: string | null; quantity: number; unitPriceMinor: number; lineValueMinor?: number }[];
   createdAt: string; decidedAt: string | null; completedAt: string | null; version: number;
 }
 

@@ -4,7 +4,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, Campaign, CampaignStatus, CampaignsApi } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent,
-  PageHeaderComponent, ToastService, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
+  PagerComponent, PageHeaderComponent, ToastService, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { AUDIENCE } from './campaign-text';
 import { PlanLock } from '../store/plan-lock';
@@ -21,9 +21,7 @@ export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; tone: 'neu
 
 type Tab = 'all' | 'drafts' | 'scheduled' | 'sent';
 
-const TAB_STATUSES: Record<Tab, CampaignStatus[] | null> = {
-  all: null, drafts: ['DRAFT'], scheduled: ['SCHEDULED'], sent: ['SENDING', 'SENT', 'CANCELED'],
-};
+
 
 /**
  * E-mail campaigns to confirmed newsletter subscribers, by status: drafts, planned and sent ones with their results
@@ -31,7 +29,7 @@ const TAB_STATUSES: Record<Tab, CampaignStatus[] | null> = {
  */
 @Component({
   selector: 'sv-campaigns-page',
-  imports: [PlanLock, SectionTabsComponent, RouterLink, LucideDynamicIcon, PageHeaderComponent, AlertComponent, BadgeComponent, ButtonComponent,
+  imports: [PagerComponent, PlanLock, SectionTabsComponent, RouterLink, LucideDynamicIcon, PageHeaderComponent, AlertComponent, BadgeComponent, ButtonComponent,
     EmptyStateComponent, LoadingComponent, DatePipe, DialogComponent, MenuComponent, MenuItemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -52,7 +50,7 @@ const TAB_STATUSES: Record<Tab, CampaignStatus[] | null> = {
         Odbiorcy teraz: <strong class="tabular-nums text-ink">{{ data.value()!.audience }}</strong> potwierdzonych adresów.
         <a class="text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'newsletter']">Lista subskrybentów</a>
       </p>
-      @if (!data.value()!.campaigns.length) {
+      @if (!counts()['all']) {
         <div class="mt-4 rounded-[12px] border border-line bg-card">
           <sv-empty-state icon="mail" illustration="newsletter" title="Nie masz jeszcze kampanii"
             description="Napisz o nowościach, promocji albo poradniku. Każda wiadomość ma link do wypisania się, a wysyłamy ją tylko do potwierdzonych adresów.">
@@ -63,7 +61,7 @@ const TAB_STATUSES: Record<Tab, CampaignStatus[] | null> = {
         <div class="mt-4 flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Status kampanii">
           @for (t of tabs; track t.key) {
             <button type="button" role="tab" [attr.aria-selected]="tab() === t.key" class="-mb-px shrink-0 border-b-2 px-3 py-2 text-[13px] font-medium transition-colors"
-              [class]="tab() === t.key ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink'" (click)="tab.set(t.key)">
+              [class]="tab() === t.key ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink'" (click)="tab.set(t.key); page.set(0)">
               {{ t.label }} <span class="ml-1 rounded-full bg-canvas px-1.5 text-[11.5px] tabular-nums text-ink-muted">{{ counts()[t.key] }}</span>
             </button>
           }
@@ -111,6 +109,7 @@ const TAB_STATUSES: Record<Tab, CampaignStatus[] | null> = {
                 }
               </tbody>
             </table>
+            <sv-pager [(page)]="page" [totalPages]="totalPages()">Liczba kampanii: {{ counts()[tab()] }}</sv-pager>
           </div>
         }
         <p class="mt-3 text-[12px] text-ink-muted">Zamówienia: złożone z adresu, który kliknął link w kampanii, w ciągu 7 dni od pierwszego kliknięcia (bez anulowanych).</p>
@@ -134,7 +133,11 @@ export class CampaignsPage {
   protected readonly icons = icons;
   protected readonly status = CAMPAIGN_STATUS;
   protected readonly canWrite = this.ctx.can('MARKETING_WRITE');
-  protected readonly data = rxResource({ params: () => (this.canWrite ? this.ctx.tenantId() : undefined), stream: ({ params }) => this.api.list(params) });
+  protected readonly page = signal(0);
+  protected readonly data = rxResource({
+    params: () => (this.canWrite ? { t: this.ctx.tenantId(), tab: this.tab(), page: this.page() } : undefined),
+    stream: ({ params }) => this.api.list(params.t, params.tab, params.page),
+  });
   private readonly toast = inject(ToastService);
   protected readonly audience = AUDIENCE;
   protected readonly money = formatMoney;
@@ -144,11 +147,9 @@ export class CampaignsPage {
   protected readonly tabs: { key: Tab; label: string }[] = [
     { key: 'all', label: 'Wszystkie' }, { key: 'drafts', label: 'Szkice' }, { key: 'scheduled', label: 'Zaplanowane' }, { key: 'sent', label: 'Wysłane' },
   ];
-  protected readonly counts = computed(() => {
-    const list = this.data.value()?.campaigns ?? [];
-    return Object.fromEntries(this.tabs.map((t) => [t.key, list.filter((c) => matches(c, t.key)).length])) as Record<Tab, number>;
-  });
-  protected readonly shown = computed(() => (this.data.value()?.campaigns ?? []).filter((c) => matches(c, this.tab())));
+  protected readonly counts = computed<Record<string, number>>(() => this.data.value()?.counts ?? {});
+  protected readonly shown = computed(() => this.data.value()?.campaigns ?? []);
+  protected readonly totalPages = computed(() => Math.ceil((this.counts()[this.tab()] ?? 0) / 25));
 
   protected percent(part: number, of: number): string {
     return `${new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 }).format((100 * part) / of)}%`;
@@ -172,7 +173,8 @@ export class CampaignsPage {
       await firstValueFrom(this.api.delete(this.ctx.tenantId(), c.id));
       this.toast.success('Usunięto kampanię.');
       this.deleting.set(null);
-      this.data.reload();
+      if (this.page() > 0 && this.shown().length === 1) this.page.update((p) => p - 1);
+      else this.data.reload();
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
     } finally {
@@ -185,7 +187,3 @@ export class CampaignsPage {
   }
 }
 
-function matches(c: Campaign, tab: Tab): boolean {
-  const statuses = TAB_STATUSES[tab];
-  return !statuses || statuses.includes(c.status);
-}

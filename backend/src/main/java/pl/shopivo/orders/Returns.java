@@ -40,6 +40,8 @@ public class Returns {
     public static final Duration COMPLAINT_PERIOD = Duration.ofDays(730);
     static final int MAX_PER_ORDER = 5;
 
+    public enum Resolution { OPERATOR, EXTERNAL, EXCHANGE, REPAIR }
+    public enum Disposition { RESTOCK, HOLD, NO_PARCEL }
     public enum Kind { WITHDRAWAL, COMPLAINT }
 
     public enum Status { REQUESTED, ACCEPTED, REJECTED, COMPLETED }
@@ -50,12 +52,13 @@ public class Returns {
     public record ReturnInput(Kind kind, List<ItemInput> items, String reason, String refundAccount) {
     }
 
-    public record Item(UUID orderItemId, String name, String variantTitle, int quantity, long unitPriceMinor) {
+    public record Item(UUID orderItemId, String name, String variantTitle, int quantity, long unitPriceMinor, long lineValueMinor) {
     }
 
     public record ReturnView(UUID id, long number, UUID orderId, long orderNumber, Kind kind, Status status, String reason,
             String refundAccount, String merchantNote, String customerEmail, String customerName, long valueMinor, String currency,
-            List<Item> items, Instant createdAt, Instant decidedAt, Instant completedAt, long version) {
+            List<Item> items, Instant createdAt, Instant decidedAt, Instant completedAt, long version,
+            String closingNote, String resolution, String disposition, String settlementReference) {
     }
 
     /** Published after commit: the mailer tells the customer (and, for a new request, the store). */
@@ -64,10 +67,12 @@ public class Returns {
 
     private final JdbcTemplate jdbc;
     private final Orders orders;
+    private final pl.shopivo.catalog.Inventory inventory;
     private final AuditLog auditLog;
     private final ApplicationEventPublisher events;
 
-    Returns(JdbcTemplate jdbc, Orders orders, AuditLog auditLog, ApplicationEventPublisher events) {
+    Returns(JdbcTemplate jdbc, Orders orders, AuditLog auditLog, ApplicationEventPublisher events, pl.shopivo.catalog.Inventory inventory) {
+        this.inventory = inventory;
         this.jdbc = jdbc;
         this.orders = orders;
         this.auditLog = auditLog;
@@ -167,9 +172,9 @@ public class Returns {
     // ------------------------------------------------------------------------------------------------ merchant
 
     @Transactional(readOnly = true)
-    public Page<ReturnView> list(Status status, Pageable pageable) {
+    public Page<ReturnView> list(Status status, Pageable pageable, boolean openOnly) {
         UUID tenant = TenantContext.requireTenantId();
-        String where = " where r.tenant_id = ?" + (status == null ? "" : " and r.status = '" + status.name() + "'");
+        String where = " where r.tenant_id = ?" + (openOnly ? " and r.status in ('REQUESTED', 'ACCEPTED')" : status == null ? "" : " and r.status = '" + status.name() + "'");
         Long total = jdbc.queryForObject("select count(*) from return_requests r" + where, Long.class, tenant);
         List<ReturnView> rows = jdbc.query(SELECT + where + " order by r.created_at desc limit ? offset ?", this::map, tenant,
                 pageable.getPageSize(), pageable.getOffset());
@@ -205,11 +210,54 @@ public class Returns {
 
     /** The goods are back and the money refunded. */
     @Transactional
-    public ReturnView complete(UUID id, String note, long version, UUID actor) {
+    public ReturnView complete(UUID id, String note, long version, UUID actor, Resolution resolution,
+            Disposition disposition, String reference) {
+        UUID tenant = TenantContext.requireTenantId();
+        jdbc.queryForList("select pg_advisory_xact_lock(hashtext(?))", "returns:" + tenant);
         ReturnView r = get(id);
         if (r.status() != Status.ACCEPTED) throw new BusinessRuleException("NOT_ACCEPTED", "Zakończyć można tylko przyjęte zgłoszenie.");
         String n = trim(note, 2000);
-        update(id, version, "status = 'COMPLETED', completed_at = now(), merchant_note = coalesce(cast(? as varchar), merchant_note)", n);
+        if (resolution == null || disposition == null) {
+            throw new BusinessRuleException("RESOLUTION_REQUIRED", "Wybierz sposób rozliczenia i decyzję o towarze.");
+        }
+        if (r.kind() != Kind.COMPLAINT && (resolution == Resolution.REPAIR || resolution == Resolution.EXCHANGE)) {
+            throw new BusinessRuleException("INVALID_RESOLUTION", "Naprawa i wymiana dotyczą reklamacji.");
+        }
+        String ref = trim(reference, 140);
+        if (resolution == Resolution.EXTERNAL && ref == null) {
+            throw new BusinessRuleException("REFERENCE_REQUIRED", "Wpisz numer potwierdzenia rozliczenia.");
+        }
+        if (resolution == Resolution.OPERATOR || resolution == Resolution.EXTERNAL) {
+            Boolean pending = jdbc.queryForObject("""
+                    select exists(select 1 from order_refunds where tenant_id = ? and order_id = ? and status in ('PENDING','PROCESSING'))
+                    """, Boolean.class, tenant, r.orderId());
+            if (Boolean.TRUE.equals(pending)) throw new BusinessRuleException("REFUND_PENDING", "Poczekaj na potwierdzenie zwrotu u operatora.");
+        }
+        if (resolution == Resolution.OPERATOR) {
+            Long available = jdbc.queryForObject("""
+                    select (select coalesce(sum(amount_minor), 0) from order_refunds
+                            where tenant_id = ? and order_id = ? and status = 'SUCCEEDED')
+                         - (select coalesce(sum(settled_value_minor), 0) from return_requests
+                            where tenant_id = ? and order_id = ? and resolution = 'OPERATOR')
+                    """, Long.class, tenant, r.orderId(), tenant, r.orderId());
+            if (available == null || available < r.valueMinor()) {
+                throw new BusinessRuleException("REFUND_NOT_CONFIRMED", "Brakuje potwierdzonej kwoty. Sprawdź zwroty w zamówieniu.");
+            }
+        }
+        update(id, version, """
+                status = 'COMPLETED', completed_at = now(), closing_note = ?, resolution = ?, disposition = ?,
+                settlement_reference = ?, settled_value_minor = ?
+                """, n, resolution.name(), disposition.name(), resolution == Resolution.EXTERNAL ? ref : null, r.valueMinor());
+        if (disposition == Disposition.RESTOCK) {
+            OrderView order = orders.get(r.orderId());
+            for (Item item : r.items()) {
+                UUID variant = order.items().stream().filter(i -> i.id().equals(item.orderItemId()))
+                        .map(OrderModel.OrderItemView::variantId).filter(java.util.Objects::nonNull).findFirst()
+                        .orElseThrow(() -> new BusinessRuleException("NO_VARIANT", "Brak wariantu. Wybierz przyjęcie bez zmiany zapasu."));
+                inventory.change(variant, item.quantity(), pl.shopivo.catalog.MovementReason.RETURN,
+                        "Zwrot nr " + r.number(), "Zamówienie #" + r.orderNumber(), actor);
+            }
+        }
         auditLog.record(AuditEntry.tenant("orders.return.completed", TenantContext.requireTenantId(), "return", id)
                 .with(Map.of("actor", String.valueOf(actor))));
         events.publishEvent(new ReturnChanged(TenantContext.requireTenantId(), id, Status.COMPLETED));
@@ -234,18 +282,28 @@ public class Returns {
         UUID id = rs.getObject("id", UUID.class);
         List<Item> items = jdbc.query("""
                 select i.order_item_id, oi.name, oi.variant_title, i.quantity,
-                       -- what the customer paid per piece (a discount code lowers it)
-                       round((oi.line_total_minor - oi.discount_minor)::numeric / oi.quantity)::bigint as unit_price_minor
+                       round(p.net / oi.quantity)::bigint,
+                       (round(p.net * (p.prior + i.quantity) / oi.quantity)
+                         - round(p.net * p.prior / oi.quantity))::bigint
                 from return_request_items i join order_items oi on oi.id = i.order_item_id
+                join return_requests rr on rr.id = i.return_id
+                cross join lateral (
+                    select (oi.line_total_minor - oi.discount_minor)::numeric as net, coalesce(sum(prev.quantity), 0) as prior
+                    from return_request_items prev join return_requests earlier on earlier.id = prev.return_id
+                    where prev.order_item_id = i.order_item_id and earlier.tenant_id = rr.tenant_id
+                      and earlier.status = 'COMPLETED' and earlier.id <> rr.id
+                      and (rr.completed_at is null or (earlier.completed_at, earlier.number) < (rr.completed_at, rr.number))
+                ) p
                 where i.return_id = ? order by oi.name
-                """, (r, i) -> new Item(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getInt(4), r.getLong(5)), id);
-        long value = items.stream().mapToLong(i -> i.quantity() * i.unitPriceMinor()).sum();
+                """, (r, i) -> new Item(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getInt(4), r.getLong(5), r.getLong(6)), id);
+        long value = items.stream().mapToLong(Item::lineValueMinor).sum();
         String name = ((rs.getString("first_name") == null ? "" : rs.getString("first_name")) + " "
                 + (rs.getString("last_name") == null ? "" : rs.getString("last_name"))).strip();
         return new ReturnView(id, rs.getLong("number"), rs.getObject("order_id", UUID.class), rs.getLong("order_number"),
                 Kind.valueOf(rs.getString("kind")), Status.valueOf(rs.getString("status")), rs.getString("reason"), rs.getString("refund_account"),
                 rs.getString("merchant_note"), rs.getString("email"), name, value, rs.getString("currency"), items, ts(rs, "created_at"),
-                ts(rs, "decided_at"), ts(rs, "completed_at"), rs.getLong("version"));
+                ts(rs, "decided_at"), ts(rs, "completed_at"), rs.getLong("version"), rs.getString("closing_note"), rs.getString("resolution"),
+                rs.getString("disposition"), rs.getString("settlement_reference"));
     }
 
     private static Instant ts(ResultSet rs, String col) throws SQLException {

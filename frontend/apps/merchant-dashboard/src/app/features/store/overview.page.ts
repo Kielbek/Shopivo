@@ -106,8 +106,8 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     <!-- Key figures of the period, each compared with the period before -->
     @if (canOrders) {
       <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#111]">Wyniki sprzedaży</h2>
-        <sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />
+        <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#111]">Wyniki sprzedaży</h2><p class="text-[12px] text-ink-muted">Wartość obejmuje nieopłacone zamówienia, bez anulowanych i przed zwrotami. Strefa {{ zone() }}.</p>
+        <sv-period-picker [timeZone]="zone()" [value]="period()" (valueChange)="setPeriod($event)" />
       </div>
       @if (loadFailed()) {
         <sv-alert tone="error" class="mt-3 block">Nie udało się wczytać części danych — liczby poniżej mogą być niepełne.
@@ -225,7 +225,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
       <section class="overview-card self-start overflow-hidden" aria-labelledby="todo-h">
         <div class="flex items-center justify-between px-5 pb-3 pt-4">
           <h2 id="todo-h" class="overview-heading">Do zrobienia</h2>
-          @if (stats.value(); as st) {<span class="text-[12px] text-ink-muted">Dziś: <b class="font-semibold tabular-nums text-ink">{{ st.revenueTodayMinor | svMoney }}</b> · {{ ordersWord(st.ordersToday) }}</span>}
+          @if (stats.value(); as st) {<span class="text-[12px] text-ink-muted">Dziś: <b class="font-semibold tabular-nums text-ink">{{ st.revenueTodayMinor | svMoney: currency() }}</b> · {{ ordersWord(st.ordersToday) }}</span>}
         </div>
         @if (todos().length) {
           <ul>
@@ -243,7 +243,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         } @else if (todosLoading()) {
           <div class="space-y-2 px-5 pb-5">@for (i of [1, 2, 3]; track i) {<span class="sv-shimmer block h-10 rounded-[10px]"></span>}</div>
         } @else if (loadFailed()) {
-          <p class="px-5 pb-5 text-[13px] text-ink-soft">Nie udało się sprawdzić, co czeka na Ciebie.</p>
+          <p class="px-5 pb-5 text-[13px] text-ink-soft">Część zadań jest niedostępna. <button class="sv-link" (click)="reloadAll()">Ponów</button></p>
         } @else {
           <div class="overview-empty"><span class="ov-empty-icon" aria-hidden="true"><svg [lucideIcon]="icons.check" [size]="16" [strokeWidth]="1.7" /></span><div><strong>Wszystko załatwione</strong>Nowe zamówienia, zwroty, wiadomości i opinie pojawią się tutaj.</div></div>
         }
@@ -304,7 +304,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                     @for (r of g.rows; track r.key) {
                       <li>
                         <p class="flex items-baseline justify-between gap-2 text-[13px]"><span class="truncate text-ink">{{ r.label }}</span>
-                          <span class="shrink-0 tabular-nums text-ink-soft">{{ r.revenueMinor | svMoney }} · {{ r.share }}%</span></p>
+                          <span class="shrink-0 tabular-nums text-ink-soft">{{ r.revenueMinor | svMoney: currency() }} · {{ r.share }}%</span></p>
                         <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-canvas"><span class="block h-full rounded-full bg-[#2e59ae]" [style.width.%]="r.share"></span></span>
                       </li>
                     }
@@ -341,9 +341,9 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                     <a [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', o.id]" class="overview-order-row border-t border-line px-5 py-3 transition-colors hover:bg-hover">
                       <span class="text-[13px] font-semibold tabular-nums text-ink">#{{ o.number }}</span>
                       <span class="truncate text-[13px] text-ink">{{ o.customerName }}</span>
-                      <span class="overview-order-meta text-[12.5px] text-ink-muted"><time [attr.datetime]="o.createdAt" [title]="o.createdAt | svDate">{{ o.createdAt | svDate: 'relative' }}</time></span>
+                      <span class="overview-order-meta text-[12.5px] text-ink-muted"><time [attr.datetime]="o.createdAt" [title]="o.createdAt | svDate: 'datetime': zone()">{{ o.createdAt | svDate: 'relative' }}</time></span>
                       <span class="overview-order-meta"><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></span>
-                      <span class="text-right text-[13px] font-medium tabular-nums text-ink">{{ o.totalMinor | svMoney }}</span>
+                      <span class="text-right text-[13px] font-medium tabular-nums text-ink">{{ o.totalMinor | svMoney: o.currency }}</span>
                     </a>
                   </li>
                 }
@@ -376,7 +376,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                           <span class="mt-1 block h-1 overflow-hidden rounded-full bg-canvas"><span class="block h-full rounded-full bg-[#2e59ae]" [style.width.%]="share(p.revenueMinor)"></span></span>
                         </span>
                         <span class="shrink-0 text-right">
-                          <span class="block text-[13px] font-medium tabular-nums text-ink">{{ p.revenueMinor | svMoney }}</span>
+                          <span class="block text-[13px] font-medium tabular-nums text-ink">{{ p.revenueMinor | svMoney: currency() }}</span>
                           <span class="block text-[11.5px] tabular-nums text-ink-muted">{{ p.quantity }} szt.</span>
                         </span>
                       </a>
@@ -441,6 +441,8 @@ export class OverviewPage {
   protected readonly today = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   protected readonly isoToday = new Date().toISOString().slice(0, 10);
   protected readonly canOrders = this.ctx.can('ORDERS_READ');
+  protected readonly zone = computed(() => this.ctx.store()?.timezone ?? 'Europe/Warsaw');
+  protected readonly currency = computed(() => this.ctx.store()?.defaultCurrency ?? 'PLN');
   protected readonly canProducts = this.ctx.can('PRODUCTS_READ');
   protected readonly firstName = computed(() => this.session.user()?.firstName ?? '');
   protected readonly greeting = computed(() => {
@@ -455,7 +457,7 @@ export class OverviewPage {
   protected readonly period = signal<PeriodValue>(this.savedPeriod());
   protected readonly compareRange = computed(() => comparePeriod(this.period()));
   /** Without "advanced analytics" the plan covers the last 60 days (the server enforces it; this avoids refused calls). */
-  private readonly oldestAllowed = computed(() => (this.ctx.hasFeature('analytics.advanced') ? '' : daysBack(todayPl(), BASIC_HISTORY_DAYS - 1)));
+  private readonly oldestAllowed = computed(() => (this.ctx.hasFeature('analytics.advanced') ? '' : daysBack(todayPl(new Date(), this.zone()), BASIC_HISTORY_DAYS - 1)));
   protected readonly historyLocked = computed(() => this.period().from < this.oldestAllowed());
   /** The comparison period is older than the plan reaches: the figures are shown without it. */
   protected readonly compareLocked = computed(() => !this.historyLocked() && (this.compareRange()?.from ?? '9') < this.oldestAllowed());
@@ -551,9 +553,9 @@ export class OverviewPage {
     const aov = (x?: ReportSummary) => (x && x.orders ? Math.round(x.revenueMinor / x.orders) : 0);
     const s = this.stats.value();
     return [
-      { id: 'revenue' as Metric, label: 'Przychód', value: a ? formatMoney(a.revenueMinor) : '—', change: a ? change(a.revenueMinor, b?.revenueMinor ?? 0, known) : null },
+      { id: 'revenue' as Metric, label: 'Wartość zamówień', value: a ? formatMoney(a.revenueMinor, this.currency()) : '—', change: a ? change(a.revenueMinor, b?.revenueMinor ?? 0, known) : null },
       { id: 'orders' as Metric, label: 'Zamówienia', value: a ? a.orders.toLocaleString('pl-PL') : '—', change: a ? change(a.orders, b?.orders ?? 0, known) : null },
-      { id: 'aov' as Metric, label: 'Średnia wartość zamówienia', value: a ? formatMoney(aov(a)) : '—', change: a ? change(aov(a), aov(b), known) : null },
+      { id: 'aov' as Metric, label: 'Średnia wartość zamówienia', value: a ? formatMoney(aov(a), this.currency()) : '—', change: a ? change(aov(a), aov(b), known) : null },
       { id: 'todo' as Metric, label: 'Do realizacji', value: s ? String(s.newOrders + s.processing) : '—',
         change: s ? { tone: 'flat' as const, text: `${s.unpaid} czeka na płatność` } : null },
     ];
@@ -568,7 +570,7 @@ export class OverviewPage {
       ({ icon, label, value: a ? text : '—', change: a ? change(now, before, known) : null, note, lowerIsBetter });
     return [
       row('box', 'Sprzedane sztuki', a?.units ?? 0, b?.units ?? 0, (a?.units ?? 0).toLocaleString('pl-PL'), ''),
-      row('discount', 'Udzielone rabaty', a?.discountsMinor ?? 0, b?.discountsMinor ?? 0, formatMoney(a?.discountsMinor ?? 0), 'kody i rabaty automatyczne', true),
+      row('discount', 'Udzielone rabaty', a?.discountsMinor ?? 0, b?.discountsMinor ?? 0, formatMoney(a?.discountsMinor ?? 0, this.currency()), 'kody i rabaty automatyczne', true),
       row('users', 'Nowi klienci', a?.newCustomers ?? 0, b?.newCustomers ?? 0, String(a?.newCustomers ?? 0), 'pierwsze zamówienie w okresie'),
       row('cart', 'Koszyki z zamówieniem', rate(a), rate(b), a && a.cartsConverted + a.cartsAbandoned ? rate(a) + '%' : '—',
         a ? `${a.cartsAbandoned} porzuconych` : ''),
@@ -591,7 +593,7 @@ export class OverviewPage {
   protected pct(part: number, total: number): number {
     return total ? Math.round((part / total) * 100) : 0;
   }
-  protected readonly metricLabel = computed(() => ({ revenue: 'Przychód', orders: 'Zamówienia', aov: 'Średnia wartość zamówienia', todo: 'Zamówienia' })[this.metric()]);
+  protected readonly metricLabel = computed(() => ({ revenue: 'Wartość zamówień', orders: 'Zamówienia', aov: 'Średnia wartość zamówienia', todo: 'Zamówienia' })[this.metric()]);
   /** Points of the chart: days, or weeks for 90 days (daily points would be mostly empty spikes). */
   private bucket(d: DailySales[]): DailySales[] {
     if (!this.weekly()) return d;
@@ -616,7 +618,7 @@ export class OverviewPage {
   });
   protected readonly axis = computed(() => (this.metric() === 'orders' || this.metric() === 'todo'
     ? (v: number) => String(Math.round(v))
-    : (v: number) => `${Math.round(v).toLocaleString('pl-PL')} zł`));
+    : (v: number) => `${Math.round(v).toLocaleString('pl-PL')} ${this.currency() === 'PLN' ? 'zł' : this.currency()}`));
   /** Share of the best seller's revenue (the bars of the list). */
   protected share(revenue: number): number {
     const max = Math.max(1, ...(this.top.value() ?? []).map((p) => p.revenueMinor));
@@ -629,11 +631,11 @@ export class OverviewPage {
 
   /** The last period chosen (presets move with the calendar), or the last 30 days. */
   private savedPeriod(): PeriodValue {
-    const fallback = refreshPeriod({ from: '', to: '', compare: 'previous', preset: '30d' });
+    const fallback = refreshPeriod({ from: '', to: '', compare: 'previous', preset: '30d' }, todayPl(new Date(), this.zone()));
     try {
       const v = JSON.parse(localStorage.getItem('sv-overview-period') ?? 'null') as PeriodValue | null;
       if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v.from) || !/^\d{4}-\d{2}-\d{2}$/.test(v.to) || !['previous', 'year', 'none'].includes(v.compare)) return fallback;
-      return refreshPeriod(v);
+      return refreshPeriod(v, todayPl(new Date(), this.zone()));
     } catch {
       return fallback;
     }
@@ -648,9 +650,10 @@ export class OverviewPage {
     const base = ['/sklep', this.t()];
     const s = this.stats.value();
     const list: Todo[] = [
+      { icon: 'wallet', label: 'Anulowane do rozliczenia', count: s?.refundDue ?? 0, link: [...base, 'zamowienia'], query: { kolejka: 'REFUND_DUE' }, tone: 'warn' },
       { icon: 'orders', label: 'Nowe zamówienia do przyjęcia', count: s?.newOrders ?? 0, link: [...base, 'zamowienia'], query: { status: 'NEW' }, tone: 'plain' },
       { icon: 'orders', label: 'Zamówienia w realizacji', count: s?.processing ?? 0, link: [...base, 'zamowienia'], query: { status: 'PROCESSING' }, tone: 'plain' },
-      { icon: 'wallet', label: 'Czekają na płatność', count: s?.unpaid ?? 0, link: [...base, 'zamowienia'], query: { platnosc: 'UNPAID' }, tone: 'plain' },
+      { icon: 'wallet', label: 'Czekają na przedpłatę', count: s?.unpaid ?? 0, link: [...base, 'zamowienia'], query: { kolejka: 'PREPAYMENT' }, tone: 'plain' },
       { icon: 'undo', label: 'Zwroty i reklamacje', count: this.openReturns.value()?.count ?? 0, link: [...base, 'zwroty'], tone: 'warn' },
       { icon: 'inbox', label: 'Nowe wiadomości od klientów', count: this.ctx.inbox()?.unread ?? 0, link: [...base, 'wiadomosci'], query: { widok: 'UNREAD' }, tone: 'warn' },
       { icon: 'reply', label: 'Wiadomości bez odpowiedzi', count: this.ctx.inbox()?.unanswered ?? 0, link: [...base, 'wiadomosci'], query: { widok: 'UNANSWERED' }, tone: 'plain' },
@@ -661,11 +664,15 @@ export class OverviewPage {
     return list.filter((t) => t.count > 0);
   });
   /** A source of the numbers failed: say so instead of showing zeros or "all done". */
-  protected readonly loadFailed = computed(() => [this.stats, this.summary, this.daily, this.catalog, this.openReturns, this.pendingReviews].some((r) => !!r.error()));
+  protected readonly loadFailed = computed(() => this.ctx.inboxFailed() || [this.stats, this.summary, this.daily, this.catalog, this.openReturns, this.pendingReviews].some((r) => !!r.error()));
   protected reloadAll(): void {
+    void this.ctx.refreshInbox();
     for (const r of [this.stats, this.summary, this.summaryPrev, this.daily, this.dailyPrev, this.top, this.recent, this.catalog, this.lowStock, this.openReturns, this.pendingReviews]) r.reload();
   }
-  protected readonly todosLoading = computed(() => (this.canOrders && this.stats.isLoading()) || (this.canProducts && this.catalog.isLoading()));
+  protected readonly todosLoading = computed(() =>
+    (this.canOrders && (this.stats.isLoading() || this.openReturns.isLoading())) ||
+    (this.canProducts && (this.catalog.isLoading() || this.pendingReviews.isLoading())) ||
+    (this.ctx.can('CUSTOMERS_READ') && !this.ctx.inbox() && !this.ctx.inboxFailed()));
 
   constructor() {
     // The first unfinished step starts expanded.

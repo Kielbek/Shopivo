@@ -699,6 +699,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   }
 
   protected async save(force = false): Promise<void> {
+    if (this.saving()) return;
     const input = this.buildInput();
     if (typeof input === 'string') {
       this.error.set(input);
@@ -718,8 +719,25 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       const tenant = this.ctx.tenantId();
       const id = this.productId();
       const stockBefore = this.variants().filter((v) => v.id && v.trackInventory).map((v) => ({ id: v.id!, wanted: Number(v.stock || 0), loaded: v.onHand }));
+      const staged = !id && input.status === 'ACTIVE' && this.pendingImages().length > 0;
       let saved = id ? await firstValueFrom(this.api.updateProduct(tenant, id, input))
-        : await firstValueFrom(this.api.createProduct(tenant, input));
+        : await firstValueFrom(this.api.createProduct(tenant, staged ? { ...input, status: 'DRAFT' } : input));
+      if (!id) {
+        const ready = await this.uploadPending(tenant, saved.id);
+        if (!ready) {
+          await this.leave(['/sklep', tenant, 'produkty', saved.id], true);
+          return;
+        }
+        if (staged) {
+          try {
+            await firstValueFrom(this.api.bulk(tenant, [saved.id], 'ACTIVATE'));
+          } catch (e) {
+            this.toast.error('Zapisano produkt. Sprawdź stan publikacji. ' + ApiError.from(e).message);
+            await this.leave(['/sklep', tenant, 'produkty', saved.id], true);
+            return;
+          }
+        }
+      }
       if (await this.correctStock(tenant, saved, stockBefore)) saved = await firstValueFrom(this.api.product(tenant, saved.id));
       this.toast.success(id ? (input.status === 'ACTIVE' && this.saved?.status !== 'ACTIVE' ? 'Produkt opublikowany.' : 'Zapisano zmiany.')
         : input.status === 'ACTIVE' ? 'Produkt dodany i opublikowany.' : 'Produkt zapisany jako szkic.');
@@ -727,7 +745,6 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       if (id) {
         this.fill(saved);
       } else {
-        await this.uploadPending(tenant, saved.id);
         // A new drop opens with the question whether to count down to it on the home page
         await this.leave(['/sklep', tenant, 'produkty', saved.id], true, saved.release ? { pokaz: '1' } : undefined);
       }
@@ -781,7 +798,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   }
 
   /** Photos chosen before the product existed: uploaded in order once it is created; failures are reported, not fatal. */
-  private async uploadPending(tenant: string, productId: string): Promise<void> {
+  private async uploadPending(tenant: string, productId: string): Promise<boolean> {
     const pending = this.pendingImages();
     let failed = 0;
     for (const p of pending) {
@@ -794,7 +811,8 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       }
     }
     this.pendingImages.set([]);
-    if (failed) this.toast.error(`Nie udało się wysłać ${failed} zdj. — dodaj je ponownie w produkcie.`);
+    if (failed) this.toast.error(`Zapisano szkic. Dodaj ponownie brakujące zdjęcia (${failed}) przed publikacją.`);
+    return failed === 0;
   }
 
   protected async duplicate(): Promise<void> {

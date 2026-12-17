@@ -18,7 +18,8 @@ import pl.shopivo.shared.tenancy.TenantContext;
 @Service
 public class SalesReport {
 
-    private static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
+    private final pl.shopivo.stores.Stores stores;
+    public ZoneId zone() { return ZoneId.of(stores.current().timezone()); }
 
     /**
      * A product sold in the period: units, revenue after discounts (gross) and its main photo. {@code productId} is null
@@ -30,7 +31,8 @@ public class SalesReport {
     private final JdbcTemplate jdbc;
     private final Media media;
 
-    SalesReport(JdbcTemplate jdbc, Media media) {
+    SalesReport(JdbcTemplate jdbc, Media media, pl.shopivo.stores.Stores stores) {
+        this.stores = stores;
         this.jdbc = jdbc;
         this.media = media;
     }
@@ -38,7 +40,7 @@ public class SalesReport {
     /** Best sellers of the last {@code days} days (Polish calendar days, today included), by revenue; canceled orders excluded. */
     @Transactional(readOnly = true)
     public List<TopProduct> topProducts(int days, int limit) {
-        LocalDate today = LocalDate.now(ZONE);
+        LocalDate today = LocalDate.now(zone());
         return topProducts(today.minusDays(days - 1L), today, limit);
     }
 
@@ -73,14 +75,15 @@ public class SalesReport {
     private record Range(Timestamp start, Timestamp end, LocalDate from, LocalDate to) {
     }
 
-    private static Range range(LocalDate from, LocalDate to) {
+    private Range range(LocalDate from, LocalDate to) {
         if (from == null || to == null || to.isBefore(from)) {
             throw new BusinessRuleException("INVALID_PERIOD", "Wybierz poprawny okres (początek przed końcem).");
         }
         if (java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1 > MAX_DAYS) {
             throw new BusinessRuleException("PERIOD_TOO_LONG", "Okres może mieć najwyżej dwa lata.");
         }
-        return new Range(Timestamp.from(from.atStartOfDay(ZONE).toInstant()), Timestamp.from(to.plusDays(1).atStartOfDay(ZONE).toInstant()), from, to);
+        ZoneId zone = zone();
+        return new Range(Timestamp.from(from.atStartOfDay(zone).toInstant()), Timestamp.from(to.plusDays(1).atStartOfDay(zone).toInstant()), from, to);
     }
 
     public record Day(LocalDate day, long orders, long revenueMinor) {
@@ -93,7 +96,7 @@ public class SalesReport {
         java.util.Map<LocalDate, long[]> days = new java.util.TreeMap<>();
         for (LocalDate d = r.from(); !d.isAfter(r.to()); d = d.plusDays(1)) days.put(d, new long[] {0, 0});
         jdbc.query("""
-                select (created_at at time zone 'Europe/Warsaw')::date, count(*), sum(total_minor)
+                select (created_at at time zone cast(? as text))::date, count(*), sum(total_minor)
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ? group by 1
                 """, rs -> {
                     long[] v = days.get(rs.getDate(1).toLocalDate());
@@ -101,7 +104,7 @@ public class SalesReport {
                         v[0] = rs.getLong(2);
                         v[1] = rs.getLong(3);
                     }
-                }, TenantContext.requireTenantId(), r.start(), r.end());
+                }, zone().getId(), TenantContext.requireTenantId(), r.start(), r.end());
         return days.entrySet().stream().map(e -> new Day(e.getKey(), e.getValue()[0], e.getValue()[1])).toList();
     }
 

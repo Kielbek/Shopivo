@@ -132,7 +132,7 @@ class OrderMailer {
                 if (owner != null) {
                     sendToMerchant(d, owner, "Nowe zgłoszenie: " + label + " (zamówienie nr " + r.orderNumber() + ")", "Klient zgłosił " + what,
                             List.of(r.customerEmail() + " zgłosił(a) " + what + " do zamówienia nr " + r.orderNumber() + " w sklepie " + d.store().name() + "."),
-                            false, properties.appUrl() + "/sklep/" + e.tenantId() + "/zwroty", "Rozpatrz zgłoszenie");
+                            false, properties.appUrl() + "/sklep/" + e.tenantId() + "/zwroty?sprawa=" + e.returnId(), "Rozpatrz zgłoszenie");
                 }
             }
             case ACCEPTED -> {
@@ -146,7 +146,7 @@ class OrderMailer {
             }
             case COMPLETED -> {
                 lines.add("Zakończyliśmy obsługę zgłoszenia (" + label.toLowerCase() + ") do zamówienia nr " + r.orderNumber() + ".");
-                if (r.merchantNote() != null) lines.add("Wiadomość od sklepu: " + r.merchantNote());
+                if (r.closingNote() != null) lines.add("Wiadomość od sklepu: " + r.closingNote());
             }
         }
         send(d, r.customerEmail(), label + " — " + statusText(e.status()), statusText(e.status()), lines, false);

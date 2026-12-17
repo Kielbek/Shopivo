@@ -67,7 +67,7 @@ const GUTTER = 12;
             <ul class="max-h-[min(420px,60vh)] divide-y divide-line overflow-y-auto">
               @for (a of feed(); track a.id) {
                 <li>
-                  <a [routerLink]="link(a)" (click)="close()" class="flex gap-3 px-4 py-3 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none">
+                  <a [routerLink]="link(a)" [queryParams]="a.kind === 'RETURN' ? { sprawa: a.ref } : null" (click)="close()" class="flex gap-3 px-4 py-3 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none">
                     <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full" [class]="look[a.kind].tint">
                       <svg [lucideIcon]="icons[look[a.kind].icon]" [size]="15" />
                     </span>

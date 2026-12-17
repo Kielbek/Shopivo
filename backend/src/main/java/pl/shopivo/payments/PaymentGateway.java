@@ -45,6 +45,12 @@ public interface PaymentGateway {
     /** Checks credentials against the operator API. Throws {@link GatewayException} with a readable reason. */
     void testConnection(GatewayContext context);
 
+    enum RefundState { PROCESSING, SUCCEEDED, FAILED }
+
+    default RefundState refundState(GatewayContext context, String refundId) {
+        throw new GatewayException("Sprawdź zwrot w panelu operatora.");
+    }
+
     /** Whether refunds can be sent through this adapter (otherwise the merchant refunds in the operator's panel). */
     default boolean supportsRefunds() {
         return false;

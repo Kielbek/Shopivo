@@ -1160,7 +1160,7 @@ export class TemplateEditorPage {
     try {
       clearTimeout(this.saveTimer);
       if (this.status() !== 'saved') await this.save();
-      if (this.status() === 'error') return;
+      if (this.status() !== 'saved') return;
       const state = await firstValueFrom(this.api.publishTemplate(this.ctx.tenantId()));
       this.version = state.version;
       this.unpublished.set(false);
@@ -1178,6 +1178,7 @@ export class TemplateEditorPage {
     try {
       clearTimeout(this.saveTimer);
       if (this.status() !== 'saved') await this.save();
+      if (this.status() !== 'saved') return;
       await firstValueFrom(this.api.restoreTemplateVersion(this.ctx.tenantId(), id, this.version));
       this.historyOpen.set(false);
       this.load(await firstValueFrom(this.api.template(this.ctx.tenantId())));
@@ -1207,7 +1208,12 @@ export class TemplateEditorPage {
 
   protected async exit(): Promise<void> {
     clearTimeout(this.saveTimer);
-    if (this.status() === 'pending') await this.save();
+    if (this.status() === 'saving') {
+      this.toast.error('Trwa zapisywanie. Zaczekaj na potwierdzenie i spróbuj ponownie.');
+      return;
+    }
+    if (this.status() !== 'saved') await this.save();
+    if (this.status() !== 'saved') return;
     await this.router.navigate(['/sklep', this.ctx.tenantId(), 'wyglad', 'szablony']);
   }
 }

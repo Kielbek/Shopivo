@@ -101,6 +101,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
           @if (canWrite) {
             <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
               <button sv-button type="submit" [disabled]="!freeDirty()" [loading]="freeSaving()">Zapisz darmową dostawę</button>
+            @if (freeDirty()) {<button sv-button type="button" variant="secondary" (click)="discardFree()">Odrzuć zmiany</button>}
               @if (!freeDirty() && freeFrom() !== null) {<span class="text-[12.5px] text-ink-muted">Teraz: darmowa od {{ freeFrom()! | svMoney }}.</span>}
             </div>
           }
@@ -210,7 +211,10 @@ export class ShippingPage {
   constructor() {
     effect(() => {
       const list = this.methods.value();
-      if (list) untracked(() => this.resetFree(list));
+      if (list) untracked(() => {
+        if (!this.freeDirty()) this.resetFree(list);
+        else this.free.ids = new Set([...this.free.ids].filter((id) => list.some((m) => m.id === id)));
+      });
     });
   }
 
@@ -249,12 +253,18 @@ export class ShippingPage {
     return this.linkable(null).find((c) => c.id === id)?.name ?? this.carrierData.value()?.carriers.find((c) => c.id === id.split(':')[0])?.name ?? id;
   }
 
+  private initialForm = '';
+  hasUnsavedChanges(): boolean {
+    return this.freeDirty() || (!!this.form() && this.initialForm !== JSON.stringify(this.form()));
+  }
+
   protected open(m: ShippingMethod | null): void {
     this.error.set(null);
     // a new method joins the store's free-shipping rule by default
     this.form.set(m ? { id: m.id, name: m.name, description: m.description ?? '', type: m.type, price: moneyInput(m.priceMinor),
       free: m.freeFromMinor !== null, active: m.active, version: m.version, carrier: m.carrier ?? '' }
       : { id: null, name: '', description: '', type: 'COURIER', price: '', free: true, active: true, version: 0, carrier: '' });
+    this.initialForm = JSON.stringify(this.form());
   }
 
   protected async save(): Promise<void> {
@@ -302,6 +312,8 @@ export class ShippingPage {
   protected readonly freeSaving = signal(false);
   protected readonly freeError = signal<string | null>(null);
 
+  protected discardFree(): void { this.resetFree(this.methods.value() ?? []); }
+
   private resetFree(list: ShippingMethod[]): void {
     const withRule = list.filter((m) => m.freeFromMinor !== null);
     const from = withRule.length ? Math.min(...withRule.map((m) => m.freeFromMinor!)) : null;
@@ -333,6 +345,7 @@ export class ShippingPage {
     try {
       await firstValueFrom(this.api.setFreeShipping(this.ctx.tenantId(), { fromMinor: from ?? null, methodIds: this.free.on ? [...this.free.ids] : [] }));
       this.toast.success(from ? 'Zapisano darmową dostawę.' : 'Wyłączono darmową dostawę.');
+      this.freeDirty.set(false);
       if (from) this.offerBar.set(true);
       this.methods.reload();
     } catch (e) {

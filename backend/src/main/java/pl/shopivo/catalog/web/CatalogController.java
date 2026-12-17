@@ -74,7 +74,8 @@ class CatalogController {
     record BrandRequest(@NotBlank @Size(max = 120) String name) {
     }
 
-    record AdjustRequest(@NotNull Inventory.Mode mode, int quantity, @NotNull MovementReason reason, @Size(max = 300) String note) {
+    record AdjustRequest(@NotNull Inventory.Mode mode, int quantity, @NotNull MovementReason reason, @Size(max = 300) String note,
+            @Min(0) @Max(1_000_000) Integer threshold, Integer expectedOnHand) {
     }
 
     record ThresholdRequest(@Min(0) @Max(1_000_000) int threshold) {
@@ -307,8 +308,8 @@ class CatalogController {
     @PostMapping("/inventory/{variantId}/adjust")
     @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
     Inventory.StockLevel adjust(@PathVariable UUID tenantId, @PathVariable UUID variantId, @Valid @RequestBody AdjustRequest request) {
-        return inventory.adjust(variantId, request.mode(), request.quantity(), request.reason(), request.note(),
-                SecurityUtils.requireUser().id());
+        return inventory.adjustWithThreshold(variantId, request.mode(), request.quantity(), request.reason(), request.note(),
+                SecurityUtils.requireUser().id(), request.threshold(), request.expectedOnHand());
     }
 
     @PutMapping("/inventory/{variantId}/threshold")

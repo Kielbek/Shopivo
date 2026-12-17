@@ -47,6 +47,13 @@ public class Orders {
 
     static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
 
+    private static final String AWAITING_PAYMENT = "o.payment_status = 'UNPAID' and o.status <> 'CANCELED' and o.payment_method <> 'COD'";
+    private static final String REFUND_DUE = """
+            o.status = 'CANCELED' and o.payment_status <> 'REFUNDED' and
+            (o.payment_status = 'PAID' or exists (select 1 from order_payments op
+             where op.tenant_id = o.tenant_id and op.order_id = o.id and op.status = 'PAID'))
+            """;
+    private final pl.shopivo.stores.Stores stores;
     private final JdbcTemplate jdbc;
     private final Inventory inventory;
     private final Customers customers;
@@ -57,7 +64,8 @@ public class Orders {
     private final pl.shopivo.media.Media media;
 
     Orders(JdbcTemplate jdbc, Inventory inventory, Customers customers, PaymentSettings paymentSettings,
-            ApplicationEventPublisher events, AuditLog auditLog, JsonMapper json, pl.shopivo.media.Media media) {
+            ApplicationEventPublisher events, AuditLog auditLog, JsonMapper json, pl.shopivo.media.Media media, pl.shopivo.stores.Stores stores) {
+        this.stores = stores;
         this.media = media;
         this.jdbc = jdbc;
         this.inventory = inventory;
@@ -76,7 +84,14 @@ public class Orders {
 
     @Transactional(readOnly = true)
     public Page<OrderRow> search(String query, OrderStatus status, PaymentStatus paymentStatus, UUID customerId, Pageable pageable) {
+        return search(query, status, paymentStatus, customerId, pageable, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderRow> search(String query, OrderStatus status, PaymentStatus paymentStatus, UUID customerId, Pageable pageable, String queue) {
         StringBuilder where = new StringBuilder(" where o.tenant_id = ?");
+        if ("PREPAYMENT".equals(queue)) where.append(" and (").append(AWAITING_PAYMENT).append(")");
+        if ("REFUND_DUE".equals(queue)) where.append(" and (").append(REFUND_DUE).append(")");
         List<Object> args = new ArrayList<>(List.of(TenantContext.requireTenantId()));
         if (status != null) {
             where.append(" and o.status = ?");
@@ -187,28 +202,32 @@ public class Orders {
     @Transactional(readOnly = true)
     public OrderStats stats() {
         UUID tenant = TenantContext.requireTenantId();
-        Timestamp today = Timestamp.from(LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant());
-        Timestamp month = Timestamp.from(LocalDate.now(ZONE).minusDays(29).atStartOfDay(ZONE).toInstant());
+        var store = stores.current();
+        String currency = store.defaultCurrency();
+        ZoneId zone = ZoneId.of(store.timezone());
+        Timestamp today = Timestamp.from(LocalDate.now(zone).atStartOfDay(zone).toInstant());
+        Timestamp month = Timestamp.from(LocalDate.now(zone).minusDays(29).atStartOfDay(zone).toInstant());
         return jdbc.queryForObject("""
                 select count(*) filter (where status = 'NEW'), count(*) filter (where status = 'PROCESSING'),
-                       count(*) filter (where payment_status = 'UNPAID' and status not in ('CANCELED') and payment_method <> 'COD'),
+                       count(*) filter (where %s),
                        count(*) filter (where created_at >= ? and status <> 'CANCELED'),
                        coalesce(sum(total_minor) filter (where created_at >= ? and status <> 'CANCELED'), 0),
                        coalesce(sum(total_minor) filter (where created_at >= ? and status <> 'CANCELED'), 0),
-                       count(*) filter (where created_at >= ? and status <> 'CANCELED')
-                from orders where tenant_id = ?
-                """, (rs, i) -> new OrderStats(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6),
-                rs.getLong(7), "PLN"), today, today, month, month, tenant);
+                       count(*) filter (where created_at >= ? and status <> 'CANCELED'), count(*) filter (where %s)
+                from orders o where o.tenant_id = ?
+                """.formatted(AWAITING_PAYMENT, REFUND_DUE), (rs, i) -> new OrderStats(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6),
+                rs.getLong(7), currency, rs.getLong(8)), today, today, month, month, tenant);
     }
 
     /** Daily revenue (non-canceled orders, gross) for the last {@code days} days — overview chart. */
     @Transactional(readOnly = true)
     public Map<LocalDate, long[]> daily(int days) {
-        LocalDate first = LocalDate.now(ZONE).minusDays(days - 1L);
+        ZoneId zone = ZoneId.of(stores.current().timezone());
+        LocalDate first = LocalDate.now(zone).minusDays(days - 1L);
         Map<LocalDate, long[]> result = new java.util.TreeMap<>();
         for (int i = 0; i < days; i++) result.put(first.plusDays(i), new long[] {0, 0});
         jdbc.query("""
-                select (created_at at time zone 'Europe/Warsaw')::date as d, count(*), sum(total_minor)
+                select (created_at at time zone cast(? as text))::date as d, count(*), sum(total_minor)
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? group by 1
                 """, rs -> {
                     long[] v = result.get(rs.getDate(1).toLocalDate());
@@ -216,7 +235,7 @@ public class Orders {
                         v[0] = rs.getLong(2);
                         v[1] = rs.getLong(3);
                     }
-                }, TenantContext.requireTenantId(), Timestamp.from(first.atStartOfDay(ZONE).toInstant()));
+                }, zone.getId(), TenantContext.requireTenantId(), Timestamp.from(first.atStartOfDay(zone).toInstant()));
         return result;
     }
 
@@ -315,7 +334,11 @@ public class Orders {
                 jdbc.update("update orders set status = 'SHIPPED', tracking_number = coalesce(?, tracking_number), shipped_at = now(), updated_at = now(), version = version + 1 where id = ?",
                         tracking, id);
                 event(jdbc, tenant, id, "STATUS", "Status: wysłane" + (tracking == null ? "" : " (przesyłka " + tracking + ")"), false, actor);
-                events.publishEvent(new OrderEvents.OrderShipped(tenant, id));
+                boolean delivered = Boolean.TRUE.equals(jdbc.queryForObject("""
+                        select exists(select 1 from shipments where tenant_id = ? and order_id = ? and status = 'DELIVERED')
+                        """, Boolean.class, tenant, id));
+                if (delivered) markDelivered(id, "potwierdzenie przewoźnika");
+                else events.publishEvent(new OrderEvents.OrderShipped(tenant, id));
             }
             case COMPLETED -> {
                 requireFrom(o, target, OrderStatus.SHIPPED);
@@ -349,7 +372,7 @@ public class Orders {
     @Transactional
     public void recordOperatorRefund(UUID id, String amountLabel, boolean full, UUID actor) {
         UUID tenant = TenantContext.requireTenantId();
-        if (full) jdbc.update("update orders set payment_status = 'REFUNDED', updated_at = now(), version = version + 1 where id = ? and payment_status = 'PAID'", id);
+        if (full) jdbc.update("update orders set payment_status = 'REFUNDED', updated_at = now(), version = version + 1 where id = ? and tenant_id = ? and (payment_status = 'PAID' or status = 'CANCELED')", id, tenant);
         else jdbc.update("update orders set updated_at = now(), version = version + 1 where id = ?", id);
         event(jdbc, tenant, id, "PAYMENT", (full ? "Zwrócono całą płatność przez operatora: " : "Zwrócono część płatności przez operatora: ") + amountLabel, false, actor);
         auditLog.record(AuditEntry.tenant("order.refund.sent", tenant, "order", id));
@@ -358,8 +381,15 @@ public class Orders {
     @Transactional
     public OrderView markRefunded(UUID id, long version, UUID actor) {
         Head o = lock(id, version);
-        if (o.paymentStatus() != PaymentStatus.PAID || o.status() != OrderStatus.CANCELED) {
+        if (o.status() != OrderStatus.CANCELED || !Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists(select 1 from orders o where o.id = ? and o.tenant_id = ? and " + REFUND_DUE + ")",
+                Boolean.class, id, tenant))) {
             throw new BusinessRuleException("INVALID_TRANSITION", "Zwrot pieniędzy można oznaczyć dla opłaconego, anulowanego zamówienia.");
+        }
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select 1 from order_refunds where tenant_id = ? and order_id = ? and status in ('PENDING','PROCESSING'))
+                """, Boolean.class, tenant, id))) {
+            throw new BusinessRuleException("REFUND_PENDING", "Najpierw sprawdź wynik zwrotu u operatora.");
         }
         jdbc.update("update orders set payment_status = 'REFUNDED', updated_at = now(), version = version + 1 where id = ?", id);
         event(jdbc, TenantContext.requireTenantId(), id, "PAYMENT", "Oznaczono zwrot pieniędzy", false, actor);

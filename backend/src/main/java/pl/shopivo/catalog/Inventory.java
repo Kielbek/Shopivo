@@ -153,6 +153,22 @@ public class Inventory {
         }
     }
 
+    /** One stock form submission. Lock before checking the snapshot, including on retries. */
+    @Transactional
+    public StockLevel adjustWithThreshold(UUID variantId, Mode mode, int quantity, MovementReason reason, String note,
+            UUID actor, Integer threshold, Integer expectedOnHand) {
+        if (expectedOnHand != null) {
+            var current = jdbc.queryForList("select on_hand from inventory_items where variant_id = ? and tenant_id = ? for update",
+                    Integer.class, variantId, TenantContext.requireTenantId());
+            if (current.isEmpty() || !expectedOnHand.equals(current.getFirst())) {
+                throw new BusinessRuleException("STOCK_CHANGED", "Stan już się zmienił. Sprawdź aktualną ilość i historię przed ponowieniem.");
+            }
+        }
+        StockLevel result = adjust(variantId, mode, quantity, reason, note, actor);
+        if (threshold != null) setThreshold(variantId, threshold);
+        return result;
+    }
+
     @Transactional
     public void setThreshold(UUID variantId, int threshold) {
         if (threshold < 0 || threshold > MAX_QUANTITY) throw new BusinessRuleException("INVALID_QUANTITY", "Nieprawidłowy próg.");

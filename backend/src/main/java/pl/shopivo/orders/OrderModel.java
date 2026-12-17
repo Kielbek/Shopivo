@@ -100,7 +100,7 @@ public final class OrderModel {
     }
 
     public record OrderStats(long newOrders, long processing, long unpaid, long ordersToday, long revenueTodayMinor,
-            long revenue30dMinor, long orders30d, String currency) {
+            long revenue30dMinor, long orders30d, String currency, long refundDue) {
     }
 
     /** Public confirmation for the customer (no internal notes). */

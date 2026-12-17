@@ -24,8 +24,8 @@ export const addDays = (s: string, n: number) => {
 export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000) + 1;
 
 /** Today in Poland. */
-export function todayPl(now = new Date()): string {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' })
+export function todayPl(now = new Date(), timeZone = 'Europe/Warsaw'): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(now).map((x) => [x.type, x.value]));
   return `${p['year']}-${p['month']}-${p['day']}`;
 }
@@ -173,7 +173,8 @@ export class PeriodPickerComponent {
 
   protected readonly icons = icons;
   protected readonly presets = PERIOD_PRESETS;
-  protected readonly today = todayPl();
+  readonly timeZone = input('Europe/Warsaw');
+  protected get today(): string { return todayPl(new Date(), this.timeZone()); }
   protected readonly weekdays = ['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'];
   protected readonly compares: { id: PeriodCompare; label: string }[] = [
     { id: 'previous', label: 'Poprzedni okres' }, { id: 'year', label: 'Ten sam okres rok wcześniej' }, { id: 'none', label: 'Bez porównania' },

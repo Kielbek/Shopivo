@@ -152,9 +152,27 @@ public class Campaigns {
     // ------------------------------------------------------------------------------------------------ panel
 
     @Transactional(readOnly = true)
-    public List<Campaign> list() {
+    public Map<String, Long> counts() {
+        return jdbc.queryForObject("""
+                select count(*), count(*) filter (where status = 'DRAFT'), count(*) filter (where status = 'SCHEDULED'),
+                       count(*) filter (where status in ('SENDING', 'SENT', 'CANCELED'))
+                from newsletter_campaigns where tenant_id = ?
+                """, (rs, i) -> Map.of("all", rs.getLong(1), "drafts", rs.getLong(2), "scheduled", rs.getLong(3),
+                "sent", rs.getLong(4)), TenantContext.requireTenantId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<Campaign> list(String tab, int page) {
         UUID tenant = TenantContext.requireTenantId();
-        List<Campaign> list = jdbc.query(SELECT + " where c.tenant_id = ? order by c.created_at desc limit 200", ROW, tenant);
+        String filter = switch (tab) {
+            case "drafts" -> " and c.status = 'DRAFT'";
+            case "scheduled" -> " and c.status = 'SCHEDULED'";
+            case "sent" -> " and c.status in ('SENDING', 'SENT', 'CANCELED')";
+            default -> "";
+        };
+        String sort = "scheduled".equals(tab) ? "c.scheduled_at, c.id" : "c.created_at desc, c.id";
+        List<Campaign> list = jdbc.query(SELECT + " where c.tenant_id = ?" + filter + " order by " + sort + " limit 25 offset ?",
+                ROW, tenant, Math.max(page, 0) * 25L);
         Map<UUID, Stats> stats = summaries(list.stream().filter(c -> c.sendingAt() != null).map(Campaign::id).toList());
         return list.stream().map(c -> stats.containsKey(c.id()) ? c.withStats(stats.get(c.id())) : c).toList();
     }

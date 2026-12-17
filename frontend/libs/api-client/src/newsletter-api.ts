@@ -115,8 +115,8 @@ export class CampaignsApi {
     return `/api/v1/tenants/${encodeURIComponent(t)}/newsletter/campaigns`;
   }
 
-  list(t: string): Observable<{ audience: number; campaigns: Campaign[] }> {
-    return this.http.get<{ audience: number; campaigns: Campaign[] }>(this.base(t));
+  list(t: string, tab = 'all', page = 0) {
+    return this.http.get<{ audience: number; campaigns: Campaign[]; counts: Record<string, number> }>(this.base(t), { params: { tab, page } });
   }
 
   get(t: string, id: string): Observable<Campaign> {

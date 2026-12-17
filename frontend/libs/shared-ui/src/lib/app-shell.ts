@@ -147,7 +147,12 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
                 </button>
               </li>
             } @empty {
-              <li class="px-3 py-3 text-[13px] text-ink-muted">{{ searching() ? 'Szukam…' : 'Brak wyników dla „' + query() + '”.' }}</li>
+              <li class="px-3 py-3 text-[13px] text-ink-muted">{{ searching() ? 'Szukam…' : unavailableSources().length && query().trim().length >= 2 ? 'Brak wyników w dostępnych źródłach.' : 'Brak wyników dla „' + query() + '”.' }}</li>
+            }
+            @if (!searching() && query().trim().length >= 2 && unavailableSources().length) {
+              <li class="px-3 py-2 text-[12px] text-warning-ink" role="status">Nie udało się przeszukać: {{ unavailableSources().join(', ') }}.
+                <button type="button" class="sv-link" (mousedown)="$event.preventDefault()" (click)="retrySearch()">Ponów</button>
+              </li>
             }
             @if (searching() && results().length) {<li class="px-3 py-2 text-[11.5px] text-ink-muted" aria-live="polite">Szukam w zamówieniach, klientach i produktach…</li>}
           </ul>
@@ -275,12 +280,16 @@ export class AppShellComponent {
     { initialValue: this.router.url });
 
   /** Searches the store's records (orders by number, customers by e-mail…); results join the matching pages. */
+  readonly unavailableSources = input<string[]>([]);
   readonly search = input<((q: string) => Promise<SearchHit[]>) | null>(null);
   protected readonly hits = signal<SearchHit[]>([]);
   protected readonly searching = signal(false);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private searchSeq = 0;
+  private readonly searchRetry = signal(0);
+  protected retrySearch(): void { this.searchRetry.update((n) => n + 1); }
   private readonly runSearch = effect(() => {
+    this.searchRetry();
     const q = this.query().trim();
     const fn = this.search();
     if (this.searchTimer) clearTimeout(this.searchTimer);

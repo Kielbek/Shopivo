@@ -111,7 +111,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
         </div>
       </div>
     } @else if (ctx.store(); as store) {
-      <sv-app-shell [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords"
+      <sv-app-shell [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords" [unavailableSources]="unavailableSources()"
         [rail]="inSettings()" [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
         <sv-notifications-bell shell-brand-end tone="light" />
         <sv-notifications-bell shell-header-end tone="dark" />
@@ -328,32 +328,41 @@ export class StoreShell {
    * The "/" search across the store's records: orders (by number, customer or e-mail), customers, products and
    * messages — each only with the permission to see it, a few of each, through the lists' own search.
    */
+  protected readonly unavailableSources = signal<string[]>([]);
+  private searchRequest = 0;
   protected readonly searchRecords = async (q: string): Promise<SearchHit[]> => {
     const t = this.ctx.tenantId();
     const base = ['/sklep', t];
     const jobs: Promise<SearchHit[]>[] = [];
-    const safe = (p: Promise<SearchHit[]>) => p.catch(() => [] as SearchHit[]);
+    const request = ++this.searchRequest;
+    const missing: string[] = [];
+    const safe = (source: string, p: Promise<SearchHit[]>) => p.catch(() => {
+      missing.push(source);
+      return [] as SearchHit[];
+    });
     if (this.ctx.can('ORDERS_READ')) {
-      jobs.push(safe(firstValueFrom(this.ordersApi.orders(t, { q, page: 0, size: 4 })).then((r) => r.items.map((o) => ({
+      jobs.push(safe('zamówienia', firstValueFrom(this.ordersApi.orders(t, { q, page: 0, size: 4 })).then((r) => r.items.map((o) => ({
         label: `Zamówienie #${o.number}`, detail: `${o.customerName} · ${formatMoney(o.totalMinor, o.currency)} · ${ORDER_STATUS_LABELS[o.status]}`,
         icon: 'orders' as const, link: [...base, 'zamowienia', o.id], section: 'Zamówienie',
       })))));
     }
     if (this.ctx.can('CUSTOMERS_READ')) {
-      jobs.push(safe(firstValueFrom(this.ordersApi.customers(t, q, false, 'LAST_ORDER', 0)).then((r) => r.items.slice(0, 3).map((c) => ({
+      jobs.push(safe('klienci', firstValueFrom(this.ordersApi.customers(t, q, false, 'LAST_ORDER', 0)).then((r) => r.items.slice(0, 3).map((c) => ({
         label: customerName(c), detail: c.email, icon: 'user' as const, link: [...base, 'klienci', c.id], section: 'Klient',
       })))));
-      jobs.push(safe(firstValueFrom(this.messagesApi.list(t, 'ALL', q, 0)).then((r) => r.items.slice(0, 3).map((m) => ({
+      jobs.push(safe('wiadomości', firstValueFrom(this.messagesApi.list(t, 'ALL', q, 0)).then((r) => r.items.slice(0, 3).map((m) => ({
         label: m.subject || 'Wiadomość od ' + m.name, detail: `${m.name} · ${m.email}`, icon: 'inbox' as const,
         link: [...base, 'wiadomosci', m.id], section: 'Wiadomość',
       })))));
     }
     if (this.ctx.can('PRODUCTS_READ')) {
-      jobs.push(safe(firstValueFrom(this.catalogApi.products(t, { q, page: 0, size: 4 })).then((r) => r.items.map((p) => ({
+      jobs.push(safe('produkty', firstValueFrom(this.catalogApi.products(t, { q, page: 0, size: 4 })).then((r) => r.items.map((p) => ({
         label: p.name, detail: p.sku ?? undefined, icon: 'products' as const, link: [...base, 'produkty', p.id], section: 'Produkt',
       })))));
     }
-    return (await Promise.all(jobs)).flat();
+    const hits = (await Promise.all(jobs)).flat();
+    if (request === this.searchRequest) this.unavailableSources.set(missing);
+    return hits;
   };
 
   async logout(): Promise<void> {

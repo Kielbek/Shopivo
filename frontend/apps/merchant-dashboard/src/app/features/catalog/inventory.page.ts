@@ -331,7 +331,11 @@ export class InventoryPage implements OnInit {
 
   protected async adjust(): Promise<void> {
     const r = this.adjusting();
-    if (!r) return;
+    if (!r || this.busy()) return;
+    if (!Number.isInteger(this.threshold) || this.threshold < 0 || this.threshold > 1_000_000) {
+      this.adjustError.set('Próg musi być liczbą całkowitą od 0 do 1 000 000.');
+      return;
+    }
     const q = Number(this.quantity);
     const thresholdChanged = Number(this.threshold) !== r.lowStockThreshold;
     if ((this.quantity === null || String(this.quantity) === '') && !thresholdChanged) {
@@ -352,14 +356,16 @@ export class InventoryPage implements OnInit {
           this.adjustError.set(`Na stanie jest ${r.onHand} szt. — nie możesz wydać więcej.`);
           return;
         }
-        await firstValueFrom(this.api.adjust(t, r.variantId, this.mode() === 'SET' ? 'SET' : 'DELTA', delta, this.mode() === 'SET' ? 'CORRECTION' : this.reason, this.note.trim() || null));
-      }
-      if (thresholdChanged) await firstValueFrom(this.api.setThreshold(t, r.variantId, Number(this.threshold)));
+        await firstValueFrom(this.api.adjust(t, r.variantId, this.mode() === 'SET' ? 'SET' : 'DELTA', delta, this.mode() === 'SET' ? 'CORRECTION' : this.reason,
+          this.note.trim() || null, thresholdChanged ? this.threshold : undefined, r.onHand));
+      } else if (thresholdChanged) await firstValueFrom(this.api.setThreshold(t, r.variantId, Number(this.threshold)));
       this.toast.success('Zapisano stan magazynowy.');
       this.adjusting.set(null);
       this.rows.reload();
     } catch (e) {
-      this.adjustError.set(ApiError.from(e).message);
+      const error = ApiError.from(e);
+      if (error.code === 'STOCK_CHANGED') this.rows.reload();
+      this.adjustError.set(error.message);
     } finally {
       this.busy.set(false);
     }

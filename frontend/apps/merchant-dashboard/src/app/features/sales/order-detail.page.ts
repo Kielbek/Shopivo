@@ -42,7 +42,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               @if (o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
                 <button sv-menu-item type="button" (click)="run(api.markPaid(t(), o.id, o.version), 'Oznaczono jako opłacone.')"><svg [lucideIcon]="icons.payments" />Oznacz jako opłacone</button>
               }
-              @if (o.paymentStatus === 'PAID' && o.status === 'CANCELED') {
+              @if (o.status === 'CANCELED' && (o.paymentStatus === 'PAID' || (o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && latePayment(o)))) {
                 <button sv-menu-item type="button" (click)="run(api.markRefunded(t(), o.id, o.version), 'Oznaczono zwrot pieniędzy.')"><svg [lucideIcon]="icons.undo" />Oznacz zwrot pieniędzy</button>
               }
               @if (o.status === 'NEW' || o.status === 'PROCESSING') {
@@ -60,13 +60,13 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
         </div>
       </sv-edit-header>
       <p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-muted">
-        <span>{{ o.createdAt | svDate }}</span><span aria-hidden="true">·</span>
+        <span>{{ o.createdAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}</span><span aria-hidden="true">·</span>
         <span>{{ o.source === 'PANEL' ? 'Dodane w panelu' : 'Sklep internetowy' }}</span><span aria-hidden="true">·</span>
         <span class="font-medium text-ink">{{ o.totalMinor | svMoney: o.currency }}</span>
       </p>
 
       @if (o.status === 'CANCELED') {
-        <sv-alert tone="warning" class="mt-5">Zamówienie anulowane {{ o.canceledAt | svDate }}@if (o.cancelReason) {: {{ o.cancelReason }}}</sv-alert>
+        <sv-alert tone="warning" class="mt-5">Zamówienie anulowane {{ o.canceledAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}@if (o.cancelReason) {: {{ o.cancelReason }}}</sv-alert>
       } @else {
         <ol class="sv-card mt-5 grid grid-cols-2 gap-y-4 px-5 py-4 sm:grid-cols-4" aria-label="Postęp zamówienia">
           @for (st of steps(o); track st.label; let last = $last) {
@@ -79,7 +79,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               </span>
               <span class="min-w-0">
                 <span class="block text-[13px] font-medium" [class]="st.done || st.current ? 'text-ink' : 'text-ink-muted'">{{ st.label }}</span>
-                <span class="block text-[12px] text-ink-muted">{{ st.at ? (st.at | svDate) : st.hint }}</span>
+                <span class="block text-[12px] text-ink-muted">{{ st.at ? (st.at | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw')) : st.hint }}</span>
               </span>
             </li>
           }
@@ -110,9 +110,9 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
                     @else {<span class="font-medium text-ink">{{ i.name }}</span>}
                     <p class="mt-0.5 text-[12.5px] text-ink-muted">@if (i.variantTitle) {{{ i.variantTitle }}}@if (i.variantTitle && i.sku) { · }@if (i.sku) {SKU {{ i.sku }}}</p>
                   </div>
-                  <span class="hidden whitespace-nowrap text-[13px] tabular-nums text-ink-soft sm:block">{{ i.unitPriceMinor | svMoney }} ×
+                  <span class="hidden whitespace-nowrap text-[13px] tabular-nums text-ink-soft sm:block">{{ i.unitPriceMinor | svMoney: o.currency }} ×
                     <span [class]="i.quantity > 1 ? 'rounded-[6px] bg-warning-soft px-1.5 py-0.5 font-semibold text-warning-ink' : 'text-ink'">{{ i.quantity }}</span></span>
-                  <span class="w-24 text-right text-[13.5px] font-medium tabular-nums text-ink">{{ i.lineTotalMinor | svMoney }}</span>
+                  <span class="w-24 text-right text-[13.5px] font-medium tabular-nums text-ink">{{ i.lineTotalMinor | svMoney: o.currency }}</span>
                 </li>
               }
             </ul>
@@ -135,31 +135,33 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               <span class="grid size-9 place-items-center rounded-full" [class]="o.paymentStatus === 'PAID' ? 'bg-success-soft text-success-ink' : 'bg-warning-soft text-warning-ink'">
                 <svg [lucideIcon]="icons.payments" [size]="17" /></span>
               <div class="min-w-0 flex-1">
-                <h2 id="pay-h" class="text-[15px] font-semibold text-ink">{{ o.paymentStatus === 'PAID' ? 'Opłacone' : o.paymentStatus === 'REFUNDED' ? 'Zwrócone' : 'Oczekuje na płatność' }}</h2>
-                <p class="text-[12.5px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}@if (o.paidAt) { · {{ o.paidAt | svDate }}}</p>
+                <h2 id="pay-h" class="text-[15px] font-semibold text-ink">{{ o.paymentStatus === 'PAID' ? 'Opłacone' : o.paymentStatus === 'REFUNDED' ? 'Zwrócone' : o.status === 'CANCELED' ? 'Zamówienie anulowane' : 'Oczekuje na płatność' }}</h2>
+                <p class="text-[12.5px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}@if (o.paidAt) { · {{ o.paidAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}}</p>
               </div>
               @if (canWrite && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED') {
                 <button sv-button size="sm" variant="secondary" [loading]="busy()" (click)="run(api.markPaid(t(), o.id, o.version), 'Oznaczono jako opłacone.')">Oznacz jako opłacone</button>
               }
             </header>
             <dl class="space-y-2 px-5 py-4 text-[13px]">
-              <div class="flex justify-between gap-4"><dt class="text-ink-soft">Produkty <span class="text-ink-muted">· {{ itemCount(o) }} szt.</span></dt><dd class="tabular-nums">{{ o.subtotalMinor | svMoney }}</dd></div>
+              <div class="flex justify-between gap-4"><dt class="text-ink-soft">Produkty <span class="text-ink-muted">· {{ itemCount(o) }} szt.</span></dt><dd class="tabular-nums">{{ o.subtotalMinor | svMoney: o.currency }}</dd></div>
               @if (o.discountMinor > 0) {
-                <div class="flex justify-between gap-4 text-success-ink"><dt>Rabat{{ o.discountCode ? ' · kod ' + o.discountCode : '' }}</dt><dd class="tabular-nums">−{{ o.discountMinor | svMoney }}</dd></div>
+                <div class="flex justify-between gap-4 text-success-ink"><dt>Rabat{{ o.discountCode ? ' · kod ' + o.discountCode : '' }}</dt><dd class="tabular-nums">−{{ o.discountMinor | svMoney: o.currency }}</dd></div>
               }
               @if (o.shippingMethodName) {
-                <div class="flex justify-between gap-4"><dt class="text-ink-soft">Dostawa <span class="text-ink-muted">· {{ o.shippingMethodName }}</span></dt><dd class="tabular-nums">{{ o.shippingMinor ? (o.shippingMinor | svMoney) : 'bezpłatna' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-ink-soft">Dostawa <span class="text-ink-muted">· {{ o.shippingMethodName }}</span></dt><dd class="tabular-nums">{{ o.shippingMinor ? (o.shippingMinor | svMoney: o.currency) : 'bezpłatna' }}</dd></div>
               }
               @if (o.paymentFeeMinor) {
-                <div class="flex justify-between gap-4"><dt class="text-ink-soft">Opłata za pobranie</dt><dd class="tabular-nums">{{ o.paymentFeeMinor | svMoney }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-ink-soft">Opłata za pobranie</dt><dd class="tabular-nums">{{ o.paymentFeeMinor | svMoney: o.currency }}</dd></div>
               }
               <div class="flex justify-between gap-4 border-t border-line pt-3 text-[15px] font-semibold text-ink"><dt>Razem</dt><dd class="tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
-              <div class="flex justify-between gap-4 text-[12px] text-ink-muted"><dt>w tym VAT</dt><dd class="tabular-nums">{{ o.taxMinor | svMoney }}</dd></div>
-              <div class="flex justify-between gap-4 border-t border-line pt-3"><dt class="text-ink-soft">Zapłacone przez klienta</dt>
-                <dd class="font-medium tabular-nums" [class]="o.paymentStatus === 'PAID' ? 'text-success-ink' : 'text-ink'">{{ (o.paymentStatus === 'PAID' ? o.totalMinor : 0) | svMoney }}</dd></div>
+              <div class="flex justify-between gap-4 text-[12px] text-ink-muted"><dt>w tym VAT</dt><dd class="tabular-nums">{{ o.taxMinor | svMoney: o.currency }}</dd></div>
+              @if (o.paymentStatus === 'PAID' || o.paymentStatus === 'REFUNDED') {
+                <div class="flex justify-between gap-4 border-t border-line pt-3"><dt class="text-ink-soft">Pierwotna wpłata</dt>
+                  <dd class="font-medium tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
+              }
             </dl>
-            @if (o.paymentMethod === 'ONLINE' && o.paymentStatus !== 'UNPAID') {
-              <sv-order-refunds [orderId]="o.id" (refunded)="order.reload()" />
+            @if (o.paymentMethod === 'ONLINE' && (o.paymentStatus !== 'UNPAID' || o.status === 'CANCELED')) {
+              <sv-order-refunds [orderId]="o.id" [canceled]="o.status === 'CANCELED'" [settled]="o.paymentStatus === 'REFUNDED'" (refunded)="order.reload()" />
             }
           </section>
 
@@ -183,7 +185,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
                   <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.type === 'NOTE' ? 'bg-violet' : e.type === 'STATUS' ? 'bg-primary' : 'bg-[#B9BDB6]'"></span>
                   <div class="min-w-0 flex-1">
                     <p class="text-ink" [class]="e.type === 'NOTE' ? 'rounded-[10px] bg-canvas px-3 py-2' : ''">{{ e.message }}</p>
-                    <p class="mt-0.5 text-[12px] text-ink-muted">{{ e.createdAt | svDate }}@if (e.actorName) { · {{ e.actorName }}}@if (e.type === 'NOTE') { · notatka}</p>
+                    <p class="mt-0.5 text-[12px] text-ink-muted">{{ e.createdAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}@if (e.actorName) { · {{ e.actorName }}}@if (e.type === 'NOTE') { · notatka}</p>
                   </div>
                 </li>
               }
@@ -206,7 +208,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               <div class="min-w-0">
                 @if (o.customerId) {<a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', t(), 'klienci', o.customerId]">{{ o.firstName }} {{ o.lastName }}</a>}
                 @else {<p class="font-medium text-ink">{{ o.firstName }} {{ o.lastName }}</p>}
-                @if (customer.value(); as c) {<p class="text-[12.5px] text-ink-muted">{{ c.ordersCount === 1 ? 'Pierwsze zamówienie' : c.ordersCount + ' zamówień · ' + (c.totalSpentMinor | svMoney) }}</p>}
+                @if (customer.value(); as c) {<p class="text-[12.5px] text-ink-muted">{{ c.ordersCount === 1 ? 'Pierwsze zamówienie' : c.ordersCount + ' zamówień · ' + (c.totalSpentMinor | svMoney: o.currency) }}</p>}
               </div>
             </div>
             <ul class="mt-4 space-y-1.5 text-[13px]">
@@ -252,7 +254,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           <sv-order-invoice class="block" [orderId]="o.id" [canceled]="o.status === 'CANCELED'" [paidAt]="o.paidAt" />
 
           @if (o.termsAcceptedAt) {
-            <p class="px-1 text-[12px] text-ink-muted">Regulamin zaakceptowany {{ o.termsAcceptedAt | svDate }}
+            <p class="px-1 text-[12px] text-ink-muted">Regulamin zaakceptowany {{ o.termsAcceptedAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}
               @if (o.termsRevisionId) {· <button type="button" class="sv-link" (click)="showTerms(o.termsRevisionId)">pokaż tę wersję</button>}</p>
           }
         </div>
@@ -261,7 +263,10 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
       <sv-dialog [heading]="pending()?.kind === 'ship' ? 'Wysyłka zamówienia #' + o.number : 'Anulować zamówienie #' + o.number + '?'"
         [open]="!!pending()" (closed)="pending.set(null)">
         @if (pending()?.kind === 'ship') {
-          <p>Stany magazynowe zostaną pomniejszone, a klient dostanie e-mail o wysyłce.</p>
+          @if (o.paymentStatus === 'UNPAID' && o.paymentMethod !== 'COD') {
+            <sv-alert tone="warning">Brak potwierdzenia wpłaty. Sprawdź rozliczenie przed wysyłką.</sv-alert>
+          }
+          <p>Rozliczymy stan magazynowy. Jeśli kurier już potwierdził doręczenie, zamówienie zostanie zakończone bez ponownego powiadomienia.</p>
           <sv-field label="Numer przesyłki" for="tracking" [optional]="true" class="mt-4 block">
             <input id="tracking" class="sv-input" maxlength="80" [(ngModel)]="tracking" />
           </sv-field>
@@ -283,7 +288,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 
       <sv-dialog heading="Regulamin zaakceptowany przez klienta" [open]="!!terms()" (closed)="terms.set(null)">
         @if (terms(); as r) {
-          <p class="text-[12px] text-ink-muted">{{ r.title }} · wersja opublikowana {{ r.publishedAt | svDate }}</p>
+          <p class="text-[12px] text-ink-muted">{{ r.title }} · wersja opublikowana {{ r.publishedAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}</p>
           <div class="mt-3 max-h-[60vh] overflow-y-auto rounded-[8px] border border-line p-4"><sv-rich-preview [source]="r.body" /></div>
         }
         <ng-container dialog-actions><button sv-button variant="secondary" type="button" (click)="terms.set(null)">Zamknij</button></ng-container>
@@ -294,7 +299,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
       <!-- Packing slip: only on paper (Drukuj) -->
       <section class="print-slip hidden" aria-hidden="true">
         <header style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:10px">
-          <div><div style="font-size:20px;font-weight:700">Zamówienie #{{ o.number }}</div><div style="font-size:12px;color:#555">{{ o.createdAt | svDate }} · {{ ctx.store()?.name }}</div></div>
+          <div><div style="font-size:20px;font-weight:700">Zamówienie #{{ o.number }}</div><div style="font-size:12px;color:#555">{{ o.createdAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }} · {{ ctx.store()?.name }}</div></div>
           <div style="text-align:right;font-size:12px"><div style="font-weight:600">{{ o.shippingMethodName }}</div>
             <div>{{ methodLabels[o.paymentMethod] }} · {{ paymentLabels[o.paymentStatus] }}</div>@if (o.trackingNumber) {<div>Nr przesyłki: {{ o.trackingNumber }}</div>}</div>
         </header>
@@ -430,6 +435,10 @@ export class OrderDetailPage {
       .filter(Boolean).join('\n');
   }
 
+  protected latePayment(o: Order): boolean {
+    return o.events.some((event) => event.type === 'PAYMENT' && event.message.startsWith('Wpłata online po anulowaniu'));
+  }
+
   protected async run(action: Observable<Order>, success: string): Promise<void> {
     this.busy.set(true);
     try {
@@ -447,7 +456,7 @@ export class OrderDetailPage {
 
   protected ship(o: Order): Promise<void> {
     return this.run(this.api.changeStatus(this.t(), o.id, 'SHIPPED' as OrderStatus, o.version, { trackingNumber: this.tracking.trim() || null }),
-      'Zamówienie wysłane — klient dostał powiadomienie.');
+      'Zaktualizowano status zamówienia.');
   }
 
   protected cancel(o: Order): Promise<void> {

@@ -148,6 +148,25 @@ class RefundsIT extends IntegrationTest {
         assertThat(other.get(base(s.tenant()) + "/orders/" + order + "/refunds").status()).isEqualTo(404);
     }
 
+    @Test
+    void pendingRefundConsumesCapacityWithoutConfirmingPayment() throws Exception {
+        Shop s = shop("refundpending");
+        String order = paidOrder(s);
+        String url = base(s.tenant()) + "/orders/" + order;
+        TenantContext.runAsSystem(() -> jdbc.update("""
+                insert into order_refunds (id, tenant_id, order_id, payment_id, provider_id, amount_minor, currency, status)
+                select gen_random_uuid(), tenant_id, order_id, id, provider_id, 3845, currency, 'PROCESSING'
+                from order_payments where order_id = ?::uuid and status = 'PAID'
+                """, order));
+        var result = s.owner().post(url + "/refunds", Map.of("amountMinor", 10000));
+        assertThat(result.status()).as(result.body()).isEqualTo(200);
+        assertThat(result.json().get("pendingMinor").asLong()).isEqualTo(3845);
+        assertThat(result.json().get("refundedMinor").asLong()).isEqualTo(10000);
+        assertThat(result.json().get("refundable").asBoolean()).isFalse();
+        assertThat(s.owner().get(url).json().get("paymentStatus").asString()).isEqualTo("PAID");
+        assertThat(s.owner().post(url + "/refunds", Map.of("amountMinor", 1)).code()).isEqualTo("ALREADY_REFUNDED");
+    }
+
     @Autowired
     JdbcTemplate jdbc;
 

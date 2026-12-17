@@ -104,6 +104,15 @@ class StripeConnectGateway implements PaymentGateway {
     }
 
     @Override
+    public RefundState refundState(GatewayContext ctx, String refundId) {
+        return switch (stripe.refundStatus(ctx.require("accountId"), refundId)) {
+            case "succeeded" -> RefundState.SUCCEEDED;
+            case "failed", "canceled" -> RefundState.FAILED;
+            default -> RefundState.PROCESSING;
+        };
+    }
+
+    @Override
     public RefundResult refund(GatewayContext ctx, RefundRequest request) {
         StripeConnect.Refund r = stripe.refund(ctx.require("accountId"), request.providerPaymentId(), request.amountMinor(), request.idempotencyKey());
         if ("failed".equals(r.status()) || "canceled".equals(r.status())) throw new GatewayException("Stripe odrzucił zwrot.");

@@ -47,7 +47,7 @@ class CustomersController {
     record TagRequest(@Size(min = 1, max = 500) List<UUID> ids, @Size(max = 40) String tag) {
     }
 
-    record ExportRequest(@Size(max = 500) List<UUID> ids) {
+    record ExportRequest(@Size(max = 500) List<UUID> ids, boolean all) {
     }
 
     record TagResult(int changed) {
@@ -83,8 +83,12 @@ class CustomersController {
     /** Whole list, or the selected customers ({@code ids}). Personal data: write permission, audited. */
     @PostMapping("/export.csv")
     @PreAuthorize("@tenantAccess.can('CUSTOMERS_WRITE')")
-    ResponseEntity<byte[]> exportAll(@PathVariable UUID tenantId, @Valid @RequestBody(required = false) ExportRequest request) {
-        return csv("klienci-" + LocalDate.now() + ".csv", customers.exportCsv(request == null ? List.of() : request.ids()));
+    ResponseEntity<byte[]> exportAll(@PathVariable UUID tenantId, @Valid @RequestBody ExportRequest request) {
+        boolean selected = request.ids() != null && !request.ids().isEmpty();
+        if (request.all() == selected) {
+            throw new pl.shopivo.shared.error.BusinessRuleException("EXPORT_SCOPE", "Zaznacz klientów albo wybierz eksport wszystkich.");
+        }
+        return csv("klienci-" + LocalDate.now() + ".csv", customers.exportCsv(request.all() ? List.of() : request.ids()));
     }
 
     @PostMapping("/import")

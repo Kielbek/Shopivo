@@ -29,6 +29,10 @@ export class StoreContext {
   private readonly _inbox = signal<StoreMessageCounts | null>(null);
   /** Counters of the contact form inbox (navigation badge, overview); null when unknown or not permitted. */
   readonly inbox = this._inbox.asReadonly();
+  /** In-memory reply drafts die with the store shell, never persist customer data to local storage. */
+  readonly replyDrafts = new Map<string, string>();
+  readonly inboxFailed = signal(false);
+  private inboxSequence = 0;
 
   private readonly _activity = signal<StoreActivityItem[] | null>(null);
   /** The bell's feed (new orders, messages, returns, failed payments, low stock); null until first loaded. */
@@ -52,6 +56,10 @@ export class StoreContext {
   }
 
   async load(tenantId: string): Promise<void> {
+    this.replyDrafts.clear();
+    this.inboxSequence++;
+    this._inbox.set(null);
+    this.inboxFailed.set(false);
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -109,15 +117,19 @@ export class StoreContext {
   }
 
   async refreshInbox(): Promise<void> {
+    const sequence = ++this.inboxSequence;
     const tenantId = this.tenantId();
     if (!tenantId || !this.can('CUSTOMERS_READ')) {
       this._inbox.set(null);
       return;
     }
     try {
-      this._inbox.set(await firstValueFrom(this.messagesApi.counts(tenantId)));
+      const counts = await firstValueFrom(this.messagesApi.counts(tenantId));
+      if (sequence !== this.inboxSequence || tenantId !== this.tenantId()) return;
+      this._inbox.set(counts);
+      this.inboxFailed.set(false);
     } catch {
-      // Counters are a hint only; the inbox page shows its own errors.
+      if (sequence === this.inboxSequence && tenantId === this.tenantId()) this.inboxFailed.set(true);
     }
   }
 

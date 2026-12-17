@@ -55,6 +55,12 @@ class StorePaymentsController {
         return refunds.overview(orderId);
     }
 
+    @PostMapping("/api/v1/tenants/{tenantId}/orders/{orderId}/refunds/{refundId}/refresh")
+    @PreAuthorize("@tenantAccess.can('ORDERS_WRITE')")
+    StoreRefunds.Overview refreshRefund(@PathVariable UUID tenantId, @PathVariable UUID orderId, @PathVariable UUID refundId) {
+        return refunds.refresh(orderId, refundId, pl.shopivo.shared.security.SecurityUtils.requireUser().id());
+    }
+
     @PostMapping("/api/v1/tenants/{tenantId}/orders/{orderId}/refunds")
     @PreAuthorize("@tenantAccess.can('ORDERS_WRITE')")
     StoreRefunds.Overview refund(@PathVariable UUID tenantId, @PathVariable UUID orderId, @RequestBody RefundRequest body) {

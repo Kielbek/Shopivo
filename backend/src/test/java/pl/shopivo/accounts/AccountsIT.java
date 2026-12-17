@@ -347,7 +347,19 @@ class AccountsIT extends IntegrationTest {
         JsonNode accepted = s.owner().post(base(s.tenant()) + "/returns/" + id + "/decision", Map.of("accept", true, "note", "Prosimy odesłać paczkę", "version", 0)).json();
         assertThat(accepted.get("status").asString()).isEqualTo("ACCEPTED");
         emails.awaitEmail(email, "Zgłoszenie zaakceptowane");
-        JsonNode done = s.owner().post(base(s.tenant()) + "/returns/" + id + "/complete", Map.of("version", accepted.get("version").asLong())).json();
+        String close = base(s.tenant()) + "/returns/" + id + "/complete";
+        long version = accepted.get("version").asLong();
+        assertThat(s.owner().get(base(s.tenant()) + "/returns?openOnly=true").json().get("totalItems").asInt()).isEqualTo(1);
+        assertThat(s.owner().post(close, Map.of("version", version)).code()).isEqualTo("RESOLUTION_REQUIRED");
+        assertThat(s.owner().post(close, Map.of("version", version, "resolution", "OPERATOR", "disposition", "HOLD")).code())
+                .isEqualTo("REFUND_NOT_CONFIRMED");
+        assertThat(s.owner().post(close, Map.of("version", version, "resolution", "EXTERNAL", "disposition", "HOLD")).code())
+                .isEqualTo("REFERENCE_REQUIRED");
+        var completion = Map.of("version", version, "resolution", "EXTERNAL", "reference", "bank-123", "disposition", "HOLD");
+        JsonNode done = s.owner().post(close, completion).json();
+        assertThat(done.get("disposition").asString()).isEqualTo("HOLD");
+        assertThat(s.owner().post(close, completion).code()).isEqualTo("NOT_ACCEPTED");
+        assertThat(s.owner().get(base(s.tenant()) + "/returns?openOnly=true").json().get("totalItems").asInt()).isZero();
         assertThat(done.get("status").asString()).isEqualTo("COMPLETED");
         assertThat(acc(HttpMethod.GET, s.host(), "/account/returns", session, null).json().get(0).get("merchantNote").asString()).isEqualTo("Prosimy odesłać paczkę");
 

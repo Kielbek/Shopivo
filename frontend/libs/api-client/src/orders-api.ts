@@ -15,7 +15,7 @@ export interface OrderCustomerInput {
 export interface OrderRefund { id: string; amountMinor: number; currency: string; status: 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED'; error: string | null; createdAt: string; }
 /** Refunds through the payment operator: whether possible (and why not), how much was paid and already refunded. */
 export interface OrderRefunds {
-  refundable: boolean; providerName: string | null; unavailableReason: string | null; paidMinor: number; refundedMinor: number;
+  refundable: boolean; providerName: string | null; unavailableReason: string | null; paidMinor: number; refundedMinor: number; pendingMinor: number;
   currency: string | null; refunds: OrderRefund[];
 }
 
@@ -35,11 +35,12 @@ export class OrdersApi {
     return `/api/v1/tenants/${encodeURIComponent(t)}`;
   }
 
-  orders(t: string, q: { q?: string; status?: OrderStatus | null; paymentStatus?: OrderPaymentStatus | null; customerId?: string | null; page: number; size?: number })
+  orders(t: string, q: { q?: string; status?: OrderStatus | null; paymentStatus?: OrderPaymentStatus | null; queue?: string; customerId?: string | null; page: number; size?: number })
     : Observable<Page<OrderRow>> {
     let params = new HttpParams().set('page', q.page).set('size', q.size ?? 25);
     if (q.q?.trim()) params = params.set('q', q.q.trim());
     if (q.status) params = params.set('status', q.status);
+    if (q.queue) params = params.set('queue', q.queue);
     if (q.paymentStatus) params = params.set('paymentStatus', q.paymentStatus);
     if (q.customerId) params = params.set('customerId', q.customerId);
     return this.http.get<Page<OrderRow>>(`${this.base(t)}/orders`, { params });
@@ -94,6 +95,10 @@ export class OrdersApi {
 
   refunds(t: string, id: string): Observable<OrderRefunds> {
     return this.http.get<OrderRefunds>(`${this.base(t)}/orders/${encodeURIComponent(id)}/refunds`);
+  }
+
+  refreshRefund(t: string, id: string, refundId: string): Observable<OrderRefunds> {
+    return this.http.post<OrderRefunds>(`${this.base(t)}/orders/${encodeURIComponent(id)}/refunds/${encodeURIComponent(refundId)}/refresh`, {});
   }
 
   refund(t: string, id: string, amountMinor: number): Observable<OrderRefunds> {
@@ -170,8 +175,8 @@ export class OrdersApi {
   }
 
   /** All customers, or only `ids`. */
-  customersExport(t: string, ids: string[] = []): Observable<Blob> {
-    return this.http.post(`${this.base(t)}/customers/export.csv`, { ids }, { responseType: 'blob' });
+  customersExport(t: string, ids: string[], all = false): Observable<Blob> {
+    return this.http.post(`${this.base(t)}/customers/export.csv`, { ids, all }, { responseType: 'blob' });
   }
 
   importCustomers(t: string, file: File, consentConfirmed: boolean): Observable<CustomerImportResult> {

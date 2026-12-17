@@ -21,7 +21,7 @@ interface Line { variantId: string; name: string; title: string; unitMinor: numb
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form (ngSubmit)="save()" novalidate>
-      <sv-unsaved-bar [dirty]="lines().length > 0" [saving]="saving()" label="Niezapisane zamówienie" saveLabel="Utwórz zamówienie" (save)="save()" (discard)="discard()" />
+      <sv-unsaved-bar [dirty]="hasUnsavedChanges()" [canSave]="lines().length > 0" [saving]="saving()" label="Niezapisane zamówienie" saveLabel="Utwórz zamówienie" (save)="save()" (discard)="discard()" />
       <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'zamowienia']" parent="Zamówienia" icon="orders" title="Nowe zamówienie" />
       @if (error(); as e) {<sv-alert tone="error" class="mt-5">{{ e }}</sv-alert>}
 
@@ -144,6 +144,7 @@ export class OrderNewPage implements HasUnsavedChanges {
   protected c = { firstName: '', lastName: '', email: '', phone: '', line1: '', postalCode: '', city: '', note: '', invoice: false,
     company: '', nip: '', shippingMethodId: '', paymentMethod: 'MANUAL' as OrderPaymentMethod };
 
+  private readonly initialCustomer = JSON.stringify(this.c);
   protected readonly results = rxResource({
     params: () => (this.query().trim().length >= 2 ? { t: this.ctx.tenantId(), q: this.query() } : undefined),
     stream: ({ params }) => this.catalog.products(params.t, { q: params.q, status: 'ACTIVE', page: 0, size: 8 }),
@@ -192,7 +193,7 @@ export class OrderNewPage implements HasUnsavedChanges {
   private leaving = false;
 
   hasUnsavedChanges(): boolean {
-    return !this.leaving && this.lines().length > 0;
+    return !this.leaving && (this.lines().length > 0 || JSON.stringify(this.c) !== this.initialCustomer);
   }
 
   protected discard(): void {

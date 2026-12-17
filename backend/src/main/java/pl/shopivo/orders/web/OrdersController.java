@@ -82,10 +82,11 @@ class OrdersController {
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     PageResponse<OrderRow> list(@PathVariable UUID tenantId, @RequestParam(required = false) String q,
             @RequestParam(required = false) OrderStatus status, @RequestParam(required = false) PaymentStatus paymentStatus,
+            @RequestParam(required = false) String queue,
             @RequestParam(required = false) UUID customerId, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size) {
         return PageResponse.of(orders.search(q, status, paymentStatus, customerId,
-                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100))), r -> r);
+                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100)), queue), r -> r);
     }
 
     @GetMapping("/orders/stats")
@@ -97,7 +98,7 @@ class OrdersController {
     @GetMapping("/orders/daily")
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     List<DailyPoint> daily(@PathVariable UUID tenantId, @RequestParam(defaultValue = "30") int days) {
-        checkHistory(tenantId, LocalDate.now(WARSAW).minusDays(Math.clamp(days, 1, 366) - 1L));
+        checkHistory(tenantId, LocalDate.now(sales.zone()).minusDays(Math.clamp(days, 1, 366) - 1L));
         return orders.daily(Math.clamp(days, 1, 366)).entrySet().stream()
                 .map(e -> new DailyPoint(e.getKey(), e.getValue()[0], e.getValue()[1])).toList();
     }
@@ -224,11 +225,11 @@ class OrdersController {
         return payments.update(input);
     }
 
-    private static final java.time.ZoneId WARSAW = java.time.ZoneId.of("Europe/Warsaw");
+    
 
     /** Older figures (any period, the full history) are part of the plan's advanced analytics. */
     private void checkHistory(UUID tenantId, LocalDate from) {
-        if (from.isBefore(LocalDate.now(WARSAW).minusDays(BASIC_HISTORY_DAYS - 1L))) {
+        if (from.isBefore(LocalDate.now(sales.zone()).minusDays(BASIC_HISTORY_DAYS - 1L))) {
             plan.require(tenantId, PlanFeature.ADVANCED_ANALYTICS);
         }
     }

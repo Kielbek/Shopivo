@@ -18,10 +18,14 @@ const RELATIVE = new Intl.RelativeTimeFormat('pl-PL', { numeric: 'auto' });
 
 @Pipe({ name: 'svDate' })
 export class DatePipe implements PipeTransform {
-  transform(value: string | null | undefined, mode: 'datetime' | 'date' | 'relative' = 'datetime'): string {
+  transform(value: string | null | undefined, mode: 'datetime' | 'date' | 'relative' = 'datetime', timeZone = ZONE): string {
     if (!value) return '—';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '—';
+    if (timeZone !== ZONE && mode !== 'relative') {
+      return new Intl.DateTimeFormat('pl-PL', { timeZone, day: 'numeric', month: 'short', year: 'numeric',
+        ...(mode === 'datetime' ? { hour: '2-digit', minute: '2-digit' } as const : {}) }).format(date);
+    }
     if (mode === 'date') return DATE.format(date);
     if (mode === 'relative') return relative(date);
     return DATE_TIME.format(date);
