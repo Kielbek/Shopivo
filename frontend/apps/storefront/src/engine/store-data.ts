@@ -33,6 +33,8 @@ export class ApiError extends Error {
 export class StoreApi {
   constructor(private readonly origin: string, private readonly req: RequestInfo) {}
 
+  get isDemo(): boolean { return !!this.req.demo; }
+
   async get<T>(path: string, extra: Record<string, string> = {}): Promise<T> {
     if (this.req.demo) {
       if (NOT_IN_DEMO.test(path)) throw new ApiError(404, path);
@@ -62,17 +64,27 @@ export class StoreApi {
     }
   }
 
-  /** The signed-in customer, or null for guests. */
-  account(): Promise<ApiAccount | null> {
-    return this.req.customer && !this.req.demo ? this.optional<ApiAccount | null>('/account/me', null) : Promise.resolve(null);
+  /** Only known absence is a fallback. Critical data must never turn a timeout or server error into an empty view. */
+  async expected<T>(path: string, fallback: T, statuses: readonly number[] = [404], extra: Record<string, string> = {}): Promise<T> {
+    try {
+      return await this.get<T>(path, extra);
+    } catch (e) {
+      if (e instanceof ApiError && statuses.includes(e.status)) return fallback;
+      throw e;
+    }
+  }
+
+  /** The signed-in customer, or null for guests (not for an unavailable account service). */
+  account<T extends ApiAccount = ApiAccount>(): Promise<T | null> {
+    return this.req.customer && !this.req.demo ? this.expected<T | null>('/account/me', null, [401, 404]) : Promise.resolve(null);
   }
 
   order(): Promise<ApiOrder | null> {
-    return this.req.orderToken && !this.req.demo ? this.optional<ApiOrder | null>('/orders/status', null, { 'x-order-token': this.req.orderToken }) : Promise.resolve(null);
+    return this.req.orderToken && !this.req.demo ? this.expected<ApiOrder | null>('/orders/status', null, [404], { 'x-order-token': this.req.orderToken }) : Promise.resolve(null);
   }
 
   cart(): Promise<ApiCart | null> {
-    return this.req.cartToken && !this.req.demo ? this.optional<ApiCart | null>('/cart', null, { 'x-cart-token': this.req.cartToken }) : Promise.resolve(null);
+    return this.req.cartToken && !this.req.demo ? this.expected<ApiCart | null>('/cart', null, [404], { 'x-cart-token': this.req.cartToken }) : Promise.resolve(null);
   }
 }
 
@@ -199,6 +211,8 @@ export interface ApiProduct {
 }
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
+  /** Determined by the same product types as order placement; optional during a rolling backend upgrade. */
+  requiresShipping?: boolean;
   /** The discount code in the cart: what it gives now, or why it does not apply (problem). */
   discount?: { code: string | null; label: string; amountMinor: number; freeShipping: boolean; problem: string | null;
     automatic?: boolean; name?: string; freeShippingMaxMinor?: number | null } | null;
@@ -233,14 +247,15 @@ export function lineImage(url: string | null | undefined, alt: string): TplImage
 
 export function toProduct(c: ApiCard): TplProduct {
   const onSale = !!c.compareAtMinor && c.compareAtMinor > c.priceMinor;
+  const release = toTplRelease(c.releaseAt);
   return {
     id: c.id, slug: c.slug, url: '/produkt/' + encodeURIComponent(c.slug), name: c.name, brand: c.brand,
     price: c.priceMinor, has_range: c.maxPriceMinor > c.priceMinor, compare_at: onSale ? c.compareAtMinor : null, on_sale: onSale,
     discount: onSale ? Math.round((1 - c.priceMinor / c.compareAtMinor!) * 100) : 0, lowest_30d: onSale ? c.lowestPrice30dMinor : null,
     currency: c.currency, available: c.available,
     image: c.imageUrl ? { w400: c.imageUrl, w1200: variantUrl(c.imageUrl, 'w400', 'w1200'), alt: c.imageAlt ?? c.name } : null,
-    color: c.imageColor ?? null, summary: c.summary ?? null, release: toTplRelease(c.releaseAt),
-    sold_out: !c.available && !c.releaseAt,
+    color: c.imageColor ?? null, summary: c.summary ?? null, release,
+    sold_out: !c.available && !release,
     images: [c.imageUrl, c.hoverImageUrl].flatMap((url) => (url ? [{ w400: url, w1200: variantUrl(url, 'w400', 'w1200'), alt: c.imageAlt ?? c.name }] : [])),
   };
 }
@@ -255,7 +270,9 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
   const chosen = selected ? p.variants.find((v) => v.id === selected) ?? null : null;
   // The price shown: the chosen variant's, otherwise the cheapest ("od …" when variants differ)
   const cheapest = chosen ?? [...p.variants].sort((a, b) => a.priceMinor - b.priceMinor)[0];
-  const max = chosen ? chosen.priceMinor : Math.max(...p.variants.map((v) => v.priceMinor));
+  const max = chosen ? chosen.priceMinor : Math.max(0, ...p.variants.map((v) => v.priceMinor));
+  const release = toTplRelease(p.releaseAt);
+  const available = p.variants.some((v) => v.available);
   const onSale = !!cheapest?.compareAtMinor && cheapest.compareAtMinor > cheapest.priceMinor;
   const img = p.images[0];
   const opts = (p.options ?? []).filter((o) => o.name && o.values?.length);
@@ -277,14 +294,14 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
     compare_at: onSale ? cheapest.compareAtMinor : null, on_sale: onSale,
     discount: onSale ? Math.round((1 - cheapest.priceMinor / cheapest.compareAtMinor!) * 100) : 0,
     lowest_30d: onSale ? cheapest.lowestPrice30dMinor : null,
-    available: p.variants.some((v) => v.available),
+    available, sold_out: !available && !release,
     image: img ? { w400: img.urls['w400'], w1200: img.urls['w1200'], alt: img.alt ?? p.name, width: img.width, height: img.height } : null,
     images: p.images.map((i) => ({ w400: i.urls['w400'], w1200: i.urls['w1200'], alt: i.alt ?? p.name, width: i.width, height: i.height })),
     color: img?.color ?? null,
     variants: p.variants.map((v) => {
       const sale = !!v.compareAtMinor && v.compareAtMinor > v.priceMinor;
       return { id: v.id, title: v.title, sku: v.sku, price: v.priceMinor, compare_at: sale ? v.compareAtMinor : null, available: v.available,
-        selected: v.id === chosen?.id,
+        selected: v.id === picked?.id,
         // the price snippets take it like a product
         on_sale: sale, has_range: false, lowest_30d: sale ? v.lowestPrice30dMinor : null, currency: p.currency,
         options_key: JSON.stringify(names.map((n) => v.optionValues?.[n] ?? '')) };
@@ -292,16 +309,16 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
     options,
     /** The variant in the form: the one picked, or the only one; empty until the customer chooses. */
     selected_variant_id: picked?.id ?? '',
-    breadcrumbs: p.breadcrumbs,
+    breadcrumbs: p.breadcrumbs.map((b) => ({ ...b, url: '/kategoria/' + encodeURIComponent(b.slug) })),
     category_name: p.breadcrumbs.at(-1)?.name ?? null,
     seo_title: p.seoTitle, seo_description: p.seoDescription,
-    release: toTplRelease(p.releaseAt),
+    release,
     promotion: toTplPromotion(p.promotion),
   };
 }
 
-export function toCart(c: ApiCart | null) {
-  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency: 'PLN', checkout_ready: false, discount: null, total: 0 };
+export function toCart(c: ApiCart | null, currency = 'PLN') {
+  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency, checkout_ready: false, discount: null, total: 0 };
   return {
     currency: c.currency, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
     discount: c.discount ? { code: c.discount.code, label: c.discount.label, amount: c.discount.amountMinor, free_shipping: c.discount.freeShipping,
@@ -334,14 +351,15 @@ export function toCategory(c: ApiCategory) {
   };
 }
 
-export function toCheckout(o: ApiCheckoutOptions) {
+export function toCheckout(o: ApiCheckoutOptions, requiresShipping = true) {
   return {
-    shipping_methods: o.shippingMethods.map((m) => ({
+    requires_shipping: requiresShipping,
+    shipping_methods: (requiresShipping ? o.shippingMethods.filter((m) => m.type !== 'DIGITAL') : []).map((m) => ({
       id: m.id, name: m.name, description: m.description, price: m.priceMinor, free_from: m.freeFromMinor, pickup_point: m.requiresPickupPoint,
       brand: toBrand(m.brand),
       kind: m.type,
     })),
-    payment_methods: o.paymentMethods.map((p) => {
+    payment_methods: o.paymentMethods.filter((p) => requiresShipping || p.method !== 'COD').map((p) => {
       const brand = toBrand(p.brand);
       return {
         method: p.method, label: p.label, fee: p.feeMinor, brand,

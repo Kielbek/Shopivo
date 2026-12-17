@@ -1,7 +1,7 @@
 {
   "code": "LULLORA",
   "name": "Lullora",
-  "version": "2.0.1",
+  "version": "2.0.3",
   "description": "Jasny sklep dla rodziców i maluszków: zieleń i mięta, zdjęcie z wycięciami, katalog z filtrem kategorii na stronie głównej, osobne widoki sklepu.",
   "industries": [
     "KIDS",
@@ -10,9 +10,7 @@
     "GIFTS"
   ],
   "source": "lullora-sklep-osobne-widoki.html (2026-11-28)",
-  "styles": [
-    "styles.css"
-  ],
+  "styles": ["component-base.css", "styles.css", "components.css"],
   "scripts": [
     "template.js"
   ],

@@ -1,0 +1,102 @@
+{%- comment -%} Shopivo platform: one canonical account view for all themes. Theme palette and typography come from CSS tokens. {%- endcomment -%}
+<div class="shop-platform sp-screen" data-shop-platform-page="account">
+{%- assign field = 'sp-field sp-auth-field' -%}
+{%- assign gold = 'sp-button' -%}
+{%- assign outline = 'sp-button sp-secondary' -%}
+<div class="sp-wide sp-acc">
+<header class="sp-acc-head">
+<div><p class="kicker sp-auth-kicker">Moje konto</p>
+{%- assign hello = 'Cześć, ' | append: account.first_name -%}
+<h1 class="sp-acc-title">{% if account.first_name != blank %}{{ hello }}{% else %}Twoje konto{% endif %}</h1>
+<p class="sp-acc-email">{{ account.email }}</p></div>
+<form data-shop-form="logout"><button type="submit" class="{{ outline }}">Wyloguj się</button></form>
+</header>
+<nav class="account-tabs sp-acc-tabs" aria-label="Konto">{% for t in account.tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
+{%- case account.tab %}
+{%- when 'zamowienia' %}
+{%- if account.orders.size > 0 %}
+<ul class="sp-acc-orders">{% for o in account.orders %}<li class="sp-ord">
+<div class="sp-ord-head">
+<div class="sp-ord-meta"><span>Zamówienie</span><strong>nr {{ o.number }}</strong></div>
+<div class="sp-ord-meta"><span>Data</span><strong>{{ o.date }}</strong></div>
+<div class="sp-ord-meta"><span>Razem</span><strong>{{ o.total | money: o.currency }}</strong></div>
+<div class="sp-ord-tags"><span class="account-badge">{{ o.status }}</span><span class="account-badge sp-pay-{{ o.payment_code | downcase }}">{{ o.payment }}</span></div>
+</div>
+<div class="sp-ord-body">
+<ul class="sp-ord-thumbs" aria-label="Produkty w zamówieniu">{% for i in o.items %}<li class="sp-ord-thumb" title="{{ i.quantity }} × {{ i.name }}">{% if i.image %}<img src="{{ i.image | image_url: 'w400' }}" alt="{{ i.name }}" loading="lazy" decoding="async">{% else %}<span class="sp-ord-noimg" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg></span><span class="sr-only">{{ i.name }}</span>{% endif %}{% if i.quantity > 1 %}<span class="sp-ord-qty">{{ i.quantity }}</span>{% endif %}</li>{% endfor %}{% if o.more > 0 %}<li class="sp-ord-thumb sp-ord-more">+{{ o.more }}</li>{% endif %}</ul>
+<div class="sp-ord-desc">{% assign first = o.items.first %}<strong>{{ first.name }}</strong><span>{% if o.items.size > 1 or o.more > 0 %}{% assign others = o.items.size | minus: 1 | plus: o.more %}i {{ others }} {% if others == 1 %}inny produkt{% elsif others < 5 %}inne produkty{% else %}innych produktów{% endif %} · {% endif %}{{ o.item_count }} szt.</span></div>
+<a class="sp-button sp-secondary sp-ord-link" href="{{ o.url }}">Szczegóły<span class="sr-only"> zamówienia nr {{ o.number }}</span></a>
+</div>
+</li>{% endfor %}</ul>
+<p class="sp-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>
+{%- else %}{% render 'platform-empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.', icon: 'box' %}{% endif %}
+{%- when 'zwroty' %}
+<p class="sp-acc-note sp-acc-note--top">Zwrot (14 dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a href="/konto">Zamówienia</a>.</p>
+{%- if account.returns.size > 0 %}
+<ul class="sp-acc-list">{% for r in account.returns %}<li class="sp-acc-box"><div class="sp-acc-boxhead"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}">zamówienie nr {{ r.order_number }}</a><span class="sp-acc-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p>{{ r.items }}</p>{% if r.merchant_note != blank %}<p><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
+{%- else %}{% render 'platform-empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: '', icon: 'return' %}{% endif %}
+{%- when 'opinie' %}
+<p class="sp-acc-note sp-acc-note--top">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
+{%- if account.reviews.size > 0 %}
+<ul class="sp-acc-list">{% for r in account.reviews %}<li class="sp-acc-box"><p class="sp-acc-boxtitle">{{ r.name }}</p><p class="sp-acc-muted">Zamówienie nr {{ r.order_number }}</p>
+<form class="sp-auth-form" data-shop-form="review"><input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
+<fieldset><legend class="sp-auth-label">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
+<label class="sp-auth-label">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="sp-field sp-acc-textarea"></textarea></label>
+<p class="checkout-error sp-auth-error" role="alert" data-shop-error></p>
+<button type="submit" class="{{ gold }} sp-acc-btn">Wyślij opinię</button></form>
+<p class="sp-acc-ok" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
+{%- else %}{% render 'platform-empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'star' %}{% endif %}
+{%- when 'adresy' %}
+<div class="sp-acc-sectionhead"><div><h2 class="sp-acc-h2">Adresy dostawy</h2><p class="sp-acc-muted">Zapisany adres podstawimy w zamówieniu jednym kliknięciem.</p></div></div>
+<div class="sp-acc-addresses">
+{%- for a in account.addresses %}
+<article class="sp-acc-address{% if a.is_default %} is-default{% endif %}">
+{% if a.is_default %}<span class="sp-acc-default">Domyślny</span>{% endif %}
+<address><strong>{{ a.name }}</strong>{% if a.company %}<br>{{ a.company }}{% endif %}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.postal_code }} {{ a.city }}{% if a.phone %}<br><span class="sp-acc-muted">tel. {{ a.phone }}</span>{% endif %}</address>
+<div class="sp-acc-actions"><button type="button" class="sp-acc-link" data-shop-address-edit='{"id":{{ a.id | json }},"name":{{ a.name | json }},"company":{{ a.company | json }},"line1":{{ a.line1 | json }},"line2":{{ a.line2 | json }},"postalCode":{{ a.postal_code | json }},"city":{{ a.city | json }},"phone":{{ a.phone | json }},"isDefault":{{ a.is_default | json }}}'>Edytuj</button><form data-shop-form="address-delete"><input type="hidden" name="id" value="{{ a.id }}"><button type="submit" class="sp-acc-link sp-acc-link--danger">Usuń</button></form></div>
+</article>
+{%- endfor %}
+<button type="button" class="sp-acc-add" data-shop-address-edit=""><span aria-hidden="true">+</span>Dodaj adres</button>
+</div>
+<form class="sp-acc-box sp-acc-form" data-shop-form="address" hidden>
+<h2 class="sp-acc-h2" data-shop-address-title>Nowy adres</h2><input type="hidden" name="id"><input type="hidden" name="line2">
+<div class="sp-acc-grid">
+<label class="sp-auth-label sp-span-2">Imię i nazwisko<input name="name" required autocomplete="name" class="{{ field }}"></label>
+<label class="sp-auth-label sp-span-2">Firma <span class="sp-opt">(opcjonalnie)</span><input name="company" autocomplete="organization" class="{{ field }}"></label>
+<label class="sp-auth-label sp-span-2">Ulica i numer<input name="line1" required autocomplete="address-line1" class="{{ field }}"></label>
+<label class="sp-auth-label">Kod pocztowy<input name="postalCode" required placeholder="00-000" autocomplete="postal-code" inputmode="numeric" class="{{ field }}"></label>
+<label class="sp-auth-label">Miejscowość<input name="city" required autocomplete="address-level2" class="{{ field }}"></label>
+<div class="sp-auth-label sp-span-2"><label for="account-address-phone">Telefon <span class="sp-opt">(opcjonalnie)</span></label><input id="account-address-phone" name="phone" type="tel" autocomplete="tel" class="{{ field }}"></div>
+</div>
+<label class="sp-auth-check"><input type="checkbox" name="isDefault" class="sp-check"><span>Ustaw jako adres domyślny</span></label>
+<p class="checkout-error sp-auth-error" role="alert" data-shop-error></p>
+<div class="sp-acc-buttons"><button type="submit" class="{{ gold }}">Zapisz adres</button><button type="button" class="{{ outline }}" data-shop-hide-form>Anuluj</button></div>
+</form>
+{%- when 'ustawienia' %}
+<div class="sp-acc-settings">
+<form class="sp-acc-box sp-acc-form" data-shop-form="profile">
+<div><h2 class="sp-acc-h2">Dane osobowe</h2><p class="sp-acc-muted">Podstawimy je przy kolejnych zamówieniach.</p></div>
+<div class="sp-acc-grid">
+<label class="sp-auth-label">Imię<input name="firstName" value="{{ account.first_name }}" autocomplete="given-name" class="{{ field }}"></label>
+<label class="sp-auth-label">Nazwisko<input name="lastName" value="{{ account.last_name }}" autocomplete="family-name" class="{{ field }}"></label>
+<div class="sp-auth-label sp-span-2"><label for="account-profile-phone">Telefon <span class="sp-opt">(opcjonalnie)</span></label><input id="account-profile-phone" name="phone" type="tel" value="{{ account.phone }}" autocomplete="tel" class="{{ field }}"></div>
+<div class="sp-auth-label sp-span-2">E-mail<p class="sp-acc-readonly">{{ account.email }}</p></div>
+</div>
+<p class="checkout-error sp-auth-error" role="alert" data-shop-error></p><p class="sp-acc-ok" role="status" data-shop-status></p>
+<button type="submit" class="{{ gold }} sp-acc-btn">Zapisz zmiany</button></form>
+<form class="sp-acc-box sp-acc-form" data-shop-form="password">
+<div><h2 class="sp-acc-h2">Hasło</h2><p class="sp-acc-muted">Po zmianie wylogujemy Cię z innych urządzeń.</p></div>
+<div class="sp-auth-label"><label for="sp-cur-pass">Obecne hasło</label><span class="sp-auth-pass"><input id="sp-cur-pass" name="currentPassword" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
+<div class="sp-auth-label"><label for="sp-new-pass">Nowe hasło</label><span class="sp-auth-pass"><input id="sp-new-pass" name="newPassword" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span><span class="sp-auth-hint">Co najmniej 10 znaków.</span></div>
+<p class="checkout-error sp-auth-error" role="alert" data-shop-error></p><p class="sp-acc-ok" role="status" data-shop-status></p>
+<button type="submit" class="{{ gold }} sp-acc-btn">Zmień hasło</button></form>
+</div>
+<details class="sp-acc-danger"><summary>Usuń konto</summary><p class="sp-acc-muted">Usuniemy konto, zapisane adresy i sesje. Złożone zamówienia sklep przechowuje nadal — wymagają tego przepisy podatkowe.</p>
+<form class="sp-acc-dangerform" data-shop-form="delete-account"><div class="sp-auth-label"><label for="sp-del-pass">Hasło</label><span class="sp-auth-pass"><input id="sp-del-pass" name="password" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div><button type="submit" class="account-danger">Usuń konto na stałe</button><p class="checkout-error sp-auth-error" role="alert" data-shop-error></p></form></details>
+{%- endcase %}
+</div>
+</div>
+
+{% schema %}
+{ "name": "Moje konto", "settings": [] }
+{% endschema %}

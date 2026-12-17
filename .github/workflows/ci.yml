@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/confident-hypatia-6vbln0', 'codex/shopivo-engine-stability']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,7 +27,19 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Verify (Testcontainers: PostgreSQL + Redis)
+      - name: Cache Maven wrapper distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Bootstrap Maven wrapper (retry download only)
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B --version; then exit 0; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 5))"
+          done
+      - name: 'Verify (Testcontainers: PostgreSQL + Redis)'
         run: ./mvnw -B verify
       - name: Upload test reports
         if: failure()
@@ -51,10 +64,50 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run test:runtime
       - run: npm test
+      - run: npm run template:check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- storefront-runtime.spec.ts
       - run: npm run build
-      - name: Dependency audit (high and above)
-        run: npm audit --omit=dev --audit-level=high
+      - run: npm run e2e -- panel-ux.spec.ts
+      - name: Upload panel UX screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-ux-screenshots
+          path: frontend/test-results/**/panel-*.png
+          if-no-files-found: warn
+      - name: Dependency audit (moderate and above)
+        run: npm audit --omit=dev --audit-level=moderate
+
+  storefront-quality:
+    name: Storefront Lighthouse (six themes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Lighthouse mobile audits (isolated API)
+        run: |
+          export CHROME_PATH="$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")"
+          npm run audit:storefront
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storefront-lighthouse
+          path: frontend/lighthouse-reports/
+          if-no-files-found: warn
 
   secrets:
     name: Secret scan

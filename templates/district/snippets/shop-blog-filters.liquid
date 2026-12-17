@@ -1,0 +1,11 @@
+{%- comment -%} DISTRICT — własny komponent warstwy A; styl w components.css / styles.css. {%- endcomment -%}
+{%- comment -%} Category chips of the blog and the active tag. Param: blog {%- endcomment -%}
+{%- if blog.categories.size > 0 or blog.tag %}
+<nav class="shop-blog-filters" aria-label="Kategorie bloga">
+<ul>
+<li><a href="{{ blog.all_url }}"{% unless blog.filtered %} aria-current="page"{% endunless %}>Wszystkie</a></li>
+{%- for c in blog.categories %}<li><a href="{{ c.url }}"{% if c.active %} aria-current="page"{% endif %}>{{ c.name }}<span class="shop-blog-filters__count">{{ c.posts }}</span></a></li>{% endfor %}
+</ul>
+{%- if blog.tag %}<p class="shop-blog-filters__tag">Wpisy z tagiem <b>#{{ blog.tag }}</b> <a href="{{ blog.all_url }}" aria-label="Pokaż wszystkie wpisy">✕</a></p>{% endif %}
+</nav>
+{%- endif %}

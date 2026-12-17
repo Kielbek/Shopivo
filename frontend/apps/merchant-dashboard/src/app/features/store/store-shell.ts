@@ -111,29 +111,19 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
         </div>
       </div>
     } @else if (ctx.store(); as store) {
-      <sv-app-shell [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords"
+      <sv-app-shell [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords" [searchSections]="[{ title: 'Ustawienia', items: settingsNav() }]"
         [rail]="inSettings()" [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
-        <sv-notifications-bell shell-brand-end tone="light" />
-        <sv-notifications-bell shell-header-end tone="dark" />
-        @if (inSettings()) {
-          <div shell-subnav>
-            <div class="flex h-16 items-center gap-2 px-3">
-              <a [routerLink]="base()" class="group flex items-center rounded-[8px] px-2 py-1.5 text-[14px] font-semibold text-nav-strong hover:bg-nav-hover" aria-label="Wróć do panelu sklepu">
-                <sv-back-icon icon="settings" label="Ustawienia" hoverLabel="Wróć" /></a>
-            </div>
-            <!-- Store switcher (with the store's status). -->
-            <div class="mx-3 mb-4">
-          <sv-menu class="block w-full" align="start" label="Wybierz sklep"
-            triggerClass="w-full gap-2.5 rounded-[12px] border border-nav-line bg-nav-field px-2.5 py-2 text-left hover:bg-nav-hover">
+        <div shell-header-start class="min-w-0"><sv-menu class="block min-w-0 max-w-full" align="start" label="Wybierz sklep"
+            triggerClass="max-w-full gap-2 rounded-[8px] border border-line bg-card px-2 py-1.5 text-left hover:bg-hover">
             <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-neon text-[12px] font-bold text-on-neon">{{ initials() }}</span>
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-[12px] font-bold text-primary-strong">{{ initials() }}</span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-[13px] font-medium text-nav-strong">{{ store.name }}</span>
-                <span class="flex items-center gap-1.5 truncate text-[11.5px] text-nav-muted" [attr.title]="store.status === 'PUBLISHED' ? null : 'Sklep jest niewidoczny dla klientów do czasu publikacji'">
+                <span class="block max-w-[108px] truncate text-[13px] sm:max-w-[180px] font-medium text-ink">{{ store.name }}</span>
+                <span class="hidden items-center gap-1.5 truncate text-[11.5px] sm:flex text-ink-muted" [attr.title]="store.status === 'PUBLISHED' ? null : 'Sklep jest niewidoczny dla klientów do czasu publikacji'">
                   <span class="size-1.5 rounded-full" [class]="store.status === 'PUBLISHED' ? 'bg-success' : 'bg-warning'"></span>
                   {{ store.status === 'PUBLISHED' ? 'Sklep otwarty' : 'Szkic' }}</span>
               </span>
-              <svg [lucideIcon]="icons.chevronsUpDown" [size]="15" class="shrink-0 text-nav-muted" />
+              <svg [lucideIcon]="icons.chevronsUpDown" [size]="15" class="shrink-0 text-ink-muted" />
             </span>
             @if (store.status === 'PUBLISHED' && storeUrl()) {
               <a sv-menu-item [href]="storeUrl()" target="_blank" rel="noopener"><svg [lucideIcon]="icons.external" />Otwórz sklep
@@ -153,8 +143,34 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             <div class="my-1 h-px bg-line"></div>
             <a sv-menu-item routerLink="/nowy-sklep"><svg [lucideIcon]="icons.plus" />Nowy sklep</a>
             <a sv-menu-item routerLink="/sklepy"><svg [lucideIcon]="icons.bag" />Wszystkie sklepy</a>
+          </sv-menu></div>
+        <div shell-header-end class="flex shrink-0 items-center gap-1 sm:gap-2">
+          <sv-notifications-bell tone="dark" />
+          <sv-menu class="block shrink-0" label="Menu użytkownika"
+            triggerClass="gap-2 rounded-[8px] px-1.5 py-1.5 text-left hover:bg-hover">
+            <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
+              <sv-avatar [name]="fullName()" size="sm" />
+              <span class="hidden min-w-0 flex-1 xl:block">
+                <span class="block max-w-32 truncate text-[13px] font-medium text-ink">{{ fullName() }}</span>
+                <span class="block truncate text-[11.5px] text-ink-muted">{{ roleLabel() }}</span>
+              </span>
+              <span class="hidden shrink-0 text-ink-muted sm:block"><svg [lucideIcon]="icons.chevronsUpDown" [size]="15" /></span>
+            </span>
+            <div class="px-2.5 pb-2 pt-1.5">
+              <p class="truncate text-[13px] font-medium text-ink">{{ fullName() }}</p>
+              <p class="truncate text-[12px] text-ink-muted">{{ session.user()?.email }}</p>
+            </div>
+            <div class="my-1 h-px bg-line"></div>
+            <a sv-menu-item routerLink="/konto"><svg [lucideIcon]="icons.user" />Ustawienia konta</a>
+            <button sv-menu-item type="button" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
           </sv-menu>
         </div>
+        @if (inSettings()) {
+          <div shell-subnav>
+            <div class="flex h-16 items-center gap-2 px-3">
+              <a [routerLink]="base()" class="group flex items-center rounded-[8px] px-2 py-1.5 text-[14px] font-semibold text-nav-strong hover:bg-nav-hover" aria-label="Wróć do panelu sklepu">
+                <sv-back-icon icon="settings" label="Ustawienia" hoverLabel="Wróć" /></a>
+            </div>
             <ul class="space-y-0.5 px-3">
               @for (it of settingsNav(); track it.label) {
                 <li>
@@ -176,31 +192,6 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
           </div>
         }
         @if (inSettings()) {
-          <!-- Account (opens upwards). -->
-          <div shell-subnav-bottom class="border-t border-nav-line px-3 py-3">
-          <sv-menu class="block w-full" align="start" side="top" label="Menu użytkownika"
-            triggerClass="w-full gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left hover:bg-nav-hover">
-            <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
-              <sv-avatar [name]="fullName()" size="sm" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-[13px] font-medium text-nav-strong">{{ fullName() }}</span>
-                <span class="block truncate text-[11.5px] text-nav-muted">{{ roleLabel() }}</span>
-              </span>
-              <span class="shrink-0 text-nav-muted"><svg [lucideIcon]="icons.chevronsUpDown" [size]="15" /></span>
-            </span>
-            <div class="px-2.5 pb-2 pt-1.5">
-              <p class="truncate text-[13px] font-medium text-ink">{{ fullName() }}</p>
-              <p class="truncate text-[12px] text-ink-muted">{{ session.user()?.email }}</p>
-            </div>
-            <div class="my-1 h-px bg-line"></div>
-            <a sv-menu-item routerLink="/konto"><svg [lucideIcon]="icons.user" />Ustawienia konta</a>
-            <button sv-menu-item type="button" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
-          </sv-menu>
-        </div>
-        }
-
-
-        @if (inSettings()) {
           <!-- Phones: the settings sections as a scrollable strip. -->
           <nav class="-mx-4 mb-5 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden" aria-label="Ustawienia">
             <ul class="flex gap-2">
@@ -212,9 +203,6 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
                     [class]="rlm.isActive ? 'border-night bg-night text-white' : 'border-line-strong bg-card text-ink-soft'">{{ it.label }}</a></li>
                 }
               }
-              <li><a routerLink="/sklepy" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft">Moje sklepy</a></li>
-              <li><a routerLink="/konto" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft">Konto</a></li>
-              <li><button type="button" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft" (click)="logout()">Wyloguj</button></li>
             </ul>
           </nav>
         }

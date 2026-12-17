@@ -1,7 +1,7 @@
 {
   "code": "VELMIRA",
   "name": "Velmira",
-  "version": "3.7.0",
+  "version": "3.7.2",
   "description": "Spokojny, premium sklep z kosmetykami: szałwiowa zieleń, duży slider, karuzela produktów z zakładkami, rytuały krok po kroku i FAQ.",
   "industries": [
     "COSMETICS",
@@ -10,9 +10,7 @@
     "ECO"
   ],
   "source": "velmira-sklep-premium.html (2026-11-28)",
-  "styles": [
-    "styles.css"
-  ],
+  "styles": ["component-base.css", "styles.css", "components.css"],
   "scripts": [
     "template.js"
   ],

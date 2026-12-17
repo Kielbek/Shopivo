@@ -6,7 +6,7 @@ Szablon rysuje całą witrynę (warstwa A). Silnik nie tworzy HTML-a: daje dane 
 `window.Shop` i zdarzenia `shop:*`. Checkout, zamówienie i konto klienta (warstwa B) oraz baner cookies (warstwa C) są
 ekranami platformy w barwach szablonu. Plan: `docs/TEMPLATE_ARCHITECTURE.md`. Stan szablonów: `docs/TEMPLATE_REPORT.md`.
 
-Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, inaczej test kontraktu nie przejdzie.
+Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej warstwie (A: motyw, B: platforma), inaczej test kontraktu nie przejdzie.
 
 ## API `window.Shop` (wersja 1)
 
@@ -30,6 +30,7 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 | `shop:favorites:updated` | `{ ids, id, added }` | po dodaniu / usunięciu z ulubionych |
 | `shop:drawer:open` / `shop:drawer:close` | `{ kind }` | panel koszyka lub ulubionych |
 | `shop:toast` | `{ message }` | można anulować (`preventDefault()`) i pokazać własny komunikat |
+| `shop:section-load` | `{ id, partial }` (witryna), opcjonalnie bez danych (edytor) | po wymianie HTML; `event.target` to nowy element |
 
 ## Elementy
 
@@ -39,8 +40,8 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 
 - Plik: `snippets/product-card.liquid`
 - Bez pliku w szablonie: błąd — element jest obowiązkowy
-- Dane: `product (name, url, price, compare_at_price, images, sold_out, release, promotion)`
-- Akcje: `data-shop-add`, `data-shop-fav`
+- Dane: `product (name, url, price, compare_at, images, sold_out, release)`
+- Akcje: `data-shop-add (szybkie dodanie) lub link do produktu`, `data-shop-fav`
 - Stany do zaprojektowania: zwykła, promocja, wyprzedane, premiera
 
 #### Siatka produktów (`product-grid`) — wymagany od etapu 1
@@ -54,7 +55,7 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 
 - Plik: `snippets/omnibus.liquid`
 - Bez pliku w szablonie: błąd — element jest obowiązkowy
-- Dane: `product.lowest_price_30d`
+- Dane: `product.lowest_30d`
 - Akcje: `data-shop-omnibus`
 - Stany do zaprojektowania: przy promocji
 
@@ -121,7 +122,7 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 
 - Plik: `sections/main-faq.liquid`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
-- Dane: `faq (title, intro, groups[topic, items])`
+- Dane: `faq (title, intro, count, topics[title, questions])`
 - Akcje: `data-shop-faq-search`, `data-shop-faq-topic`, `data-shop-faq-expand`, `data-shop-faq-reset`
 - Stany do zaprojektowania: lista, wyszukiwanie, brak wyników, telefon
 
@@ -142,7 +143,7 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 
 #### Kod rabatowy w koszyku (`discount-code`) — wymagany od etapu 3
 
-- Plik: `snippets/shop-discount-code.liquid` albo `snippets/shop-discount-row.liquid`
+- Plik: `snippets/shop-discount-code.liquid` oraz `snippets/shop-discount-row.liquid`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
 - Dane: `cart.discount`
 - Akcje: `data-shop-discount-input`, `data-shop-discount-apply`, `data-shop-discount-remove`
@@ -153,18 +154,19 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Plik: `snippets/shop-sold-out.liquid` albo `snippets/product-card.liquid#product.sold_out`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
 - Dane: `product.sold_out`
+- Akcje: `data-shop-sold-out`
 
 #### Wybór wariantu (`variant-picker`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-variant-picker.liquid`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
-- Dane: `product.options`, `product.variants`
-- Akcje: `data-shop-variants`, `data-shop-option`, `data-shop-variant`
+- Dane: `product.options`, `product.variants`, `product.selected_variant_id`
+- Akcje: `data-shop-variants`, `data-shop-option`, `data-shop-variant`, `select[name="variant"]`, `data-shop-variant-price`, `data-shop-variant-omnibus`
 - Stany do zaprojektowania: nic nie wybrano, wybrano, brak kombinacji, niedostępny
 
 #### Premiera (odliczanie i zamknięta sprzedaż) (`release`) — wymagany od etapu 3
 
-- Plik: `snippets/shop-release-badge.liquid` albo `snippets/shop-release-open.liquid` albo `snippets/shop-release-close.liquid`
+- Plik: `snippets/shop-release-badge.liquid` oraz `snippets/shop-release-open.liquid` oraz `snippets/shop-release-close.liquid`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
 - Dane: `product.release`
 - Akcje: `data-shop-countdown`
@@ -172,29 +174,33 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 
 #### Blog: lista, karta wpisu, artykuł (`blog`) — wymagany od etapu 3
 
-- Plik: `snippets/shop-blog-list.liquid` albo `snippets/shop-post-card.liquid` albo `snippets/shop-article.liquid` albo `snippets/shop-blog-filters.liquid`
+- Plik: `snippets/shop-blog-list.liquid` oraz `snippets/shop-post-card.liquid` oraz `snippets/shop-article.liquid` oraz `snippets/shop-blog-filters.liquid`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
-- Dane: `posts`, `post`, `blog_categories`
+- Dane: `blog.posts`, `blog.categories`, `entry (artykuł)`, `post (argument karty)`
 - Stany do zaprojektowania: lista, kategoria, pusty, artykuł
 
 #### Przycisk „Zaloguj przez Google” (`google-button`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-google-button.liquid`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
-- Dane: `shop.google_login`
+- Dane: `auth.google`
 
 ### Warstwa B
 
-#### Checkout, potwierdzenie zamówienia, konto klienta (`checkout`) — przechodzi do platformy
+#### Checkout, potwierdzenie zamówienia, konto klienta (`checkout`) — platforma — wymagany od etapu 4
 
-- Plik: `sections/main-checkout.liquid` albo `sections/main-order.liquid` albo `sections/main-account.liquid`
-- Bez pliku w szablonie: błąd — element jest obowiązkowy (dziś osobno w każdym szablonie; w etapie 4 jeden ekran platformy)
-- Dane: `template.json → brand (logo, kolory, fonty, zaokrąglenia)`
+- Plik: `sections/main-checkout.liquid` oraz `sections/main-order.liquid` oraz `sections/main-account.liquid` oraz `sections/main-account-order.liquid`
+- Źródło: wspólne pliki platformy w `templates/_shared`; motyw nie zastępuje ich drugim widokiem. własność platformy; cztery wspólne sekcje używają tokenów sklepu i tego samego runtime
+- Dane: `template.json → brand (logo, kolory, fonty, zaokrąglenia)`, `checkout.requires_shipping`, `checkout.shipping_methods`, `checkout.payment_methods`, `cart.checkout_ready`
+- Akcje: `data-shop-checkout`
+- Stany do zaprojektowania: koszyk fizyczny/mieszany, koszyk cyfrowy, brak dostępnej metody, niedostępny produkt
 
-#### Telefon z krajem, punkty odbioru (`phone-pickup`) — przechodzi do platformy
+#### Telefon z krajem, punkty odbioru (`phone-pickup`) — platforma — wymagany od etapu 4
 
-- Bez pliku w szablonie: rysuje silnik (rysuje silnik; trafi do checkoutu platformy)
+- Plik: `sections/main-checkout.liquid#type="tel"` oraz `snippets/shop-checkout-shipping-options.liquid#data-shop-pickup`
+- Źródło: wspólne pliki platformy w `templates/_shared`; motyw nie zastępuje ich drugim widokiem. wspólny checkout; interakcje obsługuje runtime
 - Akcje: `data-shop-pickup`, `type="tel"`
+- Stany do zaprojektowania: adres, telefon, punkt odbioru
 
 ### Warstwa C
 

@@ -1,5 +1,5 @@
 /*
- * Sklepo design system — administration interfaces (merchant dashboard, platform admin).
+ * Shopivo design system — administration interfaces (merchant dashboard, platform admin).
  * Public storefront themes are intentionally NOT based on these tokens.
  *
  * Night frame, white page: a black navigation column, a white work surface with thin flat borders and lighter type,
@@ -7,7 +7,7 @@
  * Contrast rules (WCAG AA):
  *  - the accent fill (neon, #2E59AE) always carries white text (6.9:1);
  *  - accent text/links use primary-strong (#24478C, 9:1 on white); primary (#2E59AE) is for icons, borders and focus;
- *  - ink-muted (#696E67, 5.2:1 on white, 4.5:1 on #F0F0ED) is for meta labels and icons; body text uses ink-soft (#575D58, 6.6:1).
+ *  - ink-muted (#626F82, 5.2:1 on white, 4.5:1 on #F0F0ED) is for meta labels and icons; body text uses ink-soft (#46546B, 6.6:1).
  */
 @import "@fontsource-variable/inter";
 
@@ -20,25 +20,25 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Frame */
-  --color-night: #0F1210;
-  --color-night-2: #1A1E1B;
-  --color-night-3: #262B27;
-  --color-night-line: #2A2F2B;
-  --color-night-text: #E7EAE5;
-  --color-night-muted: #8E958D;
+  --color-night: #18263D;
+  --color-night-2: #22334D;
+  --color-night-3: #2C4060;
+  --color-night-line: #3A4B64;
+  --color-night-text: #E3EAF5;
+  --color-night-muted: #A8B9D2;
 
   /* Navigation column — ONE place for its palette (background in --nav-bg below). */
   --color-forest: #14492C;
   --color-forest-text: #EAF3EC;
   --color-forest-muted: #9DBFA7;
   --color-nav-strong: #FFFFFF;
-  --color-nav-text: #E7EAE5;
-  --color-nav-muted: #8E958D;
+  --color-nav-text: #E3EAF5;
+  --color-nav-muted: #A8B9D2;
   --color-nav-hover: rgba(255, 255, 255, 0.08);
   --color-nav-line: rgba(255, 255, 255, 0.09);
   --color-nav-field: rgba(255, 255, 255, 0.08);
-  /* Active item: shading, not colour (like the reference admin). */
-  --color-nav-active: #2B2F2C;
+  /* Active item: high-contrast blue selection. */
+  --color-nav-active: #324E7A;
   --color-nav-active-text: #FFFFFF;
 
   /* Accent */
@@ -50,16 +50,16 @@
 
   /* Work surface */
   --color-page: #FFFFFF;
-  --color-canvas: #F4F4F2;
+  --color-canvas: #F3F5F9;
   --color-card: #FFFFFF;
-  --color-hover: #F4F5F2;
+  --color-hover: #F1F4F9;
 
-  --color-ink: #161916;
-  --color-ink-soft: #575D58;
-  --color-ink-muted: #696E67;
+  --color-ink: #18243A;
+  --color-ink-soft: #46546B;
+  --color-ink-muted: #626F82;
 
-  --color-line: #E8EAE5;
-  --color-line-strong: #D8DBD4;
+  --color-line: #E1E6EE;
+  --color-line-strong: #CBD3DF;
 
   --color-primary: #2E59AE;
   --color-primary-strong: #24478C;
@@ -92,13 +92,13 @@
   --radius-control: 10px;
 
     /* Cards: a thin flat outline, no bevel. */
-  --shadow-card: 0 0 0 1px rgba(17, 20, 18, 0.09);
+  --shadow-card: 0 0 0 1px rgba(31, 48, 74, 0.09), 0 2px 6px rgba(31, 48, 74, 0.045);
   --shadow-pop: 0 16px 40px -12px rgba(15, 18, 16, 0.22), 0 2px 6px rgba(15, 18, 16, 0.06);
 }
 
 /* Background of the navigation column (and the frame around the work surface). */
 :root {
-  --nav-bg: #0F1210;
+  --nav-bg: #18263D;
 }
 
 @layer base {
@@ -125,15 +125,15 @@
 @layer components {
   /* Filled controls (reference language): grey fill, no visible border until hover/focus. */
   .sv-input {
-    @apply block h-9 w-full rounded-[10px] border border-[#D9DCD5] bg-card px-3 text-[13.5px] text-ink
-      placeholder:text-[#A2A79F] transition-[background-color,border-color,box-shadow] duration-150
-      hover:border-[#BFC3BB] focus:border-ink focus:outline-none focus:ring-[3px] focus:ring-ink/[0.07]
-      disabled:cursor-not-allowed disabled:bg-[#F7F7F5] disabled:text-ink-muted;
+    @apply block h-10 w-full rounded-[8px] border border-[#CBD3DF] bg-card px-3 text-[13.5px] text-ink
+      placeholder:text-[#69788D] transition-[background-color,border-color,box-shadow] duration-150
+      hover:border-[#A1AEC1] focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-ring
+      disabled:cursor-not-allowed disabled:bg-[#F3F5F8] disabled:text-ink-muted;
   }
 
   /* Skeleton shimmer: a soft light band sweeping across grey placeholders (no spinners in the product). */
   .sv-shimmer {
-    background: linear-gradient(90deg, #ECEDE9 0%, #ECEDE9 35%, #F7F8F5 50%, #ECEDE9 65%, #ECEDE9 100%);
+    background: linear-gradient(90deg, #E8EDF4 0%, #E8EDF4 35%, #F7F8F5 50%, #E8EDF4 65%, #E8EDF4 100%);
     background-size: 300% 100%;
     animation: sv-shimmer 1.5s ease-in-out infinite;
   }
@@ -185,13 +185,13 @@
   }
 
   .sv-checkbox {
-    @apply size-4 rounded-[4px] border-line-strong accent-night;
+    @apply size-4 rounded-[4px] border-line-strong accent-primary;
   }
 
   /* Toggle switch on a native checkbox (keeps forms and accessibility semantics). */
   .sv-switch {
-    @apply relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-[#D9DCD5] transition-colors
-      checked:bg-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
+    @apply relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-[#CBD3DF] transition-colors
+      checked:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
       disabled:cursor-not-allowed disabled:opacity-60;
   }
 
@@ -228,10 +228,10 @@
   }
   /* Tag chip (customers, filters). */
   .sv-chip {
-    @apply inline-flex items-center gap-1 rounded-full bg-[#ECEDE9] px-2 py-0.5 text-[11.5px] font-medium leading-[1.35] text-ink-soft;
+    @apply inline-flex items-center gap-1 rounded-full bg-[#E8EDF4] px-2 py-0.5 text-[11.5px] font-medium leading-[1.35] text-ink-soft;
   }
   .sv-radio {
-    @apply mt-0.5 size-4 shrink-0 accent-night;
+    @apply mt-0.5 size-4 shrink-0 accent-primary;
   }
   /* A radio/checkbox option as a full-width row. */
   .sv-choice {
@@ -239,7 +239,7 @@
   }
 
   .settings-pill {
-    @apply rounded-full bg-[#ECEDE9] px-2.5 py-0.5 text-[12px] font-medium text-ink-soft;
+    @apply rounded-full bg-[#E8EDF4] px-2.5 py-0.5 text-[12px] font-medium text-ink-soft;
   }
   /* Empty section: dashed box with one small grey pill action. */
   .sv-empty-box {
@@ -271,20 +271,22 @@
   }
 
   .sv-table th {
-    @apply bg-[#F6F6F4] px-5 py-2.5 text-[12px] font-medium text-ink-muted first:rounded-l-[var(--radius-control)]
+    @apply bg-[#F1F4F8] px-4 py-3 text-[12px] font-semibold text-ink-muted first:rounded-l-[var(--radius-control)]
       last:rounded-r-[var(--radius-control)];
   }
 
   .sv-table td {
-    @apply border-b border-line px-5 py-2.5 align-middle text-ink;
+    @apply border-b border-line px-4 py-3 align-middle text-ink;
   }
+
+  .sv-table tbody tr:has(input.sv-checkbox:checked) { background: var(--color-primary-soft); }
 
   .sv-table tbody tr:last-child td {
     @apply border-b-0;
   }
 
   .sv-table tbody tr {
-    @apply transition-colors hover:bg-[#FAFAF8];
+    @apply transition-colors hover:bg-[#F6F8FC];
   }
 
   /* Long lists: the list scrolls inside the card and its header stays visible. */
@@ -301,7 +303,7 @@
   /* Keyboard navigation (J/K): the focused row is marked, not outlined */
   .sv-table tbody tr[data-row]:focus-visible {
     outline: none;
-    background: #F1F3EE;
+    background: #EDF3FC;
     box-shadow: inset 3px 0 0 var(--color-primary);
   }
 }
@@ -315,11 +317,16 @@
     .sv-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .sv-table--cards, .sv-table--cards tbody { display: block; }
     .sv-table--cards tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 44px 12px 0; border-bottom: 1px solid var(--color-line); }
+    .sv-table--cards tbody tr:not(:has(td[data-card="actions"])) { padding-right: 0; }
     .sv-table--cards tbody tr:last-child { border-bottom: 0; }
     .sv-table--cards tbody td { display: block; padding: 0; border: 0; text-align: left !important; white-space: normal !important; }
     .sv-table--cards tbody td[data-label]::before { content: attr(data-label) ": "; color: var(--color-ink-muted); font-size: 12px; }
     .sv-table--cards tbody td[data-card="full"] { flex: 1 0 100%; }
     .sv-table--cards tbody td[data-card="hide"] { display: none; }
+    .sv-table--cards tbody tr:has(td[data-card="select"]) { padding-left: 32px; }
+    .sv-table--cards tbody td[data-card="select"] { position: absolute; top: 12px; left: 3px; }
+    .sv-table--cards tbody td[data-card="select"] input { width: 20px; height: 20px; }
+    .sv-table--cards tbody td[data-card="full"] { min-width: 0; overflow-wrap: anywhere; }
     .sv-table--cards tbody td[data-card="actions"] { position: absolute; top: 8px; right: 0; }
   }
 }

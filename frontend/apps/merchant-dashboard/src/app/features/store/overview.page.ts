@@ -50,53 +50,48 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
   imports: [PlanLock, RouterLink, LucideDynamicIcon, StorePublicationComponent, LineChartComponent, PeriodPickerComponent, BadgeComponent, ButtonComponent, AlertComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    :host { display: block; --ov-line: #e6e6e6; --ov-brand: #2e59ae; --color-ink: #111; --color-ink-soft: #525252; --color-ink-muted: #707070; --color-line: #ececec; --color-canvas: #f5f5f5; --color-hover: #fafafa; --color-night: #080808; --color-night-3: #333; --color-neon: #111; --color-on-neon: #fff; }
-    .overview-card { border: 1px solid var(--ov-line); border-radius: 12px; background: #fff; }
-    .overview-heading { color: #111; font-weight: 600; letter-spacing: -.01em; font-size: 14.5px; line-height: 1.35; }
-    .overview-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 16px; border-radius: 999px; background: #111; color: #fff; font-weight: 600; font-size: 13px; transition: background-color .15s; }
-    .overview-action:hover { background: #2e2e2e; }
+    :host { display: block; --ov-line: var(--color-line); --ov-brand: var(--color-primary); }
+    .overview-card { border: 1px solid var(--ov-line); border-radius: 12px; background: var(--color-card); box-shadow: var(--shadow-card); }
+    .overview-heading { color: var(--color-ink); font-weight: 600; letter-spacing: -.01em; font-size: 14.5px; line-height: 1.35; }
+    .overview-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 8px; background: var(--color-primary-strong); color: #fff; font-weight: 600; font-size: 13px; transition: background-color .15s; }
+    .overview-action:hover { background: var(--color-primary-deep); }
     .overview-action:focus-visible { outline: 2px solid var(--ov-brand); outline-offset: 2px; }
     .overview-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--ov-line); border-radius: 12px; background: var(--ov-line); }
     @media (min-width: 1100px) { .overview-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .overview-kpi { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 16px 20px 18px; background: #fff; text-align: left; transition: background-color .12s; }
-    .overview-kpi:hover { background: #fafafa; }
+    .overview-kpi:hover { background: var(--color-hover); }
+    .overview-kpi[aria-pressed="true"] { background: var(--color-primary-soft); }
     .overview-kpi[aria-pressed="true"]::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--ov-brand); }
-    .overview-kpi[aria-pressed="true"] .overview-kpi-label { color: #111; }
+    .overview-kpi[aria-pressed="true"] .overview-kpi-label { color: var(--color-ink); }
     .overview-kpi:focus-visible { outline: 2px solid var(--ov-brand); outline-offset: -2px; }
-    /* Phone: the figures in one swipeable row of compact tiles instead of a tall 2x2 grid. */
     @media (max-width: 639px) {
-      .overview-kpis { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-      .overview-kpis::-webkit-scrollbar { display: none; }
-      .overview-kpi { flex: 0 0 46%; scroll-snap-align: start; padding: 12px 14px 13px; }
-      .overview-kpi-value { font-size: 20px !important; margin-top: 4px !important; }
-      .overview-kpi-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .overview-kpi-label svg { display: none; }
-      .overview-action { width: 36px; padding: 0; }
-      .overview-action-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .overview-kpi { padding: 12px 14px 14px; }
+      .overview-kpi-value { font-size: 20px; margin-top: 4px; overflow-wrap: anywhere; }
+      .overview-kpi-label { white-space: normal; }
     }
     .ov-delta { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .ov-delta.up { color: #15803d; } .ov-delta.down { color: #b42318; } .ov-delta.flat { color: #707070; }
+    .ov-delta.up { color: #15803d; } .ov-delta.down { color: #b42318; } .ov-delta.flat { color: var(--color-ink-muted); }
     .overview-progress { background: var(--ov-brand); }
     .overview-card a[sv-button], .overview-card button[sv-button] { min-height: 34px; font-weight: 600; }
     .overview-card a:focus-visible, .overview-card button:focus-visible { outline: 2px solid var(--ov-brand); outline-offset: -2px; }
-    .overview-empty { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 20px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 1.5; color: #707070; }
+    .overview-empty { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 20px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 1.5; color: var(--color-ink-muted); }
     .ov-empty-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--color-line); border-radius: 9px; background: #f7f7f5; color: #8a8f88; }
-    .overview-empty strong { display: block; color: #111; font-weight: 600; }
+    .overview-empty strong { display: block; color: var(--color-ink); font-weight: 600; }
     .overview-orders { container-type: inline-size; }
     .overview-order-row { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
     .overview-order-meta { display: none; }
     @container (min-width: 560px) { .overview-order-row { grid-template-columns: 64px minmax(0,1fr) 90px 108px 90px; } .overview-order-meta { display: block; } }
     .overview-link { color: var(--ov-brand); font-weight: 600; font-size: 13px; }
     .overview-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .ov-count { min-width: 24px; text-align: right; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: #111; }
+    .ov-count { min-width: 24px; text-align: right; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink); }
     .ov-count.is-warn { color: #b54708; }
     .ov-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
   `],
   template: `
-    <header class="flex items-end justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-4">
       <div class="min-w-0">
-        <p class="text-[12.5px] font-medium text-[#707070] first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
-        <h1 class="mt-1 text-[20px] font-semibold leading-tight tracking-[-0.025em] text-[#111] sm:text-[24px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
+        <p class="text-[12.5px] font-medium text-ink-muted first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
+        <h1 class="mt-1 text-[24px] font-bold leading-tight tracking-[-0.025em] text-ink sm:text-[28px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
       </div>
       @if (canProducts) {<a class="overview-action shrink-0" title="Dodaj produkt" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', 'nowy']"><svg [lucideIcon]="icons.plus" [size]="16" /><span class="overview-action-label">Dodaj produkt</span></a>}
     </header>
@@ -106,7 +101,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     <!-- Key figures of the period, each compared with the period before -->
     @if (canOrders) {
       <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#111]">Wyniki sprzedaży</h2>
+        <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-ink">Wyniki sprzedaży</h2>
         <sv-period-picker [value]="period()" (valueChange)="setPeriod($event)" />
       </div>
       @if (loadFailed()) {
@@ -121,14 +116,14 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
       <div class="overview-kpis mt-3" role="group" aria-label="Wskaźniki sprzedaży">
         @for (k of kpis(); track k.id) {
           <button type="button" class="overview-kpi" [attr.aria-pressed]="k.id === 'todo' ? null : metric() === k.id" (click)="k.id === 'todo' ? openOrders() : metric.set(k.id)">
-            <span class="overview-kpi-label flex items-center justify-between gap-2 text-[12.5px] font-medium text-[#666]">{{ k.label }}
+            <span class="overview-kpi-label flex items-center justify-between gap-2 text-[12.5px] font-medium text-ink-muted">{{ k.label }}
               @if (k.id === 'todo') {<svg [lucideIcon]="icons.chevronRight" [size]="14" class="text-[#a3a3a3]" />}</span>
             @if (k.id !== 'todo' && summary.isLoading() && !summary.hasValue()) {
               <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
               <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
             } @else {
-              <span class="overview-kpi-value mt-1.5 block break-words text-[clamp(21px,1.9vw,26px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
-              <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[#707070]">
+              <span class="overview-kpi-value mt-1.5 block break-words text-[clamp(21px,1.9vw,26px)] font-semibold tabular-nums tracking-[-0.03em] text-ink">{{ k.value }}</span>
+              <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
                 @if (k.id === 'todo') {
                   <span class="truncate">{{ k.change?.text }}</span>
                 } @else if (k.change; as c) {
@@ -261,7 +256,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <dl class="mt-3 grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-3">
             @for (d of details(); track d.label) {
               <div class="min-w-0 bg-card px-5 py-3.5">
-                <dt class="truncate text-[12.5px] text-[#666]">{{ d.label }}</dt>
+                <dt class="truncate text-[12.5px] text-ink-muted">{{ d.label }}</dt>
                 <dd class="mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.02em] text-ink">{{ d.value }}</dd>
                 <dd class="mt-0.5 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
                   @if (d.change; as c) {

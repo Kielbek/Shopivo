@@ -1,0 +1,56 @@
+{%- comment -%} BAWILOO — własny komponent warstwy A; styl w components.css / styles.css. {%- endcomment -%}
+{%- comment -%}
+  The store's contact page (/kontakt): what the merchant set in the panel (Strony i blog → Kontakt) — the intro, e-mails and
+  phones with their labels, customer service hours, the response time and the company address — next to the template's
+  own contact form (snippets/contact-form.liquid), shown only when the form is on. The text of a CMS page "kontakt", if the
+  store has one, follows the intro. Takes the look from --shop-* (shared.css); a template may ship its own fragment of this name.
+  Params: entry (title, blocks), contact (title, intro, form_enabled, channels[type, label, value, note, href], hours[days,
+  hours, open], hours_note, response_time, company, address); hide_title when the template shows the title itself.
+{%- endcomment -%}
+<section class="shop-contact-page{% unless contact.form_enabled %} shop-contact-page--no-form{% endunless %}{% if hide_title %} shop-contact-page--bare{% endif %}"{% unless hide_title %} aria-labelledby="shop-contact-page-title"{% endunless %}{% if hide_title %} aria-label="{{ contact.title }}"{% endif %}>
+{%- unless hide_title and contact.intro == blank %}
+<header class="shop-contact-page__head">
+{%- unless hide_title %}<div class="shop-contact-page__title" id="shop-contact-page-title">{% render 'page-title', text: contact.title %}</div>{% endunless %}
+{%- if contact.intro != blank %}<p class="shop-contact-page__intro">{{ contact.intro | lines }}</p>{% endif %}
+</header>
+{%- endunless %}
+<div class="shop-contact-page__layout">
+<div class="shop-contact-page__info">
+{%- assign n_mail = 0 -%}{%- assign n_phone = 0 -%}
+{%- for c in contact.channels %}{% if c.type == 'phone' %}{% assign n_phone = n_phone | plus: 1 %}{% else %}{% assign n_mail = n_mail | plus: 1 %}{% endif %}{% endfor -%}
+{%- if contact.channels.size > 0 %}
+<section class="shop-contact-page__group" aria-labelledby="shop-contact-reach">
+<h2 class="shop-contact-page__heading" id="shop-contact-reach">{% if n_mail > 0 and n_phone > 0 %}E-mail i telefon{% elsif n_phone > 0 %}Telefon{% else %}E-mail{% endif %}</h2>
+<dl class="shop-contact-page__list">
+{%- for c in contact.channels %}
+<div class="shop-contact-page__item">
+<dt>{{ c.label | default: c.kind }}</dt>
+<dd><a class="shop-contact-page__value" href="{{ c.href }}">{{ c.value }}</a>{% if c.note != blank %}<span class="shop-contact-page__note">{{ c.note }}</span>{% endif %}</dd>
+</div>
+{%- endfor %}
+</dl>
+</section>
+{%- endif %}
+{%- if contact.hours.size > 0 or contact.response_time != blank or contact.hours_note != blank %}
+<section class="shop-contact-page__group" aria-labelledby="shop-contact-hours">
+<h2 class="shop-contact-page__heading" id="shop-contact-hours">Godziny obsługi klienta</h2>
+{%- if contact.hours.size > 0 %}
+<dl class="shop-contact-page__hours">
+{%- for h in contact.hours %}<div{% unless h.open %} class="is-closed"{% endunless %}><dt>{{ h.days }}</dt><dd>{{ h.hours }}</dd></div>{% endfor %}
+</dl>
+{%- endif %}
+{%- if contact.response_time != blank %}<p class="shop-contact-page__small">{{ contact.response_time }}</p>{% endif %}
+{%- if contact.hours_note != blank %}<p class="shop-contact-page__small">{{ contact.hours_note }}</p>{% endif %}
+</section>
+{%- endif %}
+{%- if contact.address != blank %}
+<section class="shop-contact-page__group" aria-labelledby="shop-contact-company">
+<h2 class="shop-contact-page__heading" id="shop-contact-company">Dane firmy</h2>
+<address class="shop-contact-page__address">{% if contact.company != blank %}{{ contact.company }}<br>{% endif %}{{ contact.address }}</address>
+</section>
+{%- endif %}
+{%- if entry.blocks.size > 0 %}<div class="shop-contact-page__group shop-contact-page__text">{% render 'rich-text', blocks: entry.blocks %}</div>{% endif %}
+</div>
+{%- if contact.form_enabled %}<div class="shop-contact-page__form">{% render 'contact-form' %}</div>{% endif %}
+</div>
+</section>

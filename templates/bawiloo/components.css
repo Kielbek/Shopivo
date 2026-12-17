@@ -1,0 +1,29 @@
+/* BAWILOO — independent storefront components. Data attributes are the Shop runtime contract. */
+.shop-faq,.shop-contact-page{--shop-ink:var(--c-text,#382319);--shop-accent:var(--c-primary,#f8bf73);--shop-on-accent:var(--c-dark,#151513);--shop-bg:var(--c-surface,#fff8ee);--shop-radius:24px;width:min(100%,var(--shop-max,1200px));padding-inline:clamp(16px,3vw,32px);overflow-wrap:anywhere}
+.shop-contact-page--bare{padding-inline:0}
+.shop-faq__hero,.shop-faq__contact,.shop-contact-page__form{min-width:0}
+.shop-faq__search,.shop-faq__topics a,.shop-faq__contact,.shop-blog-filters a,.shop-article__tags a,.shop-google{border-radius:999px}
+.shop-faq__item summary{font-weight:650}
+.shop-faq__icon{border-radius:999px}
+.shop-posts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shop-post__cover{aspect-ratio:4/3;border-radius:24px;background:var(--c-surface,#fff8ee)}
+.shop-blog-filters a[aria-current],.shop-option__value input:checked+.shop-option__text{background:var(--c-primary,#f8bf73);border-color:var(--c-primary,#f8bf73);color:var(--c-dark,#151513)}
+.shop-blog-empty,.shop-article__cover img{border-radius:24px}
+.shop-post__category,.shop-article__category{color:var(--c-text,#382319)}
+.shop-post__title{font-weight:650}
+.shop-option__text,.shop-discount__input,.shop-discount__apply,.shop-discount__applied{border-radius:24px}
+.shop-google{border-color:var(--c-line,#ddd);font-weight:650}
+.shop-release-badge{border-radius:999px;background:var(--c-primary,#f8bf73);color:var(--c-dark,#151513);white-space:normal}
+.shop-discount__row{min-width:0}
+.shop-discount__label,.shop-discount__tag,.shop-post__title,.shop-faq__group-title{overflow-wrap:anywhere}
+.shop-faq [hidden],.shop-promo-note [hidden],.shop-release [hidden]{display:none!important}
+.shop-faq__hero{background:var(--c-surface,#fff8ee);padding:clamp(20px,4vw,48px);border:2px dashed var(--c-primary,#f8bf73);border-radius:28px;max-width:none}.shop-faq__item{background:var(--c-page,#fff);border:2px solid var(--c-line,#eee2d5);border-radius:18px;padding:0 16px;margin:10px 0}.shop-faq__item summary,.shop-contact-page__heading{font-family:Fredoka,Arial,sans-serif}.shop-contact-page__form{padding:clamp(20px,4vw,38px);background:var(--c-surface,#fff8ee);border-radius:28px}.shop-post{background:var(--c-surface,#fff8ee);padding:12px;border-radius:26px}.shop-post__title{font-family:Fredoka,Arial,sans-serif}.shop-post__body{padding:4px 8px 12px}.shop-option__text{border-width:2px}.shop-google{border-width:2px}
+@media(max-width:960px){.shop-posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.shop-contact-page__layout{grid-template-columns:minmax(0,1fr)}.shop-faq__topics{max-width:100%}}
+@media(max-width:640px){.shop-posts,.shop-posts--lead>.shop-post:first-child{grid-template-columns:minmax(0,1fr)}.shop-faq,.shop-contact-page{padding-inline:12px}.shop-faq__hero,.shop-contact-page__info,.shop-contact-page__form{padding-inline:16px}.shop-discount__row{flex-wrap:wrap!important}.shop-discount__input{min-width:0!important}.shop-discount__apply{flex:1 0 auto!important}.shop-release__timer{gap:6px}.shop-release__unit{min-width:48px}}
+@media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
+
+:root{--shop-platform-radius:24px}
+
+/* The footer's text-black/50 utility was too faint on the cream surface. */
+#contact .mt-12{color:var(--c-muted,#675b50)}

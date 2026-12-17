@@ -47,22 +47,25 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
     <sv-card class="mt-4" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5">
-        <sv-tabs label="Status zamówień" [panels]="false" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); page.set(0)" />
+        <sv-tabs label="Status zamówień" [panels]="false" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); page.set(0); clearSelection()" />
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div class="relative sm:w-80">
             <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <input class="sv-input pl-9" type="search" placeholder="Numer, klient lub e-mail…" aria-label="Szukaj zamówień"
-              [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0)" />
+              [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0); clearSelection()" />
           </div>
-          <sv-select class="sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); page.set(0)" ariaLabel="Płatność" />
+          <sv-select class="sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); page.set(0); clearSelection()" ariaLabel="Płatność" />
         </div>
       </div>
+      @if (searched() || !!tab()) {
+        <div class="px-5 pt-3"><button type="button" class="sv-link text-[13px]" (click)="clearFilters()">Wyczyść filtry</button></div>
+      }
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (rows.error()) {
-        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zamówień.</sv-alert></div>
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zamówień.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="rows.reload()">Spróbuj ponownie</button></div>
       } @else if (!rows.value()?.items?.length) {
-        <sv-empty-state icon="orders" [illustration]="searched() ? undefined : empty().ill" [title]="empty().title" [description]="empty().text" />
+        <sv-empty-state icon="orders" [illustration]="searched() ? undefined : empty().ill" [title]="empty().title" [description]="empty().text">@if (searched() || !!tab()) {<button sv-button variant="secondary" (click)="clearFilters()">Wyczyść filtry</button>}</sv-empty-state>
       } @else {
         @if (selected().size > 0 && canWrite) {
           <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
@@ -85,7 +88,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
             <tbody>
               @for (o of rows.value()!.items; track o.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" [class.!bg-primary-soft]="selected().has(o.id)" (click)="open(o)" [attr.aria-label]="'Zamówienie #' + o.number">
-                  @if (canWrite) {<td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
+                  @if (canWrite) {<td data-card="select" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
                     [checked]="selected().has(o.id)" (change)="toggle(o.id, $any($event.target).checked)" /></td>}
                   <td (mouseenter)="hover(o, $event)" (mouseleave)="unhover()">
                     <a class="font-medium text-ink hover:text-primary-strong" [routerLink]="[o.id]" (click)="$event.stopPropagation()" (focus)="hover(o, $event)" (blur)="unhover()">#{{ o.number }}</a>
@@ -139,7 +142,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </div>
         }
 
-        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ ordersCount() }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
+        <sv-pager [page]="page()" (pageChange)="page.set($event); clearSelection()" [totalPages]="rows.value()?.totalPages ?? 1">{{ ordersCount() }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
       }
     </sv-card>
   `,
@@ -220,6 +223,14 @@ export class OrdersPage {
     const items = this.rows.value()?.items ?? [];
     return items.length > 0 && items.every((o) => this.selected().has(o.id));
   });
+
+  protected clearSelection(): void { this.selected.set(new Set()); }
+
+  protected clearFilters(): void {
+    this.query.set(''); this.payment.set(''); this.tab.set('');
+    this.page.set(0);
+    this.selected.set(new Set());
+  }
 
   protected toggle(id: string, on: boolean): void {
     const next = new Set(this.selected());

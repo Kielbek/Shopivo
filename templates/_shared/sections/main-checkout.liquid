@@ -1,0 +1,97 @@
+{%- comment -%} Shopivo platform: one canonical checkout view for all themes. Theme palette and typography come from CSS tokens. {%- endcomment -%}
+<div class="shop-platform sp-screen" data-shop-platform-page="checkout">
+{%- assign field = 'sp-field' -%}
+{%- assign gold = 'sp-button' -%}
+<header class="sp-page-head"><a href="/koszyk" class="sp-back">← Wróć do koszyka</a><h1{{ section | edit: 'title' }}>{{ section.settings.title }}</h1></header>
+{%- if cart.lines.size == 0 %}
+{% render 'platform-empty', text: 'Twój koszyk jest pusty.' %}
+{%- elsif cart.checkout_ready == false %}
+<p role="alert" class="checkout-error">Nie wszystkie produkty są dostępne. <a href="/koszyk">Wróć do koszyka</a> i popraw zamówienie.</p>
+{%- else %}
+{%- assign c = checkout.customer -%}
+<form class="sp-checkout sp-co" data-shop-checkout novalidate>
+<div class="sp-co-main">
+<p class="sp-co-secure"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Bezpieczne zamówienie – dane przesyłamy szyfrowanym połączeniem.</span></p>
+{%- assign n = 1 -%}
+<fieldset class="sp-co-step">
+<legend class="sp-co-legend"><span>0{{ n }}</span> / Dane kontaktowe</legend>
+<div class="checkout-grid">
+<label class="sp-label">E-mail<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ c.email }}" class="{{ field }}"></label>
+<div class="sp-label"><label for="checkout-phone">Telefon</label><input id="checkout-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ c.phone }}" class="{{ field }}"></div>
+<label class="sp-label">Imię<input name="firstName" autocomplete="given-name" required maxlength="100" value="{{ c.first_name }}" class="{{ field }}"></label>
+<label class="sp-label">Nazwisko<input name="lastName" autocomplete="family-name" required maxlength="100" value="{{ c.last_name }}" class="{{ field }}"></label>
+</div>
+{%- if c %}<p class="sp-co-note">Uzupełniliśmy dane z Twojego konta ({{ c.email }}). Możesz je zmienić dla tego zamówienia.</p>
+{%- else %}<p class="sp-co-note">Masz konto? <a href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
+</fieldset>
+{%- if checkout.requires_shipping != false %}
+{%- assign n = n | plus: 1 -%}
+<fieldset class="sp-co-step" data-shop-needs-shipping>
+<legend class="sp-co-legend"><span>0{{ n }}</span> / Adres dostawy</legend>
+<label class="sp-label">Ulica i numer<input name="line1" autocomplete="address-line1" required maxlength="200" value="{{ c.line1 }}" class="{{ field }}"></label>
+<div class="checkout-grid checkout-grid-postal">
+<label class="sp-label">Kod pocztowy<input name="postalCode" autocomplete="postal-code" required placeholder="00-000" maxlength="6" pattern="\d{2}-\d{3}" value="{{ c.postal_code }}" class="{{ field }}"></label>
+<label class="sp-label">Miejscowość<input name="city" autocomplete="address-level2" required maxlength="100" value="{{ c.city }}" class="{{ field }}"></label>
+</div>
+</fieldset>
+{%- assign n = n | plus: 1 -%}
+<fieldset class="sp-co-step">
+<legend class="sp-co-legend"><span>0{{ n }}</span> / Sposób dostawy</legend>
+<div class="sp-co-choices">
+{% render 'shop-checkout-shipping-options', checkout: checkout, cart: cart, field: field, gold: gold, pickup_title_class: 'sp-co-pickup-title', pickup_label_class: 'sp-label', pickup_status_class: 'sp-co-note' %}
+</div>
+</fieldset>
+{%- endif %}
+{%- assign n = n | plus: 1 -%}
+<fieldset class="sp-co-step">
+<legend class="sp-co-legend"><span>0{{ n }}</span> / Płatność</legend>
+<div class="sp-co-choices">
+{% render 'shop-checkout-payment-options', checkout: checkout, cart: cart, payment_note_class: 'sp-co-note' %}
+</div>
+</fieldset>
+{%- assign n = n | plus: 1 -%}
+<fieldset class="sp-co-step">
+<legend class="sp-co-legend"><span>0{{ n }}</span> / Dodatkowe informacje</legend>
+<label class="sp-checkline"><input type="checkbox" name="invoice" class="sp-check" data-shop-toggle="invoice"><span>Chcę fakturę na firmę</span></label>
+<div class="checkout-grid" data-shop-when="invoice" hidden>
+<label class="sp-label">Nazwa firmy<input name="companyName" autocomplete="organization" maxlength="200" class="{{ field }}"></label>
+<label class="sp-label">NIP<input name="taxId" inputmode="numeric" maxlength="13" class="{{ field }}"></label>
+</div>
+<label class="sp-label">Uwagi do zamówienia <small>(opcjonalnie)</small><textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>
+</fieldset>
+</div>
+<aside class="sp-co-summary checkout-summary">
+<h2 class="sp-co-summary-title">Twoje zamówienie</h2>
+<ul class="sp-co-lines">
+{%- for line in cart.lines %}<li class="sp-co-line"><span class="sp-co-thumb">{% if line.image %}<img src="{{ line.image | image_url: 'w200' }}" alt="" loading="lazy">{% endif %}<span class="sp-co-qty" aria-label="Ilość">{{ line.quantity }}</span></span><span class="sp-co-line-name"><strong>{{ line.name }}</strong>{% if line.variant_title != blank and line.variant_title != line.name %}<small>{{ line.variant_title }}</small>{% endif %}<small>{{ line.quantity }} szt. × {{ line.unit_price | money: cart.currency }}</small></span><strong class="sp-co-line-total">{{ line.line_total | money: cart.currency }}</strong></li>{% endfor %}
+</ul>
+{%- if checkout.requires_shipping != false %}{% render 'platform-free-shipping', cart: cart %}{% endif %}
+{% render 'platform-discount-code', cart: cart %}
+<div class="sp-co-totals" data-subtotal="{{ cart.subtotal }}" data-discount="{% if cart.discount.active %}{{ cart.discount.amount }}{% else %}0{% endif %}" data-free-shipping="{% if cart.discount.active and cart.discount.free_shipping %}1{% endif %}" data-free-shipping-max="{% if cart.discount.active and cart.discount.free_shipping %}{{ cart.discount.free_shipping_max }}{% endif %}" data-currency="{{ cart.currency }}" data-shop-totals>
+<div class="sp-co-row"><span>Produkty</span><strong>{{ cart.subtotal | money: cart.currency }}</strong></div>
+{% render 'platform-discount-row', cart: cart %}
+{%- if checkout.requires_shipping != false %}<div class="sp-co-row"><span>Dostawa</span><span data-shop-total="shipping">—</span></div>{% endif %}
+<div class="sp-co-row" data-shop-fee-row hidden><span>Opłata za pobranie</span><span data-shop-total="fee"></span></div>
+<div class="sp-co-row sp-co-grand"><span>Do zapłaty</span><span data-shop-total="total">{{ cart.total | money: cart.currency }}</span></div>
+</div>
+<div class="sp-co-consents">
+<label class="sp-checkline"><input type="checkbox" name="termsAccepted" required class="sp-check"><span>Akceptuję <a href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a> i zapoznałem(-am) się z informacją o prawie odstąpienia od umowy. Dane przetwarzamy zgodnie z <a href="{{ 'legal:PRIVACY' | link }}" target="_blank" rel="noopener">polityką prywatności</a>.</span></label>
+<label class="sp-checkline"><input type="checkbox" name="marketingConsent" class="sp-check"><span>Chcę otrzymywać informacje o nowościach i promocjach e-mailem (zgodę możesz wycofać w każdej chwili).</span></label>
+</div>
+{%- if checkout.captcha_site_key %}<div class="sp-co-captcha" data-shop-captcha="{{ checkout.captcha_site_key }}"></div>{% endif %}
+<p class="checkout-error sp-co-error" role="alert" data-shop-error></p>
+<button type="submit" class="sp-button sp-block sp-co-submit" data-busy-label="Składanie zamówienia…"{% if checkout.payment_methods.size == 0 %} disabled{% elsif checkout.requires_shipping != false and checkout.shipping_methods.size == 0 %} disabled{% endif %}>Zamawiam i płacę</button>
+<p class="sp-co-fine">Kliknięcie oznacza zamówienie z obowiązkiem zapłaty.</p>
+</aside>
+</form>
+{%- endif %}
+</div>
+
+{% schema %}
+{
+  "name": "Zamówienie",
+  "settings": [
+    { "id": "title", "type": "text", "label": "Tytuł", "default": "Zamówienie", "max": 40 }
+  ]
+}
+{% endschema %}

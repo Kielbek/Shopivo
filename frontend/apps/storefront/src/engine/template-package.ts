@@ -46,11 +46,14 @@ export interface PageDoc { sections: Record<string, SectionDoc>; order: string[]
 
 export type PageType = 'index' | 'catalog' | 'product' | 'cart' | 'favorites' | 'not_found' | 'checkout' | 'order' | 'page' | 'blog'
   | 'auth' | 'account' | 'account_order' | 'newsletter' | 'review' | 'faq';
-/** Every package provides all of these (each template styles its own checkout too). */
+/** Every package provides these pages; layer B sections are owned by the platform. */
 export const PAGE_TYPES: PageType[] = ['index', 'catalog', 'product', 'cart', 'favorites', 'not_found', 'checkout', 'order', 'page', 'blog',
   'auth', 'account', 'account_order', 'newsletter', 'review', 'faq'];
 /** Pages a package may leave out: they get the shared page section of that type (templates/_shared/sections). */
 export const OPTIONAL_PAGES: Partial<Record<PageType, string>> = { faq: 'main-faq' };
+/** These fixed pages must never be replaced by a theme-specific implementation. */
+export const PLATFORM_SECTIONS: ReadonlySet<string> = new Set(['main-checkout', 'main-order', 'main-account', 'main-account-order']);
+const PLATFORM_SNIPPETS: ReadonlySet<string> = new Set(['shop-checkout-shipping-options', 'shop-checkout-payment-options', 'shop-brand-logo', 'shop-accepts']);
 
 export interface TemplatePackage {
   code: string;
@@ -148,12 +151,22 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
   // Shared sections and snippets: a template may restyle one by shipping a file of the same name
   const shared = new Set<string>();
   for (const [type, src] of sharedParts?.sections ?? []) {
-    if (!sections.has(type)) {
+    if (PLATFORM_SECTIONS.has(type) || !sections.has(type)) {
       sections.set(type, src);
+      if (PLATFORM_SECTIONS.has(type)) own.sections.delete(type);
       if (!type.startsWith('main-') && !LAYOUT_SECTIONS.has(type)) shared.add(type);
     }
   }
-  for (const [name, src] of Object.entries(sharedParts?.snippets ?? {})) snippets[name] ??= src;
+  for (const [name, src] of Object.entries(sharedParts?.snippets ?? {})) {
+    if (name.startsWith('platform-') || PLATFORM_SNIPPETS.has(name)) {
+      snippets[name] = src;
+      own.snippets.delete(name);
+    } else snippets[name] ??= src;
+  }
+  if (sharedParts && !sharedParts.snippets['platform-runtime']) throw new Error(`${dir}: platform runtime snippet is missing`);
+  if (sharedParts) for (const type of PLATFORM_SECTIONS) {
+    if (!sharedParts.sections.has(type)) throw new Error(`${dir}: platform section ${type} is missing`);
+  }
 
   const pages = {} as Record<PageType, PageDoc>;
   for (const type of PAGE_TYPES) {

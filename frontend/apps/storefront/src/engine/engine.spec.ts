@@ -5,6 +5,7 @@ import { parseRichText, swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
 import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
+import { pageNumber, readCookie, validPreviewToken } from './request-utils';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
@@ -404,9 +405,11 @@ describe('drops', () => {
       images: [], breadcrumbs: [], seoTitle: null, seoDescription: null, releaseAt: at });
     expect(product.release?.remaining.d).toBe('03');
     expect(toProduct(card(1, { releaseAt: new Date(Date.now() - 1000).toISOString() })).release).toBeNull(); // already on sale
+    const expired = toProduct(card(1, { available: false, releaseAt: new Date(Date.now() - 1000).toISOString() }));
+    expect(expired.sold_out).toBe(true);
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
-      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [toProduct(card(1, { releaseAt: at }))] }, cart: toCart(null), head: '', footer: '' });
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [toProduct(card(1, { available: false, releaseAt: at }))] }, cart: toCart(null), head: '', footer: '' });
       expect(html, p.code).toContain(`data-shop-countdown="${new Date(at).toISOString()}" data-after="message"`);
       expect(html, p.code).toMatch(/data-shop-countdown-ended hidden>\s*<form/);
       expect(html, p.code).toContain('class="shop-release-badge');
@@ -429,13 +432,12 @@ describe('sold out products and upcoming drops', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const render = (page: Record<string, unknown>) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'catalog', page, cart: toCart(null), head: '', footer: '' });
-      const html = await render(catalog(false, [sold, toProduct(card(3))]));
-      // a card that marks unavailable products itself keeps its own label; the others get the engine's „Wyprzedane”
-      const own = { NORDIVO: 'Chwilowo niedostępny', DISTRICTSTUDIO: 'SOLD OUT' }[p.code];
-      if (own) {
-        expect(html, p.code).toContain(own);
-        expect(html, p.code).not.toContain('shop-sold-out');
-      } else expect(html.match(/class="shop-sold-out"/g)?.length, p.code).toBe(1);
+      const release = toProduct(card(2, { available: false, releaseAt: new Date(Date.now() + 86_400_000).toISOString() }));
+      const html = await render(catalog(false, [sold, release, toProduct(card(3))]));
+      // One semantic sold-out marker, regardless of the theme's label or styling. A release must have its own badge.
+      expect(html.match(/\bdata-shop-sold-out(?:\s|>)/g)?.length, p.code).toBe(1);
+      expect(html, p.code).toContain('class="shop-release-badge');
+      expect(html, p.code).not.toContain('class="shop-sold-out"');
       const drops = await render({ catalog: { ...catalog(true, []).catalog, category_name: 'Premiery' } });
       expect(drops, p.code).toContain('Premiery');
     }
@@ -671,6 +673,39 @@ describe('helpers', () => {
   });
 });
 
+describe('untrusted request inputs', () => {
+  it('accepts a signed preview token from the cookie without treating it as a customer session', () => {
+    const token = '00000000-0000-4000-8000-000000000001.1893456000.' + 'A'.repeat(43);
+    expect(validPreviewToken(readCookie('shopivo_store_preview=' + token, 'shopivo_store_preview'))).toBe(true);
+    expect(readCookie('shopivo_cart=%ZZ', 'shopivo_cart')).toBeNull();
+    expect(routeOf('/produkt/%ZZ')).toEqual({ type: 'not_found' });
+  });
+
+  it('only sends an integer page index to the API', () => {
+    for (const bad of ['1.5', 'Infinity', '-1', '0', 'NaN', ['2']]) expect(pageNumber(bad)).toBe(1);
+    expect(pageNumber('3')).toBe(3);
+    expect(pageNumber('600')).toBe(500);
+  });
+});
+
+describe('critical storefront data', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const info = { host: 'shop.example', proto: 'https', ip: '', preview: null, cartToken: 'c'.repeat(20), customer: 'k'.repeat(20), orderToken: 'o'.repeat(20) };
+
+  it('distinguishes an expired cart or signed-out customer from backend unavailability', async () => {
+    const api = new Api('http://api', info);
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
+    expect(await api.cart()).toBeNull();
+    expect(await api.order()).toBeNull();
+    expect(await api.account()).toBeNull();
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 503 }));
+    await expect(api.cart()).rejects.toMatchObject({ status: 503 });
+    await expect(api.order()).rejects.toMatchObject({ status: 503 });
+    await expect(api.account()).rejects.toMatchObject({ status: 503 });
+    await expect(api.expected('/template', {})).rejects.toMatchObject({ status: 503 });
+  });
+});
+
 describe('template preview', () => {
   afterEach(() => vi.unstubAllGlobals());
   const info = { host: 'sklep.example', proto: 'https', ip: '', preview: null, cartToken: 'c'.repeat(20), customer: 'k'.repeat(20), orderToken: null, demo: 'VELMIRA' };
@@ -900,17 +935,19 @@ describe('variant links (product feeds)', () => {
   it('every template marks the selected variant in its variant list', () => {
     for (const p of packages.values()) {
       const src = readFileSync(join(p.dir, 'sections', 'main-product.liquid'), 'utf8');
-      expect(src, p.code).toContain('{% if v.selected %} selected{% endif %}');
+      const picker = p.snippets['shop-variant-picker'] ?? '';
+      expect(src.includes('{% if v.selected %} selected{% endif %}') ||
+        (src.includes("render 'shop-variant-picker'") && picker.includes('{% if v.selected %} selected{% endif %}')), p.code).toBe(true);
     }
   });
 });
 
-describe('account orders (Velmira)', () => {
+describe('platform account orders', () => {
   const img = '/api/v1/theme-assets/velmira/p-serum-w400.jpg';
   const tabs = [{ id: 'zamowienia', label: 'Zamówienia', url: '/konto', current: true }];
   it('shows each order as a card with photos of its products, and photos on the order page', async () => {
-    const p = packages.get('VELMIRA')!;
-    const r = new TemplateRenderer(p, '/_t/velmira/' + p.version);
+    for (const p of packages.values()) {
+    const r = new TemplateRenderer(p, '/_t/' + p.code.toLowerCase() + '/' + p.version);
     const items = [
       { name: 'Serum <b>', variant_title: null, quantity: 2, image: lineImage(img, 'Serum') },
       { name: 'Krem', variant_title: '50 ml', quantity: 1, image: lineImage(null, 'Krem') },
@@ -921,21 +958,24 @@ describe('account orders (Velmira)', () => {
         total: 23900, currency: 'PLN', item_count: 3, more: 2, items }],
     };
     const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
-    expect(html).toContain(`<img src="${img}" alt="Serum &lt;b&gt;"`);
-    expect(html).toContain('class="vm-ord-noimg"'); // a product without a photo gets a neutral icon
-    expect(html).toContain('<span class="vm-ord-qty">2</span>');
+    expect(html, p.code).toContain('data-shop-platform-page="account"');
+    expect(html, p.code).toContain(`<img src="${img}" alt="Serum &lt;b&gt;"`);
+    expect(html).toContain('class="sp-ord-noimg"'); // a product without a photo gets a neutral icon
+    expect(html).toContain('<span class="sp-ord-qty">2</span>');
     expect(html).toContain('+2</li>');
     expect(html).toContain('i 3 inne produkty · 3 szt.');
     expect(html).toContain('href="/konto/zamowienia/1042"');
     const order = { number: 1042, date: '12.12.2026', status: 'Wysłane', payment: 'Opłacone', currency: 'PLN', subtotal: 23900, total: 23900,
       shipping: 0, payment_fee: 0, items: items.map((i) => ({ ...i, id: 'x', line_total: 100, returnable: 0, choices: [0] })), return_kinds: [] };
     const detail = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account_order', page: { account_order: order }, cart: toCart(null), head: '', footer: '' });
-    expect(detail).toContain('class="vm-ord-lines"');
+    expect(detail, p.code).toContain('data-shop-platform-page="account_order"');
+    expect(detail).toContain('class="sp-ord-lines"');
     expect(detail).toContain(`<img src="${img}" alt=""`);
-    if (process.env['SHOT_DIR']) {
+    if (process.env['SHOT_DIR'] && p.code === 'VELMIRA') {
       const { writeFileSync } = await import('node:fs');
       writeFileSync(join(process.env['SHOT_DIR'], 'acc.html'), html);
       writeFileSync(join(process.env['SHOT_DIR'], 'accord.html'), detail);
+    }
     }
   });
 });
@@ -961,6 +1001,9 @@ describe('variant choice', () => {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
       if (AUTHOR_PACKAGES.has(p.code)) {
+        expect(html, p.code).toContain('data-shop-variant-price="v2"');
+        expect(html, p.code).toContain('data-shop-variant-omnibus="v2"');
+        expect(html, p.code).toContain('data-shop-omnibus');
         // its own design: one list of variants with their prices, unavailable ones disabled (template.js reads it)
         expect(html, p.code).toMatch(/<select class="field" name="variant" data-studio-variant required>/);
         expect(html, p.code).toContain('<option value="v3" disabled>');
@@ -1116,6 +1159,47 @@ describe('cart and favourites panel (cart-drawer)', () => {
       expect(empty, p.code).toContain('Twój koszyk jest pusty');
       expect(empty, p.code).not.toMatch(/darmowej dostawy/i);
       if (process.env['DRAWER_DUMP']) (await import('node:fs')).writeFileSync(`${process.env['DRAWER_DUMP']}/${p.code}.html`, html);
+    }
+  });
+});
+
+describe('checkout shipping contract', () => {
+  const options = {
+    shippingMethods: [
+      { id: 'courier', name: 'Kurier', type: 'COURIER', description: null, priceMinor: 1200, freeFromMinor: null, requiresPickupPoint: false },
+      { id: 'download', name: 'Pobranie pliku', type: 'DIGITAL', description: null, priceMinor: 0, freeFromMinor: null, requiresPickupPoint: false },
+    ],
+    paymentMethods: [
+      { method: 'BANK_TRANSFER' as const, label: 'Przelew', feeMinor: 0 },
+      { method: 'COD' as const, label: 'Pobranie', feeMinor: 500 },
+    ],
+  };
+  const cart = toCart({ currency: 'PLN', itemCount: 1, subtotalMinor: 1000, checkoutReady: true,
+    lines: [{ variantId: 'v', productId: 'p', name: 'E-book', variantTitle: '', quantity: 1, unitPriceMinor: 1000, lineTotalMinor: 1000, available: true }] });
+  it('only offers delivery for physical/mixed carts, and never COD for digital-only carts', async () => {
+    expect(toCart(null, 'EUR').currency).toBe('EUR');
+    expect(toCheckout(options, true).shipping_methods.map((m) => m.id)).toEqual(['courier']);
+    const digital = toCheckout(options, false);
+    expect(digital.shipping_methods).toEqual([]);
+    expect(digital.payment_methods.map((p) => p.method)).toEqual(['BANK_TRANSFER']);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (checkout: ReturnType<typeof toCheckout>, current = cart) =>
+        r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart: current, head: '', footer: '' });
+      const html = await render(digital);
+      expect(html, p.code).toContain('data-shop-platform-page="checkout"');
+      expect(html, p.code).toContain('data-shop-checkout');
+      expect(html, p.code).not.toContain('data-shop-needs-shipping');
+      expect(html, p.code).not.toContain('value="COD"');
+      const physical = await render(toCheckout(options, true));
+      expect(physical, p.code).toContain('data-shop-needs-shipping');
+      expect(physical, p.code).toContain('value="courier"');
+      const unavailable = await render(toCheckout({ ...options, shippingMethods: [] }, true));
+      expect(unavailable, p.code).toContain('Sklep nie ma obecnie dostępnej metody dostawy.');
+      expect(unavailable, p.code).toMatch(/<button type="submit"[^>]+disabled/);
+      const notReady = await render(digital, { ...cart, checkout_ready: false });
+      expect(notReady, p.code).toContain('Nie wszystkie produkty są dostępne.');
+      expect(notReady, p.code).not.toContain('data-shop-checkout');
     }
   });
 });

@@ -27,7 +27,9 @@
   function getCookie(name) {
     for (const part of document.cookie.split(';')) {
       const [k, ...v] = part.trim().split('=');
-      if (k === name) return decodeURIComponent(v.join('='));
+      if (k === name) {
+        try { return decodeURIComponent(v.join('=')); } catch { return null; }
+      }
     }
     return null;
   }
@@ -59,6 +61,7 @@
   }
 
   function favourites() {
+    if (config.demo) return [];
     const ids = new Set((getCookie(FAV_COOKIE) || '').split(',').filter((id) => UUID.test(id)));
     try {
       for (const id of JSON.parse(local(FAV_KEY) || '[]')) if (UUID.test(id)) ids.add(id);
@@ -105,10 +108,32 @@
     return data;
   }
 
-  async function addToCart(variantId, quantity) {
-    const cart = await addToCartRaw(variantId, quantity);
-    trackAddToCart(cart, variantId, quantity);
-    return cart;
+  // Serialize cart changes in this page, including creation of the first token. A failed operation
+  // must not poison the queue; the next action can still run against the current cart.
+  let cartQueue = Promise.resolve();
+  function queueCart(operation) {
+    const next = cartQueue.then(operation);
+    cartQueue = next.catch(() => {});
+    return next;
+  }
+
+  function addToCart(variantId, quantity) {
+    return queueCart(async () => {
+      const cart = await addToCartRaw(variantId, quantity);
+      trackAddToCart(cart, variantId, quantity);
+      setCounts(cart.itemCount, cart);
+      return cart;
+    });
+  }
+
+  function changeQuantity(variantId, quantity) {
+    return queueCart(async () => {
+      const token = cartToken();
+      if (!token) return null;
+      const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variantId), { quantity }, token);
+      setCounts(cart.itemCount, cart);
+      return cart;
+    });
   }
 
   async function addToCartRaw(variantId, quantity) {
@@ -122,10 +147,17 @@
       return await api('POST', '/cart/items', { variantId, quantity }, token);
     } catch (e) {
       if (e.status !== 404) throw e;
-      // The cart expired: start a new one
-      const created = await api('POST', '/cart', null);
-      saveCartToken(created.token);
-      return api('POST', '/cart/items', { variantId, quantity }, created.token);
+      // A missing variant can also return 404. Only replace the cart after confirming that the cart
+      // itself expired; otherwise the shopper would lose all previous items on a deleted product.
+      try {
+        await api('GET', '/cart', undefined, token);
+      } catch (missing) {
+        if (missing.status !== 404) throw missing;
+        const created = await api('POST', '/cart', null);
+        saveCartToken(created.token);
+        return api('POST', '/cart/items', { variantId, quantity }, created.token);
+      }
+      throw e;
     }
   }
 
@@ -191,28 +223,49 @@
   }
 
   /** Re-renders sections of the current page on the server and swaps them in (cart page after a change…). */
+  const refreshTickets = new Map();
+  let refreshTicket = 0;
+  function previewPath() {
+    const url = new URL(location.href);
+    if (config.demo) url.searchParams.set('szablon', config.demo);
+    return url.pathname + url.search;
+  }
+
   async function refreshSections(ids, onlyRegions) {
-    const path = location.pathname + location.search;
-    const res = await fetch(`/_shop/sections?path=${encodeURIComponent(path)}&ids=${encodeURIComponent(ids.join(','))}`, {
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) throw new Error('sections ' + res.status);
-    const html = await res.json();
-    for (const [id, markup] of Object.entries(html)) {
-      const current = document.querySelector(`[data-shop-section="${CSS.escape(id)}"]`);
-      if (!current) continue;
-      const next = new DOMParser().parseFromString(markup, 'text/html').body.firstElementChild;
-      if (!next) continue;
-      if (onlyRegions) {
-        next.querySelectorAll('[data-shop-region]').forEach((region) => {
-          const old = current.querySelector(`[data-shop-region="${CSS.escape(region.dataset.shopRegion)}"]`);
-          if (old) old.replaceWith(region);
-        });
-      } else {
-        current.replaceWith(next);
+    const ticket = ++refreshTicket;
+    for (const id of ids) refreshTickets.set(id, ticket);
+    const path = previewPath();
+    try {
+      const res = await fetch(`/_shop/sections?path=${encodeURIComponent(path)}&ids=${encodeURIComponent(ids.join(','))}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error('sections ' + res.status);
+      const html = await res.json();
+      for (const [id, markup] of Object.entries(html)) {
+        // An older request finishing late cannot overwrite a more recent cart/filter state.
+        if (refreshTickets.get(id) !== ticket) continue;
+        const current = document.querySelector(`[data-shop-section="${CSS.escape(id)}"]`);
+        if (!current) continue;
+        const next = new DOMParser().parseFromString(markup, 'text/html').body.firstElementChild;
+        if (!next) continue;
+        const notify = (node) => {
+          syncFavButtons(node);
+          node.dispatchEvent(new CustomEvent('shop:section-load', { bubbles: true, detail: { id, partial: !!onlyRegions } }));
+        };
+        if (onlyRegions) {
+          next.querySelectorAll('[data-shop-region]').forEach((region) => {
+            const old = current.querySelector(`[data-shop-region="${CSS.escape(region.dataset.shopRegion)}"]`);
+            if (old) { old.replaceWith(region); notify(region); }
+          });
+        } else {
+          current.replaceWith(next);
+          notify(next);
+        }
       }
+    } catch (e) {
+      // Superseded filter requests must not reload the old URL on failure.
+      if (ids.some((id) => refreshTickets.get(id) === ticket)) throw e;
     }
-    syncFavButtons();
   }
 
   function sectionOf(el) {
@@ -232,8 +285,7 @@
         location.href = '/produkt/' + encodeURIComponent(slug);
         return;
       }
-      const cart = await addToCart(available[0].id, 1);
-      setCounts(cart.itemCount, cart);
+      await addToCart(available[0].id, 1);
       if (!openDrawer('cart')) toast('Dodano do koszyka');
     } catch (e) {
       toast(e.message);
@@ -243,6 +295,7 @@
   }
 
   function toggleFavourite(button) {
+    if (config.demo) { toast('To podgląd szablonu — ulubione zapisujesz w swoim sklepie.'); return; }
     const id = button.dataset.shopFav;
     if (!UUID.test(id)) return;
     const ids = favourites();
@@ -262,13 +315,12 @@
 
   async function setQuantity(button) {
     const variant = button.dataset.shopCartSet;
-    const quantity = Math.max(0, Math.min(99, Number(button.dataset.quantity) || 0));
-    const token = cartToken();
-    if (!token) return;
+    const quantity = Math.round(Math.max(0, Math.min(99, Number(button.dataset.quantity) || 0)));
+    if (!UUID.test(variant)) return;
     button.disabled = true;
     try {
-      const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variant), { quantity }, token);
-      setCounts(cart.itemCount, cart);
+      const cart = await changeQuantity(variant, quantity);
+      if (!cart) return;
       if (button.closest('[data-shop-drawer]')) {
         // setCounts re-renders the panel; the cart page under it shows the same lines
         const page = document.querySelector('[data-shop-section] [data-shop-cart-set]');
@@ -280,6 +332,7 @@
       if (section) await refreshSections([section]);
     } catch (e) {
       toast(e.message);
+    } finally {
       button.disabled = false;
     }
   }
@@ -330,7 +383,10 @@
   }
 
   function fetchDrawer(kind) {
-    return fetch('/_shop/drawer?typ=' + (kind === 'cart' ? 'koszyk' : 'ulubione'), { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+    const query = new URLSearchParams({ typ: kind === 'cart' ? 'koszyk' : 'ulubione' });
+    if (config.demo) query.set('szablon', config.demo);
+    if (preview) query.set('podglad', preview);
+    return fetch('/_shop/drawer?' + query, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
       .then((res) => {
         if (!res.ok) throw new Error('drawer ' + res.status);
         return res.text();
@@ -420,14 +476,16 @@
     drawerKind = kind;
     root.classList.add('shop-drawer-loading');
     void loadDrawer(kind).then((ok) => {
-      root.classList.remove('shop-drawer-loading');
       if (!ok || drawerKind !== kind) return;
+      root.classList.remove('shop-drawer-loading');
       const wasOpen = !drawerRoot.hidden;
       drawerRoot.hidden = false;
       drawerRoot.inert = false;
       root.classList.add('shop-drawer-lock');
       // next frame: the template's slide-in starts from its closed position
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('shop-drawer-open')));
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (drawerKind === kind && drawerRoot && !drawerRoot.inert) root.classList.add('shop-drawer-open');
+      }));
       const panel = drawerRoot.querySelector('[data-shop-drawer]');
       if (!panel.contains(document.activeElement)) (panel.querySelector('[data-shop-drawer-close]') ?? panel).focus();
       if (!wasOpen) emit('drawer:open', { kind });
@@ -514,9 +572,32 @@
    * Product options as buttons / colour swatches (shop-variant-picker): the chosen values select the variant, values
    * that cannot be bought with the other choices are marked, and the price and Omnibus line follow the variant.
    */
+  const initialVariantMarkup = new WeakMap();
+  const addingForms = new WeakSet();
+
+  // All themes render their own price/Omnibus markup; the engine only swaps it.
+  function showVariant(form, id, available) {
+    if (!form) return;
+    const scope = form.closest('[data-shop-section]') || form.closest('section, [data-section], main') || document;
+    for (const kind of ['price', 'omnibus']) {
+      const el = scope.querySelector('[data-shop-' + kind + ']');
+      if (!el) continue;
+      if (!initialVariantMarkup.has(el)) initialVariantMarkup.set(el, el.innerHTML);
+      const tpl = id && form.querySelector('template[data-shop-variant-' + kind + '="' + CSS.escape(id) + '"]');
+      el.innerHTML = tpl ? tpl.innerHTML : initialVariantMarkup.get(el);
+    }
+    const add = form.querySelector('button[type="submit"]');
+    const status = form.querySelector('[data-shop-status]');
+    if (add) add.disabled = addingForms.has(form) || available === false;
+    if (status && !addingForms.has(form)) status.textContent = available === false
+      ? (id ? 'Ten wariant jest chwilowo niedostępny.' : 'Tej kombinacji nie ma w ofercie — wybierz inną.') : '';
+  }
+  function syncVariantSelect(select) {
+    const option = select.selectedOptions[0];
+    showVariant(select.closest('form'), option?.value || '', option ? !option.disabled : false);
+  }
   function syncVariantPicker(box) {
     const form = box.closest('form');
-    const scope = box.closest('section, [data-section], main') || document;
     const groups = [...box.querySelectorAll('[data-shop-option]')];
     const variants = [...box.querySelectorAll('template[data-shop-variant]')].map((t) => {
       let options = [];
@@ -534,26 +615,19 @@
       if (current) current.textContent = chosen[i] ? ': ' + chosen[i] : '';
       if (chosen[i] !== null) g.removeAttribute('data-missing');
     });
-    const match = chosen.every((c) => c !== null) ? variants.find((v) => v.options.every((o, i) => o === chosen[i])) ?? null : null;
+    const complete = chosen.every((c) => c !== null);
+    const match = complete ? variants.find((v) => v.options.length === chosen.length && v.options.every((o, i) => o === chosen[i])) ?? null : null;
     const field = box.querySelector('input[name="variant"]');
     if (field) field.value = match ? match.id : '';
-    const swap = (target, kind) => {
-      const tpl = match && scope.querySelector(`template[data-shop-variant-${kind}="${match.id}"]`);
-      const el = scope.querySelector(target);
-      if (tpl && el) el.innerHTML = tpl.innerHTML;
-    };
-    swap('[data-shop-price]', 'price');
-    swap('[data-shop-omnibus]', 'omnibus');
-    const add = form?.querySelector('button[type="submit"]');
-    const status = form?.querySelector('[data-shop-status]');
-    if (add) add.disabled = !!match && !match.available;
-    if (status) status.textContent = match && !match.available ? 'Ten wariant jest chwilowo niedostępny.' : '';
+    showVariant(form, match?.id || '', complete ? !!match?.available : null);
   }
   document.addEventListener('change', (e) => {
     const box = e.target instanceof HTMLInputElement && e.target.closest('[data-shop-variants]');
     if (box) syncVariantPicker(box);
+    else if (e.target instanceof Element && e.target.matches('[data-shop-add-form] select[name="variant"]')) syncVariantSelect(e.target);
   });
-  document.querySelectorAll('[data-shop-variants]').forEach((box) => { if (box.querySelector('input:checked')) syncVariantPicker(box); });
+  document.querySelectorAll('[data-shop-variants]').forEach(syncVariantPicker);
+  document.querySelectorAll('[data-shop-add-form] select[name="variant"]').forEach(syncVariantSelect);
 
   document.addEventListener('submit', (e) => {
     const form = e.target;
@@ -563,9 +637,12 @@
 
     if (form.matches('[data-shop-add-form]')) {
       e.preventDefault();
+      if (addingForms.has(form)) return;
       const data = new FormData(form);
       const variant = String(data.get('variant') || '');
       const quantity = Number(data.get('quantity') || 1);
+      const select = form.querySelector('select[name="variant"]');
+      if (select?.selectedOptions[0]?.disabled) { say('Ten wariant jest chwilowo niedostępny.'); return; }
       const picker = form.querySelector('[data-shop-variants]');
       if (picker && !UUID.test(variant)) {
         const missing = [...picker.querySelectorAll('[data-shop-option]')].filter((g) => !g.querySelector('input:checked'));
@@ -574,20 +651,31 @@
         missing[0]?.querySelector('input')?.focus();
         return;
       }
+      if (picker && UUID.test(variant) && picker.querySelector('template[data-shop-variant="' + CSS.escape(variant) + '"]')?.dataset.available === 'false') {
+        say('Ten wariant jest chwilowo niedostępny.');
+        return;
+      }
       if (!UUID.test(variant) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
         say('Wybierz wariant i ilość (1–99).');
         return;
       }
       const button = form.querySelector('[type="submit"]');
+      addingForms.add(form);
       if (button) button.disabled = true;
       addToCart(variant, quantity)
-        .then((cart) => {
-          setCounts(cart.itemCount, cart);
+        .then(() => {
           say('');
           if (!openDrawer('cart')) toast('Dodano do koszyka');
         })
         .catch((err) => say(err.message))
-        .finally(() => { if (button) button.disabled = false; });
+        .finally(() => {
+          addingForms.delete(form);
+          // Keep the latest choice's availability if the customer changed it while adding.
+          const current = String(form.elements['variant']?.value || '');
+          if (current !== variant && picker) syncVariantPicker(picker);
+          else if (current !== variant && select) syncVariantSelect(select);
+          else if (button) button.disabled = !!select?.selectedOptions[0]?.disabled;
+        });
       return;
     }
 
@@ -626,6 +714,7 @@
     const params = new URLSearchParams();
     for (const [k, v] of new FormData(form)) if (String(v).trim()) params.set(k, String(v).trim());
     if (preview) params.set('podglad', preview);
+    if (config.demo) params.set('szablon', config.demo);
     const category = params.get('kategoria');
     // A category on its own page keeps its address; with other filters the list is /produkty?kategoria=…
     const base = form.getAttribute('action') || location.pathname;
@@ -664,6 +753,7 @@
     });
   }
   function setupCaptcha(box) {
+    if (captchas.has(box)) return;
     const state = { token: null, widget: null };
     captchas.set(box, state);
     loadTurnstile().then((t) => {
@@ -690,6 +780,17 @@
     }
   }
   document.querySelectorAll('[data-shop-captcha]').forEach(setupCaptcha);
+  document.addEventListener('shop:section-load', (e) => {
+    const root = e.target;
+    if (!(root instanceof Element)) return;
+    const init = (selector, fn) => {
+      if (root.matches(selector)) fn(root);
+      root.querySelectorAll(selector).forEach(fn);
+    };
+    init('[data-shop-captcha]', setupCaptcha);
+    init('[data-shop-variants]', syncVariantPicker);
+    init('[data-shop-add-form] select[name="variant"]', syncVariantSelect);
+  });
 
   // ------------------------------------------------------------------------------------------- checkout
 
@@ -705,7 +806,7 @@
     const freeShippingMax = totals?.dataset.freeShippingMax ? Number(totals.dataset.freeShippingMax) : null;
     const ship = form.querySelector('input[name="shippingMethodId"]:checked');
     const pay = form.querySelector('input[name="paymentMethod"]:checked');
-    const freeFrom = ship && ship.dataset.freeFrom !== '' ? Number(ship.dataset.freeFrom) : null;
+    const freeFrom = ship && ship.dataset.freeFrom != null && ship.dataset.freeFrom !== '' ? Number(ship.dataset.freeFrom) : null;
     const freeFor = (price) => freeShipping && (freeShippingMax === null || price <= freeShippingMax);
     const shipping = ship ? (freeFor(Number(ship.dataset.price || 0)) || (freeFrom !== null && subtotal >= freeFrom) ? 0 : Number(ship.dataset.price || 0)) : null;
     const fee = pay ? Number(pay.dataset.fee || 0) : 0;
@@ -718,7 +819,7 @@
     form.querySelectorAll('input[name="shippingMethodId"]').forEach((input) => {
       const label = input.closest('label')?.querySelector('[data-shop-shipping-price]');
       if (!label) return;
-      const free = st.freeFor(Number(input.dataset.price || 0)) || (input.dataset.freeFrom !== '' && st.subtotal >= Number(input.dataset.freeFrom));
+      const free = st.freeFor(Number(input.dataset.price || 0)) || (input.dataset.freeFrom != null && input.dataset.freeFrom !== '' && st.subtotal >= Number(input.dataset.freeFrom));
       label.textContent = free || Number(input.dataset.price) === 0 ? 'Gratis' : fmt(Number(input.dataset.price));
     });
     const set = (k, v) => { const el = form.querySelector(`[data-shop-total="${k}"]`); if (el) el.textContent = v; };
@@ -740,36 +841,48 @@
   }
 
   // Parcel lockers: search by postal code / city, or type the code
+  const pickupRequests = new WeakMap();
+  function invalidatePickup(box) {
+    const sequence = (pickupRequests.get(box) || 0) + 1;
+    pickupRequests.set(box, sequence);
+    return sequence;
+  }
   async function searchPickup(box) {
+    const ticket = invalidatePickup(box);
     const q = box.querySelector('[data-shop-pickup-query]').value.trim();
     const list = box.querySelector('[data-shop-pickup-results]');
     const status = box.querySelector('[data-shop-pickup-status]');
-    if (q.length < 2) return;
-    status.textContent = 'Szukam…';
     list.replaceChildren();
+    if (q.length < 2) { status.textContent = 'Wpisz co najmniej 2 znaki.'; return; }
+    status.textContent = 'Szukam…';
     try {
       const points = await api('GET', `/pickup-points?metoda=${encodeURIComponent(box.dataset.shopPickup)}&q=${encodeURIComponent(q)}`);
+      if (pickupRequests.get(box) !== ticket) return;
       status.textContent = points.length ? '' : 'Nie znaleźliśmy paczkomatów — spróbuj innej frazy albo wpisz kod paczkomatu.';
+      const template = box.querySelector('template[data-shop-pickup-result]');
+      if (!template && points.length) {
+        status.textContent = 'Wpisz kod paczkomatu ręcznie.';
+        return;
+      }
       for (const p of points) {
-        const li = document.createElement('li');
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.dataset.code = p.code;
-        const strong = document.createElement('strong');
-        strong.textContent = p.code;
-        b.append(strong, ` · ${p.address}`);
-        if (p.description) {
-          const small = document.createElement('span');
-          small.className = 'checkout-muted';
-          small.style.display = 'block';
-          small.textContent = p.description;
-          b.append(small);
+        const row = template.content.cloneNode(true);
+        const button = row.querySelector('button');
+        const code = row.querySelector('[data-shop-pickup-result-code]');
+        const address = row.querySelector('[data-shop-pickup-result-address]');
+        const description = row.querySelector('[data-shop-pickup-result-description]');
+        if (!button || !code || !address || !description) {
+          status.textContent = 'Wpisz kod paczkomatu ręcznie.';
+          break;
         }
-        li.append(b);
-        list.append(li);
+        button.dataset.code = p.code;
+        code.textContent = p.code;
+        address.textContent = p.address;
+        description.textContent = p.description || '';
+        description.hidden = !p.description;
+        list.append(row);
       }
     } catch (e) {
-      status.textContent = e.message || 'Nie udało się wyszukać paczkomatów. Wpisz kod paczkomatu.';
+      if (pickupRequests.get(box) === ticket) status.textContent = e.message || 'Nie udało się wyszukać paczkomatów. Wpisz kod paczkomatu.';
     }
   }
 
@@ -832,12 +945,19 @@
         if (el.type === 'radio') { if (el.checked) fields[el.name] = el.value; } else if (el.type === 'checkbox') fields[el.name] = el.checked;
         else fields[el.name] = el.value;
       }
-      sessionStorage.setItem('shopivo.checkoutFields', JSON.stringify(fields));
+      const pickup = {};
+      form.querySelectorAll('[data-shop-pickup]').forEach((box) => {
+        const code = box.querySelector('[data-shop-pickup-code]')?.value;
+        if (code) pickup[box.dataset.shopPickup] = code;
+      });
+      sessionStorage.setItem('shopivo.checkoutFields', JSON.stringify({ fields, pickup }));
     } catch { /* the reload still shows the new totals */ }
     location.reload();
   }
 
+  const checkoutBusy = new WeakSet();
   async function discountCode(form, box, remove) {
+    if (checkoutBusy.has(form)) return;
     const error = box.querySelector('[data-shop-discount-error]');
     const input = box.querySelector('[data-shop-discount-input]');
     const button = box.querySelector(remove ? '[data-shop-discount-remove]' : '[data-shop-discount-apply]');
@@ -849,12 +969,17 @@
     }
     const token = cartToken();
     if (!token) return;
+    const submit = form.querySelector('button[type="submit"]');
+    checkoutBusy.add(form);
     busy(button, true);
+    if (submit) submit.disabled = true;
     try {
-      await api(remove ? 'DELETE' : 'POST', '/cart/discount', remove ? undefined : { code }, token);
+      await queueCart(() => api(remove ? 'DELETE' : 'POST', '/cart/discount', remove ? undefined : { code }, token));
       reloadCheckout(form, remove ? '' : null);
     } catch (e) {
+      checkoutBusy.delete(form);
       busy(button, false);
+      if (submit) submit.disabled = false;
       if (error) error.textContent = e.message;
       else alert(e.message);
       input?.focus();
@@ -862,6 +987,7 @@
   }
 
   async function submitCheckout(form) {
+    if (checkoutBusy.has(form)) return;
     const error = form.querySelector('[data-shop-error]');
     const say = (t) => { if (error) error.textContent = t || ''; };
     const problem = validateCheckout(form);
@@ -897,6 +1023,7 @@
       expectedDiscountMinor: form.querySelector('[data-shop-totals]') ? st.discount : null,
     };
     const button = form.querySelector('[type="submit"]');
+    checkoutBusy.add(form);
     busy(button, true);
     say('');
     try {
@@ -925,13 +1052,17 @@
       }
       location.assign('/zamowienie/potwierdzenie');
     } catch (e) {
+      checkoutBusy.delete(form);
       resetCaptcha(form); // tokens are single-use
       say(e.message);
       busy(button, false);
     }
   }
 
-  document.querySelectorAll('form[data-shop-checkout]').forEach((form) => {
+  const initializedCheckouts = new WeakSet();
+  function initCheckout(form) {
+    if (initializedCheckouts.has(form)) return;
+    initializedCheckouts.add(form);
     try {
       const notice = sessionStorage.getItem('shopivo.checkoutNotice');
       if (notice) {
@@ -939,16 +1070,22 @@
         const error = form.querySelector('[data-shop-error]');
         if (error) error.textContent = notice;
       }
-      const saved = JSON.parse(sessionStorage.getItem('shopivo.checkoutFields') || 'null');
+      const stored = JSON.parse(sessionStorage.getItem('shopivo.checkoutFields') || 'null');
       sessionStorage.removeItem('shopivo.checkoutFields');
+      const saved = stored?.fields || stored; // accepts the previous version's storage format
       if (saved) {
         for (const el of form.elements) {
           if (!el.name || !(el.name in saved)) continue;
           if (el.type === 'radio' || el.type === 'checkbox') {
             el.checked = el.type === 'radio' ? el.value === saved[el.name] : !!saved[el.name];
             el.dispatchEvent(new Event('change', { bubbles: true }));
-          } else if (el.type !== 'password' && el.type !== 'hidden') el.value = saved[el.name];
+          } else if (el.type !== 'password' && el.type !== 'hidden' && el.type !== 'submit') el.value = saved[el.name];
         }
+        form.querySelectorAll('[data-shop-pickup]').forEach((box) => {
+          const code = stored?.pickup?.[box.dataset.shopPickup];
+          const input = box.querySelector('[data-shop-pickup-code]');
+          if (input && typeof code === 'string') input.value = code;
+        });
       }
     } catch { /* no storage: nothing to show */ }
     updateCheckout(form);
@@ -978,6 +1115,13 @@
       });
     }
     form.addEventListener('input', (e) => {
+      if (e.target.matches?.('[data-shop-pickup-query]')) {
+        const box = e.target.closest('[data-shop-pickup]');
+        invalidatePickup(box);
+        box.querySelector('[data-shop-pickup-results]')?.replaceChildren();
+        const status = box.querySelector('[data-shop-pickup-status]');
+        if (status) status.textContent = '';
+      }
       if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') e.target.setAttribute('aria-invalid', 'false');
     });
     form.addEventListener('click', (e) => {
@@ -1001,6 +1145,13 @@
       e.preventDefault();
       void submitCheckout(form);
     });
+  }
+  document.querySelectorAll('form[data-shop-checkout]').forEach(initCheckout);
+  document.addEventListener('shop:section-load', (e) => {
+    const root = e.target;
+    if (!(root instanceof Element)) return;
+    if (root.matches('form[data-shop-checkout]')) initCheckout(root);
+    root.querySelectorAll('form[data-shop-checkout]').forEach(initCheckout);
   });
 
   // Order confirmation: after an online payment the operator's notice usually arrives within seconds
@@ -1205,6 +1356,19 @@
     void submitAction(form);
   });
 
+  // Platform account controls do not depend on a particular theme script.
+  document.addEventListener('click', (e) => {
+    const button = e.target instanceof Element ? e.target.closest('[data-shop-password-reveal]') : null;
+    if (!button) return;
+    const input = button.parentElement?.querySelector('input');
+    if (!input || !['password', 'text'].includes(input.type)) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(show));
+    button.setAttribute('aria-label', show ? 'Ukryj hasło' : 'Pokaż hasło');
+    button.textContent = show ? 'Ukryj' : 'Pokaż';
+  });
+
   // "Edytuj" opens the address form filled in; "Dodaj adres" opens it empty
   document.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target.closest('[data-shop-address-edit]') : null;
@@ -1288,7 +1452,7 @@
     document.querySelectorAll('[data-shop-countdown]').forEach((el) => {
       const end = Date.parse(el.dataset.shopCountdown);
       if (Number.isNaN(end)) return;
-      const left = Math.max(0, Math.floor((end - now) / 1000));
+      const left = Math.max(0, Math.ceil((end - now) / 1000));
       const two = (n) => String(n).padStart(2, '0');
       const parts = { d: Math.floor(left / 86400), h: Math.floor(left / 3600) % 24, m: Math.floor(left / 60) % 60, s: left % 60 };
       el.querySelectorAll('[data-unit]').forEach((u) => { u.textContent = two(parts[u.dataset.unit]); });
@@ -1308,10 +1472,14 @@
       el.querySelectorAll('[data-shop-countdown-ended]').forEach((x) => { x.hidden = false; });
     });
   }
-  if (document.querySelector('[data-shop-countdown]') || editingPreview) {
+  let countdownTimer;
+  function startCountdowns() {
+    if (!document.querySelector('[data-shop-countdown]') && !editingPreview) return;
     tickCountdowns();
-    setInterval(tickCountdowns, 1000);
+    countdownTimer ??= setInterval(tickCountdowns, 1000);
   }
+  startCountdowns();
+  document.addEventListener('shop:section-load', startCountdowns);
 
   // ------------------------------------------------------------------------------------------- consent and analytics
 
@@ -1322,7 +1490,7 @@
   const CONSENT_DAYS = 180;
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
-  let loaded = { google: false, meta: false };
+  let loaded = { ga4: false, gtm: false, meta: false };
 
   function readConsent() {
     const m = /^1\.([01])([01])$/.exec(getCookie(CONSENT_COOKIE) || '');
@@ -1348,17 +1516,17 @@
   function applyConsent(c) {
     if (!tracking) return;
     gtag('consent', 'update', googleConsent(c));
-    if ((c.analytics || c.marketing) && !loaded.google && (tracking.ga4Id || tracking.gtmId)) {
-      loaded.google = true;
-      if (tracking.gtmId) {
-        window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-        loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(tracking.gtmId));
-      }
-      if (tracking.ga4Id) {
-        loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(tracking.ga4Id));
-        gtag('js', new Date());
-        gtag('config', tracking.ga4Id);
-      }
+    if ((c.analytics || c.marketing) && !loaded.gtm && tracking.gtmId) {
+      loaded.gtm = true;
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(tracking.gtmId));
+    }
+    // A marketing-only choice must never initialize the standalone analytics integration.
+    if (c.analytics && !loaded.ga4 && tracking.ga4Id) {
+      loaded.ga4 = true;
+      loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(tracking.ga4Id));
+      gtag('js', new Date());
+      gtag('config', tracking.ga4Id);
     }
     if (tracking.metaPixelId) {
       if (c.marketing && !loaded.meta) {
@@ -1373,8 +1541,8 @@
         fbq('consent', 'grant');
         fbq('init', tracking.metaPixelId);
         fbq('track', 'PageView');
-      } else if (!c.marketing && window.fbq) {
-        window.fbq('consent', 'revoke');
+      } else if (window.fbq) {
+        window.fbq('consent', c.marketing ? 'grant' : 'revoke');
       }
     }
     // Withdrawn consent: remove the cookies the tags had set on this site (best effort; set by their scripts)
@@ -1404,7 +1572,7 @@
         window.dataLayer.push({ ecommerce: null });
         window.dataLayer.push({ event: event.name, ecommerce: params });
       }
-      if (tracking.ga4Id) gtag('event', event.name, params);
+      if (c.analytics && loaded.ga4) gtag('event', event.name, params);
     }
     const metaName = META_EVENTS[event.name];
     if (c.marketing && window.fbq && metaName) {
@@ -1424,7 +1592,8 @@
 
   function pageEventOnce() {
     const e = config.event;
-    if (!e) return;
+    const consent = readConsent();
+    if (!e || !consent || (!consent.analytics && !consent.marketing)) return;
     if (e.name === 'purchase') {
       // The confirmation page can be reloaded: report each order once per browser
       const key = 'shopivo.tracked.' + e.transaction_id;
@@ -1438,44 +1607,24 @@
 
   // The banner's text and behaviour are the same in every template (legal reasons); its look comes from the template:
   // shared.css draws it with the palette tokens and each template's styles.css restyles the .shop-consent classes.
-  const COOKIE_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" '
-    + 'stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.9 12.6A9 9 0 1 1 11.4 3a3.5 3.5 0 0 0 4.6 4.4 3.5 3.5 0 0 0 4.9 5.2Z"/>'
-    + '<circle cx="8.5" cy="10" r=".9" fill="currentColor"/><circle cx="12.5" cy="15.5" r=".9" fill="currentColor"/>'
-    + '<circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="7.8" cy="15.2" r=".6" fill="currentColor"/></svg>';
-
   function consentBanner(initial) {
     document.querySelector('.shop-consent')?.remove();
     const c = initial || { analytics: false, marketing: false };
-    const box = document.createElement('section');
-    box.className = 'shop-consent';
-    box.dataset.view = 'short';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-labelledby', 'shop-consent-h');
-    box.setAttribute('aria-describedby', 'shop-consent-d');
-    const purposes = [];
-    if (tracking.ga4Id || tracking.gtmId) purposes.push(['analytics', 'Analityczne', 'Statystyki odwiedzin (Google Analytics), które pomagają ulepszać sklep.']);
-    if (tracking.metaPixelId || tracking.gtmId) purposes.push(['marketing', 'Marketingowe', 'Pomiar i dopasowanie reklam (Google, Meta), także poza tym sklepem.']);
-    box.innerHTML = `<div class="shop-consent__inner">
-<div class="shop-consent__head"><span class="shop-consent__icon">${COOKIE_ICON}</span><h2 id="shop-consent-h" class="shop-consent__title">Pliki cookie</h2></div>
-<p id="shop-consent-d" class="shop-consent__text">Używamy niezbędnych plików cookie, aby sklep działał (koszyk, logowanie). Za Twoją zgodą użyjemy też plików
-analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony.
-<a href="/strona/polityka-prywatnosci">Polityka prywatności</a></p>
-<div class="shop-consent__purposes" hidden>
-  <div class="shop-consent__purpose"><div><strong>Niezbędne</strong><span>Koszyk, logowanie, bezpieczeństwo.</span></div><em class="shop-consent__always">Zawsze włączone</em></div>
-  ${purposes.map(([id, name, text]) => `<label class="shop-consent__purpose"><div><strong>${name}</strong><span>${text}</span></div>`
-    + `<input type="checkbox" role="switch" class="shop-consent__switch" data-purpose="${id}"${c[id] ? ' checked' : ''}></label>`).join('')}
-</div>
-<div class="shop-consent__actions">
-  <button type="button" class="shop-consent__btn shop-consent__btn--link" data-act="settings">Ustawienia</button>
-  <button type="button" class="shop-consent__btn" data-act="reject">Odrzuć wszystkie</button>
-  <button type="button" class="shop-consent__btn" data-act="accept">Akceptuję wszystkie</button>
-</div></div>`;
+    const box = document.querySelector('template[data-shop-consent-template]')?.content.firstElementChild?.cloneNode(true);
+    if (!box) return; // A mismatched cached page must never grant tracking consent automatically.
+    const enabled = { analytics: !!(tracking.ga4Id || tracking.gtmId), marketing: !!(tracking.metaPixelId || tracking.gtmId) };
+    for (const id of ['analytics', 'marketing']) {
+      const row = box.querySelector(`[data-shop-consent-purpose="${id}"]`);
+      if (!enabled[id]) row?.remove();
+      else row.querySelector('input').checked = !!c[id];
+    }
     const finish = (choice) => {
+      choice = { analytics: enabled.analytics && choice.analytics, marketing: enabled.marketing && choice.marketing };
       setCookie(CONSENT_COOKIE, '1.' + (choice.analytics ? 1 : 0) + (choice.marketing ? 1 : 0), CONSENT_DAYS);
       box.remove();
       applyConsent(choice);
       reopenButton();
-      if (!initial) pageEventOnce();
+      if (!initial || (!initial.analytics && !initial.marketing)) pageEventOnce();
     };
     box.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -1502,11 +1651,8 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
 
   function reopenButton() {
     if (document.querySelector('.shop-consent-reopen')) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'shop-consent-reopen';
-    b.innerHTML = `${COOKIE_ICON}<span>Cookies</span>`;
-    b.setAttribute('aria-label', 'Ustawienia plików cookie');
+    const b = document.querySelector('template[data-shop-consent-reopen]')?.content.firstElementChild?.cloneNode(true);
+    if (!b) return;
     b.addEventListener('click', () => consentBanner(readConsent() || { analytics: false, marketing: false }));
     document.body.appendChild(b);
   }
@@ -1532,74 +1678,46 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
 
   // Every phone field gets a country picker with the flag and dialling code (+48 by default). The field shows only the
   // number; its value (read by the forms, and sent) is "+48 600 100 200". A number typed with its own "+…" is kept as typed.
-  const COUNTRIES = [
-    ['PL', 'Polska', '+48'], ['DE', 'Niemcy', '+49'], ['CZ', 'Czechy', '+420'], ['SK', 'Słowacja', '+421'],
-    ['UA', 'Ukraina', '+380'], ['LT', 'Litwa', '+370'], ['LV', 'Łotwa', '+371'], ['EE', 'Estonia', '+372'],
-    ['AT', 'Austria', '+43'], ['CH', 'Szwajcaria', '+41'], ['HU', 'Węgry', '+36'], ['RO', 'Rumunia', '+40'],
-    ['FR', 'Francja', '+33'], ['IT', 'Włochy', '+39'], ['ES', 'Hiszpania', '+34'], ['NL', 'Holandia', '+31'],
-    ['BE', 'Belgia', '+32'], ['IE', 'Irlandia', '+353'], ['GB', 'Wielka Brytania', '+44'], ['SE', 'Szwecja', '+46'],
-    ['NO', 'Norwegia', '+47'], ['DK', 'Dania', '+45'], ['FI', 'Finlandia', '+358'], ['US', 'Stany Zjednoczone', '+1'],
-  ];
-  const stripes = (dir, colors) => colors.map((c, i) => dir === 'h'
-    ? `<rect y="${(14 / colors.length) * i}" width="20" height="${14 / colors.length + 0.05}" fill="${c}"/>`
-    : `<rect x="${(20 / colors.length) * i}" width="${20 / colors.length + 0.05}" height="14" fill="${c}"/>`).join('');
-  const nordic = (bg, cross, inner) => `<rect width="20" height="14" fill="${bg}"/><path d="M0 7h20M7 0v14" stroke="${cross}" stroke-width="${inner ? 4 : 2.6}"/>`
-    + (inner ? `<path d="M0 7h20M7 0v14" stroke="${inner}" stroke-width="2"/>` : '');
-  const FLAGS = {
-    PL: stripes('h', ['#fff', '#dc143c']), DE: stripes('h', ['#000', '#dd0000', '#ffce00']),
-    CZ: stripes('h', ['#fff', '#d7141a']) + '<path d="M0 0l10 7-10 7z" fill="#11457e"/>', SK: stripes('h', ['#fff', '#0b4ea2', '#ee1c25']),
-    UA: stripes('h', ['#0057b7', '#ffd700']), LT: stripes('h', ['#fdb913', '#006a44', '#c1272d']),
-    LV: stripes('h', ['#9e3039', '#9e3039', '#fff', '#9e3039', '#9e3039']), EE: stripes('h', ['#0072ce', '#000', '#fff']),
-    AT: stripes('h', ['#ed2939', '#fff', '#ed2939']), HU: stripes('h', ['#ce2939', '#fff', '#477050']),
-    RO: stripes('v', ['#002b7f', '#fcd116', '#ce1126']), FR: stripes('v', ['#002395', '#fff', '#ed2939']),
-    IT: stripes('v', ['#009246', '#fff', '#ce2b37']), ES: stripes('h', ['#aa151b', '#f1bf00', '#f1bf00', '#aa151b']),
-    NL: stripes('h', ['#ae1c28', '#fff', '#21468b']), BE: stripes('v', ['#000', '#fdda24', '#ef3340']),
-    IE: stripes('v', ['#169b62', '#fff', '#ff883e']), SE: nordic('#006aa7', '#fecc00'), NO: nordic('#ba0c2f', '#fff', '#00205b'),
-    DK: nordic('#c8102e', '#fff'), FI: nordic('#fff', '#002f6c'),
-    CH: '<rect width="20" height="14" fill="#da291c"/><path d="M10 3.5v7M6.5 7h7" stroke="#fff" stroke-width="2.2"/>',
-    GB: '<rect width="20" height="14" fill="#012169"/><path d="M0 0l20 14M20 0L0 14" stroke="#fff" stroke-width="2.8"/><path d="M0 0l20 14M20 0L0 14" stroke="#c8102e" stroke-width="1"/><path d="M10 0v14M0 7h20" stroke="#fff" stroke-width="4"/><path d="M10 0v14M0 7h20" stroke="#c8102e" stroke-width="2.2"/>',
-    US: stripes('h', ['#b22234', '#fff', '#b22234', '#fff', '#b22234', '#fff', '#b22234']) + '<rect width="9" height="7.5" fill="#3c3b6e"/>',
-  };
-  const flagSvg = (code) => FLAGS[code]
-    ? `<svg class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">${FLAGS[code]}<rect width="20" height="14" fill="none" stroke="#0000001f"/></svg>`
-    : '<svg class="shop-tel__flag" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="2" fill="#e6e6e3"/><path d="M6 7h8M10 3v8" stroke="#8a8a85" stroke-width="1.4"/></svg>';
-  const BY_LENGTH = [...COUNTRIES].sort((a, b) => b[2].length - a[2].length);
+  const phoneTemplate = document.querySelector('template[data-shop-phone-template]');
+  const phoneFlags = document.querySelector('template[data-shop-phone-flags]');
+  const countries = [...(phoneTemplate?.content.querySelectorAll('option[data-dial]') || [])]
+    .map(option => [option.value, option.dataset.dial]);
+  const BY_LENGTH = [...countries].sort((a, b) => b[1].length - a[1].length);
   const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
 
   function enhancePhone(input) {
-    if (input.dataset.shopTel || input.closest('.shop-tel') || !input.parentNode) return;
+    if (!phoneTemplate || !phoneFlags || input.dataset.shopTel || input.closest('.shop-tel') || !input.parentNode) return;
+    const box = phoneTemplate.content.firstElementChild.cloneNode(true);
+    const select = box.querySelector('select');
+    const flag = box.querySelector('[data-shop-phone-flag]');
+    const dialLabel = box.querySelector('[data-shop-phone-dial]');
+    if (!select || !flag || !dialLabel) return;
+    // Keep an implicit label useful: otherwise the inserted country select becomes its first labelable control.
+    if (!input.hasAttribute('aria-label') && !input.hasAttribute('aria-labelledby')) {
+      const label = input.labels?.[0]?.textContent.trim();
+      if (label) input.setAttribute('aria-label', label);
+    }
     input.dataset.shopTel = '1';
     const raw = { get: () => valueDesc.get.call(input), set: (v) => valueDesc.set.call(input, v) };
-    const box = document.createElement('span');
-    box.className = 'shop-tel';
-    const pick = document.createElement('span');
-    pick.className = 'shop-tel__country';
-    const select = document.createElement('select');
-    select.className = 'shop-tel__select';
-    select.setAttribute('aria-label', 'Kraj numeru telefonu');
-    select.innerHTML = COUNTRIES.map(([code, name, dial]) => `<option value="${code}">${name} (${dial})</option>`).join('')
-      + '<option value="">Inny kraj (wpisz numer z +)</option>';
-    const shown = document.createElement('span');
-    shown.className = 'shop-tel__shown';
-    shown.setAttribute('aria-hidden', 'true');
-    pick.append(shown, select);
     input.parentNode.insertBefore(box, input);
-    box.append(pick, input);
-    const dial = () => COUNTRIES.find((c) => c[0] === select.value)?.[2] || '';
+    box.append(input);
+    const dial = () => select.selectedOptions[0]?.dataset.dial || '';
     const paint = () => {
       const typedPlus = raw.get().trim().startsWith('+');
-      shown.innerHTML = flagSvg(typedPlus ? '' : select.value) + `<b>${typedPlus ? '+…' : dial() || '+…'}</b>`
-        + '<svg class="shop-tel__chev" width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const code = typedPlus ? '' : select.value;
+      const svg = phoneFlags.content.querySelector(`[data-country="${CSS.escape(code)}"]`);
+      flag.replaceChildren(...(svg ? [svg.cloneNode(true)] : []));
+      dialLabel.textContent = typedPlus ? '+…' : dial() || '+…';
     };
     const split = (v) => {
       const text = String(v ?? '').trim();
       if (!text.startsWith('+')) return [null, text];
       const compact = text.replace(/[\s()-]/g, '');
-      const hit = BY_LENGTH.find((c) => compact.startsWith(c[2]));
+      const hit = BY_LENGTH.find((c) => compact.startsWith(c[1]));
       if (!hit) return ['', text];
       // Drop the code and whatever separated it from the number
       let i = 0, n = 0;
-      while (i < text.length && n < hit[2].length) { if (!/[\s()-]/.test(text[i])) n++; i++; }
+      while (i < text.length && n < hit[1].length) { if (!/[\s()-]/.test(text[i])) n++; i++; }
       return [hit[0], text.slice(i).replace(/^[\s()-]+/, '')];
     };
     const full = () => {
@@ -1755,9 +1873,14 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
     }
   } catch { /* no storage */ }
   // A cart started on the checkout pages: show its count here too
-  if (!getCookie(CART_COOKIE) && local(CART_KEY)) {
+  if (!config.demo && !getCookie(CART_COOKIE) && local(CART_KEY)) {
     const token = cartToken();
-    api('GET', '/cart', undefined, token).then((cart) => setCounts(cart.itemCount, cart)).catch(() => saveCartToken(null));
+    queueCart(() => api('GET', '/cart', undefined, token)).then((cart) => {
+      if (cartToken() === token) setCounts(cart.itemCount, cart);
+    }).catch((e) => {
+      if (e.status === 404 && cartToken() === token) saveCartToken(null);
+      else toast(e.message);
+    });
   }
   /*
    * Public API for templates' own scripts (docs/TEMPLATE_CONTRACT.md). Stable: new members may be added, none removed
@@ -1773,22 +1896,27 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
       return () => document.removeEventListener('shop:' + name, handler);
     },
     cart: Object.freeze({
-      async get() {
-        const token = cartToken();
-        return token ? api('GET', '/cart', undefined, token) : null;
+      get() {
+        if (config.demo) return Promise.resolve(null);
+        return queueCart(async () => {
+          const token = cartToken();
+          if (!token) return null;
+          try {
+            return await api('GET', '/cart', undefined, token);
+          } catch (e) {
+            if (e.status !== 404) throw e;
+            if (cartToken() === token) saveCartToken(null);
+            return null;
+          }
+        });
       },
       async add(variantId, quantity = 1) {
         if (!UUID.test(String(variantId))) throw new Error('Nieprawidłowy wariant.');
-        const cart = await addToCart(variantId, Math.max(1, Math.min(99, Number(quantity) || 1)));
-        setCounts(cart.itemCount, cart);
-        return cart;
+        return addToCart(variantId, Math.round(Math.max(1, Math.min(99, Number(quantity) || 1))));
       },
       async set(variantId, quantity) {
-        const token = cartToken();
-        if (!token || !UUID.test(String(variantId))) return null;
-        const cart = await api('PATCH', '/cart/items/' + encodeURIComponent(variantId), { quantity: Math.max(0, Math.min(99, Number(quantity) || 0)) }, token);
-        setCounts(cart.itemCount, cart);
-        return cart;
+        if (!UUID.test(String(variantId))) return null;
+        return changeQuantity(variantId, Math.round(Math.max(0, Math.min(99, Number(quantity) || 0))));
       },
     }),
     favorites: Object.freeze({
