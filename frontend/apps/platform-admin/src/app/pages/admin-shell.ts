@@ -61,6 +61,7 @@ const NAV_BOTTOM: NavSection[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-app-shell [sections]="nav" [bottomSections]="navBottom" logoSuffix="Admin" navLabel="Administracja platformy">
+      <span shell-header-start class="whitespace-nowrap text-[13px] font-semibold text-ink">Administracja</span>
       <ng-container shell-header-end>
         <sv-menu label="Menu użytkownika" triggerClass="gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-hover">
           <span menu-trigger class="flex items-center gap-2">

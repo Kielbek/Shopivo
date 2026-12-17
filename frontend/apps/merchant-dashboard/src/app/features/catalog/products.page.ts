@@ -49,21 +49,25 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
           <div class="relative lg:w-80">
             <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <input class="sv-input pl-9" type="search" placeholder="Nazwa, SKU lub EAN…" aria-label="Szukaj produktów"
-              [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0)" />
+              [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0); clearSelection()" />
           </div>
-          <sv-select class="lg:w-60" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event || ''); page.set(0)"
+          <sv-select class="lg:w-60" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event || ''); page.set(0); clearSelection()"
             ariaLabel="Kategoria" leadingIcon="categories" />
-          <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'UPDATED')" ariaLabel="Sortowanie" />
+          <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'UPDATED'); page.set(0); clearSelection()" ariaLabel="Sortowanie" />
           <label class="flex items-center gap-2.5 text-[13px] text-ink lg:ml-auto">
-            <input type="checkbox" role="switch" class="sv-switch" [ngModel]="lowStock()" (ngModelChange)="lowStock.set($event); page.set(0)" />
+            <input type="checkbox" role="switch" class="sv-switch" [ngModel]="lowStock()" (ngModelChange)="lowStock.set($event); page.set(0); clearSelection()" />
             Tylko niski stan
           </label>
         </div>
       </div>
 
+      @if (filtersActive()) {
+        <div class="px-5 pt-3"><button type="button" class="sv-link text-[13px]" (click)="clearFilters()">Wyczyść filtry</button></div>
+      }
       @if (selected().size > 0 && canWrite) {
         <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]">
           <span class="font-medium text-primary-strong">Zaznaczono: {{ selected().size }}</span>
+          <button type="button" class="sv-link" (click)="clearSelection()">Odznacz</button>
           <span class="flex-1"></span>
           <button sv-button size="sm" variant="secondary" (click)="bulk('ACTIVATE')">Aktywuj</button>
           <button sv-button size="sm" variant="secondary" (click)="bulk('DRAFT')">Przenieś do szkiców</button>
@@ -75,10 +79,10 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (rows.error()) {
-        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać produktów.</sv-alert></div>
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać produktów.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="rows.reload()">Spróbuj ponownie</button></div>
       } @else if (!rows.value()?.items?.length) {
         @if (filtersActive()) {
-          <sv-empty-state icon="search" [illustration]="filteredEmpty().ill" [title]="filteredEmpty().title" [description]="filteredEmpty().text" />
+          <sv-empty-state icon="search" [illustration]="filteredEmpty().ill" [title]="filteredEmpty().title" [description]="filteredEmpty().text">@if (filtersActive()) {<button sv-button variant="secondary" (click)="clearFilters()">Wyczyść filtry</button>}</sv-empty-state>
         } @else {
           <sv-empty-state icon="products" illustration="products" title="Nie masz jeszcze produktów" description="Dodaj pierwszy produkt — z wariantami, cenami i stanem magazynu.">
             @if (canWrite) {<a sv-button routerLink="nowy" class="mt-4"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>}
@@ -91,7 +95,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
               <tr>
                 @if (canWrite) {
                   <th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
-                    [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
+                    [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
                 }
                 <th scope="col">Produkt</th><th scope="col">Status</th><th scope="col" class="text-right">Stan</th>
                 <th scope="col" class="text-right">Cena</th><th scope="col">Kategorie</th><th scope="col">Zmieniono</th>
@@ -102,7 +106,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
               @for (p of rows.value()!.items; track p.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" (click)="open(p)">
                   @if (canWrite) {
-                    <td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + p.name"
+                    <td data-card="select" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + p.name"
                       [checked]="selected().has(p.id)" (change)="toggle(p.id, $any($event.target).checked)" /></td>
                   }
                   <td data-card="full">
@@ -148,7 +152,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
             </tbody>
           </table>
         </div>
-        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ rangeLabel() }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
+        <sv-pager [page]="page()" (pageChange)="page.set($event); clearSelection()" [totalPages]="rows.value()?.totalPages ?? 1">{{ rangeLabel() }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
       }
     </sv-card>
 
@@ -263,6 +267,14 @@ export class ProductsPage implements OnInit {
 
   protected open(p: ProductRow): void {
     void this.router.navigate(['/sklep', this.ctx.tenantId(), 'produkty', p.id]);
+  }
+
+  protected clearSelection(): void { this.selected.set(new Set()); }
+
+  protected clearFilters(): void {
+    this.query.set(''); this.categoryId.set(''); this.lowStock.set(false); this.statusTab.set('ALL');
+    this.page.set(0);
+    this.selected.set(new Set());
   }
 
   protected toggle(id: string, on: boolean): void {

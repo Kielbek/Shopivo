@@ -42,17 +42,20 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <div class="relative lg:w-80">
           <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input class="sv-input pl-9" type="search" placeholder="Imię, e-mail, telefon, miasto, tag…" aria-label="Szukaj klientów"
-            [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0)" />
+            [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0); clearSelection()" />
         </div>
         @if (tagOptions().length > 1) {
-          <sv-select class="lg:w-52" [options]="tagOptions()" [value]="tag()" (valueChange)="tag.set($event || ''); page.set(0)" ariaLabel="Tag" leadingIcon="tag" />
+          <sv-select class="lg:w-52" [options]="tagOptions()" [value]="tag()" (valueChange)="tag.set($event || ''); page.set(0); clearSelection()" ariaLabel="Tag" leadingIcon="tag" />
         }
-        <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'LAST_ORDER')" ariaLabel="Sortowanie" />
+        <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'LAST_ORDER'); page.set(0); clearSelection()" ariaLabel="Sortowanie" />
         <label class="flex items-center gap-2.5 text-[13px] text-ink lg:ml-auto">
-          <input type="checkbox" role="switch" class="sv-switch" [ngModel]="marketing()" (ngModelChange)="marketing.set($event); page.set(0)" />Subskrybują e-maile
+          <input type="checkbox" role="switch" class="sv-switch" [ngModel]="marketing()" (ngModelChange)="marketing.set($event); page.set(0); clearSelection()" />Subskrybują e-maile
         </label>
       </div>
 
+      @if (filtersActive()) {
+        <div class="px-5 pt-3"><button type="button" class="sv-link text-[13px]" (click)="clearFilters()">Wyczyść filtry</button></div>
+      }
       @if (selected().size > 0) {
         <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-canvas px-4 py-2.5 text-[13px]">
           <span class="font-medium text-ink">Zaznaczono: {{ selected().size }}</span>
@@ -68,10 +71,10 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (rows.error()) {
-        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać klientów.</sv-alert></div>
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać klientów.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="rows.reload()">Spróbuj ponownie</button></div>
       } @else if (!rows.value()?.items?.length) {
         @if (filtersActive()) {
-          <sv-empty-state icon="search" illustration="search" title="Brak wyników" description="Nikt nie pasuje do wyszukiwania lub filtrów — zmień je albo wyczyść." />
+          <sv-empty-state icon="search" illustration="search" title="Brak wyników" description="Nikt nie pasuje do wyszukiwania lub filtrów — zmień je albo wyczyść.">@if (filtersActive()) {<button sv-button variant="secondary" (click)="clearFilters()">Wyczyść filtry</button>}</sv-empty-state>
         } @else {
           <sv-empty-state icon="users" illustration="customers" title="Nie masz jeszcze klientów" description="Klienci pojawią się po pierwszych zamówieniach. Możesz też dodać ich ręcznie lub zaimportować z pliku CSV.">
             @if (canWrite) {
@@ -88,7 +91,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             <thead>
               <tr>
                 <th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkich na stronie"
-                  [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
+                  [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
                 <th scope="col">Klient</th><th scope="col">Subskrypcja e-maili</th><th scope="col">Lokalizacja</th>
                 <th scope="col" class="text-right">Zamówienia</th><th scope="col" class="text-right">Wydana kwota</th>
                 <th scope="col" class="w-12"><span class="sr-only">Akcje</span></th>
@@ -97,7 +100,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             <tbody>
               @for (c of rows.value()!.items; track c.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" (click)="open(c)">
-                  <td data-card="hide" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
+                  <td data-card="select" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
                     [checked]="selected().has(c.id)" (change)="toggle(c.id, $any($event.target).checked)" /></td>
                   <td data-card="full">
                     <a [routerLink]="[c.id]" class="font-medium text-ink hover:text-primary-strong" (click)="$event.stopPropagation()">{{ name(c) }}</a>
@@ -126,7 +129,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             </tbody>
           </table>
         </div>
-        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ rows.value()!.totalItems }} {{ plural(rows.value()!.totalItems) }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
+        <sv-pager [page]="page()" (pageChange)="page.set($event); clearSelection()" [totalPages]="rows.value()?.totalPages ?? 1">{{ rows.value()!.totalItems }} {{ plural(rows.value()!.totalItems) }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
       }
     </sv-card>
 
@@ -289,6 +292,12 @@ export class CustomersPage implements OnInit {
   }
 
   protected clearSelection(): void {
+    this.selected.set(new Set());
+  }
+
+  protected clearFilters(): void {
+    this.query.set(''); this.tag.set(''); this.marketing.set(false);
+    this.page.set(0);
     this.selected.set(new Set());
   }
 
