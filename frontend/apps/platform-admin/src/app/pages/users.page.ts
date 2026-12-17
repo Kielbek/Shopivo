@@ -13,7 +13,7 @@ import { firstValueFrom } from 'rxjs';
     EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Użytkownicy" />
+    <sv-page-header title="Użytkownicy" description="Zarządzaj kontami, dostępem do platformy i bezpieczeństwem logowania." />
     <form class="mt-6 flex gap-2" (ngSubmit)="page.set(0); query.set(queryDraft)">
       <label for="q" class="sr-only">Szukaj</label>
       <input id="q" name="q" type="search" class="sv-input max-w-xs bg-card" placeholder="E-mail lub nazwisko" [(ngModel)]="queryDraft" />
@@ -24,16 +24,16 @@ import { firstValueFrom } from 'rxjs';
       @if (users.isLoading() && !users.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (users.error()) {
-        <div class="p-4"><sv-alert tone="error">Nie udało się wczytać użytkowników.</sv-alert></div>
+        <div class="p-4"><sv-alert tone="error">Nie udało się wczytać użytkowników.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="users.reload()">Spróbuj ponownie</button></div>
       } @else if (!users.value()?.items?.length) {
-        <sv-empty-state title="Brak użytkowników spełniających kryteria" />
+        <sv-empty-state title="Brak użytkowników spełniających kryteria">@if (query()) {<button sv-button variant="secondary" (click)="queryDraft = ''; query.set(''); page.set(0)">Wyczyść wyszukiwanie</button>}</sv-empty-state>
       } @else {
-        <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table min-w-[720px]">
+        <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table sv-table--cards min-w-[720px]">
           <thead><tr><th scope="col">Użytkownik</th><th scope="col">Status</th><th scope="col">MFA</th><th scope="col">Ostatnie logowanie</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
           <tbody>
             @for (u of users.value()!.items; track u.id) {
               <tr>
-                <td>
+                <td data-card="full">
                   <p class="font-medium">{{ u.firstName }} {{ u.lastName }}
                     @if (u.platformRole) {<sv-badge tone="brand" class="ml-1">{{ u.platformRole === 'PLATFORM_ADMIN' ? 'Administrator' : 'Wsparcie' }}</sv-badge>}
                   </p>
@@ -47,9 +47,9 @@ import { firstValueFrom } from 'rxjs';
                     @default {<sv-badge>Usunięty</sv-badge>}
                   }
                 </td>
-                <td>{{ u.mfaEnabled ? 'Tak' : 'Nie' }}</td>
-                <td class="whitespace-nowrap text-ink-soft">{{ u.lastLoginAt | svDate }}</td>
-                <td class="text-right">
+                <td data-label="MFA">{{ u.mfaEnabled ? 'Tak' : 'Nie' }}</td>
+                <td data-label="Ostatnie logowanie" class="whitespace-nowrap text-ink-soft">{{ u.lastLoginAt | svDate }}</td>
+                <td class="text-right" data-card="full">
                   @if (session.isPlatformAdmin() && !u.platformRole) {
                     @if (u.status === 'SUSPENDED') {
                       <button sv-button variant="ghost" size="sm" (click)="reactivate(u)">Odblokuj</button>

@@ -70,6 +70,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -- storefront-runtime.spec.ts
       - run: npm run build
+      - run: npm run e2e -- panel-ux.spec.ts
+      - name: Upload panel UX screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-ux-screenshots
+          path: frontend/test-results/**/panel-*.png
+          if-no-files-found: warn
       - name: Dependency audit (moderate and above)
         run: npm audit --omit=dev --audit-level=moderate
 

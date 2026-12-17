@@ -317,6 +317,7 @@
     .sv-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .sv-table--cards, .sv-table--cards tbody { display: block; }
     .sv-table--cards tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 44px 12px 0; border-bottom: 1px solid var(--color-line); }
+    .sv-table--cards tbody tr:not(:has(td[data-card="actions"])) { padding-right: 0; }
     .sv-table--cards tbody tr:last-child { border-bottom: 0; }
     .sv-table--cards tbody td { display: block; padding: 0; border: 0; text-align: left !important; white-space: normal !important; }
     .sv-table--cards tbody td[data-label]::before { content: attr(data-label) ": "; color: var(--color-ink-muted); font-size: 12px; }

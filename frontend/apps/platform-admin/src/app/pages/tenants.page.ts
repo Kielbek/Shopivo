@@ -14,7 +14,7 @@ import { firstValueFrom } from 'rxjs';
     DialogComponent, EmptyStateComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Sklepy" />
+    <sv-page-header title="Sklepy" description="Zarządzaj sklepami na platformie, ich dostępem i statusem." />
     <form class="mt-6 flex flex-wrap gap-2" (ngSubmit)="search()">
       <label for="q" class="sr-only">Szukaj</label>
       <input id="q" name="q" type="search" class="sv-input max-w-xs bg-card" placeholder="Nazwa sklepu" [(ngModel)]="queryDraft" />
@@ -27,20 +27,20 @@ import { firstValueFrom } from 'rxjs';
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (rows.error()) {
-        <div class="p-4"><sv-alert tone="error">Nie udało się wczytać listy sklepów.</sv-alert></div>
+        <div class="p-4"><sv-alert tone="error">Nie udało się wczytać listy sklepów.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="rows.reload()">Spróbuj ponownie</button></div>
       } @else if (!rows.value()?.items?.length) {
-        <sv-empty-state title="Brak sklepów spełniających kryteria" />
+        <sv-empty-state title="Brak sklepów spełniających kryteria">@if (query() || status()) {<button sv-button variant="secondary" (click)="queryDraft = ''; query.set(''); status.set(null); page.set(0)">Wyczyść filtry</button>}</sv-empty-state>
       } @else {
-        <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table min-w-[720px]">
+        <div class="overflow-x-auto px-3 pt-3 sm:px-5"><table class="sv-table sv-table--cards min-w-[720px]">
           <thead><tr><th scope="col">Sklep</th><th scope="col">Właściciel</th><th scope="col">Status</th><th scope="col">Utworzono</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
           <tbody>
             @for (row of rows.value()!.items; track row.tenant.id) {
               <tr>
-                <td>
+                <td data-card="full">
                   <p class="font-medium">{{ row.tenant.name }}</p>
                   <p class="text-ink-muted">{{ row.store?.primaryHostname ?? '—' }}</p>
                 </td>
-                <td>{{ row.owner?.email ?? '—' }}</td>
+                <td data-label="Właściciel">{{ row.owner?.email ?? '—' }}</td>
                 <td>
                   @if (row.tenant.status === 'ACTIVE') {<sv-badge tone="success">Aktywny</sv-badge>}
                   @else if (row.tenant.status === 'SUSPENDED') {
@@ -48,8 +48,8 @@ import { firstValueFrom } from 'rxjs';
                     <p class="mt-1 max-w-[220px] truncate text-[12px] text-ink-muted" [title]="row.tenant.suspendedReason ?? ''">{{ row.tenant.suspendedReason }}</p>
                   } @else {<sv-badge>Zamknięty</sv-badge>}
                 </td>
-                <td class="whitespace-nowrap text-ink-soft">{{ row.tenant.createdAt | svDate: 'date' }}</td>
-                <td class="text-right">
+                <td data-label="Utworzono" class="whitespace-nowrap text-ink-soft">{{ row.tenant.createdAt | svDate: 'date' }}</td>
+                <td class="text-right" data-card="full">
                   @if (session.isPlatformAdmin()) {
                     @if (row.tenant.status === 'ACTIVE') {
                       <button sv-button variant="ghost" size="sm" (click)="toSuspend.set(row)">Zawieś</button>
