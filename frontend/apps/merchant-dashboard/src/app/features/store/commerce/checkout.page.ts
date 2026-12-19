@@ -4,6 +4,7 @@ import { ApiError, PreferencesApi, type CheckoutPreferences, type CustomerAccoun
 import {
   AlertComponent, HasUnsavedChanges, LoadingComponent, SelectComponent, type SelectOption, ToastService, UnsavedBarComponent, rxResource,
 } from '@shopivo/shared-ui';
+import { dispatchDay } from '@shopivo/shared-models';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store-context';
 import { ACCOUNT_LABELS, CommerceHeaderComponent, FieldRowComponent, PHONE_LABELS, SettingsCardComponent, SwitchRowComponent } from './commerce-ui';
@@ -75,6 +76,28 @@ interface Draft extends CheckoutPreferences {
           </sv-switch-row>
           <sv-switch-row label="Kody rabatowe" [disabled]="!canEdit" [checked]="d.discountField" (checkedChange)="patch({ discountField: $event })"
             hint="Pole „Masz kod rabatowy?” w koszyku i w zamówieniu. Po wyłączeniu wpisane kody przestają działać; rabaty automatyczne zostają." />
+        </sv-settings-card>
+
+        <sv-settings-card id="k-dispatch" title="Czas wysyłki"
+          description="Klient widzi na stronie produktu, kiedy wyślesz zamówienie. Liczymy dni robocze bez polskich świąt.">
+          <sv-switch-row label="Pokazuj termin wysyłki przy produkcie" [disabled]="!canEdit"
+            hint="Konkretna data przy przycisku „Dodaj do koszyka” zwiększa zaufanie i liczbę zamówień. Ustaw termin, który dotrzymasz w najgorszym tygodniu."
+            [checked]="d.dispatchDays !== null" (checkedChange)="patch({ dispatchDays: $event ? 1 : null })">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="grid gap-1.5 text-[13px] text-ink-soft">Wysyłamy
+                <sv-select inputId="dispatchDays" [options]="dispatchOptions" [disabled]="!canEdit"
+                  [value]="'' + (d.dispatchDays ?? 1)" (valueChange)="patch({ dispatchDays: +($event ?? 1) })" />
+              </label>
+              <label class="grid gap-1.5 text-[13px] text-ink-soft" for="dispatchCutoff">Zamówienia złożone do godziny
+                <input id="dispatchCutoff" type="time" step="900" class="sv-input !h-9 !w-32 !text-[13px]" [disabled]="!canEdit"
+                  [value]="d.dispatchCutoff" (change)="patch({ dispatchCutoff: $any($event.target).value || '14:00' })" />
+              </label>
+            </div>
+            <p class="mt-3 rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
+              Gdyby klient zamawiał teraz, zobaczyłby: <strong class="font-medium text-ink">{{ dispatchExample(d) }}</strong><br />
+              Po {{ d.dispatchCutoff }}, w weekendy i święta liczymy od następnego dnia roboczego. W czasie przerwy w zamówieniach termin się nie wyświetla.
+            </p>
+          </sv-switch-row>
         </sv-settings-card>
 
         <sv-settings-card id="k-accounts" title="Konta klientów"
@@ -153,6 +176,20 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
     REQUIRED: 'Dla sklepów hurtowych i klubowych. Wymóg konta zwykle zmniejsza liczbę zamówień.',
     DISABLED: 'Ikona konta znika ze sklepu. Klienci z kontami nie zalogują się, ich dane i zamówienia zostają.',
   };
+  protected readonly dispatchOptions: SelectOption[] = [
+    { value: '0', label: 'Tego samego dnia', description: 'Zamówienia do wybranej godziny wysyłasz jeszcze dziś.' },
+    { value: '1', label: 'W 1 dzień roboczy' },
+    { value: '2', label: 'W ciągu 2 dni roboczych' },
+    { value: '3', label: 'W ciągu 3 dni roboczych' },
+    { value: '5', label: 'W ciągu 5 dni roboczych' },
+    { value: '7', label: 'W ciągu 7 dni roboczych' },
+    { value: '10', label: 'W ciągu 10 dni roboczych', description: 'Np. produkty robione na zamówienie.' },
+    { value: '14', label: 'W ciągu 14 dni roboczych', description: 'Np. produkty robione na zamówienie.' },
+  ];
+  /** What a customer would read right now: the same calculation as the storefront. */
+  protected dispatchExample(d: Draft): string {
+    return `„${dispatchDay(d.dispatchDays ?? 1, d.dispatchCutoff).text}”`;
+  }
   /** Tomorrow in Poland (YYYY-MM-DD): the earliest day orders can resume by themselves. */
   protected readonly tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' })
     .format(new Date(Date.now() + 86_400_000));

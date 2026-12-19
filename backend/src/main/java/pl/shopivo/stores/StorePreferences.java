@@ -43,7 +43,19 @@ public class StorePreferences {
 
     public record Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
             String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
-            Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn) {
+            Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn, Integer dispatchDays, String dispatchCutoff) {
+
+        public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
+                String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
+                Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn) {
+            this(minOrderMinor, maxQuantity, phoneField, companyField, noteField, orderPrefix, discountField, marketingConsent,
+                    customerAccounts, ordersPaused, pauseMessage, ordersResumeOn, null, null);
+        }
+
+        /** Orders placed until this hour (Polish time) count as placed today; 14:00 unless set. */
+        public String cutoff() {
+            return dispatchCutoff == null || dispatchCutoff.isBlank() ? "14:00" : dispatchCutoff;
+        }
 
         public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
                 String orderPrefix, Boolean discountField, Boolean marketingConsent) {
@@ -105,7 +117,7 @@ public class StorePreferences {
     public static final int STATUTORY_RETURN_DAYS = 14;
 
     public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true),
-            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null),
+            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00"),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
     private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
@@ -113,6 +125,8 @@ public class StorePreferences {
     public static final java.time.ZoneId WARSAW = java.time.ZoneId.of("Europe/Warsaw");
     private static final java.util.Set<Integer> INVITE_DAYS = java.util.Set.of(0, 3, 7, 14, 30);
     private static final java.util.Set<Integer> AUTO_COMPLETE_DAYS = java.util.Set.of(0, 3, 7, 14, 21, 30);
+    private static final java.util.Set<Integer> DISPATCH_DAYS = java.util.Set.of(0, 1, 2, 3, 5, 7, 10, 14);
+    private static final Pattern CUTOFF = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
     private static final Pattern PREFIX = Pattern.compile("[A-Z0-9]{0,6}-?");
 
     private final JdbcTemplate jdbc;
@@ -133,7 +147,8 @@ public class StorePreferences {
                         PhoneField.valueOf(rs.getString("phone_field")), rs.getBoolean("company_field"), rs.getBoolean("note_field"),
                         rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent"),
                         AccountMode.valueOf(rs.getString("customer_accounts")), rs.getBoolean("orders_paused"), rs.getString("pause_message"),
-                        rs.getObject("orders_resume_on", java.time.LocalDate.class)),
+                        rs.getObject("orders_resume_on", java.time.LocalDate.class), rs.getObject("dispatch_days", Integer.class),
+                        rs.getString("dispatch_cutoff")),
                 new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"),
                         rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")), rs.getInt("auto_complete_days"))),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
@@ -180,11 +195,18 @@ public class StorePreferences {
         if (resumeOn != null && !resumeOn.isAfter(java.time.LocalDate.now(WARSAW))) {
             throw new BusinessRuleException("INVALID_RESUME_DATE", "Data wznowienia zamówień musi być w przyszłości.");
         }
+        if (in.dispatchDays() != null && !DISPATCH_DAYS.contains(in.dispatchDays())) {
+            throw new BusinessRuleException("INVALID_DISPATCH_DAYS", "Wybierz czas wysyłki z listy.");
+        }
+        if (!CUTOFF.matcher(in.cutoff()).matches()) {
+            throw new BusinessRuleException("INVALID_DISPATCH_CUTOFF", "Podaj godzinę w formacie GG:MM, np. 14:00.");
+        }
         upsert("""
                 min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?,
-                discount_field = ?, marketing_consent = ?, customer_accounts = ?, orders_paused = ?, pause_message = ?, orders_resume_on = ?""",
+                discount_field = ?, marketing_consent = ?, customer_accounts = ?, orders_paused = ?, pause_message = ?, orders_resume_on = ?,
+                dispatch_days = ?, dispatch_cutoff = ?""",
                 in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix,
-                in.discountCodes(), in.consentBox(), in.accounts().name(), paused, pauseMessage, resumeOn);
+                in.discountCodes(), in.consentBox(), in.accounts().name(), paused, pauseMessage, resumeOn, in.dispatchDays(), in.cutoff());
         java.util.Map<String, Object> details = new java.util.HashMap<>();
         details.put("minOrderMinor", in.minOrderMinor());
         details.put("maxQuantity", in.maxQuantity());
@@ -197,6 +219,8 @@ public class StorePreferences {
         details.put("customerAccounts", in.accounts().name());
         details.put("ordersPaused", paused);
         details.put("ordersResumeOn", resumeOn == null ? "" : resumeOn.toString());
+        details.put("dispatchDays", in.dispatchDays() == null ? "" : in.dispatchDays());
+        details.put("dispatchCutoff", in.cutoff());
         audit("store.preferences.checkout", details);
         return current();
     }

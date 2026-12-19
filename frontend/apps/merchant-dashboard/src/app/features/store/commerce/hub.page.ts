@@ -111,6 +111,9 @@ export class CommerceHubPage {
       { label: 'Limit sztuk jednego produktu', value: c.maxQuantity ? `${c.maxQuantity} szt.` : 'Brak', muted: !c.maxQuantity },
       { label: 'Przyjmowanie zamówień', value: c.ordersPaused ? (c.ordersResumeOn ? `Przerwa, wznowienie ${c.ordersResumeOn.split('-').reverse().join('.')}` : 'Przerwa') : 'Włączone',
         muted: !!c.ordersPaused },
+      { label: 'Czas wysyłki', value: c.dispatchDays == null ? 'Nie pokazywany' : c.dispatchDays === 0 ? `Tego samego dnia (do ${c.dispatchCutoff})`
+        : `${c.dispatchDays} ${c.dispatchDays === 1 ? 'dzień roboczy' : c.dispatchDays < 5 ? 'dni robocze' : 'dni roboczych'}`,
+        muted: c.dispatchDays == null },
       { label: 'Konta klientów', value: ACCOUNT_LABELS[c.customerAccounts ?? 'OPTIONAL'] },
       { label: 'Kody rabatowe', value: c.discountField ? 'Przyjmowane' : 'Wyłączone', muted: !c.discountField },
       { label: 'Telefon w formularzu', value: PHONE_LABELS[c.phoneField] },

@@ -2,7 +2,7 @@ import { richTextHtml } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
-  faqLink, prefsOf, ordersPause, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
+  faqLink, prefsOf, ordersPause, dispatchInfo, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
 import { colorVars, DRAWER_SETTING, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
@@ -305,6 +305,7 @@ export class TemplateRenderer {
         accounts_enabled: prefs.checkout.customerAccounts !== 'DISABLED',
         // a break in taking orders: { message, resumes } or null (the engine shows the bar itself; templates may use it too)
         orders_pause: ordersPause(ctx.store),
+        dispatch: dispatchInfo(ctx.store),
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

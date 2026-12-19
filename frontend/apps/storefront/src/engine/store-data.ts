@@ -3,6 +3,7 @@
  * templates see. Templates never get raw API objects: everything goes through the `to*` functions below, so the
  * template contract (docs/TEMPLATE_FORMAT.md) stays stable when the API changes.
  */
+import { dispatchDay, type DispatchDay } from '@shopivo/shared-models';
 import { parseRichText, swatchFor, type Block } from '@shopivo/shared-models';
 import { toBrand, type TplBrand } from './brands';
 import { toTplPromotion, toTplRelease } from './schedule';
@@ -113,7 +114,7 @@ export interface ApiPreferences {
   checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
     noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
     customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;
-    ordersResumeOn?: string | null };
+    ordersResumeOn?: string | null; dispatchDays?: number | null; dispatchCutoff?: string | null };
   aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
 }
 export const DEFAULT_PREFERENCES: ApiPreferences = {
@@ -138,6 +139,15 @@ export function ordersPause(s: Pick<ApiStore, 'preferences'>, now = new Date()):
   if (resume && polishToday(now) >= resume) return null;
   const resumes = resume ? new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(resume + 'T00:00:00Z')) : null;
   return { message: c.pauseMessage?.trim() || 'Sklep chwilowo nie przyjmuje zamówień. Możesz przeglądać ofertę i dodawać produkty do ulubionych.', resumes };
+}
+/**
+ * Sklep i zakupy → Koszyk i zamówienie → Czas wysyłki, on the product page (worked out in shared-models, which the panel
+ * uses for its preview). Hidden while orders are paused: the bar says it then.
+ */
+export function dispatchInfo(s: Pick<ApiStore, 'preferences'>, now = new Date()): DispatchDay | null {
+  const c = prefsOf(s).checkout;
+  if (c.dispatchDays == null || c.dispatchDays < 0 || ordersPause(s, now)) return null;
+  return dispatchDay(c.dispatchDays, c.dispatchCutoff, now);
 }
 /** Sklep i zakupy → Koszyk i zamówienie → Konta klientów. */
 export function accountMode(s: Pick<ApiStore, 'preferences'>): 'OPTIONAL' | 'REQUIRED' | 'DISABLED' {

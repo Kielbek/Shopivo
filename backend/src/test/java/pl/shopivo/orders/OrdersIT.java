@@ -395,6 +395,29 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void storeTellsCustomersWhenOrdersShip() throws Exception {
+        Shop s = shop(3);
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("dispatchDays", 4);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).code()).isEqualTo("INVALID_DISPATCH_DAYS");
+        prefs.put("dispatchDays", 0);
+        prefs.put("dispatchCutoff", "25:00");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).code()).isEqualTo("INVALID_DISPATCH_CUTOFF");
+        prefs.put("dispatchDays", 1);
+        prefs.put("dispatchCutoff", "12:30");
+        var saved = s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout");
+        assertThat(saved.get("dispatchDays").asInt()).isEqualTo(1);
+        assertThat(saved.get("dispatchCutoff").asString()).isEqualTo("12:30");
+        // the storefront gets it with the rest of the store's settings
+        var store = sf("GET", s.host(), "/store", null, null).json();
+        assertThat(store.get("preferences").get("checkout").get("dispatchDays").asInt()).isEqualTo(1);
+        // not set: not shown, the hour falls back to 14:00
+        var off = s.owner().put(base(s.tenant()) + "/preferences/checkout", pausePrefs(false, null, null)).json().get("checkout");
+        assertThat(off.get("dispatchDays").isNull()).isTrue();
+        assertThat(off.get("dispatchCutoff").asString()).isEqualTo("14:00");
+    }
+
+    @Test
     void cancelingReleasesStockAndUnpaidTransfersExpire() throws Exception {
         Shop s = shop(5);
         // Manual order from the panel (COD), then cancel

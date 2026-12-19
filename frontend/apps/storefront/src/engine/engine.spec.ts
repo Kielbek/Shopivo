@@ -8,7 +8,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, ordersPause, polishToday, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, ordersPause, polishToday, dispatchInfo, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -514,6 +514,25 @@ describe('FAQ module (/faq)', () => {
     expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-08' }), lateEvening)?.resumes).toBe('8 stycznia');
     expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-08' }), lateEvening)?.message).toContain('nie przyjmuje zamówień');
     expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-07' }), lateEvening)).toBeNull();
+  });
+
+  it('tells when the order ships: Polish working days, holidays and the store\'s hour', () => {
+    const store = (checkout: Record<string, unknown>) => ({ preferences: { checkout } }) as unknown as Parameters<typeof dispatchInfo>[0];
+    const sameDay = store({ dispatchDays: 0, dispatchCutoff: '14:00' });
+    // Tuesday 5 January 2027, 10:00 in Poland: before the hour
+    expect(dispatchInfo(sameDay, new Date('2027-01-05T09:00:00Z'))).toEqual({ text: 'Zamów do 14:00, a wyślemy dziś.', today: true, date: '2027-01-05', cutoff: '14:00' });
+    // 14:30: after the hour; 6 January is a holiday, so Thursday
+    expect(dispatchInfo(sameDay, new Date('2027-01-05T13:30:00Z'))?.text).toBe('Wyślemy w czwartek, 7 stycznia.');
+    // Saturday before Easter: Sunday and Easter Monday are off
+    expect(dispatchInfo(sameDay, new Date('2027-03-27T10:00:00Z'))?.text).toBe('Wyślemy we wtorek, 30 marca.');
+    // Corpus Christi (Thursday 27 May 2027) after the hour on Wednesday
+    expect(dispatchInfo(sameDay, new Date('2027-05-26T13:00:00Z'))?.date).toBe('2027-05-28');
+    // 2 working days from Friday: Tuesday; 1 day from Monday: tomorrow
+    expect(dispatchInfo(store({ dispatchDays: 2 }), new Date('2027-01-08T09:00:00Z'))?.text).toBe('Wyślemy najpóźniej we wtorek, 12 stycznia.');
+    expect(dispatchInfo(store({ dispatchDays: 1 }), new Date('2027-01-11T09:00:00Z'))?.text).toBe('Wyślemy najpóźniej jutro, 12 stycznia.');
+    // not set, or orders paused: nothing
+    expect(dispatchInfo(store({}), new Date('2027-01-05T09:00:00Z'))).toBeNull();
+    expect(dispatchInfo(store({ dispatchDays: 0, ordersPaused: true }), new Date('2027-01-05T09:00:00Z'))).toBeNull();
   });
 });
 

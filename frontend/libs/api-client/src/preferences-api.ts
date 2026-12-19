@@ -39,6 +39,10 @@ export interface CheckoutPreferences {
   pauseMessage: string | null;
   /** Orders are taken again from this day (YYYY-MM-DD, Polish date); null = until switched off. */
   ordersResumeOn: string | null;
+  /** Working days until the order ships, shown on the product page (0 = same day); null = not shown. */
+  dispatchDays: number | null;
+  /** Orders until this hour (HH:MM, Polish time) count as placed today. */
+  dispatchCutoff: string;
 }
 
 export interface AftersalePreferences {

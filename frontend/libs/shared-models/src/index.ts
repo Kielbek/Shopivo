@@ -624,3 +624,4 @@ export interface TemplateResponse {
   /** Colour roles of the template (empty for templates without them). */
   colors: TemplateColorRole[];
 }
+export * from './dispatch';

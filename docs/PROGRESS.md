@@ -22,6 +22,31 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: czas wysyłki na stronie produktu (2026-12-19)
+
+- Migracja `V70__store_dispatch_time.sql`:
+  - `store_preferences.dispatch_days` — dni robocze do wysyłki: 0 (tego samego dnia), 1, 2, 3, 5, 7, 10, 14; `null` = nie pokazywać;
+  - `dispatch_cutoff` — godzina graniczna `GG:MM`, domyślnie 14:00.
+- Panel → Koszyk i zamówienie: nowa karta „Czas wysyłki”:
+  - przełącznik „Pokazuj termin wysyłki przy produkcie”, lista „Wysyłamy” i godzina „Zamówienia złożone do godziny”;
+  - podgląd na żywo „Gdyby klient zamawiał teraz, zobaczyłby: …” liczony tą samą funkcją co sklep;
+  - strona główna „Sklep i zakupy” pokazuje ustawienie w podsumowaniu.
+- Sklep: przy przycisku „Dodaj do koszyka” (wspólny snippet `shop-stock-note`, więc działa we wszystkich 6 szablonach) pojawia się linia z ikoną ciężarówki, np.:
+  - „Zamów do 14:00, a wyślemy dziś.” (na zielono);
+  - „Wyślemy w poniedziałek, 21 grudnia.” albo „Wyślemy najpóźniej jutro, 12 stycznia.”
+  - Tylko przy dostępnych produktach; ukryta w czasie przerwy w zamówieniach.
+- Liczenie (`libs/shared-models/src/dispatch.ts`, używane przez silnik i panel):
+  - dni robocze według czasu polskiego (Europe/Warsaw);
+  - bez weekendów i polskich świąt — stałych, Poniedziałku Wielkanocnego i Bożego Ciała (od daty Wielkanocy) oraz Wigilii od 2025 r.;
+  - zamówienia po godzinie granicznej albo w dzień wolny liczą się od następnego dnia roboczego.
+- Zmienna `shop.dispatch` (`text`, `today`, `date`, `cutoff`) jest dostępna w szablonach.
+- Testy:
+  - Backend: `OrdersIT` 9/9 — nowy test `storeTellsCustomersWhenOrdersShip`: zły czas daje `INVALID_DISPATCH_DAYS`, zła godzina daje `INVALID_DISPATCH_CUTOFF`, zapis trafia do API sklepu, wyłączenie przywraca 14:00.
+  - Silnik: 97/97 — nowy test: dziś przed godziną, po godzinie z 6 stycznia, Wielkanoc, Boże Ciało, „najpóźniej”, wyłączone i przerwa; `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo w sobotę 19 grudnia (Bawiloo): przy wysyłce tego samego dnia strona produktu pokazała „Wyślemy w poniedziałek, 21 grudnia.”; zrzuty przy 1440 i 390 px oraz zrzut karty w panelu.
+  - Sklep testowy przywrócony do ustawień domyślnych.
+
 ## „Sklep i zakupy”: przerwa w przyjmowaniu zamówień — tryb urlopowy (2026-12-19)
 
 - Migracja `V69__store_orders_pause.sql`: kolumny `store_preferences.orders_paused` (domyślnie `false`), `pause_message` (do 200 znaków) i `orders_resume_on` (data).
