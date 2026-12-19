@@ -1,3 +1,5 @@
+import { LucideDynamicIcon } from '@lucide/angular';
+import { icons } from './icons';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 
 /** A page with a form that must be saved or discarded before leaving (the app's unsaved-changes route guard). */
@@ -14,6 +16,7 @@ export const UNSAVED_ATTEMPT_EVENT = 'sv-unsaved-attempt';
  */
 @Component({
   selector: 'sv-unsaved-bar',
+  imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'beforeUnload($event)', '(window:sv-unsaved-attempt)': 'attempted()' },
   template: `
@@ -21,8 +24,7 @@ export const UNSAVED_ATTEMPT_EVENT = 'sv-unsaved-attempt';
       <div class="pointer-events-none fixed inset-x-0 top-5 z-40 flex justify-center px-4" role="region" aria-label="Niezapisane zmiany">
         <div class="pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5 text-[13px] text-white shadow-[var(--shadow-pop)] transition-colors"
           [class]="warned() ? 'bg-danger' : 'bg-night'" [class.sv-shake]="shaking()" role="status" aria-live="polite">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 opacity-80" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" stroke-linecap="round" /></svg>
+          <svg [lucideIcon]="icons.alert" [size]="15" class="shrink-0 opacity-80" aria-hidden="true" />
           <span class="mr-2 min-w-0 truncate">{{ warned() ? 'Zapisz albo odrzuć zmiany, zanim wyjdziesz' : label() }}</span>
           <button type="button" class="shrink-0 rounded-full px-3.5 py-1.5 font-medium text-white/85 hover:bg-white/10 disabled:opacity-50" [disabled]="saving()" (click)="discard.emit()">Odrzuć</button>
           <button type="button" class="shrink-0 rounded-full bg-white px-3.5 py-1.5 font-semibold text-night hover:bg-white/90 disabled:opacity-60" [disabled]="saving() || !canSave()" (click)="save.emit()">
@@ -33,6 +35,7 @@ export const UNSAVED_ATTEMPT_EVENT = 'sv-unsaved-attempt';
   `,
 })
 export class UnsavedBarComponent {
+  protected readonly icons = icons;
   readonly dirty = input(false);
   readonly saving = input(false);
   readonly canSave = input(true);
