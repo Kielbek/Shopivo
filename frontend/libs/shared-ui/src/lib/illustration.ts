@@ -117,9 +117,33 @@ const parcel = (x: number, y: number, scale = 1) => at(`translate(${x} ${y}) sca
   path('M38 33 76 16V57L38 75Z', '#bb7b42') +
   path('M14 10 25 5 63 22 52 27Z', '#fff0cf') + path('M52 27 63 22V37L52 42Z', '#edc586') +
   path('M6 38 25 46V58L6 50Z', white) + line('M10 44 20 48', ink, 2));
-const letter = (x: number, y: number, scale = 1) => at(`translate(${x} ${y}) scale(${scale})`,
-  rect(0, 0, 90, 60, navy, 4) + path('M0 4 46 37 90 4V60H0Z', blue) +
-  path('M0 60 45 26 90 60Z', '#416fc1') + path('M0 2H90L49 34Q45 37 41 34Z', sky));
+// Two clipped staff passes with individual portraits.
+const staffPass = (color: string, portrait: string) =>
+  shadow(rect(-34, -42, 68, 91, white, 7)) +
+  path('M-34-22V-35Q-34-42-27-42H27Q34-42 34-35V-22Z', color) +
+  rect(-10, -35, 20, 6, navy, 3) + rect(-6, -52, 12, 21, ink, 4) + dot(0, -46, 2, grey) +
+  portrait + rect(-19, 28, 38, 4, color, 2) + rect(-12, 36, 24, 3, grey, 1.5);
+const teamPasses = backdrop +
+  at('translate(89 70) rotate(-13)', staffPass(teal,
+    dot(0, 1, 21, '#dff1ed') + path('M-16 14Q-14 3 0 3T16 14Q0 30-16 14', teal) +
+    dot(0, -4, 10, '#c4825a') + path('M-10-4C-17-10-7-19-2-15 5-20 15-12 10-3L6-8Q0-5-7-8L-10-4', ink))) +
+  at('translate(145 81) rotate(10)', staffPass(blue,
+    dot(0, 1, 21, pale) + path('M-14 12-12-5C-10-21 10-21 12-5L14 12Z', navy) +
+    path('M-16 14Q-14 3 0 3T16 14Q0 30-16 14', amber) +
+    dot(0, -3, 9, '#f2b88e') + path('M-10-4Q-9-15 0-15T10-3Q4-4 0-10-3-5-10-4', navy))) +
+  dot(171, 111, 18, white) + dot(171, 111, 15, blue) + line('M164 111H178M171 104V118', white, 3.5);
+
+// The folded envelope frames a miniature newsletter and its outgoing paper plane.
+const newsletterLetter = backdrop +
+  path('M58 67 114 25Q120 20 126 25L182 67V122H58Z', navy) +
+  at('rotate(-6 119 70)', shadow(rect(76, 20, 88, 98, white, 5)) +
+    rect(87, 32, 39, 6, blue, 3) + rect(87, 47, 30, 25, pale, 3) +
+    dot(108, 54, 4, amber) + path('M87 69 98 57 107 66 111 62 117 69V72H87Z', sky) +
+    textRows(124, 49, 29) + rect(124, 67, 25, 4, grey, 2) + rect(87, 80, 57, 4, grey, 2)) +
+  path('M58 67 120 104 182 67V123Q182 130 175 130H65Q58 130 58 123Z', sky) +
+  path('M59 127 113 91Q120 86 127 91L181 127Q179 130 175 130H65Q61 130 59 127', blue) +
+  at('translate(152 12)', path('M0 22 51 3 34 44 20 31 10 39 12 28Z', amber) +
+    path('M10 39 12 28 51 3 20 31Z', rust) + path('M0 22 51 3 12 28Z', '#ffcf74'));
 const folder = (x: number, y: number, color: string) => at(`translate(${x} ${y})`,
   path('M0 40V4Q0 0 4 0H19L26 7H51V40Z', navy) + rect(5, 10, 42, 24, white, 2) +
   path('M0 40 6 16H57L51 40Z', color));
@@ -128,9 +152,7 @@ const SCENES: Record<Scene, string> = {
   orders: backdrop + at('translate(117 12) rotate(10)', paper(0,0,66,95) + rect(10,12,24,5,blue,2) + textRows(10,26,44) + textRows(10,44,36)) + parcel(48,39,1.35),
   customers: contacts,
   discounts: discountCoupon,
-  newsletter: backdrop + at('translate(81 10) rotate(6)', paper(0,0,85,96) +
-    rect(9,11,45,5,blue,2) + rect(9,25,25,25,'#f8e5d4') + dot(22,37,8,amber) + textRows(40,29,34) + textRows(9,59,61)) +
-    letter(49,72,1.08) + dot(151,87,16,teal) + line('M144 87 149 92 159 81',white,3),
+  newsletter: newsletterLetter,
   brands: backdrop +
     at('rotate(-10 76 63)', paper(39, 29, 74, 65) +
       path('M49 78 73 43 84 59 92 50 105 78Z', blue) + dot(94, 43, 6, amber)) +
@@ -140,10 +162,7 @@ const SCENES: Record<Scene, string> = {
     path('M100 108Q131 111 136 89Q146 125 100 122Z', teal) + path('M100 103Q101 87 125 90Q122 104 100 103', '#85bfb6'),
   categories: backdrop + line('M120 43V76M78 92V76H162V92', '#a8b7c8',3) +
     folder(92,12,blue) + folder(47,89,teal) + folder(133,89,amber),
-  team: backdrop + dot(120,51,39,white) + at('translate(120 47) scale(2.15)',avatar(0,0,blue)) +
-    dot(75,95,31,white) + at('translate(75 91) scale(1.7)',avatar(0,0,teal)) +
-    dot(165,95,31,white) + at('translate(165 91) scale(1.7)',avatar(0,0,coral)) +
-    dot(120,115,17,navy) + line('M112 115H128M120 107V123',white,3),
+  team: teamPasses,
   messages: backdrop + shadow(rect(45,28,110,60,white,12)) + path('M60 83V102L83 83Z',white) +
     avatar(65,57,teal) + textRows(83,51,54) + rect(99,76,92,47,blue,11) +
     path('M154 119 177 137V119Z',blue) + [128,145,162].map(x => dot(x,99,4,white)).join(''),
