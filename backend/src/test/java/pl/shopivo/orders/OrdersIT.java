@@ -670,6 +670,60 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void customerStatsTellNewFromReturningCustomers() throws Exception {
+        Shop s = shop(10);
+        for (String email : List.of("Staly@example.com", "staly@example.com", "nowy@example.com")) {
+            String cart = newCart(s.host());
+            sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+            assertThat(sf("POST", s.host(), "/checkout", cart, customer(email, "COD", s.shippingId())).status()).isEqualTo(201);
+        }
+        // the regular customer's first order was placed 40 days ago (the same e-mail in another letter case is the same customer)
+        UUID tenant = UUID.fromString(s.tenant());
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st -> jdbc.update("""
+                update orders set created_at = created_at - interval '40 days' where id = (
+                  select id from orders where tenant_id = ?::uuid and lower(email) = 'staly@example.com' order by number limit 1)
+                """, s.tenant())));
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(s.tenant()) + "/analytics/customers?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var t = report.json().get("totals");
+        assertThat(t.get("customers").asLong()).isEqualTo(2);
+        assertThat(t.get("newCustomers").asLong()).isEqualTo(1);
+        assertThat(t.get("returningCustomers").asLong()).isEqualTo(1);
+        assertThat(t.get("orders").asLong()).isEqualTo(2);
+        assertThat(t.get("ordersReturning").asLong()).isEqualTo(1);
+        assertThat(t.get("revenueNewMinor").asLong() + t.get("revenueReturningMinor").asLong()).isEqualTo(t.get("revenueMinor").asLong());
+        assertThat(t.get("allCustomers").asLong()).isEqualTo(2);
+        assertThat(t.get("repeatCustomers").asLong()).isEqualTo(1);
+        assertThat(t.get("allOrders").asLong()).isEqualTo(3);
+        assertThat(t.get("medianDaysToSecond").asDouble()).isBetween(39.9, 40.1);
+        var day = report.json().get("daily").get(0);
+        assertThat(day.get("firstOrders").asLong()).isEqualTo(1);
+        assertThat(day.get("repeatOrders").asLong()).isEqualTo(1);
+        assertThat(report.json().get("frequency").get(0).get("customers").asLong()).isEqualTo(1);
+        assertThat(report.json().get("frequency").get(1).get("customers").asLong()).isEqualTo(1);
+        assertThat(report.json().get("cities").get(0).get("name").asString()).isEqualTo("Łódź");
+        assertThat(report.json().get("cities").get(0).get("customers").asLong()).isEqualTo(2);
+        assertThat(report.json().get("countries").get(0).get("key").asString()).isEqualTo("PL");
+        var top = report.json().get("top");
+        assertThat(top.size()).isEqualTo(2);
+        var regular = top.get(0).get("email").asString().equalsIgnoreCase("staly@example.com") ? top.get(0) : top.get(1);
+        assertThat(regular.get("allOrders").asLong()).isEqualTo(2);
+        assertThat(regular.get("orders").asLong()).isEqualTo(1);
+        assertThat(regular.get("firstOrder").asString()).isEqualTo(today.minusDays(40).toString());
+        // cohorts: this month's cohort holds the new customer; the regular one belongs to the month of the first order
+        var cohorts = report.json().get("cohorts");
+        assertThat(cohorts.size()).isEqualTo(12);
+        long inCohorts = 0;
+        for (var c : cohorts) inCohorts += c.get("size").asLong();
+        assertThat(inCohorts).isEqualTo(2);
+        assertThat(cohorts.get(11).get("active").size()).isEqualTo(1);
+        var totals = s.owner().get(base(s.tenant()) + "/analytics/customers/totals?from=" + today + "&to=" + today);
+        assertThat(totals.json().get("newCustomers").asLong()).isEqualTo(1);
+    }
+
+    @Test
     void cartSuggestionsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
         Shop s = shop(1);
         assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isFalse();

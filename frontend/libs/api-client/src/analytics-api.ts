@@ -54,6 +54,25 @@ export interface ProductStatsReport {
 }
 
 /** Statistics of one store (periods are the store's calendar days "YYYY-MM-DD", both included). */
+export interface CustomerStatsTotals {
+  customers: number; newCustomers: number; returningCustomers: number; orders: number; ordersNew: number; ordersReturning: number;
+  revenueMinor: number; revenueNewMinor: number; revenueReturningMinor: number; withAccount: number; allCustomers: number;
+  repeatCustomers: number; allOrders: number; allRevenueMinor: number; medianDaysToSecond: number | null;
+}
+export interface CustomerStatsDay { day: string; firstOrders: number; repeatOrders: number }
+export interface CustomerStatsBucket { orders: number; customers: number }
+export interface CustomerCohort { month: string; size: number; active: number[]; revenueMinor: number[] }
+export interface CustomerPlace { key: string; name: string; customers: number; orders: number; revenueMinor: number }
+export interface TopCustomer {
+  customerId: string | null; name: string; email: string; orders: number; revenueMinor: number; allOrders: number; allRevenueMinor: number;
+  firstOrder: string; lastOrder: string;
+}
+export interface CustomerStatsReport {
+  totals: CustomerStatsTotals; daily: CustomerStatsDay[]; frequency: CustomerStatsBucket[];
+  /** Null when the plan has no advanced analytics. */
+  cohorts: CustomerCohort[] | null; countries: CustomerPlace[]; cities: CustomerPlace[]; top: TopCustomer[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnalyticsApi {
   private readonly http = inject(HttpClient);
@@ -76,5 +95,13 @@ export class AnalyticsApi {
 
   products(t: string, from: string, to: string): Observable<ProductStatsReport> {
     return this.http.get<ProductStatsReport>(`${this.base(t)}/products`, { params: { from, to } });
+  }
+
+  customers(t: string, from: string, to: string): Observable<CustomerStatsReport> {
+    return this.http.get<CustomerStatsReport>(`${this.base(t)}/customers`, { params: { from, to } });
+  }
+
+  customerTotals(t: string, from: string, to: string): Observable<CustomerStatsTotals> {
+    return this.http.get<CustomerStatsTotals>(`${this.base(t)}/customers/totals`, { params: { from, to } });
   }
 }

@@ -9,13 +9,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pl.shopivo.analytics.CustomerStats;
 import pl.shopivo.analytics.ProductStats;
 import pl.shopivo.analytics.Sales;
 import pl.shopivo.analytics.Traffic;
 import pl.shopivo.shared.plan.PlanFeature;
 import pl.shopivo.shared.plan.PlanFeatures;
 
-/** Statystyki: Sprzedaż, Produkty, Ruch i konwersja (calendar days of the store, both included). */
+/** Statystyki: Sprzedaż, Produkty, Klienci, Ruch i konwersja (calendar days of the store, both included). */
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/analytics")
 @Tag(name = "Analytics")
@@ -27,10 +28,12 @@ class AnalyticsController {
     private final Traffic traffic;
     private final Sales sales;
     private final ProductStats products;
+    private final CustomerStats customers;
     private final PlanFeatures plan;
 
-    AnalyticsController(Traffic traffic, Sales sales, ProductStats products, PlanFeatures plan) {
+    AnalyticsController(Traffic traffic, Sales sales, ProductStats products, CustomerStats customers, PlanFeatures plan) {
         this.products = products;
+        this.customers = customers;
         this.traffic = traffic;
         this.sales = sales;
         this.plan = plan;
@@ -70,6 +73,21 @@ class AnalyticsController {
     ProductStats.Report products(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         checkHistory(tenantId, from);
         return products.report(from, to);
+    }
+
+    /** Customers of a period; the monthly cohorts (a year back) only with advanced analytics. */
+    @GetMapping("/customers")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ') and @tenantAccess.can('CUSTOMERS_READ')")
+    CustomerStats.Report customers(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        checkHistory(tenantId, from);
+        return customers.report(from, to, plan.enabled(tenantId, PlanFeature.ADVANCED_ANALYTICS));
+    }
+
+    @GetMapping("/customers/totals")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ') and @tenantAccess.can('CUSTOMERS_READ')")
+    CustomerStats.Totals customerTotals(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        checkHistory(tenantId, from);
+        return customers.totals(from, to);
     }
 
     private void checkHistory(UUID tenantId, LocalDate from) {

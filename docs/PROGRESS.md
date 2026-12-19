@@ -22,6 +22,17 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Statystyki, etap 4: „Klienci” (2026-12-19)
+
+Nowa zakładka **Statystyki → Klienci** (po „Produktach”).
+
+- Backend: `CustomerStats` + `GET /api/v1/tenants/{tenant}/analytics/customers?from&to` i `/customers/totals` (do porównania). Wymaga ORDERS_READ i CUSTOMERS_READ; historia jak w pozostałych raportach. Kohorty sięgają roku wstecz, więc zwracamy je tylko w planie z zaawansowaną analityką (inaczej `cohorts = null`, a panel pokazuje blokadę planu w tej karcie).
+- Klient = adres e-mail z zamówienia (bez względu na wielkość liter, gość i konto to ten sam klient); anulowane zamówienia pomijamy. Nowy = pierwsze zamówienie w sklepie w okresie, powracający = kupował wcześniej.
+- Wskaźniki: kupujący, nowi, powracający (z porównaniem), „Kupują ponownie” (odsetek klientów z 2+ zamówieniami), „Wartość klienta” (suma zamówień ÷ klienci, od otwarcia sklepu do końca okresu), przychód od nowych i powracających, mediana dni do drugiego zakupu, kupujący z kontem klienta.
+- Wykres pierwszych i kolejnych zamówień (tygodniowo przy okresach > 62 dni), tabela nowi/powracający (klienci, zamówienia, przychód, średnie zamówienie), „Ile razy kupują” (1, 2, 3, 4+), kohorty miesięczne (12 miesięcy: odsetek klientów kupujących w kolejnych miesiącach + wartość klienta kohorty), kraje i miasta z adresu dostawy, 20 najlepszych klientów z linkiem do karty klienta, eksport CSV, „Jak liczymy?”.
+- Testy: OrdersIT 20/20 (nowy `customerStatsTellNewFromReturningCustomers`: klient powracający z pierwszym zamówieniem sprzed 40 dni, nowy klient, mediana 40 dni, kohorty, miasta, najlepsi klienci), ModularityTests 2/2, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`), tsc OK.
+- Sprawdzone na żywo (90 dni, sklep testowy): 6 kupujących, wszyscy nowi; 22 zamówienia za 1308,09 zł; „Kupują ponownie” 100%; wartość klienta 218,02 zł (śr. 3,7 zamówienia); mediana 12 dni do drugiego zakupu; kohorta paź 2026 w 100% wróciła w listopadzie. Widok mobilny bez poziomego przewijania strony.
+
 ## Statystyki, etap 3: „Produkty” (2026-12-19)
 
 Nowa zakładka **Statystyki → Produkty** (między „Sprzedaż” a „Ruch i konwersja”).

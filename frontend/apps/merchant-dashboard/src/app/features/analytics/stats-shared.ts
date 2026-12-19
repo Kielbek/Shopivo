@@ -29,6 +29,7 @@ export class StatsTabs {
   protected readonly tabs = [
     { path: 'sprzedaz', label: 'Sprzedaż' },
     { path: 'produkty', label: 'Produkty' },
+    { path: 'klienci', label: 'Klienci' },
     { path: 'ruch', label: 'Ruch i konwersja' },
   ];
 }
