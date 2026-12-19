@@ -90,6 +90,20 @@ export interface MarketingReport {
   totals: MarketingTotals; codes: MarketingCode[]; promotions: MarketingPromotion[]; campaigns: MarketingCampaign[]; newsletter: MarketingDay[];
 }
 
+export interface FulfillmentTotals {
+  orders: number; shipped: number; medianHours: number | null; avgHours: number | null; dispatchDays: number | null; dispatchCutoff: string;
+  judged: number; onTime: number; canceled: number; canceledMinor: number; ordersAll: number; withdrawals: number; complaints: number;
+  resolveDays: number | null; reviews: number; avgRating: number | null; pendingReviews: number; waiting: number; waitingLate: number; awaitingPayment: number;
+}
+export interface FulfillmentBucket { key: string; orders: number }
+export interface FulfillmentDay { day: string; placed: number; shipped: number }
+export interface FulfillmentMethod { name: string; shipped: number; medianHours: number | null; judged: number; onTime: number }
+export interface FulfillmentLate { orderId: string; number: string; placedAt: string; promised: string; workingDaysLate: number; totalMinor: number; status: string }
+export interface FulfillmentReport {
+  totals: FulfillmentTotals; times: FulfillmentBucket[]; daily: FulfillmentDay[]; methods: FulfillmentMethod[];
+  cancelReasons: { reason: string; orders: number }[]; returnStatuses: FulfillmentBucket[]; ratings: number[]; late: FulfillmentLate[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnalyticsApi {
   private readonly http = inject(HttpClient);
@@ -128,5 +142,9 @@ export class AnalyticsApi {
 
   marketingTotals(t: string, from: string, to: string): Observable<MarketingTotals> {
     return this.http.get<MarketingTotals>(`${this.base(t)}/marketing/totals`, { params: { from, to } });
+  }
+
+  fulfillment(t: string, from: string, to: string): Observable<FulfillmentReport> {
+    return this.http.get<FulfillmentReport>(`${this.base(t)}/fulfillment`, { params: { from, to } });
   }
 }

@@ -31,6 +31,7 @@ export class StatsTabs {
     { path: 'produkty', label: 'Produkty' },
     { path: 'klienci', label: 'Klienci' },
     { path: 'marketing', label: 'Marketing' },
+    { path: 'realizacja', label: 'Realizacja' },
     { path: 'ruch', label: 'Ruch i konwersja' },
   ];
 }

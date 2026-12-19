@@ -22,6 +22,19 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Statystyki, etap 6: „Realizacja” (2026-12-19)
+
+Nowa zakładka **Statystyki → Realizacja** (po „Marketingu”) — ostatni etap szczegółowych statystyk.
+
+- Backend: `FulfillmentStats` + `GET /api/v1/tenants/{tenant}/analytics/fulfillment?from&to` (ORDERS_READ, historia jak w pozostałych raportach). Anulowane zamówienia pomijamy, poza osobnym licznikiem anulowań.
+- Czas do wysyłki: od złożenia zamówienia (przy przelewie i płatności online — od opłacenia) do `shipped_at`; mediana, średnia, rozkład (do 24 h, 1–2, 2–3, 3–5, ponad 5 dni) i podział na sposoby dostawy.
+- „Wysłane na czas”: porównanie z dniem obiecanym przez ustawienie „Czas wysyłki” (dni robocze, godzina graniczna, polskie święta — ta sama reguła co `dispatchDay` w witrynie, przeniesiona do Javy i sprawdzona testem `FulfillmentStatsTest` na tych samych przypadkach). Bez ustawienia panel pokazuje ostrzeżenie z linkiem do ustawień.
+- Stan na dziś: zamówienia czekające na wysyłkę (bez nieopłaconych przelewów, które pokazujemy osobno), ile po terminie, oraz tabela 20 najstarszych zaległych z terminem, liczbą dni roboczych opóźnienia i linkiem do zamówienia.
+- Anulowania (liczba, odsetek, wartość, powody), zwroty i reklamacje złożone w okresie (statusy, średni czas decyzji), opinie z okresu (średnia, rozkład gwiazdek, bez odrzuconych) i opinie czekające na moderację.
+- Wykres złożonych i wysłanych zamówień (tygodniowo przy okresach > 62 dni), porównanie KPI z poprzednim okresem, eksport CSV, „Jak liczymy?”.
+- Testy: `FulfillmentStatsTest` 2/2, OrdersIT 22/22 (nowy `fulfillmentStatsJudgeShippingAgainstTheDispatchPromise`), ModularityTests 2/2, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`), tsc OK.
+- Sprawdzone na żywo (90 dni, sklep testowy): bez ustawionego czasu wysyłki — ostrzeżenie i puste stany; po chwilowym ustawieniu 2 dni roboczych — 22 zamówienia po terminie z poprawnie wyliczonymi terminami (np. zamówienie z niedzieli 11 paź → termin śr 14 paź). Widok mobilny bez poziomego przewijania strony (tabela przewija się w karcie).
+
 ## Statystyki, etap 5: „Marketing” (2026-12-19)
 
 Nowa zakładka **Statystyki → Marketing** (po „Klientach”).

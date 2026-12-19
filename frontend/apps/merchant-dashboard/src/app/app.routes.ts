@@ -56,6 +56,7 @@ export const routes: Routes = [
       { path: 'statystyki/produkty', title: 'Statystyki — Produkty', loadComponent: () => import('./features/analytics/products.page').then((m) => m.ProductStatsPage) },
       { path: 'statystyki/klienci', title: 'Statystyki — Klienci', loadComponent: () => import('./features/analytics/customers.page').then((m) => m.CustomerStatsPage) },
       { path: 'statystyki/marketing', title: 'Statystyki — Marketing', loadComponent: () => import('./features/analytics/marketing.page').then((m) => m.MarketingStatsPage) },
+      { path: 'statystyki/realizacja', title: 'Statystyki — Realizacja', loadComponent: () => import('./features/analytics/fulfillment.page').then((m) => m.FulfillmentStatsPage) },
       { path: 'statystyki/ruch', title: 'Statystyki — Ruch i konwersja', loadComponent: () => import('./features/analytics/traffic.page').then((m) => m.TrafficPage) },
       { path: 'ustawienia', canDeactivate: [unsavedChangesGuard], title: 'Ustawienia sklepu', loadComponent: () => import('./features/store/settings.page').then((m) => m.SettingsPage) },
       { path: 'ustawienia/sklep-i-zakupy', title: 'Sklep i zakupy', loadComponent: () => import('./features/store/commerce/hub.page').then((m) => m.CommerceHubPage) },

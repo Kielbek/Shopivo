@@ -800,6 +800,67 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void fulfillmentStatsJudgeShippingAgainstTheDispatchPromise() throws Exception {
+        Shop s = shop(10);
+        String t = s.tenant();
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("dispatchDays", 1);
+        prefs.put("dispatchCutoff", "14:00");
+        assertThat(s.owner().put(base(t) + "/preferences/checkout", prefs).status()).isEqualTo(200);
+        List<Long> numbers = new java.util.ArrayList<>();
+        for (String email : List.of("a@example.com", "b@example.com", "c@example.com", "d@example.com")) {
+            String cart = newCart(s.host());
+            sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+            Res r = sf("POST", s.host(), "/checkout", cart, customer(email, "COD", s.shippingId()));
+            assertThat(r.status()).as(r.body()).isEqualTo(201);
+            numbers.add(r.json().get("number").asLong());
+        }
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var placed = today.minusDays(29).atTime(10, 0).atZone(java.time.ZoneId.of("Europe/Warsaw")).toInstant();
+        UUID tenant = UUID.fromString(t);
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st -> {
+            String set = "update orders set created_at = ?, status = ?, shipped_at = ? where tenant_id = ?::uuid and number = ?";
+            // A: shipped five hours after it was placed (on time whatever the weekday); B: shipped four weeks later (late)
+            jdbc.update(set, java.sql.Timestamp.from(placed), "SHIPPED", java.sql.Timestamp.from(placed.plus(java.time.Duration.ofHours(5))), t, numbers.get(0));
+            jdbc.update(set, java.sql.Timestamp.from(placed), "SHIPPED", java.sql.Timestamp.from(placed.plus(java.time.Duration.ofDays(28))), t, numbers.get(1));
+            // C: placed 20 days ago and still waiting; D: canceled
+            jdbc.update("update orders set created_at = now() - interval '20 days' where tenant_id = ?::uuid and number = ?", t, numbers.get(2));
+            jdbc.update("update orders set status = 'CANCELED', canceled_at = now(), cancel_reason = 'Klient zrezygnował' where tenant_id = ?::uuid and number = ?",
+                    t, numbers.get(3));
+            UUID orderA = jdbc.queryForObject("select id from orders where tenant_id = ?::uuid and number = ?", UUID.class, t, numbers.get(0));
+            UUID product = jdbc.queryForObject("select product_id from order_items where order_id = ? limit 1", UUID.class, orderA);
+            jdbc.update("insert into product_reviews (id, tenant_id, product_id, order_id, author_name, rating, status) values (?, ?::uuid, ?, ?, 'Ala', 4, 'PENDING')",
+                    UUID.randomUUID(), t, product, orderA);
+            return jdbc.update("insert into return_requests (id, tenant_id, number, order_id, kind, status) values (?, ?::uuid, 1, ?, 'COMPLAINT', 'REQUESTED')",
+                    UUID.randomUUID(), t, orderA);
+        }));
+
+        var report = s.owner().get(base(t) + "/analytics/fulfillment?from=" + today.minusDays(29) + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var tot = report.json().get("totals");
+        assertThat(tot.get("orders").asLong()).isEqualTo(3);
+        assertThat(tot.get("shipped").asLong()).isEqualTo(2);
+        assertThat(tot.get("dispatchDays").asInt()).isEqualTo(1);
+        assertThat(tot.get("judged").asLong()).isEqualTo(2);
+        assertThat(tot.get("onTime").asLong()).isEqualTo(1);
+        assertThat(tot.get("medianHours").asDouble()).isEqualTo((5 + 28 * 24) / 2.0);
+        assertThat(tot.get("canceled").asLong()).isEqualTo(1);
+        assertThat(tot.get("complaints").asLong()).isEqualTo(1);
+        assertThat(tot.get("reviews").asLong()).isEqualTo(1);
+        assertThat(tot.get("avgRating").asDouble()).isEqualTo(4.0);
+        assertThat(tot.get("pendingReviews").asLong()).isEqualTo(1);
+        assertThat(tot.get("waiting").asLong()).isEqualTo(1);
+        assertThat(tot.get("waitingLate").asLong()).isEqualTo(1);
+        assertThat(report.json().get("times").get(0).get("orders").asLong()).isEqualTo(1);
+        assertThat(report.json().get("times").get(4).get("orders").asLong()).isEqualTo(1);
+        assertThat(report.json().get("cancelReasons").get(0).get("reason").asString()).isEqualTo("Klient zrezygnował");
+        assertThat(report.json().get("late").get(0).get("number").asString()).endsWith(String.valueOf(numbers.get(2)));
+        assertThat(report.json().get("late").get(0).get("workingDaysLate").asLong()).isPositive();
+        assertThat(report.json().get("ratings").get(3).asLong()).isEqualTo(1);
+        assertThat(report.json().get("methods").get(0).get("shipped").asLong()).isEqualTo(2);
+    }
+
+    @Test
     void cartSuggestionsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
         Shop s = shop(1);
         assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isFalse();
