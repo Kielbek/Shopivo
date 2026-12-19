@@ -484,6 +484,11 @@ describe('FAQ module (/faq)', () => {
     expect(isOffUrl({ faq: false }, '/faq')).toBe(true);
     expect(isOffUrl({ faq: true }, '/faq#dostawa')).toBe(false);
     expect(isOffUrl({}, '/faqs')).toBe(false);
+    const noAccounts = { preferences: { checkout: { customerAccounts: 'DISABLED' } } } as unknown as Parameters<typeof isOffUrl>[0];
+    expect(isOffUrl(noAccounts, '/konto')).toBe(true);
+    expect(isOffUrl(noAccounts, '/konto/logowanie?powrot=/')).toBe(true);
+    expect(isOffUrl(noAccounts, '/kontakt')).toBe(false);
+    expect(isOffUrl({}, '/konto')).toBe(false);
     expect(faqLink({ faq: true }, '/strona/faq')).toBe('/faq');
     expect(faqLink({ faq: false }, '/strona/faq')).toBe('/strona/faq');
     const p = packages.get('BAWILOO')!;

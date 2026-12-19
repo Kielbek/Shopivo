@@ -19,7 +19,7 @@
 <label class="vm-label">Nazwisko<input name="lastName" autocomplete="family-name" required maxlength="100" value="{{ c.last_name }}" class="{{ field }}"></label>
 </div>
 {%- if c %}<p class="vm-co-note">Uzupełniliśmy dane z Twojego konta ({{ c.email }}). Możesz je zmienić dla tego zamówienia.</p>
-{%- else %}<p class="vm-co-note">Masz konto? <a href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
+{%- elsif shop.accounts_enabled %}<p class="vm-co-note">Masz konto? <a href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
 </fieldset>
 {%- if checkout.shipping_methods.size > 0 %}
 {%- assign n = n | plus: 1 -%}

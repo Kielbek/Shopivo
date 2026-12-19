@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PreferencesApi, type StorePreferences } from '@shopivo/api-client';
 import { AlertComponent, ButtonComponent, LoadingComponent, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store-context';
-import { PHONE_LABELS, SOLD_OUT_LABELS, SORT_LABELS } from './commerce-ui';
+import { ACCOUNT_LABELS, PHONE_LABELS, SOLD_OUT_LABELS, SORT_LABELS } from './commerce-ui';
 
 type Row = { label: string; value: string; muted?: boolean };
 
@@ -109,6 +109,7 @@ export class CommerceHubPage {
     return [
       { label: 'Minimalna wartość zamówienia', value: c.minOrderMinor ? formatMoney(c.minOrderMinor, currency) : 'Brak', muted: !c.minOrderMinor },
       { label: 'Limit sztuk jednego produktu', value: c.maxQuantity ? `${c.maxQuantity} szt.` : 'Brak', muted: !c.maxQuantity },
+      { label: 'Konta klientów', value: ACCOUNT_LABELS[c.customerAccounts ?? 'OPTIONAL'] },
       { label: 'Kody rabatowe', value: c.discountField ? 'Przyjmowane' : 'Wyłączone', muted: !c.discountField },
       { label: 'Telefon w formularzu', value: PHONE_LABELS[c.phoneField] },
       { label: 'Zgoda na newsletter', value: c.marketingConsent ? 'W formularzu' : 'Ukryta', muted: !c.marketingConsent },

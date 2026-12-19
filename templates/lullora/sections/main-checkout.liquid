@@ -11,7 +11,7 @@
 <fieldset class="ll-card stack">
 <legend class="checkout-legend">Dane kontaktowe</legend>
 {%- if c %}<p class="text-sm shop-muted">Uzupełniliśmy dane z Twojego konta ({{ c.email }}). Możesz je zmienić dla tego zamówienia.</p>
-{%- else %}<p class="text-sm shop-muted">Masz konto? <a class="font-bold underline" href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
+{%- elsif shop.accounts_enabled %}<p class="text-sm shop-muted">Masz konto? <a class="font-bold underline" href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
 <div class="checkout-grid">
 <label class="grid gap-2">E-mail<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ c.email }}" class="{{ field }}"></label>
 {%- unless shop.phone_field == 'HIDDEN' %}<label class="grid gap-2">Telefon<input name="phone" type="tel"{% if shop.phone_field == 'REQUIRED' %} required{% endif %} autocomplete="tel" maxlength="30" value="{{ c.phone }}" class="{{ field }}"></label>{% endunless -%}

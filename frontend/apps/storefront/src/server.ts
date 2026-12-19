@@ -39,7 +39,8 @@ async function proxy(req: express.Request, res: express.Response, next: express.
     const session = customerSession(req.headers.cookie);
     const google = path.startsWith('/api/v1/storefront/account/google/');
     const cookies: string[] = [];
-    if (session && path.startsWith('/api/v1/storefront/account/')) cookies.push(`${CUSTOMER_COOKIE}=${session}`);
+    // the checkout too: a store can require a signed-in customer to order (Sklep i zakupy → Koszyk i zamówienie)
+    if (session && (path.startsWith('/api/v1/storefront/account/') || path === '/api/v1/storefront/checkout')) cookies.push(`${CUSTOMER_COOKIE}=${session}`);
     if (google) {
       // Google sign-in: the state cookie goes along, and the store's origin as the visitor sees it (callback address)
       const state = cookieValue(req.headers.cookie, OAUTH_COOKIE);

@@ -10,7 +10,7 @@ import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
-  blogCategoryUrl, prefsOf, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
+  blogCategoryUrl, prefsOf, accountMode, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
 import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -310,6 +310,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   }
 
   async function pageData(api: StoreApi, store: ApiStore, route: Route, req: express.Request, t: Target): Promise<PageResult> {
+    // Konta klientów: „Wyłączone” — the store has no sign-in, registration or account pages
+    if ((route.type === 'auth' || route.type === 'account' || route.type === 'account_order') && accountMode(store) === 'DISABLED') {
+      return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
+    }
     switch (route.type) {
       case 'auth': {
         if (route.view === 'login' || route.view === 'register') {
@@ -448,6 +452,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       case 'checkout': {
         const [options, account] = await Promise.all([
           api.optional<ApiCheckoutOptions>('/checkout/options', { shippingMethods: [], paymentMethods: [] }), api.account()]);
+        // Konta klientów: „Wymagane” — only signed-in customers order (the template preview shows the form as it is)
+        if (!account && accountMode(store) === 'REQUIRED' && !demoOf(req, t) && !sampleAccount(store, t)) return toLogin(t);
         const address = account ? (await api.optional<ApiAddress[]>('/account/addresses', [])).find((a) => a.isDefault) ?? null : null;
         return {
           type: 'checkout', status: 200, title: 'Zamówienie', data: {

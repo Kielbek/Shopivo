@@ -23,12 +23,12 @@
 </svg>
 <span class="sr-only" id="favCount" data-shop-fav-count>0</span>
 </a>
-<a id="accountLink" href="/konto" aria-label="Moje konto" title="Moje konto" class="grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/10 hover:text-[#151513] sm:size-11">
+{% if shop.accounts_enabled %}<a id="accountLink" href="/konto" aria-label="Moje konto" title="Moje konto" class="grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/10 hover:text-[#151513] sm:size-11">
 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="12" cy="8" r="3.5"/>
 <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
 </svg>
-</a>
+</a>{% endif %}
 <a id="cartLink" href="/koszyk" aria-label="Koszyk ({{ cart.item_count }})" title="Koszyk" data-shop-cart-label="Koszyk ({count})" class="grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/10 hover:text-[#151513] sm:size-11">
 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
 <path d="M2 3h2l2.4 12h12.7l2-8H5"/>

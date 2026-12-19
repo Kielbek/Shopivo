@@ -378,4 +378,54 @@ class AccountsIT extends IntegrationTest {
                 "reason", "Knot odpadł po pierwszym użyciu", "items", List.of(Map.of("orderItemId", item, "quantity", 1)))).status()).isEqualTo(201);
         assertThat(o.get("number").asLong()).isEqualTo(number);
     }
+    private Res checkout(Shop s, String email, String session) throws Exception {
+        String cart = sf(HttpMethod.POST, s.host(), "/cart", null, null, null).json().get("token").asString();
+        sf(HttpMethod.POST, s.host(), "/cart/items", "X-Cart-Token", cart, Map.of("variantId", s.variant(), "quantity", 1));
+        String shipping = sf(HttpMethod.GET, s.host(), "/checkout/options", null, null, null).json().get("shippingMethods").get(0).get("id").asString();
+        Map<String, Object> c = new HashMap<>(Map.of("email", email, "firstName", "Ola", "lastName", "Kowal", "paymentMethod", "COD",
+                "shippingMethodId", shipping, "termsAccepted", true, "marketingConsent", false,
+                "shippingAddress", Map.of("name", "Ola Kowal", "line1", "ul. Lipowa 2", "postalCode", "00-002", "city", "Warszawa", "countryCode", "PL")));
+        return call(HttpMethod.POST, s.host(), "/checkout", session, c, false, "X-Cart-Token", cart);
+    }
+
+    private void accountMode(Shop s, String mode) {
+        Map<String, Object> prefs = new HashMap<>();
+        prefs.put("minOrderMinor", null);
+        prefs.put("maxQuantity", null);
+        prefs.put("phoneField", "OPTIONAL");
+        prefs.put("companyField", true);
+        prefs.put("noteField", true);
+        prefs.put("orderPrefix", "");
+        prefs.put("discountField", true);
+        prefs.put("marketingConsent", true);
+        prefs.put("customerAccounts", mode);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("customerAccounts").asString())
+                .isEqualTo(mode);
+    }
+
+    @Test
+    void storeCanRequireOrSwitchOffCustomerAccounts() throws Exception {
+        Shop s = shop("konta-tryb");
+        String email = uniqueEmail("klient-konta");
+        String session = signedIn(s, email);
+        assertThat(session).isNotBlank();
+
+        // Wymagane: only a signed-in customer orders, with the account's own e-mail
+        accountMode(s, "REQUIRED");
+        assertThat(checkout(s, uniqueEmail("gosc"), null).code()).isEqualTo("ACCOUNT_REQUIRED");
+        assertThat(checkout(s, uniqueEmail("inny"), session).code()).isEqualTo("ACCOUNT_EMAIL_MISMATCH");
+        assertThat(checkout(s, email.toUpperCase(java.util.Locale.ROOT), session).status()).isEqualTo(201);
+
+        // Wyłączone: no sign-in or registration; guests order as before
+        accountMode(s, "DISABLED");
+        Res login = acc(HttpMethod.POST, s.host(), "/account/login", null, Map.of("email", email, "password", PW));
+        assertThat(login.status()).isEqualTo(403);
+        assertThat(login.code()).isEqualTo("ACCOUNTS_OFF");
+        assertThat(acc(HttpMethod.POST, s.host(), "/account/register", null, registration(uniqueEmail("nowy"), PW)).code()).isEqualTo("ACCOUNTS_OFF");
+        assertThat(checkout(s, uniqueEmail("gosc2"), null).status()).isEqualTo(201);
+
+        // Opcjonalne again: the existing account signs in
+        accountMode(s, "OPTIONAL");
+        assertThat(acc(HttpMethod.POST, s.host(), "/account/login", null, Map.of("email", email, "password", PW)).status()).isEqualTo(200);
+    }
 }

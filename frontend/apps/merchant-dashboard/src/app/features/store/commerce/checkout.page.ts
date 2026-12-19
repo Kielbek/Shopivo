@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ApiError, PreferencesApi, type CheckoutPreferences, type PhoneField } from '@shopivo/api-client';
+import { ApiError, PreferencesApi, type CheckoutPreferences, type CustomerAccounts, type PhoneField } from '@shopivo/api-client';
 import {
   AlertComponent, HasUnsavedChanges, LoadingComponent, SelectComponent, type SelectOption, ToastService, UnsavedBarComponent, rxResource,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store-context';
-import { CommerceHeaderComponent, FieldRowComponent, PHONE_LABELS, SettingsCardComponent, SwitchRowComponent } from './commerce-ui';
+import { ACCOUNT_LABELS, CommerceHeaderComponent, FieldRowComponent, PHONE_LABELS, SettingsCardComponent, SwitchRowComponent } from './commerce-ui';
 
 interface Draft extends CheckoutPreferences {
   nextNumber: number;
@@ -52,6 +52,14 @@ interface Draft extends CheckoutPreferences {
           </sv-switch-row>
           <sv-switch-row label="Kody rabatowe" [disabled]="!canEdit" [checked]="d.discountField" (checkedChange)="patch({ discountField: $event })"
             hint="Pole „Masz kod rabatowy?” w koszyku i w zamówieniu. Po wyłączeniu wpisane kody przestają działać; rabaty automatyczne zostają." />
+        </sv-settings-card>
+
+        <sv-settings-card id="k-accounts" title="Konta klientów"
+          description="Konto pozwala klientowi śledzić zamówienia, zapisać adresy i zgłaszać zwroty bez szukania maili.">
+          <sv-field-row label="Konta w sklepie" for="accounts" [hint]="accountHints[d.customerAccounts]">
+            <sv-select inputId="accounts" [options]="accountOptions" [disabled]="!canEdit"
+              [value]="d.customerAccounts" (valueChange)="patch({ customerAccounts: $any($event) })" />
+          </sv-field-row>
         </sv-settings-card>
 
         <sv-settings-card id="k-form" title="Formularz zamówienia"
@@ -112,6 +120,16 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   protected readonly canEdit = this.ctx.can('STORE_SETTINGS_WRITE');
   protected readonly phoneOptions: SelectOption[] = (['REQUIRED', 'OPTIONAL', 'HIDDEN'] as PhoneField[]).map((v) => ({ value: v, label: PHONE_LABELS[v] }));
+  protected readonly accountOptions: SelectOption[] = [
+    { value: 'OPTIONAL', label: ACCOUNT_LABELS.OPTIONAL, description: 'Klient kupuje jako gość albo loguje się.' },
+    { value: 'REQUIRED', label: ACCOUNT_LABELS.REQUIRED, description: 'Przed zamówieniem klient się loguje lub zakłada konto.' },
+    { value: 'DISABLED', label: ACCOUNT_LABELS.DISABLED, description: 'Bez logowania i rejestracji, tylko zakupy jako gość.' },
+  ];
+  protected readonly accountHints: Record<CustomerAccounts, string> = {
+    OPTIONAL: 'Najmniej kroków do zakupu. Zalogowany klient ma uzupełnione dane.',
+    REQUIRED: 'Dla sklepów hurtowych i klubowych. Wymóg konta zwykle zmniejsza liczbę zamówień.',
+    DISABLED: 'Ikona konta znika ze sklepu. Klienci z kontami nie zalogują się, ich dane i zamówienia zostają.',
+  };
   protected readonly currency = computed(() => this.ctx.store()?.defaultCurrency ?? 'PLN');
 
   protected readonly prefs = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.preferences(params) });

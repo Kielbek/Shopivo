@@ -5,6 +5,8 @@ import { Observable } from 'rxjs';
 export type SoldOutDisplay = 'SHOW' | 'LAST' | 'HIDE';
 export type ListSort = 'NEWEST' | 'BESTSELLERS' | 'PRICE_ASC' | 'PRICE_DESC' | 'NAME';
 export type PhoneField = 'REQUIRED' | 'OPTIONAL' | 'HIDDEN';
+/** Customer accounts in the storefront: optional, required to order, or switched off. */
+export type CustomerAccounts = 'OPTIONAL' | 'REQUIRED' | 'DISABLED';
 export type SaleBadge = 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF';
 export type ReviewSort = 'NEWEST' | 'HIGHEST' | 'LOWEST';
 
@@ -31,6 +33,7 @@ export interface CheckoutPreferences {
   discountField: boolean;
   /** The newsletter consent checkbox in the checkout. */
   marketingConsent: boolean;
+  customerAccounts: CustomerAccounts;
 }
 
 export interface AftersalePreferences {

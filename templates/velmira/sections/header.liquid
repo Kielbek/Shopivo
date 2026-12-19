@@ -20,7 +20,7 @@
 <div class="tools" id="headerTools">
 <button type="button" class="iconbtn" data-studio-search aria-controls="studioSearch" aria-expanded="false" aria-label="Otwórz wyszukiwarkę">{% render 'icon', name: 'search' %}</button>
 <a class="iconbtn" href="/ulubione" aria-label="Ulubione" data-shop-fav-label="Ulubione ({count})">{% render 'icon', name: 'heart' %}<span class="count" data-shop-fav-count data-count="0">0</span></a>
-<a class="iconbtn" href="/konto" aria-label="Moje konto">{% render 'icon', name: 'user' %}</a>
+{% if shop.accounts_enabled %}<a class="iconbtn" href="/konto" aria-label="Moje konto">{% render 'icon', name: 'user' %}</a>{% endif %}
 <a class="iconbtn" href="/koszyk" aria-label="Koszyk ({{ cart.item_count }})" data-shop-cart-label="Koszyk ({count})">{% render 'icon', name: 'bag' %}<span class="count" data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</span></a>
 <button class="iconbtn mobile-menu" type="button" data-menu aria-controls="mobileLinks" aria-label="Menu" aria-expanded="false">{% render 'icon', name: 'menu' %}</button>
 </div>

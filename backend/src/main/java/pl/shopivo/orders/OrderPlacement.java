@@ -65,12 +65,14 @@ public class OrderPlacement {
     private final org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers;
     private final DiscountCodes codes;
     private final pl.shopivo.stores.StorePreferences preferences;
+    private final pl.shopivo.customers.CustomerAccountLookup accountLookup;
 
     OrderPlacement(JdbcTemplate jdbc, CatalogLookup catalog, Inventory inventory, ShippingMethods shippingMethods,
             PaymentSettings paymentSettings, Customers customers, Carts carts, Stores stores, List<UsageRecorder> usage,
             ApplicationEventPublisher events, JsonMapper json, pl.shopivo.content.LegalDocuments legal,
             List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes,
-            pl.shopivo.stores.StorePreferences preferences) {
+            pl.shopivo.stores.StorePreferences preferences, pl.shopivo.customers.CustomerAccountLookup accountLookup) {
+        this.accountLookup = accountLookup;
         this.preferences = preferences;
         this.codes = codes;
         this.carriers = carriers;
@@ -108,9 +110,26 @@ public class OrderPlacement {
     public record Placed(UUID orderId, long number, String publicToken, long totalMinor, String currency) {
     }
 
-    /** Storefront checkout of a cart (converts it). */
+    /** Storefront checkout of a cart by a guest (converts it). */
     @Transactional
     public Placed checkout(String cartToken, CustomerInput customer) {
+        return checkout(cartToken, customer, null);
+    }
+
+    /**
+     * Storefront checkout of a cart (converts it). {@code accountSession}: the customer's storefront sign-in, if any — when
+     * the store requires accounts (Sklep i zakupy → Koszyk i zamówienie) only a signed-in customer can order, with the
+     * account's own e-mail.
+     */
+    @Transactional
+    public Placed checkout(String cartToken, CustomerInput customer, String accountSession) {
+        if (preferences.current().checkout().accounts() == pl.shopivo.stores.StorePreferences.AccountMode.REQUIRED) {
+            String email = accountLookup.signedInEmail(accountSession).orElseThrow(() ->
+                    new BusinessRuleException("ACCOUNT_REQUIRED", "Zaloguj się lub załóż konto, aby złożyć zamówienie."));
+            if (customer.email() == null || !email.equalsIgnoreCase(customer.email().strip())) {
+                throw new BusinessRuleException("ACCOUNT_EMAIL_MISMATCH", "Zamówienie składasz z konta " + email + " — użyj tego adresu e-mail.");
+            }
+        }
         Carts.CartRow cart = carts.lockOpen(cartToken);
         if (!"OPEN".equals(cart.status())) {
             throw new ConflictException("CART_ALREADY_ORDERED", "To zamówienie zostało już złożone.");

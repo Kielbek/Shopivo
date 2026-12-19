@@ -22,6 +22,33 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: konta klientów — opcjonalne, wymagane albo wyłączone (2026-12-19)
+
+- Migracja `V67__store_customer_accounts.sql`: kolumna `store_preferences.customer_accounts` (`OPTIONAL` domyślnie, `REQUIRED`, `DISABLED`).
+- Panel → Koszyk i zamówienie: nowa karta „Konta klientów” z listą „Konta w sklepie” i podpowiedzią dla każdej opcji. Strona główna „Sklep i zakupy” pokazuje wybraną opcję w podsumowaniu.
+- **Wymagane**:
+  - `/zamowienie` przekierowuje niezalogowanego klienta do logowania z powrotem do zamówienia (oprócz podglądu szablonu).
+  - Backend (`OrderPlacement.checkout`) przyjmuje zamówienie ze sklepu tylko z ważną sesją klienta, i tylko na e-mail tego konta. W przeciwnym razie zwraca `ACCOUNT_REQUIRED` albo `ACCOUNT_EMAIL_MISMATCH`.
+  - Sesję czyta nowa metoda SPI `CustomerAccountLookup.signedInEmail`.
+  - Serwer sklepu przekazuje ciasteczko sesji klienta także do `/checkout`.
+- **Wyłączone**:
+  - Logowanie, rejestracja, potwierdzenie konta i reset hasła zwracają `403 ACCOUNTS_OFF`. Logowanie przez Google wraca na stronę główną.
+  - Strony `/konto…` dają 404.
+  - Linki do `/konto` z ustawień sekcji, stopek i menu (np. „Moje konto” w stopce) znikają przez `isOffUrl`, tak jak linki do wyłączonego bloga.
+  - Szablony ukrywają ikonę konta w nagłówku, „Masz konto? Zaloguj się” w formularzu zamówienia i linki do konta w pomocy DISTRICT/AutoMoto (wszystkie 6 szablonów, globalne `shop.accounts_enabled` i `shop.accounts`).
+  - Istniejące konta, adresy i zamówienia zostają w bazie. Po powrocie do „Opcjonalne” klienci logują się normalnie.
+- Testy:
+  - Backend:
+    - `AccountsIT` 6/6 — nowy test `storeCanRequireOrSwitchOffCustomerAccounts`;
+    - `OrdersIT` 6/6;
+    - `StorefrontProtectionIT` 2/2.
+  - Storefront: tsc OK, 95/95 (rozszerzony test `isOffUrl`), `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo (Bawiloo):
+    - „Opcjonalne”: 2 linki do konta, `/zamowienie` 200.
+    - „Wymagane”: `/zamowienie` przekierowuje 302 na `/konto/logowanie?powrot=%2Fzamowienie`.
+    - „Wyłączone”: 0 linków do konta, `/konto` i `/konto/logowanie` 404, zamówienie jako gość działa.
+
 ## „Sklep i zakupy”: więcej ustawień i opinie na stronie produktu (2026-12-19)
 
 - Migracja `V66__store_preferences_more.sql` dodaje do `store_preferences` pięć kolumn z domyślnymi wartościami: `card_ratings`, `discount_field`, `marketing_consent`, `review_invite_days` (0/3/7/14/30) i `reviews_sort` (NEWEST/HIGHEST/LOWEST).

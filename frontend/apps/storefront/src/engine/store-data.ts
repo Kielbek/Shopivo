@@ -111,16 +111,21 @@ export interface ApiPreferences {
   catalog: { soldOut: string; defaultSort: string; pageSize: number; newBadgeDays: number; lowStockBadge: number; showStockCount: boolean;
     saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF'; cardRatings?: boolean };
   checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
-    noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean };
+    noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
+    customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED' };
   aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
 }
 export const DEFAULT_PREFERENCES: ApiPreferences = {
   catalog: { soldOut: 'SHOW', defaultSort: 'NEWEST', pageSize: 12, newBadgeDays: 0, lowStockBadge: 3, showStockCount: false, saleBadge: 'PERCENT',
     cardRatings: true },
   checkout: { minOrderMinor: null, maxQuantity: null, phoneField: 'OPTIONAL', companyField: true, noteField: true, orderPrefix: '',
-    discountField: true, marketingConsent: true },
+    discountField: true, marketingConsent: true, customerAccounts: 'OPTIONAL' },
   aftersale: { returnDays: 14, reviewsEnabled: true, reviewsAutoMin: 0, reviewInviteDays: 0, reviewsSort: 'NEWEST' },
 };
+/** Sklep i zakupy → Koszyk i zamówienie → Konta klientów. */
+export function accountMode(s: Pick<ApiStore, 'preferences'>): 'OPTIONAL' | 'REQUIRED' | 'DISABLED' {
+  return prefsOf(s).checkout.customerAccounts ?? 'OPTIONAL';
+}
 export function prefsOf(s: Pick<ApiStore, 'preferences'>): ApiPreferences {
   return s.preferences ?? DEFAULT_PREFERENCES;
 }
@@ -182,9 +187,14 @@ export function toPostImage(i: ApiPostImage | null | undefined, fallbackAlt = ''
 /** A link to the store's blog (list, filters or a post). */
 export const isBlogUrl = (url: unknown) => typeof url === 'string' && /^\/blog(?:[/?#]|$)/.test(url.trim());
 export const isFaqUrl = (url: unknown) => typeof url === 'string' && /^\/faq(?:[?#]|$)/.test(url.trim());
-/** A link to a part of the store the merchant switched off (blog) or has not filled in (FAQ): menus and sections leave it out. */
-export const isOffUrl = (store: Pick<ApiStore, 'blogEnabled' | 'faq'>, url: unknown) =>
-  (store.blogEnabled === false && isBlogUrl(url)) || (store.faq !== true && isFaqUrl(url));
+export const isAccountUrl = (url: unknown) => typeof url === 'string' && /^\/konto(?:[/?#]|$)/.test(url.trim());
+/**
+ * A link to a part of the store the merchant switched off (blog, customer accounts) or has not filled in (FAQ): menus and
+ * sections leave it out.
+ */
+export const isOffUrl = (store: Pick<ApiStore, 'blogEnabled' | 'faq'> & Partial<Pick<ApiStore, 'preferences'>>, url: unknown) =>
+  (store.blogEnabled === false && isBlogUrl(url)) || (store.faq !== true && isFaqUrl(url))
+  || (store.preferences?.checkout?.customerAccounts === 'DISABLED' && isAccountUrl(url));
 /** The templates' own FAQ page links (/strona/faq) go straight to the FAQ module when it is on. */
 export const faqLink = (store: Pick<ApiStore, 'faq'>, url: unknown) =>
   store.faq === true && typeof url === 'string' && /^\/strona\/faq(?:[?#]|$)/.test(url.trim()) ? url.trim().replace(/^\/strona\/faq/, '/faq') : url;

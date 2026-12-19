@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, model } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { RouterLink } from '@angular/router';
-import type { ListSort, PhoneField, SaleBadge, SoldOutDisplay } from '@shopivo/api-client';
+import type { CustomerAccounts, ListSort, PhoneField, SaleBadge, SoldOutDisplay } from '@shopivo/api-client';
 import { icons } from '@shopivo/shared-ui';
 import { StoreContext } from '../store-context';
 
@@ -13,6 +13,7 @@ export const SORT_LABELS: Record<ListSort, string> = {
   NAME: 'Nazwa: A–Z',
 };
 export const SOLD_OUT_LABELS: Record<SoldOutDisplay, string> = { SHOW: 'Pokazuj normalnie', LAST: 'Na końcu listy', HIDE: 'Ukryte' };
+export const ACCOUNT_LABELS: Record<CustomerAccounts, string> = { OPTIONAL: 'Opcjonalne', REQUIRED: 'Wymagane do zamówienia', DISABLED: 'Wyłączone' };
 export const PHONE_LABELS: Record<PhoneField, string> = { REQUIRED: 'Wymagany', OPTIONAL: 'Opcjonalny', HIDDEN: 'Ukryty' };
 export const SALE_BADGE_LABELS: Record<SaleBadge, string> = { PERCENT: 'Procent (−20%)', AMOUNT: 'Kwota (−30 zł)', TEXT: 'Napis „Promocja”', OFF: 'Bez etykiety' };
 

@@ -300,6 +300,9 @@ export class TemplateRenderer {
         reviews_enabled: prefs.aftersale.reviewsEnabled,
         discount_field: prefs.checkout.discountField !== false,
         marketing_consent: prefs.checkout.marketingConsent !== false,
+        // customer accounts: 'optional' | 'required' (sign in to order) | 'disabled' (no account links, guest orders only)
+        accounts: (prefs.checkout.customerAccounts ?? 'OPTIONAL').toLowerCase(),
+        accounts_enabled: prefs.checkout.customerAccounts !== 'DISABLED',
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

@@ -172,7 +172,12 @@ class StorefrontCheckoutController {
         UUID tenant = storefront.resolvePublished(request);
         rateLimiter.consume("checkout:" + request.getRemoteAddr(), 10, Duration.ofMinutes(10));
         captcha.verify(request.getHeader("X-Captcha-Token"), request.getRemoteAddr());
-        var placed = inTenant(tenant, () -> placement.checkout(token, input));
+        String session = null;
+        if (request.getCookies() != null) {
+            for (var c : request.getCookies()) if ("shopivo_customer".equals(c.getName())) session = c.getValue();
+        }
+        String accountSession = session;
+        var placed = inTenant(tenant, () -> placement.checkout(token, input, accountSession));
         return new CheckoutResult(placed.number(), placed.publicToken(), placed.totalMinor(), placed.currency());
     }
 

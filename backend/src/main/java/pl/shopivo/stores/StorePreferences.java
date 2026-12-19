@@ -29,6 +29,9 @@ public class StorePreferences {
 
     public enum ReviewSort { NEWEST, HIGHEST, LOWEST }
 
+    /** Customer accounts in the storefront: optional (guests can order), required to order, or switched off. */
+    public enum AccountMode { OPTIONAL, REQUIRED, DISABLED }
+
     public record Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
             SaleBadge saleBadge, Boolean cardRatings) {
 
@@ -39,7 +42,17 @@ public class StorePreferences {
     }
 
     public record Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
-            String orderPrefix, Boolean discountField, Boolean marketingConsent) {
+            String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts) {
+
+        public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
+                String orderPrefix, Boolean discountField, Boolean marketingConsent) {
+            this(minOrderMinor, maxQuantity, phoneField, companyField, noteField, orderPrefix, discountField, marketingConsent, null);
+        }
+
+        /** How customer accounts work; optional unless set (older clients do not send it). */
+        public AccountMode accounts() {
+            return customerAccounts == null ? AccountMode.OPTIONAL : customerAccounts;
+        }
 
         /** The discount code field in the cart and checkout; on unless switched off. */
         public boolean discountCodes() {
@@ -70,7 +83,7 @@ public class StorePreferences {
     public static final int STATUTORY_RETURN_DAYS = 14;
 
     public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true),
-            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true),
+            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST));
 
     private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
@@ -93,7 +106,8 @@ public class StorePreferences {
                         SaleBadge.valueOf(rs.getString("sale_badge")), rs.getBoolean("card_ratings")),
                 new Checkout(rs.getObject("min_order_minor", Long.class), rs.getObject("max_quantity", Integer.class),
                         PhoneField.valueOf(rs.getString("phone_field")), rs.getBoolean("company_field"), rs.getBoolean("note_field"),
-                        rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent")),
+                        rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent"),
+                        AccountMode.valueOf(rs.getString("customer_accounts"))),
                 new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"),
                         rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")))),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
@@ -133,9 +147,9 @@ public class StorePreferences {
         }
         upsert("""
                 min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?,
-                discount_field = ?, marketing_consent = ?""",
+                discount_field = ?, marketing_consent = ?, customer_accounts = ?""",
                 in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix,
-                in.discountCodes(), in.consentBox());
+                in.discountCodes(), in.consentBox(), in.accounts().name());
         java.util.Map<String, Object> details = new java.util.HashMap<>();
         details.put("minOrderMinor", in.minOrderMinor());
         details.put("maxQuantity", in.maxQuantity());
@@ -145,6 +159,7 @@ public class StorePreferences {
         details.put("orderPrefix", prefix);
         details.put("discountField", in.discountCodes());
         details.put("marketingConsent", in.consentBox());
+        details.put("customerAccounts", in.accounts().name());
         audit("store.preferences.checkout", details);
         return current();
     }
