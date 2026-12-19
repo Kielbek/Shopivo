@@ -150,7 +150,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               @if (s.tenantStatus === 'ACTIVE') {
                 <a sv-menu-item [routerLink]="['/sklep', s.tenantId]" [active]="s.tenantId === store.tenantId"
                   [attr.aria-current]="s.tenantId === store.tenantId ? 'true' : null"
-                  class="my-0.5 !py-1.5 aria-current:bg-[#eef4ff] aria-current:!text-[#234e9e] aria-current:[&>span:first-child]:bg-white aria-current:[&>span:first-child]:text-[#2857ae]">
+                  class="my-0.5 !py-1.5 aria-current:bg-[#263955] aria-current:!text-[#c8dfff] aria-current:[&>span:first-child]:bg-[#324c73]">
                   <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-hover text-ink-muted">
                     <sv-nav-icon name="store" [size]="16" />
                   </span>
@@ -206,7 +206,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             </div>
             <div class="my-1 h-px bg-line"></div>
             <a sv-menu-item routerLink="/konto"><sv-nav-icon name="settings" />Ustawienia konta</a>
-            <button sv-menu-item type="button" class="hover:!bg-[#fff1ef] hover:!text-[#b42318] hover:[&_svg]:!text-[#b42318]" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
+            <button sv-menu-item type="button" class="hover:!bg-[#492c2a] hover:!text-[#ffb4ad] hover:[&_svg]:!text-[#ffb4ad]" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
           </sv-menu>
         </div>
         }

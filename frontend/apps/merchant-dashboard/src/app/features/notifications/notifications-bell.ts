@@ -36,7 +36,7 @@ import { NotificationFeed } from './notifications.page';
       class="fixed m-0 overflow-visible border-0 bg-transparent p-0 pt-2 text-ink"
       style="right:auto; bottom:auto; z-index:100" [style.top.px]="pos().top" [style.left.px]="pos().left" [style.width.px]="pos().width">
       @if (open()) {
-        <div class="flex flex-col overflow-hidden rounded-[16px] border border-line bg-card shadow-[var(--shadow-pop)]"
+        <div class="sv-bell-panel flex flex-col overflow-hidden rounded-[16px] border border-line bg-card shadow-[var(--shadow-pop)]"
           [style.max-height.px]="pos().height">
           <div class="flex shrink-0 items-center gap-2 px-4 py-3.5">
             <h2 class="text-[15px] font-semibold">Powiadomienia</h2>

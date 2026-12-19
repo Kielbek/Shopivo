@@ -8,12 +8,12 @@ import { InvitationCard } from './invitation-card';
 import { InvitationInbox } from './invitation-inbox';
 
 const TYPES = {
-  ORDER: { label: 'Zamówienia', icon: 'orders', tint: 'bg-[#edf3ff] text-[#2e59ae]' },
-  MESSAGE: { label: 'Wiadomości', icon: 'mail', tint: 'bg-[#e7f5f4] text-[#216661]' },
-  LOW_STOCK: { label: 'Niski stan', icon: 'inventory', tint: 'bg-[#fff3db] text-[#995003]' },
-  RETURN: { label: 'Zwroty', icon: 'undo', tint: 'bg-[#f1f2f4] text-[#515969]' },
-  PAYMENT_FAILED: { label: 'Nieudane płatności', icon: 'payments', tint: 'bg-[#ffeded] text-[#b32620]' },
-} as const satisfies Record<StoreActivityKind, { label: string; icon: keyof typeof icons; tint: string }>;
+  ORDER: { label: 'Zamówienia', icon: 'orders', tint: 'bg-[#edf3ff] text-[#2e59ae]', compactTint: 'bg-[#303e54] text-[#96bbff]' },
+  MESSAGE: { label: 'Wiadomości', icon: 'mail', tint: 'bg-[#e7f5f4] text-[#216661]', compactTint: 'bg-[#223f3b] text-[#7ad5c1]' },
+  LOW_STOCK: { label: 'Niski stan', icon: 'inventory', tint: 'bg-[#fff3db] text-[#995003]', compactTint: 'bg-[#473724] text-[#f6bf7c]' },
+  RETURN: { label: 'Zwroty', icon: 'undo', tint: 'bg-[#f1f2f4] text-[#515969]', compactTint: 'bg-[#343938] text-[#d0d6d4]' },
+  PAYMENT_FAILED: { label: 'Nieudane płatności', icon: 'payments', tint: 'bg-[#ffeded] text-[#b32620]', compactTint: 'bg-[#4b2d2e] text-[#ffa5a1]' },
+} as const satisfies Record<StoreActivityKind, { label: string; icon: keyof typeof icons; tint: string; compactTint: string }>;
 
 @Component({
   selector: 'sv-notification-feed',
@@ -49,8 +49,10 @@ const TYPES = {
     :host(.compact) .visit { padding: 13px 16px; gap: 11px; align-items: flex-start; }
     :host(.compact) .subject { font-size: 13px; }
     :host(.compact) .event { padding: 0; }
-    :host(.compact) .detail { font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    :host(.compact) .compact-time { display: block; margin-top: 3px; }
+    :host(.compact) .event:hover { background: var(--color-hover); }
+    :host(.compact) .dot { background: var(--color-primary); }
+    :host(.compact) .detail { color: #c3c8c6; font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    :host(.compact) .compact-time { color: var(--color-ink-muted); display: block; margin-top: 3px; }
     @media (max-width: 680px) {
       .bar { padding: 12px; gap: 10px; }
       .tools { width: 100%; }
@@ -109,7 +111,7 @@ const TYPES = {
             <li class="event" [class.fresh]="fresh">
               <a class="visit" [routerLink]="link(a)" [queryParams]="a.kind === 'RETURN' ? { sprawa: a.ref } : null"
                 (click)="store.markActivitySeen([a]); follow.emit()">
-                <span class="flex size-9 shrink-0 items-center justify-center rounded-full" [class]="types[a.kind].tint">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-full" [class]="compact() ? types[a.kind].compactTint : types[a.kind].tint">
                   <sv-nav-icon [name]="types[a.kind].icon" [size]="21" />
                 </span>
                 <span class="min-w-0 flex-1">
