@@ -23,10 +23,7 @@ import { NotificationFeed } from './notifications.page';
       class="relative flex size-9 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       [class]="tone() === 'light' ? 'text-nav-muted hover:bg-nav-hover hover:text-nav-strong' : 'text-ink-soft hover:bg-hover hover:text-ink'"
       [class.!text-nav-strong]="open() && tone() === 'light'">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M5.2 9a6.8 6.8 0 0 1 13.6 0c0 2.2.4 3.2 1.4 4.8 1.1 1.8.4 3.4-1.7 3.8a37 37 0 0 1-13 0c-2.1-.4-2.8-2-1.7-3.8C4.8 12.2 5.2 11.2 5.2 9Z" />
-        <path d="M9 20.5a3.9 3.9 0 0 0 6 0" />
-      </svg>
+      <svg [lucideIcon]="icons.bell" [size]="21" />
       @if (count()) {
         <span class="absolute right-0 top-0 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-white"
           [class]="tone() === 'light' ? 'ring-2 ring-[var(--nav-bg)]' : 'ring-2 ring-card'" aria-hidden="true">{{ count() > 99 ? '99+' : count() }}</span>
