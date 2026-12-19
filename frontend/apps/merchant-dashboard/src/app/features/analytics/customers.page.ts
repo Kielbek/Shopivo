@@ -25,11 +25,12 @@ const REPEAT_COLOR = '#e0892b';
   imports: [StatsTabs, PlanLock, RouterLink, LucideDynamicIcon, LineChartComponent, PeriodPickerComponent, ButtonComponent, AlertComponent, InfoTipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [STATS_STYLES, `
-    .st-cohort { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .st-cohort { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
     .st-cohort th { font-weight: 500; color: #707070; padding: 4px 6px; white-space: nowrap; text-align: center; }
     .st-cohort th:first-child, .st-cohort td:first-child { text-align: left; }
     .st-cohort td { padding: 0; text-align: center; white-space: nowrap; }
     .st-cohort td > span { display: block; min-width: 44px; padding: 6px 4px; border-radius: 4px; }
+    .st-cohort .m { width: 6.4%; }
     .st-cohort td.lbl { padding: 0 8px 0 0; color: #333; font-weight: 500; }
     .st-cohort td.num { padding: 0 8px; color: #555; text-align: right; }
   `],
@@ -181,14 +182,14 @@ const REPEAT_COLOR = '#e0892b';
           <div class="st-scroll mt-3 px-4 pb-4"><table class="st-cohort">
             <thead><tr>
               <th scope="col">Pierwszy zakup</th><th scope="col" class="!text-right">Klienci</th><th scope="col" class="!text-right">Wartość klienta</th>
-              @for (m of cohortMonths; track m) {<th scope="col">{{ m === 1 ? '1 mies.' : m }}</th>}
+              @for (m of cohortMonths; track m) {<th scope="col" class="m">{{ m === 1 ? '1 mies.' : m }}</th>}
             </tr></thead>
             <tbody>
               @for (c of cohorts(); track c.month) {
                 <tr>
                   <td class="lbl">{{ c.label }}</td><td class="num">{{ c.size }}</td><td class="num">{{ c.value }}</td>
                   @for (cell of c.cells; track $index) {
-                    <td>@if (cell) {<span [style.background]="cell.bg" [style.color]="cell.fg" [attr.title]="cell.title">{{ cell.text }}</span>}</td>
+                    <td class="m">@if (cell) {<span [style.background]="cell.bg" [style.color]="cell.fg" [attr.title]="cell.title">{{ cell.text }}</span>}</td>
                   }
                 </tr>
               }

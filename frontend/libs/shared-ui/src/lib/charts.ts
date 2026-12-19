@@ -93,7 +93,7 @@ let gradientCounter = 0;
       }
       @for (label of labels(); track $index; let i = $index) {
         @if (showLabel(i)) {
-          <text [attr.x]="xAt(i)" [attr.y]="height() - 8" text-anchor="middle" class="fill-ink-muted text-[11px]">{{ label }}</text>
+          <text [attr.x]="xAt(i)" [attr.y]="height() - 8" [attr.text-anchor]="labelAnchor(i)" class="fill-ink-muted text-[11px]">{{ label }}</text>
         }
       }
       @if (hasData() && kind() === 'bar') {
@@ -224,6 +224,12 @@ export class LineChartComponent {
   protected showLabel(i: number): boolean {
     // The last label only when it falls on the step: an extra one squeezed in next to it would overlap
     return i % this.labelStep() === 0;
+  }
+
+  /** The line chart's end points sit on the plot's edges: anchor their labels inwards so they are never cut off. */
+  protected labelAnchor(i: number): 'start' | 'middle' | 'end' {
+    if (this.kind() === 'bar' || this.labels().length < 2) return 'middle';
+    return i === this.labels().length - 1 ? 'end' : 'middle';
   }
 
   protected tooltipTop(i: number): number {

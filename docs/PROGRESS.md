@@ -22,6 +22,17 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Statystyki: przegląd wszystkich zakładek (2026-12-20)
+
+Przegląd 6 zakładek statystyk (komputer i telefon, okresy 90 i 7 dni) i poprawki:
+
+- Wykres liniowy (`LineChartComponent`, wspólny dla panelu sprzedawcy i administratora): ostatni podpis osi X był ucinany na prawej krawędzi karty — teraz jest wyrównany do końca wykresu.
+- Ruch i konwersja → „Ścieżka zakupu”: nazwa kroku była sklejona z liczbą („Odwiedzili sklep2”) przez brakującą klasę `st-step`; teraz nazwa po lewej, liczba i procent po prawej.
+- Klienci → „Kohorty”: kolumny miesięcy miały różne szerokości i nagłówki nie trafiały nad komórki; teraz kolumny są równe, a na telefonie tabela przewija się w karcie.
+- Sprzedaż → „Najlepiej sprzedające się produkty”: podtytuł „25 produktów…” wprowadzał w błąd przy mniejszej liczbie produktów; teraz „Według przychodu”.
+- Sprawdzone bez zmian: puste stany przy okresie bez zamówień, wykresy dzienne (7 dni) i tygodniowe (90 dni), brak poziomego przewijania strony na telefonie we wszystkich zakładkach, brak błędów w konsoli.
+- Testy: tsc panelu sprzedawcy i administratora OK, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+
 ## Statystyki, etap 6: „Realizacja” (2026-12-19)
 
 Nowa zakładka **Statystyki → Realizacja** (po „Marketingu”) — ostatni etap szczegółowych statystyk.

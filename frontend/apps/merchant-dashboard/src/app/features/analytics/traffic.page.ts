@@ -140,7 +140,7 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
           <ol class="mt-4 space-y-3.5">
             @for (s of funnel(); track s.label; let i = $index) {
               <li>
-                <div class="st-step text-[13px]">
+                <div class="flex items-baseline justify-between gap-3 text-[13px]">
                   <span class="font-medium text-ink">{{ s.label }}</span>
                   <span class="tabular-nums text-ink"><strong class="font-semibold">{{ s.count }}</strong><span class="ml-1.5 text-ink-muted">{{ s.share }}</span></span>
                 </div>

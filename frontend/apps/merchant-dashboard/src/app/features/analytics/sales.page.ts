@@ -259,7 +259,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
         <div class="px-5 pt-4">
           <h2 id="sa-prod" class="st-h">Najlepiej sprzedające się produkty
             <sv-info-tip text="Przychód z produktu po rabatach na pozycji (bez dostawy i opłat). Udział — część wartości wszystkich sprzedanych produktów." /></h2>
-          <p class="mt-1 text-[12px] text-ink-muted">25 produktów z największym przychodem · {{ rangeText() }}</p>
+          <p class="mt-1 text-[12px] text-ink-muted">Według przychodu · {{ rangeText() }}</p>
         </div>
         @if (products().length) {
           <div class="st-scroll mt-2"><table class="st-table">
