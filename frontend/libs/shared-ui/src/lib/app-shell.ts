@@ -133,12 +133,12 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         <svg [lucideIcon]="icons.search" [size]="15" class="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-nav-muted" />
         <label for="sv-nav-search" class="sr-only">Szukaj w panelu</label>
         <input #search id="sv-nav-search" type="search" autocomplete="off" placeholder="Szukaj" [attr.aria-keyshortcuts]="sidebarOnly() ? 'Control+k Meta+k /' : '/'"
-          class="h-9 w-full rounded-full border border-nav-line bg-nav-field pl-9 pr-16 text-[13px] text-nav-strong placeholder:text-nav-muted hover:bg-nav-hover focus:border-neon/70 focus:outline-none focus:ring-2 focus:ring-neon/25"
+          class="h-9 w-full rounded-full border border-nav-line bg-nav-field pl-9 pr-10 text-[13px] text-nav-strong placeholder:text-nav-muted hover:bg-nav-hover focus:border-neon/70 focus:outline-none focus:ring-2 focus:ring-neon/25"
           [value]="query()" (input)="query.set($any($event.target).value); activeResult.set(0)"
           (keydown)="onSearchKey($event)" (blur)="closeSearchSoon()" role="combobox" aria-autocomplete="list"
           [attr.aria-expanded]="showResults()" [attr.aria-controls]="showResults() ? 'sv-nav-results' : null"
           [attr.aria-activedescendant]="showResults() && results()[activeResult()] ? 'sv-result-' + activeResult() : null" />
-        <kbd class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-[5px] border border-nav-line px-1.5 text-[10px] font-medium text-nav-muted sm:block">{{ sidebarOnly() ? 'Ctrl K' : '/' }}</kbd>
+        <kbd class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-[5px] border border-nav-line px-1.5 text-[10px] font-medium text-nav-muted sm:block">/</kbd>
         @if (showResults()) {
           <ul id="sv-nav-results" role="listbox" class="absolute left-3 top-11 z-40 max-h-[min(26rem,calc(100dvh-8rem))] w-[min(28rem,calc(100vw-1.5rem))] overflow-auto rounded-[12px] border border-line bg-card p-1.5 text-ink shadow-[var(--shadow-pop)]">
             @for (r of results(); track $index; let i = $index) {
@@ -204,38 +204,24 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
     <ng-template #navItem let-item>
       @if (asNav(item); as it) {
         @if (it.link && !it.soon) {
-          @let expandable = sidebarOnly() && !!it.children?.length && (!rail() || !isDesktop());
-          @let open = expandable && expandedGroup() !== null ? expandedGroup() === it.label : isOpen(it);
+          @let open = isOpen(it);
           @let childActive = hasActiveChild(it);
           @let current = (isActive(it) || !!it.active) && !childActive;
-          <div class="flex items-center gap-0.5">
-          <a [routerLink]="it.link" [attr.aria-current]="current ? 'page' : null" [attr.aria-expanded]="!expandable && it.children?.length ? open : null"
+          <a [routerLink]="it.link" [attr.aria-current]="current ? 'page' : null" [attr.aria-expanded]="it.children?.length ? open : null"
             [svTooltip]="rail() ? it.label : null"
-            class="group flex h-9 min-w-0 flex-1 items-center gap-3 rounded-[10px] px-3 text-[13.5px] transition-colors"
+            class="group flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] transition-colors"
             [class.lg:justify-center]="rail()" [class.lg:px-0]="rail()"
             [class]="current ? 'bg-nav-active font-medium text-nav-active-text shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_1px_2px_rgba(0,0,0,0.4)]'
               : open ? 'font-medium text-nav-strong hover:bg-nav-hover' : 'text-nav-text hover:bg-nav-hover hover:text-nav-strong'">
-            @if (sidebarOnly()) {
-              <svg class="merchant-nav-icon shrink-0" [lucideIcon]="icons[it.icon]" [size]="20" [strokeWidth]="current || open ? 2.2 : 1.9" aria-hidden="true" />
-            } @else {
-              <sv-nav-icon [name]="it.icon" [active]="current || open" [size]="19"
-                [class]="current || open ? 'text-nav-active-text' : 'text-nav-muted group-hover:text-nav-strong'" />
-            }
+            <sv-nav-icon [name]="it.icon" [active]="current || open" [size]="19"
+              [class]="current || open ? 'text-nav-active-text' : 'text-nav-muted group-hover:text-nav-strong'" />
             <span class="min-w-0 flex-1 truncate" [class.lg:sr-only]="rail()">{{ it.label }}</span>
             @if (it.badge && !open) {
               <span class="rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-[18px] text-white" [class.lg:hidden]="rail()"
                 [attr.aria-label]="it.badge + ' do obsłużenia'">{{ it.badge > 99 ? '99+' : it.badge }}</span>
             }
           </a>
-          @if (expandable) {
-            <button type="button" class="grid size-11 shrink-0 place-items-center rounded-control text-nav-muted hover:bg-nav-hover hover:text-nav-strong focus-visible:outline-2 lg:size-9"
-              [attr.aria-expanded]="open" [attr.aria-label]="(open ? 'Zwiń ' : 'Rozwiń ') + it.label"
-              (click)="expandedGroup.set(open ? '' : it.label)">
-              <svg [lucideIcon]="icons.chevronDown" [size]="16" [class.rotate-180]="open" aria-hidden="true" />
-            </button>
-          }
-          </div>
-          @if (open && it.children?.length && (!rail() || expandable)) {
+          @if (open && it.children?.length && !rail()) {
             <ul class="relative mb-1 ml-[21px] mt-0.5 space-y-0.5 border-l border-nav-line pl-3">
               @for (c of it.children; track c.label) {
                 @if (!c.soon) {
@@ -279,8 +265,6 @@ export class AppShellComponent {
   readonly narrow = input(false);
   readonly sidebarOnly = input(false);
 
-  /** null follows the current route, an empty string collapses all groups. */
-  protected readonly expandedGroup = signal<string | null>(null);
   protected readonly drawerOpen = signal(false);
   /** Current swipe offset of the mobile drawer (null when not dragging). */
   protected readonly drawerDrag = signal<number | null>(null);
@@ -378,7 +362,6 @@ export class AppShellComponent {
         // Only a different page starts at the top; filters and tabs (query parameters) keep the position.
         const path = this.router.url.split(/[?#]/)[0];
         const panel = this.panelEl()?.nativeElement;
-        if (path !== this.lastPath) this.expandedGroup.set(null);
         if (panel && path !== this.lastPath) panel.scrollTop = 0;
         this.lastPath = path;
       });

@@ -3,15 +3,6 @@
 
 /* Only the merchant workspace uses this palette. Keep public pages and platform admin independent. */
 sv-store-shell {
-  --nav-bg: #101011;
-  --color-nav-active-text: #fff;
-  --color-nav-strong: #fff;
-  --color-nav-field: #202022;
-  --color-nav-line: #333336;
-  --color-nav-text: #e7e6e9;
-  --color-nav-muted: #a4a3ab;
-  --color-nav-active: #1c3455;
-  --color-nav-hover: #252528;
   --color-night: #171718;
   --color-night-3: #303034;
   --color-ink: #212122;
@@ -62,14 +53,6 @@ sv-store-shell #sv-main:has(> div > :is(sv-products-page, sv-orders-page, sv-cus
 /* Section links already live under their parent in the sidebar. Keep list filters visible. */
 sv-store-shell sv-section-tabs { display: none; }
 
-sv-store-shell aside a[aria-current="page"] {
-  box-shadow: 0 1px 2px #0000000c;
-  font-weight: 580;
-}
-sv-store-shell .merchant-nav-icon { color: #c3c6cc; }
-sv-store-shell aside a:hover .merchant-nav-icon { color: #fff; }
-sv-store-shell aside a[aria-current="page"] .merchant-nav-icon,
-sv-store-shell aside [aria-expanded="true"] .merchant-nav-icon { color: #a5c8ff; fill: #85b5ff24; }
 sv-store-shell aside a:focus-visible { outline: 2px solid #a5c8ff; outline-offset: -2px; }
 
 sv-store-shell sv-page-header h1 {
@@ -122,11 +105,6 @@ sv-store-shell .sv-table th { background-color: var(--color-canvas); font-weight
   background-image: linear-gradient(90deg, #2e59ae, #548ae3, #7fa9f0);
 }
 
-sv-store-shell aside #sv-nav-search { border-radius: 9px; }
-sv-store-shell aside nav p.uppercase {
-  text-transform: none; font-size: 12px; font-weight: 580; letter-spacing: 0;
-}
-sv-store-shell aside nav a { border-radius: 8px; font-size: 13px; font-weight: 510; }
 @media (width >= 40rem) { sv-store-shell sv-page-header { align-items: center; } }
 sv-store-shell .sv-table { font-size: 13.5px; }
 sv-store-shell .sv-table th { font-size: 12px; color: #555; }
@@ -134,7 +112,6 @@ sv-store-shell .sv-checkbox { accent-color: #222; }
 @media (width >= 64rem) {
   sv-store-shell .sv-workspace { margin: 12px 0; border-radius: 24px 0 0 24px; }
   sv-store-shell #sv-main { padding: 36px clamp(28px, 3.2vw, 56px); }
-  sv-store-shell aside nav a, sv-store-shell aside nav button[aria-expanded] { height: 36px; }
   sv-store-shell [sv-button] { font-size: 13px; }
 }
 sv-orders-page { display: block; color: var(--color-ink); }
