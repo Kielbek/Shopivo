@@ -74,14 +74,27 @@ const avatar = (x: number, y: number, color: string) =>
   at(`translate(${x} ${y})`, dot(0, -5, 5, color) + path('M-9 9V6Q0-3 9 6V9Q9 11 7 11H-7Q-9 11-9 9', color));
 const star = path('M0-12 3.6-4 12-3 6 3 7 11 0 7-7 11-6 3-12-3-3.6-4Z', amber);
 
-const percent = line('M-12 13 12-13', white, 4) + dot(-10,-10,6,white) + dot(-10,-10,2.6,blue) +
-  dot(10,10,6,white) + dot(10,10,2.6,blue);
-const tag = at('rotate(28 122 83)', shadow(path('M83 47 108 25H135L160 47V125Q160 132 153 132H90Q83 132 83 125Z', blue)) +
-  path('M83 110H160V125Q160 132 153 132H90Q83 132 83 125Z', navy) + dot(121, 40, 6, white) +
-  at('translate(121 78)', percent) + line('M96 121H111M116 121H127M132 121H147', sky, 3));
-const discountTag = backdrop + at('rotate(-14 107 83)', path('M73 40 95 25H119L142 41V123H73Z', amber) +
-  rect(81, 46, 52, 69, rust, 2)) + tag +
-  line('M141 45C133 25 147 5 168 10S166 46 154 42', '#8f7358', 3);
+// Timed campaigns: a highlighted date range and a clock.
+const campaignCalendar = backdrop +
+  at('rotate(-6 111 75)', shadow(rect(56, 27, 109, 97, white, 8)) +
+    path('M56 52V35Q56 27 64 27H157Q165 27 165 35V52Z', blue) +
+    [78, 143].map(x => dot(x, 37, 5, navy) + rect(x - 3, 19, 6, 20, ink, 3)).join('') +
+    [66, 85, 104].map(y => [74, 92, 110, 128, 146].map(x => rect(x - 5, y - 4, 10, 8, grey, 2)).join('')).join('') +
+    rect(83, 77, 54, 16, '#ffe4ad', 8) + [92, 110, 128].map(x => dot(x, 85, 4, rust)).join('')) +
+  shadow(dot(158, 104, 32, navy)) + dot(158, 103, 30, blue) + dot(158, 103, 24, white) +
+  line('M158 86V103L170 110', navy, 4) + dot(158, 103, 3.5, amber);
+
+// Die-cut voucher with a detachable barcode strip.
+const ticket = 'M55 43H185Q191 43 191 49V71A10 10 0 0 0 191 91V113Q191 119 185 119H55Q49 119 49 113V91A10 10 0 0 0 49 71V49Q49 43 55 43Z';
+const discountCoupon = backdrop +
+  at('translate(-4 -10) rotate(10 120 81)', path(ticket, '#a8c5ef') + rect(65, 53, 56, 5, pale, 2)) +
+  at('rotate(-9 120 81)', shadow(path(ticket, white)) +
+    path('M55 43H143V119H55Q49 119 49 113V91A10 10 0 0 0 49 71V49Q49 43 55 43Z', blue) +
+    line('M84 97 113 65', white, 5) +
+    dot(86, 69, 8, white) + dot(86, 69, 3.5, blue) + dot(111, 93, 8, white) + dot(111, 93, 3.5, blue) +
+    [49, 59, 69, 79, 89, 99, 109].map(y => rect(142, y, 2, 5, pale, 1)).join('') +
+    [155, 159, 165, 168, 173, 177].map((x, i) => rect(x, 58, [2, 4, 1, 3, 2, 1][i], 39, ink)).join('') +
+    rect(155, 102, 23, 4, grey, 2));
 
 const customerCard = (color: string, light: string) => shadow(rect(0, 0, 107, 68, white, 5)) +
   rect(0, 0, 107, 12, color, 3) + rect(0, 7, 107, 5, color) +
@@ -104,9 +117,33 @@ const parcel = (x: number, y: number, scale = 1) => at(`translate(${x} ${y}) sca
   path('M38 33 76 16V57L38 75Z', '#bb7b42') +
   path('M14 10 25 5 63 22 52 27Z', '#fff0cf') + path('M52 27 63 22V37L52 42Z', '#edc586') +
   path('M6 38 25 46V58L6 50Z', white) + line('M10 44 20 48', ink, 2));
-const letter = (x: number, y: number, scale = 1) => at(`translate(${x} ${y}) scale(${scale})`,
-  rect(0, 0, 90, 60, navy, 4) + path('M0 4 46 37 90 4V60H0Z', blue) +
-  path('M0 60 45 26 90 60Z', '#416fc1') + path('M0 2H90L49 34Q45 37 41 34Z', sky));
+// Two clipped staff passes with individual portraits.
+const staffPass = (color: string, portrait: string) =>
+  shadow(rect(-34, -42, 68, 91, white, 7)) +
+  path('M-34-22V-35Q-34-42-27-42H27Q34-42 34-35V-22Z', color) +
+  rect(-10, -35, 20, 6, navy, 3) + rect(-6, -52, 12, 21, ink, 4) + dot(0, -46, 2, grey) +
+  portrait + rect(-19, 28, 38, 4, color, 2) + rect(-12, 36, 24, 3, grey, 1.5);
+const teamPasses = backdrop +
+  at('translate(89 70) rotate(-13)', staffPass(teal,
+    dot(0, 1, 21, '#dff1ed') + path('M-16 14Q-14 3 0 3T16 14Q0 30-16 14', teal) +
+    dot(0, -4, 10, '#c4825a') + path('M-10-4C-17-10-7-19-2-15 5-20 15-12 10-3L6-8Q0-5-7-8L-10-4', ink))) +
+  at('translate(145 81) rotate(10)', staffPass(blue,
+    dot(0, 1, 21, pale) + path('M-14 12-12-5C-10-21 10-21 12-5L14 12Z', navy) +
+    path('M-16 14Q-14 3 0 3T16 14Q0 30-16 14', amber) +
+    dot(0, -3, 9, '#f2b88e') + path('M-10-4Q-9-15 0-15T10-3Q4-4 0-10-3-5-10-4', navy))) +
+  dot(171, 111, 18, white) + dot(171, 111, 15, blue) + line('M164 111H178M171 104V118', white, 3.5);
+
+// The folded envelope frames a miniature newsletter and its outgoing paper plane.
+const newsletterLetter = backdrop +
+  path('M58 67 114 25Q120 20 126 25L182 67V122H58Z', navy) +
+  at('rotate(-6 119 70)', shadow(rect(76, 20, 88, 98, white, 5)) +
+    rect(87, 32, 39, 6, blue, 3) + rect(87, 47, 30, 25, pale, 3) +
+    dot(108, 54, 4, amber) + path('M87 69 98 57 107 66 111 62 117 69V72H87Z', sky) +
+    textRows(124, 49, 29) + rect(124, 67, 25, 4, grey, 2) + rect(87, 80, 57, 4, grey, 2)) +
+  path('M58 67 120 104 182 67V123Q182 130 175 130H65Q58 130 58 123Z', sky) +
+  path('M59 127 113 91Q120 86 127 91L181 127Q179 130 175 130H65Q61 130 59 127', blue) +
+  at('translate(152 12)', path('M0 22 51 3 34 44 20 31 10 39 12 28Z', amber) +
+    path('M10 39 12 28 51 3 20 31Z', rust) + path('M0 22 51 3 12 28Z', '#ffcf74'));
 const folder = (x: number, y: number, color: string) => at(`translate(${x} ${y})`,
   path('M0 40V4Q0 0 4 0H19L26 7H51V40Z', navy) + rect(5, 10, 42, 24, white, 2) +
   path('M0 40 6 16H57L51 40Z', color));
@@ -114,10 +151,8 @@ const SCENES: Record<Scene, string> = {
   products: productCard,
   orders: backdrop + at('translate(117 12) rotate(10)', paper(0,0,66,95) + rect(10,12,24,5,blue,2) + textRows(10,26,44) + textRows(10,44,36)) + parcel(48,39,1.35),
   customers: contacts,
-  discounts: discountTag,
-  newsletter: backdrop + at('translate(81 10) rotate(6)', paper(0,0,85,96) +
-    rect(9,11,45,5,blue,2) + rect(9,25,25,25,'#f8e5d4') + dot(22,37,8,amber) + textRows(40,29,34) + textRows(9,59,61)) +
-    letter(49,72,1.08) + dot(151,87,16,teal) + line('M144 87 149 92 159 81',white,3),
+  discounts: discountCoupon,
+  newsletter: newsletterLetter,
   brands: backdrop +
     at('rotate(-10 76 63)', paper(39, 29, 74, 65) +
       path('M49 78 73 43 84 59 92 50 105 78Z', blue) + dot(94, 43, 6, amber)) +
@@ -127,10 +162,7 @@ const SCENES: Record<Scene, string> = {
     path('M100 108Q131 111 136 89Q146 125 100 122Z', teal) + path('M100 103Q101 87 125 90Q122 104 100 103', '#85bfb6'),
   categories: backdrop + line('M120 43V76M78 92V76H162V92', '#a8b7c8',3) +
     folder(92,12,blue) + folder(47,89,teal) + folder(133,89,amber),
-  team: backdrop + dot(120,51,39,white) + at('translate(120 47) scale(2.15)',avatar(0,0,blue)) +
-    dot(75,95,31,white) + at('translate(75 91) scale(1.7)',avatar(0,0,teal)) +
-    dot(165,95,31,white) + at('translate(165 91) scale(1.7)',avatar(0,0,coral)) +
-    dot(120,115,17,navy) + line('M112 115H128M120 107V123',white,3),
+  team: teamPasses,
   messages: backdrop + shadow(rect(45,28,110,60,white,12)) + path('M60 83V102L83 83Z',white) +
     avatar(65,57,teal) + textRows(83,51,54) + rect(99,76,92,47,blue,11) +
     path('M154 119 177 137V119Z',blue) + [128,145,162].map(x => dot(x,99,4,white)).join(''),
@@ -165,10 +197,7 @@ const SCENES: Record<Scene, string> = {
   receipts: backdrop + at('rotate(-12 105 63)',paper(65,13,74,113) + textRows(76,28,51) + textRows(76,53,46)) +
     at('rotate(7 143 96)',rect(86,61,110,69,blue,7) + rect(86,73,110,14,navy) +
       rect(97,97,18,14,amber,3) + rect(126,107,53,4,pale,2)),
-  promotions: backdrop + at('rotate(-16 120 77)',path('M73 80 84 130H104L96 78Z',ink) +
-    rect(50,47,58,43,navy,14) + path('M92 47 158 20V117L92 90Z',sky) +
-    path('M92 74 158 89V117L92 90Z',blue) + rect(151,17,11,102,navy,4) +
-    line('M177 69H198M175 47 188 37M175 92 188 102',amber,6)),
+  promotions: campaignCalendar,
   audit: backdrop + paper(61,24,97,103) + rect(74,38,47,5,blue,2) +
     [59,78,97].map(y => dot(77,y,4,teal) + rect(87,y-2,55,4,grey,2)).join('') +
     dot(157,98,37,blue) + dot(157,98,29,white) + line('M157 79V98L172 108',ink,4) + dot(157,98,4,coral),

@@ -31,6 +31,70 @@ async function mockShop(page: Page, restock = true) {
   });
 }
 
+test('nowy produkt: dane, walidacja i przejście do kategorii na telefonie', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/sklep/demo/produkty/nowy');
+  const draft = page.locator('header').getByRole('button', { name: 'Zapisz jako szkic' });
+  const price = page.locator('#v0-price');
+  const stock = page.locator('#v0-stock');
+  await expect(stock).toBeInViewport();
+  await draft.click();
+  await expect(page.locator('#p-name')).toBeFocused();
+  await page.locator('#p-name').fill('Koszula lniana');
+  await draft.click();
+  await expect(price).toBeFocused();
+  await price.fill('249,90');
+  await stock.fill('-1');
+  await draft.click();
+  await expect(stock).toBeFocused();
+  await stock.fill('24');
+  await page.getByLabel('Przejdź do sekcji').selectOption('categories-panel');
+  await expect(page.locator('#categories-panel')).toBeInViewport();
+  await expect(draft).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1360, height: 900 });
+  const preview = page.locator('sv-product-edit-page .preview');
+  await expect(preview).toContainText('Koszula lniana');
+  await expect(preview).toContainText('249,90');
+  await page.getByRole('button', { name: 'Opublikuj', exact: true }).click();
+  await expect(page.getByText('Opublikuj mimo to')).toBeVisible();
+});
+
+test('produkt: wybrane kombinacje i automatyczne pola SEO z własnym tytułem', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto('/sklep/demo/produkty/nowy');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const name = page.locator('#p-name');
+  await name.fill('Koszula z lnu');
+  await page.locator('#v0-price').fill('199,90');
+  await page.locator('#v0-stock').fill('8');
+  await button('Wybierz opcję: Rozmiary odzieży (XS–XXL)').click();
+  await button('S').click();
+  await button('M').click();
+  await button('Dodaj opcję').click();
+  await page.getByLabel('Cena M', { exact: true }).fill('229,90');
+  await button('Dodaj kolejną opcję').click();
+  await button('Wybierz opcję: Kolory').click();
+  await button('Biały').click();
+  await button('Granatowy').click();
+  await expect(page.locator('.choice [role=status]')).toContainText('4');
+  await button('Dodaj opcję').click();
+  await expect(page.locator('#options-panel tbody tr')).toHaveCount(4);
+  await expect(page.getByLabel('Cena M / Granatowy', { exact: true })).toHaveValue('229,90');
+  await button('Dostosuj tytuł, opis i adres').click();
+  const title = page.locator('#p-seo-title');
+  await expect(title).toHaveValue('Koszula z lnu');
+  await expect(page.locator('#p-seo-desc')).toHaveValue(/Koszula z lnu/);
+  await title.fill('Mój tytuł');
+  await name.fill('Błękitna koszula');
+  await expect(title).toHaveValue('Mój tytuł');
+  await expect(page.locator('#p-slug')).toHaveValue('blekitna-koszula');
+  await button('Przywróć automatyczny tytuł').click();
+  await expect(title).toHaveValue('Błękitna koszula');
+});
+
 test('zwroty: numer nie zachodzi na kwotę, a rozliczenie poza panelem wymaga potwierdzenia', async ({ page }) => {
   await mockShop(page);
   await page.goto('/sklep/demo/zwroty');
@@ -190,7 +254,18 @@ test('ustawienia: menu sklepów i konta mieszczą się w panelu bocznym', async 
     await trigger.click();
     const menu = sidebar.getByRole('menu', { name, exact: true });
     await expect(menu).toBeVisible();
-    if (name === 'Wybierz sklep') await expect(menu.getByText('Otwórz sklep')).toBeVisible();
+    if (name === 'Wybierz sklep') {
+      const label = menu.getByText('Otwórz sklep');
+      await expect(label).toBeVisible();
+      await expect(menu.getByRole('menuitem', { name: 'Sklep testowy' })).toHaveAttribute('aria-current', 'true');
+      const address = menu.getByText('dluga-nazwa-sklepu-testowego.example.test');
+      await expect(address).toBeVisible();
+      const bounds = (await label.boundingBox())!;
+      expect((await address.boundingBox())!.y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
+      expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    } else {
+      await expect(menu.getByText('anna@example.test')).toBeVisible();
+    }
     expect(await menu.evaluate(panel => {
       const button = panel.parentElement!.querySelector('button')!.getBoundingClientRect();
       const bounds = panel.getBoundingClientRect();

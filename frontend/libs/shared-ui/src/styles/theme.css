@@ -102,6 +102,7 @@
 }
 
 @layer base {
+  path.sv-evenodd { fill-rule: evenodd; }
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
