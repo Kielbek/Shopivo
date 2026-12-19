@@ -6,6 +6,14 @@ import {
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
+/** The store's browser icon: the chosen library image with its variant URLs. */
+export interface StoreFavicon {
+  imageId: string;
+  urls: Record<string, string>;
+  width: number;
+  height: number;
+}
+
 /** Store publication, theme and product images (merchant panel). */
 @Injectable({ providedIn: 'root' })
 export class StorefrontAdminApi {
@@ -60,6 +68,15 @@ export class StorefrontAdminApi {
     const form = new FormData();
     form.append('file', file);
     return this.http.post<ProductImage>(`${this.base(t)}/theme/images`, form);
+  }
+
+  /** The store's browser icon (favicon): an image of the store's library, or null. */
+  favicon(t: string): Observable<{ favicon: StoreFavicon | null }> {
+    return this.http.get<{ favicon: StoreFavicon | null }>(`${this.base(t)}/theme/favicon`);
+  }
+
+  saveFavicon(t: string, imageId: string | null): Observable<{ favicon: StoreFavicon | null }> {
+    return this.http.put<{ favicon: StoreFavicon | null }>(`${this.base(t)}/theme/favicon`, { imageId });
   }
 
   deleteThemeImage(t: string, id: string): Observable<void> {

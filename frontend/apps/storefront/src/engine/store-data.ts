@@ -104,6 +104,8 @@ export interface ApiStore {
   tracking?: { ga4Id: string | null; gtmId: string | null; metaPixelId: string | null } | null;
   /** Ustawienia → Sklep i zakupy (older APIs leave it out: the defaults apply). */
   preferences?: ApiPreferences | null;
+  /** The browser icon (Ustawienia → Ogólne): variant URLs of the chosen image (w400 / w1200), null when none. */
+  favicon?: Record<string, string> | null;
 }
 export interface ApiPreferences {
   catalog: { soldOut: string; defaultSort: string; pageSize: number; newBadgeDays: number; lowStockBadge: number; showStockCount: boolean;

@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Ikona sklepu (favicon) i poprawki „Sklep i zakupy” (2026-12-19)
+
+- **Ikona sklepu:** nowa sekcja w Ustawienia → Ogólne. Wgrywasz kwadratowy PNG lub JPEG (najlepiej 512 × 512 px), widzisz podgląd karty przeglądarki z nazwą sklepu, możesz zmienić albo usunąć ikonę. Zapis jest od razu. Obraz trafia do biblioteki obrazów sklepu. Panel ostrzega, gdy obraz nie jest kwadratowy.
+  - Backend: V65 `store_favicons` (z RLS), serwis `StoreFavicon`, `GET/PUT /api/v1/tenants/{t}/theme/favicon` (`THEMES_WRITE`). Działa tylko obraz z biblioteki tego sklepu (`IMAGE_NOT_FOUND`). Gdy obraz zostanie usunięty z biblioteki, ikona po prostu znika.
+  - `PublicStore.favicon` (adresy wariantów). Silnik dodaje `<link rel="icon">` i `apple-touch-icon` w `<head>` każdego szablonu.
+  - Test: `ThemeIT.theStoreSetsItsBrowserIconFromItsOwnImages`.
+- **Sklep i zakupy — strona główna:** zamiast trzech kolumn kart jest prosty układ jedna pod drugą: tytuł grupy, opis, przycisk „Edytuj” i wiersze z aktualnymi ustawieniami.
+- **Pasek „Niezapisane zmiany”:** większy odstęp od góry; pasek i jego przyciski są w pełni zaokrąglone, jak przyciski panelu.
+- **Podwójny pasek przewijania** na stronach Katalog i Zwroty i opinie: ukryte pola wyboru w kafelkach nie miały pozycjonowanego rodzica i wydłużały całą stronę. Poprawione (`relative` na kafelkach).
+
+Testy: ThemeIT 4/4, sklep 94/94, panel 143/146 (3 znane, wcześniejsze błędy w `notifications-bell.spec.ts`). Sprawdzone na żywo: wgranie ikony w panelu, `<link rel="icon">` w sklepie, plik ikony serwowany jako PNG, strony „Sklep i zakupy” bez drugiego paska przewijania.
+
 ## Sklep i zakupy — etap 3: sklep (2026-12-19)
 
 Ustawienia z panelu (Ustawienia → Sklep i zakupy) działają teraz w sklepie, we wszystkich 6 szablonach.

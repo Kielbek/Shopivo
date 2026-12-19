@@ -577,6 +577,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     return [
       `<title>${escapeHtml(full)}</title>`,
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
+      // the store's own browser icon (Ustawienia → Ogólne → Ikona sklepu), the same in every template
+      store.favicon?.['w400'] ? `<link rel="icon" href="${escapeHtml(store.favicon['w400'])}"><link rel="apple-touch-icon" href="${escapeHtml(store.favicon['w400'])}">` : '',
       `<meta property="og:title" content="${escapeHtml(full)}"><meta property="og:type" content="${og.type ?? 'website'}"><meta property="og:url" content="${escapeHtml(canonical)}">`,
       og.image ? `<meta property="og:image" content="${escapeHtml(og.image)}"><meta name="twitter:card" content="summary_large_image">` : '',
       noindex ? '<meta name="robots" content="noindex, nofollow">' : '',

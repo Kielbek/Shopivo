@@ -84,6 +84,34 @@ class ThemeIT extends IntegrationTest {
     }
 
     @Test
+    void theStoreSetsItsBrowserIconFromItsOwnImages() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("ikona"));
+        String slug = uniqueSlug("ikona");
+        String t = createStore(owner, "Ikona", slug);
+        assertThat(owner.get(base(t) + "/theme/favicon").json().get("favicon").isNull()).isTrue();
+
+        String imageId = owner.upload(base(t) + "/theme/images", StorefrontIT.png(512, 512), "ikona.png", "image/png").json().get("id").asString();
+        var set = owner.put(base(t) + "/theme/favicon", Map.of("imageId", imageId));
+        assertThat(set.status()).as(set.body()).isEqualTo(200);
+        assertThat(set.json().get("favicon").get("urls").get("w400").asString()).contains(t).contains(imageId);
+        // the storefront gets its URLs (the engine links them in every template's head)
+        var store = jsonMapper.readTree(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/storefront/store")
+                .header("Host", slug + ".shopivo.test")).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(store.get("favicon").get("w400").asString()).contains(imageId);
+
+        // Only an image of the store's own library; another store cannot touch it
+        ApiClient other = registeredUser(uniqueEmail("ikona-obcy"));
+        String to = createStore(other, "Obcy", uniqueSlug("ikona-obcy"));
+        assertThat(other.put(base(to) + "/theme/favicon", Map.of("imageId", imageId)).code()).isEqualTo("IMAGE_NOT_FOUND");
+        assertThat(other.put(base(t) + "/theme/favicon", java.util.Collections.singletonMap("imageId", null)).status()).isEqualTo(404);
+
+        // Deleting the image leaves no broken icon behind; removing the icon works too
+        assertThat(owner.delete(base(t) + "/theme/images/" + imageId).status()).isEqualTo(204);
+        assertThat(owner.get(base(t) + "/theme/favicon").json().get("favicon").isNull()).isTrue();
+        assertThat(owner.put(base(t) + "/theme/favicon", java.util.Collections.singletonMap("imageId", null)).json().get("favicon").isNull()).isTrue();
+    }
+
+    @Test
     void templateSampleProductsArePreviewOnlyUntilTheMerchantAddsThem() throws Exception {
         ApiClient owner = registeredUser(uniqueEmail("probki"));
         String slug = uniqueSlug("probki");

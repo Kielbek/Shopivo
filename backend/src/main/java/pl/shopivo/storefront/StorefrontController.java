@@ -73,6 +73,7 @@ class StorefrontController {
     private final pl.shopivo.content.ContactPage contactPage;
     private final pl.shopivo.content.SeoSettings seoSettings;
     private final pl.shopivo.stores.StorePreferences preferences;
+    private final pl.shopivo.themes.StoreFavicon storeFavicon;
 
     StorefrontController(StorefrontTenants storefront, Stores stores, Themes themes, PublicCatalog catalog, PublicContent content, Redirects redirects, Navigation navigation, Reviews reviews,
             RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
@@ -81,8 +82,10 @@ class StorefrontController {
             pl.shopivo.shared.config.ShopivoProperties properties, pl.shopivo.accounts.GoogleSignIn googleSignIn,
             pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures, StoreTracking tracking,
             pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings,
-            pl.shopivo.content.ContactPage contactPage, pl.shopivo.stores.StorePreferences preferences) {
+            pl.shopivo.content.ContactPage contactPage, pl.shopivo.stores.StorePreferences preferences,
+            pl.shopivo.themes.StoreFavicon storeFavicon) {
         this.preferences = preferences;
+        this.storeFavicon = storeFavicon;
         this.contactPage = contactPage;
         this.faq = faq;
         this.seoSettings = seoSettings;
@@ -116,7 +119,7 @@ class StorefrontController {
             List<PublicContent.Link> footerLinks, boolean blog, boolean blogEnabled, List<Navigation.Item> menu, String captchaSiteKey,
             Map<String, Map<String, String>> themeImages, String panelOrigin, boolean googleSignIn, Long freeShippingFromMinor,
             StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification,
-            pl.shopivo.stores.StorePreferences.View preferences) {
+            pl.shopivo.stores.StorePreferences.View preferences, Map<String, String> favicon) {
     }
 
     /**
@@ -156,7 +159,9 @@ class StorefrontController {
                     // Ownership proof for Google / Bing only on the live store; previews are not indexed
                     open && !preview && seoSettings.verification().any() ? seoSettings.verification() : null,
                     // How the store sells (lists, checkout fields, returns, reviews): templates and the engine follow it
-                    preferences.current());
+                    preferences.current(),
+                    // The browser icon (Ustawienia → Ogólne): variant URLs of the chosen library image, null when none
+                    java.util.Optional.ofNullable(storeFavicon.current()).map(pl.shopivo.themes.StoreFavicon.View::urls).orElse(null));
         });
         return cached(body, preview);
     }

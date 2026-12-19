@@ -12,6 +12,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';
 import { IndustryPickerComponent } from './industry-picker';
+import { FaviconSettingComponent } from './favicon-setting';
 import { industryLabels, storeIndustries } from '../catalog/industries';
 
 const LOCALES: SelectOption[] = [
@@ -43,7 +44,7 @@ const TIMEZONES: SelectOption[] = [
 
 @Component({
   selector: 'sv-settings-page',
-  imports: [RouterLink, IndustryPickerComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
+  imports: [RouterLink, IndustryPickerComponent, FaviconSettingComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -86,6 +87,14 @@ const TIMEZONES: SelectOption[] = [
               </div>
             }
           </div>
+        </section>
+
+        <section class="settings-row" aria-labelledby="s-favicon">
+          <div>
+            <h2 id="s-favicon" class="settings-h">Ikona sklepu</h2>
+            <p class="settings-p">Mały obrazek na karcie przeglądarki, w zakładkach i na ekranie telefonu. Zapisuje się od razu i działa w każdym szablonie.</p>
+          </div>
+          <sv-favicon-setting />
         </section>
 
         <section class="settings-row" aria-labelledby="s-region">
