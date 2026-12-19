@@ -30,6 +30,8 @@ class OrdersIT extends IntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
+    org.springframework.transaction.support.TransactionTemplate tx;
+    @Autowired
     OrderJobs jobs;
 
     record Shop(ApiClient owner, String ownerEmail, String tenant, String host, String tracked, String digital, String shippingId) {
@@ -522,6 +524,68 @@ class OrdersIT extends IntegrationTest {
         assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("boughtTogether").asBoolean()).isTrue();
         catalog.remove("boughtTogether");
         assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("boughtTogether").asBoolean()).isFalse();
+    }
+
+    private int visit(String host, String ip, String ua, Map<String, Object> hit) throws Exception {
+        return mvc.perform(post("/api/v1/storefront/visits").header("Host", host).header("User-Agent", ua)
+                .contentType(MediaType.APPLICATION_JSON).content(jsonMapper.writeValueAsString(hit)).with(req -> {
+                    req.setRemoteAddr(ip);
+                    return req;
+                })).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void storeCountsVisitsWithoutCookiesAndAttributesOrdersToTheirSource() throws Exception {
+        Shop s = shop(5);
+        String chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+        String iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+        String productId = null;
+        for (var it : s.owner().get(base(s.tenant()) + "/products").json().get("items")) {
+            if (it.get("name").asString().equals("Wazon")) productId = it.get("id").asString();
+        }
+        // visitor A: from Instagram, views the product, adds it to the cart, checks out and orders
+        assertThat(visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "index", "path", "/?utm_source=instagram&utm_medium=social&utm_campaign=wiosna",
+                "referrer", "https://l.instagram.com/"))).isEqualTo(204);
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "product", "path", "/produkt/wazon", "referrer", "https://" + s.host() + "/", "product", productId));
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "cart", "type", "product", "path", "/produkt/wazon", "product", productId));
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "checkout", "path", "/zamowienie"));
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        Res placed = sf("POST", s.host(), "/checkout", cart, customer("ruch@example.com", "COD", s.shippingId()));
+        assertThat(placed.status()).as(placed.body()).isEqualTo(201);
+        long number = placed.json().get("number").asLong();
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "order", "path", "/zamowienie/potwierdzenie", "order", number));
+        // the same confirmation again (reload) does not count the order twice
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "order", "path", "/zamowienie/potwierdzenie", "order", number));
+        // visitor B: from Google on a phone, searches and finds nothing
+        visit(s.host(), "198.51.100.8", iphone, Map.of("event", "view", "type", "catalog", "path", "/szukaj?q=Kubek", "referrer", "https://www.google.pl/",
+                "term", "  Kubek ", "results", 0));
+        // not counted: a crawler, a merchant's preview without a type, and nonsense
+        visit(s.host(), "198.51.100.9", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", Map.of("event", "view", "type", "index", "path", "/"));
+        visit(s.host(), "198.51.100.9", chrome, Map.of("event", "view", "type", "<script>", "path", "/"));
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(s.tenant()) + "/analytics/traffic?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var t = report.json().get("totals");
+        assertThat(t.get("visitors").asLong()).isEqualTo(2);
+        assertThat(t.get("pageViews").asLong()).isEqualTo(6);
+        assertThat(t.get("productViewers").asLong()).isEqualTo(1);
+        assertThat(t.get("cartAdders").asLong()).isEqualTo(1);
+        assertThat(t.get("checkouts").asLong()).isEqualTo(1);
+        assertThat(t.get("buyers").asLong()).isEqualTo(1);
+        assertThat(t.get("orders").asLong()).isEqualTo(1);
+        assertThat(t.get("revenueMinor").asLong()).isEqualTo(placed.json().get("totalMinor").asLong());
+        assertThat(report.json().get("sourceNames").toString()).contains("\"key\":\"SOCIAL\",\"name\":\"instagram\"").contains("\"name\":\"Google\"");
+        assertThat(report.json().get("campaigns").get(0).get("key").asString()).isEqualTo("wiosna");
+        assertThat(report.json().get("devices").toString()).contains("MOBILE").contains("DESKTOP");
+        assertThat(report.json().get("products").get(0).get("views").asLong()).isEqualTo(1);
+        assertThat(report.json().get("products").get(0).get("adds").asLong()).isEqualTo(1);
+        assertThat(report.json().get("products").get(0).get("unitsSold").asLong()).isEqualTo(1);
+        assertThat(report.json().get("missing").get(0).get("term").asString()).isEqualTo("kubek");
+        // nothing that identifies a person is stored: no address, no browser string
+        String stored = pl.shopivo.shared.tenancy.TenantContext.callInTenant(UUID.fromString(s.tenant()), () -> tx.execute(st -> jdbc.queryForList("select * from store_visitors where tenant_id = ?::uuid", s.tenant()).toString()));
+        assertThat(stored).contains("SOCIAL").doesNotContain("198.51.100").doesNotContain("Chrome").doesNotContain("iPhone");
     }
 
     @Test

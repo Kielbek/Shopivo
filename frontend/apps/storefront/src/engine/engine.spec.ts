@@ -5,6 +5,7 @@ import { parseRichText, swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
 import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
+import { visitInfo } from './tracking';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiCart, ApiStore, StoreApi } from './store-data';
@@ -1282,5 +1283,15 @@ describe('product reviews and card stars (Sklep i zakupy)', () => {
       currency: 'PLN', available: true, imageUrl: null, imageAlt: null } as ApiCard;
     expect(toProduct({ ...card, rating: 4.5, reviewCount: 2 }).rating).toEqual({ average: 4.5, count: 2 });
     expect(toProduct(card).rating).toBeNull();
+  });
+});
+
+describe('visit counting', () => {
+  it('reports the page type with the product, the order number or the search, and nothing else about the page', () => {
+    expect(visitInfo('index', {})).toEqual({ type: 'index' });
+    expect(visitInfo('product', { product: { id: 'p1', name: 'Kubek', price: 100 } })).toEqual({ type: 'product', product: 'p1' });
+    expect(visitInfo('order', { order: { number: 1042, total: 9900, items: [] } })).toEqual({ type: 'order', order: 1042 });
+    expect(visitInfo('catalog', { catalog: { q: '  kubek ', total: 0 } })).toEqual({ type: 'catalog', term: 'kubek', results: 0 });
+    expect(visitInfo('catalog', { catalog: { q: '', total: 12 } })).toEqual({ type: 'catalog' });
   });
 });

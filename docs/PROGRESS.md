@@ -22,6 +22,38 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Statystyki, etap 1: „Ruch i konwersja” — własne liczenie odwiedzin (2026-12-19)
+
+Nowa pozycja **Statystyki** w menu panelu (uprawnienie ORDERS_READ). Pierwszy etap z planu: ruch i konwersja, bo dane zbierają się dopiero od wdrożenia.
+
+**Jak liczymy (bez cookies).** Sklep (runtime `shop.js`) wysyła `POST /api/v1/storefront/visits` (sendBeacon) przy wyświetleniu strony i dodaniu do koszyka. Odwiedzający = pierwsze 16 bajtów SHA-256(sól dnia + sklep + IP + User-Agent). Sól jest losowa na każdy dzień (`visit_salts`) i usuwana po 2 dniach, więc identyfikatora nie da się później odtworzyć ani połączyć między dniami. Nie zapisujemy IP ani User-Agenta. Pomijamy roboty, podgląd sklepu (`X-Store-Preview`), edytor i tryb demo. Limit: 120 zapytań na minutę z jednego IP. Dane wizyt są przechowywane 25 miesięcy (zadanie `analytics.cleanup`). **Do potwierdzenia przez prawnika:** czy taki pomiar bez cookies i bez zapisu IP może działać bez zgody na cookies (my nic nie zapisujemy na urządzeniu klienta).
+
+**Backend.** `V79__store_traffic.sql` tworzy `store_visitors`, `store_product_views`, `store_searches`, `store_visit_orders` (RLS) i `visit_salts`. Moduł `analytics`:
+- `TrafficSource` rozpoznaje źródło wizyty: UTM, gclid → Google Ads, wyszukiwarki, serwisy społecznościowe, poczta, inne strony, wejście bezpośrednie. Rozpoznaje też urządzenie i roboty.
+- `Traffic` zapisuje wizyty i przypisuje zamówienie ze sklepu (z ostatnich 3 godzin) do źródła wizyty. Raport: sumy, dni, źródła i ich szczegóły, kampanie, urządzenia, strony wejścia, 20 najczęściej oglądanych produktów (ze sprzedanymi sztukami) oraz frazy wyszukiwania, także te bez wyników.
+- API: `GET /api/v1/tenants/{id}/analytics/traffic` i `/traffic/totals`. Bez planu „zaawansowane statystyki” dostępne jest 60 dni.
+
+**Panel** (`features/analytics/traffic.page.ts`):
+- okres z porównaniem;
+- 5 wskaźników i wykres;
+- ścieżka zakupu: odwiedziny → produkt → koszyk → zamówienie rozpoczęte → złożone;
+- urządzenia i źródła ruchu (z Google/Instagram itd.), z konwersją, zamówieniami i przychodem;
+- kampanie (utm_campaign) i strony wejścia;
+- produkty z oznaczeniem „Oglądany, nie kupowany” (≥ 20 wyświetleń, brak sprzedaży);
+- wyszukiwania oraz frazy „szukane, ale nieznalezione”;
+- eksport CSV, wyjaśnienia „?” i „Jak liczymy odwiedziny?”;
+- blokada planu oraz informacja, od kiedy liczymy (bez fałszywego „nowe” przy porównaniu z okresem sprzed startu).
+
+**Testy:**
+- `TrafficSourceTest` 3/3;
+- `OrdersIT.storeCountsVisitsWithoutCookiesAndAttributesOrdersToTheirSource` (OrdersIT 17/17), ModularityTests 2/2;
+- sklep 103/103 (nowy test `visitInfo`), template:check OK;
+- panel 143/146 (te same 3 znane błędy w `notifications-bell.spec.ts`).
+
+**Sprawdzone na żywo (Bawiloo):** wejście z Instagrama z kampanią „zima” i Google z telefonu; fraza „hulajnoga” bez wyników; wyświetlenia produktu i dodanie do koszyka są widoczne w panelu (desktop i 390 px bez poziomego przewijania).
+
+Następne etapy: Sprzedaż, Produkty (marża, zapas w dniach), Klienci, Marketing, Realizacja.
+
 ## „Sklep i zakupy”: „Często kupowane razem” na stronie produktu (2026-12-19)
 
 - Migracja `V78__bought_together.sql`: `store_preferences.bought_together` (domyślnie wyłączone).

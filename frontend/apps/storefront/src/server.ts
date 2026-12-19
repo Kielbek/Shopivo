@@ -14,7 +14,7 @@ app.disable('x-powered-by');
 // (unknown hosts → 404). Proxy headers are trusted only from the platform's load balancer.
 app.set('trust proxy', process.env['SHOPIVO_TRUST_PROXY'] ?? 'loopback');
 
-const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-requested-with', 'x-captcha-token'];
+const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-requested-with', 'x-captcha-token', 'user-agent'];
 /** The only cookie the storefront API ever sees: the customer session (HttpOnly, host-only). */
 const CUSTOMER_COOKIE = 'shopivo_customer';
 const FORWARDED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'vary', 'retry-after'];

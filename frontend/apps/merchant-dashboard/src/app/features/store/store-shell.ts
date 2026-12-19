@@ -22,7 +22,10 @@ export type MerchantNavItem = Omit<NavItem, 'children'> & { path?: string; permi
  * so the information architecture is complete, but are not links.
  */
 export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
-  { items: [{ label: 'Przegląd', icon: 'dashboard', path: '', exact: true, permission: 'STORE_READ' }] },
+  { items: [
+    { label: 'Przegląd', icon: 'dashboard', path: '', exact: true, permission: 'STORE_READ' },
+    { label: 'Statystyki', icon: 'analytics', path: 'statystyki', permission: 'ORDERS_READ' },
+  ] },
   {
     title: 'Sprzedaż',
     // Related pages open under their parent on click (fewer items at a glance)

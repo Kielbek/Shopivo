@@ -51,6 +51,7 @@ export const routes: Routes = [
     children: [
       { path: 'powiadomienia', title: 'Powiadomienia', loadComponent: () => import('./features/notifications/notifications.page').then((m) => m.NotificationsPage) },
       { path: '', title: 'Przegląd', loadComponent: () => import('./features/store/overview.page').then((m) => m.OverviewPage) },
+      { path: 'statystyki', title: 'Statystyki — Ruch i konwersja', loadComponent: () => import('./features/analytics/traffic.page').then((m) => m.TrafficPage) },
       { path: 'ustawienia', canDeactivate: [unsavedChangesGuard], title: 'Ustawienia sklepu', loadComponent: () => import('./features/store/settings.page').then((m) => m.SettingsPage) },
       { path: 'ustawienia/sklep-i-zakupy', title: 'Sklep i zakupy', loadComponent: () => import('./features/store/commerce/hub.page').then((m) => m.CommerceHubPage) },
       { path: 'ustawienia/sklep-i-zakupy/katalog', canDeactivate: [unsavedChangesGuard], title: 'Katalog — Sklep i zakupy', loadComponent: () => import('./features/store/commerce/catalog.page').then((m) => m.CommerceCatalogPage) },

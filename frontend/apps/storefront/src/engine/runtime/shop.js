@@ -1443,9 +1443,25 @@
     }
   }
 
+  /**
+   * Statystyki → Ruch i konwersja: the store's own visit counting. One small request per page view and per add to
+   * cart, without cookies or storage; the server keeps no address and no browser string (see the store's analytics).
+   */
+  function visit(event, extra) {
+    const v = config.visit;
+    if (!v) return;
+    const body = JSON.stringify({ event, type: v.type, path: location.pathname + location.search, referrer: event === 'view' ? document.referrer : null,
+      product: v.product ?? null, order: v.order ?? null, term: v.term ?? null, results: v.results ?? null, ...extra });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(API + '/visits', new Blob([body], { type: 'application/json' }))) return;
+    } catch { /* fall back to fetch */ }
+    fetch(API + '/visits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true, credentials: 'same-origin' }).catch(() => {});
+  }
+
   function trackAddToCart(cart, variantId, quantity) {
     const line = cart && Array.isArray(cart.lines) ? cart.lines.find((l) => l.variantId === variantId) : null;
     if (!line) return;
+    visit('cart', { product: line.productId });
     track({ name: 'add_to_cart', currency: cart.currency, value: (line.unitPriceMinor * quantity) / 100,
       items: [{ item_id: line.productId, item_name: line.name, item_variant: line.variantTitle, price: line.unitPriceMinor / 100, quantity }] });
   }
@@ -1796,6 +1812,8 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
   syncFavButtons();
   setCounts();
   faqInit();
+  // Statystyki → Ruch i konwersja: this page view (not in the editor; the engine leaves it out of previews and demos)
+  if (!editingPreview) visit('view');
   // The link from a cart reminder e-mail: a new cart with the reminded products, in this browser
   const restore = new URLSearchParams(location.search).get('przywroc');
   if (restore && !config.demo) {

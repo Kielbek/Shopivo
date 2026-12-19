@@ -27,3 +27,4 @@ export * from './tracking-api';
 export * from './messages-api';
 export * from './activity-api';
 export * from './preferences-api';
+export * from './analytics-api';

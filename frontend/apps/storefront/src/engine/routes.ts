@@ -1,4 +1,4 @@
-import { PageEvent, pageEvent, trackingConfig, widenCsp } from './tracking';
+import { PageEvent, pageEvent, trackingConfig, visitInfo, type VisitInfo, widenCsp } from './tracking';
 import express from 'express';
 import { BRANDS_URL, brandsDir } from './brands';
 import { existsSync, readFileSync } from 'node:fs';
@@ -644,10 +644,12 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     return html.replace(/<body\b[^>]*>/i, (m) => m.replace(/class="/, 'class="shop-age-locked ').replace(/^<body(?![^>]*class=)/, '<body class="shop-age-locked"') + box);
   }
 
-  function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false): string {
+  function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false,
+      visit: VisitInfo | null = null): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
     const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo, drawers,
+      ...(visit && !editing && !demo ? { visit } : {}),
       ...(tracking ? { tracking, event } : {}) })
       .replace(/</g, '\\u003c');
     return [
@@ -817,7 +819,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld, og) + renderer.colorStyle(ctx);
         const tracking = ctx.editing || info.demo || info.preview ? null : trackingConfig(ctx.store.tracking);
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
-          tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx));
+          tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx),
+          // the store's own visit counting: not in the merchant's preview, the editor or a template demo
+          ctx.editing || info.demo || info.preview || page.status !== 200 ? null : visitInfo(page.type, page.data));
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
         let html = withPauseBar(await renderer.renderPage(ctx), info.demo ? null : ordersPause(ctx.store));
         if (prefsOf(ctx.store).checkout.ageGate && !info.demo && !ctx.editing && cookie(req.headers.cookie, AGE_COOKIE) !== '18') {

@@ -100,3 +100,24 @@ export function pageEvent(type: string, data: Record<string, unknown>, cart: Car
   }
   return null;
 }
+
+/**
+ * Statystyki → Ruch i konwersja: what the shop script reports with the page view (the store's own counting — no
+ * cookies, nothing about the visitor): the page type, the product on a product page, the order number on the
+ * confirmation page and the search term with the number of results.
+ */
+export interface VisitInfo { type: string; product?: string; order?: number; term?: string; results?: number }
+
+export function visitInfo(type: string, data: Record<string, unknown>): VisitInfo {
+  const out: VisitInfo = { type };
+  const product = data['product'] as { id?: unknown } | undefined;
+  if (type === 'product' && typeof product?.id === 'string') out.product = product.id;
+  const order = data['order'] as { number?: unknown } | undefined;
+  if (type === 'order' && typeof order?.number === 'number') out.order = order.number;
+  const catalog = data['catalog'] as { q?: unknown; total?: unknown } | undefined;
+  if (type === 'catalog' && typeof catalog?.q === 'string' && catalog.q.trim()) {
+    out.term = catalog.q.trim().slice(0, 100);
+    out.results = typeof catalog.total === 'number' ? catalog.total : undefined;
+  }
+  return out;
+}
