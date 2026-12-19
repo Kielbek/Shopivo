@@ -905,6 +905,7 @@
       shippingMethodId: shipping && st.ship ? st.ship.value : null, paymentMethod: st.pay.value,
       customerNote: v('customerNote') || null, termsAccepted: true, marketingConsent: !!form.elements['marketingConsent']?.checked,
       ageConfirmed: form.elements['ageConfirmed'] ? form.elements['ageConfirmed'].checked : null,
+      giftMessage: v('giftMessage') || null,
       pickupPointCode: pickupCode(form) || null,
       // the server refuses the order when prices changed since this page was shown (e.g. a promotion ended)
       expectedSubtotalMinor: form.querySelector('[data-shop-totals]') ? st.subtotal : null,

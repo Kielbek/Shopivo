@@ -134,6 +134,8 @@ interface Draft extends CheckoutPreferences {
           <sv-switch-row label="Uwagi do zamówienia" [disabled]="!canEdit"
             hint="Pole na dodatkową wiadomość, np. o godzinach dostawy." [checked]="d.noteField"
             (checkedChange)="patch({ noteField: $event })" />
+          <sv-switch-row label="Liścik do prezentu" [disabled]="!canEdit" [checked]="d.giftNote" (checkedChange)="patch({ giftNote: $event })"
+            hint="Zwinięte pole „To prezent? Dodaj liścik” (do 300 znaków). Liścik widzisz w zamówieniu i drukujesz razem z listą pakowania — do wycięcia i włożenia do paczki." />
           <sv-switch-row label="Zgoda na newsletter" [disabled]="!canEdit" [checked]="d.marketingConsent"
             (checkedChange)="patch({ marketingConsent: $event })"
             hint="Niezaznaczone pole „Chcę otrzymywać informacje o nowościach i promocjach”. Zgoda zapisuje się przy kliencie." />

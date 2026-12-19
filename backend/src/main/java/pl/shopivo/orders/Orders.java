@@ -536,7 +536,7 @@ public class Orders {
                 ts(rs, "paid_at"), ts(rs, "shipped_at"), ts(rs, "completed_at"), ts(rs, "canceled_at"), rs.getString("cancel_reason"),
                 ts(rs, "terms_accepted_at"), rs.getObject("terms_revision_id", UUID.class), ts(rs, "created_at"), rs.getLong("version"),
                 rs.getString("pickup_point_json") == null ? null : json.readValue(rs.getString("pickup_point_json"), OrderModel.PickupPoint.class),
-                rs.getString("shipping_carrier"), rs.getString("discount_code"));
+                rs.getString("shipping_carrier"), rs.getString("discount_code"), rs.getString("gift_message"));
     }
 
     private static Instant ts(ResultSet rs, String col) throws SQLException {

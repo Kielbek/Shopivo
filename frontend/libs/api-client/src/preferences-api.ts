@@ -47,6 +47,8 @@ export interface CheckoutPreferences {
   dispatchCutoff: string;
   /** 18+ store: visitors confirm their age before entering; the checkout asks for the customer's statement. */
   ageGate: boolean;
+  /** „To prezent? Dodaj liścik” in the checkout. */
+  giftNote: boolean;
 }
 
 export interface AftersalePreferences {

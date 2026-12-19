@@ -22,6 +22,30 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: liścik do prezentu w zamówieniu i na liście pakowania (2026-12-19)
+
+- Migracja `V73__gift_message.sql`:
+  - `store_preferences.gift_note` (domyślnie wyłączone);
+  - `orders.gift_message` (tekst, maks. 300 znaków, sprawdzane też w bazie).
+- Panel → Zamówienie i checkout → karta „Formularz zamówienia”: przełącznik „Liścik do prezentu”; strona główna „Sklep i zakupy” pokazuje „W formularzu” albo „Wyłączony”.
+- Sklep:
+  - wspólny snippet `shop-gift-note` w checkoucie wszystkich 6 szablonów, zaraz pod uwagami do zamówienia;
+  - zwinięte pole „To prezent? Dodaj liścik” (`<details>`) z ikoną prezentu; po rozwinięciu pole tekstowe do 300 znaków i podpowiedź „Dołączymy liścik do paczki.”;
+  - `runtime/shop.js` wysyła `giftMessage`.
+- Backend (`OrderPlacement.checkout`):
+  - liścik jest zapisywany tylko, gdy sklep go oferuje; inaczej jest ignorowany;
+  - tekst jest przycinany, puste pole = brak liściku;
+  - powyżej 300 znaków błąd `GIFT_MESSAGE_TOO_LONG`;
+  - zapis w `orders.gift_message`, pole `giftMessage` w widoku zamówienia.
+- Panel → szczegóły zamówienia:
+  - karta „Liścik do prezentu” z treścią (z zachowaniem nowych linii);
+  - lista pakowania („Drukuj”) ma kartkę do wycięcia „✂ Liścik do prezentu — wytnij i włóż do paczki”.
+- Testy:
+  - `OrdersIT.giftMessageReachesTheOrderOnlyWhenTheStoreOffersIt`; OrdersIT 12/12;
+  - storefront 97/97, `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`, niezwiązane).
+- Sprawdzone na żywo: pole liściku w checkoucie (zwinięte i rozwinięte) oraz karta w zamówieniu w panelu. Do zrzutu zamówienie #1001 dostało na chwilę liścik; potem przywrócono stan (brak liściku, ustawienie wyłączone).
+
 ## „Sklep i zakupy”: popularność produktu — „Zamówiono N razy w ostatnich 30 dniach” (2026-12-19)
 
 - Migracja `V72__store_sold_count.sql`: `store_preferences.sold_count_min` (0 = wyłączone, 3, 5, 10, 25).

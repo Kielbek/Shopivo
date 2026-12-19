@@ -100,7 +100,7 @@ public final class OrderModel {
             long subtotalMinor, long discountMinor, long totalMinor, long taxMinor, String currency, String customerNote,
             String trackingNumber, List<OrderItemView> items, List<OrderEventView> events, Instant paidAt, Instant shippedAt,
             Instant completedAt, Instant canceledAt, String cancelReason, Instant termsAcceptedAt, UUID termsRevisionId,
-            Instant createdAt, long version, PickupPoint pickupPoint, String shippingCarrier, String discountCode) {
+            Instant createdAt, long version, PickupPoint pickupPoint, String shippingCarrier, String discountCode, String giftMessage) {
     }
 
     public record OrderRow(UUID id, long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,

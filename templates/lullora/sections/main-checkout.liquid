@@ -59,7 +59,7 @@
 <label class="grid gap-2">Nazwa firmy<input name="companyName" autocomplete="organization" maxlength="200" class="{{ field }}"></label>
 <label class="grid gap-2">NIP<input name="taxId" inputmode="numeric" maxlength="13" class="{{ field }}"></label>
 </div>{% endif -%}
-{%- if shop.note_field %}<label class="grid gap-2">Uwagi do zamówienia<textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>{% endif -%}
+{%- if shop.note_field %}<label class="grid gap-2">Uwagi do zamówienia<textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>{% endif -%}{% render 'shop-gift-note', field: field %}
 </fieldset>{% endif -%}
 </div>
 <aside class="ll-card ll-summary checkout-summary">

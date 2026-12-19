@@ -201,6 +201,14 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             </section>
           }
 
+          @if (o.giftMessage) {
+            <section class="rounded-[var(--radius-card,16px)] border border-line bg-surface px-5 py-4" aria-label="Liścik do prezentu">
+              <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-ink-muted"><svg [lucideIcon]="icons.gift" [size]="14" />Liścik do prezentu</p>
+              <p class="mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-5 text-ink">{{ o.giftMessage }}</p>
+              <p class="mt-2 text-[12px] text-ink-muted">Drukuje się razem z listą pakowania (Drukuj) — do wycięcia.</p>
+            </section>
+          }
+
           <section class="sv-card p-5" aria-labelledby="cus-h">
             <h2 id="cus-h" class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">Klient</h2>
             <div class="mt-3 flex items-center gap-3">
@@ -321,6 +329,11 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           </tbody>
         </table>
         <div style="margin-top:10px;text-align:right;font-size:13px">Razem: <b>{{ o.totalMinor | svMoney: o.currency }}</b></div>
+        @if (o.giftMessage) {
+          <!-- the gift card to cut out and put in the parcel: no prices, no order data -->
+          <div style="margin-top:36px;border-top:1px dashed #999;padding-top:6px;font-size:10px;color:#777">✂ Liścik do prezentu — wytnij i włóż do paczki</div>
+          <div style="margin-top:12px;width:340px;min-height:120px;border:1px solid #bbb;border-radius:8px;padding:22px 24px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word">{{ o.giftMessage }}</div>
+        }
       </section>
     }
   `,

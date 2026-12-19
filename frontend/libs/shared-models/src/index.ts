@@ -403,6 +403,8 @@ export interface Order {
   customerNote: string | null; trackingNumber: string | null; items: OrderItem[]; events: OrderEvent[]; paidAt: string | null;
   shippedAt: string | null; completedAt: string | null; canceledAt: string | null; cancelReason: string | null; termsAcceptedAt: string | null; termsRevisionId: string | null; createdAt: string; version: number;
   pickupPoint: { carrier: string; code: string; name: string; address: string } | null; shippingCarrier: string | null;
+  /** Liścik do prezentu written by the customer in the checkout (printed with the packing slip). */
+  giftMessage?: string | null;
 }
 export interface OrderRow {
   id: string; number: number; status: OrderStatus; paymentStatus: OrderPaymentStatus; paymentMethod: OrderPaymentMethod;

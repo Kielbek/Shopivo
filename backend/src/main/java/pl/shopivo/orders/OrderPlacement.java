@@ -96,13 +96,21 @@ public class OrderPlacement {
 
     public record CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress,
             Billing billing, UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted,
-            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed) {
+            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed,
+            String giftMessage) {
+
+        public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
+                UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
+                String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed) {
+            this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, ageConfirmed, null);
+        }
 
         public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
                 UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
                 String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor) {
             this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
-                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, null);
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, null, null);
         }
 
         public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
@@ -153,11 +161,20 @@ public class OrderPlacement {
         if (customer.paymentMethod() == PaymentMethod.MANUAL) {
             throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Wybierz metodę płatności.");
         }
+        // Gift message: only when the store offers it (Sklep i zakupy); the merchant prints it with the packing slip
+        String gift = checkoutPrefs.giftMessages() && customer.giftMessage() != null && !customer.giftMessage().isBlank()
+                ? customer.giftMessage().strip() : null;
+        if (gift != null && gift.length() > 300) {
+            throw new BusinessRuleException("GIFT_MESSAGE_TOO_LONG", "Liścik do prezentu może mieć do 300 znaków.");
+        }
         boolean adultsOnly = checkoutPrefs.adultsOnly();
         if (adultsOnly && !Boolean.TRUE.equals(customer.ageConfirmed())) {
             throw new BusinessRuleException("AGE_CONFIRMATION_REQUIRED", "Potwierdź, że masz ukończone 18 lat.");
         }
         Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()));
+        if (gift != null) {
+            jdbc.update("update orders set gift_message = ? where id = ? and tenant_id = ?", gift, placed.orderId(), TenantContext.requireTenantId());
+        }
         if (adultsOnly) {
             // The statement the store may need to show (alcohol, tobacco): when and that the customer made it
             UUID tenant = TenantContext.requireTenantId();

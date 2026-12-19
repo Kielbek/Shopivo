@@ -69,7 +69,7 @@
 <label class="vm-label">Nazwa firmy<input name="companyName" autocomplete="organization" maxlength="200" class="{{ field }}"></label>
 <label class="vm-label">NIP<input name="taxId" inputmode="numeric" maxlength="13" class="{{ field }}"></label>
 </div>{% endif -%}
-{%- if shop.note_field %}<label class="vm-label">Uwagi do zamówienia <small>(opcjonalnie)</small><textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>{% endif -%}
+{%- if shop.note_field %}<label class="vm-label">Uwagi do zamówienia <small>(opcjonalnie)</small><textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>{% endif -%}{% render 'shop-gift-note', field: field %}
 </fieldset>{% endif -%}
 </div>
 <aside class="vm-co-summary checkout-summary">

@@ -308,6 +308,8 @@ export class TemplateRenderer {
         dispatch: dispatchInfo(ctx.store),
         /** 18+ store (Sklep i zakupy): the checkout asks for the customer's statement. */
         age_gate: prefsOf(ctx.store).checkout.ageGate === true,
+        /** Liścik do prezentu in the checkout (shop-gift-note snippet). */
+        gift_note: prefsOf(ctx.store).checkout.giftNote === true,
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

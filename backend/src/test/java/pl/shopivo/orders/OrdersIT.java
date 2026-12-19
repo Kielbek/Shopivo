@@ -395,6 +395,32 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void giftMessageReachesTheOrderOnlyWhenTheStoreOffersIt() throws Exception {
+        Shop s = shop(5);
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        Map<String, Object> buyer = customer("prezent@example.com", "COD", s.shippingId());
+        buyer.put("giftMessage", "Wszystkiego najlepszego!");
+        // not offered: the text is ignored
+        assertThat(sf("POST", s.host(), "/checkout", cart, buyer).status()).isEqualTo(201);
+        String first = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + first).json().get("giftMessage").isNull()).isTrue();
+
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("giftNote", true);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("giftNote").asBoolean()).isTrue();
+        String cart2 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart2, Map.of("variantId", s.tracked(), "quantity", 1));
+        buyer.put("giftMessage", "x".repeat(301));
+        assertThat(sf("POST", s.host(), "/checkout", cart2, buyer).code()).isEqualTo("GIFT_MESSAGE_TOO_LONG");
+        buyer.put("giftMessage", "  Wszystkiego najlepszego, Kasiu! — Tomek  ");
+        assertThat(sf("POST", s.host(), "/checkout", cart2, buyer).status()).isEqualTo(201);
+        String second = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + second).json().get("giftMessage").asString())
+                .isEqualTo("Wszystkiego najlepszego, Kasiu! — Tomek");
+    }
+
+    @Test
     void productPageShowsRecentOrdersFromTheStoresThreshold() throws Exception {
         Shop s = shop(20);
         Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,

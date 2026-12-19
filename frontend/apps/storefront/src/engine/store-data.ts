@@ -115,7 +115,7 @@ export interface ApiPreferences {
     noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
     customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;
     ordersResumeOn?: string | null; dispatchDays?: number | null; dispatchCutoff?: string | null;
-    ageGate?: boolean };
+    ageGate?: boolean; giftNote?: boolean };
   aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
 }
 export const DEFAULT_PREFERENCES: ApiPreferences = {
