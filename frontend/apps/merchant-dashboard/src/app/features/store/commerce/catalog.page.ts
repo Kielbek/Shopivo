@@ -86,6 +86,8 @@ const SOLD_OUT: { id: SoldOutDisplay; hint: string }[] = [
             <sv-select inputId="saleBadge" [options]="saleBadges" [disabled]="!canEdit"
               [value]="d.saleBadge" (valueChange)="patch({ saleBadge: $any($event) })" />
           </sv-field-row>
+          <sv-switch-row label="Gwiazdki z ocen" [disabled]="!canEdit" [checked]="d.cardRatings" (checkedChange)="patch({ cardRatings: $event })"
+            hint="Średnia ocena i liczba opinii pod nazwą produktu. Tylko przy produktach, które mają opinie." />
         </sv-settings-card>
       </div>
 

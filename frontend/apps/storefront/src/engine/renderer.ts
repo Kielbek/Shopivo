@@ -298,6 +298,8 @@ export class TemplateRenderer {
         order_prefix: prefs.checkout.orderPrefix,
         return_days: prefs.aftersale.returnDays,
         reviews_enabled: prefs.aftersale.reviewsEnabled,
+        discount_field: prefs.checkout.discountField !== false,
+        marketing_consent: prefs.checkout.marketingConsent !== false,
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

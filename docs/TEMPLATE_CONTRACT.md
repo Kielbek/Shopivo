@@ -161,6 +161,20 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Dane: `product.is_new`, `product.stock_left`, `product.on_sale`, `shop.sale_badge`, `shop.show_stock_count`
 - Stany do zaprojektowania: nowość, promocja (procent, kwota, tekst, brak), ostatnie sztuki
 
+#### Gwiazdki z ocen na karcie produktu (`card-rating`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-card-rating.liquid` albo `snippets/product-card.liquid#shop-card-rating`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (ustawienie z panelu: Sklep i zakupy → Katalog („Oceny na kartach”))
+- Dane: `product.rating (average, count)`
+- Stany do zaprojektowania: brak opinii, ze średnią i liczbą opinii
+
+#### Opinie na stronie produktu (`product-reviews`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-product-reviews.liquid` albo `sections/main-product.liquid#shop-product-reviews`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (kolejność opinii i opóźnienie zaproszeń: Sklep i zakupy → Zwroty i opinie)
+- Dane: `product.reviews (average, count, distribution, items, page, pages, prev_url, next_url)`
+- Stany do zaprojektowania: opinie wyłączone, brak opinii, lista z podsumowaniem, kolejne strony (?opinie=N)
+
 #### Wybór wariantu (`variant-picker`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-variant-picker.liquid`

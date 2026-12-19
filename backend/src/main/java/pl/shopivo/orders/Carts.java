@@ -58,6 +58,10 @@ public class Carts {
     @Transactional
     public CartView applyCode(String token, String typed) {
         CartRow cart = open(token);
+        // The store switched the code field off (Sklep i zakupy → Koszyk i zamówienie)
+        if (!preferences.current().checkout().discountCodes()) {
+            throw new BusinessRuleException("DISCOUNT_CODES_OFF", "Ten sklep nie przyjmuje kodów rabatowych.");
+        }
         // After a plan downgrade the store's codes stop working; the customer sees the same message as for a wrong code.
         UUID id = codes.inPlan() ? codes.find(typed) : null;
         if (id == null) throw new BusinessRuleException("DISCOUNT_CODE_NOT_FOUND", "Nie ma takiego kodu rabatowego. Sprawdź pisownię.");
@@ -74,8 +78,9 @@ public class Carts {
         return view(cart.id());
     }
 
-    /** The code applied to a cart (null = none). */
+    /** The code applied to a cart (null = none, also while the store does not take codes). */
     UUID codeOf(UUID cartId) {
+        if (!preferences.current().checkout().discountCodes()) return null;
         List<UUID> ids = jdbc.queryForList("select discount_code_id from carts where id = ? and tenant_id = ?", UUID.class,
                 cartId, TenantContext.requireTenantId());
         return ids.isEmpty() ? null : ids.getFirst();

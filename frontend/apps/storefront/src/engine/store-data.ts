@@ -109,15 +109,17 @@ export interface ApiStore {
 }
 export interface ApiPreferences {
   catalog: { soldOut: string; defaultSort: string; pageSize: number; newBadgeDays: number; lowStockBadge: number; showStockCount: boolean;
-    saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF' };
+    saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF'; cardRatings?: boolean };
   checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
-    noteField: boolean; orderPrefix: string };
-  aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number };
+    noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean };
+  aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
 }
 export const DEFAULT_PREFERENCES: ApiPreferences = {
-  catalog: { soldOut: 'SHOW', defaultSort: 'NEWEST', pageSize: 12, newBadgeDays: 0, lowStockBadge: 3, showStockCount: false, saleBadge: 'PERCENT' },
-  checkout: { minOrderMinor: null, maxQuantity: null, phoneField: 'OPTIONAL', companyField: true, noteField: true, orderPrefix: '' },
-  aftersale: { returnDays: 14, reviewsEnabled: true, reviewsAutoMin: 0 },
+  catalog: { soldOut: 'SHOW', defaultSort: 'NEWEST', pageSize: 12, newBadgeDays: 0, lowStockBadge: 3, showStockCount: false, saleBadge: 'PERCENT',
+    cardRatings: true },
+  checkout: { minOrderMinor: null, maxQuantity: null, phoneField: 'OPTIONAL', companyField: true, noteField: true, orderPrefix: '',
+    discountField: true, marketingConsent: true },
+  aftersale: { returnDays: 14, reviewsEnabled: true, reviewsAutoMin: 0, reviewInviteDays: 0, reviewsSort: 'NEWEST' },
 };
 export function prefsOf(s: Pick<ApiStore, 'preferences'>): ApiPreferences {
   return s.preferences ?? DEFAULT_PREFERENCES;
@@ -209,6 +211,8 @@ export interface ApiCard {
   isNew?: boolean;
   /** Few pieces left (at or under the store's „Ostatnie sztuki” threshold); null otherwise. */
   stockLeft?: number | null;
+  /** Approved reviews (average, count) when the store shows stars on cards; null otherwise. */
+  rating?: number | null; reviewCount?: number | null;
 }
 export interface ApiPage<T> { items: T[]; page: number; size: number; totalItems: number; totalPages: number; }
 export interface ApiProduct {
@@ -251,6 +255,8 @@ export interface TplProduct {
   is_new: boolean;
   /** Pieces left when few are (the store's „Ostatnie sztuki” threshold); null otherwise. */
   stock_left: number | null;
+  /** Approved reviews {average (1 decimal), count} when the store shows stars on cards and there are any; null otherwise. */
+  rating: { average: number; count: number } | null;
   /** Main photo and, when the product has one, the second photo (cards swap to it on hover). */
   images: TplImage[];
   /** Upcoming drop (null once on sale): {iso, label, short, remaining}. */
@@ -279,6 +285,7 @@ export function toProduct(c: ApiCard): TplProduct {
     is_new: !!c.isNew,
     // „Ostatnie sztuki”: how many are left when few are (the store's threshold), otherwise null
     stock_left: c.stockLeft ?? null,
+    rating: c.rating != null && c.reviewCount ? { average: c.rating, count: c.reviewCount } : null,
     images: [c.imageUrl, c.hoverImageUrl].flatMap((url) => (url ? [{ w400: url, w1200: variantUrl(url, 'w400', 'w1200'), alt: c.imageAlt ?? c.name }] : [])),
   };
 }
@@ -502,4 +509,40 @@ export function toFaqPage(faq: ApiFaq): TplFaqPage {
     topic.count++;
   }
   return { title: faq.title, intro: faq.intro ?? '', count: n, topics };
+}
+
+// ------------------------------------------------------------------------------------------------- product reviews
+
+export interface ApiProductReviews {
+  summary: { average: number; count: number; distribution: number[] };
+  reviews: ApiPage<{ authorName: string; rating: number; body: string | null; createdAt: string; reply: string | null; repliedAt: string | null }>;
+}
+
+export interface TplReviews {
+  average: number; count: number;
+  /** 5 → 1 stars: {stars, count, percent} */
+  distribution: { stars: number; count: number; percent: number }[];
+  items: { author: string; rating: number; body: string | null; date: string; iso: string; reply: string | null }[];
+  page: number; pages: number; prev_url: string | null; next_url: string | null;
+}
+
+const REVIEW_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Warsaw' });
+
+/** Approved reviews of a product page (verified buyers only), with links to the other pages (`?opinie=N#opinie`). */
+export function toReviews(r: ApiProductReviews, url: string): TplReviews {
+  const count = r.summary.count;
+  const pageNo = r.reviews.page + 1;
+  const link = (n: number) => (n === 1 ? url : `${url}?opinie=${n}`) + '#opinie';
+  return {
+    average: r.summary.average, count,
+    distribution: [5, 4, 3, 2, 1].map((stars) => {
+      const n = r.summary.distribution[stars - 1] ?? 0;
+      return { stars, count: n, percent: count ? Math.round((n / count) * 100) : 0 };
+    }),
+    items: r.reviews.items.map((i) => ({ author: i.authorName, rating: i.rating, body: i.body, date: REVIEW_DATE.format(new Date(i.createdAt)),
+      iso: i.createdAt.slice(0, 10), reply: i.reply })),
+    page: pageNo, pages: r.reviews.totalPages,
+    prev_url: pageNo > 1 ? link(pageNo - 1) : null,
+    next_url: pageNo < r.reviews.totalPages ? link(pageNo + 1) : null,
+  };
 }

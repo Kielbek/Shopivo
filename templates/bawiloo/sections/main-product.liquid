@@ -36,6 +36,7 @@
 </div>
 </div>
 </div>
+{% render 'shop-product-reviews', product: product %}
 {%- if related.size > 0 %}
 <h2 class="mb-6 mt-16 text-2xl font-extrabold">{{ section.settings.related_title }}</h2>
 {% render 'product-grid', products: related %}

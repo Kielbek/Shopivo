@@ -8,7 +8,7 @@ import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
 import { statusPage, type StatusKind } from './status-page';
 import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
-  ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
+  ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
   blogCategoryUrl, prefsOf, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
@@ -425,10 +425,18 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           if (e instanceof ApiError && e.status === 404) return { type: 'not_found', data: {}, title: 'Nie znaleziono produktu', status: 404 };
           throw e;
         }
-        const related = await api.optional<ApiCard[]>(`/products/${encodeURIComponent(product.slug)}/similar?limit=4`, []);
+        // ?opinie=N: the page of reviews (10 each), in the store's order (Sklep i zakupy → Zwroty i opinie)
+        const reviewPage = Math.min(500, Math.max(1, Number.parseInt(String(t.query['opinie'] ?? '1'), 10) || 1));
+        const [related, reviews] = await Promise.all([
+          api.optional<ApiCard[]>(`/products/${encodeURIComponent(product.slug)}/similar?limit=4`, []),
+          prefsOf(store).aftersale.reviewsEnabled
+            ? api.optional<ApiProductReviews | null>(`/products/${encodeURIComponent(product.slug)}/reviews?page=${reviewPage - 1}`, null)
+            : Promise.resolve(null),
+        ]);
         // ?wariant=<id> (links from Google Shopping, Ceneo, Meta): that variant is chosen on the page
         const wanted = typeof t.query['wariant'] === 'string' && UUID.test(t.query['wariant']) ? t.query['wariant'] : null;
-        return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: toProductDetail(product, wanted), related: related.map(toProduct) } };
+        const detail = { ...toProductDetail(product, wanted), reviews: reviews ? toReviews(reviews, '/produkt/' + encodeURIComponent(product.slug)) : null };
+        return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: detail, related: related.map(toProduct) } };
       }
       case 'favorites': {
         const ids = (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(0, 60);
@@ -690,11 +698,14 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         let ld = '';
         if (page.type === 'product') {
           const p = page.data['product'] as ReturnType<typeof toProductDetail>;
+          const r = (page.data['product'] as { reviews?: TplReviews | null }).reviews;
           ld = `<script type="application/ld+json">${JSON.stringify({
             '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: plainText(p.description, 5000),
             image: p.images.map((i) => `${req.protocol}://${req.hostname}${i.w1200}`),
             offers: { '@type': 'Offer', priceCurrency: p.currency, price: (p.price / 100).toFixed(2),
               availability: p.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
+            // Only real, approved reviews of verified buyers
+            ...(r && r.count > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: r.average, reviewCount: r.count, bestRating: 5, worstRating: 1 } } : {}),
           }).replace(/</g, '\\u003c')}</script>`;
           const desc = (p.seo_description || plainText(p.description, 300) || p.name).slice(0, 300);
           ld += `\n<meta name="description" content="${escapeHtml(desc)}">`;

@@ -82,6 +82,31 @@ public class Reviews {
         return inserted == 1 ? token : null;
     }
 
+    /** A completed order whose review invitation is due now (stores that send it some days after completion). */
+    public record DueInvitation(UUID tenantId, UUID orderId) {
+    }
+
+    /**
+     * Orders, across stores (system context), whose delayed invitation is due: completed at least the store's number of days
+     * ago (at most a week later, so a store switching the delay on does not mail its whole history) and not invited yet.
+     */
+    public List<DueInvitation> dueInvitations(int batch) {
+        return TenantContext.callAsSystem(() -> jdbc.query("""
+                select o.tenant_id, o.id from orders o
+                join store_preferences p on p.tenant_id = o.tenant_id and p.reviews_enabled and p.review_invite_days > 0
+                where o.status = 'COMPLETED' and o.source = 'STOREFRONT'
+                  and o.completed_at <= now() - make_interval(days => p.review_invite_days)
+                  and o.completed_at > now() - make_interval(days => p.review_invite_days + 7)
+                  and not exists (select 1 from review_invitations r where r.order_id = o.id)
+                order by o.completed_at limit ?
+                """, (rs, i) -> new DueInvitation(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)), batch));
+    }
+
+    /** Days after completion when this store's invitation goes out (0 = right away, when the order is completed). */
+    public int inviteDelayDays() {
+        return preferences.current().aftersale().inviteDays();
+    }
+
     public record InvitationItem(UUID productId, String name, boolean reviewed) {
     }
 
@@ -231,12 +256,16 @@ public class Reviews {
     public Page<PublicReview> approved(UUID productId, Pageable pageable) {
         if (!enabled()) return new PageImpl<>(List.of(), pageable, 0);
         UUID tenant = TenantContext.requireTenantId();
+        // The store's order (Sklep i zakupy → Zwroty i opinie); ties: the newest first
+        String order = switch (preferences.current().aftersale().sort()) {
+            case HIGHEST -> "rating desc, created_at desc";
+            case LOWEST -> "rating asc, created_at desc";
+            case NEWEST -> "created_at desc";
+        };
         Long total = jdbc.queryForObject("select count(*) from product_reviews where tenant_id = ? and product_id = ? and status = 'APPROVED'",
                 Long.class, tenant, productId);
-        List<PublicReview> items = jdbc.query("""
-                select author_name, rating, body, created_at, reply, replied_at from product_reviews
-                where tenant_id = ? and product_id = ? and status = 'APPROVED' order by created_at desc, id limit ? offset ?
-                """, (rs, i) -> new PublicReview(rs.getString(1), rs.getInt(2), rs.getString(3), ts(rs, "created_at"), rs.getString(5),
+        List<PublicReview> items = jdbc.query("select author_name, rating, body, created_at, reply, replied_at from product_reviews"
+                + " where tenant_id = ? and product_id = ? and status = 'APPROVED' order by " + order + ", id limit ? offset ?", (rs, i) -> new PublicReview(rs.getString(1), rs.getInt(2), rs.getString(3), ts(rs, "created_at"), rs.getString(5),
                 ts(rs, "replied_at")), tenant, productId, pageable.getPageSize(), pageable.getOffset());
         return new PageImpl<>(items, pageable, total == null ? 0 : total);
     }

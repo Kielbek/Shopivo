@@ -1,6 +1,6 @@
 # Raport kontraktu szablonów (etap 2)
 
-## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 15 z 26
+## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 17 z 28
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -22,6 +22,8 @@
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
@@ -31,7 +33,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Bawiloo (BAWILOO) — własne: 14 z 26
+## Bawiloo (BAWILOO) — własne: 16 z 28
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -53,6 +55,8 @@
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
@@ -62,7 +66,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 15 z 26
+## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 17 z 28
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -84,6 +88,8 @@
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
@@ -93,7 +99,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Lullora (LULLORA) — własne: 14 z 26
+## Lullora (LULLORA) — własne: 16 z 28
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -115,6 +121,8 @@
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
@@ -124,7 +132,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Nordivo (NORDIVO) — własne: 14 z 26
+## Nordivo (NORDIVO) — własne: 16 z 28
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -146,6 +154,8 @@
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
@@ -155,7 +165,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Velmira (VELMIRA) — własne: 14 z 26
+## Velmira (VELMIRA) — własne: 16 z 28
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -177,6 +187,8 @@
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |

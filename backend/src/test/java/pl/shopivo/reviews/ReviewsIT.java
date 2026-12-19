@@ -10,6 +10,10 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import pl.shopivo.support.ApiClient;
@@ -17,6 +21,12 @@ import pl.shopivo.support.IntegrationTest;
 import tools.jackson.databind.JsonNode;
 
 class ReviewsIT extends IntegrationTest {
+
+    @Autowired
+    ApplicationContext context;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     private static String base(String t) {
         return "/api/v1/tenants/" + t;
@@ -107,6 +117,50 @@ class ReviewsIT extends IntegrationTest {
                 .as("reviews hidden when switched off").isZero();
         assertThat(sf("POST", s.host(), "/reviews", "X-Review-Token", token, Map.of("productId", mugProduct, "rating", 5)).code())
                 .isEqualTo("REVIEWS_OFF");
+    }
+
+    @Test
+    void storeDelaysInvitationsSortsReviewsAndShowsStarsOnCards() throws Exception {
+        Shop s = shop("revmore");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", true, "reviewsAutoMin", 1,
+                "reviewInviteDays", 7, "reviewsSort", "LOWEST")).json().get("aftersale").get("reviewInviteDays").asInt()).isEqualTo(7);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", true, "reviewsAutoMin", 1,
+                "reviewInviteDays", 5)).code()).isEqualTo("INVALID_REVIEW_INVITE_DAYS");
+
+        // Completing the order sends nothing yet; a week later the hourly job sends the invitation
+        String email = uniqueEmail("buyer");
+        String orderId = completedOrder(s, email);
+        Object mailer = context.getBean(Class.forName("pl.shopivo.reviews.internal.ReviewMailer"));
+        ReflectionTestUtils.invokeMethod(mailer, "inviteDue");
+        Thread.sleep(300);
+        assertThat(emails.count(email, "Jak oceniasz zakupy")).as("not before 7 days").isZero();
+        pl.shopivo.shared.tenancy.TenantContext.runAsSystem(() -> jdbc.update("update orders set completed_at = now() - interval '8 days' where id = ?::uuid", orderId));
+        ReflectionTestUtils.invokeMethod(mailer, "inviteDue");
+        String token = tokenFromEmail(email);
+        ReflectionTestUtils.invokeMethod(mailer, "inviteDue");
+        assertThat(emails.count(email, "Jak oceniasz zakupy")).as("sent once").isEqualTo(1);
+
+        // A second buyer: two reviews, lowest first
+        String email2 = uniqueEmail("buyer2");
+        String order2 = completedOrder(s, email2);
+        pl.shopivo.shared.tenancy.TenantContext.runAsSystem(() -> jdbc.update("update orders set completed_at = now() - interval '8 days' where id = ?::uuid", order2));
+        ReflectionTestUtils.invokeMethod(mailer, "inviteDue");
+        String token2 = tokenFromEmail(email2);
+        String mugProduct = s.owner().get(base(s.tenant()) + "/products?q=Kubek").json().get("items").get(0).get("id").asString();
+        sf("POST", s.host(), "/reviews", "X-Review-Token", token, Map.of("productId", mugProduct, "rating", 5));
+        sf("POST", s.host(), "/reviews", "X-Review-Token", token2, Map.of("productId", mugProduct, "rating", 3));
+        JsonNode reviews = sf("GET", s.host(), "/products/kubek-opinii/reviews", null, null, null).json().get("reviews").get("items");
+        assertThat(reviews.get(0).get("rating").asInt()).as("lowest first").isEqualTo(3);
+
+        // Stars on cards: average and count of approved reviews, none once switched off
+        JsonNode card = sf("GET", s.host(), "/products?q=Kubek", null, null, null).json().get("items").get(0);
+        assertThat(card.get("rating").asDouble()).isEqualTo(4.0);
+        assertThat(card.get("reviewCount").asInt()).isEqualTo(2);
+        Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,
+                "lowStockBadge", 3, "showStockCount", false, "saleBadge", "PERCENT", "cardRatings", false));
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).status()).isEqualTo(200);
+        card = sf("GET", s.host(), "/products?q=Kubek", null, null, null).json().get("items").get(0);
+        assertThat(card.get("rating").isNull()).isTrue();
     }
 
     @Test

@@ -1119,3 +1119,23 @@ describe('cart and favourites panel (cart-drawer)', () => {
     }
   });
 });
+
+describe('product reviews and card stars (Sklep i zakupy)', () => {
+  it('turns the reviews API into template data with page links', async () => {
+    const { toReviews, toProduct } = await import('./store-data');
+    const r = toReviews({
+      summary: { average: 4.5, count: 12, distribution: [0, 0, 1, 4, 7] },
+      reviews: { items: [{ authorName: 'Ewa R.', rating: 5, body: 'Super', createdAt: '2026-12-01T10:00:00Z', reply: null, repliedAt: null }],
+        page: 1, size: 10, totalItems: 12, totalPages: 2 },
+    }, '/produkt/kubek');
+    expect(r.page).toBe(2);
+    expect(r.prev_url).toBe('/produkt/kubek#opinie');
+    expect(r.next_url).toBeNull();
+    expect(r.distribution[0]).toEqual({ stars: 5, count: 7, percent: 58 });
+    expect(r.items[0]).toMatchObject({ author: 'Ewa R.', rating: 5, iso: '2026-12-01', date: '1 grudnia 2026' });
+    const card = { id: 'x', slug: 'k', name: 'K', brand: null, priceMinor: 100, maxPriceMinor: 100, compareAtMinor: null, lowestPrice30dMinor: null,
+      currency: 'PLN', available: true, imageUrl: null, imageAlt: null } as ApiCard;
+    expect(toProduct({ ...card, rating: 4.5, reviewCount: 2 }).rating).toEqual({ average: 4.5, count: 2 });
+    expect(toProduct(card).rating).toBeNull();
+  });
+});

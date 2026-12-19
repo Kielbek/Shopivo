@@ -270,6 +270,18 @@ class DiscountCodesIT extends IntegrationTest {
         apply(c10, "taniawysylka");
         assertThat(checkout(c10, "w@example.com").json().get("totalMinor").asLong()).isEqualTo(3_000 + 1_000);
 
+        // The store switches the code field off (Sklep i zakupy): no new codes, an applied one stops counting
+        owner.post(base(t) + "/discount-codes", code("WYLACZONE", "ORDER", "PERCENT", 10));
+        String c11 = cart(Map.of(shoes, 1, socks, 1));
+        assertThat(apply(c11, "wylaczone").status()).isEqualTo(200);
+        Map<String, Object> checkoutPrefs = new java.util.HashMap<>(Map.of("phoneField", "OPTIONAL", "companyField", true, "noteField", true,
+                "orderPrefix", "", "discountField", false, "marketingConsent", true));
+        assertThat(owner.put(base(t) + "/preferences/checkout", checkoutPrefs).json().get("checkout").get("discountField").asBoolean()).isFalse();
+        assertThat(apply(cart(Map.of(shoes, 1)), "wylaczone").code()).isEqualTo("DISCOUNT_CODES_OFF");
+        assertThat(checkout(c11, "bezkodu@example.com").json().get("totalMinor").asLong()).isEqualTo(13_000 + 1_000);
+        checkoutPrefs.put("discountField", true);
+        owner.put(base(t) + "/preferences/checkout", checkoutPrefs);
+
         // Another account cannot see the store's codes
         assertThat(registeredUser(uniqueEmail("obcy")).get(base(t) + "/discount-codes").status()).isIn(403, 404);
     }

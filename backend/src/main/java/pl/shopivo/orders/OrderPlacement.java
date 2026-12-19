@@ -266,7 +266,9 @@ public class OrderPlacement {
         long total = subtotal - discountTotal + shipping + fee;
         String currency = stores.current().defaultCurrency();
 
-        UUID customerId = customers.upsertFromOrder(email, firstName, lastName, phone, c.marketingConsent(), address == null ? null
+        // Consent only from the store's own checkbox: a store without it (Sklep i zakupy) records none
+        boolean consent = c.marketingConsent() && (!storefront || preferences.current().checkout().consentBox());
+        UUID customerId = customers.upsertFromOrder(email, firstName, lastName, phone, consent, address == null ? null
                 : new Customers.Address(address.company(), address.line1(), address.line2(), address.postalCode(), address.city(), address.countryCode()));
         long number = nextNumber(tenant);
         String token = Tokens.newToken();

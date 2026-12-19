@@ -50,6 +50,8 @@ interface Draft extends CheckoutPreferences {
               <span class="text-[13px] text-ink-soft">szt. w jednym zamówieniu</span>
             </div>
           </sv-switch-row>
+          <sv-switch-row label="Kody rabatowe" [disabled]="!canEdit" [checked]="d.discountField" (checkedChange)="patch({ discountField: $event })"
+            hint="Pole „Masz kod rabatowy?” w koszyku i w zamówieniu. Po wyłączeniu wpisane kody przestają działać; rabaty automatyczne zostają." />
         </sv-settings-card>
 
         <sv-settings-card id="k-form" title="Formularz zamówienia"
@@ -66,6 +68,9 @@ interface Draft extends CheckoutPreferences {
           <sv-switch-row label="Uwagi do zamówienia" [disabled]="!canEdit"
             hint="Pole na dodatkową wiadomość, np. o godzinach dostawy." [checked]="d.noteField"
             (checkedChange)="patch({ noteField: $event })" />
+          <sv-switch-row label="Zgoda na newsletter" [disabled]="!canEdit" [checked]="d.marketingConsent"
+            (checkedChange)="patch({ marketingConsent: $event })"
+            hint="Niezaznaczone pole „Chcę otrzymywać informacje o nowościach i promocjach”. Zgoda zapisuje się przy kliencie." />
         </sv-settings-card>
 
         <sv-settings-card id="k-number" title="Numery zamówień"

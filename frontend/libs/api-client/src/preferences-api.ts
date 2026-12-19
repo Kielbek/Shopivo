@@ -6,6 +6,7 @@ export type SoldOutDisplay = 'SHOW' | 'LAST' | 'HIDE';
 export type ListSort = 'NEWEST' | 'BESTSELLERS' | 'PRICE_ASC' | 'PRICE_DESC' | 'NAME';
 export type PhoneField = 'REQUIRED' | 'OPTIONAL' | 'HIDDEN';
 export type SaleBadge = 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF';
+export type ReviewSort = 'NEWEST' | 'HIGHEST' | 'LOWEST';
 
 export interface CatalogPreferences {
   soldOut: SoldOutDisplay;
@@ -15,6 +16,8 @@ export interface CatalogPreferences {
   lowStockBadge: number;
   showStockCount: boolean;
   saleBadge: SaleBadge;
+  /** Stars (average and number of reviews) on product cards. */
+  cardRatings: boolean;
 }
 
 export interface CheckoutPreferences {
@@ -24,12 +27,19 @@ export interface CheckoutPreferences {
   companyField: boolean;
   noteField: boolean;
   orderPrefix: string;
+  /** The discount code field in the cart and checkout. */
+  discountField: boolean;
+  /** The newsletter consent checkbox in the checkout. */
+  marketingConsent: boolean;
 }
 
 export interface AftersalePreferences {
   returnDays: number;
   reviewsEnabled: boolean;
   reviewsAutoMin: number;
+  /** Days after completion when the review invitation is e-mailed (0 = right away). */
+  reviewInviteDays: number;
+  reviewsSort: ReviewSort;
 }
 
 export interface StorePreferences {

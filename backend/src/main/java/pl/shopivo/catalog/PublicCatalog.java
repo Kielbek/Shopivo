@@ -53,7 +53,16 @@ public class PublicCatalog {
 
     public record ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor,
             Long compareAtMinor, Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt,
-            String imageColor, String summary, Instant releaseAt, String hoverImageUrl, boolean isNew, Integer stockLeft) {
+            String imageColor, String summary, Instant releaseAt, String hoverImageUrl, boolean isNew, Integer stockLeft, Double rating,
+            Integer reviewCount) {
+
+        /** Cards without review stars (rating, reviewCount: approved reviews, only when the store shows them on cards). */
+        public ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor, Long compareAtMinor,
+                Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt, String imageColor, String summary,
+                Instant releaseAt, String hoverImageUrl, boolean isNew, Integer stockLeft) {
+            this(id, slug, name, brand, priceMinor, maxPriceMinor, compareAtMinor, lowestPrice30dMinor, currency, available, imageUrl, imageAlt,
+                    imageColor, summary, releaseAt, hoverImageUrl, isNew, stockLeft, null, null);
+        }
 
         /** Cards without the store's labels ("Nowość", "Ostatnie sztuki"). */
         public ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor, Long compareAtMinor,
@@ -277,7 +286,9 @@ public class PublicCatalog {
                     }, tenant, cheapest.toArray(UUID[]::new));
         }
         Map<UUID, Long> lowest = prices.lowestBeforeCurrent(cheapest);
+        Map<UUID, double[]> ratings = ratings(raws.stream().map(Raw::id).toList());
         List<ProductCard> cards = raws.stream().map(r -> {
+            double[] rating = ratings.get(r.id());
             var img = images.getOrDefault(r.id(), List.of());
             Long cmp = compareAt.get(r.cheapest());
             return new ProductCard(r.id(), r.slug(), r.name(), r.brand(), gross(r.min(), r.vat(), gross), gross(r.max(), r.vat(), gross),
@@ -288,9 +299,27 @@ public class PublicCatalog {
                     img.size() > 1 ? img.get(1).urls().get("w400") : null,
                     newSince != null && r.releaseAt() == null && r.since().isAfter(newSince),
                     // "Ostatnie sztuki": only a small number is ever disclosed, and only when the store turned the label on
-                    r.left() != null && r.available() && prefs.lowStockBadge() > 0 && r.left() <= prefs.lowStockBadge() ? r.left() : null);
+                    r.left() != null && r.available() && prefs.lowStockBadge() > 0 && r.left() <= prefs.lowStockBadge() ? r.left() : null,
+                    rating == null ? null : rating[0], rating == null ? null : (int) rating[1]);
         }).toList();
         return new PageImpl<>(cards, pageable, total == null ? 0 : total);
+    }
+
+    /**
+     * Average (one decimal) and number of approved reviews per product, for the stars on cards; empty when the store collects
+     * no reviews or switched the stars off (Sklep i zakupy → Katalog).
+     */
+    private Map<UUID, double[]> ratings(List<UUID> productIds) {
+        var all = preferences.current();
+        if (productIds.isEmpty() || !all.catalog().ratingsOnCards() || !all.aftersale().reviewsEnabled()) return Map.of();
+        Map<UUID, double[]> result = new HashMap<>();
+        jdbc.query("""
+                select product_id, round(avg(rating)::numeric, 1), count(*) from product_reviews
+                where tenant_id = ? and status = 'APPROVED' and product_id = any(?) group by product_id
+                """, rs -> {
+                    result.put(rs.getObject(1, UUID.class), new double[] {rs.getDouble(2), rs.getLong(3)});
+                }, TenantContext.requireTenantId(), productIds.toArray(UUID[]::new));
+        return result;
     }
 
     @Transactional(readOnly = true)

@@ -1,0 +1,12 @@
+{%- comment -%}
+Stars on a product card: the average of approved reviews and how many there are (Sklep i zakupy → Katalog, „Oceny na
+kartach”). Nothing when the product has no reviews or the store hides them. Params: product, align ('center' for
+centred cards)
+{%- endcomment -%}
+{%- if product.rating -%}
+<span class="shop-card-rating{% if align == 'center' %} shop-card-rating--center{% endif %}" title="Ocena {{ product.rating.average }} / 5">
+<span class="shop-stars" style="--shop-rating:{{ product.rating.average }}" aria-hidden="true"></span>
+<span class="shop-card-rating__count">{{ product.rating.average | replace: '.', ',' }} <span>({{ product.rating.count }})</span></span>
+<span class="shop-sr">Ocena {{ product.rating.average | replace: '.', ',' }} na 5, opinii: {{ product.rating.count }}</span>
+</span>
+{%- endif -%}

@@ -56,6 +56,15 @@ const RETURN_PRESETS = [14, 30, 60, 100];
               <sv-select inputId="autoMin" [options]="publishing" [disabled]="!canEdit"
                 [value]="'' + d.reviewsAutoMin" (valueChange)="patch({ reviewsAutoMin: +($event ?? 0) })" />
             </sv-field-row>
+            <sv-field-row label="Zaproszenie do opinii" for="inviteDays"
+              hint="E-mail z prośbą o ocenę zakupionych produktów. Później = klient zdążył ich użyć.">
+              <sv-select inputId="inviteDays" [options]="inviteOptions" [disabled]="!canEdit"
+                [value]="'' + d.reviewInviteDays" (valueChange)="patch({ reviewInviteDays: +($event ?? 0) })" />
+            </sv-field-row>
+            <sv-field-row label="Kolejność opinii" for="reviewsSort" hint="Na stronie produktu, 10 opinii na stronę.">
+              <sv-select inputId="reviewsSort" [options]="sortOptions" [disabled]="!canEdit"
+                [value]="d.reviewsSort" (valueChange)="patch({ reviewsSort: $any($event) })" />
+            </sv-field-row>
           }
           <a class="settings-item border-t border-line" [routerLink]="['/sklep', ctx.tenantId(), 'opinie']">
             <span class="flex-1">Moderacja opinii</span>
@@ -87,6 +96,15 @@ export class CommerceAftersalePage implements HasUnsavedChanges {
     { value: '4', label: 'Od razu oceny 4 i 5', description: 'Niższe oceny czekają na Twoją decyzję.' },
     { value: '5', label: 'Od razu tylko oceny 5', description: 'Pozostałe czekają w moderacji.' },
     { value: '1', label: 'Od razu wszystkie', description: 'Każdą możesz później ukryć.' },
+  ];
+  protected readonly inviteOptions: SelectOption[] = [
+    { value: '0', label: 'Zaraz po realizacji', description: 'Gdy oznaczysz zamówienie jako zrealizowane.' },
+    ...[3, 7, 14, 30].map((n) => ({ value: String(n), label: `${n} dni po realizacji` })),
+  ];
+  protected readonly sortOptions: SelectOption[] = [
+    { value: 'NEWEST', label: 'Najnowsze' },
+    { value: 'HIGHEST', label: 'Najwyżej oceniane' },
+    { value: 'LOWEST', label: 'Najniżej oceniane' },
   ];
   private readonly customMode = signal(false);
 

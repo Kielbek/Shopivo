@@ -1,0 +1,48 @@
+{%- comment -%}
+Reviews on the product page (#opinie): the average with the share of each rating, then approved reviews of verified
+buyers in the store's order (Sklep i zakupy → Zwroty i opinie), 10 per page (?opinie=N). Nothing when the store
+does not collect reviews. Param: product (product.reviews from the engine)
+{%- endcomment -%}
+{%- assign r = product.reviews -%}
+{%- if r -%}
+<section class="shop-reviews" id="opinie" aria-labelledby="shop-reviews-title">
+<h2 class="shop-reviews__title" id="shop-reviews-title">Opinie klientów{% if r.count > 0 %} <span>({{ r.count }})</span>{% endif %}</h2>
+{%- if r.count > 0 -%}
+<div class="shop-reviews__layout">
+<div class="shop-reviews__summary">
+<p class="shop-reviews__average"><b>{{ r.average | replace: '.', ',' }}</b><span>/ 5</span></p>
+<span class="shop-stars shop-stars--lg" style="--shop-rating:{{ r.average }}" aria-hidden="true"></span>
+<p class="shop-reviews__based">Na podstawie {{ r.count }} {% if r.count == 1 %}opinii{% else %}opinii{% endif %} klientów, którzy kupili ten produkt</p>
+<ul class="shop-reviews__bars">
+{%- for d in r.distribution -%}
+<li><span>{{ d.stars }} ★</span><span class="shop-reviews__bar"><i style="width:{{ d.percent }}%"></i></span><span>{{ d.count }}</span></li>
+{%- endfor -%}
+</ul>
+</div>
+<div class="shop-reviews__list">
+{%- for item in r.items -%}
+<article class="shop-review">
+<header class="shop-review__head">
+<span class="shop-stars" style="--shop-rating:{{ item.rating }}" aria-hidden="true"></span><span class="shop-sr">Ocena {{ item.rating }} na 5</span>
+<b class="shop-review__author">{{ item.author }}</b>
+<span class="shop-review__verified">Zakup potwierdzony</span>
+<time class="shop-review__date" datetime="{{ item.iso }}">{{ item.date }}</time>
+</header>
+{%- if item.body != blank %}<p class="shop-review__body">{{ item.body | newline_to_br }}</p>{% endif -%}
+{%- if item.reply != blank %}<div class="shop-review__reply"><b>Odpowiedź sklepu</b><p>{{ item.reply | newline_to_br }}</p></div>{% endif -%}
+</article>
+{%- endfor -%}
+{%- if r.pages > 1 -%}
+<nav class="shop-reviews__pages" aria-label="Strony opinii">
+{%- if r.prev_url %}<a href="{{ r.prev_url }}" rel="prev">← Nowsze</a>{% else %}<span></span>{% endif -%}
+<span>Strona {{ r.page }} z {{ r.pages }}</span>
+{%- if r.next_url %}<a href="{{ r.next_url }}" rel="next">Starsze →</a>{% else %}<span></span>{% endif -%}
+</nav>
+{%- endif -%}
+</div>
+</div>
+{%- else -%}
+<p class="shop-reviews__empty">Ten produkt nie ma jeszcze opinii. Mogą je wystawiać klienci, którzy go kupili — zaproszenie przychodzi e-mailem po realizacji zamówienia.</p>
+{%- endif -%}
+</section>
+{%- endif -%}

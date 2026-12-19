@@ -77,7 +77,7 @@
 </div>
 <div class="mt-6 grid gap-3 text-xs leading-relaxed">
 <label class="flex cursor-pointer items-start gap-2"><input type="checkbox" name="termsAccepted" required class="mt-0.5 size-4 shrink-0 vm-check"><span>Akceptuję <a class="font-bold underline" href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a> i zapoznałem(-am) się z informacją o prawie odstąpienia od umowy. Dane przetwarzamy zgodnie z <a class="font-bold underline" href="{{ 'legal:PRIVACY' | link }}" target="_blank" rel="noopener">polityką prywatności</a>.</span></label>
-<label class="flex cursor-pointer items-start gap-2"><input type="checkbox" name="marketingConsent" class="mt-0.5 size-4 shrink-0 vm-check"><span>Chcę otrzymywać informacje o nowościach i promocjach e-mailem (zgodę możesz wycofać w każdej chwili).</span></label>
+{%- if shop.marketing_consent %}<label class="flex cursor-pointer items-start gap-2"><input type="checkbox" name="marketingConsent" class="mt-0.5 size-4 shrink-0 vm-check"><span>Chcę otrzymywać informacje o nowościach i promocjach e-mailem (zgodę możesz wycofać w każdej chwili).</span></label>{% endif -%}
 </div>
 {%- if checkout.captcha_site_key %}<div class="mt-5" data-shop-captcha="{{ checkout.captcha_site_key }}"></div>{% endif %}
 <p class="checkout-error mt-4 text-sm font-bold" role="alert" data-shop-error></p>

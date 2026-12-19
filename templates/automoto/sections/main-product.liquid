@@ -34,10 +34,11 @@
 {% if product.description != blank %}<details open><summary>Opis produktu</summary><div class="vm-description shop-rich">{{ product.description | rich }}</div></details>{% endif %}
 <details><summary>Szczegóły produktu</summary><p>{% if product.category_name %}Kategoria: {{ product.category_name }}.{% endif %}{% if product.brand %} Marka: {{ product.brand }}.{% endif %}{% if product.variants.first.sku %} Kod: {{ product.variants.first.sku }}.{% endif %}</p></details>
 {%- if section.settings.shipping_text != blank %}<details><summary>Dostawa i zwroty</summary><p>{{ section.settings.shipping_text }} <a href="{{ 'legal:SHIPPING' | link }}">Szczegóły</a></p></details>{% endif %}
-<details><summary>Opinie klientów</summary><p>Po zakupie możesz ocenić produkt w swoim koncie lub skorzystać z zaproszenia e-mail, jeśli sklep je wysłał.</p><p><a href="/konto">Przejdź do konta klienta →</a></p></details>
+
 </div>
 </div>
 </div>
+{% render 'shop-product-reviews', product: product %}
 {%- if related.size > 0 %}
 <section class="home-section">
 <div class="section-intro"><h2>{{ section.settings.related_title }}</h2></div>

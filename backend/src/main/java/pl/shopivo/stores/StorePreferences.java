@@ -27,15 +27,41 @@ public class StorePreferences {
 
     public enum SaleBadge { PERCENT, AMOUNT, TEXT, OFF }
 
+    public enum ReviewSort { NEWEST, HIGHEST, LOWEST }
+
     public record Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
-            SaleBadge saleBadge) {
+            SaleBadge saleBadge, Boolean cardRatings) {
+
+        /** Stars on product cards; on unless switched off (older clients do not send it). */
+        public boolean ratingsOnCards() {
+            return !Boolean.FALSE.equals(cardRatings);
+        }
     }
 
     public record Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
-            String orderPrefix) {
+            String orderPrefix, Boolean discountField, Boolean marketingConsent) {
+
+        /** The discount code field in the cart and checkout; on unless switched off. */
+        public boolean discountCodes() {
+            return !Boolean.FALSE.equals(discountField);
+        }
+
+        /** The newsletter consent box in the checkout; on unless switched off. */
+        public boolean consentBox() {
+            return !Boolean.FALSE.equals(marketingConsent);
+        }
     }
 
-    public record Aftersale(int returnDays, boolean reviewsEnabled, int reviewsAutoMin) {
+    public record Aftersale(int returnDays, boolean reviewsEnabled, int reviewsAutoMin, Integer reviewInviteDays, ReviewSort reviewsSort) {
+
+        /** Days after completion when the review invitation goes out (0 = right away). */
+        public int inviteDays() {
+            return reviewInviteDays == null ? 0 : reviewInviteDays;
+        }
+
+        public ReviewSort sort() {
+            return reviewsSort == null ? ReviewSort.NEWEST : reviewsSort;
+        }
     }
 
     public record View(Catalog catalog, Checkout checkout, Aftersale aftersale) {
@@ -43,10 +69,12 @@ public class StorePreferences {
 
     public static final int STATUTORY_RETURN_DAYS = 14;
 
-    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT),
-            new Checkout(null, null, PhoneField.OPTIONAL, true, true, ""), new Aftersale(STATUTORY_RETURN_DAYS, true, 0));
+    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true),
+            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true),
+            new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST));
 
     private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
+    private static final java.util.Set<Integer> INVITE_DAYS = java.util.Set.of(0, 3, 7, 14, 30);
     private static final Pattern PREFIX = Pattern.compile("[A-Z0-9]{0,6}-?");
 
     private final JdbcTemplate jdbc;
@@ -62,11 +90,12 @@ public class StorePreferences {
         return jdbc.query("select * from store_preferences where tenant_id = ?", (rs, i) -> new View(
                 new Catalog(SoldOut.valueOf(rs.getString("sold_out")), ListSort.valueOf(rs.getString("default_sort")), rs.getInt("page_size"),
                         rs.getInt("new_badge_days"), rs.getInt("low_stock_badge"), rs.getBoolean("show_stock_count"),
-                        SaleBadge.valueOf(rs.getString("sale_badge"))),
+                        SaleBadge.valueOf(rs.getString("sale_badge")), rs.getBoolean("card_ratings")),
                 new Checkout(rs.getObject("min_order_minor", Long.class), rs.getObject("max_quantity", Integer.class),
                         PhoneField.valueOf(rs.getString("phone_field")), rs.getBoolean("company_field"), rs.getBoolean("note_field"),
-                        rs.getString("order_prefix")),
-                new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"))),
+                        rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent")),
+                new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"),
+                        rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")))),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
     }
 
@@ -79,12 +108,13 @@ public class StorePreferences {
         if (in.lowStockBadge() < 0 || in.lowStockBadge() > 20) throw new BusinessRuleException("INVALID_LOW_STOCK", "Próg „Ostatnie sztuki” to od 1 do 20 sztuk.");
         if (in.saleBadge() == null) throw new BusinessRuleException("INVALID_SALE_BADGE", "Wybierz wygląd etykiety promocji.");
         upsert("""
-                sold_out = ?, default_sort = ?, page_size = ?, new_badge_days = ?, low_stock_badge = ?, show_stock_count = ?, sale_badge = ?""",
+                sold_out = ?, default_sort = ?, page_size = ?, new_badge_days = ?, low_stock_badge = ?, show_stock_count = ?, sale_badge = ?,
+                card_ratings = ?""",
                 in.soldOut().name(), in.defaultSort().name(), in.pageSize(), in.newBadgeDays(), in.lowStockBadge(), in.showStockCount(),
-                in.saleBadge().name());
+                in.saleBadge().name(), in.ratingsOnCards());
         audit("store.preferences.catalog", Map.of("soldOut", in.soldOut().name(), "defaultSort", in.defaultSort().name(),
                 "pageSize", in.pageSize(), "newBadgeDays", in.newBadgeDays(), "lowStockBadge", in.lowStockBadge(), "showStockCount", in.showStockCount(),
-                "saleBadge", in.saleBadge().name()));
+                "saleBadge", in.saleBadge().name(), "cardRatings", in.ratingsOnCards()));
         return current();
     }
 
@@ -102,8 +132,10 @@ public class StorePreferences {
             throw new BusinessRuleException("INVALID_ORDER_PREFIX", "Prefiks to do 6 liter lub cyfr, opcjonalnie zakończonych myślnikiem (np. BW-).");
         }
         upsert("""
-                min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?""",
-                in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix);
+                min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?,
+                discount_field = ?, marketing_consent = ?""",
+                in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix,
+                in.discountCodes(), in.consentBox());
         java.util.Map<String, Object> details = new java.util.HashMap<>();
         details.put("minOrderMinor", in.minOrderMinor());
         details.put("maxQuantity", in.maxQuantity());
@@ -111,6 +143,8 @@ public class StorePreferences {
         details.put("companyField", in.companyField());
         details.put("noteField", in.noteField());
         details.put("orderPrefix", prefix);
+        details.put("discountField", in.discountCodes());
+        details.put("marketingConsent", in.consentBox());
         audit("store.preferences.checkout", details);
         return current();
     }
@@ -121,9 +155,13 @@ public class StorePreferences {
             throw new BusinessRuleException("INVALID_RETURN_DAYS", "Termin zwrotu to od 14 (minimum ustawowe) do 365 dni.");
         }
         if (in.reviewsAutoMin() < 0 || in.reviewsAutoMin() > 5) throw new BusinessRuleException("INVALID_REVIEWS_AUTO", "Wybierz od 1 do 5 gwiazdek albo ręczną akceptację.");
-        upsert("return_days = ?, reviews_enabled = ?, reviews_auto_min = ?", in.returnDays(), in.reviewsEnabled(), in.reviewsAutoMin());
+        if (!INVITE_DAYS.contains(in.inviteDays())) {
+            throw new BusinessRuleException("INVALID_REVIEW_INVITE_DAYS", "Zaproszenie do opinii można wysłać od razu albo po 3, 7, 14 lub 30 dniach.");
+        }
+        upsert("return_days = ?, reviews_enabled = ?, reviews_auto_min = ?, review_invite_days = ?, reviews_sort = ?", in.returnDays(),
+                in.reviewsEnabled(), in.reviewsAutoMin(), in.inviteDays(), in.sort().name());
         audit("store.preferences.aftersale", Map.of("returnDays", in.returnDays(), "reviewsEnabled", in.reviewsEnabled(),
-                "reviewsAutoMin", in.reviewsAutoMin()));
+                "reviewsAutoMin", in.reviewsAutoMin(), "reviewInviteDays", in.inviteDays(), "reviewsSort", in.sort().name()));
         return current();
     }
 

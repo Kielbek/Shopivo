@@ -4,7 +4,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -22,6 +26,8 @@ import pl.shopivo.stores.Stores;
 /** Review invitation after an order is completed, and a notice to the store about a review waiting for moderation. */
 @Component
 class ReviewMailer {
+
+    private static final Logger log = LoggerFactory.getLogger(ReviewMailer.class);
 
     private final Reviews reviews;
     private final Orders orders;
@@ -50,13 +56,32 @@ class ReviewMailer {
     @Async
     @TransactionalEventListener
     void on(OrderEvents.OrderCompleted e) {
-        Invite inv = TenantContext.callInTenant(e.tenantId(), () -> tx.execute(s -> {
-            OrderView order = orders.get(e.orderId());
+        // Stores that wait some days send it from the job below
+        if (TenantContext.callInTenant(e.tenantId(), reviews::inviteDelayDays) > 0) return;
+        invite(e.tenantId(), e.orderId());
+    }
+
+    /** Invitations of stores that send them some days after the order is completed (Sklep i zakupy → Zwroty i opinie). */
+    @Scheduled(cron = "${shopivo.reviews.invite-cron:0 13 * * * *}")
+    @SchedulerLock(name = "reviews.delayed-invitations", lockAtMostFor = "PT50M")
+    void inviteDue() {
+        for (Reviews.DueInvitation d : reviews.dueInvitations(500)) {
+            try {
+                invite(d.tenantId(), d.orderId());
+            } catch (RuntimeException ex) {
+                log.warn("Review invitation for order {} failed: {}", d.orderId(), ex.getClass().getSimpleName());
+            }
+        }
+    }
+
+    private void invite(java.util.UUID tenantId, java.util.UUID orderId) {
+        Invite inv = TenantContext.callInTenant(tenantId, () -> tx.execute(s -> {
+            OrderView order = orders.get(orderId);
             if (order.source() != pl.shopivo.orders.OrderModel.Source.STOREFRONT || !Reviews.isVerifiedPurchase(order)
                     || order.items().stream().allMatch(i -> i.productId() == null)) {
                 return null;
             }
-            String token = reviews.invite(e.orderId());
+            String token = reviews.invite(orderId);
             return token == null ? null : new Invite(token, order, stores.current());
         }));
         if (inv == null) return;

@@ -1,6 +1,7 @@
 {%- comment -%}
   Discount code at checkout (inside the checkout form; the field has no name, so it is not part of the order). The
-  code is applied by the server, which also computes the discount. Param: cart.
+  code is applied by the server, which also computes the discount. The field is left out when the store does not take
+  codes (Sklep i zakupy → Koszyk i zamówienie: shop.discount_field); an automatic discount is still shown. Param: cart.
 {%- endcomment -%}
 <div class="shop-discount" data-shop-discount>
 {%- if cart.discount -%}
@@ -10,7 +11,7 @@
 {%- unless cart.discount.automatic %}<button type="button" class="shop-discount__remove" data-shop-discount-remove aria-label="Usuń kod {{ cart.discount.code }}">Usuń</button>{% endunless %}
 </div>
 {%- endif -%}
-{%- if cart.discount == nil or cart.discount.automatic -%}
+{%- if shop.discount_field -%}{%- if cart.discount == nil or cart.discount.automatic -%}
 <details class="shop-discount__toggle">
 <summary>{% if cart.discount %}Masz kod rabatowy? Zastąpi rabat automatyczny, jeśli wpiszesz go niżej.{% else %}Masz kod rabatowy?{% endif %}</summary>
 <div class="shop-discount__row">
@@ -19,5 +20,5 @@
 </div>
 <p class="shop-discount__error" role="alert" data-shop-discount-error></p>
 </details>
-{%- endif -%}
+{%- endif -%}{%- endif -%}
 </div>

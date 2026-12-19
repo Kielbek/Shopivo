@@ -34,6 +34,7 @@
 <a class="shop-link" href="/produkty">← Wróć do produktów</a>
 </div>
 </div>
+{% render 'shop-product-reviews', product: product %}
 {%- if related.size > 0 %}
 <section class="related"><h2>{{ section.settings.related_title }}</h2><div class="product-grid">{% for p in related limit: 3 %}{% render 'product-card', product: p %}{% endfor %}</div></section>
 {%- endif %}

@@ -99,6 +99,7 @@ export class CommerceHubPage {
       { label: 'Produktów na stronie', value: `${c.pageSize}` },
       { label: 'Wyprzedane produkty', value: SOLD_OUT_LABELS[c.soldOut] },
       { label: 'Etykiety na kartach', value: labels.length ? labels.join(', ') : 'Wyłączone', muted: !labels.length },
+      { label: 'Gwiazdki z ocen na kartach', value: c.cardRatings ? 'Pokazywane' : 'Ukryte', muted: !c.cardRatings },
     ];
   }
 
@@ -108,7 +109,9 @@ export class CommerceHubPage {
     return [
       { label: 'Minimalna wartość zamówienia', value: c.minOrderMinor ? formatMoney(c.minOrderMinor, currency) : 'Brak', muted: !c.minOrderMinor },
       { label: 'Limit sztuk jednego produktu', value: c.maxQuantity ? `${c.maxQuantity} szt.` : 'Brak', muted: !c.maxQuantity },
+      { label: 'Kody rabatowe', value: c.discountField ? 'Przyjmowane' : 'Wyłączone', muted: !c.discountField },
       { label: 'Telefon w formularzu', value: PHONE_LABELS[c.phoneField] },
+      { label: 'Zgoda na newsletter', value: c.marketingConsent ? 'W formularzu' : 'Ukryta', muted: !c.marketingConsent },
       { label: 'Następny numer zamówienia', value: next ? `${c.orderPrefix}${next}` : '—' },
     ];
   }
@@ -120,6 +123,8 @@ export class CommerceHubPage {
       { label: 'Termin na zwrot', value: `${a.returnDays} dni` },
       { label: 'Opinie klientów', value: a.reviewsEnabled ? 'Włączone' : 'Wyłączone', muted: !a.reviewsEnabled },
       { label: 'Publikacja opinii', value: a.reviewsEnabled ? publish : '—', muted: !a.reviewsEnabled },
+      { label: 'Zaproszenie do opinii', value: !a.reviewsEnabled ? '—' : a.reviewInviteDays ? `${a.reviewInviteDays} dni po realizacji` : 'Zaraz po realizacji',
+        muted: !a.reviewsEnabled },
     ];
   }
 }
