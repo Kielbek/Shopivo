@@ -35,6 +35,24 @@ export interface SalesReport {
   shipping: SalesRow[]; sources: SalesRow[]; statuses: SalesRow[]; products: SalesProduct[];
 }
 
+/** A product of the period: sales, profit of the units with a purchase cost, returns, views and stock. */
+export interface ProductStat {
+  productId: string; name: string; status: string; thumbnailUrl: string | null; orders: number; units: number; revenueMinor: number;
+  revenueWithCostMinor: number; costMinor: number; returnedUnits: number; views: number;
+  /** Units in stock minus reservations (null: no variant tracks stock). */
+  available: number | null;
+  /** Days the stock lasts at the period's pace (null: no sales or untracked stock). */
+  daysOfStock: number | null;
+  stockCostMinor: number; stockValueMinor: number;
+}
+export interface ProductStatsTotals {
+  units: number; revenueMinor: number; revenueWithCostMinor: number; costMinor: number; returnedUnits: number; productsSold: number;
+  productsActive: number; productsNotSelling: number; stockUnits: number; stockCostMinor: number; stockValueMinor: number; unitsWithoutCost: number;
+}
+export interface ProductStatsReport {
+  totals: ProductStatsTotals; products: ProductStat[]; runningOut: ProductStat[]; notSelling: ProductStat[]; returns: ProductStat[]; days: number;
+}
+
 /** Statistics of one store (periods are the store's calendar days "YYYY-MM-DD", both included). */
 @Injectable({ providedIn: 'root' })
 export class AnalyticsApi {
@@ -54,5 +72,9 @@ export class AnalyticsApi {
 
   sales(t: string, from: string, to: string): Observable<SalesReport> {
     return this.http.get<SalesReport>(`${this.base(t)}/sales`, { params: { from, to } });
+  }
+
+  products(t: string, from: string, to: string): Observable<ProductStatsReport> {
+    return this.http.get<ProductStatsReport>(`${this.base(t)}/products`, { params: { from, to } });
   }
 }

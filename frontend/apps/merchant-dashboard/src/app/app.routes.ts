@@ -53,6 +53,7 @@ export const routes: Routes = [
       { path: '', title: 'Przegląd', loadComponent: () => import('./features/store/overview.page').then((m) => m.OverviewPage) },
       { path: 'statystyki', pathMatch: 'full', redirectTo: 'statystyki/sprzedaz' },
       { path: 'statystyki/sprzedaz', title: 'Statystyki — Sprzedaż', loadComponent: () => import('./features/analytics/sales.page').then((m) => m.SalesPage) },
+      { path: 'statystyki/produkty', title: 'Statystyki — Produkty', loadComponent: () => import('./features/analytics/products.page').then((m) => m.ProductStatsPage) },
       { path: 'statystyki/ruch', title: 'Statystyki — Ruch i konwersja', loadComponent: () => import('./features/analytics/traffic.page').then((m) => m.TrafficPage) },
       { path: 'ustawienia', canDeactivate: [unsavedChangesGuard], title: 'Ustawienia sklepu', loadComponent: () => import('./features/store/settings.page').then((m) => m.SettingsPage) },
       { path: 'ustawienia/sklep-i-zakupy', title: 'Sklep i zakupy', loadComponent: () => import('./features/store/commerce/hub.page').then((m) => m.CommerceHubPage) },

@@ -28,6 +28,7 @@ export class StatsTabs {
   protected readonly ctx = inject(StoreContext);
   protected readonly tabs = [
     { path: 'sprzedaz', label: 'Sprzedaż' },
+    { path: 'produkty', label: 'Produkty' },
     { path: 'ruch', label: 'Ruch i konwersja' },
   ];
 }

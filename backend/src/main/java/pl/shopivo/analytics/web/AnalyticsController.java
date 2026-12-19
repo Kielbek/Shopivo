@@ -9,12 +9,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pl.shopivo.analytics.ProductStats;
 import pl.shopivo.analytics.Sales;
 import pl.shopivo.analytics.Traffic;
 import pl.shopivo.shared.plan.PlanFeature;
 import pl.shopivo.shared.plan.PlanFeatures;
 
-/** Statystyki: Ruch i konwersja, Sprzedaż (calendar days of the store, both included). */
+/** Statystyki: Sprzedaż, Produkty, Ruch i konwersja (calendar days of the store, both included). */
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/analytics")
 @Tag(name = "Analytics")
@@ -25,9 +26,11 @@ class AnalyticsController {
 
     private final Traffic traffic;
     private final Sales sales;
+    private final ProductStats products;
     private final PlanFeatures plan;
 
-    AnalyticsController(Traffic traffic, Sales sales, PlanFeatures plan) {
+    AnalyticsController(Traffic traffic, Sales sales, ProductStats products, PlanFeatures plan) {
+        this.products = products;
         this.traffic = traffic;
         this.sales = sales;
         this.plan = plan;
@@ -60,6 +63,13 @@ class AnalyticsController {
     Sales.Totals salesTotals(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         checkHistory(tenantId, from);
         return sales.totals(from, to);
+    }
+
+    @GetMapping("/products")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ') and @tenantAccess.can('PRODUCTS_READ')")
+    ProductStats.Report products(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        checkHistory(tenantId, from);
+        return products.report(from, to);
     }
 
     private void checkHistory(UUID tenantId, LocalDate from) {

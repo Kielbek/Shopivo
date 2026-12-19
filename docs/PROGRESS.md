@@ -22,6 +22,17 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Statystyki, etap 3: „Produkty” (2026-12-19)
+
+Nowa zakładka **Statystyki → Produkty** (między „Sprzedaż” a „Ruch i konwersja”).
+
+- Backend: `ProductStats` + `GET /api/v1/stores/{tenant}/analytics/products?from&to` (wymaga ORDERS_READ i PRODUCTS_READ, plan z zaawansowaną analityką; historia jak w pozostałych raportach). Jedno zapytanie (CTE): sprzedaż z zamówień w okresie (bez anulowanych), zwroty (zgłoszenia inne niż REJECTED utworzone w okresie), zapas (`on_hand − reserved` dla wariantów ze śledzonym stanem), wyświetlenia kart produktów.
+- Zysk i marża: koszt = obecny „Koszt zakupu” wariantu (zamówienia nie zapisują kosztu), liczony tak jak w edytorze produktu (cena brutto − koszt). Zysk i marżę liczymy tylko dla sprzedanych sztuk z uzupełnionym kosztem; panel ostrzega, ilu sztukom brakuje kosztu.
+- Zapas w dniach = dostępne sztuki ÷ dzienne tempo sprzedaży (liczone z dni okresu, które już minęły). „Kończą się” = zapas na ≤ 14 dni (20 pozycji); „Nie sprzedają się” = aktywne produkty ze stanem i bez sprzedaży w okresie, posortowane po wartości zapasu (30 pozycji, z liczbą wyświetleń).
+- KPI: przychód z produktów, zysk, marża, sprzedane i zwrócone sztuki (z porównaniem do poprzedniego okresu), wartość zapasu po koszcie i po cenie, produkty bez sprzedaży „X z Y”. Tabela sprzedanych produktów z sortowaniem (sztuki, przychód, zysk, marża, zwroty, wystarczy na), zwroty według produktu, eksport CSV, „Jak liczymy?”.
+- Testy: OrdersIT 19/19 (nowy `productStatsCountProfitStockDaysAndProductsThatDoNotSell`), ModularityTests 2/2, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`), tsc OK.
+- Sprawdzone na żywo (90 dni, sklep testowy): przychód 912,31 zł, zysk 56,94 zł przy marży 52,8% (koszt uzupełniony tylko w jednym produkcie, ostrzeżenie o 43 sztukach bez kosztu), 49 sprzedanych sztuk, 111 sztuk na stanie, „Kończą się”: Piesek Bosman (10 dni), 8 z 16 produktów bez sprzedaży. Widok mobilny bez poziomego przewijania strony (tabele przewijają się w kartach).
+
 ## Statystyki, etap 2: „Sprzedaż” (2026-12-19)
 
 Statystyki mają teraz zakładki: **Sprzedaż** (domyślna, `statystyki/sprzedaz`) i **Ruch i konwersja** (`statystyki/ruch`). Okres jest wspólny dla obu zakładek (`stats-shared.ts`: zakładki, style, zapamiętany okres, porównanie).

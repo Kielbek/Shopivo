@@ -635,6 +635,41 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void productStatsCountProfitStockDaysAndProductsThatDoNotSell() throws Exception {
+        Shop s = shop(10);
+        String lamp = product(s.owner(), s.tenant(), "Lampa", "LAM-1", 25000, true, 5, "PHYSICAL");
+        UUID tenant = UUID.fromString(s.tenant());
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st -> {
+            jdbc.update("update product_variants set cost_minor = 7000 where id = ?::uuid", s.tracked());
+            return jdbc.update("update product_variants set cost_minor = 15000 where id = ?::uuid", lamp);
+        }));
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 2));
+        assertThat(sf("POST", s.host(), "/checkout", cart, customer("produkty@example.com", "COD", s.shippingId())).status()).isEqualTo(201);
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(s.tenant()) + "/analytics/products?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var vase = report.json().get("products").get(0);
+        assertThat(vase.get("name").asString()).isEqualTo("Wazon");
+        assertThat(vase.get("units").asLong()).isEqualTo(2);
+        assertThat(vase.get("revenueMinor").asLong()).isEqualTo(24000);
+        assertThat(vase.get("costMinor").asLong()).isEqualTo(14000);
+        // 10 in stock, 2 reserved by the order: 8 left at 2 a day lasts 4 days
+        assertThat(vase.get("available").asLong()).isEqualTo(8);
+        assertThat(vase.get("daysOfStock").asLong()).isEqualTo(4);
+        assertThat(report.json().get("runningOut").get(0).get("name").asString()).isEqualTo("Wazon");
+        var idle = report.json().get("notSelling");
+        assertThat(idle.size()).isEqualTo(1);
+        assertThat(idle.get(0).get("name").asString()).isEqualTo("Lampa");
+        assertThat(idle.get(0).get("stockCostMinor").asLong()).isEqualTo(75000);
+        var t = report.json().get("totals");
+        assertThat(t.get("revenueWithCostMinor").asLong() - t.get("costMinor").asLong()).isEqualTo(10000);
+        assertThat(t.get("productsNotSelling").asLong()).isEqualTo(1);
+        assertThat(t.get("unitsWithoutCost").asLong()).isZero();
+    }
+
+    @Test
     void cartSuggestionsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
         Shop s = shop(1);
         assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isFalse();
