@@ -70,6 +70,7 @@ export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
 /** Settings area: opens next to the collapsed navigation (desktop) or as a strip above the page (phones). */
 export const SETTINGS_NAV: MerchantNavItem[] = [
   { label: 'Ogólne', icon: 'store', path: 'ustawienia', exact: true, permission: 'STORE_READ' },
+  { label: 'Sklep i zakupy', icon: 'cart', path: 'ustawienia/sklep-i-zakupy', permission: 'STORE_READ' },
   { label: 'Dane firmy', icon: 'company', path: 'ustawienia/firma', permission: 'STORE_READ' },
   { label: 'Płatności', icon: 'payments', path: 'platnosci', permission: 'STORE_READ' },
   { label: 'Wysyłka i dostawa', icon: 'shipping', path: 'wysylka', permission: 'STORE_READ' },

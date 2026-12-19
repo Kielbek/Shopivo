@@ -22,7 +22,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Magazyn" description="Stany wariantów z historią każdej zmiany.">
-      <a sv-button variant="secondary" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia']" fragment="s-soldout">
+      <a sv-button variant="secondary" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'sklep-i-zakupy', 'katalog']">
         <svg [lucideIcon]="icons.settings" [size]="15" />Wyprzedane w sklepie</a>
     </sv-page-header>
     <sv-section-tabs section="produkty" />

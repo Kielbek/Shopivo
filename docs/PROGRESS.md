@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Sklep i zakupy — etap 2: panel (2026-12-19)
+- Nowa pozycja w Ustawieniach: **Sklep i zakupy** — strona główna z trzema kartami (Katalog, Koszyk i zamówienie, Zwroty i opinie), każda z podsumowaniem aktualnych ustawień, oraz „Powiązane ustawienia” (Płatności, Wysyłka, Kody rabatowe, Magazyn).
+- Podstrony z paskiem „Niezapisane zmiany” i ochroną przed wyjściem bez zapisu:
+  - **Katalog**: domyślne sortowanie (5 opcji), produktów na stronie, wyprzedane (karty z podglądem — przeniesione z „Ogólne”), etykiety „Nowość” / „Ostatnie sztuki” / styl promocji z podglądem karty produktu na żywo.
+  - **Koszyk i zamówienie**: minimalna wartość zamówienia, limit sztuk, telefon (wymagany/opcjonalny/ukryty, z ostrzeżeniem o SMS-ach przewoźników), pola firmy i uwag, podgląd pól formularza, prefiks i następny numer zamówienia z podglądem tematu e-maila.
+  - **Zwroty i opinie**: termin zwrotu (14/30/60/100 dni lub własny 14–365), opinie wł./wył., zasady publikacji (ręcznie / od 4★ / tylko 5★ / wszystkie), link do moderacji.
+- Przycisk „Wyprzedane w sklepie” w Magazynie prowadzi do podstrony Katalog; sekcja zniknęła z „Ogólne”.
+- api-client: `PreferencesApi` (preferencje i numeracja); usunięte `catalogDisplay`.
+- Sprawdzone: build, zrzuty 1440/390, zapis z podstron (komunikaty „Zapisano…”). Testy panelu: 143/146 — 3 znane wcześniej błędy `notifications-bell.spec.ts`.
+
 ## Sklep i zakupy — etap 1: backend ustawień sprzedaży (2026-12-19)
 - Migracja V64: tabela `store_preferences` (RLS) zastępuje `catalog_display_settings` (wartość „wyprzedane” przeniesiona).
 - `StorePreferences` + API `/preferences` (GET, PUT `/catalog`, `/checkout`, `/aftersale`) z walidacją i wpisem w historii zmian.
