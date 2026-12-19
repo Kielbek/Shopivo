@@ -102,6 +102,13 @@ const SOLD_OUT: { id: SoldOutDisplay; hint: string }[] = [
             </div>
           </sv-switch-row>
         </sv-settings-card>
+
+        <sv-settings-card id="c-share" title="Udostępnianie produktu"
+          description="Klienci polecają produkty znajomym — to darmowy ruch do sklepu.">
+          <sv-switch-row label="Przyciski „Udostępnij” na stronie produktu" [disabled]="!canEdit"
+            [checked]="d.shareButtons" (checkedChange)="patch({ shareButtons: $event })"
+            hint="Facebook, Pinterest, WhatsApp, X, e-mail i „Kopiuj link”, pod przyciskiem „Dodaj do koszyka”. Przy udostępnieniu pokazuje się główne zdjęcie produktu." />
+        </sv-settings-card>
       </div>
 
       <sv-unsaved-bar [dirty]="dirty()" [saving]="saving()" (save)="save()" (discard)="reset()" />

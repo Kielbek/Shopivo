@@ -516,3 +516,15 @@ button.shop-drawer__link{border:0;background:none;padding:4px 0;font:inherit;fon
 .shop-gift__label small{font-weight:400;opacity:.65}
 .shop-gift__field textarea{width:100%;box-sizing:border-box}
 .shop-gift__hint{margin:6px 0 0;font-size:12.5px;opacity:.7}
+
+/* „Udostępnij” on the product page (shop-share snippet): quiet round buttons in the template's own text colour */
+.shop-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:18px 0 4px;font-size:13px}
+.shop-share__label{font-weight:600;opacity:.75}
+.shop-share__list{display:flex;flex-wrap:wrap;gap:6px}
+.shop-share__btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:999px;
+  border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit;cursor:pointer;text-decoration:none;
+  transition:background-color .15s,border-color .15s}
+.shop-share__btn:hover{background:color-mix(in srgb,currentColor 7%,transparent);border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.shop-share__btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.shop-share__done{font-size:12px;opacity:.75}
+.shop-share__done:empty{display:none}

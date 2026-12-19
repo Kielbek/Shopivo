@@ -30,6 +30,7 @@
 <p class="w-full text-sm font-bold" role="status" aria-live="polite" data-shop-status></p>
 </form>
 {% render 'shop-release-close', product: product %}
+{% render 'shop-share', product: product %}
 <div class="mt-10 border-t border-black/10 pt-5">
 <details open class="py-3"><summary class="cursor-pointer font-bold">Szczegóły produktu</summary><p class="mt-2 text-sm text-black/60">{% if product.category_name %}Kategoria: {{ product.category_name }}.{% endif %}{% if product.brand %} Marka: {{ product.brand }}.{% endif %}{% if product.variants.first.sku %} Kod: {{ product.variants.first.sku }}.{% endif %}</p></details>
 {%- if section.settings.shipping_text != blank %}<details class="py-3"><summary class="cursor-pointer font-bold">Dostawa i zwroty</summary><p class="mt-2 text-sm text-black/60">{{ section.settings.shipping_text }} <a href="{{ 'legal:SHIPPING' | link }}" class="underline">Szczegóły</a></p></details>{% endif %}

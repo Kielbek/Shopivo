@@ -34,6 +34,7 @@
 <p class="vm-status" role="status" aria-live="polite" data-shop-status></p>
 </form>
 {% render 'shop-release-close', product: product %}
+{% render 'shop-share', product: product %}
 {% if shop.free_shipping_from and shop.free_shipping_from > 0 %}<div class="studio-delivery">{% render 'icon', name: 'truck', px: 20 %}<span>Darmowa dostawa od <strong>{{ shop.free_shipping_from | money: shop.currency }}</strong> dla kwalifikujących się metod.</span></div>{% endif %}
 <div class="vm-details">
 {% if product.description != blank %}<details open><summary>Opis produktu</summary><div class="vm-description shop-rich">{{ product.description | rich }}</div></details>{% endif %}

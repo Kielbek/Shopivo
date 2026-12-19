@@ -8,7 +8,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, ordersPause, polishToday, dispatchInfo, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, ordersPause, polishToday, dispatchInfo, shareLinks, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -663,6 +663,31 @@ describe('timed promotions', () => {
       expect(calm, p.code).toContain('shop-promo-note__end');
       expect(calm, p.code).not.toContain('shop-promo-note__left');
       expect(await render({ ...week, promotion: null }), p.code).not.toContain('shop-promo-note');
+    }
+  });
+
+  it('builds the share links only when the store switches sharing on, and every template shows them', async () => {
+    const prefs = (shareButtons?: boolean) => ({ preferences: { ...structuredClone(store.preferences ?? {}), catalog: { shareButtons } } }) as unknown as Parameters<typeof shareLinks>[0];
+    const url = 'https://sklep.pl/produkt/kubek-a&b';
+    expect(shareLinks(prefs(), url, 'Kubek', null)).toBeNull();
+    const s = shareLinks(prefs(true), url, 'Kubek "Biały"', 'https://sklep.pl/media/k.webp')!;
+    expect(s.facebook).toBe('https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fsklep.pl%2Fprodukt%2Fkubek-a%26b');
+    expect(s.pinterest).toContain('&media=https%3A%2F%2Fsklep.pl%2Fmedia%2Fk.webp&description=Kubek%20%22Bia%C5%82y%22');
+    expect(s.whatsapp).toBe('https://wa.me/?text=' + encodeURIComponent('Kubek "Biały" ' + url));
+    expect(s.email.startsWith('mailto:?subject=')).toBe(true);
+    // nothing to pin without a photo
+    expect(shareLinks(prefs(true), url, 'Kubek', null)!.pinterest).toBeNull();
+    const base = toProductDetail({ id: 'p1', slug: 'kubek', name: 'Kubek', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 7500, compareAtMinor: null, lowestPrice30dMinor: null, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null } as unknown as Parameters<typeof toProductDetail>[0]);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (share: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: { ...base, share }, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const on = await render(s);
+      expect(on, p.code).toContain('class="shop-share"');
+      expect(on, p.code).toContain('data-shop-share-copy="https://sklep.pl/produkt/kubek-a&amp;b"');
+      expect(on, p.code).toContain('href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fsklep.pl%2Fprodukt%2Fkubek-a%26b"');
+      expect(await render(null), p.code).not.toContain('shop-share');
     }
   });
 });

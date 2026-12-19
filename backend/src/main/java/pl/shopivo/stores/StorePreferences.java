@@ -33,7 +33,17 @@ public class StorePreferences {
     public enum AccountMode { OPTIONAL, REQUIRED, DISABLED }
 
     public record Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
-            SaleBadge saleBadge, Boolean cardRatings, Integer soldCountMin) {
+            SaleBadge saleBadge, Boolean cardRatings, Integer soldCountMin, Boolean shareButtons) {
+
+        public Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
+                SaleBadge saleBadge, Boolean cardRatings, Integer soldCountMin) {
+            this(soldOut, defaultSort, pageSize, newBadgeDays, lowStockBadge, showStockCount, saleBadge, cardRatings, soldCountMin, null);
+        }
+
+        /** „Udostępnij” links on the product page; off unless switched on. */
+        public boolean sharing() {
+            return Boolean.TRUE.equals(shareButtons);
+        }
 
         public Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
                 SaleBadge saleBadge, Boolean cardRatings) {
@@ -152,7 +162,7 @@ public class StorePreferences {
 
     public static final int STATUTORY_RETURN_DAYS = 14;
 
-    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true, 0),
+    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true, 0, false),
             new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00", false, false),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
@@ -179,7 +189,8 @@ public class StorePreferences {
         return jdbc.query("select * from store_preferences where tenant_id = ?", (rs, i) -> new View(
                 new Catalog(SoldOut.valueOf(rs.getString("sold_out")), ListSort.valueOf(rs.getString("default_sort")), rs.getInt("page_size"),
                         rs.getInt("new_badge_days"), rs.getInt("low_stock_badge"), rs.getBoolean("show_stock_count"),
-                        SaleBadge.valueOf(rs.getString("sale_badge")), rs.getBoolean("card_ratings"), rs.getInt("sold_count_min")),
+                        SaleBadge.valueOf(rs.getString("sale_badge")), rs.getBoolean("card_ratings"), rs.getInt("sold_count_min"),
+                        rs.getBoolean("share_buttons")),
                 new Checkout(rs.getObject("min_order_minor", Long.class), rs.getObject("max_quantity", Integer.class),
                         PhoneField.valueOf(rs.getString("phone_field")), rs.getBoolean("company_field"), rs.getBoolean("note_field"),
                         rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent"),
@@ -203,12 +214,13 @@ public class StorePreferences {
         if (!SOLD_COUNT_MIN.contains(in.soldCountFrom())) throw new BusinessRuleException("INVALID_SOLD_COUNT", "Wybierz próg z listy.");
         upsert("""
                 sold_out = ?, default_sort = ?, page_size = ?, new_badge_days = ?, low_stock_badge = ?, show_stock_count = ?, sale_badge = ?,
-                card_ratings = ?, sold_count_min = ?""",
+                card_ratings = ?, sold_count_min = ?, share_buttons = ?""",
                 in.soldOut().name(), in.defaultSort().name(), in.pageSize(), in.newBadgeDays(), in.lowStockBadge(), in.showStockCount(),
-                in.saleBadge().name(), in.ratingsOnCards(), in.soldCountFrom());
-        audit("store.preferences.catalog", Map.of("soldOut", in.soldOut().name(), "defaultSort", in.defaultSort().name(),
-                "pageSize", in.pageSize(), "newBadgeDays", in.newBadgeDays(), "lowStockBadge", in.lowStockBadge(), "showStockCount", in.showStockCount(),
-                "saleBadge", in.saleBadge().name(), "cardRatings", in.ratingsOnCards(), "soldCountMin", in.soldCountFrom()));
+                in.saleBadge().name(), in.ratingsOnCards(), in.soldCountFrom(), in.sharing());
+        audit("store.preferences.catalog", Map.ofEntries(Map.entry("soldOut", in.soldOut().name()), Map.entry("defaultSort", in.defaultSort().name()),
+                Map.entry("pageSize", in.pageSize()), Map.entry("newBadgeDays", in.newBadgeDays()), Map.entry("lowStockBadge", in.lowStockBadge()),
+                Map.entry("showStockCount", in.showStockCount()), Map.entry("saleBadge", in.saleBadge().name()),
+                Map.entry("cardRatings", in.ratingsOnCards()), Map.entry("soldCountMin", in.soldCountFrom()), Map.entry("shareButtons", in.sharing())));
         return current();
     }
 

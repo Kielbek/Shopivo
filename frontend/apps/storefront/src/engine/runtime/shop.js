@@ -1543,6 +1543,22 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
     });
   }
 
+  // ------------------------------------------------------------------------------------------- „Udostępnij” (product page)
+  // „Kopiuj link”: the product's address to the clipboard; the other buttons are plain links to the services.
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-shop-share-copy]');
+    if (!btn) return;
+    const done = btn.closest('[data-shop-share]')?.querySelector('[data-shop-share-done]');
+    try {
+      await navigator.clipboard.writeText(btn.getAttribute('data-shop-share-copy'));
+      if (done) done.textContent = 'Link skopiowany';
+      emit('share', { method: 'copy' });
+    } catch {
+      if (done) done.textContent = 'Nie udało się skopiować — skopiuj adres z paska przeglądarki';
+    }
+    if (done) setTimeout(() => { done.textContent = ''; }, 2500);
+  });
+
   // ------------------------------------------------------------------------------------------- age question (18+ store)
   // The engine draws it on every page until the visitor answers yes; the answer is kept for a year (cookie shopivo_age).
   const ageBox = document.querySelector('[data-shop-age]');

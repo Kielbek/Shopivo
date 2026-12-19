@@ -110,7 +110,7 @@ export interface ApiStore {
 }
 export interface ApiPreferences {
   catalog: { soldOut: string; defaultSort: string; pageSize: number; newBadgeDays: number; lowStockBadge: number; showStockCount: boolean;
-    saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF'; cardRatings?: boolean };
+    saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF'; cardRatings?: boolean; shareButtons?: boolean };
   checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
     noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
     customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;
@@ -149,6 +149,26 @@ export function dispatchInfo(s: Pick<ApiStore, 'preferences'>, now = new Date())
   const c = prefsOf(s).checkout;
   if (c.dispatchDays == null || c.dispatchDays < 0 || ordersPause(s, now)) return null;
   return dispatchDay(c.dispatchDays, c.dispatchCutoff, now);
+}
+/**
+ * Sklep i zakupy → Katalog → Udostępnianie: links of the product page to Facebook, Pinterest, WhatsApp, X and e-mail
+ * (the services' public share addresses: nothing is sent until the customer clicks), null when the store keeps it off.
+ * `url` and `image` are absolute.
+ */
+export function shareLinks(s: Pick<ApiStore, 'preferences'>, url: string, name: string, image: string | null):
+    { url: string; facebook: string; pinterest: string | null; whatsapp: string; x: string; email: string } | null {
+  if (prefsOf(s).catalog.shareButtons !== true) return null;
+  const u = encodeURIComponent(url);
+  const n = encodeURIComponent(name);
+  return {
+    url,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+    // Pinterest pins a picture: without one there is nothing to pin
+    pinterest: image ? `https://pinterest.com/pin/create/button/?url=${u}&media=${encodeURIComponent(image)}&description=${n}` : null,
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(name + ' ' + url)}`,
+    x: `https://x.com/intent/post?url=${u}&text=${n}`,
+    email: `mailto:?subject=${n}&body=${encodeURIComponent(name + '\n' + url)}`,
+  };
 }
 /** Sklep i zakupy → Koszyk i zamówienie → Konta klientów. */
 export function accountMode(s: Pick<ApiStore, 'preferences'>): 'OPTIONAL' | 'REQUIRED' | 'DISABLED' {

@@ -22,6 +22,34 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: udostępnianie produktu i zdjęcie przy udostępnieniu (2026-12-19)
+
+- Migracja `V74__store_share_buttons.sql`: `store_preferences.share_buttons` (domyślnie wyłączone, więc strona produktu istniejących sklepów sama się nie zmienia).
+- Panel → Katalog:
+  - nowa karta „Udostępnianie produktu” z przełącznikiem „Przyciski „Udostępnij” na stronie produktu”;
+  - strona główna „Sklep i zakupy” pokazuje „Przyciski na stronie produktu” albo „Wyłączone”.
+- Silnik (`shareLinks` w `store-data.ts`):
+  - buduje na serwerze linki do publicznych adresów udostępniania: Facebook, Pinterest, WhatsApp, X i e-mail;
+  - nic nie jest wysyłane do tych serwisów, dopóki klient nie kliknie;
+  - Pinterest pokazuje się tylko przy produkcie ze zdjęciem (bez zdjęcia nie ma czego przypiąć);
+  - produkt dostaje pole `share` (`null`, gdy sklep tego nie włączył).
+- Strona produktu ma teraz `og:image` z głównym zdjęciem. Wcześniej go brakowało, więc Facebook i komunikatory nie pokazywały zdjęcia przy udostępnionym linku.
+- Szablony:
+  - nowy wspólny snippet `shop-share` pod formularzem „Dodaj do koszyka” we wszystkich 6 szablonach;
+  - okrągłe przyciski z ikonami w kolorze tekstu szablonu;
+  - „Kopiuj link” obsługuje `runtime/shop.js`: kopiuje link do schowka, pokazuje „Link skopiowany” i wysyła zdarzenie `share`.
+- Testy:
+  - `OrdersIT.shareButtonsAreOffUntilTheStoreSwitchesThemOn`; OrdersIT 13/13;
+  - storefront 98/98 (nowy test linków i renderowania w 6 szablonach), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`, niezwiązane).
+- Sprawdzone na żywo (Bawiloo, 1440 i 390 px):
+  - przyciski wyglądają spójnie z szablonem;
+  - „Kopiuj link” kopiuje adres produktu;
+  - `og:image` jest w kodzie strony;
+  - karta w panelu działa;
+  - po sprawdzeniu ustawienie sklepu testowego wyłączone z powrotem.
+- Przy okazji: kontener sesji się zrestartował, więc Docker, baza, backend, SSR i `ng serve` zostały uruchomione ponownie (obraz MinIO jest niedostępny, ale do tych testów nie był potrzebny).
+
 ## „Sklep i zakupy”: liścik do prezentu w zamówieniu i na liście pakowania (2026-12-19)
 
 - Migracja `V73__gift_message.sql`:

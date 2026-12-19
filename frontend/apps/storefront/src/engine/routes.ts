@@ -8,7 +8,7 @@ import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
 import { statusPage, type StatusKind } from './status-page';
 import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
-  ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
+  ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, shareLinks, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
   blogCategoryUrl, prefsOf, accountMode, ordersPause, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
@@ -441,7 +441,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         ]);
         // ?wariant=<id> (links from Google Shopping, Ceneo, Meta): that variant is chosen on the page
         const wanted = typeof t.query['wariant'] === 'string' && UUID.test(t.query['wariant']) ? t.query['wariant'] : null;
-        const detail = { ...toProductDetail(product, wanted), reviews: reviews ? toReviews(reviews, '/produkt/' + encodeURIComponent(product.slug)) : null };
+        const base = toProductDetail(product, wanted);
+        const origin = `${req.protocol}://${req.hostname}`;
+        const share = shareLinks(store, origin + '/produkt/' + encodeURIComponent(product.slug), product.name,
+          base.images[0] ? origin + base.images[0].w1200 : null);
+        const detail = { ...base, share, reviews: reviews ? toReviews(reviews, '/produkt/' + encodeURIComponent(product.slug)) : null };
         return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: detail, related: related.map(toProduct) } };
       }
       case 'favorites': {
@@ -750,6 +754,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         const noindex = !!info.preview || !!info.demo || page.status === 404 || (page.type === 'catalog' && !!req.query['q'])
           || ['checkout', 'order', 'cart', 'favorites', 'auth', 'account', 'account_order', 'newsletter', 'review'].includes(page.type);
         const og: { type?: string; image?: string | null } = {};
+        if (page.type === 'product') {
+          // the main photo when the product is shared (Facebook, Messenger, WhatsApp read og:image)
+          const first = (page.data['product'] as ReturnType<typeof toProductDetail>).images[0];
+          if (first) og.image = `${req.protocol}://${req.hostname}${first.w1200}`;
+        }
         if (page.type === 'page') {
           const e = page.data['entry'] as { kind: string; title: string; seo_description: string | null; excerpt: string | null; published_at: string | null;
             updated_at?: string; author?: string | null; cover?: { w1200: string } | null };

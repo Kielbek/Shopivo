@@ -443,6 +443,19 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void shareButtonsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
+        Shop s = shop(1);
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("shareButtons").asBoolean()).isFalse();
+        Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,
+                "lowStockBadge", 3, "showStockCount", false, "saleBadge", "PERCENT", "shareButtons", true));
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("shareButtons").asBoolean()).isTrue();
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("shareButtons").asBoolean()).isTrue();
+        // a client that does not know the setting (no field) switches it off, like the other on/off options
+        catalog.remove("shareButtons");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("shareButtons").asBoolean()).isFalse();
+    }
+
+    @Test
     void adultsOnlyStoreRecordsTheCustomersAgeStatement() throws Exception {
         Shop s = shop(5);
         Map<String, Object> prefs = pausePrefs(false, null, null);
