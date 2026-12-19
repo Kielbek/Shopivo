@@ -137,19 +137,23 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             </span>
             @if (store.status === 'PUBLISHED' && storeUrl()) {
               <a sv-menu-item [href]="storeUrl()" target="_blank" rel="noopener">
-                <svg [lucideIcon]="icons.external" />
-                <span class="min-w-0 flex-1">
-                  <span class="block">Otwórz sklep</span>
-                  <span class="block truncate text-[11px] text-ink-muted" [attr.title]="store.primaryHostname">{{ store.primaryHostname }}</span>
+                <span class="grid min-w-0 flex-1 gap-0.5">
+                  <span class="whitespace-nowrap font-semibold text-ink">Otwórz sklep</span>
+                  <span class="truncate text-[11.5px] text-ink-muted" [title]="store.primaryHostname ?? ''">{{ store.primaryHostname }}</span>
                 </span>
+                <svg [lucideIcon]="icons.external" class="shrink-0" />
               </a>
               <div class="my-1 h-px bg-line"></div>
             }
-            <p class="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">Twoje sklepy</p>
+            <p class="px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-ink-muted">Twoje sklepy</p>
             @for (s of ctx.allStores(); track s.tenantId) {
               @if (s.tenantStatus === 'ACTIVE') {
-                <a sv-menu-item [routerLink]="['/sklep', s.tenantId]" [active]="s.tenantId === store.tenantId">
-                  <svg [lucideIcon]="icons.store" />
+                <a sv-menu-item [routerLink]="['/sklep', s.tenantId]" [active]="s.tenantId === store.tenantId"
+                  [attr.aria-current]="s.tenantId === store.tenantId ? 'true' : null"
+                  class="my-0.5 !py-1.5 aria-current:bg-[#eef4ff] aria-current:!text-[#234e9e] aria-current:[&>span:first-child]:bg-white aria-current:[&>span:first-child]:text-[#2857ae]">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-hover text-ink-muted">
+                    <sv-nav-icon name="store" [size]="16" />
+                  </span>
                   <span class="min-w-0 flex-1 truncate" [title]="s.name">{{ s.name }}</span>
                   @if (s.tenantId === store.tenantId) {<svg [lucideIcon]="icons.check" class="!text-primary-strong" />}
                 </a>
@@ -193,13 +197,16 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               </span>
               <span class="shrink-0 text-nav-muted"><svg [lucideIcon]="icons.chevronsUpDown" [size]="15" /></span>
             </span>
-            <div class="px-2.5 pb-2 pt-1.5">
-              <p class="truncate text-[13px] font-medium text-ink">{{ fullName() }}</p>
-              <p class="truncate text-[12px] text-ink-muted">{{ session.user()?.email }}</p>
+            <div class="flex items-center gap-2.5 px-2 py-2.5">
+              <sv-avatar class="shrink-0" [name]="fullName()" size="sm" />
+              <div class="min-w-0">
+                <p class="truncate text-[13px] font-semibold text-ink" [title]="fullName()">{{ fullName() }}</p>
+                <p class="truncate text-[11.5px] text-ink-muted" [title]="session.user()?.email ?? ''">{{ session.user()?.email }}</p>
+              </div>
             </div>
             <div class="my-1 h-px bg-line"></div>
-            <a sv-menu-item routerLink="/konto"><svg [lucideIcon]="icons.user" />Ustawienia konta</a>
-            <button sv-menu-item type="button" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
+            <a sv-menu-item routerLink="/konto"><sv-nav-icon name="settings" />Ustawienia konta</a>
+            <button sv-menu-item type="button" class="hover:!bg-[#fff1ef] hover:!text-[#b42318] hover:[&_svg]:!text-[#b42318]" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
           </sv-menu>
         </div>
         }

@@ -190,7 +190,18 @@ test('ustawienia: menu sklepów i konta mieszczą się w panelu bocznym', async 
     await trigger.click();
     const menu = sidebar.getByRole('menu', { name, exact: true });
     await expect(menu).toBeVisible();
-    if (name === 'Wybierz sklep') await expect(menu.getByText('Otwórz sklep')).toBeVisible();
+    if (name === 'Wybierz sklep') {
+      const label = menu.getByText('Otwórz sklep');
+      await expect(label).toBeVisible();
+      await expect(menu.getByRole('menuitem', { name: 'Sklep testowy' })).toHaveAttribute('aria-current', 'true');
+      const address = menu.getByText('dluga-nazwa-sklepu-testowego.example.test');
+      await expect(address).toBeVisible();
+      const bounds = (await label.boundingBox())!;
+      expect((await address.boundingBox())!.y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
+      expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    } else {
+      await expect(menu.getByText('anna@example.test')).toBeVisible();
+    }
     expect(await menu.evaluate(panel => {
       const button = panel.parentElement!.querySelector('button')!.getBoundingClientRect();
       const bounds = panel.getBoundingClientRect();

@@ -2,22 +2,22 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { StoreActivityItem, StoreActivityKind } from '@shopivo/api-client';
-import { ButtonComponent, DatePipe, MoneyPipe, icons } from '@shopivo/shared-ui';
+import { ButtonComponent, DatePipe, MoneyPipe, NavIconComponent, icons } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { InvitationCard } from './invitation-card';
 import { InvitationInbox } from './invitation-inbox';
 
 const TYPES = {
-  ORDER: { label: 'Zamówienia', icon: 'bag', tint: 'bg-[#edf3ff] text-[#2e59ae]' },
+  ORDER: { label: 'Zamówienia', icon: 'orders', tint: 'bg-[#edf3ff] text-[#2e59ae]' },
   MESSAGE: { label: 'Wiadomości', icon: 'mail', tint: 'bg-[#e7f5f4] text-[#216661]' },
-  LOW_STOCK: { label: 'Niski stan', icon: 'products', tint: 'bg-[#fff3db] text-[#995003]' },
+  LOW_STOCK: { label: 'Niski stan', icon: 'inventory', tint: 'bg-[#fff3db] text-[#995003]' },
   RETURN: { label: 'Zwroty', icon: 'undo', tint: 'bg-[#f1f2f4] text-[#515969]' },
   PAYMENT_FAILED: { label: 'Nieudane płatności', icon: 'payments', tint: 'bg-[#ffeded] text-[#b32620]' },
 } as const satisfies Record<StoreActivityKind, { label: string; icon: keyof typeof icons; tint: string }>;
 
 @Component({
   selector: 'sv-notification-feed',
-  imports: [RouterLink, LucideDynamicIcon, InvitationCard, DatePipe, MoneyPipe],
+  imports: [RouterLink, LucideDynamicIcon, NavIconComponent, InvitationCard, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0', '[class.compact]': 'compact()' },
   styles: [`
@@ -71,7 +71,7 @@ const TYPES = {
           <button type="button" [attr.aria-pressed]="onlyNew()" (click)="onlyNew.set(true)">Nieprzeczytane ({{ store.unseen() }})</button>
         </div>
         <div class="tools">
-          <label class="search"><svg [lucideIcon]="icons.search" [size]="15" />
+          <label class="search"><sv-nav-icon name="search" [size]="16" />
             <input #search type="search" aria-label="Szukaj powiadomień" placeholder="Szukaj" [value]="query()" (input)="query.set(search.value)" />
           </label>
           <select #type aria-label="Rodzaj powiadomienia" [value]="kind()" (change)="kind.set(type.value)">
@@ -110,7 +110,7 @@ const TYPES = {
               <a class="visit" [routerLink]="link(a)" [queryParams]="a.kind === 'RETURN' ? { sprawa: a.ref } : null"
                 (click)="store.markActivitySeen([a]); follow.emit()">
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-full" [class]="types[a.kind].tint">
-                  <svg [lucideIcon]="icons[types[a.kind].icon]" [size]="17" />
+                  <sv-nav-icon [name]="types[a.kind].icon" [size]="21" />
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="flex items-center gap-2">
