@@ -53,137 +53,120 @@ const BADGE: Record<Badge, { icon: IconName; bg: string }> = {
   spark: { icon: 'sparkles', bg: '#2E59AE' }, archive: { icon: 'box', bg: '#8A8F88' },
 };
 
-const P = '#2E59AE', PS = '#EDF3FC';
+// All shapes are local artwork on the same 240 × 150 canvas.
+const blue = '#2e59ae', sky = '#6896d8', navy = '#193f7c', pale = '#deeafb';
+const ink = '#39424c', grey = '#cdd2d7', mist = '#eef0f2', white = '#fff';
+const amber = '#e9a546', rust = '#cd7f28', coral = '#df7864', teal = '#428e94';
+const rect = (x: number, y: number, w: number, h: number, fill: string, r = 0) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+const dot = (x: number, y: number, r: number, fill: string) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+const path = (d: string, fill: string) => `<path d="${d}" fill="${fill}"/>`;
+const line = (d: string, stroke: string, width = 4) =>
+  `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const at = (transform: string, body: string) => `<g transform="${transform}">${body}</g>`;
+const shadow = (body: string) => `<g style="filter:drop-shadow(1px 2px 3px #25354b29)">${body}</g>`;
+const backdrop = dot(120, 81, 65, mist);
+const paper = (x: number, y: number, w: number, h: number) => shadow(rect(x, y, w, h, white, 3));
+const textRows = (x: number, y: number, w: number, color = grey) =>
+  rect(x, y, w, 4, color, 2) + rect(x, y + 9, w * .72, 4, color, 2);
+const avatar = (x: number, y: number, color: string) =>
+  at(`translate(${x} ${y})`, dot(0, -5, 5, color) + path('M-9 9V6Q0-3 9 6V9Q9 11 7 11H-7Q-9 11-9 9', color));
+const star = path('M0-12 3.6-4 12-3 6 3 7 11 0 7-7 11-6 3-12-3-3.6-4Z', amber);
 
-const outline = (body: string) =>
-  `<g stroke="#202832" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="white">${body}</g>`;
+const percent = line('M-12 13 12-13', white, 4) + dot(-10,-10,6,white) + dot(-10,-10,2.6,blue) +
+  dot(10,10,6,white) + dot(10,10,2.6,blue);
+const tag = at('rotate(28 122 83)', shadow(path('M83 47 108 25H135L160 47V125Q160 132 153 132H90Q83 132 83 125Z', blue)) +
+  path('M83 110H160V125Q160 132 153 132H90Q83 132 83 125Z', navy) + dot(121, 40, 6, white) +
+  at('translate(121 78)', percent) + line('M96 121H111M116 121H127M132 121H147', sky, 3));
+const discountTag = backdrop + at('rotate(-14 107 83)', path('M73 40 95 25H119L142 41V123H73Z', amber) +
+  rect(81, 46, 52, 69, rust, 2)) + tag +
+  line('M141 45C133 25 147 5 168 10S166 46 154 42', '#8f7358', 3);
 
-const tag = 'M-33 34Q-33 28-28 24L-7 6Q0 0 7 6L28 24Q33 28 33 34V104Q33 112 25 112H-25Q-33 112-33 104Z';
-const barcode = [3, 5, 2, 4, 2, 6, 3].map((w, i) =>
-  `<rect x="${i * 7 - 23}" y="82" width="${w}" height="15" rx=".8" fill="#202832" stroke="none"/>`).join('');
+const customerCard = (color: string, light: string) => shadow(rect(0, 0, 107, 68, white, 5)) +
+  rect(0, 0, 107, 12, color, 3) + rect(0, 7, 107, 5, color) +
+  dot(25, 39, 17, light) + avatar(25, 39, color) + rect(51, 26, 29, 5, ink, 2) + textRows(51, 38, 45);
+const contacts = backdrop + at('translate(95 8) rotate(11)', customerCard(teal, '#ddf2ef')) +
+  at('translate(39 71) rotate(-10)', customerCard(blue, pale));
 
-const person = (x: number, y: number, scale = 1, fill = P) => `
-  <g transform="translate(${x} ${y}) scale(${scale})">
-    <circle cy="-12" r="13" fill="${fill}"/>
-    <path d="M-25 24Q-24 6 0 6T25 24Q25 28 21 28H-21Q-25 28-25 24" fill="${fill}"/>
-  </g>`;
+const productCard = backdrop +
+  at('translate(101 11) rotate(11)', shadow(rect(0,0,86,111,sky,5)) + rect(7,7,72,72,pale,3)) +
+  at('translate(64 20) rotate(-6 44 55)', paper(0,0,91,114) +
+    rect(7,7,77,69,'#f3f0e9',3) +
+    line('M34 38V30C34 15 57 15 57 30V38',navy,4) +
+    path('M24 33H67L72 64H19Z',navy) +
+    path('M24 33H67V44Q45 57 24 44Z',blue) + rect(42,45,7,8,amber,1) +
+    rect(10,85,54,5,ink,2) + rect(10,97,30,5,grey,2)) +
+  dot(161,110,18,blue) + line('M153 110H169M161 102V118',white,3);
 
+const parcel = (x: number, y: number, scale = 1) => at(`translate(${x} ${y}) scale(${scale})`,
+  path('M0 16 38 0 76 16 38 33Z', '#f3d09d') + path('M0 16 38 33V75L0 57Z', '#dfa962') +
+  path('M38 33 76 16V57L38 75Z', '#bb7b42') +
+  path('M14 10 25 5 63 22 52 27Z', '#fff0cf') + path('M52 27 63 22V37L52 42Z', '#edc586') +
+  path('M6 38 25 46V58L6 50Z', white) + line('M10 44 20 48', ink, 2));
+const letter = (x: number, y: number, scale = 1) => at(`translate(${x} ${y}) scale(${scale})`,
+  rect(0, 0, 90, 60, navy, 4) + path('M0 4 46 37 90 4V60H0Z', blue) +
+  path('M0 60 45 26 90 60Z', '#416fc1') + path('M0 2H90L49 34Q45 37 41 34Z', sky));
+const folder = (x: number, y: number, color: string) => at(`translate(${x} ${y})`,
+  path('M0 40V4Q0 0 4 0H19L26 7H51V40Z', navy) + rect(5, 10, 42, 24, white, 2) +
+  path('M0 40 6 16H57L51 40Z', color));
 const SCENES: Record<Scene, string> = {
-  newsletter: outline(`
-    <path d="M57 64 113 20Q120 14 127 20L183 64V124H57Z" fill="${PS}"/>
-    <rect x="76" y="30" width="88" height="82" rx="6"/>
-    <path d="M90 47H117" stroke="${P}" stroke-width="7"/>
-    <path d="M90 61H150M90 72H133"/>
-    <path d="M57 64 120 103 183 64V120Q183 128 175 128H65Q57 128 57 120Z" fill="${P}" stroke="${P}"/>
-    <path d="M62 121 106 94M178 121 134 94" stroke="white"/>`),
-  brands: outline(`
-    <g transform="rotate(-10 120 74)">
-      <path d="M85 94 78 132 101 122 114 136 120 99M120 99 128 136 142 122 164 132 155 94" fill="${P}" stroke="${P}"/>
-      <circle cx="120" cy="63" r="49"/>
-      <circle cx="120" cy="63" r="40" stroke-dasharray="3 6"/>
-      <path d="M120 36 127 54 146 55 131 68 136 87 120 76 103 87 109 68 94 55 113 54Z" fill="${P}" stroke="${P}"/>
-    </g>`),
-  categories: outline(`
-    <path d="M52 119V39Q52 30 61 30H96L109 45H172Q182 45 182 55V117Z" fill="${P}" stroke="${P}"/>
-    <rect x="66" y="52" width="107" height="56" rx="5" transform="rotate(-5 120 80)"/>
-    <path d="M53 118 68 73Q70 67 77 67H189Q197 67 194 76L178 120Q176 126 169 126H60Q51 126 53 118Z" fill="${PS}"/>
-    <path d="M84 84H114" stroke="${P}" stroke-width="6"/>`),
-  team: outline(`
-    ${person(81, 75, 1.12, PS)}${person(159, 75, 1.12, PS)}
-    ${person(120, 74, 1.58)}
-    <circle cx="162" cy="107" r="18"/>
-    <path d="M154 107H170M162 99V115" stroke="${P}" stroke-width="4"/>`),
-  messages: outline(`
-    <path d="M102 57H174Q190 57 190 73V99Q190 115 174 115H168L170 131 145 115H102Z" fill="${P}" stroke="${P}"/>
-    <path d="M71 27H141Q158 27 158 44V80Q158 97 141 97H98L71 114 74 97H71Q54 97 54 80V44Q54 27 71 27Z"/>
-    <path d="M79 62H79.1M106 62H106.1M133 62H133.1" stroke="${P}" stroke-width="10"/>`),
-  products: outline(`
-    <g transform="translate(113 16) rotate(-23)">
-      <path d="${tag}" fill="${P}" stroke="${P}"/>
-      <path d="M-21 94H18M-21 84H8" stroke="#fff"/>
-    </g>
-    <g transform="translate(121 16) rotate(19)">
-      <path d="${tag}"/>
-      <circle cy="23" r="6" fill="${PS}"/>
-      <path d="M-21 52H12M-21 62H0" stroke="${P}" stroke-width="4"/>
-      ${barcode}
-    </g>
-    <path d="M113 38C86 28 90 4 108 7Q121 9 121 18" fill="none"/>`),
-  orders: outline(`
-    <g transform="rotate(-8 120 75)">
-      <path d="M76 25Q76 16 85 16H155Q164 16 164 25V134L153 125 142 134 131 125 120 134 109 125 98 134 87 125 76 134Z"/>
-      <path d="M91 37H124" stroke="${P}" stroke-width="6"/>
-      <path d="M91 59H120M139 59H149M91 74H111M139 74H149M91 89H117M139 89H149"/>
-      <path d="M91 106H149" stroke="${P}" stroke-dasharray="4 6"/>
-    </g>`),
-  customers: outline(`
-    <g transform="rotate(-7 120 75)">
-      <rect x="59" y="32" width="127" height="91" rx="12" fill="${P}" stroke="${P}"/>
-      <rect x="52" y="24" width="127" height="91" rx="12"/>
-      ${person(88, 69, .92)}
-      <path d="M124 54H162M124 69H153M124 84H143"/>
-    </g>`),
-  returns: outline(`
-    <path d="M60 79 82 53H159L181 79V126H60Z" fill="${PS}"/>
-    <path d="M60 79H181M119 53V79M73 109H96"/>
-    <path d="M160 66C186 12 128 13 95 33M109 14 93 34 118 42" stroke="${P}" stroke-width="8" fill="none"/>`),
-  reviews: outline(`
-    <path d="M74 24H166Q183 24 183 41V92Q183 109 166 109H110L79 130 82 109H74Q57 109 57 92V41Q57 24 74 24Z"/>
-    <path d="M120 38 129 58 151 59 134 73 139 94 120 82 101 94 106 73 89 59 111 58Z" fill="${P}" stroke="${P}"/>`),
-  pages: outline(`
-    <rect x="73" y="23" width="86" height="110" rx="9" transform="rotate(-11 116 78)" fill="${P}" stroke="${P}"/>
-    <path d="M91 18H142L169 45V118Q169 126 161 126H91Q83 126 83 118V26Q83 18 91 18Z"/>
-    <path d="M142 18V45H169" fill="${PS}"/>
-    <path d="M99 48H126" stroke="${P}" stroke-width="6"/>
-    <path d="M99 68H153M99 83H153M99 98H131"/>`),
-  store: outline(`
-    <path d="M64 59H176V126H64Z"/>
-    <path d="M70 25H170L190 61H50Z" fill="${PS}"/>
-    ${[0,1,2,3,4].map(i => `<path d="M${70+i*20} 25h20L${78+i*28} 61a14 14 0 0 1-28 0Z" fill="${i%2 ? '#fff' : P}"/>`).join('')}
-    <path d="M80 89H111V111H80ZM129 126V89H159V126" fill="${PS}"/>
-    <path d="M54 126H186"/>`),
-  shipping: outline(`
-    <path d="M125 54H164L190 84V106H125Z" fill="${PS}"/>
-    <path d="M147 56V84H189M52 98V34H137V106H52Z" fill="${P}" stroke="${P}"/>
-    <path d="M52 106H190M66 51H98M66 63H84" stroke="white"/>
-    <circle cx="82" cy="106" r="16"/><circle cx="162" cy="106" r="16"/>
-    <path d="M82 106h.1M162 106h.1" stroke-width="9"/>`),
-  inventory: outline(`
-    <path d="M60 54 86 21H154L180 54V120Q180 128 172 128H68Q60 128 60 120Z"/>
-    <path d="M112 21H128L134 54V83L120 77 106 83V54Z" fill="${P}" stroke="${P}"/>
-    <path d="M60 54H180M75 103H102M75 113H93"/>`),
-  promotions: outline(`
-    <g transform="rotate(-12 120 72)">
-      <path d="M77 79 91 128H111L97 75Z" fill="${PS}"/>
-      <path d="M68 43H102L158 21V110L102 87H68Q54 87 54 73V57Q54 43 68 43Z"/>
-      <path d="M102 43 158 21V110L102 87Z" fill="${P}" stroke="${P}"/>
-      <path d="M175 65H194M173 45 185 36M173 85 185 94" stroke="${P}" stroke-width="5"/>
-    </g>`),
-  discounts: outline(`
-    <g transform="rotate(-11 120 75)">
-      <path d="M57 34H183Q189 34 189 42V61A14 14 0 0 0 189 89V108Q189 116 181 116H59Q51 116 51 108V89A14 14 0 0 0 51 61V42Q51 34 57 34Z" fill="${PS}"/>
-      <path d="M95 34V116" stroke-dasharray="4 7"/>
-      <path d="M119 96 155 54" stroke="${P}" stroke-width="6"/>
-      <circle cx="121" cy="60" r="7" stroke="${P}" stroke-width="5"/>
-      <circle cx="153" cy="90" r="7" stroke="${P}" stroke-width="5"/>
-    </g>`),
-  search: outline(`
-    <path d="M130 88 168 126" fill="none" stroke="${P}" stroke-width="16"/>
-    <circle cx="107" cy="65" r="45" fill="${PS}"/>
-    <circle cx="107" cy="65" r="36"/>
-    <path d="M83 61Q86 46 102 42" stroke="${P}" fill="none" stroke-width="4"/>`),
-  receipts: outline(`
-    <rect x="53" y="32" width="134" height="88" rx="13"/>
-    <path d="M54 50H186V67H54Z" fill="${P}" stroke="${P}"/>
-    <path d="M70 99H112M126 99H140"/>`),
-  audit: outline(`
-    <circle cx="125" cy="76" r="53" fill="${PS}"/>
-    <path d="M125 41V76L147 90" stroke="${P}" stroke-width="7" fill="none"/>
-    <path d="M47 58H82M38 76H71M48 94H82" stroke-width="5"/>`),
-  redirects: outline(`
-    <rect x="51" y="39" width="110" height="88" rx="11"/>
-    <path d="M51 62H104M64 51h1M76 51h1"/>
-    <path d="M96 99Q96 40 170 40H183M159 17 184 40 161 64" fill="none" stroke="${P}" stroke-width="9"/>`),
+  products: productCard,
+  orders: backdrop + at('translate(117 12) rotate(10)', paper(0,0,66,95) + rect(10,12,24,5,blue,2) + textRows(10,26,44) + textRows(10,44,36)) + parcel(48,39,1.35),
+  customers: contacts,
+  discounts: discountTag,
+  newsletter: backdrop + at('translate(81 10) rotate(6)', paper(0,0,85,96) +
+    rect(9,11,45,5,blue,2) + rect(9,25,25,25,'#f8e5d4') + dot(22,37,8,amber) + textRows(40,29,34) + textRows(9,59,61)) +
+    letter(49,72,1.08) + dot(151,87,16,teal) + line('M144 87 149 92 159 81',white,3),
+  brands: backdrop + at('translate(64 42) rotate(-8 52 43)', shadow(rect(0,0,110,80,navy,5)) +
+    rect(6,6,98,68,blue,3) + at('translate(55 32) scale(1.35)',star) +
+    rect(28,53,54,4,white,2) + rect(38,62,34,3,sky,1)) +
+    path('M82 34 104 18H139L160 34Z',amber) + rect(97,28,48,9,rust,2),
+  categories: backdrop + line('M120 43V76M78 92V76H162V92', '#a8b7c8',3) +
+    folder(92,12,blue) + folder(47,89,teal) + folder(133,89,amber),
+  team: backdrop + dot(120,51,39,white) + at('translate(120 47) scale(2.15)',avatar(0,0,blue)) +
+    dot(75,95,31,white) + at('translate(75 91) scale(1.7)',avatar(0,0,teal)) +
+    dot(165,95,31,white) + at('translate(165 91) scale(1.7)',avatar(0,0,coral)) +
+    dot(120,115,17,navy) + line('M112 115H128M120 107V123',white,3),
+  messages: backdrop + shadow(rect(45,28,110,60,white,12)) + path('M60 83V102L83 83Z',white) +
+    avatar(65,57,teal) + textRows(83,51,54) + rect(99,76,92,47,blue,11) +
+    path('M154 119 177 137V119Z',blue) + [128,145,162].map(x => dot(x,99,4,white)).join(''),
+  reviews: backdrop + at('rotate(-8 120 76)', paper(54,34,132,88) +
+    [76,98,120,142,164].map(x => at(`translate(${x} 59) scale(.8)`,star)).join('') +
+    avatar(79,94,blue) + textRows(98,86,69)),
+  inventory: backdrop + parcel(48,65,.93) + parcel(121,65,.93) + parcel(84,11,.94) + rect(40,132,160,6,ink,3),
+  returns: backdrop + parcel(68,42,1.31) + line('M181 74Q196 12 95 26',blue,9) +
+    path('M69 29 103 4 108 46Z',blue),
+  shipping: backdrop + rect(48,41,95,65,blue,5) + path('M143 61H169L195 88V106H143Z',sky) +
+    path('M153 68H166L183 86H153Z',white) + rect(54,101,142,8,navy,2) +
+    [79,165].map(x => dot(x,108,16,ink) + dot(x,108,7,grey)).join('') +
+    line('M35 61H81M25 73H65M43 85H73', '#aac5ed',5),
+  store: backdrop + paper(65,43,110,84) + rect(79,77,34,33,pale) + rect(130,77,30,50,navy) +
+    dot(136,102,2,white) + path('M82 106 108 80H100L82 98Z',white) +
+    [0,1,2,3,4].map(i => path(`M${70+i*20} 23h20L${78+i*28} 55a14 14 0 0 1-28 0Z`, i % 2 ? '#f5deb6' : blue)).join('') +
+    rect(69,18,102,7,navy,2) + rect(58,126,124,5,grey,1),
+  pages: backdrop + at('rotate(10 125 70)',rect(84,19,88,108,blue,4)) +
+    at('rotate(-6 110 75)',paper(64,15,93,110) + rect(75,28,47,5,blue,2) +
+      rect(75,42,71,39,pale,2) + dot(126,54,7,amber) + path('M75 81 96 53 114 72 127 62 146 81Z',teal) +
+      textRows(75,93,69)),
+  redirects: backdrop + paper(43,27,104,75) + rect(43,27,104,14,ink,2) +
+    [53,60,67].map(x => dot(x,34,2,white)).join('') + rect(55,51,27,30,pale) + textRows(89,56,46) +
+    paper(105,71,93,61) + rect(105,71,93,12,sky,2) + textRows(143,98,43) +
+    line('M63 91V111H124',blue,7) + path('M116 95 137 111 116 127Z',blue),
+  receipts: backdrop + at('rotate(-12 105 63)',paper(65,13,74,113) + textRows(76,28,51) + textRows(76,53,46)) +
+    at('rotate(7 143 96)',rect(86,61,110,69,blue,7) + rect(86,73,110,14,navy) +
+      rect(97,97,18,14,amber,3) + rect(126,107,53,4,pale,2)),
+  promotions: backdrop + at('rotate(-16 120 77)',path('M73 80 84 130H104L96 78Z',ink) +
+    rect(50,47,58,43,navy,14) + path('M92 47 158 20V117L92 90Z',sky) +
+    path('M92 74 158 89V117L92 90Z',blue) + rect(151,17,11,102,navy,4) +
+    line('M177 69H198M175 47 188 37M175 92 188 102',amber,6)),
+  audit: backdrop + paper(61,24,97,103) + rect(74,38,47,5,blue,2) +
+    [59,78,97].map(y => dot(77,y,4,teal) + rect(87,y-2,55,4,grey,2)).join('') +
+    dot(157,98,37,blue) + dot(157,98,29,white) + line('M157 79V98L172 108',ink,4) + dot(157,98,4,coral),
+  search: backdrop + paper(58,24,112,96) +
+    [37,65,93].map(y => rect(69,y,18,16,pale,2) + textRows(94,y+1,60)).join('') +
+    line('M163 99 190 128',navy,14) + dot(142,78,36,blue) + dot(142,78,28,'#edf6ff') +
+    textRows(123,71,39,sky) + line('M128 62Q132 57 142 57',white,4),
 };
 
 const FRAME = (body: string, muted: boolean) =>
@@ -201,11 +184,11 @@ export const illustrationSvg = (name: IllustrationName): string => FRAME(SCENES[
   selector: 'sv-illustration',
   imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'relative block h-[104px] w-[166px] max-w-full', 'aria-hidden': 'true' },
+  host: { class: 'relative block h-[136px] w-[218px]] max-w-full', 'aria-hidden': 'true' },
   template: `
     <div class="size-full" [innerHTML]="svg()"></div>
     @if (badge(); as b) {
-      <span class="absolute bottom-[4px] right-[27px] flex size-[26px] items-center justify-center rounded-full text-white ring-[3px] ring-card"
+      <span class="absolute bottom-[8px] right-[38px] flex size-[26px] items-center justify-center rounded-full text-white ring-[3px] ring-card"
         [style.background]="b.bg">
         <svg [lucideIcon]="ICONS[b.icon]" [size]="13" [strokeWidth]="2.4" />
       </span>
