@@ -380,6 +380,7 @@ public class Orders {
 
     @Transactional
     public OrderView markRefunded(UUID id, long version, UUID actor) {
+        UUID tenant = TenantContext.requireTenantId();
         Head o = lock(id, version);
         if (o.status() != OrderStatus.CANCELED || !Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists(select 1 from orders o where o.id = ? and o.tenant_id = ? and " + REFUND_DUE + ")",
