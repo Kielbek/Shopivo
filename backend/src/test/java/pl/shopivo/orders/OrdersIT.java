@@ -354,6 +354,46 @@ class OrdersIT extends IntegrationTest {
         assertThat(s.owner().get(base(s.tenant()) + "/orders/" + recent).json().get("status").asString()).isEqualTo("SHIPPED");
     }
 
+    private Map<String, Object> pausePrefs(boolean paused, String message, String resumeOn) {
+        Map<String, Object> prefs = new HashMap<>();
+        prefs.put("minOrderMinor", null);
+        prefs.put("maxQuantity", null);
+        prefs.put("phoneField", "OPTIONAL");
+        prefs.put("companyField", true);
+        prefs.put("noteField", true);
+        prefs.put("orderPrefix", "");
+        prefs.put("ordersPaused", paused);
+        prefs.put("pauseMessage", message);
+        prefs.put("ordersResumeOn", resumeOn);
+        return prefs;
+    }
+
+    @Test
+    void storeCanPauseTakingOrders() throws Exception {
+        Shop s = shop(10);
+        String tomorrow = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).plusDays(1).toString();
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", pausePrefs(true, null, "2020-01-01")).code())
+                .isEqualTo("INVALID_RESUME_DATE");
+        var saved = s.owner().put(base(s.tenant()) + "/preferences/checkout", pausePrefs(true, "Urlop do poniedziałku.", tomorrow)).json().get("checkout");
+        assertThat(saved.get("ordersPaused").asBoolean()).isTrue();
+        assertThat(saved.get("ordersResumeOn").asString()).isEqualTo(tomorrow);
+
+        // the storefront cannot order; the customer sees the store's message
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        Res refused = sf("POST", s.host(), "/checkout", cart, customer("urlop@example.com", "COD", s.shippingId()));
+        assertThat(refused.code()).isEqualTo("ORDERS_PAUSED");
+        assertThat(refused.json().get("detail").asString()).isEqualTo("Urlop do poniedziałku.");
+        // the merchant still enters orders by hand
+        assertThat(s.owner().post(base(s.tenant()) + "/orders", Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 1)),
+                "customer", customer("telefon@example.com", "COD", s.shippingId()))).status()).isEqualTo(201);
+
+        // switched off: orders again (a resume date only counts while paused)
+        var resumed = s.owner().put(base(s.tenant()) + "/preferences/checkout", pausePrefs(false, null, tomorrow)).json().get("checkout");
+        assertThat(resumed.get("ordersResumeOn").isNull()).isTrue();
+        assertThat(sf("POST", s.host(), "/checkout", cart, customer("urlop@example.com", "COD", s.shippingId())).status()).isEqualTo(201);
+    }
+
     @Test
     void cancelingReleasesStockAndUnpaidTransfersExpire() throws Exception {
         Shop s = shop(5);

@@ -29,6 +29,29 @@ interface Draft extends CheckoutPreferences {
       <sv-alert tone="error" class="mt-6 block max-w-3xl">Nie udało się wczytać ustawień zamówień.</sv-alert>
     } @else if (draft(); as d) {
       <div class="mt-6 grid max-w-3xl gap-5">
+        <sv-settings-card id="k-pause" title="Przerwa w zamówieniach"
+          description="Na urlop, inwentaryzację lub przeprowadzkę. Sklep zostaje otwarty, ale nie da się złożyć zamówienia.">
+          <sv-switch-row label="Wstrzymaj przyjmowanie zamówień" [disabled]="!canEdit" [checked]="d.ordersPaused"
+            (checkedChange)="patch({ ordersPaused: $event, ordersResumeOn: $event ? d.ordersResumeOn : null })"
+            hint="Na górze każdej strony pojawi się komunikat, a przycisk przejścia do zamówienia będzie nieaktywny.">
+            <div class="grid gap-3">
+              <label class="block">
+                <span class="mb-1 block text-[12.5px] font-medium text-ink">Komunikat dla klientów</span>
+                <textarea class="sv-input !h-auto min-h-[72px] w-full py-2 !text-[13px]" maxlength="200" rows="2" [disabled]="!canEdit"
+                  placeholder="Sklep chwilowo nie przyjmuje zamówień. Możesz przeglądać ofertę i dodawać produkty do ulubionych."
+                  [value]="d.pauseMessage ?? ''" (input)="patch({ pauseMessage: $any($event.target).value || null })"></textarea>
+                <span class="mt-1 block text-right text-[11.5px] text-ink-muted">{{ (d.pauseMessage ?? '').length }}/200</span>
+              </label>
+              <label class="flex flex-wrap items-center gap-2">
+                <span class="text-[13px] text-ink-soft">Wznów automatycznie od</span>
+                <input type="date" class="sv-input !h-8 !w-40 !text-[13px]" [min]="tomorrow" [disabled]="!canEdit"
+                  [value]="d.ordersResumeOn ?? ''" (change)="patch({ ordersResumeOn: $any($event.target).value || null })" />
+                <span class="text-[12.5px] text-ink-muted">opcjonalnie — bez daty przerwa trwa do wyłączenia</span>
+              </label>
+            </div>
+          </sv-switch-row>
+        </sv-settings-card>
+
         <sv-settings-card id="k-cart" title="Koszyk" description="Kiedy klient może złożyć zamówienie.">
           <sv-switch-row label="Minimalna wartość zamówienia" [disabled]="!canEdit"
             hint="Liczona z wartości produktów po rabatach, bez dostawy. Koszyk pokazuje, ile brakuje do minimum."
@@ -130,6 +153,9 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
     REQUIRED: 'Dla sklepów hurtowych i klubowych. Wymóg konta zwykle zmniejsza liczbę zamówień.',
     DISABLED: 'Ikona konta znika ze sklepu. Klienci z kontami nie zalogują się, ich dane i zamówienia zostają.',
   };
+  /** Tomorrow in Poland (YYYY-MM-DD): the earliest day orders can resume by themselves. */
+  protected readonly tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(Date.now() + 86_400_000));
   protected readonly currency = computed(() => this.ctx.store()?.defaultCurrency ?? 'PLN');
 
   protected readonly prefs = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.preferences(params) });

@@ -109,6 +109,8 @@ export class CommerceHubPage {
     return [
       { label: 'Minimalna wartość zamówienia', value: c.minOrderMinor ? formatMoney(c.minOrderMinor, currency) : 'Brak', muted: !c.minOrderMinor },
       { label: 'Limit sztuk jednego produktu', value: c.maxQuantity ? `${c.maxQuantity} szt.` : 'Brak', muted: !c.maxQuantity },
+      { label: 'Przyjmowanie zamówień', value: c.ordersPaused ? (c.ordersResumeOn ? `Przerwa, wznowienie ${c.ordersResumeOn.split('-').reverse().join('.')}` : 'Przerwa') : 'Włączone',
+        muted: !!c.ordersPaused },
       { label: 'Konta klientów', value: ACCOUNT_LABELS[c.customerAccounts ?? 'OPTIONAL'] },
       { label: 'Kody rabatowe', value: c.discountField ? 'Przyjmowane' : 'Wyłączone', muted: !c.discountField },
       { label: 'Telefon w formularzu', value: PHONE_LABELS[c.phoneField] },

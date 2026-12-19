@@ -123,6 +123,11 @@ public class OrderPlacement {
      */
     @Transactional
     public Placed checkout(String cartToken, CustomerInput customer, String accountSession) {
+        var checkoutPrefs = preferences.current().checkout();
+        if (checkoutPrefs.pausedOn(java.time.LocalDate.now(pl.shopivo.stores.StorePreferences.WARSAW))) {
+            throw new BusinessRuleException("ORDERS_PAUSED", checkoutPrefs.pauseMessage() != null ? checkoutPrefs.pauseMessage()
+                    : "Sklep ma przerwę w przyjmowaniu zamówień. Spróbuj ponownie później.");
+        }
         if (preferences.current().checkout().accounts() == pl.shopivo.stores.StorePreferences.AccountMode.REQUIRED) {
             String email = accountLookup.signedInEmail(accountSession).orElseThrow(() ->
                     new BusinessRuleException("ACCOUNT_REQUIRED", "Zaloguj się lub załóż konto, aby złożyć zamówienie."));

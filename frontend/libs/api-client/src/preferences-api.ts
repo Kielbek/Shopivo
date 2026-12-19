@@ -34,6 +34,11 @@ export interface CheckoutPreferences {
   /** The newsletter consent checkbox in the checkout. */
   marketingConsent: boolean;
   customerAccounts: CustomerAccounts;
+  /** A break in taking orders: the storefront shows the message and the checkout is closed. */
+  ordersPaused: boolean;
+  pauseMessage: string | null;
+  /** Orders are taken again from this day (YYYY-MM-DD, Polish date); null = until switched off. */
+  ordersResumeOn: string | null;
 }
 
 export interface AftersalePreferences {

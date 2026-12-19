@@ -22,6 +22,32 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: przerwa w przyjmowaniu zamówień — tryb urlopowy (2026-12-19)
+
+- Migracja `V69__store_orders_pause.sql`: kolumny `store_preferences.orders_paused` (domyślnie `false`), `pause_message` (do 200 znaków) i `orders_resume_on` (data).
+- Panel → Koszyk i zamówienie: nowa pierwsza karta „Przerwa w zamówieniach” (na urlop, inwentaryzację, przeprowadzkę):
+  - przełącznik „Wstrzymaj przyjmowanie zamówień”;
+  - własna wiadomość dla klientów (licznik znaków, do 200);
+  - opcjonalna data „Wznów automatycznie od” (najwcześniej jutro, czas polski).
+  - Strona główna „Sklep i zakupy” pokazuje „Przerwa, wznowienie dd.mm.rrrr”, „Przerwa” albo „Włączone”.
+- Sklep w czasie przerwy:
+  - zostaje otwarty — klienci przeglądają ofertę, koszyk i ulubione;
+  - na górze każdej strony jest ciemny pasek z wiadomością sklepu i, jeśli ustawiono, „Zamówienia przyjmujemy znów od 26 grudnia.”;
+  - przyciski prowadzące do `/zamowienie` są wyszarzone i nieklikalne, a samo `/zamowienie` przekierowuje do `/koszyk` (podgląd szablonu działa jak zwykle);
+  - zmienna `shop.orders_pause` jest dostępna w szablonach.
+- Backend: `OrderPlacement.checkout` odrzuca zamówienie ze sklepu kodem `ORDERS_PAUSED` z wiadomością sklepu, więc obejście strony nic nie da. Zamówienia ręczne z panelu nadal działają.
+- Wznowienie jest automatyczne: od podanego dnia (kalendarz polski, Europe/Warsaw) pasek znika i zamówienia znów są przyjmowane, bez żadnego zadania w tle. Wyłączenie przerwy czyści datę.
+- Walidacja: data musi być późniejsza niż dziś (`INVALID_RESUME_DATE`), wiadomość ma najwyżej 200 znaków (`INVALID_PAUSE_MESSAGE`).
+- Testy:
+  - Backend:
+    - `OrdersIT` 8/8 — nowy test `storeCanPauseTakingOrders`: data z przeszłości daje 422, w przerwie zamówienie ze sklepu daje `ORDERS_PAUSED` z wiadomością sklepu, zamówienie ręczne daje 201, po wyłączeniu data jest czyszczona i zamówienie przechodzi;
+    - `AccountsIT` 6/6.
+  - Silnik: 96/96 — nowy test przerwy do dnia wznowienia według kalendarza polskiego; `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo:
+    - pasek przy 1440 i 390 px w szablonie Bawiloo, `/zamowienie` daje 302 do `/koszyk`;
+    - sklep testowy przywrócony do stanu bez przerwy.
+
 ## „Sklep i zakupy”: automatyczna realizacja wysłanych zamówień (2026-12-19)
 
 - Migracja `V68__store_auto_complete.sql`:

@@ -10,7 +10,7 @@ import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
-  blogCategoryUrl, prefsOf, accountMode, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
+  blogCategoryUrl, prefsOf, accountMode, ordersPause, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
 import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -452,6 +452,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       case 'checkout': {
         const [options, account] = await Promise.all([
           api.optional<ApiCheckoutOptions>('/checkout/options', { shippingMethods: [], paymentMethods: [] }), api.account()]);
+        // Przerwa w zamówieniach: no checkout; the cart says why (the template preview shows the form as it is)
+        if (ordersPause(store) && !demoOf(req, t) && !sampleAccount(store, t)) return { type: 'cart', data: {}, title: '', status: 302, redirect: '/koszyk' };
         // Konta klientów: „Wymagane” — only signed-in customers order (the template preview shows the form as it is)
         if (!account && accountMode(store) === 'REQUIRED' && !demoOf(req, t) && !sampleAccount(store, t)) return toLogin(t);
         const address = account ? (await api.optional<ApiAddress[]>('/account/addresses', [])).find((a) => a.isDefault) ?? null : null;
@@ -603,6 +605,17 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       `<link rel="stylesheet" href="${base}/styles.css">`,
       extra,
     ].filter(Boolean).join('\n');
+  }
+
+  /**
+   * Przerwa w zamówieniach: a bar at the top of every page (drawn by the engine, the same in every template) and the
+   * checkout buttons shown as unavailable.
+   */
+  function withPauseBar(html: string, pause: { message: string; resumes: string | null } | null): string {
+    if (!pause) return html;
+    const bar = '<div class="shop-pause" role="status"><p>' + escapeHtml(pause.message)
+      + (pause.resumes ? ` <strong>Zamówienia przyjmujemy znów od ${escapeHtml(pause.resumes)}.</strong>` : '') + '</p></div>';
+    return html.replace(/<body\b[^>]*>/i, (m) => m.replace(/class="/, 'class="shop-paused ') .replace(/^<body(?![^>]*class=)/, '<body class="shop-paused"') + bar);
   }
 
   function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false): string {
@@ -772,7 +785,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
           tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx));
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
-        const html = await renderer.renderPage(ctx);
+        const html = withPauseBar(await renderer.renderPage(ctx), info.demo ? null : ordersPause(ctx.store));
         keepDemo(req, res, info);
         res.status(page.status);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');

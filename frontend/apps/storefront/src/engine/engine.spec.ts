@@ -8,7 +8,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, ordersPause, polishToday, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -502,6 +502,18 @@ describe('FAQ module (/faq)', () => {
     const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header } };
     expect(await r.renderPage({ ...base, store: { ...store, faq: true } })).toContain('POMOC FAQ');
     expect(await r.renderPage({ ...base, store })).not.toContain('POMOC FAQ');
+  });
+
+  it('shows the break in taking orders until the resume day (Polish calendar)', () => {
+    const store = (checkout: Record<string, unknown>) => ({ preferences: { checkout } }) as unknown as Parameters<typeof ordersPause>[0];
+    // 2027-01-06 23:30 UTC is already 7 January in Poland
+    const lateEvening = new Date('2027-01-06T23:30:00Z');
+    expect(polishToday(lateEvening)).toBe('2027-01-07');
+    expect(ordersPause(store({ ordersPaused: false }), lateEvening)).toBeNull();
+    expect(ordersPause(store({ ordersPaused: true, pauseMessage: '  Urlop!  ' }), lateEvening)).toEqual({ message: 'Urlop!', resumes: null });
+    expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-08' }), lateEvening)?.resumes).toBe('8 stycznia');
+    expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-08' }), lateEvening)?.message).toContain('nie przyjmuje zamówień');
+    expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-07' }), lateEvening)).toBeNull();
   });
 });
 

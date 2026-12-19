@@ -112,7 +112,8 @@ export interface ApiPreferences {
     saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF'; cardRatings?: boolean };
   checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
     noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
-    customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED' };
+    customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;
+    ordersResumeOn?: string | null };
   aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
 }
 export const DEFAULT_PREFERENCES: ApiPreferences = {
@@ -122,6 +123,22 @@ export const DEFAULT_PREFERENCES: ApiPreferences = {
     discountField: true, marketingConsent: true, customerAccounts: 'OPTIONAL' },
   aftersale: { returnDays: 14, reviewsEnabled: true, reviewsAutoMin: 0, reviewInviteDays: 0, reviewsSort: 'NEWEST' },
 };
+/** Today's date in Poland (YYYY-MM-DD): the stores sell in Poland, so day-based settings follow the Polish calendar. */
+export function polishToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+/**
+ * Sklep i zakupy → Koszyk i zamówienie → Przerwa w zamówieniach: what the storefront says while the store takes no orders
+ * (null when it does). `resumes`: the day orders are taken again, written out in Polish ("7 stycznia").
+ */
+export function ordersPause(s: Pick<ApiStore, 'preferences'>, now = new Date()): { message: string; resumes: string | null } | null {
+  const c = prefsOf(s).checkout;
+  if (!c.ordersPaused) return null;
+  const resume = c.ordersResumeOn && /^\d{4}-\d{2}-\d{2}$/.test(c.ordersResumeOn) ? c.ordersResumeOn : null;
+  if (resume && polishToday(now) >= resume) return null;
+  const resumes = resume ? new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(resume + 'T00:00:00Z')) : null;
+  return { message: c.pauseMessage?.trim() || 'Sklep chwilowo nie przyjmuje zamówień. Możesz przeglądać ofertę i dodawać produkty do ulubionych.', resumes };
+}
 /** Sklep i zakupy → Koszyk i zamówienie → Konta klientów. */
 export function accountMode(s: Pick<ApiStore, 'preferences'>): 'OPTIONAL' | 'REQUIRED' | 'DISABLED' {
   return prefsOf(s).checkout.customerAccounts ?? 'OPTIONAL';

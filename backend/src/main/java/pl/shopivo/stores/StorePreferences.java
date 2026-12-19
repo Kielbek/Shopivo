@@ -42,11 +42,23 @@ public class StorePreferences {
     }
 
     public record Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
-            String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts) {
+            String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
+            Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn) {
 
         public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
                 String orderPrefix, Boolean discountField, Boolean marketingConsent) {
             this(minOrderMinor, maxQuantity, phoneField, companyField, noteField, orderPrefix, discountField, marketingConsent, null);
+        }
+
+        public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
+                String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts) {
+            this(minOrderMinor, maxQuantity, phoneField, companyField, noteField, orderPrefix, discountField, marketingConsent,
+                    customerAccounts, null, null, null);
+        }
+
+        /** The store takes no orders today (Polish date): paused and the resume date, if any, has not come yet. */
+        public boolean pausedOn(java.time.LocalDate today) {
+            return Boolean.TRUE.equals(ordersPaused) && (ordersResumeOn == null || today.isBefore(ordersResumeOn));
         }
 
         /** How customer accounts work; optional unless set (older clients do not send it). */
@@ -93,10 +105,12 @@ public class StorePreferences {
     public static final int STATUTORY_RETURN_DAYS = 14;
 
     public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true),
-            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL),
+            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
     private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
+    /** The stores sell in Poland: "today" for the order pause is the Polish date. */
+    public static final java.time.ZoneId WARSAW = java.time.ZoneId.of("Europe/Warsaw");
     private static final java.util.Set<Integer> INVITE_DAYS = java.util.Set.of(0, 3, 7, 14, 30);
     private static final java.util.Set<Integer> AUTO_COMPLETE_DAYS = java.util.Set.of(0, 3, 7, 14, 21, 30);
     private static final Pattern PREFIX = Pattern.compile("[A-Z0-9]{0,6}-?");
@@ -118,7 +132,8 @@ public class StorePreferences {
                 new Checkout(rs.getObject("min_order_minor", Long.class), rs.getObject("max_quantity", Integer.class),
                         PhoneField.valueOf(rs.getString("phone_field")), rs.getBoolean("company_field"), rs.getBoolean("note_field"),
                         rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent"),
-                        AccountMode.valueOf(rs.getString("customer_accounts"))),
+                        AccountMode.valueOf(rs.getString("customer_accounts")), rs.getBoolean("orders_paused"), rs.getString("pause_message"),
+                        rs.getObject("orders_resume_on", java.time.LocalDate.class)),
                 new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"),
                         rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")), rs.getInt("auto_complete_days"))),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
@@ -156,11 +171,20 @@ public class StorePreferences {
         if (!PREFIX.matcher(prefix).matches()) {
             throw new BusinessRuleException("INVALID_ORDER_PREFIX", "Prefiks to do 6 liter lub cyfr, opcjonalnie zakończonych myślnikiem (np. BW-).");
         }
+        String pauseMessage = in.pauseMessage() == null || in.pauseMessage().isBlank() ? null : in.pauseMessage().strip();
+        if (pauseMessage != null && pauseMessage.length() > 200) {
+            throw new BusinessRuleException("INVALID_PAUSE_MESSAGE", "Komunikat o przerwie może mieć do 200 znaków.");
+        }
+        boolean paused = Boolean.TRUE.equals(in.ordersPaused());
+        java.time.LocalDate resumeOn = paused ? in.ordersResumeOn() : null;
+        if (resumeOn != null && !resumeOn.isAfter(java.time.LocalDate.now(WARSAW))) {
+            throw new BusinessRuleException("INVALID_RESUME_DATE", "Data wznowienia zamówień musi być w przyszłości.");
+        }
         upsert("""
                 min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?,
-                discount_field = ?, marketing_consent = ?, customer_accounts = ?""",
+                discount_field = ?, marketing_consent = ?, customer_accounts = ?, orders_paused = ?, pause_message = ?, orders_resume_on = ?""",
                 in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix,
-                in.discountCodes(), in.consentBox(), in.accounts().name());
+                in.discountCodes(), in.consentBox(), in.accounts().name(), paused, pauseMessage, resumeOn);
         java.util.Map<String, Object> details = new java.util.HashMap<>();
         details.put("minOrderMinor", in.minOrderMinor());
         details.put("maxQuantity", in.maxQuantity());
@@ -171,6 +195,8 @@ public class StorePreferences {
         details.put("discountField", in.discountCodes());
         details.put("marketingConsent", in.consentBox());
         details.put("customerAccounts", in.accounts().name());
+        details.put("ordersPaused", paused);
+        details.put("ordersResumeOn", resumeOn == null ? "" : resumeOn.toString());
         audit("store.preferences.checkout", details);
         return current();
     }
