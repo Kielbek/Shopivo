@@ -111,10 +111,9 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
         </div>
       </div>
     } @else if (ctx.store(); as store) {
-      <sv-app-shell [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords" [unavailableSources]="unavailableSources()"
+      <sv-app-shell [sidebarOnly]="true" [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords" [unavailableSources]="unavailableSources()"
         [rail]="inSettings()" [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
         <sv-notifications-bell shell-brand-end tone="light" />
-        <sv-notifications-bell shell-header-end tone="dark" />
         @if (inSettings()) {
           <div shell-subnav>
             <div class="flex h-16 items-center gap-2 px-3">
@@ -200,24 +199,24 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
         }
 
 
-        @if (inSettings()) {
-          <!-- Phones: the settings sections as a scrollable strip. -->
-          <nav class="-mx-4 mb-5 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden" aria-label="Ustawienia">
-            <ul class="flex gap-2">
+        <div shell-drawer-links class="lg:hidden">
+          @if (inSettings()) {
+            <p class="mb-1 px-3 text-xs font-medium text-nav-muted">Ustawienia</p>
+            <ul class="mb-3 border-b border-nav-line pb-3">
               @for (it of settingsNav(); track it.label) {
                 @if (it.link) {
                   <li><a [routerLink]="it.link" routerLinkActive #rlm="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
                     [attr.aria-current]="rlm.isActive ? 'page' : null"
-                    class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium"
-                    [class]="rlm.isActive ? 'border-night bg-night text-white' : 'border-line-strong bg-card text-ink-soft'">{{ it.label }}</a></li>
+                    class="flex min-h-11 items-center rounded-control px-3 text-sm hover:bg-nav-hover"
+                    [class]="rlm.isActive ? 'bg-nav-active text-nav-strong' : 'text-nav-text'">{{ it.label }}</a></li>
                 }
               }
-              <li><a routerLink="/sklepy" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft">Moje sklepy</a></li>
-              <li><a routerLink="/konto" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft">Konto</a></li>
-              <li><button type="button" class="flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-medium text-ink-soft" (click)="logout()">Wyloguj</button></li>
+              <li><a routerLink="/sklepy" class="flex min-h-11 items-center px-3 text-sm">Moje sklepy</a></li>
+              <li><a routerLink="/konto" class="flex min-h-11 items-center px-3 text-sm">Konto</a></li>
+              <li><button type="button" class="min-h-11 px-3 text-sm" (click)="logout()">Wyloguj</button></li>
             </ul>
-          </nav>
-        }
+          }
+        </div>
         @if (!onSubscriptionPage()) {
           <sv-subscription-banner [subscription]="ctx.subscription()" [link]="[...base(), 'subskrypcja']" />
         }

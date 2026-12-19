@@ -49,7 +49,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="list" />
       } @else if (rows.error()) {
-        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zgłoszeń.</sv-alert></div>
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zgłoszeń. <button type="button" class="sv-link ml-2" (click)="rows.reload()">Spróbuj ponownie</button></sv-alert></div>
       } @else if (!items().length) {
         <sv-empty-state icon="undo" [illustration]="empty().ill" [title]="empty().title" [description]="empty().text" />
       } @else {
@@ -107,8 +107,8 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
             <section class="space-y-3 rounded-xl border border-line p-3">
               <h3 class="font-semibold">Zamknięcie sprawy</h3>
               <p>Ten formularz nie zleca wypłaty. <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'zamowienia', r.orderId]">Sprawdź płatność w zamówieniu</a></p>
-              <fieldset>
-                <legend class="mb-1 font-medium text-ink">Jak rozliczono zgłoszenie?</legend>
+              <fieldset [disabled]="!!busy()">
+                <legend class="mb-1 font-medium text-ink">1. Jak rozliczono zgłoszenie?</legend>
                 @for (method of (r.kind === 'COMPLAINT' ? complaintMethods : returnMethods); track method) {
                   <label class="sv-choice" [class.bg-primary-soft]="resolution === method">
                     <input type="radio" name="resolution" class="sv-radio" [value]="method" [(ngModel)]="resolution" />
@@ -118,11 +118,11 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
               </fieldset>
               @if (resolution === 'EXTERNAL') {
                 <label class="block">Numer potwierdzenia rozliczenia
-                  <input class="sv-input mt-1" maxlength="140" [(ngModel)]="reference" placeholder="Np. identyfikator przelewu" />
+                  <input class="sv-input mt-1" maxlength="140" aria-required="true" [disabled]="!!busy()" [(ngModel)]="reference" placeholder="Np. identyfikator przelewu" />
                 </label>
               }
-              <fieldset>
-                <legend class="mb-1 font-medium text-ink">Co z towarem?</legend>
+              <fieldset [disabled]="!!busy()">
+                <legend class="mb-1 font-medium text-ink">2. Co z towarem?</legend>
                 @if (canRestock) {
                   <label class="sv-choice" [class.bg-primary-soft]="disposition === 'RESTOCK'">
                     <input type="radio" name="disposition" class="sv-radio" value="RESTOCK" [(ngModel)]="disposition" />
@@ -141,12 +141,16 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
               @if (disposition === 'RESTOCK') {
                 <p class="text-warning-ink">Zapas wzrośnie o {{ count(r) }} szt. Wybierz tylko dla sprawdzonych produktów, których jeszcze nie przyjęto.</p>
               }
+              <p role="status" class="rounded-control bg-canvas p-3 text-sm">
+                @if (nextStep()) { {{ nextStep() }} }
+                @else { Po zakończeniu klient otrzyma e-mail. {{ resolutions[resolution] }} · {{ dispositions[disposition] }}. }
+              </p>
             </section>
           }
           @if (canWrite && (r.status === 'REQUESTED' || r.status === 'ACCEPTED')) {
             <div>
               <label class="sv-label" for="ret-note">{{ r.status === 'REQUESTED' ? 'Wiadomość do klienta' : 'Wiadomość przy zakończeniu (opcjonalnie)' }}</label>
-              <textarea id="ret-note" class="sv-input mt-1.5 min-h-20 py-2.5" maxlength="2000" [(ngModel)]="note"
+              <textarea id="ret-note" [disabled]="!!busy()" class="sv-input mt-1.5 min-h-20 py-2.5" maxlength="2000" [(ngModel)]="note"
                 [placeholder]="r.status === 'REQUESTED' ? 'Np. adres do odesłania paczki albo powód odrzucenia (wymagany przy odrzuceniu)' : 'Np. Zwróciliśmy 129 zł na Twój rachunek.'"></textarea>
             </div>
             @if (error(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
@@ -160,7 +164,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
           <button sv-button type="button" [loading]="busy() === 'accept'" [disabled]="!!busy()" (click)="decide(true)">Przyjmij</button>
         }
         @if (canWrite && selected()?.status === 'ACCEPTED') {
-          <button sv-button type="button" [loading]="busy() === 'complete'" [disabled]="!resolution || !disposition || (resolution === 'EXTERNAL' && !reference.trim())" (click)="complete()">Zakończ zgłoszenie</button>
+          <button sv-button type="button" [loading]="busy() === 'complete'" [disabled]="!!busy() || !!nextStep()" (click)="complete()">Zakończ zgłoszenie</button>
         }
       </ng-container>
     </sv-dialog>
@@ -287,14 +291,22 @@ export class ReturnsPage {
       accept ? 'Przyjęto zgłoszenie — klient dostał e-mail.' : 'Odrzucono zgłoszenie — klient dostał e-mail z uzasadnieniem.');
   }
 
+  protected nextStep(): string {
+    if (!this.resolution) return 'Wybierz sposób rozliczenia zgłoszenia.';
+    if (this.resolution === 'EXTERNAL' && !this.reference.trim()) return 'Wpisz numer potwierdzenia rozliczenia.';
+    if (!this.disposition) return 'Wybierz, co zrobić z towarem.';
+    return '';
+  }
+
   protected async complete(): Promise<void> {
     const r = this.selected();
-    if (!r) return;
+    if (!r || this.nextStep() || this.busy()) return;
     await this.run('complete', () => this.api.complete(this.ctx.tenantId(), r.id, this.note.trim() || null, r.version,
       this.resolution, this.disposition, this.resolution === 'EXTERNAL' ? this.reference.trim() : null), 'Zgłoszenie zakończone.');
   }
 
   private async run(kind: 'accept' | 'reject' | 'complete', call: () => ReturnType<ReturnsApi['decide']>, done: string): Promise<void> {
+    if (this.busy()) return;
     this.busy.set(kind);
     this.error.set(null);
     try {

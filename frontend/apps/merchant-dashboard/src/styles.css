@@ -1,15 +1,104 @@
 @import "tailwindcss";
 @import "../../../libs/shared-ui/src/styles/theme.css";
 
-/* Overview: brand-blue interaction colours (semantic success stays green). */
-sv-overview-page {
+/* Only the merchant workspace uses this palette. Keep public pages and platform admin independent. */
+sv-store-shell {
+  --nav-bg: #101011;
+  --color-nav-active-text: #fff;
+  --color-nav-strong: #fff;
+  --color-nav-field: #202022;
+  --color-nav-line: #333336;
+  --color-nav-text: #e7e6e9;
+  --color-nav-muted: #a4a3ab;
+  --color-nav-active: #1c3455;
+  --color-nav-hover: #252528;
+  --color-night: #171718;
+  --color-night-3: #303034;
+  --color-ink: #212122;
+  --color-ink-soft: #525254;
+  --color-ink-muted: #666568;
+  --color-page: #faf9f7;
+  --color-canvas: #f7f6f4;
+  --color-hover: #f8f7f4;
+  --color-line: #ebe9e6;
+  --color-line-strong: #d7d5d2;
   --color-primary: #2e59ae;
   --color-primary-strong: #24478c;
-  --color-primary-deep: #1b3570;
+  --color-primary-deep: #193c78;
   --color-primary-soft: #edf3fc;
-  --color-primary-ring: #d6e4f8;
-  --color-hover: #f7f7f7;
-  --color-neon-deep: #24478c;
+  --color-primary-ring: #c8ddfb;
+  --color-neon: var(--color-primary);
+  --color-neon-deep: var(--color-primary-strong);
+  --color-neon-soft: var(--color-primary-soft);
+  --radius-card: 17px;
+  --radius-control: 9px;
+  --shadow-card: 0 0 0 1px #28201812, 0 2px 6px #28201805;
+}
+
+sv-store-shell .sv-workspace { background: var(--color-page); }
+
+/* Let empty lists use the space left by the header, banners and filters.
+   Keep the content's natural height when the viewport is short. */
+sv-store-shell #sv-main:has(> div > :is(sv-products-page, sv-orders-page, sv-customers-page, sv-returns-page) sv-empty-state) {
+  display: flex;
+  flex-direction: column;
+
+  & > div,
+  & > div > :is(sv-products-page, sv-orders-page, sv-customers-page, sv-returns-page),
+  & :is(sv-card, .orders-list, sv-card > div):has(> sv-empty-state),
+  & sv-card:has(> div > sv-empty-state) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    min-width: 0;
+  }
+
+  & sv-empty-state {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+}
+
+/* Section links already live under their parent in the sidebar. Keep list filters visible. */
+sv-store-shell sv-section-tabs { display: none; }
+
+sv-store-shell aside a[aria-current="page"] {
+  box-shadow: 0 1px 2px #0000000c;
+  font-weight: 580;
+}
+sv-store-shell .merchant-nav-icon { color: #c3c6cc; }
+sv-store-shell aside a:hover .merchant-nav-icon { color: #fff; }
+sv-store-shell aside a[aria-current="page"] .merchant-nav-icon,
+sv-store-shell aside [aria-expanded="true"] .merchant-nav-icon { color: #a5c8ff; fill: #85b5ff24; }
+sv-store-shell aside a:focus-visible { outline: 2px solid #a5c8ff; outline-offset: -2px; }
+
+sv-store-shell sv-page-header h1 {
+  font-size: clamp(22px, 2vw, 29px);
+  letter-spacing: -.03em;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+sv-store-shell [sv-button] { border-radius: 999px; }
+sv-store-shell [sv-button]:is(.bg-night, .bg-neon):not(:disabled) {
+  background: #101112;
+  color: white;
+  box-shadow: inset 0 1px 2px #ffffff38, 0 1px 1px #0002;
+}
+sv-store-shell [sv-button]:is(.bg-night, .bg-neon):not(:disabled):hover { background: #303134; }
+sv-store-shell sv-page-header [sv-button].h-9 { min-height: 40px; }
+sv-store-shell .sv-table { font-variant-numeric: tabular-nums; }
+sv-store-shell .sv-table th { background-color: var(--color-canvas); font-weight: 560; }
+@media (hover: hover) {
+  sv-store-shell .sv-table tbody tr:hover { background-color: var(--color-hover); }
+}
+@media (max-width: 63.999rem) {
+  sv-store-shell aside nav a { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  sv-store-shell aside nav a { transition: background-color 160ms, color 160ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  sv-store-shell :is([sv-button], .overview-kpi, .sv-table tbody tr) { transition: none; }
 }
 
 /* Post-login onboarding (create store, store picker): the brand blue (#2e59ae)
@@ -31,4 +120,122 @@ sv-overview-page {
 }
 :is(sv-create-store-page, sv-store-picker-page) .logo-gradient {
   background-image: linear-gradient(90deg, #2e59ae, #548ae3, #7fa9f0);
+}
+
+sv-store-shell aside #sv-nav-search { border-radius: 9px; }
+sv-store-shell aside nav p.uppercase {
+  text-transform: none; font-size: 12px; font-weight: 580; letter-spacing: 0;
+}
+sv-store-shell aside nav a { border-radius: 8px; font-size: 13px; font-weight: 510; }
+@media (width >= 40rem) { sv-store-shell sv-page-header { align-items: center; } }
+sv-store-shell .sv-table { font-size: 13.5px; }
+sv-store-shell .sv-table th { font-size: 12px; color: #555; }
+sv-store-shell .sv-checkbox { accent-color: #222; }
+@media (width >= 64rem) {
+  sv-store-shell .sv-workspace { margin: 12px 0; border-radius: 24px 0 0 24px; }
+  sv-store-shell #sv-main { padding: 36px clamp(28px, 3.2vw, 56px); }
+  sv-store-shell aside nav a, sv-store-shell aside nav button[aria-expanded] { height: 36px; }
+  sv-store-shell [sv-button] { font-size: 13px; }
+}
+sv-orders-page { display: block; color: var(--color-ink); }
+sv-orders-page .orders-list {
+  margin-top: 16px; background: white; border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+}
+sv-products-page .catalog-overview, sv-orders-page .order-metrics {
+  display: grid; grid-template-columns: 1.24fr repeat(3, 1fr);
+  margin: 26px 0 22px; font-size: 13px; color: var(--color-ink-muted);
+}
+sv-orders-page .order-shortcuts { display: contents; }
+sv-products-page .catalog-overview div, sv-orders-page .order-metrics button {
+  position: relative; display: grid; gap: 4px; padding: 0 20px; text-align: left;
+  font-weight: 540; border-left: 1px solid var(--color-line);
+}
+sv-orders-page .order-metrics button:hover span { color: #2e59ae; }
+sv-products-page .catalog-overview div:first-child, sv-orders-page .order-metrics .order-summary { padding-left: 0; }
+sv-orders-page .order-metrics .order-summary { border: none; padding-right: 32px; }
+sv-orders-page .order-summary svg { position: absolute; right: 12px; bottom: 4px; }
+sv-products-page .catalog-overview dd, sv-orders-page .order-metrics strong { color: var(--color-ink); font-size: 23px; font-weight: 580; letter-spacing: -.03em; overflow-wrap: anywhere; }
+sv-orders-page .order-details { grid-column: 1 / -1; padding: 12px 18px 0; color: #555; }
+:is(sv-orders-page, sv-products-page) .list-toolbar, :is(sv-orders-page, sv-products-page) .list-tools, :is(sv-orders-page, sv-products-page) .list-search {
+  display: flex; align-items: center; min-width: 0; gap: 8px;
+}
+:is(sv-orders-page, sv-products-page) .list-toolbar { padding: 14px 16px; justify-content: space-between; flex-wrap: wrap; }
+:is(sv-orders-page, sv-products-page) .list-status-tabs button { font-size: 12px; padding-inline: 11px; height: 32px; border-radius: 999px; color: #555; }
+:is(sv-orders-page, sv-products-page) .list-status-tabs button[aria-selected="true"] { background: #eeece9; color: #222; font-weight: 600; }
+:is(sv-orders-page, sv-products-page) .list-search {
+  border-radius: 999px; padding: 0 12px; color: #606060; box-shadow: 0 0 0 1px #ddd, 0 1px 2px #0001;
+}
+:is(sv-orders-page, sv-products-page) .list-search input { font-size: 13px; height: 32px; min-width: 0; width: 155px; color: #222; }
+:is(sv-orders-page, sv-products-page) .list-search input::placeholder { color: #666; }
+:is(sv-orders-page, sv-products-page) .list-tools button { height: 32px; font-size: 12px; padding-inline: 12px; }
+sv-orders-page #order-filters { padding: 6px 14px 0; }
+sv-orders-page #order-filters button[aria-pressed="true"] { border-color: #222; }
+:is(sv-orders-page, sv-products-page) .sv-table th { border-radius: 0; border-block: 1px solid var(--color-line); }
+sv-orders-page .sv-table td[data-card="number"] a { font-weight: 620; }
+sv-orders-page .order-date { color: #525252; white-space: nowrap; }
+sv-orders-page .order-items button { display: flex; align-items: center; gap: 6px; white-space: nowrap; min-height: 30px; }
+sv-orders-page .order-items svg { color: #727272; }
+sv-orders-page .order-items button:hover { text-decoration: underline; }
+sv-orders-page :is(.order-state,.order-payment) {
+  display: inline-flex; gap: 5px; align-items: center; border-radius: 999px; padding: 3px 9px;
+  font-size: 12px; font-weight: 510; background: #ececec; color: #484848; white-space: nowrap;
+}
+sv-orders-page :is(.order-state,.order-payment)::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; background: #777;
+}
+sv-orders-page :is(.order-payment.unpaid,[data-state="NEW"]) { background: #fff0ce; color: #654800; }
+sv-orders-page :is(.unpaid,[data-state="NEW"])::before { background: transparent; border: 1.5px solid #986d00; }
+sv-orders-page .order-payment:not(.unpaid) { background: transparent; padding-left: 0; }
+sv-orders-page .order-payment:not(.unpaid)::before { background: #858589; width: 6px; height: 6px; }
+sv-orders-page .order-payment[data-payment="PAID"]:not(.unpaid)::before { background: #34825e; }
+sv-orders-page [data-state="PROCESSING"] { background: #e3f0ff; color: #24478c; }
+sv-orders-page [data-state="PROCESSING"]::before { background: linear-gradient(90deg,currentColor 50%,transparent 50%); border: 1px solid; }
+:is(sv-orders-page, sv-products-page) sv-pager { min-height: 46px; padding: 9px 16px; }
+@container sv-list (width >= 860px) {
+  :is(sv-orders-page, sv-products-page) .sv-table :is(td,th) { padding: 10px; }
+  :is(sv-orders-page, sv-products-page) .sv-table :is(th,td):first-child { padding-left: 16px; }
+  sv-orders-page .sv-checkbox { width: 15px; height: 15px; }
+  sv-orders-page .order-customer { max-width: 190px; }
+}
+@container sv-list (width < 860px) {
+  :is(sv-orders-page, sv-products-page) .sv-table--cards tbody tr:has([data-card="select"]) { padding-left: 46px; }
+  :is(sv-orders-page, sv-products-page) .sv-table--cards tbody td[data-card="select"] { left: 12px; }
+  :is(sv-orders-page, sv-products-page) .sv-table--cards tbody td[data-card="actions"] { right: 4px; }
+  :is(sv-orders-page, sv-products-page) .sv-table--cards th[data-card="all"] label { padding-left: 12px; }
+  sv-orders-page .sv-table td.order-date { flex: 1 0 calc(100% - 76px); }
+  sv-orders-page .sv-table tbody tr:not(:has([data-card="select"])) { padding-left: 14px; }
+  sv-orders-page .sv-table td.order-customer { flex: 1 0 100%; font-weight: 550; }
+  sv-orders-page .sv-table td.order-date { order: 2; font-size: 12px; }
+  sv-orders-page .sv-table td[data-card="amount"] { font-size: 15px; font-weight: 610; }
+  sv-orders-page .sv-table td.order-items { order: 3; margin-left: auto; }
+}
+@media (width < 48rem) {
+  sv-orders-page .order-metrics { display: block; padding: 0; margin: 4px 0 14px; }
+  sv-orders-page .order-shortcuts:not(.expanded) { display: none; }
+  sv-orders-page .order-metrics button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; padding: 9px 15px; border: none; flex-wrap: wrap; }
+  sv-orders-page .order-metrics .order-summary { padding: 4px 26px 4px 0; font-size: 12px; }
+  sv-orders-page .order-summary svg { bottom: calc(50% - 8px); right: 0; }
+  sv-orders-page .order-metrics strong { font-size: 14px; }
+  sv-orders-page .order-details { padding: 0 15px 12px; }
+}
+@media (width < 40rem) {
+  sv-orders-page .list-status-tabs { display: none; }
+  :is(sv-orders-page, sv-products-page) .list-tools { width: 100%; }
+  :is(sv-orders-page, sv-products-page) .list-search, :is(sv-orders-page, sv-products-page) .list-search input { flex: 1; }
+  :is(sv-orders-page, sv-products-page) .list-tools button, :is(sv-orders-page, sv-products-page) .list-search input { height: 38px; }
+}
+sv-products-page .catalog-overview div:first-child { border: 0; }
+@media (width < 48rem) {
+  sv-products-page .catalog-overview { grid-template-columns: repeat(2, 1fr); gap: 12px 0; font-size: 12px; margin: 18px 0; }
+  sv-products-page .catalog-overview div { gap: 3px; padding: 0 12px; }
+  sv-products-page .catalog-overview div:nth-child(odd) { border: 0; padding-left: 0; }
+  sv-products-page .catalog-overview dd { font-size: 16px; }
+  sv-products-page .list-status-tabs { flex-wrap: wrap; gap: 2px; }
+  sv-products-page .list-status-tabs button { padding-inline: 7px; }
+  sv-products-page sv-page-header { align-items: center; gap: 6px; }
+}
+
+@media (width < 23rem) {
+  sv-products-page .list-status-tabs button { padding-inline: 4px; font-size: 11px; }
+  sv-products-page sv-page-header [sv-button] { padding-inline: 11px; }
 }

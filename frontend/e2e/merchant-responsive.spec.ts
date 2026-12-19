@@ -21,6 +21,7 @@ async function mockShop(page: Page, restock = true) {
     '/subscription': { status: 'ACTIVE', access: 'FULL', plan: { code: 'PRO' }, entitlements: [], usage: [], unpaidCharges: [] },
     '/activity': [], '/invitations/mine': [], '/returns/open-count': { count: 2 },
     '/orders/stats': { newOrders: 2, processing: 0, unpaid: 0, orders30d: 2, revenue30dMinor: 123456789, currency: 'PLN' },
+    '/orders/1084': { ...orders[0], subtotalMinor: 18500, shippingMinor: 1300, items: [{ id: 'item', name: 'Koszula lniana', quantity: 1, lineTotalMinor: 19800 }] },
     '/orders': { items: orders, totalItems: 2, totalPages: 1 }, '/returns': { items: cases, totalItems: 2, totalPages: 1 },
   };
   await page.route('**/api/v1/**', route => {
@@ -57,6 +58,7 @@ test('zwroty: numer nie zachodzi na kwotę, a rozliczenie poza panelem wymaga po
   await dialog.getByRole('radio', { name: /Przywróć wszystkie/ }).check();
   const done = dialog.getByRole('button', { name: 'Zakończ zgłoszenie' });
   await expect(done).toBeDisabled();
+  await expect(dialog.getByText('Wpisz numer potwierdzenia rozliczenia.')).toBeVisible();
   await dialog.getByLabel('Numer potwierdzenia rozliczenia').fill('TEST-01');
   await expect(done).toBeEnabled();
   await expect(dialog.getByText(/Zapas wzrośnie o 1 szt/)).toBeVisible();
@@ -111,4 +113,69 @@ test('zamówienia: kwota, wybór na stronie i potwierdzenie wysyłki mieszczą s
   await dialog.getByRole('button', { name: 'Wróć' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(checks.first()).toBeChecked();
+});
+
+test('panel: wyszukiwanie i podmenu działają bez górnej nawigacji', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/sklep/demo/zamowienia');
+  const menu = page.getByRole('button', { name: 'Otwórz menu' });
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const search = page.getByRole('combobox', { name: 'Szukaj w panelu' });
+  await expect(search).toBeFocused();
+  await search.fill('zwroty');
+  await expect(page.getByRole('option', { name: /Zwroty i reklamacje/ })).toBeVisible();
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await search.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.getByRole('button', { name: 'Zwiń Zamówienia' }).click();
+  await page.getByRole('button', { name: 'Rozwiń Zamówienia' }).click();
+  await expect(page).toHaveURL(/\/zamowienia$/);
+  await page.getByRole('link', { name: /Zwroty i reklamacje/ }).click();
+  await expect(page.getByRole('button', { name: 'Zwrot nr 41' })).toBeVisible();
+});
+
+test('zamówienia: filtr kasuje wybór, a reset przywraca listę', async ({ page }) => {
+  await mockShop(page);
+  await page.goto('/sklep/demo/zamowienia');
+  const first = page.getByRole('checkbox', { name: /Zaznacz zamówienie/ }).first();
+  await first.check();
+  await expect(page.getByRole('checkbox', { name: 'Zaznacz wszystkie na stronie' })).toHaveJSProperty('indeterminate', true);
+  const search = page.getByLabel('Szukaj zamówień');
+  await search.fill('1084');
+  await expect(page.getByRole('region', { name: 'Akcje na zaznaczonych' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Wyczyść wszystkie filtry' }).click();
+  await expect(search).toHaveValue('');
+  await expect(first).not.toBeChecked();
+});
+
+test('podgląd zamówienia zachowuje zaznaczenie na telefonie', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/sklep/demo/zamowienia');
+  const first = page.getByRole('checkbox', { name: /Zaznacz zamówienie/ }).first();
+  await first.check();
+  await page.getByRole('button', { name: 'Podgląd zamówienia #1084' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/Koszula lniana/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Wróć do listy' }).click();
+  await expect(first).toBeChecked();
+  await expect(page).toHaveURL(/\/zamowienia$/);
+});
+
+test('zamówienia: skrót do nowych i zwijane filtry na telefonie', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/sklep/demo/zamowienia');
+  await page.getByRole('button', { name: /Wartość zamówień/ }).click();
+  await page.getByRole('button', { name: 'Pokaż zamówienia · Nowe' }).click();
+  const filters = page.getByRole('button', { name: 'Filtry (1)' });
+  await expect(filters).toHaveAttribute('aria-expanded', 'false');
+  await filters.click();
+  await expect(page.locator('#order-filters')).toBeVisible();
+  await page.getByRole('button', { name: 'Wyczyść wszystkie filtry' }).click();
+  await expect(page.getByRole('button', { name: 'Filtry', exact: true })).toBeVisible();
 });

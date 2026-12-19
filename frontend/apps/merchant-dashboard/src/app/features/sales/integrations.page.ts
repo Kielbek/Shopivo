@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { PageHeaderComponent, TabOption, TabsComponent, icons, rxResource } from '@shopivo/shared-ui';
+import { EmptyStateComponent, PageHeaderComponent, TabOption, TabsComponent, icons, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { BrandLogoComponent } from './brand-logo';
 import { CATEGORY_LABELS, CATEGORY_ORDER, INTEGRATIONS, IntegrationCategory, IntegrationDef } from './integration-catalog';
@@ -14,7 +14,7 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
  */
 @Component({
   selector: 'sv-integrations-page',
-  imports: [PageHeaderComponent, TabsComponent, BrandLogoComponent, RouterLink, FormsModule, LucideDynamicIcon],
+  imports: [EmptyStateComponent, PageHeaderComponent, TabsComponent, BrandLogoComponent, RouterLink, FormsModule, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Integracje" description="Płatności, kurierzy, marketplace'y, księgowość i marketing — dane dostępowe przechowujemy zaszyfrowane." />
@@ -64,7 +64,8 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
           </ul>
         </section>
       } @empty {
-        <p class="sv-card mt-6 px-5 py-10 text-center text-[13px] text-ink-soft">Brak integracji pasujących do „{{ query() }}”.</p>
+        <sv-empty-state class="sv-card mt-6" illustration="search" title="Brak pasujących integracji"
+          description="Zmień kategorię lub wyszukiwaną frazę." />
       }
     </div>
   `,

@@ -42,21 +42,24 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <div class="relative lg:w-80">
           <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input class="sv-input pl-9" type="search" placeholder="Imię, e-mail, telefon, miasto, tag…" aria-label="Szukaj klientów"
-            [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0)" />
+            [ngModel]="query()" (ngModelChange)="query.set($event); resetList()" />
         </div>
         @if (tagOptions().length > 1) {
-          <sv-select class="lg:w-52" [options]="tagOptions()" [value]="tag()" (valueChange)="tag.set($event || ''); page.set(0)" ariaLabel="Tag" leadingIcon="tag" />
+          <sv-select class="lg:w-52" [options]="tagOptions()" [value]="tag()" (valueChange)="tag.set($event || ''); resetList()" ariaLabel="Tag" leadingIcon="tag" />
         }
-        <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'LAST_ORDER')" ariaLabel="Sortowanie" />
+        <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'LAST_ORDER'); resetList()" ariaLabel="Sortowanie" />
         <label class="flex items-center gap-2.5 text-[13px] text-ink lg:ml-auto">
-          <input type="checkbox" role="switch" class="sv-switch" [ngModel]="marketing()" (ngModelChange)="marketing.set($event); page.set(0)" />Subskrybują e-maile
+          <input type="checkbox" role="switch" class="sv-switch" [ngModel]="marketing()" (ngModelChange)="marketing.set($event); resetList()" />Subskrybują e-maile
         </label>
       </div>
 
+      @if (filtersActive() || sort() !== 'LAST_ORDER') {
+        <button type="button" class="sv-link mx-5 mt-2 min-h-9 text-sm" (click)="resetFilters()">Wyczyść filtry i sortowanie</button>
+      }
       @if (selected().size > 0) {
         <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-canvas px-4 py-2.5 text-[13px]">
-          <span class="font-medium text-ink">Zaznaczono: {{ selected().size }}</span>
-          <button type="button" class="text-ink-muted underline-offset-2 hover:text-ink hover:underline" (click)="clearSelection()">Wyczyść</button>
+          <span class="font-medium text-ink">Zaznaczono łącznie: {{ selected().size }}</span>
+          <button type="button" class="text-ink-muted underline-offset-2 hover:text-ink hover:underline" (click)="clearSelection()">Odznacz wszystkich</button>
           <span class="flex-1"></span>
           @if (canWrite) {
             <button sv-button size="sm" variant="secondary" (click)="tagOpen.set(true)"><svg [lucideIcon]="icons.tag" />Dodaj tag</button>
@@ -68,7 +71,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (rows.error()) {
-        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać klientów.</sv-alert></div>
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać klientów. <button type="button" class="sv-link ml-2" (click)="rows.reload()">Spróbuj ponownie</button></sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
         @if (filtersActive()) {
           <sv-empty-state icon="search" illustration="search" title="Brak wyników" description="Nikt nie pasuje do wyszukiwania lub filtrów — zmień je albo wyczyść." />
@@ -88,7 +91,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             <thead>
               <tr>
                 <th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkich na stronie"
-                  [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkich na stronie</span></label></th>
+                  [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkich na stronie</span></label></th>
                 <th scope="col">Klient</th><th scope="col">Subskrypcja e-maili</th><th scope="col">Lokalizacja</th>
                 <th scope="col" class="text-right">Zamówienia</th><th scope="col" class="text-right">Wartość zamówień</th>
                 <th scope="col" class="w-12"><span class="sr-only">Akcje</span></th>
@@ -260,6 +263,9 @@ export class CustomersPage implements OnInit {
   protected readonly tagOptions = computed<SelectOption[]>(() => [{ value: '', label: 'Wszystkie tagi' },
     ...(this.tags.value() ?? []).map((t) => ({ value: t, label: t }))]);
   protected readonly filtersActive = computed(() => !!this.query().trim() || this.marketing() || !!this.tag());
+  protected readonly someSelected = computed(() =>
+    !this.allSelected() && !!this.rows.value()?.items.some(row => this.selected().has(row.id)));
+
   protected readonly allSelected = computed(() => {
     const items = this.rows.value()?.items ?? [];
     return items.length > 0 && items.every((c) => this.selected().has(c.id));
@@ -290,6 +296,19 @@ export class CustomersPage implements OnInit {
 
   protected clearSelection(): void {
     this.selected.set(new Set());
+  }
+
+  protected resetList(): void {
+    this.page.set(0);
+    this.clearSelection();
+  }
+
+  protected resetFilters(): void {
+    this.query.set('');
+    this.sort.set('LAST_ORDER');
+    this.tag.set('');
+    this.marketing.set(false);
+    this.resetList();
   }
 
   protected toggle(id: string, on: boolean): void {

@@ -100,7 +100,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
               </div>
             </div>
             @if (!shownRedirects().length) {
-              <p class="mt-4 text-[13px] text-ink-muted">Brak przekierowań pasujących do wyszukiwania.</p>
+              <sv-empty-state illustration="search" title="Brak pasujących przekierowań" description="Spróbuj wpisać inny adres." />
             }
             <ul class="mt-3 divide-y divide-line">
               @for (r of shownRedirects(); track r.id) {

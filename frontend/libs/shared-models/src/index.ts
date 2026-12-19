@@ -417,6 +417,10 @@ export interface ReportSummary {
   revenueMinor: number; orders: number; units: number; discountsMinor: number; shippingMinor: number; canceled: number;
   customers: number; newCustomers: number; returningCustomers: number; byPayment: ReportSplit[]; bySource: ReportSplit[]; returns: number;
   cartsConverted: number; cartsAbandoned: number;
+  paymentTotals?: {
+    paidMinor: number; unpaidMinor: number; refundedMinor: number;
+    paidOrders: number; unpaidOrders: number; refundedOrders: number;
+  };
 }
 /** A best-selling product of a period (overview); productId is null for a product deleted since. */
 export interface TopProduct { productId: string | null; name: string; quantity: number; revenueMinor: number; thumbnailUrl: string | null; }
