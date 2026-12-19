@@ -23,7 +23,8 @@
 {%- else %}
 <input type="hidden" name="variant" value="{{ product.variants.first.id }}">
 {%- endif %}
-<label class="grid gap-2 text-sm">Ilość<input type="number" id="quantity" name="quantity" value="1" min="1" max="99" required class="{{ field }} w-24"></label>
+{% render 'shop-stock-note', product: product %}
+<label class="grid gap-2 text-sm">Ilość<input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ shop.max_quantity | default: 99 }}" required class="{{ field }} w-24"></label>
 {%- if product.available %}<button class="{{ gold }}" type="submit">Do koszyka</button>{% else %}<button class="{{ gold }} is-disabled" type="button" disabled>Chwilowo niedostępny</button>{% endif %}
 <button type="button" data-shop-fav="{{ product.id }}" data-on="♥ Dodano do ulubionych" data-off="♡ Dodaj do ulubionych" aria-pressed="false" class="{{ outline }}">♡ Dodaj do ulubionych</button>
 <p class="w-full text-sm font-bold" role="status" aria-live="polite" data-shop-status></p>

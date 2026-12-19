@@ -12,17 +12,17 @@
 {%- case account.tab %}
 {%- when 'zamowienia' %}
 {%- if account.orders.size > 0 %}
-<ul class="grid gap-3">{% for o in account.orders %}<li class="account-row"><a href="{{ o.url }}" class="vm-strong underline">Zamówienie nr {{ o.number }}</a><span class="text-sm vm-muted">{{ o.date }}</span><span class="text-sm">{{ o.status }} · {{ o.payment }}</span><strong class="account-row-end">{{ o.total | money: o.currency }}</strong></li>{% endfor %}</ul>
+<ul class="grid gap-3">{% for o in account.orders %}<li class="account-row"><a href="{{ o.url }}" class="vm-strong underline">Zamówienie nr {{ o.name }}</a><span class="text-sm vm-muted">{{ o.date }}</span><span class="text-sm">{{ o.status }} · {{ o.payment }}</span><strong class="account-row-end">{{ o.total | money: o.currency }}</strong></li>{% endfor %}</ul>
 {%- else %}{% render 'empty', icon: 'box', title: 'Brak zamówień', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.', label: 'Zacznij zakupy' %}{% endif %}
 {%- when 'zwroty' %}
-<p class="mb-6 narrow-2xl text-sm vm-muted">Zwrot (14 dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a class="font-bold underline" href="/konto">Zamówienia</a>.</p>
+<p class="mb-6 narrow-2xl text-sm vm-muted">Zwrot ({{ shop.return_days }} dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a class="font-bold underline" href="/konto">Zamówienia</a>.</p>
 {%- if account.returns.size > 0 %}
-<ul class="grid gap-3">{% for r in account.returns %}<li class="{{ card }}"><div class="flex flex-wrap items-center gap-3"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}" class="text-sm underline">zamówienie nr {{ r.order_number }}</a><span class="text-sm vm-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p class="mt-2 text-sm">{{ r.items }}</p>{% if r.merchant_note != blank %}<p class="mt-2 text-sm"><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
+<ul class="grid gap-3">{% for r in account.returns %}<li class="{{ card }}"><div class="flex flex-wrap items-center gap-3"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}" class="text-sm underline">zamówienie nr {{ r.order_name }}</a><span class="text-sm vm-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p class="mt-2 text-sm">{{ r.items }}</p>{% if r.merchant_note != blank %}<p class="mt-2 text-sm"><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
 {%- else %}{% render 'empty', icon: 'return', title: 'Brak zwrotów i reklamacji', text: 'Gdy zgłosisz zwrot lub reklamację, zobaczysz tu jej status.', label: '' %}{% endif %}
 {%- when 'opinie' %}
 <p class="mb-6 narrow-2xl text-sm vm-muted">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
 {%- if account.reviews.size > 0 %}
-<ul class="grid gap-4">{% for r in account.reviews %}<li class="{{ card }}"><p class="vm-strong">{{ r.name }}</p><p class="text-xs vm-muted">Zamówienie nr {{ r.order_number }}</p>
+<ul class="grid gap-4">{% for r in account.reviews %}<li class="{{ card }}"><p class="vm-strong">{{ r.name }}</p><p class="text-xs vm-muted">Zamówienie nr {{ r.order_name }}</p>
 <form class="mt-4 grid gap-4" data-shop-form="review"><input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
 <fieldset><legend class="mb-2 text-sm font-bold">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
 <label class="grid gap-2 text-sm">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>

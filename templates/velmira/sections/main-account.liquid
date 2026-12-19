@@ -15,7 +15,7 @@
 {%- if account.orders.size > 0 %}
 <ul class="vm-acc-orders">{% for o in account.orders %}<li class="vm-ord">
 <div class="vm-ord-head">
-<div class="vm-ord-meta"><span>Zamówienie</span><strong>nr {{ o.number }}</strong></div>
+<div class="vm-ord-meta"><span>Zamówienie</span><strong>nr {{ o.name }}</strong></div>
 <div class="vm-ord-meta"><span>Data</span><strong>{{ o.date }}</strong></div>
 <div class="vm-ord-meta"><span>Razem</span><strong>{{ o.total | money: o.currency }}</strong></div>
 <div class="vm-ord-tags"><span class="account-badge">{{ o.status }}</span><span class="account-badge vm-pay-{{ o.payment_code | downcase }}">{{ o.payment }}</span></div>
@@ -23,20 +23,20 @@
 <div class="vm-ord-body">
 <ul class="vm-ord-thumbs" aria-label="Produkty w zamówieniu">{% for i in o.items %}<li class="vm-ord-thumb" title="{{ i.quantity }} × {{ i.name }}">{% if i.image %}<img src="{{ i.image | image_url: 'w400' }}" alt="{{ i.name }}" loading="lazy" decoding="async">{% else %}<span class="vm-ord-noimg" aria-hidden="true">{% render 'icon', name: 'bag' %}</span><span class="sr-only">{{ i.name }}</span>{% endif %}{% if i.quantity > 1 %}<span class="vm-ord-qty">{{ i.quantity }}</span>{% endif %}</li>{% endfor %}{% if o.more > 0 %}<li class="vm-ord-thumb vm-ord-more">+{{ o.more }}</li>{% endif %}</ul>
 <div class="vm-ord-desc">{% assign first = o.items.first %}<strong>{{ first.name }}</strong><span>{% if o.items.size > 1 or o.more > 0 %}{% assign others = o.items.size | minus: 1 | plus: o.more %}i {{ others }} {% if others == 1 %}inny produkt{% elsif others < 5 %}inne produkty{% else %}innych produktów{% endif %} · {% endif %}{{ o.item_count }} szt.</span></div>
-<a class="pill vm-light vm-ord-link" href="{{ o.url }}">Szczegóły<span class="sr-only"> zamówienia nr {{ o.number }}</span></a>
+<a class="pill vm-light vm-ord-link" href="{{ o.url }}">Szczegóły<span class="sr-only"> zamówienia nr {{ o.name }}</span></a>
 </div>
 </li>{% endfor %}</ul>
 <p class="vm-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>
 {%- else %}{% render 'empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.', icon: 'box' %}{% endif %}
 {%- when 'zwroty' %}
-<p class="vm-acc-note vm-acc-note--top">Zwrot (14 dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a href="/konto">Zamówienia</a>.</p>
+<p class="vm-acc-note vm-acc-note--top">Zwrot ({{ shop.return_days }} dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a href="/konto">Zamówienia</a>.</p>
 {%- if account.returns.size > 0 %}
-<ul class="vm-acc-list">{% for r in account.returns %}<li class="vm-acc-box"><div class="vm-acc-boxhead"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}">zamówienie nr {{ r.order_number }}</a><span class="vm-acc-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p>{{ r.items }}</p>{% if r.merchant_note != blank %}<p><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
+<ul class="vm-acc-list">{% for r in account.returns %}<li class="vm-acc-box"><div class="vm-acc-boxhead"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}">zamówienie nr {{ r.order_name }}</a><span class="vm-acc-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p>{{ r.items }}</p>{% if r.merchant_note != blank %}<p><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
 {%- else %}{% render 'empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: '', icon: 'return' %}{% endif %}
 {%- when 'opinie' %}
 <p class="vm-acc-note vm-acc-note--top">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
 {%- if account.reviews.size > 0 %}
-<ul class="vm-acc-list">{% for r in account.reviews %}<li class="vm-acc-box"><p class="vm-acc-boxtitle">{{ r.name }}</p><p class="vm-acc-muted">Zamówienie nr {{ r.order_number }}</p>
+<ul class="vm-acc-list">{% for r in account.reviews %}<li class="vm-acc-box"><p class="vm-acc-boxtitle">{{ r.name }}</p><p class="vm-acc-muted">Zamówienie nr {{ r.order_name }}</p>
 <form class="vm-auth-form" data-shop-form="review"><input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
 <fieldset><legend class="vm-auth-label">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
 <label class="vm-auth-label">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="field vm-acc-textarea"></textarea></label>

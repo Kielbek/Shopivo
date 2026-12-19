@@ -2,7 +2,7 @@
 {%- assign gold = 'btn' -%}
 {%- assign card = 'll-card' -%}
 {%- assign o = account_order -%}
-{%- assign order_title = 'Zamówienie nr ' | append: account_order.number -%}
+{%- assign order_title = 'Zamówienie nr ' | append: account_order.name -%}
 {% render 'page-head', title: order_title, kicker: 'Moje konto', crumb: 'Moje konto', crumb_url: '/konto' %}
 <div id="pageBody">
 <div class="ll-narrow">
@@ -19,9 +19,9 @@
 {%- if o.address %}<h2 class="mt-8 ll-h3">Adres dostawy</h2><address class="mt-2 leading-relaxed">{{ o.address.name }}<br>{{ o.address.line1 }}{% if o.address.line2 %}<br>{{ o.address.line2 }}{% endif %}<br>{{ o.address.postal_code }} {{ o.address.city }}</address>{% endif %}
 {%- if o.can_return %}
 <details class="{{ card }} mt-8"><summary class="cursor-pointer font-bold">Zwrot lub reklamacja</summary>
-<p class="mt-2 text-sm shop-muted">{% if o.withdrawal %}Masz 14 dni od otrzymania przesyłki na zwrot bez podania przyczyny.{% else %}Termin na zwrot minął — możesz zgłosić reklamację wadliwego produktu.{% endif %}</p>
+<p class="mt-2 text-sm shop-muted">{% if o.withdrawal %}Masz {{ shop.return_days }} dni od otrzymania przesyłki na zwrot bez podania przyczyny.{% else %}Termin na zwrot minął — możesz zgłosić reklamację wadliwego produktu.{% endif %}</p>
 <form class="mt-4 grid gap-5" data-shop-form="return"><input type="hidden" name="orderNumber" value="{{ o.number }}">
-<fieldset class="grid gap-2"><legend class="mb-2 text-sm font-bold">Czego dotyczy zgłoszenie?</legend>{% for k in o.return_kinds %}<label class="checkout-choice"><input type="radio" name="kind" value="{{ k }}"{% if forloop.first %} checked{% endif %}><span class="checkout-choice-text"><strong>{% if k == 'WITHDRAWAL' %}Zwrot (odstąpienie od umowy){% else %}Reklamacja{% endif %}</strong><span class="checkout-muted">{% if k == 'WITHDRAWAL' %}Bez podania przyczyny, w ciągu 14 dni od otrzymania.{% else %}Produkt jest wadliwy lub niezgodny z opisem.{% endif %}</span></span></label>{% endfor %}</fieldset>
+<fieldset class="grid gap-2"><legend class="mb-2 text-sm font-bold">Czego dotyczy zgłoszenie?</legend>{% for k in o.return_kinds %}<label class="checkout-choice"><input type="radio" name="kind" value="{{ k }}"{% if forloop.first %} checked{% endif %}><span class="checkout-choice-text"><strong>{% if k == 'WITHDRAWAL' %}Zwrot (odstąpienie od umowy){% else %}Reklamacja{% endif %}</strong><span class="checkout-muted">{% if k == 'WITHDRAWAL' %}Bez podania przyczyny, w ciągu {{ shop.return_days }} dni od otrzymania.{% else %}Produkt jest wadliwy lub niezgodny z opisem.{% endif %}</span></span></label>{% endfor %}</fieldset>
 <fieldset class="grid gap-2"><legend class="mb-2 text-sm font-bold">Produkty</legend>{% for i in o.items %}<div class="flex items-center justify-between gap-3 text-sm"><span>{{ i.name }}{% if i.returnable == 0 %} <span class="shop-muted">(już zgłoszony)</span>{% endif %}</span>{% if i.returnable > 0 %}<select class="{{ field }} account-qty" data-return-item="{{ i.id }}" aria-label="Ile sztuk: {{ i.name }}">{% for n in i.choices %}<option value="{{ n }}">{% if n == 0 %}—{% else %}{{ n }} szt.{% endif %}</option>{% endfor %}</select>{% endif %}</div>{% endfor %}</fieldset>
 <label class="grid gap-2 text-sm">Powód (przy reklamacji opisz wadę)<textarea name="reason" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>
 <label class="grid gap-2 text-sm">Numer rachunku do zwrotu pieniędzy (opcjonalnie)<input name="refundAccount" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="26 cyfr" class="{{ field }}"><span class="text-xs shop-muted">Podaj, jeśli płaciłeś(-aś) przy odbiorze. Przy płatności online zwrócimy pieniądze tą samą metodą.</span></label>

@@ -9,7 +9,8 @@
 <form action="/produkty" method="get" class="stack ll-search" role="search" data-shop-filter>
 {%- if catalog.sale %}<input type="hidden" name="promocje" value="tak">{% endif %}
 <input class="field" id="szukaj" name="q" type="search" value="{{ catalog.q }}" placeholder="{{ section.settings.search_placeholder }}" aria-label="Szukaj produktów" maxlength="100">
-<select class="field" name="sort" aria-label="Sortowanie"><option value="">Polecane</option><option value="PRICE_ASC"{% if catalog.sort == 'PRICE_ASC' %} selected{% endif %}>Cena: od najniższej</option><option value="PRICE_DESC"{% if catalog.sort == 'PRICE_DESC' %} selected{% endif %}>Cena: od najwyższej</option><option value="NAME"{% if catalog.sort == 'NAME' %} selected{% endif %}>Nazwa A–Z</option></select>
+{%- assign shown_sort = catalog.sort | default: catalog.default_sort -%}
+<select class="field" name="sort" aria-label="Sortowanie"><option value="NEWEST"{% if shown_sort == 'NEWEST' %} selected{% endif %}>Najnowsze</option><option value="BESTSELLERS"{% if shown_sort == 'BESTSELLERS' %} selected{% endif %}>Najpopularniejsze</option><option value="PRICE_ASC"{% if shown_sort == 'PRICE_ASC' %} selected{% endif %}>Cena: od najniższej</option><option value="PRICE_DESC"{% if shown_sort == 'PRICE_DESC' %} selected{% endif %}>Cena: od najwyższej</option><option value="NAME"{% if shown_sort == 'NAME' %} selected{% endif %}>Nazwa A–Z</option></select>
 <input type="hidden" name="kategoria" value="{{ catalog.category }}">
 <noscript><button type="submit" class="btn">Pokaż</button></noscript>
 </form>

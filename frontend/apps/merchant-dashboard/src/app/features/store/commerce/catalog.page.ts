@@ -96,7 +96,7 @@ const SORTS: { id: ListSort; hint: string }[] = [
               <label class="mt-3 flex cursor-pointer items-center gap-2.5 text-[13px] text-ink">
                 <input type="checkbox" class="sv-checkbox" [disabled]="!canEdit" [checked]="d.showStockCount"
                   (change)="patch({ showStockCount: $any($event.target).checked })" />
-                Na stronie produktu podawaj dokładną liczbę („Zostały 2 szt.”)
+                Na stronie produktu podawaj dokładną liczbę („w magazynie: 2 szt.”)
               </label>
             </sv-switch-row>
             <div class="px-5 py-4">

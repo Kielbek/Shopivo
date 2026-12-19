@@ -13,7 +13,7 @@
 {%- else %}<p class="text-sm nd-muted">Masz konto? <a class="font-bold underline" href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
 <div class="checkout-grid">
 <label class="grid gap-2">E-mail<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ c.email }}" class="{{ field }}"></label>
-<label class="grid gap-2">Telefon<input name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ c.phone }}" class="{{ field }}"></label>
+{%- unless shop.phone_field == 'HIDDEN' %}<label class="grid gap-2">Telefon<input name="phone" type="tel"{% if shop.phone_field == 'REQUIRED' %} required{% endif %} autocomplete="tel" maxlength="30" value="{{ c.phone }}" class="{{ field }}"></label>{% endunless -%}
 <label class="grid gap-2">Imię<input name="firstName" autocomplete="given-name" required maxlength="100" value="{{ c.first_name }}" class="{{ field }}"></label>
 <label class="grid gap-2">Nazwisko<input name="lastName" autocomplete="family-name" required maxlength="100" value="{{ c.last_name }}" class="{{ field }}"></label>
 </div>
@@ -51,15 +51,15 @@
 <p class="text-sm nd-muted">Sklep nie ma jeszcze metod płatności.</p>
 {%- endfor %}
 </fieldset>
-<fieldset class="nd-card grid gap-5">
+{%- if shop.company_field or shop.note_field %}<fieldset class="nd-card grid gap-5">
 <legend class="checkout-legend">Faktura i uwagi</legend>
-<label class="flex cursor-pointer items-start gap-2 text-sm"><input type="checkbox" name="invoice" class="mt-0.5 size-4 shrink-0 nd-check" data-shop-toggle="invoice">Chcę fakturę na firmę</label>
+{%- if shop.company_field %}<label class="flex cursor-pointer items-start gap-2 text-sm"><input type="checkbox" name="invoice" class="mt-0.5 size-4 shrink-0 nd-check" data-shop-toggle="invoice">Chcę fakturę na firmę</label>
 <div class="checkout-grid" data-shop-when="invoice" hidden>
 <label class="grid gap-2">Nazwa firmy<input name="companyName" autocomplete="organization" maxlength="200" class="{{ field }}"></label>
 <label class="grid gap-2">NIP<input name="taxId" inputmode="numeric" maxlength="13" class="{{ field }}"></label>
-</div>
-<label class="grid gap-2">Uwagi do zamówienia<textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>
-</fieldset>
+</div>{% endif -%}
+{%- if shop.note_field %}<label class="grid gap-2">Uwagi do zamówienia<textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>{% endif -%}
+</fieldset>{% endif -%}
 </div>
 <aside class="nd-card nd-summary checkout-summary">
 <h2 class="nd-h2">Podsumowanie</h2>

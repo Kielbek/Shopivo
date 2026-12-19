@@ -22,6 +22,21 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Sklep i zakupy — etap 3: sklep (2026-12-19)
+
+Ustawienia z panelu (Ustawienia → Sklep i zakupy) działają teraz w sklepie, we wszystkich 6 szablonach.
+
+- **Lista produktów:** domyślna kolejność i liczba produktów na stronie (12/24/36/48) brane z ustawień. Lista „Sortuj” pokazuje faktyczną kolejność; usunięto zdublowaną opcję „Polecane” i dodano „Najnowsze” i „Najpopularniejsze”. Chip „Sortowanie aktywne” pokazuje się tylko po wyborze klienta (`catalog.sort`, nowe `catalog.default_sort`).
+- **Etykiety na kartach:** nowy wspólny fragment `shop-card-badges` (Nowość, promocja, Ostatnie sztuki). Silnik wstawia go do karty każdego szablonu, tak jak „Wyprzedane”. Promocja wg ustawienia: −X%, −X zł, „Promocja” albo brak (`shop-sale-label`, użyte też w kartach Velmiry, District i AutoMoto). District celowo ukrywa etykietę promocji na liście, więc stos etykiet zajmuje tam jej miejsce.
+- **Strona produktu:** nowy fragment `shop-stock-note` w formularzu „Do koszyka” we wszystkich szablonach. Pokazuje „Ostatnie sztuki” (z liczbą sztuk, gdy sklep ją pokazuje) dla produktów bez wariantów, z przyciskami wariantów i z listą wariantów (District, AutoMoto). Skrypt sklepu śledzi wybrany wariant.
+- **Koszyk:** gdy brakuje do minimalnej wartości zamówienia, koszyk i panel koszyka podają kwotę („Do minimalnej wartości zamówienia brakuje 32,01 zł…”). Pole ilości ma limit sztuk sklepu.
+- **Checkout:** telefon wymagany, opcjonalny albo ukryty. Faktura na firmę i uwagi można wyłączyć (cała sekcja znika, gdy obie są wyłączone).
+- **Numery zamówień:** prefiks sklepu (np. BW-1023) na koncie klienta, w szczegółach zamówienia, w zwrotach, w opiniach i na stronie potwierdzenia.
+- **Zwroty i opinie:** okres zwrotu z ustawień na koncie klienta. Gdy opinie są wyłączone, zakładka „Do oceny” znika, także pod bezpośrednim adresem `?zakladka=opinie`.
+- Kontrakt silnika: nowe części „Etykiety na karcie” i „Ostatnie sztuki na stronie produktu”, plus pola `shop.*` (sale_badge, show_stock_count, min_order, max_quantity, phone_field, company_field, note_field, order_prefix, return_days, reviews_enabled).
+
+Testy: storefront 94/94, `template:check` bez braków, `tsc` OK. Sprawdzone na żywym sklepie testowym (Bawiloo, Velmira, District, Nordivo, Lullora, AutoMoto): etykiety na liście, „Ostatnie sztuki” na produkcie, kwota brakująca do minimum w koszyku, ukryty telefon w checkout, sortowanie zgodne z ustawieniem.
+
 ## Sklep i zakupy — etap 2: panel (2026-12-19)
 - Nowa pozycja w Ustawieniach: **Sklep i zakupy** — strona główna z trzema kartami (Katalog, Koszyk i zamówienie, Zwroty i opinie), każda z podsumowaniem aktualnych ustawień, oraz „Powiązane ustawienia” (Płatności, Wysyłka, Kody rabatowe, Magazyn).
 - Podstrony z paskiem „Niezapisane zmiany” i ochroną przed wyjściem bez zapisu:

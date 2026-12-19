@@ -548,10 +548,23 @@
     const status = form?.querySelector('[data-shop-status]');
     if (add) add.disabled = !!match && !match.available;
     if (status) status.textContent = match && !match.available ? 'Ten wariant jest chwilowo niedostępny.' : '';
+    if (form) syncStockNote(form);
+  }
+  /** „Ostatnie sztuki” (Sklep i zakupy → Katalog) of the variant in the form's `variant` field — buttons, a list or one variant. */
+  function syncStockNote(form) {
+    const note = form.querySelector('[data-shop-stock-note]');
+    const field = form.querySelector('[name="variant"]');
+    if (!note || !field) return;
+    const entry = (note.dataset.shopStockNote || '').split(',').map((x) => x.split(':')).find(([id]) => id === field.value);
+    const low = !!entry && entry[1] !== '-';
+    const left = low ? Number(entry[1]) || 0 : 0;
+    note.hidden = !low;
+    note.textContent = low ? (left ? `Ostatnie sztuki · w magazynie: ${left} szt.` : 'Ostatnie sztuki') : '';
   }
   document.addEventListener('change', (e) => {
     const box = e.target instanceof HTMLInputElement && e.target.closest('[data-shop-variants]');
     if (box) syncVariantPicker(box);
+    else if (e.target instanceof HTMLSelectElement && e.target.name === 'variant' && e.target.form) syncStockNote(e.target.form);
   });
   document.querySelectorAll('[data-shop-variants]').forEach((box) => { if (box.querySelector('input:checked')) syncVariantPicker(box); });
 

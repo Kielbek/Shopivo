@@ -26,7 +26,7 @@
 </ul>
 <div class="dd-foot">
 <div class="dd-sum">{%- if cart.discount and cart.discount.active -%}<span class="dd-meta">Rabat ({{ cart.discount.name }}) −{{ cart.discount.amount | money: cart.currency }}</span>{%- endif -%}<b>Razem {{ cart.total | money: cart.currency }}</b><span class="dd-meta">{{ count }} {{ noun }} · dostawę wybierzesz w następnym kroku</span></div>
-<div class="dd-buttons"><a class="dd-link" href="/koszyk">Zobacz koszyk</a>{% if cart.checkout_ready %}<a class="dd-button" href="/zamowienie">Do zamówienia <span aria-hidden="true">↗</span></a>{% else %}<span class="dd-problem">Zmień ilość niedostępnych produktów.</span>{% endif %}</div>
+<div class="dd-buttons"><a class="dd-link" href="/koszyk">Zobacz koszyk</a>{% if cart.checkout_ready %}<a class="dd-button" href="/zamowienie">Do zamówienia <span aria-hidden="true">↗</span></a>{% else %}<span class="dd-problem">{% if cart.min_order_missing %}Do minimum brakuje {{ cart.min_order_missing | money: cart.currency }}.{% else %}Zmień ilość niedostępnych produktów.{% endif %}</span>{% endif %}</div>
 </div>
 {%- else -%}
 <ul class="dd-list">

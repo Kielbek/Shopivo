@@ -10,7 +10,7 @@ import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
-  blogCategoryUrl, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
+  blogCategoryUrl, prefsOf, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
 import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -30,8 +30,8 @@ export const PREVIEW_COOKIE = 'shopivo_store_preview';
 const PREVIEW_TOKEN = /^[A-Za-z0-9._-]{10,600}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SORTS = new Set(['PRICE_ASC', 'PRICE_DESC', 'NAME']);
-const PAGE_SIZE = 12;
+const SORTS = new Set(['NEWEST', 'BESTSELLERS', 'PRICE_ASC', 'PRICE_DESC', 'NAME']);
+const PAGE_SIZES = new Set([12, 24, 36, 48]);
 
 /** A file of the storefront runtime (shop.js, editor.js), from $SHOPIVO_RUNTIME's folder or the sources. */
 function runtimeSource(file: string): string {
@@ -264,19 +264,22 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   }
 
   function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: { orderNumber: number; productId: string; name: string }[],
-    returns: ApiReturn[], addresses: ApiSavedAddress[]): PageResult {
+    returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true): PageResult {
+    if (!reviewsOn) reviews = [];
     return {
       type: 'account', status: 200, title: 'Moje konto', data: {
         account: {
           tab, email: account.email, first_name: account.firstName, last_name: account.lastName, phone: account.phone ?? '',
           tabs: [['zamowienia', 'Zamówienia'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
+            // „Do oceny” only while the store collects reviews (Sklep i zakupy → Zwroty i opinie)
+            .filter(([id]) => id !== 'opinie' || reviewsOn)
             .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
-          orders: orders.map((o) => ({ number: o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
+          orders: orders.map((o) => ({ number: o.number, name: prefix + o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
             payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
             item_count: o.items.reduce((n, i) => n + i.quantity, 0), more: Math.max(0, o.items.length - 4),
             items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
-          reviews: reviews.map((r) => ({ order_number: r.orderNumber, product_id: r.productId, name: r.name })),
-          returns: returns.map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber,
+          reviews: reviews.map((r) => ({ order_number: r.orderNumber, order_name: prefix + r.orderNumber, product_id: r.productId, name: r.name })),
+          returns: returns.map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber, order_name: prefix + r.orderNumber,
             order_url: `/konto/zamowienia/${r.orderNumber}`, date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
             merchant_note: r.merchantNote, items: r.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') })),
           addresses: addresses.map((a) => ({ id: a.id, name: a.name, company: a.company, line1: a.line1, line2: a.line2, postal_code: a.postalCode,
@@ -286,11 +289,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     };
   }
 
-  function accountOrderPage(o: ApiCustomerOrder, options: { kinds: string[]; returnable: Record<string, number> }): PageResult {
+  function accountOrderPage(o: ApiCustomerOrder, options: { kinds: string[]; returnable: Record<string, number> }, prefix = ''): PageResult {
     return {
-      type: 'account_order', status: 200, title: `Zamówienie nr ${o.number}`, data: {
+      type: 'account_order', status: 200, title: `Zamówienie nr ${prefix}${o.number}`, data: {
         account_order: {
-          number: o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
+          number: o.number, name: prefix + o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
           payment: paymentLabel(o), payment_code: o.paymentStatus, awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
           tracking: o.trackingNumber, currency: o.currency, subtotal: o.subtotalMinor, shipping: o.shippingMinor, shipping_method: o.shippingMethodName,
           payment_fee: o.paymentFeeMinor, total: o.totalMinor,
@@ -327,11 +330,12 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           google: demoOf(req, t) ? '#podglad-google' : store.googleSignIn ? `/api/v1/storefront/account/google/start?powrot=${encodeURIComponent(back)}` : null, error } } };
       }
       case 'account': {
-        const tab = typeof t.query['zakladka'] === 'string' && ACCOUNT_TABS.includes(t.query['zakladka']) ? t.query['zakladka'] : 'zamowienia';
+        const tab = typeof t.query['zakladka'] === 'string' && ACCOUNT_TABS.includes(t.query['zakladka'])
+          && (t.query['zakladka'] !== 'opinie' || prefsOf(store).aftersale.reviewsEnabled) ? t.query['zakladka'] : 'zamowienia';
         // The template editor: no customer is signed in there, so the page is shown with labelled sample data
         if (sampleAccount(store, t)) {
           const s = await sampleData(api, store);
-          return accountPage(s.account, tab, s.orders, s.reviews, s.returns, s.addresses);
+          return accountPage(s.account, tab, s.orders, s.reviews, s.returns, s.addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled);
         }
         const account = await api.get<ApiAccountFull>('/account/me').catch(() => null);
         if (!account) return toLogin(t);
@@ -341,12 +345,12 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           tab === 'zwroty' ? api.optional<ApiReturn[]>('/account/returns', []) : Promise.resolve([]),
           tab === 'adresy' ? api.optional<ApiSavedAddress[]>('/account/addresses', []) : Promise.resolve([]),
         ]);
-        return accountPage(account, tab, orders, reviews, returns, addresses);
+        return accountPage(account, tab, orders, reviews, returns, addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled);
       }
       case 'account_order': {
         if (sampleAccount(store, t)) {
           const s = await sampleData(api, store);
-          return accountOrderPage({ ...s.orders[0], number: route.number! }, s.returnOptions);
+          return accountOrderPage({ ...s.orders[0], number: route.number! }, s.returnOptions, prefsOf(store).checkout.orderPrefix);
         }
         if (!(await api.account())) return toLogin(t);
         let o: ApiCustomerOrder;
@@ -357,7 +361,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           throw e;
         }
         const options = await api.optional<{ kinds: string[]; returnable: Record<string, number> }>(`/account/orders/${o.number}/return-options`, { kinds: [], returnable: {} });
-        return accountOrderPage(o, options);
+        return accountOrderPage(o, options, prefsOf(store).checkout.orderPrefix);
       }
       case 'review':
         // The invitation is loaded in the browser: its token (from the e-mail link fragment) never reaches this server
@@ -376,7 +380,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         const promotion = typeof query['promocja'] === 'string' && UUID.test(query['promocja']) ? query['promocja'] : '';
         const sale = query['promocje'] === 'tak' || !!promotion;
         const page = Math.min(500, Math.max(1, Number(query['strona']) || 1));
-        const params = new URLSearchParams({ page: String(page - 1), size: String(PAGE_SIZE) });
+        // the store's page length (Sklep i zakupy → Katalog); without ?sort the API uses the store's default order
+        const size = PAGE_SIZES.has(prefsOf(store).catalog.pageSize) ? prefsOf(store).catalog.pageSize : 12;
+        const params = new URLSearchParams({ page: String(page - 1), size: String(size) });
         if (q) params.set('q', q);
         if (slug) params.set('kategoria', slug);
         if (sort) params.set('sort', sort);
@@ -400,7 +406,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           title: route.drops ? 'Premiery' : sale ? 'Promocje' : category?.name ?? (q ? `Wyniki: ${q}` : 'Wszystkie produkty'),
           data: {
             catalog: {
-              items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q, sort, sale, drops: !!route.drops,
+              items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q,
+              // sort: the customer's choice ('' = none); default_sort: the store's order shown without one (Sklep i zakupy → Katalog)
+              sort, default_sort: prefsOf(store).catalog.defaultSort, sale, drops: !!route.drops,
               category: slug,
               // the list of drops: templates title it like a category (their catalogue has no own heading for it)
               category_name: route.drops ? 'Premiery' : category?.name ?? null,
@@ -445,7 +453,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       }
       case 'order': {
         const order = await api.order();
-        return { type: 'order', status: 200, title: 'Potwierdzenie zamówienia', data: { order: order ? toOrder(order) : null } };
+        return { type: 'order', status: 200, title: 'Potwierdzenie zamówienia', data: { order: order ? toOrder(order, prefsOf(store).checkout.orderPrefix) : null } };
       }
       case 'page': {
         // The templates' own FAQ links (/strona/faq) lead to the FAQ module when it is on

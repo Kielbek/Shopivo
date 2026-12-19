@@ -413,3 +413,16 @@ button.shop-drawer__link{border:0;background:none;padding:4px 0;font:inherit;fon
 .shop-consent-reopen svg{width:18px;height:18px}
 .shop-consent-reopen:hover{transform:translateY(-2px)}
 @media(max-width:560px){.shop-consent{left:8px;right:8px;bottom:8px;width:auto}.shop-consent__inner{padding:18px}.shop-consent__btn{padding:0 8px;font-size:13.5px}.shop-consent-reopen span{display:none}.shop-consent-reopen{padding:9px}}
+
+/* Etykiety na karcie produktu (snippet shop-card-badges): Nowość, promocja, Ostatnie sztuki — Sklep i zakupy → Katalog */
+:has(> .shop-badges){position:relative}
+.shop-badges{position:absolute;z-index:3;top:10px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+.shop-badges--shift{top:44px}
+.shop-badge{display:inline-block;padding:4px 9px;border-radius:var(--shop-radius,999px);font-size:11px;font-weight:700;letter-spacing:.04em;line-height:1.2;white-space:nowrap}
+.shop-badge--new{background:var(--shop-ink,#1d1d1b);color:var(--shop-bg,#fff)}
+.shop-badge--sale{background:#c8372d;color:#fff}
+.shop-badge--low{background:rgba(255,255,255,.95);color:#8a4b00;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+/* Stan na stronie produktu (shop-variant-picker) */
+.shop-stock-note{flex-basis:100%;margin:.5rem 0 .25rem;font-size:13px;font-weight:600;color:#8a4b00}
+.shop-stock-note::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#e08a00;vertical-align:1px}
+.shop-stock-note[hidden]{display:none}

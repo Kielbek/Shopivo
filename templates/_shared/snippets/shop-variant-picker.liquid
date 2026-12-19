@@ -20,6 +20,6 @@ The shop script finds the variant of the chosen values, puts it in the form's `v
 {%- endfor %}
 <input type="hidden" name="variant" value="{{ product.selected_variant_id }}">
 {%- for v in product.variants %}
-<template data-shop-variant="{{ v.id }}" data-options="{{ v.options_key }}" data-available="{{ v.available }}"></template>
+<template data-shop-variant="{{ v.id }}" data-options="{{ v.options_key }}" data-available="{{ v.available }}" ></template>
 {%- endfor %}
 </div>

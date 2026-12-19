@@ -14,7 +14,7 @@
 <aside class="purchase-aside">
 <h2>Podsumowanie</h2>
 <div class="shop-summary"><div><span>Produkty</span><strong>{{ cart.subtotal | money: cart.currency }}</strong></div><div><span>Dostawa</span><strong>w następnym kroku</strong></div><div class="grand"><span>Razem</span><span>{{ cart.subtotal | money: cart.currency }}</span></div></div>
-{%- if cart.checkout_ready %}<a class="btn full ll-mt16" href="/zamowienie">Przejdź do zamówienia ↗</a>{% else %}<p class="shop-note ll-mt16">Zmień ilość produktów oznaczonych jako niedostępne, aby przejść dalej.</p>{% endif %}
+{%- if cart.checkout_ready %}<a class="btn full ll-mt16" href="/zamowienie">Przejdź do zamówienia ↗</a>{% else %}<p class="shop-note ll-mt16">{% if cart.min_order_missing %}Do minimalnej wartości zamówienia brakuje {{ cart.min_order_missing | money: cart.currency }}. Dodaj coś jeszcze, aby przejść dalej.{% else %}Zmień ilość produktów oznaczonych jako niedostępne, aby przejść dalej.{% endif %}</p>{% endif %}
 <a class="btn soft full ll-mt8" href="/produkty">Kontynuuj zakupy</a>
 </aside>
 </div>

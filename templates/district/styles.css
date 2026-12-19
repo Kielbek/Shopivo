@@ -576,3 +576,6 @@ body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;backg
 .shop-consent__switch:not(:checked)::after{background:var(--c-page,#fff)}
 @media(max-width:560px){.shop-consent__actions{grid-template-columns:1fr}}
 .shop-consent-reopen{border-radius:0;border-color:var(--c-primary,#111);background:var(--c-primary,#111);color:var(--c-page,#fff);text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+
+/* Sklep i zakupy: the list hides the sale tag here, so the badges take its place */
+.district-view-index .shop-badges--shift,.district-view-catalog .shop-badges--shift{top:12px}

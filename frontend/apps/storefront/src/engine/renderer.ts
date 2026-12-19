@@ -2,7 +2,7 @@ import { richTextHtml } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
-  faqLink, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
+  faqLink, prefsOf, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
 import { colorVars, DRAWER_SETTING, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
@@ -273,6 +273,7 @@ export class TemplateRenderer {
 
   private globals(ctx: RenderContext): Record<string, unknown> {
     const s = ctx.store;
+    const prefs = prefsOf(s);
     return {
       shop: {
         name: s.name, currency: s.currency, hostname: s.hostname, captcha_site_key: s.captchaSiteKey ?? null,
@@ -286,6 +287,17 @@ export class TemplateRenderer {
         free_shipping_from: s.freeShippingFromMinor ?? null,
         // The FAQ page when the merchant has one (switched on, at least one question), otherwise null
         faq_url: s.faq === true ? '/faq' : null,
+        // Ustawienia → Sklep i zakupy
+        sale_badge: prefs.catalog.saleBadge,
+        show_stock_count: prefs.catalog.showStockCount,
+        min_order: prefs.checkout.minOrderMinor,
+        max_quantity: prefs.checkout.maxQuantity,
+        phone_field: prefs.checkout.phoneField,
+        company_field: prefs.checkout.companyField,
+        note_field: prefs.checkout.noteField,
+        order_prefix: prefs.checkout.orderPrefix,
+        return_days: prefs.aftersale.returnDays,
+        reviews_enabled: prefs.aftersale.reviewsEnabled,
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

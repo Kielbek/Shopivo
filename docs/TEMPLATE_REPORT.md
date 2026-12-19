@@ -1,6 +1,6 @@
 # Raport kontraktu szablonów (etap 2)
 
-## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 14 z 24
+## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 15 z 26
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -21,7 +21,9 @@
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Przycisk „Zaloguj przez Google” | A | wygląd wspólny (_shared) | 3 |
@@ -29,7 +31,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Bawiloo (BAWILOO) — własne: 13 z 24
+## Bawiloo (BAWILOO) — własne: 14 z 26
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -50,7 +52,9 @@
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Przycisk „Zaloguj przez Google” | A | wygląd wspólny (_shared) | 3 |
@@ -58,7 +62,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 14 z 24
+## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 15 z 26
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -79,7 +83,9 @@
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Przycisk „Zaloguj przez Google” | A | wygląd wspólny (_shared) | 3 |
@@ -87,7 +93,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Lullora (LULLORA) — własne: 13 z 24
+## Lullora (LULLORA) — własne: 14 z 26
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -108,7 +114,9 @@
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Przycisk „Zaloguj przez Google” | A | wygląd wspólny (_shared) | 3 |
@@ -116,7 +124,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Nordivo (NORDIVO) — własne: 13 z 24
+## Nordivo (NORDIVO) — własne: 14 z 26
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -137,7 +145,9 @@
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Przycisk „Zaloguj przez Google” | A | wygląd wspólny (_shared) | 3 |
@@ -145,7 +155,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Velmira (VELMIRA) — własne: 13 z 24
+## Velmira (VELMIRA) — własne: 14 z 26
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -166,7 +176,9 @@
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
 | Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Przycisk „Zaloguj przez Google” | A | wygląd wspólny (_shared) | 3 |

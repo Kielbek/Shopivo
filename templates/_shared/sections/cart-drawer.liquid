@@ -32,7 +32,7 @@
 {%- if cart.discount and cart.discount.active -%}<p class="shop-drawer__sum"><span>Rabat ({{ cart.discount.name }})</span><span>−{{ cart.discount.amount | money: cart.currency }}</span></p>{%- endif -%}
 <p class="shop-drawer__sum shop-drawer__sum--total"><span>Razem</span><strong>{{ cart.total | money: cart.currency }}</strong></p>
 <p class="shop-drawer__note">Koszt dostawy wybierzesz w następnym kroku.</p>
-{%- if cart.checkout_ready -%}<a class="shop-drawer__cta {% render 'shop-button-class' %}" href="/zamowienie">Przejdź do zamówienia</a>{%- else -%}<p class="shop-drawer__problem">Zmień ilość produktów oznaczonych jako niedostępne, aby przejść dalej.</p>{%- endif -%}
+{%- if cart.checkout_ready -%}<a class="shop-drawer__cta {% render 'shop-button-class' %}" href="/zamowienie">Przejdź do zamówienia</a>{%- else -%}<p class="shop-drawer__problem">{% if cart.min_order_missing %}Do minimalnej wartości zamówienia brakuje {{ cart.min_order_missing | money: cart.currency }}. Dodaj coś jeszcze, aby przejść dalej.{% else %}Zmień ilość produktów oznaczonych jako niedostępne, aby przejść dalej.{% endif %}</p>{%- endif -%}
 <a class="shop-drawer__link" href="/koszyk">Zobacz koszyk</a>
 </div>
 {%- endif -%}

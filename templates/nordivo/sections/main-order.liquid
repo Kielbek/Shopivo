@@ -3,7 +3,7 @@
 {%- if order %}
 <p class="tag">Zamówienie przyjęte</p>
 {% render 'page-title', text: 'Dziękujemy!' %}
-<p class="text-lg font-bold">Zamówienie nr {{ order.number }}</p>
+<p class="text-lg font-bold">Zamówienie nr {{ order.name }}</p>
 <p class="mt-2 nd-muted">Potwierdzenie wysłaliśmy e-mailem.</p>
 {%- if order.payment_method == 'ONLINE' %}
 <section class="nd-card mt-8" aria-live="polite" data-shop-order{% if order.awaiting_online %} data-wait{% endif %}>
@@ -25,7 +25,7 @@
 <dt class="nd-muted">Odbiorca</dt><dd>{{ order.bank_transfer.holder }}</dd>
 <dt class="nd-muted">Numer rachunku</dt><dd class="font-bold">{{ order.bank_transfer.account }}</dd>
 {%- if order.bank_transfer.bank %}<dt class="nd-muted">Bank</dt><dd>{{ order.bank_transfer.bank }}</dd>{% endif %}
-<dt class="nd-muted">Tytuł</dt><dd>Zamówienie {{ order.number }}</dd>
+<dt class="nd-muted">Tytuł</dt><dd>Zamówienie {{ order.name }}</dd>
 <dt class="nd-muted">Kwota</dt><dd class="nd-strong">{{ order.total | money: order.currency }}</dd>
 </dl>
 <p class="mt-4 text-xs nd-muted">Nieopłacone zamówienie zostanie anulowane po {{ order.bank_transfer.cancel_days }} dniach.</p>

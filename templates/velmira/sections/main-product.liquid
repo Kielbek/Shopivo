@@ -24,8 +24,9 @@
 {%- else %}
 <input type="hidden" name="variant" value="{{ product.variants.first.id }}">
 {%- endif %}
+{% render 'shop-stock-note', product: product %}
 <div class="vm-buyrow">
-<div class="vm-stepper" role="group" aria-label="Ilość"><button type="button" data-vm-step="-1" aria-label="Mniej">−</button><input type="number" name="quantity" value="1" min="1" max="99" required aria-label="Ilość" inputmode="numeric"><button type="button" data-vm-step="1" aria-label="Więcej">+</button></div>
+<div class="vm-stepper" role="group" aria-label="Ilość"><button type="button" data-vm-step="-1" aria-label="Mniej">−</button><input type="number" name="quantity" value="1" min="1" max="{{ shop.max_quantity | default: 99 }}" required aria-label="Ilość" inputmode="numeric"><button type="button" data-vm-step="1" aria-label="Więcej">+</button></div>
 {%- if product.available %}<button class="pill vm-add" type="submit">Dodaj do koszyka {% render 'icon', name: 'bag', px: 17 %}</button>{% else %}<button class="pill vm-add" type="button" disabled>Chwilowo niedostępny</button>{% endif %}
 </div>
 <button class="pill vm-light vm-fav-wide" type="button" data-shop-fav="{{ product.id }}" aria-pressed="false" data-on="♥ Usuń z ulubionych" data-off="♡ Do ulubionych">♡ Do ulubionych</button>

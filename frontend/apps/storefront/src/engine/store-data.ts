@@ -102,6 +102,27 @@ export interface ApiStore {
   verification?: { google: string | null; bing: string | null } | null;
   /** Analytics and advertising tags (live store only). */
   tracking?: { ga4Id: string | null; gtmId: string | null; metaPixelId: string | null } | null;
+  /** Ustawienia → Sklep i zakupy (older APIs leave it out: the defaults apply). */
+  preferences?: ApiPreferences | null;
+}
+export interface ApiPreferences {
+  catalog: { soldOut: string; defaultSort: string; pageSize: number; newBadgeDays: number; lowStockBadge: number; showStockCount: boolean;
+    saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF' };
+  checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
+    noteField: boolean; orderPrefix: string };
+  aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number };
+}
+export const DEFAULT_PREFERENCES: ApiPreferences = {
+  catalog: { soldOut: 'SHOW', defaultSort: 'NEWEST', pageSize: 12, newBadgeDays: 0, lowStockBadge: 3, showStockCount: false, saleBadge: 'PERCENT' },
+  checkout: { minOrderMinor: null, maxQuantity: null, phoneField: 'OPTIONAL', companyField: true, noteField: true, orderPrefix: '' },
+  aftersale: { returnDays: 14, reviewsEnabled: true, reviewsAutoMin: 0 },
+};
+export function prefsOf(s: Pick<ApiStore, 'preferences'>): ApiPreferences {
+  return s.preferences ?? DEFAULT_PREFERENCES;
+}
+/** The order number as customers see it: the store's prefix (Sklep i zakupy) + the number. */
+export function orderName(s: Pick<ApiStore, 'preferences'>, n: number): string {
+  return `${prefsOf(s).checkout.orderPrefix}${n}`;
 }
 export interface ApiAccount { email: string; firstName: string; lastName: string; phone: string | null; }
 export interface ApiAccountFull extends ApiAccount { id: string; emailVerified: boolean; }
@@ -182,12 +203,16 @@ export interface ApiCard {
   releaseAt?: string | null;
   /** The product's second photo (w400), if it has one. */
   hoverImageUrl?: string | null;
+  /** Published within the store's „Nowość” period. */
+  isNew?: boolean;
+  /** Few pieces left (at or under the store's „Ostatnie sztuki” threshold); null otherwise. */
+  stockLeft?: number | null;
 }
 export interface ApiPage<T> { items: T[]; page: number; size: number; totalItems: number; totalPages: number; }
 export interface ApiProduct {
   id: string; slug: string; name: string; description: string | null; brand: string | null; currency: string;
   variants: { id: string; title: string; sku: string | null; priceMinor: number; compareAtMinor: number | null; lowestPrice30dMinor: number | null; available: boolean;
-    optionValues?: Record<string, string> }[];
+    optionValues?: Record<string, string>; lowStock?: boolean; stockLeft?: number | null }[];
   /** Options (size, colour…): `type` text = buttons, color = swatches; `colors` value → #rrggbb. */
   options?: { name: string; values: string[]; type?: string | null; colors?: Record<string, string> | null }[];
   images: { alt: string | null; width: number; height: number; urls: Record<string, string>; color?: string | null }[];
@@ -199,6 +224,10 @@ export interface ApiProduct {
 }
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
+  /** How much is missing to the store's minimum order value (null when there is none or it is reached). */
+  minimumMissingMinor?: number | null;
+  /** The most pieces of one product in an order (null: no limit). */
+  maxQuantity?: number | null;
   /** The discount code in the cart: what it gives now, or why it does not apply (problem). */
   discount?: { code: string | null; label: string; amountMinor: number; freeShipping: boolean; problem: string | null;
     automatic?: boolean; name?: string; freeShippingMaxMinor?: number | null } | null;
@@ -216,6 +245,10 @@ export interface TplProduct {
   available: boolean; image: TplImage | null; color: string | null; summary: string | null;
   /** Nothing to buy now (no stock, no backorders) and not an announced drop: templates mark it „Wyprzedane”. */
   sold_out: boolean;
+  /** Published within the store's „Nowość” period (Sklep i zakupy → Katalog). */
+  is_new: boolean;
+  /** Pieces left when few are (the store's „Ostatnie sztuki” threshold); null otherwise. */
+  stock_left: number | null;
   /** Main photo and, when the product has one, the second photo (cards swap to it on hover). */
   images: TplImage[];
   /** Upcoming drop (null once on sale): {iso, label, short, remaining}. */
@@ -241,6 +274,9 @@ export function toProduct(c: ApiCard): TplProduct {
     image: c.imageUrl ? { w400: c.imageUrl, w1200: variantUrl(c.imageUrl, 'w400', 'w1200'), alt: c.imageAlt ?? c.name } : null,
     color: c.imageColor ?? null, summary: c.summary ?? null, release: toTplRelease(c.releaseAt),
     sold_out: !c.available && !c.releaseAt,
+    is_new: !!c.isNew,
+    // „Ostatnie sztuki”: how many are left when few are (the store's threshold), otherwise null
+    stock_left: c.stockLeft ?? null,
     images: [c.imageUrl, c.hoverImageUrl].flatMap((url) => (url ? [{ w400: url, w1200: variantUrl(url, 'w400', 'w1200'), alt: c.imageAlt ?? c.name }] : [])),
   };
 }
@@ -285,6 +321,8 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
       const sale = !!v.compareAtMinor && v.compareAtMinor > v.priceMinor;
       return { id: v.id, title: v.title, sku: v.sku, price: v.priceMinor, compare_at: sale ? v.compareAtMinor : null, available: v.available,
         selected: v.id === chosen?.id,
+        // few left: true under the store's threshold; stock_left only when the store shows exact counts
+        low_stock: !!v.lowStock, stock_left: v.stockLeft ?? null,
         // the price snippets take it like a product
         on_sale: sale, has_range: false, lowest_30d: sale ? v.lowestPrice30dMinor : null, currency: p.currency,
         options_key: JSON.stringify(names.map((n) => v.optionValues?.[n] ?? '')) };
@@ -301,9 +339,12 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
 }
 
 export function toCart(c: ApiCart | null) {
-  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency: 'PLN', checkout_ready: false, discount: null, total: 0 };
+  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency: 'PLN', checkout_ready: false, discount: null, total: 0, min_order_missing: null, max_quantity: null };
   return {
     currency: c.currency, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
+    /** Missing to the store's minimum order value; null when none applies. */
+    min_order_missing: c.minimumMissingMinor ?? null,
+    max_quantity: c.maxQuantity ?? null,
     discount: c.discount ? { code: c.discount.code, label: c.discount.label, amount: c.discount.amountMinor, free_shipping: c.discount.freeShipping,
       problem: c.discount.problem, active: !c.discount.problem, automatic: !!c.discount.automatic,
       /** The code, or the automatic discount's title */
@@ -360,9 +401,9 @@ export function groupAccount(n: string): string {
   return (m[1] ?? '') + m[2].slice(0, 2) + ' ' + m[2].slice(2).replace(/(.{4})/g, '$1 ').trim();
 }
 
-export function toOrder(o: ApiOrder) {
+export function toOrder(o: ApiOrder, prefix = '') {
   return {
-    number: o.number, status: o.status, payment_status: o.paymentStatus, payment_method: o.paymentMethod,
+    number: o.number, name: prefix + o.number, status: o.status, payment_status: o.paymentStatus, payment_method: o.paymentMethod,
     paid: o.paymentStatus === 'PAID', canceled: o.status === 'CANCELED',
     awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
     items: o.items.map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor })),

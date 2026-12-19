@@ -144,7 +144,7 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
   const sections = readSections(join(dir, 'sections'));
   const snippets = readSnippets(join(dir, 'snippets'));
   const own = { sections: new Set(sections.keys()), snippets: new Set(Object.keys(snippets)) };
-  if (snippets['product-card'] !== undefined) snippets['product-card'] = withSoldOutLabel(snippets['product-card']);
+  if (snippets['product-card'] !== undefined) snippets['product-card'] = withCardBadges(withSoldOutLabel(snippets['product-card']));
   // Shared sections and snippets: a template may restyle one by shipping a file of the same name
   const shared = new Set<string>();
   for (const [type, src] of sharedParts?.sections ?? []) {
@@ -263,6 +263,19 @@ export function adaptHeaderDrawers(schema: SectionSchema): void {
 export function withSoldOutLabel(card: string): string {
   if (/product\.sold_out|unless\s+product\.available|product\.available\s*==\s*false|not\s+product\.available/.test(card)) return card;
   const label = "{% render 'shop-sold-out', product: product %}";
+  const root = /^((?:\s|\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\})*<[a-z][a-z0-9]*\b[^>]*>)/i.exec(card);
+  return root ? root[1] + label + card.slice(root[1].length) : label + card;
+}
+
+/**
+ * The store's card labels (Sklep i zakupy → Katalog: „Nowość”, promocja, „Ostatnie sztuki”) go into every product card,
+ * right inside its root. A card with its own sale tag keeps it (in the store's style via shop-sale-label); the shared
+ * labels then leave the sale out and start below that tag.
+ */
+export function withCardBadges(card: string): string {
+  if (card.includes("'shop-card-badges'")) return card;
+  const own = /product\.discount|'shop-sale-label'/.test(card);
+  const label = own ? "{% render 'shop-card-badges', product: product, sale: false, shift: true %}" : "{% render 'shop-card-badges', product: product, sale: true %}";
   const root = /^((?:\s|\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\})*<[a-z][a-z0-9]*\b[^>]*>)/i.exec(card);
   return root ? root[1] + label + card.slice(root[1].length) : label + card;
 }

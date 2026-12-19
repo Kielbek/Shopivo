@@ -1,0 +1,9 @@
+{%- comment -%}
+„Ostatnie sztuki” on the product page (Sklep i zakupy → Katalog). Put it inside the add-to-cart form: the shop script
+follows the form's `variant` field (buttons, a list or the single variant) and shows the note of the chosen one.
+`stock_left` comes only when the store shows exact counts. Param: product
+{%- endcomment -%}
+{%- assign chosen = product.selected_variant_id | default: product.variants.first.id -%}
+{%- assign note = '' -%}
+{%- capture data -%}{%- for v in product.variants -%}{{ v.id }}:{% if v.available and v.low_stock %}{{ v.stock_left | default: 0 }}{% else %}-{% endif %}{% unless forloop.last %},{% endunless %}{%- if v.id == chosen and v.available and v.low_stock -%}{%- if v.stock_left -%}{%- assign note = 'Ostatnie sztuki · w magazynie: ' | append: v.stock_left | append: ' szt.' -%}{%- else -%}{%- assign note = 'Ostatnie sztuki' -%}{%- endif -%}{%- endif -%}{%- endfor -%}{%- endcapture -%}
+<p class="shop-stock-note" data-shop-stock-note="{{ data }}" role="status"{% if note == '' %} hidden{% endif %}>{{ note }}</p>

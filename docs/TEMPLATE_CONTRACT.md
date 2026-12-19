@@ -154,6 +154,13 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
 - Dane: `product.sold_out`
 
+#### Etykiety na karcie (nowość, promocja, ostatnie sztuki) (`card-badges`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-card-badges.liquid` albo `snippets/shop-sale-label.liquid`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (ustawienia z panelu: Sklep i zakupy → Katalog)
+- Dane: `product.is_new`, `product.stock_left`, `product.on_sale`, `shop.sale_badge`, `shop.show_stock_count`
+- Stany do zaprojektowania: nowość, promocja (procent, kwota, tekst, brak), ostatnie sztuki
+
 #### Wybór wariantu (`variant-picker`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-variant-picker.liquid`
@@ -161,6 +168,14 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Dane: `product.options`, `product.variants`
 - Akcje: `data-shop-variants`, `data-shop-option`, `data-shop-variant`
 - Stany do zaprojektowania: nic nie wybrano, wybrano, brak kombinacji, niedostępny
+
+#### Ostatnie sztuki na stronie produktu (`stock-note`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-stock-note.liquid` albo `sections/main-product.liquid#shop-stock-note`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (wewnątrz formularza dodawania do koszyka; skrypt sklepu śledzi pole variant)
+- Dane: `product.variants (low_stock, stock_left)`, `product.selected_variant_id`
+- Akcje: `data-shop-stock-note`
+- Stany do zaprojektowania: ukryta, ostatnie sztuki, z liczbą sztuk
 
 #### Premiera (odliczanie i zamknięta sprzedaż) (`release`) — wymagany od etapu 3
 

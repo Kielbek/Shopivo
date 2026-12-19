@@ -1,0 +1,23 @@
+{%- comment -%}
+Labels on a product card, set in Sklep i zakupy → Katalog: „Nowość”, the reduced price (shop.sale_badge) and
+„Ostatnie sztuki”. The engine puts it right inside every product card. Params: product, sale (false when the card shows
+its own sale tag), shift (the card's own sale tag is in the corner: start below it)
+{%- endcomment -%}
+{%- unless product.sold_out or product.release -%}
+{%- assign sale_text = '' -%}
+{%- if sale and product.on_sale -%}
+{%- case shop.sale_badge -%}
+{%- when 'AMOUNT' -%}{%- assign sale_text = product.compare_at | minus: product.price | money: product.currency | remove: ',00' | prepend: '−' -%}
+{%- when 'TEXT' -%}{%- assign sale_text = 'Promocja' -%}
+{%- when 'OFF' -%}
+{%- else -%}{%- if product.discount > 0 -%}{%- assign sale_text = '−' | append: product.discount | append: '%' -%}{%- endif -%}
+{%- endcase -%}
+{%- endif -%}
+{%- if product.is_new or sale_text != '' or product.stock_left -%}
+<span class="shop-badges{% if shift and product.on_sale and shop.sale_badge != 'OFF' %} shop-badges--shift{% endif %}">
+{%- if product.is_new %}<span class="shop-badge shop-badge--new">Nowość</span>{% endif -%}
+{%- if sale_text != '' %}<span class="shop-badge shop-badge--sale">{{ sale_text }}</span>{% endif -%}
+{%- if product.stock_left %}<span class="shop-badge shop-badge--low">Ostatnie sztuki</span>{% endif -%}
+</span>
+{%- endif -%}
+{%- endunless -%}
