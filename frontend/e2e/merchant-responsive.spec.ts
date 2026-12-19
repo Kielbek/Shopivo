@@ -131,8 +131,8 @@ test('panel: wyszukiwanie i podmenu działają bez górnej nawigacji', async ({ 
   await search.press('Escape');
   await expect(menu).toBeFocused();
   await menu.click();
-  await page.getByRole('button', { name: 'Zwiń Zamówienia' }).click();
-  await page.getByRole('button', { name: 'Rozwiń Zamówienia' }).click();
+  await expect(page.getByRole('link', { name: /^Zamówienia/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('link', { name: 'Ustawienia', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/zamowienia$/);
   await page.getByRole('link', { name: /Zwroty i reklamacje/ }).click();
   await expect(page.getByRole('button', { name: 'Zwrot nr 41' })).toBeVisible();
