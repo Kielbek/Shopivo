@@ -13,7 +13,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import pl.shopivo.orders.Orders;
 import pl.shopivo.shared.tenancy.TenantContext;
 
-/** Cancels bank-transfer orders not paid within the store's deadline (releasing stock) and removes stale carts. */
+/**
+ * Cancels bank-transfer orders not paid within the store's deadline (releasing stock), completes shipped orders when the
+ * store wants that, and removes stale carts.
+ */
 @Component
 public class OrderJobs {
 
@@ -54,6 +57,34 @@ public class OrderJobs {
                 TenantContext.runInTenant(d.tenantId(), () -> orders.cancelUnpaid(d.orderId(), "Brak płatności w wyznaczonym terminie"));
             } catch (RuntimeException e) {
                 log.error("Auto-cancel of order {} failed", d.orderId(), e);
+            }
+        }
+    }
+
+    record DueCompletion(UUID tenantId, UUID orderId, int days) {
+    }
+
+    /** Sklep i zakupy → Zwroty i opinie → automatyczna realizacja: completes shipped orders the store's days after shipping. */
+    @Scheduled(cron = "${shopivo.orders.auto-complete-cron:0 37 * * * *}")
+    @SchedulerLock(name = "orders.auto-complete", lockAtMostFor = "PT20M")
+    public void completeShipped() {
+        completeShippedAt(Instant.now());
+    }
+
+    public void completeShippedAt(Instant now) {
+        List<DueCompletion> due = TenantContext.callAsSystem(() -> tx.execute(s -> jdbc.query(
+                "select o.tenant_id, o.id, p.auto_complete_days from orders o "
+                        + "join store_preferences p on p.tenant_id = o.tenant_id "
+                        + "where o.status = 'SHIPPED' and p.auto_complete_days > 0 "
+                        + "and o.shipped_at < ?::timestamptz - make_interval(days => p.auto_complete_days) "
+                        + "order by o.shipped_at limit 500",
+                (rs, i) -> new DueCompletion(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3)),
+                java.sql.Timestamp.from(now))));
+        for (DueCompletion d : due) {
+            try {
+                TenantContext.runInTenant(d.tenantId(), () -> orders.autoComplete(d.orderId(), d.days()));
+            } catch (RuntimeException e) {
+                log.error("Auto-completion of order {} failed", d.orderId(), e);
             }
         }
     }

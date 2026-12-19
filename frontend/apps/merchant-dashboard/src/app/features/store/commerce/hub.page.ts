@@ -121,6 +121,7 @@ export class CommerceHubPage {
     const a = p.aftersale;
     const publish = a.reviewsAutoMin === 0 ? 'Po zatwierdzeniu' : a.reviewsAutoMin === 1 ? 'Od razu' : `Od razu od ${a.reviewsAutoMin}★`;
     return [
+      { label: 'Automatyczna realizacja', value: a.autoCompleteDays ? `${a.autoCompleteDays} dni po wysyłce` : 'Wyłączona', muted: !a.autoCompleteDays },
       { label: 'Termin na zwrot', value: `${a.returnDays} dni` },
       { label: 'Opinie klientów', value: a.reviewsEnabled ? 'Włączone' : 'Wyłączone', muted: !a.reviewsEnabled },
       { label: 'Publikacja opinii', value: a.reviewsEnabled ? publish : '—', muted: !a.reviewsEnabled },

@@ -43,6 +43,8 @@ export interface AftersalePreferences {
   /** Days after completion when the review invitation is e-mailed (0 = right away). */
   reviewInviteDays: number;
   reviewsSort: ReviewSort;
+  /** Days after shipping when a shipped order is completed by itself (0 = off). */
+  autoCompleteDays: number;
 }
 
 export interface StorePreferences {

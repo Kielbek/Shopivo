@@ -286,6 +286,21 @@ public class Orders {
         }
     }
 
+    /**
+     * Sklep i zakupy → automatyczna realizacja: a shipped order nobody completed is completed {@code days} after shipping
+     * (which also starts the return window and invites the customer to review).
+     */
+    @Transactional
+    public void autoComplete(UUID id, int days) {
+        UUID tenant = TenantContext.requireTenantId();
+        int changed = jdbc.update("update orders set status = 'COMPLETED', completed_at = now(), updated_at = now(), version = version + 1 "
+                + "where id = ? and tenant_id = ? and status = 'SHIPPED'", id, tenant);
+        if (changed == 1) {
+            event(jdbc, tenant, id, "STATUS", "Status: zrealizowane (automatycznie, " + days + " dni po wysyłce)", false, null);
+            events.publishEvent(new OrderEvents.OrderCompleted(tenant, id));
+        }
+    }
+
     public enum OnlinePaymentOutcome { PAID, ALREADY_PAID, ORDER_CANCELED }
 
     /**

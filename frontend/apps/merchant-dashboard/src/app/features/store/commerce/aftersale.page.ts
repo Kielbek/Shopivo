@@ -18,7 +18,7 @@ const RETURN_PRESETS = [14, 30, 60, 100];
     UnsavedBarComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-commerce-header title="Zwroty i opinie" description="Termin na odstąpienie od umowy oraz zbieranie i publikowanie opinii o produktach." />
+    <sv-commerce-header title="Zwroty i opinie" description="Realizacja wysłanych zamówień, termin na odstąpienie od umowy oraz opinie o produktach." />
     @if (!canEdit) {<sv-alert class="mt-4 block max-w-3xl">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
 
     @if (prefs.isLoading() && !draft()) {
@@ -27,6 +27,16 @@ const RETURN_PRESETS = [14, 30, 60, 100];
       <sv-alert tone="error" class="mt-6 block max-w-3xl">Nie udało się wczytać ustawień.</sv-alert>
     } @else if (draft(); as d) {
       <div class="mt-6 grid max-w-3xl gap-5">
+        <sv-settings-card id="z-complete" title="Realizacja zamówień"
+          description="Zrealizowane zamówienie otwiera termin na zwrot i wysyła klientowi zaproszenie do opinii.">
+          <sv-field-row label="Automatyczna realizacja" for="autoComplete" [hint]="d.autoCompleteDays
+            ? 'Wysłane zamówienie zmieni status na zrealizowane ' + d.autoCompleteDays + ' dni po wysyłce, jeśli nie zrobisz tego wcześniej.'
+            : 'Zamówienie kończysz ręcznie albo kończy się, gdy przewoźnik zgłosi doręczenie.'">
+            <sv-select inputId="autoComplete" [options]="completeOptions" [disabled]="!canEdit"
+              [value]="'' + d.autoCompleteDays" (valueChange)="patch({ autoCompleteDays: +($event ?? 0) })" />
+          </sv-field-row>
+        </sv-settings-card>
+
         <sv-settings-card id="z-returns" title="Zwroty"
           description="Konsument może odstąpić od umowy zawartej na odległość w ciągu 14 dni. Dłuższy termin często zwiększa zaufanie do sklepu.">
           <sv-field-row label="Termin na zwrot" for="returnDays" hint="Liczony od zakończenia zamówienia.">
@@ -96,6 +106,10 @@ export class CommerceAftersalePage implements HasUnsavedChanges {
     { value: '4', label: 'Od razu oceny 4 i 5', description: 'Niższe oceny czekają na Twoją decyzję.' },
     { value: '5', label: 'Od razu tylko oceny 5', description: 'Pozostałe czekają w moderacji.' },
     { value: '1', label: 'Od razu wszystkie', description: 'Każdą możesz później ukryć.' },
+  ];
+  protected readonly completeOptions: SelectOption[] = [
+    { value: '0', label: 'Wyłączona', description: 'Ręcznie lub po doręczeniu zgłoszonym przez przewoźnika.' },
+    ...[3, 7, 14, 21, 30].map((n) => ({ value: String(n), label: `${n} dni po wysyłce` })),
   ];
   protected readonly inviteOptions: SelectOption[] = [
     { value: '0', label: 'Zaraz po realizacji', description: 'Gdy oznaczysz zamówienie jako zrealizowane.' },

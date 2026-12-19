@@ -321,6 +321,39 @@ class OrdersIT extends IntegrationTest {
         assertThat(s.owner().get(base(s.tenant()) + "/reports/daily?from=2020-01-01&to=" + today).code()).isEqualTo("PERIOD_TOO_LONG");
     }
 
+    private String shippedOrder(Shop s, String email, int daysAgo) {
+        var manual = s.owner().post(base(s.tenant()) + "/orders", Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 1)),
+                "customer", customer(email, "COD", s.shippingId())));
+        assertThat(manual.status()).as(manual.body()).isEqualTo(201);
+        String id = manual.json().get("id").asString();
+        var shipped = s.owner().post(base(s.tenant()) + "/orders/" + id + "/status", Map.of("status", "SHIPPED", "version", manual.json().get("version").asLong()));
+        assertThat(shipped.json().get("status").asString()).as(shipped.body()).isEqualTo("SHIPPED");
+        TenantContext.runAsSystem(() -> jdbc.update("update orders set shipped_at = now() - make_interval(days => ?) where id = ?", daysAgo, UUID.fromString(id)));
+        return id;
+    }
+
+    @Test
+    void shippedOrdersCompleteByThemselvesWhenTheStoreWantsIt() throws Exception {
+        Shop s = shop(10);
+        String old = shippedOrder(s, "stara@example.com", 8);
+        String recent = shippedOrder(s, "nowa@example.com", 2);
+
+        // off by default: nothing changes
+        jobs.completeShippedAt(Instant.now());
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + old).json().get("status").asString()).isEqualTo("SHIPPED");
+
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", true, "reviewsAutoMin", 0,
+                "autoCompleteDays", 5)).code()).isEqualTo("INVALID_AUTO_COMPLETE_DAYS");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", true, "reviewsAutoMin", 0,
+                "autoCompleteDays", 7)).json().get("aftersale").get("autoCompleteDays").asInt()).isEqualTo(7);
+
+        jobs.completeShippedAt(Instant.now());
+        var done = s.owner().get(base(s.tenant()) + "/orders/" + old).json();
+        assertThat(done.get("status").asString()).isEqualTo("COMPLETED");
+        assertThat(done.toString()).contains("automatycznie, 7 dni po wysyłce");
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + recent).json().get("status").asString()).isEqualTo("SHIPPED");
+    }
+
     @Test
     void cancelingReleasesStockAndUnpaidTransfersExpire() throws Exception {
         Shop s = shop(5);

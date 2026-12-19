@@ -65,7 +65,17 @@ public class StorePreferences {
         }
     }
 
-    public record Aftersale(int returnDays, boolean reviewsEnabled, int reviewsAutoMin, Integer reviewInviteDays, ReviewSort reviewsSort) {
+    public record Aftersale(int returnDays, boolean reviewsEnabled, int reviewsAutoMin, Integer reviewInviteDays, ReviewSort reviewsSort,
+            Integer autoCompleteDays) {
+
+        public Aftersale(int returnDays, boolean reviewsEnabled, int reviewsAutoMin, Integer reviewInviteDays, ReviewSort reviewsSort) {
+            this(returnDays, reviewsEnabled, reviewsAutoMin, reviewInviteDays, reviewsSort, null);
+        }
+
+        /** Days after shipping when a shipped order completes by itself (0 = off). */
+        public int completeAfterDays() {
+            return autoCompleteDays == null ? 0 : autoCompleteDays;
+        }
 
         /** Days after completion when the review invitation goes out (0 = right away). */
         public int inviteDays() {
@@ -84,10 +94,11 @@ public class StorePreferences {
 
     public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true),
             new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL),
-            new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST));
+            new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
     private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
     private static final java.util.Set<Integer> INVITE_DAYS = java.util.Set.of(0, 3, 7, 14, 30);
+    private static final java.util.Set<Integer> AUTO_COMPLETE_DAYS = java.util.Set.of(0, 3, 7, 14, 21, 30);
     private static final Pattern PREFIX = Pattern.compile("[A-Z0-9]{0,6}-?");
 
     private final JdbcTemplate jdbc;
@@ -109,7 +120,7 @@ public class StorePreferences {
                         rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent"),
                         AccountMode.valueOf(rs.getString("customer_accounts"))),
                 new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"),
-                        rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")))),
+                        rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")), rs.getInt("auto_complete_days"))),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
     }
 
@@ -173,10 +184,14 @@ public class StorePreferences {
         if (!INVITE_DAYS.contains(in.inviteDays())) {
             throw new BusinessRuleException("INVALID_REVIEW_INVITE_DAYS", "Zaproszenie do opinii można wysłać od razu albo po 3, 7, 14 lub 30 dniach.");
         }
-        upsert("return_days = ?, reviews_enabled = ?, reviews_auto_min = ?, review_invite_days = ?, reviews_sort = ?", in.returnDays(),
-                in.reviewsEnabled(), in.reviewsAutoMin(), in.inviteDays(), in.sort().name());
+        if (!AUTO_COMPLETE_DAYS.contains(in.completeAfterDays())) {
+            throw new BusinessRuleException("INVALID_AUTO_COMPLETE_DAYS", "Automatyczna realizacja może nastąpić po 3, 7, 14, 21 lub 30 dniach od wysyłki.");
+        }
+        upsert("return_days = ?, reviews_enabled = ?, reviews_auto_min = ?, review_invite_days = ?, reviews_sort = ?, auto_complete_days = ?",
+                in.returnDays(), in.reviewsEnabled(), in.reviewsAutoMin(), in.inviteDays(), in.sort().name(), in.completeAfterDays());
         audit("store.preferences.aftersale", Map.of("returnDays", in.returnDays(), "reviewsEnabled", in.reviewsEnabled(),
-                "reviewsAutoMin", in.reviewsAutoMin(), "reviewInviteDays", in.inviteDays(), "reviewsSort", in.sort().name()));
+                "reviewsAutoMin", in.reviewsAutoMin(), "reviewInviteDays", in.inviteDays(), "reviewsSort", in.sort().name(),
+                "autoCompleteDays", in.completeAfterDays()));
         return current();
     }
 

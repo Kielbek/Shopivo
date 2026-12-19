@@ -22,6 +22,24 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: automatyczna realizacja wysłanych zamówień (2026-12-19)
+
+- Migracja `V68__store_auto_complete.sql`:
+  - kolumna `store_preferences.auto_complete_days` (0 = wyłączona, 3, 7, 14, 21, 30);
+  - indeks częściowy `orders_shipped_open_idx` dla wysłanych zamówień.
+- Panel → Zwroty i opinie: nowa karta „Realizacja zamówień” z wyborem „Automatyczna realizacja”. Podpowiedź mówi, co się stanie. Strona główna „Sklep i zakupy” pokazuje to ustawienie w podsumowaniu.
+- Zadanie `OrderJobs.completeShipped` (co godzinę, ShedLock):
+  - zamyka wysłane zamówienia, od których wysyłki minęło tyle dni, ile ustawił sklep;
+  - korzysta z `Orders.autoComplete`, które dopisuje w historii zamówienia „Status: zrealizowane (automatycznie, N dni po wysyłce)” i publikuje `OrderCompleted`.
+- Dzięki temu od tego dnia liczy się termin zwrotu, a klient dostaje zaproszenie do opinii. Wcześniej działo się to tylko po ręcznym zakończeniu albo po doręczeniu zgłoszonym przez przewoźnika.
+- Domyślnie wyłączone, więc dotychczasowe sklepy działają bez zmian.
+- Testy:
+  - Backend:
+    - `OrdersIT` 7/7 — nowy test `shippedOrdersCompleteByThemselvesWhenTheStoreWantsIt`: wyłączone nic nie zmienia, niedozwolona wartość daje 422, przy 7 dniach zamówienie wysłane 8 dni temu się zamyka, a wysłane 2 dni temu nie;
+    - `ReviewsIT` 3/3.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo: migracja V68 zastosowana; zrzut nowej karty przy 1440 px.
+
 ## „Sklep i zakupy”: konta klientów — opcjonalne, wymagane albo wyłączone (2026-12-19)
 
 - Migracja `V67__store_customer_accounts.sql`: kolumna `store_preferences.customer_accounts` (`OPTIONAL` domyślnie, `REQUIRED`, `DISABLED`).
