@@ -22,6 +22,38 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: płatny liścik do prezentu — cenę ustawia sprzedawca (2026-12-19)
+
+- Migracja `V75__gift_note_fee.sql`:
+  - `store_preferences.gift_note_fee_minor`: od 0 do 10 000 zł, 0 = za darmo;
+  - `orders.gift_fee_minor`: ile klient zapłacił za liścik.
+- Panel → Koszyk i zamówienie → „Liścik do prezentu”:
+  - pod przełącznikiem jest wybór ceny: „Za darmo” albo „Płatny”;
+  - przy „Płatny” sprzedawca wpisuje dowolną kwotę brutto, z groszami;
+  - pod spodem krótki opis, co zobaczy klient;
+  - strona główna „Sklep i zakupy” pokazuje „Za darmo”, „Płatny · 6,50 zł” albo „Wyłączony”.
+- Backend:
+  - opłata jest doliczana do zamówienia ze sklepu tylko wtedy, gdy klient wpisze treść liściku;
+  - wchodzi do sumy, a więc i do płatności online oraz kwoty pobrania, oraz do VAT (23%, jak dostawa i pobranie);
+  - zapisuje się w `orders.gift_fee_minor`;
+  - na fakturze (Fakturownia) jest osobna pozycja „Liścik do prezentu”, a w mailu z zamówieniem osobny wiersz;
+  - zamówienia dodane w panelu nie mają opłaty.
+- Sklep (wszystkie 6 szablonów):
+  - przy „To prezent? Dodaj liścik” widać cenę („+6,50 zł”) albo „bezpłatnie”, a pod polem informację o opłacie;
+  - w podsumowaniu checkoutu pojawia się wiersz „Liścik do prezentu”, a „Do zapłaty” rośnie, gdy klient zacznie pisać (`runtime/shop.js`);
+  - po usunięciu treści suma wraca do poprzedniej;
+  - strona potwierdzenia i zamówienie w koncie klienta pokazują opłatę.
+- Panel → zamówienie (szczegóły i podgląd na liście): wiersz „Liścik do prezentu” w podsumowaniu kwot.
+- Testy:
+  - `OrdersIT.giftMessageReachesTheOrderOnlyWhenTheStoreOffersIt` rozszerzony: walidacja ceny, opłata w sumie i VAT, brak opłaty bez treści; OrdersIT 13/13;
+  - InvoicingIT i AccountsIT przechodzą;
+  - storefront 99/99 (nowy test ceny i wiersza w 6 szablonach), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+- Sprawdzone na żywo (Bawiloo):
+  - checkout z ceną 6,50 zł: suma 32,98 zł → 39,48 zł po wpisaniu liściku, z powrotem 32,98 zł po wyczyszczeniu;
+  - karta w panelu z ceną;
+  - po sprawdzeniu ustawienie sklepu testowego przywrócone (liścik wyłączony, cena 0).
+
 ## „Sklep i zakupy”: udostępnianie produktu i zdjęcie przy udostępnieniu (2026-12-19)
 
 - Migracja `V74__store_share_buttons.sql`: `store_preferences.share_buttons` (domyślnie wyłączone, więc strona produktu istniejących sklepów sama się nie zmienia).

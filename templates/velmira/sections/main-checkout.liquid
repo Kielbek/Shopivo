@@ -84,6 +84,9 @@
 {% render 'shop-discount-row', cart: cart %}
 {%- if checkout.shipping_methods.size > 0 %}<div class="vm-co-row"><span>Dostawa</span><span data-shop-total="shipping">—</span></div>{% endif %}
 <div class="vm-co-row" data-shop-fee-row hidden><span>Opłata za pobranie</span><span data-shop-total="fee"></span></div>
+{%- if shop.gift_note and shop.gift_note_fee > 0 %}
+<div class="vm-co-row" data-shop-gift-row hidden><span>Liścik do prezentu</span><span data-shop-total="gift"></span></div>
+{%- endif %}
 <div class="vm-co-row vm-co-grand"><span>Do zapłaty</span><span data-shop-total="total">{{ cart.total | money: cart.currency }}</span></div>
 </div>
 <div class="vm-co-consents">

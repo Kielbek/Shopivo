@@ -418,6 +418,27 @@ class OrdersIT extends IntegrationTest {
         String second = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
         assertThat(s.owner().get(base(s.tenant()) + "/orders/" + second).json().get("giftMessage").asString())
                 .isEqualTo("Wszystkiego najlepszego, Kasiu! — Tomek");
+        var free = s.owner().get(base(s.tenant()) + "/orders/" + second).json();
+        assertThat(free.get("giftFeeMinor").asLong()).isZero();
+
+        // the merchant's own price of the note: added to the total (with VAT) only when the customer writes one
+        prefs.put("giftNoteFeeMinor", 1_000_001);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).code()).isEqualTo("INVALID_GIFT_FEE");
+        prefs.put("giftNoteFeeMinor", 500);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("giftNoteFeeMinor").asLong()).isEqualTo(500);
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("giftNoteFeeMinor").asLong()).isEqualTo(500);
+        String cart3 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart3, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(sf("POST", s.host(), "/checkout", cart3, buyer).json().get("totalMinor").asLong()).isEqualTo(free.get("totalMinor").asLong() + 500);
+        String third = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        var paid = s.owner().get(base(s.tenant()) + "/orders/" + third).json();
+        assertThat(paid.get("giftFeeMinor").asLong()).isEqualTo(500);
+        assertThat(paid.get("taxMinor").asLong()).isEqualTo(free.get("taxMinor").asLong() + 93); // 23% VAT included in 5,00 zł
+        // no note written: no charge
+        String cart4 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart4, Map.of("variantId", s.tracked(), "quantity", 1));
+        buyer.put("giftMessage", "   ");
+        assertThat(sf("POST", s.host(), "/checkout", cart4, buyer).json().get("totalMinor").asLong()).isEqualTo(free.get("totalMinor").asLong());
     }
 
     @Test

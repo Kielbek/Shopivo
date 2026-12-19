@@ -135,7 +135,27 @@ interface Draft extends CheckoutPreferences {
             hint="Pole na dodatkową wiadomość, np. o godzinach dostawy." [checked]="d.noteField"
             (checkedChange)="patch({ noteField: $event })" />
           <sv-switch-row label="Liścik do prezentu" [disabled]="!canEdit" [checked]="d.giftNote" (checkedChange)="patch({ giftNote: $event })"
-            hint="Zwinięte pole „To prezent? Dodaj liścik” (do 300 znaków). Liścik widzisz w zamówieniu i drukujesz razem z listą pakowania — do wycięcia i włożenia do paczki." />
+            hint="Zwinięte pole „To prezent? Dodaj liścik” (do 300 znaków). Liścik widzisz w zamówieniu i drukujesz razem z listą pakowania — do wycięcia i włożenia do paczki.">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[13px] text-ink-soft">Cena</span>
+              <div class="w-36"><sv-select inputId="giftPrice" [options]="giftPriceOptions" [disabled]="!canEdit"
+                [value]="d.giftNoteFeeMinor > 0 ? 'PAID' : 'FREE'"
+                (valueChange)="patch({ giftNoteFeeMinor: $event === 'PAID' ? (d.giftNoteFeeMinor || 500) : 0 })" /></div>
+              @if (d.giftNoteFeeMinor > 0) {
+                <input id="giftFee" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" class="sv-input !h-8 !w-24 !text-[13px]"
+                  aria-label="Cena liściku" [disabled]="!canEdit" [value]="d.giftNoteFeeMinor / 100"
+                  (input)="setGiftFee($any($event.target).valueAsNumber)" />
+                <span class="text-[13px] text-ink-soft">{{ currency() }} brutto</span>
+              }
+            </div>
+            <p class="mt-2 text-[12px] text-ink-soft">
+              @if (d.giftNoteFeeMinor > 0) {
+                Klient widzi cenę przy liściku. Opłata dolicza się do zamówienia tylko wtedy, gdy wpisze treść — jest też na fakturze (VAT 23%).
+              } @else {
+                Klient widzi „bezpłatnie” przy liściku.
+              }
+            </p>
+          </sv-switch-row>
           <sv-switch-row label="Zgoda na newsletter" [disabled]="!canEdit" [checked]="d.marketingConsent"
             (checkedChange)="patch({ marketingConsent: $event })"
             hint="Niezaznaczone pole „Chcę otrzymywać informacje o nowościach i promocjach”. Zgoda zapisuje się przy kliencie." />
@@ -180,6 +200,10 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   protected readonly canEdit = this.ctx.can('STORE_SETTINGS_WRITE');
   protected readonly phoneOptions: SelectOption[] = (['REQUIRED', 'OPTIONAL', 'HIDDEN'] as PhoneField[]).map((v) => ({ value: v, label: PHONE_LABELS[v] }));
+  protected readonly giftPriceOptions: SelectOption[] = [
+    { value: 'FREE', label: 'Za darmo' },
+    { value: 'PAID', label: 'Płatny' },
+  ];
   protected readonly accountOptions: SelectOption[] = [
     { value: 'OPTIONAL', label: ACCOUNT_LABELS.OPTIONAL, description: 'Klient kupuje jako gość albo loguje się.' },
     { value: 'REQUIRED', label: ACCOUNT_LABELS.REQUIRED, description: 'Przed zamówieniem klient się loguje lub zakłada konto.' },
@@ -239,6 +263,10 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
 
   protected patch(change: Partial<Draft>): void {
     this.draft.update((d) => (d ? { ...d, ...change } : d));
+  }
+
+  protected setGiftFee(value: number): void {
+    this.patch({ giftNoteFeeMinor: Number.isFinite(value) && value > 0 ? Math.min(1_000_000, Math.round(value * 100)) : 100 });
   }
 
   protected setMinOrder(value: number): void {

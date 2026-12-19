@@ -405,6 +405,8 @@ export interface Order {
   pickupPoint: { carrier: string; code: string; name: string; address: string } | null; shippingCarrier: string | null;
   /** Liścik do prezentu written by the customer in the checkout (printed with the packing slip). */
   giftMessage?: string | null;
+  /** What the customer paid for the gift note (0 when free or none). */
+  giftFeeMinor?: number;
 }
 export interface OrderRow {
   id: string; number: number; status: OrderStatus; paymentStatus: OrderPaymentStatus; paymentMethod: OrderPaymentMethod;

@@ -51,6 +51,8 @@ export interface CheckoutPreferences {
   ageGate: boolean;
   /** „To prezent? Dodaj liścik” in the checkout. */
   giftNote: boolean;
+  /** The note's price, gross, in minor units; 0 = free. */
+  giftNoteFeeMinor: number;
 }
 
 export interface AftersalePreferences {

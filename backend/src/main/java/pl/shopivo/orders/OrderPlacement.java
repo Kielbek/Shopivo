@@ -171,10 +171,8 @@ public class OrderPlacement {
         if (adultsOnly && !Boolean.TRUE.equals(customer.ageConfirmed())) {
             throw new BusinessRuleException("AGE_CONFIRMATION_REQUIRED", "Potwierdź, że masz ukończone 18 lat.");
         }
-        Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()));
-        if (gift != null) {
-            jdbc.update("update orders set gift_message = ? where id = ? and tenant_id = ?", gift, placed.orderId(), TenantContext.requireTenantId());
-        }
+        // the store's price of the note (0 = free), charged only when the customer writes one
+        Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()), gift, gift == null ? 0 : checkoutPrefs.giftFee());
         if (adultsOnly) {
             // The statement the store may need to show (alcohol, tobacco): when and that the customer made it
             UUID tenant = TenantContext.requireTenantId();
@@ -188,10 +186,11 @@ public class OrderPlacement {
     /** Order entered by the merchant (phone/e-mail sale). */
     @Transactional
     public Placed manual(List<LineInput> lines, CustomerInput customer, UUID actor) {
-        return place(Source.PANEL, lines, customer, actor, false, null);
+        return place(Source.PANEL, lines, customer, actor, false, null, null, 0);
     }
 
-    private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront, UUID codeId) {
+    private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront, UUID codeId,
+            String gift, long giftFee) {
         UUID tenant = TenantContext.requireTenantId();
         Map<UUID, Integer> lines = new LinkedHashMap<>();
         for (LineInput l : rawLines == null ? List.<LineInput>of() : rawLines) {
@@ -320,8 +319,8 @@ public class OrderPlacement {
             throw new ConflictException("PRICES_CHANGED", "Rabat w koszyku zmienił się. Sprawdź nową kwotę i złóż zamówienie ponownie.");
         }
         long fee = payment == PaymentMethod.COD ? settings.codFeeMinor() : 0;
-        tax += includedVat(shipping, SERVICE_VAT_BPS) + includedVat(fee, SERVICE_VAT_BPS);
-        long total = subtotal - discountTotal + shipping + fee;
+        tax += includedVat(shipping, SERVICE_VAT_BPS) + includedVat(fee, SERVICE_VAT_BPS) + includedVat(giftFee, SERVICE_VAT_BPS);
+        long total = subtotal - discountTotal + shipping + fee + giftFee;
         String currency = stores.current().defaultCurrency();
 
         // Consent only from the store's own checkbox: a store without it (Sklep i zakupy) records none
@@ -349,6 +348,9 @@ public class OrderPlacement {
                     unit_price_minor, vat_rate_bps, line_total_minor, reserved_qty, position, discount_minor)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, items);
+        if (gift != null) {
+            jdbc.update("update orders set gift_message = ?, gift_fee_minor = ? where id = ? and tenant_id = ?", gift, giftFee, orderId, tenant);
+        }
         Orders.event(jdbc, tenant, orderId, "CREATED", source == Source.PANEL ? "Zamówienie dodane w panelu" : "Zamówienie złożone w sklepie",
                 false, actor);
         customers.recordOrder(customerId, 1, total, now);

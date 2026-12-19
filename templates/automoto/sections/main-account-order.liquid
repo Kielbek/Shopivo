@@ -14,6 +14,7 @@
 <div class="flex justify-between"><dt class="vm-muted">Produkty</dt><dd>{{ o.subtotal | money: o.currency }}</dd></div>
 {%- if o.shipping_method %}<div class="flex justify-between"><dt class="vm-muted">Dostawa: {{ o.shipping_method }}</dt><dd>{{ o.shipping | money: o.currency }}</dd></div>{% endif %}
 {%- if o.payment_fee > 0 %}<div class="flex justify-between"><dt class="vm-muted">Opłata za pobranie</dt><dd>{{ o.payment_fee | money: o.currency }}</dd></div>{% endif %}
+{%- if o.gift_fee > 0 %}<div class="flex justify-between"><dt class="vm-muted">Liścik do prezentu</dt><dd>{{ o.gift_fee | money: o.currency }}</dd></div>{% endif %}
 <div class="flex justify-between vm-rule pt-pad-3 vm-total"><dt>Razem</dt><dd>{{ o.total | money: o.currency }}</dd></div>
 </dl>
 {%- if o.address %}<h2 class="mt-8 vm-h3">Adres dostawy</h2><address class="mt-2 leading-relaxed">{{ o.address.name }}<br>{{ o.address.line1 }}{% if o.address.line2 %}<br>{{ o.address.line2 }}{% endif %}<br>{{ o.address.postal_code }} {{ o.address.city }}</address>{% endif %}

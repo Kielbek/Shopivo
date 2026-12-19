@@ -8,7 +8,7 @@ import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, ordersPause, polishToday, dispatchInfo, shareLinks, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, ordersPause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -226,6 +226,29 @@ describe('checkout logos', () => {
       expect(html, p.code).toContain('data-submit-label="Zamawiam i płacę przez Przelewy24"');
       expect(html, p.code).toContain('shop-brand-icon'); // pickup and cash on delivery: neutral pictograms
       expect(html, p.code).not.toContain('a"><b');
+    }
+  });
+});
+
+describe('gift note at checkout', () => {
+  it('shows the note with its price (or free) and a summary row for a paid one, in every template', async () => {
+    const checkout = toCheckout({ shippingMethods: [{ id: 's1', name: 'Kurier', description: null, type: 'COURIER', priceMinor: 1500, freeFromMinor: null,
+      requiresPickupPoint: false, brand: null }], paymentMethods: [{ method: 'COD', label: 'Za pobraniem', feeMinor: 0 }] });
+    const cart = toCart({ currency: 'PLN', itemCount: 1, subtotalMinor: 1000, checkoutReady: true, lines: [{ variantId: 'v', productId: 'p', name: 'Kubek',
+      variantTitle: null, quantity: 1, unitPriceMinor: 1000, lineTotalMinor: 1000, available: true, productSlug: 'kubek', imageUrl: null, imageColor: null }] } as never);
+    const withGift = (giftNote: boolean, giftNoteFeeMinor: number) => ({ ...store,
+      preferences: { ...DEFAULT_PREFERENCES, checkout: { ...DEFAULT_PREFERENCES.checkout, giftNote, giftNoteFeeMinor } } }) as typeof store;
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (s: typeof store) => r.renderPage({ pkg: p, api: fakeApi([]), store: s, pageType: 'checkout', page: { checkout }, cart, head: '', footer: '' });
+      const paid = await render(withGift(true, 750));
+      expect(paid, p.code).toMatch(/shop-gift__price">\+7,50\s?zł/);
+      expect(paid, p.code).toContain('name="giftMessage" data-fee="750"');
+      expect(paid, p.code).toContain('data-shop-gift-row hidden');
+      const free = await render(withGift(true, 0));
+      expect(free, p.code).toContain('shop-gift__price">bezpłatnie');
+      expect(free, p.code).not.toContain('data-shop-gift-row');
+      expect(await render(withGift(false, 750)), p.code).not.toContain('shop-gift');
     }
   });
 });

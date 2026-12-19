@@ -1,12 +1,13 @@
 {%- comment -%}
 Liścik do prezentu (Sklep i zakupy → Koszyk i zamówienie) in the checkout form: folded until the customer opens it, sent as
-`giftMessage`. The merchant sees it in the order and prints it with the packing slip. Param: field (the template's input class)
+`giftMessage`. `shop.gift_note_fee`: the store's price of the note (0 = free), added to the total once the customer
+writes one (the shop script updates the summary row data-shop-gift-row). The merchant sees it in the order and prints it with the packing slip. Param: field (the template's input class)
 {%- endcomment -%}
 {%- if shop.gift_note %}
 <details class="shop-gift" data-shop-gift>
-<summary class="shop-gift__toggle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span>To prezent? Dodaj liścik</span></summary>
+<summary class="shop-gift__toggle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span>To prezent? Dodaj liścik</span><span class="shop-gift__price">{% if shop.gift_note_fee > 0 %}+{{ shop.gift_note_fee | money: shop.currency }}{% else %}bezpłatnie{% endif %}</span></summary>
 <label class="shop-gift__field"><span class="shop-gift__label">Treść liściku <small>(do 300 znaków)</small></span>
-<textarea name="giftMessage" maxlength="300" rows="3" class="{{ field }}" placeholder="Np. Wszystkiego najlepszego, Kasiu! — Tomek"></textarea></label>
-<p class="shop-gift__hint">Dołączymy liścik do paczki.</p>
+<textarea name="giftMessage" data-fee="{{ shop.gift_note_fee }}" maxlength="300" rows="3" class="{{ field }}" placeholder="Np. Wszystkiego najlepszego, Kasiu! — Tomek"></textarea></label>
+<p class="shop-gift__hint">Dołączymy liścik do paczki.{% if shop.gift_note_fee > 0 %} Opłatę {{ shop.gift_note_fee | money: shop.currency }} doliczymy do zamówienia, gdy wpiszesz treść.{% endif %}</p>
 </details>
 {%- endif %}

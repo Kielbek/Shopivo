@@ -231,6 +231,9 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
             @if (order.paymentFeeMinor) {
               <div class="flex flex-wrap justify-between gap-2"><dt>Opłata za pobranie</dt><dd>{{ order.paymentFeeMinor | svMoney: order.currency }}</dd></div>
             }
+            @if (order.giftFeeMinor) {
+              <div class="flex flex-wrap justify-between gap-2"><dt>Liścik do prezentu</dt><dd>{{ order.giftFeeMinor | svMoney: order.currency }}</dd></div>
+            }
           </dl>
           <p class="flex flex-wrap justify-between gap-2 border-t border-line pt-3 font-semibold">Razem <span class="tabular-nums">{{ order.totalMinor | svMoney: order.currency }}</span></p>
           @if (order.customerNote) {<p class="mt-3 whitespace-pre-wrap break-words rounded-control bg-canvas p-3">Uwagi klienta · {{ order.customerNote }}</p>}

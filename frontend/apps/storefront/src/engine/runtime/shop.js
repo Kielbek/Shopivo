@@ -722,7 +722,10 @@
     const freeFor = (price) => freeShipping && (freeShippingMax === null || price <= freeShippingMax);
     const shipping = ship ? (freeFor(Number(ship.dataset.price || 0)) || (freeFrom !== null && subtotal >= freeFrom) ? 0 : Number(ship.dataset.price || 0)) : null;
     const fee = pay ? Number(pay.dataset.fee || 0) : 0;
-    return { subtotal, discount, freeFor, ship, pay, shipping, fee, total: subtotal - discount + (shipping || 0) + fee };
+    // a paid gift note (Sklep i zakupy): charged only once the customer writes one
+    const note = form.querySelector('textarea[name="giftMessage"]');
+    const gift = note && note.value.trim() ? Number(note.dataset.fee || 0) : 0;
+    return { subtotal, discount, freeFor, ship, pay, shipping, fee, gift, total: subtotal - discount + (shipping || 0) + fee + gift };
   }
 
   function updateCheckout(form) {
@@ -739,6 +742,9 @@
     set('fee', fmt(st.fee));
     const feeRow = form.querySelector('[data-shop-fee-row]');
     if (feeRow) feeRow.hidden = !st.fee;
+    set('gift', fmt(st.gift));
+    const giftRow = form.querySelector('[data-shop-gift-row]');
+    if (giftRow) giftRow.hidden = !st.gift;
     set('total', fmt(st.total));
     // Online payment: the order button says where the customer goes next ("…przez Przelewy24")
     const submit = form.querySelector('button[type="submit"]');
@@ -968,6 +974,7 @@
     } catch { /* no storage: nothing to show */ }
     updateCheckout(form);
     form.addEventListener('change', () => updateCheckout(form));
+    form.addEventListener('input', (e) => { if (e.target.name === 'giftMessage') updateCheckout(form); });
     // The e-mail typed here, with the marketing consent, lets the store send one cart reminder (only with that consent)
     let sentContact = '';
     const sendContact = () => {

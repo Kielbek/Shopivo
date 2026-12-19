@@ -270,6 +270,10 @@ public class Invoicing {
             positions.addObject().put("name", "Opłata za pobranie").put("quantity", 1).put("quantity_unit", "usł").put("tax", 23)
                     .put("total_price_gross", amount(o.paymentFeeMinor()));
         }
+        if (o.giftFeeMinor() > 0) {
+            positions.addObject().put("name", "Liścik do prezentu").put("quantity", 1).put("quantity_unit", "usł").put("tax", 23)
+                    .put("total_price_gross", amount(o.giftFeeMinor()));
+        }
         return i;
     }
 

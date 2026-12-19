@@ -251,7 +251,7 @@ public class Orders {
                 ? paymentSettings.current() : null;
         return new OrderConfirmation(o.number(), o.status(), o.paymentStatus(), o.paymentMethod(), o.items(), o.subtotalMinor(),
                 o.shippingMinor(), o.paymentFeeMinor(), o.totalMinor(), o.currency(), o.shippingMethodName(), bank, o.createdAt(), o.pickupPoint(),
-                o.discountMinor(), o.discountCode());
+                o.discountMinor(), o.discountCode(), o.giftFeeMinor());
     }
 
     /** The order behind a customer's order token (confirmation page), or 404. */
@@ -536,7 +536,8 @@ public class Orders {
                 ts(rs, "paid_at"), ts(rs, "shipped_at"), ts(rs, "completed_at"), ts(rs, "canceled_at"), rs.getString("cancel_reason"),
                 ts(rs, "terms_accepted_at"), rs.getObject("terms_revision_id", UUID.class), ts(rs, "created_at"), rs.getLong("version"),
                 rs.getString("pickup_point_json") == null ? null : json.readValue(rs.getString("pickup_point_json"), OrderModel.PickupPoint.class),
-                rs.getString("shipping_carrier"), rs.getString("discount_code"), rs.getString("gift_message"));
+                rs.getString("shipping_carrier"), rs.getString("discount_code"), rs.getString("gift_message"),
+                rs.getLong("gift_fee_minor"));
     }
 
     private static Instant ts(ResultSet rs, String col) throws SQLException {

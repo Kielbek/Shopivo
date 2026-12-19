@@ -153,6 +153,9 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               @if (o.paymentFeeMinor) {
                 <div class="flex justify-between gap-4"><dt class="text-ink-soft">Opłata za pobranie</dt><dd class="tabular-nums">{{ o.paymentFeeMinor | svMoney: o.currency }}</dd></div>
               }
+              @if (o.giftFeeMinor) {
+                <div class="flex justify-between gap-4"><dt class="text-ink-soft">Liścik do prezentu</dt><dd class="tabular-nums">{{ o.giftFeeMinor | svMoney: o.currency }}</dd></div>
+              }
               <div class="flex justify-between gap-4 border-t border-line pt-3 text-[15px] font-semibold text-ink"><dt>Razem</dt><dd class="tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
               <div class="flex justify-between gap-4 text-[12px] text-ink-muted"><dt>w tym VAT</dt><dd class="tabular-nums">{{ o.taxMinor | svMoney: o.currency }}</dd></div>
               @if (o.paymentStatus === 'PAID' || o.paymentStatus === 'REFUNDED') {

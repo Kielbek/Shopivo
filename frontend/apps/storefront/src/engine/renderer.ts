@@ -310,6 +310,8 @@ export class TemplateRenderer {
         age_gate: prefsOf(ctx.store).checkout.ageGate === true,
         /** Liścik do prezentu in the checkout (shop-gift-note snippet). */
         gift_note: prefsOf(ctx.store).checkout.giftNote === true,
+        /** The note's price in minor units (0 = free). */
+        gift_note_fee: Math.max(0, Number(prefsOf(ctx.store).checkout.giftNoteFeeMinor ?? 0) || 0),
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,
