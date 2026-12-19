@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model, signal } fr
 import { LucideDynamicIcon } from '@lucide/angular';
 import { SWATCHES, StoreIndustry, swatchFor, swatchGroupOf } from '@shopivo/shared-models';
 import { ButtonComponent, icons } from '@shopivo/shared-ui';
-import { OPTION_PRESETS, OptionPreset, industryLabels, presetsFor } from './industries';
+import { OPTION_PRESETS, OptionPreset, presetsFor } from './industries';
 
 /** `type` unset = guessed from the name (Kolor → swatches); `colors`: value → #rrggbb (set by the merchant). */
 export interface OptionRow { name: string; values: string[]; type?: 'text' | 'color'; colors?: Record<string, string>; }
@@ -46,7 +46,7 @@ export function mergeValues(current: string[], added: string[]): string[] {
 }
 
 /**
- * Variant options editor: one-click presets matched to the store's industry (sizes, colours, capacities…), values as
+ * Variant options editor: selectable presets matched to the store's industry (sizes, colours, capacities…), values as
  * removable chips with an input that accepts Enter, comma or a pasted list, colour swatches, and suggestions of the
  * preset values not yet used.
  */
@@ -57,53 +57,103 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
   selector: 'sv-variant-options',
   imports: [LucideDynamicIcon, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [`
+    :host { display:block; container-type:inline-size }
+    .line, .presets button, .values, .values button, .examples { display:flex; align-items:center; gap:8px }
+    .line, .presets button { justify-content:space-between }
+    .line, .values { flex-wrap:wrap }
+    .link, h3, .presets strong, .values button { font-size:13px; font-weight:550 }
+    .link { color:var(--color-primary-strong) }
+    .link:hover { text-decoration:underline }
+    .presets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+    .browse { max-height:290px; overflow:auto; padding:3px }
+    .presets button, .values button, .choice { border:1px solid var(--color-line); border-radius:11px; background:white; padding:11px 14px; text-align:left }
+    .presets button:disabled { opacity:.55 }
+    .presets button:enabled:hover, .values button:hover { border-color:var(--color-primary) }
+    .examples { margin-top:4px; min-height:18px; font-size:12px; color:var(--color-ink-muted); gap:5px; overflow-wrap:anywhere }
+    i { width:15px; height:15px; border-radius:50%; border:1px solid #0002 }
+    .values { margin:16px 0 }
+    .values button { max-width:100%; overflow-wrap:anywhere; min-height:38px; min-width:44px; justify-content:center; padding:7px 12px }
+    .values button[aria-pressed=true] { border-color:var(--color-primary); color:var(--color-primary-strong); background:var(--color-primary-soft) }
+    @container (max-width:440px) { .presets { grid-template-columns:1fr } }
+  `],
   template: `
     @if (!disabled() && options().length < max) {
-      <div class="rounded-[12px] border border-line bg-canvas p-3.5">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p class="text-[13px] font-medium text-ink">{{ options().length ? 'Dodaj kolejną opcję' : 'Czym różnią się warianty tego produktu?' }}</p>
-          @if (industryLabel(); as label) {<p class="text-[12px] text-ink-muted">Propozycje dla branży: {{ label }}</p>}
+      @if (choosing(); as preset) {
+        <div class="choice" (keydown.escape)="cancel()">
+          <div class="line">
+            <h3>{{ preset.label }}</h3>
+            <button type="button" class="link" (click)="toggleAllValues(preset)">
+              {{ selected().length === preset.values.length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie' }}
+            </button>
+          </div>
+          <div class="values" role="group" [attr.aria-label]="preset.name">
+            @for (value of preset.values; track value) {
+              <button type="button" [attr.aria-pressed]="selected().includes(value)" (click)="toggleValue(value)">
+                @if (previewColor(preset, value); as color) {<i [style.background]="color"></i>}
+                {{ value }}
+                @if (selected().includes(value)) {<svg [lucideIcon]="icons.check" [size]="14" />}
+              </button>
+            }
+          </div>
+          <div class="line border-t border-line pt-3">
+            <span class="text-[13px]" role="status" [class.text-danger-ink]="total() > limit()">
+              @if (total() > limit()) {Za dużo wariantów ({{ total() }}). Limit wynosi {{ limit() }}.}
+              @else if (selected().length) {Liczba wariantów po dodaniu <strong>{{ total() }}</strong>}
+              @else {Wybierz dostępne wartości}
+            </span>
+            <div class="flex gap-2">
+              <button sv-button type="button" size="sm" variant="ghost" (click)="cancel()">Anuluj</button>
+              <button sv-button type="button" size="sm" [disabled]="!selected().length || total() > limit()" (click)="addPreset(preset)">Dodaj opcję</button>
+            </div>
+          </div>
+        </div>
+      } @else if (options().length && !adding()) {
+        <button type="button" class="link inline-flex items-center gap-1" (click)="adding.set(true)">
+          <svg [lucideIcon]="icons.plus" [size]="15" />Dodaj kolejną opcję
+        </button>
+      } @else {
+        <div class="line mb-3">
+          <h3>{{ options().length ? 'Dodaj kolejną opcję' : 'Wybierz cechę produktu' }}</h3>
+          @if (options().length) {<button type="button" class="link" (click)="cancel()">Anuluj</button>}
+          <button type="button" class="link inline-flex items-center gap-1" (click)="addCustom()"><svg [lucideIcon]="icons.plus" [size]="14" />Własna opcja</button>
         </div>
         @if (showAll()) {
-          <input class="sv-input !h-9 mt-3 w-full max-w-xs !text-[13px]" type="search" placeholder="Szukaj zestawu, np. pojemność, smak…" aria-label="Szukaj gotowego zestawu"
+          <input class="sv-input mb-3" type="search" placeholder="Szukaj po nazwie lub wartości" aria-label="Szukaj gotowego zestawu"
             [value]="filter()" (input)="filter.set($any($event.target).value)" />
         }
-        <div class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="presets" [class.browse]="showAll()">
           @for (p of visible(); track p.id) {
-            <button type="button" class="flex min-w-0 flex-col items-start gap-1.5 rounded-[10px] border border-line bg-card p-3 text-left transition-colors hover:border-primary disabled:cursor-default disabled:opacity-55 disabled:hover:border-line"
-              [disabled]="used(p)" (click)="addPreset(p)" [attr.aria-label]="'Dodaj opcję: ' + p.label">
-              <span class="flex w-full items-center gap-1.5 text-[13px] font-medium text-ink">
-                <svg [lucideIcon]="used(p) ? icons.check : icons.plus" [size]="13" class="shrink-0 text-ink-muted" />
-                <span class="truncate">{{ p.label }}</span>
+            <button type="button" [disabled]="used(p)" (click)="choose(p)" [attr.aria-label]="'Wybierz opcję: ' + p.label">
+              <span class="min-w-0">
+                <strong>{{ p.label }}</strong>
+                <span class="examples" aria-hidden="true">
+                  @if (previewColor(p, p.values[0])) {
+                    @for (v of p.values.slice(0, 5); track v) {<i [style.background]="previewColor(p, v)"></i>}
+                  } @else { {{ p.values.slice(0, 5).join(' · ') }}{{ p.values.length > 5 ? ' …' : '' }} }
+                </span>
               </span>
-              <span class="flex flex-wrap items-center gap-1" aria-hidden="true">
-                @for (v of p.values.slice(0, 6); track v) {
-                  @if (previewColor(p, v); as sw) {<span class="size-4 rounded-full border border-black/10" [style.background]="sw" [title]="v"></span>}
-                  @else {<span class="rounded-[5px] bg-canvas px-1.5 py-0.5 text-[11px] text-ink-soft">{{ v }}</span>}
-                }
-                @if (p.values.length > 6) {<span class="text-[11px] text-ink-muted">+{{ p.values.length - 6 }}</span>}
-              </span>
+              <svg [lucideIcon]="used(p) ? icons.check : icons.chevronRight" [size]="15" class="shrink-0 text-ink-muted" />
             </button>
           } @empty {
-            <p class="col-span-full py-2 text-[12.5px] text-ink-muted">Nic nie pasuje — dodaj własną opcję.</p>
+            <p class="col-span-full py-2 text-[13px] text-ink-muted">Brak wyników. Możesz dodać własną opcję.</p>
           }
         </div>
-        <div class="mt-3 flex flex-wrap gap-2">
-          @if (more().length) {
-            <button sv-button type="button" size="sm" variant="secondary" [attr.aria-expanded]="showAll()" (click)="toggleAll()">
-              {{ showAll() ? 'Pokaż tylko propozycje' : 'Więcej zestawów (' + more().length + ')' }}</button>
-          }
-          <button sv-button type="button" size="sm" variant="ghost" (click)="addCustom()"><svg [lucideIcon]="icons.plus" [size]="14" />Własna opcja</button>
-        </div>
-      </div>
+        @if (more().length) {
+          <button type="button" class="link mt-3 inline-flex items-center gap-1" [attr.aria-expanded]="showAll()" (click)="toggleAll()">
+            {{ showAll() ? 'Pokaż mniej' : 'Wszystkie zestawy (' + (quick().length + more().length) + ')' }}
+            <svg [lucideIcon]="showAll() ? icons.chevronUp : icons.chevronDown" [size]="14" />
+          </button>
+        }
+      }
     }
 
     <div class="mt-3 space-y-3">
       @for (o of options(); track $index; let i = $index) {
         <fieldset class="rounded-[10px] border border-line p-3" [disabled]="disabled()">
           <legend class="sr-only">Opcja {{ i + 1 }}</legend>
-          <div class="flex items-center gap-2">
-            <input class="sv-input !h-9 max-w-[220px] font-medium" [id]="'opt-name-' + i" maxlength="40" placeholder="Nazwa, np. Rozmiar" list="sv-option-names"
+          <div class="flex flex-wrap items-center gap-2">
+            <input class="sv-input !h-9 min-w-0 max-w-[220px] font-medium" [id]="'opt-name-' + i" maxlength="40" placeholder="Nazwa, np. Rozmiar" list="sv-option-names"
               [attr.aria-label]="'Nazwa opcji ' + (i + 1)" [value]="o.name" (input)="rename(i, $any($event.target).value)" />
             <span class="flex-1"></span>
             <div class="inline-flex rounded-[8px] border border-line p-0.5 text-[12px]" role="group" [attr.aria-label]="'Wygląd w sklepie: ' + (o.name || 'opcja ' + (i + 1))">
@@ -118,7 +168,7 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
           <div class="mt-2 flex min-h-10 flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-card px-2 py-1.5
             focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--color-primary-soft)]">
             @for (v of o.values; track v; let j = $index) {
-              <span class="inline-flex items-center gap-1.5 rounded-[6px] bg-canvas py-0.5 pl-2 pr-1 text-[13px] text-ink">
+              <span class="inline-flex max-w-full items-center gap-1.5 [overflow-wrap:anywhere] rounded-[6px] bg-canvas py-0.5 pl-2 pr-1 text-[13px] text-ink">
                 @if (isColor(o)) {
                   <label class="relative inline-flex cursor-pointer" [title]="'Zmień kolor: ' + v">
                     <span class="size-3.5 rounded-full border border-black/15" [style.background]="colorCss(o, v) ?? 'transparent'"
@@ -132,21 +182,23 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
                   <svg [lucideIcon]="icons.close" [size]="12" /></button>
               </span>
             }
-            <input class="h-7 min-w-[140px] flex-1 border-0 bg-transparent px-1 text-[13px] outline-none placeholder:text-ink-muted" [id]="'opt-values-' + i"
+            <input class="h-7 min-w-0 w-36 flex-1 border-0 bg-transparent px-1 text-[13px] outline-none placeholder:text-ink-muted" [id]="'opt-values-' + i"
               [attr.aria-label]="'Dodaj wartość opcji ' + (o.name || i + 1)" [placeholder]="o.values.length ? 'Dodaj…' : 'Wpisz wartość i naciśnij Enter, np. S, M, L'"
               (keydown)="valueKey($event, i)" (paste)="paste($event, i)" (blur)="commit($any($event.target), i)" />
           </div>
           @if (suggestions(o); as sug) {
             @if (sug.length) {
-              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
-                <span class="text-ink-muted">Podpowiedzi:</span>
-                @for (s of sug; track s) {
+              <details class="mt-2 text-[12px]">
+                <summary class="cursor-pointer text-ink-muted hover:text-ink">Podpowiedzi</summary>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                  @for (s of sug; track s) {
                   <button type="button" class="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-ink-soft hover:border-primary hover:text-primary-strong"
                     (click)="addValues(i, [s])">
                     @if (isColor(o) && swatch(s, o); as sw) {<span class="size-2.5 rounded-full border border-black/10" [style.background]="sw" aria-hidden="true"></span>}
                     {{ s }}</button>
                 }
-              </div>
+                </div>
+              </details>
             }
           }
         </fieldset>
@@ -174,11 +226,7 @@ export class VariantOptionsComponent {
   protected readonly optionNames = [...new Set(OPTION_PRESETS.map((p) => p.name))];
   protected readonly showAll = signal(false);
   protected readonly filter = signal('');
-  protected readonly industryLabel = computed(() => {
-    const i = this.industry();
-    const ids = (Array.isArray(i) ? i : i ? [i] : []).filter((x) => x !== 'GENERAL');
-    return ids.length ? industryLabels(ids) : '';
-  });
+
   /** The industry's sets; with "Więcej" all sets (searchable by label, name or value). */
   protected readonly visible = computed(() => {
     if (!this.showAll()) return this.quick();
@@ -241,13 +289,44 @@ export class VariantOptionsComponent {
     return [...this.presets().suggested, ...this.presets().other];
   }
 
+  readonly limit = input(100);
+  protected readonly adding = signal(false);
+  protected readonly choosing = signal<OptionPreset | null>(null);
+  protected readonly selected = signal<string[]>([]);
+  protected readonly total = computed(() => this.options().reduce((n, o) => n * Math.max(o.values.length, 1), this.selected().length));
+
+  protected choose(p: OptionPreset): void {
+    this.selected.set([]);
+    this.choosing.set(p);
+  }
+
+  protected cancel(): void {
+    this.choosing.set(null);
+    this.adding.set(false);
+    this.showAll.set(false);
+    this.filter.set('');
+    this.selected.set([]);
+  }
+
+  protected toggleValue(value: string): void {
+    this.selected.update(values => values.includes(value) ? values.filter(v => v !== value) : [...values, value]);
+  }
+
+  protected toggleAllValues(p: OptionPreset): void {
+    this.selected.set(this.selected().length === p.values.length ? [] : [...p.values]);
+  }
+
   protected addPreset(p: OptionPreset): void {
     if (this.options().length >= MAX_OPTIONS) return;
-    this.options.set([...this.options(), { name: p.name, values: [...p.values], type: isColorOption(p.name) ? 'color' : 'text' }]);
+    if (!this.selected().length || this.total() > this.limit() || this.used(p)) return;
+    const values = p.values.filter(v => this.selected().includes(v));
+    this.cancel();
+    this.options.set([...this.options(), { name: p.name, values, type: isColorOption(p.name) ? 'color' : 'text' }]);
   }
 
   protected addCustom(): void {
     if (this.options().length >= MAX_OPTIONS) return;
+    this.cancel();
     this.options.set([...this.options(), { name: '', values: [] }]);
     queueMicrotask(() => document.getElementById('opt-name-' + (this.options().length - 1))?.focus());
   }

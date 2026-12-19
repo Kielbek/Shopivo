@@ -60,9 +60,9 @@ const NAMES: Record<SeoKind, { placeholder: string; fallback: string; empty: str
           <h2 class="flex items-center gap-1 text-[15px] font-semibold text-ink">Wygląd w Google (SEO)
             <sv-info-tip label="Co to jest SEO?" title="SEO — pozycjonowanie w wyszukiwarkach"
               text="To, jak strona wygląda w wynikach Google i innych wyszukiwarek: niebieski tytuł, adres i krótki opis pod nim. Dobry tytuł i opis zachęcają do kliknięcia. Jeśli nic tu nie wpiszesz, uzupełnimy to automatycznie z tytułu i treści." /></h2>
-          <p class="mt-0.5 text-[12px] text-ink-muted">Uzupełnia się samo — zmień tylko, jeśli chcesz.</p>
+          <p class="mt-0.5 text-[12px] text-ink-muted">{{ defaults() ? 'Pola uzupełniają się automatycznie. Możesz edytować każde z osobna.' : 'Uzupełnia się samo — zmień tylko, jeśli chcesz.' }}</p>
         </div>
-        @if (!disabled()) {
+        @if (!disabled() && !defaults()) {
           <button type="button" class="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-[12px] font-medium text-ink hover:bg-hover"
             (click)="fill()"><svg [lucideIcon]="icons.sparkles" [size]="14" class="text-primary" />Uzupełnij za mnie</button>
         }
@@ -90,18 +90,18 @@ const NAMES: Record<SeoKind, { placeholder: string; fallback: string; empty: str
           <sv-field label="Tytuł w Google" [for]="idPrefix() + '-seo-title'" [optional]="true"
             info="Niebieski, klikany tytuł w wynikach wyszukiwania. Najlepiej 30–60 znaków, z najważniejszym słowem na początku. Nazwę sklepu dodajemy na końcu sami.">
             <input [id]="idPrefix() + '-seo-title'" [name]="idPrefix() + '-seo-title'" class="sv-input" maxlength="160" [placeholder]="autoTitle()"
-              [ngModel]="title()" (ngModelChange)="title.set($event)" />
-            <p class="mt-1.5 flex justify-between gap-3 text-[12px]">
-              <span class="text-ink-muted">{{ title() ? '' : 'Puste = ' + words().empty + '.' }}</span>
+              [ngModel]="clearing() === 'title' ? '' : (title() || defaults()?.title || '')" (ngModelChange)="edit('title', $event)" (blur)="finish('title')" />
+            <p class="mt-1.5 flex flex-wrap justify-between gap-2 text-[12px]">
+              <span class="text-ink-muted">{{ title() ? '' : defaults() ? 'Automatycznie' : 'Puste = ' + words().empty + '.' }}</span>
               <span [class]="lengthTone(effectiveTitle().length, titleIdeal)">{{ effectiveTitle().length }} / {{ titleIdeal[1] }} znaków</span>
             </p>
           </sv-field>
           <sv-field label="Opis w Google" [for]="idPrefix() + '-seo-desc'" [optional]="true"
             info="Szary tekst pod tytułem. Napisz w 1–2 zdaniach, co tu jest i dlaczego warto kliknąć. Najlepiej 70–160 znaków — dłuższy Google utnie.">
             <textarea [id]="idPrefix() + '-seo-desc'" [name]="idPrefix() + '-seo-desc'" class="sv-input min-h-20 py-2.5" maxlength="320" [placeholder]="autoDescription()"
-              [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea>
-            <p class="mt-1.5 flex justify-between gap-3 text-[12px]">
-              <span class="text-ink-muted">{{ description() ? '' : 'Puste = ' + words().emptyText + '.' }}</span>
+              [ngModel]="clearing() === 'description' ? '' : (description() || defaults()?.description || '')" (ngModelChange)="edit('description', $event)" (blur)="finish('description')"></textarea>
+            <p class="mt-1.5 flex flex-wrap justify-between gap-2 text-[12px]">
+              <span class="text-ink-muted">{{ description() ? '' : defaults() ? 'Automatycznie' : 'Puste = ' + words().emptyText + '.' }}</span>
               <span [class]="lengthTone(effectiveDescription().length, descIdeal)">{{ effectiveDescription().length }} / {{ descIdeal[1] }} znaków</span>
             </p>
           </sv-field>
@@ -109,10 +109,17 @@ const NAMES: Record<SeoKind, { placeholder: string; fallback: string; empty: str
             info="Końcówka adresu strony. Krótka, bez polskich znaków, słowa oddzielone myślnikami. Po zmianie stary adres sam przekieruje klientów i Google na nowy.">
             <div class="flex">
               <span class="inline-flex h-10 items-center whitespace-nowrap rounded-l-[var(--radius-control)] border border-r-0 border-line-strong bg-canvas px-2.5 text-[12px] text-ink-muted">{{ pathPrefix() }}</span>
-              <input [id]="idPrefix() + '-slug'" [name]="idPrefix() + '-slug'" class="sv-input rounded-l-none" maxlength="200" [placeholder]="autoSlug()"
-                [ngModel]="slug()" (ngModelChange)="slug.set($event)" (blur)="slug.set(slugify(slug()))" />
+              <input [id]="idPrefix() + '-slug'" [name]="idPrefix() + '-slug'" class="sv-input min-w-0 rounded-l-none" maxlength="200" [placeholder]="autoSlug()"
+                [ngModel]="clearing() === 'slug' ? '' : (slug() || defaults()?.slug || '')" (ngModelChange)="edit('slug', $event)" (blur)="finish('slug')" />
             </div>
           </sv-field>
+          @if (defaults()) {
+            <div class="flex flex-wrap gap-3 text-xs text-primary-strong">
+              @if (title()) {<button type="button" class="hover:underline" (click)="title.set('')">Przywróć automatyczny tytuł</button>}
+              @if (description()) {<button type="button" class="hover:underline" (click)="description.set('')">Przywróć automatyczny opis</button>}
+              @if (slug() && allowSlugReset()) {<button type="button" class="hover:underline" (click)="slug.set('')">Przywróć automatyczny adres</button>}
+            </div>
+          }
         </fieldset>
       }
     </sv-card>
@@ -133,6 +140,25 @@ export class SeoPanelComponent {
   readonly pathPrefix = input('/produkt/');
   readonly kind = input<SeoKind>('product');
   readonly disabled = input(false);
+  readonly allowSlugReset = input(false);
+  readonly defaults = input<{ title: string; description: string; slug: string }>();
+  protected readonly clearing = signal<'title' | 'description' | 'slug' | null>(null);
+
+  private slugChanged = false;
+
+  protected edit(field: 'title' | 'description' | 'slug', value: string): void {
+    if (field === 'slug') this.slugChanged = true;
+    this.clearing.set(value ? null : field);
+    this[field].set(value);
+  }
+
+  protected finish(field: 'title' | 'description' | 'slug'): void {
+    const value = this[field]();
+    if (!value.trim()) this[field].set('');
+    else if (field === 'slug' && (!this.defaults() || this.slugChanged)) this.slug.set(slugify(value));
+    if (field === 'slug') this.slugChanged = false;
+    this.clearing.set(null);
+  }
   readonly slug = model('');
   readonly title = model('');
   readonly description = model('');
@@ -147,8 +173,8 @@ export class SeoPanelComponent {
     return own ? clip(own, 300) : suggestDescription(this.name().trim() || NAMES[this.kind()].fallback, '', this.storeName(), this.kind());
   });
   protected readonly autoSlug = computed(() => slugify(this.name()) || 'adres-tworzony-z-nazwy');
-  protected readonly effectiveTitle = computed(() => this.title().trim() || this.autoTitle());
-  protected readonly effectiveDescription = computed(() => this.description().trim() || this.autoDescription());
+  protected readonly effectiveTitle = computed(() => this.title().trim() || this.defaults()?.title || this.autoTitle());
+  protected readonly effectiveDescription = computed(() => this.description().trim() || this.defaults()?.description || this.autoDescription());
   protected readonly previewTitle = computed(() => {
     const store = this.storeName();
     const t = this.effectiveTitle();
