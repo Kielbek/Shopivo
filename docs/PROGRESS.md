@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: jednolity wygląd podstron (2026-12-19)
+
+- Katalog, Koszyk i zamówienie oraz Zwroty i opinie mają teraz ten sam układ co strona główna „Sklep i zakupy”: jedna kolumna (`max-w-3xl`), karta na grupę (tytuł i opis w nagłówku karty), w każdym wierszu opis po lewej i kontrolka po prawej (na telefonie pod spodem).
+- Wybory jednokrotne są zwykłą listą `sv-select` z opisami opcji: sortowanie, liczba produktów na stronie, wyprzedane produkty, etykieta promocji, czas „Nowości”, pole telefonu, termin zwrotu (z „Własnym terminem…” 14–365 dni) i publikowanie opinii. Usunięto kafelki, przełączniki segmentowe, boczne podglądy (karta produktu, pola formularza) i pomarańczową ramkę ostrzeżenia. Ostrzeżenie o ukrytym telefonie jest teraz podpowiedzią w wierszu.
+- Nowe wspólne komponenty w `commerce-ui.ts`: `sv-settings-card` i `sv-field-row`. Usunięto `sv-segmented`, `COMMERCE_STYLES` i nieużywany `catalog/sold-out-setting.ts`.
+- `sv-switch-row` bez dodatkowych opcji nie zostawia już pustego odstępu.
+- Logika zapisu bez zmian.
+- Testy:
+  - tsc OK.
+  - Panel 143/146; 3 znane błędy w `notifications-bell.spec.ts`, niezwiązane z tą zmianą.
+  - Na żywo: wybór z listy włącza pasek zapisu; „Własny termin…” pokazuje pole liczby; brak podwójnego przewijania (870/870); zrzuty przy 1440 i 390 px.
+
 ## Ikona sklepu (favicon) i poprawki „Sklep i zakupy” (2026-12-19)
 
 - **Ikona sklepu:** nowa sekcja w Ustawienia → Ogólne. Wgrywasz kwadratowy PNG lub JPEG (najlepiej 512 × 512 px), widzisz podgląd karty przeglądarki z nazwą sklepu, możesz zmienić albo usunąć ikonę. Zapis jest od razu. Obraz trafia do biblioteki obrazów sklepu. Panel ostrzega, gdy obraz nie jest kwadratowy.

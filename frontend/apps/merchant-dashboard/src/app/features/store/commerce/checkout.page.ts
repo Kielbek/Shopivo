@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { LucideDynamicIcon } from '@lucide/angular';
 import { RouterLink } from '@angular/router';
 import { ApiError, PreferencesApi, type CheckoutPreferences, type PhoneField } from '@shopivo/api-client';
-import { AlertComponent, HasUnsavedChanges, LoadingComponent, ToastService, UnsavedBarComponent, icons, rxResource } from '@shopivo/shared-ui';
+import {
+  AlertComponent, HasUnsavedChanges, LoadingComponent, SelectComponent, type SelectOption, ToastService, UnsavedBarComponent, rxResource,
+} from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store-context';
-import { COMMERCE_STYLES, CommerceHeaderComponent, PHONE_LABELS, SegmentedComponent, SwitchRowComponent } from './commerce-ui';
+import { CommerceHeaderComponent, FieldRowComponent, PHONE_LABELS, SettingsCardComponent, SwitchRowComponent } from './commerce-ui';
 
 interface Draft extends CheckoutPreferences {
   nextNumber: number;
@@ -14,133 +15,86 @@ interface Draft extends CheckoutPreferences {
 /** Ustawienia → Sklep i zakupy → Koszyk i zamówienie: cart limits, checkout form fields and order numbers. */
 @Component({
   selector: 'sv-commerce-checkout-page',
-  imports: [LucideDynamicIcon, RouterLink, CommerceHeaderComponent, SegmentedComponent, SwitchRowComponent, UnsavedBarComponent, AlertComponent, LoadingComponent],
+  imports: [RouterLink, CommerceHeaderComponent, SettingsCardComponent, FieldRowComponent, SwitchRowComponent, SelectComponent, UnsavedBarComponent,
+    AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-commerce-header title="Koszyk i zamówienie"
       description="Warunki koszyka, pola formularza zamówienia i wygląd numerów zamówień." />
-    @if (!canEdit) {<sv-alert class="mt-4">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
+    @if (!canEdit) {<sv-alert class="mt-4 block max-w-3xl">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
 
     @if ((prefs.isLoading() || numbering.isLoading()) && !draft()) {
-      <div class="mt-6"><sv-loading variant="form" /></div>
+      <div class="mt-6 max-w-3xl"><sv-loading variant="form" /></div>
     } @else if ((prefs.error() || numbering.error()) && !draft()) {
-      <sv-alert tone="error" class="mt-6">Nie udało się wczytać ustawień zamówień.</sv-alert>
+      <sv-alert tone="error" class="mt-6 block max-w-3xl">Nie udało się wczytać ustawień zamówień.</sv-alert>
     } @else if (draft(); as d) {
-      <section class="settings-row" aria-labelledby="k-cart">
-        <div>
-          <h2 id="k-cart" class="settings-h">Koszyk</h2>
-          <p class="settings-p">Kiedy klient może złożyć zamówienie. Koszyk na bieżąco pokazuje, ile brakuje do minimum.</p>
-        </div>
-        <div class="sv-card overflow-hidden">
+      <div class="mt-6 grid max-w-3xl gap-5">
+        <sv-settings-card id="k-cart" title="Koszyk" description="Kiedy klient może złożyć zamówienie.">
           <sv-switch-row label="Minimalna wartość zamówienia" [disabled]="!canEdit"
-            hint="Liczona z wartości produktów po rabatach, bez kosztu dostawy."
+            hint="Liczona z wartości produktów po rabatach, bez dostawy. Koszyk pokazuje, ile brakuje do minimum."
             [checked]="d.minOrderMinor !== null" (checkedChange)="patch({ minOrderMinor: $event ? 5000 : null })">
             <div class="flex items-center gap-2">
-              <input id="minOrder" type="number" min="1" step="1" inputmode="decimal" class="sv-input !w-32" aria-label="Minimalna wartość zamówienia"
-                [disabled]="!canEdit" [value]="(d.minOrderMinor ?? 0) / 100" (input)="setMinOrder($any($event.target).valueAsNumber)" />
+              <input id="minOrder" type="number" min="1" step="1" inputmode="decimal" class="sv-input !h-8 !w-28 !text-[13px]"
+                aria-label="Minimalna wartość zamówienia" [disabled]="!canEdit" [value]="(d.minOrderMinor ?? 0) / 100"
+                (input)="setMinOrder($any($event.target).valueAsNumber)" />
               <span class="text-[13px] text-ink-soft">{{ currency() }}</span>
             </div>
-            <p class="mt-2 text-[12px] text-ink-muted">Do tej kwoty przycisk przejścia do kasy jest nieaktywny, a koszyk podaje brakującą kwotę.</p>
           </sv-switch-row>
           <sv-switch-row label="Limit sztuk jednego produktu" [disabled]="!canEdit"
-            hint="Przydatne przy premierach i produktach limitowanych — jeden klient nie wykupi całego zapasu."
+            hint="Przy premierach i produktach limitowanych — jeden klient nie wykupi całego zapasu."
             [checked]="d.maxQuantity !== null" (checkedChange)="patch({ maxQuantity: $event ? 5 : null })">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="text-[13px] text-ink-soft">Najwyżej</span>
-              <input type="number" min="1" max="999" class="sv-input !w-20" aria-label="Najwięcej sztuk jednego produktu"
+              <input type="number" min="1" max="999" class="sv-input !h-8 !w-20 !text-[13px]" aria-label="Najwięcej sztuk jednego produktu"
                 [disabled]="!canEdit" [value]="d.maxQuantity" (input)="patch({ maxQuantity: clamp($any($event.target).valueAsNumber, 1, 999) })" />
               <span class="text-[13px] text-ink-soft">szt. w jednym zamówieniu</span>
             </div>
           </sv-switch-row>
-        </div>
-      </section>
+        </sv-settings-card>
 
-      <section class="settings-row" aria-labelledby="k-form">
-        <div>
-          <h2 id="k-form" class="settings-h">Formularz zamówienia</h2>
-          <p class="settings-p">Mniej pól to szybsze zakupy. Imię, nazwisko, e-mail i adres dostawy są zawsze wymagane.</p>
-        </div>
-        <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_15rem]">
-          <div class="sv-card overflow-hidden">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-              <div class="min-w-0">
-                <p class="text-[13.5px] font-medium text-ink">Telefon</p>
-                <p class="mt-0.5 text-[12.5px] text-ink-muted">Kurierzy i paczkomaty wysyłają na niego powiadomienia.</p>
-              </div>
-              <sv-segmented name="phone" ariaLabel="Pole telefonu" [options]="phoneOptions" [disabled]="!canEdit"
-                [value]="d.phoneField" (valueChange)="patch({ phoneField: $event })" />
-            </div>
-            <sv-switch-row label="Dane do faktury (firma i NIP)" [disabled]="!canEdit"
-              hint="Klient zaznacza „Chcę fakturę na firmę” i podaje nazwę firmy oraz NIP." [checked]="d.companyField"
-              (checkedChange)="patch({ companyField: $event })" />
-            <sv-switch-row label="Uwagi do zamówienia" [disabled]="!canEdit"
-              hint="Pole na dodatkową wiadomość, np. o godzinach dostawy lub dedykacji." [checked]="d.noteField"
-              (checkedChange)="patch({ noteField: $event })" />
-            @if (d.phoneField === 'HIDDEN') {
-              <p class="flex gap-2 border-t border-line bg-[#FFF8EB] px-5 py-3 text-[12.5px] text-[#7A4A00]">
-                <svg [lucideIcon]="icons.alert" [size]="15" class="mt-0.5 shrink-0" />
-                Bez telefonu część przewoźników nie wyśle SMS-a o paczce. Sprawdź wymagania w ustawieniach wysyłki.
-              </p>
-            }
-          </div>
+        <sv-settings-card id="k-form" title="Formularz zamówienia"
+          description="Imię, nazwisko, e-mail i adres dostawy są zawsze wymagane. Mniej pól to szybsze zakupy.">
+          <sv-field-row label="Telefon" for="phone" [hint]="d.phoneField === 'HIDDEN'
+            ? 'Bez telefonu część przewoźników nie wyśle SMS-a o paczce.'
+            : 'Przewoźnicy wysyłają na niego powiadomienia o paczce.'">
+            <sv-select inputId="phone" [options]="phoneOptions" [disabled]="!canEdit"
+              [value]="d.phoneField" (valueChange)="patch({ phoneField: $any($event) })" />
+          </sv-field-row>
+          <sv-switch-row label="Dane do faktury (firma i NIP)" [disabled]="!canEdit"
+            hint="Klient zaznacza „Chcę fakturę na firmę” i podaje nazwę firmy oraz NIP." [checked]="d.companyField"
+            (checkedChange)="patch({ companyField: $event })" />
+          <sv-switch-row label="Uwagi do zamówienia" [disabled]="!canEdit"
+            hint="Pole na dodatkową wiadomość, np. o godzinach dostawy." [checked]="d.noteField"
+            (checkedChange)="patch({ noteField: $event })" />
+        </sv-settings-card>
 
-          <figure class="sv-card h-max p-4" aria-label="Podgląd formularza">
-            <figcaption class="flex items-center justify-between text-[12px] font-medium text-ink-muted">Pola w formularzu
-              <svg [lucideIcon]="icons.eye" [size]="14" /></figcaption>
-            <ul class="mt-3 space-y-1.5 text-[12.5px]">
-              @for (f of formPreview(); track f.label) {
-                <li class="flex items-center justify-between gap-2 rounded-[7px] border border-line px-2.5 py-1.5"
-                  [class.opacity-45]="!f.on" [class.border-dashed]="!f.on">
-                  <span [class.line-through]="!f.on" class="text-ink">{{ f.label }}</span>
-                  <span class="text-[11px] text-ink-muted">{{ f.on ? (f.required ? 'wymagane' : 'opcjonalne') : 'ukryte' }}</span>
-                </li>
-              }
-            </ul>
-          </figure>
-        </div>
-      </section>
+        <sv-settings-card id="k-number" title="Numery zamówień"
+          description="Numer widzi klient w e-mailach i na koncie. Numery zawsze rosną i nigdy się nie powtarzają.">
+          <sv-field-row label="Prefiks" for="prefix" hint="Opcjonalnie. Do 6 liter lub cyfr, na końcu może być myślnik.">
+            <input id="prefix" class="sv-input uppercase" maxlength="7" placeholder="np. SK-" autocomplete="off" [disabled]="!canEdit"
+              [value]="d.orderPrefix" (input)="setPrefix($any($event.target))" [attr.aria-invalid]="prefixError() ? true : null" />
+            @if (prefixError(); as e) {<p class="sv-error-text mt-1.5 text-[12px]">{{ e }}</p>}
+          </sv-field-row>
+          <sv-field-row label="Następny numer" for="nextNumber" hint="Możesz zacząć od wyższego, np. 10001. Nie da się cofnąć do niższego.">
+            <input id="nextNumber" type="number" class="sv-input" [min]="lowest()" [disabled]="!canEdit"
+              [value]="d.nextNumber" (input)="patch({ nextNumber: Math.round($any($event.target).valueAsNumber || 0) })"
+              [attr.aria-invalid]="numberError() ? true : null" />
+            @if (numberError(); as e) {<p class="sv-error-text mt-1.5 text-[12px]">{{ e }}</p>}
+          </sv-field-row>
+          <p class="border-t border-line bg-canvas/60 px-5 py-3 text-[13px] text-ink-soft">
+            Następne zamówienie: <b class="font-semibold tabular-nums text-ink">{{ orderName() }}</b>
+          </p>
+        </sv-settings-card>
 
-      <section class="settings-row" aria-labelledby="k-number">
-        <div>
-          <h2 id="k-number" class="settings-h">Numery zamówień</h2>
-          <p class="settings-p">Numer widzi klient w e-mailach i na koncie, a Ty na liście zamówień. Numery zawsze rosną i nigdy się nie powtarzają.</p>
-        </div>
-        <div class="sv-card overflow-hidden">
-          <div class="grid gap-4 p-5 sm:grid-cols-2">
-            <div>
-              <label for="prefix" class="sv-label">Prefiks <span class="font-normal text-ink-muted">(opcjonalnie)</span></label>
-              <input id="prefix" class="sv-input mt-1.5 uppercase" maxlength="7" placeholder="np. SK-" autocomplete="off" [disabled]="!canEdit"
-                [value]="d.orderPrefix" (input)="setPrefix($any($event.target))" [attr.aria-invalid]="prefixError() ? true : null" />
-              <p class="mt-1.5 text-[12px]" [class]="prefixError() ? 'sv-error-text' : 'sv-hint-text'">
-                {{ prefixError() ?? 'Do 6 liter lub cyfr, na końcu może być myślnik.' }}</p>
-            </div>
-            <div>
-              <label for="nextNumber" class="sv-label">Następny numer</label>
-              <input id="nextNumber" type="number" class="sv-input mt-1.5" [min]="lowest()" [disabled]="!canEdit"
-                [value]="d.nextNumber" (input)="patch({ nextNumber: Math.round($any($event.target).valueAsNumber || 0) })"
-                [attr.aria-invalid]="numberError() ? true : null" />
-              <p class="mt-1.5 text-[12px]" [class]="numberError() ? 'sv-error-text' : 'sv-hint-text'">
-                {{ numberError() ?? 'Możesz zacząć od wyższego numeru, np. 10001. Nie da się cofnąć do niższego.' }}</p>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-3 border-t border-line bg-canvas/60 px-5 py-3.5">
-            <span class="text-[12.5px] text-ink-muted">Tak zobaczy to klient:</span>
-            <span class="inline-flex items-center gap-2 rounded-[8px] border border-line bg-white px-3 py-1.5 text-[13px] text-ink">
-              <svg [lucideIcon]="icons.mail" [size]="14" class="text-ink-muted" />
-              Potwierdzenie zamówienia nr <b class="font-semibold tabular-nums">{{ orderName() }}</b>
-            </span>
-          </div>
-        </div>
-        <p class="col-start-2 mt-3 text-[12.5px] text-ink-muted">
+        <p class="text-[12.5px] text-ink-muted">
           Nieopłacone zamówienia anuluje się automatycznie według ustawień w
           <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'platnosci']">Płatnościach</a>.
         </p>
-      </section>
+      </div>
 
       <sv-unsaved-bar [dirty]="dirty()" [saving]="saving()" [canSave]="!prefixError() && !numberError()" (save)="save()" (discard)="reset()" />
     }
   `,
-  styles: COMMERCE_STYLES,
 })
 export class CommerceCheckoutPage implements HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
@@ -149,11 +103,10 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
 
   protected readonly Math = Math;
   protected readonly ctx = inject(StoreContext);
-  protected readonly icons = icons;
   private readonly api = inject(PreferencesApi);
   private readonly toast = inject(ToastService);
   protected readonly canEdit = this.ctx.can('STORE_SETTINGS_WRITE');
-  protected readonly phoneOptions = (['REQUIRED', 'OPTIONAL', 'HIDDEN'] as PhoneField[]).map((v) => ({ value: v, label: PHONE_LABELS[v] }));
+  protected readonly phoneOptions: SelectOption[] = (['REQUIRED', 'OPTIONAL', 'HIDDEN'] as PhoneField[]).map((v) => ({ value: v, label: PHONE_LABELS[v] }));
   protected readonly currency = computed(() => this.ctx.store()?.defaultCurrency ?? 'PLN');
 
   protected readonly prefs = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.preferences(params) });
@@ -178,19 +131,6 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
     return n > 999_999_999 ? 'Za duży numer.' : null;
   });
   protected readonly orderName = computed(() => `${this.draft()?.orderPrefix ?? ''}${this.draft()?.nextNumber ?? ''}`);
-  protected readonly formPreview = computed(() => {
-    const d = this.draft();
-    if (!d) return [];
-    return [
-      { label: 'Imię i nazwisko', on: true, required: true },
-      { label: 'E-mail', on: true, required: true },
-      { label: 'Telefon', on: d.phoneField !== 'HIDDEN', required: d.phoneField === 'REQUIRED' },
-      { label: 'Adres dostawy', on: true, required: true },
-      { label: 'Firma i NIP', on: d.companyField, required: false },
-      { label: 'Uwagi', on: d.noteField, required: false },
-    ];
-  });
-
   private load(d: Draft, lowest: number): void {
     this.saved.set(d);
     this.draft.set({ ...d });

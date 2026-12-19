@@ -16,18 +16,6 @@ export const SOLD_OUT_LABELS: Record<SoldOutDisplay, string> = { SHOW: 'Pokazuj 
 export const PHONE_LABELS: Record<PhoneField, string> = { REQUIRED: 'Wymagany', OPTIONAL: 'Opcjonalny', HIDDEN: 'Ukryty' };
 export const SALE_BADGE_LABELS: Record<SaleBadge, string> = { PERCENT: 'Procent (−20%)', AMOUNT: 'Kwota (−30 zł)', TEXT: 'Napis „Promocja”', OFF: 'Bez etykiety' };
 
-/** Shared look of the „Sklep i zakupy” pages (same rhythm as Ustawienia → Ogólne). */
-export const COMMERCE_STYLES = `
-  .settings-row { display: block; margin-top: 1.75rem; }
-  .settings-row > :first-child { margin-bottom: 0.75rem; }
-  @media (min-width: 1024px) {
-    .settings-row { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 2rem; }
-    .settings-row > :first-child { margin-bottom: 0; padding-top: 0.25rem; }
-  }
-  .settings-h { font-size: 14.5px; font-weight: 600; color: var(--color-ink); }
-  .settings-p { margin-top: 0.15rem; font-size: 13px; line-height: 1.55; color: var(--color-ink-soft); }
-`;
-
 /** Page title with the way back to the „Sklep i zakupy” overview. */
 @Component({
   selector: 'sv-commerce-header',
@@ -41,7 +29,7 @@ export const COMMERCE_STYLES = `
         <svg [lucideIcon]="icons.chevronLeft" [size]="14" />Sklep i zakupy
       </a>
     </nav>
-    <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
+    <div class="mt-2 flex max-w-3xl flex-wrap items-end justify-between gap-3">
       <div>
         <h1 class="text-[24px] font-semibold tracking-[-0.02em] text-ink">{{ title() }}</h1>
         <p class="mt-1 max-w-2xl text-[13.5px] text-ink-soft">{{ description() }}</p>
@@ -57,31 +45,42 @@ export class CommerceHeaderComponent {
   readonly description = input.required<string>();
 }
 
-/** A short list of choices shown side by side (radio group). */
+/** A settings group: one card with its title and description on top, rows underneath. */
 @Component({
-  selector: 'sv-segmented',
+  selector: 'sv-settings-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'sv-card block overflow-hidden', role: 'region', '[attr.aria-labelledby]': 'id() + "-h"' },
   template: `
-    <div class="inline-flex max-w-full flex-wrap gap-1 rounded-[10px] bg-canvas p-1" role="radiogroup" [attr.aria-label]="ariaLabel()">
-      @for (o of options(); track o.value) {
-        @let on = value() === o.value;
-        <label class="relative cursor-pointer rounded-[7px] px-3 py-1.5 text-[13px] font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring"
-          [class]="on ? 'bg-white text-ink shadow-[0_1px_2px_rgba(15,18,16,0.12)]' : 'text-ink-soft hover:text-ink'"
-          [class.pointer-events-none]="disabled()" [class.opacity-60]="disabled() && !on">
-          <input type="radio" class="sr-only" [name]="name()" [checked]="on" [disabled]="disabled()" (change)="value.set(o.value)" />
-          {{ o.label }}
-        </label>
-      }
-    </div>
+    <header class="border-b border-line px-5 py-4">
+      <h2 [id]="id() + '-h'" class="text-[15px] font-semibold text-ink">{{ title() }}</h2>
+      @if (description()) {<p class="mt-0.5 text-[13px] leading-relaxed text-ink-muted">{{ description() }}</p>}
+    </header>
+    <ng-content />
   `,
 })
-export class SegmentedComponent<T extends string | number> {
-  readonly options = input.required<{ value: T; label: string }[]>();
-  readonly value = model.required<T>();
-  readonly name = input.required<string>();
-  readonly ariaLabel = input.required<string>();
-  readonly disabled = input(false);
+export class SettingsCardComponent {
+  readonly id = input.required<string>();
+  readonly title = input.required<string>();
+  readonly description = input<string>();
+}
+
+/** One setting: what it is on the left, its control on the right (stacked on phones). */
+@Component({
+  selector: 'sv-field-row',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-8 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-line' },
+  template: `
+    <div class="min-w-0 flex-1">
+      <label [attr.for]="for()" class="block text-[13.5px] font-medium text-ink">{{ label() }}</label>
+      @if (hint()) {<p class="mt-0.5 text-[12.5px] leading-snug text-ink-muted">{{ hint() }}</p>}
+    </div>
+    <div class="w-full sm:w-60 sm:shrink-0"><ng-content /></div>
+  `,
+})
+export class FieldRowComponent {
+  readonly label = input.required<string>();
+  readonly for = input.required<string>();
+  readonly hint = input<string>();
 }
 
 /** A setting turned on or off, with its explanation; extra options appear underneath while it is on. */
@@ -98,7 +97,7 @@ export class SegmentedComponent<T extends string | number> {
       <input type="checkbox" class="sv-switch mt-0.5" role="switch" [checked]="checked()" [disabled]="disabled()"
         (change)="checked.set($any($event.target).checked)" [attr.aria-label]="label()" />
     </label>
-    @if (checked()) {<div class="mt-3"><ng-content /></div>}
+    @if (checked()) {<div class="mt-3 empty:hidden"><ng-content /></div>}
   `,
 })
 export class SwitchRowComponent {
