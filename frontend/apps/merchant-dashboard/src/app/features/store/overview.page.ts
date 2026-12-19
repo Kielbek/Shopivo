@@ -109,7 +109,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
       }
     </header>
 
-    <sv-store-publication />
+    <sv-store-publication [theme]="theme.value()" />
 
     <div class="flex flex-col xl:block">
     <!-- Key figures of the period, each compared with the period before -->
@@ -542,7 +542,7 @@ export class OverviewPage {
   private readonly payments = rxResource({ params: () => this.t(), stream: ({ params }) => this.ordersApi.paymentSettings(params).pipe(catchError(() => of(null))) });
   private readonly online = rxResource({ params: () => this.t(), stream: ({ params }) => this.onlineApi.overview(params).pipe(catchError(() => of(null))) });
   private readonly legal = rxResource({ params: () => this.t(), stream: ({ params }) => this.contentApi.legal(params).pipe(catchError(() => of(null))) });
-  private readonly theme = rxResource({ params: () => this.t(), stream: ({ params }) => this.themeApi.theme(params).pipe(catchError(() => of(null))) });
+  protected readonly theme = rxResource({ params: () => this.t(), stream: ({ params }) => this.themeApi.theme(params).pipe(catchError(() => of(null))) });
   private readonly members = rxResource({
     params: () => (this.ctx.can('TEAM_READ') ? this.t() : undefined),
     stream: ({ params }) => this.tenantApi.members(params).pipe(catchError(() => of(null))),

@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { ActivityApi, ApiError, BillingApi, MessagesApi, StoreActivityItem, StoreMessageCounts, StoresApi, TenantApi } from '@shopivo/api-client';
+import { ActivityApi, ApiError, BillingApi, MessagesApi, SessionStore, StoreActivityItem, StoreMessageCounts, StoresApi, TenantApi } from '@shopivo/api-client';
 import { MyStore, Store, StorePermission, Subscription } from '@shopivo/shared-models';
 import { firstValueFrom } from 'rxjs';
 
@@ -37,10 +37,33 @@ export class StoreContext {
   private readonly _activity = signal<StoreActivityItem[] | null>(null);
   /** The bell's feed (new orders, messages, returns, failed payments, low stock); null until first loaded. */
   readonly activity = this._activity.asReadonly();
-  /** When the merchant last opened the bell in this store (kept per browser). */
-  private readonly _seenAt = signal(0);
-  readonly unseen = computed(() => (this._activity() ?? []).filter((a) => Date.parse(a.at) > this._seenAt()).length);
-  readonly seenAt = this._seenAt.asReadonly();
+  readonly activityFailed = signal(false);
+  readonly activityLoading = signal(false);
+  private readonly session = inject(SessionStore);
+  private activitySequence = 0;
+  private readonly readIds = signal<ReadonlySet<string>>(new Set());
+  readonly unseen = computed(() => (this.activity() ?? []).filter(a => this.isUnread(a)).length);
+
+  isUnread(item: StoreActivityItem): boolean {
+    return !this.readIds().has(item.id);
+  }
+
+  private activityKey(tenantId: string): string {
+    return 'sv-activity-read:' + this.session.user()?.id + ':' + tenantId;
+  }
+
+  private restoreReadIds(tenantId: string, items: StoreActivityItem[]): Set<string> {
+    try {
+      const raw = localStorage.getItem(this.activityKey(tenantId));
+      if (raw !== null) {
+        const ids: unknown = JSON.parse(raw);
+        if (Array.isArray(ids)) return new Set(ids.filter(id => typeof id === 'string'));
+      }
+      // Preserve previously seen events when upgrading from the old per-store timestamp.
+      const lastSeen = Number(localStorage.getItem('sv-activity-seen:' + tenantId));
+      return new Set(items.filter(a => Date.parse(a.at) <= lastSeen).map(a => a.id));
+    } catch { return new Set(); }
+  }
 
   /**
    * Whether the plan includes an on/off function (e.g. `marketing.tools`). True while the subscription is unknown —
@@ -56,6 +79,11 @@ export class StoreContext {
   }
 
   async load(tenantId: string): Promise<void> {
+    this.activitySequence++;
+    this._activity.set(null);
+    this.readIds.set(new Set());
+    this.activityFailed.set(false);
+    this.activityLoading.set(false);
     this.replyDrafts.clear();
     this.inboxSequence++;
     this._inbox.set(null);
@@ -96,24 +124,34 @@ export class StoreContext {
     }
   }
 
-  /** Re-reads the inbox counters (after opening, answering or archiving a message, and on navigation). */
   async refreshActivity(): Promise<void> {
     const tenantId = this.tenantId();
     if (!tenantId) return;
-    if (!this._seenAt()) {
-      try { this._seenAt.set(Number(localStorage.getItem('sv-activity-seen:' + tenantId)) || 1); } catch { this._seenAt.set(1); }
-    }
+    const seq = ++this.activitySequence;
+    this.activityLoading.set(true);
     try {
-      this._activity.set(await firstValueFrom(this.activityApi.recent(tenantId)));
+      const items = await firstValueFrom(this.activityApi.recent(tenantId));
+      if (seq !== this.activitySequence || tenantId !== this.tenantId()) return;
+      if (this._activity() === null) this.readIds.set(this.restoreReadIds(tenantId, items));
+      this._activity.set(items);
+      this.activityFailed.set(false);
     } catch {
-      // The feed is a hint; each list shows its own errors.
+      if (seq === this.activitySequence) this.activityFailed.set(true);
+    } finally {
+      if (seq === this.activitySequence) this.activityLoading.set(false);
     }
   }
 
-  markActivitySeen(): void {
-    const now = Date.now();
-    this._seenAt.set(now);
-    try { localStorage.setItem('sv-activity-seen:' + this.tenantId(), String(now)); } catch { /* per-browser only */ }
+  /** Only opaque event IDs are persisted, scoped to this user and store on this device. */
+  markActivitySeen(items = this.activity() ?? [], read = true): void {
+    const ids = new Set(this.readIds());
+    for (const item of items) {
+      ids.delete(item.id);
+      if (read) ids.add(item.id);
+    }
+    const recent = [...ids].slice(-1000);
+    this.readIds.set(new Set(recent));
+    try { localStorage.setItem(this.activityKey(this.tenantId()), JSON.stringify(recent)); } catch { /* memory only */ }
   }
 
   async refreshInbox(): Promise<void> {

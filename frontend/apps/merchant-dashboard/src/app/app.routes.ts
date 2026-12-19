@@ -37,6 +37,7 @@ export const routes: Routes = [
   },
   { path: 'zaproszenie', title: 'Zaproszenie do zespołu', canActivate: [authGuard], loadComponent: () => import('./features/auth/token-pages').then((m) => m.AcceptInvitationPage) },
   { path: 'nowy-sklep', title: 'Nowy sklep', canActivate: [authGuard], loadComponent: () => import('./features/onboarding/create-store.page').then((m) => m.CreateStorePage) },
+  { path: 'powiadomienia', title: 'Powiadomienia', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.page').then((m) => m.NotificationsPage) },
   { path: 'sklepy', title: 'Moje sklepy', canActivate: [authGuard], loadComponent: () => import('./features/onboarding/store-picker.page').then((m) => m.StorePickerPage) },
   { path: 'konto', canDeactivate: [unsavedChangesGuard], title: 'Ustawienia konta', canActivate: [authGuard], loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage) },
   {
@@ -48,6 +49,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/store/store-shell').then((m) => m.StoreShell),
     children: [
+      { path: 'powiadomienia', title: 'Powiadomienia', loadComponent: () => import('./features/notifications/notifications.page').then((m) => m.NotificationsPage) },
       { path: '', title: 'Przegląd', loadComponent: () => import('./features/store/overview.page').then((m) => m.OverviewPage) },
       { path: 'ustawienia', canDeactivate: [unsavedChangesGuard], title: 'Ustawienia sklepu', loadComponent: () => import('./features/store/settings.page').then((m) => m.SettingsPage) },
       { path: 'ustawienia/firma', canDeactivate: [unsavedChangesGuard], title: 'Dane firmy', data: { sekcja: 'company' }, loadComponent: () => import('./features/store/settings.page').then((m) => m.SettingsPage) },
