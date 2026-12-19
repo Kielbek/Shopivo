@@ -101,7 +101,7 @@ public final class OrderModel {
             String trackingNumber, List<OrderItemView> items, List<OrderEventView> events, Instant paidAt, Instant shippedAt,
             Instant completedAt, Instant canceledAt, String cancelReason, Instant termsAcceptedAt, UUID termsRevisionId,
             Instant createdAt, long version, PickupPoint pickupPoint, String shippingCarrier, String discountCode, String giftMessage,
-            long giftFeeMinor) {
+            long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor) {
     }
 
     public record OrderRow(UUID id, long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,
@@ -116,6 +116,6 @@ public final class OrderModel {
     public record OrderConfirmation(long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,
             List<OrderItemView> items, long subtotalMinor, long shippingMinor, long paymentFeeMinor, long totalMinor,
             String currency, String shippingMethodName, PaymentSettingsView bankTransfer, Instant createdAt, PickupPoint pickupPoint,
-            long discountMinor, String discountCode, long giftFeeMinor) {
+            long discountMinor, String discountCode, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor) {
     }
 }

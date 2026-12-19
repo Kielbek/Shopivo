@@ -22,6 +22,39 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: pakowanie na prezent z ceną sprzedawcy (2026-12-19)
+
+- Migracja `V76__gift_wrap.sql`:
+  - `store_preferences.gift_wrap` i `gift_wrap_fee_minor` (0–10 000 zł, 0 = za darmo);
+  - `orders.gift_wrap` (wybór klienta) i `orders.gift_wrap_fee_minor` (ile zapłacił).
+- Panel → Koszyk i zamówienie:
+  - przełącznik „Pakowanie na prezent” z ceną: „Za darmo” albo „Płatny” z dowolną kwotą brutto, jak przy liściku;
+  - strona główna „Sklep i zakupy” pokazuje „Za darmo”, „Płatne · 9,90 zł” albo „Wyłączone”.
+- Sklep (wszystkie 6 szablonów, wspólny snippet `shop-gift-note`):
+  - zwinięta sekcja „To prezent?” zawiera to, co sklep oferuje: pole „Zapakuj na prezent” i/lub liścik, każde ze swoją ceną albo „bezpłatnie”;
+  - nagłówek sekcji to „To prezent? Zapakujemy go i dołączymy liścik”, „…Zapakujemy go” albo „…Dodaj liścik”;
+  - po zaznaczeniu pakowania w podsumowaniu pojawia się wiersz „Pakowanie na prezent”, a suma rośnie;
+  - strona potwierdzenia i konto klienta pokazują opłatę.
+- Backend:
+  - pakowanie jest liczone tylko, gdy sklep je oferuje i klient je zaznaczył;
+  - opłata wchodzi do sumy (płatność online, pobranie) i do VAT 23%;
+  - na fakturze jest pozycja „Pakowanie na prezent”, w mailu wiersz (także „bezpłatnie”).
+- Panel → zamówienie:
+  - karta „To prezent” z wyraźnym „Zapakuj na prezent” i przypomnieniem, żeby nie wkładać do paczki dokumentu z cenami (razem z liścikiem, jeśli jest);
+  - wiersz z opłatą w podsumowaniu kwot;
+  - lista pakowania: ramka „🎁 ZAPAKUJ NA PREZENT”, a przy zamówieniach-prezentach (pakowanie albo liścik) nie drukuje się kwota „Razem”.
+- Testy:
+  - `OrdersIT.giftWrappingIsChargedAtTheStoresPriceOnlyWhenChosen`; OrdersIT 14/14;
+  - InvoicingIT i AccountsIT przechodzą;
+  - storefront 99/99 (test rozszerzony o pakowanie: samo i razem z liścikiem, w 6 szablonach), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+- Sprawdzone na żywo (Bawiloo):
+  - checkout: 32,98 zł → 42,88 zł po zaznaczeniu pakowania (9,90 zł) → 49,38 zł z liścikiem (6,50 zł);
+  - karta w panelu z cenami;
+  - karta „To prezent” w zamówieniu: zamówienie #1001 dostało na chwilę `gift_wrap` do zrzutu, potem przywrócone;
+  - wydruku listy pakowania nie oglądałem;
+  - ustawienia sklepu testowego przywrócone (wyłączone, ceny 0).
+
 ## „Sklep i zakupy”: płatny liścik do prezentu — cenę ustawia sprzedawca (2026-12-19)
 
 - Migracja `V75__gift_note_fee.sql`:

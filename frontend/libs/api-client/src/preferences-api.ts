@@ -53,6 +53,10 @@ export interface CheckoutPreferences {
   giftNote: boolean;
   /** The note's price, gross, in minor units; 0 = free. */
   giftNoteFeeMinor: number;
+  /** „Zapakuj na prezent” in the checkout. */
+  giftWrap: boolean;
+  /** Its price, gross, in minor units; 0 = free. */
+  giftWrapFeeMinor: number;
 }
 
 export interface AftersalePreferences {

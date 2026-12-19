@@ -212,6 +212,8 @@ class OrderMailer {
             if (d.order().shippingMethodName() != null) totals.add(Map.of("label", "Dostawa: " + d.order().shippingMethodName(), "value", money(d.order().shippingMinor())));
             if (d.order().paymentFeeMinor() > 0) totals.add(Map.of("label", "Opłata za pobranie", "value", money(d.order().paymentFeeMinor())));
             if (d.order().giftFeeMinor() > 0) totals.add(Map.of("label", "Liścik do prezentu", "value", money(d.order().giftFeeMinor())));
+            if (d.order().giftWrap()) totals.add(Map.of("label", "Pakowanie na prezent", "value",
+                    d.order().giftWrapFeeMinor() > 0 ? money(d.order().giftWrapFeeMinor()) : "bezpłatnie"));
             totals.add(Map.of("label", "Razem (w tym VAT " + money(d.order().taxMinor()) + ")", "value", money(d.order().totalMinor())));
             vars.put("totals", totals);
         }

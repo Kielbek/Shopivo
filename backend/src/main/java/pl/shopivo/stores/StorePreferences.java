@@ -64,7 +64,26 @@ public class StorePreferences {
     public record Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
             String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
             Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn, Integer dispatchDays, String dispatchCutoff,
-            Boolean ageGate, Boolean giftNote, Long giftNoteFeeMinor) {
+            Boolean ageGate, Boolean giftNote, Long giftNoteFeeMinor, Boolean giftWrap, Long giftWrapFeeMinor) {
+
+        public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
+                String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
+                Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn, Integer dispatchDays, String dispatchCutoff,
+                Boolean ageGate, Boolean giftNote, Long giftNoteFeeMinor) {
+            this(minOrderMinor, maxQuantity, phoneField, companyField, noteField, orderPrefix, discountField, marketingConsent,
+                    customerAccounts, ordersPaused, pauseMessage, ordersResumeOn, dispatchDays, dispatchCutoff, ageGate, giftNote,
+                    giftNoteFeeMinor, null, null);
+        }
+
+        /** „Zapakuj na prezent” in the checkout; off unless switched on. */
+        public boolean giftWrapping() {
+            return Boolean.TRUE.equals(giftWrap);
+        }
+
+        /** The price of gift wrapping, gross (0 = free). */
+        public long wrapFee() {
+            return giftWrapFeeMinor == null ? 0 : giftWrapFeeMinor;
+        }
 
         public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
                 String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
@@ -176,7 +195,7 @@ public class StorePreferences {
     public static final int STATUTORY_RETURN_DAYS = 14;
 
     public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true, 0, false),
-            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00", false, false, 0L),
+            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00", false, false, 0L, false, 0L),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
     private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
@@ -210,7 +229,8 @@ public class StorePreferences {
                         AccountMode.valueOf(rs.getString("customer_accounts")), rs.getBoolean("orders_paused"), rs.getString("pause_message"),
                         rs.getObject("orders_resume_on", java.time.LocalDate.class), rs.getObject("dispatch_days", Integer.class),
                         rs.getString("dispatch_cutoff"), rs.getBoolean("age_gate"),
-                        rs.getBoolean("gift_note"), rs.getLong("gift_note_fee_minor")),
+                        rs.getBoolean("gift_note"), rs.getLong("gift_note_fee_minor"),
+                        rs.getBoolean("gift_wrap"), rs.getLong("gift_wrap_fee_minor")),
                 new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"),
                         rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")), rs.getInt("auto_complete_days"))),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
@@ -268,12 +288,17 @@ public class StorePreferences {
         if (in.giftFee() < 0 || in.giftFee() > 1_000_000) {
             throw new BusinessRuleException("INVALID_GIFT_FEE", "Cena liściku nie może być ujemna ani większa niż 10 000 zł.");
         }
+        if (in.wrapFee() < 0 || in.wrapFee() > 1_000_000) {
+            throw new BusinessRuleException("INVALID_GIFT_WRAP_FEE", "Cena pakowania nie może być ujemna ani większa niż 10 000 zł.");
+        }
         upsert("""
                 min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?,
                 discount_field = ?, marketing_consent = ?, customer_accounts = ?, orders_paused = ?, pause_message = ?, orders_resume_on = ?,
-                dispatch_days = ?, dispatch_cutoff = ?, age_gate = ?, gift_note = ?, gift_note_fee_minor = ?""",
+                dispatch_days = ?, dispatch_cutoff = ?, age_gate = ?, gift_note = ?, gift_note_fee_minor = ?,
+                gift_wrap = ?, gift_wrap_fee_minor = ?""",
                 in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix,
-                in.discountCodes(), in.consentBox(), in.accounts().name(), paused, pauseMessage, resumeOn, in.dispatchDays(), in.cutoff(), in.adultsOnly(), in.giftMessages(), in.giftFee());
+                in.discountCodes(), in.consentBox(), in.accounts().name(), paused, pauseMessage, resumeOn, in.dispatchDays(), in.cutoff(), in.adultsOnly(), in.giftMessages(), in.giftFee(),
+                in.giftWrapping(), in.wrapFee());
         java.util.Map<String, Object> details = new java.util.HashMap<>();
         details.put("minOrderMinor", in.minOrderMinor());
         details.put("maxQuantity", in.maxQuantity());
@@ -291,6 +316,8 @@ public class StorePreferences {
         details.put("ageGate", in.adultsOnly());
         details.put("giftNote", in.giftMessages());
         details.put("giftNoteFeeMinor", in.giftFee());
+        details.put("giftWrap", in.giftWrapping());
+        details.put("giftWrapFeeMinor", in.wrapFee());
         audit("store.preferences.checkout", details);
         return current();
     }

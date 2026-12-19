@@ -312,6 +312,9 @@ export class TemplateRenderer {
         gift_note: prefsOf(ctx.store).checkout.giftNote === true,
         /** The note's price in minor units (0 = free). */
         gift_note_fee: Math.max(0, Number(prefsOf(ctx.store).checkout.giftNoteFeeMinor ?? 0) || 0),
+        /** Pakowanie na prezent in the checkout's „To prezent?” box, and its price (0 = free). */
+        gift_wrap: prefsOf(ctx.store).checkout.giftWrap === true,
+        gift_wrap_fee: Math.max(0, Number(prefsOf(ctx.store).checkout.giftWrapFeeMinor ?? 0) || 0),
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

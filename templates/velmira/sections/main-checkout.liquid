@@ -87,6 +87,9 @@
 {%- if shop.gift_note and shop.gift_note_fee > 0 %}
 <div class="vm-co-row" data-shop-gift-row hidden><span>Liścik do prezentu</span><span data-shop-total="gift"></span></div>
 {%- endif %}
+{%- if shop.gift_wrap and shop.gift_wrap_fee > 0 %}
+<div class="vm-co-row" data-shop-wrap-row hidden><span>Pakowanie na prezent</span><span data-shop-total="wrap"></span></div>
+{%- endif %}
 <div class="vm-co-row vm-co-grand"><span>Do zapłaty</span><span data-shop-total="total">{{ cart.total | money: cart.currency }}</span></div>
 </div>
 <div class="vm-co-consents">

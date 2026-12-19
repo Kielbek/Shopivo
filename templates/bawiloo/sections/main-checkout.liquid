@@ -75,6 +75,9 @@
 {%- if shop.gift_note and shop.gift_note_fee > 0 %}
 <div class="flex justify-between" data-shop-gift-row hidden><span>Liścik do prezentu</span><span data-shop-total="gift"></span></div>
 {%- endif %}
+{%- if shop.gift_wrap and shop.gift_wrap_fee > 0 %}
+<div class="flex justify-between" data-shop-wrap-row hidden><span>Pakowanie na prezent</span><span data-shop-total="wrap"></span></div>
+{%- endif %}
 <div class="mt-3 flex justify-between border-t border-black/20 pt-pad-4 text-lg font-extrabold"><span>Do zapłaty</span><span data-shop-total="total">{{ cart.total | money: cart.currency }}</span></div>
 </div>
 <div class="mt-6 grid gap-3 text-xs leading-relaxed">

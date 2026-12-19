@@ -156,6 +156,28 @@ interface Draft extends CheckoutPreferences {
               }
             </p>
           </sv-switch-row>
+          <sv-switch-row label="Pakowanie na prezent" [disabled]="!canEdit" [checked]="d.giftWrap" (checkedChange)="patch({ giftWrap: $event })"
+            hint="Pole „Zapakuj na prezent” w tej samej, zwiniętej sekcji „To prezent?”. W zamówieniu i na liście pakowania zobaczysz wyraźne „Zapakuj na prezent”, a lista pakowania nie pokaże cen.">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[13px] text-ink-soft">Cena</span>
+              <div class="w-36"><sv-select inputId="wrapPrice" [options]="giftPriceOptions" [disabled]="!canEdit"
+                [value]="d.giftWrapFeeMinor > 0 ? 'PAID' : 'FREE'"
+                (valueChange)="patch({ giftWrapFeeMinor: $event === 'PAID' ? (d.giftWrapFeeMinor || 990) : 0 })" /></div>
+              @if (d.giftWrapFeeMinor > 0) {
+                <input id="wrapFee" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" class="sv-input !h-8 !w-24 !text-[13px]"
+                  aria-label="Cena pakowania na prezent" [disabled]="!canEdit" [value]="d.giftWrapFeeMinor / 100"
+                  (input)="setWrapFee($any($event.target).valueAsNumber)" />
+                <span class="text-[13px] text-ink-soft">{{ currency() }} brutto</span>
+              }
+            </div>
+            <p class="mt-2 text-[12px] text-ink-soft">
+              @if (d.giftWrapFeeMinor > 0) {
+                Klient widzi cenę przy pakowaniu. Opłata dolicza się, gdy je zaznaczy — jest też na fakturze (VAT 23%).
+              } @else {
+                Klient widzi „bezpłatnie” przy pakowaniu.
+              }
+            </p>
+          </sv-switch-row>
           <sv-switch-row label="Zgoda na newsletter" [disabled]="!canEdit" [checked]="d.marketingConsent"
             (checkedChange)="patch({ marketingConsent: $event })"
             hint="Niezaznaczone pole „Chcę otrzymywać informacje o nowościach i promocjach”. Zgoda zapisuje się przy kliencie." />
@@ -263,6 +285,10 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
 
   protected patch(change: Partial<Draft>): void {
     this.draft.update((d) => (d ? { ...d, ...change } : d));
+  }
+
+  protected setWrapFee(value: number): void {
+    this.patch({ giftWrapFeeMinor: Number.isFinite(value) && value > 0 ? Math.min(1_000_000, Math.round(value * 100)) : 100 });
   }
 
   protected setGiftFee(value: number): void {

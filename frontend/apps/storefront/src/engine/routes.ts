@@ -298,7 +298,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           number: o.number, name: prefix + o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
           payment: paymentLabel(o), payment_code: o.paymentStatus, awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
           tracking: o.trackingNumber, currency: o.currency, subtotal: o.subtotalMinor, shipping: o.shippingMinor, shipping_method: o.shippingMethodName,
-          payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, total: o.totalMinor,
+          payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, gift_wrap_fee: o.giftWrapFeeMinor ?? 0, total: o.totalMinor,
           address: o.shippingAddress ? { name: o.shippingAddress.name, line1: o.shippingAddress.line1, line2: o.shippingAddress.line2,
             postal_code: o.shippingAddress.postalCode, city: o.shippingAddress.city } : null,
           items: o.items.map((i) => ({ id: i.id, name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor,

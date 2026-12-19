@@ -249,6 +249,20 @@ describe('gift note at checkout', () => {
       expect(free, p.code).toContain('shop-gift__price">bezpłatnie');
       expect(free, p.code).not.toContain('data-shop-gift-row');
       expect(await render(withGift(false, 750)), p.code).not.toContain('shop-gift');
+      // gift wrapping, alone and together with the note: each option with its own price
+      const wrapStore = (giftNote: boolean, giftWrapFeeMinor: number) => ({ ...store, preferences: { ...DEFAULT_PREFERENCES,
+        checkout: { ...DEFAULT_PREFERENCES.checkout, giftNote, giftNoteFeeMinor: 0, giftWrap: true, giftWrapFeeMinor } } }) as typeof store;
+      const wrapOnly = await render(wrapStore(false, 1299));
+      expect(wrapOnly, p.code).toContain('To prezent? Zapakujemy go');
+      expect(wrapOnly, p.code).toMatch(/shop-gift__price">\+12,99\s?zł/);
+      expect(wrapOnly, p.code).toContain('name="giftWrap" value="1" data-fee="1299"');
+      expect(wrapOnly, p.code).toContain('data-shop-wrap-row hidden');
+      expect(wrapOnly, p.code).not.toContain('name="giftMessage"');
+      const both = await render(wrapStore(true, 0));
+      expect(both, p.code).toContain('Zapakujemy go i dołączymy liścik');
+      expect(both, p.code).toContain('name="giftMessage"');
+      expect(both, p.code).toMatch(/shop-gift__opt-price">bezpłatnie/);
+      expect(both, p.code).not.toContain('data-shop-wrap-row');
     }
   });
 });

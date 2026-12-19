@@ -41,6 +41,7 @@
 {%- if order.shipping_method %}<div class="flex justify-between"><dt>Dostawa: {{ order.shipping_method }}</dt><dd>{{ order.shipping | money: order.currency }}</dd></div>{% endif %}
 {%- if order.payment_fee > 0 %}<div class="flex justify-between"><dt>Opłata za pobranie</dt><dd>{{ order.payment_fee | money: order.currency }}</dd></div>{% endif %}
 {%- if order.gift_fee > 0 %}<div class="flex justify-between"><dt>Liścik do prezentu</dt><dd>{{ order.gift_fee | money: order.currency }}</dd></div>{% endif %}
+{%- if order.gift_wrap_fee > 0 %}<div class="flex justify-between"><dt>Pakowanie na prezent</dt><dd>{{ order.gift_wrap_fee | money: order.currency }}</dd></div>{% endif %}
 <div class="flex justify-between vm-total"><dt>Razem</dt><dd>{{ order.total | money: order.currency }}</dd></div>
 </dl>
 {%- else %}

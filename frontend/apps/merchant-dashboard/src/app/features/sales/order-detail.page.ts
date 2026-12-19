@@ -156,6 +156,9 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               @if (o.giftFeeMinor) {
                 <div class="flex justify-between gap-4"><dt class="text-ink-soft">Liścik do prezentu</dt><dd class="tabular-nums">{{ o.giftFeeMinor | svMoney: o.currency }}</dd></div>
               }
+              @if (o.giftWrapFeeMinor) {
+                <div class="flex justify-between gap-4"><dt class="text-ink-soft">Pakowanie na prezent</dt><dd class="tabular-nums">{{ o.giftWrapFeeMinor | svMoney: o.currency }}</dd></div>
+              }
               <div class="flex justify-between gap-4 border-t border-line pt-3 text-[15px] font-semibold text-ink"><dt>Razem</dt><dd class="tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
               <div class="flex justify-between gap-4 text-[12px] text-ink-muted"><dt>w tym VAT</dt><dd class="tabular-nums">{{ o.taxMinor | svMoney: o.currency }}</dd></div>
               @if (o.paymentStatus === 'PAID' || o.paymentStatus === 'REFUNDED') {
@@ -204,11 +207,18 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             </section>
           }
 
-          @if (o.giftMessage) {
-            <section class="rounded-[var(--radius-card,16px)] border border-line bg-surface px-5 py-4" aria-label="Liścik do prezentu">
-              <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-ink-muted"><svg [lucideIcon]="icons.gift" [size]="14" />Liścik do prezentu</p>
-              <p class="mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-5 text-ink">{{ o.giftMessage }}</p>
-              <p class="mt-2 text-[12px] text-ink-muted">Drukuje się razem z listą pakowania (Drukuj) — do wycięcia.</p>
+          @if (o.giftWrap || o.giftMessage) {
+            <section class="rounded-[var(--radius-card,16px)] border border-line bg-surface px-5 py-4" aria-label="Prezent">
+              <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-ink-muted"><svg [lucideIcon]="icons.gift" [size]="14" />To prezent</p>
+              @if (o.giftWrap) {
+                <p class="mt-1.5 text-[13.5px] font-semibold text-ink">Zapakuj na prezent</p>
+                <p class="text-[12px] text-ink-muted">Klient wybrał pakowanie na prezent. Nie wkładaj do paczki dokumentu z cenami.</p>
+              }
+              @if (o.giftMessage) {
+                <p class="mt-2 text-[12px] font-medium text-ink-soft">Liścik</p>
+                <p class="mt-0.5 whitespace-pre-wrap break-words text-[13.5px] leading-5 text-ink">{{ o.giftMessage }}</p>
+                <p class="mt-2 text-[12px] text-ink-muted">Drukuje się razem z listą pakowania (Drukuj) — do wycięcia.</p>
+              }
             </section>
           }
 
@@ -314,6 +324,9 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           <div style="text-align:right;font-size:12px"><div style="font-weight:600">{{ o.shippingMethodName }}</div>
             <div>{{ methodLabels[o.paymentMethod] }} · {{ paymentLabels[o.paymentStatus] }}</div>@if (o.trackingNumber) {<div>Nr przesyłki: {{ o.trackingNumber }}</div>}</div>
         </header>
+        @if (o.giftWrap) {
+          <div style="margin-top:12px;border:2px solid #111;border-radius:6px;padding:8px 12px;font-size:15px;font-weight:700">🎁 ZAPAKUJ NA PREZENT <span style="font-size:12px;font-weight:400">— bez dokumentów z cenami w paczce</span></div>
+        }
         <div style="display:flex;gap:32px;margin:14px 0;font-size:13px">
           <div><div style="font-size:11px;text-transform:uppercase;color:#666;letter-spacing:.05em">Odbiorca</div>
             @if (o.pickupPoint; as pp) {<div style="font-weight:600">Paczkomat {{ pp.code }}</div><div>{{ pp.address }}</div>}
@@ -331,7 +344,9 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             }
           </tbody>
         </table>
-        <div style="margin-top:10px;text-align:right;font-size:13px">Razem: <b>{{ o.totalMinor | svMoney: o.currency }}</b></div>
+        @if (!o.giftWrap && !o.giftMessage) {
+          <div style="margin-top:10px;text-align:right;font-size:13px">Razem: <b>{{ o.totalMinor | svMoney: o.currency }}</b></div>
+        }
         @if (o.giftMessage) {
           <!-- the gift card to cut out and put in the parcel: no prices, no order data -->
           <div style="margin-top:36px;border-top:1px dashed #999;padding-top:6px;font-size:10px;color:#777">✂ Liścik do prezentu — wytnij i włóż do paczki</div>

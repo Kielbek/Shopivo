@@ -274,6 +274,10 @@ public class Invoicing {
             positions.addObject().put("name", "Liścik do prezentu").put("quantity", 1).put("quantity_unit", "usł").put("tax", 23)
                     .put("total_price_gross", amount(o.giftFeeMinor()));
         }
+        if (o.giftWrapFeeMinor() > 0) {
+            positions.addObject().put("name", "Pakowanie na prezent").put("quantity", 1).put("quantity_unit", "usł").put("tax", 23)
+                    .put("total_price_gross", amount(o.giftWrapFeeMinor()));
+        }
         return i;
     }
 

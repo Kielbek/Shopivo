@@ -407,6 +407,9 @@ export interface Order {
   giftMessage?: string | null;
   /** What the customer paid for the gift note (0 when free or none). */
   giftFeeMinor?: number;
+  /** The customer asked for gift wrapping, and what it cost (0 when free). */
+  giftWrap?: boolean;
+  giftWrapFeeMinor?: number;
 }
 export interface OrderRow {
   id: string; number: number; status: OrderStatus; paymentStatus: OrderPaymentStatus; paymentMethod: OrderPaymentMethod;

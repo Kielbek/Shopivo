@@ -115,7 +115,8 @@ export interface ApiPreferences {
     noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
     customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;
     ordersResumeOn?: string | null; dispatchDays?: number | null; dispatchCutoff?: string | null;
-    ageGate?: boolean; giftNote?: boolean; giftNoteFeeMinor?: number };
+    ageGate?: boolean; giftNote?: boolean; giftNoteFeeMinor?: number;
+    giftWrap?: boolean; giftWrapFeeMinor?: number };
   aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
 }
 export const DEFAULT_PREFERENCES: ApiPreferences = {
@@ -186,7 +187,7 @@ export interface ApiAccountFull extends ApiAccount { id: string; emailVerified: 
 export interface ApiSavedAddress { id: string; name: string; company: string | null; line1: string; line2: string | null; postalCode: string; city: string; phone: string | null; isDefault: boolean; }
 export interface ApiCustomerOrder {
   number: number; createdAt: string; status: string; paymentStatus: string; paymentMethod: string; totalMinor: number; currency: string;
-  shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number;
+  shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number;
   shippingAddress: { name: string; line1: string; line2: string | null; postalCode: string; city: string } | null;
   items: { id: string; name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number; imageUrl?: string | null }[];
 }
@@ -205,7 +206,7 @@ export interface ApiCheckoutOptions {
 export interface ApiOrder {
   number: number; status: string; paymentStatus: string; paymentMethod: string;
   items: { name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number }[];
-  subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; totalMinor: number; currency: string; shippingMethodName: string | null;
+  subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number; totalMinor: number; currency: string; shippingMethodName: string | null;
   discountMinor?: number; discountCode?: string | null;
   bankTransfer: { bankAccountHolder: string; bankAccountNumber: string; bankName: string | null; unpaidCancelDays: number } | null;
   pickupPoint: { code: string; address: string } | null;
@@ -479,7 +480,7 @@ export function toOrder(o: ApiOrder, prefix = '') {
     paid: o.paymentStatus === 'PAID', canceled: o.status === 'CANCELED',
     awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
     items: o.items.map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor })),
-    subtotal: o.subtotalMinor, shipping: o.shippingMinor, payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, total: o.totalMinor, currency: o.currency,
+    subtotal: o.subtotalMinor, shipping: o.shippingMinor, payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, gift_wrap_fee: o.giftWrapFeeMinor ?? 0, total: o.totalMinor, currency: o.currency,
     discount: o.discountMinor ?? 0, discount_code: o.discountCode ?? null,
     shipping_method: o.shippingMethodName,
     bank_transfer: o.bankTransfer ? { holder: o.bankTransfer.bankAccountHolder, account: groupAccount(o.bankTransfer.bankAccountNumber),

@@ -725,7 +725,9 @@
     // a paid gift note (Sklep i zakupy): charged only once the customer writes one
     const note = form.querySelector('textarea[name="giftMessage"]');
     const gift = note && note.value.trim() ? Number(note.dataset.fee || 0) : 0;
-    return { subtotal, discount, freeFor, ship, pay, shipping, fee, gift, total: subtotal - discount + (shipping || 0) + fee + gift };
+    const wrapBox = form.querySelector('input[name="giftWrap"]');
+    const wrap = wrapBox && wrapBox.checked ? Number(wrapBox.dataset.fee || 0) : 0;
+    return { subtotal, discount, freeFor, ship, pay, shipping, fee, gift, wrap, total: subtotal - discount + (shipping || 0) + fee + gift + wrap };
   }
 
   function updateCheckout(form) {
@@ -745,6 +747,9 @@
     set('gift', fmt(st.gift));
     const giftRow = form.querySelector('[data-shop-gift-row]');
     if (giftRow) giftRow.hidden = !st.gift;
+    set('wrap', fmt(st.wrap));
+    const wrapRow = form.querySelector('[data-shop-wrap-row]');
+    if (wrapRow) wrapRow.hidden = !st.wrap;
     set('total', fmt(st.total));
     // Online payment: the order button says where the customer goes next ("…przez Przelewy24")
     const submit = form.querySelector('button[type="submit"]');
@@ -912,6 +917,7 @@
       customerNote: v('customerNote') || null, termsAccepted: true, marketingConsent: !!form.elements['marketingConsent']?.checked,
       ageConfirmed: form.elements['ageConfirmed'] ? form.elements['ageConfirmed'].checked : null,
       giftMessage: v('giftMessage') || null,
+      giftWrap: !!form.querySelector('input[name="giftWrap"]')?.checked,
       pickupPointCode: pickupCode(form) || null,
       // the server refuses the order when prices changed since this page was shown (e.g. a promotion ended)
       expectedSubtotalMinor: form.querySelector('[data-shop-totals]') ? st.subtotal : null,

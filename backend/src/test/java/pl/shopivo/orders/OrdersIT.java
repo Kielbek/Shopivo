@@ -442,6 +442,42 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void giftWrappingIsChargedAtTheStoresPriceOnlyWhenChosen() throws Exception {
+        Shop s = shop(5);
+        Map<String, Object> buyer = customer("paczka@example.com", "COD", s.shippingId());
+        buyer.put("giftWrap", true);
+        // not offered: the choice is ignored
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        long plain = sf("POST", s.host(), "/checkout", cart, buyer).json().get("totalMinor").asLong();
+        String first = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + first).json().get("giftWrap").asBoolean()).isFalse();
+
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("giftWrap", true);
+        prefs.put("giftWrapFeeMinor", -1);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).code()).isEqualTo("INVALID_GIFT_WRAP_FEE");
+        prefs.put("giftWrapFeeMinor", 1299);
+        var saved = s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout");
+        assertThat(saved.get("giftWrap").asBoolean()).isTrue();
+        assertThat(saved.get("giftWrapFeeMinor").asLong()).isEqualTo(1299);
+
+        String cart2 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart2, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(sf("POST", s.host(), "/checkout", cart2, buyer).json().get("totalMinor").asLong()).isEqualTo(plain + 1299);
+        String second = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        var wrapped = s.owner().get(base(s.tenant()) + "/orders/" + second).json();
+        assertThat(wrapped.get("giftWrap").asBoolean()).isTrue();
+        assertThat(wrapped.get("giftWrapFeeMinor").asLong()).isEqualTo(1299);
+
+        // not chosen: nothing charged
+        buyer.put("giftWrap", false);
+        String cart3 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart3, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(sf("POST", s.host(), "/checkout", cart3, buyer).json().get("totalMinor").asLong()).isEqualTo(plain);
+    }
+
+    @Test
     void productPageShowsRecentOrdersFromTheStoresThreshold() throws Exception {
         Shop s = shop(20);
         Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,

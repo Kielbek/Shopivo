@@ -517,6 +517,10 @@ button.shop-drawer__link{border:0;background:none;padding:4px 0;font:inherit;fon
 .shop-gift__label small{font-weight:400;opacity:.65}
 .shop-gift__field textarea{width:100%;box-sizing:border-box}
 .shop-gift__hint{margin:6px 0 0;font-size:12.5px;opacity:.7}
+.shop-gift__wrap{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:500;cursor:pointer}
+.shop-gift__wrap input{width:18px;height:18px;margin:0;flex:none;accent-color:currentColor}
+.shop-gift__label{display:flex;align-items:baseline;gap:6px}
+.shop-gift__opt-price{margin-left:auto;font-size:13px;font-weight:500;opacity:.7;white-space:nowrap}
 
 /* „Udostępnij” on the product page (shop-share snippet): quiet round buttons in the template's own text colour */
 .shop-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:18px 0 4px;font-size:13px}

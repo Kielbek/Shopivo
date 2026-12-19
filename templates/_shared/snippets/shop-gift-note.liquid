@@ -1,13 +1,26 @@
 {%- comment -%}
-Liścik do prezentu (Sklep i zakupy → Koszyk i zamówienie) in the checkout form: folded until the customer opens it, sent as
-`giftMessage`. `shop.gift_note_fee`: the store's price of the note (0 = free), added to the total once the customer
-writes one (the shop script updates the summary row data-shop-gift-row). The merchant sees it in the order and prints it with the packing slip. Param: field (the template's input class)
+„To prezent?” in the checkout form (Sklep i zakupy → Koszyk i zamówienie): folded until the customer opens it. Holds what
+the store offers: gift wrapping (`giftWrap` checkbox) and a gift note (`giftMessage`). Prices are the store's own
+(shop.gift_wrap_fee / shop.gift_note_fee, 0 = free); the shop script adds them to the summary rows data-shop-wrap-row /
+data-shop-gift-row (the note only once something is written). The merchant sees both in the order and on the packing slip.
+Param: field (the template's input class)
 {%- endcomment -%}
-{%- if shop.gift_note %}
+{%- if shop.gift_note or shop.gift_wrap %}
+{%- capture wrap_price %}{% if shop.gift_wrap_fee > 0 %}+{{ shop.gift_wrap_fee | money: shop.currency }}{% else %}bezpłatnie{% endif %}{% endcapture -%}
+{%- capture note_price %}{% if shop.gift_note_fee > 0 %}+{{ shop.gift_note_fee | money: shop.currency }}{% else %}bezpłatnie{% endif %}{% endcapture -%}
 <details class="shop-gift" data-shop-gift>
-<summary class="shop-gift__toggle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span>To prezent? Dodaj liścik</span><span class="shop-gift__price">{% if shop.gift_note_fee > 0 %}+{{ shop.gift_note_fee | money: shop.currency }}{% else %}bezpłatnie{% endif %}</span></summary>
-<label class="shop-gift__field"><span class="shop-gift__label">Treść liściku <small>(do 300 znaków)</small></span>
+<summary class="shop-gift__toggle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
+{%- if shop.gift_note and shop.gift_wrap %}<span>To prezent? Zapakujemy go i dołączymy liścik</span>
+{%- elsif shop.gift_wrap %}<span>To prezent? Zapakujemy go</span><span class="shop-gift__price">{{ wrap_price }}</span>
+{%- else %}<span>To prezent? Dodaj liścik</span><span class="shop-gift__price">{{ note_price }}</span>{% endif %}</summary>
+{%- if shop.gift_wrap %}
+<label class="shop-gift__wrap"><input type="checkbox" name="giftWrap" value="1" data-fee="{{ shop.gift_wrap_fee }}"><span>Zapakuj na prezent</span>{% if shop.gift_note %}<span class="shop-gift__opt-price">{{ wrap_price }}</span>{% endif %}</label>
+<p class="shop-gift__hint">Bez ceny w paczce.{% if shop.gift_wrap_fee > 0 %} Opłatę {{ shop.gift_wrap_fee | money: shop.currency }} doliczymy do zamówienia.{% endif %}</p>
+{%- endif %}
+{%- if shop.gift_note %}
+<label class="shop-gift__field"><span class="shop-gift__label">Treść liściku <small>(do 300 znaków)</small>{% if shop.gift_wrap %}<span class="shop-gift__opt-price">{{ note_price }}</span>{% endif %}</span>
 <textarea name="giftMessage" data-fee="{{ shop.gift_note_fee }}" maxlength="300" rows="3" class="{{ field }}" placeholder="Np. Wszystkiego najlepszego, Kasiu! — Tomek"></textarea></label>
 <p class="shop-gift__hint">Dołączymy liścik do paczki.{% if shop.gift_note_fee > 0 %} Opłatę {{ shop.gift_note_fee | money: shop.currency }} doliczymy do zamówienia, gdy wpiszesz treść.{% endif %}</p>
+{%- endif %}
 </details>
 {%- endif %}
