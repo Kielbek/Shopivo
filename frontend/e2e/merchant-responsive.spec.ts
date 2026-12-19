@@ -61,6 +61,40 @@ test('nowy produkt: dane, walidacja i przejście do kategorii na telefonie', asy
   await expect(page.getByText('Opublikuj mimo to')).toBeVisible();
 });
 
+test('produkt: wybrane kombinacje i automatyczne pola SEO z własnym tytułem', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto('/sklep/demo/produkty/nowy');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const name = page.locator('#p-name');
+  await name.fill('Koszula z lnu');
+  await page.locator('#v0-price').fill('199,90');
+  await page.locator('#v0-stock').fill('8');
+  await button('Wybierz opcję: Rozmiary odzieży (XS–XXL)').click();
+  await button('S').click();
+  await button('M').click();
+  await button('Dodaj opcję').click();
+  await page.getByLabel('Cena M', { exact: true }).fill('229,90');
+  await button('Dodaj kolejną opcję').click();
+  await button('Wybierz opcję: Kolory').click();
+  await button('Biały').click();
+  await button('Granatowy').click();
+  await expect(page.locator('.choice [role=status]')).toContainText('4');
+  await button('Dodaj opcję').click();
+  await expect(page.locator('#options-panel tbody tr')).toHaveCount(4);
+  await expect(page.getByLabel('Cena M / Granatowy', { exact: true })).toHaveValue('229,90');
+  await button('Dostosuj tytuł, opis i adres').click();
+  const title = page.locator('#p-seo-title');
+  await expect(title).toHaveValue('Koszula z lnu');
+  await expect(page.locator('#p-seo-desc')).toHaveValue(/Koszula z lnu/);
+  await title.fill('Mój tytuł');
+  await name.fill('Błękitna koszula');
+  await expect(title).toHaveValue('Mój tytuł');
+  await expect(page.locator('#p-slug')).toHaveValue('blekitna-koszula');
+  await button('Przywróć automatyczny tytuł').click();
+  await expect(title).toHaveValue('Błękitna koszula');
+});
+
 test('zwroty: numer nie zachodzi na kwotę, a rozliczenie poza panelem wymaga potwierdzenia', async ({ page }) => {
   await mockShop(page);
   await page.goto('/sklep/demo/zwroty');

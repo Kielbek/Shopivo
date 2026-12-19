@@ -10,14 +10,14 @@ import { PRODUCT_STATUS_LABELS, plainText, Product, ProductImage, ProductStatus,
 import { PendingImage, ProductImagesComponent } from './product-images';
 import { CategoryTreeSelectComponent } from './category-tree';
 import { OptionRow, VariantOptionsComponent, optionColors, optionType } from './variant-options';
-import { SeoPanelComponent } from './seo-panel';
+import { SeoPanelComponent, clip, suggestDescription, suggestTitle } from './seo-panel';
 import { ParcelFieldsComponent } from './parcel-fields';
 import { industryOf, storeIndustries } from './industries';
 import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { RichTextEditorComponent } from './rich-text-editor';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges, LoadingComponent,
-  MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource } from '@shopivo/shared-ui';
+  MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource, slugify } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -60,6 +60,19 @@ function emptyVariant(): VariantRow {
     .create-header, .actions, .back, .jump, .thumb { display:flex; align-items:center; gap:8px }
     .create-header { position:sticky; top:0; z-index:12; justify-content:space-between; flex-wrap:wrap; background:var(--color-page); padding:12px 0 16px; margin-top:-12px }
     h1 { font-size:clamp(21px,2vw,26px); font-weight:620; letter-spacing:-.035em }
+    .variant-table.basic :is(td, th):nth-child(n+4) { display:none }
+    .variant-table.basic td:first-child { white-space:normal; overflow-wrap:anywhere; width:100% }
+    .variant-table.basic td:nth-child(2) input { min-width:100px }
+    @media(max-width:540px) {
+      .variant-table.basic thead { display:none }
+      .variant-table.basic tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px 0; border-top:1px solid var(--color-line) }
+      .variant-table.basic td { display:block; padding:0; border:none }
+      .variant-table.basic td:first-child { grid-column:1/-1 }
+      .variant-table.basic td:nth-child(2)::before, .variant-table.basic td:nth-child(3)::before { display:block; font-size:12px; color:var(--color-ink-muted); margin-bottom:4px }
+      .variant-table.basic td:nth-child(2)::before { content:'Cena brutto' }
+      .variant-table.basic td:nth-child(3)::before { content:'Stan' }
+      .variant-table.basic td > div { width:100% }
+    }
     .section-picker { display:flex; position:relative; align-items:center; gap:4px; font-size:13px; font-weight:500; color:var(--color-ink-soft); margin-left:auto; padding:8px; border-radius:8px }
     .section-picker select { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer }
     .section-picker:hover { background:var(--color-hover) }
@@ -239,13 +252,19 @@ function emptyVariant(): VariantRow {
               </sv-card>
             }
 
-            <sv-card id="options-panel" tabindex="-1" heading="Warianty" [subheading]="options().length ? 'Z opcji powstają wszystkie kombinacje (maks. 100) — cenę i stan ustawisz dla każdej.' : 'Masz kilka rozmiarów, kolorów lub pojemności? Dodaj opcje — każda kombinacja dostanie własną cenę i stan.'">
-              <sv-variant-options [options]="options()" (optionsChange)="options.set($event); rebuild()" [industry]="industries()" [disabled]="!canWrite" />
+            <sv-card id="options-panel" tabindex="-1" heading="Warianty">
+              <sv-variant-options [limit]="variantLimit" [options]="options()" (optionsChange)="options.set($event); rebuild()" [industry]="industries()" [disabled]="!canWrite" />
               @if (options().length) {
                 @if (tooMany()) {
                   <sv-alert tone="warning" class="mt-4">Za dużo kombinacji ({{ combinations() }}). Produkt może mieć najwyżej 100 wariantów.</sv-alert>
                 } @else if (variants().length && hasOptions()) {
-                  <div class="mt-5 flex flex-wrap items-end gap-2 rounded-[10px] bg-canvas p-3">
+                  <div class="mt-5 mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                    <strong class="font-semibold">Warianty ({{ variants().length }})</strong>
+                    <button class="sv-link" type="button" [attr.aria-expanded]="showCodes()" (click)="showCodes.set(!showCodes())">
+                      {{ showCodes() ? 'Ukryj dodatkowe pola' : 'SKU, EAN i cena przed obniżką' }}
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap items-end gap-2 rounded-[10px] bg-canvas p-3">
                     <p class="w-full text-[12px] font-medium text-ink-soft">Ustaw dla {{ bulkScopeLabel() }}:</p>
                     @if (bulkGroups().length > 1) {
                       <select class="sv-input !h-9 w-auto !text-[13px]" aria-label="Których wariantów dotyczy zmiana" [value]="bulkScope()" (change)="bulkScope.set($any($event.target).value)">
@@ -255,13 +274,13 @@ function emptyVariant(): VariantRow {
                     }
                     <input class="sv-input !h-9 w-28" inputmode="decimal" placeholder="Cena" aria-label="Cena dla zaznaczonych wariantów" [value]="bulkPrice()" (input)="bulkPrice.set($any($event.target).value)" />
                     @if (allTracked()) {
-                      <input class="sv-input !h-9 w-24" type="number" min="0" placeholder="Stan (szt.)" aria-label="Stan dla zaznaczonych wariantów" [value]="bulkStock()" (input)="bulkStock.set($any($event.target).value)" />
+                      <input class="sv-input !h-9 w-28" type="number" min="0" placeholder="Stan (szt.)" aria-label="Stan dla zaznaczonych wariantów" [value]="bulkStock()" (input)="bulkStock.set($any($event.target).value)" />
                     }
                     <button sv-button type="button" size="sm" variant="secondary" [disabled]="!bulkPrice().trim() && !bulkStock().trim()" (click)="applyBulk(bulkPrice(), bulkStock())">Zastosuj</button>
                   </div>
                   <div class="-mx-5 mt-4 overflow-x-auto border-t border-line px-5 pt-3">
-                    <table class="sv-table min-w-[640px]">
-                      <thead><tr><th scope="col">Wariant</th><th scope="col">Cena (brutto)</th><th scope="col">Stan</th><th scope="col">Przed obniżką</th><th scope="col">SKU</th><th scope="col">EAN</th></tr></thead>
+                    <table class="sv-table variant-table" [class.basic]="!showCodes()">
+                      <thead><tr><th scope="col">Wariant</th><th scope="col">Cena brutto</th><th scope="col">Stan</th><th scope="col">Przed obniżką</th><th scope="col">SKU</th><th scope="col">EAN</th></tr></thead>
                       <tbody>
                         @for (v of variants(); track v.key; let i = $index) {
                           <tr>
@@ -298,7 +317,7 @@ function emptyVariant(): VariantRow {
             }
 
             <sv-seo-panel id="seo-panel" tabindex="-1" class="block" [name]="name" [text]="plain(description)" [brand]="brandName()" [storeName]="ctx.store()?.name ?? ''" [host]="ctx.store()?.primaryHostname ?? ''"
-              [(slug)]="slug" [(title)]="seoTitle" [(description)]="seoDescription" [disabled]="!canWrite" />
+              [defaults]="seoDefaults()" [allowSlugReset]="isNew()" [(slug)]="slug" [(title)]="seoTitle" [(description)]="seoDescription" [disabled]="!canWrite" />
           </div>
 
           <div class="min-w-0 space-y-4">
@@ -519,6 +538,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
 
   protected readonly isNew = computed(() => !this.productId());
   protected readonly hasOptions = computed(() => this.parsedOptions().length > 0);
+  protected readonly variantLimit = MAX_VARIANTS;
   protected readonly tooMany = computed(() => this.combinations() > MAX_VARIANTS);
   protected readonly allTracked = computed(() => this.variants().every((v) => v.trackInventory));
   protected readonly allBackorder = computed(() => this.variants().every((v) => v.allowBackorder));
@@ -544,6 +564,16 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   /** Variant options as facts for the AI assistant, e.g. "Rozmiar: S, M, L". */
   protected optionFacts(): string[] {
     return this.options().filter((o) => o.name.trim() && o.values.length).map((o) => `${o.name.trim()}: ${o.values.join(', ')}`);
+  }
+
+  protected seoDefaults() {
+    const name = this.name.trim();
+    const text = this.plain(this.description).replace(/\s+/g, ' ').trim();
+    return {
+      title: name ? suggestTitle(name, this.brandName()) : '',
+      description: text ? clip(text, 160) : name ? suggestDescription(name, '', this.ctx.store()?.name ?? '', 'product') : '',
+      slug: slugify(name),
+    };
   }
 
   protected brandName(): string | null {
@@ -660,6 +690,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   /** Regenerates the variant rows from the options, keeping what was typed for combinations that still exist. */
   protected rebuild(): void {
     const opts = this.parsedOptions();
+    if (!opts[0]?.values.includes(this.bulkScope())) this.bulkScope.set('');
     const total = opts.reduce((n, o) => n * o.values.length, 1);
     this.combinations.set(total);
     if (total > MAX_VARIANTS) return;
@@ -672,18 +703,24 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       this.variants.set([{ ...template, key: '', optionValues: {}, title: 'Domyślny' }]);
       return;
     }
-    const single = previous.size === 1 && previous.has('') ? previous.get('')! : null;
-    this.variants.set(combos.map((values, i) => {
+    // When adding a dimension, carry each row into its first matching combination only.
+    // Other combinations inherit prices, never identifiers or stock.
+    const last = opts[opts.length - 1];
+    this.variants.set(combos.map((values) => {
       const key = keyOf(values);
-      const existing = previous.get(key) ?? (i === 0 && single ? single : undefined);
+      const parentValues = Object.fromEntries(Object.entries(values).filter(([name]) => name !== last.name));
+      const parent = previous.get(keyOf(parentValues));
+      const existing = previous.get(key) ?? (values[last.name] === last.values[0] ? parent : undefined);
+      const source = parent ?? template;
       return existing
         ? { ...existing, key, optionValues: values, title: Object.values(values).join(' / ') }
-        : { ...emptyVariant(), key, optionValues: values, title: Object.values(values).join(' / '), price: template.price,
-            trackInventory: template.trackInventory, allowBackorder: template.allowBackorder };
+        : { ...emptyVariant(), key, optionValues: values, title: Object.values(values).join(' / '), price: source.price, compareAt: source.compareAt, cost: source.cost,
+            trackInventory: source.trackInventory, allowBackorder: source.allowBackorder };
     }));
   }
 
   /** Bulk edit scope: all variants or those with one value of the first option (e.g. only size M). */
+  protected readonly showCodes = signal(false);
   protected readonly bulkScope = signal('');
   protected readonly bulkPrice = signal('');
   protected readonly bulkStock = signal('');
@@ -707,11 +744,15 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       this.toast.error('Podaj prawidłową cenę, np. 79,90.');
       return;
     }
-    const stock = stockText.trim();
+    const stock = this.allTracked() ? stockText.trim() : '';
+    if (stock && this.invalidStock(stock)) {
+      this.toast.error('Podaj pełną liczbę sztuk od 0 do 1 000 000.');
+      return;
+    }
     this.variants.update((vs) => vs.map((v) => {
       if (scope && first && v.optionValues[first] !== scope) return v;
       return { ...v, price: price !== null && price !== undefined ? priceText.trim() : v.price,
-        stock: stock ? String(Math.max(0, Math.floor(Number(stock) || 0))) : v.stock };
+        stock: stock ? String(Number(stock)) : v.stock };
     }));
     this.bulkPrice.set('');
     this.bulkStock.set('');
@@ -742,6 +783,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     if (this.tooMany()) return 'Za dużo wariantów — ogranicz liczbę wartości opcji.';
     const opts = this.parsedOptions();
     if (this.options().length !== opts.length) return 'Każda opcja musi mieć nazwę i co najmniej jedną wartość.';
+    if (new Set(opts.map(o => o.name.toLowerCase())).size !== opts.length) return 'Każda opcja musi mieć inną nazwę.';
     const variants: VariantInput[] = [];
     for (const v of this.variants()) {
       const label = v.title && opts.length ? ` (${v.title})` : '';
@@ -762,11 +804,12 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       });
     }
     if (this.release.on && !fromWarsaw(this.release.date, this.release.time)) return 'Wybierz dzień i godzinę premiery albo ją wyłącz.';
+    const seo = this.seoDefaults();
     return {
       release: { at: this.release.on ? `${this.release.date}T${this.release.time}` : null, preview: this.release.preview },
-      name: this.name.trim(), slug: this.slug.trim() || null, description: this.description.trim() || null, status: this.status,
+      name: this.name.trim(), slug: this.slug.trim() || seo.slug || null, description: this.description.trim() || null, status: this.status,
       type: this.type, brandId: this.brandId || null, vatRateBps: Number(this.vat), categoryIds: [...this.categoryIds()],
-      seoTitle: this.seoTitle.trim() || null, seoDescription: this.seoDescription.trim() || null, options: opts, variants,
+      seoTitle: this.seoTitle.trim() || seo.title || null, seoDescription: this.seoDescription.trim() || seo.description || null, options: opts, variants,
       version: this.version,
     };
   }
