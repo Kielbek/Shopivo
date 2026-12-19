@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiError, TenantApi } from '@shopivo/api-client';
 import { StoreIndustry, StoreSettings } from '@shopivo/shared-models';
@@ -12,6 +12,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';
 import { IndustryPickerComponent } from './industry-picker';
+import { SoldOutSettingComponent } from '../catalog/sold-out-setting';
 import { industryLabels, storeIndustries } from '../catalog/industries';
 
 const LOCALES: SelectOption[] = [
@@ -43,7 +44,7 @@ const TIMEZONES: SelectOption[] = [
 
 @Component({
   selector: 'sv-settings-page',
-  imports: [RouterLink, IndustryPickerComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
+  imports: [RouterLink, IndustryPickerComponent, SoldOutSettingComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -130,6 +131,15 @@ const TIMEZONES: SelectOption[] = [
             </div>
           }
         </div>
+      </section>
+
+      <section class="settings-row" aria-labelledby="s-soldout">
+        <div>
+          <h2 id="s-soldout" class="settings-h">Wyprzedane produkty</h2>
+          <p class="settings-p">Produkt jest wyprzedany, gdy żaden wariant nie ma stanu i nie przyjmujesz zamówień na brak.
+            Jego strona zawsze się otwiera — zmienia się tylko miejsce na listach. Zapisuje się od razu.</p>
+        </div>
+        <sv-sold-out-setting />
       </section>
 
       <sv-unsaved-bar [dirty]="canEdit && general.dirty" [saving]="savingGeneral()" (save)="saveGeneral()" (discard)="resetGeneral()" />
@@ -241,6 +251,12 @@ export class SettingsPage implements HasUnsavedChanges {
   private readonly api = inject(TenantApi);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly toast = inject(ToastService);
+  /** Links like „Wyprzedane w sklepie” in Magazyn open this page at a section (#s-soldout). */
+  private readonly route = inject(ActivatedRoute);
+  private readonly jumpToFragment = afterNextRender(() => {
+    const id = this.route.snapshot.fragment;
+    if (id) setTimeout(() => document.getElementById(id)?.closest('section')?.scrollIntoView({ block: 'start' }));
+  });
 
   protected readonly locales = LOCALES;
   protected readonly currencies = CURRENCIES;

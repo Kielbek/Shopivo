@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Ustawienie „Wyprzedane produkty” przeniesione do Ustawień sklepu
+
+- Magazyn zaczyna się od razu od listy stanów (na telefonie wcześniej najpierw były trzy duże karty ustawienia). W nagłówku Magazynu jest przycisk „Wyprzedane w sklepie”, który prowadzi do ustawienia.
+- Karty z podglądem wydzielone do `features/catalog/sold-out-setting.ts` (`sv-sold-out-setting`) i wstawione w Ustawienia → Ogólne jako sekcja „Wyprzedane produkty” (`#s-soldout`). Zapis jak wcześniej: od razu po wyborze, z uprawnieniem PRODUCTS_WRITE.
+- `settings.page.ts` przewija do sekcji wskazanej w adresie (`#…`), bo router nie ma włączonego przewijania do kotwic.
+
 ## Magazyn: nowy wygląd wyboru „Wyprzedane produkty w sklepie”
 
 - `inventory.page.ts`: trzy opcje (Pokazuj normalnie / Na końcu listy / Ukryj) to teraz karty z miniaturą siatki produktów. Pokazuje ona, gdzie trafia wyprzedany produkt: na swoim miejscu z etykietą, na końcu albo puste miejsce.
