@@ -25,24 +25,51 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
     <sv-section-tabs section="produkty" />
 
     <sv-card class="mt-6">
-      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div class="max-w-md">
+      <div class="flex items-start justify-between gap-4">
+        <div class="max-w-xl">
           <h2 class="text-[15px] font-semibold text-ink">Wyprzedane produkty w sklepie</h2>
-          <p class="mt-1 text-[13px] text-ink-muted">Produkt jest wyprzedany, gdy żaden wariant nie ma stanu (i nie przyjmujesz zamówień na brak). Na karcie dostaje etykietę „Wyprzedane”, a jego strona zawsze się otwiera.</p>
+          <p class="mt-1 text-[13px] leading-relaxed text-ink-muted">Produkt jest wyprzedany, gdy żaden wariant nie ma stanu i nie przyjmujesz zamówień na brak. Jego strona zawsze się otwiera — zmienia się tylko miejsce na listach.</p>
         </div>
-        <div class="grid gap-2 sm:grid-cols-3 lg:w-[560px]" role="radiogroup" aria-label="Wyprzedane produkty w sklepie">
-          @for (o of soldOutOptions; track o.id) {
-            <label class="flex cursor-pointer flex-col gap-1 rounded-[10px] border px-3.5 py-3 text-[13px] transition-colors"
-              [class.border-primary]="soldOut() === o.id" [class.bg-primary-soft]="soldOut() === o.id" [class.border-line]="soldOut() !== o.id"
-              [class.opacity-60]="!canWrite">
-              <span class="flex items-center gap-2 font-medium text-ink">
-                <input type="radio" name="soldOut" class="accent-primary" [value]="o.id" [checked]="soldOut() === o.id" [disabled]="!canWrite || savingDisplay()"
-                  (change)="saveSoldOut(o.id)" />{{ o.label }}
+        @if (savingDisplay()) {
+          <span class="shrink-0 pt-0.5 text-[12px] text-ink-muted" aria-live="polite">Zapisywanie…</span>
+        }
+      </div>
+      <div class="mt-4 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Wyprzedane produkty w sklepie">
+        @for (o of soldOutOptions; track o.id) {
+          @let on = soldOut() === o.id;
+          <label class="relative flex flex-col overflow-hidden rounded-[12px] border bg-white transition-[border-color,box-shadow] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring"
+            [class]="on ? 'border-primary shadow-[0_0_0_1px_var(--color-primary)]' : canWrite ? 'border-line hover:border-line-strong' : 'border-line'"
+            [class.cursor-pointer]="canWrite" [class.opacity-60]="!canWrite">
+            <input type="radio" name="soldOut" class="sr-only" [value]="o.id" [checked]="on" [disabled]="!canWrite || savingDisplay()"
+              (change)="saveSoldOut(o.id)" />
+            <span class="grid grid-cols-4 gap-1.5 border-b border-line px-4 py-3.5 transition-colors" aria-hidden="true"
+              [class]="on ? 'bg-primary-soft' : 'bg-canvas'">
+              @for (t of o.preview; track $index) {
+                @if (t === 'gone') {
+                  <span class="aspect-[4/3] rounded-[5px] border border-dashed sm:aspect-[3/4] border-line-strong"></span>
+                } @else {
+                  <span class="relative flex aspect-[4/3] flex-col sm:aspect-[3/4] overflow-hidden rounded-[5px] border border-line bg-white">
+                    <span class="m-[3px] flex-1 rounded-[3px]" [class]="t === 'sold' ? 'bg-line/50' : 'bg-line'"></span>
+                    <span class="mx-[3px] mb-[3px] h-[3px] w-2/3 rounded-full" [class]="t === 'sold' ? 'bg-line' : 'bg-line-strong'"></span>
+                    @if (t === 'sold') {
+                      <span class="absolute left-[3px] top-[3px] h-[5px] w-[55%] rounded-[2px] bg-ink"></span>
+                    }
+                  </span>
+                }
+              }
+            </span>
+            <span class="flex flex-1 items-start gap-3 px-4 py-3">
+              <span class="flex-1">
+                <span class="block text-[13px] font-semibold text-ink">{{ o.label }}</span>
+                <span class="mt-0.5 block text-[12px] leading-snug text-ink-muted">{{ o.hint }}</span>
               </span>
-              <span class="text-[12px] text-ink-muted">{{ o.hint }}</span>
-            </label>
-          }
-        </div>
+              <span class="mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors"
+                [class]="on ? 'border-primary bg-primary' : 'border-line-strong'">
+                @if (on) { <svg [lucideIcon]="icons.check" [size]="11" [strokeWidth]="3" class="text-white" /> }
+              </span>
+            </span>
+          </label>
+        }
       </div>
     </sv-card>
 
@@ -253,10 +280,10 @@ export class InventoryPage implements OnInit {
   protected note = '';
   protected threshold = 3;
 
-  protected readonly soldOutOptions: { id: SoldOutDisplay; label: string; hint: string }[] = [
-    { id: 'SHOW', label: 'Pokazuj normalnie', hint: 'Na swoim miejscu, z etykietą „Wyprzedane”.' },
-    { id: 'LAST', label: 'Na końcu listy', hint: 'Najpierw dostępne, wyprzedane pod nimi.' },
-    { id: 'HIDE', label: 'Ukryj', hint: 'Nie ma ich w kategoriach, wyszukiwarce ani sekcjach.' },
+  protected readonly soldOutOptions: { id: SoldOutDisplay; label: string; hint: string; preview: ('ok' | 'sold' | 'gone')[] }[] = [
+    { id: 'SHOW', label: 'Pokazuj normalnie', hint: 'Zostają na swoim miejscu, z etykietą „Wyprzedane”.', preview: ['ok', 'sold', 'ok', 'ok'] },
+    { id: 'LAST', label: 'Na końcu listy', hint: 'Najpierw dostępne, wyprzedane przesuwają się na koniec.', preview: ['ok', 'ok', 'ok', 'sold'] },
+    { id: 'HIDE', label: 'Ukryj', hint: 'Znikają z kategorii, wyszukiwarki i sekcji strony.', preview: ['ok', 'ok', 'ok', 'gone'] },
   ];
   protected readonly soldOut = signal<SoldOutDisplay>('SHOW');
   protected readonly savingDisplay = signal(false);

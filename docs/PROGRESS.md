@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Magazyn: nowy wygląd wyboru „Wyprzedane produkty w sklepie”
+
+- `inventory.page.ts`: trzy opcje (Pokazuj normalnie / Na końcu listy / Ukryj) to teraz karty z miniaturą siatki produktów. Pokazuje ona, gdzie trafia wyprzedany produkt: na swoim miejscu z etykietą, na końcu albo puste miejsce.
+- Własny wskaźnik wyboru (kółko z ptaszkiem), wyróżnienie zaznaczonej karty, pierścień fokusu z klawiatury (radio jest ukryte wizualnie, ale dostępne), napis „Zapisywanie…” w trakcie zapisu.
+- Na telefonie karty są jedna pod drugą z niższymi miniaturami. Zachowanie i API bez zmian.
+- Testy panelu: 143/146. Trzy niezaliczone to wcześniejsze, nieaktualne testy `notifications-bell.spec.ts` (dzwonek jest teraz linkiem) — niezwiązane z tą zmianą.
+
 ## Baner zgody na cookies w stylu każdego szablonu (silnik v3, etap 5) (2026-12-15)
 
 - Treść, cel zgód i zachowanie bez zmian i wspólne dla wszystkich sklepów (RODO): nic z Google ani Meta nie ładuje się przed wyborem, „Odrzuć wszystkie” i „Akceptuję wszystkie” mają tę samą wagę, „Ustawienia” pokazują przełączniki celów, zgoda w ciasteczku na 180 dni, przycisk „Cookies” w rogu pozwala ją zmienić.
