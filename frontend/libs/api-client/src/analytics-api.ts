@@ -20,6 +20,21 @@ export interface TrafficReport {
   firstDay: string | null;
 }
 
+/** Money of a period's orders (canceled ones apart); see the Sales report on the server. */
+export interface SalesTotals {
+  orders: number; units: number; productsMinor: number; discountsMinor: number; shippingMinor: number; feesMinor: number;
+  totalMinor: number; taxMinor: number; refundsMinor: number; canceled: number; canceledMinor: number; customers: number;
+}
+export interface SalesDay { day: string; orders: number; units: number; revenueMinor: number; }
+export interface SalesRow { key: string; name: string | null; orders: number; units: number; revenueMinor: number; }
+export interface SalesProduct { productId: string | null; name: string; thumbnailUrl: string | null; orders: number; units: number; revenueMinor: number; }
+/** Orders placed on a weekday (1 = Monday) at an hour (store time). */
+export interface SalesCell { weekday: number; hour: number; orders: number; revenueMinor: number; }
+export interface SalesReport {
+  totals: SalesTotals; daily: SalesDay[]; heatmap: SalesCell[]; categories: SalesRow[]; brands: SalesRow[]; payments: SalesRow[];
+  shipping: SalesRow[]; sources: SalesRow[]; statuses: SalesRow[]; products: SalesProduct[];
+}
+
 /** Statistics of one store (periods are the store's calendar days "YYYY-MM-DD", both included). */
 @Injectable({ providedIn: 'root' })
 export class AnalyticsApi {
@@ -35,5 +50,9 @@ export class AnalyticsApi {
 
   trafficTotals(t: string, from: string, to: string): Observable<TrafficTotals> {
     return this.http.get<TrafficTotals>(`${this.base(t)}/traffic/totals`, { params: { from, to } });
+  }
+
+  sales(t: string, from: string, to: string): Observable<SalesReport> {
+    return this.http.get<SalesReport>(`${this.base(t)}/sales`, { params: { from, to } });
   }
 }

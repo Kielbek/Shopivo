@@ -589,6 +589,52 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void salesReportSplitsTheMoneyAndLeavesCanceledOrdersOut() throws Exception {
+        Shop s = shop(10);
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 2));
+        Res first = sf("POST", s.host(), "/checkout", cart, customer("sprzedaz@example.com", "COD", s.shippingId()));
+        assertThat(first.status()).as(first.body()).isEqualTo(201);
+        String cart2 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart2, Map.of("variantId", s.tracked(), "quantity", 1));
+        Res second = sf("POST", s.host(), "/checkout", cart2, customer("drugi@example.com", "COD", s.shippingId()));
+        tools.jackson.databind.JsonNode row = null;
+        for (var it : s.owner().get(base(s.tenant()) + "/orders").json().get("items")) {
+            if (it.get("number").asLong() == second.json().get("number").asLong()) row = it;
+        }
+        var full = s.owner().get(base(s.tenant()) + "/orders/" + row.get("id").asString()).json();
+        var canceled = s.owner().post(base(s.tenant()) + "/orders/" + full.get("id").asString() + "/status",
+                Map.of("status", "CANCELED", "reason", "Test", "version", full.get("version").asLong()));
+        assertThat(canceled.json().get("status").asString()).isEqualTo("CANCELED");
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(s.tenant()) + "/analytics/sales?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var t = report.json().get("totals");
+        var o = first.json();
+        assertThat(t.get("orders").asLong()).isEqualTo(1);
+        assertThat(t.get("units").asLong()).isEqualTo(2);
+        assertThat(t.get("totalMinor").asLong()).isEqualTo(o.get("totalMinor").asLong());
+        assertThat(t.get("productsMinor").asLong() - t.get("discountsMinor").asLong() + t.get("shippingMinor").asLong() + t.get("feesMinor").asLong())
+                .isEqualTo(t.get("totalMinor").asLong());
+        assertThat(t.get("canceled").asLong()).isEqualTo(1);
+        assertThat(t.get("canceledMinor").asLong()).isEqualTo(second.json().get("totalMinor").asLong());
+        assertThat(t.get("customers").asLong()).isEqualTo(1);
+        assertThat(report.json().get("daily").get(0).get("units").asLong()).isEqualTo(2);
+        var cell = report.json().get("heatmap").get(0);
+        assertThat(cell.get("orders").asLong()).isEqualTo(1);
+        assertThat(cell.get("weekday").asInt()).isEqualTo(today.getDayOfWeek().getValue());
+        assertThat(report.json().get("payments").get(0).get("key").asString()).isEqualTo("COD");
+        assertThat(report.json().get("sources").get(0).get("key").asString()).isEqualTo("STOREFRONT");
+        assertThat(report.json().get("statuses").toString()).contains("CANCELED");
+        var product = report.json().get("products").get(0);
+        assertThat(product.get("units").asLong()).isEqualTo(2);
+        assertThat(product.get("orders").asLong()).isEqualTo(1);
+        var totals = s.owner().get(base(s.tenant()) + "/analytics/sales/totals?from=" + today + "&to=" + today);
+        assertThat(totals.json().get("totalMinor").asLong()).isEqualTo(o.get("totalMinor").asLong());
+    }
+
+    @Test
     void cartSuggestionsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
         Shop s = shop(1);
         assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isFalse();

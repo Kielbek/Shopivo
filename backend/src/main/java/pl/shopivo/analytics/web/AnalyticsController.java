@@ -9,24 +9,27 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pl.shopivo.analytics.Sales;
 import pl.shopivo.analytics.Traffic;
 import pl.shopivo.shared.plan.PlanFeature;
 import pl.shopivo.shared.plan.PlanFeatures;
 
-/** Statystyki → Ruch i konwersja (Polish calendar days of the store, both included). */
+/** Statystyki: Ruch i konwersja, Sprzedaż (calendar days of the store, both included). */
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/analytics")
 @Tag(name = "Analytics")
-class TrafficController {
+class AnalyticsController {
 
     /** Without "advanced analytics" reports reach this many days back, like the sales reports. */
     static final int BASIC_HISTORY_DAYS = 62;
 
     private final Traffic traffic;
+    private final Sales sales;
     private final PlanFeatures plan;
 
-    TrafficController(Traffic traffic, PlanFeatures plan) {
+    AnalyticsController(Traffic traffic, Sales sales, PlanFeatures plan) {
         this.traffic = traffic;
+        this.sales = sales;
         this.plan = plan;
     }
 
@@ -43,6 +46,20 @@ class TrafficController {
     Traffic.Totals totals(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         checkHistory(tenantId, from);
         return traffic.totals(from, to);
+    }
+
+    @GetMapping("/sales")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    Sales.Report sales(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        checkHistory(tenantId, from);
+        return sales.report(from, to);
+    }
+
+    @GetMapping("/sales/totals")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    Sales.Totals salesTotals(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        checkHistory(tenantId, from);
+        return sales.totals(from, to);
     }
 
     private void checkHistory(UUID tenantId, LocalDate from) {

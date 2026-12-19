@@ -5,10 +5,11 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { AnalyticsApi, TrafficRow, TrafficTotals } from '@shopivo/api-client';
 import {
   AlertComponent, ButtonComponent, ChartSeries, InfoTipComponent, LineChartComponent, PeriodPickerComponent, PeriodValue,
-  comparePeriod, daysBetween, downloadBlob, formatMoney, icons, periodLabel, refreshPeriod, rxResource, todayPl,
+  comparePeriod, daysBetween, downloadBlob, formatMoney, icons, periodLabel, rxResource, todayPl,
 } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { PlanLock } from '../store/plan-lock';
+import { BASIC_HISTORY_DAYS, STATS_STYLES, StatsTabs, addDays, change, num, rate, saveStatsPeriod, savedStatsPeriod } from './stats-shared';
 
 type Metric = 'visitors' | 'pageViews' | 'orders';
 
@@ -31,24 +32,8 @@ const DEVICE_LABELS: Record<string, string> = { DESKTOP: 'Komputer', MOBILE: 'Te
 const DEVICE_ICONS: Record<string, keyof typeof icons> = { DESKTOP: 'monitor', MOBILE: 'smartphone', TABLET: 'tablet' };
 const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
-/** Days of history in a plan without advanced analytics (matches the server). */
-const BASIC_HISTORY_DAYS = 62;
 
-/** "+12%", "−5%", "nowe" — compared with the period before. */
-function change(now: number, before: number, known: boolean): { tone: 'up' | 'down' | 'flat'; text: string } | null {
-  if (!known) return null;
-  if (before === 0) return now === 0 ? null : { tone: 'up', text: 'nowe' };
-  const pct = Math.round(((now - before) / before) * 100);
-  return pct === 0 ? { tone: 'flat', text: '0%' } : { tone: pct > 0 ? 'up' : 'down', text: `${Math.abs(pct)}%` };
-}
 
-const num = (n: number) => n.toLocaleString('pl-PL');
-/** Percent with one decimal below 10% (conversion rates are small numbers). */
-function rate(part: number, total: number): string {
-  if (!total) return '—';
-  const p = (part / total) * 100;
-  return (p < 10 && p > 0 ? p.toLocaleString('pl-PL', { maximumFractionDigits: 1 }) : Math.round(p).toString()) + '%';
-}
 
 /**
  * Statystyki → Ruch i konwersja: visitors counted by the store itself (without cookies), the way from the first page to an
@@ -56,46 +41,13 @@ function rate(part: number, total: number): string {
  */
 @Component({
   selector: 'sv-traffic-page',
-  imports: [PlanLock, RouterLink, NgTemplateOutlet, LucideDynamicIcon, LineChartComponent, PeriodPickerComponent, ButtonComponent, AlertComponent, InfoTipComponent],
+  imports: [StatsTabs, PlanLock, RouterLink, NgTemplateOutlet, LucideDynamicIcon, LineChartComponent, PeriodPickerComponent, ButtonComponent, AlertComponent, InfoTipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`
-    :host { display: block; }
-    .st-card { border-radius: var(--radius-card); box-shadow: var(--shadow-card); background: #fff; min-width: 0; }
-    .st-h { color: #111; font-weight: 600; letter-spacing: -.01em; font-size: 14.5px; line-height: 1.35; display: flex; align-items: center; gap: 4px; }
-    .st-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--color-line); }
-    .st-kpi { min-width: 0; padding: 16px 18px; text-align: left; border-right: 1px solid var(--color-line); }
-    .st-kpi:last-child { border-right: 0; }
-    button.st-kpi:hover { background: #fafafa; }
-    .st-kpi[aria-pressed="true"] { box-shadow: inset 0 -3px #2e59ae; background: #f5f8fe; }
-    @media (max-width: 899px) {
-      .st-kpis { grid-template-columns: 1fr 1fr; }
-      .st-kpi { border-right: 0; border-bottom: 1px solid var(--color-line); padding: 12px 16px; }
-      .st-kpi:first-child { grid-column: span 2; }
-    }
-    .st-delta { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .st-delta.up { color: #15803d; } .st-delta.down { color: #b42318; } .st-delta.flat { color: #707070; }
-    .st-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .st-table th { text-align: right; font-weight: 500; font-size: 12px; color: #707070; padding: 8px 12px; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
-    .st-table th:first-child, .st-table td:first-child { text-align: left; padding-left: 20px; }
-    .st-table th:last-child, .st-table td:last-child { padding-right: 20px; }
-    .st-table td { text-align: right; padding: 9px 12px; border-bottom: 1px solid #f0f0f0; font-variant-numeric: tabular-nums; }
-    .st-table tr:last-child td { border-bottom: 0; }
-    .st-table .st-sub td { padding-top: 6px; padding-bottom: 6px; color: #555; font-size: 12.5px; }
-    .st-scroll { overflow-x: auto; }
-    .st-bar { height: 6px; border-radius: 999px; background: #eef1f5; overflow: hidden; }
-    .st-bar > span { display: block; height: 100%; border-radius: 999px; }
-    .st-empty { padding: 18px 20px 20px; font-size: 13px; color: #707070; border-top: 1px solid var(--color-line); }
-    .st-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
-        .st-tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-    .st-tag.warn { background: #fff3e1; color: #a45009; }
-    .st-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
-    .st-card a:focus-visible, .st-card button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
-  `],
+  styles: [STATS_STYLES],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
         <h1 class="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">Statystyki</h1>
-        <p class="mt-1 text-[13px] text-ink-soft">Ruch i konwersja w sklepie internetowym</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 max-sm:w-full">
         <sv-period-picker class="max-sm:w-full" [timeZone]="zone()" [value]="period()" (valueChange)="setPeriod($event)" />
@@ -104,6 +56,7 @@ function rate(part: number, total: number): string {
         </button>
       </div>
     </header>
+    <sv-stats-tabs class="mt-4" />
 
     @if (historyLocked()) {
       <sv-plan-lock class="mt-4 block" feature="analytics.advanced" />
@@ -377,7 +330,7 @@ export class TrafficPage {
 
   protected readonly zone = computed(() => this.ctx.store()?.timezone ?? 'Europe/Warsaw');
   private readonly currency = computed(() => this.ctx.store()?.defaultCurrency ?? 'PLN');
-  protected readonly period = signal<PeriodValue>(this.savedPeriod());
+  protected readonly period = signal<PeriodValue>(savedStatsPeriod(this.ctx.store()?.timezone ?? 'Europe/Warsaw'));
   private readonly compareRange = computed(() => comparePeriod(this.period()));
   private readonly oldestAllowed = computed(() => (this.ctx.hasFeature('analytics.advanced') ? '' : addDays(todayPl(new Date(), this.zone()), -(BASIC_HISTORY_DAYS - 1))));
   protected readonly historyLocked = computed(() => this.period().from < this.oldestAllowed());
@@ -524,26 +477,9 @@ export class TrafficPage {
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `statystyki-ruch-${this.period().from}-${this.period().to}.csv`);
   }
 
-  /** The last period chosen (presets move with the calendar), or the last 30 days. */
-  private savedPeriod(): PeriodValue {
-    const fallback = refreshPeriod({ from: '', to: '', compare: 'previous', preset: '30d' }, todayPl(new Date(), this.zone()));
-    try {
-      const v = JSON.parse(localStorage.getItem('sv-stats-period') ?? 'null') as PeriodValue | null;
-      if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v.from) || !/^\d{4}-\d{2}-\d{2}$/.test(v.to) || !['previous', 'year', 'none'].includes(v.compare)) return fallback;
-      return refreshPeriod(v, todayPl(new Date(), this.zone()));
-    } catch {
-      return fallback;
-    }
-  }
 
   protected setPeriod(v: PeriodValue): void {
     this.period.set(v);
-    try { localStorage.setItem('sv-stats-period', JSON.stringify(v)); } catch { /* private mode */ }
+    saveStatsPeriod(v);
   }
-}
-
-function addDays(day: string, n: number): string {
-  const d = new Date(day + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
 }

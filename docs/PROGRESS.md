@@ -22,6 +22,38 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Statystyki, etap 2: „Sprzedaż” (2026-12-19)
+
+Statystyki mają teraz zakładki: **Sprzedaż** (domyślna, `statystyki/sprzedaz`) i **Ruch i konwersja** (`statystyki/ruch`). Okres jest wspólny dla obu zakładek (`stats-shared.ts`: zakładki, style, zapamiętany okres, porównanie).
+
+**Backend.** Nowy `analytics/Sales.java`; `TrafficController` zmienił nazwę na `AnalyticsController`. Endpointy:
+- `GET /api/v1/tenants/{id}/analytics/sales?from&to`;
+- `GET /analytics/sales/totals?from&to`.
+
+Uprawnienie ORDERS_READ i limit 60 dni bez planu „zaawansowane statystyki”. Zamówienia liczymy według dnia złożenia w strefie czasowej sklepu, bez anulowanych. Raport zawiera:
+- rozbicie kwot: wartość produktów, rabaty, dostawa, opłaty dodatkowe (płatność, prezent, pakowanie), wartość zamówień, VAT;
+- zwroty pieniędzy w okresie (potwierdzone `order_refunds` i zwroty rozliczone poza operatorem);
+- anulowane zamówienia (liczba i wartość) oraz liczbę kupujących;
+- dane dzienne (zamówienia, sztuki, wartość) i siatkę dzień tygodnia × godzina;
+- kategorie i marki (sztuki, przychód po rabatach na pozycji), metody płatności, sposoby dostawy, źródła, statusy;
+- 25 produktów z największym przychodem (zamówienia, sztuki, przychód).
+
+**Panel** (`features/analytics/sales.page.ts`):
+- 5 wskaźników z porównaniem: wartość zamówień, zamówienia, średnia wartość, sztuki, kupujący;
+- wykres z linią poprzedniego okresu;
+- tabela „Z czego składa się sprzedaż” (ten okres i poprzedni);
+- zamówienia według statusu z udziałem anulowanych;
+- mapa „Kiedy klienci kupują” z najlepszym dniem i godziną;
+- kategorie, marki, płatności, dostawa i źródło;
+- ranking produktów z udziałem;
+- eksport CSV, wyjaśnienia „?” i „Jak liczymy sprzedaż?”.
+
+**Testy:**
+- `OrdersIT.salesReportSplitsTheMoneyAndLeavesCanceledOrdersOut` (OrdersIT 18/18), ModularityTests 2/2;
+- panel 143/146 (te same 3 znane błędy w `notifications-bell.spec.ts`).
+
+Na sklepie testowym sprawdzone na desktopie i w szerokości 390 px (bez poziomego przewijania strony; mapa godzin przewija się w swojej karcie).
+
 ## Statystyki, etap 1: „Ruch i konwersja” — własne liczenie odwiedzin (2026-12-19)
 
 Nowa pozycja **Statystyki** w menu panelu (uprawnienie ORDERS_READ). Pierwszy etap z planu: ruch i konwersja, bo dane zbierają się dopiero od wdrożenia.
