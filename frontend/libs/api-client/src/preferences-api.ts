@@ -20,6 +20,8 @@ export interface CatalogPreferences {
   saleBadge: SaleBadge;
   /** Stars (average and number of reviews) on product cards. */
   cardRatings: boolean;
+  /** „Zamówiono N razy w ostatnich 30 dniach” on the product page from this many orders; 0 = off. */
+  soldCountMin: number;
 }
 
 export interface CheckoutPreferences {

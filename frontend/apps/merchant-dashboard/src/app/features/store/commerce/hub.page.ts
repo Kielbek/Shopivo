@@ -100,6 +100,7 @@ export class CommerceHubPage {
       { label: 'Wyprzedane produkty', value: SOLD_OUT_LABELS[c.soldOut] },
       { label: 'Etykiety na kartach', value: labels.length ? labels.join(', ') : 'Wyłączone', muted: !labels.length },
       { label: 'Gwiazdki z ocen na kartach', value: c.cardRatings ? 'Pokazywane' : 'Ukryte', muted: !c.cardRatings },
+      { label: 'Popularność produktu', value: c.soldCountMin ? `Od ${c.soldCountMin} zamówień w 30 dni` : 'Ukryta', muted: !c.soldCountMin },
     ];
   }
 

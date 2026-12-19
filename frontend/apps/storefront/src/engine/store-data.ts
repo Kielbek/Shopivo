@@ -265,6 +265,8 @@ export interface ApiProduct {
   releaseAt?: string | null;
   /** Timed promotion running now (its prices are already in the variants). */
   promotion?: { name: string; endsAt: string } | null;
+  /** Orders (not canceled) with the product in the last 30 days; only from the store's threshold (Sklep i zakupy → Katalog). */
+  soldRecently?: number | null;
 }
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
@@ -361,6 +363,9 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
     discount: onSale ? Math.round((1 - cheapest.priceMinor / cheapest.compareAtMinor!) * 100) : 0,
     lowest_30d: onSale ? cheapest.lowestPrice30dMinor : null,
     available: p.variants.some((v) => v.available),
+    // „Zamówiono 12 razy w ostatnich 30 dniach” (real orders; the store sets from how many it shows)
+    sold_recently: p.soldRecently ?? null,
+    sold_recently_text: p.soldRecently ? `Zamówiono ${p.soldRecently} ${p.soldRecently === 1 ? 'raz' : 'razy'} w ostatnich 30 dniach` : null,
     image: img ? { w400: img.urls['w400'], w1200: img.urls['w1200'], alt: img.alt ?? p.name, width: img.width, height: img.height } : null,
     images: p.images.map((i) => ({ w400: i.urls['w400'], w1200: i.urls['w1200'], alt: i.alt ?? p.name, width: i.width, height: i.height })),
     color: img?.color ?? null,

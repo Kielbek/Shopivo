@@ -33,7 +33,17 @@ public class StorePreferences {
     public enum AccountMode { OPTIONAL, REQUIRED, DISABLED }
 
     public record Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
-            SaleBadge saleBadge, Boolean cardRatings) {
+            SaleBadge saleBadge, Boolean cardRatings, Integer soldCountMin) {
+
+        public Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
+                SaleBadge saleBadge, Boolean cardRatings) {
+            this(soldOut, defaultSort, pageSize, newBadgeDays, lowStockBadge, showStockCount, saleBadge, cardRatings, null);
+        }
+
+        /** „Zamówiono N razy w ostatnich 30 dniach” from this many orders; 0 = not shown. */
+        public int soldCountFrom() {
+            return soldCountMin == null ? 0 : soldCountMin;
+        }
 
         /** Stars on product cards; on unless switched off (older clients do not send it). */
         public boolean ratingsOnCards() {
@@ -129,7 +139,7 @@ public class StorePreferences {
 
     public static final int STATUTORY_RETURN_DAYS = 14;
 
-    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true),
+    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true, 0),
             new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00", false),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
@@ -138,6 +148,7 @@ public class StorePreferences {
     public static final java.time.ZoneId WARSAW = java.time.ZoneId.of("Europe/Warsaw");
     private static final java.util.Set<Integer> INVITE_DAYS = java.util.Set.of(0, 3, 7, 14, 30);
     private static final java.util.Set<Integer> AUTO_COMPLETE_DAYS = java.util.Set.of(0, 3, 7, 14, 21, 30);
+    private static final java.util.Set<Integer> SOLD_COUNT_MIN = java.util.Set.of(0, 3, 5, 10, 25);
     private static final java.util.Set<Integer> DISPATCH_DAYS = java.util.Set.of(0, 1, 2, 3, 5, 7, 10, 14);
     private static final Pattern CUTOFF = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
     private static final Pattern PREFIX = Pattern.compile("[A-Z0-9]{0,6}-?");
@@ -155,7 +166,7 @@ public class StorePreferences {
         return jdbc.query("select * from store_preferences where tenant_id = ?", (rs, i) -> new View(
                 new Catalog(SoldOut.valueOf(rs.getString("sold_out")), ListSort.valueOf(rs.getString("default_sort")), rs.getInt("page_size"),
                         rs.getInt("new_badge_days"), rs.getInt("low_stock_badge"), rs.getBoolean("show_stock_count"),
-                        SaleBadge.valueOf(rs.getString("sale_badge")), rs.getBoolean("card_ratings")),
+                        SaleBadge.valueOf(rs.getString("sale_badge")), rs.getBoolean("card_ratings"), rs.getInt("sold_count_min")),
                 new Checkout(rs.getObject("min_order_minor", Long.class), rs.getObject("max_quantity", Integer.class),
                         PhoneField.valueOf(rs.getString("phone_field")), rs.getBoolean("company_field"), rs.getBoolean("note_field"),
                         rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent"),
@@ -175,14 +186,15 @@ public class StorePreferences {
         if (in.newBadgeDays() < 0 || in.newBadgeDays() > 90) throw new BusinessRuleException("INVALID_NEW_BADGE", "Etykieta „Nowość” może trwać do 90 dni.");
         if (in.lowStockBadge() < 0 || in.lowStockBadge() > 20) throw new BusinessRuleException("INVALID_LOW_STOCK", "Próg „Ostatnie sztuki” to od 1 do 20 sztuk.");
         if (in.saleBadge() == null) throw new BusinessRuleException("INVALID_SALE_BADGE", "Wybierz wygląd etykiety promocji.");
+        if (!SOLD_COUNT_MIN.contains(in.soldCountFrom())) throw new BusinessRuleException("INVALID_SOLD_COUNT", "Wybierz próg z listy.");
         upsert("""
                 sold_out = ?, default_sort = ?, page_size = ?, new_badge_days = ?, low_stock_badge = ?, show_stock_count = ?, sale_badge = ?,
-                card_ratings = ?""",
+                card_ratings = ?, sold_count_min = ?""",
                 in.soldOut().name(), in.defaultSort().name(), in.pageSize(), in.newBadgeDays(), in.lowStockBadge(), in.showStockCount(),
-                in.saleBadge().name(), in.ratingsOnCards());
+                in.saleBadge().name(), in.ratingsOnCards(), in.soldCountFrom());
         audit("store.preferences.catalog", Map.of("soldOut", in.soldOut().name(), "defaultSort", in.defaultSort().name(),
                 "pageSize", in.pageSize(), "newBadgeDays", in.newBadgeDays(), "lowStockBadge", in.lowStockBadge(), "showStockCount", in.showStockCount(),
-                "saleBadge", in.saleBadge().name(), "cardRatings", in.ratingsOnCards()));
+                "saleBadge", in.saleBadge().name(), "cardRatings", in.ratingsOnCards(), "soldCountMin", in.soldCountFrom()));
         return current();
     }
 

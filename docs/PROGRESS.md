@@ -22,6 +22,32 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: popularność produktu — „Zamówiono N razy w ostatnich 30 dniach” (2026-12-19)
+
+- Migracja `V72__store_sold_count.sql`: `store_preferences.sold_count_min` (0 = wyłączone, 3, 5, 10, 25).
+- Panel → Katalog: nowa karta „Popularność produktu”:
+  - przełącznik „„Zamówiono N razy w ostatnich 30 dniach””;
+  - próg „Pokazuj od” 3, 5, 10 lub 25 zamówień;
+  - strona główna „Sklep i zakupy” pokazuje „Od N zamówień w 30 dni” albo „Ukryta”.
+- Backend (`PublicCatalog.product`):
+  - nowe pole `soldRecently` — liczba zamówień (nie sztuk) z produktem z ostatnich 30 dni, bez anulowanych, z prawdziwych danych;
+  - `null` poniżej progu, przy wyłączonym ustawieniu i przy produktach przed premierą;
+  - zapytanie korzysta z istniejącego indeksu `order_items_product_idx`.
+- Sklep:
+  - wspólny snippet `shop-stock-note` (wszystkie 6 szablonów) pokazuje przy dostępnych produktach linię z ikoną wzrostu, np. „Zamówiono 12 razy w ostatnich 30 dniach”;
+  - w szablonach dostępne są `product.sold_recently` i `product.sold_recently_text`.
+- Testy:
+  - Backend:
+    - `OrdersIT` 11/11 — nowy test `productPageShowsRecentOrdersFromTheStoresThreshold`: niedozwolony próg daje 422, 2 zamówienia to nic, 3 zamówienia po 2 szt. dają 3, wyłączenie ukrywa;
+    - `StorefrontIT` 4/4, `ReviewsIT` 3/3.
+  - Silnik: 97/97 (tekst i brak tekstu); `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo:
+    - w sklepie testowym produkty mają po 1 zamówieniu, więc przy progu 3 API zwraca `null` i linii nie ma — zgodnie z założeniem;
+    - wygląd linii sprawdzony zrzutem z przykładową liczbą wstawioną w przeglądarce (nie w danych);
+    - zrzut karty w panelu;
+    - ustawienie w sklepie testowym przywrócone na wyłączone.
+
 ## „Sklep i zakupy”: weryfikacja wieku — sklep tylko dla pełnoletnich (2026-12-19)
 
 - Migracja `V71__store_age_gate.sql`: `store_preferences.age_gate` (domyślnie wyłączone) i `orders.age_confirmed_at`.

@@ -103,7 +103,15 @@ public class PublicCatalog {
     public record PublicProduct(UUID id, String slug, String name, String description, String brand, ProductType type,
             int vatRateBps, String currency, List<CatalogViews.OptionView> options, List<PublicVariant> variants,
             List<Media.ImageView> images, List<Crumb> breadcrumbs, String seoTitle, String seoDescription, Instant updatedAt,
-            Instant releaseAt, PublicPromotion promotion) {
+            Instant releaseAt, PublicPromotion promotion, Integer soldRecently) {
+
+        public PublicProduct(UUID id, String slug, String name, String description, String brand, ProductType type,
+                int vatRateBps, String currency, List<CatalogViews.OptionView> options, List<PublicVariant> variants,
+                List<Media.ImageView> images, List<Crumb> breadcrumbs, String seoTitle, String seoDescription, Instant updatedAt,
+                Instant releaseAt, PublicPromotion promotion) {
+            this(id, slug, name, description, brand, type, vatRateBps, currency, options, variants, images, breadcrumbs, seoTitle,
+                    seoDescription, updatedAt, releaseAt, promotion, null);
+        }
     }
 
     /** A timed promotion running now on (some variants of) the product: its name and end, shown next to the price. */
@@ -365,12 +373,22 @@ public class PublicCatalog {
                     low && showCount ? v.available() : null);
         }).toList();
         List<Crumb> crumbs = breadcrumbs(h.id());
+        // „Zamówiono N razy w ostatnich 30 dniach”: orders (not canceled) with the product, only from the store's threshold
+        Integer soldRecently = null;
+        if (catalogPrefs.soldCountFrom() > 0 && h.releaseAt() == null) {
+            Integer orders = jdbc.queryForObject("""
+                    select count(distinct oi.order_id)::int from order_items oi join orders o on o.id = oi.order_id
+                    where oi.tenant_id = ? and oi.product_id = ? and o.status <> 'CANCELED' and o.created_at > now() - interval '30 days'
+                    """, Integer.class, tenant, h.id());
+            if (orders != null && orders >= catalogPrefs.soldCountFrom()) soldRecently = orders;
+        }
         return new PublicProduct(h.id(), h.slug(), h.name(), h.description(), h.brand(), h.type(), h.vat(),
                 vs.isEmpty() ? "PLN" : vs.getFirst().currency(),
                 json.readValue(h.options(), new TypeReference<List<CatalogViews.OptionView>>() { }), variants,
                 media.list(Products.IMAGE_OWNER, List.of(h.id())).getOrDefault(h.id(), List.of()), crumbs, h.seoTitle(),
                 h.seoDescription(), h.updatedAt(), h.releaseAt(),
-                vs.stream().filter(v -> v.promotion() != null).findFirst().map(v -> new PublicPromotion(v.promotion(), v.promotionEndsAt())).orElse(null));
+                vs.stream().filter(v -> v.promotion() != null).findFirst().map(v -> new PublicPromotion(v.promotion(), v.promotionEndsAt())).orElse(null),
+                soldRecently);
     }
 
     /** Path of the product's deepest visible category (for breadcrumbs and BreadcrumbList structured data). */

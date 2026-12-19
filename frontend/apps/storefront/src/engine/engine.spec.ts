@@ -648,6 +648,9 @@ describe('timed promotions', () => {
     expect(ending.promotion?.soon).toBe(true);
     expect(ending.promotion?.remaining.h).toBe('04');
     expect(toProductDetail({ ...base, promotion: { name: 'Stara', endsAt: new Date(Date.now() - 1000).toISOString() } }).promotion).toBeNull();
+    // recent orders: the text only when the API sends a count (the store's threshold is applied there)
+    expect(toProductDetail({ ...base, soldRecently: 12 }).sold_recently_text).toBe('Zamówiono 12 razy w ostatnich 30 dniach');
+    expect(toProductDetail({ ...base, soldRecently: null }).sold_recently_text).toBeNull();
     const week = toProductDetail({ ...base, promotion: { name: 'Black Week', endsAt: later } });
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');

@@ -89,6 +89,19 @@ const SOLD_OUT: { id: SoldOutDisplay; hint: string }[] = [
           <sv-switch-row label="Gwiazdki z ocen" [disabled]="!canEdit" [checked]="d.cardRatings" (checkedChange)="patch({ cardRatings: $event })"
             hint="Średnia ocena i liczba opinii pod nazwą produktu. Tylko przy produktach, które mają opinie." />
         </sv-settings-card>
+
+        <sv-settings-card id="c-sold" title="Popularność produktu"
+          description="Prawdziwa liczba zamówień przy przycisku „Dodaj do koszyka” — pokazuje, że inni kupują.">
+          <sv-switch-row label="„Zamówiono N razy w ostatnich 30 dniach”" [disabled]="!canEdit"
+            hint="Liczymy zamówienia z tym produktem z ostatnich 30 dni, bez anulowanych. Pod progiem informacja się nie pokazuje."
+            [checked]="d.soldCountMin > 0" (checkedChange)="patch({ soldCountMin: $event ? 5 : 0 })">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[13px] text-ink-soft">Pokazuj od</span>
+              <div class="w-44"><sv-select inputId="soldMin" [options]="soldMins" [disabled]="!canEdit"
+                [value]="'' + d.soldCountMin" (valueChange)="patch({ soldCountMin: +($event ?? 5) })" /></div>
+            </div>
+          </sv-switch-row>
+        </sv-settings-card>
       </div>
 
       <sv-unsaved-bar [dirty]="dirty()" [saving]="saving()" (save)="save()" (discard)="reset()" />
@@ -108,6 +121,7 @@ export class CommerceCatalogPage implements HasUnsavedChanges {
   protected readonly pageSizes: SelectOption[] = [12, 24, 36, 48].map((n) => ({ value: String(n), label: `${n} produktów` }));
   protected readonly soldOutOptions: SelectOption[] = SOLD_OUT.map((o) => ({ value: o.id, label: SOLD_OUT_LABELS[o.id], description: o.hint }));
   protected readonly newDays: SelectOption[] = [7, 14, 30, 60].map((n) => ({ value: String(n), label: `${n} dni` }));
+  protected readonly soldMins: SelectOption[] = [3, 5, 10, 25].map((n) => ({ value: String(n), label: `${n} zamówień` }));
   protected readonly saleBadges: SelectOption[] = (['PERCENT', 'AMOUNT', 'TEXT', 'OFF'] as SaleBadge[])
     .map((v) => ({ value: v, label: SALE_BADGE_LABELS[v] }));
 

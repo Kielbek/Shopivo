@@ -7,6 +7,10 @@ follows the form's `variant` field (buttons, a list or the single variant) and s
 {%- assign note = '' -%}
 {%- capture data -%}{%- for v in product.variants -%}{{ v.id }}:{% if v.available and v.low_stock %}{{ v.stock_left | default: 0 }}{% else %}-{% endif %}{% unless forloop.last %},{% endunless %}{%- if v.id == chosen and v.available and v.low_stock -%}{%- if v.stock_left -%}{%- assign note = 'Ostatnie sztuki · w magazynie: ' | append: v.stock_left | append: ' szt.' -%}{%- else -%}{%- assign note = 'Ostatnie sztuki' -%}{%- endif -%}{%- endif -%}{%- endfor -%}{%- endcapture -%}
 <p class="shop-stock-note" data-shop-stock-note="{{ data }}" role="status"{% if note == '' %} hidden{% endif %}>{{ note }}</p>
+{%- comment -%} „Zamówiono N razy w ostatnich 30 dniach” (Sklep i zakupy → Katalog): real orders, from the store's threshold. {%- endcomment -%}
+{%- if product.sold_recently_text and product.available %}
+<p class="shop-sold-recently" data-shop-sold-recently><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>{{ product.sold_recently_text }}</span></p>
+{%- endif %}
 {%- comment -%} Czas wysyłki (Sklep i zakupy → Koszyk i zamówienie): the day the order leaves, worked out by the engine. {%- endcomment -%}
 {%- if shop.dispatch and product.available %}
 <p class="shop-dispatch{% if shop.dispatch.today %} is-today{% endif %}" data-shop-dispatch><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17.5" cy="17.5" r="1.6"/></svg><span>{{ shop.dispatch.text }}</span></p>

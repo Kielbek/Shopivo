@@ -395,6 +395,28 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void productPageShowsRecentOrdersFromTheStoresThreshold() throws Exception {
+        Shop s = shop(20);
+        Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,
+                "lowStockBadge", 3, "showStockCount", false, "saleBadge", "PERCENT", "soldCountMin", 4));
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).code()).isEqualTo("INVALID_SOLD_COUNT");
+        catalog.put("soldCountMin", 3);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("soldCountMin").asInt()).isEqualTo(3);
+        Map<String, Object> manual = Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 2)),
+                "customer", customer("staly@example.com", "COD", s.shippingId()));
+        for (int i = 0; i < 2; i++) assertThat(s.owner().post(base(s.tenant()) + "/orders", manual).status()).isEqualTo(201);
+        // below the threshold: nothing to show (one or two sales are no social proof)
+        assertThat(sf("GET", s.host(), "/products/wazon", null, null).json().get("soldRecently").isNull()).isTrue();
+        assertThat(s.owner().post(base(s.tenant()) + "/orders", manual).status()).isEqualTo(201);
+        // orders, not pieces: 3 orders of 2 pieces each
+        assertThat(sf("GET", s.host(), "/products/wazon", null, null).json().get("soldRecently").asInt()).isEqualTo(3);
+        // switched off: hidden again
+        catalog.put("soldCountMin", 0);
+        s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog);
+        assertThat(sf("GET", s.host(), "/products/wazon", null, null).json().get("soldRecently").isNull()).isTrue();
+    }
+
+    @Test
     void adultsOnlyStoreRecordsTheCustomersAgeStatement() throws Exception {
         Shop s = shop(5);
         Map<String, Object> prefs = pausePrefs(false, null, null);
