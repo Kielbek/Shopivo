@@ -89,6 +89,27 @@ class ReviewsIT extends IntegrationTest {
     }
 
     @Test
+    void storeCanAutoPublishHighRatingsOrSwitchReviewsOff() throws Exception {
+        Shop s = shop("revpref");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", true, "reviewsAutoMin", 4))
+                .status()).isEqualTo(200);
+        String email = uniqueEmail("buyer");
+        completedOrder(s, email);
+        String token = tokenFromEmail(email);
+        String mugProduct = s.owner().get(base(s.tenant()) + "/products?q=Kubek").json().get("items").get(0).get("id").asString();
+        assertThat(sf("POST", s.host(), "/reviews", "X-Review-Token", token, Map.of("productId", mugProduct, "rating", 5)).status()).isEqualTo(201);
+        Res pub = sf("GET", s.host(), "/products/kubek-opinii/reviews", null, null, null);
+        assertThat(pub.json().get("summary").get("count").asLong()).as("5 stars, published at once").isEqualTo(1);
+
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", false, "reviewsAutoMin", 0))
+                .status()).isEqualTo(200);
+        assertThat(sf("GET", s.host(), "/products/kubek-opinii/reviews", null, null, null).json().get("summary").get("count").asLong())
+                .as("reviews hidden when switched off").isZero();
+        assertThat(sf("POST", s.host(), "/reviews", "X-Review-Token", token, Map.of("productId", mugProduct, "rating", 5)).code())
+                .isEqualTo("REVIEWS_OFF");
+    }
+
+    @Test
     void onlyVerifiedBuyersReviewAndOnlyModeratedReviewsArePublic() throws Exception {
         Shop s = shop("rev");
         String email = uniqueEmail("buyer");

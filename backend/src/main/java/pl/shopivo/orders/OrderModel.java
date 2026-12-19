@@ -62,8 +62,16 @@ public final class OrderModel {
             String productSlug, String imageUrl, String imageColor) {
     }
 
+    /**
+     * {@code minimumMissingMinor}: how much is missing to the store's minimum order value (null when there is no minimum or it
+     * is reached); {@code maxQuantity}: the store's limit of pieces of one product (null = no limit).
+     */
     public record CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
-            CartDiscount discount) {
+            CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity) {
+
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady, CartDiscount discount) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, null, null);
+        }
 
         public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady) {
             this(currency, lines, itemCount, subtotalMinor, checkoutReady, null);

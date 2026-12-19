@@ -71,7 +71,11 @@ public class Returns {
     private final AuditLog auditLog;
     private final ApplicationEventPublisher events;
 
-    Returns(JdbcTemplate jdbc, Orders orders, AuditLog auditLog, ApplicationEventPublisher events, pl.shopivo.catalog.Inventory inventory) {
+    private final pl.shopivo.stores.StorePreferences preferences;
+
+    Returns(JdbcTemplate jdbc, Orders orders, AuditLog auditLog, ApplicationEventPublisher events, pl.shopivo.catalog.Inventory inventory,
+            pl.shopivo.stores.StorePreferences preferences) {
+        this.preferences = preferences;
         this.inventory = inventory;
         this.jdbc = jdbc;
         this.orders = orders;
@@ -97,12 +101,17 @@ public class Returns {
         return left;
     }
 
+    /** The statutory 14 days, or longer when the store gives its customers more time (Ustawienia → Sklep i zakupy). */
+    public Duration withdrawalPeriod() {
+        return Duration.ofDays(Math.max(WITHDRAWAL_PERIOD.toDays(), preferences.current().aftersale().returnDays()));
+    }
+
     /** Which kinds of request the order allows now (empty = none). */
     public List<Kind> allowedKinds(OrderView order) {
         List<Kind> kinds = new ArrayList<>();
         if (order.status() != OrderStatus.SHIPPED && order.status() != OrderStatus.COMPLETED) return kinds;
         Instant now = Instant.now();
-        if (order.completedAt() == null || order.completedAt().plus(WITHDRAWAL_PERIOD).isAfter(now)) kinds.add(Kind.WITHDRAWAL);
+        if (order.completedAt() == null || order.completedAt().plus(withdrawalPeriod()).isAfter(now)) kinds.add(Kind.WITHDRAWAL);
         Instant shipped = order.shippedAt() != null ? order.shippedAt() : order.completedAt();
         if (shipped == null || shipped.plus(COMPLAINT_PERIOD).isAfter(now)) kinds.add(Kind.COMPLAINT);
         return kinds;
@@ -118,7 +127,7 @@ public class Returns {
         }
         if (!allowedKinds(order).contains(in.kind())) {
             throw new BusinessRuleException("PERIOD_OVER", in.kind() == Kind.WITHDRAWAL
-                    ? "Minął 14-dniowy termin na odstąpienie od umowy. Możesz zgłosić reklamację, jeśli produkt jest wadliwy."
+                    ? "Minął " + withdrawalPeriod().toDays() + "-dniowy termin na zwrot. Możesz zgłosić reklamację, jeśli produkt jest wadliwy."
                     : "Minął termin na zgłoszenie reklamacji.");
         }
         Integer open = jdbc.queryForObject("select count(*) from return_requests where tenant_id = ? and order_id = ?", Integer.class, tenant, order.id());

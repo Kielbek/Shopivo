@@ -72,6 +72,7 @@ class StorefrontController {
     private final pl.shopivo.content.Faq faq;
     private final pl.shopivo.content.ContactPage contactPage;
     private final pl.shopivo.content.SeoSettings seoSettings;
+    private final pl.shopivo.stores.StorePreferences preferences;
 
     StorefrontController(StorefrontTenants storefront, Stores stores, Themes themes, PublicCatalog catalog, PublicContent content, Redirects redirects, Navigation navigation, Reviews reviews,
             RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
@@ -80,7 +81,8 @@ class StorefrontController {
             pl.shopivo.shared.config.ShopivoProperties properties, pl.shopivo.accounts.GoogleSignIn googleSignIn,
             pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures, StoreTracking tracking,
             pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings,
-            pl.shopivo.content.ContactPage contactPage) {
+            pl.shopivo.content.ContactPage contactPage, pl.shopivo.stores.StorePreferences preferences) {
+        this.preferences = preferences;
         this.contactPage = contactPage;
         this.faq = faq;
         this.seoSettings = seoSettings;
@@ -113,7 +115,8 @@ class StorefrontController {
             String hostname, Themes.ThemeConfig theme, Seller seller, List<PublicCatalog.PublicCategory> categories,
             List<PublicContent.Link> footerLinks, boolean blog, boolean blogEnabled, List<Navigation.Item> menu, String captchaSiteKey,
             Map<String, Map<String, String>> themeImages, String panelOrigin, boolean googleSignIn, Long freeShippingFromMinor,
-            StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification) {
+            StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification,
+            pl.shopivo.stores.StorePreferences.View preferences) {
     }
 
     /**
@@ -151,7 +154,9 @@ class StorefrontController {
                     open && !preview && tracking.current().any() ? tracking.current() : null,
                     open && faq.published().isPresent(),
                     // Ownership proof for Google / Bing only on the live store; previews are not indexed
-                    open && !preview && seoSettings.verification().any() ? seoSettings.verification() : null);
+                    open && !preview && seoSettings.verification().any() ? seoSettings.verification() : null,
+                    // How the store sells (lists, checkout fields, returns, reviews): templates and the engine follow it
+                    preferences.current());
         });
         return cached(body, preview);
     }

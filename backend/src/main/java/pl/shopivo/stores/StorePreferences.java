@@ -1,0 +1,150 @@
+package pl.shopivo.stores;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import pl.shopivo.audit.AuditEntry;
+import pl.shopivo.audit.AuditLog;
+import pl.shopivo.shared.error.BusinessRuleException;
+import pl.shopivo.shared.tenancy.TenantContext;
+
+/**
+ * How the current store sells (Ustawienia → Sklep i zakupy): product lists, cart and checkout, returns and reviews.
+ * A store without a row behaves exactly as before these settings existed ({@link #DEFAULTS}). Each settings page saves
+ * only its own group, so two people editing different pages do not overwrite each other.
+ */
+@Service
+public class StorePreferences {
+
+    public enum SoldOut { SHOW, LAST, HIDE }
+
+    public enum ListSort { NEWEST, BESTSELLERS, PRICE_ASC, PRICE_DESC, NAME }
+
+    public enum PhoneField { REQUIRED, OPTIONAL, HIDDEN }
+
+    public enum SaleBadge { PERCENT, AMOUNT, TEXT, OFF }
+
+    public record Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
+            SaleBadge saleBadge) {
+    }
+
+    public record Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
+            String orderPrefix) {
+    }
+
+    public record Aftersale(int returnDays, boolean reviewsEnabled, int reviewsAutoMin) {
+    }
+
+    public record View(Catalog catalog, Checkout checkout, Aftersale aftersale) {
+    }
+
+    public static final int STATUTORY_RETURN_DAYS = 14;
+
+    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT),
+            new Checkout(null, null, PhoneField.OPTIONAL, true, true, ""), new Aftersale(STATUTORY_RETURN_DAYS, true, 0));
+
+    private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
+    private static final Pattern PREFIX = Pattern.compile("[A-Z0-9]{0,6}-?");
+
+    private final JdbcTemplate jdbc;
+    private final AuditLog auditLog;
+
+    StorePreferences(JdbcTemplate jdbc, AuditLog auditLog) {
+        this.jdbc = jdbc;
+        this.auditLog = auditLog;
+    }
+
+    @Transactional(readOnly = true)
+    public View current() {
+        return jdbc.query("select * from store_preferences where tenant_id = ?", (rs, i) -> new View(
+                new Catalog(SoldOut.valueOf(rs.getString("sold_out")), ListSort.valueOf(rs.getString("default_sort")), rs.getInt("page_size"),
+                        rs.getInt("new_badge_days"), rs.getInt("low_stock_badge"), rs.getBoolean("show_stock_count"),
+                        SaleBadge.valueOf(rs.getString("sale_badge"))),
+                new Checkout(rs.getObject("min_order_minor", Long.class), rs.getObject("max_quantity", Integer.class),
+                        PhoneField.valueOf(rs.getString("phone_field")), rs.getBoolean("company_field"), rs.getBoolean("note_field"),
+                        rs.getString("order_prefix")),
+                new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"))),
+                TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
+    }
+
+    @Transactional
+    public View saveCatalog(Catalog in) {
+        if (in == null || in.soldOut() == null) throw new BusinessRuleException("INVALID_SOLD_OUT", "Wybierz, jak pokazywać wyprzedane produkty.");
+        if (in.defaultSort() == null) throw new BusinessRuleException("INVALID_SORT", "Wybierz domyślną kolejność produktów.");
+        if (!PAGE_SIZES.contains(in.pageSize())) throw new BusinessRuleException("INVALID_PAGE_SIZE", "Na stronie może być 12, 24, 36 lub 48 produktów.");
+        if (in.newBadgeDays() < 0 || in.newBadgeDays() > 90) throw new BusinessRuleException("INVALID_NEW_BADGE", "Etykieta „Nowość” może trwać do 90 dni.");
+        if (in.lowStockBadge() < 0 || in.lowStockBadge() > 20) throw new BusinessRuleException("INVALID_LOW_STOCK", "Próg „Ostatnie sztuki” to od 1 do 20 sztuk.");
+        if (in.saleBadge() == null) throw new BusinessRuleException("INVALID_SALE_BADGE", "Wybierz wygląd etykiety promocji.");
+        upsert("""
+                sold_out = ?, default_sort = ?, page_size = ?, new_badge_days = ?, low_stock_badge = ?, show_stock_count = ?, sale_badge = ?""",
+                in.soldOut().name(), in.defaultSort().name(), in.pageSize(), in.newBadgeDays(), in.lowStockBadge(), in.showStockCount(),
+                in.saleBadge().name());
+        audit("store.preferences.catalog", Map.of("soldOut", in.soldOut().name(), "defaultSort", in.defaultSort().name(),
+                "pageSize", in.pageSize(), "newBadgeDays", in.newBadgeDays(), "lowStockBadge", in.lowStockBadge(), "showStockCount", in.showStockCount(),
+                "saleBadge", in.saleBadge().name()));
+        return current();
+    }
+
+    @Transactional
+    public View saveCheckout(Checkout in) {
+        if (in == null || in.phoneField() == null) throw new BusinessRuleException("INVALID_PHONE_FIELD", "Wybierz, czy telefon jest wymagany.");
+        if (in.minOrderMinor() != null && (in.minOrderMinor() < 1 || in.minOrderMinor() > 100_000_000L)) {
+            throw new BusinessRuleException("INVALID_MIN_ORDER", "Minimalna wartość zamówienia musi być większa od zera.");
+        }
+        if (in.maxQuantity() != null && (in.maxQuantity() < 1 || in.maxQuantity() > 999)) {
+            throw new BusinessRuleException("INVALID_MAX_QUANTITY", "Limit sztuk to od 1 do 999.");
+        }
+        String prefix = in.orderPrefix() == null ? "" : in.orderPrefix().strip().toUpperCase(java.util.Locale.ROOT);
+        if (!PREFIX.matcher(prefix).matches()) {
+            throw new BusinessRuleException("INVALID_ORDER_PREFIX", "Prefiks to do 6 liter lub cyfr, opcjonalnie zakończonych myślnikiem (np. BW-).");
+        }
+        upsert("""
+                min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?""",
+                in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix);
+        java.util.Map<String, Object> details = new java.util.HashMap<>();
+        details.put("minOrderMinor", in.minOrderMinor());
+        details.put("maxQuantity", in.maxQuantity());
+        details.put("phoneField", in.phoneField().name());
+        details.put("companyField", in.companyField());
+        details.put("noteField", in.noteField());
+        details.put("orderPrefix", prefix);
+        audit("store.preferences.checkout", details);
+        return current();
+    }
+
+    @Transactional
+    public View saveAftersale(Aftersale in) {
+        if (in == null || in.returnDays() < STATUTORY_RETURN_DAYS || in.returnDays() > 365) {
+            throw new BusinessRuleException("INVALID_RETURN_DAYS", "Termin zwrotu to od 14 (minimum ustawowe) do 365 dni.");
+        }
+        if (in.reviewsAutoMin() < 0 || in.reviewsAutoMin() > 5) throw new BusinessRuleException("INVALID_REVIEWS_AUTO", "Wybierz od 1 do 5 gwiazdek albo ręczną akceptację.");
+        upsert("return_days = ?, reviews_enabled = ?, reviews_auto_min = ?", in.returnDays(), in.reviewsEnabled(), in.reviewsAutoMin());
+        audit("store.preferences.aftersale", Map.of("returnDays", in.returnDays(), "reviewsEnabled", in.reviewsEnabled(),
+                "reviewsAutoMin", in.reviewsAutoMin()));
+        return current();
+    }
+
+    /** "BW-" + 1001 → "BW-1001"; the store's own prefix in front of the order number (shown after "#"). */
+    public static String orderName(String prefix, long number) {
+        return (prefix == null ? "" : prefix) + number;
+    }
+
+    private void upsert(String assignments, Object... values) {
+        UUID tenant = TenantContext.requireTenantId();
+        jdbc.update("insert into store_preferences (tenant_id) values (?) on conflict (tenant_id) do nothing", tenant);
+        Object[] args = new Object[values.length + 1];
+        System.arraycopy(values, 0, args, 0, values.length);
+        args[values.length] = tenant;
+        jdbc.update("update store_preferences set " + assignments + ", updated_at = now() where tenant_id = ?", args);
+    }
+
+    private void audit(String action, Map<String, ?> details) {
+        UUID tenant = TenantContext.requireTenantId();
+        Map<String, Object> clean = new java.util.HashMap<>();
+        details.forEach((k, v) -> clean.put(k, v == null ? "" : v));
+        auditLog.record(AuditEntry.tenant(action, tenant, "store_preferences", null).with(clean));
+    }
+}

@@ -56,12 +56,10 @@ class CatalogController {
     private final Brands brands;
     private final Inventory inventory;
     private final pl.shopivo.catalog.ProductImport productImport;
-    private final pl.shopivo.catalog.CatalogDisplay display;
 
     CatalogController(Products products, Categories categories, Brands brands, Inventory inventory,
-            pl.shopivo.catalog.ProductImport productImport, pl.shopivo.catalog.CatalogDisplay display) {
+            pl.shopivo.catalog.ProductImport productImport) {
         this.productImport = productImport;
-        this.display = display;
         this.products = products;
         this.categories = categories;
         this.brands = brands;
@@ -79,20 +77,6 @@ class CatalogController {
     }
 
     record ThresholdRequest(@Min(0) @Max(1_000_000) int threshold) {
-    }
-
-    // ---------------------------------------------------------------- how the store lists products
-
-    @GetMapping("/catalog-display")
-    @PreAuthorize("@tenantAccess.can('STORE_READ')")
-    pl.shopivo.catalog.CatalogDisplay.View catalogDisplay(@PathVariable UUID tenantId) {
-        return display.current();
-    }
-
-    @PutMapping("/catalog-display")
-    @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
-    pl.shopivo.catalog.CatalogDisplay.View saveCatalogDisplay(@PathVariable UUID tenantId, @RequestBody pl.shopivo.catalog.CatalogDisplay.View input) {
-        return display.save(input);
     }
 
     // ---------------------------------------------------------------- products

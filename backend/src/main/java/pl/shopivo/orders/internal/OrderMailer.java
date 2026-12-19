@@ -37,10 +37,12 @@ class OrderMailer {
     private final TransactionTemplate tx;
     private final org.springframework.beans.factory.ObjectProvider<pl.shopivo.orders.ShippingCarriers> carriers;
     private final pl.shopivo.orders.Returns returnsRef;
+    private final pl.shopivo.stores.StorePreferences preferences;
 
     OrderMailer(Orders orders, Stores stores, PaymentSettings payments, EmailTemplates templates, EmailSender sender,
             ShopivoProperties properties, TransactionTemplate tx, org.springframework.beans.factory.ObjectProvider<pl.shopivo.orders.ShippingCarriers> carriers,
-            pl.shopivo.orders.Returns returnsRef) {
+            pl.shopivo.orders.Returns returnsRef, pl.shopivo.stores.StorePreferences preferences) {
+        this.preferences = preferences;
         this.returnsRef = returnsRef;
         this.carriers = carriers;
         this.orders = orders;
@@ -52,7 +54,12 @@ class OrderMailer {
         this.tx = tx;
     }
 
-    record Data(OrderView order, StoreView store, String orderEmail, PaymentSettingsView payment) {
+    record Data(OrderView order, StoreView store, String orderEmail, PaymentSettingsView payment, String prefix) {
+
+        /** The number customers see: the store's prefix + number (e.g. BW-1001). */
+        String no() {
+            return pl.shopivo.stores.StorePreferences.orderName(prefix, order.number());
+        }
     }
 
     @Async
@@ -66,7 +73,7 @@ class OrderMailer {
         }
         if (d.order().paymentMethod() == PaymentMethod.BANK_TRANSFER && d.payment().bankTransferEnabled()) {
             lines.add("Prosimy o przelew " + money(d.order().totalMinor()) + " na rachunek " + formatIban(d.payment().bankAccountNumber())
-                    + " (odbiorca: " + d.payment().bankAccountHolder() + "), tytuł: „Zamówienie " + d.order().number() + "”. "
+                    + " (odbiorca: " + d.payment().bankAccountHolder() + "), tytuł: „Zamówienie " + d.no() + "”. "
                     + "Nieopłacone zamówienie zostanie anulowane po " + d.payment().unpaidCancelDays() + " dniach.");
         } else if (d.order().paymentMethod() == PaymentMethod.ONLINE && d.order().paymentStatus() != PaymentStatus.PAID) {
             lines.add("Wybrałeś(-aś) płatność online. Jeśli płatność nie została dokończona, nieopłacone zamówienie zostanie anulowane"
@@ -74,10 +81,10 @@ class OrderMailer {
         } else if (d.order().paymentMethod() == PaymentMethod.COD) {
             lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().totalMinor()) + ".");
         }
-        send(d, d.order().email(), "Potwierdzenie zamówienia nr " + d.order().number(), "Przyjęliśmy Twoje zamówienie", lines, true);
+        send(d, d.order().email(), "Potwierdzenie zamówienia nr " + d.no(), "Przyjęliśmy Twoje zamówienie", lines, true);
         String owner = d.orderEmail() != null ? d.orderEmail() : d.store().contactEmail();
         if (owner != null) {
-            sendToMerchant(d, owner, "Nowe zamówienie nr " + d.order().number() + " — " + money(d.order().totalMinor()), "Nowe zamówienie nr " + d.order().number(),
+            sendToMerchant(d, owner, "Nowe zamówienie nr " + d.no() + " — " + money(d.order().totalMinor()), "Nowe zamówienie nr " + d.no(),
                     List.of(d.order().firstName() + " " + d.order().lastName() + " (" + d.order().email() + ") złożył(a) zamówienie w sklepie " + d.store().name() + "."),
                     true, properties.appUrl() + "/sklep/" + e.tenantId() + "/zamowienia/" + e.orderId(), "Otwórz zamówienie");
         }
@@ -88,7 +95,7 @@ class OrderMailer {
     void on(OrderEvents.OrderShipped e) {
         Data d = load(e.tenantId(), e.orderId());
         List<String> lines = new ArrayList<>();
-        lines.add("Zamówienie nr " + d.order().number() + " zostało wysłane" + (d.order().shippingMethodName() == null ? "." : " (" + d.order().shippingMethodName() + ")."));
+        lines.add("Zamówienie nr " + d.no() + " zostało wysłane" + (d.order().shippingMethodName() == null ? "." : " (" + d.order().shippingMethodName() + ")."));
         if (d.order().trackingNumber() != null) lines.add("Numer przesyłki: " + d.order().trackingNumber());
         if (d.order().pickupPoint() != null) {
             lines.add("Odbiór w paczkomacie " + d.order().pickupPoint().code() + " (" + d.order().pickupPoint().address() + ").");
@@ -96,7 +103,7 @@ class OrderMailer {
         String trackingUrl = d.order().shippingCarrier() == null || d.order().trackingNumber() == null ? null
                 : java.util.Optional.ofNullable(carriers.getIfAvailable())
                         .flatMap(c -> c.trackingUrl(d.order().shippingCarrier(), d.order().trackingNumber())).orElse(null);
-        send(d, d.order().email(), "Zamówienie nr " + d.order().number() + " zostało wysłane", "Twoja paczka jest w drodze", lines, false,
+        send(d, d.order().email(), "Zamówienie nr " + d.no() + " zostało wysłane", "Twoja paczka jest w drodze", lines, false,
                 trackingUrl, "Śledź przesyłkę");
     }
 
@@ -106,10 +113,10 @@ class OrderMailer {
         if (!e.notifyCustomer()) return;
         Data d = load(e.tenantId(), e.orderId());
         List<String> lines = new ArrayList<>();
-        lines.add("Zamówienie nr " + d.order().number() + " w sklepie " + d.store().name() + " zostało anulowane"
+        lines.add("Zamówienie nr " + d.no() + " w sklepie " + d.store().name() + " zostało anulowane"
                 + (d.order().cancelReason() == null ? "." : ": " + d.order().cancelReason() + "."));
         if (d.order().paymentStatus() == PaymentStatus.PAID) lines.add("Zwrot płatności zostanie zrealizowany przez sklep.");
-        send(d, d.order().email(), "Zamówienie nr " + d.order().number() + " zostało anulowane", "Zamówienie anulowane", lines, false);
+        send(d, d.order().email(), "Zamówienie nr " + d.no() + " zostało anulowane", "Zamówienie anulowane", lines, false);
     }
 
     @Async
@@ -163,7 +170,8 @@ class OrderMailer {
 
     private Data load(java.util.UUID tenantId, java.util.UUID orderId) {
         return TenantContext.callInTenant(tenantId, () -> tx.execute(s ->
-                new Data(orders.get(orderId), stores.current(), stores.currentSettings().orderEmail(), payments.current())));
+                new Data(orders.get(orderId), stores.current(), stores.currentSettings().orderEmail(), payments.current(),
+                        preferences.current().checkout().orderPrefix())));
     }
 
     private void send(Data d, String to, String subject, String heading, List<String> lines, boolean withItems) {

@@ -64,11 +64,14 @@ public class OrderPlacement {
     private final List<OnlinePayments> online;
     private final org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers;
     private final DiscountCodes codes;
+    private final pl.shopivo.stores.StorePreferences preferences;
 
     OrderPlacement(JdbcTemplate jdbc, CatalogLookup catalog, Inventory inventory, ShippingMethods shippingMethods,
             PaymentSettings paymentSettings, Customers customers, Carts carts, Stores stores, List<UsageRecorder> usage,
             ApplicationEventPublisher events, JsonMapper json, pl.shopivo.content.LegalDocuments legal,
-            List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes) {
+            List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes,
+            pl.shopivo.stores.StorePreferences preferences) {
+        this.preferences = preferences;
         this.codes = codes;
         this.carriers = carriers;
         this.online = online;
@@ -146,9 +149,19 @@ public class OrderPlacement {
         if (!EMAIL.matcher(email).matches()) throw new BusinessRuleException("INVALID_EMAIL", "Nieprawidłowy adres e-mail.");
         String firstName = require(c.firstName(), 100, "Podaj imię.");
         String lastName = require(c.lastName(), 100, "Podaj nazwisko.");
+        // The store's checkout fields (Ustawienia → Sklep i zakupy); orders entered in the panel are not limited by them
+        var form = preferences.current().checkout();
         String phone = c.phone() == null || c.phone().isBlank() ? null : c.phone().trim();
+        if (storefront && form.phoneField() == pl.shopivo.stores.StorePreferences.PhoneField.HIDDEN) phone = null;
+        if (storefront && phone == null && form.phoneField() == pl.shopivo.stores.StorePreferences.PhoneField.REQUIRED) {
+            throw new BusinessRuleException("PHONE_REQUIRED", "Podaj numer telefonu — kurier skontaktuje się w sprawie dostawy.");
+        }
         if (phone != null && !PHONE.matcher(phone).matches()) throw new BusinessRuleException("INVALID_PHONE", "Nieprawidłowy numer telefonu.");
-        String note = c.customerNote() == null || c.customerNote().isBlank() ? null : c.customerNote().strip();
+        if (storefront && form.maxQuantity() != null && lines.values().stream().anyMatch(q -> q > form.maxQuantity())) {
+            throw Carts.quantityLimit(form.maxQuantity());
+        }
+        String note = !storefront || form.noteField() ? c.customerNote() : null;
+        note = note == null || note.isBlank() ? null : note.strip();
         if (note != null && note.length() > 1000) throw new BusinessRuleException("NOTE_TOO_LONG", "Uwagi mogą mieć najwyżej 1000 znaków.");
 
         Map<UUID, VariantSnapshot> variants = catalog.variants(lines.keySet());
@@ -164,7 +177,7 @@ public class OrderPlacement {
         }
 
         Address address = physical ? validateAddress(c.shippingAddress(), "dostawy") : null;
-        Billing billing = validateBilling(c.billing());
+        Billing billing = storefront && !form.companyField() ? null : validateBilling(c.billing());
         ShippingMethodView method = null;
         if (physical) {
             if (c.shippingMethodId() == null) throw new BusinessRuleException("SHIPPING_REQUIRED", "Wybierz sposób dostawy.");
@@ -237,6 +250,10 @@ public class OrderPlacement {
         if (storefront && c.expectedSubtotalMinor() != null && c.expectedSubtotalMinor() != subtotal) {
             throw new ConflictException("PRICES_CHANGED", "Ceny w koszyku zmieniły się (np. skończyła się promocja). Sprawdź nową kwotę i złóż zamówienie ponownie.");
         }
+        if (storefront && form.minOrderMinor() != null && subtotal < form.minOrderMinor()) {
+            throw new BusinessRuleException("MIN_ORDER", "Minimalna wartość zamówienia w tym sklepie to "
+                    + money(form.minOrderMinor(), stores.current().defaultCurrency()) + ". Dodaj produkty do koszyka.", java.util.Map.of("minMinor", form.minOrderMinor()));
+        }
         long discountTotal = lineDiscounts.values().stream().mapToLong(Long::longValue).sum();
         long shipping = method == null ? 0 : ShippingMethods.priceFor(method, subtotal);
         if (discount != null && discount.freeFor(shipping)) shipping = 0;
@@ -278,6 +295,13 @@ public class OrderPlacement {
         usage.forEach(u -> u.record(tenant, "orders", 1));
         events.publishEvent(new OrderEvents.OrderPlaced(tenant, orderId));
         return new Placed(orderId, number, token, total, currency);
+    }
+
+    static String money(long minor, String currency) {
+        java.text.NumberFormat f = java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag("pl-PL"));
+        f.setMinimumFractionDigits(2);
+        f.setMaximumFractionDigits(2);
+        return f.format(minor / 100.0) + ("PLN".equals(currency) ? " zł" : " " + currency);
     }
 
     private long nextNumber(UUID tenant) {

@@ -115,6 +115,74 @@ class OrdersIT extends IntegrationTest {
     // ---------------------------------------------------------------- tests
 
     @Test
+    void storeShoppingPreferencesShapeCartCheckoutAndNumbering() throws Exception {
+        Shop s = shop(10);
+        ApiClient o = s.owner();
+        String t = s.tenant();
+        JsonNode defaults = o.get(base(t) + "/preferences").json();
+        assertThat(defaults.get("checkout").get("phoneField").asString()).isEqualTo("OPTIONAL");
+        assertThat(defaults.get("aftersale").get("returnDays").asInt()).isEqualTo(14);
+
+        Map<String, Object> checkout = new HashMap<>();
+        checkout.put("minOrderMinor", 29000L);
+        checkout.put("maxQuantity", 2);
+        checkout.put("phoneField", "REQUIRED");
+        checkout.put("companyField", false);
+        checkout.put("noteField", false);
+        checkout.put("orderPrefix", "sk-");
+        JsonNode saved = o.put(base(t) + "/preferences/checkout", checkout).json();
+        assertThat(saved.get("checkout").get("orderPrefix").asString()).isEqualTo("SK-");
+        Map<String, Object> bad = new HashMap<>(checkout);
+        bad.put("orderPrefix", "ZA-DŁUGI#");
+        assertThat(o.put(base(t) + "/preferences/checkout", bad).code()).isEqualTo("INVALID_ORDER_PREFIX");
+        bad = new HashMap<>(checkout);
+        bad.put("maxQuantity", 0);
+        assertThat(o.put(base(t) + "/preferences/checkout", bad).code()).isEqualTo("INVALID_MAX_QUANTITY");
+        assertThat(o.put(base(t) + "/preferences/aftersale", Map.of("returnDays", 7, "reviewsEnabled", true, "reviewsAutoMin", 0)).code())
+                .as("never below the statutory 14 days").isEqualTo("INVALID_RETURN_DAYS");
+        assertThat(o.put(base(t) + "/preferences/aftersale", Map.of("returnDays", 30, "reviewsEnabled", true, "reviewsAutoMin", 4)).json()
+                .get("aftersale").get("returnDays").asInt()).isEqualTo(30);
+
+        // Cart: quantity limit and the missing amount to the minimum order
+        String cart = newCart(s.host());
+        assertThat(sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 3)).code()).isEqualTo("QUANTITY_LIMIT");
+        Res view = sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 2));
+        assertThat(view.status()).as(view.body()).isEqualTo(200);
+        assertThat(view.json().get("maxQuantity").asInt()).isEqualTo(2);
+        assertThat(view.json().get("minimumMissingMinor").asLong()).isEqualTo(29000 - 24000);
+        assertThat(view.json().get("checkoutReady").asBoolean()).isFalse();
+        assertThat(sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1)).code()).isEqualTo("QUANTITY_LIMIT");
+        assertThat(sf("POST", s.host(), "/checkout", cart, customer("ola@example.com", "BANK_TRANSFER", s.shippingId())).code()).isEqualTo("MIN_ORDER");
+        view = sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.digital(), "quantity", 2));
+        assertThat(view.json().get("minimumMissingMinor").isNull()).isTrue();
+
+        // Checkout: phone required, company and note fields switched off
+        Map<String, Object> noPhone = customer("ola@example.com", "BANK_TRANSFER", s.shippingId());
+        noPhone.remove("phone");
+        assertThat(sf("POST", s.host(), "/checkout", cart, noPhone).code()).isEqualTo("PHONE_REQUIRED");
+
+        // Numbering: never back, then the next order carries the prefix in e-mails
+        assertThat(o.get(base(t) + "/order-numbering").json().get("nextNumber").asLong()).isEqualTo(1001);
+        assertThat(o.put(base(t) + "/order-numbering", Map.of("nextNumber", 1000)).code()).isEqualTo("NUMBER_TOO_LOW");
+        assertThat(o.put(base(t) + "/order-numbering", Map.of("nextNumber", 5000)).json().get("nextNumber").asLong()).isEqualTo(5000);
+
+        Map<String, Object> ok = customer("ola@example.com", "BANK_TRANSFER", s.shippingId());
+        ok.put("billing", Map.of("invoice", true, "companyName", "Firma Oli", "taxId", "526-000-12-46"));
+        ok.put("customerNote", "Proszę dzwonić");
+        Res placed = sf("POST", s.host(), "/checkout", cart, ok);
+        assertThat(placed.status()).as(placed.body()).isEqualTo(201);
+        assertThat(placed.json().get("number").asLong()).isEqualTo(5000);
+        assertThat(emails.awaitEmail("ola@example.com", "Potwierdzenie zamówienia nr SK-5000")).isNotNull();
+        assertThat(o.put(base(t) + "/order-numbering", Map.of("nextNumber", 5000)).code()).isEqualTo("NUMBER_TOO_LOW");
+        String id = TenantContext.callInTenant(UUID.fromString(t), () -> jdbc.queryForObject(
+                "select id::text from orders where tenant_id = ? and number = 5000", String.class, UUID.fromString(t)));
+        JsonNode order = o.get(base(t) + "/orders/" + id).json();
+        assertThat(order.get("customerNote").isNull()).as("the note field was off").isTrue();
+        assertThat(order.toString()).doesNotContain("Firma Oli");
+    }
+
+
+    @Test
     void storefrontCheckoutReservesStockAndMerchantFulfilsTheOrder() throws Exception {
         Shop s = shop(2);
         String cart = newCart(s.host());

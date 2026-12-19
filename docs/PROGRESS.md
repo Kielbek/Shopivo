@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Sklep i zakupy — etap 1: backend ustawień sprzedaży (2026-12-19)
+- Migracja V64: tabela `store_preferences` (RLS) zastępuje `catalog_display_settings` (wartość „wyprzedane” przeniesiona).
+- `StorePreferences` + API `/preferences` (GET, PUT `/catalog`, `/checkout`, `/aftersale`) z walidacją i wpisem w historii zmian.
+- Lista produktów: domyślne sortowanie sklepu (w tym „Najpopularniejsze” — sprzedaż z 90 dni), liczba produktów na stronie (12/24/36/48), etykieta „Nowość” (N dni od publikacji), próg „Ostatnie sztuki”, opcjonalnie dokładna liczba sztuk, styl etykiety promocji.
+- Koszyk i zamówienie: minimalna wartość zamówienia (koszyk podaje brakującą kwotę, checkout odrzuca `MIN_ORDER`), limit sztuk jednego produktu (`QUANTITY_LIMIT`), telefon wymagany/opcjonalny/ukryty, pola firmy i uwag wł./wył., prefiks numeru zamówienia (w e-mailach, np. „SK-5000”).
+- Numeracja: `/order-numbering` — ustawienie następnego numeru (tylko w górę, `NUMBER_TOO_LOW`).
+- Zwroty i opinie: termin zwrotu 14–365 dni (nigdy poniżej ustawowych 14), opinie wł./wył. (`REVIEWS_OFF`), automatyczna publikacja od N gwiazdek.
+- Testy: zaktualizowany `StorefrontIT`, nowe `OrdersIT.storeShoppingPreferencesShapeCartCheckoutAndNumbering`, `ReviewsIT.storeCanAutoPublishHighRatingsOrSwitchReviewsOff` — przechodzą. Pełne `verify`: jedyny błąd to znany wcześniej `CustomersIT.createEditConsentAndTags`.
+- Panel i szablony sklepu: w kolejnych etapach.
+
 ## Ustawienie „Wyprzedane produkty” przeniesione do Ustawień sklepu
 
 - Magazyn zaczyna się od razu od listy stanów (na telefonie wcześniej najpierw były trzy duże karty ustawienia). W nagłówku Magazynu jest przycisk „Wyprzedane w sklepie”, który prowadzi do ustawienia.

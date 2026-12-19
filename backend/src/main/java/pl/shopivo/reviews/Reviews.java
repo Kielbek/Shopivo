@@ -46,7 +46,10 @@ public class Reviews {
     private final AuditLog auditLog;
     private final ApplicationEventPublisher events;
 
-    Reviews(JdbcTemplate jdbc, Orders orders, AuditLog auditLog, ApplicationEventPublisher events) {
+    private final pl.shopivo.stores.StorePreferences preferences;
+
+    Reviews(JdbcTemplate jdbc, Orders orders, AuditLog auditLog, ApplicationEventPublisher events, pl.shopivo.stores.StorePreferences preferences) {
+        this.preferences = preferences;
         this.jdbc = jdbc;
         this.orders = orders;
         this.auditLog = auditLog;
@@ -61,9 +64,15 @@ public class Reviews {
 
     // ------------------------------------------------------------------------------------------------ invitations
 
+    /** False when the store switched reviews off: nothing is shown in the store and no new reviews are collected. */
+    public boolean enabled() {
+        return preferences.current().aftersale().reviewsEnabled();
+    }
+
     /** Creates the invitation of a completed order (idempotent) and returns the raw token, or null if one exists. */
     @Transactional
     public String invite(UUID orderId) {
+        if (!enabled()) return null; // the store switched reviews off: no invitation e-mails
         UUID tenant = TenantContext.requireTenantId();
         String token = Tokens.newToken();
         int inserted = jdbc.update("""
@@ -127,6 +136,7 @@ public class Reviews {
         if (in.productId() == null || order.items().stream().noneMatch(i -> in.productId().equals(i.productId()))) {
             throw new BusinessRuleException("PRODUCT_NOT_IN_ORDER", "Ten produkt nie należy do zamówienia.");
         }
+        if (!enabled()) throw new BusinessRuleException("REVIEWS_OFF", "Ten sklep nie zbiera obecnie opinii.");
         if (in.rating() == null || in.rating() < 1 || in.rating() > 5) {
             throw new BusinessRuleException("INVALID_RATING", "Wybierz ocenę od 1 do 5 gwiazdek.");
         }
@@ -134,10 +144,13 @@ public class Reviews {
         String author = clean(in.authorName(), 60, "Podpis");
         if (author == null) author = suggestedAuthor(order.firstName(), order.lastName());
         UUID id = UuidV7.generate();
+        // Reviews with enough stars go live at once when the store chose so; the rest wait for approval in the panel
+        int autoMin = preferences.current().aftersale().reviewsAutoMin();
+        Status status = autoMin > 0 && in.rating() >= autoMin ? Status.APPROVED : Status.PENDING;
         int inserted = jdbc.update("""
-                insert into product_reviews (id, tenant_id, product_id, order_id, author_name, rating, body) values (?, ?, ?, ?, ?, ?, ?)
+                insert into product_reviews (id, tenant_id, product_id, order_id, author_name, rating, body, status) values (?, ?, ?, ?, ?, ?, ?, ?)
                 on conflict (order_id, product_id) do nothing
-                """, id, TenantContext.requireTenantId(), in.productId(), order.id(), author, in.rating(), body);
+                """, id, TenantContext.requireTenantId(), in.productId(), order.id(), author, in.rating(), body, status.name());
         if (inserted == 0) throw new ConflictException("ALREADY_REVIEWED", "Ten produkt został już oceniony.");
         events.publishEvent(new ReviewSubmitted(TenantContext.requireTenantId(), id));
     }
@@ -195,7 +208,7 @@ public class Reviews {
     @Transactional(readOnly = true)
     public Map<UUID, Summary> summaries(Collection<UUID> productIds) {
         Map<UUID, long[]> dist = new HashMap<>();
-        if (productIds.isEmpty()) return Map.of();
+        if (productIds.isEmpty() || !enabled()) return Map.of();
         jdbc.query("""
                 select product_id, rating, count(*) from product_reviews
                 where tenant_id = ? and status = 'APPROVED' and product_id = any(?) group by product_id, rating
@@ -216,6 +229,7 @@ public class Reviews {
 
     @Transactional(readOnly = true)
     public Page<PublicReview> approved(UUID productId, Pageable pageable) {
+        if (!enabled()) return new PageImpl<>(List.of(), pageable, 0);
         UUID tenant = TenantContext.requireTenantId();
         Long total = jdbc.queryForObject("select count(*) from product_reviews where tenant_id = ? and product_id = ? and status = 'APPROVED'",
                 Long.class, tenant, productId);
@@ -234,6 +248,7 @@ public class Reviews {
     /** The newest approved reviews with text across the store (home-page section). */
     @Transactional(readOnly = true)
     public List<FeaturedReview> latest(int limit) {
+        if (!enabled()) return List.of();
         return jdbc.query("""
                 select r.author_name, r.rating, r.body, r.created_at, p.name, p.slug from product_reviews r
                 join products p on p.id = r.product_id and p.tenant_id = r.tenant_id and p.status = 'ACTIVE'

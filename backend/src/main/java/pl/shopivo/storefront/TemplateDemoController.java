@@ -131,7 +131,8 @@ class TemplateDemoController {
     ResponseEntity<StorefrontController.PublicStore> store(@PathVariable String code) {
         Demo d = demo(code);
         return ok(new StorefrontController.PublicStore(d.storeName(), StoreStatus.PUBLISHED, true, false, "pl-PL", "PLN", null, d.theme(), null,
-                d.categories(), List.of(), false, true, List.of(), null, ThemeAssets.urls(), null, false, 19_900L, null, true, null));
+                d.categories(), List.of(), false, true, List.of(), null, ThemeAssets.urls(), null, false, 19_900L, null, true, null,
+                pl.shopivo.stores.StorePreferences.DEFAULTS));
     }
 
     @GetMapping("/categories")
@@ -151,7 +152,7 @@ class TemplateDemoController {
                 .filter(c -> !promocje || (c.compareAtMinor() != null && c.compareAtMinor() > c.priceMinor()))
                 .filter(c -> query.isEmpty() || c.name().toLowerCase(Locale.ROOT).contains(query))
                 .sorted(switch (sort == null ? PublicCatalog.Sort.NEWEST : sort) {
-                    case NEWEST -> Comparator.comparingInt(c -> 0);
+                    case NEWEST, BESTSELLERS -> Comparator.comparingInt(c -> 0);
                     case PRICE_ASC -> Comparator.comparingLong(PublicCatalog.ProductCard::priceMinor);
                     case PRICE_DESC -> Comparator.comparingLong(PublicCatalog.ProductCard::priceMinor).reversed();
                     case NAME -> Comparator.comparing(c -> c.name().toLowerCase(Locale.ROOT));

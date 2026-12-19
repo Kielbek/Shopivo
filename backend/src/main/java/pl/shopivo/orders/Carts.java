@@ -36,7 +36,11 @@ public class Carts {
 
     private final DiscountCodes codes;
 
-    Carts(JdbcTemplate jdbc, CatalogLookup catalog, Stores stores, pl.shopivo.catalog.PublicCatalog cards, DiscountCodes codes) {
+    private final pl.shopivo.stores.StorePreferences preferences;
+
+    Carts(JdbcTemplate jdbc, CatalogLookup catalog, Stores stores, pl.shopivo.catalog.PublicCatalog cards, DiscountCodes codes,
+            pl.shopivo.stores.StorePreferences preferences) {
+        this.preferences = preferences;
         this.codes = codes;
         this.cards = cards;
         this.jdbc = jdbc;
@@ -118,6 +122,17 @@ public class Carts {
         return view(open(token).id());
     }
 
+    /** The store's limit of pieces of one product in an order (Ustawienia → Sklep i zakupy → Koszyk i zamówienie). */
+    void checkLimit(int quantity) {
+        Integer max = preferences.current().checkout().maxQuantity();
+        if (max != null && quantity > max) throw quantityLimit(max);
+    }
+
+    static BusinessRuleException quantityLimit(int max) {
+        return new BusinessRuleException("QUANTITY_LIMIT", "W jednym zamówieniu możesz kupić najwyżej " + max + " szt. tego produktu.",
+                java.util.Map.of("max", max));
+    }
+
     @Transactional
     public CartView add(String token, UUID variantId, int quantity) {
         CartRow cart = open(token);
@@ -126,6 +141,7 @@ public class Carts {
         if (current == 0 && items(cart.id()).size() >= MAX_LINES) {
             throw new BusinessRuleException("CART_FULL", "Koszyk może zawierać najwyżej " + MAX_LINES + " pozycji.");
         }
+        checkLimit(current + quantity);
         setQuantity(cart, variantId, Math.min(current + quantity, MAX_QUANTITY));
         return view(cart.id());
     }
@@ -139,6 +155,7 @@ public class Carts {
                     TenantContext.requireTenantId());
             touch(cart.id());
         } else {
+            checkLimit(quantity);
             setQuantity(cart, variantId, quantity);
         }
         return view(cart.id());
@@ -234,7 +251,10 @@ public class Carts {
             discount = new OrderModel.CartDiscount(r.code(), r.label(), r.discountMinor(), r.freeShipping(), r.problem(), r.automatic(), r.name(),
                     r.freeShippingMaxMinor());
         }
-        return new CartView(currency, lines, count, subtotal, ready, discount);
+        var checkout = preferences.current().checkout();
+        Long missing = checkout.minOrderMinor() != null && !lines.isEmpty() && subtotal < checkout.minOrderMinor() ? checkout.minOrderMinor() - subtotal : null;
+        if (missing != null) ready = false;
+        return new CartView(currency, lines, count, subtotal, ready, discount, missing, checkout.maxQuantity());
     }
 
     private static final java.time.format.DateTimeFormatter RELEASE_LABEL =

@@ -50,6 +50,11 @@ public class StorefrontIT extends IntegrationTest {
         return p;
     }
 
+    private static Map<String, Object> catalogPrefs(String soldOut, String sort, int pageSize, int newDays, int lowStock, boolean showCount) {
+        return Map.of("soldOut", soldOut, "defaultSort", sort, "pageSize", pageSize, "newBadgeDays", newDays, "lowStockBadge", lowStock,
+                "showStockCount", showCount, "saleBadge", "PERCENT");
+    }
+
     public static byte[] png(int w, int h) throws Exception {
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         var g = img.createGraphics();
@@ -132,20 +137,40 @@ public class StorefrontIT extends IntegrationTest {
         assertThat(sf(host, "/products?kategoria=ukryta", null).getStatus()).isEqualTo(404);
 
         // Sold-out products (Talerz: no stock): as usual by default, after the available ones, or left out of lists
-        assertThat(owner.get(base(t) + "/catalog-display").json().get("soldOut").asString()).isEqualTo("SHOW");
-        assertThat(owner.put(base(t) + "/catalog-display", Map.of("soldOut", "LAST")).json().get("soldOut").asString()).isEqualTo("LAST");
+        assertThat(owner.get(base(t) + "/preferences").json().get("catalog").get("soldOut").asString()).isEqualTo("SHOW");
+        assertThat(owner.put(base(t) + "/preferences/catalog", catalogPrefs("LAST", "NEWEST", 12, 0, 3, false)).json()
+                .get("catalog").get("soldOut").asString()).isEqualTo("LAST");
         JsonNode last = json(sf(host, "/products?kategoria=ceramika&sort=PRICE_ASC", null));
         assertThat(last.get("items").get(0).get("name").asString()).isEqualTo("Kubek Glina");
         assertThat(last.get("items").get(1).get("name").asString()).isEqualTo("Talerz Biały");
-        owner.put(base(t) + "/catalog-display", Map.of("soldOut", "HIDE"));
+        owner.put(base(t) + "/preferences/catalog", catalogPrefs("HIDE", "NEWEST", 12, 0, 3, false));
         JsonNode hiddenSoldOut = json(sf(host, "/products?kategoria=ceramika", null));
         assertThat(hiddenSoldOut.get("totalItems").asInt()).isEqualTo(1);
         assertThat(hiddenSoldOut.toString()).doesNotContain("Talerz Biały");
         assertThat(sf(host, "/products/talerz-bialy", null).getStatus()).as("the product page still opens").isEqualTo(200);
         String plate = list.get("items").get(0).get("id").asString();
         assertThat(json(sf(host, "/product-cards?ids=" + plate, null)).size()).as("favourites keep it").isEqualTo(1);
-        assertThat(owner.put(base(t) + "/catalog-display", Map.of()).code()).isEqualTo("INVALID_SOLD_OUT");
-        owner.put(base(t) + "/catalog-display", Map.of("soldOut", "SHOW"));
+        Map<String, Object> noSoldOut = new java.util.HashMap<>(catalogPrefs("SHOW", "NEWEST", 12, 0, 3, false));
+        noSoldOut.put("soldOut", null);
+        assertThat(owner.put(base(t) + "/preferences/catalog", noSoldOut).code()).isEqualTo("INVALID_SOLD_OUT");
+        assertThat(owner.put(base(t) + "/preferences/catalog", catalogPrefs("SHOW", "NEWEST", 13, 0, 3, false)).code()).isEqualTo("INVALID_PAGE_SIZE");
+
+        // Labels: "Ostatnie sztuki" (2 mugs left, threshold 3) and "Nowość" (published in the last N days); default order by name
+        JsonNode labelled = json(sf(host, "/products?kategoria=ceramika", null)).get("items");
+        assertThat(labelled.get(0).get("stockLeft").asInt()).isEqualTo(2);
+        assertThat(labelled.get(0).get("isNew").asBoolean()).isFalse();
+        owner.put(base(t) + "/preferences/catalog", catalogPrefs("SHOW", "NAME", 24, 14, 0, true));
+        JsonNode byName = json(sf(host, "/products?kategoria=ceramika", null)).get("items");
+        assertThat(byName.get(0).get("name").asString()).isEqualTo("Kubek Glina");
+        assertThat(byName.get(1).get("name").asString()).isEqualTo("Talerz Biały");
+        assertThat(byName.get(0).get("isNew").asBoolean()).isTrue();
+        assertThat(byName.get(0).get("stockLeft").isNull()).as("label switched off").isTrue();
+        assertThat(json(sf(host, "/products/kubek-glina", null)).get("variants").get(0).get("lowStock").asBoolean()).isFalse();
+        owner.put(base(t) + "/preferences/catalog", catalogPrefs("SHOW", "NEWEST", 12, 0, 3, true));
+        assertThat(json(sf(host, "/products/kubek-glina", null)).get("variants").get(0).get("stockLeft").asInt())
+                .as("exact count only when the store shows it").isEqualTo(2);
+        assertThat(json(sf(host, "/store", null)).get("preferences").get("catalog").get("pageSize").asInt()).isEqualTo(12);
+        owner.put(base(t) + "/preferences/catalog", catalogPrefs("SHOW", "NEWEST", 12, 0, 3, false));
 
         JsonNode detail = json(sf(host, "/products/kubek-glina", null));
         assertThat(detail.get("variants").get(0).get("available").asBoolean()).isTrue();

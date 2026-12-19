@@ -27,15 +27,16 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class PublicCatalog {
 
-    static final int LOW_STOCK = 3;
-
     private final JdbcTemplate jdbc;
     private final Media media;
     private final Stores stores;
     private final PriceHistory prices;
     private final JsonMapper json;
+    private final pl.shopivo.stores.StorePreferences preferences;
 
-    PublicCatalog(JdbcTemplate jdbc, Media media, Stores stores, PriceHistory prices, JsonMapper json) {
+    PublicCatalog(JdbcTemplate jdbc, Media media, Stores stores, PriceHistory prices, JsonMapper json,
+            pl.shopivo.stores.StorePreferences preferences) {
+        this.preferences = preferences;
         this.jdbc = jdbc;
         this.media = media;
         this.stores = stores;
@@ -52,7 +53,15 @@ public class PublicCatalog {
 
     public record ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor,
             Long compareAtMinor, Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt,
-            String imageColor, String summary, Instant releaseAt, String hoverImageUrl) {
+            String imageColor, String summary, Instant releaseAt, String hoverImageUrl, boolean isNew, Integer stockLeft) {
+
+        /** Cards without the store's labels ("Nowość", "Ostatnie sztuki"). */
+        public ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor, Long compareAtMinor,
+                Long lowestPrice30dMinor, String currency, boolean available, String imageUrl, String imageAlt, String imageColor, String summary,
+                Instant releaseAt, String hoverImageUrl) {
+            this(id, slug, name, brand, priceMinor, maxPriceMinor, compareAtMinor, lowestPrice30dMinor, currency, available, imageUrl, imageAlt,
+                    imageColor, summary, releaseAt, hoverImageUrl, false, null);
+        }
 
         /** Cards without a second photo (templates swap to it on hover). */
         public ProductCard(UUID id, String slug, String name, String brand, long priceMinor, long maxPriceMinor, Long compareAtMinor,
@@ -74,7 +83,12 @@ public class PublicCatalog {
     static final String VISIBLE = "(p.release_at is null or p.release_at <= now() or p.release_preview)";
 
     public record PublicVariant(UUID id, Map<String, String> optionValues, String title, String sku, long priceMinor,
-            Long compareAtMinor, Long lowestPrice30dMinor, boolean available, boolean lowStock) {
+            Long compareAtMinor, Long lowestPrice30dMinor, boolean available, boolean lowStock, Integer stockLeft) {
+
+        public PublicVariant(UUID id, Map<String, String> optionValues, String title, String sku, long priceMinor, Long compareAtMinor,
+                Long lowestPrice30dMinor, boolean available, boolean lowStock) {
+            this(id, optionValues, title, sku, priceMinor, compareAtMinor, lowestPrice30dMinor, available, lowStock, null);
+        }
     }
 
     public record PublicProduct(UUID id, String slug, String name, String description, String brand, ProductType type,
@@ -90,7 +104,7 @@ public class PublicCatalog {
     public record SitemapEntry(String path, Instant lastModified) {
     }
 
-    public enum Sort { NEWEST, PRICE_ASC, PRICE_DESC, NAME }
+    public enum Sort { NEWEST, BESTSELLERS, PRICE_ASC, PRICE_DESC, NAME }
 
     @Transactional(readOnly = true)
     public List<PublicCategory> categories() {
@@ -129,7 +143,7 @@ public class PublicCatalog {
 
     /**
      * {@code upcoming}: only products announced for a later release (drops), the nearest release first — the store's
-     * "Premiery" page. Every listing follows the store's choice for sold-out products ({@link CatalogDisplay}).
+     * "Premiery" page. Every listing follows the store's choice for sold-out products ({@link pl.shopivo.stores.StorePreferences}).
      */
     @Transactional(readOnly = true)
     public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, UUID promotion, boolean upcoming,
@@ -209,37 +223,50 @@ public class PublicCatalog {
                  from products p
                  join lateral (select min(vp.price_minor) as min_price, max(vp.price_minor) as max_price, min(v.currency) as currency,
                         (array_agg(v.id order by vp.price_minor, v.position))[1] as cheapest,
-                        bool_or(not v.track_inventory or v.allow_backorder or coalesce(i.on_hand - i.reserved, 0) > 0) as available
+                        bool_or(not v.track_inventory or v.allow_backorder or coalesce(i.on_hand - i.reserved, 0) > 0) as available,
+                        bool_or(not v.track_inventory or v.allow_backorder) as unlimited,
+                        sum(greatest(coalesce(i.on_hand - i.reserved, 0), 0)) as left_qty
                         from product_variants v join variant_prices vp on vp.variant_id = v.id
                         left join inventory_items i on i.variant_id = v.id where v.product_id = p.id) a on true
                  left join brands b on b.id = p.brand_id
                 """;
+        var prefs = preferences.current().catalog();
         // Sold-out products in lists (cards asked for by id — favourites, recently viewed — always come back)
-        CatalogDisplay.SoldOut soldOut = ids == null ? CatalogDisplay.soldOut(jdbc) : CatalogDisplay.SoldOut.SHOW;
-        if (soldOut == CatalogDisplay.SoldOut.HIDE) where.append(" and a.available");
+        var soldOut = ids == null ? prefs.soldOut() : pl.shopivo.stores.StorePreferences.SoldOut.SHOW;
+        if (soldOut == pl.shopivo.stores.StorePreferences.SoldOut.HIDE) where.append(" and a.available");
+        // No sort asked for: the store's own default (Ustawienia → Sklep i zakupy → Katalog)
+        Sort effective = sort != null ? sort : Sort.valueOf(prefs.defaultSort().name());
+        String sold = effective == Sort.BESTSELLERS && !upcoming
+                ? " left join lateral (select sum(oi.quantity) as sold from order_items oi join orders o on o.id = oi.order_id"
+                        + " where oi.product_id = p.id and o.status <> 'CANCELED' and o.created_at > now() - interval '90 days') bs on true"
+                : "";
         Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
-        String order = upcoming ? "p.release_at asc" : switch (sort == null ? Sort.NEWEST : sort) {
+        String order = upcoming ? "p.release_at asc" : switch (effective) {
             case NEWEST -> "coalesce(p.published_at, p.created_at) desc";
+            case BESTSELLERS -> "coalesce(bs.sold, 0) desc, coalesce(p.published_at, p.created_at) desc";
             case PRICE_ASC -> "a.min_price asc";
             case PRICE_DESC -> "a.min_price desc";
             case NAME -> "lower(p.name) asc";
         };
-        if (soldOut == CatalogDisplay.SoldOut.LAST) order = "a.available desc, " + order;
+        if (soldOut == pl.shopivo.stores.StorePreferences.SoldOut.LAST) order = "a.available desc, " + order;
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageable.getPageSize());
         pageArgs.add(pageable.getOffset());
         boolean gross = stores.currentSettings().pricesIncludeTax();
         record Raw(UUID id, String slug, String name, String brand, long min, long max, String currency, UUID cheapest, boolean available, int vat,
-                String summary, Instant releaseAt) {
+                String summary, Instant releaseAt, Instant since, Integer left) {
         }
         // summary: the first line of the description (templates show it under the name, e.g. "Lekka konsystencja · 30 ml")
         List<Raw> raws = jdbc.query("select p.id, p.slug, p.name, p.vat_rate_bps, b.name as brand, "
                 + "left(split_part(coalesce(p.description, ''), E'\\n', 1), 120) as summary, "
-                + "case when p.release_at > now() then p.release_at end as upcoming, a.*" + from + where
+                + "case when p.release_at > now() then p.release_at end as upcoming, coalesce(p.published_at, p.created_at) as since, "
+                + "case when a.unlimited then null else a.left_qty end as left_n, a.*" + from + sold + where
                 + " order by " + order + ", p.id limit ? offset ?", (rs, i) -> new Raw(rs.getObject("id", UUID.class), rs.getString("slug"),
                 rs.getString("name"), rs.getString("brand"), rs.getLong("min_price"), rs.getLong("max_price"), rs.getString("currency"),
                 rs.getObject("cheapest", UUID.class), rs.getBoolean("available"), rs.getInt("vat_rate_bps"), rs.getString("summary"),
-                rs.getTimestamp("upcoming") == null ? null : rs.getTimestamp("upcoming").toInstant()), pageArgs.toArray());
+                rs.getTimestamp("upcoming") == null ? null : rs.getTimestamp("upcoming").toInstant(), rs.getTimestamp("since").toInstant(),
+                rs.getObject("left_n") == null ? null : rs.getInt("left_n")), pageArgs.toArray());
+        Instant newSince = prefs.newBadgeDays() > 0 ? Instant.now().minus(java.time.Duration.ofDays(prefs.newBadgeDays())) : null;
         Map<UUID, List<Media.ImageView>> images = media.list(Products.IMAGE_OWNER, raws.stream().map(Raw::id).toList());
         Map<UUID, Long> compareAt = new HashMap<>();
         List<UUID> cheapest = raws.stream().map(Raw::cheapest).toList();
@@ -258,7 +285,10 @@ public class PublicCatalog {
                     r.currency(), r.available(), img.isEmpty() ? null : img.getFirst().urls().get("w400"),
                     img.isEmpty() ? null : img.getFirst().alt(), img.isEmpty() ? null : img.getFirst().color(),
                     r.summary() == null || r.summary().isBlank() ? null : r.summary().strip(), r.releaseAt(),
-                    img.size() > 1 ? img.get(1).urls().get("w400") : null);
+                    img.size() > 1 ? img.get(1).urls().get("w400") : null,
+                    newSince != null && r.releaseAt() == null && r.since().isAfter(newSince),
+                    // "Ostatnie sztuki": only a small number is ever disclosed, and only when the store turned the label on
+                    r.left() != null && r.available() && prefs.lowStockBadge() > 0 && r.left() <= prefs.lowStockBadge() ? r.left() : null);
         }).toList();
         return new PageImpl<>(cards, pageable, total == null ? 0 : total);
     }
@@ -293,13 +323,17 @@ public class PublicCatalog {
                 rs.getObject("avail") == null ? null : rs.getInt("avail"), rs.getString("currency"), rs.getString("promotion_name"),
                 rs.getTimestamp("promotion_ends_at") == null ? null : rs.getTimestamp("promotion_ends_at").toInstant()), tenant, h.id());
         Map<UUID, Long> lowest = prices.lowestBeforeCurrent(vs.stream().map(V::id).toList());
+        var catalogPrefs = preferences.current().catalog();
+        int threshold = catalogPrefs.lowStockBadge();
+        boolean showCount = catalogPrefs.showStockCount();
         List<PublicVariant> variants = vs.stream().map(v -> {
             Map<String, String> values = json.readValue(v.values(), new TypeReference<LinkedHashMap<String, String>>() { });
             boolean available = !v.track() || v.backorder() || (v.available() != null && v.available() > 0);
-            boolean low = v.track() && !v.backorder() && v.available() != null && v.available() > 0 && v.available() <= LOW_STOCK;
+            boolean low = threshold > 0 && v.track() && !v.backorder() && v.available() != null && v.available() > 0 && v.available() <= threshold;
             return new PublicVariant(v.id(), values, String.join(" / ", values.values()), v.sku(), gross(v.price(), h.vat(), gross),
                     v.compareAt() == null ? null : gross(v.compareAt(), h.vat(), gross),
-                    v.compareAt() == null || lowest.get(v.id()) == null ? null : gross(lowest.get(v.id()), h.vat(), gross), available, low);
+                    v.compareAt() == null || lowest.get(v.id()) == null ? null : gross(lowest.get(v.id()), h.vat(), gross), available, low,
+                    low && showCount ? v.available() : null);
         }).toList();
         List<Crumb> crumbs = breadcrumbs(h.id());
         return new PublicProduct(h.id(), h.slug(), h.name(), h.description(), h.brand(), h.type(), h.vat(),
