@@ -24,6 +24,8 @@ export interface CatalogPreferences {
   soldCountMin: number;
   /** „Udostępnij” on the product page: Facebook, Pinterest, WhatsApp, X, e-mail and „Kopiuj link”. */
   shareButtons: boolean;
+  /** „Często kupowane razem” on the product page (pairs from the store's own orders). */
+  boughtTogether: boolean;
 }
 
 export interface CheckoutPreferences {

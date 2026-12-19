@@ -33,7 +33,17 @@ public class StorePreferences {
     public enum AccountMode { OPTIONAL, REQUIRED, DISABLED }
 
     public record Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
-            SaleBadge saleBadge, Boolean cardRatings, Integer soldCountMin, Boolean shareButtons) {
+            SaleBadge saleBadge, Boolean cardRatings, Integer soldCountMin, Boolean shareButtons, Boolean boughtTogether) {
+
+        public Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
+                SaleBadge saleBadge, Boolean cardRatings, Integer soldCountMin, Boolean shareButtons) {
+            this(soldOut, defaultSort, pageSize, newBadgeDays, lowStockBadge, showStockCount, saleBadge, cardRatings, soldCountMin, shareButtons, null);
+        }
+
+        /** „Często kupowane razem” on the product page; off unless switched on. */
+        public boolean together() {
+            return Boolean.TRUE.equals(boughtTogether);
+        }
 
         public Catalog(SoldOut soldOut, ListSort defaultSort, int pageSize, int newBadgeDays, int lowStockBadge, boolean showStockCount,
                 SaleBadge saleBadge, Boolean cardRatings, Integer soldCountMin) {
@@ -208,7 +218,7 @@ public class StorePreferences {
 
     public static final int STATUTORY_RETURN_DAYS = 14;
 
-    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true, 0, false),
+    public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true, 0, false, false),
             new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00", false, false, 0L, false, 0L, false),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
@@ -236,7 +246,7 @@ public class StorePreferences {
                 new Catalog(SoldOut.valueOf(rs.getString("sold_out")), ListSort.valueOf(rs.getString("default_sort")), rs.getInt("page_size"),
                         rs.getInt("new_badge_days"), rs.getInt("low_stock_badge"), rs.getBoolean("show_stock_count"),
                         SaleBadge.valueOf(rs.getString("sale_badge")), rs.getBoolean("card_ratings"), rs.getInt("sold_count_min"),
-                        rs.getBoolean("share_buttons")),
+                        rs.getBoolean("share_buttons"), rs.getBoolean("bought_together")),
                 new Checkout(rs.getObject("min_order_minor", Long.class), rs.getObject("max_quantity", Integer.class),
                         PhoneField.valueOf(rs.getString("phone_field")), rs.getBoolean("company_field"), rs.getBoolean("note_field"),
                         rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent"),
@@ -261,13 +271,13 @@ public class StorePreferences {
         if (!SOLD_COUNT_MIN.contains(in.soldCountFrom())) throw new BusinessRuleException("INVALID_SOLD_COUNT", "Wybierz próg z listy.");
         upsert("""
                 sold_out = ?, default_sort = ?, page_size = ?, new_badge_days = ?, low_stock_badge = ?, show_stock_count = ?, sale_badge = ?,
-                card_ratings = ?, sold_count_min = ?, share_buttons = ?""",
+                card_ratings = ?, sold_count_min = ?, share_buttons = ?, bought_together = ?""",
                 in.soldOut().name(), in.defaultSort().name(), in.pageSize(), in.newBadgeDays(), in.lowStockBadge(), in.showStockCount(),
-                in.saleBadge().name(), in.ratingsOnCards(), in.soldCountFrom(), in.sharing());
+                in.saleBadge().name(), in.ratingsOnCards(), in.soldCountFrom(), in.sharing(), in.together());
         audit("store.preferences.catalog", Map.ofEntries(Map.entry("soldOut", in.soldOut().name()), Map.entry("defaultSort", in.defaultSort().name()),
                 Map.entry("pageSize", in.pageSize()), Map.entry("newBadgeDays", in.newBadgeDays()), Map.entry("lowStockBadge", in.lowStockBadge()),
                 Map.entry("showStockCount", in.showStockCount()), Map.entry("saleBadge", in.saleBadge().name()),
-                Map.entry("cardRatings", in.ratingsOnCards()), Map.entry("soldCountMin", in.soldCountFrom()), Map.entry("shareButtons", in.sharing())));
+                Map.entry("cardRatings", in.ratingsOnCards()), Map.entry("soldCountMin", in.soldCountFrom()), Map.entry("shareButtons", in.sharing()), Map.entry("boughtTogether", in.together())));
         return current();
     }
 

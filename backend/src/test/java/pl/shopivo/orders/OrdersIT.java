@@ -513,6 +513,18 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void boughtTogetherIsOffUntilTheStoreSwitchesItOn() throws Exception {
+        Shop s = shop(1);
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("boughtTogether").asBoolean()).isFalse();
+        Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,
+                "lowStockBadge", 3, "showStockCount", false, "saleBadge", "PERCENT", "boughtTogether", true));
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("boughtTogether").asBoolean()).isTrue();
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("boughtTogether").asBoolean()).isTrue();
+        catalog.remove("boughtTogether");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("boughtTogether").asBoolean()).isFalse();
+    }
+
+    @Test
     void cartSuggestionsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
         Shop s = shop(1);
         assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isFalse();

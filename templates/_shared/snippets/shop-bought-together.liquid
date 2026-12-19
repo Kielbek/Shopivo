@@ -1,0 +1,8 @@
+{%- comment -%}
+„Często kupowane razem” on the product page (Sklep i zakupy → Katalog): up to 3 products that customers of this store
+bought together with this one (product.bought_together, from real orders; empty when the store keeps it off or nobody
+has bought this product with others yet). Same look as the cart suggestions, with „Dodaj”. Param: product
+{%- endcomment -%}
+{%- if product.bought_together and product.bought_together.size > 0 -%}
+{%- render 'shop-cart-suggestions', suggestions: product.bought_together, on_page: true, title: 'Często kupowane razem', key: '-together' -%}
+{%- endif -%}

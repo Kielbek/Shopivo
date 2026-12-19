@@ -22,6 +22,29 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: „Często kupowane razem” na stronie produktu (2026-12-19)
+
+- Migracja `V78__bought_together.sql`: `store_preferences.bought_together` (domyślnie wyłączone).
+- Backend: pole `boughtTogether` w ustawieniach „Katalog” (odczyt, zapis, dziennik zdarzeń).
+  - Endpoint `/storefront/products/{slug}/bought-together` istniał już wcześniej, ale sklep go nie używał.
+  - Bierze pod uwagę tylko pary z prawdziwych zamówień sklepu z 365 dni, bez anulowanych, i tylko dostępne produkty. Lista niczym się nie uzupełnia.
+- Silnik: na stronie produktu pobiera do 3 produktów (`product.bought_together`), tylko gdy sklep ma to włączone. Robi to równolegle z podobnymi produktami i opiniami.
+- Szablony (6 szablonów, snippet `shop-bought-together`):
+  - sekcja „Często kupowane razem” pod przyciskiem „Do koszyka”, z przyciskami „Dodaj”;
+  - wygląd i działanie są takie same jak w podpowiedziach w koszyku (`shop-cart-suggestions` dostał parametry `title` i `key`);
+  - przy produkcie bez par sekcja się nie pokazuje.
+- Panel:
+  - karta „Często kupowane razem” w Katalogu z przełącznikiem i wyjaśnieniem;
+  - wiersz na stronie głównej „Sklep i zakupy”.
+- Testy:
+  - `OrdersIT.boughtTogetherIsOffUntilTheStoreSwitchesItOn`; OrdersIT 16/16, RecommendationsIT 2/2;
+  - storefront 102/102 (render w 6 szablonach, brak sekcji bez produktów), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+- Sprawdzone na żywo (Bawiloo, komputer i telefon):
+  - Miś Morelek pokazuje Robota Bolka, z którym naprawdę był kupiony;
+  - Króliczek Miętus, którego nikt nie kupił z innymi produktami, nie ma tej sekcji.
+  - Potem ustawienie przywrócono do wyłączonego.
+
 ## „Sklep i zakupy”: podpowiedzi w koszyku „Pasuje do Twojego koszyka” (2026-12-19)
 
 - Migracja `V77__cart_suggestions.sql`: `store_preferences.cart_suggestions` (domyślnie wyłączone).

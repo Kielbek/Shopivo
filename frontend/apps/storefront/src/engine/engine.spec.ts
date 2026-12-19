@@ -755,6 +755,22 @@ describe('timed promotions', () => {
       expect(await render(null), p.code).not.toContain('shop-share');
     }
   });
+
+  it('shows „Często kupowane razem” on the product page in every template, only with products to show', async () => {
+    const base = toProductDetail({ id: 'p1', slug: 'kubek', name: 'Kubek', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 7500, compareAtMinor: null, lowestPrice30dMinor: null, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null } as unknown as Parameters<typeof toProductDetail>[0]);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (together: unknown[]) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product',
+        page: { product: { ...base, share: null, bought_together: together }, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const on = await render([toProduct(card(1)), toProduct(card(2))]);
+      expect(on, p.code).toContain('Często kupowane razem');
+      expect(on, p.code).toContain('id="shop-suggest-title-together-page"');
+      expect(on, p.code).toContain(`data-shop-add data-product="${card(2).slug}"`);
+      expect(await render([]), p.code).not.toContain('Często kupowane razem');
+    }
+  });
 });
 
 describe('store documents', () => {

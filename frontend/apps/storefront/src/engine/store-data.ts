@@ -110,7 +110,7 @@ export interface ApiStore {
 }
 export interface ApiPreferences {
   catalog: { soldOut: string; defaultSort: string; pageSize: number; newBadgeDays: number; lowStockBadge: number; showStockCount: boolean;
-    saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF'; cardRatings?: boolean; shareButtons?: boolean };
+    saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF'; cardRatings?: boolean; shareButtons?: boolean; boughtTogether?: boolean };
   checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
     noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
     customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;

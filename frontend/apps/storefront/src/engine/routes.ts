@@ -433,11 +433,15 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         }
         // ?opinie=N: the page of reviews (10 each), in the store's order (Sklep i zakupy → Zwroty i opinie)
         const reviewPage = Math.min(500, Math.max(1, Number.parseInt(String(t.query['opinie'] ?? '1'), 10) || 1));
-        const [related, reviews] = await Promise.all([
+        const [related, reviews, together] = await Promise.all([
           api.optional<ApiCard[]>(`/products/${encodeURIComponent(product.slug)}/similar?limit=4`, []),
           prefsOf(store).aftersale.reviewsEnabled
             ? api.optional<ApiProductReviews | null>(`/products/${encodeURIComponent(product.slug)}/reviews?page=${reviewPage - 1}`, null)
             : Promise.resolve(null),
+          // „Często kupowane razem” (Sklep i zakupy → Katalog): only pairs from the store's own orders
+          prefsOf(store).catalog.boughtTogether === true
+            ? api.optional<ApiCard[]>(`/products/${encodeURIComponent(product.slug)}/bought-together?limit=3`, [])
+            : Promise.resolve([] as ApiCard[]),
         ]);
         // ?wariant=<id> (links from Google Shopping, Ceneo, Meta): that variant is chosen on the page
         const wanted = typeof t.query['wariant'] === 'string' && UUID.test(t.query['wariant']) ? t.query['wariant'] : null;
@@ -445,7 +449,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         const origin = `${req.protocol}://${req.hostname}`;
         const share = shareLinks(store, origin + '/produkt/' + encodeURIComponent(product.slug), product.name,
           base.images[0] ? origin + base.images[0].w1200 : null);
-        const detail = { ...base, share, reviews: reviews ? toReviews(reviews, '/produkt/' + encodeURIComponent(product.slug)) : null };
+        const detail = { ...base, share, bought_together: together.map(toProduct), reviews: reviews ? toReviews(reviews, '/produkt/' + encodeURIComponent(product.slug)) : null };
         return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: detail, related: related.map(toProduct) } };
       }
       case 'favorites': {

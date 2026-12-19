@@ -109,6 +109,13 @@ const SOLD_OUT: { id: SoldOutDisplay; hint: string }[] = [
             [checked]="d.shareButtons" (checkedChange)="patch({ shareButtons: $event })"
             hint="Facebook, Pinterest, WhatsApp, X, e-mail i „Kopiuj link”, pod przyciskiem „Dodaj do koszyka”. Przy udostępnieniu pokazuje się główne zdjęcie produktu." />
         </sv-settings-card>
+
+        <sv-settings-card id="c-together" title="Często kupowane razem"
+          description="Na stronie produktu klient widzi, co inni kupowali razem z nim, i dodaje to jednym kliknięciem.">
+          <sv-switch-row label="Pokazuj „Często kupowane razem”" [disabled]="!canEdit"
+            [checked]="d.boughtTogether" (checkedChange)="patch({ boughtTogether: $event })"
+            hint="Do 3 produktów z prawdziwych zamówień Twojego sklepu z ostatnich 12 miesięcy, tylko dostępnych. Przy produkcie, którego nikt jeszcze nie kupił z innymi, sekcja się nie pokazuje." />
+        </sv-settings-card>
       </div>
 
       <sv-unsaved-bar [dirty]="dirty()" [saving]="saving()" (save)="save()" (discard)="reset()" />
