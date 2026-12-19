@@ -533,3 +533,20 @@ button.shop-drawer__link{border:0;background:none;padding:4px 0;font:inherit;fon
 .shop-share__btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .shop-share__done{font-size:12px;opacity:.75}
 .shop-share__done:empty{display:none}
+
+/* „Pasuje do Twojego koszyka” (shop-cart-suggestions): a compact row list under the cart lines, in the template's colours */
+.shop-suggest{flex:none;padding:14px 20px 12px;border-top:1px solid var(--shop-line,var(--c-line,rgba(0,0,0,.1)));background:color-mix(in srgb,var(--shop-ink,var(--c-ink,#1d1d1b)) 3%,transparent)}
+.shop-suggest__title{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.01em}
+.shop-suggest__list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.shop-suggest__item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px}
+.shop-suggest__thumb{display:block;width:52px;aspect-ratio:1;border-radius:min(var(--shop-radius,8px),10px);overflow:hidden;background:var(--shop-surface,var(--c-surface,#f3f3f3))}
+.shop-suggest__thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.shop-suggest__info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.shop-suggest__name{color:inherit;text-decoration:none;font-size:14px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop-suggest__name:hover{text-decoration:underline}
+.shop-suggest__price{font-size:13px;color:var(--shop-muted,var(--c-muted,#6b6b6b))}
+.shop-suggest__price del{margin-left:4px;opacity:.75}
+.shop-suggest__add{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border:1px solid var(--shop-ink,var(--c-ink,currentColor));border-radius:min(var(--shop-radius,8px),999px);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;transition:background .15s,color .15s}
+.shop-suggest__add:hover{background:var(--shop-ink,var(--c-ink,#1d1d1b));color:var(--shop-bg,var(--c-bg,#fff))}
+.shop-suggest__add:disabled{opacity:.5;cursor:progress}
+.shop-suggest--page{margin-top:24px;padding:18px 20px;background:transparent;border:1px solid var(--shop-line,var(--c-line,rgba(0,0,0,.1)));border-radius:var(--shop-radius,12px)}

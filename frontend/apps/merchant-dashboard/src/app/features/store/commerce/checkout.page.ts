@@ -53,7 +53,7 @@ interface Draft extends CheckoutPreferences {
           </sv-switch-row>
         </sv-settings-card>
 
-        <sv-settings-card id="k-cart" title="Koszyk" description="Kiedy klient może złożyć zamówienie.">
+        <sv-settings-card id="k-cart" title="Koszyk" description="Co klient widzi w koszyku i kiedy może złożyć zamówienie.">
           <sv-switch-row label="Minimalna wartość zamówienia" [disabled]="!canEdit"
             hint="Liczona z wartości produktów po rabatach, bez dostawy. Koszyk pokazuje, ile brakuje do minimum."
             [checked]="d.minOrderMinor !== null" (checkedChange)="patch({ minOrderMinor: $event ? 5000 : null })">
@@ -76,6 +76,9 @@ interface Draft extends CheckoutPreferences {
           </sv-switch-row>
           <sv-switch-row label="Kody rabatowe" [disabled]="!canEdit" [checked]="d.discountField" (checkedChange)="patch({ discountField: $event })"
             hint="Pole „Masz kod rabatowy?” w koszyku i w zamówieniu. Po wyłączeniu wpisane kody przestają działać; rabaty automatyczne zostają." />
+          <sv-switch-row label="Podpowiedzi w koszyku" [disabled]="!canEdit" [checked]="d.cartSuggestions"
+            (checkedChange)="patch({ cartSuggestions: $event })"
+            hint="Sekcja „Pasuje do Twojego koszyka” z 3 produktami: najpierw kupowane razem w Twoim sklepie, potem z tych samych kategorii. Gdy do darmowej dostawy brakuje niewiele, pierwsze są produkty, które ją domykają." />
         </sv-settings-card>
 
         <sv-settings-card id="k-dispatch" title="Czas wysyłki"

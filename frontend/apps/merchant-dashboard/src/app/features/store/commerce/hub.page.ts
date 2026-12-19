@@ -119,6 +119,7 @@ export class CommerceHubPage {
       { label: 'Weryfikacja wieku', value: c.ageGate ? 'Tylko 18+' : 'Wyłączona', muted: !c.ageGate },
       { label: 'Konta klientów', value: ACCOUNT_LABELS[c.customerAccounts ?? 'OPTIONAL'] },
       { label: 'Kody rabatowe', value: c.discountField ? 'Przyjmowane' : 'Wyłączone', muted: !c.discountField },
+      { label: 'Podpowiedzi w koszyku', value: c.cartSuggestions ? 'Włączone' : 'Wyłączone', muted: !c.cartSuggestions },
       { label: 'Telefon w formularzu', value: PHONE_LABELS[c.phoneField] },
       { label: 'Liścik do prezentu', value: !c.giftNote ? 'Wyłączony' : c.giftNoteFeeMinor > 0
           ? `Płatny · ${formatMoney(c.giftNoteFeeMinor, currency)}` : 'Za darmo', muted: !c.giftNote },

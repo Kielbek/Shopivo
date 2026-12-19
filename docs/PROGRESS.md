@@ -22,6 +22,29 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: podpowiedzi w koszyku „Pasuje do Twojego koszyka” (2026-12-19)
+
+- Migracja `V77__cart_suggestions.sql`: `store_preferences.cart_suggestions` (domyślnie wyłączone).
+- Backend: pole `cartSuggestions` w ustawieniach „Koszyk i zamówienie” (odczyt, zapis, dziennik zdarzeń).
+  - Endpoint `/storefront/recommendations/cart` istniał już wcześniej, ale sklep go nie używał.
+  - Ranking: najpierw produkty kupowane razem w prawdziwych zamówieniach sklepu, potem te z tych samych kategorii, na końcu bestsellery. Pokazuje tylko produkty dostępne i nie te, które już są w koszyku.
+- Silnik:
+  - przy koszyku (strona `/koszyk` i wysuwany koszyk) pobiera do 3 podpowiedzi, tylko gdy sklep ma je włączone i koszyk nie jest pusty;
+  - przekazuje, ile brakuje do darmowej dostawy, więc produkty domykające tę kwotę są pierwsze (`cartSuggestionsQuery`).
+- Szablony (6 + wspólny wysuwany koszyk, snippet `shop-cart-suggestions`):
+  - sekcja „Pasuje do Twojego koszyka” pod produktami: miniatura, nazwa, cena (z przekreśloną przy promocji) i przycisk „Dodaj”;
+  - produkt z jednym wariantem trafia od razu do koszyka, a przy wyborze wariantu klient przechodzi na stronę produktu; premiera ma „Zobacz”;
+  - po dodaniu lista sama się odświeża;
+  - style we wspólnym `shared.css` korzystają z kolorów szablonu.
+- Panel:
+  - przełącznik „Podpowiedzi w koszyku” w karcie „Koszyk”;
+  - wiersz na stronie głównej „Sklep i zakupy”.
+- Testy:
+  - `OrdersIT.cartSuggestionsAreOffUntilTheStoreSwitchesThemOn`; OrdersIT 15/15, RecommendationsIT 2/2, InvoicingIT 1/1;
+  - storefront 101/101 (render w szufladzie i na stronie koszyka w 6 szablonach; budowa zapytania z kwotą do darmowej dostawy), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+- Sprawdzone na żywo w sklepie testowym (Bawiloo): szuflada i strona koszyka pokazują 3 produkty, a „Dodaj” dodaje produkt i odświeża listę. Potem ustawienie przywrócono do wyłączonego.
+
 ## „Sklep i zakupy”: pakowanie na prezent z ceną sprzedawcy (2026-12-19)
 
 - Migracja `V76__gift_wrap.sql`:

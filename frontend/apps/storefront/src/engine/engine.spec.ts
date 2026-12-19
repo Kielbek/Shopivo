@@ -7,8 +7,8 @@ import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
-import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, ordersPause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import type { ApiCard, ApiCart, ApiStore, StoreApi } from './store-data';
+import { ApiError, StoreApi as Api, cartSuggestionsQuery, ordersPause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -660,6 +660,34 @@ describe('cart and favourites side panel', () => {
       expect(html, p.code).toContain('data-shop-drawer-close');
       expect(await r.renderDrawer({ ...base, cart: cartOf([]) }, 'cart'), p.code).toContain('Twój koszyk jest pusty');
     }
+  });
+
+  it('shows „Pasuje do Twojego koszyka” under the lines, in the drawer and on the cart page, only with suggestions', async () => {
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const base = { pkg: p, api: fakeApi([]), store, pageType: 'cart' as const, head: '', footer: '', cart: cartOf([line]) };
+      const page = { suggestions: [toProduct(card(1)), toProduct(card(2))] };
+      const drawer = await r.renderDrawer({ ...base, page }, 'cart');
+      expect(drawer, p.code).toContain('Pasuje do Twojego koszyka');
+      expect(drawer, p.code).toContain(`data-shop-add data-product="${card(2).slug}"`);
+      expect(drawer.indexOf('shop-suggest'), p.code).toBeGreaterThan(drawer.indexOf('Olej &lt;5W-30&gt;'));
+      const cartPage = await r.renderPage({ ...base, page });
+      expect(cartPage, p.code).toContain('shop-suggest shop-suggest--page');
+      expect(await r.renderDrawer({ ...base, page: {} }, 'cart'), p.code).not.toContain('shop-suggest');
+    }
+  });
+
+  it('asks for suggestions only when the store has them on, with what is missing to free shipping', () => {
+    const cart = { currency: 'PLN', itemCount: 3, subtotalMinor: 12000, checkoutReady: true, discount: null,
+      lines: [{ productId: 'a' }, { productId: 'b' }, { productId: 'a' }] } as unknown as ApiCart;
+    const on = (freeShippingFromMinor: number | null) => ({ freeShippingFromMinor,
+      preferences: { ...DEFAULT_PREFERENCES, checkout: { ...DEFAULT_PREFERENCES.checkout, cartSuggestions: true } } });
+    expect(cartSuggestionsQuery({ preferences: DEFAULT_PREFERENCES, freeShippingFromMinor: 20000 }, cart)).toBeNull();
+    expect(cartSuggestionsQuery(on(20000), cart)).toBe('/recommendations/cart?ids=a,b&brakuje=8000&limit=3');
+    expect(cartSuggestionsQuery(on(10000), cart)).toBe('/recommendations/cart?ids=a,b&limit=3');
+    expect(cartSuggestionsQuery(on(null), cart)).toBe('/recommendations/cart?ids=a,b&limit=3');
+    expect(cartSuggestionsQuery(on(20000), { ...cart, lines: [] })).toBeNull();
+    expect(cartSuggestionsQuery(on(20000), null)).toBeNull();
   });
 
   it('shows the favourites with a remove button, or an empty list', async () => {

@@ -1,0 +1,25 @@
+{%- comment -%}
+„Pasuje do Twojego koszyka” (Sklep i zakupy → Koszyk i zamówienie): up to 3 products the engine picked for this cart
+(`suggestions`, empty when the store keeps it off) — bought together with these products in the store's own orders,
+then from the same categories; when free shipping is close, those that close the gap come first. „Dodaj” adds a
+one-variant product at once (the shop script opens its page when there is a choice). Put it under the cart lines (on_page: true on the cart page).
+{%- endcomment -%}
+{%- if suggestions and suggestions.size > 0 %}
+<section class="shop-suggest{% if on_page %} shop-suggest--page{% endif %}" aria-labelledby="shop-suggest-title{% if on_page %}-page{% endif %}">
+<h3 class="shop-suggest__title" id="shop-suggest-title{% if on_page %}-page{% endif %}">Pasuje do Twojego koszyka</h3>
+<ul class="shop-suggest__list">
+{%- for p in suggestions limit: 3 %}
+<li class="shop-suggest__item">
+<a class="shop-suggest__thumb" href="{{ p.url }}" tabindex="-1"{% if p.color %} style="background:{{ p.color }}"{% endif %}>{% if p.image %}<img src="{{ p.image | image_url: 'w200' }}" alt="" loading="lazy" decoding="async">{% endif %}</a>
+<div class="shop-suggest__info"><a class="shop-suggest__name" href="{{ p.url }}">{{ p.name }}</a>
+<span class="shop-suggest__price">{% if p.has_range %}od {% endif %}{{ p.price | money: p.currency }}{% if p.on_sale and p.compare_at %} <del>{{ p.compare_at | money: p.currency }}</del>{% endif %}</span></div>
+{%- if p.release %}
+<a class="shop-suggest__add" href="{{ p.url }}">Zobacz</a>
+{%- else %}
+<button class="shop-suggest__add" type="button" data-shop-add data-product="{{ p.slug }}" aria-label="Dodaj do koszyka: {{ p.name }}">Dodaj</button>
+{%- endif %}
+</li>
+{%- endfor %}
+</ul>
+</section>
+{%- endif -%}

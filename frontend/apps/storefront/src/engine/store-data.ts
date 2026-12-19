@@ -116,7 +116,7 @@ export interface ApiPreferences {
     customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;
     ordersResumeOn?: string | null; dispatchDays?: number | null; dispatchCutoff?: string | null;
     ageGate?: boolean; giftNote?: boolean; giftNoteFeeMinor?: number;
-    giftWrap?: boolean; giftWrapFeeMinor?: number };
+    giftWrap?: boolean; giftWrapFeeMinor?: number; cartSuggestions?: boolean };
   aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
 }
 export const DEFAULT_PREFERENCES: ApiPreferences = {
@@ -150,6 +150,19 @@ export function dispatchInfo(s: Pick<ApiStore, 'preferences'>, now = new Date())
   const c = prefsOf(s).checkout;
   if (c.dispatchDays == null || c.dispatchDays < 0 || ordersPause(s, now)) return null;
   return dispatchDay(c.dispatchDays, c.dispatchCutoff, now);
+}
+/**
+ * Sklep i zakupy → Koszyk i zamówienie → „Pasuje do Twojego koszyka”: the recommendations query for the cart (null when the
+ * store keeps it off or the cart is empty). `brakuje` — what is still missing to free shipping — puts first the products
+ * that close the gap.
+ */
+export function cartSuggestionsQuery(s: Pick<ApiStore, 'preferences' | 'freeShippingFromMinor'>, cart: ApiCart | null, limit = 3): string | null {
+  if (prefsOf(s).checkout.cartSuggestions !== true || !cart?.lines.length) return null;
+  const ids = [...new Set(cart.lines.map((l) => l.productId))].slice(0, 30);
+  const total = cart.subtotalMinor - (cart.discount && !cart.discount.problem ? cart.discount.amountMinor : 0);
+  const free = s.freeShippingFromMinor;
+  const missing = free != null && free > 0 && !cart.discount?.freeShipping ? free - total : 0;
+  return `/recommendations/cart?ids=${ids.map(encodeURIComponent).join(',')}${missing > 0 ? '&brakuje=' + missing : ''}&limit=${limit}`;
 }
 /**
  * Sklep i zakupy → Katalog → Udostępnianie: links of the product page to Facebook, Pinterest, WhatsApp, X and e-mail

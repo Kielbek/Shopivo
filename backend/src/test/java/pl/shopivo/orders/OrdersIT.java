@@ -513,6 +513,19 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void cartSuggestionsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
+        Shop s = shop(1);
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isFalse();
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("cartSuggestions", true);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("cartSuggestions").asBoolean()).isTrue();
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isTrue();
+        // a client that does not know the setting (no field) switches it off
+        prefs.remove("cartSuggestions");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("cartSuggestions").asBoolean()).isFalse();
+    }
+
+    @Test
     void adultsOnlyStoreRecordsTheCustomersAgeStatement() throws Exception {
         Shop s = shop(5);
         Map<String, Object> prefs = pausePrefs(false, null, null);

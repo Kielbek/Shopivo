@@ -8,7 +8,7 @@ import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
 import { statusPage, type StatusKind } from './status-page';
 import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
-  ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, shareLinks, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
+  ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, cartSuggestionsQuery, toProductDetail, shareLinks, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
   blogCategoryUrl, prefsOf, accountMode, ordersPause, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
@@ -667,6 +667,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     if (!store.open && !store.preview) throw new StoreClosed(store.name);
     const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t), api.cart(),
       api.optional<{ code: string; doc: StoreDoc }>('/template', { code: '', doc: {} })]);
+    // „Pasuje do Twojego koszyka” (cart page and drawer): needs the cart's products, so after it
+    const suggest = page.type === 'cart' && page.status === 200 ? cartSuggestionsQuery(store, cart) : null;
+    if (suggest) page.data = { ...page.data, suggestions: (await api.optional<ApiCard[]>(suggest, [])).map(toProduct) };
     const ctx: RenderContext = {
       pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart), head: '', footer: '',
       docs: docsOf(template.doc), editing: t.query['edycja'] === '1' && store.preview && !!store.panelOrigin,

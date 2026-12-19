@@ -28,6 +28,7 @@
 <button type="button" class="shop-drawer__remove" data-shop-cart-set="{{ line.variant_id }}" data-quantity="0" aria-label="Usuń z koszyka: {{ line.name }}">Usuń</button></div></li>
 {%- endfor -%}
 </ul>
+{%- render 'shop-cart-suggestions', suggestions: suggestions -%}
 <div class="shop-drawer__foot">
 {%- if cart.discount and cart.discount.active -%}<p class="shop-drawer__sum"><span>Rabat ({{ cart.discount.name }})</span><span>−{{ cart.discount.amount | money: cart.currency }}</span></p>{%- endif -%}
 <p class="shop-drawer__sum shop-drawer__sum--total"><span>Razem</span><strong>{{ cart.total | money: cart.currency }}</strong></p>

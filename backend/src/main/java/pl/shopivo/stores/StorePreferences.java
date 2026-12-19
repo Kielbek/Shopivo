@@ -64,7 +64,21 @@ public class StorePreferences {
     public record Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
             String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
             Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn, Integer dispatchDays, String dispatchCutoff,
-            Boolean ageGate, Boolean giftNote, Long giftNoteFeeMinor, Boolean giftWrap, Long giftWrapFeeMinor) {
+            Boolean ageGate, Boolean giftNote, Long giftNoteFeeMinor, Boolean giftWrap, Long giftWrapFeeMinor, Boolean cartSuggestions) {
+
+        public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
+                String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
+                Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn, Integer dispatchDays, String dispatchCutoff,
+                Boolean ageGate, Boolean giftNote, Long giftNoteFeeMinor, Boolean giftWrap, Long giftWrapFeeMinor) {
+            this(minOrderMinor, maxQuantity, phoneField, companyField, noteField, orderPrefix, discountField, marketingConsent,
+                    customerAccounts, ordersPaused, pauseMessage, ordersResumeOn, dispatchDays, dispatchCutoff, ageGate, giftNote,
+                    giftNoteFeeMinor, giftWrap, giftWrapFeeMinor, null);
+        }
+
+        /** „Pasuje do Twojego koszyka” suggestions in the cart; off unless switched on. */
+        public boolean suggestions() {
+            return Boolean.TRUE.equals(cartSuggestions);
+        }
 
         public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
                 String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
@@ -195,7 +209,7 @@ public class StorePreferences {
     public static final int STATUTORY_RETURN_DAYS = 14;
 
     public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true, 0, false),
-            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00", false, false, 0L, false, 0L),
+            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00", false, false, 0L, false, 0L, false),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
     private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
@@ -230,7 +244,7 @@ public class StorePreferences {
                         rs.getObject("orders_resume_on", java.time.LocalDate.class), rs.getObject("dispatch_days", Integer.class),
                         rs.getString("dispatch_cutoff"), rs.getBoolean("age_gate"),
                         rs.getBoolean("gift_note"), rs.getLong("gift_note_fee_minor"),
-                        rs.getBoolean("gift_wrap"), rs.getLong("gift_wrap_fee_minor")),
+                        rs.getBoolean("gift_wrap"), rs.getLong("gift_wrap_fee_minor"), rs.getBoolean("cart_suggestions")),
                 new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"),
                         rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")), rs.getInt("auto_complete_days"))),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
@@ -295,10 +309,10 @@ public class StorePreferences {
                 min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?,
                 discount_field = ?, marketing_consent = ?, customer_accounts = ?, orders_paused = ?, pause_message = ?, orders_resume_on = ?,
                 dispatch_days = ?, dispatch_cutoff = ?, age_gate = ?, gift_note = ?, gift_note_fee_minor = ?,
-                gift_wrap = ?, gift_wrap_fee_minor = ?""",
+                gift_wrap = ?, gift_wrap_fee_minor = ?, cart_suggestions = ?""",
                 in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix,
                 in.discountCodes(), in.consentBox(), in.accounts().name(), paused, pauseMessage, resumeOn, in.dispatchDays(), in.cutoff(), in.adultsOnly(), in.giftMessages(), in.giftFee(),
-                in.giftWrapping(), in.wrapFee());
+                in.giftWrapping(), in.wrapFee(), in.suggestions());
         java.util.Map<String, Object> details = new java.util.HashMap<>();
         details.put("minOrderMinor", in.minOrderMinor());
         details.put("maxQuantity", in.maxQuantity());
@@ -318,6 +332,7 @@ public class StorePreferences {
         details.put("giftNoteFeeMinor", in.giftFee());
         details.put("giftWrap", in.giftWrapping());
         details.put("giftWrapFeeMinor", in.wrapFee());
+        details.put("cartSuggestions", in.suggestions());
         audit("store.preferences.checkout", details);
         return current();
     }

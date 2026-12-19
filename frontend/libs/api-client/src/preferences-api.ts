@@ -57,6 +57,8 @@ export interface CheckoutPreferences {
   giftWrap: boolean;
   /** Its price, gross, in minor units; 0 = free. */
   giftWrapFeeMinor: number;
+  /** „Pasuje do Twojego koszyka”: product suggestions in the cart drawer and on the cart page. */
+  cartSuggestions: boolean;
 }
 
 export interface AftersalePreferences {
