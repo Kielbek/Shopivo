@@ -904,6 +904,7 @@
       billing: invoice ? { invoice: true, companyName: v('companyName'), taxId: v('taxId'), address: null } : null,
       shippingMethodId: shipping && st.ship ? st.ship.value : null, paymentMethod: st.pay.value,
       customerNote: v('customerNote') || null, termsAccepted: true, marketingConsent: !!form.elements['marketingConsent']?.checked,
+      ageConfirmed: form.elements['ageConfirmed'] ? form.elements['ageConfirmed'].checked : null,
       pickupPointCode: pickupCode(form) || null,
       // the server refuses the order when prices changed since this page was shown (e.g. a promotion ended)
       expectedSubtotalMinor: form.querySelector('[data-shop-totals]') ? st.subtotal : null,
@@ -1538,6 +1539,24 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
       if (!link) return;
       e.preventDefault();
       consentBanner(readConsent() || { analytics: false, marketing: false });
+    });
+  }
+
+  // ------------------------------------------------------------------------------------------- age question (18+ store)
+  // The engine draws it on every page until the visitor answers yes; the answer is kept for a year (cookie shopivo_age).
+  const ageBox = document.querySelector('[data-shop-age]');
+  if (ageBox) {
+    ageBox.querySelector('[data-shop-age-yes]')?.focus();
+    ageBox.addEventListener('click', (e) => {
+      if (e.target.closest('[data-shop-age-yes]')) {
+        document.cookie = 'shopivo_age=18; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+        ageBox.remove();
+        document.body.classList.remove('shop-age-locked');
+        emit('age-confirmed', {});
+      } else if (e.target.closest('[data-shop-age-no]')) {
+        ageBox.querySelector('[data-shop-age-sorry]').hidden = false;
+        ageBox.querySelector('.shop-age__actions').hidden = true;
+      }
     });
   }
 

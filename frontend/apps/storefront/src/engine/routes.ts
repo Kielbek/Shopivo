@@ -23,6 +23,8 @@ export const CART_COOKIE = 'shopivo_cart';
 export const FAV_COOKIE = 'shopivo_fav';
 export const ORDER_COOKIE = 'shopivo_order';
 const CUSTOMER_COOKIE = 'shopivo_customer';
+/** Set by the age question of an 18+ store (Sklep i zakupy → Weryfikacja wieku) once the visitor says they are adults. */
+const AGE_COOKIE = 'shopivo_age';
 /** Template preview kept for the browser session while the visitor moves between pages. */
 const DEMO_COOKIE = 'shopivo_template_demo';
 /** The merchant's draft preview token (`?podglad=`), kept for the browser session so links inside the preview keep working. */
@@ -618,6 +620,22 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     return html.replace(/<body\b[^>]*>/i, (m) => m.replace(/class="/, 'class="shop-paused ') .replace(/^<body(?![^>]*class=)/, '<body class="shop-paused"') + bar);
   }
 
+  /**
+   * 18+ store: until the visitor confirms their age (cookie), every page opens with the question over it. Drawn by the
+   * engine like the cookie banner; the shop script answers it. Not in the template preview or the editor.
+   */
+  function withAgeGate(html: string, store: ApiStore): string {
+    const box = '<div class="shop-age" role="dialog" aria-modal="true" aria-labelledby="shop-age-h" aria-describedby="shop-age-d" data-shop-age>'
+      + '<div class="shop-age__box"><span class="shop-age__badge" aria-hidden="true">18+</span>'
+      + '<h2 id="shop-age-h" class="shop-age__title">Masz ukończone 18 lat?</h2>'
+      + `<p id="shop-age-d" class="shop-age__text">${escapeHtml(store.name)} sprzedaje produkty przeznaczone wyłącznie dla osób pełnoletnich.</p>`
+      + '<div class="shop-age__actions"><button type="button" class="shop-age__btn shop-age__btn--yes" data-shop-age-yes>Tak, mam 18 lat</button>'
+      + '<button type="button" class="shop-age__btn" data-shop-age-no>Nie</button></div>'
+      + '<p class="shop-age__sorry" data-shop-age-sorry role="alert" hidden>Przepraszamy, ten sklep jest dostępny tylko dla osób pełnoletnich.</p>'
+      + '</div></div>';
+    return html.replace(/<body\b[^>]*>/i, (m) => m.replace(/class="/, 'class="shop-age-locked ').replace(/^<body(?![^>]*class=)/, '<body class="shop-age-locked"') + box);
+  }
+
   function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
@@ -785,7 +803,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
           tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx));
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
-        const html = withPauseBar(await renderer.renderPage(ctx), info.demo ? null : ordersPause(ctx.store));
+        let html = withPauseBar(await renderer.renderPage(ctx), info.demo ? null : ordersPause(ctx.store));
+        if (prefsOf(ctx.store).checkout.ageGate && !info.demo && !ctx.editing && cookie(req.headers.cookie, AGE_COOKIE) !== '18') {
+          html = withAgeGate(html, ctx.store);
+        }
         keepDemo(req, res, info);
         res.status(page.status);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');

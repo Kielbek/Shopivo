@@ -96,7 +96,14 @@ public class OrderPlacement {
 
     public record CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress,
             Billing billing, UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted,
-            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor) {
+            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed) {
+
+        public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
+                UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
+                String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor) {
+            this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, null);
+        }
 
         public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
                 UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
@@ -146,7 +153,17 @@ public class OrderPlacement {
         if (customer.paymentMethod() == PaymentMethod.MANUAL) {
             throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Wybierz metodę płatności.");
         }
+        boolean adultsOnly = checkoutPrefs.adultsOnly();
+        if (adultsOnly && !Boolean.TRUE.equals(customer.ageConfirmed())) {
+            throw new BusinessRuleException("AGE_CONFIRMATION_REQUIRED", "Potwierdź, że masz ukończone 18 lat.");
+        }
         Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()));
+        if (adultsOnly) {
+            // The statement the store may need to show (alcohol, tobacco): when and that the customer made it
+            UUID tenant = TenantContext.requireTenantId();
+            jdbc.update("update orders set age_confirmed_at = now() where id = ? and tenant_id = ?", placed.orderId(), tenant);
+            Orders.event(jdbc, tenant, placed.orderId(), "AGE_CONFIRMED", "Klient oświadczył, że ma ukończone 18 lat", true, null);
+        }
         carts.markConverted(cart.id(), placed.orderId());
         return placed;
     }

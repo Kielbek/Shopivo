@@ -395,6 +395,29 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void adultsOnlyStoreRecordsTheCustomersAgeStatement() throws Exception {
+        Shop s = shop(5);
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("ageGate", true);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("ageGate").asBoolean()).isTrue();
+
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        // without the statement: refused
+        assertThat(sf("POST", s.host(), "/checkout", cart, customer("dorosly@example.com", "COD", s.shippingId())).code())
+                .isEqualTo("AGE_CONFIRMATION_REQUIRED");
+        Map<String, Object> adult = customer("dorosly@example.com", "COD", s.shippingId());
+        adult.put("ageConfirmed", true);
+        assertThat(sf("POST", s.host(), "/checkout", cart, adult).status()).isEqualTo(201);
+        String orderId = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + orderId).json().get("events").toString())
+                .contains("Klient oświadczył, że ma ukończone 18 lat");
+        // the merchant's own orders (phone sales) do not need it
+        assertThat(s.owner().post(base(s.tenant()) + "/orders", Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 1)),
+                "customer", customer("telefon@example.com", "COD", s.shippingId()))).status()).isEqualTo(201);
+    }
+
+    @Test
     void storeTellsCustomersWhenOrdersShip() throws Exception {
         Shop s = shop(3);
         Map<String, Object> prefs = pausePrefs(false, null, null);

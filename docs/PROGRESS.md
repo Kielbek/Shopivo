@@ -22,6 +22,35 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: weryfikacja wieku — sklep tylko dla pełnoletnich (2026-12-19)
+
+- Migracja `V71__store_age_gate.sql`: `store_preferences.age_gate` (domyślnie wyłączone) i `orders.age_confirmed_at`.
+- Panel → Koszyk i zamówienie: nowa karta „Weryfikacja wieku” (alkohol, tytoń, e-papierosy, produkty dla dorosłych):
+  - przełącznik „Sklep tylko dla osób pełnoletnich”;
+  - uczciwa uwaga: to oświadczenie klienta, a nie sprawdzenie dokumentu, a przepisy sprzedaży na odległość trzeba sprawdzić samemu;
+  - strona główna „Sklep i zakupy” pokazuje „Tylko 18+” albo „Wyłączona”.
+- Sklep — silnik rysuje planszę „Masz ukończone 18 lat?” na każdej stronie (jak baner cookies, bez zmian w szablonach):
+  - nazwa sklepu, przyciski „Tak, mam 18 lat” i „Nie”, rozmyte tło i zablokowane przewijanie;
+  - „Tak” zapisuje ciasteczko `shopivo_age` na rok (niezbędne do działania, bez zgody marketingowej) i zamyka planszę;
+  - „Nie” pokazuje „Przepraszamy, ten sklep jest dostępny tylko dla osób pełnoletnich.”;
+  - plansza nie pokazuje się w podglądzie szablonu ani w edytorze;
+  - wygląd w `shared.css` z kolorów palety szablonu.
+- Zamówienie: we wszystkich 6 szablonach wymagane pole „Oświadczam, że mam ukończone 18 lat.” (zmienna `shop.age_gate`); skrypt sklepu wysyła `ageConfirmed`.
+- Backend (`OrderPlacement.checkout`):
+  - bez oświadczenia odrzuca zamówienie ze sklepu kodem `AGE_CONFIRMATION_REQUIRED`, więc obejście strony nic nie da;
+  - z oświadczeniem zapisuje `age_confirmed_at` i dodaje do historii zamówienia „Klient oświadczył, że ma ukończone 18 lat”;
+  - zamówienia ręczne z panelu działają bez oświadczenia.
+- Testy:
+  - Backend: `OrdersIT` 10/10 — nowy test `adultsOnlyStoreRecordsTheCustomersAgeStatement`: bez oświadczenia odmowa, z oświadczeniem 201 i wpis w historii, zamówienie ręczne 201.
+  - Silnik: 97/97; `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo (Bawiloo, Playwright):
+    - plansza przy 1440 i 390 px oraz odpowiedź „Nie”;
+    - po „Tak” ciasteczko `18`, a po odświeżeniu planszy nie ma;
+    - w zamówieniu wymagane pole oświadczenia;
+    - zrzut karty w panelu;
+    - sklep testowy przywrócony (weryfikacja wyłączona).
+
 ## „Sklep i zakupy”: czas wysyłki na stronie produktu (2026-12-19)
 
 - Migracja `V70__store_dispatch_time.sql`:

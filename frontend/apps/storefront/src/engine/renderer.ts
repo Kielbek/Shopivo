@@ -306,6 +306,8 @@ export class TemplateRenderer {
         // a break in taking orders: { message, resumes } or null (the engine shows the bar itself; templates may use it too)
         orders_pause: ordersPause(ctx.store),
         dispatch: dispatchInfo(ctx.store),
+        /** 18+ store (Sklep i zakupy): the checkout asks for the customer's statement. */
+        age_gate: prefsOf(ctx.store).checkout.ageGate === true,
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,

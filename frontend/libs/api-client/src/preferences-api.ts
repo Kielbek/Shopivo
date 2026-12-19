@@ -43,6 +43,8 @@ export interface CheckoutPreferences {
   dispatchDays: number | null;
   /** Orders until this hour (HH:MM, Polish time) count as placed today. */
   dispatchCutoff: string;
+  /** 18+ store: visitors confirm their age before entering; the checkout asks for the customer's statement. */
+  ageGate: boolean;
 }
 
 export interface AftersalePreferences {

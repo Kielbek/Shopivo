@@ -43,7 +43,20 @@ public class StorePreferences {
 
     public record Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
             String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
-            Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn, Integer dispatchDays, String dispatchCutoff) {
+            Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn, Integer dispatchDays, String dispatchCutoff,
+            Boolean ageGate) {
+
+        public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
+                String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
+                Boolean ordersPaused, String pauseMessage, java.time.LocalDate ordersResumeOn, Integer dispatchDays, String dispatchCutoff) {
+            this(minOrderMinor, maxQuantity, phoneField, companyField, noteField, orderPrefix, discountField, marketingConsent,
+                    customerAccounts, ordersPaused, pauseMessage, ordersResumeOn, dispatchDays, dispatchCutoff, null);
+        }
+
+        /** 18+ store: visitors confirm their age before entering and every order carries the customer's statement. */
+        public boolean adultsOnly() {
+            return Boolean.TRUE.equals(ageGate);
+        }
 
         public Checkout(Long minOrderMinor, Integer maxQuantity, PhoneField phoneField, boolean companyField, boolean noteField,
                 String orderPrefix, Boolean discountField, Boolean marketingConsent, AccountMode customerAccounts,
@@ -117,7 +130,7 @@ public class StorePreferences {
     public static final int STATUTORY_RETURN_DAYS = 14;
 
     public static final View DEFAULTS = new View(new Catalog(SoldOut.SHOW, ListSort.NEWEST, 12, 0, 3, false, SaleBadge.PERCENT, true),
-            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00"),
+            new Checkout(null, null, PhoneField.OPTIONAL, true, true, "", true, true, AccountMode.OPTIONAL, false, null, null, null, "14:00", false),
             new Aftersale(STATUTORY_RETURN_DAYS, true, 0, 0, ReviewSort.NEWEST, 0));
 
     private static final java.util.Set<Integer> PAGE_SIZES = java.util.Set.of(12, 24, 36, 48);
@@ -148,7 +161,7 @@ public class StorePreferences {
                         rs.getString("order_prefix"), rs.getBoolean("discount_field"), rs.getBoolean("marketing_consent"),
                         AccountMode.valueOf(rs.getString("customer_accounts")), rs.getBoolean("orders_paused"), rs.getString("pause_message"),
                         rs.getObject("orders_resume_on", java.time.LocalDate.class), rs.getObject("dispatch_days", Integer.class),
-                        rs.getString("dispatch_cutoff")),
+                        rs.getString("dispatch_cutoff"), rs.getBoolean("age_gate")),
                 new Aftersale(rs.getInt("return_days"), rs.getBoolean("reviews_enabled"), rs.getInt("reviews_auto_min"),
                         rs.getInt("review_invite_days"), ReviewSort.valueOf(rs.getString("reviews_sort")), rs.getInt("auto_complete_days"))),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(DEFAULTS);
@@ -204,9 +217,9 @@ public class StorePreferences {
         upsert("""
                 min_order_minor = ?, max_quantity = ?, phone_field = ?, company_field = ?, note_field = ?, order_prefix = ?,
                 discount_field = ?, marketing_consent = ?, customer_accounts = ?, orders_paused = ?, pause_message = ?, orders_resume_on = ?,
-                dispatch_days = ?, dispatch_cutoff = ?""",
+                dispatch_days = ?, dispatch_cutoff = ?, age_gate = ?""",
                 in.minOrderMinor(), in.maxQuantity(), in.phoneField().name(), in.companyField(), in.noteField(), prefix,
-                in.discountCodes(), in.consentBox(), in.accounts().name(), paused, pauseMessage, resumeOn, in.dispatchDays(), in.cutoff());
+                in.discountCodes(), in.consentBox(), in.accounts().name(), paused, pauseMessage, resumeOn, in.dispatchDays(), in.cutoff(), in.adultsOnly());
         java.util.Map<String, Object> details = new java.util.HashMap<>();
         details.put("minOrderMinor", in.minOrderMinor());
         details.put("maxQuantity", in.maxQuantity());
@@ -221,6 +234,7 @@ public class StorePreferences {
         details.put("ordersResumeOn", resumeOn == null ? "" : resumeOn.toString());
         details.put("dispatchDays", in.dispatchDays() == null ? "" : in.dispatchDays());
         details.put("dispatchCutoff", in.cutoff());
+        details.put("ageGate", in.adultsOnly());
         audit("store.preferences.checkout", details);
         return current();
     }

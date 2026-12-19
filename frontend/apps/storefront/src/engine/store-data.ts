@@ -114,7 +114,8 @@ export interface ApiPreferences {
   checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
     noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
     customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;
-    ordersResumeOn?: string | null; dispatchDays?: number | null; dispatchCutoff?: string | null };
+    ordersResumeOn?: string | null; dispatchDays?: number | null; dispatchCutoff?: string | null;
+    ageGate?: boolean };
   aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
 }
 export const DEFAULT_PREFERENCES: ApiPreferences = {

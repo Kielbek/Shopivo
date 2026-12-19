@@ -108,6 +108,18 @@ interface Draft extends CheckoutPreferences {
           </sv-field-row>
         </sv-settings-card>
 
+        <sv-settings-card id="k-age" title="Weryfikacja wieku"
+          description="Dla sklepów z alkoholem, wyrobami tytoniowymi, e-papierosami i innymi produktami tylko dla dorosłych.">
+          <sv-switch-row label="Sklep tylko dla osób pełnoletnich" [disabled]="!canEdit" [checked]="d.ageGate"
+            (checkedChange)="patch({ ageGate: $event })"
+            hint="Przy pierwszym wejściu klient odpowiada, czy ma ukończone 18 lat. W zamówieniu zaznacza oświadczenie o wieku — zapisujemy je w historii zamówienia.">
+            <p class="rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
+              To oświadczenie klienta, a nie sprawdzenie dokumentu. Jeśli przepisy wymagają więcej (np. sprawdzenia dowodu przy odbiorze),
+              zadbaj o to sam. Zanim zaczniesz sprzedawać na odległość, sprawdź, czy przepisy na to pozwalają dla Twoich produktów.
+            </p>
+          </sv-switch-row>
+        </sv-settings-card>
+
         <sv-settings-card id="k-form" title="Formularz zamówienia"
           description="Imię, nazwisko, e-mail i adres dostawy są zawsze wymagane. Mniej pól to szybsze zakupy.">
           <sv-field-row label="Telefon" for="phone" [hint]="d.phoneField === 'HIDDEN'

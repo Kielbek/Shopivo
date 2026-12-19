@@ -114,6 +114,7 @@ export class CommerceHubPage {
       { label: 'Czas wysyłki', value: c.dispatchDays == null ? 'Nie pokazywany' : c.dispatchDays === 0 ? `Tego samego dnia (do ${c.dispatchCutoff})`
         : `${c.dispatchDays} ${c.dispatchDays === 1 ? 'dzień roboczy' : c.dispatchDays < 5 ? 'dni robocze' : 'dni roboczych'}`,
         muted: c.dispatchDays == null },
+      { label: 'Weryfikacja wieku', value: c.ageGate ? 'Tylko 18+' : 'Wyłączona', muted: !c.ageGate },
       { label: 'Konta klientów', value: ACCOUNT_LABELS[c.customerAccounts ?? 'OPTIONAL'] },
       { label: 'Kody rabatowe', value: c.discountField ? 'Przyjmowane' : 'Wyłączone', muted: !c.discountField },
       { label: 'Telefon w formularzu', value: PHONE_LABELS[c.phoneField] },
