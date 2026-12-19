@@ -181,6 +181,13 @@ class OrdersIT extends IntegrationTest {
         long version = order.get("version").asLong();
         assertThat(s.owner().post(base(s.tenant()) + "/orders/" + orderId + "/status", Map.of("status", "COMPLETED", "version", version)).code())
                 .isEqualTo("INVALID_TRANSITION");
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).toString();
+        String summaryUrl = base(s.tenant()) + "/reports/summary?from=" + today + "&to=" + today;
+        JsonNode pending = s.owner().get(summaryUrl).json().get("paymentTotals");
+        assertThat(pending.get("unpaidOrders").asLong()).isEqualTo(1);
+        assertThat(pending.get("unpaidMinor").asLong()).isEqualTo(order.get("totalMinor").asLong());
+        assertThat(pending.get("paidMinor").asLong()).isZero();
+
         order = s.owner().post(base(s.tenant()) + "/orders/" + orderId + "/paid", Map.of("version", version)).json();
         assertThat(order.get("paymentStatus").asString()).isEqualTo("PAID");
         assertThat(s.owner().post(base(s.tenant()) + "/orders/" + orderId + "/paid", Map.of("version", version)).code()).isEqualTo("VERSION_CONFLICT");
@@ -222,10 +229,14 @@ class OrdersIT extends IntegrationTest {
         assertThat(top.get(0).get("revenueMinor").asLong()).isGreaterThanOrEqualTo(top.get(top.size() - 1).get("revenueMinor").asLong());
 
         // Reports of any period: today has the order, last month nothing; invalid and too long periods are refused
-        String today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).toString();
         String monthAgo = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).minusDays(40).toString();
         String weekAgo = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).minusDays(6).toString();
-        JsonNode sum = s.owner().get(base(s.tenant()) + "/reports/summary?from=" + today + "&to=" + today).json();
+        JsonNode sum = s.owner().get(summaryUrl).json();
+        JsonNode payments = sum.get("paymentTotals");
+        assertThat(payments.get("paidOrders").asLong()).isEqualTo(1);
+        assertThat(payments.get("paidMinor").asLong()).isEqualTo(order.get("totalMinor").asLong());
+        assertThat(payments.get("unpaidMinor").asLong()).isZero();
+        assertThat(payments.get("refundedOrders").asLong()).isZero();
         assertThat(sum.get("orders").asLong()).isEqualTo(1);
         assertThat(sum.get("revenueMinor").asLong()).isEqualTo(order.get("totalMinor").asLong());
         assertThat(sum.get("units").asLong()).isPositive();

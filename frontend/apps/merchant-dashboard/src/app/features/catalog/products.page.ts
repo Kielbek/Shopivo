@@ -9,7 +9,7 @@ import { ApiError, CatalogApi } from '@shopivo/api-client';
 import { PRODUCT_STATUS_LABELS, ProductRow, ProductStatus } from '@shopivo/shared-models';
 import { PagerComponent,
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent,
-  LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent,
+  LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, TabOption, TabsComponent,
   ToastService, formatMoney, icons, MenuComponent, MenuItemComponent, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -20,78 +20,94 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 @Component({
   selector: 'sv-products-page',
   imports: [MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent, StatCardComponent,
+    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent,
     DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Produkty" description="Katalog sklepu: produkty, warianty, ceny i stany magazynowe.">
-      <button sv-button variant="secondary" [loading]="exporting()" (click)="exportCsv()"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
+    <sv-page-header title="Produkty" class="max-sm:!flex-row max-sm:justify-between max-sm:items-center">
+      <sv-menu floating label="Operacje CSV" triggerClass="h-9 gap-1.5 rounded-full bg-card px-3 text-[13px] font-medium shadow-card hover:bg-hover">
+        <span menu-trigger class="inline-flex items-center gap-1.5">CSV <svg [lucideIcon]="icons.chevronDown" [size]="14" /></span>
+        <button sv-menu-item type="button" [disabled]="exporting()" (click)="exportCsv()"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
+        @if (canWrite) {<a sv-menu-item routerLink="import"><svg [lucideIcon]="icons.upload" />Importuj CSV</a>}
+      </sv-menu>
       @if (canWrite) {
-        <a sv-button variant="secondary" routerLink="import"><svg [lucideIcon]="icons.upload" />Importuj CSV</a>
-        <a sv-button routerLink="nowy"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>
+        <a sv-button routerLink="nowy" aria-label="Dodaj produkt"><svg [lucideIcon]="icons.plus" /><span>Dodaj<span class="max-sm:hidden"> produkt</span></span></a>
       }
     </sv-page-header>
+    @if (exporting()) {<p role="status" class="mt-2 text-sm text-ink-muted">Przygotowuję plik CSV…</p>}
     <sv-section-tabs section="produkty" />
 
     @if (showStats()) {
-    <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      <sv-stat-card [loading]="stats.isLoading()" label="Produkty" icon="products" tone="blue" [value]="stat('products')" caption="Bez zarchiwizowanych" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Aktywne" icon="success" tone="green" [value]="stat('activeProducts')" caption="Widoczne w sklepie" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Niski stan" icon="inventory" tone="orange" [value]="stat('lowStockVariants')" caption="Aktywne produkty do uzupełnienia" />
-      <sv-stat-card [loading]="stats.isLoading()" label="Brak w magazynie" icon="alert" tone="coral" [value]="stat('outOfStockVariants')" caption="Aktywne produkty niedostępne" />
-    </div>
+      <dl class="catalog-overview">
+        <div><dt>Produkty bez archiwum</dt><dd>{{ stat('products') ?? '—' }}</dd></div>
+        <div><dt>Aktywne produkty</dt><dd>{{ stat('activeProducts') ?? '—' }}</dd></div>
+        <div><dt>Warianty z niskim stanem</dt><dd>{{ stat('lowStockVariants') ?? '—' }}</dd></div>
+        <div><dt>Warianty bez zapasu</dt><dd>{{ stat('outOfStockVariants') ?? '—' }}</dd></div>
+      </dl>
     }
 
     <sv-card class="mt-4" [flush]="true">
-      <div class="flex flex-col gap-3 px-5 pt-5">
-        <sv-tabs label="Status produktów" [panels]="false" [tabs]="statusTabs" [active]="statusTab()" (activeChange)="setStatus($event)" />
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div class="relative lg:w-80">
-            <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input class="sv-input pl-9" type="search" placeholder="Nazwa, SKU lub EAN…" aria-label="Szukaj produktów"
-              [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0)" />
-          </div>
-          <sv-select class="lg:w-60" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event || ''); page.set(0)"
+      <div class="list-toolbar">
+        <sv-tabs class="list-status-tabs" label="Status produktów" [panels]="false" [tabs]="statusTabs" [active]="statusTab()" (activeChange)="setStatus($event)" />
+        <div class="list-tools">
+          <label class="list-search">
+            <svg [lucideIcon]="icons.search" [size]="17" />
+            <input type="search" placeholder="Szukaj" title="Nazwa, SKU lub EAN" aria-label="Szukaj produktów"
+              [ngModel]="query()" (ngModelChange)="query.set($event); resetList()" />
+          </label>
+          <button type="button" sv-button variant="secondary" aria-controls="catalog-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+            <span>Filtry<span class="max-sm:hidden"> i sortowanie</span></span> @if (filterCount()) { ({{ filterCount() }}) }
+            <svg [lucideIcon]="icons.chevronDown" [size]="14" [class.rotate-180]="filtersOpen()" />
+          </button>
+        </div>
+      </div>
+      <div id="catalog-filters" [hidden]="!filtersOpen()">
+        <div class="flex flex-wrap items-center gap-3 px-3 pb-3">
+          <sv-select class="w-full sm:w-60" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event || ''); resetList()"
             ariaLabel="Kategoria" leadingIcon="categories" />
-          <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'UPDATED')" ariaLabel="Sortowanie" />
-          <label class="flex items-center gap-2.5 text-[13px] text-ink lg:ml-auto">
-            <input type="checkbox" role="switch" class="sv-switch" [ngModel]="lowStock()" (ngModelChange)="lowStock.set($event); page.set(0)" />
+          <sv-select class="w-full sm:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'UPDATED'); resetList()" ariaLabel="Sortowanie" />
+          <label class="flex items-center gap-2.5 text-[13px] text-ink">
+            <input type="checkbox" role="switch" class="sv-switch" [ngModel]="lowStock()" (ngModelChange)="lowStock.set($event); resetList()" />
             Tylko niski stan
           </label>
         </div>
       </div>
 
+      @if (filtersActive() || sort() !== 'UPDATED') {
+        <button type="button" class="sv-link mx-4 mb-2 min-h-9 text-sm" (click)="resetFilters()">Wyczyść filtry i sortowanie</button>
+      }
       @if (selected().size > 0 && canWrite) {
-        <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]">
-          <span class="font-medium text-primary-strong">Zaznaczono: {{ selected().size }}</span>
+        <div role="region" aria-label="Akcje na zaznaczonych" class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]">
+          <span class="font-medium text-primary-strong">Na tej stronie zaznaczono: {{ selected().size }}</span>
+          <button type="button" class="sv-link" [disabled]="busy()" (click)="clearSelection()">Odznacz wszystkie</button>
           <span class="flex-1"></span>
-          <button sv-button size="sm" variant="secondary" (click)="bulk('ACTIVATE')">Aktywuj</button>
-          <button sv-button size="sm" variant="secondary" (click)="bulk('DRAFT')">Przenieś do szkiców</button>
-          <button sv-button size="sm" variant="secondary" (click)="bulk('ARCHIVE')">Archiwizuj</button>
-          <button sv-button size="sm" variant="danger" (click)="confirmDelete.set(true)">Usuń</button>
+          <button sv-button size="sm" variant="secondary" [disabled]="busy()" (click)="bulk('ACTIVATE')">Aktywuj</button>
+          <button sv-button size="sm" variant="secondary" [disabled]="busy()" (click)="bulk('DRAFT')">Przenieś do szkiców</button>
+          <button sv-button size="sm" variant="secondary" [disabled]="busy()" (click)="bulk('ARCHIVE')">Archiwizuj</button>
+          <button sv-button size="sm" variant="danger" [disabled]="busy()" (click)="confirmDelete.set(true)">Usuń</button>
         </div>
       }
 
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (rows.error()) {
-        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać produktów.</sv-alert></div>
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać produktów. <button type="button" class="sv-link ml-2" (click)="rows.reload()">Spróbuj ponownie</button></sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
         @if (filtersActive()) {
           <sv-empty-state icon="search" [illustration]="filteredEmpty().ill" [title]="filteredEmpty().title" [description]="filteredEmpty().text" />
         } @else {
-          <sv-empty-state icon="products" illustration="products" title="Nie masz jeszcze produktów" description="Dodaj pierwszy produkt — z wariantami, cenami i stanem magazynu.">
-            @if (canWrite) {<a sv-button routerLink="nowy" class="mt-4"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>}
+          <sv-empty-state icon="products" illustration="products" title="Nie masz jeszcze produktów" [description]="canWrite ? 'Zacznij od nazwy produktu, ceny i zdjęcia.' : 'Tutaj zobaczysz produkty dodane do sklepu.'">
+            @if (canWrite) {<a sv-button routerLink="nowy"><svg [lucideIcon]="icons.plus" />Dodaj produkt</a>}
           </sv-empty-state>
         }
       } @else {
-        <div class="sv-table-scroll mx-5 my-3" svListKeys>
+        <div class="sv-table-scroll" svListKeys>
           <table class="sv-table sv-table--cards min-w-[860px]">
             <thead>
               <tr>
                 @if (canWrite) {
-                  <th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
-                    [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkie na stronie</span></label></th>
+                  <th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" [disabled]="busy()" aria-label="Zaznacz wszystkie na stronie"
+                    [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkie na stronie</span></label></th>
                 }
                 <th scope="col">Produkt</th><th scope="col">Status</th><th scope="col" class="text-right">Stan</th>
                 <th scope="col" class="text-right">Cena</th><th scope="col">Kategorie</th><th scope="col">Zmieniono</th>
@@ -102,7 +118,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
               @for (p of rows.value()!.items; track p.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" (click)="open(p)">
                   @if (canWrite) {
-                    <td data-card="select" (click)="$event.stopPropagation()"><label><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + p.name"
+                    <td data-card="select" (click)="$event.stopPropagation()"><label><input type="checkbox" class="sv-checkbox" [disabled]="busy()" [attr.aria-label]="'Zaznacz ' + p.name"
                       [checked]="selected().has(p.id)" (change)="toggle(p.id, $any($event.target).checked)" /></label></td>
                   }
                   <td data-card="full">
@@ -121,7 +137,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
                   </td>
                   <td><sv-badge [tone]="statusTone[p.status]">{{ statusLabels[p.status] }}</sv-badge></td>
                   <td class="whitespace-nowrap text-right tabular-nums">
-                    @if (p.stock === null) {<span class="text-ink-muted">nie śledzony</span>}
+                    @if (p.stock === null) {<span class="text-ink-muted">bez śledzenia</span>}
                     @else {
                       <span [class.text-danger-ink]="p.status === 'ACTIVE' && p.stock <= 0" [class.text-warning-ink]="p.status === 'ACTIVE' && p.lowStock && p.stock > 0"
                         [class.text-ink-muted]="p.status !== 'ACTIVE'">{{ p.stock }} szt.</span>
@@ -148,14 +164,20 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
             </tbody>
           </table>
         </div>
-        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ rangeLabel() }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
+        <sv-pager [page]="page()" (pageChange)="clearSelection(); page.set($event)" [totalPages]="rows.value()?.totalPages ?? 1">{{ rangeLabel() }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
       }
     </sv-card>
 
     <sv-dialog heading="Usunąć zaznaczone produkty?" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
       Usuniętych produktów ({{ selected().size }}) nie da się przywrócić, razem z ich wariantami i historią stanów.
+      <ul class="my-3 max-h-44 list-disc overflow-auto pl-5 text-sm">
+        @for (p of rows.value()?.items; track p.id) {
+          @if (selected().has(p.id)) {<li class="break-words">{{ p.name }}</li>}
+        }
+      </ul>
       Jeśli chcesz tylko ukryć produkty, użyj archiwizacji.
       <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" [disabled]="busy()" (click)="bulk('ARCHIVE')">Archiwizuj zamiast usuwać</button>
         <button sv-button variant="secondary" type="button" (click)="confirmDelete.set(false)">Anuluj</button>
         <button sv-button variant="danger" type="button" [loading]="busy()" (click)="bulk('DELETE')">Usuń na stałe</button>
       </ng-container>
@@ -194,6 +216,8 @@ export class ProductsPage implements OnInit {
   protected readonly statusTab = signal('ALL');
   protected readonly query = signal('');
   protected readonly categoryId = signal('');
+  protected readonly filtersOpen = signal(false);
+  protected readonly filterCount = computed(() => Number(!!this.categoryId()) + Number(this.lowStock()) + Number(this.sort() !== 'UPDATED'));
   protected readonly sort = signal('UPDATED');
   protected readonly lowStock = signal(false);
   protected readonly page = signal(0);
@@ -227,6 +251,9 @@ export class ProductsPage implements OnInit {
     } as Record<string, { ill: IllustrationName; title: string; text: string }>)[this.statusTab()] ?? { ill: 'search', title: 'Brak wyników', text: 'Zmień filtry.' };
   });
   protected readonly filtersActive = computed(() => !!this.query().trim() || !!this.categoryId() || this.lowStock() || this.statusTab() !== 'ALL');
+  protected readonly someSelected = computed(() =>
+    !this.allSelected() && !!this.rows.value()?.items.some(row => this.selected().has(row.id)));
+
   protected readonly allSelected = computed(() => {
     const items = this.rows.value()?.items ?? [];
     return items.length > 0 && items.every((p) => this.selected().has(p.id));
@@ -257,12 +284,30 @@ export class ProductsPage implements OnInit {
 
   protected setStatus(id: string): void {
     this.statusTab.set(id);
-    this.page.set(0);
+    this.resetList();
+  }
+
+  protected clearSelection(): void {
+    this.confirmDelete.set(false);
     this.selected.set(new Set());
   }
 
   protected open(p: ProductRow): void {
     void this.router.navigate(['/sklep', this.ctx.tenantId(), 'produkty', p.id]);
+  }
+
+  protected resetList(): void {
+    this.page.set(0);
+    this.clearSelection();
+  }
+
+  protected resetFilters(): void {
+    this.query.set('');
+    this.sort.set('UPDATED');
+    this.categoryId.set('');
+    this.statusTab.set('ALL');
+    this.lowStock.set(false);
+    this.resetList();
   }
 
   protected toggle(id: string, on: boolean): void {
@@ -280,9 +325,16 @@ export class ProductsPage implements OnInit {
   }
 
   protected async bulk(action: BulkAction): Promise<void> {
+    if (this.busy() || !this.selected().size || (action === 'DELETE' && !this.confirmDelete())) return;
+    const visible = (this.rows.value()?.items ?? []).filter(row => this.selected().has(row.id));
+    if (this.rows.isLoading() || visible.length !== this.selected().size) {
+      this.clearSelection();
+      this.toast.error('Lista się zmieniła. Zaznacz produkty ponownie.');
+      return;
+    }
     this.busy.set(true);
     try {
-      const r = await firstValueFrom(this.api.bulk(this.ctx.tenantId(), [...this.selected()], action));
+      const r = await firstValueFrom(this.api.bulk(this.ctx.tenantId(), visible.map(row => row.id), action));
       const verb = { ACTIVATE: 'Aktywowano', DRAFT: 'Przeniesiono do szkiców', ARCHIVE: 'Zarchiwizowano', DELETE: 'Usunięto' }[action];
       this.toast.success(`${verb}: ${r.affected}.`);
       this.selected.set(new Set());
@@ -300,6 +352,7 @@ export class ProductsPage implements OnInit {
   protected readonly deleting = signal<ProductRow | null>(null);
 
   protected async rowAction(p: ProductRow, action: BulkAction): Promise<void> {
+    if (this.busy()) return;
     this.busy.set(true);
     try {
       await firstValueFrom(this.api.bulk(this.ctx.tenantId(), [p.id], action));
@@ -319,6 +372,7 @@ export class ProductsPage implements OnInit {
   }
 
   protected async duplicate(p: ProductRow): Promise<void> {
+    if (this.busy()) return;
     this.busy.set(true);
     try {
       const copy = await firstValueFrom(this.api.duplicateProduct(this.ctx.tenantId(), p.id));
@@ -332,6 +386,7 @@ export class ProductsPage implements OnInit {
   }
 
   protected async exportCsv(): Promise<void> {
+    if (this.exporting()) return;
     this.exporting.set(true);
     try {
       const blob = await firstValueFrom(this.api.exportCsv(this.ctx.tenantId()));

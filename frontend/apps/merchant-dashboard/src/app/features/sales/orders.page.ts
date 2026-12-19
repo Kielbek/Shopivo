@@ -11,10 +11,10 @@ import {
   ORDER_STATUS_LABELS, Order, OrderPaymentStatus, OrderRow, OrderStatus, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS,
 } from '@shopivo/shared-models';
 import { DialogComponent, PagerComponent,
-  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, MoneyPipe,
-  PageHeaderComponent, SelectComponent, SelectOption, StatCardComponent, TabOption, TabsComponent, ToastService, formatMoney, icons, plural, rxResource } from '@shopivo/shared-ui';
+  AlertComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, MoneyPipe,
+  PageHeaderComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, formatMoney, icons, plural, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
-import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
+
 
 type BatchAction = 'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED';
 const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: IllustrationName }> = {
@@ -28,8 +28,8 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
-    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, StatCardComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
+  imports: [DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
+    AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Zamówienia" class="max-sm:!flex-row max-sm:items-center max-sm:justify-between">
@@ -38,32 +38,23 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
     <sv-section-tabs section="zamowienia" />
 
     @if (showStats()) {
-      <button type="button" class="sv-card mt-4 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 text-left sm:hidden"
-        [attr.aria-expanded]="statsExpanded()" aria-controls="order-stats" (click)="statsExpanded.set(!statsExpanded())">
-        <span class="text-[12px] text-ink-soft">Wartość zamówień · 30 dni</span>
-        <span class="flex items-center gap-2 font-semibold tabular-nums [overflow-wrap:anywhere]">
-          {{ revenue() ?? '—' }} <svg [lucideIcon]="icons.chevronDown" [size]="16" [class.rotate-180]="statsExpanded()" />
-        </span>
-      </button>
-      <div id="order-stats" class="mt-3 grid gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4" [class]="statsExpanded() ? '' : 'max-sm:hidden'">
-        @if (ordersCaption()) {<p class="px-1 text-[13px] text-ink-soft sm:hidden">Ostatnie 30 dni · {{ ordersCaption() }}</p>}
-        <sv-stat-card [loading]="stats.isLoading()" label="Nowe" icon="orders" tone="violet" [value]="stat('newOrders')" caption="Czekają na realizację" />
-        <sv-stat-card [loading]="stats.isLoading()" label="W realizacji" icon="shipping" tone="blue" [value]="stat('processing')" caption="Do wysłania" />
-        <sv-stat-card [loading]="stats.isLoading()" label="Nieopłacone" icon="alert" tone="orange" [value]="stat('unpaid')" caption="Bez pobrań i anulowanych" />
-        <sv-stat-card class="max-sm:!hidden" [loading]="stats.isLoading()" label="Wartość zamówień · 30 dni" icon="dollar" tone="green" [value]="revenue()" [caption]="ordersCaption()" />
+      <div class="order-metrics">
+        <button type="button" class="order-summary" [attr.aria-expanded]="statsExpanded()" aria-controls="order-stats" (click)="statsExpanded.set(!statsExpanded())">
+          <span>Wartość zamówień · 30 dni</span>
+          <strong>{{ revenue() ?? '—' }}</strong>
+          <svg [lucideIcon]="icons.chevronDown" [size]="15" [class.rotate-180]="statsExpanded()" />
+        </button>
+        <div class="order-shortcuts" [class.expanded]="statsExpanded()">
+          <button type="button" aria-label="Pokaż zamówienia · Nowe" (click)="showGroup('NEW')"><span>Czekają na realizację</span><strong>{{ stat('newOrders') ?? '—' }}</strong></button>
+          <button type="button" aria-label="Pokaż zamówienia · W realizacji" (click)="showGroup('PROCESSING')"><span>Do wysłania</span><strong>{{ stat('processing') ?? '—' }}</strong></button>
+          <button type="button" aria-label="Pokaż zamówienia · Nieopłacone" (click)="showGroup('PREPAYMENT')"><span>Czekają na przedpłatę</span><strong>{{ stat('unpaid') ?? '—' }}</strong></button>
+        </div>
+        <div id="order-stats" class="order-details" [hidden]="!statsExpanded()">
+          {{ ordersCaption() }} w ciągu 30 dni · Pozostałe wartości pokazują bieżący stan zamówień.
+        </div>
       </div>
     }
 
-    <div class="mt-3 flex flex-wrap gap-1 sm:mt-4 sm:gap-2" aria-label="Kolejki zamówień" role="group">
-      @for (q of queues; track q.id) {
-        <button type="button" class="rounded-full border border-line px-1.5 py-2 text-[11.5px] min-[360px]:px-2.5 min-[360px]:text-[12px] sm:px-3 sm:py-1.5 sm:text-[13px] font-medium hover:bg-hover"
-          [class.bg-primary-soft]="queue() === q.id" [class.text-primary-strong]="queue() === q.id"
-          [attr.aria-pressed]="queue() === q.id" (click)="setQueue(q.id)">
-          <span class="sm:hidden">{{ q.short }}</span><span class="max-sm:hidden">{{ q.label }}</span>
-          @if (q.id && stats.value(); as st) { · {{ q.id === 'PREPAYMENT' ? st.unpaid : st.refundDue ?? 0 }} }
-        </button>
-      }
-    </div>
     @if (queue() === 'REFUND_DUE') {
       <p class="mt-2 text-[13px] text-ink-soft">Anulowane zamówienia z wpłatą. Otwórz zamówienie, sprawdź historię operatora i rozlicz pozostałą kwotę.</p>
     }
@@ -78,58 +69,94 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
         <button type="button" class="sv-link" (click)="failures.set([])">Zamknij raport</button>
       </section>
     }
-    <sv-card class="mt-4" [flush]="true">
-      <div class="flex flex-col gap-2 px-3 pt-3 sm:gap-3 sm:px-5 sm:pt-5">
-        <sv-tabs class="flex-wrap max-sm:[&_button]:px-2 max-sm:[&_button]:text-[12px]" label="Status zamówień" [panels]="false" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); resetList()" />
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <div class="relative sm:w-80">
-            <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input class="sv-input pl-9" type="search" placeholder="Numer, klient lub e-mail…" aria-label="Szukaj zamówień"
+    <section class="orders-list" aria-label="Lista zamówień">
+      <div class="list-toolbar">
+        <sv-tabs class="list-status-tabs" label="Status zamówień" [panels]="false" [tabs]="tabs" [active]="tab()" (activeChange)="tab.set($event); resetList()" />
+        <div class="list-tools">
+          <label class="list-search">
+            <svg [lucideIcon]="icons.search" [size]="17" />
+            <input type="search" placeholder="Szukaj zamówień" title="Numer, nazwisko lub e-mail" aria-label="Szukaj zamówień"
               [ngModel]="query()" (ngModelChange)="query.set($event); resetList()" />
-          </div>
-          <sv-select class="sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); resetList()" ariaLabel="Płatność" />
+          </label>
+          <button type="button" sv-button variant="secondary" aria-controls="order-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+            Filtry @if (filterCount()) { ({{ filterCount() }}) }
+            <svg [lucideIcon]="icons.chevronDown" [size]="15" [class.rotate-180]="filtersOpen()" />
+          </button>
         </div>
       </div>
+      <div id="order-filters" [hidden]="!filtersOpen()">
+        <div class="flex flex-wrap items-center gap-3 pb-4">
+          <sv-select class="w-full sm:hidden" [options]="statusOptions" [value]="tab()" (valueChange)="tab.set($event || ''); resetList()" ariaLabel="Status zamówienia" />
+          <sv-select class="w-full sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); resetList()" ariaLabel="Płatność" />
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Kolejki zamówień">
+            @for (q of queues; track q.id) {
+              <button type="button" sv-button variant="secondary" [attr.aria-pressed]="queue() === q.id" (click)="setQueue(q.id)">
+                {{ q.label }}
+                @if (q.id && stats.value(); as st) { · {{ q.id === 'PREPAYMENT' ? st.unpaid : st.refundDue ?? 0 }} }
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+      @if (filtered() || queue()) {
+        <div class="mx-4 mb-2 flex flex-wrap items-center gap-x-4 text-sm">
+          @if (tab()) {<span class="sm:hidden">{{ activeStatus() }}</span>}
+          @if (payment()) {<span>{{ activePayment() }}</span>}
+          @if (queue()) {<span>{{ activeQueue() }}</span>}
+          <button type="button" class="sv-link min-h-9" (click)="setQueue('')">Wyczyść wszystkie filtry</button>
+        </div>
+      }
+      @if (progress(); as batch) {
+        <div class="mx-5 mt-3 rounded-control bg-primary-soft p-3 text-sm text-primary-strong" role="status">
+          {{ actions[batch.action] }} · Sprawdzono {{ batch.checked }} z {{ batch.total }}. Pozostań na stronie do zakończenia.
+          <progress class="mt-2 block h-1.5 w-full accent-primary" aria-label="Postęp aktualizacji zamówień" [value]="batch.checked" [max]="batch.total"></progress>
+        </div>
+      }
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (rows.error()) {
-        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zamówień.</sv-alert></div>
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać zamówień. <button type="button" class="sv-link ml-2" (click)="rows.reload()">Spróbuj ponownie</button></sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
-        <sv-empty-state icon="orders" [illustration]="searched() ? undefined : empty().ill" [title]="empty().title" [description]="empty().text" />
+        <sv-empty-state icon="orders" [illustration]="empty().ill" [title]="empty().title" [description]="empty().text" />
       } @else {
         @if (selected().size > 0 && canWrite) {
           <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
             <span class="font-medium text-primary-strong">Zaznaczono łącznie: {{ selected().size }}</span>
-            <button type="button" class="text-[12.5px] text-ink-soft underline-offset-2 hover:underline" (click)="clearSelected()">Odznacz</button>
+            <button type="button" class="text-[12.5px] text-ink-soft underline-offset-2 hover:underline" [disabled]="!!bulkBusy()" (click)="clearSelected()">Odznacz</button>
             <span class="flex-1"></span>
-            <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'PROCESSING'" (click)="bulk('PROCESSING')">Przyjmij do realizacji</button>
-            <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'PAID'" (click)="bulk('PAID')">Oznacz jako opłacone</button>
-            <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'SHIPPED'" (click)="bulk('SHIPPED')">Oznacz jako wysłane</button>
-            <button sv-button size="sm" variant="secondary" [loading]="bulkBusy() === 'COMPLETED'" (click)="bulk('COMPLETED')">Oznacz jako zrealizowane</button>
+            <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'PROCESSING'" (click)="bulk('PROCESSING')">Przyjmij do realizacji</button>
+            <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'PAID'" (click)="bulk('PAID')">Oznacz jako opłacone</button>
+            <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'SHIPPED'" (click)="bulk('SHIPPED')">Oznacz jako wysłane</button>
+            <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'COMPLETED'" (click)="bulk('COMPLETED')">Oznacz jako zrealizowane</button>
           </div>
         }
-        <div class="sv-table-scroll mx-3 my-2 sm:mx-5 sm:my-3" svListKeys>
+        <div class="sv-table-scroll" svListKeys>
           <table class="sv-table sv-table--cards min-w-[860px]">
             <thead><tr>
-              @if (canWrite) {<th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkie na stronie"
-                [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkie na stronie</span></label></th>}
-              <th scope="col">Zamówienie</th><th scope="col">Klient</th><th scope="col">Status</th><th scope="col">Płatność</th>
-              <th scope="col" class="text-right">Kwota</th><th scope="col" class="text-right">Data</th><th scope="col" class="w-12"><span class="sr-only">Akcje</span></th></tr></thead>
+              @if (canWrite) {<th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" [disabled]="!!bulkBusy()" aria-label="Zaznacz wszystkie na stronie"
+                [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkie na stronie</span></label></th>}
+              <th scope="col">Zamówienie</th><th scope="col">Data</th><th scope="col">Klient</th>
+              <th scope="col" class="text-right">Razem</th><th scope="col">Płatność</th><th scope="col">Realizacja</th>
+              <th scope="col">Produkty</th><th scope="col" class="w-12"><span class="sr-only">Akcje</span></th></tr></thead>
             <tbody>
               @for (o of rows.value()!.items; track o.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" [class.!bg-primary-soft]="selected().has(o.id)" (click)="open(o)" [attr.aria-label]="'Zamówienie #' + o.number">
-                  @if (canWrite) {<td data-card="select" (click)="$event.stopPropagation()"><label><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
+                  @if (canWrite) {<td data-card="select" (click)="$event.stopPropagation()"><label><input type="checkbox" class="sv-checkbox" [disabled]="!!bulkBusy()" [attr.aria-label]="'Zaznacz zamówienie #' + o.number"
                     [checked]="selected().has(o.id)" (change)="toggle(o, $any($event.target).checked)" /></label></td>}
                   <td data-card="number" (mouseenter)="hover(o, $event)" (mouseleave)="unhover()">
                     <a class="font-medium text-ink hover:text-primary-strong" [routerLink]="[o.id]" (click)="$event.stopPropagation()" (focus)="hover(o, $event)" (blur)="unhover()">#{{ o.number }}</a>
-                    <p class="text-[12px] text-ink-muted">{{ o.itemCount }} szt.</p>
                   </td>
-                  <td data-card="full"><p class="text-ink">{{ o.customerName }}</p><p class="text-[12px] text-ink-muted">{{ o.email }}</p></td>
-                  <td><sv-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge></td>
-                  <td><sv-badge [tone]="paymentTone[o.paymentStatus]">{{ queue() === 'REFUND_DUE' ? 'Do rozliczenia' : paymentLabels[o.paymentStatus] }}</sv-badge>
-                    <p class="mt-0.5 text-[11px] text-ink-muted">{{ methodLabels[o.paymentMethod] }}</p></td>
-                  <td data-card="amount" class="whitespace-nowrap text-right font-medium tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</td>
-                  <td class="whitespace-nowrap text-right tabular-nums text-ink-muted" data-card="full">{{ o.createdAt | svDate: 'datetime': zone() }}</td>
+                  <td class="order-date">{{ o.createdAt | svDate: 'datetime': zone() }}</td>
+                  <td class="order-customer" [attr.title]="o.email">{{ o.customerName }}</td>
+                  <td data-card="amount" class="whitespace-nowrap text-right tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</td>
+                  <td class="order-billing"><span class="order-payment" [attr.data-payment]="o.paymentStatus" [attr.title]="methodLabels[o.paymentMethod]" [class.unpaid]="o.paymentStatus === 'UNPAID' || queue() === 'REFUND_DUE'">{{ queue() === 'REFUND_DUE' ? 'Do rozliczenia' : paymentLabels[o.paymentStatus] }}</span></td>
+                  <td class="order-progress"><span class="order-state" [attr.data-state]="o.status">{{ statusLabels[o.status] }}</span></td>
+                  <td class="order-items">
+                    <button type="button" title="Podgląd zamówienia" [attr.aria-label]="'Podgląd zamówienia #' + o.number"
+                      (keydown)="$event.stopPropagation()" (click)="$event.stopPropagation(); showSummary(o)">
+                      {{ o.itemCount }} szt. <svg [lucideIcon]="icons.eye" [size]="14" />
+                    </button>
+                  </td>
                   <td class="text-right" data-card="actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
                     <sv-menu floating [label]="'Akcje: zamówienie #' + o.number" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                       <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
@@ -150,7 +177,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </table>
         </div>
         @if (preview(); as pv) {
-          <div class="fixed z-50 w-[320px] rounded-[14px] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
+          <div class="fixed z-50 w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
             @if (previewOrder(); as d) {
               <p class="text-[12px] font-medium uppercase tracking-[0.05em] text-ink-muted">Zawartość</p>
               <ul class="mt-2 space-y-1.5">
@@ -174,7 +201,49 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
         <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ ordersCount() }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
       }
-    </sv-card>
+    </section>
+    @if (summaryRow(); as row) {
+      <sv-dialog [open]="true" [heading]="'Zamówienie #' + row.number" (closed)="summaryRow.set(null)">
+        @if (summary.error()) {
+          <sv-alert tone="error">Nie udało się pobrać zamówienia.
+            <button type="button" class="sv-link" (click)="summary.reload()">Spróbuj ponownie</button>
+          </sv-alert>
+        } @else if (summary.value(); as order) {
+          <p class="break-words font-medium">{{ row.customerName }}</p>
+          <p class="break-words text-sm text-ink-muted">{{ order.email }}</p>
+          <p class="mt-2 text-sm text-ink-soft">{{ statusLabels[order.status] }} · {{ paymentLabels[order.paymentStatus] }} · {{ methodLabels[order.paymentMethod] }}</p>
+          <ul class="my-4 divide-y divide-line border-y border-line">
+            @for (item of order.items; track item.id) {
+              <li class="flex flex-wrap justify-between gap-2 py-3 text-sm">
+                <span class="min-w-0 flex-1 break-words">{{ item.quantity }} × {{ item.name }}
+                  @if (item.variantTitle) {<span class="block text-ink-muted">{{ item.variantTitle }}</span>}
+                </span>
+                <span class="tabular-nums">{{ item.lineTotalMinor | svMoney: order.currency }}</span>
+              </li>
+            }
+          </ul>
+          <dl class="mb-3 space-y-1.5 text-sm text-ink-soft tabular-nums">
+            <div class="flex flex-wrap justify-between gap-2"><dt>Produkty</dt><dd>{{ order.subtotalMinor | svMoney: order.currency }}</dd></div>
+            @if (order.discountMinor) {
+              <div class="flex flex-wrap justify-between gap-2 text-success-ink"><dt>Rabat</dt><dd>−{{ order.discountMinor | svMoney: order.currency }}</dd></div>
+            }
+            <div class="flex flex-wrap justify-between gap-2"><dt class="min-w-0 break-words">{{ order.shippingMethodName || 'Dostawa' }}</dt><dd>{{ order.shippingMinor | svMoney: order.currency }}</dd></div>
+            @if (order.paymentFeeMinor) {
+              <div class="flex flex-wrap justify-between gap-2"><dt>Opłata za pobranie</dt><dd>{{ order.paymentFeeMinor | svMoney: order.currency }}</dd></div>
+            }
+          </dl>
+          <p class="flex flex-wrap justify-between gap-2 border-t border-line pt-3 font-semibold">Razem <span class="tabular-nums">{{ order.totalMinor | svMoney: order.currency }}</span></p>
+          @if (order.customerNote) {<p class="mt-3 whitespace-pre-wrap break-words rounded-control bg-canvas p-3">Uwagi klienta · {{ order.customerNote }}</p>}
+        } @else {
+          <p role="status">Wczytywanie zamówienia…</p>
+        }
+        <ng-container dialog-actions>
+          <button type="button" sv-button variant="secondary" (click)="summaryRow.set(null)">Wróć do listy</button>
+          <a sv-button [routerLink]="[row.id]">Otwórz zamówienie</a>
+        </ng-container>
+      </sv-dialog>
+    }
+
     @if (pending(); as batch) {
       <sv-dialog [open]="true" [heading]="actions[batch.action]" (closed)="pending.set(null)">
         <p class="text-[14px]">Wybrane zamówienia ze wszystkich stron: <b>{{ batch.rows.length }}</b></p>
@@ -204,7 +273,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 export class OrdersPage {
   private readonly presetSearch = effect(() => {
     const q = this.szukaj();
-    if (q) untracked(() => { this.query.set(q); this.page.set(0); });
+    if (q) untracked(() => { this.query.set(q); this.resetList(); });
   });
   /** `?status=` / `?platnosc=` (links from the overview's to-do list) open the list already filtered. */
   private readonly presetFilters = effect(() => {
@@ -212,7 +281,7 @@ export class OrdersPage {
     untracked(() => {
       if (st && st in ORDER_STATUS_LABELS) this.tab.set(st);
       if (pay && pay in PAYMENT_STATUS_LABELS) this.payment.set(pay);
-      if (st || pay) this.page.set(0);
+      if (st || pay) this.resetList();
     });
   });
   private readonly ctx = inject(StoreContext);
@@ -224,12 +293,11 @@ export class OrdersPage {
   protected readonly statusLabels = ORDER_STATUS_LABELS;
   protected readonly paymentLabels = PAYMENT_STATUS_LABELS;
   protected readonly methodLabels = PAYMENT_METHOD_LABELS;
-  protected readonly orderTone = ORDER_TONE;
-  protected readonly paymentTone = PAYMENT_TONE;
   protected readonly canWrite = this.ctx.can('ORDERS_WRITE');
 
   protected readonly tabs: TabOption[] = [{ id: '', label: 'Wszystkie' },
     ...(['NEW', 'PROCESSING', 'SHIPPED', 'COMPLETED', 'CANCELED'] as OrderStatus[]).map((s) => ({ id: s, label: ORDER_STATUS_LABELS[s] }))];
+  protected readonly statusOptions: SelectOption[] = this.tabs.map(({ id, label }) => ({ value: id, label: id ? label : 'Wszystkie statusy' }));
   protected readonly paymentOptions: SelectOption[] = [{ value: '', label: 'Każda płatność' },
     ...(['UNPAID', 'PAID', 'REFUNDED'] as OrderPaymentStatus[]).map((s) => ({ value: s, label: PAYMENT_STATUS_LABELS[s] }))];
 
@@ -266,6 +334,18 @@ export class OrdersPage {
   protected readonly payment = signal('');
   protected readonly page = signal(0);
 
+  protected readonly filtersOpen = signal(false);
+  protected readonly activeStatus = computed(() => this.tabs.find(item => item.id === this.tab())?.label);
+  protected readonly activePayment = computed(() => this.paymentOptions.find(item => item.value === this.payment())?.label);
+  protected readonly activeQueue = computed(() => this.queues.find(item => item.id === this.queue())?.label);
+  protected readonly filterCount = computed(() => Number(!!this.tab()) + Number(!!this.payment()) + Number(!!this.queue()));
+
+  protected showGroup(group: 'NEW' | 'PROCESSING' | 'PREPAYMENT'): void {
+    this.setQueue(group === 'PREPAYMENT' ? group : '');
+    if (group !== 'PREPAYMENT') this.tab.set(group);
+    this.statsExpanded.set(false);
+  }
+
   protected readonly statsExpanded = signal(false);
   protected readonly stats = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.stats(params) });
   protected readonly rows = rxResource({
@@ -277,7 +357,7 @@ export class OrdersPage {
   protected readonly filtered = computed(() => !!this.tab() || !!this.query().trim() || !!this.payment());
   /** Search or payment filter: "no results"; a status tab: what that tab is for. */
   protected readonly searched = computed(() => !!this.queue() || !!this.query().trim() || !!this.payment());
-  protected readonly empty = computed(() => this.searched() ? { title: 'Brak wyników', text: 'Zmień wyszukiwanie lub filtr płatności.', ill: 'orders' as IllustrationName } : ORDERS_EMPTY[this.tab()] ?? ORDERS_EMPTY['']);
+  protected readonly empty = computed(() => this.searched() ? { title: 'Brak wyników', text: 'Zmień wyszukiwanie lub filtr płatności.', ill: 'search' as IllustrationName } : ORDERS_EMPTY[this.tab()] ?? ORDERS_EMPTY['']);
   protected readonly revenue = computed(() => (this.stats.value() ? formatMoney(this.stats.value()!.revenue30dMinor, this.stats.value()!.currency) : null));
   protected readonly ordersCaption = computed(() => (this.stats.value() ? plural(this.stats.value()!.orders30d, 'zamówienie', 'zamówienia', 'zamówień') : ''));
 
@@ -304,6 +384,9 @@ export class OrdersPage {
   protected readonly pending = signal<{ rows: OrderRow[]; action: BatchAction; unpaid: number } | null>(null);
   protected readonly failures = signal<{ row: OrderRow; message: string }[]>([]);
   protected readonly bulkBusy = signal<'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED' | null>(null);
+  protected readonly progress = signal<{ action: BatchAction; checked: number; total: number } | null>(null);
+  protected readonly someSelected = computed(() =>
+    !this.allSelected() && !!this.rows.value()?.items.some(row => this.selected().has(row.id)));
   protected readonly allSelected = computed(() => {
     const items = this.rows.value()?.items ?? [];
     return items.length > 0 && items.every((o) => this.selected().has(o.id));
@@ -358,13 +441,16 @@ export class OrdersPage {
 
   private async apply(rows: OrderRow[], action: 'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED'): Promise<void> {
     const t = this.ctx.tenantId();
+    if (this.bulkBusy() || !rows.length) return;
     this.bulkBusy.set(action);
+    this.progress.set({ action, checked: 0, total: rows.length });
     const failed: { row: OrderRow; message: string }[] = [];
     let done = 0;
     for (const row of rows) {
       try {
         const o = await firstValueFrom(this.api.order(t, row.id));
-        if (o.status !== row.status || o.paymentStatus !== row.paymentStatus || o.totalMinor !== row.totalMinor) {
+        if (o.status !== row.status || o.paymentStatus !== row.paymentStatus || o.totalMinor !== row.totalMinor ||
+            o.currency !== row.currency || o.paymentMethod !== row.paymentMethod) {
           failed.push({ row, message: 'Dane zmieniły się. Sprawdź bieżący stan zamówienia.' });
           continue;
         }
@@ -373,9 +459,13 @@ export class OrdersPage {
         done++;
       } catch (e) {
         failed.push({ row, message: ApiError.from(e).message });
+      } finally {
+        this.progress.set({ action, checked: done + failed.length, total: rows.length });
       }
     }
+    this.progress.set(null);
     this.bulkBusy.set(null);
+    this.details.set({});
     this.failures.set(failed);
     const remaining = new Map(this.selected());
     for (const row of rows) remaining.delete(row.id);
@@ -386,6 +476,18 @@ export class OrdersPage {
     if (failed.length) this.toast.error(`Nie zmieniono ${failed.length} zamówień. Sprawdź raport nad listą.`);
   }
 
+  protected readonly summaryRow = signal<OrderRow | null>(null);
+  protected readonly summary = rxResource({
+    params: () => this.summaryRow()?.id,
+    stream: ({ params }) => this.api.order(this.ctx.tenantId(), params),
+  });
+
+  protected showSummary(row: OrderRow): void {
+    this.keep();
+    this.preview.set(null);
+    this.summaryRow.set(row);
+  }
+
   /** Hover preview of an order's contents (fetched once per order, after a short pause). */
   protected readonly preview = signal<{ id: string; top: number; left: number } | null>(null);
   private readonly details = signal<Record<string, Order>>({});
@@ -394,12 +496,13 @@ export class OrdersPage {
 
   protected hover(o: OrderRow, e: Event): void {
     if (this.hoverTimer) clearTimeout(this.hoverTimer);
+    if (this.summaryRow() || !window.matchMedia('(hover: hover)').matches) return;
     const cell = (e.currentTarget as HTMLElement).closest('td') ?? (e.currentTarget as HTMLElement);
     const r = cell.getBoundingClientRect();
     // below the cell, or above it near the bottom of the window
     const top = r.bottom + 220 > window.innerHeight ? Math.max(8, r.top - 228) : r.bottom - 4;
     this.hoverTimer = setTimeout(() => {
-      this.preview.set({ id: o.id, top, left: Math.max(8, r.left + 8) });
+      this.preview.set({ id: o.id, top, left: Math.max(8, Math.min(window.innerWidth - 328, r.left + 8)) });
       if (!this.details()[o.id]) {
         firstValueFrom(this.api.order(this.ctx.tenantId(), o.id))
           .then((d) => this.details.update((all) => ({ ...all, [o.id]: d })))

@@ -16,7 +16,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
 
 @Component({
   selector: 'sv-shipping-page',
-  imports: [FormsModule, RouterLink, IntegrationsSummaryComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
+  imports: [EmptyStateComponent, FormsModule, RouterLink, IntegrationsSummaryComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
     LoadingComponent, DialogComponent, FieldComponent, SelectComponent, MoneyPipe, ShowInStoreComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -37,10 +37,10 @@ interface Form { id: string | null; name: string; description: string; type: Shi
       } @else if (methods.error()) {
         <sv-alert tone="error">Nie udało się wczytać metod dostawy.</sv-alert>
       } @else if (!methods.value()?.length) {
-        <div class="sv-empty-box">
-          <p>Bez sposobu dostawy klienci nie zamówią produktów fizycznych. Dodaj np. kuriera, paczkomat lub odbiór osobisty.</p>
+        <sv-empty-state class="sv-card" illustration="shipping" title="Brak sposobów dostawy"
+          description="Klienci potrzebują sposobu dostawy, żeby zamówić produkty fizyczne. Może to być kurier, paczkomat lub odbiór osobisty.">
           @if (canWrite) {<button sv-button variant="tonal" size="sm" (click)="open(null)"><svg [lucideIcon]="icons.plus" />Sposób dostawy</button>}
-        </div>
+        </sv-empty-state>
       } @else {
         <ul class="sv-card overflow-hidden">
           @for (m of methods.value(); track m.id) {

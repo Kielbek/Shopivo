@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, StorefrontAdminApi } from '@shopivo/api-client';
 import { StoreIndustry, ThemePreset } from '@shopivo/shared-models';
-import { AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService, icons, rxResource } from '@shopivo/shared-ui';
+import { EmptyStateComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { INDUSTRIES, industryLabels, industryOf, storeIndustries } from '../catalog/industries';
 import { StoreContext } from '../store/store-context';
@@ -17,7 +17,7 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
  */
 @Component({
   selector: 'sv-theme-gallery-page',
-  imports: [PageHeaderComponent, DatePipe, RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, LoadingComponent, SelectComponent, ThemeSwitchDialogComponent],
+  imports: [EmptyStateComponent, PageHeaderComponent, DatePipe, RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, LoadingComponent, SelectComponent, ThemeSwitchDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header [title]="chosen() ? 'Wygląd sklepu' : 'Wybierz szablon sklepu'"
@@ -91,11 +91,9 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
       </div>
 
       @if (!list().length) {
-        <div class="mt-3 flex flex-col items-center rounded-[16px] border border-dashed border-line-strong px-6 py-12 text-center">
-          <span class="flex size-11 items-center justify-center rounded-full bg-canvas text-ink-muted"><svg [lucideIcon]="icons.search" [size]="20" /></span>
-          <p class="mt-3 text-[14px] font-medium text-ink">Brak szablonów dla tych filtrów</p>
+        <sv-empty-state class="mt-3" illustration="search" title="Brak szablonów dla tych filtrów">
           <button type="button" class="mt-1 text-[13px] text-primary hover:underline" (click)="style.set(null); industry.set(null)">Pokaż wszystkie szablony</button>
-        </div>
+        </sv-empty-state>
       }
       <ul class="mt-3 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         @for (p of list(); track p.code) {

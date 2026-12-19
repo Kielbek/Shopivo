@@ -31,6 +31,9 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
         <sv-loading />
       } @else if (members.error()) {
         <div class="px-5 pb-5"><sv-alert tone="error">Nie udało się wczytać zespołu.</sv-alert></div>
+      } @else if (!members.value()?.length) {
+        <sv-empty-state illustration="team" title="Brak osób w zespole"
+          description="Tutaj zobaczysz osoby, które mają dostęp do sklepu." />
       } @else {
         <div class="overflow-x-auto px-5 pb-3">
           <table class="sv-table min-w-[560px]">

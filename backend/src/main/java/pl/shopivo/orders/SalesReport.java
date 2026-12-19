@@ -111,6 +111,11 @@ public class SalesReport {
     public record Split(String key, long orders, long revenueMinor) {
     }
 
+    /** Full order values by current payment status. Partial refunds do not reduce these totals. */
+    public record PaymentTotals(long paidMinor, long unpaidMinor, long refundedMinor,
+            long paidOrders, long unpaidOrders, long refundedOrders) {
+    }
+
     /**
      * Figures of a period: sales (gross, canceled orders excluded), units, discounts and shipping charged; customers
      * (new = first order ever in this period, by e-mail); payment methods and sources; returns; carts that reached an
@@ -118,7 +123,7 @@ public class SalesReport {
      */
     public record Summary(long revenueMinor, long orders, long units, long discountsMinor, long shippingMinor, long canceled,
             long customers, long newCustomers, long returningCustomers, List<Split> byPayment, List<Split> bySource, long returns,
-            long cartsConverted, long cartsAbandoned) {
+            long cartsConverted, long cartsAbandoned, PaymentTotals paymentTotals) {
     }
 
     @Transactional(readOnly = true)
@@ -128,9 +133,16 @@ public class SalesReport {
         long[] head = jdbc.queryForObject("""
                 select coalesce(sum(total_minor) filter (where status <> 'CANCELED'), 0), count(*) filter (where status <> 'CANCELED'),
                        coalesce(sum(discount_minor) filter (where status <> 'CANCELED'), 0),
-                       coalesce(sum(shipping_minor) filter (where status <> 'CANCELED'), 0), count(*) filter (where status = 'CANCELED')
+                       coalesce(sum(shipping_minor) filter (where status <> 'CANCELED'), 0), count(*) filter (where status = 'CANCELED'),
+                       coalesce(sum(total_minor) filter (where status <> 'CANCELED' and payment_status = 'PAID'), 0),
+                       coalesce(sum(total_minor) filter (where status <> 'CANCELED' and payment_status = 'UNPAID'), 0),
+                       coalesce(sum(total_minor) filter (where status <> 'CANCELED' and payment_status = 'REFUNDED'), 0),
+                       count(*) filter (where status <> 'CANCELED' and payment_status = 'PAID'),
+                       count(*) filter (where status <> 'CANCELED' and payment_status = 'UNPAID'),
+                       count(*) filter (where status <> 'CANCELED' and payment_status = 'REFUNDED')
                 from orders where tenant_id = ? and created_at >= ? and created_at < ?
-                """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)}, tenant, r.start(), r.end());
+                """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5),
+                        rs.getLong(6), rs.getLong(7), rs.getLong(8), rs.getLong(9), rs.getLong(10), rs.getLong(11)}, tenant, r.start(), r.end());
         Long units = jdbc.queryForObject("""
                 select coalesce(sum(i.quantity), 0) from order_items i join orders o on o.id = i.order_id
                 where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
@@ -153,7 +165,8 @@ public class SalesReport {
                 from carts c where c.tenant_id = ? and c.created_at >= ? and c.created_at < ?
                 """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)}, tenant, r.start(), r.end());
         return new Summary(head[0], head[1], units == null ? 0 : units, head[2], head[3], head[4], people[0], people[1], people[0] - people[1],
-                byPayment, bySource, returns == null ? 0 : returns, carts[0], carts[1]);
+                byPayment, bySource, returns == null ? 0 : returns, carts[0], carts[1],
+                new PaymentTotals(head[5], head[6], head[7], head[8], head[9], head[10]));
     }
 
     /** Orders and revenue of the period grouped by a fixed column (payment_method, source — never user input). */

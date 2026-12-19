@@ -67,7 +67,7 @@ type Tab = 'all' | 'drafts' | 'scheduled' | 'sent';
           }
         </div>
         @if (!shown().length) {
-          <p class="rounded-b-[12px] border border-t-0 border-line bg-card px-4 py-10 text-center text-[13px] text-ink-muted">Brak kampanii w tej grupie.</p>
+          <sv-empty-state class="rounded-b-[12px] border border-t-0 border-line bg-card" illustration="newsletter" title="Brak kampanii w tej grupie" />
         } @else {
           <div class="relative overflow-x-auto rounded-b-[12px] border border-t-0 border-line bg-card">
             <table class="w-full min-w-[860px] text-left text-[13px]">
