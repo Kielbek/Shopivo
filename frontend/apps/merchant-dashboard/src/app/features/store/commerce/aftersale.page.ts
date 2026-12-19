@@ -34,7 +34,7 @@ const RETURN_PRESETS = [14, 30, 60, 100];
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Termin na zwrot">
               @for (n of presets; track n) {
                 @let on = d.returnDays === n;
-                <label class="flex cursor-pointer flex-col items-center rounded-[10px] border px-2 py-3 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring"
+                <label class="relative flex cursor-pointer flex-col items-center rounded-[10px] border px-2 py-3 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring"
                   [class]="on ? 'border-primary bg-primary-soft' : 'border-line hover:border-line-strong'" [class.pointer-events-none]="!canEdit">
                   <input type="radio" name="returnDays" class="sr-only" [checked]="on" [disabled]="!canEdit" (change)="patch({ returnDays: n })" />
                   <span class="text-[18px] font-semibold tabular-nums text-ink">{{ n }}</span>

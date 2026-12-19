@@ -105,7 +105,7 @@ const SORTS: { id: ListSort; hint: string }[] = [
               <div class="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Etykieta promocji">
                 @for (b of saleBadges; track b.id) {
                   @let on = d.saleBadge === b.id;
-                  <label class="flex cursor-pointer flex-col items-center gap-2 rounded-[10px] border px-2 py-3 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring"
+                  <label class="relative flex cursor-pointer flex-col items-center gap-2 rounded-[10px] border px-2 py-3 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring"
                     [class]="on ? 'border-primary bg-primary-soft' : 'border-line hover:border-line-strong'" [class.pointer-events-none]="!canEdit">
                     <input type="radio" name="saleBadge" class="sr-only" [checked]="on" [disabled]="!canEdit" (change)="patch({ saleBadge: b.id })" />
                     <span class="grid h-6 place-items-center">
