@@ -31,6 +31,36 @@ async function mockShop(page: Page, restock = true) {
   });
 }
 
+test('nowy produkt: dane, walidacja i przejście do kategorii na telefonie', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/sklep/demo/produkty/nowy');
+  const draft = page.locator('header').getByRole('button', { name: 'Zapisz jako szkic' });
+  const price = page.locator('#v0-price');
+  const stock = page.locator('#v0-stock');
+  await expect(stock).toBeInViewport();
+  await draft.click();
+  await expect(page.locator('#p-name')).toBeFocused();
+  await page.locator('#p-name').fill('Koszula lniana');
+  await draft.click();
+  await expect(price).toBeFocused();
+  await price.fill('249,90');
+  await stock.fill('-1');
+  await draft.click();
+  await expect(stock).toBeFocused();
+  await stock.fill('24');
+  await page.getByLabel('Przejdź do sekcji').selectOption('categories-panel');
+  await expect(page.locator('#categories-panel')).toBeInViewport();
+  await expect(draft).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1360, height: 900 });
+  const preview = page.locator('sv-product-edit-page .preview');
+  await expect(preview).toContainText('Koszula lniana');
+  await expect(preview).toContainText('249,90');
+  await page.getByRole('button', { name: 'Opublikuj', exact: true }).click();
+  await expect(page.getByText('Opublikuj mimo to')).toBeVisible();
+});
+
 test('zwroty: numer nie zachodzi na kwotę, a rozliczenie poza panelem wymaga potwierdzenia', async ({ page }) => {
   await mockShop(page);
   await page.goto('/sklep/demo/zwroty');
