@@ -1,48 +1,101 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, DialogComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, DialogComponent, IllustrationComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import type { ThemeResponse } from '@shopivo/shared-models';
+import { templatePreview } from './theme-meta';
 import { StoreContext } from '../store/store-context';
 
 /** Store status card: publish (with a checklist of what is missing), preview, open or take the store offline. */
 @Component({
   selector: 'sv-store-publication',
-  imports: [RouterLink, LucideDynamicIcon, ButtonComponent, AlertComponent, DialogComponent],
+  imports: [NgTemplateOutlet, RouterLink, LucideDynamicIcon, ButtonComponent, AlertComponent, DialogComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .pub-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-    .pub-dot.is-live { background: #1f9d55; box-shadow: 0 0 0 3px #1f9d5524; }
-    .pub-dot.is-draft { background: #e0a100; box-shadow: 0 0 0 3px #e0a10024; }
+    :host { display: block; container-type: inline-size; }
+    .shop { display: flex; align-items: center; gap: 18px; margin-top: 20px; padding: 16px 20px; border-radius: var(--radius-card); background: white; box-shadow: var(--shadow-card); }
+    .browser { width: 124px; flex: none; overflow: hidden; border: 1px solid #dfe3e9; border-radius: 9px; background: #f2f5fa; box-shadow: 0 2px 4px #13254b0c; }
+    a.browser:hover, a.browser:focus-visible { border-color: #7096d7; box-shadow: 0 0 0 2px #e6effe; }
+    .browser-bar { height: 14px; display: flex; align-items: center; gap: 3px; padding: 0 6px; background: #fff; border-bottom: 1px solid #e8ebef; }
+    .browser-bar i { width: 3px; height: 3px; border-radius: 50%; background: #b6becb; }
+    .browser-bar::after { content: ''; width: 55%; margin-left: 6%; height: 5px; background: #eff1f4; border-radius: 5px; }
+    .window { display: grid; place-items: center; aspect-ratio: 1.85; }
+    .window > * { grid-area: 1 / 1; }
+    .window img { display: block; width: 100%; aspect-ratio: 1.85; object-fit: cover; object-position: top; background: white; }
+    .window sv-illustration { width: 86%; height: auto; aspect-ratio: 1.6; }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 20px; font-size: 11.5px; font-weight: 500; background: #fff3d4; color: #885006; }
+    .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #d78a04; }
+    .status.live { background: #e5f6ec; color: #17613c; }
+    .status.live::before { background: #20834b; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .edit { display: inline-flex; align-items: center; gap: 5px; color: #2e59ae; font-size: 13px; font-weight: 550; min-height: 26px; }
+    .edit:hover { text-decoration: underline; text-underline-offset: 3px; }
+    @container (max-width: 720px) {
+      .shop { flex-wrap: wrap; gap: 12px; padding: 16px; }
+      .browser { width: 94px; }
+      .actions { width: 100%; }
+      .actions > * { flex: auto; min-height: 38px; }
+    }
+    @container (max-width: 380px) {
+      .browser { width: 76px; }
+      .shop { padding: 14px; }
+    }
   `],
   template: `
     @if (ctx.store(); as store) {
-      <section class="mt-6 flex flex-col gap-3 rounded-[12px] border border-[#e6e6e6] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="pub-title">
-        <div class="flex min-w-0 items-center gap-3">
-          <span class="pub-dot" [class.is-live]="published()" [class.is-draft]="!published()" aria-hidden="true"></span>
-          <div class="min-w-0">
-            <h2 id="pub-title" class="text-[14px] font-semibold text-ink">{{ published() ? 'Sklep jest otwarty dla klientów' : 'Sklep nie jest jeszcze opublikowany' }}</h2>
-            <p class="mt-0.5 flex min-w-0 items-center gap-1 text-[12.5px] text-[#707070]">
+      <section class="shop" aria-labelledby="pub-title">
+        <ng-template #storeImage>
+          <div class="browser-bar"><i></i><i></i><i></i></div>
+          <div class="window">
+            @if (thumbnail(); as src) {
+              <img [src]="src" alt="" (error)="failedImage.set(src)" />
+            } @else {
+              <sv-illustration name="store" />
+            }
+          </div>
+        </ng-template>
+        @if (canEditTheme) {
+          <a class="browser" [routerLink]="editLink()" [attr.aria-label]="editLabel()" [title]="editLabel()" tabindex="-1">
+            <ng-container [ngTemplateOutlet]="storeImage" />
+          </a>
+        } @else {
+          <div class="browser" aria-hidden="true"><ng-container [ngTemplateOutlet]="storeImage" /></div>
+        }
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 id="pub-title" class="truncate text-[17px] font-semibold tracking-[-0.02em] text-ink" [title]="store.name">{{ store.name }}</h2>
+            <span class="status" [class.live]="published()">{{ published() ? 'Opublikowany' : 'Nieopublikowany' }}</span>
+          </div>
+          @if (store.primaryHostname) {
+            <p class="flex items-center gap-1 text-[13px] text-ink-soft">
               <span class="truncate" [title]="storeUrl()">{{ displayUrl() }}</span>
-              <button type="button" class="inline-flex size-6 shrink-0 items-center justify-center rounded-[6px] text-[#8a8a8a] hover:bg-[#f2f2f2] hover:text-ink"
+              <button type="button" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-hover hover:text-ink"
                 aria-label="Kopiuj adres sklepu" title="Kopiuj adres" (click)="copyUrl()">
-                <svg [lucideIcon]="icons.copy" [size]="13" />
+                <svg [lucideIcon]="icons.copy" [size]="14" />
               </button>
             </p>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          @if (published()) {
-            <a sv-button size="sm" variant="secondary" [href]="storeUrl()" target="_blank" rel="noopener">Otwórz sklep</a>
-            @if (canWrite) {<button sv-button size="sm" variant="ghost" (click)="confirmOffline.set(true)">Wyłącz sklep</button>}
-          } @else {
-            @if (canPreview) {<button sv-button size="sm" variant="secondary" [loading]="previewing()" (click)="preview()">Podgląd</button>}
-            @if (canWrite) {<button sv-button size="sm" variant="primary" (click)="openPublish()">Opublikuj sklep</button>}
+          }
+          @if (canEditTheme) {
+            <a class="edit" [routerLink]="editLink()">
+              <svg [lucideIcon]="needsTheme() ? icons.appearance : icons.pencil" [size]="14" />{{ editLabel() }}
+            </a>
           }
         </div>
+        @if (published() || canEditTheme || canWrite) {
+          <div class="actions">
+            @if (published()) {
+              <a sv-button variant="secondary" [href]="storeUrl()" target="_blank" rel="noopener">Otwórz sklep<svg [lucideIcon]="icons.external" /></a>
+              @if (canWrite) {<button sv-button variant="ghost" (click)="confirmOffline.set(true)">Wyłącz sklep</button>}
+            } @else {
+              @if (canEditTheme) {<button sv-button variant="secondary" [loading]="previewing()" (click)="preview()"><svg [lucideIcon]="icons.eye" />Podgląd</button>}
+              @if (canWrite) {<button sv-button variant="primary" (click)="openPublish()">Opublikuj sklep</button>}
+            }
+          </div>
+        }
       </section>
-
       <sv-dialog heading="Publikacja sklepu" [open]="publishOpen()" (closed)="publishOpen.set(false)">
         @if (readiness.isLoading()) {
           <p>Sprawdzamy gotowość sklepu…</p>
@@ -90,8 +143,21 @@ export class StorePublicationComponent {
   private readonly storesApi = inject(StoresApi);
   private readonly toast = inject(ToastService);
   protected readonly icons = icons;
+  readonly theme = input<ThemeResponse | null>();
+  protected readonly needsTheme = computed(() => (this.theme()?.state.version ?? 0) < 0);
+  protected readonly editLabel = computed(() => this.needsTheme() ? 'Wybierz szablon' : 'Edytuj wygląd');
+  protected readonly editLink = computed(() => this.needsTheme()
+    ? ['/sklep', this.ctx.tenantId(), 'wyglad', 'szablony']
+    : ['/sklep', this.ctx.tenantId(), 'edytor-wygladu']);
+  protected readonly failedImage = signal<string | null>(null);
+  protected readonly thumbnail = computed(() => {
+    const data = this.theme();
+    if (!data || this.needsTheme()) return null;
+    const src = templatePreview(data.templateImages, data.state.draft.code);
+    return src === this.failedImage() ? null : src;
+  });
   protected readonly canWrite = this.ctx.can('STORE_SETTINGS_WRITE');
-  protected readonly canPreview = this.ctx.can('THEMES_WRITE');
+  protected readonly canEditTheme = this.ctx.can('THEMES_WRITE');
 
   protected readonly publishOpen = signal(false);
   protected readonly confirmOffline = signal(false);

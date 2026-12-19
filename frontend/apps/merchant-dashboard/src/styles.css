@@ -53,6 +53,14 @@ sv-store-shell #sv-main:has(> div > :is(sv-products-page, sv-orders-page, sv-cus
 /* Section links already live under their parent in the sidebar. Keep list filters visible. */
 sv-store-shell sv-section-tabs { display: none; }
 
+/* Keep the settings menus within the available width, including when a scrollbar takes space. */
+sv-store-shell :is([shell-subnav], [shell-subnav-bottom]) sv-menu > [role="menu"] {
+  width: 100%;
+  min-width: 0;
+  max-height: calc(100dvh - 13rem);
+  overflow-y: auto;
+}
+
 sv-store-shell aside a:focus-visible { outline: 2px solid #a5c8ff; outline-offset: -2px; }
 
 sv-store-shell sv-page-header h1 {

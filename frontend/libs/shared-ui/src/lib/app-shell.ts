@@ -3,7 +3,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { IsActiveMatchOptions, NavigationEnd, NavigationSkipped, NavigationSkippedCode, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { filter, map } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -356,7 +356,8 @@ export class AppShellComponent {
       const mq = window.matchMedia('(min-width: 1024px)');
       mq.addEventListener('change', (e) => this.isDesktop.set(e.matches));
     }
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd ||
+      (e instanceof NavigationSkipped && e.code === NavigationSkippedCode.IgnoredSameUrlNavigation)), takeUntilDestroyed())
       .subscribe(() => {
         this.drawerOpen.set(false);
         // Only a different page starts at the top; filters and tabs (query parameters) keep the position.

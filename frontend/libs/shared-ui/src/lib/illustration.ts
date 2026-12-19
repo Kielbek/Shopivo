@@ -118,10 +118,13 @@ const SCENES: Record<Scene, string> = {
   newsletter: backdrop + at('translate(81 10) rotate(6)', paper(0,0,85,96) +
     rect(9,11,45,5,blue,2) + rect(9,25,25,25,'#f8e5d4') + dot(22,37,8,amber) + textRows(40,29,34) + textRows(9,59,61)) +
     letter(49,72,1.08) + dot(151,87,16,teal) + line('M144 87 149 92 159 81',white,3),
-  brands: backdrop + at('translate(64 42) rotate(-8 52 43)', shadow(rect(0,0,110,80,navy,5)) +
-    rect(6,6,98,68,blue,3) + at('translate(55 32) scale(1.35)',star) +
-    rect(28,53,54,4,white,2) + rect(38,62,34,3,sky,1)) +
-    path('M82 34 104 18H139L160 34Z',amber) + rect(97,28,48,9,rust,2),
+  brands: backdrop +
+    at('rotate(-10 76 63)', paper(39, 29, 74, 65) +
+      path('M49 78 73 43 84 59 92 50 105 78Z', blue) + dot(94, 43, 6, amber)) +
+    at('rotate(9 157 55)', shadow(rect(123, 20, 66, 66, navy, 6)) +
+      [0, 60, 120].map(a => at(`rotate(${a} 156 53)`, rect(149, 31, 14, 44, white, 7))).join('') + dot(156, 53, 6, navy)) +
+    shadow(rect(86, 76, 67, 60, white, 6)) +
+    path('M100 108Q131 111 136 89Q146 125 100 122Z', teal) + path('M100 103Q101 87 125 90Q122 104 100 103', '#85bfb6'),
   categories: backdrop + line('M120 43V76M78 92V76H162V92', '#a8b7c8',3) +
     folder(92,12,blue) + folder(47,89,teal) + folder(133,89,amber),
   team: backdrop + dot(120,51,39,white) + at('translate(120 47) scale(2.15)',avatar(0,0,blue)) +
@@ -134,7 +137,13 @@ const SCENES: Record<Scene, string> = {
   reviews: backdrop + at('rotate(-8 120 76)', paper(54,34,132,88) +
     [76,98,120,142,164].map(x => at(`translate(${x} 59) scale(.8)`,star)).join('') +
     avatar(79,94,blue) + textRows(98,86,69)),
-  inventory: backdrop + parcel(48,65,.93) + parcel(121,65,.93) + parcel(84,11,.94) + rect(40,132,160,6,ink,3),
+  inventory: backdrop +
+    rect(54, 18, 8, 118, ink, 2) + rect(178, 18, 8, 118, ink, 2) +
+    rect(46, 70, 148, 7, navy, 2) + rect(46, 122, 148, 7, navy, 2) +
+    rect(69, 30, 55, 40, '#eab675', 2) + rect(90, 30, 13, 17, '#ffdda9') + rect(76, 54, 20, 9, white, 1) +
+    rect(130, 41, 41, 29, teal, 2) + rect(142, 49, 17, 5, white, 2) +
+    rect(69, 90, 42, 32, sky, 2) + rect(80, 98, 19, 5, white, 2) +
+    rect(117, 81, 54, 41, blue, 2) + rect(137, 81, 13, 16, sky) + rect(124, 106, 20, 9, white, 1),
   returns: backdrop + parcel(68,42,1.31) + line('M181 74Q196 12 95 26',blue,9) +
     path('M69 29 103 4 108 46Z',blue),
   shipping: backdrop + rect(48,41,95,65,blue,5) + path('M143 61H169L195 88V106H143Z',sky) +

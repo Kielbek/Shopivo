@@ -135,8 +135,13 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               <svg [lucideIcon]="icons.chevronsUpDown" [size]="15" class="shrink-0 text-nav-muted" />
             </span>
             @if (store.status === 'PUBLISHED' && storeUrl()) {
-              <a sv-menu-item [href]="storeUrl()" target="_blank" rel="noopener"><svg [lucideIcon]="icons.external" />Otwórz sklep
-                <span class="ml-auto truncate text-[11px] text-ink-muted">{{ store.primaryHostname }}</span></a>
+              <a sv-menu-item [href]="storeUrl()" target="_blank" rel="noopener">
+                <svg [lucideIcon]="icons.external" />
+                <span class="min-w-0 flex-1">
+                  <span class="block">Otwórz sklep</span>
+                  <span class="block truncate text-[11px] text-ink-muted" [attr.title]="store.primaryHostname">{{ store.primaryHostname }}</span>
+                </span>
+              </a>
               <div class="my-1 h-px bg-line"></div>
             }
             <p class="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">Twoje sklepy</p>
@@ -144,7 +149,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               @if (s.tenantStatus === 'ACTIVE') {
                 <a sv-menu-item [routerLink]="['/sklep', s.tenantId]" [active]="s.tenantId === store.tenantId">
                   <svg [lucideIcon]="icons.store" />
-                  <span class="min-w-0 flex-1 truncate">{{ s.name }}</span>
+                  <span class="min-w-0 flex-1 truncate" [title]="s.name">{{ s.name }}</span>
                   @if (s.tenantId === store.tenantId) {<svg [lucideIcon]="icons.check" class="!text-primary-strong" />}
                 </a>
               }

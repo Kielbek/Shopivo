@@ -5,7 +5,7 @@ async function mockShop(page: Page, restock = true) {
   const permissions = ['STORE_READ', 'ORDERS_READ', 'ORDERS_WRITE'];
   if (restock) permissions.push('PRODUCTS_WRITE');
   const shop = { tenantId: 'demo', name: 'Sklep testowy', role: 'OWNER', tenantStatus: 'ACTIVE',
-    status: 'PUBLISHED', permissions, defaultCurrency: 'PLN', timezone: 'Europe/Warsaw' };
+    status: 'PUBLISHED', primaryHostname: 'dluga-nazwa-sklepu-testowego.example.test', permissions, defaultCurrency: 'PLN', timezone: 'Europe/Warsaw' };
   const createdAt = '2026-01-19T10:00:00Z';
   const customerName = 'Aleksandra Kowalska-Wiśniewska';
   const orders = [1084, 1083].map(number => ({ id: String(number), number, customerName, createdAt,
@@ -178,4 +178,57 @@ test('zamówienia: skrót do nowych i zwijane filtry na telefonie', async ({ pag
   await expect(page.locator('#order-filters')).toBeVisible();
   await page.getByRole('button', { name: 'Wyczyść wszystkie filtry' }).click();
   await expect(page.getByRole('button', { name: 'Filtry', exact: true })).toBeVisible();
+});
+
+test('ustawienia: menu sklepów i konta mieszczą się w panelu bocznym', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/sklep/demo/ustawienia');
+  const sidebar = page.getByRole('complementary', { name: 'Ustawienia' });
+  for (const name of ['Wybierz sklep', 'Menu użytkownika']) {
+    const trigger = sidebar.getByRole('button', { name });
+    await trigger.click();
+    const menu = sidebar.getByRole('menu', { name, exact: true });
+    await expect(menu).toBeVisible();
+    if (name === 'Wybierz sklep') await expect(menu.getByText('Otwórz sklep')).toBeVisible();
+    expect(await menu.evaluate(panel => {
+      const button = panel.parentElement!.querySelector('button')!.getBoundingClientRect();
+      const bounds = panel.getBoundingClientRect();
+      return Math.abs(bounds.left - button.left) < 1 && Math.abs(bounds.right - button.right) < 1
+        && panel.scrollWidth <= panel.clientWidth;
+    })).toBe(true);
+    expect(await sidebar.evaluate(el => Array.from(el.children).every(child => child.scrollWidth <= child.clientWidth))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  }
+});
+
+test('powiadomienia: podgląd zachowuje licznik, pełna lista zapamiętuje odczyt', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const activity = ['ORDER', 'MESSAGE'].map((kind, i) => ({
+    id: 'event-' + i, kind, ref: '1084', at: new Date().toISOString(), number: null,
+    title: i ? 'Pytanie o dostawę' : 'Nowe zamówienie', detail: 'Anna', amountMinor: null, currency: null,
+  }));
+  await page.route('**/activity*', route => route.fulfill({ json: activity }));
+  await page.goto('/sklep/demo/zamowienia');
+  const bell = page.getByRole('link', { name: 'Powiadomienia (2)', exact: true });
+  const preview = page.getByRole('region', { name: 'Ostatnie powiadomienia' });
+  await bell.hover();
+  await preview.getByText('Nowe zamówienie').hover();
+  await expect(bell).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
+  await bell.click();
+  await expect(page).toHaveURL(/\/sklep\/demo\/powiadomienia$/);
+  await page.getByRole('button', { name: 'Nieprzeczytane (2)' }).click();
+  await page.getByLabel('Rodzaj powiadomienia').selectOption('MESSAGE');
+  await expect(page.getByText('Nowe zamówienie', { exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Oznacz jako przeczytane – Pytanie o dostawę' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Nieprzeczytane (1)' })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.getByRole('button', { name: 'Oznacz wszystkie jako przeczytane' }).click();
+  await expect(page.getByRole('button', { name: 'Nieprzeczytane (0)' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
