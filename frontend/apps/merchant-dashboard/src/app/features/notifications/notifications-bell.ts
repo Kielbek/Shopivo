@@ -23,7 +23,7 @@ import { NotificationFeed } from './notifications.page';
       class="relative flex size-9 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       [class]="tone() === 'light' ? 'text-nav-muted hover:bg-nav-hover hover:text-nav-strong' : 'text-ink-soft hover:bg-hover hover:text-ink'"
       [class.!text-nav-strong]="open() && tone() === 'light'">
-      <svg [lucideIcon]="icons.bell" [size]="19" />
+      <svg [lucideIcon]="icons.bell" [size]="21" />
       @if (count()) {
         <span class="absolute right-0 top-0 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-white"
           [class]="tone() === 'light' ? 'ring-2 ring-[var(--nav-bg)]' : 'ring-2 ring-card'" aria-hidden="true">{{ count() > 99 ? '99+' : count() }}</span>
@@ -33,7 +33,7 @@ import { NotificationFeed } from './notifications.page';
       class="fixed m-0 overflow-visible border-0 bg-transparent p-0 pt-2 text-ink"
       style="right:auto; bottom:auto; z-index:100" [style.top.px]="pos().top" [style.left.px]="pos().left" [style.width.px]="pos().width">
       @if (open()) {
-        <div class="flex flex-col overflow-hidden rounded-[16px] border border-line bg-card shadow-[var(--shadow-pop)]"
+        <div class="sv-bell-panel flex flex-col overflow-hidden rounded-[16px] border border-line bg-card shadow-[var(--shadow-pop)]"
           [style.max-height.px]="pos().height">
           <div class="flex shrink-0 items-center gap-2 px-4 py-3.5">
             <h2 class="text-[15px] font-semibold">Powiadomienia</h2>

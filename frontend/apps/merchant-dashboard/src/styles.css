@@ -53,6 +53,24 @@ sv-store-shell #sv-main:has(> div > :is(sv-products-page, sv-orders-page, sv-cus
 /* Section links already live under their parent in the sidebar. Keep list filters visible. */
 sv-store-shell sv-section-tabs { display: none; }
 
+/* Floating panels anchored to the dark navigation. */
+sv-store-shell :is([shell-subnav], [shell-subnav-bottom]) sv-menu > [role="menu"],
+sv-notifications-bell .sv-bell-panel {
+  --color-card: #202322;
+  --color-ink: #fafafa;
+  --color-ink-soft: #e3e5e4;
+  --color-ink-muted: #acb2b0;
+  --color-line: #373b39;
+  --color-hover: #303433;
+  --color-primary: #94bbff;
+  --color-primary-soft: #283b59;
+  --color-primary-strong: #98bfff;
+  --color-danger-ink: #ffaba4;
+  color: var(--color-ink);
+  border-color: #404341;
+  box-shadow: 0 10px 24px #0005;
+}
+
 /* Keep the settings menus within the available width, including when a scrollbar takes space. */
 sv-store-shell :is([shell-subnav], [shell-subnav-bottom]) sv-menu > [role="menu"] {
   width: 100%;
