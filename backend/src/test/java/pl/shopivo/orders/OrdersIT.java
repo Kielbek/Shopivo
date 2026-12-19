@@ -724,6 +724,82 @@ class OrdersIT extends IntegrationTest {
     }
 
     @Test
+    void marketingStatsCountCodesPromotionsNewsletterAndRecoveredCarts() throws Exception {
+        Shop s = shop(10);
+        String t = s.tenant();
+        Map<String, Object> code = new HashMap<>(Map.of("code", "ZIMA10", "kind", "ORDER", "valueType", "PERCENT", "value", 10, "scope", "ALL",
+                "productIds", List.of(), "categoryIds", List.of(), "excludeSale", false, "oncePerCustomer", false, "active", true));
+        assertThat(s.owner().post(base(t) + "/discount-codes", code).status()).isEqualTo(201);
+        var promo = s.owner().post(base(t) + "/promotions", Map.of("name", "Zimowa", "type", "PERCENT", "value", 20, "scope", "ALL",
+                "productIds", List.of(), "categoryIds", List.of(), "endsAt", java.time.LocalDateTime.now(java.time.ZoneId.of("Europe/Warsaw")).plusDays(7).withNano(0).withSecond(0).toString()));
+        assertThat(promo.status()).as(promo.body()).isEqualTo(201);
+
+        String withCode = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", withCode, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(sf("POST", s.host(), "/cart/discount", withCode, Map.of("code", "zima10")).status()).isEqualTo(200);
+        Res first = sf("POST", s.host(), "/checkout", withCode, customer("kod@example.com", "COD", s.shippingId()));
+        assertThat(first.status()).as(first.body()).isEqualTo(201);
+        String plain = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", plain, Map.of("variantId", s.tracked(), "quantity", 2));
+        Res second = sf("POST", s.host(), "/checkout", plain, customer("klik@example.com", "COD", s.shippingId()));
+        assertThat(second.status()).isEqualTo(201);
+
+        UUID tenant = UUID.fromString(t);
+        UUID campaign = UUID.randomUUID(), subscriber = UUID.randomUUID();
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st -> {
+            // newsletter: one confirmed today, one who left today
+            jdbc.update("insert into newsletter_subscribers (id, tenant_id, email, status, confirmed_at) values (?, ?::uuid, 'klik@example.com', 'CONFIRMED', now())",
+                    subscriber, t);
+            jdbc.update("""
+                    insert into newsletter_subscribers (id, tenant_id, email, status, confirmed_at, unsubscribed_at)
+                    values (?, ?::uuid, 'pa@example.com', 'UNSUBSCRIBED', now() - interval '90 days', now())""", UUID.randomUUID(), t);
+            // a campaign sent an hour ago whose link the second customer clicked before ordering
+            jdbc.update("""
+                    insert into newsletter_campaigns (id, tenant_id, subject, body, status, recipients_count, sent_count, sent_at)
+                    values (?, ?::uuid, 'Zimowe nowości', 'x', 'SENT', 1, 1, now() - interval '1 hour')""", campaign, t);
+            jdbc.update("insert into newsletter_deliveries (campaign_id, subscriber_id, tenant_id, email, status, sent_at) values (?, ?, ?::uuid, 'klik@example.com', 'SENT', now())",
+                    campaign, subscriber, t);
+            jdbc.update("insert into newsletter_clicks (tenant_id, campaign_id, subscriber_id, url, first_at) values (?::uuid, ?, ?, 'https://x/', now() - interval '30 minutes')",
+                    t, campaign, subscriber);
+            // the first order came from a cart restored by the reminder link
+            return jdbc.update("""
+                    update carts set recovered_from = id where tenant_id = ?::uuid
+                      and order_id = (select id from orders where tenant_id = ?::uuid and lower(email) = 'kod@example.com')""", t, t);
+        }));
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(t) + "/analytics/marketing?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var tot = report.json().get("totals");
+        assertThat(tot.get("orders").asLong()).isEqualTo(2);
+        assertThat(tot.get("codeOrders").asLong()).isEqualTo(1);
+        assertThat(tot.get("codeRevenueMinor").asLong()).isEqualTo(first.json().get("totalMinor").asLong());
+        assertThat(tot.get("discountsMinor").asLong()).isPositive();
+        assertThat(tot.get("subscribers").asLong()).isEqualTo(1);
+        assertThat(tot.get("subscribed").asLong()).isEqualTo(1);
+        assertThat(tot.get("unsubscribed").asLong()).isEqualTo(1);
+        assertThat(tot.get("campaigns").asLong()).isEqualTo(1);
+        assertThat(tot.get("clickers").asLong()).isEqualTo(1);
+        assertThat(tot.get("campaignOrders").asLong()).isEqualTo(1);
+        assertThat(tot.get("campaignRevenueMinor").asLong()).isEqualTo(second.json().get("totalMinor").asLong());
+        assertThat(tot.get("recoveredOrders").asLong()).isEqualTo(1);
+        assertThat(tot.get("recoveredRevenueMinor").asLong()).isEqualTo(first.json().get("totalMinor").asLong());
+        var c = report.json().get("codes").get(0);
+        assertThat(c.get("code").asString()).isEqualTo("ZIMA10");
+        assertThat(c.get("orders").asLong()).isEqualTo(1);
+        assertThat(c.get("newCustomers").asLong()).isEqualTo(1);
+        var p = report.json().get("promotions").get(0);
+        assertThat(p.get("name").asString()).isEqualTo("Zimowa");
+        assertThat(p.get("orders").asLong()).isEqualTo(2);
+        assertThat(p.get("units").asLong()).isEqualTo(3);
+        assertThat(report.json().get("campaigns").get(0).get("subject").asString()).isEqualTo("Zimowe nowości");
+        var day = report.json().get("newsletter").get(0);
+        assertThat(day.get("subscribed").asLong()).isEqualTo(1);
+        assertThat(day.get("unsubscribed").asLong()).isEqualTo(1);
+        assertThat(s.owner().get(base(t) + "/analytics/marketing/totals?from=" + today + "&to=" + today).json().get("codeOrders").asLong()).isEqualTo(1);
+    }
+
+    @Test
     void cartSuggestionsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
         Shop s = shop(1);
         assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isFalse();

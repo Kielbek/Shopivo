@@ -73,6 +73,23 @@ export interface CustomerStatsReport {
   cohorts: CustomerCohort[] | null; countries: CustomerPlace[]; cities: CustomerPlace[]; top: TopCustomer[];
 }
 
+export interface MarketingTotals {
+  orders: number; revenueMinor: number; codeOrders: number; codeRevenueMinor: number; discountsMinor: number; subscribers: number;
+  subscribed: number; unsubscribed: number; campaigns: number; emailsSent: number; clickers: number; campaignOrders: number;
+  campaignRevenueMinor: number; remindersSent: number; recoveredOrders: number; recoveredRevenueMinor: number; cartRecoveryOn: boolean;
+}
+export interface MarketingCode {
+  id: string | null; code: string; kind: string | null; active: boolean; orders: number; revenueMinor: number; discountMinor: number; newCustomers: number;
+}
+export interface MarketingPromotion {
+  id: string; name: string; discountType: 'PERCENT' | 'AMOUNT'; discountValue: number; startsAt: string; endsAt: string; orders: number; units: number; revenueMinor: number;
+}
+export interface MarketingCampaign { id: string; subject: string; sentAt: string; sent: number; clickers: number; orders: number; revenueMinor: number }
+export interface MarketingDay { day: string; subscribed: number; unsubscribed: number }
+export interface MarketingReport {
+  totals: MarketingTotals; codes: MarketingCode[]; promotions: MarketingPromotion[]; campaigns: MarketingCampaign[]; newsletter: MarketingDay[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnalyticsApi {
   private readonly http = inject(HttpClient);
@@ -103,5 +120,13 @@ export class AnalyticsApi {
 
   customerTotals(t: string, from: string, to: string): Observable<CustomerStatsTotals> {
     return this.http.get<CustomerStatsTotals>(`${this.base(t)}/customers/totals`, { params: { from, to } });
+  }
+
+  marketing(t: string, from: string, to: string): Observable<MarketingReport> {
+    return this.http.get<MarketingReport>(`${this.base(t)}/marketing`, { params: { from, to } });
+  }
+
+  marketingTotals(t: string, from: string, to: string): Observable<MarketingTotals> {
+    return this.http.get<MarketingTotals>(`${this.base(t)}/marketing/totals`, { params: { from, to } });
   }
 }

@@ -22,6 +22,20 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Statystyki, etap 5: „Marketing” (2026-12-19)
+
+Nowa zakładka **Statystyki → Marketing** (po „Klientach”).
+
+- Backend: `MarketingStats` + `GET /api/v1/tenants/{tenant}/analytics/marketing?from&to` i `/marketing/totals` (porównanie). Wymaga ORDERS_READ i MARKETING_WRITE (tym uprawnieniem zarządza się kodami, kampaniami i przypomnieniami). Anulowane zamówienia pomijamy.
+- Kody rabatowe: zamówienia okresu z kodem, ich wartość, udzielony rabat i ile było pierwszym zakupem klienta; kody usunięte pokazujemy po nazwie zapisanej w zamówieniu.
+- Promocje czasowe trwające w okresie: sprzedaż objętych produktów w czasie promocji (`promotion_covers`, także podkategorie). Zamówienie nie zapisuje promocji, więc w panelu jasno opisujemy, że to sprzedaż w czasie promocji, nie przypisanie.
+- Kampanie wysłane w okresie: odbiorcy, kliknięcia, zamówienia i przychód według tej samej reguły co w wynikach kampanii (zamówienia klikającego adresu do 7 dni od pierwszego kliknięcia).
+- Newsletter: subskrybenci teraz, zapisy (potwierdzenia) i wypisy w okresie z wykresem dziennym/tygodniowym.
+- Porzucone koszyki: wysłane przypomnienia, zamówienia i przychód z koszyków odtworzonych linkiem z przypomnienia, skuteczność, stan włączenia z linkiem do ustawień.
+- KPI z porównaniem do poprzedniego okresu, eksport CSV, „Jak liczymy?”.
+- Testy: OrdersIT 21/21 (nowy `marketingStatsCountCodesPromotionsNewsletterAndRecoveredCarts`: kod ZIMA10, promocja −20% na wszystko, zapis i wypis, kampania z kliknięciem przed zamówieniem, odzyskany koszyk), ModularityTests 2/2, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`), tsc OK.
+- Sprawdzone na żywo (90 dni, sklep testowy): brak użyć kodów i kampanii (puste stany), 6 promocji „Black Week” z wcześniejszych testów, przypomnienia wyłączone z linkiem do włączenia. Widok mobilny bez poziomego przewijania strony.
+
 ## Statystyki, etap 4: „Klienci” (2026-12-19)
 
 Nowa zakładka **Statystyki → Klienci** (po „Produktach”).

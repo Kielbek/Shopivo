@@ -10,13 +10,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.analytics.CustomerStats;
+import pl.shopivo.analytics.MarketingStats;
 import pl.shopivo.analytics.ProductStats;
 import pl.shopivo.analytics.Sales;
 import pl.shopivo.analytics.Traffic;
 import pl.shopivo.shared.plan.PlanFeature;
 import pl.shopivo.shared.plan.PlanFeatures;
 
-/** Statystyki: Sprzedaż, Produkty, Klienci, Ruch i konwersja (calendar days of the store, both included). */
+/** Statystyki: Sprzedaż, Produkty, Klienci, Marketing, Ruch i konwersja (calendar days of the store, both included). */
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}/analytics")
 @Tag(name = "Analytics")
@@ -29,9 +30,11 @@ class AnalyticsController {
     private final Sales sales;
     private final ProductStats products;
     private final CustomerStats customers;
+    private final MarketingStats marketing;
     private final PlanFeatures plan;
 
-    AnalyticsController(Traffic traffic, Sales sales, ProductStats products, CustomerStats customers, PlanFeatures plan) {
+    AnalyticsController(Traffic traffic, Sales sales, ProductStats products, CustomerStats customers, MarketingStats marketing, PlanFeatures plan) {
+        this.marketing = marketing;
         this.products = products;
         this.customers = customers;
         this.traffic = traffic;
@@ -88,6 +91,21 @@ class AnalyticsController {
     CustomerStats.Totals customerTotals(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         checkHistory(tenantId, from);
         return customers.totals(from, to);
+    }
+
+    /** Discount codes, promotions, newsletter and cart reminders of a period (marketing tools are managed with MARKETING_WRITE). */
+    @GetMapping("/marketing")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ') and @tenantAccess.can('MARKETING_WRITE')")
+    MarketingStats.Report marketing(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        checkHistory(tenantId, from);
+        return marketing.report(from, to);
+    }
+
+    @GetMapping("/marketing/totals")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ') and @tenantAccess.can('MARKETING_WRITE')")
+    MarketingStats.Totals marketingTotals(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        checkHistory(tenantId, from);
+        return marketing.totals(from, to);
     }
 
     private void checkHistory(UUID tenantId, LocalDate from) {
