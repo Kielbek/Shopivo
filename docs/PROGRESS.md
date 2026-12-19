@@ -22,6 +22,39 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Sklep i zakupy”: więcej ustawień i opinie na stronie produktu (2026-12-19)
+
+- Migracja `V66__store_preferences_more.sql` dodaje do `store_preferences` pięć kolumn z domyślnymi wartościami: `card_ratings`, `discount_field`, `marketing_consent`, `review_invite_days` (0/3/7/14/30) i `reviews_sort` (NEWEST/HIGHEST/LOWEST).
+- Nowe ustawienia w panelu:
+  - Katalog: „Gwiazdki z ocen” na kartach produktów.
+  - Koszyk i zamówienie: „Kody rabatowe” i „Zgoda na newsletter”.
+  - Zwroty i opinie: „Zaproszenie do opinii” (od razu albo po 3/7/14/30 dniach od zakończenia zamówienia) i „Kolejność opinii”.
+  - Strona główna „Sklep i zakupy” pokazuje je w podsumowaniu.
+- Opinie na stronie produktu. Wcześniej API opinii istniało, ale sklep ich nie wyświetlał. Teraz wszystkie 6 szablonów ma sekcję `#opinie` (snippet `_shared/snippets/shop-product-reviews.liquid`). Zawiera:
+  - średnią i rozkład gwiazdek;
+  - listę opinii z „Zakup potwierdzony” i odpowiedzią sklepu;
+  - stronicowanie `?opinie=N`;
+  - pusty stan.
+- JSON-LD produktu dostaje `aggregateRating`, gdy są opinie. Usunięto stare zaślepki „Opinie klientów” w automoto, district i velmira.
+- Gwiazdki na kartach: `PublicCatalog` dolicza średnią i liczbę zatwierdzonych opinii (`rating`, `reviewCount`). Robi to tylko przy włączonych opiniach i włączonym ustawieniu. Wyświetla je snippet `shop-card-rating` we wszystkich `product-card.liquid`.
+- Kody rabatowe wyłączone:
+  - pole kodu znika z koszyka i checkoutu;
+  - `applyCode` zwraca `DISCOUNT_CODES_OFF`;
+  - wcześniej dodany kod (także z odzyskiwania koszyka) przestaje się liczyć.
+- Zgoda na newsletter wyłączona: checkbox znika z checkoutu, a zamówienie ze sklepu nie zapisuje zgody.
+- Opóźnione zaproszenia:
+  - przy opóźnieniu > 0 zdarzenie `OrderCompleted` nie wysyła maila;
+  - zadanie `ReviewMailer.inviteDue` (co godzinę, ShedLock) wysyła zaproszenia do zamówień zakończonych od N do N+7 dni temu, jeszcze nie zaproszonych.
+- Kontrakt szablonów: nowe wpisy `card-rating` i `product-reviews`; zregenerowano `TEMPLATE_CONTRACT.md` i `TEMPLATE_REPORT.md`.
+- Testy:
+  - Backend:
+    - `ReviewsIT` 3/3 — nowy test opóźnienia, sortowania i gwiazdek;
+    - `DiscountCodesIT` 1/1 — kody wyłączone;
+    - `OrdersIT` 6/6;
+    - `StorefrontIT` 4/4.
+  - Storefront: tsc OK, 95/95 (nowy test `toReviews` i gwiazdek na karcie), `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+
 ## „Sklep i zakupy”: jednolity wygląd podstron (2026-12-19)
 
 - Katalog, Koszyk i zamówienie oraz Zwroty i opinie mają teraz ten sam układ co strona główna „Sklep i zakupy”: jedna kolumna (`max-w-3xl`), karta na grupę (tytuł i opis w nagłówku karty), w każdym wierszu opis po lewej i kontrolka po prawej (na telefonie pod spodem).
