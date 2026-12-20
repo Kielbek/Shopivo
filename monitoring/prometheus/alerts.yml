@@ -1,0 +1,179 @@
+# Alert rules of the Shopivo platform (Prometheus 2.x/3.x). Validate and test: see monitoring/README.md.
+# Assumed scrape jobs (monitoring/prometheus/prometheus.example.yml):
+#   shopivo-backend  — /actuator/prometheus on the management port (8081) of every backend instance
+#   shopivo-probe    — blackbox exporter, HTTPS checks of the storefront, merchant panel and API from outside
+# Severity: critical = wake someone up (shop or checkout down), warning = handle in working hours.
+# Domain metrics (shopivo_*) are platform-wide and identical on every instance, hence max().
+
+groups:
+  - name: shopivo-availability
+    rules:
+      - alert: ShopivoBackendDown
+        expr: sum(up{job="shopivo-backend"}) == 0 or absent(up{job="shopivo-backend"})
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Żadna instancja backendu nie odpowiada"
+          description: "Prometheus nie może pobrać metryk z żadnej instancji backendu od 2 minut. Sklepy, panele i zamówienia nie działają."
+          runbook: docs/runbooks/README.md
+
+      - alert: ShopivoBackendInstanceDown
+        expr: up{job="shopivo-backend"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Instancja backendu {{ $labels.instance }} nie odpowiada"
+          description: "Pozostałe instancje przejmują ruch. Sprawdź restarty, pamięć i logi tej instancji."
+          runbook: docs/runbooks/overload.md
+
+      - alert: ShopivoEndpointDown
+        expr: probe_success{job="shopivo-probe"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} jest niedostępny z zewnątrz"
+          description: "Sprawdzenie HTTPS z zewnątrz nie przechodzi od 3 minut (DNS, Cloudflare, load balancer, SSR albo backend)."
+          runbook: docs/runbooks/README.md
+
+      - alert: ShopivoCertificateExpiresSoon
+        expr: probe_ssl_earliest_cert_expiry{job="shopivo-probe"} - time() < 14 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Certyfikat {{ $labels.instance }} wygasa za mniej niż 14 dni"
+          description: "Certyfikaty domen platformy odnawia Cloudflare — sprawdź tryb SSL i status certyfikatu w panelu Cloudflare."
+          runbook: docs/runbooks/custom-domains.md
+
+  - name: shopivo-traffic
+    rules:
+      # 503 is left out: it is either maintenance mode (on purpose) or a busy database (own alert below).
+      - alert: ShopivoHighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="shopivo-backend", status=~"5..", status!="503"}[5m]))
+            / sum(rate(http_server_requests_seconds_count{job="shopivo-backend"}[5m])) > 0.01
+          and sum(rate(http_server_requests_seconds_count{job="shopivo-backend"}[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Ponad 1% żądań API kończy się błędem 5xx"
+          description: "Udział błędów 5xx (bez 503): {{ $value | humanizePercentage }}. Sprawdź ostatnie wdrożenie, Sentry i logi."
+          runbook: docs/runbooks/README.md
+
+      - alert: ShopivoSlowRequests
+        expr: |
+          1 - sum(rate(http_server_requests_seconds_bucket{job="shopivo-backend", le="0.8"}[10m]))
+                / sum(rate(http_server_requests_seconds_count{job="shopivo-backend"}[10m])) > 0.05
+          and sum(rate(http_server_requests_seconds_count{job="shopivo-backend"}[10m])) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ponad 5% żądań API trwa dłużej niż 800 ms"
+          description: "Udział wolnych żądań: {{ $value | humanizePercentage }}. Zwykle wolne zapytanie albo brak wolnych połączeń z bazą."
+          runbook: docs/runbooks/overload.md
+
+      - alert: ShopivoDatabaseBusy
+        expr: sum(increase(hikaricp_connections_timeout_total{job="shopivo-backend"}[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Brakuje połączeń z bazą — część żądań dostaje 503 SERVICE_BUSY"
+          description: "W ciągu 5 minut {{ $value | humanize }} żądań nie dostało połączenia z bazą (limit 5 s)."
+          runbook: docs/runbooks/overload.md
+
+      - alert: ShopivoErrorLogs
+        expr: sum by (instance) (increase(logback_events_total{job="shopivo-backend", level="error"}[10m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dużo błędów w logach {{ $labels.instance }}"
+          description: "{{ $value | humanize }} wpisów ERROR w 10 minut. Szczegóły w Sentry lub logach instancji."
+          runbook: docs/runbooks/README.md
+
+      - alert: ShopivoHeapAlmostFull
+        expr: |
+          sum by (instance) (jvm_memory_used_bytes{job="shopivo-backend", area="heap"})
+            / sum by (instance) (jvm_memory_max_bytes{job="shopivo-backend", area="heap"}) > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pamięć JVM {{ $labels.instance }} zajęta w ponad 90%"
+          description: "Grozi restartem przez brak pamięci. Sprawdź limit pamięci kontenera i ostatnie wdrożenie."
+          runbook: docs/runbooks/overload.md
+
+  - name: shopivo-background
+    rules:
+      - alert: ShopivoEventBacklog
+        expr: max(shopivo_events_oldest_pending_seconds) > 1800
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "E-maile i zadania w tle czekają ponad 30 minut"
+          description: "Najstarsze nieprzetworzone zdarzenie czeka {{ $value | humanizeDuration }}, w kolejce {{ with query \"max(shopivo_events_pending)\" }}{{ . | first | value | humanize }}{{ end }}. Najczęściej SMTP — kolejka wyśle je sama po naprawie."
+          runbook: docs/runbooks/email.md
+
+      - alert: ShopivoEventsGivenUp
+        expr: max(shopivo_events_dead) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value | humanize }} zdarzeń nie udało się przetworzyć 10 razy"
+          description: "Nie są już ponawiane (np. e-maile po ponad dobie awarii SMTP). Po naprawie przyczyny wyzeruj licznik prób."
+          runbook: docs/runbooks/email.md
+
+      - alert: ShopivoBillingWebhookFailed
+        expr: max(shopivo_billing_webhooks_failed) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Webhook operatora płatności abonamentów zakończył się błędem"
+          description: "{{ $value | humanize }} webhooków z 7 dni ma status FAILED — abonament sprzedawcy mógł nie zostać przedłużony."
+          runbook: docs/runbooks/payments-webhooks.md
+
+      - alert: ShopivoBillingWebhookStuck
+        expr: max(shopivo_billing_webhooks_stuck) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Webhooki płatności abonamentów czekają ponad 30 minut"
+          description: "{{ $value | humanize }} webhooków ma status RECEIVED. Ponowienia działają co 5 minut — sprawdź, czy zadania cykliczne działają."
+          runbook: docs/runbooks/payments-webhooks.md
+
+      - alert: ShopivoDomainsFailing
+        expr: max(shopivo_domains_failed) > max(shopivo_domains_failed offset 1h)
+        labels:
+          severity: warning
+        annotations:
+          summary: "Przybyło domen własnych z błędem weryfikacji"
+          description: "Domen w statusie FAILED: {{ $value | humanize }}. Pojedyncza to zwykle błędny DNS sprzedawcy; wiele naraz — problem z Cloudflare."
+          runbook: docs/runbooks/custom-domains.md
+
+      - alert: ShopivoMaintenanceTooLong
+        expr: max(shopivo_maintenance_enabled) == 1
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Tryb serwisowy jest włączony od ponad 2 godzin"
+          description: "Sklepy nie przyjmują zamówień. Jeśli prace się skończyły, wyłącz tryb w panelu administratora."
+          runbook: docs/runbooks/maintenance.md
+
+      - alert: ShopivoMetricsStale
+        expr: time() - max(shopivo_metrics_refresh_timestamp_seconds) > 600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Metryki platformy nie odświeżają się od ponad 10 minut"
+          description: "Alerty o kolejce, webhookach i domenach mogą nie działać. W logach: „Operational metrics could not be refreshed”."
+          runbook: docs/runbooks/README.md

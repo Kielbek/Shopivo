@@ -112,7 +112,8 @@ Infrastruktura
 - [~] Testy obciążeniowe (k6 w `loadtest/`, zmierzone lokalnie; wąskie gardło: pula połączeń z bazą, 503 `SERVICE_BUSY`) ·
       [ ] powtórzenie na stagingu, optymalizacja zapytań, Core Web Vitals
 - [~] Monitoring: Sentry (opcjonalnie, bez danych osobowych), Actuator + Prometheus · [x] runbooki (`docs/runbooks/`) ·
-      [ ] alerty, tracing, testy odtwarzania kopii
+      [x] alerty (`monitoring/`: 16 reguł z testami w CI, metryki kolejki/webhooków/domen) · [ ] Alertmanager i dashboardy
+      po wyborze chmury, tracing, testy odtwarzania kopii
 - [x] E-maile z ponowieniami (outbox zdarzeń: osobny wpis na każdy e-mail, limit zadań w tle, wznawianie zawieszonych wpisów)
 - [x] RODO: eksport i usunięcie konta sprzedawcy, kopia i usunięcie danych klienta sklepu
 - [~] Retencja: czyszczenie m.in. niepotwierdzonych kont, sesji i statystyk ruchu (25 mies.) · [ ] okres retencji dziennika audytu

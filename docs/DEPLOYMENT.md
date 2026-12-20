@@ -144,9 +144,13 @@ ponieważ wdrożenie rolling uruchamia obie wersje jednocześnie.
 - Przed startem: sprawdzić na koncie testowym, czy wystawiona faktura ma poprawne dane i stawkę VAT (domyślnie 23 %).
 
 ## 7. Monitoring
-Actuator + Prometheus (`/actuator/prometheus` na porcie zarządzania), dashboardy: RPS, p95, błędy 5xx, pula
-połączeń, opóźnienie kolejki zdarzeń, nieudane webhooki. Alerty: dostępność, 5xx > 1%, zaległe publikacje
-zdarzeń, nieudane weryfikacje domen, wygasające certyfikaty.
+Actuator + Prometheus (`/actuator/prometheus` na porcie zarządzania, niedostępnym z internetu), dashboardy: RPS,
+odsetek wolnych żądań, błędy 5xx, pula połączeń, kolejka zdarzeń, nieudane webhooki.
+
+**Alerty:** reguły, testy i przykładowa konfiguracja w `monitoring/` (opis w `monitoring/README.md`): dostępność
+backendu i stron z zewnątrz (blackbox), 5xx > 1%, wolne żądania, brak połączeń z bazą, zaległe e-maile i zadania
+w tle, webhooki abonamentów, domeny własne, certyfikaty, tryb serwisowy pozostawiony na dłużej. Każdy alert
+wskazuje runbook w `docs/runbooks/`. Trasowanie w Alertmanagerze (dyżur / kanał zespołu) ustawia się przy wdrożeniu.
 
 **Raportowanie błędów (Sentry lub zgodny GlitchTip, opcjonalnie):** backend ma SDK Sentry, nieaktywne bez DSN.
 - `SENTRY_DSN` — adres projektu; puste = nic nie jest wysyłane.

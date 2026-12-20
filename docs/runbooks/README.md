@@ -15,6 +15,8 @@ dostawcy (`docs/DEPLOYMENT.md`, Q-01) i trzeba je dopisać przy pierwszym wdroż
 | Wyciek lub rotacja sekretów i kluczy szyfrowania | [secrets-rotation.md](secrets-rotation.md) |
 | Redis niedostępny | [redis.md](redis.md) |
 
+Alerty Prometheusa (`monitoring/prometheus/alerts.yml`) mają w adnotacji `runbook` ścieżkę do właściwego pliku z tej listy.
+
 ## Pierwsze 10 minut każdego incydentu
 
 1. **Oceń zasięg.** Jeden sklep czy wszystkie? Sklepy (SSR), panel, API czy płatności? Sprawdź dashboard (RPS, p95, 5xx, pula połączeń — `docs/DEPLOYMENT.md` §7) i Sentry, jeśli jest włączony.

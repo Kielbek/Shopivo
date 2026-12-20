@@ -22,6 +22,32 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Alerty i metryki platformy (2026-12-20)
+
+- **Nowe metryki w backendzie (`OperationalMetrics`):**
+  - liczone co minutę w tle dla całej platformy, Prometheus przy pobieraniu nie dotyka bazy;
+  - tylko liczby, bez identyfikatorów sklepów i danych osobowych;
+  - kolejka e-maili i zadań w tle: oczekujące, porzucone po 10 próbach, wiek najstarszego;
+  - webhooki abonamentów: z błędem i zawieszone;
+  - domeny własne z błędem (tabela z RLS, liczone w trybie systemowym), tryb serwisowy i czas ostatniego odświeżenia.
+- **Kubełki czasu odpowiedzi** 300 ms / 800 ms / 2 s dla `http.server.requests`: trzy kubełki zamiast pełnego histogramu, wystarczą do alertu „odsetek wolnych żądań”.
+- **`monitoring/`:**
+  - 16 reguł alertów (`critical`: backend nie odpowiada, strona niedostępna z zewnątrz, > 1% błędów 5xx; reszta `warning`), każda z odnośnikiem do runbooka;
+  - testy reguł, także przypadki, w których alert nie może się włączyć (503 z trybu serwisowego, mały ruch, stara błędna domena);
+  - przykładowa konfiguracja Prometheusa i blackbox exportera, README z tabelą alertów;
+  - nowy job CI `monitoring`: `promtool check config` i `promtool test rules`.
+- **Weryfikacja:**
+  - `promtool test rules`: SUCCESS;
+  - prawdziwy Prometheus 3.5 na lokalnym backendzie: wszystkie 16 reguł ma stan `ok`;
+  - po zatrzymaniu backendu `ShopivoBackendDown` przeszedł z `pending` w `firing` po 2 min i zgasł po ponownym starcie;
+  - metryki na żywo: SMTP wyłączony i 25 zamówień → `shopivo_events_pending` 50; domena ustawiona na FAILED → `shopivo_domains_failed` 1;
+  - `OperationalMetricsIT` 1/1, `ModularityTests` 2/2, `MaintenanceIT` 1/1.
+- **Nie zrobione:**
+  - Alertmanager (odbiorcy i trasowanie zależą od narzędzi zespołu) i dashboardy — do ustawienia przy wdrożeniu;
+  - tracing;
+  - metryki witryny SSR (jej dostępność sprawdza blackbox);
+  - job CI `monitoring` nie był jeszcze uruchomiony na GitHub Actions (te same polecenia przeszły lokalnie).
+
 ## E-maile przy awarii SMTP: ponowienia bez duplikatów i bez blokowania bazy (2026-12-20)
 
 - **Sprostowanie poprzedniego wpisu:** e-maile zamówień **nie przepadały** przy awarii SMTP. Listenery zdarzeń są objęte outboxem Spring Modulith (`event_publication`), a `EventRedelivery` ponawia je z rosnącą przerwą (do 10 prób). Sprawdzone: przy wyłączonym Mailpit 25 zamówień zostawiło 25 niezakończonych wpisów, a po jego włączeniu i restarcie przyszło 25 potwierdzeń. Runbook i plan poprawione.

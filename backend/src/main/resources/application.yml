@@ -94,6 +94,11 @@ server:
 management:
   server:
     port: ${MANAGEMENT_PORT:8081}
+  metrics:
+    distribution:
+      # Buckets for the latency alerts (share of requests slower than 800 ms) — three fixed buckets, not a full histogram.
+      slo:
+        http.server.requests: 300ms,800ms,2s
   endpoints:
     web:
       exposure:
