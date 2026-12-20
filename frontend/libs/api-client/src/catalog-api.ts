@@ -50,6 +50,13 @@ export interface DescriptionBrief {
 }
 
 
+/** Merchant's say in recommendations for one product. */
+export interface ProductRecommendationSettings {
+  productId: string;
+  excluded: boolean;
+  related: { id: string; name: string; status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED' }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly http = inject(HttpClient);
@@ -70,6 +77,14 @@ export class CatalogApi {
 
   stats(tenantId: string): Observable<CatalogStats> {
     return this.http.get<CatalogStats>(`${this.base(tenantId)}/products/stats`);
+  }
+
+  productRecommendations(tenantId: string, id: string): Observable<ProductRecommendationSettings> {
+    return this.http.get<ProductRecommendationSettings>(`${this.base(tenantId)}/products/${id}/recommendations`);
+  }
+
+  saveProductRecommendations(tenantId: string, id: string, excluded: boolean, relatedIds: string[]): Observable<ProductRecommendationSettings> {
+    return this.http.put<ProductRecommendationSettings>(`${this.base(tenantId)}/products/${id}/recommendations`, { excluded, relatedIds });
   }
 
   product(tenantId: string, id: string): Observable<Product> {

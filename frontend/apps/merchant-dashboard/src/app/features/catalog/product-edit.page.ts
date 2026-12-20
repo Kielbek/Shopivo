@@ -1,3 +1,4 @@
+import { ProductRecommendationsComponent } from './product-recommendations';
 import { AiDescriptionComponent } from './ai-description';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ProductReleaseComponent, ReleaseDraft, fromWarsaw, toWarsaw } from './product-release';
@@ -51,7 +52,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -393,6 +394,7 @@ function emptyVariant(): VariantRow {
             </sv-card>
 
             @if (productId(); as pid) {
+              <sv-card id="recommendations-panel" tabindex="-1" heading="Polecane produkty"><sv-product-recommendations [productId]="pid" /></sv-card>
               <sv-card heading="Allegro"><sv-product-allegro [productId]="pid" /></sv-card>
             }
           </div>

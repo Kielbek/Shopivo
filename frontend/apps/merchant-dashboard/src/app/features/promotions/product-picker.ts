@@ -24,7 +24,7 @@ export interface PickedProduct { id: string; name: string; priceMinor?: number; 
           <ul class="max-h-72 overflow-y-auto rounded-[10px] border border-line" aria-label="Wyniki wyszukiwania">
             @for (r of results(); track r.id) {
               <li class="border-b border-line last:border-0">
-                <button type="button" class="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-hover disabled:opacity-60" [disabled]="has(r.id)" (click)="add(r)">
+                <button type="button" class="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-hover disabled:opacity-60" [disabled]="has(r.id) || full()" (click)="add(r)">
                   <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
                     @if (r.thumbnailUrl) {<img [src]="r.thumbnailUrl" alt="" class="size-full object-cover" />} @else {<svg [lucideIcon]="icons.image" [size]="14" />}
                   </span>
@@ -64,6 +64,10 @@ export class ProductPickerComponent {
   readonly value = model<PickedProduct[]>([]);
   readonly disabled = input(false);
   readonly label = input('Szukaj produktów');
+  /** Product left out of the results (e.g. the one being edited). */
+  readonly exclude = input<string | null>(null);
+  /** Most products that can be picked (no limit when null). */
+  readonly max = input<number | null>(null);
   protected readonly query = signal('');
   protected readonly searching = signal(false);
   protected readonly results = signal<PickedProduct[]>([]);
@@ -76,7 +80,7 @@ export class ProductPickerComponent {
     })).subscribe({
       next: (page) => {
         this.searching.set(false);
-        this.results.set(page.items.map((r) => ({ id: r.id, name: r.name, priceMinor: r.minPriceMinor, thumbnailUrl: r.thumbnailUrl })));
+        this.results.set(page.items.filter((r) => r.id !== this.exclude()).map((r) => ({ id: r.id, name: r.name, priceMinor: r.minPriceMinor, thumbnailUrl: r.thumbnailUrl })));
       },
       error: () => this.searching.set(false),
     });
@@ -93,8 +97,13 @@ export class ProductPickerComponent {
     return this.value().some((p) => p.id === id);
   }
 
+  protected full(): boolean {
+    const max = this.max();
+    return max !== null && this.value().length >= max;
+  }
+
   protected add(p: PickedProduct): void {
-    if (!this.has(p.id)) this.value.set([...this.value(), p]);
+    if (!this.has(p.id) && !this.full()) this.value.set([...this.value(), p]);
   }
 
   protected remove(id: string): void {

@@ -54,6 +54,8 @@ public class Recommendations {
     private final JdbcTemplate jdbc;
     private final PublicCatalog catalog;
     private final Cache<String, List<UUID>> rankings = Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(2)).maximumSize(20_000).build();
+    /** Products the merchant never wants recommended, per store. */
+    private final Cache<UUID, java.util.Set<UUID>> excluded = Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(2)).maximumSize(20_000).build();
 
     Recommendations(JdbcTemplate jdbc, PublicCatalog catalog) {
         this.jdbc = jdbc;
@@ -74,6 +76,12 @@ public class Recommendations {
     private void forget(UUID tenant) {
         String prefix = tenant + "|";
         rankings.asMap().keySet().removeIf(k -> k.startsWith(prefix));
+        excluded.invalidate(tenant);
+    }
+
+    /** The merchant changed related products or exclusions: the store's lists are rebuilt on the next request. */
+    void forgetStore(UUID tenant) {
+        forget(tenant);
     }
 
     // ------------------------------------------------------------------------------------------------ lists
@@ -183,7 +191,20 @@ public class Recommendations {
         int n = Math.max(1, Math.min(limit, 12));
         UUID tenant = TenantContext.requireTenantId();
         UUID id = productId(slug);
-        return available(similarIds(tenant, id), n, newest(tenant, null).stream().filter(x -> !x.equals(id)).toList());
+        // Products the merchant picked by hand come first and are shown even if excluded from automatic lists
+        List<UUID> manual = related(tenant, List.of(id));
+        List<UUID> ranked = new ArrayList<>(manual);
+        for (UUID x : similarIds(tenant, id)) if (!ranked.contains(x)) ranked.add(x);
+        return available(ranked, n, newest(tenant, null).stream().filter(x -> !x.equals(id)).toList(), java.util.Set.copyOf(manual));
+    }
+
+    /** Hand-picked related products of the given products, in the merchant's order. */
+    private List<UUID> related(UUID tenant, List<UUID> products) {
+        return pl.shopivo.shared.cache.Caches.get(rankings, tenant + "|rel|" + products.stream().sorted().map(UUID::toString)
+                .reduce((a, b) -> a + "," + b).orElse(""), k -> jdbc.queryForList("""
+                select related_id from product_related where tenant_id = ? and product_id = any(?)
+                group by related_id order by min(position), related_id
+                """, UUID.class, tenant, products.toArray(UUID[]::new)));
     }
 
     private List<UUID> similarIds(UUID tenant, UUID id) {
@@ -230,7 +251,11 @@ public class Recommendations {
                 where p.tenant_id = ? and p.status = 'ACTIVE' and not (p.id = any(?)) and (t.score is not null or r.score is not null)
                 order by coalesce(t.score, 0) * 2 + coalesce(r.score, 0) desc, p.id limit 60
                 """, UUID.class, tenant, ids, tenant, ids, ids, ids, tenant, ids);
-        List<UUID> pool = new ArrayList<>(new LinkedHashSet<>(affinity));
+        List<UUID> manual = related(tenant, cart).stream().filter(x -> !cart.contains(x)).toList();
+        LinkedHashSet<UUID> ordered = new LinkedHashSet<>(manual);
+        ordered.addAll(affinity);
+        java.util.Set<UUID> hidden = excludedIds(tenant);
+        List<UUID> pool = new ArrayList<>(ordered.stream().filter(x -> manual.contains(x) || !hidden.contains(x)).toList());
         for (UUID b : list(Source.BESTSELLERS, null, MAX).stream().map(ProductCard::id).toList()) if (!cart.contains(b) && !pool.contains(b)) pool.add(b);
         List<ProductCard> cards = catalog.cards(pool).stream().filter(ProductCard::available).toList();
         if (missingMinor == null || missingMinor <= 0) return cards.stream().limit(n).toList();
@@ -246,9 +271,21 @@ public class Recommendations {
     // ------------------------------------------------------------------------------------------------ helpers
 
     private List<ProductCard> available(List<UUID> ranked, int n, List<UUID> padding) {
-        List<UUID> ids = new ArrayList<>(ranked);
-        for (UUID p : padding) if (!ids.contains(p)) ids.add(p);
+        return available(ranked, n, padding, java.util.Set.of());
+    }
+
+    /** Available cards in ranking order, without products the merchant excluded (unless picked by hand: {@code keep}). */
+    private List<ProductCard> available(List<UUID> ranked, int n, List<UUID> padding, java.util.Set<UUID> keep) {
+        java.util.Set<UUID> hidden = excludedIds(TenantContext.requireTenantId());
+        List<UUID> ids = new ArrayList<>();
+        for (UUID p : ranked) if (keep.contains(p) || !hidden.contains(p)) ids.add(p);
+        for (UUID p : padding) if (!ids.contains(p) && !hidden.contains(p)) ids.add(p);
         return catalog.cards(ids.stream().limit(60).toList()).stream().filter(ProductCard::available).limit(n).toList();
+    }
+
+    private java.util.Set<UUID> excludedIds(UUID tenant) {
+        return excluded.get(tenant, t -> java.util.Set.copyOf(jdbc.queryForList(
+                "select product_id from recommendation_exclusions where tenant_id = ?", UUID.class, t)));
     }
 
     private List<UUID> newest(UUID tenant, String path) {

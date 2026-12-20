@@ -154,4 +154,57 @@ class RecommendationsIT extends IntegrationTest {
         assertThat(names(cart)).doesNotContain("Kubek");
         assertThat(sf("GET", "/recommendations/cart?brakuje=-1", null, null).status()).isEqualTo(422);
     }
+
+    @Test
+    void merchantPicksRelatedProductsAndExcludesProductsFromRecommendations() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("reczne"));
+        String slug = uniqueSlug("reczne");
+        host = slug + ".shopivo.test";
+        String t = createStore(owner, "Ręczne", slug);
+        String kitchen = owner.post(base(t) + "/categories", Map.of("name", "Kuchnia", "visible", true, "version", 0)).json().get("id").asString();
+        String garden = owner.post(base(t) + "/categories", Map.of("name", "Ogród", "visible", true, "version", 0)).json().get("id").asString();
+        P mug = product(owner, t, "Kubek", 5000, null, kitchen, null);
+        P plate = product(owner, t, "Talerz", 5500, null, kitchen, null);
+        P bowl = product(owner, t, "Misa", 6000, null, kitchen, null);
+        P spade = product(owner, t, "Łopatka", 4000, null, garden, null);
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0));
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0,
+                "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+        String rec = base(t) + "/products/" + mug.id() + "/recommendations";
+
+        var initial = owner.get(rec).json();
+        assertThat(initial.get("excluded").asBoolean()).isFalse();
+        assertThat(initial.get("related").size()).isZero();
+        // Without a hand pick the same category comes first; the garden product only pads the end of the list
+        assertThat(names(sf("GET", "/products/kubek/similar?limit=2", null, null).json())).containsExactlyInAnyOrder("Talerz", "Misa");
+
+        // Hand-picked: an unrelated product (other category) comes first; the product itself is ignored
+        var saved = owner.put(rec, Map.of("excluded", false, "relatedIds", List.of(spade.id(), mug.id())));
+        assertThat(saved.status()).as(saved.body()).isEqualTo(200);
+        assertThat(saved.json().get("related").get(0).get("name").asString()).isEqualTo("Łopatka");
+        assertThat(saved.json().get("related").size()).isEqualTo(1);
+        assertThat(names(sf("GET", "/products/kubek/similar?limit=4", null, null).json()).getFirst()).isEqualTo("Łopatka");
+        var cart = sf("GET", "/recommendations/cart?ids=" + mug.id(), null, null).json();
+        assertThat(names(cart).getFirst()).isEqualTo("Łopatka");
+
+        // Excluded products disappear from every automatic list
+        assertThat(owner.put(base(t) + "/products/" + bowl.id() + "/recommendations", Map.of("excluded", true)).status()).isEqualTo(200);
+        assertThat(names(sf("GET", "/collections/bestsellery?limit=10", null, null).json())).doesNotContain("Misa").contains("Talerz");
+        assertThat(names(sf("GET", "/collections/nowosci?limit=10", null, null).json())).doesNotContain("Misa");
+        assertThat(names(sf("GET", "/products/talerz/similar?limit=4", null, null).json())).doesNotContain("Misa");
+        assertThat(names(sf("GET", "/recommendations/cart?ids=" + plate.id(), null, null).json())).doesNotContain("Misa");
+        // ...but the product page itself still works
+        assertThat(sf("GET", "/products/misa/similar", null, null).status()).isEqualTo(200);
+
+        // Limits and tenancy
+        assertThat(owner.put(rec, Map.of("relatedIds", List.of(java.util.UUID.randomUUID().toString()))).status()).isEqualTo(404);
+        ApiClient other = registeredUser(uniqueEmail("obcy-rek"));
+        String t2 = createStore(other, "Obcy", uniqueSlug("obcy-rek"));
+        String foreign = product(other, t2, "Obcy produkt", 1000, null,
+                other.post(base(t2) + "/categories", Map.of("name", "X", "visible", true, "version", 0)).json().get("id").asString(), null).id();
+        assertThat(owner.put(rec, Map.of("relatedIds", List.of(foreign))).status()).as("another store's product").isEqualTo(404);
+        assertThat(other.get(rec).status()).isIn(403, 404);
+        assertThat(other.get(base(t2) + "/products/" + mug.id() + "/recommendations").status()).isEqualTo(404);
+    }
 }

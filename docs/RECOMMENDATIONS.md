@@ -50,7 +50,14 @@ Moduł `recommendations` układa produkty na podstawie danych samego sklepu: zam
 - **Boczny koszyk:** „Dodaj do zamówienia” z przyciskiem „+ Dodaj”. Produkt bez wariantów trafia do koszyka od razu; przy rozmiarach otwiera się strona produktu.
 - **Strona koszyka:** rząd „Dodaj do zamówienia”.
 
+## Wpływ sprzedawcy (panel → produkt → „Polecane produkty”)
+
+- **Produkty powiązane** (do 8, w kolejności wyboru; tabela `product_related`): idą jako pierwsze w „Może Ci się spodobać” (`/similar`) i w podpowiedziach koszyka. Mogą być z innej kategorii. Nieaktywne lub niedostępne nie są pokazywane.
+- **„Nie polecaj tego produktu”** (tabela `recommendation_exclusions`): produkt znika ze wszystkich automatycznych list (gotowe listy, kupowane razem, podobne, koszyk). Ręczny wybór sprzedawcy ma pierwszeństwo przed wykluczeniem. Sama strona produktu działa normalnie.
+- „Często kupowane razem” zostaje wyłącznie z zamówień, żeby nagłówek mówił prawdę.
+- Zmiana czyści pamięć podręczną list sklepu od razu. API: `GET/PUT /api/v1/tenants/{t}/products/{id}/recommendations` (odczyt PRODUCTS_READ, zapis PRODUCTS_WRITE, wpis w historii zmian).
+
 ## Czego jeszcze nie ma (etap 3)
 
 - Personalizacja („Dla Ciebie”) i zliczanie wyświetleń. Wymaga to nowych danych i zgody klienta w banerze cookies.
-- W panelu: przypinanie i wykluczanie produktów z poleceń oraz statystyka zamówień z poleceń.
+- Statystyka zamówień z poleceń (wymaga oznaczania kliknięć w polecenia).
