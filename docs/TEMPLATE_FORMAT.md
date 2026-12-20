@@ -150,6 +150,15 @@ Skrypt szablonu (`assets/template.js`) zawiera tylko zachowania z projektu, np. 
   W tym trybie silnik nie czyta koszyka, konta, zamówień, dokumentu sklepu ani stron sklepu, a skrypt sklepu odrzuca każdą zmianę (POST).
   Na dole strony jest pasek „Podgląd szablonu · Zamknij”; strona ma `no-store` i `noindex`.
 - SEO: `<title>`, `canonical`, `og:*`, a na stronie produktu JSON-LD `Product`.
+- `/_shop/runtime.js?v=<hash>` i `/_shop/shared.css?v=<hash>`: cache 1 rok (`immutable`); hash zmienia się razem z plikiem. Serwer witryny kompresuje odpowiedzi (gzip) od 1 kB.
+
+## Szybkość strony (Core Web Vitals)
+
+- **Mniejsze kopie zdjęć.** `python3 templates/_tools/image-variants.py templates/<szablon>` tworzy obok dużych grafik (> 60 kB) kopie `<nazwa>.w400.webp`, `.w800`, `.w1200`, `.w1600`. Silnik dołącza je do oryginału: `image_srcset` wypisuje je w `srcset`, a `image_url: 'w400'`/`'w1200'` wskazuje najbliższą kopię. Uruchom po dodaniu lub zmianie grafiki (wymaga Pillow).
+- **`loading="lazy"` na każdym zdjęciu poza pierwszym ekranem.** Silnik sam zmienia `lazy` na `eager` w pierwszych 6 zdjęciach pierwszej sekcji strony, która ma zdjęcia (hero, siatka produktów, galeria). Pierwsze z nich dostaje `fetchpriority="high"`. Zdjęcia bez `lazy` silnik zostawia bez zmian, więc obraz niżej na stronie bez `lazy` pobiera się od razu i spowalnia stronę.
+- **Fonty.** Podstawowy plik każdego fontu (`assets/fonts/*-latin-*.woff2`) warto wczytać z wyprzedzeniem w `layout/theme.liquid`: `<link rel="preload" href="{{ 'fonts/<plik>.woff2' | asset_url }}" as="font" type="font/woff2" crossorigin>`. Bez tego font przychodzi po CSS i podmiana tekstu przesuwa układ.
+- **Nic nie chowaj skryptem po pierwszym renderze.** Jeśli `template.js` zwija coś przy starcie (np. filtry pod przyciskiem na telefonie), schowaj to od razu w CSS w `@media (scripting: enabled)`. Bez JS element zostaje widoczny.
+- Pomiar: Chromium na profilu Pixel 5, CPU 4× wolniej, 1,6 Mb/s i 150 ms opóźnienia. Cel: LCP < 2,5 s, CLS < 0,1.
 
 ## Sekcje kampanii — w każdym szablonie własne
 

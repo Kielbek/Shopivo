@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseRichText, swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
-import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
+import { TemplateRenderer, eagerFirstImages, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
 import { visitInfo } from './tracking';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
@@ -76,6 +76,16 @@ describe('template packages', () => {
     expect(p.assets.get('cat-pluszaki.png')).toEqual({ width: 268, height: 297 });
   });
 
+  it('attach smaller WebP copies to a large picture instead of listing them as assets', () => {
+    const p = packages.get('BAWILOO')!;
+    expect([...p.assets.keys()].some((f) => /\.w\d+\.webp$/.test(f))).toBe(false);
+    const widths = p.variants.get('hero.webp')!.map((c) => c.width);
+    expect(widths).toContain(400);
+    expect(widths).toEqual([...widths].sort((a, b) => a - b));
+    expect(Math.max(...widths)).toBeLessThanOrEqual(1738);
+    expect(p.assets.has('fonts/nunito-sans-latin-wght-normal.woff2')).toBe(true);
+  });
+
   // The designer's stylesheet is compiled Tailwind: a utility class that is not in it does nothing. Every class the
   // template's Liquid uses must exist in its CSS (new ones go to the "Shopivo additions" block).
   it.each([...packages.values()].map((p) => [p.code, p] as const))('%s uses only classes its stylesheet defines', (_code, p: TemplatePackage) => {
@@ -134,6 +144,14 @@ describe('settings', () => {
   });
 });
 
+describe('eager first images', () => {
+  it('load the first pictures of the page at once and the first one before the rest', () => {
+    const html = '<img src="a" loading="lazy"><img src="b" loading=\'lazy\'><img src="c" loading="lazy">';
+    expect(eagerFirstImages(html, 2)).toBe('<img fetchpriority="high" src="a" loading="eager"><img src="b" loading="eager"><img src="c" loading="lazy">');
+    expect(eagerFirstImages('<img src="a" fetchpriority="low">', 1)).toBe('<img src="a" fetchpriority="low">');
+  });
+});
+
 describe('rendering', () => {
   it('renders the home page with store data, escaped merchant text and no editor attributes for visitors', async () => {
     const p = packages.get('BAWILOO')!;
@@ -150,7 +168,12 @@ describe('rendering', () => {
     expect(html).toContain('PLUSZAKI');
     expect(html).not.toContain('MISIE'); // only top-level categories
     expect(html).toContain('href="/strona/polityka-prywatnosci"');
-    expect(html).toContain('/_t/bawiloo/' + p.version + '/hero.webp');
+    // the hero comes in sizes for each screen; the first picture of the page is not lazy and goes first
+    const hero = html.match(/<img[^>]*hero\.w1200\.webp[^>]*>/)![0];
+    expect(hero).toContain('/_t/bawiloo/' + p.version + '/hero.w400.webp 400w');
+    expect(hero).toContain('fetchpriority="high"');
+    expect(html.match(/fetchpriority="high"/g)).toHaveLength(1);
+    expect(html).toContain('<link rel="preload" href="/_t/bawiloo/' + p.version + '/fonts/nunito-sans-latin-wght-normal.woff2"');
     expect(html).toContain('Najniższa cena z 30 dni przed obniżką');
     expect(html).toContain('--product-color:#963bb0');
     expect(html).not.toContain('data-shop-edit');
@@ -220,9 +243,9 @@ describe('checkout logos', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart, head: '', footer: '' });
-      expect(html, p.code).toContain('<img src="/_shop/brands/inpost.svg" alt="InPost"');
-      expect(html, p.code).toContain('<img src="/_shop/brands/dpd.svg" alt="DPD"');
-      expect(html, p.code).toContain('<img src="/_shop/brands/przelewy24.png" alt="Przelewy24"');
+      expect(html, p.code).toContain('src="/_shop/brands/inpost.svg" alt="InPost"');
+      expect(html, p.code).toContain('src="/_shop/brands/dpd.svg" alt="DPD"');
+      expect(html, p.code).toContain('src="/_shop/brands/przelewy24.png" alt="Przelewy24"');
       expect(html, p.code).toContain('alt="BLIK"');
       expect(html, p.code).toContain('data-submit-label="Zamawiam i płacę przez Przelewy24"');
       expect(html, p.code).toContain('shop-brand-icon'); // pickup and cash on delivery: neutral pictograms
@@ -1134,7 +1157,7 @@ describe('account orders (Velmira)', () => {
         total: 23900, currency: 'PLN', item_count: 3, more: 2, items }],
     };
     const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
-    expect(html).toContain(`<img src="${img}" alt="Serum &lt;b&gt;"`);
+    expect(html).toContain(`src="${img}" alt="Serum &lt;b&gt;"`);
     expect(html).toContain('class="vm-ord-noimg"'); // a product without a photo gets a neutral icon
     expect(html).toContain('<span class="vm-ord-qty">2</span>');
     expect(html).toContain('+2</li>');
@@ -1144,7 +1167,7 @@ describe('account orders (Velmira)', () => {
       shipping: 0, payment_fee: 0, items: items.map((i) => ({ ...i, id: 'x', line_total: 100, returnable: 0, choices: [0] })), return_kinds: [] };
     const detail = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account_order', page: { account_order: order }, cart: toCart(null), head: '', footer: '' });
     expect(detail).toContain('class="vm-ord-lines"');
-    expect(detail).toContain(`<img src="${img}" alt=""`);
+    expect(detail).toContain(`src="${img}" alt=""`);
     if (process.env['SHOT_DIR']) {
       const { writeFileSync } = await import('node:fs');
       writeFileSync(join(process.env['SHOT_DIR'], 'acc.html'), html);

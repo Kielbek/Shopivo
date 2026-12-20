@@ -108,7 +108,7 @@ export class TemplateRenderer {
     l.registerFilter('image_srcset', (img: unknown) => {
       if (!img || typeof img !== 'object') return '';
       const i = img as TplImage;
-      if (i.asset) return i.width ? `${i.w1200} ${i.width}w` : '';
+      if (i.asset) return i.srcset ?? (i.width ? `${i.w1200} ${i.width}w` : '');
       return `${i.w400} 400w, ${i.w1200} 1200w`;
     });
     // Editor hooks: attributes only while the merchant edits in the panel's preview, empty for visitors.
@@ -152,7 +152,11 @@ export class TemplateRenderer {
   }
 
   assetUrl(file: string): string {
-    return this.pkg.assets.has(file) ? `${this.assetBase}/${encodeURIComponent(file)}` : '';
+    return this.pkg.assets.has(file) ? `${this.assetBase}/${file.split('/').map(encodeURIComponent).join('/')}` : '';
+  }
+
+  private copyUrl(file: string): string {
+    return `${this.assetBase}/${encodeURIComponent(file)}`;
   }
 
   private template(key: string, source: string): Template[] {
@@ -169,7 +173,13 @@ export class TemplateRenderer {
       if (!this.pkg.assets.has(file)) return null;
       const url = this.assetUrl(file);
       const size = this.pkg.assets.get(file);
-      return { w400: url, w1200: url, asset: true, width: size?.width, height: size?.height };
+      const copies = (this.pkg.variants.get(file) ?? []).map((c) => ({ width: c.width, url: this.copyUrl(c.file) }));
+      if (!copies.length || !size) return { w400: url, w1200: url, asset: true, width: size?.width, height: size?.height };
+      // A copy as wide as the original replaces it (same picture, much lighter); the original stays the fallback otherwise
+      const widths = copies.some((c) => c.width === size.width) ? copies : [...copies, { width: size.width, url }];
+      const near = (w: number) => (widths.find((c) => c.width >= w) ?? widths[widths.length - 1]).url;
+      return { w400: near(400), w1200: near(1200), asset: true, width: size.width, height: size.height,
+        srcset: widths.map((c) => `${c.url} ${c.width}w`).join(', ') };
     }
     const urls = store.themeImages?.[ref];
     return urls ? { w400: urls['w400'], w1200: urls['w1200'] } : null;
@@ -412,7 +422,7 @@ export class TemplateRenderer {
     const [main, head, foot] = await Promise.all([this.renderDoc(ctx, page), this.renderDoc(ctx, header), this.renderDoc(ctx, footer)]);
     const e = !!ctx.editing;
     const scope = {
-      content_for_layout: this.joined(page, main, 'page', e), header_group: this.joined(header, head, 'header', e),
+      content_for_layout: this.joined(page, e ? main : eagerFirstSection(page.order, main), 'page', e), header_group: this.joined(header, head, 'header', e),
       footer_group: this.joined(footer, foot, 'footer', e),
       content_for_header: ctx.head, content_for_footer: ctx.footer,
     };
@@ -455,4 +465,32 @@ export class TemplateRenderer {
     }
     return out;
   }
+}
+
+/**
+ * How many pictures of the first section with pictures load at once even when the template marks them lazy: the first
+ * product cards of a list, the main product photo. Lazy loading them delays the largest paint (the browser waits for
+ * layout before fetching) — the usual cause of a slow LCP on lists (Core Web Vitals). Later sections stay lazy, so
+ * pictures below the fold don't compete with the stylesheets and the hero.
+ */
+const EAGER_IMAGES = 6;
+
+function eagerFirstSection(order: string[], html: Map<string, string>): Map<string, string> {
+  const first = order.find((id) => /<img\b/i.test(html.get(id) ?? ''));
+  if (!first) return html;
+  const out = new Map(html);
+  out.set(first, eagerFirstImages(html.get(first)!, EAGER_IMAGES));
+  return out;
+}
+
+export function eagerFirstImages(html: string, count: number): string {
+  let seen = 0;
+  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+    if (seen++ >= count) return tag;
+    const lazy = /\sloading=(["']?)lazy\1/i;
+    if (!lazy.test(tag)) return tag; // the template already loads it at once and sets its own priority
+    const eager = tag.replace(lazy, ' loading="eager"');
+    // The first picture of the page is usually the LCP element: fetch it before fonts and scripts.
+    return seen === 1 && !/\sfetchpriority=/i.test(eager) ? eager.replace(/^<img\b/i, '<img fetchpriority="high"') : eager;
+  });
 }

@@ -344,7 +344,9 @@ export interface ApiCart {
 
 // ------------------------------------------------------------------------------------------------- template shapes
 
-export interface TplImage { w400: string; w1200: string; alt?: string; width?: number; height?: number; asset?: boolean; }
+export interface TplImage { w400: string; w1200: string; alt?: string; width?: number; height?: number; asset?: boolean;
+  /** Template pictures: every width there is (smaller copies and the original), for srcset. */
+  srcset?: string; }
 
 export interface TplProduct {
   id: string; slug: string; url: string; name: string; brand: string | null; price: number; has_range: boolean;

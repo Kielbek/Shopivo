@@ -22,6 +22,40 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Core Web Vitals sklepu (2026-12-20)
+
+- **Pomiar:** 6 szablonów × 3 strony (główna, lista, produkt), Chromium na profilu Pixel 5, CPU 4× wolniej, 1,6 Mb/s, 150 ms opóźnienia. Mediana z 3 pomiarów. Skrypt pomiarowy poza repozytorium.
+- **Znalezione przyczyny:**
+  - zdjęcia na pierwszym ekranie ładowane jako `lazy`;
+  - hero Bawiloo 1 MB bez mniejszych wersji;
+  - nieskompresowany CSS (110–166 kB) blokujący render;
+  - `runtime.js` z cache 5 min;
+  - zdjęcia z dołu strony (slider promocji Bawiloo) bez `lazy`, pobierane razem z hero;
+  - fonty Bawiloo przychodzące po CSS (CLS 0,053 na liście);
+  - filtry Velmiry/District chowane na telefonie dopiero przez `template.js` (CLS 0,22, gdy skrypt przyszedł po pierwszym renderze).
+- **Zmiany:**
+  - `templates/_tools/image-variants.py` tworzy kopie WebP dużych grafik (400/800/1200/1600 px). Silnik dołącza je do oryginału w `srcset` (np. hero Bawiloo 1043 kB → 111 kB na telefonie);
+  - silnik zmienia `lazy` na `eager` w pierwszych 6 zdjęciach pierwszej sekcji ze zdjęciami, a pierwszemu daje `fetchpriority="high"`;
+  - kompresja gzip w serwerze witryny (`compression` 1.8.2);
+  - `runtime.js?v=<hash>` z cache 1 rok;
+  - Bawiloo: `preload` dwóch podstawowych fontów (`asset_url` obsługuje teraz `fonts/…`) i `lazy` w sliderze promocji;
+  - Velmira 3.7.1, District 2.6.1, AutoMoto 1.1.1: filtry schowane od pierwszego renderu w `@media (scripting: enabled)`. Bez JS zostają widoczne.
+- **Wyniki (LCP; CLS 0 wszędzie, wcześniej 0,053 na liście Bawiloo):**
+
+| Szablon | Główna przed → po | Lista przed → po | Produkt przed → po |
+|---|---|---|---|
+| Velmira | 2,1 → 1,2 s | 2,5 → 1,1 s | 2,1 → 1,4 s |
+| Lullora | 3,1 → 1,4 s | 1,8 → 0,8 s | 1,5 → 1,0 s |
+| Nordivo | 3,8 → 1,2 s | 2,0 → 0,9 s | 1,6 → 1,4 s |
+| Bawiloo | 8,5 → 2,5 s | 2,0 → 1,1 s | 2,5 → 1,1 s |
+| District | 2,5 → 1,1 s | 2,5 → 1,0 s | 2,1 → 1,1 s |
+| AutoMoto | 1,9 → 1,0 s | 2,4 → 1,0 s | 1,9 → 1,0 s |
+
+- TBT 40–140 ms. Najwięcej ma strona główna Bawiloo (hero 111 kB i 4 fonty przy 1,6 Mb/s), która jest na granicy progu 2,5 s.
+- Filtry sprawdzone po zmianie: na telefonie schowane i otwierane przyciskiem, na desktopie bez zmian, bez JS widoczne. Zdjęcia hero Bawiloo i Nordivo w kopiach (jakość 80) obejrzane na zrzucie, bez widocznych artefaktów.
+- Testy: witryna (Vitest) 110/110, w tym nowe: kopie zdjęć w pakiecie, `srcset` i `fetchpriority` hero, `eagerFirstImages`; `npm run template:check` bez błędów.
+- **Nadal otwarte:** pomiar na stagingu za Cloudflare (dane terenowe z CrUX po wdrożeniu).
+
 ## Kontrola N+1 i szybsza lista katalogu (2026-12-20)
 
 - **Jak sprawdzone N+1:**

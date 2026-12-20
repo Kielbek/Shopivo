@@ -1,4 +1,5 @@
 import { createNodeRequestHandler, isMainModule } from '@angular/ssr/node';
+import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
 import { PREVIEW_COOKIE, templateEngine } from './engine/routes';
@@ -13,6 +14,9 @@ app.disable('x-powered-by');
 // One instance serves every store: the visitor's host is forwarded to the backend, which resolves the store
 // (unknown hosts → 404). Proxy headers are trusted only from the platform's load balancer.
 app.set('trust proxy', process.env['SHOPIVO_TRUST_PROXY'] ?? 'loopback');
+// Pages, styles and scripts compressed (brotli or gzip): the stylesheets block the first paint, ~160 kB → ~25 kB.
+// Cloudflare would compress on its own; this also covers the origin link and deployments without it.
+app.use(compression({ threshold: 1024 }));
 
 const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-requested-with', 'x-captcha-token', 'user-agent'];
 /** The only cookie the storefront API ever sees: the customer session (HttpOnly, host-only). */

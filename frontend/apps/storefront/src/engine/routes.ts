@@ -169,10 +169,18 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     // release while servers roll over): served, but cached only briefly so they don't stick when the version moves.
     router.use(`/_t/${p.code.toLowerCase()}/:version`, express.static(join(p.dir, 'assets'), { maxAge: '1h', index: false, redirect: false, dotfiles: 'deny' }));
   }
+  // The store's scripts: the page links them with a hash of their content (?v=…), so they are cached for a year and a
+  // new release is fetched at once; an address without the current hash (an old page) is cached only briefly.
+  const scriptVersion: Record<string, string> = {};
+  const scriptUrl = (url: string, file: string) => {
+    runtime[file] ??= runtimeSource(file);
+    scriptVersion[file] ??= createHash('sha256').update(runtime[file]).digest('hex').slice(0, 10);
+    return `${url}?v=${scriptVersion[file]}`;
+  };
   for (const [url, file] of [['/_shop/runtime.js', 'shop.js'], ['/_shop/editor.js', 'editor.js']]) {
-    router.get(url, (_req, res) => {
-      runtime[file] ??= runtimeSource(file);
-      res.type('text/javascript').setHeader('Cache-Control', 'public, max-age=300');
+    router.get(url, (req, res) => {
+      scriptUrl(url, file);
+      res.type('text/javascript').setHeader('Cache-Control', req.query['v'] === scriptVersion[file] ? 'public, max-age=31536000, immutable' : 'public, max-age=300');
       res.send(runtime[file]);
     });
   }
@@ -709,11 +717,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         + 'border-radius:999px;background:#111;color:#fff;padding:6px 14px;font:600 11px/1.4 system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 24px #0004">'
         + 'Podgląd szablonu · <a href="/?szablon=" target="_top" style="color:#fff;text-decoration:underline">Zamknij</a></div>'] : []),
       `<script type="application/json" id="shop-config">${config}</script>`,
-      '<script src="/_shop/runtime.js" defer></script>',
+      `<script src="${scriptUrl('/_shop/runtime.js', 'shop.js')}" defer></script>`,
       // The merchant edits in the panel's preview: the editor overlay, talking only to the panel's origin
       ...(editing && store.panelOrigin ? [
         `<script type="application/json" id="shop-editor-config">${JSON.stringify({ panelOrigin: store.panelOrigin }).replace(/</g, '\\u003c')}</script>`,
-        '<script src="/_shop/editor.js" defer></script>'] : []),
+        `<script src="${scriptUrl('/_shop/editor.js', 'editor.js')}" defer></script>`] : []),
       ...pkg.scripts.map((s) => `<script src="${base}/${encodeURIComponent(s)}" defer></script>`),
     ].join('\n');
   }

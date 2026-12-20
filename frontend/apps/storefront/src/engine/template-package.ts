@@ -68,6 +68,11 @@ export interface TemplatePackage {
   scripts: string[];
   /** Asset file → intrinsic size (images only), for width/height attributes. */
   assets: Map<string, { width: number; height: number } | null>;
+  /**
+   * Smaller copies of an asset picture (`<name>.w<width>.webp`, made by templates/_tools/image-variants.py), narrowest
+   * first: listed in srcset so phones load the size they show. Not assets on their own.
+   */
+  variants: Map<string, { width: number; file: string }[]>;
   /** Types of the sections that come from templates/_shared (offered by every template). */
   shared: Set<string>;
   /** Sections and snippets the template ships itself (not filled in from templates/_shared): the contract check uses it. */
@@ -173,18 +178,33 @@ export function loadPackage(dir: string, sharedParts?: SharedParts): TemplatePac
 
   const assets = new Map<string, { width: number; height: number } | null>();
   const assetDir = join(dir, 'assets');
+  const copies: { stem: string; width: number; file: string }[] = [];
   if (existsSync(assetDir)) {
     for (const file of readdirSync(assetDir)) {
       if (!SAFE_NAME.test(file) || !statSync(join(assetDir, file)).isFile()) continue;
-      assets.set(file, /\.(png|webp|jpe?g)$/i.test(file) ? imageSize(readFileSync(join(assetDir, file))) : null);
+      const copy = /^(.+)\.w(\d{2,4})\.webp$/i.exec(file);
+      if (copy) copies.push({ stem: copy[1], width: Number(copy[2]), file });
+      else assets.set(file, /\.(png|webp|jpe?g)$/i.test(file) ? imageSize(readFileSync(join(assetDir, file))) : null);
     }
+  }
+  // Fonts sit in assets/fonts/; listing them lets a layout preload one with asset_url.
+  const fontDir = join(assetDir, 'fonts');
+  if (existsSync(fontDir)) {
+    for (const file of readdirSync(fontDir)) if (SAFE_NAME.test(file) && /\.woff2?$/i.test(file)) assets.set(`fonts/${file}`, null);
+  }
+  const variants = new Map<string, { width: number; file: string }[]>();
+  for (const [file, size] of assets) {
+    if (!size) continue;
+    const stem = file.replace(/\.[a-z0-9]+$/i, '');
+    const own = copies.filter((c) => c.stem === stem && c.width <= size.width).sort((a, b) => a.width - b.width);
+    if (own.length) variants.set(file, own.map(({ width, file }) => ({ width, file })));
   }
   for (const s of manifest.scripts ?? []) if (!assets.has(s)) throw new Error(`${dir}: script ${s} not in assets/`);
 
   return {
     code: manifest.code, name: manifest.name, version: manifest.version, description: manifest.description ?? '', dir,
     layout: readFileSync(join(dir, 'layout', 'theme.liquid'), 'utf8'), sections, snippets, pages, groups,
-    styles: manifest.styles ?? [], scripts: manifest.scripts ?? [], assets, shared, own,
+    styles: manifest.styles ?? [], scripts: manifest.scripts ?? [], assets, variants, shared, own,
     colors: (manifest.colors ?? []).filter((c) => /^[a-z][a-z0-9_]{0,30}$/.test(c.id)).map((c) => ({
       id: c.id, label: c.label ?? c.id, default: c.default ?? '#000000',
       vars: (c.vars ?? []).filter((v) => /^--[a-z][a-z0-9-]{0,40}$/.test(v)),
