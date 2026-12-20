@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Pełne testy całości + poprawka eksportu klientów (2026-12-20)
+
+Uruchomione wszystkie testy projektu:
+
+- Backend: testy jednostkowe 77 (1 pominięty, jak wcześniej), integracyjne 161 w 61 klasach — 160 przeszło, 1 nie: `CustomersIT.createEditConsentAndTags`.
+- Przyczyna: `POST /customers/export.csv` z treścią bez pola `all` (np. `{"ids": []}`) kończył się ogólnym błędem 400 zamiast czytelnego `EXPORT_SCOPE` („Zaznacz klientów albo wybierz eksport wszystkich.”) — Jackson 3 odrzuca brakujące pola typu prostego (`boolean`). Panel zawsze wysyła `all`, więc użytkownicy tego nie widzieli. Pole jest teraz opcjonalne (brak = eksport zaznaczonych). Po poprawce CustomersIT 2/2, ModularityTests 2/2.
+- Przejrzane pozostałe żądania z polami `boolean`: to wymagane przełączniki (400 przy braku jest właściwe) albo pola, które witryna zawsze wysyła (zgoda marketingowa, regulamin przy rejestracji) — bez zmian.
+- Frontend: panel 147/147, panel administratora 3/3, sklep 103/103, `template:check` bez błędów, build produkcyjny wszystkich trzech aplikacji bez błędów i ostrzeżeń.
+
 ## Testy dzwonka powiadomień (2026-12-20)
 
 3 testy w `notifications-bell.spec.ts` nie przechodziły od zmiany dzwonka (przycisk z menu → link do strony powiadomień z podglądem po najechaniu / strzałce w dół). Działanie aplikacji było poprawne — testy opisywały stary wygląd. Przepisane na obecne zachowanie:
