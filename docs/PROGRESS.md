@@ -22,6 +22,31 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Generator ikony sklepu „Utwórz ikonę” (2026-12-20)
+
+- Ustawienia → Ogólne → Ikona sklepu: nowy przycisk **Utwórz ikonę** obok „Wgraj ikonę” i „Wklej kod SVG”. Na komputerze otwiera okno, a na telefonie panel wysuwany od dołu (nowe wejście `sheet` w `sv-dialog`).
+- **6 propozycji** na start, z nazwy sklepu (inicjały, np. „Dom i Ogród” → „DO”) i branży (symbol i kolor branży, np. Ogród → kwiat, zieleń).
+- Ustawienia:
+  - **Znak**: 1–2 litery/cyfry (polskie znaki działają) w jednym z 3 krojów — Prosty (Inter 700), Szeryfowy (DM Serif Display), Zaokrąglony (Nunito 800) — albo jeden z 42 symboli;
+  - **Kształt**: zaokrąglony kwadrat, koło albo kwadrat;
+  - **Tło**: 12 gotowych kolorów, własny kolor, opcjonalny gradient z drugim kolorem;
+  - **Kolor znaku**: automatyczny (biały albo prawie czarny według kontrastu WCAG), biały, czarny albo własny. Przy słabym kontraście pojawia się ostrzeżenie.
+- Podgląd na żywo: duża ikona, karta przeglądarki, ekran telefonu i przełącznik sklepów w panelu.
+- Jak to działa:
+  - `features/store/icon-maker.ts` buduje samodzielny SVG (viewBox 512). Litery są zamieniane na kontury przez opentype.js, więc ikona nie potrzebuje fontu i wszędzie wygląda tak samo. Znaki spoza podstawowej łaciny biorą kształt z pliku latin-ext.
+  - Symbole to ścieżki Hugeicons z cienkim obrysem w tym samym kolorze, żeby były czytelne w 16 px.
+  - Zapis idzie tą samą drogą co wklejony kod: serwer czyści SVG (`SvgIcon`), panel dokłada PNG 512 px i odświeża listę sklepów.
+- Fonty i biblioteka:
+  - Fonty z paczek `@fontsource/*` (licencja SIL OFL 1.1) są kopiowane przy budowaniu do `fonts/icon/`.
+  - `opentype.js` (MIT) jest ładowany dopiero po otwarciu generatora, w osobnym chunku ~41 kB gzip.
+- Przy okazji poprawiony układ karty „Ikona sklepu” na telefonie: kolumna tekstu była ściśnięta obok podglądu, a przyciski poszerzały stronę do 438 px. Teraz kolumna przechodzi pod podgląd.
+- Testy:
+  - `icon-maker.spec.ts`, 5 testów: inicjały, kontrast wszystkich gotowych kolorów ≥ 3, litery „ŁS” jako ścieżki na kole, gradient i symbol, 6 propozycji dla branży;
+  - panel 152/152, tsc OK, build bez ostrzeżeń.
+- Na żywo (Playwright):
+  - komputer 1440 px: propozycje, „ŻB” szeryfowym z gradientem, symbol kwiatu na zieleni, zapis z SVG i PNG, toast, ikona w przełączniku sklepów, brak błędów w konsoli;
+  - iPhone 13: panel od dołu, strona bez poziomego przewijania (390 px).
+
 ## Poprawka: ikona sklepu w karcie przeglądarki także przed publikacją (2026-12-20)
 
 - Problem: nieopublikowany sklep pokazuje stronę „Sklep jest w przygotowaniu” (sama nazwa w tytule karty). Ta strona powstawała poza szablonem i nie miała `<link rel="icon">`, więc przeglądarka pokazywała swoją domyślną ikonę (globus), mimo że ikona była zapisana.

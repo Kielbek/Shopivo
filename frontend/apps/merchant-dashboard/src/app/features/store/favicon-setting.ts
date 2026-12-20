@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ApiError, StorefrontAdminApi, type StoreFavicon } from '@shopivo/api-client';
 import { BadgeComponent, ButtonComponent, DialogComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { IconMakerDialogComponent } from './icon-maker-dialog';
+import { svgDataUri } from './icon-maker';
 import { StoreContext } from './store-context';
 
 /** Size of the PNG made from an SVG icon (iPhone home screen, browsers without SVG icons). */
@@ -15,7 +17,7 @@ const PNG_SIZE = 512;
  */
 @Component({
   selector: 'sv-favicon-setting',
-  imports: [FormsModule, ButtonComponent, DialogComponent, BadgeComponent],
+  imports: [FormsModule, ButtonComponent, DialogComponent, BadgeComponent, IconMakerDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sv-card p-5">
@@ -34,16 +36,17 @@ const PNG_SIZE = 512;
           </div>
         </div>
 
-        <div class="min-w-0 flex-1">
+        <div class="min-w-[min(100%,240px)] flex-1">
           <p class="flex items-center gap-2 text-[13.5px] text-ink">{{ icon() ? 'Ikona ustawiona' : 'Brak ikony — przeglądarka pokazuje swoją domyślną' }}
             @if (icon()?.svg) {<sv-badge tone="info">SVG</sv-badge>}</p>
-          <p class="mt-0.5 text-[12.5px] text-ink-muted">SVG (plik lub wklejony kod) — ostre w każdym rozmiarze. Może być też kwadratowy PNG lub JPEG, najlepiej 512 × 512 px.
+          <p class="mt-0.5 text-[12.5px] text-ink-muted">Utwórz ikonę z liter lub symbolu albo dodaj własną: SVG (plik lub wklejony kod) — ostre w każdym rozmiarze. Może być też kwadratowy PNG lub JPEG, najlepiej 512 × 512 px.
             Ikona pokazuje się w karcie przeglądarki, w zakładkach, na ekranie telefonu i przy nazwie sklepu w panelu.</p>
           @if (notSquare()) {
             <p class="mt-1 text-[12.5px] text-[#9a5b00]">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
           }
           @if (canEdit) {
             <div class="relative mt-3 flex flex-wrap gap-2">
+              <button sv-button size="sm" type="button" [disabled]="busy()" (click)="makerOpen.set(true)">Utwórz ikonę</button>
               <input #file type="file" accept="image/svg+xml,.svg,image/png,image/jpeg" class="sr-only" (change)="upload(file)" />
               <button sv-button variant="secondary" size="sm" type="button" [loading]="busy()" (click)="file.click()">
                 {{ icon() ? 'Zmień ikonę' : 'Wgraj ikonę' }}</button>
@@ -57,6 +60,8 @@ const PNG_SIZE = 512;
         </div>
       </div>
     </div>
+
+    <sv-icon-maker-dialog [open]="makerOpen()" [busy]="busy()" (closed)="makerOpen.set(false)" (save)="saveMade($event)" />
 
     <sv-dialog heading="Ikona z kodu SVG" [open]="codeOpen()" [width]="560" (closed)="codeOpen.set(false)">
       <form id="svg-form" class="space-y-4 pb-1" (ngSubmit)="saveCode()">
@@ -106,6 +111,7 @@ export class FaviconSettingComponent {
   });
   protected readonly busy = signal(false);
 
+  protected readonly makerOpen = signal(false);
   protected readonly codeOpen = signal(false);
   protected readonly code = signal('');
   protected readonly codeError = signal<string | null>(null);
@@ -128,6 +134,16 @@ export class FaviconSettingComponent {
       this.codeOpen.set(false);
     } catch (e) {
       this.codeError.set(ApiError.from(e).message);
+    }
+  }
+
+  protected async saveMade(svg: string): Promise<void> {
+    if (this.busy()) return;
+    try {
+      await this.saveSvg(svg);
+      this.makerOpen.set(false);
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
     }
   }
 
@@ -192,10 +208,6 @@ export class FaviconSettingComponent {
     this.toast.success(message);
     void this.ctx.refreshStores();
   }
-}
-
-function svgDataUri(svg: string): string {
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
 /** Draws the (already cleaned) SVG on a square canvas, centred and contained, and returns it as PNG. */

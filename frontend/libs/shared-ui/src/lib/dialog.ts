@@ -12,6 +12,7 @@ import { icons } from './icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog (close)="closed.emit()" (cancel)="closed.emit()" autofocus tabindex="-1" [style.max-width.px]="width()"
+      [class.sv-sheet]="sheet()"
       class="m-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-hidden rounded-[20px] outline-none border border-line bg-card p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-night/40 backdrop:backdrop-blur-[1px]"
       [attr.aria-labelledby]="titleId">
       <!-- Header and actions stay in place; only the content between them scrolls. -->
@@ -30,6 +31,15 @@ import { icons } from './icons';
       </div>
     </dialog>
   `,
+  styles: `
+    @media (max-width: 639.98px) {
+      dialog.sv-sheet { margin: auto 0 0; width: 100%; max-width: none !important; max-height: 92dvh;
+        border-radius: 20px 20px 0 0; border-bottom: 0; }
+      dialog.sv-sheet > div { max-height: 92dvh; }
+      dialog.sv-sheet[open] { animation: sv-sheet-up 0.22s ease-out; }
+    }
+    @keyframes sv-sheet-up { from { transform: translateY(24px); opacity: 0.6; } }
+  `,
 })
 export class DialogComponent {
   private static counter = 0;
@@ -38,6 +48,8 @@ export class DialogComponent {
   readonly open = input(false);
   /** Maximum width in px (default 440). */
   readonly width = input(440);
+  /** On phones, a panel that slides up from the bottom of the screen instead of a centred window. */
+  readonly sheet = input(false);
   readonly closed = output<void>();
   protected readonly titleId = `sv-dialog-${++DialogComponent.counter}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
