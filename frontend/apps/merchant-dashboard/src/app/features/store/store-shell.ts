@@ -129,7 +129,11 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
           <sv-menu class="block w-full" align="start" label="Wybierz sklep"
             triggerClass="w-full gap-2.5 rounded-[12px] border border-nav-line bg-nav-field px-2.5 py-2 text-left hover:bg-nav-hover">
             <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-neon text-[12px] font-bold text-on-neon">{{ initials() }}</span>
+              @if (currentIcon(); as icon) {
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-white p-1"><img [src]="icon" alt="" class="size-full object-contain" /></span>
+              } @else {
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-neon text-[12px] font-bold text-on-neon">{{ initials() }}</span>
+              }
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[13px] font-medium text-nav-strong">{{ store.name }}</span>
                 <span class="flex items-center gap-1.5 truncate text-[11.5px] text-nav-muted" [attr.title]="store.status === 'PUBLISHED' ? null : 'Sklep jest niewidoczny dla klientów do czasu publikacji'">
@@ -154,9 +158,13 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
                 <a sv-menu-item [routerLink]="['/sklep', s.tenantId]" [active]="s.tenantId === store.tenantId"
                   [attr.aria-current]="s.tenantId === store.tenantId ? 'true' : null"
                   class="my-0.5 !py-1.5 aria-current:bg-[#263955] aria-current:!text-[#c8dfff] aria-current:[&>span:first-child]:bg-[#324c73]">
-                  <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-hover text-ink-muted">
-                    <sv-nav-icon name="store" [size]="16" />
-                  </span>
+                  @if (s.icon) {
+                    <span class="grid size-7 shrink-0 place-items-center rounded-lg border border-line !bg-white p-1"><img [src]="s.icon" alt="" class="size-full object-contain" /></span>
+                  } @else {
+                    <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-hover text-ink-muted">
+                      <sv-nav-icon name="store" [size]="16" />
+                    </span>
+                  }
                   <span class="min-w-0 flex-1 truncate" [title]="s.name">{{ s.name }}</span>
                   @if (s.tenantId === store.tenantId) {<svg [lucideIcon]="icons.check" class="!text-primary-strong" />}
                 </a>
@@ -286,6 +294,8 @@ export class StoreShell {
   protected readonly bottomSections = computed<NavSection[]>(() =>
     this.buildNav(NAV_BOTTOM).map((sec) => ({ ...sec, items: sec.items.map((i) => (i.label === 'Ustawienia' ? { ...i, active: this.inSettings() } : i)) })));
   protected readonly settingsNav = computed<NavItem[]>(() => this.buildNav(SETTINGS_NAV_GROUP)[0]?.items ?? []);
+  /** The current store's icon (Ustawienia → Ogólne → Ikona sklepu), shown in the switcher instead of the initials. */
+  protected readonly currentIcon = computed(() => this.ctx.allStores().find((s) => s.tenantId === this.ctx.tenantId())?.icon ?? null);
   protected readonly initials = computed(() => (this.ctx.store()?.name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase());
 
   private buildNav(nav: { title?: string; items: MerchantNavItem[] }[]): NavSection[] {

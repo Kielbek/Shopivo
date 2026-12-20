@@ -22,6 +22,25 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Ikona sklepu w SVG (plik albo wklejony kod) i ikona na liście sklepów oraz w przełączniku (2026-12-20)
+
+- **Ustawienia → Ogólne → Ikona sklepu**: oprócz PNG/JPEG można wgrać plik `.svg` albo kliknąć „Wklej kod SVG”. W oknie jest pole na kod i podgląd ikony w 16, 32 i 64 px. Przy ikonie SVG widać znaczek „SVG” i przycisk „Edytuj kod SVG”.
+- **Bezpieczeństwo** (`themes/SvgIcon`):
+  - kod SVG jest czyszczony na serwerze: zostają tylko elementy rysunku (kształty, tekst, gradienty, filtry);
+  - usuwamy skrypty, atrybuty zdarzeń (`on…`), `foreignObject`, odnośniki poza `#…`, `url()` do innych stron i style z `@import`;
+  - DOCTYPE jest odrzucany (blokuje ataki przez encje XML);
+  - limit to 200 kB kodu na wejściu i 60 kB po oczyszczeniu; brak `viewBox` uzupełniamy z `width`/`height`;
+  - ikona zawsze trafia do strony jako obrazek (data URI), więc nic w niej się nie uruchamia.
+- **PNG jako zapas**: po zapisaniu SVG panel rysuje z oczyszczonego kodu PNG 512 × 512 i zapisuje go razem z SVG. Służy na ekran iPhone'a i dla przeglądarek bez ikon SVG. Gdy PNG się nie uda, zostaje sam SVG.
+- **Sklep**: w `<head>` jest najpierw `<link rel="icon" type="image/png">` i `apple-touch-icon`, a na końcu `<link rel="icon" type="image/svg+xml">`.
+- **Panel**: ikona sklepu jest na liście „Moje sklepy”, w przełączniku sklepów (zamiast inicjałów) i przy każdym sklepie na liście „Twoje sklepy”. Po zmianie ikony przełącznik odświeża się od razu. `GET /api/v1/stores` zwraca nowe pole `icon`.
+- **Backend**:
+  - migracja `V81__store_favicon_svg.sql` dodaje kolumnę `svg`; `image_id` może być puste (sama ikona SVG);
+  - `PUT …/theme/favicon` przyjmuje `{ imageId, svg }`;
+  - lista sklepów bierze ikony przez interfejs `stores.StoreIcons`, który implementuje `themes.StoreFavicon` (bez cyklu modułów).
+- **Testy**: `SvgIconTest` 3/3 (czyszczenie, uzupełnienie `viewBox`, odrzucanie DOCTYPE, HTML i pustej grafiki); ThemeIT 5/5 (nowy test: SVG, SVG z PNG, API sklepu, lista sklepów); ModularityTests 2/2; panel 147/147; sklep 103/103.
+- Sprawdzone na żywo: wklejenie kodu ze `<script>` (usunięty), podgląd, zapis, ikona w przełączniku i na liście „Moje sklepy”, `<head>` sklepu z PNG i SVG; bez błędów JS.
+
 ## Statystyki: koszt zakupu z dnia sprzedaży (2026-12-20)
 
 - Do tej pory zysk i marża w Statystyki → Produkty liczyły się z obecnego kosztu wariantu, więc zmiana kosztu przekłamywała historię. Teraz każda pozycja zamówienia zapisuje koszt z chwili złożenia zamówienia (`V80__order_item_cost.sql`, kolumna `order_items.unit_cost_minor`, uzupełniana w `OrderPlacement`).

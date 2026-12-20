@@ -160,10 +160,18 @@ class StorefrontController {
                     open && !preview && seoSettings.verification().any() ? seoSettings.verification() : null,
                     // How the store sells (lists, checkout fields, returns, reviews): templates and the engine follow it
                     preferences.current(),
-                    // The browser icon (Ustawienia → Ogólne): variant URLs of the chosen library image, null when none
-                    java.util.Optional.ofNullable(storeFavicon.current()).map(pl.shopivo.themes.StoreFavicon.View::urls).orElse(null));
+                    // The browser icon (Ustawienia → Ogólne): image variant URLs (w400…) and/or "svg" (data URI), null when none
+                    faviconLinks(storeFavicon.current()));
         });
         return cached(body, preview);
+    }
+
+    private static Map<String, String> faviconLinks(pl.shopivo.themes.StoreFavicon.View icon) {
+        if (icon == null) return null;
+        Map<String, String> links = new java.util.LinkedHashMap<>();
+        if (icon.urls() != null) links.putAll(icon.urls());
+        if (icon.svg() != null) links.put("svg", pl.shopivo.themes.SvgIcon.dataUri(icon.svg()));
+        return links;
     }
 
     @GetMapping("/categories")

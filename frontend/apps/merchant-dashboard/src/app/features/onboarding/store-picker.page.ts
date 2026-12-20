@@ -72,9 +72,15 @@ import { InvitationInbox } from '../notifications/invitation-inbox';
                 @if (store.tenantStatus === 'ACTIVE') {
                   <a [routerLink]="['/sklep', store.tenantId]" class="flex items-center justify-between gap-4 px-5 py-4 hover:bg-hover">
                     <div class="flex min-w-0 items-center gap-3">
-                      <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-strong">
-                        <svg [lucideIcon]="icons.store" [size]="18" />
-                      </span>
+                      @if (store.icon) {
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-line bg-white p-1.5">
+                          <img [src]="store.icon" alt="" class="size-full object-contain" />
+                        </span>
+                      } @else {
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-strong">
+                          <svg [lucideIcon]="icons.store" [size]="18" />
+                        </span>
+                      }
                       <div class="min-w-0">
                       <p class="truncate font-medium text-ink">{{ store.name }}</p>
                       <p class="truncate text-[13px] text-ink-muted">{{ store.primaryHostname }}</p>

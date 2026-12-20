@@ -41,10 +41,12 @@ public class Stores {
     private final AuditLog auditLog;
     private final java.util.List<CurrencyChangeGuard> currencyGuards;
     private final java.util.List<StorePublishCheck> publishChecks;
+    private final java.util.List<StoreIcons> icons;
 
     Stores(StoreRepository stores, StoreSettingsRepository settings, StoreDomains domains,
             TenantMemberships memberships, AuditLog auditLog, java.util.List<CurrencyChangeGuard> currencyGuards,
-            java.util.List<StorePublishCheck> publishChecks) {
+            java.util.List<StorePublishCheck> publishChecks, java.util.List<StoreIcons> icons) {
+        this.icons = icons;
         this.currencyGuards = currencyGuards;
         this.publishChecks = publishChecks;
         this.stores = stores;
@@ -178,12 +180,14 @@ public class Stores {
         List<UUID> ids = tenants.stream().map(UserTenantView::tenantId).toList();
         Map<UUID, StoreEntity> byTenant = loadByTenantIds(ids);
         Map<UUID, String> hosts = domains.primaryHostnames(ids);
+        Map<UUID, String> icons = new java.util.HashMap<>();
+        this.icons.forEach(source -> icons.putAll(source.iconsOf(ids)));
         return tenants.stream()
                 .filter(t -> byTenant.containsKey(t.tenantId()))
                 .map(t -> {
                     StoreEntity s = byTenant.get(t.tenantId());
                     return new MyStoreView(t.tenantId(), s.getName(), s.getSlug(), s.getStatus(), t.tenantStatus(),
-                            hosts.get(t.tenantId()), t.role(), t.role().permissions());
+                            hosts.get(t.tenantId()), t.role(), t.role().permissions(), icons.get(t.tenantId()));
                 })
                 .toList();
     }

@@ -111,6 +111,15 @@ export class StoreContext {
   }
 
   /** Re-reads the subscription (after a payment or plan change). Failures only hide the banner. */
+  /** Reloads the store list (e.g. after the store icon changed — the switcher shows it). */
+  async refreshStores(): Promise<void> {
+    try {
+      this._allStores.set(await firstValueFrom(this.storesApi.myStores()));
+    } catch {
+      // keep the list we have
+    }
+  }
+
   async refreshSubscription(): Promise<Subscription | null> {
     const tenantId = this.tenantId();
     if (!tenantId) return null;

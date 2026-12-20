@@ -604,7 +604,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       `<title>${escapeHtml(full)}</title>`,
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
       // the store's own browser icon (Ustawienia → Ogólne → Ikona sklepu), the same in every template
-      store.favicon?.['w400'] ? `<link rel="icon" href="${escapeHtml(store.favicon['w400'])}"><link rel="apple-touch-icon" href="${escapeHtml(store.favicon['w400'])}">` : '',
+      // (PNG first, SVG last: browsers that read SVG icons take it, the others and the iPhone home screen use the PNG)
+      store.favicon?.['w400'] ? `<link rel="icon" type="image/png" href="${escapeHtml(store.favicon['w400'])}"><link rel="apple-touch-icon" href="${escapeHtml(store.favicon['w400'])}">` : '',
+      store.favicon?.['svg']?.startsWith('data:image/svg+xml;base64,') ? `<link rel="icon" type="image/svg+xml" href="${escapeHtml(store.favicon['svg'])}">` : '',
       `<meta property="og:title" content="${escapeHtml(full)}"><meta property="og:type" content="${og.type ?? 'website'}"><meta property="og:url" content="${escapeHtml(canonical)}">`,
       og.image ? `<meta property="og:image" content="${escapeHtml(og.image)}"><meta name="twitter:card" content="summary_large_image">` : '',
       noindex ? '<meta name="robots" content="noindex, nofollow">' : '',

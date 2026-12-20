@@ -6,12 +6,17 @@ import {
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
-/** The store's browser icon: the chosen library image with its variant URLs. */
+/**
+ * The store icon: SVG code (cleaned on the server) and/or a library image (for an SVG icon: the PNG made from it).
+ * `src` is what to show — the SVG as a data URI when there is one, otherwise the image.
+ */
 export interface StoreFavicon {
-  imageId: string;
-  urls: Record<string, string>;
+  imageId: string | null;
+  urls: Record<string, string> | null;
   width: number;
   height: number;
+  svg: string | null;
+  src: string;
 }
 
 /** Store publication, theme and product images (merchant panel). */
@@ -75,8 +80,8 @@ export class StorefrontAdminApi {
     return this.http.get<{ favicon: StoreFavicon | null }>(`${this.base(t)}/theme/favicon`);
   }
 
-  saveFavicon(t: string, imageId: string | null): Observable<{ favicon: StoreFavicon | null }> {
-    return this.http.put<{ favicon: StoreFavicon | null }>(`${this.base(t)}/theme/favicon`, { imageId });
+  saveFavicon(t: string, imageId: string | null, svg: string | null = null): Observable<{ favicon: StoreFavicon | null }> {
+    return this.http.put<{ favicon: StoreFavicon | null }>(`${this.base(t)}/theme/favicon`, { imageId, svg });
   }
 
   deleteThemeImage(t: string, id: string): Observable<void> {

@@ -73,6 +73,8 @@ export interface MyStore {
   primaryHostname: string | null;
   role: StoreRole;
   permissions: StorePermission[];
+  /** The store icon (data URI of its SVG or an image URL), null when the store has none. */
+  icon: string | null;
 }
 
 /** A pending team invitation addressed to the logged-in user (panel notifications). */

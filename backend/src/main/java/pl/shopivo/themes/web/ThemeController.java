@@ -106,7 +106,7 @@ class ThemeController {
     record FaviconResponse(pl.shopivo.themes.StoreFavicon.View favicon) {
     }
 
-    record FaviconRequest(UUID imageId) {
+    record FaviconRequest(UUID imageId, @jakarta.validation.constraints.Size(max = pl.shopivo.themes.SvgIcon.MAX_INPUT) String svg) {
     }
 
     /** The store's browser icon (null inside when it has none). */
@@ -116,10 +116,10 @@ class ThemeController {
         return new FaviconResponse(favicon.current());
     }
 
-    /** Sets the browser icon to an image of the store's library ({@code imageId: null} removes it). */
+    /** Sets the store icon: an image of the store's library and/or SVG code (both null removes it). */
     @PutMapping("/favicon")
     @PreAuthorize("@tenantAccess.can('THEMES_WRITE')")
     FaviconResponse setFavicon(@PathVariable UUID tenantId, @RequestBody FaviconRequest request) {
-        return new FaviconResponse(favicon.set(request.imageId()));
+        return new FaviconResponse(favicon.set(request.imageId(), request.svg()));
     }
 }
