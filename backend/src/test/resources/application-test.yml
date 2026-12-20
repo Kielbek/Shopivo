@@ -1,4 +1,8 @@
 shopivo:
+  # Tests write and then read the storefront at once; the cache (moved on asynchronously after commit) is covered by
+  # StorefrontResponseCacheIT, which turns it on.
+  storefront-cache:
+    enabled: false
   platform-domain: shopivo.test
   app-url: https://app.shopivo.test
   admin-url: https://admin.shopivo.test

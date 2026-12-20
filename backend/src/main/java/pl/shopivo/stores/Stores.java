@@ -1,5 +1,6 @@
 package pl.shopivo.stores;
 
+import pl.shopivo.shared.cache.RequestMemo;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -102,6 +103,7 @@ public class Stores {
         store.publish();
         auditLog.record(AuditEntry.tenant("store.published", store.getTenantId(), "store", store.getId()));
         stores.flush();
+        RequestMemo.clear();
         return store.toView(primaryHostname(store));
     }
 
@@ -111,13 +113,17 @@ public class Stores {
         store.unpublish();
         auditLog.record(AuditEntry.tenant("store.unpublished", store.getTenantId(), "store", store.getId()));
         stores.flush();
+        RequestMemo.clear();
         return store.toView(primaryHostname(store));
     }
 
     @Transactional(readOnly = true)
     public StoreView current() {
-        StoreEntity store = loadCurrent();
-        return store.toView(primaryHostname(store));
+        // read 3+ times by a cart or checkout request; see RequestMemo for why this is never stale
+        return RequestMemo.get("store", () -> {
+            StoreEntity store = loadCurrent();
+            return store.toView(primaryHostname(store));
+        });
     }
 
     public StoreView update(StoreUpdate update) {
@@ -144,6 +150,7 @@ public class Stores {
         memberships.renameCurrentTenant(name);
         auditLog.record(AuditEntry.tenant("store.updated", store.getTenantId(), "store", store.getId()));
         stores.flush();
+        RequestMemo.clear();
         return store.toView(primaryHostname(store));
     }
 
@@ -154,12 +161,13 @@ public class Stores {
         auditLog.record(AuditEntry.tenant("store.industry.updated", store.getTenantId(), "store", store.getId())
                 .with(java.util.Map.of("industries", String.join(",", industries.stream().map(Enum::name).toList()))));
         stores.flush();
+        RequestMemo.clear();
         return store.toView(primaryHostname(store));
     }
 
     @Transactional(readOnly = true)
     public StoreSettingsView currentSettings() {
-        return settings.findFirstBy().map(StoreSettingsEntity::toView).orElseThrow(NotFoundException::new);
+        return RequestMemo.get("store-settings", () -> settings.findFirstBy().map(StoreSettingsEntity::toView).orElseThrow(NotFoundException::new));
     }
 
     public StoreSettingsView updateSettings(StoreSettingsView update) {
@@ -203,6 +211,7 @@ public class Stores {
                 blankToNull(update.orderEmail()), update.pricesIncludeTax(), null, update.version()));
         auditLog.record(AuditEntry.tenant("store.settings.updated", TenantContext.requireTenantId(), "store_settings", null));
         settings.flush();
+        RequestMemo.clear();
         return entity.toView();
     }
 

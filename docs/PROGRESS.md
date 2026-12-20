@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Cache ustawień i odpowiedzi API sklepu w Redisie (2026-12-20)
+
+- **Cache na czas żądania (`RequestMemo`):** sklep, ustawienia sklepu, preferencje sprzedaży i ustawienia płatności czytane są raz na żądanie zamiast przy każdym wywołaniu. Pamięć jest czyszczona po zapisie tych ustawień i po każdej transakcji zapisującej, więc po zmianie zawsze czyta się świeże dane.
+  - dodanie do koszyka: bez powtórzeń zapytań o ustawienia (wcześniej preferencje ×4–5, ustawienia ×3);
+  - checkout: preferencje 6 → 3 (pozostałe odczyty są w osobnych transakcjach zapisu).
+- **Cache odpowiedzi w Redisie (`StorefrontResponseCache`):** publiczne GET-y API sklepu (szablon, ustawienia sklepu, kategorie, marki, listy i karty produktów, opinie, strony, blog, FAQ, kontakt, kolekcje, promocje) trzymane 30 s pod kluczem `sf:r:{sklep}:{wersja}:{hash adresu}`. Zapisywane są tylko odpowiedzi 200 z `Cache-Control: public`. Pomijane: wyszukiwanie (`q`), podgląd edytora (`X-Store-Preview`), wszystko poza GET. Gdy Redis nie działa, żądania idą prosto do aplikacji.
+- **Wersja sklepu:** migracja V90 dodaje wyzwalacze (na poziomie instrukcji) na wszystkich tabelach z `tenant_id` poza danymi klientów, zamówień, koszyków, statystyk i logów. Zmiana wysyła `pg_notify('store_changed', sklep)`, a `StoreChangeListener` podbija `sf:ver:{sklep}` w Redisie. Działa także dla zadań w tle i zmian robionych bezpośrednio w SQL. Po starcie i po zerwaniu połączenia podbijana jest wersja wszystkich sklepów naraz. Test pilnuje, żeby każda nowa tabela z `tenant_id` miała wyzwalacze albo była świadomie na liście wyjątków.
+- **Sprawdzone lokalnie:** migracja na bazie z dużym sklepem; `/products` MISS → HIT (41 → 11 ms); zmiana produktu i stanu magazynu bezpośrednio w bazie → MISS w następnym żądaniu.
+- **k6, profil `load` z zamówieniami (przed → po):** API p95 53 → 43 ms, strony p95 208 → 133 ms, 0 błędów.
+- Testy: nowy `StorefrontResponseCacheIT` 2/2 (wyzwalacze na wszystkich tabelach, HIT, unieważnienie po nowym produkcie i zmianie ustawień, podgląd, 404, wyszukiwanie), StorefrontIT 4/4, OrdersIT 22/22, ModularityTests 2/2, CatalogIT 3/3, PromotionsIT 2/2, BackorderIT 1/1, DiscountCodesIT 1/1, RecommendationsIT 5/5, ReviewsIT 3/3, CustomersIT 2/2, StorefrontProtectionIT 2/2, MaintenanceIT 1/1.
+- Konfiguracja: `SHOPIVO_STOREFRONT_CACHE_ENABLED` (domyślnie włączone; w testach wyłączone, bo unieważnienie jest asynchroniczne) — opis w `docs/DEPLOYMENT.md`.
+
 ## Core Web Vitals sklepu (2026-12-20)
 
 - **Pomiar:** 6 szablonów × 3 strony (główna, lista, produkt), Chromium na profilu Pixel 5, CPU 4× wolniej, 1,6 Mb/s, 150 ms opóźnienia. Mediana z 3 pomiarów. Skrypt pomiarowy poza repozytorium.

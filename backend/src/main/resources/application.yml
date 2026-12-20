@@ -146,6 +146,9 @@ logging:
     org.hibernate.SQL: WARN
 
 shopivo:
+  # Public storefront responses in Redis under the store's version (StorefrontResponseCache); false turns it off.
+  storefront-cache:
+    enabled: ${SHOPIVO_STOREFRONT_CACHE_ENABLED:true}
   # Workers for @Async event listeners (e-mails, invoices, integrations); keep well below SHOPIVO_DB_POOL_SIZE.
   async:
     workers: ${SHOPIVO_ASYNC_WORKERS:8}

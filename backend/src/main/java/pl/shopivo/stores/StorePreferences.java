@@ -1,5 +1,6 @@
 package pl.shopivo.stores;
 
+import pl.shopivo.shared.cache.RequestMemo;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -242,6 +243,10 @@ public class StorePreferences {
 
     @Transactional(readOnly = true)
     public View current() {
+        return RequestMemo.get("store-preferences", this::load);
+    }
+
+    private View load() {
         return jdbc.query("select * from store_preferences where tenant_id = ?", (rs, i) -> new View(
                 new Catalog(SoldOut.valueOf(rs.getString("sold_out")), ListSort.valueOf(rs.getString("default_sort")), rs.getInt("page_size"),
                         rs.getInt("new_badge_days"), rs.getInt("low_stock_badge"), rs.getBoolean("show_stock_count"),
@@ -278,6 +283,7 @@ public class StorePreferences {
                 Map.entry("pageSize", in.pageSize()), Map.entry("newBadgeDays", in.newBadgeDays()), Map.entry("lowStockBadge", in.lowStockBadge()),
                 Map.entry("showStockCount", in.showStockCount()), Map.entry("saleBadge", in.saleBadge().name()),
                 Map.entry("cardRatings", in.ratingsOnCards()), Map.entry("soldCountMin", in.soldCountFrom()), Map.entry("shareButtons", in.sharing()), Map.entry("boughtTogether", in.together())));
+        RequestMemo.clear();
         return current();
     }
 
@@ -344,6 +350,7 @@ public class StorePreferences {
         details.put("giftWrapFeeMinor", in.wrapFee());
         details.put("cartSuggestions", in.suggestions());
         audit("store.preferences.checkout", details);
+        RequestMemo.clear();
         return current();
     }
 
@@ -364,6 +371,7 @@ public class StorePreferences {
         audit("store.preferences.aftersale", Map.of("returnDays", in.returnDays(), "reviewsEnabled", in.reviewsEnabled(),
                 "reviewsAutoMin", in.reviewsAutoMin(), "reviewInviteDays", in.inviteDays(), "reviewsSort", in.sort().name(),
                 "autoCompleteDays", in.completeAfterDays()));
+        RequestMemo.clear();
         return current();
     }
 
@@ -379,6 +387,7 @@ public class StorePreferences {
         System.arraycopy(values, 0, args, 0, values.length);
         args[values.length] = tenant;
         jdbc.update("update store_preferences set " + assignments + ", updated_at = now() where tenant_id = ?", args);
+        RequestMemo.clear();
     }
 
     private void audit(String action, Map<String, ?> details) {

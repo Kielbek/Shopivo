@@ -1,5 +1,6 @@
 package pl.shopivo.orders;
 
+import pl.shopivo.shared.cache.RequestMemo;
 import java.math.BigInteger;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,6 +27,10 @@ public class PaymentSettings {
 
     @Transactional(readOnly = true)
     public PaymentSettingsView current() {
+        return RequestMemo.get("payment-settings", this::load);
+    }
+
+    private PaymentSettingsView load() {
         return jdbc.query("select * from store_payment_settings where tenant_id = ?", (rs, i) -> new PaymentSettingsView(
                 rs.getBoolean("bank_transfer_enabled"), rs.getString("bank_account_holder"), rs.getString("bank_account_number"),
                 rs.getString("bank_name"), rs.getBoolean("cod_enabled"), rs.getLong("cod_fee_minor"), rs.getInt("unpaid_cancel_days"),
@@ -67,6 +72,7 @@ public class PaymentSettings {
                 """, tenant, in.bankTransferEnabled(), trim(in.bankAccountHolder(), 200), account, trim(in.bankName(), 100),
                 in.codEnabled(), in.codFeeMinor(), in.unpaidCancelDays());
         auditLog.record(AuditEntry.tenant("store.payment_settings.updated", tenant, "store", tenant));
+        RequestMemo.clear();
         return current();
     }
 

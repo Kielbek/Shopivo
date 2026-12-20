@@ -18,6 +18,8 @@ import pl.shopivo.tenants.TenantMemberships;
 @Component
 public class StorefrontTenants {
 
+    private static final String RESOLVED = StorefrontTenants.class.getName() + ".tenant";
+
     private final StoreDomains domains;
     private final TenantMemberships tenants;
     private final RateLimiter rateLimiter;
@@ -40,6 +42,9 @@ public class StorefrontTenants {
     }
 
     public UUID resolve(HttpServletRequest request) {
+        // Resolved once per request: the response cache resolves first, the controller then gets the same store
+        // without counting the request twice against the limit and the usage.
+        if (request.getAttribute(RESOLVED) instanceof UUID resolved) return resolved;
         // Keyed by client IP only: the host is attacker-controlled and would allow bypassing the limit.
         rateLimiter.consume("storefront:" + request.getRemoteAddr(), 600, Duration.ofMinutes(1));
         UUID tenantId = domains.resolveTenant(request.getServerName()).filter(tenants::isTenantActive)
@@ -48,6 +53,7 @@ public class StorefrontTenants {
             throw new NotFoundException("Sklep jest tymczasowo niedostępny.");
         }
         usage.forEach(u -> u.record(tenantId, "storefront.requests", 1));
+        request.setAttribute(RESOLVED, tenantId);
         return tenantId;
     }
 

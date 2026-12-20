@@ -92,7 +92,7 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
+            <!-- compile scope: StoreChangeListener uses the driver's LISTEN/NOTIFY API -->
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

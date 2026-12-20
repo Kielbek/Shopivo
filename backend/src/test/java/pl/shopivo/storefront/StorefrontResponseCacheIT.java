@@ -1,0 +1,118 @@
+package pl.shopivo.storefront;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.TestPropertySource;
+import pl.shopivo.support.ApiClient;
+import pl.shopivo.support.IntegrationTest;
+
+/** Storefront responses kept in Redis under the store's version, moved on by database triggers (V90). */
+@TestPropertySource(properties = "shopivo.storefront-cache.enabled=true")
+class StorefrontResponseCacheIT extends IntegrationTest {
+
+    /** Tenant tables left without the triggers on purpose (same list as V90): never part of the public store data. */
+    private static final Set<String> NOT_WATCHED = Set.of(
+            "allegro_order_lines", "audit_logs", "baselinker_order_lines", "cart_items", "carts", "content_revisions",
+            "coupon_redemptions", "customer_account_tokens", "customer_accounts", "customer_addresses", "customer_oauth_states",
+            "customer_sessions", "customer_wishlist", "customers", "furgonetka_order_feeds", "inventory_movements",
+            "marketing_opt_outs", "newsletter_campaigns", "newsletter_clicks", "newsletter_deliveries", "newsletter_subscribers",
+            "order_events", "order_invoices", "order_items", "order_payments", "order_refunds", "orders", "return_request_items",
+            "return_requests", "review_invitations", "shipments", "store_message_replies", "store_messages",
+            "store_payment_events", "store_product_views", "store_rec_stats", "store_searches", "store_tax_checks",
+            "store_template_versions", "store_visit_orders", "store_visitors", "subscription_charges", "subscription_events",
+            "subscription_invoices", "tenant_counters", "tenant_invitations", "tenant_usage");
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private MockHttpServletResponse sf(String host, String path) throws Exception {
+        return mvc.perform(get("/api/v1/storefront" + path).header("Host", host)).andReturn().getResponse();
+    }
+
+    private static Map<String, Object> product(String name, String sku) {
+        Map<String, Object> v = new HashMap<>(Map.of("optionValues", Map.of(), "sku", sku, "priceMinor", 4900L, "trackInventory", true,
+                "allowBackorder", false, "initialStock", 3));
+        return new HashMap<>(Map.of("name", name, "status", "ACTIVE", "description", "Opis", "categoryIds", List.of(),
+                "variants", List.of(v), "version", 0));
+    }
+
+    @Test
+    void everyTenantTableAnnouncesItsChangesOrIsListedAsNotPublic() {
+        Set<String> tenantTables = new TreeSet<>(jdbc.queryForList("""
+                select c.table_name from information_schema.columns c
+                join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+                where c.table_schema = 'public' and c.column_name = 'tenant_id' and t.table_type = 'BASE TABLE'""", String.class));
+        Set<String> watched = new TreeSet<>(jdbc.queryForList("""
+                select distinct c.relname from pg_trigger g join pg_class c on c.oid = g.tgrelid
+                where g.tgname in ('store_change_ins', 'store_change_upd', 'store_change_del')""", String.class));
+        Set<String> missing = new TreeSet<>(tenantTables);
+        missing.removeAll(watched);
+        missing.removeAll(NOT_WATCHED);
+        assertThat(missing).as("a new table with tenant_id needs the store_change_* triggers (see V90) or a place in NOT_WATCHED").isEmpty();
+        assertThat(watched).contains("products", "product_variants", "inventory_items", "stores", "store_settings", "store_preferences",
+                "categories", "promotions", "content_entries", "store_templates").doesNotContainAnyElementsOf(NOT_WATCHED);
+    }
+
+    @Test
+    void servesTheSameResponseFromRedisUntilTheStoreChanges() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("cache"));
+        String slug = uniqueSlug("cache");
+        String host = slug + ".shopivo.test";
+        String t = createStore(owner, "Sklep Cache", slug);
+        String base = "/api/v1/tenants/" + t;
+        owner.post(base + "/products", product("Kubek Glina", "KUB-1"));
+        owner.post(base + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1500, "active", true, "version", 0));
+        owner.put(base + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0,
+                "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+
+        // published: the first answer after the change comes from the database, the next one from Redis, byte for byte
+        await().atMost(Duration.ofSeconds(5)).until(() -> "MISS".equals(sf(host, "/products").getHeader("X-Cache")));
+        var first = sf(host, "/products");
+        var second = sf(host, "/products");
+        assertThat(second.getHeader("X-Cache")).isEqualTo("HIT");
+        assertThat(second.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(first.getContentAsString(StandardCharsets.UTF_8))
+                .contains("Kubek Glina");
+        assertThat(second.getContentType()).startsWith("application/json");
+        assertThat(second.getHeader("Cache-Control")).isEqualTo(first.getHeader("Cache-Control")).contains("public");
+
+        // a cart is not public data: it does not throw the store's entries away
+        mvc.perform(post("/api/v1/storefront/cart").header("Host", host)).andReturn();
+        assertThat(sf(host, "/products").getHeader("X-Cache")).isEqualTo("HIT");
+
+        // a new product is on the list as soon as the change is announced (no waiting for the 30 s expiry)
+        owner.post(base + "/products", product("Talerz Biały", "TAL-1"));
+        await().atMost(Duration.ofSeconds(5)).until(() -> sf(host, "/products").getContentAsString(StandardCharsets.UTF_8).contains("Talerz Biały"));
+
+        // store settings changed in the panel: /store follows
+        sf(host, "/store");
+        assertThat(sf(host, "/store").getHeader("X-Cache")).isEqualTo("HIT");
+        var settings = owner.get(base + "/store/settings").json();
+        var saved = owner.put(base + "/store/settings", Map.of("legalCompanyName", "Nowa Nazwa Sp. z o.o.", "taxId", "5260001246",
+                "addressLine1", "ul. Testowa 1", "postalCode", "00-001", "city", "Warszawa", "countryCode", "PL",
+                "orderEmail", "zamowienia@example.com", "pricesIncludeTax", true, "version", settings.get("version").asLong()));
+        assertThat(saved.status()).as(saved.body()).isEqualTo(200);
+        await().atMost(Duration.ofSeconds(5)).until(() -> sf(host, "/store").getContentAsString(StandardCharsets.UTF_8).contains("Nowa Nazwa"));
+
+        // never kept: previews, errors, searches
+        var preview = mvc.perform(get("/api/v1/storefront/products").header("Host", host).header("X-Store-Preview", "x")).andReturn().getResponse();
+        assertThat(preview.getHeader("X-Cache")).isNull();
+        sf(host, "/products/nie-ma-takiego");
+        assertThat(sf(host, "/products/nie-ma-takiego").getHeader("X-Cache")).isEqualTo("MISS");
+        assertThat(sf(host, "/products?q=kubek").getHeader("X-Cache")).isNull();
+    }
+}

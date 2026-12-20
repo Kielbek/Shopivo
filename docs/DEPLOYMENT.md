@@ -37,6 +37,7 @@ Baza lokalna: skrypt `docker/postgres/init/01-roles.sql` tworzy role `shopivo_ow
 | `SHOPIVO_MAIL_FROM` | tak | `Shopivo <no-reply@shopivo.pl>` (SPF/DKIM/DMARC skonfigurowane!) |
 | `SHOPIVO_TRUSTED_PROXIES` | tak | regex adresów zaufanych proxy (load balancer, serwer SSR storefrontu) — tylko od nich honorowane są `X-Forwarded-For/Proto/Host`. **Uwaga:** LB/Cloudflare musi nadpisywać (nie przepuszczać) `X-Forwarded-Host` od klienta |
 | `SHOPIVO_FLYWAY_ENABLED` | tak | `false` w podach aplikacji, `true` tylko w jobie migracji (patrz §5) |
+| `SHOPIVO_STOREFRONT_CACHE_ENABLED` | nie | domyślnie `true` — cache publicznych odpowiedzi API sklepu w Redisie (30 s, unieważniany wersją sklepu). Każda instancja trzyma 1 dodatkowe połączenie z bazą poza pulą (`LISTEN store_changed`, dane logowania aplikacji). Wymaga bezpośredniego połączenia z Postgresem albo PgBouncera w trybie sesji — w trybie transakcji `LISTEN` nie działa |
 | `SHOPIVO_DB_POOL_SIZE` | nie | domyślnie `20` — pula połączeń z bazą na instancję (suma instancji < `max_connections`) |
 | `SHOPIVO_ASYNC_WORKERS` | nie | domyślnie `8` — ile zadań w tle (e-maile, faktury, integracje) działa naraz; wyraźnie mniej niż pula połączeń |
 | `SHOPIVO_EVENTS_STALE_AFTER` | nie | domyślnie `PT1H` — po tym czasie zdarzenie „w trakcie” (np. przerwane wdrożeniem) wraca do ponowień |
@@ -127,7 +128,7 @@ ponieważ wdrożenie rolling uruchamia obie wersje jednocześnie.
 ## 6. Kopie zapasowe i odtwarzanie
 - PITR bazy (retencja 7–35 dni) + codzienny snapshot; kopie w innym regionie UE.
 - Bucket plików: wersjonowanie obiektów + reguły cyklu życia.
-- Redis: dane odtwarzalne (cache/limity) — bez kopii.
+- Redis: dane odtwarzalne (cache/limity, wersje sklepów `sf:ver:*`) — bez kopii. Po utracie Redisa cache startuje od zera, a wersje od 0 — nie da się dostać starej odpowiedzi, bo jej klucz też zniknął.
 - Test odtworzenia: kwartalnie, procedura w `docs/runbooks/restore.md`.
 
 ## 6a. Opisy produktów z AI (opcjonalnie)
