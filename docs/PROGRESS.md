@@ -14,13 +14,28 @@ Ostatnia aktualizacja: 2026-12-13 · Ukończone: **Faza 0**, **Faza 1**, **Faza 
 | `npm audit --omit=dev --audit-level=high` | | 0 podatności |
 | Ręczny przepływ E2E w Chromium (Playwright, skrypt poza repo) na pełnym stosie lokalnym | rejestracja → e-mail (Mailpit) → weryfikacja → logowanie → sklep → dane firmy (walidacja NIP) → zaproszenie → MFA (QR) → panel admina → blokada sprzedawcy w panelu admina | ✔ |
 
-Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
+Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w CI (job `e2e`) — zob. wpis „E2E pełnego zakupu i uruchamianie w CI”.
 
 | Ręczny przepływ E2E Fazy 2 (Playwright, poza repo) | admin konfiguruje i aktywuje operatora (symulator) → sprzedawca na okresie próbnym wybiera Starter → przekierowanie → podpisane powiadomienie → plan aktywny, płatność „Opłacona”; widok mobilny bez poziomego przewijania; strony admina (subskrypcje, plany, kupony, zużycie, MRR) | ✔ |
 
 | Ręczny przepływ E2E Fazy 3 (Playwright, poza repo) | kategorie i marka → produkt z 3 wariantami w edytorze → obniżka z Omnibusem → korekta magazynu i historia → wysyłka i płatności w ustawieniach → zamówienie przez API storefrontu → opłacenie, wysyłka z numerem, notatka → zamówienie ręczne → karta klienta; widoki mobilne bez poziomego przewijania, 0 błędów konsoli | ✔ |
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
+
+## E2E pełnego zakupu i uruchamianie w CI (2026-12-20)
+
+- **Nowy test `frontend/e2e/purchase.spec.ts`** (prawdziwy stos, bez atrap):
+  - sprzedawca przez API: konto potwierdzone e-mailem z Mailpit, dane sprzedawcy, regulamin i polityka prywatności z wzorów, produkt (10 szt.), kurier, przelew i pobranie, publikacja sklepu;
+  - klient w sklepie SSR: katalog → strona produktu → koszyk → formularz zamówienia (bez zgody na regulamin zamówienie nie przechodzi) → potwierdzenie z numerem 1001, kwotą 74,90 zł i numerem konta;
+  - e-maile: potwierdzenie do klienta, powiadomienie do sprzedawcy;
+  - panel: zamówienie na liście i jego strona, stan magazynu 10 → 9;
+  - pomocnicze: `e2e/support/store-api.ts` (API przez proxy panelu z tokenem CSRF), `emailTo` w `mailpit.ts`.
+- **Naprawione 2 starsze testy** (nieaktualne względem edytora produktu): „Dodaj produkt” → „Opublikuj” + „Opublikuj mimo to”; „Przejdź do sekcji” to menu, nie lista wyboru.
+- **CI:**
+  - nowy job `e2e` w `.github/workflows/ci.yml` (po backendzie i froncie): Postgres/Redis/Mailpit z docker compose, backend z profilem dev (symulowane płatności i przewoźnicy), sklep SSR na :4000, panel na :4200, Chromium, `playwright test`; przy błędzie artefakt `e2e-results` (zrzuty, logi);
+  - poprawiony błąd składni YAML w istniejącym `ci.yml` (dwukropek w nazwie kroku bez cudzysłowu) — wcześniej plik nie był poprawnym YAML-em;
+  - job nie był jeszcze uruchomiony na GitHub Actions (tylko lokalnie te same kroki: `docker compose up --wait`, testy).
+- **Wynik lokalnie:** 14/14 testów E2E (35 s).
 
 ## Tryb serwisowy platformy (2026-12-20)
 

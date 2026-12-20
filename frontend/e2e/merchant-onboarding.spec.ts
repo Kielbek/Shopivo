@@ -46,7 +46,9 @@ test('nowy sprzedawca: rejestracja, potwierdzenie e-maila, sklep, pierwszy produ
   await page.goto(`/sklep/${tenant}/produkty/nowy`);
   await page.locator('#p-name').fill('Kubek ceramiczny 350 ml');
   await page.locator('#v0-price').fill('59,90');
-  await page.getByRole('button', { name: 'Dodaj produkt' }).first().click();
+  // No photo yet: publishing asks for confirmation first
+  await page.getByRole('button', { name: 'Opublikuj', exact: true }).click();
+  await page.getByRole('button', { name: 'Opublikuj mimo to' }).click();
   await page.waitForURL(new RegExp(`/sklep/${tenant}/produkty/[0-9a-f-]{36}`));
   await page.goto(`/sklep/${tenant}/produkty`);
   await expect(page.getByText('Kubek ceramiczny 350 ml')).toBeVisible();

@@ -49,7 +49,8 @@ test('nowy produkt: dane, walidacja i przejście do kategorii na telefonie', asy
   await draft.click();
   await expect(stock).toBeFocused();
   await stock.fill('24');
-  await page.getByLabel('Przejdź do sekcji').selectOption('categories-panel');
+  await page.getByRole('button', { name: 'Przejdź do sekcji' }).click();
+  await page.getByRole('menuitem', { name: 'Kategorie' }).or(page.getByRole('button', { name: 'Kategorie', exact: true })).first().click();
   await expect(page.locator('#categories-panel')).toBeInViewport();
   await expect(draft).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

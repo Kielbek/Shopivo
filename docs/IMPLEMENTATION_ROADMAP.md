@@ -107,7 +107,8 @@ Infrastruktura
 
 ## Faza 8 — utwardzanie i produkcja
 - [~] Testy E2E (Playwright) w repozytorium: rejestracja → kreator sklepu → produkt → eksport danych, złe hasło ·
-      [ ] koszyk → zamówienie → subskrypcja → domena · [ ] uruchamianie w CI
+      [x] pełny zakup w sklepie SSR: katalog → koszyk → zamówienie (przelew) → e-maile → zamówienie i magazyn w panelu ·
+      [ ] subskrypcja → domena · [x] uruchamianie w CI (job `e2e`: cały stos lokalny, artefakt ze zrzutami i logami)
 - [ ] Testy obciążeniowe, optymalizacja zapytań, Core Web Vitals
 - [~] Monitoring: Sentry (opcjonalnie, bez danych osobowych), Actuator + Prometheus · [ ] alerty, tracing, runbooki,
       testy odtwarzania kopii
