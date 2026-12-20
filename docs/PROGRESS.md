@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## RODO dla klientów sklepu: kopia danych i usunięcie + poprawka audytu eksportów (2026-12-20)
+
+Sprzedawca może obsłużyć żądanie klienta (art. 15 i 17 RODO) z karty klienta w panelu.
+
+- **Backend** (`privacy/CustomerDataRequests`, `CustomerDataRequestsController`, uprawnienie `CUSTOMERS_WRITE`, audyt):
+  - `GET /api/v1/tenants/{t}/customers/{id}/privacy/export` zwraca plik JSON ze wszystkim, co sklep ma o kliencie: profil, konto w sklepie (bez hasła; zamiast identyfikatora Google tylko informacja „loguje się przez Google”), adresy, ulubione, zamówienia z pozycjami, zwroty, opinie, newsletter z historią wysyłek, rezygnację z marketingu, wiadomości z formularza i e-maile z porzuconych koszyków.
+  - `POST …/privacy/erase` z `{ email }` jako potwierdzeniem (bez rozróżniania wielkości liter, inaczej `CONFIRMATION_MISMATCH`). Usuwa konto w sklepie (razem z sesjami, adresami i ulubionymi), subskrypcję newslettera z wysyłkami i kliknięciami, wiadomości i zaproszenia do opinii. Czyści kontakt z porzuconych koszyków, a podpis opinii zmienia na „Klient sklepu”. Na końcu usuwa kartę klienta.
+  - Zamówienia zostają bez powiązania z klientem, bo to dokumenty sprzedaży. Wpis o rezygnacji z marketingu też zostaje, żeby klient nie dostawał e-maili. W audycie zapisujemy tylko liczby, bez adresu e-mail.
+- **Panel** (karta klienta): karta „Dane osobowe (RODO)” z przyciskami „Pobierz dane klienta” i „Usuń dane klienta”. Okno potwierdzenia wyjaśnia, co zostanie usunięte, a co zostaje; przycisk działa dopiero po wpisaniu e-maila klienta.
+- **Poprawka**: eksport klientów do CSV, eksport zgód marketingowych i eksport newslettera działały w transakcji tylko do odczytu, więc wpis audytu nigdy się nie zapisywał (Hibernate nie robi wtedy flush). Wykrył to nowy test. Te metody działają teraz w zwykłej transakcji, a testy CustomersIT i NewsletterIT sprawdzają, że wpis audytu jest.
+- **Testy**: nowy `CustomerDataRequestsIT` (eksport, błędne potwierdzenie, izolacja sklepów, usunięcie, zamówienie zostaje, audyt); CustomersIT 2/2, NewsletterIT 2/2, ModularityTests 2/2; panel 147/147; tsc OK. Sprawdzone na żywo: pobrany plik JSON, potwierdzenie e-mailem, usunięcie, komunikat i powrót do listy.
+
 ## Pełne testy całości + poprawka eksportu klientów (2026-12-20)
 
 Uruchomione wszystkie testy projektu:

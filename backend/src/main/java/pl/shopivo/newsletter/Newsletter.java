@@ -153,7 +153,7 @@ public class Newsletter {
     }
 
     /** Confirmed subscribers as CSV with the proof of consent (date and wording). */
-    @Transactional(readOnly = true)
+    @Transactional // not read-only: the audit entry must be written
     public String exportConfirmedCsv(UUID actor) {
         UUID tenant = TenantContext.requireTenantId();
         StringBuilder sb = new StringBuilder("email;potwierdzono;tresc_zgody\n");

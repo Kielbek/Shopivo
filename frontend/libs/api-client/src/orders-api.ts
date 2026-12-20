@@ -175,6 +175,16 @@ export class OrdersApi {
   }
 
   /** All customers, or only `ids`. */
+  /** GDPR: everything the store holds about this customer, as a JSON file. Audited. */
+  customerDataExport(t: string, id: string): Observable<Blob> {
+    return this.http.get(`${this.base(t)}/customers/${id}/privacy/export`, { responseType: 'blob' });
+  }
+
+  /** GDPR erasure: removes the customer's personal data; orders (sales documents) stay. `email` confirms the customer. */
+  eraseCustomerData(t: string, id: string, email: string): Observable<CustomerErasure> {
+    return this.http.post<CustomerErasure>(`${this.base(t)}/customers/${id}/privacy/erase`, { email });
+  }
+
   customersExport(t: string, ids: string[], all = false): Observable<Blob> {
     return this.http.post(`${this.base(t)}/customers/export.csv`, { ids, all }, { responseType: 'blob' });
   }
@@ -189,3 +199,6 @@ export class OrdersApi {
     return this.http.get(`${this.base(t)}/customers/marketing-export.csv`, { responseType: 'blob' });
   }
 }
+
+/** What a GDPR erasure removed (counts only). */
+export interface CustomerErasure { accounts: number; newsletter: number; messages: number; carts: number; reviews: number; orders: number }

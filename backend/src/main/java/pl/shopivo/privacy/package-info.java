@@ -1,5 +1,5 @@
 /**
- * The merchant's own GDPR rights on the platform account: a copy of their personal data and erasure of the account.
- * Store data (products, orders, the store's customers) belongs to the store and is not part of this.
+ * GDPR on the platform: the merchant's own rights on their platform account (a copy of their data, erasure of the
+ * account), and the tools a store uses to answer its customers' requests (a copy of a customer's data, erasure).
  */
 package pl.shopivo.privacy;

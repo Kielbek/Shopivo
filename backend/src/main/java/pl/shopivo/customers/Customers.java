@@ -262,7 +262,7 @@ public class Customers {
     }
 
     /** CSV of customers who consented to marketing (newsletter export). Semicolons, UTF-8 BOM. */
-    @Transactional(readOnly = true)
+    @Transactional // not read-only: the audit entry must be written
     public String exportMarketingCsv() {
         StringBuilder csv = new StringBuilder("﻿email;imie;nazwisko;zgoda_od\n");
         jdbc.query("select email, first_name, last_name, marketing_consent_at from customers where tenant_id = ? and accepts_marketing order by lower(email)",
@@ -278,7 +278,7 @@ public class Customers {
      * Full customer list (or the selected customers) as CSV — the same columns the import accepts, so a file can be
      * exported, edited in a spreadsheet and imported back. Personal data: every export is audited.
      */
-    @Transactional(readOnly = true)
+    @Transactional // not read-only: the audit entry must be written
     public String exportCsv(Collection<UUID> ids) {
         UUID tenant = TenantContext.requireTenantId();
         StringBuilder csv = new StringBuilder("﻿").append(String.join(";", CustomerImport.HEADER)).append('\n');

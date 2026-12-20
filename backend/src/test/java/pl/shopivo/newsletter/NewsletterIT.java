@@ -74,6 +74,7 @@ class NewsletterIT extends IntegrationTest {
         var csv = owner.get(base(t) + "/newsletter/export.csv");
         assertThat(csv.status()).isEqualTo(200);
         assertThat(csv.body()).contains(email.toLowerCase(), Newsletter.CONSENT_TEXT);
+        assertThat(owner.get(base(t) + "/audit-logs?size=100").body()).contains("newsletter.exported");
 
         // Another store sees nothing
         ApiClient other = registeredUser(uniqueEmail("nl-obcy"));

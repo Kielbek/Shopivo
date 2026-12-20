@@ -84,6 +84,8 @@ class CustomersIT extends IntegrationTest {
         assertThat(csv.status()).isEqualTo(200);
         assertThat(csv.body()).startsWith("﻿email;imie;nazwisko").contains("anna.nowak@example.com", "\"'+48 600 100 200\"")
                 .doesNotContain("jan@example.com");
+        // exporting personal data leaves a trace in the store's audit log
+        assertThat(owner.get("/api/v1/tenants/" + t + "/audit-logs?size=100").body()).contains("customer.exported");
 
         // Another store and roles without customer access see nothing
         ApiClient other = registeredUser(uniqueEmail("cust-obcy"));

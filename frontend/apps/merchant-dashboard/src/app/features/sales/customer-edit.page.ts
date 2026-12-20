@@ -6,7 +6,7 @@ import { ApiError, MessagesApi, OrdersApi } from '@shopivo/api-client';
 import { CONSENT_SOURCE_LABELS, Customer, CustomerAddress, CustomerInput, ORDER_STATUS_LABELS } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent, ButtonComponent, DatePipe, FieldComponent, LoadingComponent, MoneyPipe, SelectComponent,
-  SelectOption, ToastService, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
+  SelectOption, ToastService, DialogComponent, downloadBlob, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { ORDER_TONE } from './order-tones';
@@ -26,7 +26,7 @@ const EMPTY: Form = {
 @Component({
   selector: 'sv-customer-edit-page',
   imports: [FormsModule, RouterLink, LucideDynamicIcon, EditHeaderComponent, UnsavedBarComponent, BadgeComponent, AlertComponent, FieldComponent,
-    LoadingComponent, SelectComponent, DatePipe, MoneyPipe],
+    LoadingComponent, SelectComponent, ButtonComponent, DialogComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (customerId() && customer.isLoading() && !customer.value()) {
@@ -197,8 +197,45 @@ const EMPTY: Form = {
               <datalist id="customer-tag-list">@for (t of tagSuggestions(); track t) {<option [value]="t"></option>}</datalist>
             }
           </section>
+
+          @if (current() && canWrite) {
+            <section class="sv-card p-5" aria-labelledby="c-privacy">
+              <h2 id="c-privacy" class="flex items-center gap-2 text-[14px] font-semibold text-ink"><svg [lucideIcon]="icons.shield" [size]="15" class="text-ink-muted" />Dane osobowe (RODO)</h2>
+              <p class="mt-0.5 text-[12.5px] text-ink-muted">Gdy klient poprosi o kopię swoich danych albo o ich usunięcie.</p>
+              <div class="mt-3 flex flex-col gap-2">
+                <button sv-button variant="secondary" type="button" class="w-full" [loading]="exporting()" (click)="exportData()">
+                  <svg [lucideIcon]="icons.download" [size]="15" />Pobierz dane klienta</button>
+                <button sv-button variant="ghost" type="button" class="w-full !text-danger" (click)="openErase()">
+                  <svg [lucideIcon]="icons.trash" [size]="15" />Usuń dane klienta</button>
+              </div>
+            </section>
+          }
         </aside>
       </form>
+
+      <sv-dialog heading="Usunąć dane klienta?" [open]="eraseOpen()" [width]="480" (closed)="eraseOpen.set(false)">
+        @if (current(); as c) {
+          <form id="erase-form" class="space-y-4 pb-1 text-[13.5px] text-ink-soft" (ngSubmit)="erase()">
+            <p>Usuniemy dane osobowe klienta <strong class="text-ink">{{ heading() }}</strong> z Twojego sklepu:</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>profil klienta, notatki i tagi,</li>
+              <li>konto w sklepie z adresami i ulubionymi,</li>
+              <li>zapis do newslettera i historię wysyłek,</li>
+              <li>wiadomości z formularza kontaktowego,</li>
+              <li>adres e-mail z porzuconych koszyków.</li>
+            </ul>
+            <p>Podpis pod opiniami zmieni się na „Klient sklepu”. <strong class="text-ink">Zamówienia, faktury i zwroty zostaną</strong> — to dokumenty sprzedaży, które sklep musi przechowywać.</p>
+            <p>Tej operacji nie można cofnąć. Zanim usuniesz dane, możesz je pobrać.</p>
+            <sv-field for="erase-email" label="Wpisz adres e-mail klienta, aby potwierdzić" [error]="eraseError()">
+              <input id="erase-email" class="sv-input" name="confirmEmail" type="email" autocomplete="off" [placeholder]="c.email" [(ngModel)]="confirmEmail" />
+            </sv-field>
+          </form>
+        }
+        <ng-container dialog-actions>
+          <button sv-button variant="secondary" type="button" (click)="eraseOpen.set(false)">Anuluj</button>
+          <button sv-button variant="danger" type="submit" form="erase-form" [loading]="erasing()" [disabled]="!confirmMatches()">Usuń dane</button>
+        </ng-container>
+      </sv-dialog>
 
     }
   `,
@@ -380,6 +417,53 @@ export class CustomerEditPage implements HasUnsavedChanges {
       else this.error.set(err.message);
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  // ---------------------------------------------------------------- GDPR
+
+  protected readonly exporting = signal(false);
+  protected readonly eraseOpen = signal(false);
+  protected readonly erasing = signal(false);
+  protected readonly eraseError = signal<string | null>(null);
+  private readonly confirmValue = signal('');
+  protected get confirmEmail(): string { return this.confirmValue(); }
+  protected set confirmEmail(v: string) { this.confirmValue.set(v); this.eraseError.set(null); }
+  protected readonly confirmMatches = computed(() =>
+    !!this.current() && this.confirmValue().trim().toLowerCase() === this.current()!.email.toLowerCase());
+
+  protected async exportData(): Promise<void> {
+    const c = this.current();
+    if (!c || this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      const blob = await firstValueFrom(this.api.customerDataExport(this.ctx.tenantId(), c.id));
+      downloadBlob(blob, `dane-klienta-${c.email.split('@')[0].replace(/[^a-z0-9._-]/gi, '')}-${new Date().toISOString().slice(0, 10)}.json`);
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  protected openErase(): void {
+    this.confirmEmail = '';
+    this.eraseOpen.set(true);
+  }
+
+  protected async erase(): Promise<void> {
+    const c = this.current();
+    if (!c || !this.confirmMatches() || this.erasing()) return;
+    this.erasing.set(true);
+    try {
+      const r = await firstValueFrom(this.api.eraseCustomerData(this.ctx.tenantId(), c.id, this.confirmValue().trim()));
+      this.eraseOpen.set(false);
+      this.toast.success(r.orders ? `Dane klienta usunięte. Zamówienia (${r.orders}) zostały bez powiązania z klientem.` : 'Dane klienta usunięte.');
+      this.leave(['/sklep', this.ctx.tenantId(), 'klienci'], true);
+    } catch (e) {
+      this.eraseError.set(ApiError.from(e).message);
+    } finally {
+      this.erasing.set(false);
     }
   }
 
