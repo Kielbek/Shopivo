@@ -22,6 +22,30 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Dla Ciebie” z ostatnio oglądanymi produktami (2026-12-20)
+
+- **Backend:** `Recommendations.forYou(signals, viewed, limit)` liczy wynik z wagami.
+  - Koszyk i ulubione ważą 1, a ostatnio oglądane 0,6 × 0,85^pozycja.
+  - Punkty dają: kupowanie razem (× 2), wspólna kategoria (× 0,5) i ta sama marka (× 0,3).
+  - Na początku są produkty powiązane ręcznie z koszykiem, ulubionymi i ostatnio oglądanym; brakujące miejsca uzupełniają bestsellery.
+  - Produkty z koszyka i ulubionych są pomijane, a oglądane trafiają dopiero na koniec.
+  - `GET /storefront/recommendations/for-you` przyjmuje nowy parametr `viewed` (najwyżej 20, więcej → 422).
+- **Silnik:**
+  - nowe cookie `shopivo_seen` (id produktów, od najnowszego, najwyżej 20, 90 dni);
+  - `shop.js` dopisuje do niego produkt ze strony produktu (nie w edytorze, podglądzie ani demo);
+  - SSR przekazuje te id jako `viewed`, a na stronie produktu ten produkt jest pierwszy.
+- **Baner cookies:** opis niezbędnych to teraz „Koszyk, ulubione i ostatnio oglądane produkty, logowanie, bezpieczeństwo”.
+- **Panel:** w edytorze szablonu źródło listy nazywa się „Dla Ciebie (wg koszyka, ulubionych i ostatnio oglądanych)”.
+- **Dokumentacja:** `docs/RECOMMENDATIONS.md` ma nową sekcję „Dla Ciebie”.
+- **Testy:**
+  - RecommendationsIT 5/5, w tym: produkty tylko z oglądania są z kategorii obejrzanego produktu, bez niego; koszyk i ulubione ważą więcej niż oglądanie; 21 oglądanych → 422;
+  - storefront 104/104, panel 152/152.
+- **E2E na sklepie testowym:** sekcja „Polecane” była chwilowo ustawiona na „Dla Ciebie” i potem przywrócona.
+  - Przed oglądaniem lista pokazywała bestsellery.
+  - Po obejrzeniu dwóch produktów z „Puzzle” lista się nie zmieniła, bo w tej kategorii nie ma innych produktów (oglądane nie są pokazywane, gdy są inne).
+  - Po obejrzeniu „Słonik Trąbuś” pierwszy był „Piesek Tuptuś” z tej samej kategorii.
+  - Brak błędów w konsoli.
+
 ## Filtry listy produktów w szablonach: cena, marka, dostępność (2026-12-20)
 
 - **Backend**: `GET /storefront/brands` zwraca marki, które mają aktywny, widoczny produkt (`slug`, `name`, alfabetycznie, maks. 200). Pusta marka się nie pokazuje, a filtr nigdy nie daje pustej listy przez samą markę. W podglądzie szablonu (`/demo/{code}/brands`) lista jest pusta, bo przykładowe produkty nie mają marek.

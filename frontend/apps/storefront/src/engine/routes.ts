@@ -22,6 +22,8 @@ import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type
  */
 export const CART_COOKIE = 'shopivo_cart';
 export const FAV_COOKIE = 'shopivo_fav';
+/** Recently viewed products (ids, newest first, max 20): kept by the shop script, read here for „Dla Ciebie”. */
+export const SEEN_COOKIE = 'shopivo_seen';
 export const ORDER_COOKIE = 'shopivo_order';
 const CUSTOMER_COOKIE = 'shopivo_customer';
 /** Set by the age question of an 18+ store (Sklep i zakupy → Weryfikacja wieku) once the visitor says they are adults. */
@@ -692,12 +694,14 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   }
 
   function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false,
-      visit: VisitInfo | null = null, recs: Record<string, string> | null = null): string {
+      visit: VisitInfo | null = null, recs: Record<string, string> | null = null, seen: string | null = null): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
     const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo, drawers,
       ...(visit && !editing && !demo ? { visit } : {}),
       ...(recs && !editing && !demo && Object.keys(recs).length ? { recs } : {}),
+      // the product of this page joins the visitor's recently viewed (not in the editor or a template demo)
+      ...(seen && !editing && !demo ? { seen, seenCookie: SEEN_COOKIE } : {}),
       ...(tracking ? { tracking, event } : {}) })
       .replace(/</g, '\\u003c');
     return [
@@ -727,8 +731,12 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     // „Dla Ciebie” lists: favourites (cookie) and the cart's products — ids only
     const favs = (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(-15);
     const signals = [...new Set([...(cart?.lines ?? []).map((l) => l.productId), ...favs])].slice(0, 30);
+    // … and, weighing less, the recently viewed products (newest first; on a product page that product leads)
+    const current = page.type === 'product' ? (page.data['product'] as { id?: string } | undefined)?.id : undefined;
+    const seen = (cookie(req.headers.cookie, SEEN_COOKIE) ?? '').split(',').filter((id) => UUID.test(id));
+    const viewed = [...new Set([...(current && UUID.test(current) ? [current] : []), ...seen])].slice(0, 20);
     const ctx: RenderContext = {
-      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart), head: '', footer: '', signals,
+      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart), head: '', footer: '', signals, viewed,
       docs: docsOf(template.doc), editing: t.query['edycja'] === '1' && store.preview && !!store.panelOrigin,
     };
     return { ctx, renderer, page, info };
@@ -888,7 +896,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx),
           // the store's own visit counting: not in the merchant's preview, the editor or a template demo
           ctx.editing || info.demo || info.preview || page.status !== 200 ? null : visitInfo(page.type, page.data),
-          page.status === 200 ? recommendedSlugs(page.type, page.data) : null);
+          page.status === 200 ? recommendedSlugs(page.type, page.data) : null,
+          page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null);
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
         let html = withPauseBar(await renderer.renderPage(ctx), info.demo ? null : ordersPause(ctx.store));
         if (prefsOf(ctx.store).checkout.ageGate && !info.demo && !ctx.editing && cookie(req.headers.cookie, AGE_COOKIE) !== '18') {

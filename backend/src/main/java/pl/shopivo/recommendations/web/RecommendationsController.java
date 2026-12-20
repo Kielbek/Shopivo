@@ -82,10 +82,12 @@ class RecommendationsController {
      */
     @GetMapping("/recommendations/for-you")
     ResponseEntity<List<ProductCard>> forYou(HttpServletRequest request, @RequestParam(required = false) List<UUID> ids,
-            @RequestParam(defaultValue = "8") int limit) {
+            @RequestParam(required = false) List<UUID> viewed, @RequestParam(defaultValue = "8") int limit) {
         UUID tenant = storefront.resolvePublished(request);
-        if (ids != null && ids.size() > 30) throw new BusinessRuleException("TOO_MANY_IDS", "Za dużo produktów naraz.");
-        return cached(inTenant(tenant, () -> recommendations.forYou(ids, limit)), storefront.isPreview(request, tenant));
+        if ((ids != null && ids.size() > 30) || (viewed != null && viewed.size() > 20)) {
+            throw new BusinessRuleException("TOO_MANY_IDS", "Za dużo produktów naraz.");
+        }
+        return cached(inTenant(tenant, () -> recommendations.forYou(ids, viewed, limit)), storefront.isPreview(request, tenant));
     }
 
     private static <T> ResponseEntity<T> cached(T body, boolean preview) {

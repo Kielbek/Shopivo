@@ -237,14 +237,71 @@ public class Recommendations {
     }
 
     /**
-     * „Dla Ciebie”: products that go with what this visitor keeps in their browser — favourites and the cart
-     * ({@code signals}, product ids only, no personal data) — bought together with them or from their categories,
-     * topped up with bestsellers; without signals, the bestsellers. The products themselves are not repeated.
+     * „Dla Ciebie”: products that go with what this visitor keeps in their browser — product ids only, no personal data.
+     * {@code signals} (cart and favourites) weigh fully; {@code viewed} (recently viewed, newest first) weigh less and the
+     * older a view, the less it counts. A product scores for being bought together with them, sharing their categories
+     * and their brand; hand-picked related products of the strongest signals come first. Products in the cart or the
+     * favourites are never shown, recently viewed ones only at the end; the rest is topped up with bestsellers.
+     * Without any signal: the bestsellers.
      */
     @Transactional(readOnly = true)
     public List<ProductCard> forYou(List<UUID> signals, int limit) {
-        return complements(signals, null, Math.max(1, Math.min(limit, MAX)));
+        return forYou(signals, List.of(), limit);
     }
+
+    @Transactional(readOnly = true)
+    public List<ProductCard> forYou(List<UUID> signals, List<UUID> viewed, int limit) {
+        int n = Math.max(1, Math.min(limit, MAX));
+        List<UUID> strong = signals == null ? List.of() : signals.stream().distinct().limit(30).toList();
+        List<UUID> seen = viewed == null ? List.of() : viewed.stream().distinct().filter(id -> !strong.contains(id)).limit(MAX_VIEWED).toList();
+        if (strong.isEmpty() && seen.isEmpty()) return list(Source.BESTSELLERS, null, n);
+        UUID tenant = TenantContext.requireTenantId();
+        List<UUID> ids = new ArrayList<>(strong);
+        List<Double> weights = new ArrayList<>();
+        strong.forEach(x -> weights.add(1.0));
+        for (int i = 0; i < seen.size(); i++) {
+            ids.add(seen.get(i));
+            weights.add(VIEWED_WEIGHT * Math.pow(VIEWED_DECAY, i));
+        }
+        UUID[] all = ids.toArray(UUID[]::new);
+        List<UUID> ranked = jdbc.queryForList("""
+                with signals as (select * from unnest(?::uuid[], ?::float8[]) as s(product_id, w)),
+                     baskets as (select oi.order_id, max(s.w) as w from order_items oi join signals s on s.product_id = oi.product_id
+                                 join orders o on o.id = oi.order_id
+                                 where oi.tenant_id = ? and o.status <> 'CANCELED' and o.created_at > now() - interval '365 days'
+                                 group by oi.order_id),
+                     together as (select oi.product_id, sum(b.w) as score from order_items oi join baskets b on b.order_id = oi.order_id
+                                  where oi.tenant_id = ? group by oi.product_id),
+                     related as (select pc.product_id, sum(s.w) as score from product_categories pc
+                                 join product_categories sc on sc.category_id = pc.category_id join signals s on s.product_id = sc.product_id
+                                 group by pc.product_id),
+                     same_brand as (select p.id as product_id, sum(s.w) as score from products p
+                                    join products sp on sp.brand_id = p.brand_id join signals s on s.product_id = sp.id
+                                    where p.tenant_id = ? and sp.tenant_id = ? group by p.id)
+                select p.id from products p
+                left join together t on t.product_id = p.id left join related r on r.product_id = p.id left join same_brand b on b.product_id = p.id
+                where p.tenant_id = ? and p.status = 'ACTIVE' and not (p.id = any(?))
+                  and (t.score is not null or r.score is not null or b.score is not null)
+                order by coalesce(t.score, 0) * 2 + coalesce(r.score, 0) * 0.5 + coalesce(b.score, 0) * 0.3 desc, p.id limit 60
+                """, UUID.class, all, weights.toArray(Double[]::new), tenant, tenant, tenant, tenant, tenant, all);
+        // hand-picked related products of the cart, the favourites and the last viewed product
+        List<UUID> picks = new ArrayList<>(strong);
+        if (!seen.isEmpty()) picks.add(seen.getFirst());
+        List<UUID> manual = related(tenant, picks).stream().filter(x -> !ids.contains(x)).toList();
+        LinkedHashSet<UUID> ordered = new LinkedHashSet<>(manual);
+        ordered.addAll(ranked);
+        java.util.Set<UUID> hidden = excludedIds(tenant);
+        List<UUID> pool = new ArrayList<>(ordered.stream().filter(x -> manual.contains(x) || !hidden.contains(x)).toList());
+        for (UUID b : list(Source.BESTSELLERS, null, MAX).stream().map(ProductCard::id).toList()) if (!ids.contains(b) && !pool.contains(b)) pool.add(b);
+        // a small store runs out of other products: then the viewed ones rather than an empty list
+        for (UUID v : seen) if (!pool.contains(v) && !hidden.contains(v)) pool.add(v);
+        return catalog.cards(pool.stream().limit(60).toList()).stream().filter(ProductCard::available).limit(n).toList();
+    }
+
+    /** Recently viewed products taken into account, their weight against the cart and favourites (1) and its fall per older view. */
+    static final int MAX_VIEWED = 20;
+    private static final double VIEWED_WEIGHT = 0.6;
+    private static final double VIEWED_DECAY = 0.85;
 
     private List<ProductCard> complements(List<UUID> inCart, Long missingMinor, int n) {
         UUID tenant = TenantContext.requireTenantId();

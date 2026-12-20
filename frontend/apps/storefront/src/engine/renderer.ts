@@ -57,6 +57,8 @@ export interface RenderContext {
   cart: unknown;
   /** Product ids from the visitor's browser (favourites, cart) for „Dla Ciebie” lists; no personal data. */
   signals?: string[];
+  /** Recently viewed product ids, newest first (weaker signals of „Dla Ciebie”). */
+  viewed?: string[];
   /** Draft documents from the editor; template defaults otherwise. */
   docs?: { pages?: Partial<Record<PageType, PageDoc>>; header?: PageDoc; footer?: PageDoc; colors?: Record<string, string> };
   editing?: boolean;
@@ -226,7 +228,9 @@ export class TemplateRenderer {
       cards = (await ctx.api.optional<{ items: ApiCard[] }>(`/products?size=${n}&premiery=true${cat}`, { items: [] })).items;
     } else if (list.source === 'for_you') {
       const ids = (ctx.signals ?? []).slice(0, 30);
-      cards = await ctx.api.optional<ApiCard[]>(`/recommendations/for-you?limit=${n}${ids.length ? '&ids=' + ids.map(encodeURIComponent).join(',') : ''}`, []);
+      const viewed = (ctx.viewed ?? []).slice(0, 20);
+      cards = await ctx.api.optional<ApiCard[]>(`/recommendations/for-you?limit=${n}${ids.length ? '&ids=' + ids.map(encodeURIComponent).join(',') : ''}`
+        + (viewed.length ? '&viewed=' + viewed.map(encodeURIComponent).join(',') : ''), []);
     } else {
       cards = await ctx.api.optional<ApiCard[]>(`/collections/${COLLECTION[list.source]}?limit=${n}${cat}`, []);
     }

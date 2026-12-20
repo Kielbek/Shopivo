@@ -81,6 +81,25 @@ Jak to działa:
   - panel pokazuje go z udziałem w przychodzie z produktów i porównaniem z poprzednim okresem.
 - **Zakres:** liczymy od wdrożenia V84; wcześniejsze zamówienia nie mają źródła.
 
+## „Dla Ciebie” — `GET /api/v1/storefront/recommendations/for-you?ids=…&viewed=…`
+
+- **Sygnały** to wyłącznie identyfikatory produktów z przeglądarki klienta. Serwer ich nie zapisuje i nie łączy z osobą.
+  - `ids` (najwyżej 30): koszyk i ulubione. Waga każdego produktu to 1.
+  - `viewed` (najwyżej 20): ostatnio oglądane, od najnowszego. Waga to 0,6 × 0,85^pozycja, więc starsze oglądanie liczy się coraz mniej.
+- **Wynik produktu** to suma wag sygnałów, z którymi się łączy:
+  - kupowany razem z nimi w zamówieniach z ostatnich 365 dni: × 2;
+  - wspólna kategoria: × 0,5;
+  - ta sama marka: × 0,3.
+
+  Na początku listy są produkty powiązane ręcznie z koszykiem, ulubionymi i ostatnio oglądanym produktem. Produkty wykluczone z poleceń i niedostępne są pomijane.
+- **Kolejność i uzupełnianie:** produkty z koszyka i ulubionych nigdy się nie pokazują. Brakujące miejsca uzupełniają bestsellery. Same oglądane produkty trafiają dopiero na koniec, gdy w małym sklepie zabraknie innych. Bez żadnych sygnałów lista to bestsellery.
+- **Ostatnio oglądane zapisuje `shop.js`:**
+  - na stronie produktu dopisuje jego id do cookie `shopivo_seen` (najwyżej 20, od najnowszego, 90 dni, `SameSite=Lax`);
+  - nie robi tego w edytorze, podglądzie sklepu ani demo szablonu.
+
+  SSR czyta to cookie razem z `shopivo_fav` i koszykiem. Na stronie produktu ten produkt jest najświeższym oglądanym, także przy pierwszej wizycie. Strony są `private`, więc spersonalizowana lista nie trafia do wspólnego cache. Cookie jest opisane w banerze cookies wśród niezbędnych („Koszyk, ulubione i ostatnio oglądane produkty…”), bo działa wyłącznie po stronie sklepu i nie jest przekazywane dalej.
+- **Gdzie to widać:** w sekcji z listą produktów wystarczy wybrać źródło „Dla Ciebie” w edytorze szablonu.
+
 ## Czego jeszcze nie ma (etap 3)
 
-- Personalizacja („Dla Ciebie”) i zliczanie wyświetleń. Wymaga to nowych danych i zgody klienta w banerze cookies.
+- Zliczanie wyświetleń poleceń (CTR) i osobna sekcja „Ostatnio oglądane”.

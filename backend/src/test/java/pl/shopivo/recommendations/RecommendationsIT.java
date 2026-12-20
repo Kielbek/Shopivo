@@ -264,6 +264,9 @@ class RecommendationsIT extends IntegrationTest {
         P plate = product(owner, t, "Talerz", 2000, 4000L, kitchen, null);
         product(owner, t, "Misa", 3000, 3300L, kitchen, null);
         product(owner, t, "Łopatka", 4000, null, kitchen, 0);
+        String garden = owner.post(base(t) + "/categories", Map.of("name", "Ogród", "visible", true, "version", 0)).json().get("id").asString();
+        P can = product(owner, t, "Konewka", 2500, null, garden, null);
+        product(owner, t, "Doniczka", 1500, null, garden, null);
         var brand = owner.post(base(t) + "/brands", Map.of("name", "Ceramika Nowak")).json();
         var mugJson = owner.get(base(t) + "/products/" + mug.id()).json();
         Map<String, Object> update = jsonMapper.convertValue(mugJson, Map.class);
@@ -300,6 +303,15 @@ class RecommendationsIT extends IntegrationTest {
         List<String> forYou = names(sf("GET", "/recommendations/for-you?ids=" + mug.id() + "&limit=3", null, null).json());
         assertThat(forYou).first().isEqualTo("Talerz");
         assertThat(forYou).doesNotContain("Kubek", "Łopatka");
+        // Recently viewed only: products from the viewed one's category first, the viewed product itself not among them
+        List<String> fromViewed = names(sf("GET", "/recommendations/for-you?viewed=" + can.id() + "&limit=3", null, null).json());
+        assertThat(fromViewed).first().isEqualTo("Doniczka");
+        assertThat(fromViewed).doesNotContain("Konewka");
+        // The cart and favourites weigh more than a view: bought together with the mug still leads
+        assertThat(names(sf("GET", "/recommendations/for-you?ids=" + mug.id() + "&viewed=" + can.id() + "&limit=4", null, null).json()))
+                .first().isEqualTo("Talerz");
+        assertThat(sf("GET", "/recommendations/for-you?viewed=" + String.join(",", java.util.Collections.nCopies(21, can.id().toString())), null, null)
+                .status()).isEqualTo(422);
         // Without signals: the bestsellers
         assertThat(names(sf("GET", "/recommendations/for-you?limit=2", null, null).json())).containsAnyOf("Kubek", "Talerz");
     }

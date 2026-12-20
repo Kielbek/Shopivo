@@ -35,6 +35,12 @@
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${value ? days * 86400 : 0}; SameSite=Lax${secure}`;
   }
+  // Recently viewed (ids only, newest first, max 20, in this store's cookie): „Dla Ciebie” takes them into account
+  const SEEN_COOKIE = config.seenCookie || 'shopivo_seen';
+  if (config.seen && UUID.test(config.seen)) {
+    const before = (getCookie(SEEN_COOKIE) || '').split(',').filter((id) => UUID.test(id) && id !== config.seen);
+    setCookie(SEEN_COOKIE, [config.seen, ...before].slice(0, 20).join(','), 90);
+  }
   function local(key, value) {
     try {
       if (value === undefined) return localStorage.getItem(key);
@@ -1631,7 +1637,7 @@
 analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przyciskiem „Cookies” w rogu strony.
 <a href="/strona/polityka-prywatnosci">Polityka prywatności</a></p>
 <div class="shop-consent__purposes" hidden>
-  <div class="shop-consent__purpose"><div><strong>Niezbędne</strong><span>Koszyk, logowanie, bezpieczeństwo.</span></div><em class="shop-consent__always">Zawsze włączone</em></div>
+  <div class="shop-consent__purpose"><div><strong>Niezbędne</strong><span>Koszyk, ulubione i ostatnio oglądane produkty, logowanie, bezpieczeństwo.</span></div><em class="shop-consent__always">Zawsze włączone</em></div>
   ${purposes.map(([id, name, text]) => `<label class="shop-consent__purpose"><div><strong>${name}</strong><span>${text}</span></div>`
     + `<input type="checkbox" role="switch" class="shop-consent__switch" data-purpose="${id}"${c[id] ? ' checked' : ''}></label>`).join('')}
 </div>

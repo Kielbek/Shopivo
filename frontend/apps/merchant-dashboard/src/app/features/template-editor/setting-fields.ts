@@ -10,7 +10,7 @@ const SOURCES: { value: string; label: string }[] = [
   { value: 'bestsellers', label: 'Bestsellery (najczęściej kupowane)' }, { value: 'newest', label: 'Nowości' },
   { value: 'sale', label: 'Promocje (największe obniżki)' }, { value: 'top_rated', label: 'Najlepiej oceniane' },
   { value: 'last_pieces', label: 'Ostatnie sztuki' }, { value: 'back_in_stock', label: 'Wróciły do sprzedaży' },
-  { value: 'for_you', label: 'Dla Ciebie (pasujące do ulubionych i koszyka klienta)' }, { value: 'upcoming', label: 'Premiery (zapowiedziane produkty)' },
+  { value: 'for_you', label: 'Dla Ciebie (wg koszyka, ulubionych i ostatnio oglądanych)' }, { value: 'upcoming', label: 'Premiery (zapowiedziane produkty)' },
   { value: 'category', label: 'Wybrana kategoria' },
 ];
 
