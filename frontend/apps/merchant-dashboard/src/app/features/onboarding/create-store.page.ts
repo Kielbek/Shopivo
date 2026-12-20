@@ -43,7 +43,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
     .step-in { animation: step-in 260ms cubic-bezier(.2,.7,.2,1) both; }
     @keyframes step-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { .step-in { animation: none; } }
-    .big { height: 3rem; font-size: 15px; background: var(--color-card); border-color: var(--color-line-strong); }
+    .big { height: 3rem; border-radius: 999px; padding-left: 1.15rem; padding-right: 1.15rem; font-size: 15px; background: var(--color-card); border-color: var(--color-line-strong); }
     .big:focus { background: var(--color-card); }
     .seller-pill { height: 2.75rem; border-radius: 999px; border: 1px solid var(--color-line-strong); background: var(--color-card);
       font-size: 14px; font-weight: 500; color: var(--color-ink-soft); transition: border-color .15s, color .15s, box-shadow .15s; }
@@ -96,10 +96,10 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
               @if (errors()['name']; as e) {<p id="name-err" class="mt-2 text-[13px] text-danger-ink">{{ e }}</p>}
               <div class="mt-5">
                 <label class="text-[13px] font-medium text-ink" for="slug">Adres sklepu w internecie</label>
-                <div class="mt-1.5 flex rounded-[var(--radius-control)]">
-                  <input id="slug" class="sv-input big rounded-r-none pr-1" maxlength="40" spellcheck="false" autocapitalize="off" [value]="slug()"
+                <div class="mt-1.5 flex rounded-full">
+                  <input id="slug" class="sv-input big !rounded-r-none !pr-1" maxlength="40" spellcheck="false" autocapitalize="off" [value]="slug()"
                     (input)="setSlug($any($event.target).value)" [attr.aria-invalid]="!!slugError()" aria-describedby="slug-hint" />
-                  <span class="inline-flex h-12 items-center whitespace-nowrap rounded-r-[var(--radius-control)] bg-line/70 px-3 text-[14px] text-ink-muted">.{{ domain() }}</span>
+                  <span class="inline-flex h-12 items-center whitespace-nowrap rounded-r-full bg-line/70 pl-3 pr-4 text-[14px] text-ink-muted">.{{ domain() }}</span>
                 </div>
                 <p id="slug-hint" class="mt-2 flex items-center gap-1.5 text-[13px]" [class]="slugError() ? 'text-danger-ink' : available() ? 'text-success-ink' : 'text-ink-muted'">
                   @if (available() && !slugError()) {<svg [lucideIcon]="icons.check" [size]="14" />}
