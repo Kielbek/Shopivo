@@ -11,7 +11,7 @@ import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, cartSuggestionsQuery, toProductDetail, shareLinks, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
-  blogCategoryUrl, prefsOf, accountMode, ordersPause, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
+  blogCategoryUrl, prefsOf, accountMode, ordersPause, maintenancePause, platformNotice, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
 } from './store-data';
 import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -899,7 +899,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           page.status === 200 ? recommendedSlugs(page.type, page.data) : null,
           page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null);
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
-        let html = withPauseBar(await renderer.renderPage(ctx), info.demo ? null : ordersPause(ctx.store));
+        let html = withPauseBar(await renderer.renderPage(ctx),
+          info.demo ? null : maintenancePause(await platformNotice(apiOrigin)) ?? ordersPause(ctx.store));
         if (prefsOf(ctx.store).checkout.ageGate && !info.demo && !ctx.editing && cookie(req.headers.cookie, AGE_COOKIE) !== '18') {
           html = withAgeGate(html, ctx.store);
         }

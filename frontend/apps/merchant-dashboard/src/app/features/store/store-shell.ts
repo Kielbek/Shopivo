@@ -4,12 +4,12 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, firstValueFrom, map } from 'rxjs';
 import { customerName } from '../sales/customer-format';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { CatalogApi, MessagesApi, OrdersApi, SessionStore, StoresApi } from '@shopivo/api-client';
+import { CatalogApi, MessagesApi, OrdersApi, SessionStore, StoresApi, maintenanceNotice } from '@shopivo/api-client';
 import { ORDER_STATUS_LABELS, STORE_ROLE_LABELS, StorePermission } from '@shopivo/shared-models';
 import {
   AlertComponent, AppShellComponent, AvatarComponent, BadgeComponent, ButtonComponent, LoadingComponent, LogoComponent,
   MenuComponent, MenuItemComponent, NavIconComponent, NavItem, NavSection, SearchHit, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
-import { BackIconComponent } from '@shopivo/shared-ui';
+import { BackIconComponent, MaintenanceBarComponent } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
 import { SubscriptionOffer } from './subscription-offer';
 import { NotificationsBell } from '../notifications/notifications-bell';
@@ -99,7 +99,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 
 @Component({
   selector: 'sv-store-shell',
-  imports: [BackIconComponent, NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
+  imports: [BackIconComponent, MaintenanceBarComponent, NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
     MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner, SubscriptionOffer, NotificationsBell],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -241,6 +241,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             </ul>
           }
         </div>
+        <sv-maintenance-bar [notice]="maintenance()" fallback="Zapisywanie zmian w panelu i składanie zamówień w sklepie są chwilowo wstrzymane. Możesz przeglądać dane." />
         @if (!onSubscriptionPage()) {
           <sv-subscription-banner [subscription]="ctx.subscription()" [link]="[...base(), 'subskrypcja']" />
         }
@@ -254,6 +255,8 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
   `,
 })
 export class StoreShell {
+  /** Platform maintenance (Sklepo admin): a bar above every page while changes are refused. */
+  protected readonly maintenance = maintenanceNotice();
   protected readonly ctx = inject(StoreContext);
   protected readonly session = inject(SessionStore);
   private readonly storesApi = inject(StoresApi);

@@ -113,6 +113,6 @@ Infrastruktura
       testy odtwarzania kopii
 - [x] RODO: eksport i usunięcie konta sprzedawcy, kopia i usunięcie danych klienta sklepu
 - [~] Retencja: czyszczenie m.in. niepotwierdzonych kont, sesji i statystyk ruchu (25 mies.) · [ ] okres retencji dziennika audytu
-- [~] Zgłoszenia: skrzynka wiadomości platformy (m.in. wnioski RODO) · [ ] tryb serwisowy
+- [~] Zgłoszenia: skrzynka wiadomości platformy (m.in. wnioski RODO) · [x] tryb serwisowy (blokada zapisów 503 z Retry-After, komunikat w panelach i sklepach)
 - [~] Ustawienia platformy w panelu admina: plany, operator płatności, Stripe, logowanie Google · [ ] pozostałe
 - [ ] Przegląd bezpieczeństwa, pentest zewnętrzny

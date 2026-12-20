@@ -22,6 +22,25 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Tryb serwisowy platformy (2026-12-20)
+
+- **Po co:** na czas prac (np. migracji bazy) administrator wstrzymuje zmiany w całej platformie, a sklepy i panele dalej się otwierają.
+- **Backend:**
+  - V88 `platform_maintenance` (jeden wiersz, bez RLS): włączony, komunikat (≤300 znaków), planowany koniec, kto i kiedy zmienił;
+  - moduł `maintenance`: stan czytany z bazy co najwyżej co 5 s, więc zmiana działa na wszystkich instancjach;
+  - filtr odrzuca zapisy (POST/PUT/PATCH/DELETE) pod `/api/` kodem 503 `MAINTENANCE` z polskim komunikatem i nagłówkiem `Retry-After`;
+  - wyjątki: panel administratora, logowanie, webhooki operatorów płatności i przewoźników (żadna płatność nie przepadnie) oraz licznik odwiedzin;
+  - planowany koniec musi być w przyszłości i najwyżej 30 dni naprzód (`INVALID_UNTIL`);
+  - `GET /api/v1/maintenance` (publiczny, bez danych o autorze), `GET/PUT /api/v1/admin/maintenance` (zapis: tylko administrator platformy);
+  - włączenie i wyłączenie trafia do dziennika zdarzeń.
+- **Panel administratora:** zakładka „Tryb serwisowy” (przełącznik, komunikat, planowany koniec, opis tego, co działa w trakcie prac) i pasek przypominający na każdej stronie, gdy tryb jest włączony.
+- **Panel sprzedawcy:** pasek „Trwają prace serwisowe” nad każdą stroną sklepu, odświeżany co minutę; zapis kończy się komunikatem z API z godziną ponownej próby.
+- **Sklep:** silnik pokazuje komunikat w pasku przerwy w zamówieniach (ten sam we wszystkich szablonach, przyciski „Do kasy” nieaktywne); stan czytany co najwyżej co 15 s.
+- **Testy:**
+  - MaintenanceIT 1/1 (403 dla nie-admina, walidacja daty, 503 z Retry-After dla panelu i sklepu, GET działa, webhook przechodzi, dziennik, wyłączenie przywraca zapis), ModularityTests 2/2;
+  - witryna 108/108, panel 154/154, admin 3/3;
+  - E2E (Playwright): włączenie w adminie → pasek w adminie, panelu i sklepie → `POST /api/v1/storefront/cart` = 503 z godziną → wyłączenie.
+
 ## Aktualizacja planu implementacji (2026-12-20)
 
 - `docs/IMPLEMENTATION_ROADMAP.md` zgadza się teraz z PROGRESS i kodem.
@@ -42,7 +61,6 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
   - testy na sandboxach i prawdziwych kontach operatorów;
   - CDN i WebP;
   - Terraform i konfiguracja produkcyjna;
-  - tryb serwisowy;
   - alerty i runbooki;
   - testy obciążeniowe;
   - pentest.

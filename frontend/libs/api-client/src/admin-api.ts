@@ -1,7 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Signal, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AdminGrowth, AdminOverview, AdminTenantRow, AuditLogEntry, Page, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
-import { Observable } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
@@ -196,4 +197,53 @@ export class AdminStripeApi {
   remove(): Observable<StripePlatformSettings> {
     return this.http.delete<StripePlatformSettings>(this.url);
   }
+}
+
+/** Platform maintenance: while on, the API refuses writes of stores and shoppers (503 MAINTENANCE). */
+export interface MaintenanceState {
+  enabled: boolean;
+  /** Shown to merchants and shoppers (max 300 characters). */
+  message: string | null;
+  /** Planned end (ISO); shown as the time to try again. */
+  until: string | null;
+  updatedAt: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminMaintenanceApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = '/api/v1/admin/maintenance';
+
+  state(): Observable<MaintenanceState> {
+    return this.http.get<MaintenanceState>(this.url);
+  }
+
+  save(enabled: boolean, message: string | null, until: string | null): Observable<MaintenanceState> {
+    return this.http.put<MaintenanceState>(this.url, { enabled, message, until });
+  }
+}
+
+/** The public notice (no sign-in): what the panels show in a bar while maintenance is on. */
+export type MaintenanceNotice = Omit<MaintenanceState, 'updatedAt'>;
+
+@Injectable({ providedIn: 'root' })
+export class MaintenanceNoticeApi {
+  private readonly http = inject(HttpClient);
+
+  notice(): Observable<MaintenanceNotice> {
+    return this.http.get<MaintenanceNotice>('/api/v1/maintenance');
+  }
+}
+
+/**
+ * The maintenance notice as a signal, read now and every minute (call in an injection context, e.g. a component field).
+ * A failed read keeps the last value: a hiccup must not flash the bar on or off.
+ */
+export function maintenanceNotice(everyMs = 60_000): Signal<MaintenanceNotice | null> {
+  const api = inject(MaintenanceNoticeApi);
+  let last: MaintenanceNotice | null = null;
+  return toSignal(timer(0, everyMs).pipe(
+    switchMap(() => api.notice().pipe(catchError(() => of(last)))),
+    map((n) => (last = n)),
+  ), { initialValue: null });
 }

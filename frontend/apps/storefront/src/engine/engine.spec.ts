@@ -9,7 +9,7 @@ import { visitInfo } from './tracking';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiCart, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, cartSuggestionsQuery, ordersPause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, cartSuggestionsQuery, ordersPause, maintenancePause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -587,6 +587,14 @@ describe('FAQ module (/faq)', () => {
     const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header } };
     expect(await r.renderPage({ ...base, store: { ...store, faq: true } })).toContain('POMOC FAQ');
     expect(await r.renderPage({ ...base, store })).not.toContain('POMOC FAQ');
+  });
+
+  it('says so in the pause bar while the platform is in maintenance (end time in Polish time)', () => {
+    expect(maintenancePause(null)).toBeNull();
+    expect(maintenancePause({ enabled: false, message: null, until: null })).toBeNull();
+    expect(maintenancePause({ enabled: true, message: null, until: null })?.message).toContain('prace serwisowe');
+    expect(maintenancePause({ enabled: true, message: 'Aktualizacja', until: '2027-01-06T13:30:00Z' }))
+      .toEqual({ message: 'Aktualizacja Planowany koniec: 14:30.', resumes: null });
   });
 
   it('shows the break in taking orders until the resume day (Polish calendar)', () => {

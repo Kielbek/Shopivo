@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { SessionStore } from '@shopivo/api-client';
+import { SessionStore, maintenanceNotice } from '@shopivo/api-client';
 import {
-  AppShellComponent, AvatarComponent, BadgeComponent, MenuComponent, MenuItemComponent, NavSection, icons,
+  AppShellComponent, AvatarComponent, BadgeComponent, MaintenanceBarComponent, MenuComponent, MenuItemComponent, NavSection, icons,
 } from '@shopivo/shared-ui';
 
 /** Platform administration navigation — separate from the merchant dashboard. */
@@ -49,6 +49,7 @@ const NAV_BOTTOM: NavSection[] = [
     items: [
       { label: 'Stripe', icon: 'payments', link: '/stripe' },
       { label: 'Logowanie przez Google', icon: 'lock', link: '/logowanie-google' },
+      { label: 'Tryb serwisowy', icon: 'wrench', link: '/tryb-serwisowy' },
       { label: 'Dziennik zdarzeń', icon: 'audit', link: '/dziennik' },
       { label: 'Ustawienia', icon: 'settings', soon: true },
     ],
@@ -57,7 +58,7 @@ const NAV_BOTTOM: NavSection[] = [
 
 @Component({
   selector: 'sv-admin-shell',
-  imports: [RouterOutlet, LucideDynamicIcon, AppShellComponent, MenuComponent, MenuItemComponent, AvatarComponent, BadgeComponent],
+  imports: [RouterOutlet, LucideDynamicIcon, AppShellComponent, MenuComponent, MenuItemComponent, AvatarComponent, BadgeComponent, MaintenanceBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-app-shell [sections]="nav" [bottomSections]="navBottom" logoSuffix="Admin" navLabel="Administracja platformy">
@@ -77,12 +78,15 @@ const NAV_BOTTOM: NavSection[] = [
           <button sv-menu-item type="button" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
         </sv-menu>
       </ng-container>
+      <sv-maintenance-bar [notice]="maintenance()" fallback="Sprzedawcy nie mogą zapisywać zmian, a klienci składać zamówień. Wyłączysz go w zakładce Tryb serwisowy." />
       <router-outlet />
     </sv-app-shell>
   `,
 })
 export class AdminShell {
   protected readonly session = inject(SessionStore);
+  /** Reminder that maintenance is on (easy to forget after the works). */
+  protected readonly maintenance = maintenanceNotice();
   private readonly router = inject(Router);
   protected readonly icons = icons;
   protected readonly nav = NAV;

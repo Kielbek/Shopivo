@@ -142,6 +142,33 @@ export function ordersPause(s: Pick<ApiStore, 'preferences'>, now = new Date()):
   const resumes = resume ? new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(resume + 'T00:00:00Z')) : null;
   return { message: c.pauseMessage?.trim() || 'Sklep chwilowo nie przyjmuje zamówień. Możesz przeglądać ofertę i dodawać produkty do ulubionych.', resumes };
 }
+/** Platform maintenance (Sklepo's own works): the API refuses orders meanwhile, so every store says so in the pause bar. */
+export interface PlatformNotice { enabled: boolean; message: string | null; until: string | null }
+
+let noticeCache: { at: number; value: PlatformNotice | null } | null = null;
+
+/** The platform notice, read at most every 15 s; a failure means no notice (the page must not break). */
+export async function platformNotice(origin: string, now = Date.now()): Promise<PlatformNotice | null> {
+  if (noticeCache && now - noticeCache.at < 15_000) return noticeCache.value;
+  let value: PlatformNotice | null = null;
+  try {
+    const res = await fetch(origin + '/api/v1/maintenance', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(3_000) });
+    if (res.ok) value = (await res.json()) as PlatformNotice;
+  } catch {
+    value = null;
+  }
+  noticeCache = { at: now, value };
+  return value;
+}
+
+/** The bar's text while the platform is in maintenance, or null. */
+export function maintenancePause(n: PlatformNotice | null): { message: string; resumes: string | null } | null {
+  if (!n?.enabled) return null;
+  const until = n.until ? new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' }).format(new Date(n.until)) : null;
+  const base = n.message?.trim() || 'Trwają prace serwisowe. Zamówienia są chwilowo wstrzymane — możesz przeglądać ofertę.';
+  return { message: base + (until ? ` Planowany koniec: ${until}.` : ''), resumes: null };
+}
+
 /**
  * Sklep i zakupy → Koszyk i zamówienie → Czas wysyłki, on the product page (worked out in shared-models, which the panel
  * uses for its preview). Hidden while orders are paused: the bar says it then.

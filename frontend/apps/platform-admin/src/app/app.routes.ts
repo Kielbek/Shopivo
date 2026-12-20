@@ -23,6 +23,7 @@ export const routes: Routes = [
       { path: 'blog', title: 'Blog · Sklepo Admin', loadComponent: () => import('./pages/blog.page').then((m) => m.BlogPage) },
       { path: 'blog/:id', title: 'Artykuł · Sklepo Admin', loadComponent: () => import('./pages/blog.page').then((m) => m.ArticlePage) },
       { path: 'wiadomosci', title: 'Wiadomości · Sklepo Admin', loadComponent: () => import('./pages/messages.page').then((m) => m.MessagesPage) },
+      { path: 'tryb-serwisowy', title: 'Tryb serwisowy · Sklepo Admin', loadComponent: () => import('./pages/maintenance.page').then((m) => m.MaintenancePage) },
       { path: 'dziennik', title: 'Dziennik · Sklepo Admin', loadComponent: () => import('./pages/audit.page').then((m) => m.AdminAuditPage) },
     ],
   },
