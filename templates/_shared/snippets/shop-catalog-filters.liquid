@@ -1,0 +1,45 @@
+{%- comment -%}
+  Price, brand and availability filters of a product list. Goes inside the template's form[data-shop-filter]:
+  the fields are sent with its search, category and sort (cena_od / cena_do in złote, marka, dostepne=tak).
+  A row of facets (price and brand open a small panel), then the active filters, each removable.
+  Param: catalog
+{%- endcomment -%}
+{%- assign f = catalog.filters -%}
+<div class="shop-facets" data-shop-facets>
+<div class="shop-facets__bar">
+<details class="shop-facet" data-shop-facet>
+<summary class="shop-facet__button{% if f.price_from or f.price_to %} is-active{% endif %}">Cena</summary>
+<div class="shop-facet__panel">
+<div class="shop-facet__price">
+<label><span>Od</span><span class="shop-facet__money"><input class="{% render 'shop-field-class' %}" type="number" name="cena_od" min="0" max="9999999" step="any" inputmode="decimal" value="{{ f.price_from }}"><span aria-hidden="true">zł</span></span></label>
+<label><span>Do</span><span class="shop-facet__money"><input class="{% render 'shop-field-class' %}" type="number" name="cena_do" min="0" max="9999999" step="any" inputmode="decimal" value="{{ f.price_to }}"><span aria-hidden="true">zł</span></span></label>
+</div>
+<button type="submit" class="shop-facet__apply {% render 'shop-button-class' %}">Zastosuj</button>
+</div>
+</details>
+{%- if catalog.brands.size > 0 %}
+<details class="shop-facet" data-shop-facet>
+<summary class="shop-facet__button{% if f.brand %} is-active{% endif %}">Marka</summary>
+<div class="shop-facet__panel shop-facet__panel--list" role="radiogroup" aria-label="Marka">
+<label class="shop-facet__option"><input type="radio" name="marka" value=""{% unless f.brand %} checked{% endunless %}> Wszystkie marki</label>
+{%- for b in catalog.brands %}
+<label class="shop-facet__option"><input type="radio" name="marka" value="{{ b.slug }}"{% if b.selected %} checked{% endif %}> {{ b.name }}</label>
+{%- endfor %}
+</div>
+</details>
+{%- endif %}
+<label class="shop-facet__button shop-facet__check{% if f.available %} is-active{% endif %}"><input type="checkbox" name="dostepne" value="tak"{% if f.available %} checked{% endif %}> Tylko dostępne</label>
+</div>
+<div class="shop-facets__active" data-shop-filter-chips{% unless f.active > 0 %} hidden{% endunless %}>
+{%- if f.price_from or f.price_to %}
+<button type="button" class="shop-chip" data-shop-filter-remove="cena_od,cena_do">{% if f.price_from and f.price_to %}{{ f.price_from }}–{{ f.price_to }} zł{% elsif f.price_from %}od {{ f.price_from }} zł{% else %}do {{ f.price_to }} zł{% endif %}<span aria-hidden="true">×</span><span class="shop-chip__sr">Usuń filtr</span></button>
+{%- endif %}
+{%- for b in catalog.brands %}{% if b.selected %}
+<button type="button" class="shop-chip" data-shop-filter-remove="marka">{{ b.name }}<span aria-hidden="true">×</span><span class="shop-chip__sr">Usuń filtr</span></button>
+{%- endif %}{% endfor %}
+{%- if f.available %}
+<button type="button" class="shop-chip" data-shop-filter-remove="dostepne">Tylko dostępne<span aria-hidden="true">×</span><span class="shop-chip__sr">Usuń filtr</span></button>
+{%- endif %}
+<a class="shop-facets__clear" href="{{ f.clear_url }}" data-shop-filter-clear>Wyczyść wszystko</a>
+</div>
+</div>

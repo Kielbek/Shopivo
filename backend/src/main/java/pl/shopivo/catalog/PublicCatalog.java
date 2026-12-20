@@ -133,6 +133,19 @@ public class PublicCatalog {
     }
 
     @Transactional(readOnly = true)
+    /** A brand of the catalogue filter: one that has at least one product on sale now. */
+    public record PublicBrand(String slug, String name) {}
+
+    /** Brands with an active, visible product — the brand filter of product lists (others would give an empty list). */
+    public List<PublicBrand> brands() {
+        return jdbc.query("""
+                select b.slug, b.name from brands b where b.tenant_id = ?
+                  and exists (select 1 from products p where p.tenant_id = b.tenant_id and p.brand_id = b.id and p.status = 'ACTIVE' and """ + VISIBLE + """
+                )
+                order by lower(b.name) limit 200
+                """, (rs, i) -> new PublicBrand(rs.getString("slug"), rs.getString("name")), TenantContext.requireTenantId());
+    }
+
     public List<PublicCategory> categories() {
         // A hidden category hides its whole subtree.
         List<PublicCategory> list = jdbc.query("""

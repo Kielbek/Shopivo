@@ -140,6 +140,13 @@ class TemplateDemoController {
         return ok(demo(code).categories());
     }
 
+    /** Example products have no brands: the brand filter stays hidden in a template preview. */
+    @GetMapping("/brands")
+    ResponseEntity<List<PublicCatalog.PublicBrand>> brands(@PathVariable String code) {
+        demo(code);
+        return ok(List.of());
+    }
+
     @GetMapping("/products")
     ResponseEntity<PageResponse<PublicCatalog.ProductCard>> products(@PathVariable String code, @RequestParam(required = false) String kategoria,
             @RequestParam(required = false) String q, @RequestParam(required = false) PublicCatalog.Sort sort,

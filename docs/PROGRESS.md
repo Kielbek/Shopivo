@@ -22,6 +22,28 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Filtry listy produktów w szablonach: cena, marka, dostępność (2026-12-20)
+
+- **Backend**: `GET /storefront/brands` zwraca marki, które mają aktywny, widoczny produkt (`slug`, `name`, alfabetycznie, maks. 200). Pusta marka się nie pokazuje, a filtr nigdy nie daje pustej listy przez samą markę. W podglądzie szablonu (`/demo/{code}/brands`) lista jest pusta, bo przykładowe produkty nie mają marek.
+- **Silnik**: lista produktów pobiera marki równolegle z produktami. `catalog.filters` zawiera teraz też `active` (liczbę ustawionych filtrów) i `clear_url` (lista bez filtrów, z zachowaniem wyszukiwania, kategorii, sortowania i promocji). `catalog.brands` to `[{slug, name, selected}]`.
+- **Wspólny snippet `shop-catalog-filters`**: wstawiony do formularza `data-shop-filter` we wszystkich 6 szablonach. Ma rząd przycisków:
+  - **Cena** otwiera panel z polami „Od” / „Do” w zł i przyciskiem „Zastosuj” w stylu przycisku szablonu;
+  - **Marka** to lista wyboru i pokazuje się tylko, gdy sklep ma marki;
+  - **Tylko dostępne** to przełącznik.
+
+  Pod rzędem są aktywne filtry jako chipy z × i link „Wyczyść wszystko”. Wygląd bierze kolory i zaokrąglenia z tokenów szablonu (`--shop-*`, `--c-page`), bez kolorowych odznak i ozdobników. Na telefonie panel rozwija się na całą szerokość.
+- **Runtime (`shop.js`)**:
+  - wybór marki i przełącznik dostępności filtrują od razu, cena na „Zastosuj” lub Enter;
+  - wyniki odświeżają się bez przeładowania strony, a adres podąża za filtrami;
+  - chipy i stan przycisków aktualizują się po stronie klienta;
+  - pojedynczy chip usuwa swój filtr, „Wyczyść wszystko” usuwa wszystkie;
+  - panel zamyka się kliknięciem obok lub Esc.
+- **Szablony**: Velmira, gdy w formularzu są filtry, ma zaokrąglony panel zamiast „pigułki”. Kontrakt szablonu ma nową część `catalog-filters` (wspólna, etap 3), a `docs/TEMPLATE_CONTRACT.md` jest wygenerowany na nowo.
+- **Testy**:
+  - RecommendationsIT 5/5 (endpoint marek pomija pustą markę), StorefrontIT 4/4, CatalogIT 3/3, TemplateDocsIT 5/5, ModularityTests 2/2;
+  - storefront 104/104 (w każdym szablonie: pola, zaznaczona marka, 3 chipy, brak filtra marki bez marek).
+- **E2E na sklepie testowym** (dwie dodane marki), 1280 i 390 px: marka 16 → 3 produkty, potem dostępność, cena od 30 zł, chipy „od 30 zł”, „Pluszaki Mila”, „Tylko dostępne”; usunięcie chipa i „Wyczyść wszystko” wracają do 16; wejście z adresu z filtrami pokazuje chipy z serwera; brak błędów w konsoli. Zrzuty sprawdzone we wszystkich 6 szablonach.
+
 ## Strony: tylko wbudowane Kontakt, FAQ i Blog, bez zdublowanych stron informacyjnych (2026-12-20)
 
 - `V85__built_in_pages_only.sql` porządkuje strony „kontakt” i „faq”:

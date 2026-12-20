@@ -180,6 +180,13 @@ class StorefrontController {
         return cached(inTenant(tenant, catalog::categories), storefront.isPreview(request, tenant));
     }
 
+    /** Brands for the filter of product lists (only those with products on sale). */
+    @GetMapping("/brands")
+    ResponseEntity<List<PublicCatalog.PublicBrand>> brands(HttpServletRequest request) {
+        UUID tenant = storefront.resolvePublished(request);
+        return cached(inTenant(tenant, catalog::brands), storefront.isPreview(request, tenant));
+    }
+
     @GetMapping("/products")
     ResponseEntity<PageResponse<PublicCatalog.ProductCard>> products(HttpServletRequest request,
             @RequestParam(required = false) String kategoria, @RequestParam(required = false) String q,

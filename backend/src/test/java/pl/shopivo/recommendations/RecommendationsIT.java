@@ -285,6 +285,12 @@ class RecommendationsIT extends IntegrationTest {
         // Brand and search by brand or SKU
         assertThat(names(sf("GET", "/products?marka=" + brand.get("slug").asString(), null, null).json().get("items"))).containsExactly("Kubek");
         assertThat(names(sf("GET", "/products?q=nowak", null, null).json().get("items"))).containsExactly("Kubek");
+        // Brands of the filter: only those with products on sale (an empty brand is left out)
+        owner.post(base(t) + "/brands", Map.of("name", "Pusta marka"));
+        JsonNode brands = sf("GET", "/brands", null, null).json();
+        assertThat(brands.size()).isEqualTo(1);
+        assertThat(brands.get(0).get("name").asString()).isEqualTo("Ceramika Nowak");
+        assertThat(brands.get(0).get("slug").asString()).isEqualTo(brand.get("slug").asString());
         assertThat(names(sf("GET", "/products?q=mis3000", null, null).json().get("items"))).containsExactly("Misa");
         // On sale, the biggest discount first (Talerz −50%, Misa −9%)
         assertThat(names(sf("GET", "/products?promocje=true&sort=DISCOUNT", null, null).json().get("items"))).containsExactly("Talerz", "Misa");

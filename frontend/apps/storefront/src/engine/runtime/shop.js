@@ -701,12 +701,83 @@
     history.replaceState(null, '', url);
     const section = sectionOf(form);
     if (section) refreshSections([section], true).catch(() => { location.href = url; });
+    syncFilterState(form);
     return category;
   }
+  // Price, brand and availability (shop-catalog-filters): the facets show which are set, the active ones are chips
+  const FILTER_FIELDS = ['cena_od', 'cena_do', 'marka', 'dostepne'];
+  const fieldsOf = (form, name) => [...form.querySelectorAll(`[name="${name}"]`)];
+  const valueOf = (form, name) => {
+    for (const el of fieldsOf(form, name)) {
+      if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked && el.value) return el; }
+      else if (String(el.value).trim()) return el;
+    }
+    return null;
+  };
+  function syncFilterState(form) {
+    const box = form.querySelector('[data-shop-facets]');
+    if (!box) return;
+    form.querySelectorAll('[data-shop-facet]').forEach((d) => { d.open = false; });
+    const from = valueOf(form, 'cena_od')?.value.trim(), to = valueOf(form, 'cena_do')?.value.trim();
+    const brand = valueOf(form, 'marka'), available = valueOf(form, 'dostepne');
+    const mark = (name, on) => {
+      const el = fieldsOf(form, name)[0];
+      (el?.closest('[data-shop-facet]')?.querySelector('summary') ?? el?.closest('.shop-facet__check'))?.classList.toggle('is-active', on);
+    };
+    mark('cena_od', !!(from || to));
+    mark('marka', !!brand);
+    mark('dostepne', !!available);
+    const chips = box.querySelector('[data-shop-filter-chips]');
+    if (!chips) return;
+    const clear = chips.querySelector('[data-shop-filter-clear]');
+    chips.querySelectorAll('.shop-chip').forEach((c) => c.remove());
+    const chip = (label, fields) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'shop-chip';
+      b.dataset.shopFilterRemove = fields;
+      b.append(label);
+      const x = document.createElement('span'); x.setAttribute('aria-hidden', 'true'); x.textContent = '×';
+      const sr = document.createElement('span'); sr.className = 'shop-chip__sr'; sr.textContent = 'Usuń filtr';
+      b.append(x, sr);
+      chips.insertBefore(b, clear);
+    };
+    if (from || to) chip(from && to ? `${from}–${to} zł` : from ? `od ${from} zł` : `do ${to} zł`, 'cena_od,cena_do');
+    if (brand) chip(brand.closest('label')?.textContent.trim() || brand.value, 'marka');
+    if (available) chip('Tylko dostępne', 'dostepne');
+    chips.hidden = !(from || to || brand || available);
+  }
+  function resetFields(form, names) {
+    for (const name of names) {
+      for (const el of fieldsOf(form, name)) {
+        if (el.type === 'checkbox') el.checked = false;
+        else if (el.type === 'radio') el.checked = el.value === '';
+        else el.value = '';
+      }
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const form = t?.closest('form[data-shop-filter]');
+    // a facet panel closes when the customer clicks elsewhere
+    document.querySelectorAll('[data-shop-facet][open]').forEach((d) => { if (!d.contains(t)) d.open = false; });
+    if (!form) return;
+    const remove = t.closest('[data-shop-filter-remove]');
+    const clear = t.closest('[data-shop-filter-clear]');
+    if (!remove && !clear) return;
+    e.preventDefault();
+    resetFields(form, remove ? remove.dataset.shopFilterRemove.split(',') : FILTER_FIELDS);
+    applyFilter(form);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('[data-shop-facet][open]').forEach((d) => { d.open = false; d.querySelector('summary')?.focus(); });
+  });
   let filterTimer;
   document.addEventListener('change', (e) => {
     const form = e.target instanceof Element ? e.target.closest('form[data-shop-filter]') : null;
-    if (form && e.target.tagName === 'SELECT') applyFilter(form);
+    // selects, checkboxes and brands at once; prices with „Zastosuj” or Enter (the form's submit)
+    if (form && (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'radio')) applyFilter(form);
   });
   document.addEventListener('input', (e) => {
     const form = e.target instanceof Element ? e.target.closest('form[data-shop-filter]') : null;

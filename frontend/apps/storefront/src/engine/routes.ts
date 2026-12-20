@@ -413,7 +413,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         if (brand) params.set('marka', brand);
         // products on sale: the biggest discount first unless the customer picked an order
         if (sale && !sort) params.set('sort', 'DISCOUNT');
-        const result = await api.get<ApiPage<ApiCard>>('/products?' + params);
+        const [result, brands] = await Promise.all([
+          api.get<ApiPage<ApiCard>>('/products?' + params),
+          // brands with products on sale: the brand filter (hidden when the store has none)
+          api.optional<{ slug: string; name: string }[]>('/brands', []),
+        ]);
         const urlFor = (n: number) => {
           const u = new URLSearchParams();
           if (q) u.set('q', q);
@@ -429,6 +433,16 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           const s = u.toString();
           return t.path + (s ? '?' + s : '');
         };
+        const clearUrl = (() => {
+          const u = new URLSearchParams();
+          if (q) u.set('q', q);
+          if (fromQuery && !route.slug) u.set('kategoria', fromQuery);
+          if (sort) u.set('sort', sort);
+          if (promotion) u.set('promocja', promotion);
+          else if (sale && !route.sale) u.set('promocje', 'tak');
+          const s = u.toString();
+          return t.path + (s ? '?' + s : '');
+        })();
         return {
           type: 'catalog', status: 200,
           title: route.drops ? 'Premiery' : sale ? 'Promocje' : category?.name ?? (q ? `Wyniki: ${q}` : 'Wszystkie produkty'),
@@ -438,7 +452,13 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
               // sort: the customer's choice ('' = none); default_sort: the store's order shown without one (Sklep i zakupy → Katalog)
               sort, default_sort: sale ? 'DISCOUNT' : prefsOf(store).catalog.defaultSort, sale, drops: !!route.drops,
               // active filters (prices in złote, as typed): templates can show them in their filter form
-              filters: { price_from: priceFrom === null ? null : priceFrom / 100, price_to: priceTo === null ? null : priceTo / 100, available, brand: brand || null },
+              // active: how many are set (the filter panel opens and shows the count); clear_url: the list without them
+              filters: {
+                price_from: priceFrom === null ? null : priceFrom / 100, price_to: priceTo === null ? null : priceTo / 100, available, brand: brand || null,
+                active: (priceFrom !== null ? 1 : 0) + (priceTo !== null ? 1 : 0) + (available ? 1 : 0) + (brand ? 1 : 0),
+                clear_url: clearUrl,
+              },
+              brands: brands.map((b) => ({ slug: b.slug, name: b.name, selected: b.slug === brand })),
               category: slug,
               // the list of drops: templates title it like a category (their catalogue has no own heading for it)
               category_name: route.drops ? 'Premiery' : category?.name ?? null,

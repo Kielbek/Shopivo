@@ -476,6 +476,20 @@ describe('sold out products and upcoming drops', () => {
       } else expect(html.match(/class="shop-sold-out"/g)?.length, p.code).toBe(1);
       const drops = await render({ catalog: { ...catalog(true, []).catalog, category_name: 'Premiery' } });
       expect(drops, p.code).toContain('Premiery');
+      // price, brand and availability filters inside the template's filter form, the active ones as removable chips
+      const filtered = await render({ catalog: { ...catalog(false, []).catalog,
+        filters: { price_from: 20, price_to: null, available: true, brand: 'mila', active: 3, clear_url: '/produkty' },
+        brands: [{ slug: 'mila', name: 'Mila <M>', selected: true }, { slug: 'bartek', name: 'Bartek', selected: false }] } });
+      const form = filtered.match(/<form[^>]*data-shop-filter[\s\S]*?<\/form>/)?.[0] ?? '';
+      expect(form, p.code).toContain('name="cena_od"');
+      expect(form, p.code).toContain('value="20"');
+      expect(form, p.code).toContain('<input type="radio" name="marka" value="mila" checked> Mila &lt;M&gt;');
+      expect(form, p.code).toContain('name="dostepne" value="tak" checked');
+      expect(form.match(/class="shop-chip"/g)?.length, p.code).toBe(3);
+      expect(form, p.code).toContain('od 20 zł');
+      const plain = await render(catalog(false, []));
+      expect(plain, p.code).not.toContain('name="marka"'); // no brands with products: no brand facet
+      expect(plain, p.code).toMatch(/data-shop-filter-chips hidden/);
     }
   });
 });

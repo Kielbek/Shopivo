@@ -206,6 +206,14 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Dane: `posts`, `post`, `blog_categories`
 - Stany do zaprojektowania: lista, kategoria, pusty, artykuł
 
+#### Filtry listy produktów (cena, marka, dostępność) (`catalog-filters`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-catalog-filters.liquid`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
+- Dane: `catalog.filters (price_from, price_to, brand, available, active, clear_url)`, `catalog.brands`
+- Akcje: `data-shop-filter`, `data-shop-filter-count`, `data-shop-filter-clear`
+- Stany do zaprojektowania: zwinięte, rozwinięte z aktywnymi filtrami, bez marek
+
 #### Przycisk „Zaloguj przez Google” (`google-button`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-google-button.liquid`

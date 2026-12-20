@@ -893,3 +893,6 @@ label:has(>.field) small,.vm-label small{font-size:12px;font-weight:400;color:va
 .shop-consent__inner{padding:24px 24px 20px}
 .shop-consent__title{font-size:20px;font-weight:400;letter-spacing:-.03em}
 .shop-consent__icon{color:var(--c-primary,#28372b)}
+
+/* the form holds the shared price / brand / availability filters: a rounded panel instead of a pill */
+.catalog-filters:has(.shop-facets){border-radius:24px}

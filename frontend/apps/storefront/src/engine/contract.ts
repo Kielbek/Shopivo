@@ -112,6 +112,9 @@ export const CONTRACT: ContractPart[] = [
   { id: 'blog', name: 'Blog: lista, karta wpisu, artykuł', layer: 'A',
     files: [snippet('shop-blog-list'), snippet('shop-post-card'), snippet('shop-article'), snippet('shop-blog-filters')], fallback: 'shared', requiredFrom: 3,
     data: ['posts', 'post', 'blog_categories'], actions: [], states: ['lista', 'kategoria', 'pusty', 'artykuł'] },
+  { id: 'catalog-filters', name: 'Filtry listy produktów (cena, marka, dostępność)', layer: 'A', files: [snippet('shop-catalog-filters')], fallback: 'shared', requiredFrom: 3,
+    data: ['catalog.filters (price_from, price_to, brand, available, active, clear_url)', 'catalog.brands'],
+    actions: ['data-shop-filter', 'data-shop-filter-count', 'data-shop-filter-clear'], states: ['zwinięte', 'rozwinięte z aktywnymi filtrami', 'bez marek'] },
   { id: 'google-button', name: 'Przycisk „Zaloguj przez Google”', layer: 'A', files: [snippet('shop-google-button')], fallback: 'shared', requiredFrom: 3,
     data: ['shop.google_login'], actions: [], states: [] },
 
