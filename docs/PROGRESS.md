@@ -22,6 +22,26 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Optymalizacja zapytań przy dużym sklepie (2026-12-20)
+
+- **Jak mierzone:** test obciążeniowy `PROFILE=load` z zamówieniami na lokalnym sklepie powiększonym do 5052 produktów i 30 422 zamówień (dane testowe tylko w lokalnej bazie), z `pg_stat_statements`.
+- **Przed zmianami** sklep tej wielkości się nie bronił: API p95 7,52 s, strony p95 13,8 s, 9,7% żądań z błędem. Najdroższe były:
+  - podobne produkty: 3,5 s;
+  - lista katalogu: 3,6 s, jej licznik 3,3 s;
+  - wyszukiwanie po SKU: 2,6–2,8 s;
+  - bestsellery: 1,1 s, liczone od nowa po każdym zamówieniu.
+- **Zmiany:**
+  - migracja `V89`: indeks `product_variants (product_id)`, bo podzapytania szukają wariantów tylko po produkcie, a istniejący indeks zaczyna się od `tenant_id`;
+  - licznik listy katalogu nie liczy cen i dostępności, gdy żaden filtr ich nie używa (filtr ceny, „tylko dostępne”, ukrywanie wyprzedanych dalej je liczy);
+  - ranking bestsellerów liczony w `float8` zamiast `numeric`: ta sama kolejność top 100, 90 ms zamiast 397 ms na 30 tys. zamówień;
+  - zamówienie odświeża ranking bestsellerów najwyżej raz na 30 s na sklep, a nie przy każdym zamówieniu. Anulowanie i zmiany w sklepie dalej odświeżają go od razu;
+  - sortowanie po bestsellerach łączy pozycje zamówień także po `tenant_id`, więc korzysta z indeksu.
+- **Po zmianach** (ten sam test): API p95 54 ms, strony p95 214 ms, 0 błędów na 3635 żądań. Licznik listy spadł z 40 ms do 5 ms, a bestsellery wypadły z najdroższych zapytań. Najdroższa jest teraz lista katalogu: 54 ms średnio.
+- **Testy:** `CatalogIT` 3/3, `StorefrontIT` 4/4 (w tym licznik z ukrytymi wyprzedanymi i z wyszukiwaniem), `RecommendationsIT` 5/5, `ModularityTests` 2/2, `GlobalExceptionHandlerTest` 2/2. Licznik z filtrem ceny sprawdzony ręcznie na dużym sklepie: 421 produktów, tyle samo co w SQL.
+- **Nie zrobione:**
+  - lista katalogu wciąż liczy ceny wszystkich pasujących produktów przed stronicowaniem (54 ms przy 5 tys. produktów); warto wrócić przy sklepach z dziesiątkami tysięcy produktów;
+  - pomiar na stagingu.
+
 ## Alerty i metryki platformy (2026-12-20)
 
 - **Nowe metryki w backendzie (`OperationalMetrics`):**

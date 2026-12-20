@@ -268,6 +268,8 @@ public class PublicCatalog {
         }
         // the price the customer sees on the card (gross when the store shows gross prices)
         String shown = gross ? "a.min_price" : "round(a.min_price * (10000 + p.vat_rate_bps) / 10000.0)";
+        // Whether the filters use the per-product aggregates (price, availability) — the count needs them only then
+        boolean filtersOnAggregates = filters.minPriceMinor() != null || filters.maxPriceMinor() != null;
         if (filters.minPriceMinor() != null) {
             where.append(" and ").append(shown).append(" >= ?");
             args.add(filters.minPriceMinor());
@@ -296,14 +298,21 @@ public class PublicCatalog {
         var prefs = preferences.current().catalog();
         // Sold-out products in lists (cards asked for by id — favourites, recently viewed — always come back)
         var soldOut = ids == null ? prefs.soldOut() : pl.shopivo.stores.StorePreferences.SoldOut.SHOW;
-        if (soldOut == pl.shopivo.stores.StorePreferences.SoldOut.HIDE || filters.availableOnly()) where.append(" and a.available");
+        if (soldOut == pl.shopivo.stores.StorePreferences.SoldOut.HIDE || filters.availableOnly()) {
+            where.append(" and a.available");
+            filtersOnAggregates = true;
+        }
         // No sort asked for: the store's own default (Ustawienia → Sklep i zakupy → Katalog)
         Sort effective = sort != null ? sort : Sort.valueOf(prefs.defaultSort().name());
         String sold = effective == Sort.BESTSELLERS && !upcoming
                 ? " left join lateral (select sum(oi.quantity) as sold from order_items oi join orders o on o.id = oi.order_id"
-                        + " where oi.product_id = p.id and o.status <> 'CANCELED' and o.created_at > now() - interval '90 days') bs on true"
+                        + " where oi.tenant_id = p.tenant_id and oi.product_id = p.id and o.status <> 'CANCELED'"
+                        + " and o.created_at > now() - interval '90 days') bs on true"
                 : "";
-        Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
+        // The aggregate subquery always yields one row per product, so without filters on it the count is the same without
+        // computing prices and stock of every product (5,000 products: 40 ms → a few ms).
+        String countFrom = filtersOnAggregates ? from : " from products p left join brands b on b.id = p.brand_id\n";
+        Long total = jdbc.queryForObject("select count(*)" + countFrom + where, Long.class, args.toArray());
         String order = upcoming ? "p.release_at asc" : switch (effective) {
             case NEWEST -> "coalesce(p.published_at, p.created_at) desc";
             case BESTSELLERS -> "coalesce(bs.sold, 0) desc, coalesce(p.published_at, p.created_at) desc";

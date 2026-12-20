@@ -47,3 +47,7 @@ k6 run -e STORE_HOST=<sklep>.shopivo.localhost loadtest/storefront.js
 Telemetria k6 wyłączona przez `K6_NO_USAGE_REPORT=true` (zalecane).
 
 Wyniki z pomiarów zapisujemy w `docs/PROGRESS.md` razem z opisem maszyny — liczby z laptopa czy kontenera deweloperskiego nie mówią nic o produkcji, służą do porównań przed i po zmianie.
+
+## Duży sklep
+
+Sklep z `seed-store.mjs` ma kilkanaście produktów, więc nie pokaże zapytań, które rosną z wielkością katalogu. Przed zmianami w zapytaniach katalogu, rekomendacji lub list warto powtórzyć test na sklepie z tysiącami produktów i zamówień. Lokalnie można go zrobić, kopiując w SQL produkty, warianty i zamówienia testowego sklepu, tylko w lokalnej bazie. Najdroższe zapytania pokaże `pg_stat_statements`, włączany w lokalnym Postgresie przez `shared_preload_libraries`. Pomiar z 2026-12-20 jest opisany w `docs/PROGRESS.md`.
