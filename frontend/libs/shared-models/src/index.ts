@@ -115,7 +115,32 @@ export interface Store {
   version: number;
 }
 
+/** Who sells: a private person (no registered business), a business registered in Poland, or one registered abroad. */
+export type SellerType = 'PRIVATE' | 'BUSINESS_PL' | 'BUSINESS_FOREIGN';
+
+/** Result of the last check of the store's tax number in a public register (MF "Biała lista" or EU VIES). */
+export interface TaxCheck {
+  source: 'MF' | 'VIES';
+  found: boolean;
+  name: string | null;
+  address: string | null;
+  status: string | null;
+  checkedAt: string;
+}
+
+export interface TaxCheckResult {
+  check: TaxCheck;
+  countryCode: string;
+  taxNumber: string;
+  /** Address split from the register (Polish register only), ready to fill in the form. */
+  addressLine1: string | null;
+  postalCode: string | null;
+  city: string | null;
+}
+
 export interface StoreSettings {
+  /** Sent on save; a client that leaves it out keeps the stored type. */
+  sellerType?: SellerType;
   legalCompanyName: string | null;
   taxId: string | null;
   addressLine1: string | null;
@@ -126,6 +151,8 @@ export interface StoreSettings {
   phone: string | null;
   orderEmail: string | null;
   pricesIncludeTax: boolean;
+  /** Present on read when the saved number was checked in a register (never for a private seller). */
+  taxCheck?: TaxCheck | null;
   version: number;
 }
 

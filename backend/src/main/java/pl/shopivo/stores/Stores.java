@@ -65,8 +65,23 @@ public class Stores {
     public java.util.List<String> publishReadiness() {
         java.util.List<String> missing = new java.util.ArrayList<>();
         StoreSettingsView s = currentSettings();
-        if (s.legalCompanyName() == null || s.taxId() == null || s.addressLine1() == null || s.postalCode() == null || s.city() == null) {
-            missing.add("Uzupełnij dane firmy (nazwa, NIP, adres) — sklep musi wskazywać sprzedawcę");
+        boolean noAddress = s.addressLine1() == null || s.postalCode() == null || s.city() == null;
+        switch (s.sellerType()) {
+            case PRIVATE -> {
+                if (s.legalCompanyName() == null || noAddress) {
+                    missing.add("Uzupełnij dane sprzedawcy (imię i nazwisko, adres) — sklep musi wskazywać, kto sprzedaje");
+                }
+            }
+            case BUSINESS_PL -> {
+                if (s.legalCompanyName() == null || s.taxId() == null || noAddress) {
+                    missing.add("Uzupełnij dane firmy (nazwa, NIP, adres) — sklep musi wskazywać sprzedawcę");
+                }
+            }
+            case BUSINESS_FOREIGN -> {
+                if (s.legalCompanyName() == null || s.taxId() == null || noAddress) {
+                    missing.add("Uzupełnij dane firmy (nazwa, numer podatkowy, adres) — sklep musi wskazywać sprzedawcę");
+                }
+            }
         }
         StoreView store = current();
         if (store.contactEmail() == null && s.orderEmail() == null) {
@@ -153,21 +168,39 @@ public class Stores {
             throw new ConflictException("CONCURRENT_MODIFICATION",
                     "Ustawienia zostały w międzyczasie zmienione. Odśwież stronę i spróbuj ponownie.");
         }
-        String nip = blankToNull(update.taxId());
-        if (nip != null) {
-            if ("PL".equals(update.countryCode()) && !TaxIds.isValidNip(nip)) {
-                throw new BusinessRuleException("INVALID_TAX_ID", "Nieprawidłowy numer NIP.");
-            }
-            nip = "PL".equals(update.countryCode()) ? TaxIds.normalizeNip(nip) : nip.trim();
+        // Forms that do not send the type (older clients) keep the stored one
+        SellerType type = update.sellerType() == null ? entity.toView().sellerType() : update.sellerType();
+        // A private person and a Polish business are in Poland; a foreign business names its country
+        String country = type == SellerType.BUSINESS_FOREIGN ? update.countryCode() : "PL";
+        if (type == SellerType.BUSINESS_FOREIGN && (country == null || "PL".equals(country))) {
+            throw new BusinessRuleException("INVALID_COUNTRY", "Wybierz kraj, w którym zarejestrowana jest firma.");
         }
+        String taxId = switch (type) {
+            // no NIP: a private seller does not show one
+            case PRIVATE -> null;
+            case BUSINESS_PL -> {
+                String nip = blankToNull(update.taxId());
+                if (nip != null && !TaxIds.isValidNip(nip)) {
+                    throw new BusinessRuleException("INVALID_TAX_ID", "Nieprawidłowy numer NIP — sprawdź cyfry.");
+                }
+                yield nip == null ? null : TaxIds.normalizeNip(nip);
+            }
+            case BUSINESS_FOREIGN -> {
+                String n = TaxIds.normalizeForeign(country, update.taxId());
+                if (n != null && !n.matches("[A-Z0-9]{2,20}")) {
+                    throw new BusinessRuleException("INVALID_TAX_ID", "Numer podatkowy może zawierać tylko litery i cyfry.");
+                }
+                yield n;
+            }
+        };
         String postal = blankToNull(update.postalCode());
-        if (postal != null && "PL".equals(update.countryCode()) && !postal.matches("\\d{2}-\\d{3}")) {
+        if (postal != null && "PL".equals(country) && !postal.matches("\\d{2}-\\d{3}")) {
             throw new BusinessRuleException("INVALID_POSTAL_CODE", "Kod pocztowy musi mieć format 00-000.");
         }
-        entity.update(new StoreSettingsView(blankToNull(update.legalCompanyName()), nip,
+        entity.update(new StoreSettingsView(type, blankToNull(update.legalCompanyName()), taxId,
                 blankToNull(update.addressLine1()), blankToNull(update.addressLine2()), postal,
-                blankToNull(update.city()), update.countryCode(), blankToNull(update.phone()),
-                blankToNull(update.orderEmail()), update.pricesIncludeTax(), update.version()));
+                blankToNull(update.city()), country, blankToNull(update.phone()),
+                blankToNull(update.orderEmail()), update.pricesIncludeTax(), null, update.version()));
         auditLog.record(AuditEntry.tenant("store.settings.updated", TenantContext.requireTenantId(), "store_settings", null));
         settings.flush();
         return entity.toView();

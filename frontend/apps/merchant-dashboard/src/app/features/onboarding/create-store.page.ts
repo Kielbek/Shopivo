@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, SessionStore, StoresApi, TenantApi } from '@shopivo/api-client';
-import { SlugAvailability, StoreIndustry } from '@shopivo/shared-models';
+import { SellerType, SlugAvailability, StoreIndustry } from '@shopivo/shared-models';
 import { ButtonComponent, InfoTipComponent, LogoComponent, ToastOutletComponent, ToastService, icons, slugify } from '@shopivo/shared-ui';
 import { catchError, debounceTime, distinctUntilChanged, filter, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { IndustryPickerComponent } from '../store/industry-picker';
@@ -45,6 +45,10 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
     @media (prefers-reduced-motion: reduce) { .step-in { animation: none; } }
     .big { height: 3rem; font-size: 15px; background: var(--color-card); border-color: var(--color-line-strong); }
     .big:focus { background: var(--color-card); }
+    .seller-pill { height: 2.75rem; border-radius: 999px; border: 1px solid var(--color-line-strong); background: var(--color-card);
+      font-size: 14px; font-weight: 500; color: var(--color-ink-soft); transition: border-color .15s, color .15s, box-shadow .15s; }
+    .seller-pill:hover { color: var(--color-ink); }
+    .seller-pill.is-on { border-color: var(--color-ink); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
   `,
   template: `
     <sv-toast-outlet />
@@ -109,22 +113,37 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
               <sv-industry-picker class="mt-8 block" [wide]="true" [(value)]="industries" />
             }
             @case ('company') {
-              <h1 class="flex items-center gap-1.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Dane Twojej firmy
+              <h1 class="flex items-center gap-1.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Kto sprzedaje?
                 <sv-info-tip label="Po co te dane?" title="Po co te dane?"
-                  text="Prawo wymaga, by sklep internetowy pokazywał dane sprzedawcy: nazwę, NIP i adres. Wstawimy je do stopki, regulaminu i e-maili. Bez nich sklepu nie da się opublikować — ale możesz je uzupełnić później w Ustawieniach." /></h1>
-              <p class="mt-2 text-[15px] text-ink-soft">Potrzebne do publikacji sklepu. Możesz je też uzupełnić później.</p>
-              <div class="mt-8 grid gap-4 sm:grid-cols-2">
+                  text="Prawo wymaga, by sklep internetowy pokazywał dane sprzedawcy: imię i nazwisko lub nazwę firmy, adres, a firmy — także NIP. Wstawimy je do stopki, regulaminu i e-maili. Bez nich sklepu nie da się opublikować — ale możesz je uzupełnić później w Ustawieniach." /></h1>
+              <p class="mt-2 text-[15px] text-ink-soft">Dane sprzedawcy są potrzebne do publikacji sklepu. Możesz je też uzupełnić później.</p>
+              <div class="mt-8 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Kto sprzedaje">
+                @for (o of sellerOptions; track o.value) {
+                  <button type="button" role="radio" class="seller-pill" [class.is-on]="sellerType() === o.value" [attr.aria-checked]="sellerType() === o.value"
+                    (click)="setSellerType(o.value)">{{ o.label }}</button>
+                }
+              </div>
+              @if (sellerType() === 'BUSINESS_FOREIGN') {
+                <p class="mt-6 rounded-[12px] bg-card px-4 py-3.5 text-[14px] text-ink-soft shadow-[0_1px_2px_rgba(15,18,16,0.05)]">
+                  Kraj rejestracji, numer VAT i adres firmy zagranicznej uzupełnisz po założeniu sklepu w <b class="font-medium text-ink">Ustawienia → Dane firmy</b>.
+                  Numer z UE sprawdzimy tam w systemie VIES.
+                </p>
+              } @else {
+              <div class="mt-6 grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
-                  <label class="text-[13px] font-medium text-ink" for="legal">Pełna nazwa firmy</label>
-                  <input #first id="legal" class="sv-input big mt-1.5" maxlength="255" autocomplete="organization" placeholder="np. Pracownia Glina Anna Nowak"
+                  <label class="text-[13px] font-medium text-ink" for="legal">{{ sellerType() === 'PRIVATE' ? 'Imię i nazwisko' : 'Pełna nazwa firmy' }}</label>
+                  <input #first id="legal" class="sv-input big mt-1.5" maxlength="255" [attr.autocomplete]="sellerType() === 'PRIVATE' ? 'name' : 'organization'"
+                    [placeholder]="sellerType() === 'PRIVATE' ? 'np. Anna Nowak' : 'np. Pracownia Glina Anna Nowak'"
                     [value]="company().legalCompanyName" (input)="patch('legalCompanyName', $any($event.target).value)" />
                 </div>
+                @if (sellerType() === 'BUSINESS_PL') {
                 <div>
                   <label class="text-[13px] font-medium text-ink" for="nip">NIP</label>
                   <input id="nip" class="sv-input big mt-1.5" maxlength="13" inputmode="numeric" placeholder="000-000-00-00" [attr.aria-invalid]="!!errors()['taxId']"
                     [value]="company().taxId" (input)="patch('taxId', $any($event.target).value)" />
                   @if (errors()['taxId']; as e) {<p class="sv-error-text mt-1.5">{{ e }}</p>}
                 </div>
+                }
                 <div>
                   <label class="text-[13px] font-medium text-ink" for="phone">Telefon <span class="font-normal text-ink-muted">(opcjonalnie)</span></label>
                   <input id="phone" type="tel" class="sv-input big mt-1.5" maxlength="30" autocomplete="tel" placeholder="+48 600 000 000"
@@ -148,6 +167,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
                     [value]="company().city" (input)="patch('city', $any($event.target).value)" />
                 </div>
               </div>
+              }
               @if (errors()['company']; as e) {<p class="sv-error-text mt-3" role="alert">{{ e }}</p>}
             }
             @case ('orders') {
@@ -169,7 +189,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
                 <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-ink-soft">
                   <dt>Sklep</dt><dd class="truncate text-ink">{{ name().trim() }} · {{ slug() }}.{{ domain() }}</dd>
                   <dt>{{ industries().length > 1 ? 'Branże' : 'Branża' }}</dt><dd class="text-ink">{{ industryLabel() ?? 'nie wybrano' }}</dd>
-                  <dt>Firma</dt><dd class="truncate text-ink">{{ companyFilled() ? company().legalCompanyName : 'uzupełnisz później' }}</dd>
+                  <dt>Sprzedawca</dt><dd class="truncate text-ink">{{ companyFilled() ? company().legalCompanyName : sellerType() === 'BUSINESS_FOREIGN' ? 'firma z zagranicy — uzupełnisz w Ustawieniach' : 'uzupełnisz później' }}</dd>
                 </dl>
               </div>
             }
@@ -220,6 +240,10 @@ export class CreateStorePage {
   protected slugEdited = false;
   protected readonly industries = signal<StoreIndustry[]>([]);
   protected readonly company = signal({ legalCompanyName: '', taxId: '', phone: '', addressLine1: '', postalCode: '', city: '' });
+  protected readonly sellerOptions: { value: SellerType; label: string }[] = [
+    { value: 'PRIVATE', label: 'Osoba prywatna' }, { value: 'BUSINESS_PL', label: 'Firma w Polsce' }, { value: 'BUSINESS_FOREIGN', label: 'Firma z zagranicy' },
+  ];
+  protected readonly sellerType = signal<SellerType>('BUSINESS_PL');
   protected readonly orderEmail = signal(this.session.user()?.email ?? '');
   protected readonly pricesIncludeTax = signal(true);
   protected readonly errors = signal<Record<string, string>>({});
@@ -241,7 +265,13 @@ export class CreateStorePage {
     if (this.slug() && !SLUG_PATTERN.test(this.slug()) && this.errors()['slug']) return SLUG_REASONS['INVALID'];
     return this.errors()['slug'] || null;
   });
-  protected readonly companyFilled = computed(() => Object.entries(this.company()).some(([k, v]) => k !== 'phone' && v.trim()));
+  protected readonly companyFilled = computed(() => this.sellerType() !== 'BUSINESS_FOREIGN'
+    && Object.entries(this.company()).some(([k, v]) => k !== 'phone' && (k !== 'taxId' || this.sellerType() === 'BUSINESS_PL') && v.trim()));
+
+  protected setSellerType(type: SellerType): void {
+    this.sellerType.set(type);
+    this.errors.set({});
+  }
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -324,10 +354,11 @@ export class CreateStorePage {
       }
     } else if (step === 'company' && this.companyFilled()) {
       const c = this.company();
-      if (c.taxId.trim() && !isValidNip(c.taxId)) e['taxId'] = 'Nieprawidłowy NIP — sprawdź cyfry.';
+      const business = this.sellerType() === 'BUSINESS_PL';
+      if (business && c.taxId.trim() && !isValidNip(c.taxId)) e['taxId'] = 'Nieprawidłowy NIP — sprawdź cyfry.';
       if (c.postalCode.trim() && !POSTAL.test(c.postalCode.trim())) e['postalCode'] = 'Kod pocztowy w formacie 00-000.';
       if (c.phone.trim() && !/^\+?[0-9 ()-]{6,30}$/.test(c.phone.trim())) e['phone'] = 'Nieprawidłowy numer telefonu.';
-      const missing = !c.legalCompanyName.trim() || !c.taxId.trim() || !c.addressLine1.trim() || !c.postalCode.trim() || !c.city.trim();
+      const missing = !c.legalCompanyName.trim() || (business && !c.taxId.trim()) || !c.addressLine1.trim() || !c.postalCode.trim() || !c.city.trim();
       if (missing && !Object.keys(e).length) e['company'] = 'Uzupełnij wszystkie pola (telefon jest opcjonalny) albo kliknij „Uzupełnię później”.';
     } else if (step === 'orders') {
       if (!EMAIL.test(this.orderEmail().trim())) e['orderEmail'] = 'Podaj prawidłowy adres e-mail.';
@@ -361,8 +392,12 @@ export class CreateStorePage {
       const current = await firstValueFrom(this.tenantApi.settings(tenantId));
       const c = this.company();
       const blank = (s: string) => (s.trim() ? s.trim() : null);
+      const type = this.sellerType();
+      // A foreign business picks its country and VAT number in Settings; here only the order settings are saved
+      const foreign = type === 'BUSINESS_FOREIGN';
       await firstValueFrom(this.tenantApi.updateSettings(tenantId, {
-        ...current, legalCompanyName: blank(c.legalCompanyName), taxId: blank(c.taxId), addressLine1: blank(c.addressLine1),
+        ...current, ...(foreign ? {} : { sellerType: type }),
+        legalCompanyName: blank(c.legalCompanyName), taxId: type === 'BUSINESS_PL' ? blank(c.taxId) : null, addressLine1: blank(c.addressLine1),
         postalCode: blank(c.postalCode), city: blank(c.city), phone: blank(c.phone), countryCode: 'PL',
         orderEmail: blank(this.orderEmail()), pricesIncludeTax: this.pricesIncludeTax(),
       }));

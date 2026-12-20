@@ -56,6 +56,8 @@ public abstract class IntegrationTest {
     /** Shared local Cloudflare custom hostnames stand-in. */
     protected static final FakeCloudflare CLOUDFLARE;
     protected static final FakeAnthropic ANTHROPIC;
+    /** Shared local MF "Biała lista" and EU VIES stand-ins. */
+    protected static final FakeTaxRegistry TAX_REGISTRY;
 
     static {
         try {
@@ -67,6 +69,7 @@ public abstract class IntegrationTest {
             ALLEGRO = new FakeAllegro();
             CLOUDFLARE = new FakeCloudflare();
             ANTHROPIC = new FakeAnthropic();
+            TAX_REGISTRY = new FakeTaxRegistry();
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
@@ -75,6 +78,8 @@ public abstract class IntegrationTest {
     @DynamicPropertySource
     static void containers(DynamicPropertyRegistry registry) {
         registry.add("shopivo.stripe.api-base", STRIPE::url);
+        registry.add("shopivo.tax-registry.mf-url", TAX_REGISTRY::mfUrl);
+        registry.add("shopivo.tax-registry.vies-url", TAX_REGISTRY::viesUrl);
         registry.add("shopivo.ai.base-url", ANTHROPIC::url);
         registry.add("shopivo.ai.anthropic-api-key", () -> FakeAnthropic.API_KEY);
         registry.add("shopivo.google.token-url", GOOGLE::tokenUrl);

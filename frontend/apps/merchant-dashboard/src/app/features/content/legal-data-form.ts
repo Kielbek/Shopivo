@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ContentApi, TenantApi } from '@shopivo/api-client';
-import { LegalSettings, StoreSettings } from '@shopivo/shared-models';
+import { LegalSettings, SellerType, StoreSettings } from '@shopivo/shared-models';
 import { AlertComponent, ButtonComponent, DialogComponent, InfoTipComponent, ToastService } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -33,17 +33,21 @@ interface Form {
           @if (formError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
           <fieldset class="grid gap-4 sm:grid-cols-2">
             <legend class="mb-3 text-[13px] font-semibold text-ink">Sprzedawca <span class="font-normal text-ink-muted">— zmienia też Ustawienia → Dane firmy</span></legend>
-            <label class="block sm:col-span-2"><span class="sv-label">Pełna nazwa firmy</span>
-              <input class="sv-input mt-1.5" maxlength="255" [value]="f.legalCompanyName" (input)="set('legalCompanyName', $event)" placeholder="np. Pracownia Glina Anna Nowak" /></label>
-            <label class="block"><span class="sv-label">NIP</span>
-              <input class="sv-input mt-1.5" maxlength="13" inputmode="numeric" [value]="f.taxId" (input)="set('taxId', $event)" placeholder="000-000-00-00" [attr.aria-invalid]="!!errors()['taxId']" />
-              @if (errors()['taxId']; as e) {<span class="mt-1 block text-[12px] text-danger-ink">{{ e }}</span>}</label>
+            <label class="block sm:col-span-2"><span class="sv-label">{{ sellerType() === 'PRIVATE' ? 'Imię i nazwisko' : 'Pełna nazwa firmy' }}</span>
+              <input class="sv-input mt-1.5" maxlength="255" [value]="f.legalCompanyName" (input)="set('legalCompanyName', $event)"
+                [placeholder]="sellerType() === 'PRIVATE' ? 'np. Anna Nowak' : 'np. Pracownia Glina Anna Nowak'" /></label>
+            @if (sellerType() !== 'PRIVATE') {
+              <label class="block"><span class="sv-label">{{ sellerType() === 'BUSINESS_PL' ? 'NIP' : 'Numer VAT / podatkowy' }}</span>
+                <input class="sv-input mt-1.5" maxlength="20" [attr.inputmode]="sellerType() === 'BUSINESS_PL' ? 'numeric' : null" [value]="f.taxId" (input)="set('taxId', $event)"
+                  [placeholder]="sellerType() === 'BUSINESS_PL' ? '000-000-00-00' : ''" [attr.aria-invalid]="!!errors()['taxId']" />
+                @if (errors()['taxId']; as e) {<span class="mt-1 block text-[12px] text-danger-ink">{{ e }}</span>}</label>
+            }
             <label class="block"><span class="sv-label">Telefon <span class="font-normal text-ink-muted">(opcjonalnie)</span></span>
               <input class="sv-input mt-1.5" type="tel" maxlength="30" [value]="f.phone" (input)="set('phone', $event)" /></label>
             <label class="block sm:col-span-2"><span class="sv-label">Ulica i numer</span>
               <input class="sv-input mt-1.5" maxlength="200" [value]="f.addressLine1" (input)="set('addressLine1', $event)" /></label>
             <label class="block"><span class="sv-label">Kod pocztowy</span>
-              <input class="sv-input mt-1.5" maxlength="6" placeholder="00-000" [value]="f.postalCode" (input)="set('postalCode', $event)" [attr.aria-invalid]="!!errors()['postalCode']" />
+              <input class="sv-input mt-1.5" maxlength="20" [placeholder]="sellerType() === 'BUSINESS_FOREIGN' ? '' : '00-000'" [value]="f.postalCode" (input)="set('postalCode', $event)" [attr.aria-invalid]="!!errors()['postalCode']" />
               @if (errors()['postalCode']; as e) {<span class="mt-1 block text-[12px] text-danger-ink">{{ e }}</span>}</label>
             <label class="block"><span class="sv-label">Miejscowość</span>
               <input class="sv-input mt-1.5" maxlength="100" [value]="f.city" (input)="set('city', $event)" /></label>
@@ -123,6 +127,8 @@ export class LegalDataFormComponent {
   protected readonly formError = signal<string | null>(null);
   private settings: StoreSettings | null = null;
   private legalSettings: LegalSettings | null = null;
+  /** Who sells (chosen in Settings → Company): the NIP field and the Polish postal format follow it. */
+  protected readonly sellerType = signal<SellerType>('BUSINESS_PL');
 
   // ---- data form -------------------------------------------------------------------------------------------------
   /** Loads the current data and opens the dialog. */
@@ -134,6 +140,7 @@ export class LegalDataFormComponent {
       [this.settings, this.legalSettings] = await Promise.all([firstValueFrom(this.tenant.settings(t)), firstValueFrom(this.api.legalSettings(t))]);
       const s = this.settings;
       const l = this.legalSettings;
+      this.sellerType.set(s.sellerType ?? 'BUSINESS_PL');
       this.form.set({
         legalCompanyName: s.legalCompanyName ?? '', taxId: s.taxId ?? '', addressLine1: s.addressLine1 ?? '', addressLine2: s.addressLine2 ?? '',
         postalCode: s.postalCode ?? '', city: s.city ?? '', orderEmail: s.orderEmail ?? '', phone: s.phone ?? '',
@@ -175,7 +182,7 @@ export class LegalDataFormComponent {
     const f = this.form();
     if (!f || !this.settings || !this.legalSettings) return;
     const e: Record<string, string> = {};
-    if (f.postalCode.trim() && !POSTAL.test(f.postalCode.trim())) e['postalCode'] = 'Kod pocztowy w formacie 00-000.';
+    if (f.postalCode.trim() && this.sellerType() !== 'BUSINESS_FOREIGN' && !POSTAL.test(f.postalCode.trim())) e['postalCode'] = 'Kod pocztowy w formacie 00-000.';
     if (f.orderEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.orderEmail.trim())) e['orderEmail'] = 'Podaj prawidłowy adres e-mail.';
     this.errors.set(e);
     if (Object.keys(e).length) return;
@@ -185,7 +192,7 @@ export class LegalDataFormComponent {
     const t = this.ctx.tenantId();
     try {
       this.settings = await firstValueFrom(this.tenant.updateSettings(t, {
-        ...this.settings, legalCompanyName: blank(f.legalCompanyName), taxId: blank(f.taxId), addressLine1: blank(f.addressLine1),
+        ...this.settings, legalCompanyName: blank(f.legalCompanyName), taxId: this.sellerType() === 'PRIVATE' ? null : blank(f.taxId), addressLine1: blank(f.addressLine1),
         addressLine2: blank(f.addressLine2), postalCode: blank(f.postalCode), city: blank(f.city), orderEmail: blank(f.orderEmail), phone: blank(f.phone),
       }));
       this.legalSettings = await firstValueFrom(this.api.saveLegalSettings(t, {

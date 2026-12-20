@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import {
   StoreIndustry,
   AuditLogEntry, IncomingInvitation, InvitableRole, Invitation, MembershipStatus, MyStore, Page, SlugAvailability, Store,
-  StoreRole, StoreSettings, TeamMember,
+  StoreRole, StoreSettings, TaxCheckResult, TeamMember,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
@@ -82,6 +82,11 @@ export class TenantApi {
 
   updateSettings(tenantId: string, settings: StoreSettings): Observable<StoreSettings> {
     return this.http.put<StoreSettings>(`${this.base(tenantId)}/store/settings`, settings);
+  }
+
+  /** Checks a tax number in the public register (MF for Poland, VIES for the EU); limited to a few checks an hour. */
+  checkTaxNumber(tenantId: string, countryCode: string, taxNumber: string): Observable<TaxCheckResult> {
+    return this.http.post<TaxCheckResult>(`${this.base(tenantId)}/store/settings/tax-check`, { countryCode, taxNumber });
   }
 
   members(tenantId: string): Observable<TeamMember[]> {

@@ -2,6 +2,8 @@ package pl.shopivo.stores.internal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -9,6 +11,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.TenantId;
 import pl.shopivo.shared.persistence.BaseEntity;
+import pl.shopivo.stores.SellerType;
 import pl.shopivo.stores.StoreSettingsView;
 
 @Entity
@@ -18,6 +21,9 @@ public class StoreSettingsEntity extends BaseEntity {
     @TenantId
     @Column(name = "tenant_id", nullable = false, updatable = false)
     private UUID tenantId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "seller_type", nullable = false)
+    private SellerType sellerType = SellerType.BUSINESS_PL;
     @Column(name = "legal_company_name")
     private String legalCompanyName;
     @Column(name = "tax_id")
@@ -54,6 +60,7 @@ public class StoreSettingsEntity extends BaseEntity {
     }
 
     public void update(StoreSettingsView v) {
+        this.sellerType = v.sellerType();
         this.legalCompanyName = v.legalCompanyName();
         this.taxId = v.taxId();
         this.addressLine1 = v.addressLine1();
@@ -67,7 +74,7 @@ public class StoreSettingsEntity extends BaseEntity {
     }
 
     public StoreSettingsView toView() {
-        return new StoreSettingsView(legalCompanyName, taxId, addressLine1, addressLine2, postalCode, city, countryCode,
-                phone, orderEmail, pricesIncludeTax, version);
+        return new StoreSettingsView(sellerType, legalCompanyName, taxId, addressLine1, addressLine2, postalCode, city, countryCode,
+                phone, orderEmail, pricesIncludeTax, null, version);
     }
 }

@@ -557,9 +557,10 @@ export class OverviewPage {
     const required = legal.filter((l) => l.requiredForPublish);
     const theme = this.theme.value();
     const steps: SetupStep[] = [
-      { id: 'company', icon: 'company', title: 'Uzupełnij dane firmy', action: 'Uzupełnij dane',
-        text: 'Pełna nazwa, NIP i adres są wymagane przy sprzedaży na odległość — pokazujemy je w stopce, regulaminie i e-mailach.',
-        link: [...base, 'ustawienia', 'firma'], done: !!s?.legalCompanyName && !!s?.taxId && !!s?.addressLine1 },
+      { id: 'company', icon: 'company', title: 'Uzupełnij dane sprzedawcy', action: 'Uzupełnij dane',
+        text: 'Kto sprzedaje (osoba prywatna lub firma), nazwa, NIP firmy i adres są wymagane przy sprzedaży na odległość — pokazujemy je w stopce, regulaminie i e-mailach.',
+        link: [...base, 'ustawienia', 'firma'],
+        done: !!s?.legalCompanyName && !!s?.addressLine1 && (s.sellerType === 'PRIVATE' || !!s.taxId) },
       { id: 'product', icon: 'products', title: 'Dodaj pierwszy produkt', action: 'Dodaj produkt',
         text: 'Zdjęcia, opis, cena i warianty (np. rozmiary). Podpowiemy opcje typowe dla Twojej branży.',
         link: [...base, 'produkty', 'nowy'], done: (this.catalog.value()?.products ?? 0) > 0 },

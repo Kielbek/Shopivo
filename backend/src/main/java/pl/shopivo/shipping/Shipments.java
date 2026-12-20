@@ -157,7 +157,8 @@ public class Shipments {
         var st = stores.current();
         var s = stores.currentSettings();
         String email = s.orderEmail() != null ? s.orderEmail() : st.contactEmail();
-        return new CarrierModels.Sender(s.legalCompanyName() != null ? s.legalCompanyName() : st.name(), s.legalCompanyName(), email, s.phone(),
+        // a private seller sends as a person (no company on the label)
+        return new CarrierModels.Sender(s.legalCompanyName() != null ? s.legalCompanyName() : st.name(), s.isPrivate() ? null : s.legalCompanyName(), email, s.phone(),
                 s.addressLine2() == null ? s.addressLine1() : s.addressLine1() == null ? null : s.addressLine1() + " " + s.addressLine2(),
                 s.postalCode(), s.city(), s.countryCode() == null ? "PL" : s.countryCode());
     }
