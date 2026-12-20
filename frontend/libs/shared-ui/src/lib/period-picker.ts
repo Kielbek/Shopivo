@@ -94,7 +94,7 @@ const MAX_DAYS = 731;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative inline-block', '(document:pointerdown)': 'outside($event)', '(document:keydown.escape)': 'open.set(false)' },
   template: `
-    <button type="button" class="flex h-9 max-w-full items-center gap-2 rounded-[10px] bg-card px-3 text-left text-[13px] shadow-[var(--shadow-card)] hover:bg-hover"
+    <button type="button" class="flex h-9 max-w-full items-center gap-2 rounded-full border border-[#D9DCD5] bg-card px-4 text-left text-[13.5px] shadow-[0_1px_0_rgba(15,18,16,0.05)] transition-colors hover:border-[#BFC3BB] hover:bg-hover"
       [attr.aria-expanded]="open()" aria-haspopup="dialog" (click)="toggle()"
       [attr.title]="compareRange() ? 'Porównanie z: ' + label(compareRange()!.from, compareRange()!.to) : null">
       <svg [lucideIcon]="icons.calendar" [size]="15" class="shrink-0 text-ink-soft" />

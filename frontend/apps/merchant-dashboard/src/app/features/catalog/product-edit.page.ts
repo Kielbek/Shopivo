@@ -17,7 +17,7 @@ import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { RichTextEditorComponent } from './rich-text-editor';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges, LoadingComponent,
-  MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource, slugify } from '@shopivo/shared-ui';
+  MenuComponent, MenuItemComponent, MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource, slugify } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -51,7 +51,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,10 +73,6 @@ function emptyVariant(): VariantRow {
       .variant-table.basic td:nth-child(3)::before { content:'Stan' }
       .variant-table.basic td > div { width:100% }
     }
-    .section-picker { display:flex; position:relative; align-items:center; gap:4px; font-size:13px; font-weight:500; color:var(--color-ink-soft); margin-left:auto; padding:8px; border-radius:8px }
-    .section-picker select { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer }
-    .section-picker:hover { background:var(--color-hover) }
-    .section-picker:focus-within { outline:2px solid var(--color-primary) }
     .back,.thumb { justify-content:center; border:1px solid var(--color-line); background:white; border-radius:50%; width:32px; height:32px }
     .thumb { width:76px; height:76px; flex:none; background:var(--color-canvas); color:var(--color-ink-muted); border-radius:12px; overflow:hidden }
     .thumb img { width:100%;height:100%;object-fit:cover }
@@ -115,25 +111,22 @@ function emptyVariant(): VariantRow {
               <a class="back" [routerLink]="['/sklep', ctx.tenantId(), 'produkty']" aria-label="Wróć do produktów"><svg [lucideIcon]="icons.arrowLeft" [size]="17" /></a>
               <h1>Nowy produkt</h1>
             </div>
-            <label class="section-picker">
-              Sekcje <svg [lucideIcon]="icons.chevronDown" [size]="14" />
-              <select #jump aria-label="Przejdź do sekcji" (change)="goTo(jump.value); jump.value = ''">
-                <option value="" disabled selected>Przejdź do sekcji</option>
-                <option value="p-name">Dane produktu</option>
-                <option value="photos-panel">Zdjęcia</option>
-                <option value="description-panel">Opis</option>
-                @if (!hasOptions()) {
-                  <option value="v0-compare">Promocja i koszt zakupu</option>
-                  <option value="v0-sku">Magazyn</option>
-                }
-                <option value="options-panel">Warianty</option>
-                @if (type === 'PHYSICAL') {<option value="parcel-panel">Paczka</option>}
-                <option value="seo-panel">Google i SEO</option>
-                <option value="settings-panel">Ustawienia produktu</option>
-                <option value="categories-panel">Kategorie</option>
-                <option value="release-panel">Premiera</option>
-              </select>
-            </label>
+            <sv-menu floating class="ml-auto" label="Przejdź do sekcji" triggerClass="h-9 gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-soft hover:bg-hover hover:text-ink">
+              <span menu-trigger class="inline-flex items-center gap-1.5">Sekcje <svg [lucideIcon]="icons.chevronDown" [size]="14" /></span>
+              <button sv-menu-item type="button" (click)="goTo('p-name')">Dane produktu</button>
+              <button sv-menu-item type="button" (click)="goTo('photos-panel')">Zdjęcia</button>
+              <button sv-menu-item type="button" (click)="goTo('description-panel')">Opis</button>
+              @if (!hasOptions()) {
+                <button sv-menu-item type="button" (click)="goTo('v0-compare')">Promocja i koszt zakupu</button>
+                <button sv-menu-item type="button" (click)="goTo('v0-sku')">Magazyn</button>
+              }
+              <button sv-menu-item type="button" (click)="goTo('options-panel')">Warianty</button>
+              @if (type === 'PHYSICAL') {<button sv-menu-item type="button" (click)="goTo('parcel-panel')">Paczka</button>}
+              <button sv-menu-item type="button" (click)="goTo('seo-panel')">Google i SEO</button>
+              <button sv-menu-item type="button" (click)="goTo('settings-panel')">Ustawienia produktu</button>
+              <button sv-menu-item type="button" (click)="goTo('categories-panel')">Kategorie</button>
+              <button sv-menu-item type="button" (click)="goTo('release-panel')">Premiera</button>
+            </sv-menu>
             @if (canWrite) {
               <div class="actions">
                 <button sv-button type="button" variant="secondary" [loading]="saving() && status === 'DRAFT'" [disabled]="saving()" (click)="saveAs('DRAFT')">Zapisz jako szkic</button>

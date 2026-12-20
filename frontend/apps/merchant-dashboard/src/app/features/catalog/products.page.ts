@@ -25,7 +25,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Produkty" class="max-sm:!flex-row max-sm:justify-between max-sm:items-center">
-      <sv-menu floating label="Operacje CSV" triggerClass="h-9 gap-1.5 rounded-full bg-card px-3 text-[13px] font-medium shadow-card hover:bg-hover">
+      <sv-menu floating label="Operacje CSV" triggerClass="h-9 gap-1.5 rounded-full border border-[#D9DCD5] bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-[#BFC3BB] hover:bg-hover">
         <span menu-trigger class="inline-flex items-center gap-1.5">CSV <svg [lucideIcon]="icons.chevronDown" [size]="14" /></span>
         <button sv-menu-item type="button" [disabled]="exporting()" (click)="exportCsv()"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
         @if (canWrite) {<a sv-menu-item routerLink="import"><svg [lucideIcon]="icons.upload" />Importuj CSV</a>}

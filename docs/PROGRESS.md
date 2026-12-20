@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Spójne przyciski: zakres dat, CSV u klientów, „Sekcje” w nowym produkcie (2026-12-20)
+
+- Wybór okresu w statystykach (`sv-period-picker`) wygląda jak pozostałe przyciski: zaokrąglony („pigułka”), z ramką, wysokość 36 px. Wcześniej miał zaokrąglenie 10 px i cień.
+- Klienci: zamiast dwóch przycisków „Eksportuj CSV” i „Importuj CSV” jest jeden przycisk **CSV ▾** z menu, tak jak w Produktach. Import widzą tylko osoby z prawem edycji. Przycisk CSV w Produktach ma teraz ten sam wygląd.
+- Nowy produkt: „Sekcje” to menu panelu (`sv-menu`) z listą sekcji zamiast domyślnego selecta przeglądarki. Pozycje są te same, łącznie z warunkowymi (Promocja i Magazyn bez wariantów, Paczka dla produktów fizycznych).
+- Testy: panel 152/152, tsc OK. Na żywo: zrzuty wszystkich trzech miejsc, kliknięcie „Google i SEO” przewija do sekcji, brak błędów w konsoli.
+
 ## Generator ikony sklepu „Utwórz ikonę” (2026-12-20)
 
 - Ustawienia → Ogólne → Ikona sklepu: nowy przycisk **Utwórz ikonę** obok „Wgraj ikonę” i „Wklej kod SVG”. Na komputerze otwiera okno, a na telefonie panel wysuwany od dołu (nowe wejście `sheet` w `sv-dialog`).
