@@ -56,7 +56,9 @@ export interface ProductStatsReport {
 /** „Sprzedaż z poleceń”: order lines added from SIMILAR („Podobne produkty”), TOGETHER („Często kupowane razem”), CART („Pasuje do Twojego koszyka”). */
 export interface RecommendedSales {
   orders: number; units: number; revenueMinor: number;
-  bySource: { source: 'SIMILAR' | 'TOGETHER' | 'CART'; orders: number; units: number; revenueMinor: number }[];
+  /** How many times a recommendation block was shown to a visitor and how many clicks on its products it got. */
+  views: number; clicks: number;
+  bySource: { source: 'SIMILAR' | 'TOGETHER' | 'CART'; orders: number; units: number; revenueMinor: number; views: number; clicks: number }[];
 }
 
 /** Statistics of one store (periods are the store's calendar days "YYYY-MM-DD", both included). */

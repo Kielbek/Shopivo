@@ -67,11 +67,12 @@ public class ProductStats {
     /**
      * „Sprzedaż z poleceń”: order lines the customer added from a recommendation (source SIMILAR — „Podobne produkty”,
      * TOGETHER — „Często kupowane razem”, CART — „Pasuje do Twojego koszyka”); revenue after line discounts, like the rest.
+     * {@code views} — how many times such a block was shown to a visitor, {@code clicks} — clicks on a product in it.
      */
-    public record Recommended(long orders, long units, long revenueMinor, List<RecommendedSource> bySource) {
+    public record Recommended(long orders, long units, long revenueMinor, long views, long clicks, List<RecommendedSource> bySource) {
     }
 
-    public record RecommendedSource(String source, long orders, long units, long revenueMinor) {
+    public record RecommendedSource(String source, long orders, long units, long revenueMinor, long views, long clicks) {
     }
 
     static final int MAX_DAYS = 731;
@@ -152,20 +153,32 @@ public class ProductStats {
                 all.stream().mapToLong(Row::returnedUnits).sum(), sold.size(), all.stream().filter(r -> "ACTIVE".equals(r.status())).count(),
                 notSelling.size(), stockUnits, stockCost, stockValue, unitsWithoutCost == null ? 0 : unitsWithoutCost);
         return new Report(totals, withImages(sold.stream().limit(100).toList()), withImages(runningOut), withImages(notSelling.stream().limit(30).toList()),
-                withImages(returns), days, recommended(t, start, end));
+                withImages(returns), days, recommended(t, start, end, from, to));
     }
 
-    private Recommended recommended(UUID t, Timestamp start, Timestamp end) {
+    private Recommended recommended(UUID t, Timestamp start, Timestamp end, LocalDate from, LocalDate to) {
         String scope = """
                 from order_items i join orders o on o.id = i.order_id
                 where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ? and i.source is not null
                 """;
-        List<RecommendedSource> bySource = jdbc.query("select i.source, count(distinct o.id), sum(i.quantity), sum(i.line_total_minor - i.discount_minor) "
-                + scope + " group by i.source order by 4 desc, 1",
-                (rs, i) -> new RecommendedSource(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)), t, start, end);
+        java.util.Map<String, long[]> shown = new java.util.HashMap<>();
+        jdbc.query("select source, sum(views), sum(clicks) from store_rec_stats where tenant_id = ? and day between ? and ? group by source",
+                rs -> { shown.put(rs.getString(1), new long[] {rs.getLong(2), rs.getLong(3)}); }, t, from, to);
+        java.util.Map<String, long[]> sold = new java.util.HashMap<>();
+        jdbc.query("select i.source, count(distinct o.id), sum(i.quantity), sum(i.line_total_minor - i.discount_minor) " + scope + " group by i.source",
+                rs -> { sold.put(rs.getString(1), new long[] {rs.getLong(2), rs.getLong(3), rs.getLong(4)}); }, t, start, end);
+        java.util.Set<String> kinds = new java.util.HashSet<>(shown.keySet());
+        kinds.addAll(sold.keySet());
+        List<RecommendedSource> bySource = kinds.stream().map(k -> {
+            long[] s = sold.getOrDefault(k, new long[3]);
+            long[] v = shown.getOrDefault(k, new long[2]);
+            return new RecommendedSource(k, s[0], s[1], s[2], v[0], v[1]);
+        }).sorted(Comparator.comparingLong(RecommendedSource::revenueMinor).reversed()
+                .thenComparing(Comparator.comparingLong(RecommendedSource::views).reversed()).thenComparing(RecommendedSource::source)).toList();
         Long orders = jdbc.queryForObject("select count(distinct o.id) " + scope, Long.class, t, start, end);
         return new Recommended(orders == null ? 0 : orders, bySource.stream().mapToLong(RecommendedSource::units).sum(),
-                bySource.stream().mapToLong(RecommendedSource::revenueMinor).sum(), bySource);
+                bySource.stream().mapToLong(RecommendedSource::revenueMinor).sum(), bySource.stream().mapToLong(RecommendedSource::views).sum(),
+                bySource.stream().mapToLong(RecommendedSource::clicks).sum(), bySource);
     }
 
     private static Row row(ResultSet rs, int paceDays) throws SQLException {

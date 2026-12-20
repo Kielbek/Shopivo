@@ -22,6 +22,28 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## CTR poleceń: wyświetlenia i kliknięcia (2026-12-20)
+
+- **Backend:**
+  - V86 dodaje tabelę `store_rec_stats` (sklep, dzień, rodzaj polecenia, wyświetlenia, kliknięcia) z RLS. Czyszczenie po 25 miesiącach.
+  - Beacon `/storefront/visits` przyjmuje zdarzenia `rec_view` i `rec_click` z polem `rec` (`SIMILAR|TOGETHER|CART`). Boty, podgląd i nieznane rodzaje są pomijane.
+  - `GET /analytics/products` → `recommended` ma `views` i `clicks`, łącznie i dla każdego rodzaju.
+- **`shop.js`:**
+  - wyświetlenie = co najmniej połowa bloku na ekranie, raz na rodzaj i stronę (`IntersectionObserver`; bloki dodane później wyłapuje `MutationObserver`);
+  - kliknięcie = przejście do polecanego produktu albo „Dodaj”;
+  - nic nie jest wysyłane z edytora, podglądu ani demo.
+- **Panel (Statystyki → Produkty → Sprzedaż z poleceń):** nowy kafelek „CTR poleceń” (np. „1 kliknięcie z 2 wyświetleń”) oraz kolumny Wyświetlenia, Kliknięcia i CTR w tabeli.
+- **Testy:**
+  - RecommendationsIT 5/5: 4 wyświetlenia i 1 kliknięcie „Podobnych” oraz 1 wyświetlenie „Razem” są liczone, a bot i nieznany rodzaj pominięte;
+  - OrdersIT 22/22, ModularityTests 2/2;
+  - panel 152/152, storefront 106/106.
+- **E2E na sklepie testowym:**
+  - na stronie produktu wyświetlenie „Podobnych” jest liczone dopiero po przewinięciu do nich, a kliknięcie w polecany produkt to 1 kliknięcie;
+  - po dodaniu do koszyka wysuwany koszyk z „Pasuje do Twojego koszyka” daje wyświetlenie CART;
+  - panel pokazał CTR 50% („1 kliknięcie z 2 wyświetleń”);
+  - testowe liczniki zostały potem usunięte;
+  - headless Chrome jest traktowany jako bot, więc test używał zwykłego User-Agenta.
+
 ## Sekcja „Ostatnio oglądane” (2026-12-20)
 
 - **Silnik:** nowe źródło listy produktów `recently_viewed`.

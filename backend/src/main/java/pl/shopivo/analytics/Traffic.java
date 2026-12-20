@@ -39,9 +39,15 @@ import pl.shopivo.stores.Stores;
 @Service
 public class Traffic {
 
-    /** One beacon of the shop script: a page view ({@code event} "view") or an add to cart ("cart"). */
-    public record Hit(String event, String type, String path, String referrer, UUID product, Long order, String term, Integer results) {
+    /**
+     * One beacon of the shop script: a page view ({@code event} "view"), an add to cart ("cart"), or a recommendation
+     * shown ("rec_view") or clicked ("rec_click") — then {@code rec} is its kind.
+     */
+    public record Hit(String event, String type, String path, String referrer, UUID product, Long order, String term, Integer results,
+                      String rec) {
     }
+
+    private static final java.util.Set<String> REC_KINDS = java.util.Set.of("SIMILAR", "TOGETHER", "CART");
 
     private static final Pattern TYPE = Pattern.compile("[a-z_]{1,20}");
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -65,6 +71,10 @@ public class Traffic {
     @Transactional
     public void record(Hit hit, String ip, String userAgent, String host) {
         if (hit == null || TrafficSource.isBot(userAgent) || hit.type() == null || !TYPE.matcher(hit.type()).matches()) return;
+        if ("rec_view".equals(hit.event()) || "rec_click".equals(hit.event())) {
+            recommendation(hit.rec(), "rec_click".equals(hit.event()));
+            return;
+        }
         boolean view = "view".equals(hit.event());
         boolean cart = "cart".equals(hit.event());
         if (!view && !cart) return;
@@ -104,6 +114,16 @@ public class Traffic {
                     """, tenant, day, term, hit.results() != null && hit.results() == 0 ? 1 : 0);
         }
         if (view && "order".equals(type) && hit.order() != null) attribute(tenant, day, visitor, hit.order());
+    }
+
+    /** One recommendation block shown (once per kind and page) or one click on a product in it. */
+    private void recommendation(String kind, boolean click) {
+        if (kind == null || !REC_KINDS.contains(kind)) return;
+        jdbc.update("""
+                insert into store_rec_stats (tenant_id, day, source, views, clicks) values (?, ?, ?, ?, ?)
+                on conflict (tenant_id, day, source) do update set
+                    views = store_rec_stats.views + excluded.views, clicks = store_rec_stats.clicks + excluded.clicks
+                """, TenantContext.requireTenantId(), LocalDate.now(zone()), kind, click ? 0 : 1, click ? 1 : 0);
     }
 
     /** The order just placed (shown on its confirmation page) gets the source of this visit; once per order. */
@@ -154,6 +174,7 @@ public class Traffic {
             jdbc.update("delete from store_visitors where day < ?", before);
             jdbc.update("delete from store_product_views where day < ?", before);
             jdbc.update("delete from store_searches where day < ?", before);
+            jdbc.update("delete from store_rec_stats where day < ?", before);
         });
         salts.invalidateAll();
     }

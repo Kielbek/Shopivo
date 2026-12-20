@@ -81,6 +81,20 @@ Jak to działa:
   - panel pokazuje go z udziałem w przychodzie z produktów i porównaniem z poprzednim okresem.
 - **Zakres:** liczymy od wdrożenia V84; wcześniejsze zamówienia nie mają źródła.
 
+### Wyświetlenia, kliknięcia i CTR
+
+- **Wyświetlenie:** blok polecenia jest co najmniej w połowie widoczny na ekranie klienta.
+  - Liczymy go raz na rodzaj polecenia i stronę.
+  - Na stronie produktu blok rozpoznajemy po linkach z mapy `recs`, a w koszyku po `data-shop-rec`.
+  - Bloki dodane później (wysuwany koszyk, odświeżone sekcje) wyłapuje `MutationObserver`.
+- **Kliknięcie:** przejście do polecanego produktu albo jego „Dodaj”.
+- **Wysyłanie:** `shop.js` wysyła zdarzenia tym samym beaconem co licznik wizyt (`POST /storefront/visits`, `event` = `rec_view` / `rec_click`, `rec` = rodzaj).
+  - Obowiązują te same zasady co przy wizytach: boty, podgląd, edytor i demo są pomijane, limit to 120 zdarzeń na minutę z adresu.
+- **Zapis:** tabela `store_rec_stats` (V86) przechowuje tylko liczniki na sklep, dzień i rodzaj polecenia. Nie ma w niej odwiedzającego, adresu ani produktu. Dane są usuwane po 25 miesiącach, jak inne statystyki ruchu.
+- **Raport:** `recommended` ma `views` i `clicks`, łącznie i dla każdego rodzaju.
+  - Panel pokazuje CTR (kliknięcia / wyświetlenia) w kafelku i w tabeli.
+  - Rodzaj z wyświetleniami, ale bez sprzedaży, też jest w tabeli.
+
 ## „Dla Ciebie” — `GET /api/v1/storefront/recommendations/for-you?ids=…&viewed=…`
 
 - **Sygnały** to wyłącznie identyfikatory produktów z przeglądarki klienta. Serwer ich nie zapisuje i nie łączy z osobą.
@@ -108,6 +122,3 @@ Jak to działa:
 - W edytorze szablonu sekcja zawsze jest widoczna. Bez historii pokazuje najnowsze produkty, żeby było widać jej wygląd.
 - Serwer niczego nie zapisuje. Lista powstaje wyłącznie z cookie w przeglądarce klienta.
 
-## Czego jeszcze nie ma (etap 3)
-
-- Zliczanie wyświetleń poleceń (CTR).

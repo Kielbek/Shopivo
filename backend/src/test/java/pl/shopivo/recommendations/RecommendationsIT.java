@@ -251,6 +251,32 @@ class RecommendationsIT extends IntegrationTest {
         Map<String, Long> bySource = new HashMap<>();
         s.get("bySource").forEach(x -> bySource.put(x.get("source").asString(), x.get("revenueMinor").asLong()));
         assertThat(bySource).containsExactlyInAnyOrderEntriesOf(Map.of("SIMILAR", 4000L, "CART", 3000L));
+
+        // Shown and clicked recommendations (the shop script's beacon): counted per kind, bots and unknown kinds ignored
+        String browser = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36";
+        for (int i = 0; i < 4; i++) recHit(browser, "rec_view", "SIMILAR");
+        recHit(browser, "rec_click", "SIMILAR");
+        recHit(browser, "rec_view", "TOGETHER");
+        recHit(browser, "rec_view", "INNE");
+        recHit("Googlebot/2.1 (+http://www.google.com/bot.html)", "rec_view", "SIMILAR");
+        JsonNode shown = owner.get(stats).json().get("recommended");
+        assertThat(shown.get("views").asLong()).isEqualTo(5);
+        assertThat(shown.get("clicks").asLong()).isEqualTo(1);
+        Map<String, String> perKind = new HashMap<>();
+        shown.get("bySource").forEach(x -> perKind.put(x.get("source").asString(),
+                x.get("views").asLong() + "/" + x.get("clicks").asLong() + "/" + x.get("revenueMinor").asLong()));
+        assertThat(perKind).containsExactlyInAnyOrderEntriesOf(Map.of("SIMILAR", "4/1/4000", "TOGETHER", "1/0/0", "CART", "0/0/3000"));
+    }
+
+    private void recHit(String ua, String event, String kind) throws Exception {
+        int status = mvc.perform(post("/api/v1/storefront/visits").header("Host", host).header("User-Agent", ua)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(Map.of("event", event, "type", "product", "path", "/produkt/x", "rec", kind)))
+                .with(req -> {
+                    req.setRemoteAddr("203.0.113.7");
+                    return req;
+                })).andReturn().getResponse().getStatus();
+        assertThat(status).isEqualTo(204);
     }
 
     @Test

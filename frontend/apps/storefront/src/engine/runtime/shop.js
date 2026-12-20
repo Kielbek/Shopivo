@@ -160,8 +160,46 @@
     const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
     const slug = link && slugOfLink(link.getAttribute('href'));
     const source = slug && recSourceOf(link, slug);
-    if (source) rememberRec(slug, source);
+    if (source) {
+      rememberRec(slug, source);
+      recClick(source);
+    }
   }, true);
+
+  // CTR of recommendations: a block counts as shown once per kind and page when half of it (or of a recommended
+  // product's card) is on screen; a click on a product in it or its „Dodaj” counts as a click. Counters only.
+  const recShown = new Set();
+  const recSeen = new WeakSet();
+  const recObserver = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      recObserver.unobserve(e.target);
+      const kind = e.target.getAttribute('data-shop-rec') || pageRecs[slugOfLink(e.target.getAttribute('href') || '')];
+      if (!REC_SOURCES.includes(kind) || recShown.has(kind)) continue;
+      recShown.add(kind);
+      visit('rec_view', { rec: kind });
+    }
+  }, { threshold: 0.5 }) : null;
+
+  function observeRecs() {
+    if (!recObserver || editingPreview) return;
+    const targets = [...document.querySelectorAll('[data-shop-rec]')];
+    if (Object.keys(pageRecs).length) {
+      for (const a of document.querySelectorAll('a[href*="/produkt/"]')) {
+        const slug = slugOfLink(a.getAttribute('href'));
+        if (slug && pageRecs[slug] && !a.closest('[data-shop-rec]')) targets.push(a);
+      }
+    }
+    for (const el of targets) {
+      if (recSeen.has(el)) continue;
+      recSeen.add(el);
+      recObserver.observe(el);
+    }
+  }
+
+  function recClick(kind) {
+    if (!editingPreview) visit('rec_click', { rec: kind });
+  }
 
   async function addToCart(variantId, quantity, source) {
     const cart = await addToCartRaw(variantId, quantity, source);
@@ -289,11 +327,16 @@
       // Products with options are chosen on their page
       if (product.variants.length !== 1 || available.length !== 1) {
         const source = recSourceOf(button, slug);
-        if (source) rememberRec(slug, source);
+        if (source) {
+          rememberRec(slug, source);
+          recClick(source);
+        }
         location.href = '/produkt/' + encodeURIComponent(slug);
         return;
       }
-      const cart = await addToCart(available[0].id, 1, recSourceOf(button, slug));
+      const recSource = recSourceOf(button, slug);
+      if (recSource) recClick(recSource);
+      const cart = await addToCart(available[0].id, 1, recSource);
       setCounts(cart.itemCount, cart);
       if (!openDrawer('cart')) toast('Dodano do koszyka');
     } catch (e) {
@@ -1946,6 +1989,16 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
   faqInit();
   // Statystyki → Ruch i konwersja: this page view (not in the editor; the engine leaves it out of previews and demos)
   if (!editingPreview) visit('view');
+  // Recommendations shown later (drawer, refreshed sections) are picked up as they are added to the page
+  observeRecs();
+  if (recObserver && !editingPreview && 'MutationObserver' in window) {
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; observeRecs(); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
   // The link from a cart reminder e-mail: a new cart with the reminded products, in this browser
   const restore = new URLSearchParams(location.search).get('przywroc');
   if (restore && !config.demo) {
