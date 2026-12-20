@@ -22,6 +22,22 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Cache Przeglądu w panelu (2026-12-20)
+
+- **Pomiar przed zmianą** (sklep obciążeniowy, 32 tys. zamówień): Przegląd wysyła ~20 zapytań. Najdroższe to podsumowanie sprzedaży (~250 ms, wysyłane dwa razy: bieżący i poprzedni okres), top produkty (~90 ms), statystyki zamówień (~70 ms) i wykres dzienny (~60 ms). Pozostałe to proste odczyty po 20–30 ms.
+- **Cache raportów w Redisie (`TenantReports`):** podsumowanie, wykres dzienny, top produkty (`/reports/*`) i statystyki zamówień (`/orders/stats`). Klucz zawiera wersję sklepu i nową **wersję sprzedaży**:
+  - migracja V91 dodaje wyzwalacze `pg_notify('sales_changed')` na `orders`, `order_items`, `order_payments`, `order_refunds`, `return_requests`; `StoreChangeListener` podbija `sf:sales:{sklep}`. Nowe lub zmienione zamówienie, płatność, zwrot pieniędzy czy zwrot towaru od razu daje świeże liczby;
+  - czego wyzwalacze nie widzą (koszyki, upływ czasu), ogranicza czas życia: 1 min dla okresów obejmujących dziś, 1 h dla zamkniętych okresów;
+  - cache sprawdzany jest w metodzie kontrolera, czyli dopiero po sprawdzeniu uprawnień (`ORDERS_READ`) i zakresu historii z planu.
+- **Panel:** `RecentFigures` trzyma w pamięci karty ostatnie wyniki tych zapytań (maks. 10 min, osobno dla każdego zalogowanego użytkownika). Po powrocie na Przegląd liczby pokazują się od razu, a świeże podmieniają je, gdy przyjdą.
+- **Po zmianie:** podsumowanie 250 → 30 ms, top produkty 90 → 32 ms, statystyki 70 → 34 ms, wykres 60 → 36 ms (pozostałe ~30 ms to stały koszt sesji i uprawnień). Suma zapytań Przeglądu 1068 → 467 ms. Sprawdzone też ręcznie: zamówienie złożone w sklepie od razu zmienia statystyki.
+- **Testy:**
+  - `StorefrontResponseCacheIT` 3/3, w tym nowy: liczby z Redisa, nowe zamówienie widoczne od razu, obcy użytkownik dostaje 404;
+  - OrdersIT 22/22, ModularityTests 2/2;
+  - panel 156/156, w tym nowy `recent-figures.spec.ts`: wynik od razu, potem świeży; brak przecieku między kontami;
+  - pełne `mvn verify`: 82 testy jednostkowe (1 pominięty) i 174 integracyjne bez błędów; build panelu sprzedawcy i administratora bez błędów.
+- **Poprawka testu:** `OrdersIT.marketingStats…` padał w pierwszej godzinie po północy (kampania wysłana „godzinę temu” wypadała we wczorajszym dniu). Czasy w teście nie cofają się teraz przed początek dzisiejszego dnia w Polsce.
+
 ## Cache ustawień i odpowiedzi API sklepu w Redisie (2026-12-20)
 
 - **Cache na czas żądania (`RequestMemo`):** sklep, ustawienia sklepu, preferencje sprzedaży i ustawienia płatności czytane są raz na żądanie zamiast przy każdym wywołaniu. Pamięć jest czyszczona po zapisie tych ustawień i po każdej transakcji zapisującej, więc po zmianie zawsze czyta się świeże dane.

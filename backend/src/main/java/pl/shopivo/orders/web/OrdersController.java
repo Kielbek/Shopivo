@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -34,7 +35,9 @@ import pl.shopivo.orders.Orders;
 import pl.shopivo.orders.SalesReport;
 import pl.shopivo.orders.PaymentSettings;
 import pl.shopivo.orders.ShippingMethods;
+import pl.shopivo.shared.cache.TenantReports;
 import pl.shopivo.shared.security.SecurityUtils;
+import tools.jackson.core.type.TypeReference;
 import pl.shopivo.shared.web.PageResponse;
 
 @RestController
@@ -51,15 +54,28 @@ class OrdersController {
     /** Without "advanced analytics" reports reach this many days back (a 30-day period and the 30 days before it). */
     static final int BASIC_HISTORY_DAYS = 62;
     private final PlanFeatures plan;
+    private final TenantReports reports;
 
     OrdersController(Orders orders, OrderPlacement placement, ShippingMethods shipping, PaymentSettings payments, SalesReport sales,
-            PlanFeatures plan) {
+            PlanFeatures plan, TenantReports reports) {
         this.plan = plan;
+        this.reports = reports;
         this.orders = orders;
         this.sales = sales;
         this.placement = placement;
         this.shipping = shipping;
         this.payments = payments;
+    }
+
+    /**
+     * Cached figures (Redis, under the store's sales version: a new or changed order shows at once). A period that
+     * reaches today also counts carts and the time since they were touched, which no version follows: a minute at most.
+     */
+    private static final Duration OPEN_PERIOD = Duration.ofMinutes(1);
+    private static final Duration CLOSED_PERIOD = Duration.ofHours(1);
+
+    private Duration ttl(LocalDate to) {
+        return to.isBefore(LocalDate.now(sales.zone())) ? CLOSED_PERIOD : OPEN_PERIOD;
     }
 
     record StatusRequest(@NotNull OrderStatus status, @Size(max = 80) String trackingNumber, @Size(max = 300) String reason, long version) {
@@ -92,7 +108,7 @@ class OrdersController {
     @GetMapping("/orders/stats")
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     OrderStats stats(@PathVariable UUID tenantId) {
-        return orders.stats();
+        return reports.get("order-stats", List.of(LocalDate.now(sales.zone())), OPEN_PERIOD, new TypeReference<>() {}, orders::stats);
     }
 
     @GetMapping("/orders/daily")
@@ -108,14 +124,14 @@ class OrdersController {
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     SalesReport.Summary summary(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         checkHistory(tenantId, from);
-        return sales.summary(from, to);
+        return reports.get("summary", List.of(from, to), ttl(to), new TypeReference<>() {}, () -> sales.summary(from, to));
     }
 
     @GetMapping("/reports/daily")
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     List<SalesReport.Day> reportDaily(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         checkHistory(tenantId, from);
-        return sales.daily(from, to);
+        return reports.get("daily", List.of(from, to), ttl(to), new TypeReference<>() {}, () -> sales.daily(from, to));
     }
 
     @GetMapping("/reports/top-products")
@@ -123,7 +139,8 @@ class OrdersController {
     List<SalesReport.TopProduct> reportTop(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to,
             @RequestParam(defaultValue = "5") int limit) {
         checkHistory(tenantId, from);
-        return sales.topProducts(from, to, Math.clamp(limit, 1, 20));
+        int top = Math.clamp(limit, 1, 20);
+        return reports.get("top-products", List.of(from, to, top), ttl(to), new TypeReference<>() {}, () -> sales.topProducts(from, to, top));
     }
 
     /** Best-selling products of the last {@code days} days (overview). */

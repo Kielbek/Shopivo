@@ -5,6 +5,7 @@ import {
   Page, ShippingMethod, ShippingType, StorePaymentSettings,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
+import { RecentFigures } from './recent-figures';
 
 export interface OrderCustomerInput {
   email: string; phone: string | null; firstName: string; lastName: string; shippingAddress: OrderAddress | null;
@@ -30,6 +31,7 @@ export interface ShippingInput {
 @Injectable({ providedIn: 'root' })
 export class OrdersApi {
   private readonly http = inject(HttpClient);
+  private readonly recent = inject(RecentFigures);
 
   private base(t: string): string {
     return `/api/v1/tenants/${encodeURIComponent(t)}`;
@@ -47,7 +49,8 @@ export class OrdersApi {
   }
 
   stats(t: string): Observable<OrderStats> {
-    return this.http.get<OrderStats>(`${this.base(t)}/orders/stats`);
+    const url = `${this.base(t)}/orders/stats`;
+    return this.recent.get(url, this.http.get<OrderStats>(url));
   }
 
   daily(t: string, days: number): Observable<DailySales[]> {
@@ -56,15 +59,18 @@ export class OrdersApi {
 
   /** Figures of any period (Polish calendar days "YYYY-MM-DD", both included). */
   reportSummary(t: string, from: string, to: string): Observable<ReportSummary> {
-    return this.http.get<ReportSummary>(`${this.base(t)}/reports/summary`, { params: { from, to } });
+    const url = `${this.base(t)}/reports/summary`;
+    return this.recent.get(`${url}?${from}&${to}`, this.http.get<ReportSummary>(url, { params: { from, to } }));
   }
 
   reportDaily(t: string, from: string, to: string): Observable<DailySales[]> {
-    return this.http.get<DailySales[]>(`${this.base(t)}/reports/daily`, { params: { from, to } });
+    const url = `${this.base(t)}/reports/daily`;
+    return this.recent.get(`${url}?${from}&${to}`, this.http.get<DailySales[]>(url, { params: { from, to } }));
   }
 
   reportTop(t: string, from: string, to: string, limit = 5): Observable<TopProduct[]> {
-    return this.http.get<TopProduct[]>(`${this.base(t)}/reports/top-products`, { params: { from, to, limit } });
+    const url = `${this.base(t)}/reports/top-products`;
+    return this.recent.get(`${url}?${from}&${to}&${limit}`, this.http.get<TopProduct[]>(url, { params: { from, to, limit } }));
   }
 
   /** Best sellers of the last `days` days, by revenue. */

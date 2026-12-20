@@ -28,3 +28,4 @@ export * from './messages-api';
 export * from './activity-api';
 export * from './preferences-api';
 export * from './analytics-api';
+export * from './recent-figures';

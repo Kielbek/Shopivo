@@ -761,13 +761,13 @@ class OrdersIT extends IntegrationTest {
             jdbc.update("""
                     insert into newsletter_subscribers (id, tenant_id, email, status, confirmed_at, unsubscribed_at)
                     values (?, ?::uuid, 'pa@example.com', 'UNSUBSCRIBED', now() - interval '90 days', now())""", UUID.randomUUID(), t);
-            // a campaign sent an hour ago whose link the second customer clicked before ordering
+            // a campaign sent an hour ago (but today in Poland, also just after midnight) whose link the second customer clicked before ordering
             jdbc.update("""
                     insert into newsletter_campaigns (id, tenant_id, subject, body, status, recipients_count, sent_count, sent_at)
-                    values (?, ?::uuid, 'Zimowe nowości', 'x', 'SENT', 1, 1, now() - interval '1 hour')""", campaign, t);
+                    values (?, ?::uuid, 'Zimowe nowości', 'x', 'SENT', 1, 1, greatest(now() - interval '1 hour', (date_trunc('day', now() at time zone 'Europe/Warsaw') at time zone 'Europe/Warsaw')))""", campaign, t);
             jdbc.update("insert into newsletter_deliveries (campaign_id, subscriber_id, tenant_id, email, status, sent_at) values (?, ?, ?::uuid, 'klik@example.com', 'SENT', now())",
                     campaign, subscriber, t);
-            jdbc.update("insert into newsletter_clicks (tenant_id, campaign_id, subscriber_id, url, first_at) values (?::uuid, ?, ?, 'https://x/', now() - interval '30 minutes')",
+            jdbc.update("insert into newsletter_clicks (tenant_id, campaign_id, subscriber_id, url, first_at) values (?::uuid, ?, ?, 'https://x/', greatest(now() - interval '30 minutes', (date_trunc('day', now() at time zone 'Europe/Warsaw') at time zone 'Europe/Warsaw') + interval '1 second'))",
                     t, campaign, subscriber);
             // the first order came from a cart restored by the reminder link
             return jdbc.update("""

@@ -12,6 +12,9 @@ import org.springframework.stereotype.Component;
  * never read again and expire on their own. The epoch moves every store on at once (used when changes may have been
  * missed, e.g. after the listener lost its database connection).
  *
+ * <p>The sales version is the same for order data (orders, payments, refunds, returns), which the storefront does not
+ * show; panel reports are cached under both ({@link TenantReports}).
+ *
  * <p>The keys have no expiry: a version that disappeared and started again from 0 could meet entries stored under 0.
  */
 @Component
@@ -33,10 +36,29 @@ public class StoreVersions {
         return epoch + "." + version;
     }
 
+    /** "epoch.version.salesVersion" of the store; throws when Redis is unavailable. */
+    public String withSales(UUID tenantId) {
+        List<String> values = redis.opsForValue().multiGet(List.of(EPOCH, key(tenantId), salesKey(tenantId)));
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < 3; i++) {
+            String v = values == null || values.get(i) == null ? "0" : values.get(i);
+            out.append(i == 0 ? "" : ".").append(v);
+        }
+        return out.toString();
+    }
+
     public void bump(Collection<UUID> tenantIds) {
-        if (tenantIds.isEmpty()) return;
+        incr(tenantIds.stream().map(StoreVersions::key).toList());
+    }
+
+    public void bumpSales(Collection<UUID> tenantIds) {
+        incr(tenantIds.stream().map(StoreVersions::salesKey).toList());
+    }
+
+    private void incr(List<String> keys) {
+        if (keys.isEmpty()) return;
         redis.executePipelined((org.springframework.data.redis.core.RedisCallback<Object>) connection -> {
-            for (UUID id : tenantIds) connection.stringCommands().incr(key(id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            for (String k : keys) connection.stringCommands().incr(k.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return null;
         });
     }
@@ -47,5 +69,9 @@ public class StoreVersions {
 
     private static String key(UUID tenantId) {
         return "sf:ver:" + tenantId;
+    }
+
+    private static String salesKey(UUID tenantId) {
+        return "sf:sales:" + tenantId;
     }
 }

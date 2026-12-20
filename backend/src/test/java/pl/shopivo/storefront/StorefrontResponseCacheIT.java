@@ -15,12 +15,16 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.TestPropertySource;
 import pl.shopivo.support.ApiClient;
 import pl.shopivo.support.IntegrationTest;
 
-/** Storefront responses kept in Redis under the store's version, moved on by database triggers (V90). */
+/**
+ * Storefront responses and panel reports kept in Redis under the store's version and sales version, moved on by
+ * database triggers (V90, V91).
+ */
 @TestPropertySource(properties = "shopivo.storefront-cache.enabled=true")
 class StorefrontResponseCacheIT extends IntegrationTest {
 
@@ -114,5 +118,47 @@ class StorefrontResponseCacheIT extends IntegrationTest {
         sf(host, "/products/nie-ma-takiego");
         assertThat(sf(host, "/products/nie-ma-takiego").getHeader("X-Cache")).isEqualTo("MISS");
         assertThat(sf(host, "/products?q=kubek").getHeader("X-Cache")).isNull();
+    }
+
+    @Test
+    void panelReportsFollowNewOrdersAtOnce() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("raport"));
+        String slug = uniqueSlug("raport");
+        String host = slug + ".shopivo.test";
+        String t = createStore(owner, "Sklep Raport", slug);
+        String base = "/api/v1/tenants/" + t;
+        var created = owner.post(base + "/products", product("Wazon", "WAZ-1")).json();
+        String variant = created.get("variants").get(0).get("id").asString();
+        owner.post(base + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1500, "active", true, "version", 0));
+        owner.put(base + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0,
+                "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).toString();
+        String summary = base + "/reports/summary?from=" + today + "&to=" + today;
+        assertThat(owner.get(base + "/orders/stats").json().get("newOrders").asLong()).isZero();
+        assertThat(owner.get(summary).json().get("orders").asLong()).isZero();
+        assertThat(owner.get(summary).json().get("orders").asLong()).isZero(); // now from Redis
+
+        String cart = jsonMapper.readTree(mvc.perform(post("/api/v1/storefront/cart").header("Host", host)).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8)).get("token").asString();
+        mvc.perform(post("/api/v1/storefront/cart/items").header("Host", host).header("X-Cart-Token", cart)
+                .contentType(MediaType.APPLICATION_JSON).content(jsonMapper.writeValueAsString(Map.of("variantId", variant, "quantity", 1))));
+        String shipping = jsonMapper.readTree(sf(host, "/checkout/options").getContentAsString(StandardCharsets.UTF_8))
+                .get("shippingMethods").get(0).get("id").asString();
+        Map<String, Object> order = Map.of("email", uniqueEmail("klient"), "phone", "600100200", "firstName", "Jan", "lastName", "Raport",
+                "paymentMethod", "COD", "shippingMethodId", shipping, "termsAccepted", true, "marketingConsent", false,
+                "shippingAddress", Map.of("name", "Jan Raport", "line1", "ul. Długa 3", "postalCode", "31-001", "city", "Kraków", "countryCode", "PL"));
+        var placed = mvc.perform(post("/api/v1/storefront/checkout").header("Host", host).header("X-Cart-Token", cart)
+                .contentType(MediaType.APPLICATION_JSON).content(jsonMapper.writeValueAsString(order))).andReturn().getResponse();
+        assertThat(placed.getStatus()).as(placed.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(201);
+
+        // the new order moves the sales version on: no waiting for the entries to expire
+        await().atMost(Duration.ofSeconds(5)).until(() -> owner.get(summary).json().get("orders").asLong() == 1);
+        await().atMost(Duration.ofSeconds(5)).until(() -> owner.get(base + "/orders/stats").json().get("newOrders").asLong() == 1);
+
+        // cached figures are shared within the store only after the permission check
+        ApiClient stranger = registeredUser(uniqueEmail("obcy"));
+        assertThat(stranger.get(summary).status()).isEqualTo(404); // not a member: the store is not even shown to exist
     }
 }

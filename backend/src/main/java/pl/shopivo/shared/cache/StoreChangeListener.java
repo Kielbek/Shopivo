@@ -18,9 +18,9 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
 /**
- * Listens on PostgreSQL's 'store_changed' channel (database triggers send a store's id after every committed change of
- * its data, migration V90) and moves that store's version on in Redis, so cached storefront responses are not used any
- * more. Every backend node listens; several bumps for one change are harmless.
+ * Listens on PostgreSQL's 'store_changed' and 'sales_changed' channels (database triggers send a store's id after every
+ * committed change of its data, migrations V90 and V91) and moves that store's version or sales version on in Redis, so
+ * cached storefront responses and panel reports are not used any more. Every backend node listens; several bumps for one change are harmless.
  *
  * <p>A notification can be missed while the connection is down or Redis is unavailable; the listener then moves every
  * store on (epoch). Entries also expire after a short time, so a miss never shows old data for long.
@@ -77,6 +77,7 @@ class StoreChangeListener implements SmartLifecycle {
                 connection = DriverManager.getConnection(url, user, password);
                 try (Statement s = connection.createStatement()) {
                     s.execute("LISTEN store_changed");
+                    s.execute("LISTEN sales_changed");
                 }
                 PGConnection pg = connection.unwrap(PGConnection.class);
                 backoff = 1_000;
@@ -98,15 +99,18 @@ class StoreChangeListener implements SmartLifecycle {
                         continue;
                     }
                     Set<UUID> stores = new HashSet<>();
+                    Set<UUID> sales = new HashSet<>();
                     for (PGNotification n : received) {
                         try {
-                            stores.add(UUID.fromString(n.getParameter()));
+                            UUID id = UUID.fromString(n.getParameter());
+                            ("sales_changed".equals(n.getName()) ? sales : stores).add(id);
                         } catch (IllegalArgumentException ignored) {
                             // not a store id: nothing to move on
                         }
                     }
                     try {
                         versions.bump(stores);
+                        versions.bumpSales(sales);
                     } catch (RuntimeException e) {
                         log.warn("Could not move store versions on in Redis ({}); every store will be moved on", e.toString());
                         everyStore = true;
