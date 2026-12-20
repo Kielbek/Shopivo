@@ -22,6 +22,21 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## E-maile przy awarii SMTP: ponowienia bez duplikatów i bez blokowania bazy (2026-12-20)
+
+- **Sprostowanie poprzedniego wpisu:** e-maile zamówień **nie przepadały** przy awarii SMTP. Listenery zdarzeń są objęte outboxem Spring Modulith (`event_publication`), a `EventRedelivery` ponawia je z rosnącą przerwą (do 10 prób). Sprawdzone: przy wyłączonym Mailpit 25 zamówień zostawiło 25 niezakończonych wpisów, a po jego włączeniu i restarcie przyszło 25 potwierdzeń. Runbook i plan poprawione.
+- **Znalezione i naprawione przy tym teście:**
+  - **Duplikaty:** potwierdzenie dla klienta i powiadomienie dla sprzedawcy wysyłał jeden listener. Gdy padła druga wiadomość, ponowienie wysyłało klientowi potwierdzenie drugi raz. Teraz to osobne listenery (`OrderMailer.notifyMerchant`), tak samo powiadomienie o nowym zwrocie lub reklamacji.
+  - **Połykane błędy:** odpowiedź sprzedawcy na wiadomość klienta i powiadomienie o nowej wiadomości miały `catch` z samym logiem. Przy awarii SMTP odpowiedź nie docierała do klienta i nie była ponawiana. `catch` usunięty, teraz idą przez ponowienia.
+  - **Wyczerpanie puli połączeń:** po restarcie 50 zaległych wysyłek ruszyło naraz na wirtualnych wątkach. Zajęły wszystkie 20 połączeń (41 czekających), 12 wysyłek się nie udało, a sklep w tym czasie też nie miałby połączeń. Teraz `@Async` działa na stałej puli `SHOPIVO_ASYNC_WORKERS` (domyślnie 8) z kolejką 10 000 (`AsyncConfiguration`).
+  - **Wpisy zawieszone na zawsze:** wpis, którego stanu nie udało się zapisać (tu: brak połączenia), zostawał w stanie `RESUBMITTED`. Taki sam los czekałby wpis przerwany wdrożeniem w trakcie wysyłki. Spring Modulith 2.1 domyślnie nie wraca do takich wpisów. Teraz po `SHOPIVO_EVENTS_STALE_AFTER` (1 h) są oznaczane jako nieudane i wracają do ponowień.
+- **Weryfikacja na żywym stosie (SMTP wyłączony, 25 zamówień = 50 wpisów, włączenie SMTP, restart):**
+  - przyszło 50 e-maili (25 potwierdzeń i 25 powiadomień), 0 duplikatów, 0 błędów puli;
+  - pracowało 8 wątków `async-`;
+  - 9 zawieszonych wpisów z wcześniejszego testu (z progiem skróconym do 1 min) zostało ponowionych i dostarczonych po ok. 7 min.
+- **Testy:** jednostkowe 7/7 (EventRedelivery, EmailTemplates, GlobalExceptionHandler), integracyjne 27/27 (OrdersIT, StoreMessagesIT, StoreActivityIT, ModularityTests, MaintenanceIT). Testu E2E zakupu po tej zmianie nie uruchamiałem.
+- Bez kolejki zostają: opóźnione zaproszenia do opinii (zadanie cykliczne) i formularz kontaktowy platformy (wiadomość jest w panelu admina).
+
 ## Testy obciążeniowe, 503 przy przeciążeniu bazy i runbooki (2026-12-20)
 
 - **Testy obciążeniowe (k6) w `loadtest/`:**
@@ -36,9 +51,9 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
   - `stress` (~150 VU + 15 koszyków/s): progi niespełnione — 3,86% błędów, p95 stron 7,35 s, p95 API 227 ms. Wąskie gardło: pula połączeń Hikari (20 aktywnych, ok. 240 czekających), potem limit czasu SSR → API (8 s). Na produkcji z osobnymi maszynami wynik będzie inny — trzeba powtórzyć na stagingu.
 - **Poprawka znaleziona testem:** brak wolnego połączenia z bazą dawał 500 „Unhandled exception” z pełnym stosem w logu (576 razy w jednym teście). Teraz `GlobalExceptionHandler` zwraca **503 `SERVICE_BUSY`** z `Retry-After: 5` i loguje jedno ostrzeżenie co 10 s z liczbą takich odpowiedzi. Test `GlobalExceptionHandlerTest` (2/2).
 - **Runbooki w `docs/runbooks/`:** pierwsze 10 minut incydentu, tryb serwisowy, przeciążenie (z wynikami powyżej), odtwarzanie bazy, płatności i webhooki, e-maile, domeny własne, rotacja sekretów i kluczy szyfrowania, awaria Redisa.
-- **Znalezione przy pisaniu runbooków (nie naprawione):** e-maile zamówień są wysyłane asynchronicznie bez kolejki ponowień — przy awarii SMTP przepadają. Dopisane do planu.
+- ~~Znalezione przy pisaniu runbooków: e-maile zamówień przy awarii SMTP przepadają~~ — błędne, sprostowane w kolejnym wpisie.
 - Testy: backend (jednostkowe) — 82 testy, 0 błędów; k6 jak wyżej.
-- **Nadal otwarte:** alerty, tracing, powtórzenie testów na stagingu, kolejka e-maili, Core Web Vitals.
+- **Nadal otwarte:** alerty, tracing, powtórzenie testów na stagingu, Core Web Vitals.
 
 ## E2E pełnego zakupu i uruchamianie w CI (2026-12-20)
 

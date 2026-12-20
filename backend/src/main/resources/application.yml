@@ -53,6 +53,14 @@ spring:
         schema-initialization:
           enabled: false
       republish-outstanding-events-on-restart: true
+      # A publication left "in progress" (crash or deploy during sending, or a failure before its state was saved)
+      # is marked failed after this time, so SchedulingConfiguration.EventRedelivery retries it. Without these
+      # values Spring Modulith never revisits it and the e-mail is never sent.
+      staleness:
+        check-interval: PT5M
+        published: ${SHOPIVO_EVENTS_STALE_AFTER:PT1H}
+        processing: ${SHOPIVO_EVENTS_STALE_AFTER:PT1H}
+        resubmitted: ${SHOPIVO_EVENTS_STALE_AFTER:PT1H}
       # Completed publications are removed so the outbox table does not grow without bound.
       completion-mode: delete
   mvc:
@@ -133,6 +141,9 @@ logging:
     org.hibernate.SQL: WARN
 
 shopivo:
+  # Workers for @Async event listeners (e-mails, invoices, integrations); keep well below SHOPIVO_DB_POOL_SIZE.
+  async:
+    workers: ${SHOPIVO_ASYNC_WORKERS:8}
   # AI product description drafts (Claude API). Off without ANTHROPIC_API_KEY; only product data is sent.
   ai:
     anthropic-api-key: ${ANTHROPIC_API_KEY:}

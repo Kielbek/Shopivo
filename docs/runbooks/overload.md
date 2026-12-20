@@ -7,6 +7,9 @@ najpierw kończą się **połączenia z bazą** — pula Hikari (`SHOPIVO_DB_POO
 żądania czekają do 5 s i dostają **503 `SERVICE_BUSY`** z `Retry-After: 5` (w logu jedno ostrzeżenie co 10 s
 z liczbą takich odpowiedzi). Serwer sklepu (SSR) czeka na API do 8 s, potem pokazuje stronę błędu.
 
+Zadania w tle (e-maile, faktury, integracje) działają najwyżej po `SHOPIVO_ASYNC_WORKERS` (8) naraz, więc nawet
+zaległa kolejka po awarii SMTP nie zajmie całej puli — reszta czeka w kolejce w pamięci, a zdarzenia i tak są w bazie.
+
 ## Objawy
 
 - wzrost p95 i 503 na wykresach, `hikaricp_connections_pending` > 0 przez dłużej niż chwilę;

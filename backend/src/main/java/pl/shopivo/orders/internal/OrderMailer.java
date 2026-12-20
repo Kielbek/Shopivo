@@ -82,6 +82,16 @@ class OrderMailer {
             lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().totalMinor()) + ".");
         }
         send(d, d.order().email(), "Potwierdzenie zamówienia nr " + d.no(), "Przyjęliśmy Twoje zamówienie", lines, true);
+    }
+
+    /**
+     * The merchant's copy is a separate listener, so each e-mail has its own outbox entry: when SMTP fails for one of
+     * them, the retry sends only that one (the customer does not get the confirmation twice).
+     */
+    @Async
+    @TransactionalEventListener
+    void notifyMerchant(OrderEvents.OrderPlaced e) {
+        Data d = load(e.tenantId(), e.orderId());
         String owner = d.orderEmail() != null ? d.orderEmail() : d.store().contactEmail();
         if (owner != null) {
             sendToMerchant(d, owner, "Nowe zamówienie nr " + d.no() + " — " + money(d.order().totalMinor()), "Nowe zamówienie nr " + d.no(),
@@ -135,12 +145,6 @@ class OrderMailer {
                 if (r.kind() == pl.shopivo.orders.Returns.Kind.WITHDRAWAL) {
                     lines.add("Odeślij produkty w ciągu 14 dni od zgłoszenia. Zwrot pieniędzy nastąpi po otrzymaniu przesyłki.");
                 }
-                String owner = d.orderEmail() != null ? d.orderEmail() : d.store().contactEmail();
-                if (owner != null) {
-                    sendToMerchant(d, owner, "Nowe zgłoszenie: " + label + " (zamówienie nr " + r.orderNumber() + ")", "Klient zgłosił " + what,
-                            List.of(r.customerEmail() + " zgłosił(a) " + what + " do zamówienia nr " + r.orderNumber() + " w sklepie " + d.store().name() + "."),
-                            false, properties.appUrl() + "/sklep/" + e.tenantId() + "/zwroty?sprawa=" + e.returnId(), "Rozpatrz zgłoszenie");
-                }
             }
             case ACCEPTED -> {
                 lines.add("Przyjęliśmy zgłoszenie: " + label.toLowerCase() + " do zamówienia nr " + r.orderNumber() + ".");
@@ -157,6 +161,22 @@ class OrderMailer {
             }
         }
         send(d, r.customerEmail(), label + " — " + statusText(e.status()), statusText(e.status()), lines, false);
+    }
+
+    /** New return/complaint: the merchant's notice, a separate listener for the same reason as {@link #notifyMerchant}. */
+    @Async
+    @TransactionalEventListener
+    void notifyMerchant(pl.shopivo.orders.Returns.ReturnChanged e) {
+        if (e.status() != pl.shopivo.orders.Returns.Status.REQUESTED) return;
+        var r = TenantContext.callInTenant(e.tenantId(), () -> tx.execute(s -> returnsRef.get(e.returnId())));
+        Data d = load(e.tenantId(), r.orderId());
+        String owner = d.orderEmail() != null ? d.orderEmail() : d.store().contactEmail();
+        if (owner == null) return;
+        String what = r.kind() == pl.shopivo.orders.Returns.Kind.WITHDRAWAL ? "zwrot" : "reklamację";
+        String label = (r.kind() == pl.shopivo.orders.Returns.Kind.WITHDRAWAL ? "Zwrot" : "Reklamacja") + " nr " + r.number();
+        sendToMerchant(d, owner, "Nowe zgłoszenie: " + label + " (zamówienie nr " + r.orderNumber() + ")", "Klient zgłosił " + what,
+                List.of(r.customerEmail() + " zgłosił(a) " + what + " do zamówienia nr " + r.orderNumber() + " w sklepie " + d.store().name() + "."),
+                false, properties.appUrl() + "/sklep/" + e.tenantId() + "/zwroty?sprawa=" + e.returnId(), "Rozpatrz zgłoszenie");
     }
 
     private static String statusText(pl.shopivo.orders.Returns.Status s) {

@@ -37,6 +37,9 @@ Baza lokalna: skrypt `docker/postgres/init/01-roles.sql` tworzy role `shopivo_ow
 | `SHOPIVO_MAIL_FROM` | tak | `Shopivo <no-reply@shopivo.pl>` (SPF/DKIM/DMARC skonfigurowane!) |
 | `SHOPIVO_TRUSTED_PROXIES` | tak | regex adresów zaufanych proxy (load balancer, serwer SSR storefrontu) — tylko od nich honorowane są `X-Forwarded-For/Proto/Host`. **Uwaga:** LB/Cloudflare musi nadpisywać (nie przepuszczać) `X-Forwarded-Host` od klienta |
 | `SHOPIVO_FLYWAY_ENABLED` | tak | `false` w podach aplikacji, `true` tylko w jobie migracji (patrz §5) |
+| `SHOPIVO_DB_POOL_SIZE` | nie | domyślnie `20` — pula połączeń z bazą na instancję (suma instancji < `max_connections`) |
+| `SHOPIVO_ASYNC_WORKERS` | nie | domyślnie `8` — ile zadań w tle (e-maile, faktury, integracje) działa naraz; wyraźnie mniej niż pula połączeń |
+| `SHOPIVO_EVENTS_STALE_AFTER` | nie | domyślnie `PT1H` — po tym czasie zdarzenie „w trakcie” (np. przerwane wdrożeniem) wraca do ponowień |
 | `SHOPIVO_REQUIRE_STAFF_MFA` | nie | domyślnie `true` — administratorzy platformy muszą mieć MFA |
 | `SHOPIVO_LOG_FORMAT` | nie | `ecs` / `logstash` — logi JSON z `traceId`, `userId`, `tenantId` (MDC) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | nie | logowanie Google do panelu z profilem `google`; zwykle zamiast tego klucze wpisuje się w panelu admina (Logowanie przez Google), które mają pierwszeństwo |
