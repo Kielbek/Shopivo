@@ -667,6 +667,14 @@ class OrdersIT extends IntegrationTest {
         assertThat(t.get("revenueWithCostMinor").asLong() - t.get("costMinor").asLong()).isEqualTo(10000);
         assertThat(t.get("productsNotSelling").asLong()).isEqualTo(1);
         assertThat(t.get("unitsWithoutCost").asLong()).isZero();
+
+        // the cost is kept from the day of sale: raising it later does not change the profit already made
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st ->
+                jdbc.update("update product_variants set cost_minor = 11000 where id = ?::uuid", s.tracked())));
+        var later = s.owner().get(base(s.tenant()) + "/analytics/products?from=" + today + "&to=" + today);
+        assertThat(later.json().get("products").get(0).get("costMinor").asLong()).isEqualTo(14000);
+        // ...but the stock is valued at the current cost (8 left + 2 reserved on hand)
+        assertThat(later.json().get("products").get(0).get("stockCostMinor").asLong()).isEqualTo(110000);
     }
 
     @Test

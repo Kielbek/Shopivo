@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Statystyki: koszt zakupu z dnia sprzedaży (2026-12-20)
+
+- Do tej pory zysk i marża w Statystyki → Produkty liczyły się z obecnego kosztu wariantu, więc zmiana kosztu przekłamywała historię. Teraz każda pozycja zamówienia zapisuje koszt z chwili złożenia zamówienia (`V80__order_item_cost.sql`, kolumna `order_items.unit_cost_minor`, uzupełniana w `OrderPlacement`).
+- Stare pozycje dostały w migracji koszt, jaki wariant ma teraz, czyli dokładnie to, co statystyki pokazywały do tej pory.
+- Wartość magazynu dalej liczymy z obecnego kosztu. Opis „Jak liczymy” w panelu poprawiony.
+- Testy: OrdersIT 22/22 (nowa asercja: podniesienie kosztu po sprzedaży nie zmienia kosztu sprzedanych sztuk, a zmienia wartość magazynu), ModularityTests 2/2.
+
 ## RODO dla klientów sklepu: kopia danych i usunięcie + poprawka audytu eksportów (2026-12-20)
 
 Sprzedawca może obsłużyć żądanie klienta (art. 15 i 17 RODO) z karty klienta w panelu.

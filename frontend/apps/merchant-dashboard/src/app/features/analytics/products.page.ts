@@ -215,7 +215,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
         <summary class="cursor-pointer font-medium text-ink">Jak liczymy?</summary>
         <ul class="mt-2 list-disc space-y-1 pl-5">
           <li>Sprzedaż to zamówienia złożone w okresie (bez anulowanych). Przychód produktu jest po rabatach na pozycji, brutto, bez dostawy.</li>
-          <li>Zysk i marżę liczymy z obecnego „Kosztu zakupu” wariantu — zamówienia nie zapamiętują kosztu z dnia sprzedaży. Sztuki bez kosztu pomijamy w zysku i marży.</li>
+          <li>Zysk i marżę liczymy z „Kosztu zakupu” wariantu z dnia sprzedaży — późniejsza zmiana kosztu nie zmienia zysku ze sprzedanych już sztuk. Wartość magazynu liczymy z obecnego kosztu. Sztuki bez kosztu pomijamy w zysku i marży.</li>
           <li>„Wystarczy na” = obecny zapas bez rezerwacji ÷ średnia dzienna sprzedaż w okresie (liczymy tylko dni, które już minęły).</li>
           <li>Wartość zapasu: sztuki na stanie × koszt zakupu (oraz × cena sprzedaży). Tylko warianty ze śledzeniem stanu.</li>
           <li>Wyświetlenia pochodzą z liczenia odwiedzin sklepu (zakładka „Ruch i konwersja”).</li>

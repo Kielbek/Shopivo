@@ -23,7 +23,8 @@ import pl.shopivo.stores.Stores;
  * Statystyki → Produkty: per product of the period — sales, profit from the purchase cost set on its variants, returns,
  * views, and how long the stock lasts at the period's pace; plus the products that run out soon and those that do not sell.
  * <p>
- * The cost is the variant's current purchase cost (orders do not keep the cost at the time of sale). Profit is counted
+ * The cost is the variant's purchase cost saved on the order item at the time of sale (items from before V80 got the
+ * cost the variant had when the migration ran). Profit is counted
  * only for the units whose variant has a cost, the same way as in the product editor: revenue after discounts − cost.
  */
 @Service
@@ -89,9 +90,9 @@ public class ProductStats {
                 with sold as (
                   select i.product_id, count(distinct o.id) as orders, sum(i.quantity) as units,
                          sum(i.line_total_minor - i.discount_minor) as revenue,
-                         sum(case when v.cost_minor is not null then i.line_total_minor - i.discount_minor else 0 end) as revenue_cost,
-                         sum(case when v.cost_minor is not null then i.quantity * v.cost_minor else 0 end) as cost
-                  from order_items i join orders o on o.id = i.order_id left join product_variants v on v.id = i.variant_id
+                         sum(case when i.unit_cost_minor is not null then i.line_total_minor - i.discount_minor else 0 end) as revenue_cost,
+                         sum(case when i.unit_cost_minor is not null then i.quantity * i.unit_cost_minor else 0 end) as cost
+                  from order_items i join orders o on o.id = i.order_id
                   where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ? and i.product_id is not null
                   group by i.product_id),
                 ret as (
@@ -116,8 +117,7 @@ public class ProductStats {
 
         Long unitsWithoutCost = jdbc.queryForObject("""
                 select coalesce(sum(i.quantity), 0) from order_items i join orders o on o.id = i.order_id
-                left join product_variants v on v.id = i.variant_id
-                where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ? and v.cost_minor is null
+                where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ? and i.unit_cost_minor is null
                 """, Long.class, t, start, end);
 
         List<Row> sold = all.stream().filter(r -> r.units() > 0)

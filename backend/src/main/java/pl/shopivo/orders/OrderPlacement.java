@@ -359,6 +359,10 @@ public class OrderPlacement {
                     unit_price_minor, vat_rate_bps, line_total_minor, reserved_qty, position, discount_minor)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, items);
+        // Purchase cost at the time of sale (statistics: profit must not change when the cost is edited later)
+        jdbc.update("""
+                update order_items i set unit_cost_minor = v.cost_minor from product_variants v
+                where i.order_id = ? and i.tenant_id = ? and v.id = i.variant_id and v.tenant_id = i.tenant_id""", orderId, tenant);
         if (gift != null) {
             jdbc.update("update orders set gift_message = ?, gift_fee_minor = ? where id = ? and tenant_id = ?", gift, giftFee, orderId, tenant);
         }
