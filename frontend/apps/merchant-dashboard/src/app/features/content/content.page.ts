@@ -152,7 +152,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
               <div class="min-w-0">
                 <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ e.title }}</a>
                 <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">
-                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}@if (e.slug === 'kontakt') { · tekst pod danymi na stronie /kontakt}@if (e.slug === 'faq') { · gdy FAQ jest włączone, link prowadzi do /faq}}
+                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}}
                 </p>
               </div>
               <span class="hidden text-[12.5px] text-ink-soft tabular-nums md:block">{{ (e.status === 'PUBLISHED' && e.publishedAt ? e.publishedAt : e.updatedAt) | svDate }}</span>

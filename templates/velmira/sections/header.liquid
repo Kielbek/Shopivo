@@ -2,7 +2,7 @@
 {%- assign logo_name = section.settings.logo_text | default: shop.name -%}
 {%- assign use_links = false -%}
 {%- assign show_contact = section.settings.show_contact -%}
-{%- for item in shop.menu %}{% assign item_url = item.url | link %}{% if item_url == '/kontakt' or item_url == '/strona/kontakt' %}{% assign show_contact = false %}{% endif %}{% endfor -%}
+{%- for item in shop.menu %}{% assign item_url = item.url | link %}{% if item_url == '/kontakt' or item_url == '/kontakt' %}{% assign show_contact = false %}{% endif %}{% endfor -%}
 {%- if section.settings.menu_source == 'links' %}{% assign use_links = true %}{% elsif shop.menu_custom == false and shop.menu.size == 0 %}{% assign use_links = true %}{% endif -%}
 <a class="logo{% if logo_name.size > 16 %} logo--long{% endif %}" href="/" title="{{ logo_name }}"{{ section | edit: 'logo_text' }}>{{ logo_name | upcase }}</a>
 <nav class="nav" aria-label="Menu główne">

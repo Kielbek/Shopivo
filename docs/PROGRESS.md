@@ -22,6 +22,21 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Strony: tylko wbudowane Kontakt, FAQ i Blog, bez zdublowanych stron informacyjnych (2026-12-20)
+
+- `V85__built_in_pages_only.sql` porządkuje strony „kontakt” i „faq”:
+  - tekst opublikowanej strony „kontakt” trafia do „Wstępu” strony Kontakt, jeśli wstęp był pusty (zwykły tekst, bez znaczników);
+  - potem strony „kontakt” i „faq” (z rewizjami) są usuwane.
+- `Content`: adresy `kontakt`, `faq` i `blog` są zarezerwowane dla stron wbudowanych.
+  - Jawny adres zwraca 422 `SLUG_BUILT_IN`; adres z tytułu dostaje końcówkę „-informacje”. Wpisy bloga bez zmian.
+- Silnik:
+  - `/kontakt` korzysta tylko z ustawień zakładki Kontakt;
+  - stare linki `/strona/kontakt` i `/strona/faq` (z menu i szablonów) prowadzą do `/kontakt` i `/faq`. Gdy FAQ jest wyłączone, link znika.
+- Szablony AutoMoto, District i Velmira linkują bezpośrednio do `/kontakt` i `/faq`.
+- Panel: bez dopisków o stronach „kontakt”/„faq” na liście stron; w Menu sklepu Kontakt i FAQ są tylko jako strony wbudowane.
+- Testy: ContentIT 2/2 (nowe asercje), FaqIT 2/2, ContactIT 3/3, StorefrontIT 4/4, ModularityTests 2/2; sklep 104/104, panel 152/152, `ng build` OK.
+- Sprawdzone na lokalnej bazie: migracja usunęła 4 szkice „kontakt”, `/strona/kontakt` → `/kontakt`, `/strona/faq` → `/faq`, lista „Strony informacyjne” bez duplikatów.
+
 ## Listy produktów w sklepie: filtry, „Największa obniżka”, „Dla Ciebie”, /promocje (2026-12-20)
 
 - `GET /storefront/products` ma nowe filtry:

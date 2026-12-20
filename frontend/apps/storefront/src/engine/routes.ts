@@ -506,34 +506,22 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         return { type: 'order', status: 200, title: 'Potwierdzenie zamówienia', data: { order: order ? toOrder(order, prefsOf(store).checkout.orderPrefix) : null } };
       }
       case 'page': {
-        // The templates' own FAQ links (/strona/faq) lead to the FAQ module when it is on
-        if (!route.post && route.slug === 'faq' && store.faq) return { type: 'page', status: 302, title: '', data: {}, redirect: '/faq' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '') };
-        // One address for the contact page
-        if (!route.post && route.slug === 'kontakt' && t.path !== '/kontakt') return { type: 'page', status: 302, title: '', data: {}, redirect: '/kontakt' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '') };
+        const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+        // Kontakt and FAQ are built-in pages with their own editors: old links (/strona/kontakt, /strona/faq) lead there
+        if (!route.post && route.slug === 'faq') return { type: 'page', status: 301, title: '', data: {}, redirect: '/faq' + qs };
+        if (!route.post && route.slug === 'kontakt' && t.path !== '/kontakt') return { type: 'page', status: 301, title: '', data: {}, redirect: '/kontakt' + qs };
         if (route.post && store.blogEnabled === false) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
-        // The contact page: the settings from the panel (Strony i blog → Kontakt); a CMS page "kontakt" adds its text below them
-        const contactData = !route.post && route.slug === 'kontakt' ? api.optional<ApiContact>('/contact', NO_CONTACT) : null;
+        // The contact page: only the settings from the panel (Strony i blog → Kontakt)
+        if (!route.post && route.slug === 'kontakt') {
+          const contact = toContact(await api.optional<ApiContact>('/contact', NO_CONTACT));
+          return { type: 'page', status: 200, title: contact.title, data: { contact, entry: { kind: 'page', title: contact.title, slug: 'kontakt', blocks: [], faq: toFaq([]) } } };
+        }
         let entry: ApiEntry;
         try {
           entry = await api.get<ApiEntry>(`/${route.post ? 'posts' : 'pages'}/${encodeURIComponent(route.slug!)}`);
         } catch (e) {
-          if (e instanceof ApiError && e.status === 404) {
-            if (contactData) {
-              const contact = toContact(await contactData);
-              return { type: 'page', status: 200, title: contact.title, data: { contact, entry: { kind: 'page', title: contact.title, slug: 'kontakt', blocks: [], faq: toFaq([]) } } };
-            }
-            return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
-          }
+          if (e instanceof ApiError && e.status === 404) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
           throw e;
-        }
-        if (contactData) {
-          const contact = toContact(await contactData);
-          return {
-            type: 'page', status: 200, title: contact.title, data: {
-              contact, entry: { kind: 'page', title: contact.title, slug: 'kontakt', excerpt: entry.excerpt, blocks: parseRichText(entry.body), faq: toFaq([]),
-                seo_description: entry.seoDescription },
-            },
-          };
         }
         if (entry.kind !== 'POST') {
           return {

@@ -257,9 +257,9 @@ export const isAccountUrl = (url: unknown) => typeof url === 'string' && /^\/kon
 export const isOffUrl = (store: Pick<ApiStore, 'blogEnabled' | 'faq'> & Partial<Pick<ApiStore, 'preferences'>>, url: unknown) =>
   (store.blogEnabled === false && isBlogUrl(url)) || (store.faq !== true && isFaqUrl(url))
   || (store.preferences?.checkout?.customerAccounts === 'DISABLED' && isAccountUrl(url));
-/** The templates' own FAQ page links (/strona/faq) go straight to the FAQ module when it is on. */
-export const faqLink = (store: Pick<ApiStore, 'faq'>, url: unknown) =>
-  store.faq === true && typeof url === 'string' && /^\/strona\/faq(?:[?#]|$)/.test(url.trim()) ? url.trim().replace(/^\/strona\/faq/, '/faq') : url;
+/** Old links to the information pages "faq" and "kontakt" (/strona/faq, /strona/kontakt) lead to the built-in pages. */
+export const faqLink = (_store: Pick<ApiStore, 'faq'>, url: unknown) =>
+  typeof url === 'string' && /^\/strona\/(faq|kontakt)(?:[?#]|$)/.test(url.trim()) ? url.trim().replace(/^\/strona\/(faq|kontakt)/, '/$1') : url;
 
 export const blogCategoryUrl = (slug: string) => '/blog?kategoria=' + encodeURIComponent(slug);
 export const blogTagUrl = (tag: string) => '/blog?tag=' + encodeURIComponent(tag);
@@ -449,7 +449,7 @@ export function toCart(c: ApiCart | null) {
 
 /** Header menu: the merchant's own (Strony i blog → Menu sklepu) or, when none is set, the top-level categories. */
 export function storeMenu(s: Pick<ApiStore, 'menu' | 'categories' | 'blogEnabled' | 'faq'>): { label: string; url: string }[] {
-  const own = (s.menu ?? []).filter((i) => !isOffUrl(s, i.path)).map((i) => ({ label: i.label, url: String(faqLink(s, i.path)) }));
+  const own = (s.menu ?? []).map((i) => ({ label: i.label, url: String(faqLink(s, i.path)) })).filter((i) => !isOffUrl(s, i.url));
   if (own.length) return own;
   return s.categories.filter((c) => c.depth === 0).map((c) => ({ label: c.name, url: '/kategoria/' + encodeURIComponent(c.slug) }));
 }

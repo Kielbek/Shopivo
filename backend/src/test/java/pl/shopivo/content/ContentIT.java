@@ -139,6 +139,15 @@ class ContentIT extends IntegrationTest {
         sellable(owner, t);
         publishStore(owner, t);
 
+        // Kontakt, FAQ and Blog are built-in pages: an information page cannot take their addresses
+        var taken = owner.post(base(t) + "/content", entry("PAGE", "Kontakt", "kontakt", "Tekst", "DRAFT", 0));
+        assertThat(taken.status()).as(taken.body()).isEqualTo(422);
+        assertThat(taken.json().get("code").asString()).isEqualTo("SLUG_BUILT_IN");
+        assertThat(owner.post(base(t) + "/content", entry("PAGE", "FAQ", null, "Tekst", "DRAFT", 0)).json().get("slug").asString())
+                .isEqualTo("faq-informacje");
+        // Posts have their own addresses (/blog/…): the same words are fine there
+        assertThat(owner.post(base(t) + "/content", entry("POST", "Kontakt", null, "Tekst", "DRAFT", 0)).json().get("slug").asString()).isEqualTo("kontakt");
+
         var draft = owner.post(base(t) + "/content", entry("POST", "Jak parzyć herbatę?", null, "## Woda\n\nNie wrzątek.", "DRAFT", 0));
         assertThat(draft.status()).as(draft.body()).isEqualTo(201);
         assertThat(draft.json().get("slug").asString()).isEqualTo("jak-parzyc-herbate");

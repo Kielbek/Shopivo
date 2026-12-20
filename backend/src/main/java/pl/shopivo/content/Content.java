@@ -464,10 +464,19 @@ public class Content {
                 v.categoryId(), v.authorName(), v.tags(), v.relatedProductIds(), v.scheduledAt(), images);
     }
 
+    /** Addresses of the built-in pages (/kontakt, /faq, /blog): an information page cannot take them. */
+    static final java.util.Set<String> BUILT_IN_SLUGS = java.util.Set.of("kontakt", "faq", "blog");
+
     private String uniqueSlug(ContentKind kind, String raw, UUID self, boolean explicit) {
         String base = Slugs.slugify(raw);
         if (base.isEmpty()) base = kind == ContentKind.PAGE ? "strona" : "wpis";
         if (base.length() > 120) base = base.substring(0, 120).replaceAll("-+$", "");
+        if (kind == ContentKind.PAGE && BUILT_IN_SLUGS.contains(base)) {
+            if (explicit) {
+                throw new BusinessRuleException("SLUG_BUILT_IN", "Ten adres ma strona wbudowana (Kontakt, FAQ albo Blog) — edytujesz ją w osobnej zakładce. Wybierz inny adres.");
+            }
+            base = base + "-informacje";
+        }
         UUID tenant = TenantContext.requireTenantId();
         String candidate = base;
         for (int i = 2; ; i++) {

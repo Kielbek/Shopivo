@@ -227,7 +227,7 @@ export class NavigationEditorComponent {
       if (c.visible) map.set('cat:' + c.id, { item: { label: c.name, path: '/kategoria/' + c.slug }, label: '— '.repeat(c.depth) + c.name, kind: 'Kategoria', icon: 'categories' });
     }
     for (const p of this.pages.value()?.items ?? []) {
-      if (p.status === 'PUBLISHED' && p.slug !== 'kontakt' && p.slug !== 'faq') map.set('page:' + p.id, { item: { label: p.title, path: p.path }, label: p.title, kind: 'Strona', icon: 'pages' });
+      if (p.status === 'PUBLISHED') map.set('page:' + p.id, { item: { label: p.title, path: p.path }, label: p.title, kind: 'Strona', icon: 'pages' });
     }
     map.set('contact', { item: { label: 'Kontakt', path: '/kontakt' }, label: 'Kontakt', kind: 'Strona wbudowana', icon: 'mail' });
     map.set('faq', { item: { label: 'FAQ', path: '/faq' }, label: 'FAQ', kind: 'Strona wbudowana', icon: 'help' });

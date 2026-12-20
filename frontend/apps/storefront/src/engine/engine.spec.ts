@@ -528,7 +528,8 @@ describe('FAQ module (/faq)', () => {
     expect(isOffUrl(noAccounts, '/kontakt')).toBe(false);
     expect(isOffUrl({}, '/konto')).toBe(false);
     expect(faqLink({ faq: true }, '/strona/faq')).toBe('/faq');
-    expect(faqLink({ faq: false }, '/strona/faq')).toBe('/strona/faq');
+    expect(faqLink({ faq: false }, '/strona/faq')).toBe('/faq');
+    expect(faqLink({ faq: false }, '/strona/kontakt#mapa')).toBe('/kontakt#mapa');
     const p = packages.get('BAWILOO')!;
     const r = new TemplateRenderer(p, '/_t/x/1');
     const header = {

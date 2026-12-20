@@ -176,10 +176,12 @@ export class TemplateRenderer {
     const jobs: Promise<void>[] = [];
     for (const s of schemaSettings) {
       const v = values[s.id];
-      if (s.type === 'url') values[s.id] = isOffUrl(ctx.store, v) ? '' : faqLink(ctx.store, v);
-      else if (s.type === 'link_list' && Array.isArray(v)) {
-        values[s.id] = v.filter((l) => !isOffUrl(ctx.store, (l as { url?: unknown })?.url))
-          .map((l) => (l && typeof l === 'object' ? { ...(l as object), url: faqLink(ctx.store, (l as { url?: unknown }).url) } : l));
+      if (s.type === 'url') {
+        const url = faqLink(ctx.store, v);
+        values[s.id] = isOffUrl(ctx.store, url) ? '' : url;
+      } else if (s.type === 'link_list' && Array.isArray(v)) {
+        values[s.id] = v.map((l) => (l && typeof l === 'object' ? { ...(l as object), url: faqLink(ctx.store, (l as { url?: unknown }).url) } : l))
+          .filter((l) => !isOffUrl(ctx.store, (l as { url?: unknown })?.url));
       }
       else if (s.type === 'image') values[s.id] = this.image(v, ctx.store);
       else if (s.type === 'datetime') values[s.id] = toTplDate(v);

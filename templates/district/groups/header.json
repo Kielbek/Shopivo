@@ -38,7 +38,7 @@
           "type": "link",
           "settings": {
             "label": "Kontakt",
-            "url": "/strona/kontakt"
+            "url": "/kontakt"
           }
         },
         "link-6": {
@@ -52,7 +52,7 @@
           "type": "link",
           "settings": {
             "label": "FAQ",
-            "url": "/strona/faq"
+            "url": "/faq"
           }
         }
       },
