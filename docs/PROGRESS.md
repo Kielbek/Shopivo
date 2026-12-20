@@ -22,6 +22,19 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Analityka: dwa wolne zapytania i cache raportów (2026-12-20)
+
+- **Pomiar** (sklep obciążeniowy, 32 tys. zamówień, okres 30 dni): wszystkie zapytania strony Analityka razem **~13 s**. Główni winowajcy:
+  - `/analytics/sales` **10,4 s**. Podzapytanie o liczbę sztuk (`order_items` po samym `order_id`) nie trafiało w indeks `(tenant_id, order_id, …)`, więc dla każdego zamówienia skanowało całą tabelę;
+  - `/analytics/customers/totals` od 0,3 do 6 s, zależnie od planu. Mediana czasu do drugiego zamówienia łączyła CTE samo ze sobą, a planer przy parametrach czasem wybierał pętlę zagnieżdżoną.
+- **Poprawki zapytań:**
+  - dopisany `i.tenant_id = o.tenant_id` w tym samym podzapytaniu w trzech miejscach: Analityka sprzedaży, **lista zamówień w panelu** i aktywność sklepu;
+  - mediana liczona funkcją okna `lead()` bez złączenia, z tym samym wynikiem (sprawdzone na bazie);
+  - po poprawkach: sprzedaż 10,4 s → 0,4 s, podsumowanie klientów stabilnie ~0,3 s, cała strona ~2,4 s bez cache.
+- **Cache:** wszystkie raporty Analityki przez `TenantReports` (Redis, wersja sklepu i sprzedaży; sprawdzane po uprawnieniach i limicie historii z planu). Wizyty, newsletter i konta klientów nie mają wersji, dlatego czas życia wynosi 1 min dla okresów z dzisiejszym dniem i 10 min dla zamkniętych. Realizacja zamówień („czekają teraz”) zawsze 1 min. Panel pokazuje ostatnie wyniki od razu (`RecentFigures`), tak jak na Przeglądzie.
+- **Wynik:** strona Analityka z cache ~0,3 s (było ~13 s). Odpowiedzi z cache porównane z policzonymi dla wszystkich 10 raportów i dwóch okresów: identyczne.
+- Testy: panel 156/156; pełne `mvn verify`: 82 jednostkowe (1 pominięty) i 174 integracyjne bez błędów.
+
 ## Cache Przeglądu w panelu (2026-12-20)
 
 - **Pomiar przed zmianą** (sklep obciążeniowy, 32 tys. zamówień): Przegląd wysyła ~20 zapytań. Najdroższe to podsumowanie sprzedaży (~250 ms, wysyłane dwa razy: bieżący i poprzedni okres), top produkty (~90 ms), statystyki zamówień (~70 ms) i wykres dzienny (~60 ms). Pozostałe to proste odczyty po 20–30 ms.

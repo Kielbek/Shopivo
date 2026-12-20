@@ -52,7 +52,7 @@ public class StoreActivity {
             items.addAll(jdbc.query("""
                     select id, number, first_name, last_name, total_minor, currency, created_at, item_count from (
                       select o.id, o.number, o.first_name, o.last_name, o.total_minor, o.currency, o.created_at,
-                             (select coalesce(sum(quantity), 0) from order_items i where i.order_id = o.id) as item_count
+                             (select coalesce(sum(quantity), 0) from order_items i where i.tenant_id = o.tenant_id and i.order_id = o.id) as item_count
                       from orders o where o.tenant_id = ? and o.status = 'NEW' and o.created_at > now() - make_interval(days => ?)
                       order by o.created_at desc limit ?) x
                     """, (rs, i) -> new Item("order:" + rs.getString("id"), Kind.ORDER, rs.getTimestamp("created_at").toInstant(),

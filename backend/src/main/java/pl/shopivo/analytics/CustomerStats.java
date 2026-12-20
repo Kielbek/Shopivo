@@ -133,9 +133,10 @@ public class CustomerStats {
                 select count(*), count(*) filter (where n >= 2), coalesce(sum(n), 0), coalesce(sum(spent), 0) from f
                 """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)}, r.tenant(), r.end());
         Double median = jdbc.queryForObject(ORDERS + """
-                , ranked as (select k, created_at, row_number() over (partition by k order by created_at, id) as rn from o)
-                select percentile_cont(0.5) within group (order by extract(epoch from (b.created_at - a.created_at)) / 86400)
-                from ranked a join ranked b on b.k = a.k and a.rn = 1 and b.rn = 2
+                , gaps as (select row_number() over w as rn, lead(created_at) over w - created_at as gap
+                           from o window w as (partition by k order by created_at, id))
+                select percentile_cont(0.5) within group (order by extract(epoch from gap) / 86400)
+                from gaps where rn = 1 and gap is not null
                 """, Double.class, r.tenant(), r.end());
         return new Totals(p[0], p[1], p[0] - p[1], p[2], p[3], p[2] - p[3], p[4], p[5], p[4] - p[5], p[6], all[0], all[1], all[2], all[3],
                 median == null ? null : Math.round(median * 10) / 10.0);

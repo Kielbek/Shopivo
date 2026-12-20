@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { RecentFigures } from './recent-figures';
 
 /** Visitors of the store (one per person and day, counted without cookies) and how far they got. */
 export interface TrafficTotals {
@@ -116,44 +117,45 @@ export interface FulfillmentReport {
 @Injectable({ providedIn: 'root' })
 export class AnalyticsApi {
   private readonly http = inject(HttpClient);
+  private readonly recent = inject(RecentFigures);
 
   private base(t: string): string {
     return `/api/v1/tenants/${encodeURIComponent(t)}/analytics`;
   }
 
   traffic(t: string, from: string, to: string): Observable<TrafficReport> {
-    return this.http.get<TrafficReport>(`${this.base(t)}/traffic`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/traffic?${from}&${to}`, this.http.get<TrafficReport>(`${this.base(t)}/traffic`, { params: { from, to } }));
   }
 
   trafficTotals(t: string, from: string, to: string): Observable<TrafficTotals> {
-    return this.http.get<TrafficTotals>(`${this.base(t)}/traffic/totals`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/traffic/totals?${from}&${to}`, this.http.get<TrafficTotals>(`${this.base(t)}/traffic/totals`, { params: { from, to } }));
   }
 
   sales(t: string, from: string, to: string): Observable<SalesReport> {
-    return this.http.get<SalesReport>(`${this.base(t)}/sales`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/sales?${from}&${to}`, this.http.get<SalesReport>(`${this.base(t)}/sales`, { params: { from, to } }));
   }
 
   products(t: string, from: string, to: string): Observable<ProductStatsReport> {
-    return this.http.get<ProductStatsReport>(`${this.base(t)}/products`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/products?${from}&${to}`, this.http.get<ProductStatsReport>(`${this.base(t)}/products`, { params: { from, to } }));
   }
 
   customers(t: string, from: string, to: string): Observable<CustomerStatsReport> {
-    return this.http.get<CustomerStatsReport>(`${this.base(t)}/customers`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/customers?${from}&${to}`, this.http.get<CustomerStatsReport>(`${this.base(t)}/customers`, { params: { from, to } }));
   }
 
   customerTotals(t: string, from: string, to: string): Observable<CustomerStatsTotals> {
-    return this.http.get<CustomerStatsTotals>(`${this.base(t)}/customers/totals`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/customers/totals?${from}&${to}`, this.http.get<CustomerStatsTotals>(`${this.base(t)}/customers/totals`, { params: { from, to } }));
   }
 
   marketing(t: string, from: string, to: string): Observable<MarketingReport> {
-    return this.http.get<MarketingReport>(`${this.base(t)}/marketing`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/marketing?${from}&${to}`, this.http.get<MarketingReport>(`${this.base(t)}/marketing`, { params: { from, to } }));
   }
 
   marketingTotals(t: string, from: string, to: string): Observable<MarketingTotals> {
-    return this.http.get<MarketingTotals>(`${this.base(t)}/marketing/totals`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/marketing/totals?${from}&${to}`, this.http.get<MarketingTotals>(`${this.base(t)}/marketing/totals`, { params: { from, to } }));
   }
 
   fulfillment(t: string, from: string, to: string): Observable<FulfillmentReport> {
-    return this.http.get<FulfillmentReport>(`${this.base(t)}/fulfillment`, { params: { from, to } });
+    return this.recent.get(`${this.base(t)}/fulfillment?${from}&${to}`, this.http.get<FulfillmentReport>(`${this.base(t)}/fulfillment`, { params: { from, to } }));
   }
 }

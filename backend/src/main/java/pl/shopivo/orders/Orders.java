@@ -118,7 +118,7 @@ public class Orders {
         pageArgs.add(pageable.getPageSize());
         pageArgs.add(pageable.getOffset());
         List<OrderRow> rows = jdbc.query("""
-                select o.*, (select coalesce(sum(quantity), 0) from order_items i where i.order_id = o.id) as item_count
+                select o.*, (select coalesce(sum(quantity), 0) from order_items i where i.tenant_id = o.tenant_id and i.order_id = o.id) as item_count
                 from orders o""" + where + " order by o.created_at desc, o.number desc limit ? offset ?", (rs, i) -> new OrderRow(
                 rs.getObject("id", UUID.class), rs.getLong("number"), OrderStatus.valueOf(rs.getString("status")),
                 PaymentStatus.valueOf(rs.getString("payment_status")), PaymentMethod.valueOf(rs.getString("payment_method")),

@@ -125,7 +125,7 @@ public class Sales {
         for (LocalDate d = r.from(); !d.isAfter(r.to()); d = d.plusDays(1)) days.put(d, new long[3]);
         jdbc.query("""
                 select (o.created_at at time zone cast(? as text))::date, count(*), sum(o.total_minor),
-                       sum((select coalesce(sum(i.quantity), 0) from order_items i where i.order_id = o.id))
+                       sum((select coalesce(sum(i.quantity), 0) from order_items i where i.tenant_id = o.tenant_id and i.order_id = o.id))
                 from orders o where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ? group by 1
                 """, rs -> {
                     long[] v = days.get(rs.getObject(1, LocalDate.class));
