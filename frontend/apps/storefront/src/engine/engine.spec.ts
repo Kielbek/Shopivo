@@ -387,6 +387,16 @@ describe('recently viewed (product_list source)', () => {
     expect(calls).toContain('/collections/nowosci?limit=4');
     expect(edit).toContain('Zabawka &lt;1&gt;');
   });
+  it('marks the section as a recommendation for CTR and sales (not in the editor, not a section with other lists)', async () => {
+    const r = new TemplateRenderer(p(), '/_t/x/1');
+    const seen = [...(await r.renderDoc(ctx([], { viewed: ['b'] }), page)).values()].join('');
+    expect(seen).toContain('data-shop-rec="RECENT"');
+    const forYou = { order: ['fy'], sections: { fy: { type: 'featured-products', settings: { products: { source: 'for_you', count: 4 } } } } };
+    expect([...(await r.renderDoc(ctx([], {}), forYou)).values()].join('')).toContain('data-shop-rec="FOR_YOU"');
+    expect([...(await r.renderDoc(ctx([], { editing: true }), forYou)).values()].join('')).not.toContain('data-shop-rec');
+    const best = { order: ['b'], sections: { b: { type: 'featured-products', settings: { products: { source: 'bestsellers', count: 4 } } } } };
+    expect([...(await r.renderDoc(ctx([], {}), best)).values()].join('')).not.toContain('data-shop-rec');
+  });
 });
 
 describe('header menu', () => {

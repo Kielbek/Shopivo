@@ -115,7 +115,7 @@
   // „Sprzedaż z poleceń”: a product added from a recommendation (similar, bought together, cart suggestion) — straight
   // from its „Dodaj” or on its page after a click on it — goes to the cart with its source; the order keeps it.
   const REC_KEY = 'shopivo.recs';
-  const REC_SOURCES = ['SIMILAR', 'TOGETHER', 'CART'];
+  const REC_SOURCES = ['SIMILAR', 'TOGETHER', 'CART', 'FOR_YOU', 'RECENT'];
   const pageRecs = config.recs && typeof config.recs === 'object' ? config.recs : {};
 
   function slugOfLink(href) {
@@ -174,7 +174,7 @@
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       recObserver.unobserve(e.target);
-      const kind = e.target.getAttribute('data-shop-rec') || pageRecs[slugOfLink(e.target.getAttribute('href') || '')];
+      const kind = e.target.closest('[data-shop-rec]')?.getAttribute('data-shop-rec') || pageRecs[slugOfLink(e.target.getAttribute('href') || '')];
       if (!REC_SOURCES.includes(kind) || recShown.has(kind)) continue;
       recShown.add(kind);
       visit('rec_view', { rec: kind });
@@ -183,7 +183,12 @@
 
   function observeRecs() {
     if (!recObserver || editingPreview) return;
-    const targets = [...document.querySelectorAll('[data-shop-rec]')];
+    const targets = [];
+    // A block with a box of its own is watched as a whole; a section wrapper (display: contents) through its products
+    for (const box of document.querySelectorAll('[data-shop-rec]')) {
+      if (getComputedStyle(box).display !== 'contents') targets.push(box);
+      else targets.push(...box.querySelectorAll('a[href*="/produkt/"]'));
+    }
     if (Object.keys(pageRecs).length) {
       for (const a of document.querySelectorAll('a[href*="/produkt/"]')) {
         const slug = slugOfLink(a.getAttribute('href'));

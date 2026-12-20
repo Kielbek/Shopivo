@@ -74,9 +74,9 @@ class StorefrontCheckoutController {
         this.tx = tx;
     }
 
-    /** {@code source}: the recommendation the product was picked from (SIMILAR, TOGETHER, CART), if any. */
+    /** {@code source}: the recommendation the product was picked from (SIMILAR, TOGETHER, CART, FOR_YOU, RECENT), if any. */
     record ItemRequest(@NotNull UUID variantId, @Min(1) @Max(999) int quantity,
-            @jakarta.validation.constraints.Pattern(regexp = "SIMILAR|TOGETHER|CART") String source) {
+            @jakarta.validation.constraints.Pattern(regexp = "SIMILAR|TOGETHER|CART|FOR_YOU|RECENT") String source) {
     }
 
     record QuantityRequest(@Min(0) @Max(999) int quantity) {

@@ -257,15 +257,23 @@ class RecommendationsIT extends IntegrationTest {
         for (int i = 0; i < 4; i++) recHit(browser, "rec_view", "SIMILAR");
         recHit(browser, "rec_click", "SIMILAR");
         recHit(browser, "rec_view", "TOGETHER");
+        recHit(browser, "rec_view", "RECENT");
+        recHit(browser, "rec_click", "FOR_YOU");
         recHit(browser, "rec_view", "INNE");
         recHit("Googlebot/2.1 (+http://www.google.com/bot.html)", "rec_view", "SIMILAR");
         JsonNode shown = owner.get(stats).json().get("recommended");
-        assertThat(shown.get("views").asLong()).isEqualTo(5);
-        assertThat(shown.get("clicks").asLong()).isEqualTo(1);
+        assertThat(shown.get("views").asLong()).isEqualTo(6);
+        assertThat(shown.get("clicks").asLong()).isEqualTo(2);
         Map<String, String> perKind = new HashMap<>();
         shown.get("bySource").forEach(x -> perKind.put(x.get("source").asString(),
                 x.get("views").asLong() + "/" + x.get("clicks").asLong() + "/" + x.get("revenueMinor").asLong()));
-        assertThat(perKind).containsExactlyInAnyOrderEntriesOf(Map.of("SIMILAR", "4/1/4000", "TOGETHER", "1/0/0", "CART", "0/0/3000"));
+        assertThat(perKind).containsExactlyInAnyOrderEntriesOf(Map.of("SIMILAR", "4/1/4000", "TOGETHER", "1/0/0", "CART", "0/0/3000",
+                "RECENT", "1/0/0", "FOR_YOU", "0/1/0"));
+
+        // „Dla Ciebie” and „Ostatnio oglądane” are kinds of recommendation for a cart line too
+        String next = sf("POST", "/cart", null, null).json().get("token").asString();
+        assertThat(sf("POST", "/cart/items", next, Map.of("variantId", mug.variant(), "quantity", 1, "source", "FOR_YOU")).status()).isEqualTo(200);
+        assertThat(sf("POST", "/cart/items", next, Map.of("variantId", bowl.variant(), "quantity", 1, "source", "RECENT")).status()).isEqualTo(200);
     }
 
     private void recHit(String ua, String event, String kind) throws Exception {

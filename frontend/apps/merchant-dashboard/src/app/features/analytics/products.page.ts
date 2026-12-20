@@ -96,7 +96,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
         <div class="flex flex-wrap items-start justify-between gap-2 px-5 pt-4">
           <div class="min-w-0">
             <h2 id="pr-rec" class="st-h">Sprzedaż z poleceń
-              <sv-info-tip text="Produkty, które klienci dodali do koszyka z poleceń w sklepie: „Podobne produkty”, „Często kupowane razem” i „Pasuje do Twojego koszyka” — od razu przyciskiem albo po przejściu na stronę polecanego produktu. Liczymy wartość tych pozycji po rabatach, bez dostawy, w zamówieniach złożonych w okresie (bez anulowanych). Wyświetlenie to polecenie widoczne na ekranie klienta (raz na stronę), kliknięcie to przejście do polecanego produktu albo „Dodaj”. CTR = kliknięcia / wyświetlenia." /></h2>
+              <sv-info-tip text="Produkty, które klienci dodali do koszyka z poleceń w sklepie: „Podobne produkty”, „Często kupowane razem”, „Pasuje do Twojego koszyka” oraz sekcje „Dla Ciebie” i „Ostatnio oglądane” — od razu przyciskiem albo po przejściu na stronę polecanego produktu. Liczymy wartość tych pozycji po rabatach, bez dostawy, w zamówieniach złożonych w okresie (bez anulowanych). Wyświetlenie to polecenie widoczne na ekranie klienta (raz na stronę), kliknięcie to przejście do polecanego produktu albo „Dodaj”. CTR = kliknięcia / wyświetlenia." /></h2>
             <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}</p>
           </div>
           @if (canStoreSettings) {
@@ -332,6 +332,7 @@ export class ProductStatsPage {
 
   private static readonly REC_LABELS: Record<string, string> = {
     SIMILAR: 'Podobne produkty', TOGETHER: 'Często kupowane razem', CART: 'Pasuje do Twojego koszyka',
+    FOR_YOU: 'Dla Ciebie', RECENT: 'Ostatnio oglądane',
   };
   protected readonly recommended = computed(() => {
     const report = this.report.value();

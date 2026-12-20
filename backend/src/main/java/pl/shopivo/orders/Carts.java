@@ -144,7 +144,7 @@ public class Carts {
     }
 
     /**
-     * Adds a line; {@code source} says which recommendation it came from (SIMILAR, TOGETHER, CART) or null. A line keeps
+     * Adds a line; {@code source} says which recommendation it came from (SIMILAR, TOGETHER, CART, FOR_YOU, RECENT) or null. A line keeps
      * the first source it got, so adding more of it later from the product page does not erase where it came from.
      */
     @Transactional

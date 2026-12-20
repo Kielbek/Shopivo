@@ -47,7 +47,7 @@ public class Traffic {
                       String rec) {
     }
 
-    private static final java.util.Set<String> REC_KINDS = java.util.Set.of("SIMILAR", "TOGETHER", "CART");
+    private static final java.util.Set<String> REC_KINDS = java.util.Set.of("SIMILAR", "TOGETHER", "CART", "FOR_YOU", "RECENT");
 
     private static final Pattern TYPE = Pattern.compile("[a-z_]{1,20}");
     private static final SecureRandom RANDOM = new SecureRandom();

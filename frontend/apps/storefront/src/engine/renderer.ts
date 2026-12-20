@@ -66,7 +66,9 @@ export interface RenderContext {
   footer: string;
 }
 
-interface Section { id: string; type: string; settings: Record<string, unknown>; blocks: Block[]; scheduled?: string; posts?: TplPostCard[]; }
+interface Section { id: string; type: string; settings: Record<string, unknown>; blocks: Block[]; scheduled?: string; posts?: TplPostCard[];
+  /** Kind of recommendation the whole section is („Dla Ciebie”, „Ostatnio oglądane”), for CTR and sales from recommendations. */
+  rec?: 'FOR_YOU' | 'RECENT'; }
 type TplPostCard = ReturnType<typeof toPostCard>;
 interface Block { id: string; type: string; settings: Record<string, unknown>; }
 
@@ -292,7 +294,13 @@ export class TemplateRenderer {
     // „Ostatnio oglądane” of a visitor who has not viewed anything yet: no empty section (when all its lists are such)
     const lists = def.schema.settings.filter((s) => s.type === 'product_list').map((s) => settings[s.id] as { source?: string; items?: unknown[] } | undefined);
     if (!ctx.editing && lists.length && lists.every((l) => l?.source === 'recently_viewed' && !l.items?.length)) return null;
-    return { id, type: doc.type, settings, blocks, ...(nPosts ? { posts: posts ?? [] } : {}), ...(doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
+    // (as saved: after resolving, `items` holds the products shown; a list with products picked by hand is not a recommendation)
+    const saved = def.schema.settings.filter((s) => s.type === 'product_list')
+      .map((s) => (doc.settings as Record<string, unknown> | undefined)?.[s.id] as { source?: string; items?: unknown[] } | undefined);
+    const recOf = (source: string): 'FOR_YOU' | 'RECENT' | undefined =>
+      saved.length && saved.every((l) => l?.source === source && !l.items?.length) ? (source === 'for_you' ? 'FOR_YOU' : 'RECENT') : undefined;
+    const rec = ctx.editing ? undefined : recOf('for_you') ?? recOf('recently_viewed');
+    return { id, type: doc.type, settings, blocks, ...(rec ? { rec } : {}), ...(nPosts ? { posts: posts ?? [] } : {}), ...(doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
   }
 
   private globals(ctx: RenderContext): Record<string, unknown> {
@@ -354,13 +362,15 @@ export class TemplateRenderer {
     await Promise.all(sections.map(async (sec) => {
       if (!sec) return;
       const def = this.pkg.sections.get(sec.type)!;
-      const section = { ...sec, blocks: sec.blocks.map((b) => ({ ...b, section_id: sec.id, section_type: sec.type })) };
+      const { rec, ...view } = sec;
+      const section = { ...view, blocks: sec.blocks.map((b) => ({ ...b, section_id: sec.id, section_type: sec.type })) };
       const html = await this.liquid.render(this.template('section:' + sec.type, def.source), { section }, { globals });
       const attrs = ctx.editing ? ` data-shop-section-type="${escapeHtml(sec.type)}"${sec.scheduled ? ` data-shop-scheduled="${escapeHtml(sec.scheduled)}"` : ''}` : '';
       // Colours of this section only: the palette's variables redefined for everything inside it
       const colors = colorVars(this.pkg.colors, doc.sections[sec.id]?.colors, this.pkg.shades);
       const bg = colors && doc.sections[sec.id]?.colors?.['page'] ? ' data-shop-bg' : '';
-      out.set(sec.id, `<div id="shop-section-${escapeHtml(sec.id)}" data-shop-section="${escapeHtml(sec.id)}"${attrs}${bg} style="display:contents${colors ? ';' + colors : ''}">${html}</div>`);
+      const recAttr = rec ? ` data-shop-rec="${rec}"` : '';
+      out.set(sec.id, `<div id="shop-section-${escapeHtml(sec.id)}" data-shop-section="${escapeHtml(sec.id)}"${attrs}${bg}${recAttr} style="display:contents${colors ? ';' + colors : ''}">${html}</div>`);
     }));
     return out;
   }

@@ -64,6 +64,10 @@ Liczymy pozycje zamówień, które klient dodał do koszyka z polecenia:
 - `SIMILAR`: „Podobne produkty” na stronie produktu;
 - `TOGETHER`: „Często kupowane razem”;
 - `CART`: „Pasuje do Twojego koszyka” (strona koszyka i wysuwany koszyk).
+- `FOR_YOU`: sekcja szablonu z listą „Dla Ciebie”;
+- `RECENT`: sekcja szablonu z listą „Ostatnio oglądane”.
+
+  Silnik oznacza sekcję atrybutem `data-shop-rec` tylko wtedy, gdy wszystkie jej listy produktów mają to samo źródło i nie mają produktów wybranych ręcznie. W edytorze sekcji nie oznacza. Źródła dopuszcza V87.
 
 Jak to działa:
 
@@ -85,7 +89,8 @@ Jak to działa:
 
 - **Wyświetlenie:** blok polecenia jest co najmniej w połowie widoczny na ekranie klienta.
   - Liczymy go raz na rodzaj polecenia i stronę.
-  - Na stronie produktu blok rozpoznajemy po linkach z mapy `recs`, a w koszyku po `data-shop-rec`.
+  - Na stronie produktu blok rozpoznajemy po linkach z mapy `recs`, a w koszyku i sekcjach „Dla Ciebie” / „Ostatnio oglądane” po `data-shop-rec`.
+  - Wrapper sekcji ma `display: contents`, więc obserwujemy karty produktów w środku.
   - Bloki dodane później (wysuwany koszyk, odświeżone sekcje) wyłapuje `MutationObserver`.
 - **Kliknięcie:** przejście do polecanego produktu albo jego „Dodaj”.
 - **Wysyłanie:** `shop.js` wysyła zdarzenia tym samym beaconem co licznik wizyt (`POST /storefront/visits`, `event` = `rec_view` / `rec_click`, `rec` = rodzaj).

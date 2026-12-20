@@ -66,7 +66,8 @@ public class ProductStats {
 
     /**
      * „Sprzedaż z poleceń”: order lines the customer added from a recommendation (source SIMILAR — „Podobne produkty”,
-     * TOGETHER — „Często kupowane razem”, CART — „Pasuje do Twojego koszyka”); revenue after line discounts, like the rest.
+     * TOGETHER — „Często kupowane razem”, CART — „Pasuje do Twojego koszyka”, FOR_YOU — „Dla Ciebie”, RECENT —
+     * „Ostatnio oglądane”); revenue after line discounts, like the rest.
      * {@code views} — how many times such a block was shown to a visitor, {@code clicks} — clicks on a product in it.
      */
     public record Recommended(long orders, long units, long revenueMinor, long views, long clicks, List<RecommendedSource> bySource) {

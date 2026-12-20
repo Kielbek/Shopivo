@@ -22,6 +22,27 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Dla Ciebie” i „Ostatnio oglądane” w CTR i sprzedaży z poleceń (2026-12-20)
+
+- **Backend:** V87 dopuszcza źródła `FOR_YOU` i `RECENT` w `cart_items`, `order_items` i `store_rec_stats`. Kontroler koszyka i beacon też je przyjmują.
+- **Silnik:**
+  - sekcja, w której wszystkie listy produktów mają źródło „Dla Ciebie” albo „Ostatnio oglądane” (bez produktów wybranych ręcznie), dostaje `data-shop-rec="FOR_YOU"` lub `"RECENT"`;
+  - w edytorze sekcja nie jest oznaczana.
+- **`shop.js`:**
+  - wyświetlenia takich sekcji są liczone po kartach produktów, bo wrapper ma `display: contents`;
+  - kliknięcie w produkt i „Dodaj” liczą się tak jak przy innych poleceniach, a produkt dodany do koszyka ma to źródło.
+- **Panel:** w tabeli „Sprzedaż z poleceń” są nowe rodzaje „Dla Ciebie” i „Ostatnio oglądane”.
+- **Testy:**
+  - RecommendationsIT 5/5: beacony RECENT i FOR_YOU są liczone, pozycje koszyka z FOR_YOU i RECENT przyjęte;
+  - ModularityTests 2/2;
+  - storefront 107/107 (nowy test oznaczania sekcji), panel 152/152;
+  - kontrakt szablonów bez zmian.
+- **E2E na sklepie testowym:** sekcja „Polecane” była chwilowo ustawiona na „Ostatnio oglądane”.
+  - Wyświetlenie i kliknięcie zostały policzone jako RECENT.
+  - Produkt dodany po kliknięciu ma w koszyku źródło RECENT.
+  - Panel pokazał wiersz „Ostatnio oglądane” z CTR 100%.
+  - Szablon i liczniki zostały potem przywrócone, brak błędów w konsoli.
+
 ## CTR poleceń: wyświetlenia i kliknięcia (2026-12-20)
 
 - **Backend:**
