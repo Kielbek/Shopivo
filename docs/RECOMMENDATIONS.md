@@ -100,6 +100,14 @@ Jak to działa:
   SSR czyta to cookie razem z `shopivo_fav` i koszykiem. Na stronie produktu ten produkt jest najświeższym oglądanym, także przy pierwszej wizycie. Strony są `private`, więc spersonalizowana lista nie trafia do wspólnego cache. Cookie jest opisane w banerze cookies wśród niezbędnych („Koszyk, ulubione i ostatnio oglądane produkty…”), bo działa wyłącznie po stronie sklepu i nie jest przekazywane dalej.
 - **Gdzie to widać:** w sekcji z listą produktów wystarczy wybrać źródło „Dla Ciebie” w edytorze szablonu.
 
+## „Ostatnio oglądane” — źródło listy `recently_viewed`
+
+- Każda sekcja szablonu z listą produktów może mieć źródło „Ostatnio oglądane”. Ustawia się je w edytorze szablonu.
+- Lista to produkty z cookie `shopivo_seen`, od najnowszego, w liczbie ustawionej w sekcji. SSR pobiera je przez `GET /storefront/product-cards?ids=…`. Na stronie produktu bieżący produkt jest pomijany.
+- Jeśli klient jeszcze nic nie oglądał, sekcja się nie wyświetla. Dotyczy to sekcji, w której wszystkie listy produktów mają to źródło i nie mają produktów wybranych ręcznie.
+- W edytorze szablonu sekcja zawsze jest widoczna. Bez historii pokazuje najnowsze produkty, żeby było widać jej wygląd.
+- Serwer niczego nie zapisuje. Lista powstaje wyłącznie z cookie w przeglądarce klienta.
+
 ## Czego jeszcze nie ma (etap 3)
 
-- Zliczanie wyświetleń poleceń (CTR) i osobna sekcja „Ostatnio oglądane”.
+- Zliczanie wyświetleń poleceń (CTR).

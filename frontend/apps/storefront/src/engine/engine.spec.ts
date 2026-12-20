@@ -367,6 +367,28 @@ describe('blog', () => {
   });
 });
 
+describe('recently viewed (product_list source)', () => {
+  const page = { order: ['seen'], sections: { seen: { type: 'featured-products', settings: { products: { source: 'recently_viewed', count: 4 } } } } };
+  const p = () => packages.get('BAWILOO')!;
+  const ctx = (calls: string[], extra: Record<string, unknown>) => ({ pkg: p(), api: fakeApi(calls), store, pageType: 'index' as const, page: {},
+    cart: toCart(null), head: '', footer: '', ...extra }) as Parameters<TemplateRenderer['renderDoc']>[0];
+  it('shows the visitor\'s own products, newest first, without the product of the page', async () => {
+    const calls: string[] = [];
+    const html = [...(await new TemplateRenderer(p(), '/_t/x/1').renderDoc(ctx(calls, { pageType: 'product', page: { product: { id: 'a' } }, viewed: ['a', 'b', 'c'] }), page)).values()].join('');
+    expect(calls).toContain('/product-cards?ids=b,c');
+    expect(html).toContain('Zabawka &lt;1&gt;');
+  });
+  it('is not shown at all to a visitor without history; the editor shows the newest products instead', async () => {
+    const calls: string[] = [];
+    const r = new TemplateRenderer(p(), '/_t/x/1');
+    expect([...(await r.renderDoc(ctx(calls, {}), page)).values()].join('')).toBe('');
+    expect(calls.some((c) => c.startsWith('/product-cards'))).toBe(false);
+    const edit = [...(await r.renderDoc(ctx(calls, { editing: true }), page)).values()].join('');
+    expect(calls).toContain('/collections/nowosci?limit=4');
+    expect(edit).toContain('Zabawka &lt;1&gt;');
+  });
+});
+
 describe('header menu', () => {
   const header = {
     order: ['header'], sections: { header: { type: 'header', settings: {}, block_order: ['a'], blocks: {

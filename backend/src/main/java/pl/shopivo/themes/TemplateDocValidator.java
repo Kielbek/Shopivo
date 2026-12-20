@@ -31,7 +31,7 @@ final class TemplateDocValidator {
     private static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
     private static final Pattern ASSET = Pattern.compile("^asset:[a-z0-9][a-z0-9._-]{0,80}$", Pattern.CASE_INSENSITIVE);
     private static final Set<String> SOURCES = Set.of("newest", "bestsellers", "sale", "last_pieces", "top_rated", "back_in_stock", "category",
-            "for_you", "upcoming");
+            "for_you", "upcoming", "recently_viewed");
     private static final Pattern CONTROL = Pattern.compile("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]");
 
     private final TemplatePackages.Package pkg;

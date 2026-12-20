@@ -11,6 +11,7 @@ const SOURCES: { value: string; label: string }[] = [
   { value: 'sale', label: 'Promocje (największe obniżki)' }, { value: 'top_rated', label: 'Najlepiej oceniane' },
   { value: 'last_pieces', label: 'Ostatnie sztuki' }, { value: 'back_in_stock', label: 'Wróciły do sprzedaży' },
   { value: 'for_you', label: 'Dla Ciebie (wg koszyka, ulubionych i ostatnio oglądanych)' }, { value: 'upcoming', label: 'Premiery (zapowiedziane produkty)' },
+  { value: 'recently_viewed', label: 'Ostatnio oglądane (sekcja ukryta, gdy klient nic nie oglądał)' },
   { value: 'category', label: 'Wybrana kategoria' },
 ];
 

@@ -226,6 +226,13 @@ export class TemplateRenderer {
       cards = (await ctx.api.optional<{ items: ApiCard[] }>(`/products?size=${n}${cat}`, { items: [] })).items;
     } else if (list.source === 'upcoming') {
       cards = (await ctx.api.optional<{ items: ApiCard[] }>(`/products?size=${n}&premiery=true${cat}`, { items: [] })).items;
+    } else if (list.source === 'recently_viewed') {
+      // the visitor's own history, without the product of this page; in the editor without any history: the newest
+      // products, so the merchant sees how the section looks (customers without history do not see it at all)
+      const current = ctx.pageType === 'product' ? (ctx.page['product'] as { id?: string } | undefined)?.id : undefined;
+      const ids = (ctx.viewed ?? []).filter((id) => id !== current).slice(0, n);
+      cards = ids.length ? await ctx.api.optional<ApiCard[]>('/product-cards?ids=' + ids.map(encodeURIComponent).join(','), [])
+        : ctx.editing ? await ctx.api.optional<ApiCard[]>(`/collections/nowosci?limit=${n}`, []) : [];
     } else if (list.source === 'for_you') {
       const ids = (ctx.signals ?? []).slice(0, 30);
       const viewed = (ctx.viewed ?? []).slice(0, 20);
@@ -282,6 +289,9 @@ export class TemplateRenderer {
         .then((r) => { posts = r.items.map(toPostCard); }));
     }
     await Promise.all(jobs);
+    // „Ostatnio oglądane” of a visitor who has not viewed anything yet: no empty section (when all its lists are such)
+    const lists = def.schema.settings.filter((s) => s.type === 'product_list').map((s) => settings[s.id] as { source?: string; items?: unknown[] } | undefined);
+    if (!ctx.editing && lists.length && lists.every((l) => l?.source === 'recently_viewed' && !l.items?.length)) return null;
     return { id, type: doc.type, settings, blocks, ...(nPosts ? { posts: posts ?? [] } : {}), ...(doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
   }
 

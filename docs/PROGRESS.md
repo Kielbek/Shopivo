@@ -22,6 +22,25 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Sekcja „Ostatnio oglądane” (2026-12-20)
+
+- **Silnik:** nowe źródło listy produktów `recently_viewed`.
+  - Pokazuje produkty z cookie `shopivo_seen`, od najnowszego. Pobiera je przez `/product-cards?ids=…`.
+  - Na stronie produktu bieżący produkt jest pomijany.
+  - Sekcja, w której wszystkie listy mają to źródło i są puste, nie jest renderowana. Nowy klient jej nie widzi.
+  - W edytorze bez historii pokazuje najnowsze produkty.
+- **Backend:** `TemplateDocValidator` przyjmuje źródło `recently_viewed`.
+- **Panel:** w edytorze szablonu nowa opcja źródła „Ostatnio oglądane (sekcja ukryta, gdy klient nic nie oglądał)”.
+- **Dokumentacja:** `docs/RECOMMENDATIONS.md` ma nową sekcję „Ostatnio oglądane”.
+- **Testy:**
+  - storefront 106/106: 2 nowe testy (strona produktu bez bieżącego produktu; brak historii → pusta sekcja bez zapytania, w edytorze najnowsze);
+  - TemplateDocsIT 5/5, ModularityTests 2/2, panel 152/152;
+  - build sklepu przechodzi.
+- **E2E na sklepie testowym:** sekcja „Polecane” była chwilowo ustawiona na „Ostatnio oglądane” i potem przywrócona.
+  - Nowy klient: sekcji nie ma na stronie głównej.
+  - Po obejrzeniu „Kostka Odkrywca”, „Piramidka Misio” i „Słonik Trąbuś” sekcja pokazuje je w kolejności Słonik, Piramidka, Kostka (1280 i 390 px).
+  - Brak błędów w konsoli.
+
 ## „Dla Ciebie” z ostatnio oglądanymi produktami (2026-12-20)
 
 - **Backend:** `Recommendations.forYou(signals, viewed, limit)` liczy wynik z wagami.
