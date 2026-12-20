@@ -22,6 +22,32 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Aktualizacja planu implementacji (2026-12-20)
+
+- `docs/IMPLEMENTATION_ROADMAP.md` zgadza się teraz z PROGRESS i kodem.
+- **Oznaczone jako zrobione:**
+  - import CSV, domeny własne;
+  - kampanie e-mail i porzucone koszyki, GA4/GTM/Piksel Meta;
+  - polecanie produktów z CTR, statystyki (6 zakładek);
+  - ustawienia „Sklep i zakupy”, szablony DISTRICT i AutoMoto, silnik v3, moduły Kontakt/FAQ/premiery, filtry list;
+  - RODO dla sprzedawcy i klientów sklepu.
+- **Oznaczone jako częściowe:**
+  - faktury abonamentu z Fakturowni;
+  - zwroty przez API (tylko Stripe);
+  - AI (tylko opisy produktów);
+  - E2E (2 scenariusze, poza CI);
+  - monitoring (Sentry, Prometheus);
+  - retencja, zgłoszenia, ustawienia platformy.
+- **Nadal otwarte:**
+  - testy na sandboxach i prawdziwych kontach operatorów;
+  - CDN i WebP;
+  - Terraform i konfiguracja produkcyjna;
+  - tryb serwisowy;
+  - alerty i runbooki;
+  - testy obciążeniowe;
+  - pentest.
+- Kod się nie zmienił.
+
 ## „Dla Ciebie” i „Ostatnio oglądane” w CTR i sprzedaży z poleceń (2026-12-20)
 
 - **Backend:** V87 dopuszcza źródła `FOR_YOU` i `RECENT` w `cart_items`, `order_items` i `store_rec_stats`. Kontroler koszyka i beacon też je przyjmują.
