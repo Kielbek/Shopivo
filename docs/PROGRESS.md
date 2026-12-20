@@ -22,6 +22,34 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Kontrola N+1 i szybsza lista katalogu (2026-12-20)
+
+- **Jak sprawdzone N+1:**
+  - na sklepie z 5052 produktami i 30 tys. zamówień wywołany każdy endpoint GET panelu i sklepu (133 endpointy, plus listy po 50 wierszy i raporty z zakresem dat), po jednym razie, z licznikiem zapytań z `pg_stat_statements` dla każdego;
+  - koszyk i zamówienie porównane przy 1 i 10 pozycjach;
+  - kod przejrzany pod kątem pętli z zapytaniami w zadaniach w tle, importach i zapisach.
+- **Wynik, odczyty bez N+1:**
+  - listy w panelu (zamówienia, produkty, klienci, magazyn) wykonują 5–6 zapytań niezależnie od liczby wierszy;
+  - listy i karty produktów w sklepie: 12;
+  - feed Google z 5052 produktami: 10 zapytań; sitemap: 11;
+  - koszyk i opcje dostawy: tyle samo zapytań przy 1 i 10 pozycjach;
+  - zamówienie zapisuje pozycje jednym `batchUpdate`; rezerwacja stanu to jedna warunkowa aktualizacja na pozycję i tak zostaje, bo zapewnia atomowość;
+  - ustawienia sklepu i preferencje czytane są 3–6 razy na żądanie (odczyt po kluczu, około 0,1 ms, liczba stała). Zostawione: cache w obrębie żądania groziłby nieaktualnymi danymi po zapisie.
+- **Poprawione N+1:**
+  - rabaty automatyczne: wszystkie wczytywane jednym zapytaniem, a nie osobnym zapytaniem po każdy rabat przy każdym widoku koszyka. Kolejne zapytania tylko dla rabatów, które przejdą tanie warunki;
+  - zapis promocji i rabatu: produkty i kategorie jednym batchem, a nie zapytaniem na każdy produkt (promocja na tysiące produktów);
+  - import klientów (do 10 tys. wierszy): dwa batche, nowi i aktualizowani, a nie jedno zapytanie na klienta.
+- **Szybsza lista katalogu:**
+  - gdy filtry i sortowanie nie używają stanów, najpierw wybierana jest strona wyników, a ceny i stany liczone tylko dla jej produktów;
+  - przy sortowaniu lub filtrze ceny strona wybierana jest po cenach policzonych jednym grupowaniem (14 ms zamiast 55 ms dla 5 tys. produktów);
+  - filtr „tylko dostępne”, ukrywanie wyprzedanych na końcu listy i sortowanie po rabacie dalej liczą wszystko;
+  - średnio 53,8 ms → 7,5 ms w teście obciążeniowym; strona „najnowsze” 65 ms → 6,4 ms;
+  - poprawność: 15 wariantów listy (sortowania, strony, wyszukiwanie, filtry ceny i dostępności, promocje, premiery) identycznych bajt w bajt przed i po; dwa dodatkowe porównane z niezależnym SQL.
+- **Podobne produkty:** najpierw kandydaci (wspólna kategoria albo marka), ceny tylko dla nich. Bez wspólnych cech 37 ms → prawie 0; przy wielu wspólnych 53 ms → 19 ms. Zgodność sprawdzona na 60 produktach z tymczasowo przypisanymi markami i kategoriami (transakcja wycofana): wyniki identyczne.
+- **Test obciążeniowy po zmianach:** API p95 53 ms, strony p95 208 ms, 0 błędów na 3594 żądania. Łączny czas zapytań w teście 23,7 s, a wcześniej sama lista katalogu zajmowała 20 s. Czasy HTTP prawie się nie zmieniły, bo przy tym obciążeniu dominuje SSR.
+- **Testy:** `CatalogIT`, `PromotionsIT`, `BackorderIT`, `CustomersIT` (import), `DiscountCodesIT` (rabaty automatyczne), `OrdersIT`, `RecommendationsIT`, `ReviewsIT`, `ReviewRegressionIT`, `StorefrontIT`, `ModularityTests`: 50/50.
+- **Nie zrobione:** import produktów z CSV dalej tworzy produkty po jednym, przez pełną logikę edytora (walidacja, slugi, warianty), do 5000 wierszy. Przepisanie na batch byłoby ryzykowne przy jednorazowej operacji.
+
 ## Optymalizacja zapytań przy dużym sklepie (2026-12-20)
 
 - **Jak mierzone:** test obciążeniowy `PROFILE=load` z zamówieniami na lokalnym sklepie powiększonym do 5052 produktów i 30 422 zamówień (dane testowe tylko w lokalnej bazie), z `pg_stat_statements`.

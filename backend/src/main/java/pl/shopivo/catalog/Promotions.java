@@ -299,12 +299,14 @@ public class Promotions {
     // ---------------------------------------------------------------- persistence
 
     private void saveTargets(UUID tenant, UUID id, Valid v) {
-        for (UUID p : v.productIds) {
-            jdbc.update("insert into promotion_products (promotion_id, product_id, tenant_id, discount_value) values (?, ?, ?, ?)",
-                    id, p, tenant, v.productValues.get(p));
+        // One batch per table, not one statement per product (a promotion can cover thousands of products)
+        if (!v.productIds.isEmpty()) {
+            jdbc.batchUpdate("insert into promotion_products (promotion_id, product_id, tenant_id, discount_value) values (?, ?, ?, ?)",
+                    v.productIds.stream().map(p -> new Object[] {id, p, tenant, v.productValues.get(p)}).toList());
         }
-        for (UUID c : v.categoryIds) {
-            jdbc.update("insert into promotion_categories (promotion_id, category_id, tenant_id) values (?, ?, ?)", id, c, tenant);
+        if (!v.categoryIds.isEmpty()) {
+            jdbc.batchUpdate("insert into promotion_categories (promotion_id, category_id, tenant_id) values (?, ?, ?)",
+                    v.categoryIds.stream().map(c -> new Object[] {id, c, tenant}).toList());
         }
     }
 

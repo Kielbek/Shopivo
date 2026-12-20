@@ -331,23 +331,33 @@ public class Customers {
         int created = 0;
         int updated = 0;
         Timestamp now = Timestamp.from(Instant.now());
+        // Collected and sent as two batches (up to 10,000 rows: one round trip per batch instead of one per customer)
+        List<Object[]> inserts = new ArrayList<>();
+        List<Object[]> updates = new ArrayList<>();
         for (var e : unique.entrySet()) {
             CustomerImport.Row r = e.getValue();
             boolean consent = consentConfirmed && r.acceptsMarketing();
             Clean c = clean(new CustomerInput(r.email().strip(), r.firstName(), r.lastName(), r.phone(), consent, r.note(), r.address(), r.tags()));
             UUID id = existing.get(e.getKey());
             if (id == null) {
-                jdbc.update("""
-                        insert into customers (id, tenant_id, email, first_name, last_name, phone, accepts_marketing, marketing_consent_at,
-                            marketing_consent_source, note, company, address_line1, address_line2, postal_code, city, country_code, tags)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, UuidV7.generate(), tenant, c.email, c.firstName, c.lastName, c.phone, consent, consent ? now : null,
+                inserts.add(new Object[] {UuidV7.generate(), tenant, c.email, c.firstName, c.lastName, c.phone, consent, consent ? now : null,
                         consent ? ConsentSource.IMPORT.name() : null, c.note, c.address.company(), c.address.line1(), c.address.line2(),
-                        c.address.postalCode(), c.address.city(), c.address.countryCode(), c.tags);
+                        c.address.postalCode(), c.address.city(), c.address.countryCode(), c.tags});
                 created++;
             } else {
                 boolean hasAddress = c.address.line1() != null;
-                jdbc.update("""
+                updates.add(new Object[] {c.firstName, c.lastName, c.phone, c.note, hasAddress, c.address.company(), hasAddress, c.address.line1(), hasAddress,
+                        c.address.line2(), hasAddress, c.address.postalCode(), hasAddress, c.address.city(), hasAddress, c.address.countryCode(),
+                        c.tags, MAX_TAGS, consent, consent, now, consent, id, tenant});
+                updated++;
+            }
+        }
+        if (!inserts.isEmpty()) jdbc.batchUpdate("""
+                        insert into customers (id, tenant_id, email, first_name, last_name, phone, accepts_marketing, marketing_consent_at,
+                            marketing_consent_source, note, company, address_line1, address_line2, postal_code, city, country_code, tags)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, inserts);
+        if (!updates.isEmpty()) jdbc.batchUpdate("""
                         update customers set first_name = coalesce(?, first_name), last_name = coalesce(?, last_name), phone = coalesce(?, phone),
                             note = coalesce(?, note),
                             company = case when ? then ? else company end, address_line1 = case when ? then ? else address_line1 end,
@@ -361,12 +371,7 @@ public class Customers {
                             marketing_consent_source = case when accepts_marketing then marketing_consent_source when ? then 'IMPORT' else null end,
                             version = version + 1, updated_at = now()
                         where id = ? and tenant_id = ?
-                        """, c.firstName, c.lastName, c.phone, c.note, hasAddress, c.address.company(), hasAddress, c.address.line1(), hasAddress,
-                        c.address.line2(), hasAddress, c.address.postalCode(), hasAddress, c.address.city(), hasAddress, c.address.countryCode(),
-                        c.tags, MAX_TAGS, consent, consent, now, consent, id, tenant);
-                updated++;
-            }
-        }
+                        """, updates);
         auditLog.record(AuditEntry.tenant("customer.imported", tenant, "customer", null));
         return new ImportResult(created, updated, skipped, errors);
     }

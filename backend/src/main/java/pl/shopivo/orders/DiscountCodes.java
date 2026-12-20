@@ -233,9 +233,10 @@ public class DiscountCodes {
         if (!inPlan()) return null;
         if (typedCode != null) return evaluate(typedCode, lines, email);
         Result best = null;
-        for (UUID id : jdbc.queryForList("select id from discount_codes where tenant_id = ? and method = 'AUTOMATIC' and active", UUID.class,
-                TenantContext.requireTenantId())) {
-            Result r = evaluate(id, lines, email);
+        // All automatic discounts in one query; the checks after it query only for the ones that pass the cheap conditions.
+        for (Row row : jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.method = 'AUTOMATIC' and d.active",
+                DiscountCodes::row, TenantContext.requireTenantId())) {
+            Result r = evaluate(row, lines, email);
             if (!r.ok()) continue;
             if (best == null || r.discountMinor() > best.discountMinor() || (r.discountMinor() == best.discountMinor() && r.freeShipping() && !best.freeShipping())) {
                 best = r;
@@ -249,6 +250,10 @@ public class DiscountCodes {
         Row c = jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.id = ?", DiscountCodes::row,
                 TenantContext.requireTenantId(), codeId).stream().findFirst().orElse(null);
         if (c == null) return new Result(codeId, null, null, 0, false, null, Map.of(), null, "Ten kod nie jest już dostępny.");
+        return evaluate(c, lines, email);
+    }
+
+    private Result evaluate(Row c, List<Line> lines, String email) {
         String label = label(c);
         String who = c.method() == Method.CODE ? "Kod " + c.code() : "Rabat „" + c.title() + "”";
         java.util.function.Function<String, Result> fail = p -> new Result(c.id(), c.code(), c.name(), 0, false, null, Map.of(), label, p);
@@ -551,9 +556,9 @@ public class DiscountCodes {
     }
 
     private void insert(String table, String column, UUID tenant, UUID id, Set<UUID> targets) {
-        for (UUID t : targets) {
-            jdbc.update("insert into " + table + " (discount_code_id, " + column + ", tenant_id) values (?, ?, ?)", id, t, tenant);
-        }
+        if (targets.isEmpty()) return;
+        jdbc.batchUpdate("insert into " + table + " (discount_code_id, " + column + ", tenant_id) values (?, ?, ?)",
+                targets.stream().map(t -> new Object[] {id, t, tenant}).toList());
     }
 
     private Row require(UUID id, boolean lock) {
