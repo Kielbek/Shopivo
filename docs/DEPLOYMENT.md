@@ -125,7 +125,7 @@ ponieważ wdrożenie rolling uruchamia obie wersje jednocześnie.
 - PITR bazy (retencja 7–35 dni) + codzienny snapshot; kopie w innym regionie UE.
 - Bucket plików: wersjonowanie obiektów + reguły cyklu życia.
 - Redis: dane odtwarzalne (cache/limity) — bez kopii.
-- Test odtworzenia: kwartalnie, procedura w `docs/runbooks/restore.md` (Faza 8).
+- Test odtworzenia: kwartalnie, procedura w `docs/runbooks/restore.md`.
 
 ## 6a. Opisy produktów z AI (opcjonalnie)
 - `ANTHROPIC_API_KEY` — klucz Claude API (konto platformy w Claude Console). Puste = funkcja wyłączona, przycisk w panelu się nie pokazuje.
@@ -151,3 +151,8 @@ zdarzeń, nieudane weryfikacje domen, wygasające certyfikaty.
 - Wysyłane są błędy z logów na poziomie ERROR (np. nieobsłużone wyjątki = odpowiedzi 500); błędy biznesowe 4xx nie.
 - Bez danych osobowych: `send-default-pii: false`, a `SentryConfiguration` dodatkowo usuwa z raportu nagłówki, ciasteczka, treść żądania, parametry zapytania (tokeny), użytkownika i nazwę serwera — zostaje metoda i ścieżka.
 - Panel i witryna nie wysyłają błędów przeglądarki (wymagałoby to zmian CSP i zgody); w razie potrzeby osobny projekt.
+
+## 8. Runbooki i testy obciążeniowe
+- Procedury awaryjne: `docs/runbooks/README.md` (pierwsze 10 minut, przeciążenie, odtwarzanie, płatności, e-maile, domeny, sekrety, Redis, tryb serwisowy).
+- Testy obciążeniowe: `loadtest/README.md` (k6). Tylko na stagingu, nigdy na produkcji.
+- Przy przeciążeniu puli połączeń backend zwraca 503 `SERVICE_BUSY` z `Retry-After`; rozmiar puli: `SHOPIVO_DB_POOL_SIZE` (domyślnie 20) — zwiększać razem z `max_connections` bazy.

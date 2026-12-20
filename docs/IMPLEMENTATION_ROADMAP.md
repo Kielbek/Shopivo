@@ -109,9 +109,11 @@ Infrastruktura
 - [~] Testy E2E (Playwright) w repozytorium: rejestracja → kreator sklepu → produkt → eksport danych, złe hasło ·
       [x] pełny zakup w sklepie SSR: katalog → koszyk → zamówienie (przelew) → e-maile → zamówienie i magazyn w panelu ·
       [ ] subskrypcja → domena · [x] uruchamianie w CI (job `e2e`: cały stos lokalny, artefakt ze zrzutami i logami)
-- [ ] Testy obciążeniowe, optymalizacja zapytań, Core Web Vitals
-- [~] Monitoring: Sentry (opcjonalnie, bez danych osobowych), Actuator + Prometheus · [ ] alerty, tracing, runbooki,
-      testy odtwarzania kopii
+- [~] Testy obciążeniowe (k6 w `loadtest/`, zmierzone lokalnie; wąskie gardło: pula połączeń z bazą, 503 `SERVICE_BUSY`) ·
+      [ ] powtórzenie na stagingu, optymalizacja zapytań, Core Web Vitals
+- [~] Monitoring: Sentry (opcjonalnie, bez danych osobowych), Actuator + Prometheus · [x] runbooki (`docs/runbooks/`) ·
+      [ ] alerty, tracing, testy odtwarzania kopii
+- [ ] Kolejka e-maili zamówień z ponowieniami (dziś przy awarii SMTP wiadomość przepada)
 - [x] RODO: eksport i usunięcie konta sprzedawcy, kopia i usunięcie danych klienta sklepu
 - [~] Retencja: czyszczenie m.in. niepotwierdzonych kont, sesji i statystyk ruchu (25 mies.) · [ ] okres retencji dziennika audytu
 - [~] Zgłoszenia: skrzynka wiadomości platformy (m.in. wnioski RODO) · [x] tryb serwisowy (blokada zapisów 503 z Retry-After, komunikat w panelach i sklepach)

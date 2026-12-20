@@ -22,6 +22,24 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Testy obciążeniowe, 503 przy przeciążeniu bazy i runbooki (2026-12-20)
+
+- **Testy obciążeniowe (k6) w `loadtest/`:**
+  - `storefront.js`: scenariusz `browse` (strony SSR: główna, katalog, kategoria, produkt, wyszukiwarka) i `cart` (API: produkt, koszyk, opcje dostawy; z `PLACE_ORDERS=1` także złożenie zamówienia za pobraniem/przelewem);
+  - profile `smoke`, `load`, `stress`; progi: błędy < 1%, p95 stron < 800 ms, p95 API < 300 ms, checki > 99%;
+  - losowy `X-Forwarded-For`, żeby limity per IP nie zaniżały wyniku (wymaga zaufanego proxy w `server.forward-headers`);
+  - `seed-store.mjs`: zakłada konto przez Mailpit, 12 produktów bez śledzenia stanów i publikuje sklep (wypisuje `STORE_HOST`);
+  - README z ostrzeżeniem: nigdy na produkcji; zamówienia tylko na stagingu z SMTP do Mailpit.
+- **Wyniki (maszyna deweloperska 4 vCPU / 15 GB, baza, Redis, backend, SSR i k6 na jednej maszynie):**
+  - `smoke` z zamówieniami: 100% checków, 302 zamówienia;
+  - `load`: wszystkie progi spełnione — p95 API 36,6 ms, p95 stron 122 ms, 0 błędów (3314 żądań);
+  - `stress` (~150 VU + 15 koszyków/s): progi niespełnione — 3,86% błędów, p95 stron 7,35 s, p95 API 227 ms. Wąskie gardło: pula połączeń Hikari (20 aktywnych, ok. 240 czekających), potem limit czasu SSR → API (8 s). Na produkcji z osobnymi maszynami wynik będzie inny — trzeba powtórzyć na stagingu.
+- **Poprawka znaleziona testem:** brak wolnego połączenia z bazą dawał 500 „Unhandled exception” z pełnym stosem w logu (576 razy w jednym teście). Teraz `GlobalExceptionHandler` zwraca **503 `SERVICE_BUSY`** z `Retry-After: 5` i loguje jedno ostrzeżenie co 10 s z liczbą takich odpowiedzi. Test `GlobalExceptionHandlerTest` (2/2).
+- **Runbooki w `docs/runbooks/`:** pierwsze 10 minut incydentu, tryb serwisowy, przeciążenie (z wynikami powyżej), odtwarzanie bazy, płatności i webhooki, e-maile, domeny własne, rotacja sekretów i kluczy szyfrowania, awaria Redisa.
+- **Znalezione przy pisaniu runbooków (nie naprawione):** e-maile zamówień są wysyłane asynchronicznie bez kolejki ponowień — przy awarii SMTP przepadają. Dopisane do planu.
+- Testy: backend (jednostkowe) — 82 testy, 0 błędów; k6 jak wyżej.
+- **Nadal otwarte:** alerty, tracing, powtórzenie testów na stagingu, kolejka e-maili, Core Web Vitals.
+
 ## E2E pełnego zakupu i uruchamianie w CI (2026-12-20)
 
 - **Nowy test `frontend/e2e/purchase.spec.ts`** (prawdziwy stos, bez atrap):
