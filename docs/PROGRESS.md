@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Poprawka: ikona sklepu w karcie przeglądarki także przed publikacją (2026-12-20)
+
+- Problem: nieopublikowany sklep pokazuje stronę „Sklep jest w przygotowaniu” (sama nazwa w tytule karty). Ta strona powstawała poza szablonem i nie miała `<link rel="icon">`, więc przeglądarka pokazywała swoją domyślną ikonę (globus), mimo że ikona była zapisana.
+- Silnik sklepu: wspólna funkcja `engine/favicon.ts` (`faviconLinks`: PNG + apple-touch-icon, potem SVG tylko jako `data:image/svg+xml;base64`) używana w nagłówku stron szablonu i na stronie „w przygotowaniu” (`statusPage(kind, name, favicon)`; `StoreClosed` niesie ikonę ze `/store`, która i tak ją zwraca dla nieopublikowanego sklepu).
+- `/favicon.ico` w domenie sklepu: przekierowanie 302 na PNG ikony sklepu (zakładki, wyszukiwarki i przeglądarki pytające o ten adres), 404 gdy sklep nie ma ikony.
+- Testy: nowy test w `engine.spec.ts` (kolejność PNG → SVG, apple-touch-icon, odrzucony adres inny niż data URI SVG); storefront 104/104. Na żywo: sklep testowy chwilowo ustawiony jako DRAFT — strona „w przygotowaniu” ma trzy linki ikony, `/favicon.ico` → 302 na `w400.png` (200); potem przywrócony PUBLISHED.
+
 ## Ikona sklepu w SVG (plik albo wklejony kod) i ikona na liście sklepów oraz w przełączniku (2026-12-20)
 
 - **Ustawienia → Ogólne → Ikona sklepu**: oprócz PNG/JPEG można wgrać plik `.svg` albo kliknąć „Wklej kod SVG”. W oknie jest pole na kod i podgląd ikony w 16, 32 i 64 px. Przy ikonie SVG widać znaczek „SVG” i przycisk „Edytuj kod SVG”.

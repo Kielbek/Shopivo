@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
 import { statusPage, type StatusKind } from './status-page';
+import { faviconLinks } from './favicon';
 import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, cartSuggestionsQuery, toProductDetail, shareLinks, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
@@ -605,8 +606,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
       // the store's own browser icon (Ustawienia → Ogólne → Ikona sklepu), the same in every template
       // (PNG first, SVG last: browsers that read SVG icons take it, the others and the iPhone home screen use the PNG)
-      store.favicon?.['w400'] ? `<link rel="icon" type="image/png" href="${escapeHtml(store.favicon['w400'])}"><link rel="apple-touch-icon" href="${escapeHtml(store.favicon['w400'])}">` : '',
-      store.favicon?.['svg']?.startsWith('data:image/svg+xml;base64,') ? `<link rel="icon" type="image/svg+xml" href="${escapeHtml(store.favicon['svg'])}">` : '',
+      faviconLinks(store.favicon),
       `<meta property="og:title" content="${escapeHtml(full)}"><meta property="og:type" content="${og.type ?? 'website'}"><meta property="og:url" content="${escapeHtml(canonical)}">`,
       og.image ? `<meta property="og:image" content="${escapeHtml(og.image)}"><meta name="twitter:card" content="summary_large_image">` : '',
       noindex ? '<meta name="robots" content="noindex, nofollow">' : '',
@@ -672,7 +672,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     const info = requestInfo(req, t);
     const api = new StoreApi(apiOrigin, info);
     const { store, renderer } = await storeFor(api);
-    if (!store.open && !store.preview) throw new StoreClosed(store.name);
+    if (!store.open && !store.preview) throw new StoreClosed(store.name, store.favicon ?? null);
     const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t), api.cart(),
       api.optional<{ code: string; doc: StoreDoc }>('/template', { code: '', doc: {} })]);
     // „Pasuje do Twojego koszyka” (cart page and drawer): needs the cart's products, so after it
@@ -719,6 +719,21 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.send(await renderer.renderPage(ctx));
+      } catch (e) {
+        next(e);
+      }
+    })();
+  });
+
+  // Browsers, bookmarks and search engines that ask for /favicon.ico get the store's own icon (the PNG made from it)
+  router.get('/favicon.ico', (req, res, next) => {
+    void (async () => {
+      try {
+        const { store } = await storeFor(new StoreApi(apiOrigin, requestInfo(req, { path: '/', query: {} })));
+        const png = store.favicon?.['w400'];
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        if (png && /^(\/(?!\/)|https:\/\/)/.test(png)) return res.redirect(302, png);
+        res.status(404).end();
       } catch (e) {
         next(e);
       }
@@ -935,7 +950,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     if (res.headersSent) return next(err);
     const kind: StatusKind = err instanceof StoreClosed ? 'closed' : err instanceof ApiError && err.status === 404 ? 'no_store' : 'unavailable';
     if (kind === 'unavailable') console.error('Strona sklepu:', req.method, req.path, err instanceof Error ? err.message : err);
-    const page = statusPage(kind, err instanceof StoreClosed ? err.storeName : undefined);
+    const page = statusPage(kind, err instanceof StoreClosed ? err.storeName : undefined, err instanceof StoreClosed ? err.favicon : null);
     // The store refused the preview (ended with `?podglad=`, expired or not this store's token): it is not kept any longer
     if (kind === 'closed' && cookie(req.headers.cookie, PREVIEW_COOKIE)) res.clearCookie(PREVIEW_COOKIE, { path: '/' });
     res.status(page.status).setHeader('Cache-Control', 'private, no-store');
@@ -949,7 +964,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
 
 /** The store exists but is not published (and this is not a preview). */
 class StoreClosed extends Error {
-  constructor(readonly storeName: string) {
+  constructor(readonly storeName: string, readonly favicon: Record<string, string> | null) {
     super('Sklep nie jest opublikowany');
   }
 }

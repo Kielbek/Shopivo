@@ -1022,6 +1022,18 @@ describe('pages without a template', () => {
     expect(statusPage('no_store').status).toBe(404);
     expect(statusPage('not_found').html).toContain('Nie znaleziono strony');
     expect(statusPage('unavailable').status).toBe(503);
+    expect(closed.html).not.toContain('rel="icon"');
+  });
+
+  it('show the store own icon on the "being prepared" page, PNG first and SVG (data URI only) last', async () => {
+    const { statusPage } = await import('./status-page');
+    const html = statusPage('closed', 'Semilio', { w400: '/api/v1/media/t/i/w400.png', svg: 'data:image/svg+xml;base64,PHN2Zz4=' }).html;
+    const png = html.indexOf('<link rel="icon" type="image/png"');
+    const svg = html.indexOf('<link rel="icon" type="image/svg+xml"');
+    expect(png).toBeGreaterThan(0);
+    expect(svg).toBeGreaterThan(png);
+    expect(html).toContain('<link rel="apple-touch-icon" href="/api/v1/media/t/i/w400.png">');
+    expect(statusPage('closed', 'X', { svg: 'javascript:alert(1)' }).html).not.toContain('javascript:');
   });
 });
 
