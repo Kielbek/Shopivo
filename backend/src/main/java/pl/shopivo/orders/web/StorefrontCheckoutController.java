@@ -74,7 +74,9 @@ class StorefrontCheckoutController {
         this.tx = tx;
     }
 
-    record ItemRequest(@NotNull UUID variantId, @Min(1) @Max(999) int quantity) {
+    /** {@code source}: the recommendation the product was picked from (SIMILAR, TOGETHER, CART), if any. */
+    record ItemRequest(@NotNull UUID variantId, @Min(1) @Max(999) int quantity,
+            @jakarta.validation.constraints.Pattern(regexp = "SIMILAR|TOGETHER|CART") String source) {
     }
 
     record QuantityRequest(@Min(0) @Max(999) int quantity) {
@@ -121,7 +123,7 @@ class StorefrontCheckoutController {
 
     @PostMapping("/cart/items")
     CartView addItem(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @Valid @RequestBody ItemRequest item) {
-        return inTenant(storefront.resolvePublished(request), () -> carts.add(token, item.variantId(), item.quantity()));
+        return inTenant(storefront.resolvePublished(request), () -> carts.add(token, item.variantId(), item.quantity(), item.source()));
     }
 
     record CodeRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 60) String code) {

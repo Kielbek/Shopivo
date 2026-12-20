@@ -60,7 +60,18 @@ public class ProductStats {
             long unitsWithoutCost) {
     }
 
-    public record Report(Totals totals, List<Row> products, List<Row> runningOut, List<Row> notSelling, List<Row> returns, int days) {
+    public record Report(Totals totals, List<Row> products, List<Row> runningOut, List<Row> notSelling, List<Row> returns, int days,
+            Recommended recommended) {
+    }
+
+    /**
+     * „Sprzedaż z poleceń”: order lines the customer added from a recommendation (source SIMILAR — „Podobne produkty”,
+     * TOGETHER — „Często kupowane razem”, CART — „Pasuje do Twojego koszyka”); revenue after line discounts, like the rest.
+     */
+    public record Recommended(long orders, long units, long revenueMinor, List<RecommendedSource> bySource) {
+    }
+
+    public record RecommendedSource(String source, long orders, long units, long revenueMinor) {
     }
 
     static final int MAX_DAYS = 731;
@@ -141,7 +152,20 @@ public class ProductStats {
                 all.stream().mapToLong(Row::returnedUnits).sum(), sold.size(), all.stream().filter(r -> "ACTIVE".equals(r.status())).count(),
                 notSelling.size(), stockUnits, stockCost, stockValue, unitsWithoutCost == null ? 0 : unitsWithoutCost);
         return new Report(totals, withImages(sold.stream().limit(100).toList()), withImages(runningOut), withImages(notSelling.stream().limit(30).toList()),
-                withImages(returns), days);
+                withImages(returns), days, recommended(t, start, end));
+    }
+
+    private Recommended recommended(UUID t, Timestamp start, Timestamp end) {
+        String scope = """
+                from order_items i join orders o on o.id = i.order_id
+                where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ? and i.source is not null
+                """;
+        List<RecommendedSource> bySource = jdbc.query("select i.source, count(distinct o.id), sum(i.quantity), sum(i.line_total_minor - i.discount_minor) "
+                + scope + " group by i.source order by 4 desc, 1",
+                (rs, i) -> new RecommendedSource(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)), t, start, end);
+        Long orders = jdbc.queryForObject("select count(distinct o.id) " + scope, Long.class, t, start, end);
+        return new Recommended(orders == null ? 0 : orders, bySource.stream().mapToLong(RecommendedSource::units).sum(),
+                bySource.stream().mapToLong(RecommendedSource::revenueMinor).sum(), bySource);
     }
 
     private static Row row(ResultSet rs, int paceDays) throws SQLException {

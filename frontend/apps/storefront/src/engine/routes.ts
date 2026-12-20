@@ -646,12 +646,27 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     return html.replace(/<body\b[^>]*>/i, (m) => m.replace(/class="/, 'class="shop-age-locked ').replace(/^<body(?![^>]*class=)/, '<body class="shop-age-locked"') + box);
   }
 
+  /**
+   * Products this page recommends (slug → SIMILAR or TOGETHER, on a product page): the shop script remembers a click on one
+   * and sends the source with „Dodaj do koszyka”, so the panel counts orders from recommendations. Cart suggestions carry
+   * data-shop-rec in their snippet instead (they are also drawn in the cart drawer).
+   */
+  function recommendedSlugs(type: string, data: Record<string, unknown>): Record<string, string> | null {
+    if (type !== 'product') return null;
+    const recs: Record<string, string> = {};
+    for (const p of (data['related'] as { slug?: string }[] | undefined) ?? []) if (p.slug) recs[p.slug] = 'SIMILAR';
+    const product = data['product'] as { bought_together?: { slug?: string }[] } | undefined;
+    for (const p of product?.bought_together ?? []) if (p.slug) recs[p.slug] = 'TOGETHER';
+    return recs;
+  }
+
   function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false,
-      visit: VisitInfo | null = null): string {
+      visit: VisitInfo | null = null, recs: Record<string, string> | null = null): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
     const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo, drawers,
       ...(visit && !editing && !demo ? { visit } : {}),
+      ...(recs && !editing && !demo && Object.keys(recs).length ? { recs } : {}),
       ...(tracking ? { tracking, event } : {}) })
       .replace(/</g, '\\u003c');
     return [
@@ -838,7 +853,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
           tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx),
           // the store's own visit counting: not in the merchant's preview, the editor or a template demo
-          ctx.editing || info.demo || info.preview || page.status !== 200 ? null : visitInfo(page.type, page.data));
+          ctx.editing || info.demo || info.preview || page.status !== 200 ? null : visitInfo(page.type, page.data),
+          page.status === 200 ? recommendedSlugs(page.type, page.data) : null);
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
         let html = withPauseBar(await renderer.renderPage(ctx), info.demo ? null : ordersPause(ctx.store));
         if (prefsOf(ctx.store).checkout.ageGate && !info.demo && !ctx.editing && cookie(req.headers.cookie, AGE_COOKIE) !== '18') {

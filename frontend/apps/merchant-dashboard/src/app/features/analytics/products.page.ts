@@ -91,6 +91,47 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
         </div>
       </section>
 
+      <!-- Sales from recommendations -->
+      <section class="st-card mt-5" aria-labelledby="pr-rec">
+        <div class="flex flex-wrap items-start justify-between gap-2 px-5 pt-4">
+          <div class="min-w-0">
+            <h2 id="pr-rec" class="st-h">Sprzedaż z poleceń
+              <sv-info-tip text="Produkty, które klienci dodali do koszyka z poleceń w sklepie: „Podobne produkty”, „Często kupowane razem” i „Pasuje do Twojego koszyka” — od razu przyciskiem albo po przejściu na stronę polecanego produktu. Liczymy wartość tych pozycji po rabatach, bez dostawy, w zamówieniach złożonych w okresie (bez anulowanych)." /></h2>
+            <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}</p>
+          </div>
+          @if (canStoreSettings) {
+            <a class="text-[13px] font-semibold text-primary hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'sklep-i-zakupy']">Ustawienia poleceń</a>
+          }
+        </div>
+        @if (recommended(); as r) {
+          <div class="grid gap-x-6 gap-y-3 px-5 py-4 text-[13px] sm:grid-cols-3">
+            @for (k of r.kpis; track k.label) {
+              <div class="min-w-0">
+                <p class="text-[12px] text-ink-muted">{{ k.label }}</p>
+                <p class="mt-0.5 text-[18px] font-semibold tabular-nums tracking-[-0.02em] text-ink">{{ k.value }}</p>
+                @if (k.note) {<p class="mt-0.5 text-[12px] text-ink-muted">{{ k.note }}</p>}
+              </div>
+            }
+          </div>
+          @if (r.rows.length) {
+            <div class="st-scroll border-t border-line"><table class="st-table">
+              <thead><tr><th scope="col">Polecenie</th><th scope="col">Zamówienia</th><th scope="col">Sztuki</th><th scope="col">Przychód</th><th scope="col">Udział</th></tr></thead>
+              <tbody>
+                @for (x of r.rows; track x.source) {
+                  <tr><td class="whitespace-nowrap font-medium text-ink">{{ x.label }}</td><td>{{ x.orders }}</td><td>{{ x.units }}</td><td>{{ x.revenue }}</td>
+                    <td><span class="flex min-w-[120px] items-center gap-2"><span class="h-1.5 flex-1 overflow-hidden rounded-full bg-[#efefec]"><span class="block h-full rounded-full bg-primary" [style.width.%]="x.share"></span></span>
+                      <span class="w-10 text-right tabular-nums">{{ x.shareText }}</span></span></td></tr>
+                }
+              </tbody>
+            </table></div>
+          } @else {
+            <p class="st-empty border-t border-line pt-4">W tym okresie nikt nie dodał produktu z poleceń. Liczymy zamówienia od chwili włączenia tej statystyki.</p>
+          }
+        } @else {
+          <div class="px-5 py-4"><span class="sv-shimmer block h-7 w-48 rounded-[6px]"></span></div>
+        }
+      </section>
+
       <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <!-- Running out -->
         <section class="st-card" aria-labelledby="pr-out">
@@ -229,6 +270,7 @@ export class ProductStatsPage {
   private readonly api = inject(AnalyticsApi);
   protected readonly icons = icons;
   protected readonly canProducts = this.ctx.can('PRODUCTS_READ');
+  protected readonly canStoreSettings = this.ctx.can('STORE_READ');
 
   protected readonly zone = computed(() => this.ctx.store()?.timezone ?? 'Europe/Warsaw');
   private readonly currency = computed(() => this.ctx.store()?.defaultCurrency ?? 'PLN');
@@ -286,6 +328,31 @@ export class ProductStatsPage {
       { id: 'ret', label: 'Zwrócone sztuki', help: 'Sztuki ze zgłoszeń zwrotu i reklamacji złożonych w okresie (bez odrzuconych).',
         value: a ? num(a.returnedUnits) : '—', change: null, note: a && a.units ? rate(a.returnedUnits, a.units) + ' sprzedanych' : '', lowerIsBetter: true },
     ];
+  });
+
+  private static readonly REC_LABELS: Record<string, string> = {
+    SIMILAR: 'Podobne produkty', TOGETHER: 'Często kupowane razem', CART: 'Pasuje do Twojego koszyka',
+  };
+  protected readonly recommended = computed(() => {
+    const report = this.report.value();
+    if (!report) return null;
+    const r = report.recommended ?? { orders: 0, units: 0, revenueMinor: 0, bySource: [] };
+    const b = this.before()?.recommended;
+    const all = report.totals.revenueMinor;
+    const c = b ? change(r.revenueMinor, b.revenueMinor, true) : null;
+    return {
+      kpis: [
+        { label: 'Przychód z poleceń', value: this.money(r.revenueMinor),
+          note: !c ? '' : c.text === 'nowe' ? 'pierwsza sprzedaż z poleceń' : `${c.tone === 'up' ? '+' : c.tone === 'down' ? '−' : ''}${c.text} ${this.vsText()}` },
+        { label: 'Zamówienia z poleceń', value: num(r.orders), note: r.units ? plural(r.units, 'sztuka', 'sztuki', 'sztuk') + ' z poleceń' : '' },
+        { label: 'Udział w przychodzie z produktów', value: all ? rate(r.revenueMinor, all) : '—', note: '' },
+      ],
+      rows: r.bySource.map((x) => ({
+        source: x.source, label: ProductStatsPage.REC_LABELS[x.source] ?? x.source, orders: num(x.orders), units: num(x.units),
+        revenue: this.money(x.revenueMinor), share: r.revenueMinor ? Math.round((x.revenueMinor / r.revenueMinor) * 100) : 0,
+        shareText: r.revenueMinor ? Math.round((x.revenueMinor / r.revenueMinor) * 100) + '%' : '—',
+      })),
+    };
   });
 
   protected readonly stock = computed(() => {

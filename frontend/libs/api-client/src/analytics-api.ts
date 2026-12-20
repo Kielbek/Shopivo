@@ -51,6 +51,12 @@ export interface ProductStatsTotals {
 }
 export interface ProductStatsReport {
   totals: ProductStatsTotals; products: ProductStat[]; runningOut: ProductStat[]; notSelling: ProductStat[]; returns: ProductStat[]; days: number;
+  recommended: RecommendedSales;
+}
+/** „Sprzedaż z poleceń”: order lines added from SIMILAR („Podobne produkty”), TOGETHER („Często kupowane razem”), CART („Pasuje do Twojego koszyka”). */
+export interface RecommendedSales {
+  orders: number; units: number; revenueMinor: number;
+  bySource: { source: 'SIMILAR' | 'TOGETHER' | 'CART'; orders: number; units: number; revenueMinor: number }[];
 }
 
 /** Statistics of one store (periods are the store's calendar days "YYYY-MM-DD", both included). */

@@ -140,6 +140,15 @@ public class Carts {
 
     @Transactional
     public CartView add(String token, UUID variantId, int quantity) {
+        return add(token, variantId, quantity, null);
+    }
+
+    /**
+     * Adds a line; {@code source} says which recommendation it came from (SIMILAR, TOGETHER, CART) or null. A line keeps
+     * the first source it got, so adding more of it later from the product page does not erase where it came from.
+     */
+    @Transactional
+    public CartView add(String token, UUID variantId, int quantity, String source) {
         CartRow cart = open(token);
         if (quantity < 1 || quantity > MAX_QUANTITY) throw new BusinessRuleException("INVALID_QUANTITY", "Nieprawidłowa ilość.");
         int current = items(cart.id()).stream().filter(i -> i.variantId().equals(variantId)).mapToInt(Item::quantity).findFirst().orElse(0);
@@ -147,7 +156,7 @@ public class Carts {
             throw new BusinessRuleException("CART_FULL", "Koszyk może zawierać najwyżej " + MAX_LINES + " pozycji.");
         }
         checkLimit(current + quantity);
-        setQuantity(cart, variantId, Math.min(current + quantity, MAX_QUANTITY));
+        setQuantity(cart, variantId, Math.min(current + quantity, MAX_QUANTITY), source);
         return view(cart.id());
     }
 
@@ -161,12 +170,12 @@ public class Carts {
             touch(cart.id());
         } else {
             checkLimit(quantity);
-            setQuantity(cart, variantId, quantity);
+            setQuantity(cart, variantId, quantity, null);
         }
         return view(cart.id());
     }
 
-    private void setQuantity(CartRow cart, UUID variantId, int quantity) {
+    private void setQuantity(CartRow cart, UUID variantId, int quantity, String source) {
         VariantSnapshot v = catalog.variants(List.of(variantId)).get(variantId);
         if (v == null || v.status() != ProductStatus.ACTIVE) {
             throw new NotFoundException("Ten produkt nie jest dostępny.");
@@ -179,9 +188,9 @@ public class Carts {
                     Map.of("available", Math.max(v.available() == null ? 0 : v.available(), 0)));
         }
         jdbc.update("""
-                insert into cart_items (cart_id, tenant_id, variant_id, quantity) values (?, ?, ?, ?)
-                on conflict (cart_id, variant_id) do update set quantity = excluded.quantity
-                """, cart.id(), TenantContext.requireTenantId(), variantId, quantity);
+                insert into cart_items (cart_id, tenant_id, variant_id, quantity, source) values (?, ?, ?, ?, ?)
+                on conflict (cart_id, variant_id) do update set quantity = excluded.quantity, source = coalesce(cart_items.source, excluded.source)
+                """, cart.id(), TenantContext.requireTenantId(), variantId, quantity, source);
         touch(cart.id());
     }
 
@@ -201,6 +210,12 @@ public class Carts {
     }
 
     void markConverted(UUID cartId, UUID orderId) {
+        // Which order lines came from recommendations (for "Sprzedaż z poleceń")
+        jdbc.update("""
+                update order_items oi set source = ci.source from cart_items ci
+                where ci.cart_id = ? and ci.tenant_id = ? and ci.source is not null and oi.order_id = ? and oi.tenant_id = ci.tenant_id
+                  and oi.variant_id = ci.variant_id
+                """, cartId, TenantContext.requireTenantId(), orderId);
         jdbc.update("update carts set status = 'CONVERTED', order_id = ?, updated_at = now() where id = ? and tenant_id = ?",
                 orderId, cartId, TenantContext.requireTenantId());
     }

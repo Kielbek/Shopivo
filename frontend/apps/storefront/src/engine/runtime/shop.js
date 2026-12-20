@@ -105,13 +105,66 @@
     return data;
   }
 
-  async function addToCart(variantId, quantity) {
-    const cart = await addToCartRaw(variantId, quantity);
+  // ------------------------------------------------------------------------------------------- recommendations
+  // „Sprzedaż z poleceń”: a product added from a recommendation (similar, bought together, cart suggestion) — straight
+  // from its „Dodaj” or on its page after a click on it — goes to the cart with its source; the order keeps it.
+  const REC_KEY = 'shopivo.recs';
+  const REC_SOURCES = ['SIMILAR', 'TOGETHER', 'CART'];
+  const pageRecs = config.recs && typeof config.recs === 'object' ? config.recs : {};
+
+  function slugOfLink(href) {
+    try {
+      const m = new URL(href, location.href).pathname.match(/^\/produkt\/([^/]+)\/?$/);
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function recSourceOf(el, slug) {
+    const source = el.closest('[data-shop-rec]')?.getAttribute('data-shop-rec') || (slug ? pageRecs[slug] : null);
+    return REC_SOURCES.includes(source) ? source : null;
+  }
+
+  function rememberedRecs() {
+    try {
+      const recs = JSON.parse(sessionStorage.getItem(REC_KEY) || '{}');
+      return recs && typeof recs === 'object' ? recs : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function rememberRec(slug, source) {
+    const recs = rememberedRecs();
+    delete recs[slug];
+    recs[slug] = source;
+    const keys = Object.keys(recs).slice(-20);
+    try { sessionStorage.setItem(REC_KEY, JSON.stringify(Object.fromEntries(keys.map((k) => [k, recs[k]])))); } catch { /* not counted */ }
+  }
+
+  /** The source of the product page being viewed, when it was opened from a recommendation in this visit. */
+  function currentPageRec() {
+    const slug = slugOfLink(location.href);
+    const source = slug ? rememberedRecs()[slug] : null;
+    return REC_SOURCES.includes(source) ? source : null;
+  }
+
+  document.addEventListener('click', (e) => {
+    const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    const slug = link && slugOfLink(link.getAttribute('href'));
+    const source = slug && recSourceOf(link, slug);
+    if (source) rememberRec(slug, source);
+  }, true);
+
+  async function addToCart(variantId, quantity, source) {
+    const cart = await addToCartRaw(variantId, quantity, source);
     trackAddToCart(cart, variantId, quantity);
     return cart;
   }
 
-  async function addToCartRaw(variantId, quantity) {
+  async function addToCartRaw(variantId, quantity, source) {
+    const body = REC_SOURCES.includes(source) ? { variantId, quantity, source } : { variantId, quantity };
     let token = cartToken();
     if (!token) {
       const created = await api('POST', '/cart', null);
@@ -119,13 +172,13 @@
       saveCartToken(token);
     }
     try {
-      return await api('POST', '/cart/items', { variantId, quantity }, token);
+      return await api('POST', '/cart/items', body, token);
     } catch (e) {
       if (e.status !== 404) throw e;
       // The cart expired: start a new one
       const created = await api('POST', '/cart', null);
       saveCartToken(created.token);
-      return api('POST', '/cart/items', { variantId, quantity }, created.token);
+      return api('POST', '/cart/items', body, created.token);
     }
   }
 
@@ -229,10 +282,12 @@
       const available = product.variants.filter((v) => v.available);
       // Products with options are chosen on their page
       if (product.variants.length !== 1 || available.length !== 1) {
+        const source = recSourceOf(button, slug);
+        if (source) rememberRec(slug, source);
         location.href = '/produkt/' + encodeURIComponent(slug);
         return;
       }
-      const cart = await addToCart(available[0].id, 1);
+      const cart = await addToCart(available[0].id, 1, recSourceOf(button, slug));
       setCounts(cart.itemCount, cart);
       if (!openDrawer('cart')) toast('Dodano do koszyka');
     } catch (e) {
@@ -593,7 +648,7 @@
       }
       const button = form.querySelector('[type="submit"]');
       if (button) button.disabled = true;
-      addToCart(variant, quantity)
+      addToCart(variant, quantity, currentPageRec())
         .then((cart) => {
           setCounts(cart.itemCount, cart);
           say('');

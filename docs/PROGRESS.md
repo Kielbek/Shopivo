@@ -22,6 +22,27 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Sprzedaż z poleceń: zamówienia z poleceń w Statystykach (2026-12-20)
+
+- V84 dodaje `source` do `cart_items` i `order_items`. Dozwolone wartości: SIMILAR, TOGETHER, CART (CHECK).
+  - `Carts.add(..., source)` zachowuje pierwsze źródło pozycji, a `markConverted` przepisuje je do pozycji zamówienia.
+  - `CartRecovery` kopiuje źródło do odzyskanego koszyka. Storefront `POST /cart/items` przyjmuje opcjonalne `source` (walidacja → 400).
+- Silnik sklepu:
+  - mapa `recs` w `shop-config` na stronie produktu;
+  - `data-shop-rec` w snippecie podpowiedzi koszyka i „Często kupowane razem”.
+- `shop.js` wysyła źródło przy „Dodaj” z polecenia i przy „Dodaj do koszyka” po wejściu w polecany produkt (sessionStorage, ta sama wizyta).
+- Raport Statystyki → Produkty (`recommended`) i karta „Sprzedaż z poleceń” w panelu:
+  - przychód, zamówienia, sztuki i udział w przychodzie;
+  - porównanie z poprzednim okresem;
+  - tabela źródeł z paskiem udziału.
+- Testy:
+  - IT: RecommendationsIT 4/4 (nowy test atrybucji), OrdersIT 22/22, CartRecoveryIT 1/1, StorefrontIT 4/4, TenantIsolationIT 7/7, ModularityTests 2/2;
+  - panel 152/152 i `ng build` OK; sklep 104/104.
+- E2E (Playwright, sklep testowy):
+  - wejście z „Podobne produkty” → dodanie na stronie produktu wysłało `source: SIMILAR`; „Dodaj” w podpowiedziach koszyka wysłało `CART`;
+  - zamówienie #1023 ma te źródła w `order_items`; karta w panelu pokazuje 85,96 zł / 1 zamówienie / 73% (desktop i 390 px).
+- W sklepie testowym (dev) włączono „Pasuje do Twojego koszyka” i „Często kupowane razem”, żeby to sprawdzić.
+
 ## Polecane produkty: ręczny wybór i wykluczanie z poleceń (2026-12-20)
 
 - **Backend** — `V83__recommendation_controls.sql`: `product_related` (ręcznie wybrane powiązane produkty, kolejność) i `recommendation_exclusions`, obie z RLS. `RecommendationControls` + `GET/PUT /products/{id}/recommendations` (PRODUCTS_READ / PRODUCTS_WRITE, do 8 produktów, obcy lub nieistniejący produkt → 404, audyt `product.recommendations.updated`). `Recommendations`: ręczne wybory jako pierwsze w „podobnych” i w koszyku; wykluczone produkty znikają ze wszystkich automatycznych list; zmiana od razu czyści pamięć podręczną sklepu. „Kupowane razem” bez zmian — tylko z zamówień.

@@ -4,5 +4,5 @@ bought together with this one (product.bought_together, from real orders; empty 
 has bought this product with others yet). Same look as the cart suggestions, with „Dodaj”. Param: product
 {%- endcomment -%}
 {%- if product.bought_together and product.bought_together.size > 0 -%}
-{%- render 'shop-cart-suggestions', suggestions: product.bought_together, on_page: true, title: 'Często kupowane razem', key: '-together' -%}
+{%- render 'shop-cart-suggestions', suggestions: product.bought_together, on_page: true, title: 'Często kupowane razem', key: '-together', rec: 'TOGETHER' -%}
 {%- endif -%}

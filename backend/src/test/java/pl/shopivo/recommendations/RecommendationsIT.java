@@ -207,4 +207,49 @@ class RecommendationsIT extends IntegrationTest {
         assertThat(other.get(rec).status()).isIn(403, 404);
         assertThat(other.get(base(t2) + "/products/" + mug.id() + "/recommendations").status()).isEqualTo(404);
     }
+
+    @Test
+    void ordersAddedFromRecommendationsAreCountedPerSource() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("polecenia"));
+        String slug = uniqueSlug("polecenia");
+        host = slug + ".shopivo.test";
+        String t = createStore(owner, "Polecenia", slug);
+        String kitchen = owner.post(base(t) + "/categories", Map.of("name", "Kuchnia", "visible", true, "version", 0)).json().get("id").asString();
+        P mug = product(owner, t, "Kubek", 1000, null, kitchen, null);
+        P plate = product(owner, t, "Talerz", 2000, null, kitchen, null);
+        P bowl = product(owner, t, "Misa", 3000, null, kitchen, null);
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0));
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0,
+                "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).toString();
+        String stats = base(t) + "/analytics/products?from=" + today + "&to=" + today;
+        assertThat(owner.get(stats).json().get("recommended").get("orders").asLong()).isZero();
+
+        // An order without recommendations does not count
+        order(List.of(mug), uniqueEmail("bez"));
+
+        String cart = sf("POST", "/cart", null, null).json().get("token").asString();
+        assertThat(sf("POST", "/cart/items", cart, Map.of("variantId", plate.variant(), "quantity", 1, "source", "INNE")).status()).isEqualTo(400);
+        sf("POST", "/cart/items", cart, Map.of("variantId", mug.variant(), "quantity", 1));
+        sf("POST", "/cart/items", cart, Map.of("variantId", plate.variant(), "quantity", 1, "source", "SIMILAR"));
+        // Added again from its own page: still from the recommendation
+        sf("POST", "/cart/items", cart, Map.of("variantId", plate.variant(), "quantity", 1));
+        sf("POST", "/cart/items", cart, Map.of("variantId", bowl.variant(), "quantity", 1, "source", "CART"));
+        String shipping = sf("GET", "/checkout/options", null, null).json().get("shippingMethods").get(0).get("id").asString();
+        var placed = sf("POST", "/checkout", cart, new HashMap<>(Map.of("email", uniqueEmail("z"), "firstName", "Ola", "lastName", "Kupująca",
+                "paymentMethod", "COD", "shippingMethodId", shipping, "termsAccepted", true, "marketingConsent", false,
+                "shippingAddress", Map.of("name", "Ola K", "line1", "ul. Polna 1", "postalCode", "00-001", "city", "Warszawa", "countryCode", "PL"))));
+        assertThat(placed.status()).as(String.valueOf(placed.json())).isEqualTo(201);
+
+        JsonNode report = owner.get(stats).json();
+        JsonNode s = report.get("recommended");
+        assertThat(s.get("orders").asLong()).isEqualTo(1);
+        assertThat(s.get("units").asLong()).isEqualTo(3);
+        assertThat(s.get("revenueMinor").asLong()).isEqualTo(2 * 2000 + 3000);
+        assertThat(report.get("totals").get("revenueMinor").asLong()).isEqualTo(1000 + 1000 + 2 * 2000 + 3000);
+        Map<String, Long> bySource = new HashMap<>();
+        s.get("bySource").forEach(x -> bySource.put(x.get("source").asString(), x.get("revenueMinor").asLong()));
+        assertThat(bySource).containsExactlyInAnyOrderEntriesOf(Map.of("SIMILAR", 4000L, "CART", 3000L));
+    }
 }

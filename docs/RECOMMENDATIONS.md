@@ -57,7 +57,30 @@ Moduł `recommendations` układa produkty na podstawie danych samego sklepu: zam
 - „Często kupowane razem” zostaje wyłącznie z zamówień, żeby nagłówek mówił prawdę.
 - Zmiana czyści pamięć podręczną list sklepu od razu. API: `GET/PUT /api/v1/tenants/{t}/products/{id}/recommendations` (odczyt PRODUCTS_READ, zapis PRODUCTS_WRITE, wpis w historii zmian).
 
+## Sprzedaż z poleceń (Statystyki → Produkty)
+
+Liczymy pozycje zamówień, które klient dodał do koszyka z polecenia:
+
+- `SIMILAR`: „Podobne produkty” na stronie produktu;
+- `TOGETHER`: „Często kupowane razem”;
+- `CART`: „Pasuje do Twojego koszyka” (strona koszyka i wysuwany koszyk).
+
+Jak to działa:
+
+- **Silnik sklepu** dodaje do `shop-config` mapę `recs` (slug → źródło) polecanych produktów na stronie produktu. Snippet `shop-cart-suggestions` ma atrybut `data-shop-rec` (`CART`, a w „Często kupowane razem” `TOGETHER`).
+- **`shop.js`:**
+  - „Dodaj” w poleceniu wysyła `source` od razu w `POST /cart/items`;
+  - kliknięcie w polecany produkt zapisuje źródło w `sessionStorage` (`shopivo.recs`, najwyżej 20). „Dodaj do koszyka” na stronie tego produktu wysyła je wtedy w tej samej wizycie.
+  - Nic nie trafia do cookies ani do zewnętrznych usług.
+- **Backend:**
+  - `cart_items.source` (V84) zachowuje pierwsze źródło pozycji (ponowne dodanie bez źródła go nie kasuje);
+  - przy złożeniu zamówienia źródło przechodzi do `order_items.source`; odzyskany porzucony koszyk też je zachowuje;
+  - `StorefrontCheckoutController` przyjmuje tylko `SIMILAR|TOGETHER|CART` (inne → 400).
+- **Raport:** `GET /analytics/products` zwraca `recommended`:
+  - zamówienia, sztuki i przychód (po rabatach na pozycji, bez dostawy, bez anulowanych) oraz podział na źródła;
+  - panel pokazuje go z udziałem w przychodzie z produktów i porównaniem z poprzednim okresem.
+- **Zakres:** liczymy od wdrożenia V84; wcześniejsze zamówienia nie mają źródła.
+
 ## Czego jeszcze nie ma (etap 3)
 
 - Personalizacja („Dla Ciebie”) i zliczanie wyświetleń. Wymaga to nowych danych i zgody klienta w banerze cookies.
-- Statystyka zamówień z poleceń (wymaga oznaczania kliknięć w polecenia).
