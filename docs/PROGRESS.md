@@ -22,6 +22,26 @@ Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Listy produktów w sklepie: filtry, „Największa obniżka”, „Dla Ciebie”, /promocje (2026-12-20)
+
+- `GET /storefront/products` ma nowe filtry:
+  - `cena_od` i `cena_do` (grosze, cena widoczna na karcie, brutto gdy sklep pokazuje brutto; zły zakres → 422);
+  - `dostepne` i `marka` (slug marki).
+  - Sortowanie `DISCOUNT` (największy procent obniżki). Wyszukiwanie obejmuje też markę i SKU wariantów.
+  - Podgląd szablonów (demo) obsługuje cenę, dostępność i `DISCOUNT`.
+- `GET /storefront/recommendations/for-you?ids=…`: „Dla Ciebie”.
+  - Bierze ulubione i koszyk z przeglądarki (same id, max 30), korzysta z tej samej logiki co podpowiedzi koszyka i uzupełnia listę bestsellerami.
+  - Bez id zwraca bestsellery.
+- Silnik:
+  - strona `/promocje` (domyślnie największa obniżka; listy promocji domyślnie też tak);
+  - filtry `?cena_od`, `?cena_do` (zł), `?dostepne=tak`, `?marka`, przekazywane w `catalog.filters`;
+  - nowe źródła list sekcji: `for_you` (z ulubionych i koszyka) i `upcoming` (premiery), również w edytorze szablonu i walidatorze dokumentu.
+- Szablony (6): opcja „Największa obniżka” w sortowaniu na listach promocji.
+- Testy:
+  - RecommendationsIT 5/5 (nowy test filtrów, sortowania, wyszukiwania i „Dla Ciebie”), CatalogIT 3/3, StorefrontIT 4/4, TemplateDocsIT 5/5, ProductFeedsIT 1/1, ModularityTests 2/2;
+  - sklep 104/104, panel 152/152.
+  - Na sklepie testowym: `/promocje` z „Największa obniżka”, filtr ceny i dostępności, `for-you` zwraca bestsellery.
+
 ## Sprzedaż z poleceń: zamówienia z poleceń w Statystykach (2026-12-20)
 
 - V84 dodaje `source` do `cart_items` i `order_items`. Dozwolone wartości: SIMILAR, TOGETHER, CART (CHECK).

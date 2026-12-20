@@ -185,9 +185,16 @@ class StorefrontController {
             @RequestParam(required = false) String kategoria, @RequestParam(required = false) String q,
             @RequestParam(required = false) PublicCatalog.Sort sort, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue = "false") boolean promocje,
-            @RequestParam(required = false) UUID promocja, @RequestParam(defaultValue = "false") boolean premiery) {
+            @RequestParam(required = false) UUID promocja, @RequestParam(defaultValue = "false") boolean premiery,
+            @RequestParam(name = "cena_od", required = false) Long cenaOd, @RequestParam(name = "cena_do", required = false) Long cenaDo,
+            @RequestParam(defaultValue = "false") boolean dostepne, @RequestParam(required = false) String marka) {
         UUID tenant = storefront.resolvePublished(request);
-        var result = inTenant(tenant, () -> PageResponse.of(catalog.products(kategoria, q, sort, promocje, promocja, premiery,
+        if ((cenaOd != null && (cenaOd < 0 || cenaOd > 100_000_000_00L)) || (cenaDo != null && (cenaDo < 0 || cenaDo > 100_000_000_00L))) {
+            throw new pl.shopivo.shared.error.BusinessRuleException("INVALID_PRICE", "Nieprawidłowy zakres cen.");
+        }
+        if (marka != null && marka.length() > 140) throw new pl.shopivo.shared.error.BusinessRuleException("INVALID_BRAND", "Nieprawidłowa marka.");
+        var filters = new PublicCatalog.Filters(cenaOd, cenaDo, dostepne, marka);
+        var result = inTenant(tenant, () -> PageResponse.of(catalog.products(kategoria, q, sort, promocje, promocja, premiery, filters,
                 PageRequest.of(Math.clamp(page, 0, 500), Math.clamp(size, 1, 48))), c -> c));
         return cached(result, storefront.isPreview(request, tenant));
     }

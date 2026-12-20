@@ -121,7 +121,16 @@ public class PublicCatalog {
     public record SitemapEntry(String path, Instant lastModified) {
     }
 
-    public enum Sort { NEWEST, BESTSELLERS, PRICE_ASC, PRICE_DESC, NAME }
+    /** DISCOUNT: the biggest discount first (percent off the "before discount" price), then the lowest price. */
+    public enum Sort { NEWEST, BESTSELLERS, PRICE_ASC, PRICE_DESC, NAME, DISCOUNT }
+
+    /**
+     * Catalogue filters of the store's list pages: price range in minor units as the customer sees it (the lowest variant
+     * price, gross when the store shows gross prices), only products that can be bought now, one brand (its slug).
+     */
+    public record Filters(Long minPriceMinor, Long maxPriceMinor, boolean availableOnly, String brand) {
+        public static final Filters NONE = new Filters(null, null, false, null);
+    }
 
     @Transactional(readOnly = true)
     public List<PublicCategory> categories() {
@@ -149,13 +158,13 @@ public class PublicCatalog {
     /** {@code onSale}: only products with a variant priced below its "before discount" price. */
     @Transactional(readOnly = true)
     public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, Pageable pageable) {
-        return products(categorySlug, query, sort, onSale, null, null, false, pageable);
+        return products(categorySlug, query, sort, onSale, null, null, false, Filters.NONE, pageable);
     }
 
     /** {@code promotion}: only products a running timed promotion covers (a campaign banner linked to it). */
     @Transactional(readOnly = true)
     public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, UUID promotion, Pageable pageable) {
-        return products(categorySlug, query, sort, onSale, null, promotion, false, pageable);
+        return products(categorySlug, query, sort, onSale, null, promotion, false, Filters.NONE, pageable);
     }
 
     /**
@@ -165,7 +174,13 @@ public class PublicCatalog {
     @Transactional(readOnly = true)
     public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, UUID promotion, boolean upcoming,
             Pageable pageable) {
-        return products(categorySlug, query, sort, onSale, null, promotion, upcoming, pageable);
+        return products(categorySlug, query, sort, onSale, null, promotion, upcoming, Filters.NONE, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, UUID promotion, boolean upcoming,
+            Filters filters, Pageable pageable) {
+        return products(categorySlug, query, sort, onSale, null, promotion, upcoming, filters == null ? Filters.NONE : filters, pageable);
     }
 
     /**
@@ -198,14 +213,15 @@ public class PublicCatalog {
         if (ids == null || ids.isEmpty()) return List.of();
         List<UUID> wanted = ids.stream().distinct().limit(60).toList();
         Map<UUID, ProductCard> found = new HashMap<>();
-        products(null, null, Sort.NEWEST, false, wanted, null, false, org.springframework.data.domain.PageRequest.of(0, wanted.size()))
+        products(null, null, Sort.NEWEST, false, wanted, null, false, Filters.NONE, org.springframework.data.domain.PageRequest.of(0, wanted.size()))
                 .forEach(c -> found.put(c.id(), c));
         return wanted.stream().map(found::get).filter(java.util.Objects::nonNull).toList();
     }
 
     private Page<ProductCard> products(String categorySlug, String query, Sort sort, boolean onSale, List<UUID> ids, UUID promotion,
-            boolean upcoming, Pageable pageable) {
+            boolean upcoming, Filters filters, Pageable pageable) {
         UUID tenant = TenantContext.requireTenantId();
+        boolean gross = stores.currentSettings().pricesIncludeTax();
         StringBuilder where = new StringBuilder(" where p.tenant_id = ? and p.status = 'ACTIVE' and " + VISIBLE);
         List<Object> args = new ArrayList<>(List.of(tenant));
         if (ids != null) {
@@ -232,9 +248,24 @@ public class PublicCatalog {
             String q = query.strip();
             if (q.length() > 100) q = q.substring(0, 100);
             String like = "%" + q.toLowerCase(java.util.Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-            where.append(" and (lower(p.name) like ? or lower(coalesce(p.description, '')) like ?)");
-            args.add(like);
-            args.add(like);
+            // name, description, brand and SKU of any variant
+            where.append(" and (lower(p.name) like ? or lower(coalesce(p.description, '')) like ? or lower(coalesce(b.name, '')) like ?"
+                    + " or exists (select 1 from product_variants qv where qv.product_id = p.id and lower(coalesce(qv.sku, '')) like ?))");
+            for (int i = 0; i < 4; i++) args.add(like);
+        }
+        // the price the customer sees on the card (gross when the store shows gross prices)
+        String shown = gross ? "a.min_price" : "round(a.min_price * (10000 + p.vat_rate_bps) / 10000.0)";
+        if (filters.minPriceMinor() != null) {
+            where.append(" and ").append(shown).append(" >= ?");
+            args.add(filters.minPriceMinor());
+        }
+        if (filters.maxPriceMinor() != null) {
+            where.append(" and ").append(shown).append(" <= ?");
+            args.add(filters.maxPriceMinor());
+        }
+        if (filters.brand() != null && !filters.brand().isBlank()) {
+            where.append(" and b.slug = ?");
+            args.add(filters.brand().strip());
         }
         String from = """
                  from products p
@@ -242,7 +273,9 @@ public class PublicCatalog {
                         (array_agg(v.id order by vp.price_minor, v.position))[1] as cheapest,
                         bool_or(not v.track_inventory or v.allow_backorder or coalesce(i.on_hand - i.reserved, 0) > 0) as available,
                         bool_or(not v.track_inventory or v.allow_backorder) as unlimited,
-                        sum(greatest(coalesce(i.on_hand - i.reserved, 0), 0)) as left_qty
+                        sum(greatest(coalesce(i.on_hand - i.reserved, 0), 0)) as left_qty,
+                        max(case when vp.compare_at_minor > vp.price_minor
+                                 then (vp.compare_at_minor - vp.price_minor)::float8 / vp.compare_at_minor end) as best_off
                         from product_variants v join variant_prices vp on vp.variant_id = v.id
                         left join inventory_items i on i.variant_id = v.id where v.product_id = p.id) a on true
                  left join brands b on b.id = p.brand_id
@@ -250,7 +283,7 @@ public class PublicCatalog {
         var prefs = preferences.current().catalog();
         // Sold-out products in lists (cards asked for by id — favourites, recently viewed — always come back)
         var soldOut = ids == null ? prefs.soldOut() : pl.shopivo.stores.StorePreferences.SoldOut.SHOW;
-        if (soldOut == pl.shopivo.stores.StorePreferences.SoldOut.HIDE) where.append(" and a.available");
+        if (soldOut == pl.shopivo.stores.StorePreferences.SoldOut.HIDE || filters.availableOnly()) where.append(" and a.available");
         // No sort asked for: the store's own default (Ustawienia → Sklep i zakupy → Katalog)
         Sort effective = sort != null ? sort : Sort.valueOf(prefs.defaultSort().name());
         String sold = effective == Sort.BESTSELLERS && !upcoming
@@ -264,12 +297,12 @@ public class PublicCatalog {
             case PRICE_ASC -> "a.min_price asc";
             case PRICE_DESC -> "a.min_price desc";
             case NAME -> "lower(p.name) asc";
+            case DISCOUNT -> "coalesce(a.best_off, 0) desc, a.min_price asc";
         };
         if (soldOut == pl.shopivo.stores.StorePreferences.SoldOut.LAST) order = "a.available desc, " + order;
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageable.getPageSize());
         pageArgs.add(pageable.getOffset());
-        boolean gross = stores.currentSettings().pricesIncludeTax();
         record Raw(UUID id, String slug, String name, String brand, long min, long max, String currency, UUID cheapest, boolean available, int vat,
                 String summary, Instant releaseAt, Instant since, Integer left) {
         }

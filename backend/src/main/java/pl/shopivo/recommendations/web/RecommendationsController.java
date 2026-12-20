@@ -76,6 +76,18 @@ class RecommendationsController {
         return cached(inTenant(tenant, () -> recommendations.cartComplements(ids, brakuje, limit)), storefront.isPreview(request, tenant));
     }
 
+    /**
+     * „Dla Ciebie”: {@code ids} = products from the visitor's browser (favourites, cart; max 30). Product ids only —
+     * the answer depends on nothing else, so it may be cached like the other lists.
+     */
+    @GetMapping("/recommendations/for-you")
+    ResponseEntity<List<ProductCard>> forYou(HttpServletRequest request, @RequestParam(required = false) List<UUID> ids,
+            @RequestParam(defaultValue = "8") int limit) {
+        UUID tenant = storefront.resolvePublished(request);
+        if (ids != null && ids.size() > 30) throw new BusinessRuleException("TOO_MANY_IDS", "Za dużo produktów naraz.");
+        return cached(inTenant(tenant, () -> recommendations.forYou(ids, limit)), storefront.isPreview(request, tenant));
+    }
+
     private static <T> ResponseEntity<T> cached(T body, boolean preview) {
         return ResponseEntity.ok()
                 .cacheControl(preview ? CacheControl.noStore() : CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic())

@@ -233,7 +233,20 @@ public class Recommendations {
      */
     @Transactional(readOnly = true)
     public List<ProductCard> cartComplements(List<UUID> inCart, Long missingMinor, int limit) {
-        int n = Math.max(1, Math.min(limit, 12));
+        return complements(inCart, missingMinor, Math.max(1, Math.min(limit, 12)));
+    }
+
+    /**
+     * „Dla Ciebie”: products that go with what this visitor keeps in their browser — favourites and the cart
+     * ({@code signals}, product ids only, no personal data) — bought together with them or from their categories,
+     * topped up with bestsellers; without signals, the bestsellers. The products themselves are not repeated.
+     */
+    @Transactional(readOnly = true)
+    public List<ProductCard> forYou(List<UUID> signals, int limit) {
+        return complements(signals, null, Math.max(1, Math.min(limit, MAX)));
+    }
+
+    private List<ProductCard> complements(List<UUID> inCart, Long missingMinor, int n) {
         UUID tenant = TenantContext.requireTenantId();
         List<UUID> cart = inCart == null ? List.of() : inCart.stream().distinct().limit(30).toList();
         if (cart.isEmpty()) return list(Source.BESTSELLERS, null, n);

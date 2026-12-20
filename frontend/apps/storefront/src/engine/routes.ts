@@ -33,7 +33,7 @@ export const PREVIEW_COOKIE = 'shopivo_store_preview';
 const PREVIEW_TOKEN = /^[A-Za-z0-9._-]{10,600}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SORTS = new Set(['NEWEST', 'BESTSELLERS', 'PRICE_ASC', 'PRICE_DESC', 'NAME']);
+const SORTS = new Set(['NEWEST', 'BESTSELLERS', 'PRICE_ASC', 'PRICE_DESC', 'NAME', 'DISCOUNT']);
 const PAGE_SIZES = new Set([12, 24, 36, 48]);
 
 /** A file of the storefront runtime (shop.js, editor.js), from $SHOPIVO_RUNTIME's folder or the sources. */
@@ -52,7 +52,7 @@ export function cookie(header: string | undefined, name: string): string | null 
   return null;
 }
 
-interface Route { type: PageType; slug?: string; post?: boolean; view?: string; number?: number; drops?: boolean; }
+interface Route { type: PageType; slug?: string; post?: boolean; view?: string; number?: number; drops?: boolean; sale?: boolean; }
 
 /** The store's template document (validated by the backend on save): pages and groups it changed. */
 interface StoreDoc { pages?: Partial<Record<PageType, PageDoc>>; groups?: { header?: PageDoc; footer?: PageDoc }; colors?: Record<string, string>; }
@@ -104,6 +104,8 @@ export function routeOf(path: string): Route | null {
   if (path === '/produkty' || path === '/szukaj') return { type: 'catalog' };
   // Announced drops (products with a later release date), the nearest first
   if (path === '/premiery') return { type: 'catalog', drops: true };
+  // Products on sale (a lower price than before: compare-at price or a running timed promotion), the biggest discount first
+  if (path === '/promocje') return { type: 'catalog', sale: true };
   if (path === '/koszyk') return { type: 'cart' };
   if (path === '/ulubione') return { type: 'favorites' };
   if (path === '/zamowienie') return { type: 'checkout' };
@@ -385,7 +387,16 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         const sort = typeof query['sort'] === 'string' && SORTS.has(query['sort']) ? query['sort'] : '';
         // ?promocja=<id>: the products of one timed promotion (campaign banner button)
         const promotion = typeof query['promocja'] === 'string' && UUID.test(query['promocja']) ? query['promocja'] : '';
-        const sale = query['promocje'] === 'tak' || !!promotion;
+        const sale = !!route.sale || query['promocje'] === 'tak' || !!promotion;
+        // Filters: ?cena_od / ?cena_do in złote (as the customer sees prices), ?dostepne=tak, ?marka=<brand slug>
+        const zl = (v: unknown) => {
+          const n = typeof v === 'string' && /^\d{1,7}([.,]\d{1,2})?$/.test(v.trim()) ? Math.round(Number(v.trim().replace(',', '.')) * 100) : null;
+          return n === null || Number.isNaN(n) ? null : n;
+        };
+        const priceFrom = zl(query['cena_od']);
+        const priceTo = zl(query['cena_do']);
+        const available = query['dostepne'] === 'tak';
+        const brand = typeof query['marka'] === 'string' && SLUG.test(query['marka']) && query['marka'].length <= 140 ? query['marka'] : '';
         const page = Math.min(500, Math.max(1, Number(query['strona']) || 1));
         // the store's page length (Sklep i zakupy → Katalog); without ?sort the API uses the store's default order
         const size = PAGE_SIZES.has(prefsOf(store).catalog.pageSize) ? prefsOf(store).catalog.pageSize : 12;
@@ -396,6 +407,12 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         if (promotion) params.set('promocja', promotion);
         else if (sale) params.set('promocje', 'true');
         if (route.drops) params.set('premiery', 'true');
+        if (priceFrom !== null) params.set('cena_od', String(priceFrom));
+        if (priceTo !== null) params.set('cena_do', String(priceTo));
+        if (available) params.set('dostepne', 'true');
+        if (brand) params.set('marka', brand);
+        // products on sale: the biggest discount first unless the customer picked an order
+        if (sale && !sort) params.set('sort', 'DISCOUNT');
         const result = await api.get<ApiPage<ApiCard>>('/products?' + params);
         const urlFor = (n: number) => {
           const u = new URLSearchParams();
@@ -403,7 +420,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
           if (fromQuery && !route.slug) u.set('kategoria', fromQuery);
           if (sort) u.set('sort', sort);
           if (promotion) u.set('promocja', promotion);
-          else if (sale) u.set('promocje', 'tak');
+          else if (sale && !route.sale) u.set('promocje', 'tak');
+          if (priceFrom !== null) u.set('cena_od', String(priceFrom / 100));
+          if (priceTo !== null) u.set('cena_do', String(priceTo / 100));
+          if (available) u.set('dostepne', 'tak');
+          if (brand) u.set('marka', brand);
           if (n > 1) u.set('strona', String(n));
           const s = u.toString();
           return t.path + (s ? '?' + s : '');
@@ -415,7 +436,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
             catalog: {
               items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q,
               // sort: the customer's choice ('' = none); default_sort: the store's order shown without one (Sklep i zakupy → Katalog)
-              sort, default_sort: prefsOf(store).catalog.defaultSort, sale, drops: !!route.drops,
+              sort, default_sort: sale ? 'DISCOUNT' : prefsOf(store).catalog.defaultSort, sale, drops: !!route.drops,
+              // active filters (prices in złote, as typed): templates can show them in their filter form
+              filters: { price_from: priceFrom === null ? null : priceFrom / 100, price_to: priceTo === null ? null : priceTo / 100, available, brand: brand || null },
               category: slug,
               // the list of drops: templates title it like a category (their catalogue has no own heading for it)
               category_name: route.drops ? 'Premiery' : category?.name ?? null,
@@ -693,8 +716,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     // „Pasuje do Twojego koszyka” (cart page and drawer): needs the cart's products, so after it
     const suggest = page.type === 'cart' && page.status === 200 ? cartSuggestionsQuery(store, cart) : null;
     if (suggest) page.data = { ...page.data, suggestions: (await api.optional<ApiCard[]>(suggest, [])).map(toProduct) };
+    // „Dla Ciebie” lists: favourites (cookie) and the cart's products — ids only
+    const favs = (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(-15);
+    const signals = [...new Set([...(cart?.lines ?? []).map((l) => l.productId), ...favs])].slice(0, 30);
     const ctx: RenderContext = {
-      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart), head: '', footer: '',
+      pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart), head: '', footer: '', signals,
       docs: docsOf(template.doc), editing: t.query['edycja'] === '1' && store.preview && !!store.panelOrigin,
     };
     return { ctx, renderer, page, info };

@@ -252,4 +252,49 @@ class RecommendationsIT extends IntegrationTest {
         s.get("bySource").forEach(x -> bySource.put(x.get("source").asString(), x.get("revenueMinor").asLong()));
         assertThat(bySource).containsExactlyInAnyOrderEntriesOf(Map.of("SIMILAR", 4000L, "CART", 3000L));
     }
+
+    @Test
+    void catalogueFiltersDiscountOrderSearchAndForYou() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("filtry"));
+        String slug = uniqueSlug("filtry");
+        host = slug + ".shopivo.test";
+        String t = createStore(owner, "Filtry", slug);
+        String kitchen = owner.post(base(t) + "/categories", Map.of("name", "Kuchnia", "visible", true, "version", 0)).json().get("id").asString();
+        P mug = product(owner, t, "Kubek", 1000, null, kitchen, null);
+        P plate = product(owner, t, "Talerz", 2000, 4000L, kitchen, null);
+        product(owner, t, "Misa", 3000, 3300L, kitchen, null);
+        product(owner, t, "Łopatka", 4000, null, kitchen, 0);
+        var brand = owner.post(base(t) + "/brands", Map.of("name", "Ceramika Nowak")).json();
+        var mugJson = owner.get(base(t) + "/products/" + mug.id()).json();
+        Map<String, Object> update = jsonMapper.convertValue(mugJson, Map.class);
+        update.put("brandId", brand.get("id").asString());
+        assertThat(owner.put(base(t) + "/products/" + mug.id(), update).status()).isEqualTo(200);
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0));
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0,
+                "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+
+        // Price range: the price the customer sees on the card
+        JsonNode ranged = sf("GET", "/products?cena_od=1500&cena_do=3500", null, null).json().get("items");
+        assertThat(ranged.size()).isPositive();
+        ranged.forEach(c -> assertThat(c.get("priceMinor").asLong()).isBetween(1500L, 3500L));
+        assertThat(sf("GET", "/products?cena_od=-1", null, null).status()).isEqualTo(422);
+        // Only available: the sold-out spade is listed by default, not with dostepne
+        assertThat(names(sf("GET", "/products?size=48", null, null).json().get("items"))).contains("Łopatka");
+        assertThat(names(sf("GET", "/products?dostepne=true", null, null).json().get("items"))).doesNotContain("Łopatka").contains("Kubek");
+        // Brand and search by brand or SKU
+        assertThat(names(sf("GET", "/products?marka=" + brand.get("slug").asString(), null, null).json().get("items"))).containsExactly("Kubek");
+        assertThat(names(sf("GET", "/products?q=nowak", null, null).json().get("items"))).containsExactly("Kubek");
+        assertThat(names(sf("GET", "/products?q=mis3000", null, null).json().get("items"))).containsExactly("Misa");
+        // On sale, the biggest discount first (Talerz −50%, Misa −9%)
+        assertThat(names(sf("GET", "/products?promocje=true&sort=DISCOUNT", null, null).json().get("items"))).containsExactly("Talerz", "Misa");
+
+        // „Dla Ciebie”: bought together with the favourite first, the favourite itself never
+        order(List.of(mug, plate), uniqueEmail("d1"));
+        List<String> forYou = names(sf("GET", "/recommendations/for-you?ids=" + mug.id() + "&limit=3", null, null).json());
+        assertThat(forYou).first().isEqualTo("Talerz");
+        assertThat(forYou).doesNotContain("Kubek", "Łopatka");
+        // Without signals: the bestsellers
+        assertThat(names(sf("GET", "/recommendations/for-you?limit=2", null, null).json())).containsAnyOf("Kubek", "Talerz");
+    }
 }

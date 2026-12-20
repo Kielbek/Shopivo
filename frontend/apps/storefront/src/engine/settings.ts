@@ -3,8 +3,9 @@ import type { SettingSchema } from './template-package';
 
 /** Where a section's product list comes from (setting type `product_list`). */
 export interface ProductListSetting { source: ProductSource; category?: string; count: number; }
-export type ProductSource = 'newest' | 'bestsellers' | 'sale' | 'last_pieces' | 'top_rated' | 'back_in_stock' | 'category';
-export const PRODUCT_SOURCES: ProductSource[] = ['newest', 'bestsellers', 'sale', 'last_pieces', 'top_rated', 'back_in_stock', 'category'];
+// for_you: „Dla Ciebie” (from the visitor's favourites and cart); upcoming: announced drops („Premiery”)
+export type ProductSource = 'newest' | 'bestsellers' | 'sale' | 'last_pieces' | 'top_rated' | 'back_in_stock' | 'category' | 'for_you' | 'upcoming';
+export const PRODUCT_SOURCES: ProductSource[] = ['newest', 'bestsellers', 'sale', 'last_pieces', 'top_rated', 'back_in_stock', 'category', 'for_you', 'upcoming'];
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const COLOR = /^#[0-9a-fA-F]{6}$/;
