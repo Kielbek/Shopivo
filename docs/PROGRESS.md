@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Kiedy klienci kupują” według wybranego okresu (2026-12-21)
+
+- **Okres:** dla okresów do 31 dni każdy wiersz to konkretny dzień okresu („niedz., 20.12”), kolumny to godziny. Wcześniej zawsze było 7 wierszy dni tygodnia zsumowanych z całego okresu, więc „Nd” wyglądało na jedną niedzielę. Dłuższe okresy dalej pokazują dni tygodnia, a podtytuł mówi wprost „łącznie według dnia tygodnia” (90 wierszy by się nie zmieściło).
+- **Backend:** `analytics/sales` zwraca nowe pole `hourly` (dzień + godzina, czas sklepu) dla okresów ≤ 31 dni (`Sales.HOURLY_DAYS`). Dla dłuższych okresów pole jest puste, a `heatmap` według dnia tygodnia zostaje bez zmian.
+- **Kolory:** zamiast płynnej skali od 18% krycia są trzy odcienie, takie same jak w legendzie: komórka dostaje odcień według tercyla względem najbardziej obłożonej godziny. Przy kilku zamówieniach 1, 2 i 3 zamówienia mają teraz różne kolory. Wcześniej legenda pokazywała stopnie, których komórki nie używały.
+- **„Najwięcej zamówień”** wskazuje teraz najbardziej obłożoną komórkę (dzień i godzinę). Wcześniej osobno sumował dni i godziny, więc mógł wskazać parę, która na siatce była jasna (np. „niedziela 10:00” przy najciemniejszym „poniedziałek 10:00”).
+- **Przegląd pokazujący zera (zgłoszenie):** nie odtworzone. Na dwóch lokalnych sklepach (32 tys. zamówień i 23 zamówienia, ostatnie wczoraj) Przegląd pokazuje poprawne liczby. Po nowym zamówieniu podsumowanie dnia rośnie od razu (2 → 3), tak samo jak w Analityce. Oba widoki liczą te same zamówienia: bez anulowanych, w czasie sklepu.
+- **Testy:** `OrdersIT` sprawdza `hourly` (dzień, godzina, anulowane pominięte); `OrdersIT` i `StorefrontResponseCacheIT` 25/25. Panel: build OK, testy jednostkowe 156/156. Zrzuty dla 7, 30 i 90 dni obejrzane.
+
 ## Szybsze wyszukiwanie zamówień w panelu (2026-12-21)
 
 - **Problem:** wyszukiwanie szuka fragmentu w e-mailu i nazwisku (`lower(...) like '%q%'`), a takiego warunku zwykły indeks nie obsłuży. Każde wyszukiwanie przeglądało więc wszystkie zamówienia sklepu: ~105 ms przy 32 tys. zamówień, a czas rósł liniowo z liczbą zamówień.

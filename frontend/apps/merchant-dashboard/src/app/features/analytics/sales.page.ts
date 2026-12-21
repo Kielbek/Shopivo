@@ -17,6 +17,10 @@ type Metric = 'revenue' | 'orders' | 'aov' | 'units';
 const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const WEEKDAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const WEEKDAYS_SHORT = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
+/** Matches Sales.HOURLY_DAYS on the server. */
+const HOURLY_DAYS = 31;
+const DAY_SHORT = new Intl.DateTimeFormat('pl-PL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' });
+const DAY_LONG = new Intl.DateTimeFormat('pl-PL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' });
 const SOURCE_LABELS: Record<string, string> = { STOREFRONT: 'Sklep internetowy', PANEL: 'Dodane w panelu' };
 const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e59ae', SHIPPED: '#6b4fc4', COMPLETED: '#1a7f5a', CANCELED: '#9aa1ab' };
 
@@ -37,6 +41,9 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
     .st-money .is-total td { font-weight: 600; color: #111; border-top: 1px solid var(--color-line); }
     .st-money .is-minor td { color: #707070; font-size: 12.5px; }
     .st-heat { display: grid; grid-template-columns: 34px repeat(24, minmax(14px, 1fr)); gap: 3px; min-width: 520px; font-size: 11px; color: #707070; }
+    .st-heat.st-heat-days { grid-template-columns: 84px repeat(24, minmax(14px, 1fr)); min-width: 580px; }
+    .st-heat-days > span { white-space: nowrap; }
+    .st-heat-days .st-cell { height: 16px; }
     .st-heat > span { display: flex; align-items: center; }
     .st-cell { height: 20px; border-radius: 3px; background: #f0f2f5; }
     .st-legend { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
@@ -175,7 +182,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
           <div>
             <h2 id="sa-heat" class="st-h">Kiedy klienci kupują
               <sv-info-tip text="Liczba zamówień według dnia tygodnia i godziny złożenia (czas sklepu). Pomaga wybrać porę wysyłki newslettera, startu promocji czy publikacji postów." /></h2>
-            <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}</p>
+            <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}{{ heat().byDate ? '' : ' · łącznie według dnia tygodnia' }}</p>
           </div>
           @if (peak(); as p) {
             <p class="text-[12.5px] text-ink-soft">Najwięcej zamówień: <strong class="font-semibold text-ink">{{ p.day }}</strong> · <strong class="font-semibold text-ink">{{ p.hour }}</strong></p>
@@ -183,10 +190,11 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
         </div>
         @if (heat().max) {
           <div class="st-scroll mt-4 pb-1">
-            <div class="st-heat" role="img" [attr.aria-label]="'Zamówienia według dnia tygodnia i godziny. ' + (peak() ? 'Najwięcej: ' + peak()!.day + ', ' + peak()!.hour : '')">
+            <div class="st-heat" [class.st-heat-days]="heat().byDate" role="img"
+              [attr.aria-label]="(heat().byDate ? 'Zamówienia według dnia i godziny. ' : 'Zamówienia według dnia tygodnia i godziny. ') + (peak() ? 'Najwięcej: ' + peak()!.day + ', ' + peak()!.hour : '')">
               <span></span>
               @for (h of hours; track h) {<span class="justify-center">{{ h % 3 === 0 ? h : '' }}</span>}
-              @for (row of heat().rows; track row.day) {
+              @for (row of heat().rows; track row.key) {
                 <span>{{ row.day }}</span>
                 @for (c of row.cells; track $index) {
                   <span class="st-cell" [style.background]="c.color" [attr.title]="c.title"></span>
@@ -195,7 +203,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
             </div>
           </div>
           <div class="mt-3 flex items-center gap-1.5 text-[11.5px] text-ink-muted" aria-hidden="true">
-            mniej <span class="st-legend bg-[#f0f2f5]"></span><span class="st-legend" style="background: rgba(46,89,174,.3)"></span><span class="st-legend" style="background: rgba(46,89,174,.65)"></span><span class="st-legend bg-[#2e59ae]"></span> więcej
+            mniej @for (c of heatLevels; track c) {<span class="st-legend" [style.background]="c"></span>} więcej
           </div>
         } @else {
           <p class="mt-4 text-[13px] text-ink-muted">Brak zamówień w tym okresie.</p>
@@ -424,34 +432,50 @@ export class SalesPage {
   });
 
   // ------------------------------------------------------------------------------------------- heatmap
+  /** Empty, then three shades: each cell takes the shade of its third of the busiest cell (legend uses the same). */
+  protected readonly heatLevels = ['#f0f2f5', 'rgba(46, 89, 174, 0.3)', 'rgba(46, 89, 174, 0.65)', '#2e59ae'];
+  /**
+   * Orders by hour for each day of the period (up to 31 days), or added up by weekday for longer periods — a grid of
+   * 90 rows would not fit.
+   */
   protected readonly heat = computed(() => {
-    const cells = this.report.value()?.heatmap ?? [];
-    const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ orders: 0, revenue: 0 })));
-    for (const c of cells) if (c.weekday >= 1 && c.weekday <= 7 && c.hour >= 0 && c.hour < 24) grid[c.weekday - 1][c.hour] = { orders: c.orders, revenue: c.revenueMinor };
+    const r = this.report.value();
+    const { from, to } = this.period();
+    const byDate = !!r?.hourly && daysBetween(from, to) <= HOURLY_DAYS;
+    const level = (orders: number, max: number) => this.heatLevels[orders ? Math.min(3, Math.ceil((orders / max) * 3)) : 0];
+    const cell = (label: string, h: number, c: { orders: number; revenueMinor: number } | undefined, max: number) => ({
+      color: level(c?.orders ?? 0, max),
+      title: `${label}, ${h}:00–${h + 1}:00 — ${c?.orders ?? 0} zam.${c?.orders ? ', ' + this.money$(c.revenueMinor) : ''}`,
+    });
+    if (byDate) {
+      const cells = new Map(r!.hourly!.map((c) => [`${c.day} ${c.hour}`, c]));
+      const max = Math.max(0, ...r!.hourly!.map((c) => c.orders));
+      const rows = [];
+      for (let d = from; d <= to; d = addDays(d, 1)) {
+        const long = DAY_LONG.format(new Date(d + 'T00:00:00Z'));
+        rows.push({ key: d, day: DAY_SHORT.format(new Date(d + 'T00:00:00Z')), cells: this.hours.map((h) => cell(long, h, cells.get(`${d} ${h}`), max)) });
+      }
+      return { byDate, max, rows };
+    }
+    const cells = r?.heatmap ?? [];
     const max = Math.max(0, ...cells.map((c) => c.orders));
+    const at = new Map(cells.map((c) => [`${c.weekday} ${c.hour}`, c]));
     return {
+      byDate,
       max,
-      rows: grid.map((hours, d) => ({
-        day: WEEKDAYS_SHORT[d],
-        cells: hours.map((c, h) => ({
-          color: c.orders ? `rgba(46, 89, 174, ${(0.18 + 0.82 * (c.orders / max)).toFixed(2)})` : '#f0f2f5',
-          title: `${WEEKDAYS[d]}, ${h}:00–${h + 1}:00 — ${c.orders} zam.${c.orders ? ', ' + this.money$(c.revenue) : ''}`,
-        })),
-      })),
+      rows: WEEKDAYS_SHORT.map((day, d) => ({ key: day, day, cells: this.hours.map((h) => cell(WEEKDAYS[d], h, at.get(`${d + 1} ${h}`), max)) })),
     };
   });
+  /** The busiest cell: a date (a weekday for long periods) and an hour; the earliest one on a tie. */
   protected readonly peak = computed(() => {
-    const cells = this.report.value()?.heatmap ?? [];
-    if (!cells.length) return null;
-    const byDay = new Map<number, number>();
-    const byHour = new Map<number, number>();
-    for (const c of cells) {
-      byDay.set(c.weekday, (byDay.get(c.weekday) ?? 0) + c.orders);
-      byHour.set(c.hour, (byHour.get(c.hour) ?? 0) + c.orders);
-    }
-    const best = (m: Map<number, number>) => [...m.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0];
-    const h = best(byHour);
-    return { day: WEEKDAYS[best(byDay) - 1].toLowerCase(), hour: `${h}:00–${h + 1}:00` };
+    const r = this.report.value();
+    const byDate = this.heat().byDate;
+    const cells: { key: string; hour: number; orders: number }[] = byDate
+      ? (r?.hourly ?? []).map((c) => ({ key: c.day, hour: c.hour, orders: c.orders }))
+      : (r?.heatmap ?? []).map((c) => ({ key: String(c.weekday), hour: c.hour, orders: c.orders }));
+    const top = cells.reduce<(typeof cells)[number] | null>((best, c) => (c.orders > (best?.orders ?? 0) ? c : best), null);
+    if (!top) return null;
+    return { day: byDate ? DAY_LONG.format(new Date(top.key + 'T00:00:00Z')) : WEEKDAYS[Number(top.key) - 1].toLowerCase(), hour: `${top.hour}:00–${top.hour + 1}:00` };
   });
 
   // ------------------------------------------------------------------------------------------- breakdowns

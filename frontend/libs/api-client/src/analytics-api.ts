@@ -31,8 +31,10 @@ export interface SalesRow { key: string; name: string | null; orders: number; un
 export interface SalesProduct { productId: string | null; name: string; thumbnailUrl: string | null; orders: number; units: number; revenueMinor: number; }
 /** Orders placed on a weekday (1 = Monday) at an hour (store time). */
 export interface SalesCell { weekday: number; hour: number; orders: number; revenueMinor: number; }
+/** Orders of one calendar day and hour (store time); sent for periods of up to 31 days. */
+export interface SalesDayHour { day: string; hour: number; orders: number; revenueMinor: number; }
 export interface SalesReport {
-  totals: SalesTotals; daily: SalesDay[]; heatmap: SalesCell[]; categories: SalesRow[]; brands: SalesRow[]; payments: SalesRow[];
+  totals: SalesTotals; daily: SalesDay[]; heatmap: SalesCell[]; hourly?: SalesDayHour[]; categories: SalesRow[]; brands: SalesRow[]; payments: SalesRow[];
   shipping: SalesRow[]; sources: SalesRow[]; statuses: SalesRow[]; products: SalesProduct[];
 }
 

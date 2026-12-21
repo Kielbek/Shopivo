@@ -59,11 +59,17 @@ public class Sales {
     public record Cell(int weekday, int hour, long orders, long revenueMinor) {
     }
 
-    public record Report(Totals totals, List<Day> daily, List<Cell> heatmap, List<Row> categories, List<Row> brands,
+    /** Orders placed on a calendar day at an hour (0–23, store time); only for periods of up to {@link #HOURLY_DAYS} days. */
+    public record DayHour(LocalDate day, int hour, long orders, long revenueMinor) {
+    }
+
+    public record Report(Totals totals, List<Day> daily, List<Cell> heatmap, List<DayHour> hourly, List<Row> categories, List<Row> brands,
             List<Row> payments, List<Row> shipping, List<Row> sources, List<Row> statuses, List<ProductRow> products) {
     }
 
     static final int MAX_DAYS = 731;
+    /** Up to this many days the "when customers buy" grid shows each day of the period; longer ones by weekday. */
+    static final int HOURLY_DAYS = 31;
 
     private record Range(UUID tenant, Timestamp start, Timestamp end, LocalDate from, LocalDate to, ZoneId zone) {
     }
@@ -141,7 +147,13 @@ public class Sales {
                        count(*), sum(total_minor)
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ? group by 1, 2 order by 1, 2
                 """, (rs, i) -> new Cell(rs.getInt(1), rs.getInt(2), rs.getLong(3), rs.getLong(4)), zone, zone, r.tenant(), r.start(), r.end());
-        return new Report(totals(r), daily, heatmap, itemsBy("""
+        List<DayHour> hourly = ChronoUnit.DAYS.between(r.from(), r.to()) + 1 > HOURLY_DAYS ? List.of() : jdbc.query("""
+                select (created_at at time zone cast(? as text))::date, extract(hour from created_at at time zone cast(? as text))::int,
+                       count(*), sum(total_minor)
+                from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ? group by 1, 2 order by 1, 2
+                """, (rs, i) -> new DayHour(rs.getObject(1, LocalDate.class), rs.getInt(2), rs.getLong(3), rs.getLong(4)),
+                zone, zone, r.tenant(), r.start(), r.end());
+        return new Report(totals(r), daily, heatmap, hourly, itemsBy("""
                         join product_categories pc on pc.product_id = i.product_id join categories c on c.id = pc.category_id
                         """, "c.id::text", "c.name", r),
                 itemsBy("join products p on p.id = i.product_id join brands b on b.id = p.brand_id", "b.id::text", "b.name", r),

@@ -624,6 +624,12 @@ class OrdersIT extends IntegrationTest {
         var cell = report.json().get("heatmap").get(0);
         assertThat(cell.get("orders").asLong()).isEqualTo(1);
         assertThat(cell.get("weekday").asInt()).isEqualTo(today.getDayOfWeek().getValue());
+        // A short period also comes hour by hour for each of its days; the canceled order is left out of both
+        var hourly = report.json().get("hourly");
+        assertThat(hourly.size()).isEqualTo(1);
+        assertThat(hourly.get(0).get("day").asString()).isEqualTo(today.toString());
+        assertThat(hourly.get(0).get("hour").asInt()).isEqualTo(cell.get("hour").asInt());
+        assertThat(hourly.get(0).get("orders").asLong()).isEqualTo(1);
         assertThat(report.json().get("payments").get(0).get("key").asString()).isEqualTo("COD");
         assertThat(report.json().get("sources").get(0).get("key").asString()).isEqualTo("STOREFRONT");
         assertThat(report.json().get("statuses").toString()).contains("CANCELED");
