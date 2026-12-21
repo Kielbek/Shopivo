@@ -18,6 +18,10 @@ włączana tylko profilem `dev`).
 Baza lokalna: skrypt `docker/postgres/init/01-roles.sql` tworzy role `shopivo_owner` (Flyway) i `shopivo_app`
 (aplikacja, podlega RLS).
 
+Rozszerzenia Postgresa tworzone przez migracje: `citext` i `pg_trgm` (indeksy trigramowe do wyszukiwania zamówień w panelu).
+Oba są „trusted” od PostgreSQL 13, więc tworzy je właściciel bazy (`shopivo_owner`) bez uprawnień superużytkownika.
+Muszą jednak być dostępne na serwerze. Cloud SQL, RDS i Azure Flexible Server mają je w standardzie; w Azure trzeba je dopisać do parametru `azure.extensions`.
+
 ## 2. Zmienne środowiskowe backendu
 
 | Zmienna | Wymagana | Opis |

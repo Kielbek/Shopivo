@@ -47,6 +47,8 @@ public class Orders {
 
     static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
 
+    /** Up to this many search matches are read by id through the trigram indexes; more fall back to a scan. */
+    private static final int SEARCH_BY_ID_LIMIT = 2000;
     private static final String AWAITING_PAYMENT = "o.payment_status = 'UNPAID' and o.status <> 'CANCELED' and o.payment_method <> 'COD'";
     private static final String REFUND_DUE = """
             o.status = 'CANCELED' and o.payment_status <> 'REFUNDED' and
@@ -108,10 +110,19 @@ public class Orders {
         if (query != null && !query.isBlank()) {
             String q = query.trim().replaceFirst("^#", "");
             String like = "%" + q.toLowerCase().replace("%", "\\%").replace("_", "\\_") + "%";
-            where.append(" and (o.number::text = ? or lower(o.email) like ? or lower(o.first_name || ' ' || o.last_name) like ?)");
-            args.add(q);
-            args.add(like);
-            args.add(like);
+            // A rare fragment is matched through the trigram indexes (order_search_ids, V92; row-level security
+            // keeps LIKE off indexes in a plain query). A common one matches most orders, where reading them is faster.
+            Long number = q.matches("\\d{1,18}") ? Long.valueOf(q) : null;
+            List<UUID> ids = jdbc.queryForList("select order_search_ids(?, ?, ?)", UUID.class, like, number, SEARCH_BY_ID_LIMIT + 1);
+            if (ids.size() <= SEARCH_BY_ID_LIMIT) {
+                where.append(" and o.id = any(?)");
+                args.add(ids.toArray(UUID[]::new));
+            } else {
+                where.append(" and (o.number = ? or lower(o.email) like ? or lower(o.first_name || ' ' || o.last_name) like ?)");
+                args.add(number);
+                args.add(like);
+                args.add(like);
+            }
         }
         Long total = jdbc.queryForObject("select count(*) from orders o" + where, Long.class, args.toArray());
         List<Object> pageArgs = new ArrayList<>(args);

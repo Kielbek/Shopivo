@@ -1032,6 +1032,16 @@ class OrdersIT extends IntegrationTest {
         assertThat(b.owner().get(base(b.tenant()) + "/orders/" + orderId).status()).isEqualTo(404);
         assertThat(b.owner().get(base(b.tenant()) + "/orders").json().get("totalItems").asInt()).isZero();
         assertThat(b.owner().get(base(b.tenant()) + "/customers").json().get("totalItems").asInt()).isZero();
+        // Search (trigram indexes reached through order_search_ids) finds the store's own orders and nothing else
+        long number = placed.json().get("number").asLong();
+        for (String q : List.of("x@exam", "KLIENTKA", "anna k", String.valueOf(number))) {
+            JsonNode found = a.owner().get(base(a.tenant()) + "/orders?q=" + q).json();
+            assertThat(found.get("totalItems").asInt()).as(q).isEqualTo(1);
+            assertThat(found.get("items").get(0).get("id").asString()).isEqualTo(orderId);
+            assertThat(b.owner().get(base(b.tenant()) + "/orders?q=" + q).json()
+                    .get("totalItems").asInt()).as(q).isZero();
+        }
+        assertThat(a.owner().get(base(a.tenant()) + "/orders?q=nikt").json().get("totalItems").asInt()).isZero();
         // A shipping method of another store cannot be used
         assertThat(b.owner().post(base(b.tenant()) + "/orders", Map.of("lines", List.of(Map.of("variantId", b.tracked(), "quantity", 1)),
                 "customer", customer("y@example.com", "COD", a.shippingId()))).status()).isEqualTo(404);

@@ -22,6 +22,27 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Szybsze wyszukiwanie zamówień w panelu (2026-12-21)
+
+- **Problem:** wyszukiwanie szuka fragmentu w e-mailu i nazwisku (`lower(...) like '%q%'`), a takiego warunku zwykły indeks nie obsłuży. Każde wyszukiwanie przeglądało więc wszystkie zamówienia sklepu: ~105 ms przy 32 tys. zamówień, a czas rósł liniowo z liczbą zamówień.
+- **Indeksy:** migracja `V92` dodaje rozszerzenie `pg_trgm` i dwa indeksy trigramowe GIN (e-mail oraz imię i nazwisko).
+- **RLS:** sam indeks nie wystarczył. Przy row-level security Postgres nie użyje indeksu dla `LIKE`, bo ten operator nie jest „leakproof” i musi poczekać na warunek polityki (sprawdzone planem zapytania jako `shopivo_app`).
+- **Funkcja `order_search_ids`:** wyszukuje dopasowania jako właściciel tabel (`SECURITY DEFINER`, stały `search_path`), więc korzysta z indeksów. Zwraca tylko identyfikatory zamówień bieżącego sklepu: ten sam `app.tenant_id` co polityka RLS, a bez niego nic. Lista nadal czyta zamówienia przez RLS, więc identyfikatory nie mogą odsłonić danych innego sklepu. Uprawnienie do wykonania ma tylko rola aplikacji.
+- **Szerokie frazy:** funkcja zwraca najwyżej 2001 identyfikatorów. Gdy fraza pasuje do większości zamówień (np. domena e-maila), lista wraca do zwykłego przejrzenia tabeli, które jest wtedy najszybsze.
+- **Numer zamówienia:** warunek `number::text = ?` zastąpiony porównaniem liczbowym, które korzysta z istniejącego indeksu `(tenant_id, number)`. Numer z zerami na początku („0012”) też znajduje zamówienie 12.
+- **Wyniki** (sklep obciążeniowy, mediana z 5 wywołań):
+
+  | Wyszukiwanie | Przed | Po |
+  | --- | --- | --- |
+  | fragment e-maila albo numer zamówienia | ~105 ms | 20–28 ms |
+  | fraza pasująca do prawie wszystkich zamówień | ~105 ms | 60–100 ms |
+
+  Zapytanie w bazie dla rzadkiego fragmentu trwa < 1 ms zamiast ~36 ms i nie rośnie z liczbą zamówień.
+- **Zgodność wyników:** 12 fraz (numer, numer z `#`, fragmenty e-maili, nazwisko z polskimi znakami, frazy bez wyników i z `_`) porównane z poprzednim zapytaniem. Te same liczby i ta sama kolejność 100 pierwszych zamówień, także w ścieżce zapasowej.
+- **Test:** `OrdersIT.ordersAndCartsAreIsolatedBetweenStores` sprawdza wyszukiwanie po fragmencie e-maila, nazwisku (wielkie litery), imieniu z nazwiskiem i numerze. Sklep A znajduje swoje zamówienie, a sklep B przy tych samych frazach nie znajduje nic.
+- **Wdrożenie:** `docs/DEPLOYMENT.md` opisuje, że `pg_trgm` musi być dostępne na serwerze (w Azure trzeba je dopisać do `azure.extensions`).
+- Testy: pełne `mvn verify` — 82 jednostkowe (1 pominięty) i 174 integracyjne bez błędów.
+
 ## Przegląd szybkości list panelu i sklepu (2026-12-21)
 
 - **Zmierzone** na sklepie obciążeniowym (32 tys. zamówień, 5 tys. produktów, 2,7 tys. klientów), drugie wywołanie po rozgrzaniu:
