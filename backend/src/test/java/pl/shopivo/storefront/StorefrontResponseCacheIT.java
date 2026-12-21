@@ -120,6 +120,11 @@ class StorefrontResponseCacheIT extends IntegrationTest {
         assertThat(sf(host, "/products?q=kubek").getHeader("X-Cache")).isNull();
     }
 
+    private String firstBestseller(String host, String marker) throws Exception {
+        return jsonMapper.readTree(sf(host, "/products?sort=BESTSELLERS&test=" + marker).getContentAsString(StandardCharsets.UTF_8))
+                .get("items").get(0).get("name").asString();
+    }
+
     @Test
     void panelReportsFollowNewOrdersAtOnce() throws Exception {
         ApiClient owner = registeredUser(uniqueEmail("raport"));
@@ -129,10 +134,12 @@ class StorefrontResponseCacheIT extends IntegrationTest {
         String base = "/api/v1/tenants/" + t;
         var created = owner.post(base + "/products", product("Wazon", "WAZ-1")).json();
         String variant = created.get("variants").get(0).get("id").asString();
+        owner.post(base + "/products", product("Misa", "MIS-1")); // newer, nothing sold
         owner.post(base + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1500, "active", true, "version", 0));
         owner.put(base + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0,
                 "unpaidCancelDays", 7, "version", -1));
         publishStore(owner, t);
+        assertThat(firstBestseller(host, "przed")).isEqualTo("Misa");
 
         String today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).toString();
         String summary = base + "/reports/summary?from=" + today + "&to=" + today;
@@ -156,6 +163,9 @@ class StorefrontResponseCacheIT extends IntegrationTest {
         // the new order moves the sales version on: no waiting for the entries to expire
         await().atMost(Duration.ofSeconds(5)).until(() -> owner.get(summary).json().get("orders").asLong() == 1);
         await().atMost(Duration.ofSeconds(5)).until(() -> owner.get(base + "/orders/stats").json().get("newOrders").asLong() == 1);
+
+        // "Bestsellery": units sold in the last 90 days first (a new query string, so not an entry kept from before)
+        assertThat(firstBestseller(host, "po")).isEqualTo("Wazon");
 
         // cached figures are shared within the store only after the permission check
         ApiClient stranger = registeredUser(uniqueEmail("obcy"));

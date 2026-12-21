@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Przegląd szybkości list panelu i sklepu (2026-12-21)
+
+- **Zmierzone** na sklepie obciążeniowym (32 tys. zamówień, 5 tys. produktów, 2,7 tys. klientów), drugie wywołanie po rozgrzaniu:
+  - wszystkie ~100 endpointów GET panelu i sklepu z domyślnymi parametrami: poniżej 80 ms;
+  - listy z wyszukiwaniem, filtrami, sortowaniem i dalekimi stronami (zamówienia, klienci, produkty, magazyn, zwroty, opinie, wiadomości, rabaty, aktywność): poniżej 40 ms. Wyjątki to wyszukiwanie zamówień (~105 ms, przeszukuje e-mail i nazwisko we wszystkich zamówieniach) i strona 1290 zamówień (~200 ms). Oba czasy są akceptowalne, bez zmian;
+  - sklep: wyszukiwarka 34–44 ms, sortowania i filtry 20–85 ms, poza sortowaniem „Bestsellery” (~170 ms).
+- **Poprawka:** „Bestsellery” liczyły sprzedaż z 90 dni osobno dla każdego produktu. Teraz liczą ją jednym zgrupowanym przebiegiem po zamówieniach z tego okresu: 170 → ~97 ms w API (zapytanie 100 → 30 ms). Kolejność 500 pierwszych produktów jest identyczna z poprzednią wersją (porównane na bazie).
+- **Test:** `StorefrontResponseCacheIT` sprawdza teraz także sortowanie „Bestsellery”: bez sprzedaży pierwszy jest nowszy produkt, po zamówieniu sprzedany. Wcześniej to sortowanie nie miało testu.
+- Testy: pełne `mvn verify` — 82 jednostkowe (1 pominięty) i 174 integracyjne bez błędów.
+
 ## Analityka: dwa wolne zapytania i cache raportów (2026-12-20)
 
 - **Pomiar** (sklep obciążeniowy, 32 tys. zamówień, okres 30 dni): wszystkie zapytania strony Analityka razem **~13 s**. Główni winowajcy:
