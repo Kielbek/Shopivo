@@ -7,7 +7,7 @@ import {
 import { DailySales, ORDER_STATUS_LABELS, OrderPaymentMethod, OrderStatus, PAYMENT_METHOD_LABELS, ReportSplit, ReportSummary } from '@shopivo/shared-models';
 import {
   BadgeComponent, BadgeTone, ButtonComponent, ChartSeries, DatePipe, IconName, LineChartComponent, MoneyPipe, PeriodPickerComponent, PeriodValue,
-  comparePeriod, daysBetween, formatMoney, icons, periodLabel, plural, refreshPeriod, todayPl, rxResource, AlertComponent } from '@shopivo/shared-ui';
+  comparePeriod, daysBetween, PERIOD_PRESETS, formatMoney, icons, periodLabel, plural, refreshPeriod, todayPl, rxResource, AlertComponent } from '@shopivo/shared-ui';
 import { catchError, of } from 'rxjs';
 import { StoreContext } from './store-context';
 import { PlanLock } from './plan-lock';
@@ -154,6 +154,12 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
               </button>
             }
           </div>
+          @if (lastOrderOutside(); as last) {
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3 text-[13px]">
+              <span class="text-ink-soft">W tym okresie nie ma zamówień. Ostatnie: {{ last.label }}.</span>
+              <button sv-button type="button" size="sm" variant="secondary" (click)="setPeriod(last.period)">Pokaż {{ last.periodLabel }}</button>
+            </div>
+          }
           <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
             <span class="text-[12px] font-medium text-ink">{{ rangeText() }}</span>
             <div class="flex items-center gap-4 text-[12px] text-ink-soft" aria-hidden="true">
@@ -621,6 +627,31 @@ export class OverviewPage {
   });
 
   protected readonly report = computed(() => this.summary.hasValue() ? this.summary.value() : undefined);
+  /**
+   * The period has no orders but the store has some outside it (typically a fixed range picked long ago, which does
+   * not move with the calendar): the latest order's day and the shortest period that shows it.
+   */
+  protected readonly lastOrderOutside = computed(() => {
+    if (!this.summary.hasValue() || this.summary.value().orders > 0 || !this.recent.hasValue()) return null;
+    const last = this.recent.value().items.find((o) => o.status !== 'CANCELED');
+    if (!last) return null;
+    const zone = this.zone();
+    const day = todayPl(new Date(last.createdAt), zone);
+    const { from, to } = this.period();
+    if (day >= from && day <= to) return null;
+    const today = todayPl(new Date(), zone);
+    const preset = PERIOD_PRESETS.filter((p) => ['7d', '30d', '90d'].includes(p.id)).find((p) => p.range(today).from <= day);
+    const period: PeriodValue = preset
+      ? { ...preset.range(today), compare: this.period().compare, preset: preset.id }
+      : { from: day, to: today, compare: this.period().compare };
+    if (period.from < this.oldestAllowed()) return null;
+    return {
+      label: periodLabel(day, day),
+      period,
+      periodLabel: preset ? preset.label.toLowerCase() : 'okres od tego dnia',
+    };
+  });
+
   protected readonly paymentRows = computed(() => {
     const totals = this.report()?.paymentTotals;
     if (!totals) return null;

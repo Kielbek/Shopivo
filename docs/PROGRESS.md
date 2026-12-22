@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Przegląd: zera przy starym zakresie dat (2026-12-22)
+
+Zgłoszenie „Przegląd zawsze pokazuje zera” odtworzone. Przegląd zapamiętuje wybrany okres w przeglądarce. Gotowe okresy („ostatnie 30 dni”) przesuwają się z kalendarzem, ale zakres własnych dat zostaje na stałe. Wybrany kiedyś 1–2 grudnia dalej pokazuje 1–2 grudnia, więc nowych zamówień nie widać i wszystkie wskaźniki są zerowe. Liczenie po stronie serwera jest poprawne: zapytania i cache raportów sprawdzone, dane otwartego okresu najwyżej 1 minutę stare.
+
+- Gdy w wybranym okresie nie ma zamówień, a sklep ma zamówienia poza nim, pod wskaźnikami pojawia się wiersz: „W tym okresie nie ma zamówień. Ostatnie: 21 gru 2026.” z przyciskiem „Pokaż ostatnie 7 dni” (albo 30 lub 90 dni, a przy starszym zamówieniu okres od jego dnia do dziś). Nie pojawia się, gdy taki okres wykraczałby poza historię dostępną w planie.
+- Sprawdzone w przeglądarce: zakres 1–2 gru → zera i wiersz z podpowiedzią. Po kliknięciu: 4 zamówienia, 396,00 zł. Panel: testy jednostkowe 156/156, build OK.
+
 ## Okres przechowywania dziennika zdarzeń (2026-12-22)
 
 Pozycja z `IMPLEMENTATION_ROADMAP.md` (Faza 8, Retencja): dziennik zdarzeń rósł bez końca.
