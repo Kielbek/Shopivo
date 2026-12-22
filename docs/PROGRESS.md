@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Domeny: nowy układ strony (2026-12-22)
+
+- **Adres główny** w osobnej karcie u góry, z opisem, gdzie jest używany (linki w e-mailach, powrót po płatności online, dokumenty sklepu), i przyciskiem „Zmień” z listą aktywnych domen.
+- **Wszystkie domeny** w jednej liście: nazwa, typ („Adres platformy” / „Domena własna”), czas ostatniego sprawdzenia, status i znacznik „Główna”. Akcje domeny własnej (ustaw jako główną, sprawdź teraz, usuń) w menu ⋯, jak na innych listach panelu. Licznik „Domeny własne: 1 z 3” i informacja, gdy limit planu jest wykorzystany.
+- **Podłączanie w oknie** („Podłącz domenę” w nagłówku, widoczne tylko gdy plan, platforma i limit na to pozwalają). Gdy ktoś wpisze samą domenę (np. `twojsklep.pl`), okno proponuje `www.twojsklep.pl` jednym kliknięciem, bo wielu operatorów nie pozwala na CNAME dla samej domeny.
+- **Instrukcja DNS w 3 krokach** przy domenie czekającej na DNS: (1) ustawienia DNS u operatora, z nazwą zarejestrowanej domeny wyliczoną z adresu (także `.com.pl` itp.), (2) rekord CNAME z kopiowaniem i podpowiedzią, co wpisać w polu nazwy u operatorów, którzy sami dopisują domenę (np. tylko `www`), (3) czas propagacji i „Sprawdź teraz”. Rekord TXT przeniesiony do zwijanej sekcji „Potwierdzenie własności przed przełączeniem ruchu (opcjonalnie)”. Komunikat Cloudflare zostaje pod instrukcją.
+- Test E2E `subscription-domain.spec.ts` przechodzi nowym układem: okno dodawania, menu ⋯, ustawienie domeny jako głównej i sprawdzenie karty „Adres główny”.
+- Wyniki: unit panelu 158/158 (2 nowe testy: podpowiedź pola nazwy i domena bez „www”), build OK, E2E domeny 1/1. Pełny zestaw E2E: 15/15 w kolejnych przebiegach. Raz nie przeszedł `purchase.spec.ts`, jak wcześniej. Przyczyny nie ustaliłem, a przy pełnych przebiegach puszczonych jeden po drugim backend dev zwraca 429 na rejestracji.
+
 ## E2E: subskrypcja → domena własna (2026-12-22)
 
 Ostatnia otwarta pozycja testów E2E z `IMPLEMENTATION_ROADMAP.md` (Faza 8).
