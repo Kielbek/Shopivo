@@ -139,11 +139,11 @@ export class AvatarComponent {
   /** A photo to show instead of the initials (they come back if it fails to load). */
   readonly src = input<string | null>(null);
   protected readonly failed = signal<string | null>(null);
-  readonly size = input<'sm' | 'md' | 'lg'>('md');
+  readonly size = input<'sm' | 'md' | 'lg' | 'xl'>('md');
   protected readonly initials = computed(() =>
     this.name().trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '?');
   protected readonly sizeClass = computed(() =>
-    ({ sm: 'size-7 text-[11px]', md: 'size-9 text-[13px]', lg: 'size-12 text-[16px]' })[this.size()]);
+    ({ sm: 'size-7 text-[11px]', md: 'size-9 text-[13px]', lg: 'size-12 text-[16px]', xl: 'size-20 text-[24px]' })[this.size()]);
   protected readonly palette = computed(() => {
     const options = [
       { bg: '#EDF3FC', fg: '#24478C' }, { bg: '#EEF1F6', fg: '#44536B' },

@@ -63,10 +63,13 @@ public class UserAvatars {
                 rs -> rs.next() ? Optional.of(new Avatar(rs.getBytes(1), rs.getTimestamp(2).toInstant())) : Optional.empty(), userId);
     }
 
-    /** When the photo last changed (its cache-busting version), empty when the user has none. */
-    public Optional<Instant> version(UUID userId) {
-        return jdbc.query("select updated_at from user_avatars where user_id = ?",
-                rs -> rs.next() ? Optional.of(rs.getTimestamp(1).toInstant()) : Optional.empty(), userId);
+    /** When the photo last changed (its cache-busting version) and where it came from (UPLOAD or GOOGLE). */
+    public record Info(Instant version, String source) {
+    }
+
+    public Optional<Info> info(UUID userId) {
+        return jdbc.query("select updated_at, source from user_avatars where user_id = ?",
+                rs -> rs.next() ? Optional.of(new Info(rs.getTimestamp(1).toInstant(), rs.getString(2))) : Optional.empty(), userId);
     }
 
     /** Photo versions of many users at once (users without a photo are absent). */

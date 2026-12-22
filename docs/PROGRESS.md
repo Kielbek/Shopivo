@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Konto → Profil: kadrowanie zdjęcia i nowy układ (2026-12-22)
+
+- Profil ma trzy karty: **Zdjęcie profilu**, **Dane osobowe** (imię, nazwisko, pasek niezapisanych zmian) i **Adres e-mail**.
+- Zdjęcie: duży podgląd (80 px). Kliknięcie w zdjęcie albo w „Prześlij zdjęcie / Prześlij nowe” wybiera plik; plik można też przeciągnąć na kartę. Karta mówi, skąd jest zdjęcie: własne („Logowanie przez Google go nie zmieni”), z Google („zaktualizujemy je przy następnym logowaniu”) albo brak (inicjały).
+- **Dopasuj zdjęcie:** po wybraniu pliku otwiera się okno kadrowania z okrągłą ramką. Zdjęcie przesuwa się myszą, palcem albo strzałkami (Shift = większy krok), a powiększa suwakiem, kółkiem myszy albo +/−. Zapisujemy dokładnie widoczny kwadrat (512 px JPEG, zmniejszany na serwerze do 256 px). Zdjęcie zawsze wypełnia ramkę, więc nie ma pustych brzegów. Na telefonie okno wysuwa się od dołu.
+- `/api/v1/auth/me` zwraca `avatarSource` (`UPLOAD` / `GOOGLE`). `UserAvatars.info()` zastępuje `version()`.
+
+Testy: `PlatformGoogleLoginIT` 3/3 (sprawdza też `avatarSource`), `AccountPrivacyIT` 3/3. Panel: testy jednostkowe 156/156 (za pierwszym razem padł jeden znany niestabilny test, przy ponownym uruchomieniu wszystkie przeszły), E2E 2/2, build OK. Na zrzutach sprawdzone: brak zdjęcia, kadrowanie z powiększeniem i przesunięciem, zapis, widok na telefonie.
+
 ## Zdjęcia w Zespole, autor zdarzeń w dzienniku, polskie opisy zdarzeń (2026-12-22)
 
 - **Zespół:** przy członkach zespołu widać ich zdjęcia profilu, także w oknie zmiany roli. Lista członków zwraca `avatarVersion`. Nowy `GET /api/v1/tenants/{id}/members/{userId}/avatar` wymaga `TEAM_READ` i zwraca zdjęcie tylko osoby z zespołu tego sklepu. Dla innych osób zwraca 404, także przy próbie pobrania przez własny sklep.

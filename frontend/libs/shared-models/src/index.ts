@@ -27,6 +27,8 @@ export interface Me {
   mfaPending: boolean;
   /** When the profile photo last changed (epoch ms); null when the user has none. */
   avatarVersion?: number | null;
+  /** Where the photo came from: the user's own upload or their Google account. */
+  avatarSource?: 'UPLOAD' | 'GOOGLE' | null;
 }
 
 export interface UserView {

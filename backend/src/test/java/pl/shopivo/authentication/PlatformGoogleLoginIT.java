@@ -210,6 +210,7 @@ class PlatformGoogleLoginIT extends IntegrationTest {
         assertThat(GOOGLE.photoRequests.getLast()).endsWith("=s256-c");
         var me = user.get("/api/v1/auth/me").json();
         assertThat(me.get("avatarVersion").isNull()).isFalse();
+        assertThat(me.get("avatarSource").asString()).isEqualTo("GOOGLE");
         var photo = user.get("/api/v1/account/avatar");
         assertThat(photo.status()).isEqualTo(200);
         assertThat(photo.raw().getContentType()).isEqualTo("image/jpeg");
@@ -227,6 +228,7 @@ class PlatformGoogleLoginIT extends IntegrationTest {
         var uploaded = user.upload("/api/v1/account/avatar", png(900, 600, new java.awt.Color(0x20, 0x40, 0xD0)), "ja.png", "image/png");
         assertThat(uploaded.status()).isEqualTo(200);
         assertThat(uploaded.json().get("avatarVersion").asLong()).isGreaterThan(0);
+        assertThat(user.get("/api/v1/auth/me").json().get("avatarSource").asString()).isEqualTo("UPLOAD");
         withSession(googleSignIn(clientId, email, sub, GOOGLE.photoUrl("inne-" + System.nanoTime())));
         assertThat(GOOGLE.photoRequests.size()).isEqualTo(before + 1);
         var own = image(user.get("/api/v1/account/avatar"));

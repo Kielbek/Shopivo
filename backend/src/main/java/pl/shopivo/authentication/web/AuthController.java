@@ -89,7 +89,8 @@ class AuthController {
 
     /** {@code avatarVersion}: when the profile photo last changed (epoch ms, for {@code /account/avatar?v=}), null without one. */
     record MeResponse(UUID id, String email, String firstName, String lastName, String locale,
-            PlatformRole platformRole, boolean mfaEnabled, boolean mfaPending, Long avatarVersion) {
+            PlatformRole platformRole, boolean mfaEnabled, boolean mfaPending, Long avatarVersion,
+            /** UPLOAD or GOOGLE; null without a photo. */ String avatarSource) {
     }
 
     record CsrfResponse(String headerName, String token) {
@@ -175,8 +176,10 @@ class AuthController {
     MeResponse me() {
         CurrentUser current = SecurityUtils.requireUser();
         UserView user = users.getById(current.id());
+        var photo = avatars.info(user.id());
         return new MeResponse(user.id(), user.email(), user.firstName(), user.lastName(), user.locale(),
                 current.platformRole() == null ? null : PlatformRole.valueOf(current.platformRole()),
-                user.mfaEnabled(), current.mfaPending(), avatars.version(user.id()).map(java.time.Instant::toEpochMilli).orElse(null));
+                user.mfaEnabled(), current.mfaPending(), photo.map(p -> p.version().toEpochMilli()).orElse(null),
+                photo.map(UserAvatars.Info::source).orElse(null));
     }
 }
