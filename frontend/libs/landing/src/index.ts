@@ -299,35 +299,39 @@ const MERCHANT_SCENES = [
   { image: 'bizuteria', label: 'Biżuteria' },
 ];
 
-/** The four stacked steps under the hero: what the panel really does, each with its illustration. */
-const STACK_STEPS: { label: string; title: string; text: string; image: string; alt: string }[] = [
-  { label: 'Sklep internetowy', title: 'Stwórz sklep.<br>Na własnych zasadach.', image: 'krok-sklep', alt: 'Kreator sklepu: wybór szablonu i podgląd strony',
-    text: 'Wybierz szablon, a w edytorze dopasuj sekcje, zdjęcia i kolory do swojej marki — bez pisania kodu.' },
-  { label: 'Zarządzanie sprzedażą', title: 'Wszystkie zamówienia.<br>Jedno miejsce.', image: 'krok-zamowienia', alt: 'Lista zamówień ze statusami w panelu sklepu',
-    text: 'Produkty z wariantami, stany magazynowe, zamówienia, zwroty i etykiety wysyłek — w jednym panelu, także na telefonie.' },
-  { label: 'Płatności online', title: 'Od koszyka<br>do płatności.', image: 'krok-platnosci', alt: 'Zamówienie na telefonie i wybór metody płatności: BLIK, karta, Przelewy24, Tpay',
-    text: 'Przelewy24, PayU, Tpay lub Stripe, a do tego przelew tradycyjny i pobranie. Klient płaci tak, jak lubi.' },
-  { label: 'Wyniki sprzedaży', title: 'Wiedz więcej.<br>Sprzedawaj lepiej.', image: 'krok-analityka', alt: 'Przegląd sprzedaży: przychód, zamówienia, wykres i najlepiej sprzedające się produkty',
-    text: 'Przychód, zamówienia, bestsellery i produkty z niskim stanem widzisz od razu po zalogowaniu.' },
+const HOME_ARROW = '<svg class="home-arrow" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+
+const FEATURES = [
+  { title: 'Wygląd sklepu', image: 'hero-obuwie', alt: 'Buty z kolekcji sklepu obuwniczego',
+    text: 'Wybierz szablon i ułóż stronę z gotowych sekcji. Dodaj własne zdjęcia, dobierz kolory i sprawdź, jak sklep wygląda na telefonie.', href: '/szablony', link: 'Zobacz szablony' },
+  { title: 'Zamówienia i wysyłka', image: 'hero-streetwear', alt: 'Pakowanie odzieży do wysyłki',
+    text: 'Sprawdź, co czeka na wysyłkę. Przejdź z zamówienia do etykiety, śledź stan magazynu i obsługuj zwroty.', href: '#integracje', link: 'Poznaj integracje' },
+  { title: 'Płatności online', image: 'krok-platnosci', alt: 'Metody płatności w koszyku na telefonie',
+    text: 'Przelewy24, PayU, Tpay lub Stripe. Wybierz operatora i zdecyduj, czy udostępnić też przelew tradycyjny i pobranie.', href: '/faq', link: 'Pytania o płatności' },
+  { title: 'Wyniki sprzedaży', image: 'krok-analityka', alt: 'Wykres sprzedaży i najczęściej kupowane produkty',
+    text: 'Po zalogowaniu widzisz przychody, zamówienia i najczęściej kupowane produkty. Sprawdź, które zapasy trzeba uzupełnić.', href: '#cennik', link: 'Sprawdź plany' },
 ];
 
-/** The black home page (design "sklepo v15"): hero, stacked steps, templates, numbers, integrations and real plans. */
 export function landingBody(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const trial = trialDays(d);
   const noFee = noFeeOf(d);
   const plans = d.plans?.plans.length ? d.plans : null;
-  const n = String(STACK_STEPS.length).padStart(2, '0');
-  const stats: [string, string][] = [
-    ['01', 'Panel do zarządzania całym sklepem — od produktów po zamówienia.'],
-    ['24/7', 'Sklep online dostępny dla klientów o każdej porze.'],
-    ['0', 'Linii kodu potrzebnych do uruchomienia sklepu z gotowego szablonu.'],
-    ['360°', 'Perspektywa na produkty, klientów i sprzedaż w jednym miejscu.'],
+  const stats = [
+    ['01', 'panel do obsługi sprzedaży'],
+    ['24/7', 'dostęp do sklepu dla klientów'],
+    ['0', 'linii kodu na start'],
+    ['360°', 'widok na produkty, klientów i zamówienia'],
+  ];
+  const paths = [
+    ['perfumy', 'Zakładam sklep', 'Wybierz szablon i dodaj pierwszy produkt.', panel + '/rejestracja'],
+    ['beauty', 'Rozwijam sprzedaż', 'Porównaj limity produktów i kont zespołu.', '/cennik#porownanie'],
+    ['elektronika', 'Przenoszę sklep', 'Ustal z nami, jak przenieść swój katalog.', '/kontakt?temat=MIGRATION#formularz'],
   ];
   // Each row walks the list with its own step (coprime to its length), so no two rows show the same sequence
   const rows = [1, 7, 11, 17].map((step) => WALL_LOGOS.map((_, k) => WALL_LOGOS[(k * step + step) % WALL_LOGOS.length]));
   const tiles = (row: typeof WALL_LOGOS) => row.map((l) => `<span class="v-integration-tile" title="${esc(l.name)}"><img src="/_sklepo/integrations/${l.icon}.webp" alt="" width="160" height="160" loading="lazy" decoding="async"></span>`).join('');
-  return `<div class="v15" id="top">${blackHeader(d, 'home')}<div class="vx">
+  return `<div class="v15" id="top">${blackHeader(d, 'home')}<div class="vx v-home">
 <main id="main">
 <section class="v-commerce" aria-labelledby="hero-title">
   <div class="v-scenes" aria-hidden="true">${MERCHANT_SCENES.map((scene, i) =>
@@ -342,32 +346,37 @@ export function landingBody(d: LandingData): string {
   </div>
 </section>
 
-<section aria-label="Poznaj możliwości Sklepo" class="v-stack-section" id="funkcje" data-stack><div class="v-stack-pin"><div class="v-stack-stage">${STACK_STEPS.map((s, i) => `<article class="v-stack-step" style="--i:${i}"><div class="v-stack-left"><div class="v-stack-label">${String(i + 1).padStart(2, '0')} / ${n} &nbsp; · &nbsp; ${esc(s.label)}</div><h2>${s.title}</h2></div><div class="v-stack-card"><div class="v-stack-card-content"><img alt="${esc(s.alt)}" class="v-stack-art" decoding="async" draggable="false" loading="lazy" src="/_sklepo/v15/${s.image}.webp" width="627" height="627"></div></div><div class="v-stack-right"><p>${esc(s.text)}</p></div></article>`).join('')}</div>
-  <div aria-hidden="true" class="v-stack-progress"><span class="v-stack-current">01</span><div class="v-stack-rail"><i></i></div><span>${n}</span></div></div></section>
-
-<section class="v-intro v-wrap" id="platforma"><div class="v-eyebrow">Nowy standard e-commerce</div><h2>Budowanie biznesu nie musi być skomplikowane. Sklepo łączy sklep, płatności, zamówienia i wyniki sprzedaży. Ty skupiasz się na tym, co naprawdę ważne — swojej marce.</h2></section>
-
 <section class="v-logos" aria-labelledby="brands-title"><p id="brands-title">Marki, które sprzedają ze Sklepo</p><ul class="v-sr">${CUSTOMER_BRANDS.map((b) => `<li>${esc(b.name)}</li>`).join('')}</ul>
   <div class="v-marquee" aria-hidden="true"><div class="v-track v-brand-track">${[...CUSTOMER_BRANDS, ...CUSTOMER_BRANDS].map((b) => `<img src="/_sklepo/klienci/${b.id}.svg" width="${Math.round(b.w * 0.34)}" height="${Math.round(b.h * 0.34)}" style="height:${Math.round(b.h * 0.34)}px" alt="" loading="lazy" decoding="async">`).join('')}</div></div></section>
 
-<section class="v-more-sec v-wrap" id="rozwoj"><div class="v-more-head"><h2>Każdy biznes ma<br>swój początek.</h2><p>Otwierasz pierwszy sklep, rozwijasz sprzedaż czy zmieniasz platformę? Wybierz swój następny krok.</p></div>
-  <div class="v-paths"><article class="v-path-start"><img src="/_sklepo/v15/start-sklepu.webp" width="860" height="1032" alt="Uśmiechnięta kobieta w pomarańczowej koszuli ze smartfonem na niebieskim tle" loading="lazy" decoding="async"><div><span class="v-more-label">Nowy sklep</span><h3>Otwórz swój pierwszy sklep.</h3><p>Wybierz szablon, dodaj produkty i przygotuj się na pierwsze zamówienie.</p></div><a class="v-path-go" href="${panel}/rejestracja" aria-label="Załóż sklep" title="Załóż sklep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></article>
-  <div class="v-path-side"><article><span class="v-more-label">Rozwój sprzedaży</span><h3>Rozwijaj sprzedaż.</h3><p>Zarządzaj większym katalogiem, zamówieniami i zespołem z jednego panelu.</p><a class="v-path-go" href="/cennik#porownanie" aria-label="Porównaj pakiety" title="Porównaj pakiety"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></article>
-  <article><span class="v-more-label">Migracja sklepu</span><h3>Zmień platformę.</h3><p>Masz już sklep? Porozmawiajmy o przeniesieniu produktów, danych i konfiguracji.</p><a class="v-path-go" href="/kontakt?temat=MIGRATION#formularz" aria-label="Porozmawiajmy o migracji" title="Porozmawiajmy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></article></div></div></section>
 
-<section class="v-stats v-wrap"><div><div class="v-eyebrow">Prościej z założenia</div><h2>Mniej narzędzi.<br>Więcej możliwości.</h2></div>
-  <div class="v-stat-list">${stats.map(([k, t]) => `<article><strong>${esc(k)}</strong><p>${esc(t)}</p></article>`).join('')}</div></section>
+<section class="home-product" id="platforma">
+  <div class="v-intro"><div class="v-eyebrow">Platforma Sklepo</div><h2>Od witryny po wysyłkę</h2></div>
+  <div class="home-features" id="funkcje">
+    <div class="feature-list">${FEATURES.map((f, i) => `<article class="v-stack-step">
+      <h3><button type="button" aria-controls="feature-${i}" aria-expanded="true" disabled>${f.title}</button></h3>
+      <div id="feature-${i}"><p>${f.text}</p><a href="${f.href}">${f.link} <span aria-hidden="true">→</span></a></div>
+    </article>`).join('')}</div>
+    <div class="feature-photo">${FEATURES.map((f, i) => `<img src="/_sklepo/v15/${f.image}.webp" alt="${f.alt}" loading="lazy"${i ? ' hidden' : ''}>`).join('')}</div>
+  </div>
+</section>
+<section class="v-stats" aria-label="Sklepo w liczbach">
+  <div class="v-stat-list">${stats.map(([k, t]) => `<article><strong>${k}</strong><p>${t}</p></article>`).join('')}</div>
+</section>
 
-<section class="v-integration-showcase v-wrap" id="integracje"><div class="v-integration-heading"><div class="v-eyebrow">Ekosystem Sklepo</div><h2>Połącz narzędzia,<br>których potrzebujesz.</h2><p>Płatności, kurierzy, marketplace'y, księgowość i marketing — podłączasz je w panelu, a dane dostępowe przechowujemy zaszyfrowane.</p></div>
+<section class="v-integration-showcase v-wrap" id="integracje"><div class="v-integration-heading"><div class="v-eyebrow">Integracje</div><h2>Twój sklep i usługi, których używasz</h2><p>Przyjmuj płatności przez BLIK, nadawaj paczki z InPost i wystawiaj faktury w Fakturowni. Połączenia skonfigurujesz w panelu sklepu.</p><a href="/faq">Przejdź do centrum pomocy →</a></div>
   <ul class="v-sr">${WALL_LOGOS.map((l) => `<li>${esc(l.name)}</li>`).join('')}</ul>
   <div class="v-integration-wall" aria-hidden="true">${rows.map((row, i) => `<div class="v-integration-row v-integration-row-${i + 1}"><div class="v-integration-belt"><div class="v-integration-run">${tiles(row)}</div><div class="v-integration-run">${tiles(row)}</div></div></div>`).join('')}</div></section>
 
-<section class="v-more-sec v-wrap" id="wsparcie"><div class="v-more-head"><h2>Wsparcie na każdym<br>etapie sprzedaży.</h2><p>Od pierwszych ustawień po codzienne prowadzenie sklepu. Wybierz sposób, w jaki chcesz uzyskać pomoc.</p></div>
-  <div class="v-help"><div><article><span class="v-more-label">01 / Centrum pomocy</span><h3>Masz pytanie?</h3><p>Sprawdź odpowiedzi dotyczące domen, płatności, dostaw i konfiguracji sklepu.</p><a class="v-help-link" href="/faq">Przejdź do FAQ <span aria-hidden="true">↗</span></a></article><div class="v-help-note"><strong>Krok po kroku.</strong><p>Od konfiguracji do publikacji.</p></div></div>
-  <div class="v-help-mid"><div class="v-help-note"><strong>Po polsku.</strong><p>Informacje dla polskich sprzedawców.</p></div><article><span class="v-more-label">02 / Kontakt</span><h3>Porozmawiajmy.</h3><p>Opisz swój problem lub zapytaj o możliwości platformy i migrację sklepu.</p><a class="v-help-link" href="/kontakt">Napisz do nas <span aria-hidden="true">↗</span></a></article></div>
-  <div><article><span class="v-more-label">03 / Blog</span><h3>Rozwijaj swoją wiedzę.</h3><p>Praktyczne materiały o prowadzeniu sklepu i prezentacji produktów online.</p><a class="v-help-link" href="/blog">Czytaj poradniki <span aria-hidden="true">↗</span></a></article><div class="v-help-note"><strong>Na własnych zasadach.</strong><p>Wracaj do materiałów, gdy ich potrzebujesz.</p></div></div></div></section>
+<section class="home-paths" id="rozwoj">
+  <div class="v-more-head"><div class="v-eyebrow">Pierwsze kroki</div><h2>Na jakim etapie jesteś?</h2></div>
+  <div class="v-paths">${paths.map(([photo, title, copy, href]) => `<a href="${href}">
+    <div><img loading="lazy" src="/_sklepo/v15/hero-${photo}.webp" alt=""></div>
+    <h3>${title}${HOME_ARROW}</h3><p>${copy}</p>
+  </a>`).join('')}</div>
+</section>
 
-<section class="v-compare v-wrap"><div class="v-eyebrow" style="text-align:center">Jeden system zamiast wielu</div><h2>Wszystko w jednym miejscu.</h2><div class="v-table-scroll"><table><caption class="v-sr">Sklepo w porównaniu z osobnymi narzędziami</caption><thead><tr><th scope="col">Możliwości</th><th scope="col">Sklepo</th><th scope="col">Osobne narzędzia</th></tr></thead><tbody>${([
+<section class="v-compare v-wrap"><div class="v-eyebrow" >Porównanie</div><h2>Co zrobisz w Sklepo?</h2><div class="v-table-scroll"><table><caption class="v-sr">Sklepo w porównaniu z osobnymi narzędziami</caption><thead><tr><th scope="col">Możliwości</th><th scope="col">Sklepo</th><th scope="col">Osobne narzędzia</th></tr></thead><tbody>${([
     ['Sklep, szablony i edytor wyglądu', 'Osobny kreator stron'],
     ['Produkty, warianty i stany magazynowe', 'Arkusz albo osobny program'],
     ['Zamówienia, zwroty i etykiety wysyłek', 'Kilka paneli kurierów'],
@@ -376,12 +385,21 @@ export function landingBody(d: LandingData): string {
     ['Wyniki sprzedaży', 'Łączenie danych'],
   ] as const).map(([a, b]) => `<tr><th scope="row">${a}</th><td><span class="v-check" aria-hidden="true">✓</span><span class="v-sr">tak</span></td><td>${b}</td></tr>`).join('')}</tbody></table></div></section>
 
-<section class="v-pricing v-wrap" id="cennik"><div class="v-eyebrow">Cennik</div><h2>Wybierz swój punkt startu.</h2>
+<section class="v-pricing v-wrap" id="cennik"><div class="v-eyebrow">Cennik</div><h2>Ile kosztuje sklep?</h2>
   ${plans ? `<div class="v-plans">${plans.plans.map((p, i) => { const m = priceOf(p, 'MONTH') ?? priceOf(p, 'YEAR');
-    return `<article class="v-plan${i === featuredOf(plans) ? ' v-featured' : ''}"><h3>${esc(p.name)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}${m ? `<div class="v-plan-price">${money(m.monthlyAmountMinor, m.currency)} <small>/ mies.</small></div>` : ''}<ul>${planItems(plans, p).slice(0, 4).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><a class="v-cta" href="${panel}/rejestracja">${esc(signupLabel(p))} ${ARROW}</a></article>`; }).join('')}</div>
+    return `<article class="v-plan${i === featuredOf(plans) ? ' v-featured' : ''}"><h3>${esc(p.name)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}${m ? `<div class="v-plan-price">${money(m.monthlyAmountMinor, m.currency)} <small>/ mies.</small></div>` : ''}<ul>${planItems(plans, p).slice(0, 4).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><a class="v-cta" href="${panel}/rejestracja">${esc(signupLabel(p))} ${HOME_ARROW}</a></article>`; }).join('')}</div>
   <p class="v-plan-note">Ceny netto, + ${count(plans.vatRateBps / 100)}% VAT${hasYearly(plans) ? '. W płatności rocznej taniej' : ''}${noFee ? '. Bez prowizji od sprzedaży' : ''}. Plan zmienisz w każdej chwili w panelu sklepu.</p>
-  <a href="/cennik#porownanie" class="v-cta v-pricing-more">Porównaj wszystkie plany ${ARROW}</a>`
-    : `<p class="v-plan-note">Aktualne plany i ceny zobaczysz w <a href="/cennik">cenniku</a> albo po założeniu konta.</p><a href="${panel}/rejestracja" class="v-cta v-pricing-more">Załóż sklep ${ARROW}</a>`}</section>
+  <a href="/cennik#porownanie" class="v-cta v-pricing-more">Porównaj wszystkie plany ${HOME_ARROW}</a>`
+    : `<p class="v-plan-note">Aktualne plany i ceny zobaczysz w <a href="/cennik">cenniku</a> albo po założeniu konta.</p><a href="${panel}/rejestracja" class="v-cta v-pricing-more">Załóż sklep ${HOME_ARROW}</a>`}</section>
+
+<section class="home-support" id="wsparcie">
+  <div><div class="v-eyebrow">Wsparcie po polsku</div><h2>W czym możemy pomóc?</h2></div>
+  <div class="v-help">${[
+    ['/faq', 'Centrum pomocy', 'Domeny, dostawy, płatności i konfiguracja'],
+    ['/kontakt', 'Kontakt z zespołem', 'Zapytaj o swój sklep lub przeniesienie danych'],
+    ['/blog', 'Poradniki', 'Wskazówki dotyczące sprzedaży w sieci'],
+  ].map(([href, title, description]) => `<div><a class="v-help-link" href="${href}"><strong>${title}</strong><span>${description}</span>${HOME_ARROW}</a></div>`).join('')}</div>
+</section>
 </main>
 ${blackFooter(d, 'home')}</div></div>`;
 }
@@ -399,7 +417,7 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
     ? `<a class="v-nav-cta" href="${panel}/start">Twój panel</a>`
     : `<a class="v-login-link" href="${panel}/logowanie">Zaloguj się</a><a class="v-nav-cta" href="${panel}/rejestracja">${cta}</a>`;
   return `<a class="skip" href="#main">Przejdź do treści</a>
-<header class="hdr v-site-nav"${page === 'home' ? ' data-home' : ''}><div class="v-nav-inner">${brand(' v-brand')}
+<header class="hdr v-site-nav"><div class="v-nav-inner">${brand(' v-brand')}
   <nav class="v-desktop-nav v-nav-left" aria-label="Menu główne">
     <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop(d, s)}</details>
     <details class="v-nav-dropdown v-mega-menu"><summary>Możliwości</summary>${megaFeatures(d, s)}</details>
@@ -472,14 +490,14 @@ function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
-  <div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
-    <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>
+  <div class="v-sf-cta"><div class="v-sf-cta-copy">${page === 'home' ? '<h2>Otwórz swój sklep</h2><p>Zacznij od szablonu i dodaj pierwszy produkt.</p>' : '<span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p>'}</div>
+    <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${page === 'home' ? HOME_ARROW : ARROW}</a></div></div>
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
     <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="${s}#funkcje">Możliwości platformy</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
     <nav class="v-sf-column" aria-label="Sprzedaż online"><h3>Sprzedaż online</h3><a href="${s}#funkcje">Zarządzanie produktami</a><a href="${s}#funkcje">Obsługa zamówień</a><a href="${s}#integracje">Płatności online</a><a href="${s}#integracje">Dostawa i logistyka</a><a href="${s}#funkcje">Analityka sprzedaży</a></nav>
     <nav class="v-sf-column" aria-label="Wiedza i pomoc"><h3>Wiedza i pomoc</h3><a href="/blog">Blog</a><a href="/faq">Centrum pomocy</a><a href="/kontakt">Kontakt</a><a href="/faq#start">Najczęstsze pytania</a></nav>
-    <nav class="v-sf-column" aria-label="Konto"><h3>Sklepo</h3>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="${panel}/rejestracja">Załóż sklep <span aria-hidden="true">↗</span></a></nav>
+    <nav class="v-sf-column" aria-label="Konto"><h3>Sklepo</h3>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="${panel}/rejestracja">Załóż sklep ${page === 'home' ? HOME_ARROW : ARROW}</a></nav>
   </div>
   <div class="v-sf-bottom"><span>© ${new Date().getFullYear()} Sklepo. Wszelkie prawa zastrzeżone.</span><nav class="v-sf-legal" aria-label="Dokumenty prawne">${LEGAL_DOCS.map((l) => `<a href="/${l.slug}"${l.slug === page ? ' aria-current="page"' : ''}>${esc(l.title)}</a>`).join('')}</nav><a class="v-sf-top" href="#top">Wróć na górę <span aria-hidden="true">↑</span></a></div>
 </div></footer>`;
@@ -1463,15 +1481,10 @@ ${blackFooter(d, 'artykul')}</div></div>`;
 
 // ---------------------------------------------------------------------------------------------- black pages: motion
 
-/**
- * The black pages' motion and the pricing switch: the hero shows merchant scenes, the four steps stack over each
- * other while the section is pinned, and "Miesięcznie / Rocznie" swaps the prices. Without it everything stays static and
- * readable (monthly prices, steps one under another). The storefront runs the same logic from landing.js.
- */
+/** Header, merchant photos, product walkthrough, billing and scroll effects. */
 export function startMotion(root: Document | ShadowRoot, win: Window = window): () => void {
   const off: (() => void)[] = [];
   const on = (t: EventTarget, type: string, fn: () => void) => { t.addEventListener(type, fn, { passive: true }); off.push(() => t.removeEventListener(type, fn)); };
-  const reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
   const nav = root.querySelector<HTMLElement>('.hdr');
   // Header menus: one open at a time, closed by a click elsewhere, Escape or choosing a link
   const drops = [...root.querySelectorAll<HTMLDetailsElement>('.v-nav-dropdown, .v-menu-wrap')];
@@ -1495,7 +1508,6 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
     off.push(() => { summary?.removeEventListener('click', keep); win.clearTimeout(timer); });
   });
   if (drops.length) { win.document.addEventListener('click', outside); win.document.addEventListener('keydown', onKey); off.push(() => { win.document.removeEventListener('click', outside); win.document.removeEventListener('keydown', onKey); }); }
-  const navHeight = () => nav?.getBoundingClientRect().height ?? 0;
 
   // Monthly / yearly prices
   root.querySelectorAll<HTMLButtonElement>('[data-billing]').forEach((b) => {
@@ -1522,65 +1534,28 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
     updateHeader();
   }
 
-  // Steps: pinned, each card slides away and the next comes forward
-  const section = root.querySelector<HTMLElement>('[data-stack]');
-  const pin = section?.querySelector<HTMLElement>('.v-stack-pin');
-  if (section && pin) {
-    const steps = [...section.querySelectorAll<HTMLElement>('.v-stack-step')];
-    const counter = section.querySelector('.v-stack-current');
-    const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-    const ease = (t: number) => t * t * (3 - 2 * t);
-    let frame = 0, active = -1;
-    const update = () => {
-      frame = 0;
-      if (!section.classList.contains('v-is-enhanced')) return;
-      const travel = section.offsetHeight - pin.offsetHeight;
-      const progress = clamp((navHeight() - section.getBoundingClientRect().top) / Math.max(1, travel), 0, 1);
-      const p = progress * (steps.length - 1), index = Math.floor(p), t = ease(clamp((p - index - 0.12) / 0.76, 0, 1));
-      const current = Math.min(steps.length - 1, index + (t >= 0.5 ? 1 : 0));
-      steps.forEach((el, i) => {
-        const card = el.querySelector<HTMLElement>('.v-stack-card');
-        const exit = (card ? card.offsetTop + card.offsetHeight : 0) + 55;
-        const dist = i - index - t;
-        let y = 0, scale = 1, copy = 0, copyY = 0;
-        if (i < index) y = -exit;
-        else if (i === index && index < steps.length - 1) { y = -t * exit; copy = 1 - ease(clamp(t * 2, 0, 1)); copyY = -t * 18; }
-        else if (i === index) copy = 1;
-        else { y = dist * 21; scale = 1 - dist * 0.045; if (i === index + 1) { copy = ease(clamp((t - 0.45) / 0.55, 0, 1)); copyY = (1 - t) * 18; } }
-        el.style.setProperty('--y', `${y}px`);
-        el.style.setProperty('--scale', String(scale));
-        el.style.setProperty('--copy', String(copy));
-        el.style.setProperty('--copy-y', `${copyY}px`);
-        el.style.setProperty('--z', String(steps.length - i + 1));
-        if (active !== current) el.setAttribute('aria-hidden', i === current ? 'false' : 'true');
-      });
-      if (active !== current) { active = current; if (counter) counter.textContent = String(current + 1).padStart(2, '0'); }
-      section.style.setProperty('--progress', String(progress));
-    };
-    const configure = () => {
-      const h = navHeight(), view = Math.max(280, win.innerHeight - h);
-      section.style.setProperty('--stack-nav', `${h}px`);
-      section.style.setProperty('--stack-view', `${view}px`);
-      section.style.setProperty('--stack-travel', `${view * (steps.length - 1) * 0.86}px`);
-      section.classList.toggle('v-is-enhanced', !reduce.matches && view >= 400);
-      if (!section.classList.contains('v-is-enhanced')) {
-        steps.forEach((el) => { el.removeAttribute('aria-hidden'); el.removeAttribute('style'); el.style.setProperty('--i', String(steps.indexOf(el))); });
-        active = -1;
-        return;
-      }
-      update();
-    };
-    on(win, 'scroll', () => { if (!frame) frame = win.requestAnimationFrame(update); });
-    on(win, 'resize', configure);
-    reduce.addEventListener?.('change', configure);
-    off.push(() => reduce.removeEventListener?.('change', configure));
-    configure();
+  // Keep the full descriptions readable when JavaScript is unavailable.
+  const features = root.querySelector('.home-features');
+  if (features) {
+    const buttons = features.querySelectorAll<HTMLButtonElement>('button');
+    const pictures = features.querySelectorAll<HTMLImageElement>('img');
+    const select = (index: number) => buttons.forEach((button, i) => {
+      button.setAttribute('aria-expanded', String(i === index));
+      button.setAttribute('aria-disabled', String(i === index));
+      features.querySelector<HTMLElement>('#feature-' + i)!.hidden = i !== index;
+      pictures[i].hidden = i !== index;
+    });
+    buttons.forEach((button, i) => {
+      button.disabled = false;
+      on(button, 'click', () => select(i));
+    });
+    select(0);
   }
   off.push(startReveal(root, win));
   return () => off.forEach((f) => f());
 }
 
-/** What comes in with the scroll on the black pages (the hero and the pinned steps have their own motion). */
+/** What comes in with the scroll on the black pages (the hero has its own motion). */
 export const REVEAL_SELECTOR = '.v-intro .v-eyebrow, .v-more-head, .v-paths>*, .v-help>div, .v-stats>div:first-child, .v-stat-list>article, .v-integration-heading, .v-integration-row, .v-compare>.v-eyebrow, .v-compare>h2, .v-table-scroll, .v-pricing>.v-eyebrow, .v-pricing>h2, .v-plan, .v-plan-note, .v-pricing-more, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-cta-copy>*, .v-sf-cta-action, .v-sf-column';
 
 /** "01" → [1, '', '0'-padded to 2]; "24/7" → 24; "360°" → 360. Null when there is nothing to count up. */
@@ -1591,7 +1566,7 @@ export function countParts(text: string): { n: number; pad: number; rest: string
 
 /**
  * Scroll motion added on top of finished pages (nothing is hidden without the script or with reduced motion):
- * blocks rise in with a short stagger, the intro sentence lights up word by word as it is read, the numbers count
+ * blocks rise in with a short stagger, the numbers count
  * up once. The storefront runs the same logic from landing.js.
  */
 export function startReveal(root: Document | ShadowRoot, win: Window = window): () => void {
@@ -1629,35 +1604,5 @@ export function startReveal(root: Document | ShadowRoot, win: Window = window): 
   }), { threshold: 0.6 });
   root.querySelectorAll<HTMLElement>('.v-stat-list strong').forEach((el) => nums.observe(el));
   off.push(() => nums.disconnect());
-  // The intro sentence: words light up as it scrolls through the screen
-  const intro = root.querySelector<HTMLElement>('.v-intro h2');
-  const words: HTMLElement[] = [];
-  if (intro && intro.children.length === 0) {
-    const text = intro.textContent ?? '';
-    intro.textContent = '';
-    text.split(/(\s+)/).forEach((w) => {
-      if (!w.trim()) { intro.append(w); return; }
-      const span = win.document.createElement('span');
-      span.textContent = w;
-      span.style.transition = 'opacity .35s';
-      intro.append(span);
-      words.push(span);
-    });
-    off.push(() => { intro.textContent = text; });
-  }
-  let frame = 0;
-  const update = () => {
-    frame = 0;
-    if (intro && words.length) {
-      const r = intro.getBoundingClientRect();
-      const lit = Math.round(clamp((vh() * 0.8 - r.top) / (r.height + vh() * 0.3)) * words.length);
-      words.forEach((w, i) => (w.style.opacity = i < lit ? '1' : '0.22'));
-    }
-  };
-  const queue = () => { if (!frame) frame = win.requestAnimationFrame(update); };
-  win.addEventListener('scroll', queue, { passive: true });
-  win.addEventListener('resize', queue, { passive: true });
-  off.push(() => { win.removeEventListener('scroll', queue); win.removeEventListener('resize', queue); if (frame) win.cancelAnimationFrame(frame); });
-  update();
   return () => off.forEach((f) => f());
 }
