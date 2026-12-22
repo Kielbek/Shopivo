@@ -1,6 +1,6 @@
 /**
  * Sklepo's home page, shared by the storefront server (the platform's main domain) and the merchant panel (its "/").
- * Everything on it is real: plans and prices from the plan catalogue (`/api/v1/plans`), the templates of the template
+ * The hero illustrates a sample order and sales totals. The offer uses real data: plans and prices from the plan catalogue (`/api/v1/plans`), the templates of the template
  * packages (TEMPLATES — kept equal to templates/<name>/template.json by the storefront's tests), the integrations the
  * panel offers; calls to action lead to the panel's sign-up and sign-in. Styles: landing.css; images: assets/ (served
  * at /_sklepo/ by both apps).
@@ -293,18 +293,60 @@ const WALL_LOGOS: { name: string; icon: string }[] = [
   { name: 'Mastercard', icon: 'mastercard' }, { name: 'Poczta Polska', icon: 'poczta-polska' },
 ];
 
-/** The photos floating around the hero, with the line shown on hover (images: assets/v15/). */
-const HERO_PHOTOS: { file: string; w: number; h: number; alt: string; caption: string }[] = [
-  { file: 'hero-moda', w: 1200, h: 800, alt: 'Właścicielka marki odzieżowej przygotowuje zamówienie', caption: 'Moda' },
-  { file: 'hero-bizuteria', w: 1200, h: 800, alt: 'Pakowanie ręcznie wykonanej biżuterii', caption: 'Biżuteria' },
-  { file: 'hero-obuwie', w: 712, h: 950, alt: 'Sneakersy w naturalnym świetle', caption: 'Obuwie' },
-  { file: 'hero-rekodzielo', w: 1200, h: 800, alt: 'Praca w pracowni ceramicznej', caption: 'Rękodzieło' },
-  { file: 'hero-streetwear', w: 1200, h: 675, alt: 'Sprzedawca odzieży w magazynie', caption: 'Streetwear' },
-  { file: 'hero-perfumy', w: 950, h: 633, alt: 'Perfumy w szklanym flakonie na terakotowym tle', caption: 'Perfumy' },
-  { file: 'hero-elektronika', w: 1200, h: 800, alt: 'Fotografowanie słuchawek do sklepu internetowego', caption: 'Elektronika' },
-  { file: 'hero-beauty', w: 1200, h: 800, alt: 'Przygotowywanie kosmetyków do wysyłki', caption: 'Kosmetyki' },
-  { file: 'hero-dom', w: 260, h: 225, alt: 'Roślina w ceramicznej doniczce we wnętrzu', caption: 'Dom i wnętrza' },
+/** Small, self-contained product demo. All amounts are illustrative. */
+const SALES_PREVIEW = [
+  { period: '7 dni', total: '8 490 zł', curve: 'M0 64 Q12 60 22 49 T43 46 T64 51 T88 35 T111 32 T134 36 T158 24 T183 20 T208 22 Q220 21 234 10' },
+  { period: '30 dni', total: '32 650 zł', curve: 'M0 70 L13 59 L24 63 L42 47 L59 53 L74 38 L84 43 L98 35 L117 44 L134 30 L145 32 L163 15 L177 26 L195 18 L206 22 L234 7' },
 ];
+
+function salesPreview(): string {
+  return `<div class="v-scene" role="group" aria-label="Przykładowe dane sklepu">
+    <svg class="v-parcel" viewBox="0 0 620 560" aria-hidden="true" fill="none">
+      <defs>
+        <linearGradient id="box-lid" x2=".8" y2="1"><stop stop-color="#b2daff"/><stop offset="1" stop-color="#4184ff"/></linearGradient>
+        <linearGradient id="box-side" x2="1" y2=".6"><stop stop-color="#548cff"/><stop offset="1" stop-color="#1b53eb"/></linearGradient>
+        <linearGradient id="box-end" x2="1" y2="1"><stop stop-color="#1045df"/><stop offset="1" stop-color="#09298e"/></linearGradient>
+        <pattern id="box-grid" width="104" height="52" patternUnits="userSpaceOnUse"><path d="M0 26 52 0 104 26 52 52Z" stroke="#90baff" stroke-opacity=".23"/></pattern>
+        <radialGradient id="box-fade"><stop offset=".35" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+        <mask id="box-ground"><ellipse cx="310" cy="350" rx="340" ry="210" fill="url(#box-fade)"/></mask>
+      </defs>
+      <path d="M0 140H620V560H0Z" fill="url(#box-grid)" mask="url(#box-ground)"/>
+      <g class="v-box">
+        <path d="M130 163 324 66 532 170 338 267Z" fill="url(#box-lid)"/>
+        <path d="M130 163 338 267V469L130 365Z" fill="url(#box-side)"/>
+        <path d="M338 267 532 170V372L338 469Z" fill="url(#box-end)"/>
+        <path d="M130 163 338 267 532 170M338 267V468" stroke="#bce3ff" stroke-opacity=".6" stroke-width="2"/>
+        <path d="M208 124 249 103 457 207 416 228Z" fill="#ecf4ff"/>
+        <path d="M416 228 457 207V264L450 264 444 271 437 270 430 279 423 277 416 284Z" fill="#a5bfff"/>
+        <path d="M228 114 436 218V268" stroke="#1744ad" stroke-opacity=".23" stroke-width="2"/>
+        <g transform="matrix(1 -.5 0 1 415 315)" fill="#f3f7ff">
+          <rect width="99" height="58" rx="4"/>
+          <path stroke="#152240" stroke-width="22" stroke-dasharray="2 2 4 2 1 3 2 1 5 1 2 2 3 3" d="M9 35H90"/>
+          <path stroke="#152240" stroke-width="4" d="M10 12H39M72 12H90"/>
+        </g>
+        <g transform="matrix(1 .5 0 1 155 204)" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M0 29H30M7 22V0L1 7M7 0L13 7M23 22V0L17 7M23 0L29 7"/>
+        </g>
+        <text transform="matrix(1 .5 0 1 207 257)" fill="white" font-size="34" font-weight="700" letter-spacing="-2">sklepo.</text>
+      </g>
+    </svg>
+    <div class="v-sale-toast" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#e1f6eb"/><path d="m11 30 1.4-15h15.2L29 30Z M16 17v-3a4 4 0 0 1 8 0v3M17 23l2 2 4-4" stroke="#097952" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <div><strong>Nowe zamówienie</strong><span>#1042 · 249,00 zł</span></div>
+    </div>
+    <div class="v-sales">
+      <div class="v-sales-head">Sprzedaż<div role="group" aria-label="Okres sprzedaży">${SALES_PREVIEW.map((s, i) =>
+        `<button type="button" aria-pressed="${i === 0}" data-amount="${s.total}" data-curve="${s.curve}">${s.period}</button>`).join('')}</div></div>
+      <output aria-live="polite">${SALES_PREVIEW[0].total}</output>
+      <svg viewBox="0 0 240 80" aria-hidden="true" fill="none">
+        <defs><linearGradient id="sales-fill" x2="0" y2="1"><stop stop-color="#458fff" stop-opacity=".45"/><stop offset="1" stop-color="#458fff" stop-opacity="0"/></linearGradient></defs>
+        <path d="M0 20H240M0 44H240M0 68H240" stroke="#ffffff22" stroke-dasharray="3 4"/>
+        <path data-area d="${SALES_PREVIEW[0].curve} V80H0Z" fill="url(#sales-fill)"/>
+        <path data-line d="${SALES_PREVIEW[0].curve}" pathLength="1" stroke="#629fff" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>`;
+}
 
 /** The four stacked steps under the hero: what the panel really does, each with its illustration. */
 const STACK_STEPS: { label: string; title: string; text: string; image: string; alt: string }[] = [
@@ -336,10 +378,13 @@ export function landingBody(d: LandingData): string {
   const tiles = (row: typeof WALL_LOGOS) => row.map((l) => `<span class="v-integration-tile" title="${esc(l.name)}"><img src="/_sklepo/integrations/${l.icon}.webp" alt="" width="160" height="160" loading="lazy" decoding="async"></span>`).join('');
   return `<div class="v15" id="top">${blackHeader(d, 'home')}<div class="vx">
 <main id="main">
-<section class="v-hero" aria-labelledby="hero-title">${HERO_PHOTOS.map((p, i) => `<figure class="v-hero-photo v-photo-${i + 1} v-merchant-photo" style="--i:${i};--float:${[5, 8, 11, 14][i % 4]}px;--duration:${(6.5 + 1.1 * (i % 5)).toFixed(1)}s;--delay:${i * 80}ms;--drift-delay:-${(i * 0.71).toFixed(2)}s"><img src="/_sklepo/v15/${p.file}.webp" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}" decoding="async"${i < 4 ? '' : ' loading="lazy"'}${i === 0 ? ' fetchpriority="high"' : ''}><figcaption>${esc(p.caption)}</figcaption></figure>`).join('')}
-  <div class="v-hero-center"><h1 id="hero-title">Sprzedawaj.<br>Na własnych zasadach.</h1><p>Wszystko, czego potrzebujesz, aby stworzyć sklep online, sprzedawać i rozwijać swój biznes. W jednej platformie.</p>
+<section class="v-commerce" aria-labelledby="hero-title">
+  <div class="v-pitch"><h1 id="hero-title">Twój sklep.<br>Pełna kontrola<span>.</span></h1>
+  <p>Stwórz sklep internetowy, przyjmuj płatności i wysyłaj zamówienia z jednego panelu.</p>
   <form class="v-hero-email" action="${panel}/rejestracja" method="get"><label class="v-sr" for="hero-email">Adres e-mail</label><input autocomplete="email" id="hero-email" name="email" placeholder="Adres e-mail" required type="email" maxlength="320"><button class="v-cta" type="submit">${trial > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}</button></form>
-  ${trial > 0 ? `<p class="v-hero-note">${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo${noFee ? ' · bez prowizji od sprzedaży' : ''} · rezygnujesz, kiedy chcesz</p>` : ''}</div></section>
+  ${trial > 0 ? `<p class="v-trial">${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo${noFee ? ' · bez prowizji od sprzedaży' : ''} · rezygnujesz, kiedy chcesz</p>` : ''}</div>
+  ${salesPreview()}
+</section>
 
 <section aria-label="Poznaj możliwości Sklepo" class="v-stack-section" id="funkcje" data-stack><div class="v-stack-pin"><div class="v-stack-stage">${STACK_STEPS.map((s, i) => `<article class="v-stack-step" style="--i:${i}"><div class="v-stack-left"><div class="v-stack-label">${String(i + 1).padStart(2, '0')} / ${n} &nbsp; · &nbsp; ${esc(s.label)}</div><h2>${s.title}</h2></div><div class="v-stack-card"><div class="v-stack-card-content"><img alt="${esc(s.alt)}" class="v-stack-art" decoding="async" draggable="false" loading="lazy" src="/_sklepo/v15/${s.image}.webp" width="627" height="627"></div></div><div class="v-stack-right"><p>${esc(s.text)}</p></div></article>`).join('')}</div>
   <div aria-hidden="true" class="v-stack-progress"><span class="v-stack-current">01</span><div class="v-stack-rail"><i></i></div><span>${n}</span></div></div></section>
@@ -1463,7 +1508,7 @@ ${blackFooter(d, 'artykul')}</div></div>`;
 // ---------------------------------------------------------------------------------------------- black pages: motion
 
 /**
- * The black pages' motion and the pricing switch: the hero photos drift with the scroll, the four steps stack over each
+ * The black pages' motion and the pricing switch: the hero switches sales periods, the four steps stack over each
  * other while the section is pinned, and "Miesięcznie / Rocznie" swaps the prices. Without it everything stays static and
  * readable (monthly prices, steps one under another). The storefront runs the same logic from landing.js.
  */
@@ -1507,26 +1552,19 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
     off.push(() => b.removeEventListener('click', pick));
   });
 
-  // Hero: photos drift at three speeds while the hero is on screen
-  const hero = root.querySelector<HTMLElement>('.v-hero');
-  if (hero && !reduce.matches) {
-    const photos = [...hero.querySelectorAll<HTMLElement>('.v-hero-photo')];
-    let frame = 0, visible = true;
-    const update = () => {
-      frame = 0;
-      if (!visible) return;
-      const scroll = Math.min(win.scrollY, hero.offsetHeight);
-      photos.forEach((el, i) => el.style.setProperty('--shift', `${scroll * ((i % 3) - 1) * 0.045}px`));
-    };
-    const queue = () => { if (!frame && visible) frame = win.requestAnimationFrame(update); };
-    on(win, 'scroll', queue);
-    on(win, 'resize', queue);
-    if ('IntersectionObserver' in win) {
-      const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; hero.classList.toggle('v-motion-paused', !visible); if (visible) queue(); });
-      io.observe(hero);
-      off.push(() => io.disconnect());
-    }
-    queue();
+  const sales = root.querySelector<HTMLElement>('.v-sales');
+  if (sales) {
+    const buttons = sales.querySelectorAll<HTMLButtonElement>('[data-curve]');
+    const line = sales.querySelector<SVGPathElement>('[data-line]');
+    buttons.forEach((button) => on(button, 'click', () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      buttons.forEach((item) => item.setAttribute('aria-pressed', String(button === item)));
+      const curve = button.dataset['curve']!;
+      sales.querySelector('output')!.textContent = button.dataset['amount']!;
+      sales.querySelector('[data-area]')?.setAttribute('d', curve + ' V80H0Z');
+      line?.setAttribute('d', curve);
+      if (!reduce.matches) line?.animate?.([{ strokeDasharray: '1', strokeDashoffset: '1' }, { strokeDasharray: '1', strokeDashoffset: '0' }], 400);
+    }));
   }
 
   // Steps: pinned, each card slides away and the next comes forward
