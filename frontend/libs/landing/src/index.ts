@@ -1,6 +1,6 @@
 /**
  * Sklepo's home page, shared by the storefront server (the platform's main domain) and the merchant panel (its "/").
- * The hero illustrates a sample product and its variants. The offer uses real data: plans and prices from the plan catalogue (`/api/v1/plans`), the templates of the template
+ * The offer uses real data: plans and prices from the plan catalogue (`/api/v1/plans`), the templates of the template
  * packages (TEMPLATES — kept equal to templates/<name>/template.json by the storefront's tests), the integrations the
  * panel offers; calls to action lead to the panel's sign-up and sign-in. Styles: landing.css; images: assets/ (served
  * at /_sklepo/ by both apps).
@@ -293,40 +293,11 @@ const WALL_LOGOS: { name: string; icon: string }[] = [
   { name: 'Mastercard', icon: 'mastercard' }, { name: 'Poczta Polska', icon: 'poczta-polska' },
 ];
 
-function productPreview(): string {
-  const variants = [
-    { size: '30 ml', price: '159 zł', stock: 18 },
-    { size: '50 ml', price: '219 zł', stock: 42 },
-    { size: '100 ml', price: '349 zł', stock: 12 },
-  ];
-  const photo = '/_sklepo/v15/hero-perfumy.webp';
-  return `<div class="v-sample" role="group" aria-label="Przykładowy sklep">
-    <div class="v-sample-switch" role="group" aria-label="Wybierz widok produktu">
-      <button type="button" aria-pressed="true">Sklep</button>
-      <button type="button" aria-pressed="false">Panel sprzedawcy</button>
-    </div>
-    <div class="v-sample-stage">
-      <div class="v-boutique">
-        <img src="${photo}" alt="Flakon perfum Ambre" width="950" height="633" fetchpriority="high">
-        <div class="v-sample-info">
-          <div><strong>Ambre</strong><small>Woda perfumowana</small></div>
-          <div><output aria-live="polite">${variants[0].price}</output>
-            <div role="group" aria-label="Pojemność">${variants.map((v, i) =>
-              `<button type="button" data-price="${v.price}" aria-pressed="${i === 0}">${v.size}</button>`).join('')}</div>
-          </div>
-        </div>
-      </div>
-      <div class="v-inventory" hidden>
-        <div class="v-sample-heading"><img src="${photo}" width="64" height="64" alt=""><div><strong>Ambre</strong><small>Woda perfumowana</small></div></div>
-        <table><caption>Warianty produktu</caption>
-          <thead><tr><th>Pojemność</th><th>Cena</th><th>W magazynie</th></tr></thead>
-          <tbody>${variants.map((v) =>
-            `<tr><th scope="row">${v.size}</th><td>${v.price}</td><td>${v.stock} szt.</td></tr>`).join('')}</tbody>
-        </table>
-      </div>
-    </div>
-  </div>`;
-}
+const MERCHANT_SCENES = [
+  { image: 'moda', label: 'Moda' },
+  { image: 'rekodzielo', label: 'Ceramika' },
+  { image: 'bizuteria', label: 'Biżuteria' },
+];
 
 /** The four stacked steps under the hero: what the panel really does, each with its illustration. */
 const STACK_STEPS: { label: string; title: string; text: string; image: string; alt: string }[] = [
@@ -359,11 +330,16 @@ export function landingBody(d: LandingData): string {
   return `<div class="v15" id="top">${blackHeader(d, 'home')}<div class="vx">
 <main id="main">
 <section class="v-commerce" aria-labelledby="hero-title">
-  <div class="v-pitch"><h1 id="hero-title">Twój sklep.<br>Pełna kontrola<span>.</span></h1>
-  <p>Stwórz sklep internetowy, przyjmuj płatności i wysyłaj zamówienia z jednego panelu.</p>
-  <form class="v-hero-email" action="${panel}/rejestracja" method="get"><label class="v-sr" for="hero-email">Adres e-mail</label><input autocomplete="email" id="hero-email" name="email" placeholder="Adres e-mail" required type="email" maxlength="320"><button class="v-cta" type="submit">${trial > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}</button></form>
+  <div class="v-scenes" aria-hidden="true">${MERCHANT_SCENES.map((scene, i) =>
+    `<img src="/_sklepo/v15/hero-${scene.image}.webp" width="1200" height="800" alt=""${i ? ' fetchpriority="low"' : ' class="is-current" fetchpriority="high"'}>`).join('')}</div>
+  <div class="v-pitch">
+    <h1 id="hero-title">Otwórz własny<br>sklep internetowy</h1>
+    <p>Wybierz szablon, dodaj produkty i przyjmuj zamówienia. Płatności i wysyłki obsłużysz w jednym panelu.</p>
+    <form class="v-hero-email" action="${panel}/rejestracja" method="get"><label class="v-sr" for="hero-email">Adres e-mail</label><input autocomplete="email" id="hero-email" name="email" placeholder="Adres e-mail" required type="email" maxlength="320"><button class="v-cta" type="submit">${trial > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}</button></form>
   ${trial > 0 ? `<p class="v-trial">${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo${noFee ? ' · bez prowizji od sprzedaży' : ''} · rezygnujesz, kiedy chcesz</p>` : ''}</div>
-  ${productPreview()}
+  <div class="v-scene-picker" role="group" aria-label="Zmień zdjęcie branży" hidden>
+    ${MERCHANT_SCENES.map((scene, i) => `<button type="button" aria-pressed="${i === 0}">${scene.label}</button>`).join('')}
+  </div>
 </section>
 
 <section aria-label="Poznaj możliwości Sklepo" class="v-stack-section" id="funkcje" data-stack><div class="v-stack-pin"><div class="v-stack-stage">${STACK_STEPS.map((s, i) => `<article class="v-stack-step" style="--i:${i}"><div class="v-stack-left"><div class="v-stack-label">${String(i + 1).padStart(2, '0')} / ${n} &nbsp; · &nbsp; ${esc(s.label)}</div><h2>${s.title}</h2></div><div class="v-stack-card"><div class="v-stack-card-content"><img alt="${esc(s.alt)}" class="v-stack-art" decoding="async" draggable="false" loading="lazy" src="/_sklepo/v15/${s.image}.webp" width="627" height="627"></div></div><div class="v-stack-right"><p>${esc(s.text)}</p></div></article>`).join('')}</div>
@@ -423,7 +399,7 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
     ? `<a class="v-nav-cta" href="${panel}/start">Twój panel</a>`
     : `<a class="v-login-link" href="${panel}/logowanie">Zaloguj się</a><a class="v-nav-cta" href="${panel}/rejestracja">${cta}</a>`;
   return `<a class="skip" href="#main">Przejdź do treści</a>
-<header class="hdr v-site-nav"><div class="v-nav-inner">${brand(' v-brand')}
+<header class="hdr v-site-nav"${page === 'home' ? ' data-home' : ''}><div class="v-nav-inner">${brand(' v-brand')}
   <nav class="v-desktop-nav v-nav-left" aria-label="Menu główne">
     <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop(d, s)}</details>
     <details class="v-nav-dropdown v-mega-menu"><summary>Możliwości</summary>${megaFeatures(d, s)}</details>
@@ -1488,7 +1464,7 @@ ${blackFooter(d, 'artykul')}</div></div>`;
 // ---------------------------------------------------------------------------------------------- black pages: motion
 
 /**
- * The black pages' motion and the pricing switch: the hero switches between shop and product views, the four steps stack over each
+ * The black pages' motion and the pricing switch: the hero shows merchant scenes, the four steps stack over each
  * other while the section is pinned, and "Miesięcznie / Rocznie" swaps the prices. Without it everything stays static and
  * readable (monthly prices, steps one under another). The storefront runs the same logic from landing.js.
  */
@@ -1532,22 +1508,18 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
     off.push(() => b.removeEventListener('click', pick));
   });
 
-  const preview = root.querySelector('.v-sample');
-  if (preview) {
-    const views = preview.querySelectorAll<HTMLElement>('.v-sample-stage > div');
-    const toggle = (selector: string, select: (button: HTMLButtonElement, index: number) => void) => {
-      const buttons = preview.querySelectorAll<HTMLButtonElement>(selector);
-      buttons.forEach((button, index) => on(button, 'click', () => {
-        buttons.forEach((item) => item.setAttribute('aria-pressed', String(button === item)));
-        select(button, index);
-      }));
-    };
-    toggle('.v-sample-switch button', (_, index) => {
-      views.forEach((view, i) => { view.hidden = i !== index; });
-    });
-    toggle('[data-price]', (button) => {
-      preview.querySelector('output')!.textContent = button.dataset['price']!;
-    });
+  const picker = root.querySelector<HTMLElement>('.v-scene-picker');
+  if (picker) {
+    const photos = root.querySelectorAll('.v-scenes img');
+    const choices = picker.querySelectorAll('button');
+    choices.forEach((choice, index) => on(choice, 'click', () => {
+      choices.forEach((item) => item.setAttribute('aria-pressed', String(item === choice)));
+      photos.forEach((photo, i) => photo.classList.toggle('is-current', i === index));
+    }));
+    picker.hidden = false;
+    const updateHeader = () => nav?.classList.toggle('v-solid', win.scrollY > 24);
+    on(win, 'scroll', updateHeader);
+    updateHeader();
   }
 
   // Steps: pinned, each card slides away and the next comes forward
