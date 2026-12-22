@@ -1,6 +1,6 @@
 /**
  * Sklepo's home page, shared by the storefront server (the platform's main domain) and the merchant panel (its "/").
- * The hero illustrates a sample order and sales totals. The offer uses real data: plans and prices from the plan catalogue (`/api/v1/plans`), the templates of the template
+ * The hero illustrates a sample product and its variants. The offer uses real data: plans and prices from the plan catalogue (`/api/v1/plans`), the templates of the template
  * packages (TEMPLATES — kept equal to templates/<name>/template.json by the storefront's tests), the integrations the
  * panel offers; calls to action lead to the panel's sign-up and sign-in. Styles: landing.css; images: assets/ (served
  * at /_sklepo/ by both apps).
@@ -293,57 +293,37 @@ const WALL_LOGOS: { name: string; icon: string }[] = [
   { name: 'Mastercard', icon: 'mastercard' }, { name: 'Poczta Polska', icon: 'poczta-polska' },
 ];
 
-/** Small, self-contained product demo. All amounts are illustrative. */
-const SALES_PREVIEW = [
-  { period: '7 dni', total: '8 490 zł', curve: 'M0 64 Q12 60 22 49 T43 46 T64 51 T88 35 T111 32 T134 36 T158 24 T183 20 T208 22 Q220 21 234 10' },
-  { period: '30 dni', total: '32 650 zł', curve: 'M0 70 L13 59 L24 63 L42 47 L59 53 L74 38 L84 43 L98 35 L117 44 L134 30 L145 32 L163 15 L177 26 L195 18 L206 22 L234 7' },
-];
-
-function salesPreview(): string {
-  return `<div class="v-scene" role="group" aria-label="Przykładowe dane sklepu">
-    <svg class="v-parcel" viewBox="0 0 620 560" aria-hidden="true" fill="none">
-      <defs>
-        <linearGradient id="box-lid" x2=".8" y2="1"><stop stop-color="#b2daff"/><stop offset="1" stop-color="#4184ff"/></linearGradient>
-        <linearGradient id="box-side" x2="1" y2=".6"><stop stop-color="#548cff"/><stop offset="1" stop-color="#1b53eb"/></linearGradient>
-        <linearGradient id="box-end" x2="1" y2="1"><stop stop-color="#1045df"/><stop offset="1" stop-color="#09298e"/></linearGradient>
-        <pattern id="box-grid" width="104" height="52" patternUnits="userSpaceOnUse"><path d="M0 26 52 0 104 26 52 52Z" stroke="#90baff" stroke-opacity=".23"/></pattern>
-        <radialGradient id="box-fade"><stop offset=".35" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
-        <mask id="box-ground"><ellipse cx="310" cy="350" rx="340" ry="210" fill="url(#box-fade)"/></mask>
-      </defs>
-      <path d="M0 140H620V560H0Z" fill="url(#box-grid)" mask="url(#box-ground)"/>
-      <g class="v-box">
-        <path d="M130 163 324 66 532 170 338 267Z" fill="url(#box-lid)"/>
-        <path d="M130 163 338 267V469L130 365Z" fill="url(#box-side)"/>
-        <path d="M338 267 532 170V372L338 469Z" fill="url(#box-end)"/>
-        <path d="M130 163 338 267 532 170M338 267V468" stroke="#bce3ff" stroke-opacity=".6" stroke-width="2"/>
-        <path d="M208 124 249 103 457 207 416 228Z" fill="#ecf4ff"/>
-        <path d="M416 228 457 207V264L450 264 444 271 437 270 430 279 423 277 416 284Z" fill="#a5bfff"/>
-        <path d="M228 114 436 218V268" stroke="#1744ad" stroke-opacity=".23" stroke-width="2"/>
-        <g transform="matrix(1 -.5 0 1 415 315)" fill="#f3f7ff">
-          <rect width="99" height="58" rx="4"/>
-          <path stroke="#152240" stroke-width="22" stroke-dasharray="2 2 4 2 1 3 2 1 5 1 2 2 3 3" d="M9 35H90"/>
-          <path stroke="#152240" stroke-width="4" d="M10 12H39M72 12H90"/>
-        </g>
-        <g transform="matrix(1 .5 0 1 155 204)" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M0 29H30M7 22V0L1 7M7 0L13 7M23 22V0L17 7M23 0L29 7"/>
-        </g>
-        <text transform="matrix(1 .5 0 1 207 257)" fill="white" font-size="34" font-weight="700" letter-spacing="-2">sklepo.</text>
-      </g>
-    </svg>
-    <div class="v-sale-toast" aria-hidden="true">
-      <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="20" fill="#e1f6eb"/><path d="m11 30 1.4-15h15.2L29 30Z M16 17v-3a4 4 0 0 1 8 0v3M17 23l2 2 4-4" stroke="#097952" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
-      <div><strong>Nowe zamówienie</strong><span>#1042 · 249,00 zł</span></div>
+function productPreview(): string {
+  const variants = [
+    { size: '30 ml', price: '159 zł', stock: 18 },
+    { size: '50 ml', price: '219 zł', stock: 42 },
+    { size: '100 ml', price: '349 zł', stock: 12 },
+  ];
+  const photo = '/_sklepo/v15/hero-perfumy.webp';
+  return `<div class="v-sample" role="group" aria-label="Przykładowy sklep">
+    <div class="v-sample-switch" role="group" aria-label="Wybierz widok produktu">
+      <button type="button" aria-pressed="true">Sklep</button>
+      <button type="button" aria-pressed="false">Panel sprzedawcy</button>
     </div>
-    <div class="v-sales">
-      <div class="v-sales-head">Sprzedaż<div role="group" aria-label="Okres sprzedaży">${SALES_PREVIEW.map((s, i) =>
-        `<button type="button" aria-pressed="${i === 0}" data-amount="${s.total}" data-curve="${s.curve}">${s.period}</button>`).join('')}</div></div>
-      <output aria-live="polite">${SALES_PREVIEW[0].total}</output>
-      <svg viewBox="0 0 240 80" aria-hidden="true" fill="none">
-        <defs><linearGradient id="sales-fill" x2="0" y2="1"><stop stop-color="#458fff" stop-opacity=".45"/><stop offset="1" stop-color="#458fff" stop-opacity="0"/></linearGradient></defs>
-        <path d="M0 20H240M0 44H240M0 68H240" stroke="#ffffff22" stroke-dasharray="3 4"/>
-        <path data-area d="${SALES_PREVIEW[0].curve} V80H0Z" fill="url(#sales-fill)"/>
-        <path data-line d="${SALES_PREVIEW[0].curve}" pathLength="1" stroke="#629fff" stroke-width="3" stroke-linejoin="round"/>
-      </svg>
+    <div class="v-sample-stage">
+      <div class="v-boutique">
+        <img src="${photo}" alt="Flakon perfum Ambre" width="950" height="633" fetchpriority="high">
+        <div class="v-sample-info">
+          <div><strong>Ambre</strong><small>Woda perfumowana</small></div>
+          <div><output aria-live="polite">${variants[0].price}</output>
+            <div role="group" aria-label="Pojemność">${variants.map((v, i) =>
+              `<button type="button" data-price="${v.price}" aria-pressed="${i === 0}">${v.size}</button>`).join('')}</div>
+          </div>
+        </div>
+      </div>
+      <div class="v-inventory" hidden>
+        <div class="v-sample-heading"><img src="${photo}" width="64" height="64" alt=""><div><strong>Ambre</strong><small>Woda perfumowana</small></div></div>
+        <table><caption>Warianty produktu</caption>
+          <thead><tr><th>Pojemność</th><th>Cena</th><th>W magazynie</th></tr></thead>
+          <tbody>${variants.map((v) =>
+            `<tr><th scope="row">${v.size}</th><td>${v.price}</td><td>${v.stock} szt.</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
     </div>
   </div>`;
 }
@@ -383,7 +363,7 @@ export function landingBody(d: LandingData): string {
   <p>Stwórz sklep internetowy, przyjmuj płatności i wysyłaj zamówienia z jednego panelu.</p>
   <form class="v-hero-email" action="${panel}/rejestracja" method="get"><label class="v-sr" for="hero-email">Adres e-mail</label><input autocomplete="email" id="hero-email" name="email" placeholder="Adres e-mail" required type="email" maxlength="320"><button class="v-cta" type="submit">${trial > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}</button></form>
   ${trial > 0 ? `<p class="v-trial">${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo${noFee ? ' · bez prowizji od sprzedaży' : ''} · rezygnujesz, kiedy chcesz</p>` : ''}</div>
-  ${salesPreview()}
+  ${productPreview()}
 </section>
 
 <section aria-label="Poznaj możliwości Sklepo" class="v-stack-section" id="funkcje" data-stack><div class="v-stack-pin"><div class="v-stack-stage">${STACK_STEPS.map((s, i) => `<article class="v-stack-step" style="--i:${i}"><div class="v-stack-left"><div class="v-stack-label">${String(i + 1).padStart(2, '0')} / ${n} &nbsp; · &nbsp; ${esc(s.label)}</div><h2>${s.title}</h2></div><div class="v-stack-card"><div class="v-stack-card-content"><img alt="${esc(s.alt)}" class="v-stack-art" decoding="async" draggable="false" loading="lazy" src="/_sklepo/v15/${s.image}.webp" width="627" height="627"></div></div><div class="v-stack-right"><p>${esc(s.text)}</p></div></article>`).join('')}</div>
@@ -1508,7 +1488,7 @@ ${blackFooter(d, 'artykul')}</div></div>`;
 // ---------------------------------------------------------------------------------------------- black pages: motion
 
 /**
- * The black pages' motion and the pricing switch: the hero switches sales periods, the four steps stack over each
+ * The black pages' motion and the pricing switch: the hero switches between shop and product views, the four steps stack over each
  * other while the section is pinned, and "Miesięcznie / Rocznie" swaps the prices. Without it everything stays static and
  * readable (monthly prices, steps one under another). The storefront runs the same logic from landing.js.
  */
@@ -1552,19 +1532,22 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
     off.push(() => b.removeEventListener('click', pick));
   });
 
-  const sales = root.querySelector<HTMLElement>('.v-sales');
-  if (sales) {
-    const buttons = sales.querySelectorAll<HTMLButtonElement>('[data-curve]');
-    const line = sales.querySelector<SVGPathElement>('[data-line]');
-    buttons.forEach((button) => on(button, 'click', () => {
-      if (button.getAttribute('aria-pressed') === 'true') return;
-      buttons.forEach((item) => item.setAttribute('aria-pressed', String(button === item)));
-      const curve = button.dataset['curve']!;
-      sales.querySelector('output')!.textContent = button.dataset['amount']!;
-      sales.querySelector('[data-area]')?.setAttribute('d', curve + ' V80H0Z');
-      line?.setAttribute('d', curve);
-      if (!reduce.matches) line?.animate?.([{ strokeDasharray: '1', strokeDashoffset: '1' }, { strokeDasharray: '1', strokeDashoffset: '0' }], 400);
-    }));
+  const preview = root.querySelector('.v-sample');
+  if (preview) {
+    const views = preview.querySelectorAll<HTMLElement>('.v-sample-stage > div');
+    const toggle = (selector: string, select: (button: HTMLButtonElement, index: number) => void) => {
+      const buttons = preview.querySelectorAll<HTMLButtonElement>(selector);
+      buttons.forEach((button, index) => on(button, 'click', () => {
+        buttons.forEach((item) => item.setAttribute('aria-pressed', String(button === item)));
+        select(button, index);
+      }));
+    };
+    toggle('.v-sample-switch button', (_, index) => {
+      views.forEach((view, i) => { view.hidden = i !== index; });
+    });
+    toggle('[data-price]', (button) => {
+      preview.querySelector('output')!.textContent = button.dataset['price']!;
+    });
   }
 
   // Steps: pinned, each card slides away and the next comes forward
