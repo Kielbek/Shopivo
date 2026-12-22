@@ -1,5 +1,5 @@
 import { IllustrationComponent, IllustrationName } from './illustration';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { IconName, icons } from './icons';
 
@@ -132,10 +132,13 @@ export class BadgeComponent {
     '[style.color]': 'palette().fg',
     'aria-hidden': 'true',
   },
-  template: `{{ initials() }}`,
+  template: `@if (src() && failed() !== src()) {<img [src]="src()" alt="" class="size-full rounded-full object-cover" (error)="failed.set(src())" />} @else {{{ initials() }}}`,
 })
 export class AvatarComponent {
   readonly name = input.required<string>();
+  /** A photo to show instead of the initials (they come back if it fails to load). */
+  readonly src = input<string | null>(null);
+  protected readonly failed = signal<string | null>(null);
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   protected readonly initials = computed(() =>
     this.name().trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '?');

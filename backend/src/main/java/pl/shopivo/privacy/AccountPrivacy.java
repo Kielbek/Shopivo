@@ -71,6 +71,10 @@ public class AccountPrivacy {
             out.put("signInProviders", jdbc.queryForList("""
                     select provider, email::text as email, created_at as "linkedAt" from user_oauth_identities where user_id = ? order by created_at
                     """, userId));
+            out.put("profilePhoto", jdbc.query("""
+                    select source, updated_at, image from user_avatars where user_id = ?
+                    """, rs -> rs.next() ? Map.of("source", rs.getString(1), "updatedAt", rs.getTimestamp(2).toInstant().toString(),
+                    "image", "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(rs.getBytes(3))) : null, userId));
             out.put("stores", jdbc.queryForList("""
                     select t.name as "store", m.role, m.status, m.created_at as "since" from tenant_memberships m join tenants t on t.id = m.tenant_id
                     where m.user_id = ? order by m.created_at
@@ -119,6 +123,7 @@ public class AccountPrivacy {
             jdbc.update("delete from user_mfa_totp where user_id = ?", userId);
             jdbc.update("delete from user_recovery_codes where user_id = ?", userId);
             jdbc.update("delete from user_oauth_identities where user_id = ?", userId);
+            jdbc.update("delete from user_avatars where user_id = ?", userId);
             jdbc.update("update user_sessions set ip_address = null, user_agent = null where user_id = ?", userId);
             users.anonymize(userId);
             audit.record(AuditEntry.platform("account.deleted", "user", userId));

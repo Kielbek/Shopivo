@@ -25,6 +25,8 @@ export interface Me {
   platformRole: PlatformRole | null;
   mfaEnabled: boolean;
   mfaPending: boolean;
+  /** When the profile photo last changed (epoch ms); null when the user has none. */
+  avatarVersion?: number | null;
 }
 
 export interface UserView {

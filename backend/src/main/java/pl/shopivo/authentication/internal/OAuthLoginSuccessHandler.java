@@ -42,9 +42,11 @@ class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
     private final AuditLog auditLog;
     private final TransactionTemplate tx;
     private final ShopivoProperties properties;
+    private final UserAvatars avatars;
 
     OAuthLoginSuccessHandler(UserAccounts users, OAuthIdentityRepository identities, SessionService sessions,
-            SessionCookies cookies, AuditLog auditLog, TransactionTemplate tx, ShopivoProperties properties) {
+            SessionCookies cookies, AuditLog auditLog, TransactionTemplate tx, ShopivoProperties properties, UserAvatars avatars) {
+        this.avatars = avatars;
         this.users = users;
         this.identities = identities;
         this.sessions = sessions;
@@ -69,6 +71,8 @@ class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
             return;
         }
         UUID userId = tx.execute(s -> resolveUser(provider, oidc));
+        // The account photo, copied from Google unless the user uploaded their own (best effort, never blocks sign-in)
+        avatars.syncFromProvider(userId, oidc.getPicture());
         UserCredentials user = users.credentialsById(userId);
         if (user.status() != UserStatus.ACTIVE) {
             redirect(response, "/logowanie?blad=konto-zablokowane");

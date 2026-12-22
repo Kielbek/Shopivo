@@ -71,6 +71,17 @@ export class AccountApi {
     return this.http.patch<UserView>(`${this.base}/profile`, { firstName, lastName, locale });
   }
 
+  /** Sets the profile photo (JPEG or PNG; the server crops it to a square). */
+  uploadAvatar(file: File): Observable<{ avatarVersion: number }> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<{ avatarVersion: number }>(`${this.base}/avatar`, form);
+  }
+
+  removeAvatar(): Observable<void> {
+    return this.http.delete<void>(`${this.base}/avatar`);
+  }
+
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.http.post<void>(`${this.base}/password`, { currentPassword, newPassword });
   }

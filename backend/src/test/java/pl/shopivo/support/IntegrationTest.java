@@ -85,6 +85,7 @@ public abstract class IntegrationTest {
         registry.add("shopivo.google.token-url", GOOGLE::tokenUrl);
         registry.add("shopivo.google.jwk-set-url", GOOGLE::jwksUrl);
         registry.add("shopivo.google.user-info-url", GOOGLE::userInfoUrl);
+        registry.add("shopivo.google.picture-hosts", () -> "127.0.0.1");
         registry.add("shopivo.baselinker.api-url", BASELINKER::url);
         registry.add("shopivo.fakturownia.url-template", FAKTUROWNIA::urlTemplate);
         registry.add("shopivo.domains.cloudflare.api-url", CLOUDFLARE::url);

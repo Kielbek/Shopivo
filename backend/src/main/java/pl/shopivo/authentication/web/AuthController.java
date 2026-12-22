@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import pl.shopivo.authentication.internal.UserAvatars;
 import pl.shopivo.authentication.internal.PlatformGoogleLogin;
 import pl.shopivo.shared.config.ShopivoProperties;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -45,9 +46,11 @@ class AuthController {
     private final PlatformGoogleLogin googleLogin;
     private final ShopivoProperties properties;
     private final CsrfTokenRotation csrf;
+    private final UserAvatars avatars;
 
     AuthController(AuthenticationService auth, MfaService mfa, SessionCookies cookies, UserAccounts users,
-            PlatformGoogleLogin googleLogin, ShopivoProperties properties, CsrfTokenRotation csrf) {
+            PlatformGoogleLogin googleLogin, ShopivoProperties properties, CsrfTokenRotation csrf, UserAvatars avatars) {
+        this.avatars = avatars;
         this.csrf = csrf;
         this.auth = auth;
         this.mfa = mfa;
@@ -84,8 +87,9 @@ class AuthController {
     record ResetPasswordRequest(@NotBlank @Size(max = 100) String token, @NotBlank @Size(max = 128) String newPassword) {
     }
 
+    /** {@code avatarVersion}: when the profile photo last changed (epoch ms, for {@code /account/avatar?v=}), null without one. */
     record MeResponse(UUID id, String email, String firstName, String lastName, String locale,
-            PlatformRole platformRole, boolean mfaEnabled, boolean mfaPending) {
+            PlatformRole platformRole, boolean mfaEnabled, boolean mfaPending, Long avatarVersion) {
     }
 
     record CsrfResponse(String headerName, String token) {
@@ -173,6 +177,6 @@ class AuthController {
         UserView user = users.getById(current.id());
         return new MeResponse(user.id(), user.email(), user.firstName(), user.lastName(), user.locale(),
                 current.platformRole() == null ? null : PlatformRole.valueOf(current.platformRole()),
-                user.mfaEnabled(), current.mfaPending());
+                user.mfaEnabled(), current.mfaPending(), avatars.version(user.id()).map(java.time.Instant::toEpochMilli).orElse(null));
     }
 }

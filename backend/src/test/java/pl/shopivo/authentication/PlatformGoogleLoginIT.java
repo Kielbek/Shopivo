@@ -22,8 +22,12 @@ class PlatformGoogleLoginIT extends IntegrationTest {
     private static final String ENDPOINT = "/api/v1/admin/login-providers/google";
 
     private static String claims(String clientId, String email, String sub, String nonce, boolean verified) {
+        return claims(clientId, email, sub, nonce, verified, null);
+    }
+
+    private static String claims(String clientId, String email, String sub, String nonce, boolean verified, String picture) {
         long now = Instant.now().getEpochSecond();
-        return "{\"iss\":\"https://accounts.google.com\",\"aud\":\"" + clientId + "\",\"sub\":\"" + sub + "\",\"email\":\"" + email
+        return "{" + (picture == null ? "" : "\"picture\":\"" + picture + "\",") + "\"iss\":\"https://accounts.google.com\",\"aud\":\"" + clientId + "\",\"sub\":\"" + sub + "\",\"email\":\"" + email
                 + "\",\"email_verified\":" + verified + ",\"given_name\":\"Ewa\",\"family_name\":\"Kowal\",\"nonce\":\"" + nonce
                 + "\",\"iat\":" + now + ",\"exp\":" + (now + 600) + "}";
     }
@@ -121,9 +125,13 @@ class PlatformGoogleLoginIT extends IntegrationTest {
 
     /** Signs in with Google as the given e-mail and returns the redirect. */
     private MockHttpServletResponse googleSignIn(String clientId, String email, String sub) throws Exception {
+        return googleSignIn(clientId, email, sub, null);
+    }
+
+    private MockHttpServletResponse googleSignIn(String clientId, String email, String sub, String picture) throws Exception {
         MockHttpSession session = new MockHttpSession();
         Map<String, String> q = authorize(session);
-        GOOGLE.next = claims(clientId, email, sub, q.get("nonce"), true);
+        GOOGLE.next = claims(clientId, email, sub, q.get("nonce"), true, picture);
         return callback(session, q.get("state"));
     }
 
@@ -167,6 +175,77 @@ class PlatformGoogleLoginIT extends IntegrationTest {
         assertThat(withSession(owner).get("/api/v1/auth/me").json().get("email").asString()).isEqualTo(taken);
         var stolen = client().post("/api/v1/auth/login", Map.of("email", taken, "password", "Cudze-Haslo-2026!", "rememberMe", false));
         assertThat(stolen.status()).isNotEqualTo(200);
+
+        assertThat(admin.put(ENDPOINT, config(false, clientId, "")).status()).isEqualTo(200);
+    }
+
+    private static java.awt.image.BufferedImage image(ApiClient.Response res) throws Exception {
+        return javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(res.raw().getContentAsByteArray()));
+    }
+
+    private static byte[] png(int w, int h, java.awt.Color color) throws Exception {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setColor(color);
+        g.fillRect(0, 0, w, h);
+        g.dispose();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", out);
+        return out.toByteArray();
+    }
+
+    @Test
+    void profilePhotoComesFromGoogleUntilTheUserUploadsTheirOwn() throws Exception {
+        ApiClient admin = login("admin@shopivo.test", "Platforma!Testowa-2026");
+        String clientId = "photo-" + System.nanoTime() + ".apps.googleusercontent.com";
+        assertThat(admin.put(ENDPOINT, config(true, clientId, "GOCSPX-sekret-testowy")).status()).isEqualTo(200);
+        String email = uniqueEmail("photo");
+        String sub = "photo-sub-" + System.nanoTime();
+        String picture = GOOGLE.photoUrl("ewa-" + System.nanoTime());
+
+        // First sign-in: the Google photo is copied (asked for in 256 px), as a 256 × 256 JPEG of the centre
+        int before = GOOGLE.photoRequests.size();
+        ApiClient user = withSession(googleSignIn(clientId, email, sub, picture));
+        assertThat(GOOGLE.photoRequests.size()).isEqualTo(before + 1);
+        assertThat(GOOGLE.photoRequests.getLast()).endsWith("=s256-c");
+        var me = user.get("/api/v1/auth/me").json();
+        assertThat(me.get("avatarVersion").isNull()).isFalse();
+        var photo = user.get("/api/v1/account/avatar");
+        assertThat(photo.status()).isEqualTo(200);
+        assertThat(photo.raw().getContentType()).isEqualTo("image/jpeg");
+        assertThat(photo.raw().getHeader("Cache-Control")).contains("private");
+        var img = image(photo);
+        assertThat(img.getWidth()).isEqualTo(200); // never scaled up: the photo's short side
+        assertThat(img.getHeight()).isEqualTo(200);
+        assertThat(new java.awt.Color(img.getRGB(100, 100)).getRed()).isGreaterThan(200);
+
+        // The same photo is not downloaded again on the next sign-in
+        withSession(googleSignIn(clientId, email, sub, picture));
+        assertThat(GOOGLE.photoRequests.size()).isEqualTo(before + 1);
+
+        // Own photo: square, scaled down to 256 px; a later Google sign-in with another photo keeps it
+        var uploaded = user.upload("/api/v1/account/avatar", png(900, 600, new java.awt.Color(0x20, 0x40, 0xD0)), "ja.png", "image/png");
+        assertThat(uploaded.status()).isEqualTo(200);
+        assertThat(uploaded.json().get("avatarVersion").asLong()).isGreaterThan(0);
+        withSession(googleSignIn(clientId, email, sub, GOOGLE.photoUrl("inne-" + System.nanoTime())));
+        assertThat(GOOGLE.photoRequests.size()).isEqualTo(before + 1);
+        var own = image(user.get("/api/v1/account/avatar"));
+        assertThat(own.getWidth()).isEqualTo(256);
+        assertThat(own.getHeight()).isEqualTo(256);
+        assertThat(new java.awt.Color(own.getRGB(128, 128)).getBlue()).isGreaterThan(180);
+
+        // Not an image: refused; the photo stays
+        assertThat(user.upload("/api/v1/account/avatar", "nie obraz".getBytes(StandardCharsets.UTF_8), "a.png", "image/png").code())
+                .isEqualTo("UNSUPPORTED_IMAGE");
+        assertThat(user.get("/api/v1/account/avatar").status()).isEqualTo(200);
+
+        // Only the signed-in user's own photo, and only when signed in
+        assertThat(client().get("/api/v1/account/avatar").status()).isEqualTo(401);
+
+        // Removed: gone, and /me says so
+        assertThat(user.delete("/api/v1/account/avatar").status()).isEqualTo(204);
+        assertThat(user.get("/api/v1/account/avatar").status()).isEqualTo(404);
+        assertThat(user.get("/api/v1/auth/me").json().get("avatarVersion").isNull()).isTrue();
 
         assertThat(admin.put(ENDPOINT, config(false, clientId, "")).status()).isEqualTo(200);
     }

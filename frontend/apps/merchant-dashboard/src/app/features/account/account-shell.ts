@@ -18,7 +18,7 @@ interface Section { path: string; label: string; icon: IconName }
       <a routerLink="/" class="group inline-flex items-center text-[13px] text-ink-muted hover:text-ink"><sv-back-icon icon="dashboard" [size]="15" label="Wróć do panelu" /></a>
 
       <header class="mt-5 flex items-center gap-4">
-        <sv-avatar [name]="fullName()" size="lg" />
+        <sv-avatar [name]="fullName()" [src]="session.avatarUrl()" size="lg" />
         <div class="min-w-0 flex-1">
           <h1 class="truncate text-[22px] font-semibold tracking-[-0.02em] text-ink">{{ fullName() || 'Konto' }}</h1>
           <p class="truncate text-[13.5px] text-ink-soft">{{ session.user()?.email }}</p>

@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Zdjęcie profilu (także z Google) i zawieszanie się backendu na Javie 21 (2026-12-22)
+
+**Zdjęcie profilu.** Konto → Profil ma teraz zdjęcie: „Dodaj/Zmień zdjęcie” (JPEG lub PNG do 10 MB) i „Usuń”. Zdjęcie widać w nagłówku konta, na górnym pasku i w menu użytkownika w panelu sklepu (bez zdjęcia nadal są inicjały).
+- Serwer przycina zdjęcie do kwadratu ze środka, zmniejsza do 256 px, zapisuje jako JPEG bez metadanych (EXIF, w tym GPS, nie zostaje) i trzyma w bazie (V93 `user_avatars`, do 256 KB). Orientacja z EXIF jest uwzględniana.
+- `GET/POST/DELETE /api/v1/account/avatar`. Zdjęcie widzi tylko zalogowany właściciel. Adres ma wersję (`?v=` z `/auth/me` → `avatarVersion`), więc przeglądarka może je cache'ować bez ryzyka nieaktualnego obrazu.
+- Logowanie przez Google: jeśli konto nie ma własnego zdjęcia, kopiujemy zdjęcie z Google (256 px, tylko z `googleusercontent.com`, bez przekierowań, limit 2 MB i 5 s). Ponownie pobieramy tylko po zmianie adresu zdjęcia. Własne zdjęcie nigdy nie jest nadpisywane. Kopia zamiast linku do Google, żeby panel nie wysyłał Google adresów IP osób go oglądających. Błąd pobrania nie blokuje logowania.
+- Zdjęcie jest w eksporcie danych (RODO) i jest usuwane razem z kontem. Zmiany trafiają do dziennika zdarzeń (`account.avatar.updated/removed`).
+
+**Zawieszanie się backendu.** Lokalny backend dwa razy przestał odpowiadać tuż po starcie przy kilku równoległych żądaniach. Zrzut wątków pokazał, że wszystkie obsługi żądań czekały w `SerializerCache` Jacksona 2. Jackson 2 jest w projekcie tylko jako zależność SDK Anthropic, ale Spring MVC rejestrował też konwerter JSON Jacksona 2 i pytał go przy każdej odpowiedzi. Na Javie 21 jego `synchronized` przypina wątki wirtualne, więc przy 4 wątkach nośnych cały serwer stawał. `JsonConverters` usuwa ten konwerter (API i tak odpowiadało przez Jacksona 3). Produkcja i CI też działają na Javie 21. Po poprawce E2E przeszło dwa razy z rzędu, a 60 równoległych żądań dostało odpowiedź.
+
+Testy: `PlatformGoogleLoginIT` (nowy test zdjęcia z Google, własnego zdjęcia, odrzucenia nie-obrazu, 401 bez logowania, usunięcia) 3/3, `AccountPrivacyIT` 3/3, `OrdersIT` 22/22, `CatalogIT` 3/3, `ModularityTests` 2/2, `ImageProcessorTest` 6/6. Panel: testy jednostkowe 156/156, E2E 2/2, build OK (ostrzeżenie o budżecie paczki początkowej było już wcześniej).
+
 ## Konto podzielone na podstrony, logo sklepów na liście (2026-12-22)
 
 Ustawienia konta zamiast jednej długiej strony z przewijaniem mają osobne widoki pod wspólnym nagłówkiem (awatar, imię i nazwisko, e-mail) i menu po lewej (na telefonie zakładki u góry):

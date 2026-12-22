@@ -7,7 +7,14 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
+import java.io.IOException;
+import java.time.Duration;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -20,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.authentication.internal.AuthenticationService;
 import pl.shopivo.authentication.internal.MfaService;
 import pl.shopivo.authentication.internal.SessionService;
+import pl.shopivo.authentication.internal.UserAvatars;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.security.CurrentUser;
 import pl.shopivo.shared.security.SecurityUtils;
@@ -35,8 +43,10 @@ class AccountController {
     private final AuthenticationService auth;
     private final SessionService sessions;
     private final MfaService mfa;
+    private final UserAvatars avatars;
 
-    AccountController(UserAccounts users, AuthenticationService auth, SessionService sessions, MfaService mfa) {
+    AccountController(UserAccounts users, AuthenticationService auth, SessionService sessions, MfaService mfa, UserAvatars avatars) {
+        this.avatars = avatars;
         this.users = users;
         this.auth = auth;
         this.sessions = sessions;
@@ -61,6 +71,30 @@ class AccountController {
     }
 
     record MfaStatusResponse(boolean enabled, long remainingRecoveryCodes) {
+    }
+
+    record AvatarResponse(long avatarVersion) {
+    }
+
+    /** The signed-in user's photo; the URL carries its version (?v=), so it may be cached for long. */
+    @GetMapping("/avatar")
+    ResponseEntity<byte[]> avatar() {
+        return avatars.find(SecurityUtils.requireUser().id())
+                .map(a -> ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate())
+                        .header("X-Content-Type-Options", "nosniff").body(a.image()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    AvatarResponse uploadAvatar(@RequestParam("file") MultipartFile file) throws IOException {
+        return new AvatarResponse(avatars.upload(SecurityUtils.requireUser().id(), file.getBytes()).toEpochMilli());
+    }
+
+    @DeleteMapping("/avatar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void removeAvatar() {
+        avatars.remove(SecurityUtils.requireUser().id());
     }
 
     @PatchMapping("/profile")

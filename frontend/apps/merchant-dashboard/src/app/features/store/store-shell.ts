@@ -201,7 +201,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
           <sv-menu class="block w-full" align="start" side="top" label="Menu użytkownika"
             triggerClass="w-full gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left hover:bg-nav-hover">
             <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
-              <sv-avatar [name]="fullName()" size="sm" />
+              <sv-avatar [name]="fullName()" [src]="session.avatarUrl()" size="sm" />
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[13px] font-medium text-nav-strong">{{ fullName() }}</span>
                 <span class="block truncate text-[11.5px] text-nav-muted">{{ roleLabel() }}</span>
@@ -209,7 +209,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
               <span class="shrink-0 text-nav-muted"><svg [lucideIcon]="icons.chevronsUpDown" [size]="15" /></span>
             </span>
             <div class="flex items-center gap-2.5 px-2 py-2.5">
-              <sv-avatar class="shrink-0" [name]="fullName()" size="sm" />
+              <sv-avatar class="shrink-0" [name]="fullName()" [src]="session.avatarUrl()" size="sm" />
               <div class="min-w-0">
                 <p class="truncate text-[13px] font-semibold text-ink" [title]="fullName()">{{ fullName() }}</p>
                 <p class="truncate text-[11.5px] text-ink-muted" [title]="session.user()?.email ?? ''">{{ session.user()?.email }}</p>
