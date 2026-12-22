@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.authentication.internal.AuthenticationService;
 import pl.shopivo.authentication.internal.MfaService;
 import pl.shopivo.authentication.internal.SessionService;
+import pl.shopivo.authentication.internal.OAuthLinkIntent;
 import pl.shopivo.authentication.internal.SignInMethods;
 import pl.shopivo.users.UserAvatars;
 import pl.shopivo.shared.error.BusinessRuleException;
@@ -46,9 +47,11 @@ class AccountController {
     private final MfaService mfa;
     private final UserAvatars avatars;
     private final SignInMethods signInMethods;
+    private final OAuthLinkIntent linkIntent;
 
     AccountController(UserAccounts users, AuthenticationService auth, SessionService sessions, MfaService mfa, UserAvatars avatars,
-            SignInMethods signInMethods) {
+            SignInMethods signInMethods, OAuthLinkIntent linkIntent) {
+        this.linkIntent = linkIntent;
         this.signInMethods = signInMethods;
         this.avatars = avatars;
         this.users = users;
@@ -120,6 +123,22 @@ class AccountController {
     @GetMapping("/sign-in-methods")
     SignInMethods.View signInMethods() {
         return signInMethods.of(SecurityUtils.requireUser().id());
+    }
+
+    /**
+     * Starts "Połącz z Google": marks this session as linking, then the browser goes through the usual Google sign-in
+     * and comes back to the account page.
+     */
+    @PostMapping("/sign-in-methods/google")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void startGoogleLink(jakarta.servlet.http.HttpServletResponse response) {
+        linkIntent.start(response, SecurityUtils.requireUser().sessionId());
+    }
+
+    @DeleteMapping("/sign-in-methods/google")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void unlinkGoogle() {
+        signInMethods.unlink(SecurityUtils.requireUser().id(), "GOOGLE");
     }
 
     @GetMapping("/sessions")

@@ -186,6 +186,73 @@ class PlatformGoogleLoginIT extends IntegrationTest {
         assertThat(admin.put(ENDPOINT, config(false, clientId, "")).status()).isEqualTo(200);
     }
 
+    @Test
+    void gmailSpellingsAndLinkingGoogleFromTheAccountPage() throws Exception {
+        ApiClient admin = login("admin@shopivo.test", "Platforma!Testowa-2026");
+        String clientId = "explicit-" + System.nanoTime() + ".apps.googleusercontent.com";
+        assertThat(admin.put(ENDPOINT, config(true, clientId, "GOCSPX-sekret-testowy")).status()).isEqualTo(200);
+        long n = System.nanoTime();
+
+        // Gmail ignores dots and "+suffix", and googlemail.com is the same mailbox: still the same account
+        String gmailId = registeredUser("ewa.nowak." + n + "@gmail.com").get("/api/v1/auth/me").json().get("id").asString();
+        var viaGoogle = withSession(googleSignIn(clientId, "ewanowak" + n + "+sklep@googlemail.com", "gm-sub-" + n));
+        assertThat(viaGoogle.get("/api/v1/auth/me").json().get("id").asString()).isEqualTo(gmailId);
+
+        // "Połącz z Google" while signed in: a Google account with another address joins this account
+        ApiClient user = registeredUser(uniqueEmail("explicit"));
+        String userId = user.get("/api/v1/auth/me").json().get("id").asString();
+        assertThat(user.post("/api/v1/account/sign-in-methods/google", Map.of()).status()).isEqualTo(204);
+        String googleEmail = "inny-" + n + "@example.org";
+        MockHttpServletResponse linked = linkCallback(user, clientId, googleEmail, "ex-sub-" + n);
+        assertThat(linked.getRedirectedUrl()).endsWith("/konto/bezpieczenstwo?google=polaczono");
+        assertThat(linked.getCookie("__Host-shopivo_session")).isNull(); // the current session stays as it was
+        var methods = user.get("/api/v1/account/sign-in-methods").json();
+        assertThat(methods.get("providers").get(0).get("email").asString()).isEqualTo(googleEmail);
+        assertThat(user.get("/api/v1/auth/me").status()).isEqualTo(200);
+        // ...and from now on signing in with that Google account opens it
+        assertThat(withSession(googleSignIn(clientId, googleEmail, "ex-sub-" + n)).get("/api/v1/auth/me").json().get("id").asString())
+                .isEqualTo(userId);
+
+        // The same Google account cannot be attached to someone else as well
+        ApiClient other = registeredUser(uniqueEmail("other"));
+        assertThat(other.post("/api/v1/account/sign-in-methods/google", Map.of()).status()).isEqualTo(204);
+        assertThat(linkCallback(other, clientId, googleEmail, "ex-sub-" + n).getRedirectedUrl())
+                .endsWith("/konto/bezpieczenstwo?google=zajete");
+        assertThat(other.get("/api/v1/account/sign-in-methods").json().get("providers").size()).isZero();
+
+        // Without the signed-in session the intent cookie alone links nothing: an ordinary sign-in
+        MockHttpSession plain = new MockHttpSession();
+        Map<String, String> q = authorize(plain);
+        GOOGLE.next = claims(clientId, uniqueEmail("stranger"), "stranger-" + n, q.get("nonce"), true);
+        MockHttpServletResponse stranger = mvc.perform(get("/api/v1/auth/oauth2/callback/google").param("code", "kod-z-google")
+                .param("state", q.get("state")).session(plain)
+                .cookie(new Cookie("__Secure-shopivo_oauth_link", user.cookie("__Host-shopivo_session")))).andReturn().getResponse();
+        assertThat(stranger.getRedirectedUrl()).doesNotContain("konto/bezpieczenstwo");
+        assertThat(user.get("/api/v1/account/sign-in-methods").json().get("providers").size()).isEqualTo(1);
+
+        // Disconnecting: allowed with a password, refused when Google is the only way in
+        assertThat(user.delete("/api/v1/account/sign-in-methods/google").status()).isEqualTo(204);
+        assertThat(user.get("/api/v1/account/sign-in-methods").json().get("providers").size()).isZero();
+        ApiClient googleOnly = withSession(googleSignIn(clientId, uniqueEmail("solo"), "solo-" + n));
+        assertThat(googleOnly.delete("/api/v1/account/sign-in-methods/google").code()).isEqualTo("LAST_SIGN_IN_METHOD");
+
+        assertThat(admin.put(ENDPOINT, config(false, clientId, "")).status()).isEqualTo(200);
+    }
+
+    /** Google sign-in started from the account page by {@code user} (after POST /sign-in-methods/google). */
+    private MockHttpServletResponse linkCallback(ApiClient user, String clientId, String email, String sub) throws Exception {
+        String intent = user.cookie("__Secure-shopivo_oauth_link");
+        assertThat(intent).isNotBlank();
+        MockHttpSession session = new MockHttpSession();
+        Map<String, String> q = authorize(session);
+        GOOGLE.next = claims(clientId, email, sub, q.get("nonce"), true);
+        return mvc.perform(get("/api/v1/auth/oauth2/callback/google").param("code", "kod-z-google").param("state", q.get("state"))
+                .session(session)
+                .cookie(new Cookie("__Host-shopivo_session", user.cookie("__Host-shopivo_session")),
+                        new Cookie("__Secure-shopivo_oauth_link", intent)))
+                .andReturn().getResponse();
+    }
+
     private static java.awt.image.BufferedImage image(ApiClient.Response res) throws Exception {
         return javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(res.raw().getContentAsByteArray()));
     }

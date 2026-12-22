@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Logowanie przez Google: łączenie kont (2026-12-22)
+
+Zgłoszenie: konto założone adresem e-mail i hasłem nie połączyło się po logowaniu przez Google „tym samym mailem”. Łączenie po identycznym adresie działało (od Fazy 1, test przechodził), ale wymagało zgodności co do znaku. Gmail ignoruje kropki i dopisek „+…” w adresie, a googlemail.com to ta sama skrzynka. Google podaje adres w swojej pisowni, więc `jan.kowalski@gmail.com` i `jankowalski@gmail.com` były dla Sklepo różnymi osobami i powstawało drugie konto.
+
+- **Ta sama skrzynka Gmail:** brak konta o identycznym adresie, a adres jest na gmail.com/googlemail.com → szukamy konta na tej samej skrzynce (bez kropek i „+…”). Łączymy tylko przy dokładnie jednym trafieniu. Google potwierdza skrzynkę, więc to ta sama osoba.
+- **„Połącz z Google” w Konto → Bezpieczeństwo:** działa niezależnie od adresu. `POST /api/v1/account/sign-in-methods/google` (zalogowany, z CSRF) ustawia na 10 minut ciasteczko HttpOnly z id bieżącej sesji (`OAuthLinkIntent`, ścieżka `/api/v1/auth/oauth2`). Callback Google łączy konto z użytkownikiem tej sesji tylko wtedy, gdy wraca z nim ten sam, ważny (po MFA) cookie sesji. Ciasteczko samo nic nie daje, a parametr `state` wiąże przebieg z przeglądarką. Konto Google należące do innego konta Sklepo → `?google=zajete` i komunikat, jak to rozwiązać (zalogować się tamtym kontem, usunąć je w Prywatności, połączyć ponownie). Sesja zostaje bez zmian.
+- **„Odłącz”:** `DELETE /api/v1/account/sign-in-methods/google`, tylko gdy konto ma hasło (inaczej `LAST_SIGN_IN_METHOD`). Audyt `auth.oauth.linked` / `auth.oauth.unlinked`.
+
+Testy: `PlatformGoogleLoginIT` 4/4 (nowy: pisownia Gmail, połączenie z konta na inny adres, kolejne logowanie Google trafia na to konto, „zajęte”, samo ciasteczko bez sesji nic nie łączy, odłączanie z hasłem i odmowa bez hasła), `AuthenticationFlowIT` 13/13, `ModularityTests` OK. Panel: testy jednostkowe 156/156, E2E 2/2, build OK.
+
 ## Ustawienia konta: jeden układ na wszystkich podstronach, metody logowania (2026-12-22)
 
 - Wspólne komponenty `sv-acc-page` (tytuł, opis, akcje strony) i `sv-acc-card` (karta z tytułem, opisem i akcjami, wersja z listą od krawędzi do krawędzi, wariant „niebezpieczny”). Profil, Bezpieczeństwo, Urządzenia, Sklepy i Prywatność są z nich zbudowane, więc wyglądają tak samo.

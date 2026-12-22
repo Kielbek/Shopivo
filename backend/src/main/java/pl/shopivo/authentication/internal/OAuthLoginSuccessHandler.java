@@ -44,9 +44,12 @@ class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
     private final TransactionTemplate tx;
     private final ShopivoProperties properties;
     private final UserAvatars avatars;
+    private final OAuthLinkIntent linkIntent;
 
     OAuthLoginSuccessHandler(UserAccounts users, OAuthIdentityRepository identities, SessionService sessions,
-            SessionCookies cookies, AuditLog auditLog, TransactionTemplate tx, ShopivoProperties properties, UserAvatars avatars) {
+            SessionCookies cookies, AuditLog auditLog, TransactionTemplate tx, ShopivoProperties properties, UserAvatars avatars,
+            OAuthLinkIntent linkIntent) {
+        this.linkIntent = linkIntent;
         this.avatars = avatars;
         this.users = users;
         this.identities = identities;
@@ -69,6 +72,20 @@ class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
         String provider = token.getAuthorizedClientRegistrationId().toUpperCase();
         if (!Boolean.TRUE.equals(oidc.getEmailVerified()) || oidc.getEmail() == null) {
             redirect(response, "/logowanie?blad=oauth-email");
+            return;
+        }
+        // "Połącz z Google" from the account page: attach this Google account to the signed-in user, whatever its address
+        Optional<SessionService.ActiveSession> linking = linkIntent.read(request)
+                .flatMap(intent -> cookies.read(request).flatMap(sessions::resolve)
+                        .filter(s -> s.mfaVerified() && s.id().toString().equals(intent)));
+        if (linking.isPresent()) {
+            linkIntent.clear(response);
+            UUID current = linking.get().userId();
+            Boolean linked = tx.execute(s -> link(current, provider, oidc));
+            if (Boolean.TRUE.equals(linked)) {
+                avatars.syncFromProvider(current, oidc.getPicture());
+            }
+            redirect(response, "/konto/bezpieczenstwo?google=" + (Boolean.TRUE.equals(linked) ? "polaczono" : "zajete"));
             return;
         }
         UUID userId = tx.execute(s -> resolveUser(provider, oidc));
@@ -103,6 +120,7 @@ class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
         }
         String email = UserAccounts.normalizeEmail(oidc.getEmail());
         UUID userId = users.findByEmail(email)
+                .or(() -> users.findOnSameGmailMailbox(email))
                 .map(existing -> {
                     users.confirmMailboxOwnershipViaProvider(existing.id());
                     return existing.id();
@@ -119,6 +137,17 @@ class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
         identities.save(new OAuthIdentityEntity(userId, provider, oidc.getSubject(), email));
         auditLog.record(AuditEntry.platform("auth.oauth.linked", "user", userId).with(Map.of("provider", provider)));
         return userId;
+    }
+
+    /** False when this Google account already belongs to another Sklepo account. */
+    private boolean link(UUID userId, String provider, OidcUser oidc) {
+        Optional<OAuthIdentityEntity> existing = identities.findByProviderAndSubject(provider, oidc.getSubject());
+        if (existing.isPresent()) {
+            return existing.get().getUserId().equals(userId);
+        }
+        identities.save(new OAuthIdentityEntity(userId, provider, oidc.getSubject(), UserAccounts.normalizeEmail(oidc.getEmail())));
+        auditLog.record(AuditEntry.platform("auth.oauth.linked", "user", userId).with(Map.of("provider", provider)));
+        return true;
     }
 
     private static void invalidateHttpSession(HttpServletRequest request) {

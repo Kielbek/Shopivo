@@ -47,6 +47,27 @@ public class UserAccounts {
         return users.findByEmail(normalizeEmail(email)).map(UserEntity::toView);
     }
 
+    /**
+     * The one account on the same Gmail mailbox as {@code email} (Gmail ignores dots and "+suffix"), for addresses
+     * Google has confirmed; empty for other domains or when it is not exactly one account.
+     */
+    @Transactional(readOnly = true)
+    public Optional<UserView> findOnSameGmailMailbox(String email) {
+        String normalized = normalizeEmail(email);
+        if (normalized == null || !normalized.contains("@")) {
+            return Optional.empty();
+        }
+        String domain = normalized.substring(normalized.lastIndexOf('@') + 1);
+        if (!domain.equals("gmail.com") && !domain.equals("googlemail.com")) {
+            return Optional.empty();
+        }
+        String local = normalized.substring(0, normalized.lastIndexOf('@'));
+        int plus = local.indexOf('+');
+        String canonical = (plus >= 0 ? local.substring(0, plus) : local).replace(".", "");
+        var found = users.findOnGmailMailbox(canonical);
+        return found.size() == 1 ? Optional.of(found.getFirst().toView()) : Optional.empty();
+    }
+
     @Transactional(readOnly = true)
     public Optional<UserCredentials> credentialsByEmail(String email) {
         return users.findByEmail(normalizeEmail(email)).map(UserEntity::toCredentials);

@@ -90,6 +90,15 @@ export class AccountApi {
     return this.http.get<SignInMethods>(`${this.base}/sign-in-methods`);
   }
 
+  /** Marks this session as linking; then the browser goes to the Google sign-in. */
+  startGoogleLink(): Observable<void> {
+    return this.http.post<void>(`${this.base}/sign-in-methods/google`, {});
+  }
+
+  unlinkGoogle(): Observable<void> {
+    return this.http.delete<void>(`${this.base}/sign-in-methods/google`);
+  }
+
   sessions(): Observable<SessionInfo[]> {
     return this.http.get<SessionInfo[]>(`${this.base}/sessions`);
   }

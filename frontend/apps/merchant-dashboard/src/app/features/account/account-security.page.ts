@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AccountApi, ApiError, AuthApi, SessionStore } from '@shopivo/api-client';
 import { SignInMethods, TotpSetup } from '@shopivo/shared-models';
@@ -63,22 +64,20 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
             }
           </li>
           @if (methods.value(); as m) {
-            @if (google(m); as g) {
+            @if (google(m) || googleAvailable()) {
               <li class="flex flex-wrap items-center gap-3 px-5 py-3.5">
                 <span class="method-icon"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg></span>
                 <span class="min-w-0 flex-1 basis-[200px]">
                   <span class="block text-[13.5px] font-medium text-ink">Google</span>
-                  <span class="block truncate text-[12.5px] text-ink-muted">{{ g.email }} · połączone {{ g.connectedAt | svDate }}</span>
+                  <span class="block truncate text-[12.5px] text-ink-muted">
+                    @if (google(m); as g) {{{ g.email }} · połączone {{ g.connectedAt | svDate }}} @else {Niepołączone — logowanie jednym kliknięciem, także na inny adres niż ten konta.}
+                  </span>
                 </span>
-                <sv-badge tone="success">Połączone</sv-badge>
-              </li>
-            } @else if (googleAvailable()) {
-              <li class="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                <span class="method-icon opacity-60"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1zM12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23zM5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.94l3.66-2.84zM12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg></span>
-                <span class="min-w-0 flex-1 basis-[200px]">
-                  <span class="block text-[13.5px] font-medium text-ink">Google</span>
-                  <span class="block text-[12.5px] text-ink-muted">Niepołączone. Wyloguj się i wybierz „Zaloguj się przez Google” na koncie {{ session.user()?.email }} — połączymy je automatycznie.</span>
-                </span>
+                @if (google(m)) {
+                  @if (m.password) {<button sv-button variant="ghost" size="sm" [loading]="googleBusy()" (click)="unlinkGoogle()">Odłącz</button>}
+                } @else {
+                  <button sv-button variant="secondary" size="sm" [loading]="googleBusy()" (click)="linkGoogle()">Połącz z Google</button>
+                }
               </li>
             }
           }
@@ -187,6 +186,44 @@ export class AccountSecurityPage {
   protected readonly googleAvailable = computed(() => (this.providers.value() ?? []).includes('google'));
   protected readonly sendingReset = signal(false);
   protected readonly resetSent = signal(false);
+
+  protected readonly googleBusy = signal(false);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  constructor() {
+    // Back from Google after "Połącz z Google"
+    const result = this.route.snapshot.queryParamMap.get('google');
+    if (result === 'polaczono') this.toast.success('Połączono konto Google. Możesz się nim logować.');
+    if (result === 'zajete') {
+      this.toast.error('To konto Google jest już połączone z innym kontem Sklepo. Zaloguj się nim, usuń tamto konto w Prywatności i połącz ponownie.');
+    }
+    if (result) void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+  }
+
+  async linkGoogle(): Promise<void> {
+    this.googleBusy.set(true);
+    try {
+      await firstValueFrom(this.api.startGoogleLink());
+      window.location.href = '/api/v1/auth/oauth2/authorization/google';
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+      this.googleBusy.set(false);
+    }
+  }
+
+  async unlinkGoogle(): Promise<void> {
+    this.googleBusy.set(true);
+    try {
+      await firstValueFrom(this.api.unlinkGoogle());
+      this.methods.reload();
+      this.toast.success('Odłączono konto Google.');
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.googleBusy.set(false);
+    }
+  }
 
   protected google(m: SignInMethods) {
     return m.providers.find((p) => p.provider === 'GOOGLE') ?? null;
