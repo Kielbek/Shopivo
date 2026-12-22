@@ -6,9 +6,13 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +32,7 @@ import pl.shopivo.tenants.TeamMemberView;
 import pl.shopivo.tenants.TenantAccess;
 import pl.shopivo.tenants.TenantInvitations;
 import pl.shopivo.tenants.TenantMemberships;
+import pl.shopivo.users.UserAvatars;
 
 @RestController
 @RequestMapping("/api/v1/tenants/{tenantId}")
@@ -36,8 +41,10 @@ class TeamController {
 
     private final TenantMemberships memberships;
     private final TenantInvitations invitations;
+    private final UserAvatars avatars;
 
-    TeamController(TenantMemberships memberships, TenantInvitations invitations) {
+    TeamController(TenantMemberships memberships, TenantInvitations invitations, UserAvatars avatars) {
+        this.avatars = avatars;
         this.memberships = memberships;
         this.invitations = invitations;
     }
@@ -52,6 +59,18 @@ class TeamController {
     @PreAuthorize("@tenantAccess.can('TEAM_READ')")
     List<TeamMemberView> members(@PathVariable UUID tenantId) {
         return memberships.team();
+    }
+
+    /** A team member's profile photo — only of people on this store's team, for those who may see the team. */
+    @GetMapping("/members/{userId}/avatar")
+    @PreAuthorize("@tenantAccess.can('TEAM_READ')")
+    ResponseEntity<byte[]> avatar(@PathVariable UUID tenantId, @PathVariable UUID userId) {
+        if (!memberships.hasMember(userId)) return ResponseEntity.notFound().build();
+        return avatars.find(userId)
+                .map(a -> ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate())
+                        .header("X-Content-Type-Options", "nosniff").body(a.image()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/members/{membershipId}")

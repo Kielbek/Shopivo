@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import pl.shopivo.authentication.internal.UserAvatars;
+import pl.shopivo.users.UserAvatars;
 import pl.shopivo.authentication.internal.PlatformGoogleLogin;
 import pl.shopivo.shared.config.ShopivoProperties;
 import org.springframework.security.web.csrf.CsrfToken;

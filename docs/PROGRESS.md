@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Zdjęcia w Zespole, autor zdarzeń w dzienniku, polskie opisy zdarzeń (2026-12-22)
+
+- **Zespół:** przy członkach zespołu widać ich zdjęcia profilu, także w oknie zmiany roli. Lista członków zwraca `avatarVersion`. Nowy `GET /api/v1/tenants/{id}/members/{userId}/avatar` wymaga `TEAM_READ` i zwraca zdjęcie tylko osoby z zespołu tego sklepu. Dla innych osób zwraca 404, także przy próbie pobrania przez własny sklep.
+- **Dziennik zdarzeń:** nowa kolumna „Osoba” ze zdjęciem i imieniem i nazwiskiem. Pokazujemy też osoby już usunięte z zespołu, ale bez zdjęcia. Działania pracowników platformy są opisane jako „Pomoc techniczna Sklepo” (bez nazwiska), automatyczne jako „Automatycznie”, a bez logowania jako „Bez logowania”. Kontroler dziennika sklepu przeniesiony z `audit` do `tenants`, bo tylko ten moduł zna i zdarzenia, i zespół. Odpowiedź ma dodatkowe pola `actorName` i `actorAvatarVersion`.
+- Dziennik wyświetlał większość zdarzeń jako surowe kody (np. `store.favicon.changed`). Opisy miało tylko 10 akcji, teraz ma je każda akcja zapisywana w sklepie (~140).
+- `UserAvatars` przeniesiony z `authentication` do `users` (moduł `tenants` nie może zależeć od `authentication`). Dodano odczyt wersji zdjęć wielu osób jednym zapytaniem.
+
+Testy: `TeamManagementIT` 4/4 (nowy: zdjęcia w zespole, brak dostępu dla osoby spoza zespołu, autor i zdjęcie w dzienniku), `TenantIsolationIT` 7/7, `PlatformAdminIT` 2/2, `PlatformGoogleLoginIT` 3/3, `AccountPrivacyIT` 3/3, `ModularityTests` 2/2. Panel: testy jednostkowe 156/156, E2E 2/2, build OK.
+
 ## Zdjęcie profilu (także z Google) i zawieszanie się backendu na Javie 21 (2026-12-22)
 
 **Zdjęcie profilu.** Konto → Profil ma teraz zdjęcie: „Dodaj/Zmień zdjęcie” (JPEG lub PNG do 10 MB) i „Usuń”. Zdjęcie widać w nagłówku konta, na górnym pasku i w menu użytkownika w panelu sklepu (bez zdjęcia nadal są inicjały).

@@ -22,6 +22,7 @@ import pl.shopivo.audit.AuditLog;
 import pl.shopivo.shared.config.ShopivoProperties;
 import pl.shopivo.shared.web.ClientInfo;
 import pl.shopivo.users.UserAccounts;
+import pl.shopivo.users.UserAvatars;
 import pl.shopivo.users.UserCredentials;
 import pl.shopivo.users.UserStatus;
 import pl.shopivo.users.UserView;

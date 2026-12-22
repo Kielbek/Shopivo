@@ -19,6 +19,7 @@ import pl.shopivo.tenants.internal.MembershipRepository;
 import pl.shopivo.tenants.internal.TenantEntity;
 import pl.shopivo.tenants.internal.TenantRepository;
 import pl.shopivo.users.UserAccounts;
+import pl.shopivo.users.UserAvatars;
 import pl.shopivo.users.UserView;
 
 /** Public API: tenants, memberships and team management inside the current tenant. */
@@ -30,8 +31,11 @@ public class TenantMemberships {
     private final MembershipRepository memberships;
     private final UserAccounts users;
     private final AuditLog auditLog;
+    private final UserAvatars avatars;
 
-    TenantMemberships(TenantRepository tenants, MembershipRepository memberships, UserAccounts users, AuditLog auditLog) {
+    TenantMemberships(TenantRepository tenants, MembershipRepository memberships, UserAccounts users, AuditLog auditLog,
+            UserAvatars avatars) {
+        this.avatars = avatars;
         this.tenants = tenants;
         this.memberships = memberships;
         this.users = users;
@@ -99,13 +103,22 @@ public class TenantMemberships {
     @Transactional(readOnly = true)
     public List<TeamMemberView> team() {
         UUID tenantId = TenantContext.requireTenantId();
-        return memberships.findByTenantIdOrderByCreatedAtAsc(tenantId).stream()
+        List<MembershipEntity> team = memberships.findByTenantIdOrderByCreatedAtAsc(tenantId);
+        Map<UUID, java.time.Instant> photos = avatars.versions(team.stream().map(MembershipEntity::getUserId).toList());
+        return team.stream()
                 .map(m -> {
                     UserView u = users.getById(m.getUserId());
+                    java.time.Instant photo = photos.get(u.id());
                     return new TeamMemberView(m.getId(), u.id(), u.email(), u.fullName(), m.getRole(), m.getStatus(),
-                            m.toView().createdAt());
+                            m.toView().createdAt(), photo == null ? null : photo.toEpochMilli());
                 })
                 .toList();
+    }
+
+    /** Whether the user belongs (or belonged and is disabled) to the current tenant's team. */
+    @Transactional(readOnly = true)
+    public boolean hasMember(UUID userId) {
+        return memberships.findByTenantIdAndUserId(TenantContext.requireTenantId(), userId).isPresent();
     }
 
     /** User ids of active owners of the current tenant (billing notifications). */

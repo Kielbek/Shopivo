@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.authentication.internal.AuthenticationService;
 import pl.shopivo.authentication.internal.MfaService;
 import pl.shopivo.authentication.internal.SessionService;
-import pl.shopivo.authentication.internal.UserAvatars;
+import pl.shopivo.users.UserAvatars;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.security.CurrentUser;
 import pl.shopivo.shared.security.SecurityUtils;

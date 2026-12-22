@@ -172,6 +172,8 @@ export interface TeamMember {
   role: StoreRole;
   status: MembershipStatus;
   joinedAt: string;
+  /** Profile photo version (epoch ms), null without one. */
+  avatarVersion?: number | null;
 }
 
 export interface Invitation {
@@ -193,6 +195,9 @@ export interface AuditLogEntry {
   ipAddress: string | null;
   metadata: string;
   createdAt: string;
+  /** Store audit log only: who did it (not given for platform staff) and their photo version. */
+  actorName?: string | null;
+  actorAvatarVersion?: number | null;
 }
 
 export interface Page<T> {

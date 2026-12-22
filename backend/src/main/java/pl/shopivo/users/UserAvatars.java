@@ -1,4 +1,4 @@
-package pl.shopivo.authentication.internal;
+package pl.shopivo.users;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -9,6 +9,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +67,16 @@ public class UserAvatars {
     public Optional<Instant> version(UUID userId) {
         return jdbc.query("select updated_at from user_avatars where user_id = ?",
                 rs -> rs.next() ? Optional.of(rs.getTimestamp(1).toInstant()) : Optional.empty(), userId);
+    }
+
+    /** Photo versions of many users at once (users without a photo are absent). */
+    public Map<UUID, Instant> versions(Collection<UUID> userIds) {
+        Map<UUID, Instant> out = new HashMap<>();
+        if (userIds.isEmpty()) return out;
+        jdbc.query("select user_id, updated_at from user_avatars where user_id = any(?)",
+                rs -> { out.put(rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant()); },
+                (Object) userIds.toArray(UUID[]::new));
+        return out;
     }
 
     public Instant upload(UUID userId, byte[] data) {

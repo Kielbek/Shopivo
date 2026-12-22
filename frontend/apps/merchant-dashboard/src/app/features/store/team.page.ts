@@ -43,7 +43,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
                 <tr>
                   <td>
                     <div class="flex items-center gap-3">
-                      <sv-avatar [name]="m.fullName" />
+                      <sv-avatar [name]="m.fullName" [src]="photo(m)" />
                       <div class="min-w-0">
                         <p class="truncate font-medium text-ink">{{ m.fullName }}
                           @if (m.userId === me()) {<span class="text-[12px] font-normal text-ink-muted"> (Ty)</span>}
@@ -162,7 +162,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
       @if (roleChange(); as rc) {
         <div class="rounded-[12px] border border-line px-3.5 py-3">
           <div class="flex items-center gap-3">
-            <sv-avatar [name]="rc.member.fullName" />
+            <sv-avatar [name]="rc.member.fullName" [src]="photo(rc.member)" />
             <div class="min-w-0 flex-1">
               <p class="truncate text-[13.5px] font-medium text-ink">{{ rc.member.fullName }}</p>
               <p class="truncate text-[12px] text-ink-muted">{{ rc.member.email }}</p>
@@ -242,6 +242,9 @@ export class TeamPage {
   protected readonly descriptions = STORE_ROLE_DESCRIPTIONS;
   protected readonly invitable = INVITABLE;
   protected readonly canManage = this.ctx.can('TEAM_MANAGE');
+  protected photo(m: TeamMember): string | null {
+    return m.avatarVersion ? `/api/v1/tenants/${this.ctx.tenantId()}/members/${m.userId}/avatar?v=${m.avatarVersion}` : null;
+  }
   protected readonly me = computed(() => this.session.user()?.id);
   protected readonly isOwner = computed(() => this.ctx.membership()?.role === 'OWNER');
   protected readonly membersCount = computed(() => {

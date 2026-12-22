@@ -128,4 +128,66 @@ class TeamManagementIT extends IntegrationTest {
         var res = owner.post("/api/v1/tenants/" + tenant + "/invitations", Map.of("email", uniqueEmail("x"), "role", "OWNER"));
         assertThat(res.code()).isEqualTo("OWNER_ROLE_RESTRICTED");
     }
+
+    private static byte[] png() throws Exception {
+        var img = new java.awt.image.BufferedImage(120, 120, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var g = img.createGraphics();
+        g.setColor(java.awt.Color.GREEN);
+        g.fillRect(0, 0, 120, 120);
+        g.dispose();
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", out);
+        return out.toByteArray();
+    }
+
+    @Test
+    void teamMembersPhotosAndAuditLogAuthors() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("phowner"));
+        String tenant = createStore(owner, "Sklep ze Zdjęciami", uniqueSlug("photo"));
+        String managerEmail = uniqueEmail("phmanager");
+        ApiClient manager = registeredUser(managerEmail);
+        owner.post("/api/v1/tenants/" + tenant + "/invitations", Map.of("email", managerEmail, "role", "MANAGER"));
+        String invitationId = manager.get("/api/v1/invitations/mine").json().get(0).get("id").asString();
+        assertThat(manager.post("/api/v1/invitations/" + invitationId + "/accept", Map.of()).status()).isEqualTo(200);
+        String ownerId = owner.get("/api/v1/auth/me").json().get("id").asString();
+        String managerId = manager.get("/api/v1/auth/me").json().get("id").asString();
+
+        assertThat(manager.upload("/api/v1/account/avatar", png(), "ja.png", "image/png").status()).isEqualTo(200);
+
+        // The team list carries the photo version; the photo itself is served to the team
+        var members = owner.get("/api/v1/tenants/" + tenant + "/members").json();
+        for (var m : members) {
+            if (m.get("userId").asString().equals(managerId)) assertThat(m.get("avatarVersion").isNull()).isFalse();
+            if (m.get("userId").asString().equals(ownerId)) assertThat(m.get("avatarVersion").isNull()).isTrue();
+        }
+        var photo = owner.get("/api/v1/tenants/" + tenant + "/members/" + managerId + "/avatar");
+        assertThat(photo.status()).isEqualTo(200);
+        assertThat(photo.raw().getContentType()).isEqualTo("image/jpeg");
+        assertThat(manager.get("/api/v1/tenants/" + tenant + "/members/" + ownerId + "/avatar").status()).isEqualTo(404);
+
+        // Someone outside the team gets nothing, not even through their own store
+        ApiClient outsider = registeredUser(uniqueEmail("phout"));
+        String otherStore = createStore(outsider, "Obcy Sklep", uniqueSlug("phother"));
+        assertThat(outsider.get("/api/v1/tenants/" + tenant + "/members/" + managerId + "/avatar").status()).isIn(403, 404);
+        assertThat(outsider.get("/api/v1/tenants/" + otherStore + "/members/" + managerId + "/avatar").status()).isEqualTo(404);
+
+        // The audit log says who did what, with the photo version of current members
+        var items = owner.get("/api/v1/tenants/" + tenant + "/audit-logs").json().get("items");
+        boolean sawManager = false, sawOwner = false;
+        for (var e : items) {
+            String actor = e.get("actorUserId").isNull() ? null : e.get("actorUserId").asString();
+            if (managerId.equals(actor)) {
+                sawManager = true;
+                assertThat(e.get("actorName").isNull()).isFalse();
+                assertThat(e.get("actorAvatarVersion").isNull()).isFalse();
+            }
+            if (ownerId.equals(actor)) {
+                sawOwner = true;
+                assertThat(e.get("actorName").isNull()).isFalse();
+                assertThat(e.get("actorAvatarVersion").isNull()).isTrue();
+            }
+        }
+        assertThat(sawManager).isTrue();
+        assertThat(sawOwner).isTrue();
+    }
 }
