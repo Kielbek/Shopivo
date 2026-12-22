@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Okres przechowywania dziennika zdarzeń (2026-12-22)
+
+Pozycja z `IMPLEMENTATION_ROADMAP.md` (Faza 8, Retencja): dziennik zdarzeń rósł bez końca.
+
+- **V94:** tabela `platform_audit_retention` (jeden wiersz, `months` null = bez limitu, CHECK 12–120 miesięcy w bazie) i funkcja `purge_audit_logs(limit)` (SECURITY DEFINER). Aplikacja nadal nie ma prawa DELETE na `audit_logs`. Jedyna droga usuwania to ta funkcja, która sama czyta okres i usuwa najstarsze wpisy starsze niż on, maks. 10 tys. na wywołanie.
+- **`AuditRetention`:** zadanie co noc (03:53, ShedLock) usuwa partiami po 5 tys. i zapisuje w dzienniku `platform.audit.purged` z liczbą usuniętych. Zmiana okresu → `platform.audit.retention.changed`.
+- **API:** `GET/PUT /api/v1/admin/audit-retention`. Odczyt: administrator i wsparcie. Zmiana: tylko `PLATFORM_ADMIN`. Dozwolone 12, 24, 36, 60, 120 miesięcy albo bez limitu.
+- **Panel administratora → Dziennik zdarzeń:** karta „Okres przechowywania” z wyborem okresu, datą najstarszego wpisu i liczbą wpisów do usunięcia przy najbliższym czyszczeniu. Przed skróceniem okresu pojawia się potwierdzenie. Wsparcie widzi kartę bez możliwości zmiany.
+- Domyślnie dalej **bez limitu**. Jaki okres wybrać (wymogi księgowe, RODO, umowy), decyduje właściciel platformy, nie kod.
+
+Testy: `AuditRetentionIT` 1/1 (bez okresu nic nie znika, 24 mies. usuwa tylko starsze wpisy, 12 mies. kolejne, odmowa 6 mies. w API i w bazie, sprzedawca 403, aplikacja nadal nie może sama usuwać wpisów), `MaintenanceIT` 1/1, `ModularityTests` OK, panel administratora: testy jednostkowe i build OK. Zrzut: karta na stronie Dziennika, zapis 2 lat i powrót do bez limitu.
+
 ## Logowanie przez Google: łączenie kont (2026-12-22)
 
 Zgłoszenie: konto założone adresem e-mail i hasłem nie połączyło się po logowaniu przez Google „tym samym mailem”. Łączenie po identycznym adresie działało (od Fazy 1, test przechodził), ale wymagało zgodności co do znaku. Gmail ignoruje kropki i dopisek „+…” w adresie, a googlemail.com to ta sama skrzynka. Google podaje adres w swojej pisowni, więc `jan.kowalski@gmail.com` i `jankowalski@gmail.com` były dla Sklepo różnymi osobami i powstawało drugie konto.

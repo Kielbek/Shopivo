@@ -52,6 +52,15 @@ export class AdminApi {
     return this.http.get<Page<AuditLogEntry>>(`${this.base}/audit-logs`, { params });
   }
 
+  /** How long the audit log is kept; months null = without limit. */
+  auditRetention(): Observable<AuditRetentionState> {
+    return this.http.get<AuditRetentionState>(`${this.base}/audit-retention`);
+  }
+
+  saveAuditRetention(months: number | null): Observable<AuditRetentionState> {
+    return this.http.put<AuditRetentionState>(`${this.base}/audit-retention`, { months });
+  }
+
   contactMessages(page: number, handled: boolean | null, size = 25): Observable<Page<ContactMessage>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (handled !== null) params = params.set('handled', handled);
@@ -197,6 +206,14 @@ export class AdminStripeApi {
   remove(): Observable<StripePlatformSettings> {
     return this.http.delete<StripePlatformSettings>(this.url);
   }
+}
+
+export interface AuditRetentionState {
+  months: number | null;
+  updatedAt: string;
+  oldestEntryAt: string | null;
+  /** Entries already older than the period (removed in the next nightly run). */
+  toRemove: number;
 }
 
 /** Platform maintenance: while on, the API refuses writes of stores and shoppers (503 MAINTENANCE). */
