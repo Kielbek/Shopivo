@@ -54,8 +54,10 @@ test('nowy sprzedawca: rejestracja, potwierdzenie e-maila, sklep, pierwszy produ
   await expect(page.getByText('Kubek ceramiczny 350 ml')).toBeVisible();
   await expect(page.getByText('59,90 zł').first()).toBeVisible();
 
-  // Account: a copy of personal data downloads as JSON
+  // Account: a copy of personal data downloads as JSON (Konto → Prywatność)
   await page.goto('/konto');
+  await page.getByRole('link', { name: 'Prywatność' }).click();
+  await expect(page).toHaveURL(/\/konto\/dane$/);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Pobierz', exact: true }).click();
   const file = await download;

@@ -39,7 +39,17 @@ export const routes: Routes = [
   { path: 'nowy-sklep', title: 'Nowy sklep', canActivate: [authGuard], loadComponent: () => import('./features/onboarding/create-store.page').then((m) => m.CreateStorePage) },
   { path: 'powiadomienia', title: 'Powiadomienia', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.page').then((m) => m.NotificationsPage) },
   { path: 'sklepy', title: 'Moje sklepy', canActivate: [authGuard], loadComponent: () => import('./features/onboarding/store-picker.page').then((m) => m.StorePickerPage) },
-  { path: 'konto', canDeactivate: [unsavedChangesGuard], title: 'Ustawienia konta', canActivate: [authGuard], loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage) },
+  {
+    path: 'konto', canActivate: [authGuard], loadComponent: () => import('./features/account/account-shell').then((m) => m.AccountShell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'profil' },
+      { path: 'profil', title: 'Profil · Konto', canDeactivate: [unsavedChangesGuard], loadComponent: () => import('./features/account/account-profile.page').then((m) => m.AccountProfilePage) },
+      { path: 'bezpieczenstwo', title: 'Bezpieczeństwo · Konto', loadComponent: () => import('./features/account/account-security.page').then((m) => m.AccountSecurityPage) },
+      { path: 'urzadzenia', title: 'Urządzenia · Konto', loadComponent: () => import('./features/account/account-devices.page').then((m) => m.AccountDevicesPage) },
+      { path: 'sklepy', title: 'Sklepy · Konto', loadComponent: () => import('./features/account/account-stores.page').then((m) => m.AccountStoresPage) },
+      { path: 'dane', title: 'Prywatność · Konto', loadComponent: () => import('./features/account/account-data.page').then((m) => m.AccountDataPage) },
+    ],
+  },
   {
     path: 'sklep/:tenantId/edytor-wygladu', title: 'Edytor wyglądu', canActivate: [authGuard],
     loadComponent: () => import('./features/template-editor/template-editor.page').then((m) => m.TemplateEditorPage),

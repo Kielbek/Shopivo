@@ -22,6 +22,20 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Konto podzielone na podstrony, logo sklepów na liście (2026-12-22)
+
+Ustawienia konta zamiast jednej długiej strony z przewijaniem mają osobne widoki pod wspólnym nagłówkiem (awatar, imię i nazwisko, e-mail) i menu po lewej (na telefonie zakładki u góry):
+
+- `/konto/profil` — imię, nazwisko, adres e-mail (pasek niezapisanych zmian i ostrzeżenie przy wyjściu działają jak wcześniej),
+- `/konto/bezpieczenstwo` — hasło, weryfikacja dwuetapowa, kody zapasowe,
+- `/konto/urzadzenia` — sesje i wylogowanie innych urządzeń,
+- `/konto/sklepy` — sklepy z logo (ikona sklepu ustawiona w panelu; bez niej inicjały), adresem, rolą i statusem,
+- `/konto/dane` (Prywatność) — kopia danych i usunięcie konta.
+
+`/konto` przekierowuje na profil, „Wyloguj” jest na dole menu. Zadanie „Włącz weryfikację dwuetapową” w Przeglądzie prowadzi teraz prosto do `/konto/bezpieczenstwo`. Test E2E rejestracji przechodzi do Prywatności przez menu.
+
+Testy: panel 156/156, E2E `merchant-onboarding` 2/2, build OK; zrzuty desktop i telefon sprawdzone.
+
 ## „Kiedy klienci kupują” jako wykres zależny od okresu (2026-12-22)
 
 Siatka kwadracików zamieniona na wykres słupkowy liczby zamówień; szerokość słupka rośnie z długością okresu, więc słupków jest zawsze rozsądnie dużo (najwyżej ok. 60):

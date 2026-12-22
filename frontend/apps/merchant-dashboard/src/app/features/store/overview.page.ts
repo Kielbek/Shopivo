@@ -578,7 +578,7 @@ export class OverviewPage {
         link: [...base, 'wyglad', 'szablony'], done: !!theme && theme.state.version >= 0 },
       { id: 'mfa', icon: 'shieldCheck', title: 'Zabezpiecz konto weryfikacją dwuetapową', action: 'Włącz 2FA',
         text: 'Kod z aplikacji przy logowaniu chroni sklep, nawet gdy ktoś pozna Twoje hasło.',
-        link: '/konto', done: !!this.session.user()?.mfaEnabled },
+        link: '/konto/bezpieczenstwo', done: !!this.session.user()?.mfaEnabled },
     ];
     if (this.ctx.can('TEAM_MANAGE')) {
       steps.push({ id: 'team', icon: 'userPlus', title: 'Zaproś osoby do zespołu', action: 'Zaproś',
