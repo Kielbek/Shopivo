@@ -58,6 +58,12 @@ export interface SessionInfo {
   current: boolean;
 }
 
+/** How the account can sign in: with a password and/or a linked Google account. */
+export interface SignInMethods {
+  password: boolean;
+  providers: { provider: string; email: string; connectedAt: string }[];
+}
+
 export interface TotpSetup {
   secret: string;
   otpauthUri: string;

@@ -160,7 +160,14 @@ class PlatformGoogleLoginIT extends IntegrationTest {
         var me = withSession(first).get("/api/v1/auth/me").json();
         assertThat(me.get("id").asString()).isEqualTo(userId);
         assertThat(me.get("firstName").asString()).isEqualTo("Jan"); // the account's own data, not Google's
-        login(email, PASSWORD);
+        ApiClient linked = login(email, PASSWORD);
+
+        // Both ways of signing in are listed on the account (password and the Google address)
+        var methods = linked.get("/api/v1/account/sign-in-methods").json();
+        assertThat(methods.get("password").asBoolean()).isTrue();
+        assertThat(methods.get("providers").size()).isEqualTo(1);
+        assertThat(methods.get("providers").get(0).get("provider").asString()).isEqualTo("GOOGLE");
+        assertThat(methods.get("providers").get(0).get("email").asString()).isEqualToIgnoringCase(email);
 
         // Next time the Google identity itself leads to the account
         assertThat(withSession(googleSignIn(clientId, email, sub)).get("/api/v1/auth/me").json().get("id").asString()).isEqualTo(userId);
@@ -211,6 +218,10 @@ class PlatformGoogleLoginIT extends IntegrationTest {
         var me = user.get("/api/v1/auth/me").json();
         assertThat(me.get("avatarVersion").isNull()).isFalse();
         assertThat(me.get("avatarSource").asString()).isEqualTo("GOOGLE");
+        // Made with Google only: no password to change
+        var methods = user.get("/api/v1/account/sign-in-methods").json();
+        assertThat(methods.get("password").asBoolean()).isFalse();
+        assertThat(methods.get("providers").get(0).get("provider").asString()).isEqualTo("GOOGLE");
         var photo = user.get("/api/v1/account/avatar");
         assertThat(photo.status()).isEqualTo(200);
         assertThat(photo.raw().getContentType()).isEqualTo("image/jpeg");

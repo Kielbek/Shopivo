@@ -4,19 +4,18 @@ import { AccountApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { AlertComponent, AvatarComponent, ButtonComponent, FieldComponent, HasUnsavedChanges, ToastService, UnsavedBarComponent, controlError, icons } from '@shopivo/shared-ui';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AvatarCropperComponent } from './avatar-cropper';
+import { AccountCardComponent, AccountPageComponent } from './account-ui';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'sv-account-profile',
-  imports: [ReactiveFormsModule, LucideDynamicIcon, FieldComponent, AlertComponent, UnsavedBarComponent, AvatarComponent, ButtonComponent, AvatarCropperComponent],
+  imports: [ReactiveFormsModule, LucideDynamicIcon, FieldComponent, AlertComponent, UnsavedBarComponent, AvatarComponent, ButtonComponent, AvatarCropperComponent, AccountPageComponent, AccountCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section aria-labelledby="h-profile">
-      <h2 id="h-profile" class="acc-h">Profil</h2>
-      <p class="acc-p">Tak widzą Cię członkowie zespołu Twoich sklepów.</p>
+    <sv-acc-page heading="Profil" description="Tak widzą Cię członkowie zespołu Twoich sklepów.">
 
       <!-- Photo -->
-      <div class="sv-card mt-4 p-5" [class.photo-drop]="dragging()"
+      <div class="sv-card p-5" [class.photo-drop]="dragging()"
         (dragover)="dragOver($event)" (dragleave)="dragging.set(false)" (drop)="dropPhoto($event)">
         <div class="flex items-start gap-4 sm:items-center sm:gap-5">
           <button type="button" class="photo-btn group" [disabled]="photoBusy()" (click)="photoInput.click()"
@@ -43,10 +42,8 @@ import { firstValueFrom } from 'rxjs';
       </div>
 
       <!-- Name -->
-      <form id="profile-form" [formGroup]="profile" (ngSubmit)="saveProfile()" class="sv-card mt-4 p-5" novalidate>
-        <h3 class="text-[14px] font-semibold text-ink">Dane osobowe</h3>
-        <p class="mt-0.5 text-[13px] text-ink-soft">Imię i nazwisko widać w zespole sklepu i w dzienniku zdarzeń.</p>
-        <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <sv-acc-card heading="Dane osobowe" description="Imię i nazwisko widać w zespole sklepu i w dzienniku zdarzeń.">
+        <form id="profile-form" [formGroup]="profile" (ngSubmit)="saveProfile()" class="grid gap-4 md:grid-cols-2" novalidate>
           @if (profileMsg(); as m) {<sv-alert [tone]="m.tone" class="md:col-span-2">{{ m.text }}</sv-alert>}
           <sv-field label="Imię" for="firstName" [error]="err(profile.controls.firstName)">
             <input id="firstName" class="sv-input" formControlName="firstName" autocomplete="given-name" maxlength="100" />
@@ -54,27 +51,23 @@ import { firstValueFrom } from 'rxjs';
           <sv-field label="Nazwisko" for="lastName" [error]="err(profile.controls.lastName)">
             <input id="lastName" class="sv-input" formControlName="lastName" autocomplete="family-name" maxlength="100" />
           </sv-field>
-        </div>
-      </form>
+        </form>
+      </sv-acc-card>
 
       <!-- E-mail -->
-      <div class="sv-card mt-4 p-5">
-        <h3 class="text-[14px] font-semibold text-ink">Adres e-mail</h3>
-        <p class="mt-0.5 text-[13px] text-ink-soft">Służy do logowania i na niego wysyłamy powiadomienia o sklepach.</p>
-        <div class="mt-4 flex items-center gap-3 rounded-[12px] border border-line px-4 py-3">
+      <sv-acc-card heading="Adres e-mail" description="Służy do logowania i na niego wysyłamy powiadomienia o sklepach.">
+        <div class="flex items-center gap-3 rounded-[12px] border border-line px-4 py-3">
           <svg [lucideIcon]="icons.mail" [size]="17" class="shrink-0 text-ink-soft" />
           <span class="min-w-0 flex-1 truncate text-[13.5px] text-ink">{{ session.user()?.email }}</span>
-          <span class="settings-pill inline-flex shrink-0 items-center gap-1"><svg [lucideIcon]="icons.check" [size]="12" />Potwierdzony</span>
+          <span class="inline-flex shrink-0 items-center gap-1 text-[12.5px] text-ink-soft"><svg [lucideIcon]="icons.check" [size]="13" />Potwierdzony</span>
         </div>
-      </div>
-    </section>
+      </sv-acc-card>
+    </sv-acc-page>
 
     <sv-avatar-cropper [file]="cropFile()" [saving]="photoBusy()" (cropped)="uploadPhoto($event)" (cancelled)="cropFile.set(null)" />
     <sv-unsaved-bar [dirty]="profile.dirty" [saving]="savingProfile()" (save)="saveProfile()" (discard)="resetProfile()" />
   `,
   styles: `
-    .acc-h { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--color-ink); }
-    .acc-p { margin-top: 0.2rem; font-size: 13px; line-height: 1.55; color: var(--color-ink-soft); }
     .photo-btn { position: relative; width: fit-content; border-radius: 9999px; outline: none; }
     .photo-btn:focus-visible { box-shadow: 0 0 0 2px var(--color-card), 0 0 0 4px var(--color-primary); }
     .photo-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;

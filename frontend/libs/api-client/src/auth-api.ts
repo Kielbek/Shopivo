@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { LoginResponse, Me, MfaStatus, SessionInfo, TotpSetup, UserView } from '@shopivo/shared-models';
+import { LoginResponse, Me, MfaStatus, SessionInfo, SignInMethods, TotpSetup, UserView } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
 export interface RegisterRequest {
@@ -84,6 +84,10 @@ export class AccountApi {
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.http.post<void>(`${this.base}/password`, { currentPassword, newPassword });
+  }
+
+  signInMethods(): Observable<SignInMethods> {
+    return this.http.get<SignInMethods>(`${this.base}/sign-in-methods`);
   }
 
   sessions(): Observable<SessionInfo[]> {

@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.authentication.internal.AuthenticationService;
 import pl.shopivo.authentication.internal.MfaService;
 import pl.shopivo.authentication.internal.SessionService;
+import pl.shopivo.authentication.internal.SignInMethods;
 import pl.shopivo.users.UserAvatars;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.security.CurrentUser;
@@ -44,8 +45,11 @@ class AccountController {
     private final SessionService sessions;
     private final MfaService mfa;
     private final UserAvatars avatars;
+    private final SignInMethods signInMethods;
 
-    AccountController(UserAccounts users, AuthenticationService auth, SessionService sessions, MfaService mfa, UserAvatars avatars) {
+    AccountController(UserAccounts users, AuthenticationService auth, SessionService sessions, MfaService mfa, UserAvatars avatars,
+            SignInMethods signInMethods) {
+        this.signInMethods = signInMethods;
         this.avatars = avatars;
         this.users = users;
         this.auth = auth;
@@ -110,6 +114,12 @@ class AccountController {
             throw new BusinessRuleException("PASSWORD_UNCHANGED", "Nowe hasło musi różnić się od obecnego.");
         }
         auth.changePassword(user.id(), user.sessionId(), request.currentPassword(), request.newPassword());
+    }
+
+    /** Password set or not, and the linked Google account, for the Bezpieczeństwo page. */
+    @GetMapping("/sign-in-methods")
+    SignInMethods.View signInMethods() {
+        return signInMethods.of(SecurityUtils.requireUser().id());
     }
 
     @GetMapping("/sessions")

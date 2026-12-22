@@ -4,21 +4,16 @@ import { StoresApi } from '@shopivo/api-client';
 import { MyStore, STORE_ROLE_LABELS } from '@shopivo/shared-models';
 import { BadgeComponent, ButtonComponent, LoadingComponent, icons, rxResource } from '@shopivo/shared-ui';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { AccountPageComponent } from './account-ui';
 
 @Component({
   selector: 'sv-account-stores',
-  imports: [RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, LoadingComponent],
+  imports: [AccountPageComponent, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section aria-labelledby="h-stores">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="h-stores" class="acc-h">Sklepy</h2>
-          <p class="acc-p">Sklepy, do których masz dostęp, i Twoja rola w każdym z nich.</p>
-        </div>
-        <a sv-button variant="secondary" size="sm" routerLink="/nowy-sklep"><svg [lucideIcon]="icons.plus" />Nowy sklep</a>
-      </div>
-      <div class="sv-card mt-4 overflow-hidden p-0">
+    <sv-acc-page heading="Sklepy" description="Sklepy, do których masz dostęp, i Twoja rola w każdym z nich.">
+      <a page-actions sv-button variant="secondary" size="sm" routerLink="/nowy-sklep"><svg [lucideIcon]="icons.plus" />Nowy sklep</a>
+      <div class="sv-card overflow-hidden p-0">
         @if (stores.isLoading() && !stores.value()) {
           <sv-loading variant="table" [rows]="2" />
         } @else {
@@ -51,11 +46,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
           </ul>
         }
       </div>
-    </section>
-  `,
-  styles: `
-    .acc-h { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--color-ink); }
-    .acc-p { margin-top: 0.2rem; font-size: 13px; line-height: 1.55; color: var(--color-ink-soft); }
+    </sv-acc-page>
   `,
 })
 export class AccountStoresPage {

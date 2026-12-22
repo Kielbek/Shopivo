@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AccountApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { ButtonComponent, DialogComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { AccountCardComponent } from './account-ui';
 
 /**
  * GDPR on the platform account: download a copy of one's personal data and delete the account. The only owner of a
@@ -11,31 +12,25 @@ import { firstValueFrom } from 'rxjs';
  */
 @Component({
   selector: 'sv-account-privacy',
-  imports: [FormsModule, ButtonComponent, DialogComponent],
+  imports: [FormsModule, ButtonComponent, DialogComponent, AccountCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="sv-card mt-3 divide-y divide-line overflow-hidden p-0">
-      <div class="flex flex-wrap items-center gap-3 px-5 py-4">
-        <span class="min-w-0 flex-1">
-          <span class="block text-[13.5px] font-medium text-ink">Pobierz swoje dane</span>
-          <span class="block text-[12.5px] text-ink-muted">Plik JSON z danymi konta, logowaniami, sklepami i historią działań. Dane sklepów (produkty, zamówienia, klientów) eksportujesz w panelu sklepu.</span>
-        </span>
-        <button sv-button variant="secondary" size="sm" type="button" [loading]="exporting()" (click)="exportData()">Pobierz</button>
-      </div>
-      <div class="flex flex-wrap items-center gap-3 px-5 py-4">
-        <span class="min-w-0 flex-1">
-          <span class="block text-[13.5px] font-medium text-danger-ink">Usuń konto</span>
-          <span class="block text-[12.5px] text-ink-muted">
-            @if (soleOwner().length) {
-              Jesteś jedynym właścicielem: {{ storeNames() }}. Konto usuniemy razem z zamknięciem sklepu — po wysłaniu wniosku zajmiemy się tym w ciągu 30 dni.
-            } @else {
-              Usunięcie jest natychmiastowe i nieodwracalne: wylogujemy Cię wszędzie i stracisz dostęp do sklepów, w których pracujesz.
-            }
-          </span>
-        </span>
-        <button sv-button variant="danger" size="sm" type="button" [disabled]="!status.value()" (click)="open.set(true)">
+    <div class="space-y-4">
+      <sv-acc-card heading="Pobierz swoje dane"
+        description="Plik JSON z danymi konta, logowaniami, sklepami i historią działań. Dane sklepów (produkty, zamówienia, klienci) eksportujesz w panelu sklepu.">
+        <button card-actions sv-button variant="secondary" size="sm" type="button" [loading]="exporting()" (click)="exportData()">Pobierz</button>
+      </sv-acc-card>
+      <sv-acc-card heading="Usuń konto" [danger]="true">
+        <p card-description class="mt-0.5 text-[13px] leading-[1.5] text-ink-soft">
+          @if (soleOwner().length) {
+            Jesteś jedynym właścicielem: {{ storeNames() }}. Konto usuniemy razem z zamknięciem sklepu — po wysłaniu wniosku zajmiemy się tym w ciągu 30 dni.
+          } @else {
+            Usunięcie jest natychmiastowe i nieodwracalne: wylogujemy Cię wszędzie i stracisz dostęp do sklepów, w których pracujesz.
+          }
+        </p>
+        <button card-actions sv-button variant="danger" size="sm" type="button" [disabled]="!status.value()" (click)="open.set(true)">
           {{ soleOwner().length ? 'Wyślij wniosek' : 'Usuń konto' }}</button>
-      </div>
+      </sv-acc-card>
     </div>
 
     <sv-dialog [heading]="soleOwner().length ? 'Wniosek o usunięcie konta' : 'Usunąć konto na zawsze?'" [open]="open()" (closed)="close()">

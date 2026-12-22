@@ -36,4 +36,16 @@ class OAuthIdentityEntity extends BaseEntity {
     UUID getUserId() {
         return userId;
     }
+
+    String getProvider() {
+        return provider;
+    }
+
+    String getEmail() {
+        return email;
+    }
+
+    Instant getCreatedAt() {
+        return createdAt;
+    }
 }

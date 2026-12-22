@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Ustawienia konta: jeden układ na wszystkich podstronach, metody logowania (2026-12-22)
+
+- Wspólne komponenty `sv-acc-page` (tytuł, opis, akcje strony) i `sv-acc-card` (karta z tytułem, opisem i akcjami, wersja z listą od krawędzi do krawędzi, wariant „niebezpieczny”). Profil, Bezpieczeństwo, Urządzenia, Sklepy i Prywatność są z nich zbudowane, więc wyglądają tak samo.
+- **Bezpieczeństwo:** nowa karta **Metody logowania** z danymi z nowego `GET /api/v1/account/sign-in-methods` (czy jest hasło + połączone konto Google z adresem i datą). Konto tylko z Google nie widzi już „Zmień hasło”, które zawsze kończyło się błędem. Zamiast tego jest „Ustaw hasło”, które wysyła istniejący link do ustawienia hasła na adres konta. Jeśli Google jest włączone, a konto niepołączone, karta mówi, jak je połączyć. **Weryfikacja dwuetapowa** ma status przy tytule i przycisk „Włącz”/„Wyłącz”. Kody zapasowe pokazują „Pozostało N z 10”. Bez hasła wyłączenie wyjaśnia, że najpierw trzeba ustawić hasło. Pomarańczowy baner usunięty.
+- **Urządzenia:** osobne karty „To urządzenie” i „Inne urządzenia (N sesji)”. Pierwsze 5 sesji jest widocznych, reszta pod „Pokaż wszystkie”. Wiersz pokazuje datę logowania. „Wyloguj wszystkie” pyta o potwierdzenie, a wylogowanie kończy się komunikatem.
+- **Prywatność:** „Pobierz swoje dane” i „Usuń konto” w osobnych kartach.
+
+Testy: `PlatformGoogleLoginIT` 3/3 (sprawdza metody logowania dla konta z hasłem i Google oraz konta tylko z Google), `AuthenticationFlowIT` 13/13, `AccountPrivacyIT` 3/3, `ModularityTests` OK. Panel: testy jednostkowe 156/156, E2E 2/2, build OK. Sprawdzone na zrzutach z komputera i telefonu.
+
 ## Konto → Profil: kadrowanie zdjęcia i nowy układ (2026-12-22)
 
 - Profil ma trzy karty: **Zdjęcie profilu**, **Dane osobowe** (imię, nazwisko, pasek niezapisanych zmian) i **Adres e-mail**.
