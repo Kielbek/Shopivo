@@ -68,8 +68,8 @@ public class Sales {
     }
 
     static final int MAX_DAYS = 731;
-    /** Up to this many days the "when customers buy" grid shows each day of the period; longer ones by weekday. */
-    static final int HOURLY_DAYS = 31;
+    /** Up to this many days the "when customers buy" grid goes by the hour; longer periods use the daily figures. */
+    static final int HOURLY_DAYS = 7;
 
     private record Range(UUID tenant, Timestamp start, Timestamp end, LocalDate from, LocalDate to, ZoneId zone) {
     }

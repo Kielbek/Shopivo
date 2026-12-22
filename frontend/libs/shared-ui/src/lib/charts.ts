@@ -126,7 +126,7 @@ let gradientCounter = 0;
       @if (hover(); as h) {
         <div class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-[8px] bg-ink px-3 py-2 text-white shadow-[var(--shadow-pop)]"
           [style.left.px]="xAt(h)" [style.top.px]="tooltipTop(h) - 10">
-          <p class="text-[11px] text-[#A9AEA6]">{{ labels()[h] }}</p>
+          <p class="text-[11px] text-[#A9AEA6]">{{ titles()?.[h] ?? labels()[h] }}</p>
           @for (s of series(); track s.name) {
             <p class="flex items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold tabular-nums">
               <span class="size-2 rounded-full" [style.background]="s.color"></span>{{ s.name }}: {{ format()(s.values[h] ?? 0) }}
@@ -143,12 +143,16 @@ let gradientCounter = 0;
 })
 export class LineChartComponent {
   readonly labels = input.required<string[]>();
+  /** Longer descriptions for the tooltip, one per label (the axis keeps the short labels). */
+  readonly titles = input<string[] | null>(null);
   readonly series = input.required<ChartSeries[]>();
   readonly height = input(280);
   readonly format = input<(v: number) => string>((v) => v.toLocaleString('pl-PL'));
   readonly ariaLabel = input('Wykres');
   /** `bar`: one column per label (the dashed comparison series as a wider, light column behind) — for sparse daily data. */
   readonly kind = input<'line' | 'bar'>('line');
+  /** Whole-number values (counts): the axis steps by whole numbers. */
+  readonly integer = input(false);
 
   protected readonly pad = PAD;
   protected readonly gradientId = `sv-grad-${++gradientCounter}-`;
@@ -156,8 +160,15 @@ export class LineChartComponent {
   protected readonly hover = signal<number | null>(null);
 
   protected readonly hasData = computed(() => this.series().some((s) => s.values.length > 0));
-  protected readonly max = computed(() =>
-    niceMax(Math.max(0, ...this.series().flatMap((s) => s.values))));
+  protected readonly max = computed(() => {
+    const top = Math.max(0, ...this.series().flatMap((s) => s.values));
+    if (!this.integer()) return niceMax(top);
+    // Counts: four whole-number steps of 1, 2, 5, 10, 20… so the axis never reads "1,3 zamówienia"
+    const raw = Math.max(1, Math.ceil(top / 4));
+    const exponent = 10 ** Math.floor(Math.log10(raw));
+    const f = raw / exponent;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * exponent * 4;
+  });
   protected readonly yTicks = computed(() => {
     const max = this.hasData() ? this.max() : 4;
     return Array.from({ length: 5 }, (_, i) => {
@@ -212,6 +223,8 @@ export class LineChartComponent {
     return PAD.top + h - (h * value) / (max || 1);
   }
 
+  private readonly sparse = computed(() => this.labels().some((l) => l === ''));
+
   /** Every step-th label, so they never overlap: a slot fits the longest label (≈6.3 px a character at 11 px) plus a gap. */
   protected readonly labelStep = computed(() => {
     const labels = this.labels();
@@ -222,6 +235,8 @@ export class LineChartComponent {
   });
 
   protected showLabel(i: number): boolean {
+    // Labels already thinned by the caller (blank in between) are shown as given
+    if (this.sparse()) return this.labels()[i] !== '';
     // The last label only when it falls on the step: an extra one squeezed in next to it would overlap
     return i % this.labelStep() === 0;
   }

@@ -22,6 +22,21 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Kiedy klienci kupują” jako wykres zależny od okresu (2026-12-22)
+
+Siatka kwadracików zamieniona na wykres słupkowy liczby zamówień; szerokość słupka rośnie z długością okresu, więc słupków jest zawsze rozsądnie dużo (najwyżej ok. 60):
+
+- jeden dzień — co godzinę (24 słupki),
+- do 7 dni — co 3 godziny (podpis osi przy każdym dniu),
+- do 35 dni — dzień po dniu,
+- dłużej — co kilka dni (np. 90 dni co 2 dni, rok co 7 dni).
+
+Dymek nad słupkiem podaje pełny opis („poniedziałek, 21 gru, 9:00–12:00” albo zakres dni), obok tytułu „Najwięcej zamówień” wskazuje najwyższy słupek. Godziny backend wysyła teraz tylko dla okresów do 7 dni (`Sales.HOURLY_DAYS = 7`), dłuższe korzystają z danych dziennych, które już przychodziły.
+
+`sv-line-chart` dostał dwie opcjonalne właściwości: `integer` (oś liczbowa w krokach całkowitych — bez „1,3 zamówienia”) i `titles` (dłuższe opisy do dymka przy krótkich podpisach osi); puste podpisy osi są traktowane jako przerzedzone przez wywołującego.
+
+Testy: OrdersIT 22/22, panel 156/156, build OK; zrzuty dla „Wczoraj”, 7, 30 i 90 dni sprawdzone.
+
 ## „Kiedy klienci kupują” według wybranego okresu (2026-12-21)
 
 - **Okres:** dla okresów do 31 dni każdy wiersz to konkretny dzień okresu („niedz., 20.12”), kolumny to godziny. Wcześniej zawsze było 7 wierszy dni tygodnia zsumowanych z całego okresu, więc „Nd” wyglądało na jedną niedzielę. Dłuższe okresy dalej pokazują dni tygodnia, a podtytuł mówi wprost „łącznie według dnia tygodnia” (90 wierszy by się nie zmieściło).

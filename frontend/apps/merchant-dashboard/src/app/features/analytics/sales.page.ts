@@ -16,9 +16,13 @@ type Metric = 'revenue' | 'orders' | 'aov' | 'units';
 
 const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const WEEKDAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
-const WEEKDAYS_SHORT = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
-/** Matches Sales.HOURLY_DAYS on the server. */
-const HOURLY_DAYS = 31;
+/** Up to a week the chart goes by the hour (Sales.HOURLY_DAYS on the server sends the hours that far). */
+const HOURLY_DAYS = 7;
+/** Up to five weeks the chart goes day by day; longer periods in blocks of a few days, at most about this many. */
+const CALENDAR_DAYS = 35;
+const MAX_SPANS = 60;
+const DAY_NUM = new Intl.DateTimeFormat('pl-PL', { timeZone: 'UTC', day: 'numeric', month: 'numeric' });
+const utc = (d: string) => new Date(d + 'T00:00:00Z');
 const DAY_SHORT = new Intl.DateTimeFormat('pl-PL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' });
 const DAY_LONG = new Intl.DateTimeFormat('pl-PL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' });
 const SOURCE_LABELS: Record<string, string> = { STOREFRONT: 'Sklep internetowy', PANEL: 'Dodane w panelu' };
@@ -40,13 +44,6 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
     .st-money td:not(:first-child) { white-space: nowrap; }
     .st-money .is-total td { font-weight: 600; color: #111; border-top: 1px solid var(--color-line); }
     .st-money .is-minor td { color: #707070; font-size: 12.5px; }
-    .st-heat { display: grid; grid-template-columns: 34px repeat(24, minmax(14px, 1fr)); gap: 3px; min-width: 520px; font-size: 11px; color: #707070; }
-    .st-heat.st-heat-days { grid-template-columns: 84px repeat(24, minmax(14px, 1fr)); min-width: 580px; }
-    .st-heat-days > span { white-space: nowrap; }
-    .st-heat-days .st-cell { height: 16px; }
-    .st-heat > span { display: flex; align-items: center; }
-    .st-cell { height: 20px; border-radius: 3px; background: #f0f2f5; }
-    .st-legend { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -181,29 +178,17 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="sa-heat" class="st-h">Kiedy klienci kupują
-              <sv-info-tip text="Liczba zamówień według dnia tygodnia i godziny złożenia (czas sklepu). Pomaga wybrać porę wysyłki newslettera, startu promocji czy publikacji postów." /></h2>
-            <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}{{ heat().byDate ? '' : ' · łącznie według dnia tygodnia' }}</p>
+              <sv-info-tip text="Liczba zamówień w wybranym okresie (czas sklepu). Jeden dzień pokazujemy co godzinę, do tygodnia co 3 godziny, do 5 tygodni dzień po dniu, a dłuższe okresy co kilka dni. Pomaga wybrać porę wysyłki newslettera, startu promocji czy publikacji postów." /></h2>
+            <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }} · liczba zamówień {{ heat().unit }}</p>
           </div>
           @if (peak(); as p) {
-            <p class="text-[12.5px] text-ink-soft">Najwięcej zamówień: <strong class="font-semibold text-ink">{{ p.day }}</strong> · <strong class="font-semibold text-ink">{{ p.hour }}</strong></p>
+            <p class="text-[12.5px] text-ink-soft">Najwięcej zamówień: <strong class="font-semibold text-ink">{{ p }}</strong></p>
           }
         </div>
         @if (heat().max) {
-          <div class="st-scroll mt-4 pb-1">
-            <div class="st-heat" [class.st-heat-days]="heat().byDate" role="img"
-              [attr.aria-label]="(heat().byDate ? 'Zamówienia według dnia i godziny. ' : 'Zamówienia według dnia tygodnia i godziny. ') + (peak() ? 'Najwięcej: ' + peak()!.day + ', ' + peak()!.hour : '')">
-              <span></span>
-              @for (h of hours; track h) {<span class="justify-center">{{ h % 3 === 0 ? h : '' }}</span>}
-              @for (row of heat().rows; track row.key) {
-                <span>{{ row.day }}</span>
-                @for (c of row.cells; track $index) {
-                  <span class="st-cell" [style.background]="c.color" [attr.title]="c.title"></span>
-                }
-              }
-            </div>
-          </div>
-          <div class="mt-3 flex items-center gap-1.5 text-[11.5px] text-ink-muted" aria-hidden="true">
-            mniej @for (c of heatLevels; track c) {<span class="st-legend" [style.background]="c"></span>} więcej
+          <div class="mt-4">
+            <sv-line-chart kind="bar" [integer]="true" [labels]="heat().labels" [titles]="heat().titles" [series]="heat().series" [height]="200" [format]="countAxis"
+              [ariaLabel]="'Zamówienia ' + heat().unit + ', ' + rangeText()" />
           </div>
         } @else {
           <p class="mt-4 text-[13px] text-ink-muted">Brak zamówień w tym okresie.</p>
@@ -431,52 +416,56 @@ export class SalesPage {
     return t ? rate(t.canceled, t.canceled + t.orders) : '';
   });
 
-  // ------------------------------------------------------------------------------------------- heatmap
-  /** Empty, then three shades: each cell takes the shade of its third of the busiest cell (legend uses the same). */
-  protected readonly heatLevels = ['#f0f2f5', 'rgba(46, 89, 174, 0.3)', 'rgba(46, 89, 174, 0.65)', '#2e59ae'];
+  // ------------------------------------------------------------------------------------------- when customers buy
+  protected readonly countAxis = (v: number) => String(Math.round(v));
   /**
-   * Orders by hour for each day of the period (up to 31 days), or added up by weekday for longer periods — a grid of
-   * 90 rows would not fit.
+   * Orders of the period as bars whose width grows with the period: one day by the hour, up to a week every
+   * 3 hours, up to five weeks day by day, longer periods in blocks of a few days (never more than ~60 bars).
    */
   protected readonly heat = computed(() => {
     const r = this.report.value();
     const { from, to } = this.period();
-    const byDate = !!r?.hourly && daysBetween(from, to) <= HOURLY_DAYS;
-    const level = (orders: number, max: number) => this.heatLevels[orders ? Math.min(3, Math.ceil((orders / max) * 3)) : 0];
-    const cell = (label: string, h: number, c: { orders: number; revenueMinor: number } | undefined, max: number) => ({
-      color: level(c?.orders ?? 0, max),
-      title: `${label}, ${h}:00–${h + 1}:00 — ${c?.orders ?? 0} zam.${c?.orders ? ', ' + this.money$(c.revenueMinor) : ''}`,
-    });
-    if (byDate) {
-      const cells = new Map(r!.hourly!.map((c) => [`${c.day} ${c.hour}`, c]));
-      const max = Math.max(0, ...r!.hourly!.map((c) => c.orders));
-      const rows = [];
+    const n = daysBetween(from, to);
+    const bars: { label: string; full: string; orders: number }[] = [];
+    let unit: string;
+
+    if (n <= HOURLY_DAYS && r?.hourly) {
+      const step = n === 1 ? 1 : 3;
+      const at = new Map(r.hourly.map((c) => [`${c.day} ${c.hour}`, c.orders]));
+      unit = step === 1 ? 'co godzinę' : 'co 3 godziny';
       for (let d = from; d <= to; d = addDays(d, 1)) {
-        const long = DAY_LONG.format(new Date(d + 'T00:00:00Z'));
-        rows.push({ key: d, day: DAY_SHORT.format(new Date(d + 'T00:00:00Z')), cells: this.hours.map((h) => cell(long, h, cells.get(`${d} ${h}`), max)) });
+        for (let h = 0; h < 24; h += step) {
+          let orders = 0;
+          for (let k = h; k < h + step; k++) orders += at.get(`${d} ${k}`) ?? 0;
+          const hours = `${h}:00–${h + step}:00`;
+          bars.push({ label: n === 1 ? (h % 3 === 0 ? `${h}:00` : '') : (h === 0 ? DAY_SHORT.format(utc(d)) : ''), full: `${DAY_LONG.format(utc(d))}, ${hours}`, orders });
+        }
       }
-      return { byDate, max, rows };
+    } else {
+      const daily = r?.daily ?? [];
+      const size = n <= CALENDAR_DAYS ? 1 : Math.ceil(n / MAX_SPANS);
+      unit = size === 1 ? 'dzień po dniu' : `co ${size} dni`;
+      for (let i = 0; i < daily.length; i += size) {
+        const part = daily.slice(i, i + size);
+        const first = part[0].day, last = part[part.length - 1].day;
+        bars.push({
+          label: DAY_NUM.format(utc(first)),
+          full: size === 1 ? DAY_LONG.format(utc(first)) : periodLabel(first, last),
+          orders: part.reduce((a, x) => a + x.orders, 0),
+        });
+      }
     }
-    const cells = r?.heatmap ?? [];
-    const max = Math.max(0, ...cells.map((c) => c.orders));
-    const at = new Map(cells.map((c) => [`${c.weekday} ${c.hour}`, c]));
+    const max = Math.max(0, ...bars.map((b) => b.orders));
+    const top = bars.reduce<(typeof bars)[number] | null>((best, b) => (b.orders > (best?.orders ?? 0) ? b : best), null);
     return {
-      byDate,
-      max,
-      rows: WEEKDAYS_SHORT.map((day, d) => ({ key: day, day, cells: this.hours.map((h) => cell(WEEKDAYS[d], h, at.get(`${d + 1} ${h}`), max)) })),
+      unit, max, top,
+      labels: bars.map((b) => b.label),
+      titles: bars.map((b) => b.full),
+      series: [{ name: 'Zamówienia', color: '#2e59ae', values: bars.map((b) => b.orders) }] as ChartSeries[],
     };
   });
-  /** The busiest cell: a date (a weekday for long periods) and an hour; the earliest one on a tie. */
-  protected readonly peak = computed(() => {
-    const r = this.report.value();
-    const byDate = this.heat().byDate;
-    const cells: { key: string; hour: number; orders: number }[] = byDate
-      ? (r?.hourly ?? []).map((c) => ({ key: c.day, hour: c.hour, orders: c.orders }))
-      : (r?.heatmap ?? []).map((c) => ({ key: String(c.weekday), hour: c.hour, orders: c.orders }));
-    const top = cells.reduce<(typeof cells)[number] | null>((best, c) => (c.orders > (best?.orders ?? 0) ? c : best), null);
-    if (!top) return null;
-    return { day: byDate ? DAY_LONG.format(new Date(top.key + 'T00:00:00Z')) : WEEKDAYS[Number(top.key) - 1].toLowerCase(), hour: `${top.hour}:00–${top.hour + 1}:00` };
-  });
+  /** The busiest bar ("poniedziałek, 21 gru, 21:00–22:00"). */
+  protected readonly peak = computed(() => this.heat().top?.full ?? null);
 
   // ------------------------------------------------------------------------------------------- breakdowns
   protected readonly groups = computed(() => {
