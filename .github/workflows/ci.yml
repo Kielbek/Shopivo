@@ -79,7 +79,11 @@ jobs:
         working-directory: backend
         run: |
           ./mvnw -B -q -DskipTests package
-          SPRING_PROFILES_ACTIVE=dev nohup java -jar target/shopivo-backend-*.jar > ../backend.log 2>&1 &
+          # custom domains go to the local Cloudflare stand-in started by Playwright (frontend/e2e/support/fake-cloudflare.mjs)
+          SPRING_PROFILES_ACTIVE=dev CLOUDFLARE_API_TOKEN=e2e-cloudflare-token CLOUDFLARE_ZONE_ID=e2e-zone \
+            SHOPIVO_DOMAINS_CNAME_TARGET=sklepy.shopivo.localhost \
+            nohup java -jar target/shopivo-backend-*.jar --shopivo.domains.cloudflare.api-url=http://127.0.0.1:8788/client/v4 \
+            > ../backend.log 2>&1 &
       - name: Frontend dependencies and browser
         working-directory: frontend
         run: |

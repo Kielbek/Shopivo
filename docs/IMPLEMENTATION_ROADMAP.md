@@ -108,7 +108,7 @@ Infrastruktura
 ## Faza 8 — utwardzanie i produkcja
 - [~] Testy E2E (Playwright) w repozytorium: rejestracja → kreator sklepu → produkt → eksport danych, złe hasło ·
       [x] pełny zakup w sklepie SSR: katalog → koszyk → zamówienie (przelew) → e-maile → zamówienie i magazyn w panelu ·
-      [ ] subskrypcja → domena · [x] uruchamianie w CI (job `e2e`: cały stos lokalny, artefakt ze zrzutami i logami)
+      [x] subskrypcja → domena (płatność u symulowanego operatora, Cloudflare jako lokalna atrapa) · [x] uruchamianie w CI (job `e2e`: cały stos lokalny, artefakt ze zrzutami i logami)
 - [~] Testy obciążeniowe (k6 w `loadtest/`, zmierzone lokalnie; wąskie gardło: pula połączeń z bazą, 503 `SERVICE_BUSY`) ·
       [x] optymalizacja zapytań przy 5 tys. produktów (p95 API 7,5 s → 54 ms) · [x] Core Web Vitals witryny (LCP strony głównej Bawiloo 8,5 → 2,5 s, CLS 0 we wszystkich szablonach) · [ ] powtórzenie na stagingu
 - [~] Monitoring: Sentry (opcjonalnie, bez danych osobowych), Actuator + Prometheus · [x] runbooki (`docs/runbooks/`) ·

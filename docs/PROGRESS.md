@@ -22,6 +22,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## E2E: subskrypcja → domena własna (2026-12-22)
+
+Ostatnia otwarta pozycja testów E2E z `IMPLEMENTATION_ROADMAP.md` (Faza 8).
+
+- **`e2e/subscription-domain.spec.ts`:** opublikowany sklep w okresie próbnym (plan Business) → Plan i rozliczenia → „Wybierz Business” → „Przejdź do płatności” → symulowany operator (profil dev) → powrót z `?platnosc=` → „Płatność zaksięgowana”, „Subskrypcja odnowi się…”, bez „Okres próbny” → Domeny → `www.<sklep>.test` → wiersz z rekordami CNAME (`sklepy.shopivo.localhost`) i TXT → atrapa Cloudflare zgłasza gotowy DNS i certyfikat → „Sprawdź teraz” (ponowienie po 10 s, bo częstsze sprawdzenia oddają ostatni stan) → „Aktywna”, „Ustaw jako główną” → sklep otwiera się pod `http://www.<sklep>.test:4000/produkty` z produktem.
+- **Atrapa Cloudflare for SaaS:** `e2e/support/fake-cloudflare.mjs` (port 8788), te same odpowiedzi co `FakeCloudflare` z testów integracyjnych, plus `POST /__e2e/activate`. Uruchamia ją Playwright (`webServer`, ponownie używa działającej). Chromium kieruje `*.test` na 127.0.0.1 (`--host-resolver-rules`).
+- **CI i README:** backend w jobie `e2e` startuje z tokenem i strefą atrapy, celem CNAME i `--shopivo.domains.cloudflare.api-url`. README opisuje to samo do uruchomienia lokalnie. Bez tych zmiennych dodawanie domen jest wyłączone i ten test nie przejdzie.
+- Wyniki: nowy test 1/1, cały zestaw E2E 15/15. W pierwszym pełnym przebiegu raz nie przeszedł `purchase.spec.ts`. Osobno i w kolejnym pełnym przebiegu przechodzi, a przyczyny tamtego błędu nie ustaliłem (zrzut został nadpisany).
+
 ## Przegląd: zera przy starym zakresie dat (2026-12-22)
 
 Zgłoszenie „Przegląd zawsze pokazuje zera” odtworzone. Przegląd zapamiętuje wybrany okres w przeglądarce. Gotowe okresy („ostatnie 30 dni”) przesuwają się z kalendarzem, ale zakres własnych dat zostaje na stałe. Wybrany kiedyś 1–2 grudnia dalej pokazuje 1–2 grudnia, więc nowych zamówień nie widać i wszystkie wskaźniki są zerowe. Liczenie po stronie serwera jest poprawne: zapytania i cache raportów sprawdzone, dane otwartego okresu najwyżej 1 minutę stare.
