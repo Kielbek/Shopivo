@@ -293,22 +293,22 @@ const WALL_LOGOS: { name: string; icon: string }[] = [
   { name: 'Mastercard', icon: 'mastercard' }, { name: 'Poczta Polska', icon: 'poczta-polska' },
 ];
 
-const MERCHANT_SCENES = [
-  { image: 'moda', label: 'Moda' },
-  { image: 'rekodzielo', label: 'Ceramika' },
-  { image: 'bizuteria', label: 'Biżuteria' },
+const STORE_PREVIEWS = [
+  { code: 'bawiloo', label: 'Zabawki', name: 'Bawiloo' },
+  { code: 'velmira', label: 'Kosmetyki', name: 'Velmira' },
+  { code: 'districtstudio', label: 'Moda', name: 'District Studio' },
 ];
 
 const HOME_ARROW = '<svg class="home-arrow" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
 
 const FEATURES = [
-  { title: 'Wygląd sklepu', image: 'hero-obuwie', alt: 'Buty z kolekcji sklepu obuwniczego',
+  { title: 'Wygląd sklepu', image: 'szablony/velmira', alt: 'Widok sklepu kosmetycznego Velmira',
     text: 'Wybierz szablon i ułóż stronę z gotowych sekcji. Dodaj własne zdjęcia, dobierz kolory i sprawdź, jak sklep wygląda na telefonie.', href: '/szablony', link: 'Zobacz szablony' },
-  { title: 'Zamówienia i wysyłka', image: 'hero-streetwear', alt: 'Pakowanie odzieży do wysyłki',
+  { title: 'Zamówienia i wysyłka', image: 'v15/krok-zamowienia', alt: 'Statusy zamówień w panelu sklepu',
     text: 'Sprawdź, co czeka na wysyłkę. Przejdź z zamówienia do etykiety, śledź stan magazynu i obsługuj zwroty.', href: '#integracje', link: 'Poznaj integracje' },
-  { title: 'Płatności online', image: 'krok-platnosci', alt: 'Metody płatności w koszyku na telefonie',
+  { title: 'Płatności online', image: 'v15/krok-platnosci', alt: 'Metody płatności w koszyku na telefonie',
     text: 'Przelewy24, PayU, Tpay lub Stripe. Wybierz operatora i zdecyduj, czy udostępnić też przelew tradycyjny i pobranie.', href: '/faq', link: 'Pytania o płatności' },
-  { title: 'Wyniki sprzedaży', image: 'krok-analityka', alt: 'Wykres sprzedaży i najczęściej kupowane produkty',
+  { title: 'Wyniki sprzedaży', image: 'v15/krok-analityka', alt: 'Wykres sprzedaży i najczęściej kupowane produkty',
     text: 'Po zalogowaniu widzisz przychody, zamówienia i najczęściej kupowane produkty. Sprawdź, które zapasy trzeba uzupełnić.', href: '#cennik', link: 'Sprawdź plany' },
 ];
 
@@ -323,26 +323,38 @@ export function landingBody(d: LandingData): string {
     ['0', 'linii kodu na start'],
     ['360°', 'widok na produkty, klientów i zamówienia'],
   ];
+  const artwork = {
+    listing: `<div class="mini-catalog"><strong>Bawiloo</strong><div><img loading="lazy" src="/_sklepo/showcase/pingwin.jpg" alt=""><img loading="lazy" src="/_sklepo/showcase/robot.jpg" alt=""></div><span>Pingwin Lotek</span><span>Robot Bolek</span></div>`,
+    fulfilment: `<img loading="lazy" src="/_sklepo/v15/hero-beauty.webp" alt=""><span class="dispatch">✓ &nbsp; Zamówienie wysłane</span>`,
+    move: `<img loading="lazy" src="/_sklepo/szablony/districtstudio.webp" alt=""><img loading="lazy" src="/_sklepo/szablony/lullora.webp" alt="">`,
+  };
   const paths = [
-    ['perfumy', 'Zakładam sklep', 'Wybierz szablon i dodaj pierwszy produkt.', panel + '/rejestracja'],
-    ['beauty', 'Rozwijam sprzedaż', 'Porównaj limity produktów i kont zespołu.', '/cennik#porownanie'],
-    ['elektronika', 'Przenoszę sklep', 'Ustal z nami, jak przenieść swój katalog.', '/kontakt?temat=MIGRATION#formularz'],
-  ];
+    ['listing', 'Zakładam sklep', 'Wybierz szablon i dodaj pierwszy produkt.', panel + '/rejestracja'],
+    ['fulfilment', 'Rozwijam sprzedaż', 'Porównaj limity produktów i kont zespołu.', '/cennik#porownanie'],
+    ['move', 'Przenoszę sklep', 'Ustal z nami, jak przenieść swój katalog.', '/kontakt?temat=MIGRATION#formularz'],
+  ] as const;
   // Each row walks the list with its own step (coprime to its length), so no two rows show the same sequence
   const rows = [1, 7, 11, 17].map((step) => WALL_LOGOS.map((_, k) => WALL_LOGOS[(k * step + step) % WALL_LOGOS.length]));
   const tiles = (row: typeof WALL_LOGOS) => row.map((l) => `<span class="v-integration-tile" title="${esc(l.name)}"><img src="/_sklepo/integrations/${l.icon}.webp" alt="" width="160" height="160" loading="lazy" decoding="async"></span>`).join('');
   return `<div class="v15" id="top">${blackHeader(d, 'home')}<div class="vx v-home">
 <main id="main">
 <section class="v-commerce" aria-labelledby="hero-title">
-  <div class="v-scenes" aria-hidden="true">${MERCHANT_SCENES.map((scene, i) =>
-    `<img src="/_sklepo/v15/hero-${scene.image}.webp" width="1200" height="800" alt=""${i ? ' fetchpriority="low"' : ' class="is-current" fetchpriority="high"'}>`).join('')}</div>
   <div class="v-pitch">
-    <h1 id="hero-title">Otwórz własny<br>sklep internetowy</h1>
+    <h1 id="hero-title">Otwórz własny <br>sklep internetowy</h1>
     <p>Wybierz szablon, dodaj produkty i przyjmuj zamówienia. Płatności i wysyłki obsłużysz w jednym panelu.</p>
     <form class="v-hero-email" action="${panel}/rejestracja" method="get"><label class="v-sr" for="hero-email">Adres e-mail</label><input autocomplete="email" id="hero-email" name="email" placeholder="Adres e-mail" required type="email" maxlength="320"><button class="v-cta" type="submit">${trial > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}</button></form>
   ${trial > 0 ? `<p class="v-trial">${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo${noFee ? ' · bez prowizji od sprzedaży' : ''} · rezygnujesz, kiedy chcesz</p>` : ''}</div>
-  <div class="v-scene-picker" role="group" aria-label="Zmień zdjęcie branży" hidden>
-    ${MERCHANT_SCENES.map((scene, i) => `<button type="button" aria-pressed="${i === 0}">${scene.label}</button>`).join('')}
+  <div class="showroom">
+    <div class="v-scene-picker" role="group" aria-label="Wybierz branżę sklepu" hidden>
+      ${STORE_PREVIEWS.map((scene, i) => `<button type="button" aria-pressed="${i === 0}">${scene.label}</button>`).join('')}
+    </div>
+    <div class="store-strip">
+      <div class="sample-mobile" aria-hidden="true"><img src="/_sklepo/showcase/velmira.jpg" alt=""></div>
+      <a class="v-scenes" href="/szablony">
+        ${STORE_PREVIEWS.map((scene, i) => `<img src="/_sklepo/szablony/${scene.code}.webp" width="800" height="538" alt="Zobacz szablony sklepu – ${scene.name}"${i ? ' hidden' : ' fetchpriority="high"'}>`).join('')}
+      </a>
+      <div class="sample-fashion" aria-hidden="true"><img src="/_sklepo/v15/hero-streetwear.webp" alt=""><span>District<br>Studio</span></div>
+    </div>
   </div>
 </section>
 
@@ -357,7 +369,7 @@ export function landingBody(d: LandingData): string {
       <h3><button type="button" aria-controls="feature-${i}" aria-expanded="true" disabled>${f.title}</button></h3>
       <div id="feature-${i}"><p>${f.text}</p><a href="${f.href}">${f.link} <span aria-hidden="true">→</span></a></div>
     </article>`).join('')}</div>
-    <div class="feature-photo">${FEATURES.map((f, i) => `<img src="/_sklepo/v15/${f.image}.webp" alt="${f.alt}" loading="lazy"${i ? ' hidden' : ''}>`).join('')}</div>
+    <div class="feature-photo">${FEATURES.map((f, i) => `<img src="/_sklepo/${f.image}.webp" alt="${f.alt}" loading="lazy"${i ? ' hidden' : ''}>`).join('')}</div>
   </div>
 </section>
 <section class="v-stats" aria-label="Sklepo w liczbach">
@@ -371,7 +383,7 @@ export function landingBody(d: LandingData): string {
 <section class="home-paths" id="rozwoj">
   <div class="v-more-head"><div class="v-eyebrow">Pierwsze kroki</div><h2>Na jakim etapie jesteś?</h2></div>
   <div class="v-paths">${paths.map(([photo, title, copy, href]) => `<a href="${href}">
-    <div><img loading="lazy" src="/_sklepo/v15/hero-${photo}.webp" alt=""></div>
+    <div class="path-art ${photo}" aria-hidden="true">${artwork[photo]}</div>
     <h3>${title}${HOME_ARROW}</h3><p>${copy}</p>
   </a>`).join('')}</div>
 </section>
@@ -1485,7 +1497,6 @@ ${blackFooter(d, 'artykul')}</div></div>`;
 export function startMotion(root: Document | ShadowRoot, win: Window = window): () => void {
   const off: (() => void)[] = [];
   const on = (t: EventTarget, type: string, fn: () => void) => { t.addEventListener(type, fn, { passive: true }); off.push(() => t.removeEventListener(type, fn)); };
-  const nav = root.querySelector<HTMLElement>('.hdr');
   // Header menus: one open at a time, closed by a click elsewhere, Escape or choosing a link
   const drops = [...root.querySelectorAll<HTMLDetailsElement>('.v-nav-dropdown, .v-menu-wrap')];
   const closeAll = (keep?: Element) => drops.forEach((x) => { if (x !== keep) x.open = false; });
@@ -1522,16 +1533,13 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
 
   const picker = root.querySelector<HTMLElement>('.v-scene-picker');
   if (picker) {
-    const photos = root.querySelectorAll('.v-scenes img');
+    const photos = root.querySelectorAll<HTMLImageElement>('.v-scenes img');
     const choices = picker.querySelectorAll('button');
     choices.forEach((choice, index) => on(choice, 'click', () => {
       choices.forEach((item) => item.setAttribute('aria-pressed', String(item === choice)));
-      photos.forEach((photo, i) => photo.classList.toggle('is-current', i === index));
+      photos.forEach((photo, i) => { photo.hidden = i !== index; });
     }));
     picker.hidden = false;
-    const updateHeader = () => nav?.classList.toggle('v-solid', win.scrollY > 24);
-    on(win, 'scroll', updateHeader);
-    updateHeader();
   }
 
   // Keep the full descriptions readable when JavaScript is unavailable.
