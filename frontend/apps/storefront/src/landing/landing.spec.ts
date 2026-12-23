@@ -33,7 +33,17 @@ describe('platform landing page', () => {
       expect(sitemap).toContain('<loc>' + d.origin + path + '</loc>');
       expect(slug ? helpPage(d, category).body : home).toContain('href="' + path + '"');
       expect(help.body.match(/<h1[ >]/g)).toHaveLength(1);
-      if (slug) expect(help.body).toContain('id="sprawdzenie"');
+      if (slug) {
+        expect(help.body).toContain('id="sprawdzenie"');
+        const images = [...help.body.matchAll(/<img loading="lazy" width="(\d+)" height="(\d+)" src="\/_sklepo\/guides\/(help-[a-z-]+\.webp)" alt="([^"]+)"/g)];
+        expect(images.length, path).toBeGreaterThan(0);
+        for (const [, width, height, file, alt] of images) {
+          expect(Number(width)).toBeGreaterThan(0);
+          expect(Number(height)).toBeGreaterThan(0);
+          expect(alt).toContain('Sklepo');
+          expect(help.body).toContain('href="/_sklepo/guides/' + file + '"');
+        }
+      }
       expect(help.body).not.toContain('height="undefined"');
       for (const [, file] of help.body.matchAll(/src="\/_sklepo\/(guides\/[^"]+)"/g)) expect(existsSync(join(ASSETS,file))).toBe(true);
     }

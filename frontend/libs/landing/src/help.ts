@@ -1,5 +1,41 @@
 import type { Guide } from './service-guides';
 
+export const helpImageSizes: Record<string, readonly [number, number]> = {
+  'help-welcome': [740, 475],
+  'help-stores': [920, 284],
+  'help-switch': [247, 365],
+  'help-themes': [1208, 603],
+  'help-returns': [1208, 322],
+  'help-team': [1100, 311],
+  'help-teams': [678, 940],
+  'help-plans': [932, 350],
+  'help-settings': [932, 353],
+  'help-company': [960, 388],
+  'help-checkout': [835, 473],
+  'help-limits': [835, 417],
+  'help-importfile': [1208, 372],
+  'help-stock': [1208, 343],
+  'help-inventory': [620, 760],
+  'help-categories': [1208, 625],
+  'help-reviews': [1208, 500],
+  'help-pages': [1208, 789],
+  'help-redirect': [1208, 337],
+  'help-payment': [928, 746],
+  'help-shipping': [920, 505],
+  'help-orders': [1208, 377],
+  'help-order': [1208, 713],
+  'help-manual': [1208, 753],
+  'help-campaign': [1208, 762],
+  'help-carts': [1208, 636],
+  'help-messages': [1208, 695],
+  'help-account': [854, 416],
+  'help-audit': [921, 289],
+  'help-domains': [940, 779],
+  'help-login': [512, 615],
+  'help-codeform': [1208, 425],
+  'help-saleform': [1208, 725],
+};
+
 export interface HelpArticle extends Guide {
   group: string;
   slug: string;
@@ -13,7 +49,7 @@ export const helpArticles: HelpArticle[] = [
     intro: 'Od rejestracji konta do sprawdzenia koszyka i publikacji sklepu.',
     prepare: 'Przygotuj nazwę sklepu, adres e-mail, zdjęcie i cenę jednego produktu.',
     steps: [
-      ['Utwórz sklep', 'Załóż konto i potwierdź adres e-mail. Po zalogowaniu wybierz **Nowy sklep**, wpisz nazwę i sprawdź proponowany adres.'],
+      ['Utwórz sklep', 'Załóż konto i potwierdź adres e-mail. Po zalogowaniu wybierz **Nowy sklep**, wpisz nazwę i sprawdź proponowany adres.', 'help-welcome'],
       ['Dodaj produkt', 'Wybierz **Produkty → Wszystkie produkty → Dodaj produkt**. Wpisz nazwę, cenę i dostępny stan, dodaj zdjęcie i opublikuj produkt.', 'help-catalog', ['Dodawanie produktu', '/pomoc/produkty/dodawanie']],
       ['Przygotuj sklep do sprzedaży', 'W sekcji **Wygląd sklepu** wybierz szablon i dodaj logo. Uzupełnij dane kontaktowe, regulamin, zasady zwrotów i politykę prywatności.'],
       ['Skonfiguruj zakup', 'Ustaw płatność oraz dostawę dla produktów fizycznych. Sprawdź w podglądzie, czy po dodaniu produktu do koszyka klient widzi koszt wysyłki i może wybrać płatność.', undefined, ['Instrukcje integracji', '/integracje']],
@@ -27,8 +63,8 @@ export const helpArticles: HelpArticle[] = [
     intro: 'Otwórz drugi sklep na tym samym koncie i sprawdź, który edytujesz.',
     prepare: 'Zaloguj się na konto, które ma dostęp do obu sklepów.',
     steps: [
-      ['Otwórz listę sklepów', 'W panelu wybierz **Ustawienia**. Kliknij nazwę bieżącego sklepu nad listą ustawień.'],
-      ['Wskaż sklep', 'W sekcji **Twoje sklepy** wybierz właściwą nazwę. Przy dłuższej liście użyj opcji **Wszystkie sklepy**.'],
+      ['Otwórz listę sklepów', 'W panelu wybierz **Ustawienia**. Kliknij nazwę bieżącego sklepu nad listą ustawień. Menu pokazuje sklepy, do których masz dostęp.', 'help-switch'],
+      ['Wskaż sklep', 'W sekcji **Twoje sklepy** wybierz właściwą nazwę. Przy dłuższej liście użyj opcji **Wszystkie sklepy**.', 'help-stores'],
       ['Sprawdź adres', 'Przed edycją porównaj adres przy **Otwórz sklep** z adresem sklepu, w którym chcesz wprowadzić zmiany.'],
     ],
     check: 'Po ponownym rozwinięciu listy przy wybranym sklepie zobaczysz znacznik wyboru.',
@@ -65,7 +101,7 @@ export const helpArticles: HelpArticle[] = [
     prepare: 'Zapisz zrzut obecnej strony głównej i przygotuj plik z logo.',
     steps: [
       ['Porównaj szablony', 'W galerii otwórz wersje demonstracyjne. Sprawdź, jak wyglądają długie nazwy produktów, zdjęcia oraz menu kategorii.', undefined, ['Galeria szablonów', '/szablony']],
-      ['Wybierz wygląd', 'W panelu otwórz **Wygląd sklepu** i wybierz szablon. Katalog produktów i zamówienia pozostają w sklepie.'],
+      ['Wybierz wygląd', 'W panelu otwórz **Wygląd sklepu** i wybierz szablon. Katalog produktów i zamówienia pozostają w sklepie.', 'help-themes'],
       ['Ułóż sekcje', 'W edytorze dodaj logo, ustaw kolory i przesuń najważniejszą kolekcję bliżej początku strony. Sprawdź odnośnik na głównym banerze i zapisz zmiany.'],
     ],
     check: 'Na telefonie otwórz menu, przejdź do kolekcji i wybierz produkt. Sprawdź, czy przyciski są czytelne na tle zdjęć.',
@@ -76,7 +112,7 @@ export const helpArticles: HelpArticle[] = [
     intro: 'Znajdź zgłoszenie, rozlicz zwracane pozycje i sprawdź płatność.',
     prepare: 'Przygotuj numer zamówienia i sprawdź, jak klient za nie zapłacił.',
     steps: [
-      ['Znajdź zgłoszenie', 'Otwórz **Zamówienia → Zwroty i reklamacje** i odszukaj zgłoszenie klienta. Porównaj numer zamówienia, produkty i liczbę sztuk z pierwotnym zakupem.'],
+      ['Znajdź zgłoszenie', 'Otwórz **Zamówienia → Zwroty i reklamacje** i odszukaj zgłoszenie klienta. Porównaj numer zamówienia, produkty i liczbę sztuk z pierwotnym zakupem.', 'help-returns'],
       ['Sprawdź rozliczenie', 'Ustal należną kwotę z uwzględnieniem rabatów i kosztu dostawy. Przy częściowym zwrocie sprawdź, które pozycje klient zatrzymuje.'],
       ['Potwierdź zwrot środków', 'Użyj odnośnika **Sprawdź płatność w zamówieniu**. Samo zamknięcie sprawy nie zleca wypłaty. Sprawdź historię płatności przed zleceniem zwrotu. Rozlicz go zgodnie z procedurą operatora, odnotuj wynik w zgłoszeniu i poinformuj klienta.'],
     ],
@@ -88,7 +124,8 @@ export const helpArticles: HelpArticle[] = [
     intro: 'Ustaw wartość zniżki, minimalną kwotę koszyka i termin promocji.',
     prepare: 'Wybierz nazwę kodu, np. START10, i określ, kto ma z niego skorzystać.',
     steps: [
-      ['Wybierz rodzaj rabatu', 'Otwórz **Promocje → Rabaty i kody**. Kliknij **Utwórz rabat** i wybierz **Kod rabatowy**. Wpisz START10. Dla zniżki o 10% wybierz rabat procentowy i wpisz 10. Możesz też wybrać stałą kwotę lub darmową dostawę.', 'help-codes'],
+      ['Wybierz rodzaj rabatu', 'Otwórz **Promocje → Rabaty i kody**. Kliknij **Utwórz rabat** i wybierz **Kod rabatowy**. Wybierz rabat na zamówienie, jeśli chcesz obniżyć wartość całego koszyka.', 'help-codes'],
+      ['Wpisz kod i wartość', 'W polu **Kod rabatowy** wpisz START10. W sekcji **Wartość rabatu** wybierz **Procent** i wpisz 10. W podsumowaniu po prawej sprawdź, czy kod i typ rabatu są poprawne.', 'help-codeform'],
       ['Ustaw warunki', 'Wpisz minimalną wartość koszyka, np. 150 zł. Jeśli promocja ma ograniczony budżet, ustaw limit użyć.'],
       ['Określ termin', 'Sprawdź datę rozpoczęcia oraz zakończenia i zapisz kod. Udostępnij klientom kod razem z warunkami jego użycia.'],
     ],
@@ -100,12 +137,12 @@ export const helpArticles: HelpArticle[] = [
     intro: 'Nadaj członkowi zespołu dostęp tylko do potrzebnych części panelu.',
     prepare: 'Ustal adres służbowy pracownika i zakres jego obowiązków.',
     steps: [
-      ['Wybierz sklep', 'Sprawdź nazwę sklepu, a następnie otwórz **Ustawienia → Zespół** i kliknij **Zaproś osobę**.'],
-      ['Ustal uprawnienia', 'Wpisz adres e-mail i wybierz rolę. W podglądzie sprawdź, jakie ma uprawnienia. Osobie obsługującej zamówienia nie przyznawaj automatycznie dostępu do rozliczeń.'],
+      ['Wybierz sklep', 'Sprawdź nazwę sklepu, a następnie otwórz **Ustawienia → Zespół** i kliknij **Zaproś osobę**.', 'help-team'],
+      ['Ustal uprawnienia', 'Wpisz adres e-mail i wybierz rolę. W podglądzie sprawdź, jakie ma uprawnienia. Osobie obsługującej zamówienia nie przyznawaj automatycznie dostępu do rozliczeń.', 'help-teams'],
       ['Wyślij zaproszenie', 'Poproś pracownika o otwarcie wiadomości i przyjęcie zaproszenia na własnym koncie. Nie przekazuj mu swojego hasła.'],
     ],
     check: 'Sprawdź listę zespołu i poproś pracownika o potwierdzenie, że widzi odpowiednie sekcje panelu.',
-    help: 'Jeżeli wiadomość nie dotarła, sprawdź literówki w adresie i folder spam. W oczekujących zaproszeniach wybierz Wyślij ponownie. Przy braku miejsca w zespole sprawdź limit kont w planie.',
+    help: 'Jeżeli wiadomość nie dotarła, sprawdź literówki w adresie i folder spam. W oczekujących zaproszeniach wybierz Wyślij ponownie. Zaproszenie jest ważne przez 7 dni. Przy braku miejsca w zespole sprawdź limit kont w planie.',
   },
   {
     group: 'plany', slug: 'wybor-planu', title: 'Jak wybrać plan dla sklepu?',
@@ -114,7 +151,7 @@ export const helpArticles: HelpArticle[] = [
     steps: [
       ['Porównaj limity', 'Otwórz porównanie pakietów. Sprawdź, które plany pomieszczą bieżący katalog oraz produkty planowane na najbliższy sezon.', undefined, ['Porównaj pakiety', '/cennik#porownanie']],
       ['Sprawdź funkcje', 'Porównaj dostępne integracje i liczbę kont zespołu. Zwróć uwagę na operatora płatności i przewoźników, których chcesz używać.'],
-      ['Sprawdź rozliczenie', 'W panelu wybierz **Ustawienia → Plan i rozliczenia**. Sprawdź okres, kwotę do zapłaty i dane nabywcy przed zatwierdzeniem płatności.'],
+      ['Sprawdź rozliczenie', 'W panelu wybierz **Ustawienia → Plan i rozliczenia**. Sprawdź okres, kwotę do zapłaty i dane nabywcy przed zatwierdzeniem płatności.', 'help-plans'],
     ],
     check: 'Po opłaceniu sprawdź nazwę aktywnego planu oraz okres rozliczeniowy w panelu.',
     help: 'Jeśli widzisz inną kwotę niż w cenniku, porównaj okres płatności oraz ceny netto i brutto. Upewnij się, że wybrano odpowiedni sklep.',
@@ -124,9 +161,9 @@ export const helpArticles: HelpArticle[] = [
     intro:'Sprawdź dane kontaktowe, region, walutę i informacje potrzebne do publikacji.',
     prepare:'Przygotuj adres do obsługi klientów i aktualne dane podmiotu prowadzącego sprzedaż.',
     steps:[
-      ['Wpisz dane kontaktowe','W **Ustawienia → Ogólne** wpisz nazwę sklepu i e-mail kontaktowy. Wybierz skrzynkę, którą regularnie sprawdzasz.'],
+      ['Wpisz dane kontaktowe','W **Ustawienia → Ogólne** wpisz nazwę sklepu i e-mail kontaktowy. Wybierz skrzynkę, którą regularnie sprawdzasz.', 'help-settings'],
       ['Sprawdź ustawienia regionalne','W sekcji **Region i waluta** sprawdź język, walutę i strefę czasową. Ma to znaczenie przy ustalaniu terminów promocji. Wybierz branżę i zapisz zmiany.'],
-      ['Uzupełnij dane sprzedawcy','Otwórz **Ustawienia → Dane firmy**. W części **Kto sprzedaje?** wybierz właściwą opcję. Uzupełnij wymagane pola, porównaj je z dokumentami i zapisz.'],
+      ['Uzupełnij dane sprzedawcy','Otwórz **Ustawienia → Dane firmy**. W części **Kto sprzedaje?** wybierz właściwą opcję. Uzupełnij wymagane pola, porównaj je z dokumentami i zapisz.', 'help-company'],
     ],
     check:'Wróć do danych firmy i sprawdź, czy sekcja „Do publikacji sklepu brakuje” nadal wskazuje brakujące pola.',
     help:'Jeśli widzisz jedynie podgląd, poproś właściciela sklepu o zmianę uprawnień. Gdy wyszukanie firmy nie działa, sprawdź NIP i dane w oficjalnym rejestrze.',
@@ -136,9 +173,9 @@ export const helpArticles: HelpArticle[] = [
     intro:'Ustaw przerwę na czas urlopu lub inwentaryzacji i zaplanuj wznowienie sprzedaży.',
     prepare:'Sprawdź już przyjęte zamówienia. Zaplanuj ich realizację i obsługę zwrotów podczas przerwy.',
     steps:[
-      ['Otwórz ustawienia koszyka','Wybierz **Ustawienia → Sklep i zakupy → Koszyk i zamówienie**. W sekcji **Przerwa w zamówieniach** włącz **Wstrzymaj przyjmowanie zamówień**.'],
+      ['Otwórz ustawienia koszyka','Wybierz **Ustawienia → Sklep i zakupy → Koszyk i zamówienie**. W sekcji **Przerwa w zamówieniach** włącz **Wstrzymaj przyjmowanie zamówień**.', 'help-checkout'],
       ['Napisz komunikat','Wpisz konkretną datę powrotu i sposób kontaktu, np. „Zamówienia przyjmujemy ponownie od 12 sierpnia. W sprawie wcześniejszych zakupów napisz do nas”.'],
-      ['Ustaw powrót','W polu **Wznów automatycznie od** ustaw datę i godzinę otwarcia. Sprawdź strefę czasową sklepu i zapisz zmiany.'],
+      ['Ustaw powrót','W polu **Wznów automatycznie od** wybierz dzień wznowienia sprzedaży i zapisz zmiany. Panel pozwala wybrać datę od jutra. Jeśli nie znasz dnia powrotu, pozostaw pole puste i wyłącz przerwę ręcznie.'],
     ],
     check:'W prywatnym oknie przejdź do koszyka. Sprawdź komunikat i upewnij się, że nie można sfinalizować nowego zakupu.',
     help:'Jeśli sprzedaż pozostaje zablokowana po powrocie, sprawdź termin wznowienia, wyłącz przerwę ręcznie i zapisz ustawienia.',
@@ -148,7 +185,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Dodaj katalog z innego sklepu lub zaktualizuj ceny i stany wielu produktów.',
     prepare:'Przed masową aktualizacją pobierz bieżący katalog z menu CSV i zachowaj kopię bez zmian.',
     steps:[
-      ['Przygotuj plik','W **Produkty → Wszystkie produkty** otwórz **CSV** i wybierz import. Kliknij **Pobierz szablon**. Zachowaj jego nazwy kolumn i separator.'],
+      ['Przygotuj plik','W **Produkty → Wszystkie produkty** otwórz **CSV** i wybierz import. Kliknij **Pobierz szablon**. Zachowaj jego nazwy kolumn i separator.', 'help-importfile'],
       ['Sprawdź identyfikatory','Istniejące **id_produktu** lub **SKU** mogą spowodować aktualizację produktu. Przy nowej ofercie nie używaj SKU zajętego w sklepie. Kody z zerem na początku przechowuj w arkuszu jako tekst.'],
       ['Sprawdź podsumowanie','Wybierz plik CSV. Porównaj liczby w polach **Nowe produkty**, **Aktualizacje** i **Błędy**. Sprawdź też nowe kategorie i pomijane kolumny. Popraw plik, jeśli wynik jest inny niż oczekiwany.'],
       ['Zatwierdź import','Zacznij od kilku wierszy. Kliknij **Importuj**, poczekaj na podsumowanie i wybierz **Przejdź do produktów**. Po weryfikacji przygotuj pozostałe wiersze.'],
@@ -161,8 +198,8 @@ export const helpArticles: HelpArticle[] = [
     intro:'Rozróżnij dostępny zapas od rezerwacji i skoryguj liczbę sztuk po inwentaryzacji.',
     prepare:'Przygotuj SKU wariantu i liczbę odebranych lub policzonych sztuk.',
     steps:[
-      ['Znajdź wariant','W **Produkty → Magazyn** wyszukaj SKU. Sprawdź kolumny **Na stanie**, **Zarezerwowane** i **Dostępne**. Sztuki zarezerwowane na zamówienia nie są wolnym zapasem.'],
-      ['Wybierz operację','Przy dostawie wybierz **Przyjmij** i podaj przyrost. Przy uszkodzeniu wybierz **Wydaj**. Po przeliczeniu całego zapasu użyj **Ustaw stan** i wpisz wynik liczenia.'],
+      ['Znajdź wariant','W **Produkty → Magazyn** wyszukaj SKU. Sprawdź kolumny **Na stanie**, **Zarezerwowane** i **Dostępne**. Sztuki zarezerwowane na zamówienia nie są wolnym zapasem.', 'help-stock'],
+      ['Wybierz operację','Przy dostawie wybierz **Przyjmij** i podaj przyrost. Przy uszkodzeniu wybierz **Wydaj**. Po przeliczeniu całego zapasu użyj **Ustaw stan** i wpisz wynik liczenia.', 'help-inventory'],
       ['Zapisz powód i próg','Uzupełnij powód i ewentualną notatkę. W sekcji **Alert o niskim stanie** ustaw próg, przy którym chcesz uzupełnić zapas, i zapisz.'],
     ],
     check:'Jeśli na stanie było 8 sztuk i przyjęto 5, po operacji powinno być 13. Przy 3 rezerwacjach do sprzedaży pozostaje 10.',
@@ -173,7 +210,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Ułóż drzewo katalogu i przypisz produkty do właściwych grup.',
     prepare:'Rozdziel typ produktu, np. „Buty”, od producenta. Nazwa producenta trafi do pola marki.',
     steps:[
-      ['Dodaj kategorię','Przejdź do **Produkty → Kategorie i marki**. Wybierz **Nowa kategoria** i wpisz nazwę grupy nadrzędnej, np. „Obuwie”. Zapisz.'],
+      ['Dodaj kategorię','Przejdź do **Produkty → Kategorie i marki**. Wybierz **Nowa kategoria** i wpisz nazwę grupy nadrzędnej, np. „Obuwie”. Zapisz.', 'help-categories'],
       ['Zbuduj drugi poziom','W drzewie kategorii przy „Obuwie” wybierz **Podkategoria**. Dodaj np. „Półbuty”. Przed dodaniem następnej grupy sprawdź wcięcie w drzewie.'],
       ['Przypisz markę','W części z markami wpisz **Nazwę marki** i wybierz **Dodaj**. W edycji produktu wybierz markę, zaznacz właściwą kategorię i zapisz.'],
     ],
@@ -186,7 +223,7 @@ export const helpArticles: HelpArticle[] = [
     prepare:'Ustal jawne zasady moderacji. Stosuj te same kryteria do pozytywnych i negatywnych ocen.',
     steps:[
       ['Sprawdź ustawienia','W **Ustawienia → Sklep i zakupy → Zwroty i opinie** sprawdź opcję **Zbieraj i pokazuj opinie** i sposób publikowania.'],
-      ['Otwórz opinię','Wybierz **Produkty → Opinie** i filtr statusu. Przeczytaj komentarz oraz sprawdź, którego produktu dotyczy.'],
+      ['Otwórz opinię','Wybierz **Produkty → Opinie** i filtr statusu. Przeczytaj komentarz oraz sprawdź, którego produktu dotyczy.', 'help-reviews'],
       ['Dodaj odpowiedź','Użyj pola **Twoja odpowiedź** i wybierz **Zapisz odpowiedź**. Nie publikuj danych zamówienia. W razie potrzeby poproś o prywatny kontakt.'],
       ['Podejmij decyzję','Jeśli opinia czeka na moderację, wybierz **Opublikuj** albo **Odrzuć** zgodnie z zasadami sklepu. Sama niska ocena nie jest powodem odrzucenia.'],
     ],
@@ -198,7 +235,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Utwórz stronę informacyjną i dodaj do niej odnośnik w nawigacji sklepu.',
     prepare:'Przygotuj tytuł, krótki opis działalności i zdjęcie, do którego masz prawa.',
     steps:[
-      ['Utwórz stronę','Otwórz **Strony i blog → Strony** i wybierz **Nowa strona**. Wpisz tytuł „O nas” i dodaj treść.'],
+      ['Utwórz stronę','Otwórz **Strony i blog → Strony** i wybierz **Nowa strona**. Wpisz tytuł „O nas” i dodaj treść.', 'help-pages'],
       ['Sprawdź adres','Przeczytaj tytuł i adres strony. Zapisz zmiany, opublikuj gotową treść i skopiuj jej adres ze sklepu.'],
       ['Dodaj link','W **Strony i blog → Menu sklepu** dodaj pozycję „O nas” i skieruj ją do utworzonej strony. Ustaw kolejność i zapisz menu.'],
     ],
@@ -211,7 +248,7 @@ export const helpArticles: HelpArticle[] = [
     prepare:'Zbierz pary adresów. Dla każdej starej strony znajdź najbliższy odpowiednik w nowym sklepie.',
     steps:[
       ['Sprawdź cel','Otwórz nową stronę bez logowania. Upewnij się, że wyświetla docelowy produkt, a nie komunikat o braku strony.'],
-      ['Wpisz ścieżki','W **Strony i blog → Przekierowania** wyszukaj stary adres. Jeżeli nie ma reguły, wpisz w **Stary adres** np. /kolekcja-2024, a w **Nowy adres** np. /kolekcja. Użyj rzeczywistych ścieżek swojego sklepu.'],
+      ['Wpisz ścieżki','W **Strony i blog → Przekierowania** wyszukaj stary adres. Jeżeli nie ma reguły, wpisz w **Stary adres** np. /kolekcja-2024, a w **Nowy adres** np. /kolekcja. Użyj rzeczywistych ścieżek swojego sklepu.', 'help-redirect'],
       ['Zapisz regułę','Kliknij **Dodaj**. W wyszukiwarce przekierowań sprawdź, czy źródło i cel są we właściwej kolejności.'],
     ],
     check:'W nowym oknie prywatnym otwórz dawny adres. Przeglądarka powinna przejść do nowej strony.',
@@ -223,7 +260,7 @@ export const helpArticles: HelpArticle[] = [
     prepare:'Zweryfikuj rachunek sprzedawcy i sprawdź, które metody dostawy obsługują pobranie.',
     steps:[
       ['Otwórz płatności','W **Ustawienia → Płatności** przejdź do **Płatności tradycyjne**. Jeśli chcesz przyjmować BLIK lub płatności kartą, wybierz instrukcję operatora online.',undefined,['Operatorzy płatności','/integracje']],
-      ['Skonfiguruj przelew','Włącz **Przyjmuj przelewy**. Wpisz numer rachunku, odbiorcę, bank i termin płatności w dniach. Porównaj numer z danymi w banku.'],
+      ['Skonfiguruj przelew','Włącz **Przyjmuj przelewy**. Wpisz numer rachunku, odbiorcę, bank i termin płatności w dniach. Porównaj numer z danymi w banku.', 'help-payment'],
       ['Sprawdź pobranie','Jeśli korzystasz z pobrania, włącz **Przyjmuj płatność za pobraniem**. Wpisz opłatę brutto i zapisz ustawienia.'],
     ],
     check:'Przejdź do kasy, wybierz właściwą metodę dostawy i sprawdź dostępne płatności oraz końcową sumę.',
@@ -236,7 +273,7 @@ export const helpArticles: HelpArticle[] = [
     steps:[
       ['Dodaj metodę','W **Ustawienia → Wysyłka i dostawa → Sposoby dostawy** kliknij **Dodaj**. Wybierz rodzaj dostawy. Gdy metoda wymaga przewoźnika, najpierw skonfiguruj jego połączenie.',undefined,['Instrukcje przewoźników','/integracje']],
       ['Uzupełnij informacje','Wpisz nazwę, cenę brutto i przewidywany czas dostawy. W części **Co zobaczy klient** sprawdź treść, a następnie zapisz metodę.'],
-      ['Ustaw próg','W sekcji **Darmowa dostawa** wpisz kwotę w polu **Od kwoty (brutto)**, np. 200 zł. Wskaż sposoby dostawy objęte ofertą i kliknij **Zapisz darmową dostawę**.'],
+      ['Ustaw próg','W sekcji **Darmowa dostawa** wpisz kwotę w polu **Od kwoty (brutto)**, np. 200 zł. Wskaż sposoby dostawy objęte ofertą i kliknij **Zapisz darmową dostawę**.', 'help-shipping'],
     ],
     check:'Porównaj koszyki za 199 zł i 200 zł bez innych rabatów. Sprawdź koszt wybranej metody oraz metody wyłączonej z promocji.',
     help:'Jeżeli klient nadal widzi koszt, sprawdź metodę, wartość produktów po rabatach i ewentualną osobną opłatę za pobranie.',
@@ -246,8 +283,8 @@ export const helpArticles: HelpArticle[] = [
     intro:'Sprawdź płatność, przygotuj przesyłkę i zmień status zamówienia.',
     prepare:'Przygotuj numer zamówienia. Sprawdź, czy inna osoba lub integracja nie rozpoczęła już realizacji.',
     steps:[
-      ['Zweryfikuj płatność','W **Zamówienia → Wszystkie zamówienia** otwórz zamówienie. Sprawdź metodę i status płatności. Dla przelewu ręcznego po potwierdzeniu wpływu użyj **Oznacz jako opłacone**. Pobranie rozlicza się przy odbiorze.'],
-      ['Przygotuj produkty','Wybierz **Przyjmij do realizacji**, jeśli zamówienie czeka na przyjęcie. Sprawdź warianty, liczby sztuk, sposób dostawy i adres lub punkt odbioru.'],
+      ['Zweryfikuj płatność','W **Zamówienia → Wszystkie zamówienia** otwórz zamówienie. Sprawdź metodę i status płatności. Dla przelewu ręcznego po potwierdzeniu wpływu użyj **Oznacz jako opłacone**. Pobranie rozlicza się przy odbiorze.', 'help-orders'],
+      ['Przygotuj produkty','Wybierz **Przyjmij do realizacji**, jeśli zamówienie czeka na przyjęcie. Sprawdź warianty, liczby sztuk, sposób dostawy i adres lub punkt odbioru.', 'help-order'],
       ['Przekaż przesyłkę','Przygotuj etykietę u przewoźnika lub w podłączonej integracji. Po przekazaniu paczki sprawdź status. Jeśli nie zmienił się automatycznie, użyj **Oznacz jako wysłane**.'],
     ],
     check:'W sekcji Postęp zamówienia sprawdź ostatni etap i porównaj dane przesyłki z potwierdzeniem nadania.',
@@ -258,7 +295,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Wprowadź ręcznie pozycje, dane klienta, dostawę i płatność.',
     prepare:'Ustal z klientem dokładny wariant, liczbę sztuk, adres i metodę zapłaty.',
     steps:[
-      ['Wybierz produkty','W **Zamówienia → Wszystkie zamówienia** utwórz nowe zamówienie. Wyszukaj produkt po nazwie lub SKU. Wybierz wariant i ilość.'],
+      ['Wybierz produkty','W **Zamówienia → Wszystkie zamówienia** utwórz nowe zamówienie. Wyszukaj produkt po nazwie lub SKU. Wybierz wariant i ilość.', 'help-manual'],
       ['Wpisz dane klienta','Uzupełnij dane kontaktowe i adres dostawy. Jeśli zakup jest na firmę, wybierz **Faktura na firmę** i sprawdź nazwę oraz NIP.'],
       ['Potwierdź warunki','W części **Dostawa i płatność** wybierz uzgodnione opcje. Potwierdź z klientem pełną kwotę wraz z dostawą, a następnie zapisz zamówienie.'],
     ],
@@ -271,6 +308,7 @@ export const helpArticles: HelpArticle[] = [
     prepare:'Ustal termin i listę produktów. Sprawdź marżę przy planowanej obniżce.',
     steps:[
       ['Utwórz promocję','W **Promocje → Promocje czasowe** wybierz tworzenie promocji. Wpisz nazwę i wybierz rodzaj rabatu.', 'help-sale'],
+      ['Sprawdź podsumowanie','Porównaj wybraną okazję, wartość rabatu i podgląd grafiki. Jeśli promocja nie jest związana ze świętem lub wydarzeniem, wybierz **Bez okazji**.', 'help-saleform'],
       ['Określ zakres','Wskaż konkretne produkty albo kategorię. Kategoria obejmuje również podkategorie, dlatego sprawdź całą listę przed zatwierdzeniem.'],
       ['Zaplanuj termin','Wybierz **Zaplanuj**, wpisz przyszły termin rozpoczęcia i późniejszy termin zakończenia. Sprawdź podsumowanie i zapisz promocję.'],
     ],
@@ -306,7 +344,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Wybierz odbiorców, sprawdź odnośniki i zaplanuj wysyłkę newslettera.',
     prepare:'Sprawdź uprawnienia do marketingu, grupę odbiorców i ważność oferty.',
     steps:[
-      ['Utwórz szkic','Otwórz **Klienci → Kampanie e-mail → Nowa kampania** i wybierz szablon. Uzupełnij temat oraz wybierz grupę odbiorców.'],
+      ['Utwórz szkic','Otwórz **Klienci → Kampanie e-mail → Nowa kampania** i wybierz szablon. Uzupełnij temat oraz wybierz grupę odbiorców.', 'help-campaign'],
       ['Sprawdź wiadomość','W podglądzie sprawdź tekst i każdy link. Upewnij się, że strona docelowa jest opublikowana, a warunki rabatu zgadzają się z ustawieniami w sklepie.'],
       ['Ustal termin','Wybierz późniejszą wysyłkę. Sprawdź datę, godzinę, temat i liczbę odbiorców. Dopiero gdy wszystko się zgadza, wybierz **Zaplanuj wysyłkę** i potwierdź.'],
     ],
@@ -318,7 +356,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Ustaw opóźnienie wiadomości i sprawdź, kto może ją otrzymać.',
     prepare:'Otwórz panel z uprawnieniami do marketingu. Przygotuj własny adres do testu.',
     steps:[
-      ['Włącz przypomnienia','Przejdź do **Klienci → Porzucone koszyki** i zaznacz **Wysyłaj przypomnienia**.'],
+      ['Włącz przypomnienia','Przejdź do **Klienci → Porzucone koszyki** i zaznacz **Wysyłaj przypomnienia**.', 'help-carts'],
       ['Ustal opóźnienie','W polu **Wyślij po** wybierz czas oczekiwania. Sprawdź sekcję **Kto dostanie przypomnienie** i zapisz ustawienia.'],
       ['Przetestuj koszyk','Dodaj produkt, przejdź do kasy i wpisz własny adres z odpowiednią zgodą marketingową. Pozostaw zakup niedokończony. Po upływie ustawionego czasu sprawdź skrzynkę.'],
     ],
@@ -331,7 +369,7 @@ export const helpArticles: HelpArticle[] = [
     prepare:'Przygotuj numer zamówienia lub temat wiadomości. Przed ujawnieniem danych zakupu zweryfikuj nadawcę.',
     steps:[
       ['Znajdź wątek','W **Klienci → Wiadomości** wpisz numer zamówienia, temat lub adres nadawcy. Otwórz pasującą wiadomość.'],
-      ['Wyślij odpowiedź','Sprawdź ostatnią wiadomość i dane odbiorcy. Napisz odpowiedź z kolejnym krokiem lub terminem rozwiązania sprawy. Kliknij **Wyślij odpowiedź**.'],
+      ['Wyślij odpowiedź','Sprawdź ostatnią wiadomość i dane odbiorcy. Napisz odpowiedź z kolejnym krokiem lub terminem rozwiązania sprawy. Kliknij **Wyślij odpowiedź**.', 'help-messages'],
       ['Uporządkuj skrzynkę','Po rozwiązaniu sprawy wybierz **Archiwizuj**. Aby wrócić do tej korespondencji, odszukaj ją w archiwum i wybierz **Przywróć**.'],
     ],
     check:'Po wysłaniu upewnij się, że wątek ma oznaczenie Odpowiedziano.',
@@ -342,7 +380,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Zabezpiecz logowanie kodem z aplikacji i zachowaj dostęp po utracie telefonu.',
     prepare:'Zainstaluj aplikację uwierzytelniającą. Przygotuj bezpieczne miejsce na kody zapasowe poza telefonem.',
     steps:[
-      ['Otwórz zabezpieczenia','Z menu profilu przejdź do **Ustawienia konta → Bezpieczeństwo**. Przy **Weryfikacja dwuetapowa** wybierz **Włącz**.'],
+      ['Otwórz zabezpieczenia','Z menu profilu przejdź do **Ustawienia konta → Bezpieczeństwo**. Przy **Weryfikacja dwuetapowa** wybierz **Włącz**.', 'help-account'],
       ['Połącz aplikację','W aplikacji uwierzytelniającej dodaj konto, zeskanuj kod QR wyświetlony w panelu i wpisz aktualny kod w polu **Kod z aplikacji**. Potwierdź.'],
       ['Zachowaj kody zapasowe','Zapisz kody w bezpiecznym miejscu. Każdy działa jeden raz. Dopiero po zapisaniu kliknij **Zapisałem kody**. Nigdy nie przesyłaj kodów do pomocy technicznej.'],
     ],
@@ -354,7 +392,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Odszukaj zdarzenie i przygotuj bezpieczny opis problemu dla wsparcia.',
     prepare:'Zanotuj nazwę sklepu, przybliżony czas i rodzaj zmiany. Sprawdź, czy masz dostęp do dziennika.',
     steps:[
-      ['Otwórz historię','Wybierz **Ustawienia → Dziennik zdarzeń**. Porównaj datę zauważonej zmiany z listą ostatnich zdarzeń.'],
+      ['Otwórz historię','Wybierz **Ustawienia → Dziennik zdarzeń**. Porównaj datę zauważonej zmiany z listą ostatnich zdarzeń.', 'help-audit'],
       ['Porównaj wpisy','Sprawdź kolumny **Zdarzenie**, **Osoba** i **Data**. Potwierdź czynność z członkiem zespołu. Sam adres IP nie pozwala ustalić osoby.'],
       ['Wyjaśnij zmianę','Jeśli działanie jest nieznane, powiadom właściciela sklepu i sprawdź dostęp zespołu. Przy kontakcie ze wsparciem podaj czas i opis zdarzenia. Zasłoń dane klientów na zrzutach.'],
     ],
@@ -367,7 +405,7 @@ export const helpArticles: HelpArticle[] = [
     prepare:'Potrzebujesz dostępu do DNS u operatora domeny. Funkcja musi być włączona na platformie i dostępna w Twoim planie. Zachowaj kopię obecnych rekordów.',
     steps:[
       ['Dodaj adres','W **Ustawienia → Domeny** wpisz nazwę bez https:// i ścieżki, np. www.twojsklep.pl. Kliknij **Dodaj domenę**.'],
-      ['Skopiuj wartości','W panelu DNS operatora użyj nazwy i wartości **CNAME** wyświetlonych w Sklepo. Jeśli widzisz też **TXT**, dodaj ten rekord weryfikacyjny zgodnie z tabelą. Nie usuwaj rekordów pocztowych.'],
+      ['Skopiuj wartości','W panelu DNS operatora użyj nazwy i wartości **CNAME** wyświetlonych w Sklepo. Rekord **TXT** jest opcjonalny. Jeśli chcesz potwierdzić własność domeny przed przełączeniem ruchu, użyj nazwy i wartości TXT podanych w panelu. Nie usuwaj rekordów pocztowych.', 'help-domains'],
       ['Sprawdź nazwę','Jeśli operator dopisuje nazwę domeny, dla www.twojsklep.pl wpisz w polu nazwy tylko www. Nie twórz drugiego rekordu CNAME o tej samej nazwie. Zapisz zmiany.'],
       ['Poczekaj na aktywację','W Sklepo kliknij **Sprawdź teraz**. Aktualizacja DNS i wydanie certyfikatu mogą potrwać. Po aktywacji otwórz adres przez HTTPS. Gdy działa, możesz wybrać **Ustaw jako główną**.'],
     ],
@@ -379,7 +417,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Poproś o link do zmiany hasła i sprawdź sposób logowania do konta.',
     prepare:'Upewnij się, że masz dostęp do skrzynki użytej przy rejestracji. Jeśli konto powstało przez Google, zacznij od logowania przez Google.',
     steps:[
-      ['Poproś o link','Na ekranie logowania do panelu wybierz **Nie pamiętasz hasła?**. Podaj adres e-mail konta właściciela lub pracownika. Adres kontaktowy sklepu może być inny.'],
+      ['Poproś o link','Na ekranie logowania do panelu wybierz **Nie pamiętasz hasła?**. Podaj adres e-mail konta właściciela lub pracownika. Adres kontaktowy sklepu może być inny.', 'help-login'],
       ['Otwórz ostatnią wiadomość','Sprawdź nadawcę i adres strony. Otwórz link z najnowszej wiadomości zamówionej przez Ciebie. Nie przekazuj go innym osobom.'],
       ['Ustaw nowe hasło','Wpisz unikalne hasło zgodne z wymaganiami formularza. Zapisz je w menedżerze haseł i zatwierdź zmianę.'],
     ],
@@ -393,7 +431,7 @@ export const helpArticles: HelpArticle[] = [
     steps:[
       ['Sprawdź status','W **Produkty → Wszystkie produkty** odszukaj pozycję. Sprawdź również **Szkice** i **Archiwum**. Jeśli oferta jest gotowa do sprzedaży, otwórz ją i sprawdź opcje publikacji.', 'help-catalog'],
       ['Sprawdź datę premiery','W edycji produktu odszukaj **Premiera produktu**. Porównaj ustawioną datę i godzinę ze strefą czasową sklepu. Nie przyspieszaj premiery, jeżeli późniejszy termin jest zamierzony.'],
-      ['Sprawdź wariant','Otwórz **Produkty → Magazyn**. Jeśli kartę widać, ale produktu nie można kupić, sprawdź dostępny zapas konkretnego SKU i rezerwacje.',undefined,['Sprawdź stany magazynowe','/pomoc/produkty/magazyn']],
+      ['Sprawdź wariant','Otwórz **Produkty → Magazyn**. Jeśli kartę widać, ale produktu nie można kupić, sprawdź dostępny zapas konkretnego SKU i rezerwacje.','help-stock',['Sprawdź stany magazynowe','/pomoc/produkty/magazyn']],
       ['Sprawdź kategorię','Jeśli karta działa pod bezpośrednim adresem, sprawdź przypisanie do kategorii, jej widoczność i odnośnik w menu. Usuń filtry w widoku sklepu.'],
     ],
     check:'W oknie prywatnym przejdź od strony głównej przez kategorię do produktu. Wybierz dostępny wariant i dodaj go do koszyka.',
@@ -404,8 +442,8 @@ export const helpArticles: HelpArticle[] = [
     intro:'Znajdź przyczynę blokady koszyka, braku dostawy lub niewidocznej płatności.',
     prepare:'Poproś o treść komunikatu, nazwę produktu, wariant i etap zakupu. Do odtworzenia błędu użyj własnego koszyka bez danych klienta.',
     steps:[
-      ['Sprawdź warunki zakupu','W **Ustawienia → Sklep i zakupy → Koszyk i zamówienie** sprawdź przerwę w zamówieniach, minimalną wartość zakupu i limit sztuk. Porównaj je z zawartością koszyka.'],
-      ['Sprawdź dostępność','Porównaj liczbę sztuk wybranego wariantu z kolumną **Dostępne** w magazynie. Spróbuj z jedną sztuką tego samego wariantu.'],
+      ['Sprawdź warunki zakupu','W **Ustawienia → Sklep i zakupy → Koszyk i zamówienie** sprawdź przerwę w zamówieniach, minimalną wartość zakupu i limit sztuk. Porównaj je z zawartością koszyka.', 'help-limits'],
+      ['Sprawdź dostępność','Porównaj liczbę sztuk wybranego wariantu z kolumną **Dostępne** w magazynie. Spróbuj z jedną sztuką tego samego wariantu.', 'help-stock'],
       ['Przetestuj dostawę','Dla produktu fizycznego sprawdź sposoby dostawy. Przy odbiorze w punkcie wybierz konkretną lokalizację przed przejściem dalej.',undefined,['Ustaw sposoby dostawy','/pomoc/zamowienia/dostawa']],
       ['Przetestuj płatność','Sprawdź **Ustawienia → Płatności**. Porównaj metody widoczne w kasie po zmianie dostawy. Gdy problem dotyczy jednego operatora, sprawdź jego instrukcję konfiguracji.',undefined,['Instrukcje operatorów','/integracje']],
     ],
@@ -417,7 +455,7 @@ export const helpArticles: HelpArticle[] = [
     intro:'Porównaj status transakcji u operatora z zamówieniem i uniknij podwójnego obciążenia.',
     prepare:'Zanotuj numer zamówienia, kwotę, walutę i przybliżony czas zakupu. Nie proś o dane karty ani kod BLIK.',
     steps:[
-      ['Ustal metodę płatności','W szczegółach zamówienia sprawdź metodę. Przelew tradycyjny weryfikuj na rachunku odbiorcy. Płatność online sprawdzaj u operatora wybranego przy zakupie.'],
+      ['Ustal metodę płatności','W szczegółach zamówienia sprawdź metodę. Przelew tradycyjny weryfikuj na rachunku odbiorcy. Płatność online sprawdzaj u operatora wybranego przy zakupie.', 'help-order'],
       ['Porównaj transakcje','U operatora znajdź płatność po identyfikatorze. Porównaj kwotę i numer zamówienia. Sprawdź, czy status jest końcowy, czy środki są tylko zablokowane.'],
       ['Sprawdź połączenie','Jeśli operator potwierdza sukces, odśwież zamówienie. Przy utrzymującej się różnicy sprawdź ustawienia właściwego sklepu oraz tryb testowy lub produkcyjny. Nie zmieniaj kluczy w trakcie diagnozy.'],
     ],
@@ -429,8 +467,8 @@ export const helpArticles: HelpArticle[] = [
     intro:'Sprawdź brakujące pole w koszyku, ograniczenia kodu i warunki naliczenia zniżki.',
     prepare:'Zanotuj nazwę rabatu i przygotuj testowy koszyk z jednym objętym nim produktem.',
     steps:[
-      ['Sprawdź pole kodu','Jeśli w koszyku nie ma miejsca na wpisanie kodu, w **Ustawienia → Sklep i zakupy → Koszyk i zamówienie** sprawdź opcję **Kody rabatowe**.'],
-      ['Sprawdź metodę','W **Promocje → Rabaty i kody** otwórz rabat. Sprawdź, czy wymaga kodu, czy nalicza się automatycznie. Porównaj termin obowiązywania i limit użyć.'],
+      ['Sprawdź pole kodu','Jeśli w koszyku nie ma miejsca na wpisanie kodu, w **Ustawienia → Sklep i zakupy → Koszyk i zamówienie** sprawdź opcję **Kody rabatowe**.', 'help-limits'],
+      ['Sprawdź metodę','W **Promocje → Rabaty i kody** otwórz rabat. Sprawdź, czy wymaga kodu, czy nalicza się automatycznie. Porównaj termin obowiązywania i limit użyć.', 'help-codeform'],
       ['Odtwórz warunki','Usuń inne rabaty z testowego koszyka. Dodaj produkt objęty ofertą, spełnij wymagane minimum i wpisz kod bez spacji. Przy rabacie na wysyłkę wybierz metodę dostawy.'],
     ],
     check:'Porównaj podsumowanie przed zastosowaniem kodu i po nim. Następnie sprawdź koszyk, który celowo nie spełnia warunków.',
@@ -442,7 +480,7 @@ export const helpArticles: HelpArticle[] = [
     prepare:'Zachowaj działający adres platformowy. Nie wyłączaj zabezpieczeń przeglądarki i nie wpisuj danych logowania na stronie z błędem certyfikatu.',
     steps:[
       ['Porównaj adresy','Sprawdź sklep pod adresem platformowym. W **Ustawienia → Domeny** porównaj wpisany adres z tym w przeglądarce. Adres z www i bez www może prowadzić do różnych miejsc.'],
-      ['Porównaj DNS','Sprawdź wartości CNAME i ewentualnego TXT u operatora, który faktycznie obsługuje DNS domeny. Upewnij się, że nazwa domeny nie została dopisana dwukrotnie.',undefined,['Instrukcja podłączenia domeny','/pomoc/plany/domena']],
+      ['Porównaj DNS','Sprawdź wartości CNAME i ewentualnego TXT u operatora, który faktycznie obsługuje DNS domeny. Upewnij się, że nazwa domeny nie została dopisana dwukrotnie.','help-domains',['Instrukcja podłączenia domeny','/pomoc/plany/domena']],
       ['Odczytaj status','Kliknij **Sprawdź teraz** i przeczytaj komunikat. Jeśli konfiguracja DNS jest poprawna, poczekaj na aktywację certyfikatu. Nie usuwaj i nie dodawaj ponownie domeny przy każdym sprawdzeniu.'],
     ],
     check:'Otwórz adres przez HTTPS w prywatnym oknie oraz na telefonie przez sieć komórkową. Sprawdź, czy oba urządzenia wyświetlają ten sam sklep bez ostrzeżeń.',

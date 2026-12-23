@@ -8,7 +8,7 @@
 import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon,
   Facebook01Icon, InstagramIcon, NewTwitterIcon, Linkedin01Icon, WhatsappIcon, Mail01Icon, Share08Icon } from '@hugeicons/core-free-icons';
 import { providerScreens } from './provider-screens';
-import { helpArticles } from './help';
+import { helpArticles, helpImageSizes } from './help';
 import { type Guide, guideImageHeights, serviceGuide } from './service-guides';
 import { Inline, parseRichText } from '@shopivo/shared-models';
 import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_VERSION_LABEL, LegalSlug, PlatformOperator, legalDoc, legalMarkdown } from './legal';
@@ -1731,7 +1731,7 @@ function guidePicture(shot: string, title: string): string {
   const src = `/_sklepo/guides/${esc(shot)}.webp`;
   return `<figure class="guide-figure">
     <a class="guide-shot" href="${src}" aria-label="Powiększ zrzut ekranu – ${esc(title)}">
-      <img loading="lazy" width="${screen?.width ?? 1208}" height="${screen?.height ?? guideImageHeights[shot]}" src="${src}" alt="${esc(panel)} – ${esc(title)}">
+      <img loading="lazy" width="${screen?.width ?? helpImageSizes[shot]?.[0] ?? 1208}" height="${screen?.height ?? helpImageSizes[shot]?.[1] ?? guideImageHeights[shot]}" src="${src}" alt="${esc(panel)} – ${esc(title)}">
       <span>${screen ? esc(panel) : 'Sklepo · przykład'} <b>${roundedIcon(Search01Icon)} Powiększ</b></span>
     </a>
     ${screen ? `<figcaption>Źródło zrzutu · <a href="${esc(screen.source.url)}" target="_blank" rel="noopener noreferrer">${esc(screen.source.author)} ↗</a></figcaption>` : ''}
