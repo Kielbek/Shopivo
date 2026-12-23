@@ -334,7 +334,7 @@ export function landingBody(d: LandingData): string {
   }).join('')}</div><small class="tax">Ceny netto, + ${count(plans.vatRateBps / 100)}% VAT${noFee ? ' · bez prowizji od sprzedaży' : ''}</small></div>`
     : '<p>Aktualne plany i ceny zobaczysz w <a class="inline" href="/cennik">cenniku</a>.</p>'}
 </section>
-<section class="block light help" id="wsparcie"><div><div><h2>Masz pytania?</h2><a class="inline" href="/kontakt">Napisz do nas →</a></div>
+<section class="block light help" id="wsparcie"><div><div><h2>Masz pytania?</h2><a class="inline" href="/faq">Zobacz wszystkie pytania →</a></div>
 <div><details><summary>Jak podłączyć płatności i dostawę?</summary><p>Wybierz operatora płatności (Przelewy24, PayU, Tpay lub Stripe) i przewoźnika. Wprowadź dane od dostawców, a potem wykonaj zamówienie testowe.</p></details>
 <details><summary>Czy muszę znać się na programowaniu?</summary><p>Nie. W edytorze wybierzesz szablon, ułożysz sekcje i wstawisz własne materiały bez pisania kodu.</p></details>
 <details><summary>Czy mogę korzystać z własnej domeny?</summary><p>Tak, jeśli Twój plan obsługuje własną domenę. Dostępność tej funkcji sprawdzisz w porównaniu planów.</p></details>
@@ -434,7 +434,7 @@ function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
-  ${page === 'home' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
+  ${page === 'home' || page === 'faq' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
     <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>`}
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
@@ -548,7 +548,7 @@ export interface FaqGroup { id: string; title: string; intro: string; icon: stri
 export function faqGroups(d: LandingData): FaqGroup[] {
   const noFee = noFeeOf(d), trial = trialDays(d), money = pricingFaq(d);
   return [
-    { id: 'start', title: 'Zakładanie sklepu', intro: 'Konto, pierwszy sklep i okres próbny.', icon: 'M5 12h14M12 5l7 7-7 7', items: [
+    { id: 'start', title: 'Zakładanie sklepu', intro: 'Konto, pierwszy sklep i okres próbny.', icon: 'M4 10v10h16V10M2 10l3-7h14l3 7c0 3-5 3-5 0 0 3-5 3-5 0 0 3-5 3-5 0 0 3-5 3-5 0M10 20v-6h4v6', items: [
       ['Jak założyć sklep w Sklepo?', 'Zakładasz konto i potwierdzasz adres e-mail. Potem podajesz nazwę sklepu, adres w internecie i branżę — na jej podstawie dostajesz startowe kategorie i podpowiedzi wariantów. Wybierasz szablon, dodajesz produkty, podłączasz płatności i wysyłki, a na koniec publikujesz sklep.'],
       ['Ile trwa uruchomienie sklepu?', 'Sam sklep skonfigurujesz w kilka godzin. Najwięcej czasu zajmują zwykle zdjęcia i opisy produktów oraz weryfikacja u operatora płatności, która trwa od jednego do kilku dni roboczych. Kolejne kroki opisujemy w poradniku [Jak założyć sklep internetowy?](/blog/jak-zalozyc-sklep-internetowy).'],
       money[1],
@@ -636,30 +636,34 @@ export function searchText(s: string): string {
 const two = (n: number) => String(n).padStart(2, '0');
 const questions = (n: number) => `${n} ${plural(n, 'pytanie', 'pytania', 'pytań')}`;
 
-/** The help centre (black, after the v18 design): a search, categories on the side and every question grouped by topic. */
+/** The help centre: a search, categories on the side and every question grouped by topic. */
 export function faqBody(d: LandingData): string {
   const groups = faqGroups(d);
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   return `<div class="v15" id="top">${blackHeader(d, 'faq')}<div class="vx">
-<main id="main" class="v-faq-main"><div class="v-fq-wrap">
-<nav class="v-fq-crumb" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><span aria-current="page">FAQ</span></nav>
-<header class="v-fq-head"><div><h1>Najczęstsze<br>pytania.</h1></div><div class="v-fq-head-right"><p>Odpowiedzi o zakładaniu sklepu, wyglądzie, produktach, płatnościach, marketingu, przepisach i planach — w jednym miejscu.</p>
-  <div class="v-fq-search">${searchIcon}<input type="search" placeholder="Szukaj, np. paczkomaty, faktury, domena" aria-label="Szukaj w pytaniach" data-faq-search autocomplete="off"><button type="button" aria-label="Wyczyść wyszukiwanie" data-faq-clear hidden>×</button></div></div></header>
-<div class="v-fq-layout">
-  <aside class="v-fq-aside"><span class="v-fq-aside-label">Kategorie</span><nav class="v-fq-cats" aria-label="Kategorie pytań">${groups.map((g, i) => `<a href="#${g.id}" data-faq-cat="${g.id}"${i === 0 ? ' aria-current="true"' : ''}><span>${esc(g.title)}</span><small>${two(g.items.length)}</small></a>`).join('')}</nav>
-    <div class="v-fq-aside-note"><p>Porównujesz plany?</p><a href="/cennik">Zobacz cennik ${ARROW}</a></div>
-    <div class="v-fq-aside-note"><p>Nie ma tu Twojego pytania?</p><a href="/kontakt?temat=SUPPORT#formularz">Napisz do nas ${ARROW}</a></div></aside>
+<main id="main" class="v-faq-main support">
+  <header class="support-banner"><div class="v-fq-wrap">
+    <div><nav aria-label="Okruszki"><a href="/">Strona główna</a> <span aria-hidden="true">/</span> Centrum pomocy</nav>
+      <h1>Jak możemy pomóc?</h1>
+      <div class="v-fq-search">${searchIcon}<input id="szukaj" type="search" placeholder="Szukaj, np. domena, faktura" aria-label="Szukaj w pytaniach i odpowiedziach" data-faq-search autocomplete="off"><button type="button" aria-label="Wyczyść wyszukiwanie" data-faq-clear hidden>×</button></div>
+      <div class="support-links"><span>Na skróty</span><a href="#start">Pierwsze kroki</a><a href="#zamowienia">Płatności</a><a href="#plany">Rozliczenia</a></div><p class="support-hint">Przeszukujemy pytania i odpowiedzi.</p>
+    </div>
+    <div class="support-photos" aria-hidden="true"><div></div><div></div></div>
+  </div></header>
+<div class="v-fq-wrap"><div class="v-fq-layout">
+  <aside class="v-fq-aside"><span class="v-fq-aside-label">Kategorie</span><nav class="v-fq-cats" aria-label="Kategorie pytań">${groups.map((g, i) => `<a href="#${g.id}" data-faq-cat="${g.id}"${i === 0 ? ' aria-current="true"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${g.icon}"/></svg><span>${esc(g.title)}</span></a>`).join('')}</nav>
+    <div class="v-fq-aside-note"><p>Nie widzisz swojego pytania?</p><a href="/kontakt?temat=SUPPORT#formularz">Napisz do nas <span aria-hidden="true">→</span></a></div></aside>
   <div class="v-fq-content">
     <div class="v-fq-toolbar"><span data-faq-count data-total="${total}" aria-live="polite">${questions(total)}</span><button type="button" data-faq-expand>Rozwiń wszystkie <span aria-hidden="true">+</span></button></div>
     ${groups.map((g) => `<section class="v-fq-group" id="${g.id}" data-faq-group><div class="v-fq-section-head"><h2>${esc(g.title)}</h2><span data-faq-group-count>${two(g.items.length)}</span></div>${g.items.map(([q, a]) => {
       const id = `${g.id}-${faqSlug(q)}`;
       return `<details class="v-fq-item" id="${id}" data-faq-item data-search="${esc(searchText(`${q} ${a.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')}`))}"><summary><span>${esc(q)}</span><i aria-hidden="true"></i></summary><div class="v-fq-answer"><p>${faqAnswer(a)}</p></div></details>`;
-    }).join('')}</section>`).join('')}
-    <div class="v-fq-empty" data-faq-empty hidden><h2>Brak wyników</h2><p>Nie znaleźliśmy pytań pasujących do wyszukiwania. Spróbuj innego słowa albo <a href="/kontakt?temat=SUPPORT#formularz">napisz do nas</a>.</p><button type="button" data-faq-reset>Pokaż wszystkie pytania ${ARROW}</button></div>
+    }).join('')}<a class="support-back" href="#szukaj">Wróć do wyszukiwarki ↑</a></section>`).join('')}
+    <div class="v-fq-empty" data-faq-empty hidden><h2>Brak wyników</h2><p>Nie znaleźliśmy pytań pasujących do wyszukiwania. Spróbuj innego słowa albo <a href="/kontakt?temat=SUPPORT#formularz">napisz do nas</a>.</p><button type="button" data-faq-reset>Pokaż wszystkie pytania <span aria-hidden="true">→</span></button></div>
   </div>
 </div>
-<div class="v-fq-end"><div><h2>Chcesz dowiedzieć się więcej?</h2><p>Poradniki o zakładaniu sklepu, kosztach, SEO, marketingu i sprzedaży w konkretnych branżach.</p></div><a class="v-cta" href="/blog">Przejdź do bloga ${ARROW}</a></div>
+<div class="v-fq-end"><div><h2>Nadal masz pytania?</h2><p>Opisz, na którym etapie potrzebujesz pomocy.</p></div><a class="v-cta" href="/kontakt?temat=SUPPORT#formularz">Napisz do nas <span aria-hidden="true">→</span></a></div>
 </div></main>
 ${blackFooter(d, 'faq')}</div></div>`;
 }

@@ -373,9 +373,14 @@ describe('platform landing page', () => {
     expect(html).toContain('<title>Najczęściej zadawane pytania — centrum pomocy | Sklepo</title>');
     expect(html).toContain('<link rel="canonical" href="https://sklepo.pl/faq">');
     expect(html).toContain('data-faq-search');
-    // Black page after the v18 design: categories with counts, "Rozwiń wszystkie", a clear button, no demo prices
     expect(html).toContain('<div class="v15" id="top">');
-    expect(html).toContain('<h1>Najczęstsze<br>pytania.</h1>');
+    const help = new DOMParser().parseFromString(html, 'text/html');
+    expect(help.querySelector('main h1')?.textContent).toBe('Jak możemy pomóc?');
+    expect(help.querySelector('#szukaj')?.hasAttribute('data-faq-search')).toBe(true);
+    for (const link of Array.from(help.querySelectorAll<HTMLAnchorElement>('.support-links a'))) {
+      expect(help.getElementById(link.hash.slice(1))?.hasAttribute('data-faq-group')).toBe(true);
+    }
+    expect(help.querySelector('.v-fq-end a')?.getAttribute('href')).toBe('/kontakt?temat=SUPPORT#formularz');
     expect(html).toContain('data-faq-cat="start" aria-current="true"');
     expect(html).toContain('data-faq-expand');
     expect(html).toContain('data-faq-clear hidden');
