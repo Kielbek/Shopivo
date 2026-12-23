@@ -219,7 +219,7 @@
 .support .v-fq-search:focus-within{box-shadow:0 0 0 4px #467fff}
 .support .v-fq-search input,.support .v-fq-search button{color:#101114;font-size:16px}
 .support .v-fq-search button{font-size:26px}
-.support .v-fq-search svg{stroke:#424955}
+.support .v-fq-search svg{fill:#424955;stroke:none}
 .support-links{margin-top:22px;gap:10px 20px;flex-wrap:wrap}
 .support-links a{color:white;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#72747b}
 .support-links a:hover{color:#93baff}
@@ -236,7 +236,7 @@
 .support .v-fq-cats a,.support .v-fq-cats a[aria-current=true]{border:0;justify-content:flex-start;padding:14px;border-radius:12px;color:#313844;line-height:1.35}
 .support .v-fq-cats a:hover{background:#f5f6f8}
 .support .v-fq-cats a[aria-current=true]{background:#edf3ff;color:var(--accent);font-weight:550}
-.support .v-fq-cats svg{flex:none;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.support .v-fq-cats svg{flex:none;width:22px;height:22px;fill:currentColor;stroke:none}
 .support .v-fq-aside-note{margin:24px 14px 0}
 .support .v-fq-toolbar{margin-bottom:26px}
 .support .v-fq-toolbar button,.support .v-fq-answer a,.support .v-fq-aside-note a,.support .v-fq-empty a,.vx .support .v-fq-empty button{color:var(--accent);font-size:inherit}
@@ -246,7 +246,7 @@
 .support .v-fq-item{scroll-margin-top:106px}
 .support .v-fq-item summary{padding:17px 0;letter-spacing:-.02em}
 .support .v-fq-item summary i{color:#1b2028;background:#f2f4f7;border-radius:50%;width:32px;height:32px}
-.support .v-fq-item summary i:before,.support .v-fq-item summary i:after{top:15px;left:9px}
+.support .v-fq-item summary i:before,.support .v-fq-item summary i:after{top:15px;left:9px;height:2px;border-radius:2px}
 .support .v-fq-item[open] summary,.support .v-fq-item summary:hover{color:var(--accent)}
 .support .v-fq-item[open] summary i{color:white;background:var(--accent)}
 .support .v-fq-answer p,.support .v-fq-empty p{color:#474f5b;font-size:16px}
