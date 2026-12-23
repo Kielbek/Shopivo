@@ -567,6 +567,13 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   if (!guide) return;
   const dialog = guide.querySelector('dialog');
   if (dialog && typeof dialog.showModal === 'function') {
+    const zoom = dialog.querySelector('[data-guide-zoom]');
+    function setZoom(large) {
+      dialog.classList.toggle('is-zoomed', large);
+      zoom.textContent = large ? 'Dopasuj' : 'Powiększ';
+      dialog.scrollTo(0, 0);
+    }
+    zoom.addEventListener('click', () => setZoom(!dialog.classList.contains('is-zoomed')));
     guide.querySelectorAll('.guide-shot').forEach(link => link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
@@ -575,7 +582,7 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       image.alt = link.querySelector('img').alt;
       dialog.querySelector('a').href = link.href;
       dialog.showModal();
-      dialog.scrollTo(0, 0);
+      setZoom(false);
     }));
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
@@ -590,6 +597,14 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   openHelp();
   window.addEventListener('hashchange', openHelp);
   const links = [...guide.querySelectorAll('nav a')];
+  const index = guide.querySelector('[data-guide-index]');
+  const mobile = matchMedia('(max-width:900px)');
+  const syncIndex = () => { index.open = !mobile.matches; };
+  syncIndex();
+  mobile.addEventListener('change', syncIndex);
+  index.addEventListener('click', event => {
+    if (mobile.matches && event.target.closest('a')) index.open = false;
+  });
   const sections = links.map(link => document.getElementById(link.hash.slice(1)));
   links[links.length - 1].addEventListener('click', () => { problem.open = true; });
   let active;

@@ -249,6 +249,18 @@ describe('platform landing page', () => {
       }
       const images = doc.querySelectorAll<HTMLImageElement>('.guide-shot img');
       expect(images.length, service.name).toBeGreaterThan(0);
+      const sources = doc.querySelectorAll<HTMLAnchorElement>('.guide-figure figcaption a');
+      expect(sources.length, service.name).toBeGreaterThan(0);
+      for (const source of sources) {
+        expect(source.href).toMatch(/^https:\/\//);
+        expect(source.rel).toContain('noopener');
+      }
+      if (service.icon === 'inpost') {
+        expect(sources.length).toBe(5);
+        expect(doc.querySelector('#konfiguracja')?.textContent).toContain('Pokaż token');
+      }
+      if (service.icon === 'apaczka') expect(doc.body.textContent).toContain('Klucz wyświetla się tylko raz');
+      if (service.icon === 'tpay') expect(doc.body.textContent).toContain('Dodaj nowy klucz');
       for (const image of images) {
         const src = image.getAttribute('src')!;
         expect(image.parentElement?.getAttribute('href')).toBe(src);

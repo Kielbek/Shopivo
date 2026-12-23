@@ -7,6 +7,7 @@
  */
 import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon,
   Facebook01Icon, InstagramIcon, NewTwitterIcon, Linkedin01Icon, WhatsappIcon, Mail01Icon, Share08Icon } from '@hugeicons/core-free-icons';
+import { providerScreens } from './provider-screens';
 import { guideImageHeights, serviceGuide } from './service-guides';
 import { Inline, parseRichText } from '@shopivo/shared-models';
 import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_VERSION_LABEL, LegalSlug, PlatformOperator, legalDoc, legalMarkdown } from './legal';
@@ -1722,6 +1723,19 @@ export function integrationsBody(d: LandingData): string {
   </div>${serviceHelp()}</div></main>${blackFooter(d, 'integracje')}</div></div>`;
 }
 
+function guidePicture(shot: string, title: string): string {
+  const screen = providerScreens[shot];
+  const panel = screen?.source.panel ?? 'Sklepo';
+  const src = `/_sklepo/guides/${esc(shot)}.webp`;
+  return `<figure class="guide-figure">
+    <a class="guide-shot" href="${src}" aria-label="Powiększ zrzut ekranu – ${esc(title)}">
+      <img loading="lazy" width="${screen?.width ?? 1208}" height="${screen?.height ?? guideImageHeights[shot]}" src="${src}" alt="${esc(panel)} – ${esc(title)}">
+      <span>${screen ? esc(panel) : 'Sklepo · przykład'} <b>${roundedIcon(Search01Icon)} Powiększ</b></span>
+    </a>
+    ${screen ? `<figcaption>Źródło zrzutu · <a href="${esc(screen.source.url)}" target="_blank" rel="noopener noreferrer">${esc(screen.source.author)} ↗</a></figcaption>` : ''}
+  </figure>`;
+}
+
 export function integrationBody(d: LandingData, code: string): string {
   const s = SERVICES.find(item => item.icon === code);
   if (!s) return integrationsBody(d);
@@ -1734,23 +1748,22 @@ export function integrationBody(d: LandingData, code: string): string {
   <div class="directory-actions"><a class="solid" href="#konfiguracja">Instrukcja połączenia ${roundedIcon(ArrowDown01Icon)}</a><a href="/cennik#porownanie">Porównaj plany</a></div></div>
   <div class="partner-art"> <div class="partner-mark"><span class="mark"></span></div><span></span>${serviceLogo(s.icon)}</div></section>
   <section class="guide" id="konfiguracja" aria-labelledby="guide-title">
-    <nav aria-label="Spis kroków"><strong>Na tej stronie</strong>
+    <nav aria-label="Spis kroków"><details open data-guide-index><summary>Na tej stronie ${roundedIcon(ArrowDown01Icon)}</summary><div>
     ${guide.steps.map(([title],i)=>`<a href="#krok-${i+1}"><span>${i+1}</span>${esc(title)}</a>`).join('')}
-    <a href="#sprawdzenie">Jak sprawdzić efekt?</a><a href="#problemy">Rozwiązywanie problemów</a></nav>
+    <a href="#sprawdzenie">Jak sprawdzić efekt?</a><a href="#problemy">Rozwiązywanie problemów</a></div></details></nav>
     <div class="guide-body">
       <p class="directory-label">${s.group.access} · ${guide.steps.length} ${plural(guide.steps.length,'krok','kroki','kroków')}</p>
       <h2 id="guide-title">Konfiguracja krok po kroku</h2>
       <div class="guide-intro">${roundedIcon(SecurityCheckIcon)}<div><h3>Zanim zaczniesz</h3><p>${esc(guide.prepare)}</p></div></div>
-      <ol>${guide.steps.map(([title,copy,shot],i)=>`<li id="krok-${i+1}"><h3><span aria-hidden="true">${i+1}</span>${esc(title)}</h3>
+      <ol>${guide.steps.map(([title,copy,shot,action],i)=>`<li id="krok-${i+1}"><h3><span aria-hidden="true">${i+1}</span>${esc(title)}</h3>
         <p>${esc(copy).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')}</p>
-        ${shot ? `<a class="guide-shot" href="/_sklepo/guides/${shot}.webp" aria-label="Powiększ zrzut ekranu – ${esc(title)}">
-          <img loading="lazy" width="1208" height="${guideImageHeights[shot]}" src="/_sklepo/guides/${shot}.webp" alt="${esc(title)} – przykładowy widok panelu Sklepo">
-          <span>Przykład z panelu <b>${roundedIcon(Search01Icon)} Powiększ</b></span></a>` : ''}</li>`).join('')}</ol>
+        ${action ? `<a class="guide-action" href="${esc(action[1])}" target="_blank" rel="noopener noreferrer">${esc(action[0])} ↗</a>` : ''}
+        ${shot ? guidePicture(shot, title) : ''}</li>`).join('')}</ol>
       <section id="sprawdzenie"><h3>Jak sprawdzić efekt?</h3><p>${esc(guide.check)}</p></section>
       <details id="problemy"><summary>Rozwiązywanie problemów ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(guide.help)}</p>
       <p>W zgłoszeniu opisz krok i komunikat błędu. Nie przesyłaj haseł, tokenów ani kluczy API.</p></details>
     </div>
-    <dialog class="guide-dialog" aria-label="Podgląd zrzutu ekranu"><form method="dialog"><a target="_blank" rel="noopener">Otwórz obraz</a><button type="submit" autofocus>Zamknij ×</button></form><img alt=""></dialog>
+    <dialog class="guide-dialog" aria-label="Podgląd zrzutu ekranu"><form method="dialog"><a target="_blank" rel="noopener noreferrer">Otwórz obraz</a><button type="button" data-guide-zoom>Powiększ</button><button type="submit" autofocus>Zamknij ×</button></form><img alt=""></dialog>
   </section>
   ${serviceHelp()}<h2>Zobacz też</h2><div class="service-grid">${related.map(serviceCard).join('')}</div>
   </div></main>${blackFooter(d,'integracje')}</div></div>`;
