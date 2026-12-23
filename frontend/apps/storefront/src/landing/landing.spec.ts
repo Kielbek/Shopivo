@@ -30,14 +30,14 @@ describe('platform landing page', () => {
   it('black home page: real plans, templates and integrations, links to the merchant panel, nothing from the mock-up', () => {
     const html = renderLanding({ plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
     expect(html).toContain('<div class="v15" id="top">');
-    expect(html).toContain('79\u00a0zł <small>/ mies.</small>');
+    expect(html).toContain('79\u00a0zł</span> <small>/ mies.</small>');
     expect(html).toContain('+ 23% VAT');
     expect(html).toContain('<li>Do 100 produktów</li>');
     expect(html).toContain('<li>Zamówienia bez limitu</li>');
     expect(html).not.toContain('Własna domena</li>');
     expect(html).toContain('Wypróbuj 14 dni za darmo');
     expect(html).toContain('bez prowizji od sprzedaży');
-    // Hero: the e-mail goes to the panel's sign-up (which fills it in), no demo dialog
+    // Closing signup: the e-mail goes to the panel's sign-up (which fills it in), no demo dialog
     expect(html).toContain('<form class="v-hero-email" action="https://panel.sklepo.pl/rejestracja" method="get">');
     expect(html).toContain('name="email"');
     expect(html).not.toMatch(/<dialog|data-start|data-login/);
@@ -46,20 +46,21 @@ describe('platform landing page', () => {
       expect(html.split(`/_sklepo/klienci/${b.id}.svg`).length - 1).toBe(2);
       expect(html).toContain(`<li>${b.name.replace('&', '&amp;')}</li>`);
     }
-    // The design's numbers (all true of the platform): one panel, a shop open 24/7, no code, one view of everything
-    for (const n of ['01', '24/7', '0', '360°']) expect(html).toContain(`<strong>${n}</strong>`);
-    // The stacked steps name only payment operators the platform has (the mock-up showed PayPal)
-    expect(html.match(/class="v-stack-step"/g)?.length).toBe(4);
+    const home = new DOMParser().parseFromString(html, 'text/html');
+    expect(home.querySelectorAll('.trio article img')).toHaveLength(3);
+    expect(home.querySelectorAll('.faces figcaption')).toHaveLength(4);
+    expect(home.querySelectorAll('#wsparcie details')).toHaveLength(4);
+    expect(existsSync(join(ASSETS, 'studio/people.webp'))).toBe(true);
     expect(html).not.toMatch(/PayPal/i);
     expect(html).toContain('Przelewy24, PayU, Tpay lub Stripe');
-    // Logo wall: names for screen readers once, the moving tiles hidden from them, no "planned integrations" note
+    // The full service list is available without the decorative logos.
     expect(html).toContain('<li>Przelewy24</li>');
     expect(html).toContain('<img src="/_sklepo/integrations/inpost.webp"');
-    expect(html).toContain('<div class="v-integration-wall" aria-hidden="true">');
-    expect(html.match(/class="v-integration-row /g)?.length).toBe(4);
+    expect(home.querySelectorAll('.map[aria-hidden="true"] img')).toHaveLength(6);
+    expect(home.querySelector('.services summary')?.textContent).toBe('Lista integracji');
     expect(html).not.toMatch(/planowanych|przykładow/i);
     // Every image the page uses is in the assets
-    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:v15|v18|brands|integrations|klienci)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
+    for (const [, src] of html.matchAll(/src="\/_sklepo\/((?:studio|v15|v18|brands|integrations|klienci)\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
     // Only pages and sections that exist: no about-us or documentation pages, no social profiles; the legal documents are real pages
     expect(html).not.toMatch(/href="\/(pomoc|polityka-cookies|o-nas|dokumentacja)"/);
     for (const slug of ['regulamin', 'polityka-prywatnosci', 'cookies', 'umowa-powierzenia']) expect(html).toContain(`<a href="/${slug}">`);
@@ -72,10 +73,10 @@ describe('platform landing page', () => {
     for (const id of ['funkcje', 'platforma', 'rozwoj', 'integracje', 'wsparcie', 'cennik']) expect(html).toContain(`id="${id}"`);
     expect(html).not.toContain('id="szablony"');
     expect(html).not.toMatch(/#szablony"/);
-    // v35: next steps (sign-up, plans, migration via the contact form) and support (help centre, contact, blog),
+    // Next steps (sign-up, plans, migration via the contact form) and support (help centre, contact, blog),
     // without plan names that do not exist
     expect(html).toContain('href="/kontakt?temat=MIGRATION#formularz"');
-    for (const href of ['/faq', '/kontakt', '/blog']) expect(html).toContain(`class="v-help-link" href="${href}"`);
+    for (const href of ['/faq', '/kontakt', '/blog']) expect(html).toContain(`href="${href}"`);
     expect(html).not.toMatch(/Sklepo Start|Grow &amp; Scale|Od pierwszego produktu/);
     // Nothing from the mock-up: no placeholders, no demo notes, no inline scripts, no example prices
     expect(html).not.toMatch(/logo 0\d|Do ustalenia|demonstracyjn|do uzupełnienia|49 zł|149 zł|399 zł/i);

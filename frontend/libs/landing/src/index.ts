@@ -293,127 +293,58 @@ const WALL_LOGOS: { name: string; icon: string }[] = [
   { name: 'Mastercard', icon: 'mastercard' }, { name: 'Poczta Polska', icon: 'poczta-polska' },
 ];
 
-const STORE_PREVIEWS = [
-  { code: 'bawiloo', label: 'Zabawki', name: 'Bawiloo' },
-  { code: 'velmira', label: 'Kosmetyki', name: 'Velmira' },
-  { code: 'districtstudio', label: 'Moda', name: 'District Studio' },
-];
-
 const HOME_ARROW = '<svg class="home-arrow" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
-
-const FEATURES = [
-  { title: 'Wygląd sklepu', image: 'szablony/velmira', alt: 'Widok sklepu kosmetycznego Velmira',
-    text: 'Wybierz szablon i ułóż stronę z gotowych sekcji. Dodaj własne zdjęcia, dobierz kolory i sprawdź, jak sklep wygląda na telefonie.', href: '/szablony', link: 'Zobacz szablony' },
-  { title: 'Zamówienia i wysyłka', image: 'v15/krok-zamowienia', alt: 'Statusy zamówień w panelu sklepu',
-    text: 'Sprawdź, co czeka na wysyłkę. Przejdź z zamówienia do etykiety, śledź stan magazynu i obsługuj zwroty.', href: '#integracje', link: 'Poznaj integracje' },
-  { title: 'Płatności online', image: 'v15/krok-platnosci', alt: 'Metody płatności w koszyku na telefonie',
-    text: 'Przelewy24, PayU, Tpay lub Stripe. Wybierz operatora i zdecyduj, czy udostępnić też przelew tradycyjny i pobranie.', href: '/faq', link: 'Pytania o płatności' },
-  { title: 'Wyniki sprzedaży', image: 'v15/krok-analityka', alt: 'Wykres sprzedaży i najczęściej kupowane produkty',
-    text: 'Po zalogowaniu widzisz przychody, zamówienia i najczęściej kupowane produkty. Sprawdź, które zapasy trzeba uzupełnić.', href: '#cennik', link: 'Sprawdź plany' },
-];
 
 export function landingBody(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const trial = trialDays(d);
-  const noFee = noFeeOf(d);
   const plans = d.plans?.plans.length ? d.plans : null;
-  const stats = [
-    ['01', 'panel do obsługi sprzedaży'],
-    ['24/7', 'dostęp do sklepu dla klientów'],
-    ['0', 'linii kodu na start'],
-    ['360°', 'widok na produkty, klientów i zamówienia'],
-  ];
-  const artwork = {
-    listing: `<div class="mini-catalog"><strong>Bawiloo</strong><div><img loading="lazy" src="/_sklepo/showcase/pingwin.jpg" alt=""><img loading="lazy" src="/_sklepo/showcase/robot.jpg" alt=""></div><span>Pingwin Lotek</span><span>Robot Bolek</span></div>`,
-    fulfilment: `<img loading="lazy" src="/_sklepo/v15/hero-beauty.webp" alt=""><span class="dispatch">✓ &nbsp; Zamówienie wysłane</span>`,
-    move: `<img loading="lazy" src="/_sklepo/szablony/districtstudio.webp" alt=""><img loading="lazy" src="/_sklepo/szablony/lullora.webp" alt="">`,
-  };
-  const paths = [
-    ['listing', 'Zakładam sklep', 'Wybierz szablon i dodaj pierwszy produkt.', panel + '/rejestracja'],
-    ['fulfilment', 'Rozwijam sprzedaż', 'Porównaj limity produktów i kont zespołu.', '/cennik#porownanie'],
-    ['move', 'Przenoszę sklep', 'Ustal z nami, jak przenieść swój katalog.', '/kontakt?temat=MIGRATION#formularz'],
-  ] as const;
-  // Each row walks the list with its own step (coprime to its length), so no two rows show the same sequence
-  const rows = [1, 7, 11, 17].map((step) => WALL_LOGOS.map((_, k) => WALL_LOGOS[(k * step + step) % WALL_LOGOS.length]));
-  const tiles = (row: typeof WALL_LOGOS) => row.map((l) => `<span class="v-integration-tile" title="${esc(l.name)}"><img src="/_sklepo/integrations/${l.icon}.webp" alt="" width="160" height="160" loading="lazy" decoding="async"></span>`).join('');
-  return `<div class="v15" id="top">${blackHeader(d, 'home')}<div class="vx v-home">
-<main id="main">
-<section class="v-commerce" aria-labelledby="hero-title">
-  <div class="v-pitch">
-    <h1 id="hero-title">Otwórz własny <br>sklep internetowy</h1>
-    <p>Wybierz szablon, dodaj produkty i przyjmuj zamówienia. Płatności i wysyłki obsłużysz w jednym panelu.</p>
-    <form class="v-hero-email" action="${panel}/rejestracja" method="get"><label class="v-sr" for="hero-email">Adres e-mail</label><input autocomplete="email" id="hero-email" name="email" placeholder="Adres e-mail" required type="email" maxlength="320"><button class="v-cta" type="submit">${trial > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}</button></form>
-  ${trial > 0 ? `<p class="v-trial">${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo${noFee ? ' · bez prowizji od sprzedaży' : ''} · rezygnujesz, kiedy chcesz</p>` : ''}</div>
-  <div class="showroom">
-    <div class="v-scene-picker" role="group" aria-label="Wybierz branżę sklepu" hidden>
-      ${STORE_PREVIEWS.map((scene, i) => `<button type="button" aria-pressed="${i === 0}">${scene.label}</button>`).join('')}
-    </div>
-    <div class="store-strip">
-      <div class="sample-mobile" aria-hidden="true"><img src="/_sklepo/showcase/velmira.jpg" alt=""></div>
-      <a class="v-scenes" href="/szablony">
-        ${STORE_PREVIEWS.map((scene, i) => `<img src="/_sklepo/szablony/${scene.code}.webp" width="800" height="538" alt="Zobacz szablony sklepu – ${scene.name}"${i ? ' hidden' : ' fetchpriority="high"'}>`).join('')}
-      </a>
-      <div class="sample-fashion" aria-hidden="true"><img src="/_sklepo/v15/hero-streetwear.webp" alt=""><span>District<br>Studio</span></div>
-    </div>
-  </div>
-</section>
-
-<section class="v-logos" aria-labelledby="brands-title"><p id="brands-title">Marki, które sprzedają ze Sklepo</p><ul class="v-sr">${CUSTOMER_BRANDS.map((b) => `<li>${esc(b.name)}</li>`).join('')}</ul>
+  const noFee = noFeeOf(d);
+  return `<div class="v15" id="top">${blackHeader(d, 'home')}
+<main class="studio" id="main">
+<section class="hero" id="platforma"><img class="studio-cover" alt="" fetchpriority="high" src="/_sklepo/studio/hero.webp" width="1672" height="941"><h1>Twoja marka.<br>Twój własny sklep.</h1><p>Stwórz sklep internetowy i zarządzaj sprzedażą od pierwszego zamówienia po wysyłkę.</p><div class="actions"><a class="pill" href="${panel}/rejestracja">${trial ? 'Zacznij za darmo' : 'Załóż sklep'}</a><a class="pill outline" href="#funkcje">Poznaj Sklepo ↓</a></div></section>
+<section class="block night">
+<section class="vx studio-logos" aria-labelledby="brands-title"><p class="v-sr" id="brands-title">Marki, które sprzedają ze Sklepo</p><ul class="v-sr">${CUSTOMER_BRANDS.map((b) => `<li>${esc(b.name)}</li>`).join('')}</ul>
   <div class="v-marquee" aria-hidden="true"><div class="v-track v-brand-track">${[...CUSTOMER_BRANDS, ...CUSTOMER_BRANDS].map((b) => `<img src="/_sklepo/klienci/${b.id}.svg" width="${Math.round(b.w * 0.34)}" height="${Math.round(b.h * 0.34)}" style="height:${Math.round(b.h * 0.34)}px" alt="" loading="lazy" decoding="async">`).join('')}</div></div></section>
-
-
-<section class="home-product" id="platforma">
-  <div class="v-intro"><div class="v-eyebrow">Platforma Sklepo</div><h2>Od witryny po wysyłkę</h2></div>
-  <div class="home-features" id="funkcje">
-    <div class="feature-list">${FEATURES.map((f, i) => `<article class="v-stack-step">
-      <h3><button type="button" aria-controls="feature-${i}" aria-expanded="true" disabled>${f.title}</button></h3>
-      <div id="feature-${i}"><p>${f.text}</p><a href="${f.href}">${f.link} <span aria-hidden="true">→</span></a></div>
-    </article>`).join('')}</div>
-    <div class="feature-photo">${FEATURES.map((f, i) => `<img src="/_sklepo/${f.image}.webp" alt="${f.alt}" loading="lazy"${i ? ' hidden' : ''}>`).join('')}</div>
-  </div>
+<div class="spread" id="funkcje"><h2>Od pierwszego kliknięcia<br>do odbioru paczki</h2><p>Ty wybierasz wygląd sklepu, a klienci decydują, jak zapłacić i gdzie odebrać zakupy.</p></div>
+<div class="trio">
+<article><img loading="lazy" width="1536" height="1024" src="/_sklepo/studio/Pulpa.webp" alt="Witryna marki PULPA"><h3>Witryna po Twojemu</h3><p>Wybierz szablon i ułóż stronę z gotowych sekcji. Dodaj własne zdjęcia i kolory.</p><a href="/szablony">Zobacz szablony →</a></article>
+<article><img loading="lazy" width="1536" height="1024" src="/_sklepo/studio/Rytm.webp" alt="Zakupy w sklepie Rytm na telefonie"><h3>Zakupy na telefonie</h3><p>Pokaż dostępne rozmiary, kolory i ceny. Klient wybierze wariant prosto na karcie produktu.</p><a href="#rozwoj">Zobacz, jak zacząć →</a></article>
+<article><img loading="lazy" width="1536" height="1024" src="/_sklepo/studio/Mori.webp" alt="Wybór dostawy w sklepie Mori"><h3>Dostawa do wyboru</h3><p>Udostępnij odbiór w automacie lub kuriera. Przygotuj etykietę w panelu zamówień.</p><a href="#integracje">Poznaj integracje →</a></article>
+</div></section>
+<section class="block light" id="rozwoj"><div class="spread"><h2>Co chcesz<br>sprzedawać?</h2><p>Świeże bukiety, części rowerowe, a może własną ceramikę? Dopasuj sklep do tego, jak pracujesz.</p></div>
+<div class="faces"><figure class="portrait"><figcaption>Kwiaty</figcaption></figure><figure class="portrait"><figcaption>Rowery</figcaption></figure><figure class="portrait"><figcaption>Ceramika</figcaption></figure><figure class="portrait"><figcaption>Płyty winylowe</figcaption></figure></div>
+<div class="links"><a href="${panel}/rejestracja"><h3>Zakładam sklep <span class="arrow">→</span></h3><p>Zacznij od gotowego szablonu i dodaj swój pierwszy produkt.</p></a><a href="#cennik"><h3>Rozwijam sprzedaż <span class="arrow">→</span></h3><p>Sprawdź, ile produktów i kont zespołu obejmuje plan.</p></a><a href="/kontakt?temat=MIGRATION#formularz"><h3>Przenoszę sklep <span class="arrow">→</span></h3><p>Ustal z zespołem, jak przenieść ofertę z innej platformy.</p></a></div></section>
+<section class="block connect" id="integracje"><div><h2>Połącz sklep<br>z usługami, które znasz</h2><p>Przyjmuj płatności przez BLIK, nadawaj paczki z InPost i wystawiaj faktury w Fakturowni. Wszystko z jednego panelu.</p><a class="pill outline" href="#wsparcie">Jak podłączyć usługi? ↓</a>
+  <details class="services"><summary>Lista integracji</summary><ul>${WALL_LOGOS.map(l => `<li>${esc(l.name)}</li>`).join('')}</ul></details></div><div class="map" aria-hidden="true"><i class="mark" aria-hidden="true"></i>${['inpost', 'blik', 'payu', 'stripe', 'dpd', 'fakturownia'].map(icon =>
+    `<img src="/_sklepo/integrations/${icon}.webp" width="160" height="160" alt="" loading="lazy">`).join('')}</div></section>
+<section class="block light prices${plans && plans.plans.length > 1 ? ' multiple' : ''}" id="cennik"><div><h2>Ile kosztuje<br>własny sklep?</h2><p>${trial ? `Wypróbuj Sklepo przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')}. ` : ''}Wybierz plan dopasowany do liczby produktów i wielkości zespołu.</p>
+  <a class="inline" href="/cennik#porownanie">Porównaj plany →</a></div>
+  ${plans ? `<div><div class="offers">${plans.plans.map(p => {
+    const monthly = priceOf(p, 'MONTH');
+    const price = monthly ?? priceOf(p, 'YEAR');
+    return `<article class="sheet">
+      <h3>${esc(p.name)}</h3>
+      ${price ? `<div class="v-plan-price"><span class="big">${money(price.monthlyAmountMinor, price.currency)}</span> <small>/ mies.</small></div>` : ''}
+      ${!monthly && price ? '<small>Przy płatności rocznej</small>' : ''}
+      <ul>${planItems(plans, p).slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <a href="${panel}/rejestracja" class="pill blue">${esc(signupLabel(p))}</a>
+    </article>`;
+  }).join('')}</div><small class="tax">Ceny netto, + ${count(plans.vatRateBps / 100)}% VAT${noFee ? ' · bez prowizji od sprzedaży' : ''}</small></div>`
+    : '<p>Aktualne plany i ceny zobaczysz w <a class="inline" href="/cennik">cenniku</a>.</p>'}
 </section>
-<section class="v-stats" aria-label="Sklepo w liczbach">
-  <div class="v-stat-list">${stats.map(([k, t]) => `<article><strong>${k}</strong><p>${t}</p></article>`).join('')}</div>
-</section>
-
-<section class="v-integration-showcase v-wrap" id="integracje"><div class="v-integration-heading"><div class="v-eyebrow">Integracje</div><h2>Twój sklep i usługi, których używasz</h2><p>Przyjmuj płatności przez BLIK, nadawaj paczki z InPost i wystawiaj faktury w Fakturowni. Połączenia skonfigurujesz w panelu sklepu.</p><a href="/faq">Przejdź do centrum pomocy →</a></div>
-  <ul class="v-sr">${WALL_LOGOS.map((l) => `<li>${esc(l.name)}</li>`).join('')}</ul>
-  <div class="v-integration-wall" aria-hidden="true">${rows.map((row, i) => `<div class="v-integration-row v-integration-row-${i + 1}"><div class="v-integration-belt"><div class="v-integration-run">${tiles(row)}</div><div class="v-integration-run">${tiles(row)}</div></div></div>`).join('')}</div></section>
-
-<section class="home-paths" id="rozwoj">
-  <div class="v-more-head"><div class="v-eyebrow">Pierwsze kroki</div><h2>Na jakim etapie jesteś?</h2></div>
-  <div class="v-paths">${paths.map(([photo, title, copy, href]) => `<a href="${href}">
-    <div class="path-art ${photo}" aria-hidden="true">${artwork[photo]}</div>
-    <h3>${title}${HOME_ARROW}</h3><p>${copy}</p>
-  </a>`).join('')}</div>
-</section>
-
-<section class="v-compare v-wrap"><div class="v-eyebrow" >Porównanie</div><h2>Co zrobisz w Sklepo?</h2><div class="v-table-scroll"><table><caption class="v-sr">Sklepo w porównaniu z osobnymi narzędziami</caption><thead><tr><th scope="col">Możliwości</th><th scope="col">Sklepo</th><th scope="col">Osobne narzędzia</th></tr></thead><tbody>${([
-    ['Sklep, szablony i edytor wyglądu', 'Osobny kreator stron'],
-    ['Produkty, warianty i stany magazynowe', 'Arkusz albo osobny program'],
-    ['Zamówienia, zwroty i etykiety wysyłek', 'Kilka paneli kurierów'],
-    ['Płatności online', 'Osobna konfiguracja'],
-    ['Promocje, kody rabatowe i SEO', 'Dodatkowe wtyczki'],
-    ['Wyniki sprzedaży', 'Łączenie danych'],
-  ] as const).map(([a, b]) => `<tr><th scope="row">${a}</th><td><span class="v-check" aria-hidden="true">✓</span><span class="v-sr">tak</span></td><td>${b}</td></tr>`).join('')}</tbody></table></div></section>
-
-<section class="v-pricing v-wrap" id="cennik"><div class="v-eyebrow">Cennik</div><h2>Ile kosztuje sklep?</h2>
-  ${plans ? `<div class="v-plans">${plans.plans.map((p, i) => { const m = priceOf(p, 'MONTH') ?? priceOf(p, 'YEAR');
-    return `<article class="v-plan${i === featuredOf(plans) ? ' v-featured' : ''}"><h3>${esc(p.name)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}${m ? `<div class="v-plan-price">${money(m.monthlyAmountMinor, m.currency)} <small>/ mies.</small></div>` : ''}<ul>${planItems(plans, p).slice(0, 4).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><a class="v-cta" href="${panel}/rejestracja">${esc(signupLabel(p))} ${HOME_ARROW}</a></article>`; }).join('')}</div>
-  <p class="v-plan-note">Ceny netto, + ${count(plans.vatRateBps / 100)}% VAT${hasYearly(plans) ? '. W płatności rocznej taniej' : ''}${noFee ? '. Bez prowizji od sprzedaży' : ''}. Plan zmienisz w każdej chwili w panelu sklepu.</p>
-  <a href="/cennik#porownanie" class="v-cta v-pricing-more">Porównaj wszystkie plany ${HOME_ARROW}</a>`
-    : `<p class="v-plan-note">Aktualne plany i ceny zobaczysz w <a href="/cennik">cenniku</a> albo po założeniu konta.</p><a href="${panel}/rejestracja" class="v-cta v-pricing-more">Załóż sklep ${HOME_ARROW}</a>`}</section>
-
-<section class="home-support" id="wsparcie">
-  <div><div class="v-eyebrow">Wsparcie po polsku</div><h2>W czym możemy pomóc?</h2></div>
-  <div class="v-help">${[
-    ['/faq', 'Centrum pomocy', 'Domeny, dostawy, płatności i konfiguracja'],
-    ['/kontakt', 'Kontakt z zespołem', 'Zapytaj o swój sklep lub przeniesienie danych'],
-    ['/blog', 'Poradniki', 'Wskazówki dotyczące sprzedaży w sieci'],
-  ].map(([href, title, description]) => `<div><a class="v-help-link" href="${href}"><strong>${title}</strong><span>${description}</span>${HOME_ARROW}</a></div>`).join('')}</div>
-</section>
+<section class="block light help" id="wsparcie"><div><div><h2>Masz pytania?</h2><a class="inline" href="/kontakt">Napisz do nas →</a></div>
+<div><details><summary>Jak podłączyć płatności i dostawę?</summary><p>Wybierz operatora płatności (Przelewy24, PayU, Tpay lub Stripe) i przewoźnika. Wprowadź dane od dostawców, a potem wykonaj zamówienie testowe.</p></details>
+<details><summary>Czy muszę znać się na programowaniu?</summary><p>Nie. W edytorze wybierzesz szablon, ułożysz sekcje i wstawisz własne materiały bez pisania kodu.</p></details>
+<details><summary>Czy mogę korzystać z własnej domeny?</summary><p>Tak, jeśli Twój plan obsługuje własną domenę. Dostępność tej funkcji sprawdzisz w porównaniu planów.</p></details>
+<details><summary>Jak przenieść istniejący sklep?</summary><p>Wybierz migrację w formularzu kontaktowym i opisz, z jakiej platformy korzystasz oraz ile produktów chcesz przenieść.</p></details></div></div></section>
+<section class="block final"><h2>Otwórz swój sklep</h2>
+  <form class="v-hero-email" action="${panel}/rejestracja" method="get">
+    <input autocomplete="email" name="email" aria-label="Adres e-mail" placeholder="Adres e-mail" type="email" required maxlength="320">
+    <button type="submit">${trial ? 'Zacznij za darmo' : 'Załóż sklep'} →</button>
+  </form></section>
 </main>
-${blackFooter(d, 'home')}</div></div>`;
+<div class="vx studio-footer">${blackFooter(d, 'home')}</div></div>`;
 }
 
 /**
@@ -440,7 +371,7 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
     <details class="v-menu-group"><summary>Sklep internetowy</summary><a href="${s}#platforma">O platformie</a><a href="/szablony">Szablony sklepu</a><a href="${panel}/rejestracja">Załóż sklep</a></details>
     <details class="v-menu-group"><summary>Możliwości</summary><a href="${s}#funkcje">Funkcje platformy</a><a href="${s}#integracje">Płatności i integracje</a><a href="/faq">Centrum pomocy</a></details>
     <a href="/szablony"${cur('szablony')}>Szablony</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>
-    ${d.signedIn ? `<a class="v-cta" href="${panel}/start">Twój panel</a>` : `<a class="v-cta" href="${panel}/rejestracja">Zacznij za darmo</a><a class="v-login-link v-mobile-login" href="${panel}/logowanie">Zaloguj się</a>`}
+    ${d.signedIn ? `<a class="v-cta" href="${panel}/start">Twój panel</a>` : `<a class="v-cta" href="${panel}/rejestracja">${cta}</a><a class="v-login-link v-mobile-login" href="${panel}/logowanie">Zaloguj się</a>`}
   </div></details>
 </div>${readingBar ? '<div class="read-bar" aria-hidden="true"><span data-read-bar></span></div>' : ''}</header>`;
 }
@@ -502,8 +433,8 @@ function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
-  <div class="v-sf-cta"><div class="v-sf-cta-copy">${page === 'home' ? '<h2>Otwórz swój sklep</h2><p>Zacznij od szablonu i dodaj pierwszy produkt.</p>' : '<span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p>'}</div>
-    <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${page === 'home' ? HOME_ARROW : ARROW}</a></div></div>
+  ${page === 'home' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
+    <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>`}
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
     <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="${s}#funkcje">Możliwości platformy</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
@@ -1493,7 +1424,7 @@ ${blackFooter(d, 'artykul')}</div></div>`;
 
 // ---------------------------------------------------------------------------------------------- black pages: motion
 
-/** Header, merchant photos, product walkthrough, billing and scroll effects. */
+/** Header, homepage navigation, billing and scroll effects. */
 export function startMotion(root: Document | ShadowRoot, win: Window = window): () => void {
   const off: (() => void)[] = [];
   const on = (t: EventTarget, type: string, fn: () => void) => { t.addEventListener(type, fn, { passive: true }); off.push(() => t.removeEventListener(type, fn)); };
@@ -1531,40 +1462,18 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
     off.push(() => b.removeEventListener('click', pick));
   });
 
-  const picker = root.querySelector<HTMLElement>('.v-scene-picker');
-  if (picker) {
-    const photos = root.querySelectorAll<HTMLImageElement>('.v-scenes img');
-    const choices = picker.querySelectorAll('button');
-    choices.forEach((choice, index) => on(choice, 'click', () => {
-      choices.forEach((item) => item.setAttribute('aria-pressed', String(item === choice)));
-      photos.forEach((photo, i) => { photo.hidden = i !== index; });
-    }));
-    picker.hidden = false;
-  }
-
-  // Keep the full descriptions readable when JavaScript is unavailable.
-  const features = root.querySelector('.home-features');
-  if (features) {
-    const buttons = features.querySelectorAll<HTMLButtonElement>('button');
-    const pictures = features.querySelectorAll<HTMLImageElement>('img');
-    const select = (index: number) => buttons.forEach((button, i) => {
-      button.setAttribute('aria-expanded', String(i === index));
-      button.setAttribute('aria-disabled', String(i === index));
-      features.querySelector<HTMLElement>('#feature-' + i)!.hidden = i !== index;
-      pictures[i].hidden = i !== index;
-    });
-    buttons.forEach((button, i) => {
-      button.disabled = false;
-      on(button, 'click', () => select(i));
-    });
-    select(0);
+  const header = root.querySelector('.studio') && root.querySelector<HTMLElement>('.v-site-nav');
+  if (header) {
+    const updateHeader = () => header.classList.toggle('v-solid', win.scrollY > 24);
+    on(win, 'scroll', updateHeader);
+    updateHeader();
   }
   off.push(startReveal(root, win));
   return () => off.forEach((f) => f());
 }
 
 /** What comes in with the scroll on the black pages (the hero has its own motion). */
-export const REVEAL_SELECTOR = '.v-intro .v-eyebrow, .v-more-head, .v-paths>*, .v-help>div, .v-stats>div:first-child, .v-stat-list>article, .v-integration-heading, .v-integration-row, .v-compare>.v-eyebrow, .v-compare>h2, .v-table-scroll, .v-pricing>.v-eyebrow, .v-pricing>h2, .v-plan, .v-plan-note, .v-pricing-more, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-cta-copy>*, .v-sf-cta-action, .v-sf-column';
+export const REVEAL_SELECTOR = '.studio .trio article, .studio .portrait, .studio .links a, .studio .map, .studio .prices, .studio .help, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-column';
 
 /** "01" → [1, '', '0'-padded to 2]; "24/7" → 24; "360°" → 360. Null when there is nothing to count up. */
 export function countParts(text: string): { n: number; pad: number; rest: string } | null {
@@ -1574,15 +1483,12 @@ export function countParts(text: string): { n: number; pad: number; rest: string
 
 /**
  * Scroll motion added on top of finished pages (nothing is hidden without the script or with reduced motion):
- * blocks rise in with a short stagger, the numbers count
- * up once. The storefront runs the same logic from landing.js.
+ * blocks rise in with a short stagger. The storefront runs the same logic from landing.js.
  */
 export function startReveal(root: Document | ShadowRoot, win: Window = window): () => void {
   if (win.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in win)) return () => undefined;
   const off: (() => void)[] = [];
   const vh = () => win.innerHeight || 800;
-  const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-  const clamp = (v: number) => Math.max(0, Math.min(1, v));
   // Rise in: only what is still below the fold, so nothing on screen blinks
   const items = [...root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR)].filter((el) => el.getBoundingClientRect().top > vh() * 0.92);
   items.forEach((el) => (el.style.opacity = '0'));
@@ -1597,20 +1503,5 @@ export function startReveal(root: Document | ShadowRoot, win: Window = window): 
   }, { rootMargin: '0px 0px -8% 0px' });
   items.forEach((el) => io.observe(el));
   off.push(() => { io.disconnect(); items.forEach((el) => (el.style.opacity = '')); });
-  // Numbers count up the first time they are seen
-  const nums = new IntersectionObserver((entries) => entries.filter((e) => e.isIntersecting).forEach((e) => {
-    const el = e.target as HTMLElement, parts = countParts(el.textContent ?? '');
-    nums.unobserve(el);
-    if (!parts) return;
-    const start = win.performance.now(), dur = 1500;
-    const tick = (now: number) => {
-      const t = clamp((now - start) / dur);
-      el.textContent = String(Math.round(parts.n * ease(t))).padStart(parts.pad, '0') + parts.rest;
-      if (t < 1) win.requestAnimationFrame(tick);
-    };
-    win.requestAnimationFrame(tick);
-  }), { threshold: 0.6 });
-  root.querySelectorAll<HTMLElement>('.v-stat-list strong').forEach((el) => nums.observe(el));
-  off.push(() => nums.disconnect());
   return () => off.forEach((f) => f());
 }
