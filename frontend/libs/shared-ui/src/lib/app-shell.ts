@@ -30,6 +30,7 @@ export interface SearchHit {
 type Result = Omit<SearchHit, 'link' | 'section'> & { link: string | readonly unknown[]; section?: string };
 
 export interface NavItem {
+  externalHref?: string;
   label: string;
   icon: IconName;
   /** Absolute router link. Omit together with `soon: true` for modules that are not available yet. */
@@ -203,7 +204,14 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
 
     <ng-template #navItem let-item>
       @if (asNav(item); as it) {
-        @if (it.link && !it.soon) {
+        @if (it.externalHref && !it.soon) {
+          <a [href]="it.externalHref" target="_blank" rel="noopener noreferrer" [svTooltip]="rail() ? it.label : null"
+            class="group flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] text-nav-text transition-colors hover:bg-nav-hover hover:text-nav-strong"
+            [class.lg:justify-center]="rail()" [class.lg:px-0]="rail()">
+            <sv-nav-icon [name]="it.icon" [size]="19" class="text-nav-muted group-hover:text-nav-strong" />
+            <span class="min-w-0 flex-1 truncate" [class.lg:sr-only]="rail()">{{ it.label }}<span class="sr-only"> (nowa karta)</span></span>
+          </a>
+        } @else if (it.link && !it.soon) {
           @let open = isOpen(it);
           @let childActive = hasActiveChild(it);
           @let current = (isActive(it) || !!it.active) && !childActive;

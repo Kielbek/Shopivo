@@ -8,7 +8,8 @@
 import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon,
   Facebook01Icon, InstagramIcon, NewTwitterIcon, Linkedin01Icon, WhatsappIcon, Mail01Icon, Share08Icon } from '@hugeicons/core-free-icons';
 import { providerScreens } from './provider-screens';
-import { guideImageHeights, serviceGuide } from './service-guides';
+import { helpArticles } from './help';
+import { type Guide, guideImageHeights, serviceGuide } from './service-guides';
 import { Inline, parseRichText } from '@shopivo/shared-models';
 import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_VERSION_LABEL, LegalSlug, PlatformOperator, legalDoc, legalMarkdown } from './legal';
 
@@ -41,7 +42,7 @@ const faq = (noFee: boolean): [string, string][] => [
   ['Czy potrzebuję programisty?', 'Nie. Wybierasz szablon, a w edytorze wyglądu zmieniasz sekcje, teksty, zdjęcia i kolory, widząc od razu podgląd na komputerze i telefonie. Zmiany publikujesz jednym przyciskiem.'],
   ['Jakie płatności i wysyłki mogę podłączyć?', 'Płatności online przez Przelewy24, PayU, Tpay lub Stripe, a do tego przelew tradycyjny i pobranie. Wysyłki przez InPost, Furgonetkę lub Apaczkę — z etykietami generowanymi z zamówienia.'],
   ['Czy sklep jest gotowy pod polskie przepisy?', 'W panelu wygenerujesz wzory regulaminu i polityki prywatności z danymi Twojej firmy (do sprawdzenia i dostosowania), a sklep pokazuje najniższą cenę z 30 dni przed obniżką, obsługuje zwroty i reklamacje.'],
-  ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepo. Podłączenie własnej domeny przygotowujemy — w planach, które ją obejmują, pojawi się w ustawieniach sklepu.'],
+  ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepo. Jeśli Twój plan obejmuje własne domeny i funkcja jest włączona na platformie, otwórz Ustawienia → Domeny. [Zobacz instrukcję podłączenia domeny](/pomoc/plany/domena).'],
 ];
 
 function esc(s: string): string {
@@ -384,7 +385,7 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
   <div class="v-nav-actions">${account}</div>
   <details class="v-menu-wrap"><summary class="v-menu-toggle">Menu</summary><div class="v-menu">
     <details class="v-menu-group"><summary>Sklep internetowy</summary><a href="${s}#platforma">O platformie</a><a href="/szablony">Szablony sklepu</a><a href="${panel}/rejestracja">Załóż sklep</a></details>
-    <details class="v-menu-group"><summary>Możliwości</summary><a href="/funkcje">Funkcje platformy</a><a href="/integracje">Płatności i integracje</a><a href="/faq">Centrum pomocy</a></details>
+    <details class="v-menu-group"><summary>Możliwości</summary><a href="/funkcje">Funkcje platformy</a><a href="/integracje">Płatności i integracje</a><a href="/pomoc">Centrum pomocy</a></details>
     <a href="/szablony"${cur('szablony')}>Szablony</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>
     ${d.signedIn ? `<a class="v-cta" href="${panel}/start">Twój panel</a>` : `<a class="v-cta" href="${panel}/rejestracja">${cta}</a><a class="v-login-link v-mobile-login" href="${panel}/logowanie">Zaloguj się</a>`}
   </div></details>
@@ -434,7 +435,7 @@ function megaFeatures(d: LandingData): string {
     [['Sprzedawaj online', [['cart', 'Funkcje platformy', f], ['phone', 'Sprzedaż mobilna', '/szablony'], ['link', 'Integracje', i]]],
       ['Płatności', [['card', 'Koszyk i płatności', '/funkcje#platnosci'], ['card', 'Operatorzy płatności', '/integracje#platnosci']]]],
     [['Marketing i analityka', [['chart', 'Wyniki sprzedaży', '/funkcje#wyniki'], ['mail', 'Newsletter', '/funkcje#marketing'], ['tag', 'Rabaty i promocje', '/funkcje#marketing']]],
-      ['Dowiedz się więcej', [['grid', 'Porównaj pakiety', '/cennik#porownanie'], ['help', 'Centrum pomocy', '/faq']]]],
+      ['Dowiedz się więcej', [['grid', 'Porównaj pakiety', '/cennik#porownanie'], ['help', 'Centrum pomocy', '/pomoc']]]],
   ];
   const n = TEMPLATES.length;
   return `<div class="v-mega"><div class="v-mega-in"><div class="v-mega-columns">${groups.map((col) => `<div>${col.map(([title, links]) => `<div class="v-mega-group"><h3>${title}</h3>${links.map(([icon, label, href]) => `<a href="${href}"><svg viewBox="0 0 24 24" aria-hidden="true">${MEGA_ICONS[icon]}</svg>${label}</a>`).join('')}</div>`).join('')}</div>`).join('')}</div>
@@ -448,13 +449,13 @@ function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
-  ${page === 'integracje' || page === 'funkcje' || page === 'home' || page === 'szablony' || page === 'kontakt' || page === 'cennik' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
+  ${page === 'integracje' || page === 'funkcje' || page === 'home' || page === 'szablony' || page === 'kontakt' || page === 'cennik' || page === 'pomoc' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
     <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>`}
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
     <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="/funkcje">Możliwości platformy</a><a href="/integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
     <nav class="v-sf-column" aria-label="Sprzedaż online"><h3>Sprzedaż online</h3><a href="/funkcje#produkty">Zarządzanie produktami</a><a href="/funkcje#zamowienia">Obsługa zamówień</a><a href="/integracje#platnosci">Płatności online</a><a href="/integracje#dostawa">Dostawa i logistyka</a><a href="/funkcje#wyniki">Analityka sprzedaży</a></nav>
-    <nav class="v-sf-column" aria-label="Wiedza i pomoc"><h3>Wiedza i pomoc</h3><a href="/blog">Blog</a><a href="/faq">Centrum pomocy</a><a href="/kontakt">Kontakt</a><a href="/faq#start">Najczęstsze pytania</a></nav>
+    <nav class="v-sf-column" aria-label="Wiedza i pomoc"><h3>Wiedza i pomoc</h3><a href="/blog">Blog</a><a href="/pomoc">Centrum pomocy</a><a href="/kontakt">Kontakt</a><a href="/faq#start">Najczęstsze pytania</a></nav>
     <nav class="v-sf-column" aria-label="Konto"><h3>Sklepo</h3>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="${panel}/rejestracja">Załóż sklep ${page === 'home' ? HOME_ARROW : ARROW}</a></nav>
   </div>
   <div class="v-sf-bottom"><span>© ${new Date().getFullYear()} Sklepo. Wszelkie prawa zastrzeżone.</span><nav class="v-sf-legal" aria-label="Dokumenty prawne">${LEGAL_DOCS.map((l) => `<a href="/${l.slug}"${l.slug === page ? ' aria-current="page"' : ''}>${esc(l.title)}</a>`).join('')}</nav><a class="v-sf-top" href="#top">Wróć na górę <span aria-hidden="true">↑</span></a></div>
@@ -464,7 +465,7 @@ function blackFooter(d: LandingData, page: LandingPage): string {
 // ---------------------------------------------------------------------------------------------- shared parts
 
 /** The site's pages. On the home page section links stay "#…"; on the others they lead back to "/#…". */
-export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'faq' | 'funkcje' | 'integracje' | LegalSlug;
+export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'pomoc' | 'faq' | 'funkcje' | 'integracje' | LegalSlug;
 
 /** Title and description of each sub-page (the home page has LANDING_TITLE / LANDING_DESCRIPTION). */
 export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title: string; description: string }> = {
@@ -476,6 +477,7 @@ export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title
     description: 'Praktyczne poradniki o zakładaniu sklepu internetowego, marketingu, SEO i prowadzeniu sprzedaży online.' },
   cennik: { title: 'Cennik — plany sklepu internetowego | Sklepo',
     description: 'Plany Sklepo: ceny miesięczne i roczne, limity produktów i zespołu oraz szczegółowe porównanie funkcji każdego planu.' },
+  pomoc: { title: 'Centrum pomocy | Sklepo', description: 'Znajdź instrukcje obsługi sklepu, konfiguracji integracji i odpowiedzi na pytania o Sklepo.' },
   faq: { title: 'Najczęściej zadawane pytania — centrum pomocy | Sklepo',
     description: 'Odpowiedzi na pytania o Sklepo: zakładanie sklepu, szablony, produkty, płatności, wysyłki, marketing, SEO, przepisy i plany.' },
   kontakt: { title: 'Kontakt — porozmawiajmy o Twoim sklepie | Sklepo',
@@ -624,7 +626,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
       money[0],
       ...money.slice(2),
       ['Czy Sklepo pobiera prowizję od sprzedaży?', noFee ? 'Nie. Płacisz tylko abonament planu. Opłaty za płatności online pobiera operator płatności, z którym masz umowę, według swojego cennika.' : 'Wysokość opłat od sprzedaży w każdym planie znajdziesz w szczegółowym porównaniu w [cenniku](/cennik). Opłaty za płatności online pobiera dodatkowo operator płatności według swojego cennika.'],
-      ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepo. Podłączenie własnej domeny przygotowujemy — w planach, które ją obejmują, pojawi się w ustawieniach sklepu.'],
+      ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepo. Jeśli Twój plan obejmuje własne domeny i funkcja jest włączona na platformie, otwórz Ustawienia → Domeny. [Zobacz instrukcję podłączenia domeny](/pomoc/plany/domena).'],
       ['Co się dzieje po okresie próbnym?', trial > 0 ? 'Przed końcem okresu próbnego wybierasz plan i opłacasz go w panelu sklepu. Wszystko, co przygotujesz w okresie próbnym — produkty, wygląd, ustawienia — zostaje.' : 'Plan wybierasz i opłacasz w panelu sklepu. Wszystko, co przygotujesz przed płatnością, zostaje w sklepie.'],
     ] },
   ];
@@ -664,7 +666,7 @@ export function faqBody(d: LandingData): string {
   return `<div class="v15" id="top">${blackHeader(d, 'faq')}<div class="vx">
 <main id="main" class="v-faq-main support">
   <header class="support-banner"><div class="v-fq-wrap">
-    <div><nav aria-label="Okruszki"><a href="/">Strona główna</a> <span aria-hidden="true">/</span> Centrum pomocy</nav>
+    <div><nav aria-label="Okruszki"><a href="/">Strona główna</a> <span aria-hidden="true">/</span> <a href="/pomoc">Centrum pomocy</a> / FAQ</nav>
       <h1>Jak możemy pomóc?</h1>
       <div class="v-fq-search">${searchIcon}<input id="szukaj" type="search" placeholder="Szukaj, np. domena, faktura" aria-label="Szukaj w pytaniach i odpowiedziach" data-faq-search autocomplete="off"><button type="button" aria-label="Wyczyść wyszukiwanie" data-faq-clear hidden>×</button></div>
       <div class="support-links"><span>Na skróty</span><a href="#start">Pierwsze kroki</a><a href="#zamowienia">Płatności</a><a href="#plany">Rozliczenia</a></div><p class="support-hint">Przeszukujemy pytania i odpowiedzi.</p>
@@ -1736,6 +1738,27 @@ function guidePicture(shot: string, title: string): string {
   </figure>`;
 }
 
+function guideSection(guide: Guide, label: string, heading = 'Konfiguracja krok po kroku'): string {
+  return `<section class="guide" id="konfiguracja" aria-labelledby="guide-title">
+    <nav aria-label="Spis kroków"><details open data-guide-index><summary>Na tej stronie ${roundedIcon(ArrowDown01Icon)}</summary><div>
+    ${guide.steps.map(([title],i)=>`<a href="#krok-${i+1}"><span>${i+1}</span>${esc(title)}</a>`).join('')}
+    <a href="#sprawdzenie">Jak sprawdzić efekt?</a><a href="#problemy">Rozwiązywanie problemów</a></div></details></nav>
+    <div class="guide-body">
+      <p class="directory-label">${esc(label)} · ${guide.steps.length} ${plural(guide.steps.length,'krok','kroki','kroków')}</p>
+      <h2 id="guide-title">${esc(heading)}</h2>
+      <div class="guide-intro">${roundedIcon(SecurityCheckIcon)}<div><h3>Zanim zaczniesz</h3><p>${esc(guide.prepare)}</p></div></div>
+      <ol>${guide.steps.map(([title,copy,shot,action],i)=>`<li id="krok-${i+1}"><h3><span aria-hidden="true">${i+1}</span>${esc(title)}</h3>
+        <p>${esc(copy).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')}</p>
+        ${action ? `<a class="guide-action" href="${esc(action[1])}" target="_blank" rel="noopener noreferrer">${esc(action[0])} ↗</a>` : ''}
+        ${shot ? guidePicture(shot, title) : ''}</li>`).join('')}</ol>
+      <section id="sprawdzenie"><h3>Jak sprawdzić efekt?</h3><p>${esc(guide.check)}</p></section>
+      <details id="problemy"><summary>Rozwiązywanie problemów ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(guide.help)}</p>
+      <p>W zgłoszeniu opisz krok i komunikat błędu. Nie przesyłaj haseł, tokenów ani kluczy API.</p></details>
+    </div>
+    <dialog class="guide-dialog" aria-label="Podgląd zrzutu ekranu"><form method="dialog"><a target="_blank" rel="noopener noreferrer">Otwórz obraz</a><button type="button" data-guide-zoom>Powiększ</button><button type="submit" autofocus>Zamknij ×</button></form><img alt=""></dialog>
+  </section>`;
+}
+
 export function integrationBody(d: LandingData, code: string): string {
   const s = SERVICES.find(item => item.icon === code);
   if (!s) return integrationsBody(d);
@@ -1747,24 +1770,7 @@ export function integrationBody(d: LandingData, code: string): string {
   <section class="theme-overview service-intro"><div><a class="directory-label" href="/integracje#${s.group.id}">${s.group.title}</a><h1>${s.name}</h1><p>${s.description}</p>
   <div class="directory-actions"><a class="solid" href="#konfiguracja">Instrukcja połączenia ${roundedIcon(ArrowDown01Icon)}</a><a href="/cennik#porownanie">Porównaj plany</a></div></div>
   <div class="partner-art"> <div class="partner-mark"><span class="mark"></span></div><span></span>${serviceLogo(s.icon)}</div></section>
-  <section class="guide" id="konfiguracja" aria-labelledby="guide-title">
-    <nav aria-label="Spis kroków"><details open data-guide-index><summary>Na tej stronie ${roundedIcon(ArrowDown01Icon)}</summary><div>
-    ${guide.steps.map(([title],i)=>`<a href="#krok-${i+1}"><span>${i+1}</span>${esc(title)}</a>`).join('')}
-    <a href="#sprawdzenie">Jak sprawdzić efekt?</a><a href="#problemy">Rozwiązywanie problemów</a></div></details></nav>
-    <div class="guide-body">
-      <p class="directory-label">${s.group.access} · ${guide.steps.length} ${plural(guide.steps.length,'krok','kroki','kroków')}</p>
-      <h2 id="guide-title">Konfiguracja krok po kroku</h2>
-      <div class="guide-intro">${roundedIcon(SecurityCheckIcon)}<div><h3>Zanim zaczniesz</h3><p>${esc(guide.prepare)}</p></div></div>
-      <ol>${guide.steps.map(([title,copy,shot,action],i)=>`<li id="krok-${i+1}"><h3><span aria-hidden="true">${i+1}</span>${esc(title)}</h3>
-        <p>${esc(copy).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')}</p>
-        ${action ? `<a class="guide-action" href="${esc(action[1])}" target="_blank" rel="noopener noreferrer">${esc(action[0])} ↗</a>` : ''}
-        ${shot ? guidePicture(shot, title) : ''}</li>`).join('')}</ol>
-      <section id="sprawdzenie"><h3>Jak sprawdzić efekt?</h3><p>${esc(guide.check)}</p></section>
-      <details id="problemy"><summary>Rozwiązywanie problemów ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(guide.help)}</p>
-      <p>W zgłoszeniu opisz krok i komunikat błędu. Nie przesyłaj haseł, tokenów ani kluczy API.</p></details>
-    </div>
-    <dialog class="guide-dialog" aria-label="Podgląd zrzutu ekranu"><form method="dialog"><a target="_blank" rel="noopener noreferrer">Otwórz obraz</a><button type="button" data-guide-zoom>Powiększ</button><button type="submit" autofocus>Zamknij ×</button></form><img alt=""></dialog>
-  </section>
+  ${guideSection(guide, s.group.access)}
   ${serviceHelp()}<h2>Zobacz też</h2><div class="service-grid">${related.map(serviceCard).join('')}</div>
   </div></main>${blackFooter(d,'integracje')}</div></div>`;
 }
@@ -1853,4 +1859,104 @@ function variantExample(): string {
       <fieldset><legend>Rozmiar</legend>${['S','M','L'].map((v,i)=>`<label><input type="radio" name="size" value="${i}"${i?'':' checked'}><span>${v}</span></label>`).join('')}</fieldset>
       <output aria-live="polite"></output>
     </div></form>`;
+}
+
+// Help pages share their categories with FAQ and point directly to the maintained integration guides.
+export const helpPaths = [...new Set(helpArticles.flatMap(a => [`/pomoc/${a.group}`, `/pomoc/${a.group}/${a.slug}`]))];
+
+const helpTypes = { poradniki: 'Poradniki', integracje: 'Integracje', faq: 'Pytania i odpowiedzi' };
+interface HelpLink {
+  type: keyof typeof helpTypes;
+  title: string;
+  href: string;
+  intro: string;
+  keywords?: string;
+}
+
+function helpList(links: HelpLink[], showType = false): string {
+  return `<ul class="hc-list">${links.map(l => `<li><a href="${esc(l.href)}"><div>${showType ? `<small>${helpTypes[l.type]}</small>` : ''}<strong>${esc(l.title)}</strong>${l.intro ? `<p>${esc(l.intro)}</p>` : ''}</div>${roundedIcon(ArrowRight02Icon)}</a></li>`).join('')}</ul>`;
+}
+
+function helpLinks(groups: FaqGroup[]): HelpLink[] {
+  return [
+    ...helpArticles.map(a => ({type: 'poradniki' as const, title: a.title, href: `/pomoc/${a.group}/${a.slug}`, intro: a.intro, keywords: [a.prepare, a.help, ...a.steps.map(([title,text]) => title+' '+text)].join(' ')})),
+    ...groups.flatMap(g => g.items.map(([q,a]) => ({type: 'faq' as const, title: q, href: `/faq#${g.id}-${faqSlug(q)}`, intro: '', keywords: a.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')}))),
+  ];
+}
+
+const isTroubleshooting = (href: string) => ['reset-hasla','brak-produktu','blokada-kasy','status-platnosci','rabat-nie-dziala','domena-nie-dziala'].some(slug => href.endsWith('/'+slug));
+
+function helpResults(query: string, filter: string, links: HelpLink[]): string {
+  const tokens = (s: string) => searchText(s).split(/[^a-z0-9]+/).filter(Boolean).map(w =>
+    w.replace(/^wid(z|a|o)[a-z]*$/, 'wid').replace(/^(produkt|wariant|zamowien|kod|dostaw|newsletter|subskryb|przekierowan|dwuetap|import|kategor|sprzedaz|platnos|wysyl|faktur|zwrot|rabat|domen|pracownik|szablon|dod|podlacz|ustaw|sklep|integrac|magazyn|promoc|paczkomat|klucz|hasl|zespol)[a-z]*$/, '$1'));
+  const issue = /\b(nie|brak|problem|blad)\b/.test(searchText(query));
+  const words = tokens(query.replace(/in[ -]post/gi,'inpost').replace(/przelewy 24/gi,'przelewy24')).filter(w => !['jak','czy','sie','w','z','do','na','i','dla','o','moge','gdzie','jest','moj','co','nie','dziala','mi','przy','od','po','ze','lub','czyli','chce','mam','problem','blad','brak','dlaczego','mnie'].includes(w));
+  const services = SERVICES.map(s => {
+    const guide = serviceGuide(s.icon,s.name,s.group.id);
+    return { type: 'integracje' as const, title: `${s.name} – konfiguracja`, href: `/integracje/${s.icon}`, intro: s.description,
+      keywords: ['integracja podłącz połącz włącz ustaw', s.group.title, guide.prepare, ...guide.steps.map(([t,c]) => t+' '+c), guide.help].join(' ') };
+  });
+  const matches = [...links,...services].map(link => {
+    const title = tokens(link.title);
+    const all = [...title,...tokens(link.intro+' '+link.keywords)];
+    const score = words.map(w => title.some(t => t.startsWith(w)) ? 5 : all.some(t => t.startsWith(w)) ? 1 : 0);
+    const boost = issue && isTroubleshooting(link.href) ? 5 : 0;
+    return {link, rank: score.length && score.every(Boolean) ? boost + score.reduce<number>((a,b) => a+b,0) : 0};
+  }).filter(r => r.rank).sort((a,b) => b.rank-a.rank).map(r => r.link);
+  const tabs = [['','Wszystko'], ...Object.entries(helpTypes)];
+  const current = tabs.some(([id]) => id === filter) ? filter : '';
+  const shown = matches.filter(m => !current || m.type === current);
+  const base = '/pomoc?q='+encodeURIComponent(query);
+  return `<h1>Wyniki wyszukiwania</h1><p>${shown.length} ${plural(shown.length,'wynik','wyniki','wyników')} dla „${esc(query)}”</p>
+  <nav class="hc-tabs" aria-label="Typ wyniku">${tabs.map(([id,label]) => `<a href="${base}${id ? '&amp;typ='+id : ''}"${id === current ? ' aria-current="page"' : ''}>${label} (${id ? matches.filter(m => m.type === id).length : matches.length})</a>`).join('')}</nav>
+  ${shown.length ? helpList(shown,true) : `<h2>Brak wyników</h2><p>${matches.length ? `<a href="${base}">Pokaż wszystkie wyniki</a>` : 'Spróbuj krótszego hasła, np. „warianty” lub „InPost”, albo <a href="/pomoc">przejrzyj tematy</a>.'}</p>`}`;
+}
+
+export function helpPage(d: LandingData, category?: string, slug?: string, q?: string | null, filter?: string | null) {
+  const groups = faqGroups(d);
+  const group = groups.find(g => g.id === category);
+  const article = helpArticles.find(a => a.group === category && a.slug === slug);
+  const missing = !!((category && !group) || (slug && !article));
+  const query = category ? '' : Array.from(q?.trim() ?? '').slice(0,100).join('');
+  const home = !category && !query;
+  const path = article ? `/pomoc/${article.group}/${article.slug}` : group ? `/pomoc/${group.id}` : '/pomoc';
+  const title = query ? 'Wyniki wyszukiwania' : article?.title ?? group?.title;
+  const meta = title ? {title: `${title} | Centrum pomocy Sklepo`, description: article?.intro ?? group?.intro ?? PAGE_META.pomoc.description} : PAGE_META.pomoc;
+  const links = helpLinks(groups);
+  const hints = [...links.filter(l => l.type === 'poradniki'), ...SERVICES.map(s => ({ title: s.name+' – konfiguracja', href: '/integracje/'+s.icon }))];
+  const search = `<form class="hc-search" action="/pomoc" role="search">${roundedIcon(Search01Icon)}<input name="q" type="search" autocomplete="off" value="${esc(query)}" maxlength="100" placeholder="Szukaj w centrum pomocy" aria-label="Szukaj w centrum pomocy"><button type="submit" aria-label="Szukaj">${roundedIcon(ArrowRight02Icon)}</button>
+    <div class="hc-suggest" hidden><span>Proponowane instrukcje</span>${hints.map(h=>`<a hidden href="${h.href}">${esc(h.title)}</a>`).join('')}<button type="submit">Pokaż wszystkie wyniki →</button></div></form>`;
+  const crumb = `<div class="hc-bar"><nav aria-label="Okruszki"><a href="/pomoc">Centrum pomocy</a>${article && group ? ` / <a href="/pomoc/${group.id}">${esc(group.title)}</a>` : ''}</nav>${search}</div>`;
+  const arrow = roundedIcon(ArrowRight02Icon);
+  const topics = [...groups, { id:'integracje', title:'Integracje', intro:'Instrukcje połączenia sklepu z zewnętrznymi usługami.', icon:roundedIcon(Link01Icon) }];
+  const checklist = [
+    ['/pomoc/start/dane-sklepu','Uzupełnij dane sklepu i sprzedawcy'],
+    ['/pomoc/produkty/dodawanie','Dodaj pierwszy produkt'],
+    ['/pomoc/wyglad/szablon','Dopasuj wygląd sklepu'],
+    ['/pomoc/zamowienia/platnosci','Skonfiguruj płatności'],
+    ['/pomoc/zamowienia/dostawa','Ustal sposoby i koszty dostawy'],
+    ['/pomoc/start/pierwszy-sklep','Sprawdź koszyk i opublikuj sklep'],
+  ];
+  const tasks = `<div class="hc-check"><div><strong>Przygotowanie sklepu</strong><output hidden></output></div><progress hidden max="${checklist.length}" value="0"></progress>
+    ${checklist.map(([href,name]) => `<div><label hidden><input type="checkbox" value="${href}" aria-label="Gotowe – ${name}"></label><a href="${href}">${name}${arrow}</a></div>`).join('')}
+    <small hidden>Postęp zapisuje się tylko w tej przeglądarce.</small></div>`;
+  const content = home ? `<section class="hc-hero"><img src="/_sklepo/studio/help.webp" width="1080" height="720" alt=""><div class="directory-wrap">
+    <strong>Centrum pomocy Sklepo</strong><h1>W czym możemy<br> Ci pomóc?</h1>${search}
+    <div class="hc-quick">Na skróty <a href="/pomoc/produkty/dodawanie">Dodaj produkt</a><a href="/pomoc/marketing/kod-rabatowy">Kody rabatowe</a><a href="/integracje/inpost">InPost</a></div>
+  </div></section>
+  <div class="directory-wrap"><section class="hc-topics"><h2>Wybierz temat</h2><div class="hc-grid">${topics.map(g => `<a href="${g.id === 'integracje' ? '/integracje' : '/pomoc/'+g.id}"><span>${g.icon}</span>${arrow}<h3>${esc(g.title)}</h3><p>${esc(g.intro)}</p></a>`).join('')}</div></section>
+  <section class="hc-picks"><div><h2>Pierwsze kroki</h2><p>Od założenia sklepu do pierwszej sprzedaży.</p><a href="/faq">Najczęstsze pytania ${arrow}</a></div>
+  ${tasks}</section>
+  <section class="hc-fixes"><h2>Co nie działa?</h2>${helpList(links.filter(l => isTroubleshooting(l.href)).map(l => ({...l, intro:''})))}</section>
+  <section class="hc-tools"><h2>Podłącz usługi</h2><div>${SERVICES.filter(s => ['inpost','przelewy24','payu','allegro','stripe','fakturownia'].includes(s.icon)).map(s=>`<a href="/integracje/${s.icon}">${serviceLogo(s.icon)}${esc(s.name)}</a>`).join('')}</div><a href="/integracje">Wszystkie integracje (${SERVICES.length}) ${arrow}</a></section>` :
+  `<div class="directory-wrap">${crumb}${missing ? '<h1>Nie znaleziono instrukcji</h1><p><a href="/pomoc">Wróć do centrum pomocy</a></p>' :
+    query ? helpResults(query,filter ?? '',links) :
+    group ? `<header class="hc-head"><h1>${esc(title ?? '')}</h1><p>${esc(meta.description)}</p>${article ? `<div class="hc-actions" hidden><button type="button" data-hc-copy>${roundedIcon(Link01Icon)} Kopiuj link</button><button type="button" data-hc-print>Drukuj lub zapisz PDF</button><span role="status"></span></div>` : ''}</header>
+    ${article ? guideSection(article,group.title,'Krok po kroku') : `<h2>Poradniki</h2>${helpList(links.filter(l => l.href.startsWith(path+'/')))}`}
+    ${article ? `<h2>Powiązane poradniki</h2>${helpList(links.filter(l => l.href.startsWith('/pomoc/'+group.id+'/') && l.href !== path).slice(0,3))}` : ''}
+    <h2>Częste pytania</h2>${helpList(links.filter(l => l.href.startsWith('/faq#'+group.id+'-')))}` : ''}`;
+  const body = `<div class="v15" id="top">${blackHeader(d,'pomoc')}<div class="vx"><main id="main" class="directory hc">${content}
+    <section class="directory-band"><div><h2>Nadal potrzebujesz pomocy?</h2><p>Opisz, co chcesz zrobić i na którym kroku pojawia się problem.</p></div><a href="/kontakt?temat=SUPPORT#formularz">Napisz do nas ${arrow}</a></section>
+    </div></main>${blackFooter(d,'pomoc')}</div></div>`;
+  return {body, path, meta, missing, search: !!query};
 }

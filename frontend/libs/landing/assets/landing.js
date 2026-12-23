@@ -618,3 +618,79 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   window.addEventListener('scroll', highlight, { passive: true });
   highlight();
 })();
+
+// Help centre. Plain links and the GET form also work without JavaScript.
+(() => {
+  const centre = document.querySelector('.hc');
+  if (!centre) return;
+  const form = centre.querySelector('.hc-search');
+  const input = form.querySelector('input');
+  const menu = form.querySelector('.hc-suggest');
+  const normalize = value => value.toLocaleLowerCase('pl').replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const hints = Array.from(menu.querySelectorAll('a'), a => [a, normalize(a.textContent)]);
+  function suggest() {
+    const words = normalize(input.value).trim().replace(/in[ -]post/g,'inpost').split(/\s+/)
+      .filter(word => word.length > 1 && !['jak','czy','do','na','sie','nie','gdzie'].includes(word))
+      .map(word => word.length > 5 ? word.slice(0,-2) : word);
+    let count = 0;
+    for (const [a, text] of hints) {
+      a.hidden = !words.length || count >= 5 || !words.every(w => text.includes(w));
+      if (!a.hidden) count++;
+    }
+    menu.hidden = count === 0;
+  }
+  input.addEventListener('input', suggest);
+  input.addEventListener('focus', suggest);
+  form.addEventListener('focusout', e => { if (!form.contains(e.relatedTarget)) menu.hidden = true; });
+  form.addEventListener('keydown', e => {
+    if (menu.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      input.focus();
+      menu.hidden = true;
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = [input, ...menu.querySelectorAll('a:not([hidden]),button')];
+      const next = items.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
+      items[(next + items.length) % items.length].focus();
+    }
+  });
+
+  const list = centre.querySelector('.hc-check');
+  if (list) {
+    const boxes = [...list.querySelectorAll('input')];
+    const note = list.querySelector('small');
+    const key = 'sklepo.help.start.v1';
+    function update() {
+      const done = boxes.filter(box => box.checked).map(box => box.value);
+      list.querySelector('progress').value = done.length;
+      list.querySelector('output').textContent = done.length + ' z ' + boxes.length;
+      return done;
+    }
+    const unavailable = () => { note.textContent = 'Postęp jest widoczny do zamknięcia tej strony.'; };
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      boxes.forEach(box => { box.checked = Array.isArray(saved) && saved.includes(box.value); });
+    } catch { unavailable(); }
+    update();
+    list.querySelectorAll('[hidden]').forEach(el => { el.hidden = false; });
+    list.addEventListener('change', () => {
+      const done = update();
+      try { localStorage.setItem(key, JSON.stringify(done)); } catch { unavailable(); }
+    });
+  }
+
+  const actions = centre.querySelector('.hc-actions');
+  if (actions) {
+    actions.hidden = false;
+    actions.querySelector('[data-hc-print]').onclick = () => window.print();
+    actions.querySelector('[data-hc-copy]').onclick = async () => {
+      const status = actions.querySelector('[role=status]');
+      const url = location.origin + location.pathname;
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = 'Link skopiowany';
+      } catch { status.textContent = url; }
+    };
+  }
+})();

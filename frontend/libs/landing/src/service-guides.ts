@@ -1,12 +1,14 @@
 /** Public help. Screenshots use the merchant dashboard components with demo responses. */
 // Reserve image space so deep links to later steps stay in view during lazy loading.
 export const guideImageHeights: Record<string, number> = {
+  'help-codes': 424, 'help-newsletter': 423, 'help-sale': 465, 'help-seo': 799,
+  'help-catalog': 443, 'help-product': 567, 'help-options': 979,
   allegro: 383, apaczka: 403, baselinker: 494, ceneo: 277, couriers: 1022, enabled: 194,
   fakturownia: 865, furgonetka: 264, 'google-merchant': 277, inpost: 403, list: 770, meta: 277,
   payment: 131, payu: 642, przelewy24: 642, ship: 1251, stripe: 203, tpay: 508,
 };
 type Step = [title: string, instruction: string, screenshot?: string, action?: [label: string, url: string]];
-interface Guide {
+export interface Guide {
   prepare: string;
   steps: Step[];
   check: string;
