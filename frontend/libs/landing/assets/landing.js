@@ -561,3 +561,45 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   update();
   example.hidden = false;
 })();
+
+(() => {
+  const guide = document.querySelector('.guide');
+  if (!guide) return;
+  const dialog = guide.querySelector('dialog');
+  if (dialog && typeof dialog.showModal === 'function') {
+    guide.querySelectorAll('.guide-shot').forEach(link => link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      const image = dialog.querySelector('img');
+      image.src = link.href;
+      image.alt = link.querySelector('img').alt;
+      dialog.querySelector('a').href = link.href;
+      dialog.showModal();
+      dialog.scrollTo(0, 0);
+    }));
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+  }
+  const problem = guide.querySelector('#problemy');
+  function openHelp() {
+    if (location.hash === '#problemy') problem.open = true;
+  }
+  openHelp();
+  window.addEventListener('hashchange', openHelp);
+  const links = [...guide.querySelectorAll('nav a')];
+  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+  links[links.length - 1].addEventListener('click', () => { problem.open = true; });
+  let active;
+  function highlight() {
+    const current = sections.filter(section => section.getBoundingClientRect().top <= 155).length - 1;
+    if (current === active) return;
+    if (links[active]) links[active].removeAttribute('aria-current');
+    if (links[current]) links[current].setAttribute('aria-current', 'step');
+    active = current;
+  }
+  window.addEventListener('scroll', highlight, { passive: true });
+  highlight();
+})();

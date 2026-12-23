@@ -238,6 +238,26 @@ describe('platform landing page', () => {
       .toContain('<option value="OFFER" selected>');
   });
 
+  it('renders navigable instructions and real screenshot files for every service', () => {
+    for (const service of SERVICES) {
+      const html = renderLanding({ page: 'integracje', service, templates: [], plans: null, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const steps = doc.querySelectorAll('#konfiguracja ol > li');
+      expect(steps.length, service.name).toBeGreaterThanOrEqual(3);
+      for (const link of doc.querySelectorAll('#konfiguracja nav a')) {
+        expect(doc.querySelector(link.getAttribute('href')!)).not.toBeNull();
+      }
+      const images = doc.querySelectorAll<HTMLImageElement>('.guide-shot img');
+      expect(images.length, service.name).toBeGreaterThan(0);
+      for (const image of images) {
+        const src = image.getAttribute('src')!;
+        expect(image.parentElement?.getAttribute('href')).toBe(src);
+        expect(image.height).toBeGreaterThan(0);
+        expect(existsSync(join(ASSETS, src.replace('/_sklepo/', ''))), src).toBe(true);
+      }
+    }
+  });
+
   it('links each template and service to a canonical page in the sitemap', () => {
     const base = { templates: TEMPLATES, plans: null, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
     const xml = platformSitemap(base.origin, []);

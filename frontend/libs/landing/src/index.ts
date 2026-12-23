@@ -7,6 +7,7 @@
  */
 import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon,
   Facebook01Icon, InstagramIcon, NewTwitterIcon, Linkedin01Icon, WhatsappIcon, Mail01Icon, Share08Icon } from '@hugeicons/core-free-icons';
+import { guideImageHeights, serviceGuide } from './service-guides';
 import { Inline, parseRichText } from '@shopivo/shared-models';
 import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_VERSION_LABEL, LegalSlug, PlatformOperator, legalDoc, legalMarkdown } from './legal';
 
@@ -1649,12 +1650,10 @@ interface ServiceGroup {
   id: string;
   title: string;
   access: string;
-  steps: string[];
   services: Record<string, string>;
 }
 const SERVICE_GROUPS: ServiceGroup[] = [
   { id: 'platnosci', title: 'Operatorzy płatności', access: 'Konto u operatora',
-    steps: ['Załóż konto sprzedawcy i przejdź weryfikację firmy u operatora.', 'W ustawieniach płatności sklepu wybierz operatora i wprowadź dane połączenia z jego panelu.', 'Sprawdź metody widoczne w koszyku i status zamówienia po płatności testowej.'],
     services: {
       przelewy24: 'Pozwól klientom wybrać bank i opłacić zakupy szybkim przelewem.',
       payu: 'Przyjmuj przelewy i płatności kartą przez bramkę PayU.',
@@ -1662,7 +1661,6 @@ const SERVICE_GROUPS: ServiceGroup[] = [
       stripe: 'Obsługuj płatności kartą i portfelami cyfrowymi przez Stripe.',
     } },
   { id: 'metody', title: 'Metody płatności', access: 'Przez operatora płatności',
-    steps: ['Sprawdź, który operator oferuje tę metodę dla Twojej waluty i kraju sprzedaży.', 'Połącz konto operatora ze sklepem i aktywuj metodę w jego panelu, jeśli jest to wymagane.', 'Otwórz koszyk na obsługiwanym urządzeniu i sprawdź dostępne opcje płatności.'],
     services: {
       blik: 'Klient wpisuje kod BLIK i potwierdza płatność w aplikacji banku.',
       'apple-pay': 'Klienci korzystający z urządzeń Apple mogą zapłacić kartą zapisaną w Portfelu.',
@@ -1671,14 +1669,12 @@ const SERVICE_GROUPS: ServiceGroup[] = [
       mastercard: 'Udostępnij płatności kartami debetowymi i kredytowymi Mastercard.',
     } },
   { id: 'dostawa', title: 'Dostawa i nadawanie', access: 'Połączenie ze sklepem',
-    steps: ['Przygotuj konto do nadawania przesyłek i dane adresowe nadawcy.', 'Połącz usługę ze sklepem, ustaw ceny dostawy i wybierz metody dostępne w koszyku.', 'Złóż zamówienie próbne i sprawdź adres lub punkt odbioru przed wygenerowaniem etykiety.'],
     services: {
       inpost: 'Pokaż mapę automatów Paczkomat® w koszyku i generuj etykiety bezpośrednio z zamówień.',
       furgonetka: 'Porównuj oferty przewoźników i nadawaj paczki z jednego konta Furgonetki.',
       apaczka: 'Korzystaj z usług różnych firm kurierskich w ramach jednego konta Apaczki.',
     } },
   { id: 'przewoznicy', title: 'Przewoźnicy', access: 'Przez brokera przesyłek',
-    steps: ['Sprawdź dostępność usługi i stawki na swoim koncie Furgonetki lub Apaczki.', 'Połącz brokera ze sklepem i dodaj odpowiednią formę dostawy do koszyka.', 'Sprawdź wymiary, wagę i adres odbiorcy przed zamówieniem przesyłki.'],
     services: {
       dhl: 'Zaoferuj dostawę kurierem DHL pod adres wybrany przez klienta.',
       dpd: 'Zaplanuj odbiór paczek ze sklepu przez kuriera DPD.',
@@ -1689,13 +1685,10 @@ const SERVICE_GROUPS: ServiceGroup[] = [
       'poczta-polska': 'Sprawdź usługi Poczty Polskiej dostępne w ofercie brokera.',
     } },
   { id: 'sprzedaz', title: 'Kanały sprzedaży', access: 'W wybranych planach',
-    steps: ['Sprawdź dostęp do integracji zewnętrznych w swoim planie i przygotuj konto sprzedażowe.', 'Połącz konto i dopasuj produkty według ich identyfikatorów.', 'Zacznij od jednego produktu. Sprawdź jego cenę i stan po pierwszym zamówieniu.'],
     services: { allegro: 'Wystawiaj produkty na Allegro i obsługuj zamówienia z marketplace’u w panelu sklepu.', baselinker: 'Synchronizuj produkty, stany magazynowe i zamówienia między kanałami sprzedaży.' } },
   { id: 'katalogi', title: 'Katalogi produktów', access: 'Przez plik produktowy',
-    steps: ['Uzupełnij nazwy, ceny, dostępność, identyfikatory i zdjęcia produktów.', 'Wybierz format pliku dla kanału i podaj jego adres w ustawieniach katalogu po stronie odbiorcy.', 'Po pierwszym imporcie przejrzyj raport błędów i popraw odrzucone pozycje w sklepie.'],
     services: { 'google-merchant': 'Przekaż produkty do Google Merchant Center, aby prezentować ofertę w Google Zakupach.', ceneo: 'Prześlij ceny i dostępność produktów do porównywarki Ceneo.', facebook: 'Utwórz katalog Meta do reklam produktowych na Facebooku.', instagram: 'Wykorzystaj katalog Meta do promocji produktów na Instagramie.' } },
   { id: 'faktury', title: 'Faktury', access: 'W wybranych planach',
-    steps: ['Uzupełnij dane firmy i ustaw numerację dokumentów w Fakturowni.', 'Połącz konto Fakturowni ze sklepem i sprawdź stawki VAT produktów.', 'Przed wystawieniem pierwszej faktury porównaj dane nabywcy i kwotę z zamówieniem.'],
     services: { fakturownia: 'Wystawiaj faktury do zamówień bez przepisywania danych klienta i pozycji koszyka.' } },
 ];
 
@@ -1732,15 +1725,33 @@ export function integrationsBody(d: LandingData): string {
 export function integrationBody(d: LandingData, code: string): string {
   const s = SERVICES.find(item => item.icon === code);
   if (!s) return integrationsBody(d);
+  const guide = serviceGuide(s.icon, s.name, s.group.id);
   const relatedGroup = ({ metody: 'platnosci', przewoznicy: 'dostawa', faktury: 'sprzedaz' } as Record<string, string>)[s.group.id] ?? s.group.id;
-  const related = SERVICES.filter(item => item !== s && item.group.id === relatedGroup).slice(0, 2);
+  const related = SERVICES.filter(item => item !== s && item.group.id === relatedGroup && !(s.group.id === 'przewoznicy' && item.icon === 'inpost')).slice(0, s.group.id === 'metody' ? 4 : 2);
   return `<div class="v15" id="top">${blackHeader(d,'integracje')}<div class="vx"><main class="directory" id="main"><div class="directory-wrap">
   <nav class="trail" aria-label="Okruszki"><a href="/">Strona główna</a> / <a href="/integracje">Integracje</a> / ${s.name}</nav>
   <section class="theme-overview service-intro"><div><a class="directory-label" href="/integracje#${s.group.id}">${s.group.title}</a><h1>${s.name}</h1><p>${s.description}</p>
-  <div class="directory-actions"><a class="solid" href="#konfiguracja">Jak zacząć? ${roundedIcon(ArrowDown01Icon)}</a><a href="/cennik#porownanie">Porównaj plany</a></div></div>
+  <div class="directory-actions"><a class="solid" href="#konfiguracja">Instrukcja połączenia ${roundedIcon(ArrowDown01Icon)}</a><a href="/cennik#porownanie">Porównaj plany</a></div></div>
   <div class="partner-art"> <div class="partner-mark"><span class="mark"></span></div><span></span>${serviceLogo(s.icon)}</div></section>
-  <section class="theme-benefits setup" id="konfiguracja"><div><h2>Jak zacząć?</h2><p>${s.group.access}</p><p>Warunki i opłaty za usługę sprawdzisz u jej dostawcy.</p></div>
-  <ol>${s.group.steps.map(step=>`<li>${step}</li>`).join('')}</ol></section>
+  <section class="guide" id="konfiguracja" aria-labelledby="guide-title">
+    <nav aria-label="Spis kroków"><strong>Na tej stronie</strong>
+    ${guide.steps.map(([title],i)=>`<a href="#krok-${i+1}"><span>${i+1}</span>${esc(title)}</a>`).join('')}
+    <a href="#sprawdzenie">Jak sprawdzić efekt?</a><a href="#problemy">Rozwiązywanie problemów</a></nav>
+    <div class="guide-body">
+      <p class="directory-label">${s.group.access} · ${guide.steps.length} ${plural(guide.steps.length,'krok','kroki','kroków')}</p>
+      <h2 id="guide-title">Konfiguracja krok po kroku</h2>
+      <div class="guide-intro">${roundedIcon(SecurityCheckIcon)}<div><h3>Zanim zaczniesz</h3><p>${esc(guide.prepare)}</p></div></div>
+      <ol>${guide.steps.map(([title,copy,shot],i)=>`<li id="krok-${i+1}"><h3><span aria-hidden="true">${i+1}</span>${esc(title)}</h3>
+        <p>${esc(copy).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')}</p>
+        ${shot ? `<a class="guide-shot" href="/_sklepo/guides/${shot}.webp" aria-label="Powiększ zrzut ekranu – ${esc(title)}">
+          <img loading="lazy" width="1208" height="${guideImageHeights[shot]}" src="/_sklepo/guides/${shot}.webp" alt="${esc(title)} – przykładowy widok panelu Sklepo">
+          <span>Przykład z panelu <b>${roundedIcon(Search01Icon)} Powiększ</b></span></a>` : ''}</li>`).join('')}</ol>
+      <section id="sprawdzenie"><h3>Jak sprawdzić efekt?</h3><p>${esc(guide.check)}</p></section>
+      <details id="problemy"><summary>Rozwiązywanie problemów ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(guide.help)}</p>
+      <p>W zgłoszeniu opisz krok i komunikat błędu. Nie przesyłaj haseł, tokenów ani kluczy API.</p></details>
+    </div>
+    <dialog class="guide-dialog" aria-label="Podgląd zrzutu ekranu"><form method="dialog"><a target="_blank" rel="noopener">Otwórz obraz</a><button type="submit" autofocus>Zamknij ×</button></form><img alt=""></dialog>
+  </section>
   ${serviceHelp()}<h2>Zobacz też</h2><div class="service-grid">${related.map(serviceCard).join('')}</div>
   </div></main>${blackFooter(d,'integracje')}</div></div>`;
 }
