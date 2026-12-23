@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, ShippingApi } from '@shopivo/api-client';
@@ -61,7 +61,7 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
           </div>
         }
         @if (canCreate()) {
-          <form class="grid gap-4 sm:grid-cols-2" (ngSubmit)="create()">
+          <form class="grid gap-4 sm:grid-cols-2" [attr.data-prefilled]="prefilled()" (ngSubmit)="create()">
             @if (locker()) {
               <sv-field label="Gabaryt" for="sh-tpl">
                 <sv-select inputId="sh-tpl" name="tpl" ariaLabel="Gabaryt paczki" [options]="templates" [(ngModel)]="template" />
@@ -133,6 +133,25 @@ export class OrderShipmentsComponent {
   protected heightCm = '10';
   protected readonly busy = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
+
+  /** The form starts from the store's default parcel (Settings → Shipping). */
+  private readonly defaults = rxResource({
+    params: () => (this.canWrite ? this.ctx.tenantId() : null),
+    stream: ({ params }) => this.api.defaults(params!),
+  });
+  private readonly prefill = effect(() => {
+    const d = this.defaults.value();
+    if (!d) return;
+    this.template = d.lockerTemplate;
+    this.sendingMethod = d.sendingMethod;
+    this.weightKg = String(d.weightGrams / 1000).replace('.', ',');
+    this.lengthCm = String(d.lengthMm / 10).replace('.', ',');
+    this.widthCm = String(d.widthMm / 10).replace('.', ',');
+    this.heightCm = String(d.heightMm / 10).replace('.', ',');
+    this.prefilled.update((n) => n + 1);
+  });
+  /** Bumped when the defaults arrive, so the plain fields above are rendered again. */
+  protected readonly prefilled = signal(0);
 
   protected async create(): Promise<void> {
     let input: ShipmentInput;

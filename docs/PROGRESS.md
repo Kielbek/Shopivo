@@ -22,6 +22,22 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Wysyłka: przesyłki dla wielu zamówień, etykiety w jednym PDF, przesyłka tworzona automatycznie (2026-12-23)
+
+- **Lista zamówień → zaznaczone → „Utwórz przesyłki”.** Okno pokazuje domyślną paczkę: gabaryt dla paczkomatów, wagę i wymiary dla kuriera, sposób nadania. Zmiany w oknie dotyczą tylko tej partii. Wynik: ile przesyłek utworzono, a przy każdym pominiętym lub odrzuconym zamówieniu powód (anulowane, już wysłane, dostawa bez przewoźnika, ma już przesyłkę, komunikat przewoźnika). Potem „Pobierz etykiety (N)”.
+- **„Pobierz etykiety”** (też bez tworzenia): etykiety zaznaczonych zamówień w jednym pliku `etykiety.pdf`, w kolejności zaznaczenia. Zamówienia bez gotowej etykiety są pomijane, a ich numery panel pokazuje w komunikacie. Do 50 zamówień naraz. Każde zamówienie przechodzi przez te same reguły co pojedyncza przesyłka (blokada podwójnej przesyłki, konto przewoźnika włączone).
+- **Ustawienia → Wysyłka → „Paczki i etykiety”** (widoczne, gdy któryś sposób dostawy jest powiązany z przewoźnikiem): domyślna paczka i przełącznik „Twórz przesyłkę automatycznie”. Po włączeniu przesyłka powstaje sama po opłaceniu zamówienia, a przy płatności za pobraniem od razu po złożeniu. Odrzucenie przez przewoźnika zostaje w zamówieniu jako nieudana przesyłka z powodem, a sprzedawca tworzy ją ręcznie. Domyślna paczka wypełnia też formularz przesyłki w zamówieniu.
+- **Backend:** tabela `shipping_defaults` (V95; bez wyzwalaczy pamięci podręcznej sklepu, bo to nie są dane publiczne). Nowe endpointy:
+  - `GET/PUT /shipping-defaults`: zapis wymaga uprawnienia `STORE_SETTINGS_WRITE`, odczyt `ORDERS_READ`; zapis trafia do dziennika zdarzeń;
+  - `POST /shipments/bulk`: wymaga `ORDERS_WRITE`, limit 10 wywołań na minutę na sklep;
+  - `POST /shipments/labels`: wymaga `ORDERS_READ`; PDF i nagłówki `X-Labels-Count` / `X-Labels-Missing`.
+
+  Nasłuch `AutoShipments` działa po zatwierdzeniu transakcji zamówienia, w tle (jak automatyczne faktury), a w logach nie zapisuje danych osobowych. Etykiety łączy Apache PDFBox 3.0.8 (licencja Apache 2.0).
+- **Testy:**
+  - `ShippingAutomationIT` (2): walidacja domyślnej paczki; zbiorcze tworzenie z pominięciami; brak drugiej przesyłki; limit 50; PDF z 2 stronami i listą brakujących; izolacja sklepów (cudze zamówienia pominięte bez numeru, cudze etykiety niedostępne, cudze ustawienia → 404); automatyczna przesyłka dla pobrania, dla przelewu dopiero po opłaceniu i bez dubla przy ręcznej przesyłce.
+  - E2E `bulk-shipping.spec.ts`: zaznaczenie → utworzenie → pobranie PDF z 2 etykietami → włączenie automatu → nowe zamówienie ma etykietę bez klikania.
+  - Wyniki: backend 250/250 (cały zestaw), E2E 16/16, unit panelu 161/161, build OK.
+
 ## Przełącznik motywu w menu użytkownika: jeden wiersz z ikonami (2026-12-23)
 
 - W menu (szerokość ok. 185 px) trzy przyciski z ikoną i napisem miały po 56 px, więc napisy wchodziły na ikony. Teraz jeden wiersz: „Motyw” i obok przełącznik z samymi ikonami (28 × 28 px), nazwa w podpowiedzi i w `aria-label` („Jasny”, „Ciemny”, „Systemowy”).

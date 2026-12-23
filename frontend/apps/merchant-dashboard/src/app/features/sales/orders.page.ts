@@ -14,6 +14,7 @@ import { DialogComponent, PagerComponent,
   AlertComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, MenuComponent, MenuItemComponent, MoneyPipe,
   PageHeaderComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, formatMoney, icons, plural, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
+import { OrdersShippingBulkComponent } from './orders-shipping-bulk';
 
 
 type BatchAction = 'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED';
@@ -28,7 +29,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
+  imports: [OrdersShippingBulkComponent, DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -124,6 +125,8 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
             <span class="font-medium text-primary-strong">Zaznaczono łącznie: {{ selected().size }}</span>
             <button type="button" class="text-[12.5px] text-ink-soft underline-offset-2 hover:underline" [disabled]="!!bulkBusy()" (click)="clearSelected()">Odznacz</button>
             <span class="flex-1"></span>
+            <sv-orders-shipping-bulk [orderIds]="selectedIds()" [disabled]="!!bulkBusy()" (changed)="rows.reload()" />
+            <span class="mx-1 hidden h-5 w-px bg-line sm:block" aria-hidden="true"></span>
             <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'PROCESSING'" (click)="bulk('PROCESSING')">Przyjmij do realizacji</button>
             <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'PAID'" (click)="bulk('PAID')">Oznacz jako opłacone</button>
             <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'SHIPPED'" (click)="bulk('SHIPPED')">Oznacz jako wysłane</button>
@@ -384,6 +387,7 @@ export class OrdersPage {
 
   /** Ticked orders (this page) and bulk actions on them — each order goes through the same rules as on its own page. */
   protected readonly selected = signal(new Map<string, OrderRow>());
+  protected readonly selectedIds = computed(() => [...this.selected().keys()]);
   protected readonly actions: Record<BatchAction, string> = {
     PROCESSING: 'Przyjmij do realizacji', PAID: 'Oznacz jako opłacone', SHIPPED: 'Oznacz jako wysłane', COMPLETED: 'Oznacz jako zrealizowane',
   };

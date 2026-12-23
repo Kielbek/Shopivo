@@ -84,7 +84,8 @@ Infrastruktura
 ## Faza 5 — płatności i wysyłka sprzedawców
 - [x] Szyfrowane poświadczenia, test połączenia, statusy integracji
 - [x] Płatności online sklepów: Przelewy24, PayU, Tpay, Stripe Connect · [~] zwroty przez API (Stripe; u pozostałych oznaczenie zwrotu z panelu operatora) · [ ] test na sandboxach
-- [x] Wysyłka: InPost ShipX, Furgonetka i Apaczka (wielu kurierów), Furgonetka „Własne”, wybór paczkomatu, etykiety, śledzenie, loga kurierów · [ ] test na sandboxach
+- [x] Wysyłka: InPost ShipX, Furgonetka i Apaczka (wielu kurierów), Furgonetka „Własne”, wybór paczkomatu, etykiety, śledzenie, loga kurierów,
+      przesyłki dla wielu zamówień naraz, etykiety w jednym PDF, przesyłka tworzona automatycznie po opłaceniu (domyślna paczka) · [ ] test na sandboxach
 - [x] Pliki produktów: Google Merchant Center, katalog Meta (Facebook/Instagram), Ceneo
 - [x] BaseLinker: katalog, ceny i stany do BaseLinkera, sprzedaże z marketplace'ów zmniejszają stan · [ ] test na prawdziwym koncie
 - [x] Fakturownia: faktury VAT do zamówień (automatycznie po opłaceniu lub ręcznie) · [ ] inFakt (brak dostępu do dokumentacji) · [ ] test na prawdziwym koncie

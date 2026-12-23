@@ -122,6 +122,125 @@ public class Shipments {
         return get(id);
     }
 
+    /** Most orders handled in one bulk request: each order is a call to its carrier, done one after another. */
+    public static final int BULK_LIMIT = 50;
+
+    public enum BulkOutcome { CREATED, SKIPPED, FAILED }
+
+    /** {@code number}: the order's number (null when the order does not exist in this store). */
+    public record BulkResult(UUID orderId, Long number, BulkOutcome outcome, String message, UUID shipmentId) {
+    }
+
+    /**
+     * Creates a shipment for each order with the store's default parcel. Orders that cannot have one (canceled, delivery
+     * not linked to a carrier, a shipment already there) are skipped with the reason; a carrier's refusal fails only
+     * that order. The parcel size comes from {@code parcel}: the locker size for locker orders, weight and dimensions
+     * for courier ones.
+     */
+    public List<BulkResult> createMany(List<UUID> orderIds, ShippingDefaults.View parcel, UUID actor) {
+        List<UUID> ids = orderIds == null ? List.of() : orderIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) throw new BusinessRuleException("NO_ORDERS", "Zaznacz zamówienia.");
+        if (ids.size() > BULK_LIMIT) throw new BusinessRuleException("TOO_MANY_ORDERS", "Naraz możesz utworzyć do " + BULK_LIMIT + " przesyłek.");
+        List<BulkResult> results = new java.util.ArrayList<>();
+        for (UUID orderId : ids) {
+            OrderView order;
+            try {
+                order = tx.execute(s -> orders.get(orderId));
+            } catch (NotFoundException e) {
+                results.add(new BulkResult(orderId, null, BulkOutcome.SKIPPED, "Nie znaleziono zamówienia.", null));
+                continue;
+            }
+            String skip = skipReason(order);
+            if (skip != null) {
+                results.add(new BulkResult(orderId, order.number(), BulkOutcome.SKIPPED, skip, null));
+                continue;
+            }
+            try {
+                ShipmentView created = create(orderId, parcel.input(order.pickupPoint() != null), actor);
+                results.add(new BulkResult(orderId, order.number(), BulkOutcome.CREATED, null, created.id()));
+            } catch (BusinessRuleException | ConflictException e) {
+                results.add(new BulkResult(orderId, order.number(), BulkOutcome.FAILED, e.getMessage(), null));
+            }
+        }
+        return results;
+    }
+
+    /** Why an order gets no shipment in bulk or automatically; null when it can have one. */
+    String skipReason(OrderView order) {
+        if (order.status() == OrderStatus.CANCELED) return "Zamówienie jest anulowane.";
+        if (order.status() == OrderStatus.SHIPPED || order.status() == OrderStatus.COMPLETED) return "Zamówienie jest już wysłane.";
+        if (order.shippingCarrier() == null) return "Sposób dostawy nie jest powiązany z przewoźnikiem.";
+        if (hasLiveShipment(order.id())) return "Zamówienie ma już przesyłkę.";
+        return null;
+    }
+
+    boolean hasLiveShipment(UUID orderId) {
+        Integer live = tx.execute(s -> jdbc.queryForObject(
+                "select count(*) from shipments where tenant_id = ? and order_id = ? and status not in ('FAILED', 'CANCELED')",
+                Integer.class, TenantContext.requireTenantId(), orderId));
+        return live != null && live > 0;
+    }
+
+    /** Labels of several orders in one PDF, in the given order; {@code missing}: numbers of orders without a ready label. */
+    public record MergedLabels(byte[] pdf, int count, List<Long> missing) {
+    }
+
+    public MergedLabels mergedLabels(List<UUID> orderIds) {
+        List<UUID> ids = orderIds == null ? List.of() : orderIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) throw new BusinessRuleException("NO_ORDERS", "Zaznacz zamówienia.");
+        if (ids.size() > BULK_LIMIT) throw new BusinessRuleException("TOO_MANY_ORDERS", "Naraz możesz pobrać do " + BULK_LIMIT + " etykiet.");
+        UUID tenant = TenantContext.requireTenantId();
+        record Ready(UUID orderId, long number, UUID shipmentId) {
+        }
+        List<Ready> ready = new java.util.ArrayList<>();
+        List<Long> missing = new java.util.ArrayList<>();
+        for (UUID orderId : ids) {
+            var found = tx.execute(s -> jdbc.query("""
+                    select o.number, s.id, s.external_id, s.status from orders o
+                    left join lateral (select * from shipments s where s.tenant_id = o.tenant_id and s.order_id = o.id
+                        and s.status not in ('FAILED', 'CANCELED') order by s.created_at desc limit 1) s on true
+                    where o.tenant_id = ? and o.id = ?
+                    """, (rs, i) -> {
+                UUID sid = rs.getObject("id", UUID.class);
+                boolean labelReady = sid != null && rs.getString("external_id") != null && !"PENDING".equals(rs.getString("status"));
+                return new Object[] {rs.getLong("number"), labelReady ? sid : null};
+            }, tenant, orderId));
+            if (found == null || found.isEmpty()) continue;
+            long number = (Long) found.get(0)[0];
+            UUID sid = (UUID) found.get(0)[1];
+            if (sid == null) missing.add(number);
+            else ready.add(new Ready(orderId, number, sid));
+        }
+        List<byte[]> pdfs = new java.util.ArrayList<>();
+        for (Ready r : ready) {
+            try {
+                byte[] pdf = label(r.shipmentId());
+                if (pdf != null && pdf.length >= 5 && new String(pdf, 0, 5, java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")) pdfs.add(pdf);
+                else missing.add(r.number());
+            } catch (BusinessRuleException e) {
+                missing.add(r.number());
+            }
+        }
+        if (pdfs.isEmpty()) {
+            throw new BusinessRuleException("NO_LABELS", "Żadne z zaznaczonych zamówień nie ma gotowej etykiety. Najpierw utwórz przesyłki.");
+        }
+        return new MergedLabels(merge(pdfs), pdfs.size(), missing);
+    }
+
+    static byte[] merge(List<byte[]> pdfs) {
+        if (pdfs.size() == 1) return pdfs.get(0);
+        try {
+            var merger = new org.apache.pdfbox.multipdf.PDFMergerUtility();
+            for (byte[] pdf : pdfs) merger.addSource(new org.apache.pdfbox.io.RandomAccessReadBuffer(pdf));
+            var out = new java.io.ByteArrayOutputStream();
+            merger.setDestinationStream(out);
+            merger.mergeDocuments(org.apache.pdfbox.io.IOUtils.createMemoryOnlyStreamCache());
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new BusinessRuleException("LABEL_INVALID", "Nie udało się połączyć etykiet w jeden plik. Pobierz je pojedynczo z zamówień.");
+        }
+    }
+
     /** Asks the carrier for the current state (e.g. the tracking number appears once the label is ready). */
     public ShipmentView refresh(UUID shipmentId) {
         Row r = row(shipmentId);

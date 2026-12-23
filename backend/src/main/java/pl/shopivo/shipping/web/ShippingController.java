@@ -35,6 +35,7 @@ class ShippingController {
 
     private final CarrierAccounts accounts;
     private final Shipments shipments;
+    private final pl.shopivo.shipping.ShippingDefaults defaults;
     private final PickupPoints points;
     private final ShippingMethods methods;
     private final StorefrontTenants storefront;
@@ -42,7 +43,8 @@ class ShippingController {
     private final TransactionTemplate tx;
 
     ShippingController(CarrierAccounts accounts, Shipments shipments, PickupPoints points, ShippingMethods methods, StorefrontTenants storefront,
-            RateLimiter rateLimiter, TransactionTemplate tx) {
+            RateLimiter rateLimiter, TransactionTemplate tx, pl.shopivo.shipping.ShippingDefaults defaults) {
+        this.defaults = defaults;
         this.accounts = accounts;
         this.shipments = shipments;
         this.points = points;
@@ -148,6 +150,48 @@ class ShippingController {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("etykieta-" + shipmentId + ".pdf").build().toString())
                 .header("X-Content-Type-Options", "nosniff").body(pdf);
+    }
+
+    // ------------------------------------------------------------------------------------------------ default parcel, bulk
+
+    @GetMapping("/api/v1/tenants/{tenantId}/shipping-defaults")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    pl.shopivo.shipping.ShippingDefaults.View defaults(@PathVariable UUID tenantId) {
+        return defaults.get();
+    }
+
+    @PutMapping("/api/v1/tenants/{tenantId}/shipping-defaults")
+    @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
+    pl.shopivo.shipping.ShippingDefaults.View saveDefaults(@PathVariable UUID tenantId, @RequestBody pl.shopivo.shipping.ShippingDefaults.View input) {
+        return defaults.save(input);
+    }
+
+    /** {@code parcel}: the size for this batch; without it the store's default parcel. */
+    record BulkInput(List<UUID> orderIds, pl.shopivo.shipping.ShippingDefaults.View parcel) {
+    }
+
+    @PostMapping("/api/v1/tenants/{tenantId}/shipments/bulk")
+    @PreAuthorize("@tenantAccess.can('ORDERS_WRITE')")
+    List<Shipments.BulkResult> createMany(@PathVariable UUID tenantId, @RequestBody BulkInput input) {
+        rateLimiter.consume("shipments-bulk:" + tenantId, 10, Duration.ofMinutes(1));
+        var parcel = input.parcel() != null ? input.parcel() : defaults.get();
+        return shipments.createMany(input.orderIds(), parcel, SecurityUtils.currentUser().map(u -> u.id()).orElse(null));
+    }
+
+    record LabelsInput(List<UUID> orderIds) {
+    }
+
+    /** Labels of the selected orders in one PDF; X-Labels-Missing: numbers of orders left out (no ready label). */
+    @PostMapping("/api/v1/tenants/{tenantId}/shipments/labels")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    ResponseEntity<byte[]> labels(@PathVariable UUID tenantId, @RequestBody LabelsInput input) {
+        rateLimiter.consume("shipments-labels:" + tenantId, 20, Duration.ofMinutes(1));
+        var merged = shipments.mergedLabels(input.orderIds());
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("etykiety.pdf").build().toString())
+                .header("X-Labels-Count", String.valueOf(merged.count()))
+                .header("X-Labels-Missing", String.join(",", merged.missing().stream().map(String::valueOf).toList()))
+                .header("X-Content-Type-Options", "nosniff").body(merged.pdf());
     }
 
     // ------------------------------------------------------------------------------------------------ storefront

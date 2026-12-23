@@ -21,8 +21,8 @@ Katalog z wariantami, importem CSV i akcjami zbiorczymi statusu. Zamówienia z a
 
 | # | Funkcja | Stan | Efekt |
 |---|---|---|---|
-| 7 | **Zbiorcze etykiety kurierskie**: zaznacz zamówienia → utwórz etykiety → jeden PDF | etykiety tylko pojedynczo | Przy 20 paczkach dziennie oszczędza najwięcej czasu ze wszystkich pozycji |
-| 8 | **Automatyczne etykiety po opłaceniu** (opcjonalnie, z domyślnym gabarytem) | brak | Zamówienie gotowe do spakowania bez wchodzenia w nie |
+| 7 | **Zbiorcze etykiety kurierskie**: zaznacz zamówienia → utwórz etykiety → jeden PDF | **zrobione (2026-12-23)** | Przy 20 paczkach dziennie oszczędza najwięcej czasu ze wszystkich pozycji |
+| 8 | **Automatyczne etykiety po opłaceniu** (opcjonalnie, z domyślnym gabarytem) | **zrobione (2026-12-23)** | Zamówienie gotowe do spakowania bez wchodzenia w nie |
 | 9 | **Proste reguły „jeśli → to”**: np. zamówienie > 500 zł → tag VIP i powiadomienie zespołu; klient z 3. zamówieniem → tag „stały” | brak | Shopify Flow w prostszej wersji, bez programowania |
 | 10 | **Codzienne lub tygodniowe podsumowanie e-mailem** (sprzedaż, zamówienia do wysłania, niski stan) | brak | Sprzedawca wie, co się dzieje, bez logowania |
 | 11 | **Zbiorcza zmiana cen i stanów** (o %, o kwotę, ustaw wartość; edycja w tabeli) | zbiorczo tylko status | Przecena całej kategorii w minutę zamiast produkt po produkcie |

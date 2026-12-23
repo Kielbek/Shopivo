@@ -613,6 +613,16 @@ export interface Shipment {
 }
 export interface ShipmentInput { template: string | null; weightGrams: number | null; lengthMm: number | null; widthMm: number | null; heightMm: number | null; sendingMethod: 'PARCEL_LOCKER' | 'COURIER_PICKUP'; }
 
+/** The store's default parcel: prefills the shipment form, sizes bulk shipments and the automatic ones (autoCreate). */
+export interface ShippingDefaults {
+  autoCreate: boolean; lockerTemplate: 'small' | 'medium' | 'large'; weightGrams: number; lengthMm: number; widthMm: number; heightMm: number;
+  sendingMethod: 'PARCEL_LOCKER' | 'COURIER_PICKUP';
+}
+
+export type BulkShipmentOutcome = 'CREATED' | 'SKIPPED' | 'FAILED';
+/** `number` is null for an order that does not exist in this store. */
+export interface BulkShipmentResult { orderId: string; number: number | null; outcome: BulkShipmentOutcome; message: string | null; shipmentId: string | null; }
+
 export type NewsletterStatus = 'PENDING' | 'CONFIRMED' | 'UNSUBSCRIBED';
 
 export interface NewsletterSubscriber {

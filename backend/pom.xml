@@ -151,6 +151,12 @@
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
         <!-- AI product descriptions (Claude API): inactive until ANTHROPIC_API_KEY is set -->
+        <!-- Merging carrier labels into one PDF for printing (Apache License 2.0). -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -11,12 +11,13 @@ import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { ShowInStoreComponent } from '../storefront/show-in-store';
 import { IntegrationsSummaryComponent } from './integrations-summary';
+import { ShippingDefaultsComponent } from './shipping-defaults';
 
 interface Form { id: string | null; name: string; description: string; type: ShippingType; price: string; free: boolean; active: boolean; version: number; carrier: string; }
 
 @Component({
   selector: 'sv-shipping-page',
-  imports: [EmptyStateComponent, FormsModule, RouterLink, IntegrationsSummaryComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
+  imports: [ShippingDefaultsComponent, EmptyStateComponent, FormsModule, RouterLink, IntegrationsSummaryComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
     LoadingComponent, DialogComponent, FieldComponent, SelectComponent, MoneyPipe, ShowInStoreComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -111,6 +112,9 @@ interface Form { id: string | null; name: string; description: string; type: Shi
         }
       </section>
     }
+
+    <!-- Default parcel and automatic shipments: only once a delivery method is linked to a carrier -->
+    @if (hasCarrierMethod()) {<sv-shipping-defaults />}
 
     <sv-dialog [heading]="form()?.id ? 'Edytuj sposób dostawy' : 'Nowy sposób dostawy'" [width]="600" [open]="!!form()" (closed)="form.set(null)">
       @if (form(); as f) {
@@ -254,8 +258,10 @@ export class ShippingPage {
   }
 
   private initialForm = '';
+  private readonly parcelDefaults = viewChild(ShippingDefaultsComponent);
+  protected readonly hasCarrierMethod = computed(() => !!this.methods.value()?.some((m) => !!m.carrier));
   hasUnsavedChanges(): boolean {
-    return this.freeDirty() || (!!this.form() && this.initialForm !== JSON.stringify(this.form()));
+    return this.freeDirty() || !!this.parcelDefaults()?.dirty() || (!!this.form() && this.initialForm !== JSON.stringify(this.form()));
   }
 
   protected open(m: ShippingMethod | null): void {
