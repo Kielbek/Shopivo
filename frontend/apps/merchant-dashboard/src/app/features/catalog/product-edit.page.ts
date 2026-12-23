@@ -13,6 +13,7 @@ import { CategoryTreeSelectComponent } from './category-tree';
 import { OptionRow, VariantOptionsComponent, optionColors, optionType } from './variant-options';
 import { SeoPanelComponent, clip, suggestDescription, suggestTitle } from './seo-panel';
 import { ParcelFieldsComponent } from './parcel-fields';
+import { ProductFilesComponent } from './product-files';
 import { industryOf, storeIndustries } from './industries';
 import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { RichTextEditorComponent } from './rich-text-editor';
@@ -54,7 +55,7 @@ function emptyVariant(): VariantRow {
   selector: 'sv-product-edit-page',
   imports: [ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
-    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
+    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display:block; min-width:0 }
@@ -123,6 +124,7 @@ function emptyVariant(): VariantRow {
               }
               <button sv-menu-item type="button" (click)="goTo('options-panel')">Warianty</button>
               @if (type === 'PHYSICAL') {<button sv-menu-item type="button" (click)="goTo('parcel-panel')">Paczka</button>}
+              @if (type === 'DIGITAL') {<button sv-menu-item type="button" (click)="goTo('files-panel')">Pliki do pobrania</button>}
               <button sv-menu-item type="button" (click)="goTo('seo-panel')">Google i SEO</button>
               <button sv-menu-item type="button" (click)="goTo('settings-panel')">Ustawienia produktu</button>
               <button sv-menu-item type="button" (click)="goTo('categories-panel')">Kategorie</button>
@@ -304,6 +306,10 @@ function emptyVariant(): VariantRow {
                 }
               }
             </sv-card>
+
+            @if (type === 'DIGITAL') {
+              <sv-product-files id="files-panel" tabindex="-1" class="block" [productId]="productId() ?? null" [canWrite]="canWrite" />
+            }
 
             @if (type === 'PHYSICAL') {
               <sv-parcel-fields id="parcel-panel" tabindex="-1" class="block" [(weight)]="weight" [(length)]="length" [(width)]="width" [(height)]="height" [industry]="industry()"

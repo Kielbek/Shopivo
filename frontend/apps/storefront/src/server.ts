@@ -123,6 +123,48 @@ async function redirectFor(req: express.Request): Promise<string | null> {
   }
 }
 
+/**
+ * Bought files (link from the order e-mail): streamed straight from the API without buffering, so large files work.
+ * Only the headers have a time limit; the body may take as long as the visitor's connection needs.
+ */
+async function streamDownload(req: express.Request, res: express.Response, next: express.NextFunction, token: string, file: string) {
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(token) || !/^[0-9a-f-]{36}$/.test(file)) {
+    res.status(404).end();
+    return;
+  }
+  const headersTimeout = new AbortController();
+  const timer = setTimeout(() => headersTimeout.abort(), 15_000);
+  try {
+    const upstream = await fetch(`${apiOrigin}/api/v1/storefront/downloads/${token}/${file}`, {
+      headers: { 'x-forwarded-host': req.hostname, 'x-forwarded-proto': req.protocol, 'x-forwarded-for': req.ip ?? '' },
+      redirect: 'manual',
+      signal: headersTimeout.signal,
+    });
+    clearTimeout(timer);
+    res.status(upstream.status);
+    for (const h of ['content-type', 'content-length', 'content-disposition', 'cache-control', 'x-content-type-options', 'content-security-policy']) {
+      const v = upstream.headers.get(h);
+      if (v) res.setHeader(h, v);
+    }
+    res.setHeader('x-robots-tag', 'noindex');
+    if (!upstream.body) {
+      res.end();
+      return;
+    }
+    const { Readable } = await import('node:stream');
+    const body = Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream);
+    req.on('close', () => body.destroy());
+    body.on('error', () => res.destroy());
+    body.pipe(res);
+  } catch (error) {
+    clearTimeout(timer);
+    next(error);
+  }
+}
+
+app.get('/pobierz/:token/:file', (req, res, next) => void streamDownload(req, res, next, req.params['token'], req.params['file']));
+app.get('/api/v1/storefront/downloads/:token/:file', (req, res, next) => void streamDownload(req, res, next, req.params['token'], req.params['file']));
+
 // Storefront API (cart and checkout included). Bodies are small JSON documents — anything larger is refused here.
 app.all('/api/v1/storefront/{*path}', express.raw({ type: () => true, limit: '64kb' }), (req, res, next) => {
   if (!['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {

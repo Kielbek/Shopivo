@@ -501,6 +501,12 @@ public class Orders {
         });
     }
 
+    /** Adds an entry to the order's history (e.g. download links sent by another module); visible to the customer when not internal. */
+    @Transactional
+    public void recordEvent(UUID orderId, String type, String message, boolean internal, UUID actor) {
+        event(jdbc, TenantContext.requireTenantId(), orderId, type, message, internal, actor);
+    }
+
     static void event(JdbcTemplate jdbc, UUID tenant, UUID orderId, String type, String message, boolean internal, UUID actor) {
         jdbc.update("insert into order_events (id, tenant_id, order_id, type, message, internal, actor_user_id) values (?, ?, ?, ?, ?, ?, ?)",
                 UuidV7.generate(), tenant, orderId, type, message, internal, actor);

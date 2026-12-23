@@ -64,9 +64,12 @@ public class Products {
     private final pl.shopivo.media.Media media;
     private final pl.shopivo.content.Redirects redirects;
 
+    private final List<ProductRemoval> removal;
+
     Products(ProductRepository products, VariantRepository variants, Categories categories, Brands brands, Inventory inventory,
             PriceHistory prices, Stores stores, List<ProductLimitPolicy> limits, JdbcTemplate jdbc, JsonMapper json, AuditLog auditLog,
-            pl.shopivo.media.Media media, pl.shopivo.content.Redirects redirects) {
+            pl.shopivo.media.Media media, pl.shopivo.content.Redirects redirects, List<ProductRemoval> removal) {
+        this.removal = removal;
         this.redirects = redirects;
         this.media = media;
         this.products = products;
@@ -295,6 +298,7 @@ public class Products {
                 case DRAFT -> p.changeStatus(ProductStatus.DRAFT);
                 case ARCHIVE -> p.changeStatus(ProductStatus.ARCHIVED);
                 case DELETE -> {
+                    removal.forEach(r -> r.beforeDelete(p.getId()));
                     media.deleteOwner(IMAGE_OWNER, p.getId());
                     products.delete(p);
                 }
@@ -309,6 +313,7 @@ public class Products {
     public void delete(UUID id) {
         lockForImages(List.of(id));
         ProductEntity p = products.findById(id).orElseThrow(() -> new NotFoundException("Nie znaleziono produktu."));
+        removal.forEach(r -> r.beforeDelete(id));
         media.deleteOwner(IMAGE_OWNER, id);
         products.delete(p);
         auditLog.record(AuditEntry.tenant("catalog.product.deleted", TenantContext.requireTenantId(), "product", id)

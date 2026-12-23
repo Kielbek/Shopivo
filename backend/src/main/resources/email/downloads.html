@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{_layout :: layout(~{::title}, ~{::section})}" lang="pl">
+<head><title th:text="${subject}">Pliki do pobrania</title></head>
+<body>
+<section>
+  <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
+  <p th:each="line : ${lines}" th:text="${line}" style="margin:0 0 14px 0;">Treść</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;border-collapse:collapse;font-size:14px;">
+    <tr th:each="file : ${files}">
+      <td style="padding:14px 0;border-bottom:1px solid #EDF0F4;">
+        <span th:text="${file.name}" style="font-weight:600;color:#161916;word-break:break-word;">plik.pdf</span><br>
+        <span th:text="${file.size}" style="font-size:12.5px;color:#6B7385;">1 MB</span>
+      </td>
+      <td style="padding:14px 0 14px 12px;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;">
+        <a th:href="${file.url}" target="_blank"
+           style="display:inline-block;padding:9px 18px;border-radius:8px;background:#2E59AE;color:#FFFFFF;font-weight:600;font-size:14px;text-decoration:none;">Pobierz</a>
+      </td>
+    </tr>
+  </table>
+  <th:block th:if="${footnote != null}">
+    <div th:replace="~{_parts :: note(${footnote})}"></div>
+  </th:block>
+</section>
+</body>
+</html>

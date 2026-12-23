@@ -13,6 +13,7 @@ import { StoreContext } from '../store/store-context';
 import { ORDER_TONE, PAYMENT_TONE } from './order-tones';
 import { RichPreviewComponent } from '../content/rich-preview';
 import { OrderInvoiceComponent } from './order-invoice';
+import { OrderDownloadsComponent } from './order-downloads';
 import { OrderShipmentsComponent } from './order-shipments';
 import { BrandLogoComponent } from './brand-logo';
 import { OrderRefundsComponent } from './order-refunds';
@@ -22,7 +23,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 @Component({
   selector: 'sv-order-detail-page',
   imports: [EditHeaderComponent, OrderRefundsComponent, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
-    LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent, OrderInvoiceComponent, BrandLogoComponent,
+    LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent, OrderInvoiceComponent, OrderDownloadsComponent, BrandLogoComponent,
     MenuComponent, MenuItemComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -271,6 +272,8 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               @else {<p class="text-[12px] text-ink-muted">Adres jak do dostawy</p>}
             </section>
           }
+
+          <sv-order-downloads class="block" [orderId]="o.id" [paid]="o.paymentStatus === 'PAID'" [canceled]="o.status === 'CANCELED'" />
 
           <sv-order-invoice class="block" [orderId]="o.id" [canceled]="o.status === 'CANCELED'" [paidAt]="o.paidAt" />
 

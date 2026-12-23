@@ -22,6 +22,34 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Produkty cyfrowe: pliki do pobrania po opłaceniu zamówienia (2026-12-23)
+
+Pozycja 3 z `docs/ANALIZA_BRAKOW.md`. Wcześniej produkt typu „Cyfrowy” dało się sprzedać, ale klient nie dostawał nic do pobrania.
+
+**Panel.**
+- Edytor produktu cyfrowego ma kartę „Pliki do pobrania”: do 10 plików, każdy do 500 MB, z paskiem postępu, anulowaniem i usuwaniem. Bez pliku pokazuje się ostrzeżenie.
+- Zamówienie ma kartę „Pliki do pobrania”: kiedy wysłano link, do kiedy działa i ile razy pobrano każdy plik (np. 1/5).
+- Przycisk „Wyślij nowy link” wysyła nowy link: stary przestaje działać, liczniki pobrań zaczynają się od zera, a link znów działa 30 dni.
+
+**Backend.**
+- Migracja V97: tabele `product_files`, `order_downloads` (przechowywany jest tylko SHA-256 tokenu) i `order_download_counts`.
+- Moduł `downloads`. Plik wysyłany jest jako surowa treść żądania, nie multipart, więc nie dotyczy go limit 10 MB dla zdjęć. Jest strumieniowany do pliku tymczasowego i do magazynu plików (`ObjectStorage.putFile`/`open`, lokalnie i S3).
+- Pliki wliczają się do limitu miejsca w planie (`StorageUsage` w module media).
+- Po `OrderPaid` klient dostaje jeden e-mail „Pliki z zamówienia nr … są gotowe do pobrania” z przyciskiem „Pobierz” przy każdym pliku. Link działa 30 dni i pozwala pobrać każdy plik 5 razy. W historii zamówienia pojawia się wpis. Reply-To wskazuje e-mail kontaktowy sklepu.
+- `GET /api/v1/storefront/downloads/{token}/{plik}` wymaga sklepu pasującego do adresu, nie wymaga opublikowanego sklepu.
+  - Odrzuca link wygasły, po limicie, z anulowanego lub zwróconego zamówienia albo zastąpiony nowym.
+  - Plik idzie jako załącznik (`application/octet-stream`, `nosniff`). W razie błędu pokazuje się krótka strona z wyjaśnieniem.
+- Produktu, którego pliki klienci mogą jeszcze pobierać, nie da się usunąć (komunikat: „Zarchiwizuj go zamiast usuwać”). Przy usunięciu innego produktu jego pliki są sprzątane z magazynu plików (`ProductRemoval` w katalogu).
+
+**Sklep (SSR).** Adres `/pobierz/{token}/{plik}` na domenie sklepu przekazuje plik strumieniowo. Limit czasu dotyczy tylko nagłówków, więc duże pliki też się pobierają.
+
+**Testy.**
+- `DigitalFilesIT`: przesyłanie i walidacja, izolacja sklepów, e-mail po opłaceniu, 5 pobrań i limit, zły token, inny sklep, nowy link, blokada usunięcia produktu, anulowane zamówienie.
+- E2E `e2e/digital-downloads.spec.ts`: plik dodany w edytorze, opłacone zamówienie, link z Mailpita, pobranie przez serwer sklepu, licznik w zamówieniu, nowy link unieważnia stary.
+- Wyniki: backend 250/250 (pełne `verify` na czystym katalogu raportów; wcześniejsze 251 liczyło stary raport, który został w katalogu), E2E 18/18 (test domeny w subskrypcji raz padł w pełnym przebiegu, a uruchomiony osobno przeszedł), panel 161/161, sklep 111/111.
+
+**Uwaga (bez zmian):** zamówienie z samym produktem cyfrowym nadal ma w panelu nagłówek „Do wysłania · Bez dostawy”.
+
 ## „Powiadom mnie, gdy wróci”: zapis przy wyprzedanym produkcie, e-mail po uzupełnieniu stanu (2026-12-23)
 
 Pozycja 1 z `docs/ANALIZA_BRAKOW.md`.
