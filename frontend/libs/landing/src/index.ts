@@ -295,7 +295,7 @@ export interface LandingData {
   operator?: PlatformOperator | null;
 }
 
-const WALL_LOGOS: { name: string; icon: string }[] = [
+export const WALL_LOGOS: { name: string; icon: string }[] = [
   { name: 'DHL', icon: 'dhl' }, { name: 'Instagram', icon: 'instagram' }, { name: 'PayU', icon: 'payu' }, { name: 'Google Pay', icon: 'google-pay' },
   { name: 'DPD', icon: 'dpd' }, { name: 'BaseLinker', icon: 'baselinker' }, { name: 'Apple Pay', icon: 'apple-pay' }, { name: 'Facebook', icon: 'facebook' },
   { name: 'Tpay', icon: 'tpay' }, { name: 'Przelewy24', icon: 'przelewy24' }, { name: 'BLIK', icon: 'blik' }, { name: 'Furgonetka', icon: 'furgonetka' },
@@ -375,14 +375,14 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
   return `<a class="skip" href="#main">Przejdź do treści</a>
 <header class="hdr v-site-nav"><div class="v-nav-inner">${brand(' v-brand')}
   <nav class="v-desktop-nav v-nav-left" aria-label="Menu główne">
-    <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop(d, s)}</details>
-    <details class="v-nav-dropdown v-mega-menu"><summary>Możliwości</summary>${megaFeatures(d, s)}</details>
+    <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop(d)}</details>
+    <details class="v-nav-dropdown v-mega-menu"><summary>Możliwości</summary>${megaFeatures(d)}</details>
     <a href="/szablony"${cur('szablony')}>Szablony sklepu</a></nav>
   <nav class="v-desktop-nav v-nav-right" aria-label="Wiedza i kontakt"><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a></nav>
   <div class="v-nav-actions">${account}</div>
   <details class="v-menu-wrap"><summary class="v-menu-toggle">Menu</summary><div class="v-menu">
     <details class="v-menu-group"><summary>Sklep internetowy</summary><a href="${s}#platforma">O platformie</a><a href="/szablony">Szablony sklepu</a><a href="${panel}/rejestracja">Załóż sklep</a></details>
-    <details class="v-menu-group"><summary>Możliwości</summary><a href="${s}#funkcje">Funkcje platformy</a><a href="${s}#integracje">Płatności i integracje</a><a href="/faq">Centrum pomocy</a></details>
+    <details class="v-menu-group"><summary>Możliwości</summary><a href="/funkcje">Funkcje platformy</a><a href="/integracje">Płatności i integracje</a><a href="/faq">Centrum pomocy</a></details>
     <a href="/szablony"${cur('szablony')}>Szablony</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>
     ${d.signedIn ? `<a class="v-cta" href="${panel}/start">Twój panel</a>` : `<a class="v-cta" href="${panel}/rejestracja">${cta}</a><a class="v-login-link v-mobile-login" href="${panel}/logowanie">Zaloguj się</a>`}
   </div></details>
@@ -408,7 +408,7 @@ const MEGA_ICONS: Record<string, string> = {
 };
 
 /** "Sklep internetowy" in the header: three ways in and two parts of the platform, each with a picture. */
-function megaShop(d: LandingData, s: string): string {
+function megaShop(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const story = (href: string, img: string, alt: string, title: string, text: string) =>
     `<a class="v-mega-story" href="${href}"><span class="v-mega-img"><img src="/_sklepo/mega/${img}.webp" width="640" height="640" alt="${alt}" loading="lazy" decoding="async"></span><strong>${title} <span aria-hidden="true">↗</span></strong><span>${text}</span></a>`;
@@ -418,26 +418,26 @@ function megaShop(d: LandingData, s: string): string {
     ${story(`${panel}/rejestracja`, 'zacznij', 'Kolorowa torba płócienna w fotografii produktowej', 'Zacznij sprzedawać', 'Stwórz swój pierwszy sklep i rozwijaj własną markę.')}
     ${story('/cennik', 'przenies', 'Dwoje sprzedawców śmiejących się za ladą', 'Przenieś swój biznes', 'Poznaj możliwości platformy i wybierz odpowiedni pakiet.')}
     ${story('/szablony', 'szablony', 'Trzy sklepy w różnych szablonach', 'Twój sklep. Twój styl.', 'Zainspiruj się wyglądem sklepu na każdym urządzeniu.')}</div>
-    <div class="v-mega-aside"><h3>W jednej platformie</h3>${feature(`${s}#integracje`, 'platnosci', 'Płatności online', 'Poznaj metody płatności dla Twojego sklepu.')}${feature(`${s}#funkcje`, 'produkty', 'Prezentacja produktów', 'Pokaż asortyment w atrakcyjny sposób.')}</div>
+    <div class="v-mega-aside"><h3>W jednej platformie</h3>${feature('/integracje#platnosci', 'platnosci', 'Płatności online', 'Poznaj metody płatności dla Twojego sklepu.')}${feature('/funkcje#produkty', 'produkty', 'Prezentacja produktów', 'Pokaż asortyment w atrakcyjny sposób.')}</div>
   </div></div>`;
 }
 
 /** "Możliwości" in the header: what the platform does (only things that exist), recent changes and the next steps. */
-function megaFeatures(d: LandingData, s: string): string {
+function megaFeatures(d: LandingData): string {
   const panel = esc(d.panelUrl);
-  const f = `${s}#funkcje`, i = `${s}#integracje`;
+  const f = '/funkcje', i = '/integracje';
   const groups: [string, [string, string, string][]][][] = [
-    [['Utwórz swój sklep', [['window', 'Kreator sklepu', f], ['grid', 'Szablony sklepu', '/szablony'], ['page', 'Strony i blog sklepu', f], ['user', 'Konta klientów', f]]],
-      ['Zarządzaj sprzedażą', [['box', 'Zamówienia i produkty', f], ['truck', 'Wysyłka i logistyka', i], ['invoice', 'Faktury', i]]]],
-    [['Sprzedawaj online', [['cart', 'Sklep internetowy', '/szablony'], ['phone', 'Sprzedaż mobilna', '/szablony'], ['link', 'Integracje', i]]],
-      ['Płatności', [['card', 'Koszyk i płatności', f], ['card', 'Operatorzy płatności', i]]]],
-    [['Marketing i analityka', [['chart', 'Wyniki sprzedaży', f], ['mail', 'Newsletter', f], ['tag', 'Rabaty i promocje', f]]],
+    [['Utwórz swój sklep', [['window', 'Kreator sklepu', '/funkcje#wyglad'], ['grid', 'Szablony sklepu', '/szablony'], ['page', 'Strony i blog sklepu', '/funkcje#wyglad'], ['user', 'Konta klientów', '/funkcje#zamowienia']]],
+      ['Zarządzaj sprzedażą', [['box', 'Zamówienia i produkty', '/funkcje#produkty'], ['truck', 'Wysyłka i logistyka', '/integracje#dostawa'], ['invoice', 'Faktury', '/integracje#faktury']]]],
+    [['Sprzedawaj online', [['cart', 'Funkcje platformy', f], ['phone', 'Sprzedaż mobilna', '/szablony'], ['link', 'Integracje', i]]],
+      ['Płatności', [['card', 'Koszyk i płatności', '/funkcje#platnosci'], ['card', 'Operatorzy płatności', '/integracje#platnosci']]]],
+    [['Marketing i analityka', [['chart', 'Wyniki sprzedaży', '/funkcje#wyniki'], ['mail', 'Newsletter', '/funkcje#marketing'], ['tag', 'Rabaty i promocje', '/funkcje#marketing']]],
       ['Dowiedz się więcej', [['grid', 'Porównaj pakiety', '/cennik#porownanie'], ['help', 'Centrum pomocy', '/faq']]]],
   ];
   const n = TEMPLATES.length;
   return `<div class="v-mega"><div class="v-mega-in"><div class="v-mega-columns">${groups.map((col) => `<div>${col.map(([title, links]) => `<div class="v-mega-group"><h3>${title}</h3>${links.map(([icon, label, href]) => `<a href="${href}"><svg viewBox="0 0 24 24" aria-hidden="true">${MEGA_ICONS[icon]}</svg>${label}</a>`).join('')}</div>`).join('')}</div>`).join('')}</div>
     <div class="v-mega-aside v-mega-news"><h3>Najnowsze aktualizacje</h3><a class="v-mega-banner" href="/szablony"><span class="v-mega-badge">Nowość</span><strong>${n} ${plural(n, 'szablon', 'szablony', 'szablonów')} z podglądem na żywo</strong><img src="/_sklepo/mega/nowosci.webp" width="654" height="332" alt="" loading="lazy" decoding="async"></a>
-      <ul><li><a href="${f}">Kody rabatowe i promocje czasowe</a></li><li><a href="${i}">Feedy produktów do Google, Ceneo i Meta</a></li><li><a href="${i}">Integracje z BaseLinker i Fakturownią</a></li></ul></div></div>
+      <ul><li><a href="${f}#marketing">Kody rabatowe i promocje czasowe</a></li><li><a href="${i}#katalogi">Feedy produktów do Google, Ceneo i Meta</a></li><li><a href="${i}">Integracje z BaseLinker i Fakturownią</a></li></ul></div></div>
     <div class="v-mega-bottom"><h3>Rozwijaj swój biznes</h3><a href="${i}">Integracje<small>Połącz potrzebne narzędzia</small></a><a href="/cennik">Cennik<small>Znajdź odpowiedni pakiet</small></a><a href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}<small>Zacznij tworzyć swój sklep</small></a></div></div>`;
 }
 
@@ -446,12 +446,12 @@ function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
-  ${page === 'home' || page === 'cennik' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
+  ${page === 'integracje' || page === 'funkcje' || page === 'home' || page === 'szablony' || page === 'kontakt' || page === 'cennik' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
     <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>`}
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
-    <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="${s}#funkcje">Możliwości platformy</a><a href="${s}#integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
-    <nav class="v-sf-column" aria-label="Sprzedaż online"><h3>Sprzedaż online</h3><a href="${s}#funkcje">Zarządzanie produktami</a><a href="${s}#funkcje">Obsługa zamówień</a><a href="${s}#integracje">Płatności online</a><a href="${s}#integracje">Dostawa i logistyka</a><a href="${s}#funkcje">Analityka sprzedaży</a></nav>
+    <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="/funkcje">Możliwości platformy</a><a href="/integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
+    <nav class="v-sf-column" aria-label="Sprzedaż online"><h3>Sprzedaż online</h3><a href="/funkcje#produkty">Zarządzanie produktami</a><a href="/funkcje#zamowienia">Obsługa zamówień</a><a href="/integracje#platnosci">Płatności online</a><a href="/integracje#dostawa">Dostawa i logistyka</a><a href="/funkcje#wyniki">Analityka sprzedaży</a></nav>
     <nav class="v-sf-column" aria-label="Wiedza i pomoc"><h3>Wiedza i pomoc</h3><a href="/blog">Blog</a><a href="/faq">Centrum pomocy</a><a href="/kontakt">Kontakt</a><a href="/faq#start">Najczęstsze pytania</a></nav>
     <nav class="v-sf-column" aria-label="Konto"><h3>Sklepo</h3>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="${panel}/rejestracja">Załóż sklep ${page === 'home' ? HOME_ARROW : ARROW}</a></nav>
   </div>
@@ -462,10 +462,12 @@ function blackFooter(d: LandingData, page: LandingPage): string {
 // ---------------------------------------------------------------------------------------------- shared parts
 
 /** The site's pages. On the home page section links stay "#…"; on the others they lead back to "/#…". */
-export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'faq' | LegalSlug;
+export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 'artykul' | 'faq' | 'funkcje' | 'integracje' | LegalSlug;
 
 /** Title and description of each sub-page (the home page has LANDING_TITLE / LANDING_DESCRIPTION). */
 export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title: string; description: string }> = {
+  integracje: { title: 'Integracje i usługi dla sklepu internetowego | Sklepo', description: 'Sprawdź, jak połączyć sklep z operatorami płatności, kurierami, marketplace’ami i programem do faktur.' },
+  funkcje: { title: 'Funkcje sklepu internetowego | Sklepo', description: 'Poznaj edytor sklepu, warianty produktów, obsługę zamówień, płatności, wysyłki i narzędzia marketingowe Sklepo.' },
   szablony: { title: 'Szablony sklepów internetowych | Sklepo',
     description: 'Szablony sklepów Sklepo: gotowe układy dla różnych branż z edytorem wyglądu, kolorami i podglądem na telefonie. Dostępne w każdym planie.' },
   blog: { title: 'Blog e-commerce — poradniki o sprzedaży online | Sklepo',
@@ -538,7 +540,7 @@ ${offers && data ? `${planCards(offers, d.panelUrl)}
 <section class="v-pc-wrap v-pc-comparison" id="porownanie"><div class="v-pc-section-title"><h2>Porównanie planów</h2></div>
   ${compare(data, d.panelUrl)}
   <p class="v-pc-caption v-pc-table-note">Ceny netto, VAT doliczamy przy płatności. Opłaty operatorów płatności i kurierów rozliczasz bezpośrednio z nimi.</p></section>`
-    : `<p class="v-pc-wrap v-pc-empty">Cennik jest chwilowo niedostępny. <a href="/cennik">Spróbuj ponownie</a> lub <a href="/kontakt?temat=OFFER#formularz">zapytaj o ceny</a>.</p>`}
+    : `<p id="porownanie" class="v-pc-wrap v-pc-empty">Cennik jest chwilowo niedostępny. <a href="/cennik">Spróbuj ponownie</a> lub <a href="/kontakt?temat=OFFER#formularz">zapytaj o ceny</a>.</p>`}
 <section class="v-pc-wrap v-pc-faq" id="pytania"><div class="v-pc-section-title"><h2>Masz pytania?</h2><p><a href="/faq#plany">Więcej o rozliczeniach →</a></p></div>
   <div class="v-pc-faq-list">${pricingFaq(d).map(([q, a]) => `<details><summary>${esc(q)}<span aria-hidden="true">+</span></summary><p>${esc(a)}</p></details>`).join('')}</div></section>
 <section class="v-pc-wrap plan-advice"><div><h2>Który plan wybrać?</h2><p>Napisz, ile produktów sprzedajesz i ile osób obsługuje sklep. Pomożemy Ci dobrać plan.</p><a class="v-cta" href="/kontakt?temat=OFFER#formularz">Zapytaj o ofertę ${roundedIcon(ArrowRight02Icon)}</a></div>
@@ -831,24 +833,25 @@ export interface ContactPageData extends LandingData {
  * the page's script) on the right. Company and store address are optional and travel in the message. */
 export function contactBody(d: ContactPageData): string {
   const topic = CONTACT_TOPICS.some((t) => t.code === d.topic) ? d.topic : 'OFFER';
-  const go = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const go = roundedIcon(ArrowRight02Icon);
   const pick = (code: ContactTopic, title: string, text: string) => `<a class="v-ct-topic" href="/kontakt?temat=${code}#formularz" data-topic="${code}"${code === topic ? ' aria-current="true"' : ''}><span><strong>${title}</strong><small>${text}</small></span>${go}</a>`;
   return `<div class="v15" id="top">${blackHeader(d, 'kontakt')}<div class="vx">
-<main id="main" class="v-contact-main"><div class="v-ct-wrap">
+<main id="main" class="v-contact-main reach"><div class="v-ct-wrap">
 <nav class="v-ct-crumb" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><span aria-current="page">Kontakt</span></nav>
-<header class="v-ct-head"><h1>Kontakt.</h1><p>Masz pytanie o Sklepo? Porozmawiajmy o Twoim sklepie, sprzedaży i tym, jak możemy Ci pomóc.</p></header>
 <div class="v-ct-layout">
-  <aside class="v-ct-aside"><h2>W czym możemy pomóc?</h2><p>Wybierz temat, którego dotyczy Twoja wiadomość.</p>
+  <aside class="v-ct-aside"><h1>Porozmawiajmy<br>o Twoim sklepie</h1>
+    <img src="/_sklepo/studio/contact.webp" width="960" height="640" alt="">
+    <h2>W czym możemy pomóc?</h2>
     ${pick('OFFER', 'Chcę otworzyć sklep', 'Wybór planu, możliwości i pierwsze kroki.')}${pick('SUPPORT', 'Mam już sklep', 'Konto, konfiguracja i działanie sklepu.')}${pick('MIGRATION', 'Chcę przenieść sklep', 'Przeniesienie produktów i klientów z innej platformy.')}${pick('PARTNERSHIP', 'Chcę nawiązać współpracę', 'Partnerstwa, agencje i integracje.')}
     <div class="v-ct-help"><p>Szukasz szybkiej odpowiedzi na pytanie dotyczące platformy?</p><a href="/faq">Przejdź do FAQ${go}</a></div></aside>
-  <section class="v-ct-form-section" id="formularz" aria-labelledby="ct-heading"><div class="v-ct-form-head"><h2 id="ct-heading">Napisz do nas.</h2><p>Opisz, czego potrzebujesz. Im więcej szczegółów, tym łatwiej będzie zrozumieć Twoje pytanie. Odpowiemy na podany adres e-mail.</p></div>
+  <section class="v-ct-form-section" id="formularz" aria-labelledby="ct-heading"><div class="v-ct-form-head"><h2 id="ct-heading">Napisz do nas</h2><p>Odpowiedź wyślemy na Twój adres e-mail.</p></div>
   <form class="v-ct-form" data-contact novalidate>
     <div class="v-ct-field"><label for="c-name">Imię i nazwisko *</label><input id="c-name" name="name" autocomplete="name" placeholder="Jan Kowalski" maxlength="120" required></div>
     <div class="v-ct-field"><label for="c-email">Adres e-mail *</label><input id="c-email" type="email" name="email" autocomplete="email" placeholder="jan@firma.pl" maxlength="320" required></div>
     <div class="v-ct-field"><label for="c-company">Nazwa firmy <small>(opcjonalnie)</small></label><input id="c-company" name="company" autocomplete="organization" placeholder="Nazwa Twojej firmy" maxlength="160"></div>
     <div class="v-ct-field"><label for="c-shop">Adres sklepu <small>(opcjonalnie)</small></label><input id="c-shop" name="shop" autocomplete="url" placeholder="twojsklep.pl" maxlength="240"></div>
     <div class="v-ct-field v-full"><label for="c-topic">Temat wiadomości *</label><select id="c-topic" name="topic" required>${CONTACT_TOPICS.map((t) => `<option value="${t.code}"${t.code === topic ? ' selected' : ''}>${t.label}</option>`).join('')}</select></div>
-    <div class="v-ct-field v-full"><label for="c-message">Wiadomość *</label><textarea id="c-message" name="message" placeholder="Opowiedz nam, w czym możemy pomóc…" minlength="10" maxlength="${CONTACT_MESSAGE_MAX}" required></textarea><span class="v-ct-counter" data-contact-counter>0 / ${CONTACT_MESSAGE_MAX}</span></div>
+    <div class="v-ct-field v-full"><label for="c-message">Wiadomość *</label><textarea id="c-message" name="message" placeholder="Opisz swoje pytanie w co najmniej 10 znakach…" minlength="10" maxlength="${CONTACT_MESSAGE_MAX}" required></textarea><span class="v-ct-counter" data-contact-counter>0 / ${CONTACT_MESSAGE_MAX}</span></div>
     <div class="hp" aria-hidden="true"><label for="c-website">Strona internetowa</label><input id="c-website" name="website" tabindex="-1" autocomplete="off"></div>
     ${d.captchaSiteKey ? `<div class="v-ct-field v-full" data-captcha="${esc(d.captchaSiteKey)}"></div>` : ''}
     <label class="v-ct-consent"><input type="checkbox" name="acknowledge" required><span>Potwierdzam, że podane dane mogą zostać wykorzystane do obsługi mojego zapytania.</span></label>
@@ -856,7 +859,7 @@ export function contactBody(d: ContactPageData): string {
     <p class="status v-ct-status" role="status" aria-live="polite"></p>
   </form></section>
 </div>
-<div class="v-ct-end"><div>Informacje o planach znajdziesz na stronie <a href="/cennik">Cennik</a>.</div><div>Poradniki i inspiracje: <a href="/blog">Blog Sklepo</a>.</div></div>
+<div class="v-ct-end"><div>Informacje o planach znajdziesz na stronie <a href="/cennik">Cennik</a>.</div><div>Poznaj poradniki na <a href="/blog">blogu Sklepo</a>.</div></div>
 </div></main>
 ${blackFooter(d, 'kontakt')}</div></div>`;
 }
@@ -970,7 +973,6 @@ export function templateDemoHref(demoUrl: string, code: string): string {
 /** The template catalogue (design „sklepo szablony”): search, industry and style filters, sorting and a live preview of
  *  each template's demo store in a full-screen dialog (desktop / phone width). ?branza=… preselects an industry. */
 export function templatesBody(d: TemplatesPageData): string {
-  const panel = esc(d.panelUrl);
   const filter = TEMPLATE_FILTERS.find((f) => f.code === d.filter) ?? null;
   const groupsOf = (code: string) => TEMPLATE_FILTERS.filter((f) => (TEMPLATE_DETAILS[code]?.industries ?? []).some((i) => (f.industries as readonly string[]).includes(i))).map((f) => f.code);
   const styles = [...new Set(d.templates.map((t) => TEMPLATE_DETAILS[t.code]?.style).filter((x): x is string => !!x))];
@@ -978,17 +980,16 @@ export function templatesBody(d: TemplatesPageData): string {
   const box = (kind: 'cat' | 'style', value: string, label: string, n: number, checked: boolean) =>
     `<label><input type="checkbox" data-tpl-${kind} value="${esc(value)}"${checked ? ' checked' : ''}> ${esc(label)} <small>${n}</small></label>`;
   const total = (n: number) => `${n} z ${d.templates.length} ${plural(d.templates.length, 'szablonu', 'szablonów', 'szablonów')}`;
-  const icon = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
   return `<div class="v15" id="top">${blackHeader(d, 'szablony')}<div class="vx">
-<main id="main" class="v-tpl-main"><div class="v-tpl-wrap">
+<main id="main" class="v-tpl-main catalog"><div class="v-tpl-wrap">
 <nav class="v-tpl-crumb" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><span aria-current="page">Szablony sklepu</span></nav>
-<header class="v-tpl-head"><h1>Szablony sklepów.</h1><p>Znajdź styl dla swojej marki. Każdy szablon dopasujesz w edytorze do swoich produktów, kolorów i sposobu sprzedaży — a zmienisz go w każdej chwili.</p></header>
-<div class="v-tpl-tools"><div class="v-tpl-search"><svg fill="none" width="19" height="19" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" data-tpl-search aria-label="Szukaj szablonu" placeholder="Szukaj szablonu" maxlength="80"></div>
+<header class="v-tpl-head"><h1>Szablony sklepów</h1><p>Sprawdź, jak sklep wygląda na komputerze i telefonie. Kolory, zdjęcia i układ sekcji zmienisz w edytorze.</p></header>
+<div class="v-tpl-tools"><div class="v-tpl-search">${roundedIcon(Search01Icon)}<input type="search" data-tpl-search aria-label="Szukaj szablonu" placeholder="Szukaj szablonu" maxlength="80"></div>
   <label class="v-tpl-sort">Sortuj: <select data-tpl-sort><option value="featured">Polecane</option><option value="az">Nazwa A–Z</option><option value="za">Nazwa Z–A</option></select></label></div>
-<div class="v-tpl-layout"><aside class="v-tpl-filters" aria-label="Filtry"><div class="v-tpl-filter-title">Filtry <button type="button" data-tpl-reset>Wyczyść</button></div>
+<div class="v-tpl-layout"><aside class="v-tpl-filters" aria-label="Filtry"><details open><summary>Filtry ${roundedIcon(ArrowDown01Icon)}</summary><div class="v-tpl-filter-title"><button type="button" data-tpl-reset>Wyczyść</button></div>
   <fieldset><legend>Branża</legend>${TEMPLATE_FILTERS.map((f) => box('cat', f.code, f.label, d.templates.filter((t) => groupsOf(t.code).includes(f.code)).length, filter?.code === f.code)).join('')}</fieldset>
-  <fieldset><legend>Styl</legend>${styles.map((st) => box('style', st, st, d.templates.filter((t) => TEMPLATE_DETAILS[t.code]?.style === st).length, false)).join('')}</fieldset></aside>
-<section class="v-tpl-results" aria-label="Katalog szablonów" id="katalog"><div class="v-tpl-result-head"><h2>${filter ? esc(filter.label) : 'Wszystkie szablony'}</h2><span aria-live="polite" data-tpl-count data-total="${d.templates.length}">${total(shown.length)}</span></div>
+  <fieldset><legend>Styl</legend>${styles.map((st) => box('style', st, st, d.templates.filter((t) => TEMPLATE_DETAILS[t.code]?.style === st).length, false)).join('')}</fieldset></details></aside>
+<section class="v-tpl-results" aria-label="Katalog szablonów" id="katalog"><div class="v-tpl-result-head"><h2>Szablony</h2><span aria-live="polite" data-tpl-count data-total="${d.templates.length}">${total(shown.length)}</span></div>
 <div class="v-tpl-grid" data-tpl-grid>${d.templates.map((t, i) => {
     const det = TEMPLATE_DETAILS[t.code];
     const demo = d.demoUrl ? esc(templateDemoHref(d.demoUrl, t.code)) : null;
@@ -998,15 +999,13 @@ export function templatesBody(d: TemplatesPageData): string {
     const open = (cls: string, inner: string, label = '') => demo
       ? `<a class="${cls}" href="${demo}" target="_blank" rel="noopener" data-tpl-preview="${esc(t.code)}" data-tpl-name="${esc(t.name)}"${label}>${inner}</a>` : '';
     return `<article class="v-tpl-item" data-tpl-item data-order="${i}" data-name="${esc(t.name)}" data-search="${esc(searchText(`${t.name} ${t.description} ${meta}`))}" data-cats="${groups.join(' ')}" data-style="${esc(det?.style ?? '')}"${filter && !groups.includes(filter.code) ? ' hidden' : ''}>
-  ${demo ? open('v-tpl-image', img, ' tabindex="-1" aria-hidden="true"') : `<div class="v-tpl-image">${img}</div>`}
-  <div class="v-tpl-info"><div class="v-tpl-title"><h3>${esc(t.name)}</h3>${demo ? '<span>Demo</span>' : ''}</div><p class="v-tpl-meta">${esc(meta)}</p><p class="v-tpl-desc">${esc(t.description)}</p>
-  <div class="v-tpl-actions">${open('v-tpl-demo', `Zobacz demo <span aria-hidden="true">↗</span>`, ` aria-label="Zobacz demo sklepu w szablonie ${esc(t.name)}"`)}<a class="v-tpl-select" href="${panel}/rejestracja">Wybierz szablon</a></div></div></article>`;
+  <a class="v-tpl-image" href="/szablony/${esc(t.code)}" tabindex="-1" aria-hidden="true">${img}</a>
+  <div class="v-tpl-info"><div class="v-tpl-title"><h3><a href="/szablony/${esc(t.code)}">${esc(t.name)}</a></h3></div><p class="v-tpl-meta">${esc(meta)}</p><p class="v-tpl-desc">${esc(t.description)}</p>
+  <div class="v-tpl-actions">${open('v-tpl-demo', `Zobacz demo <span aria-hidden="true">↗</span>`, ` aria-label="Zobacz demo sklepu w szablonie ${esc(t.name)}"`)}<a class="v-tpl-select" href="/szablony/${esc(t.code)}">Szczegóły ${roundedIcon(ArrowRight02Icon)}</a></div></div></article>`;
   }).join('')}</div>
 <div class="v-tpl-empty" data-tpl-empty${shown.length ? ' hidden' : ''}>Nie znaleziono szablonów. Zmień filtry lub wyszukiwanie. <button type="button" class="v-tpl-demo" data-tpl-reset>Pokaż wszystkie</button></div>
 </section></div></div></main>
-${d.demoUrl ? `<dialog class="v-tpl-preview" data-tpl-dialog aria-label="Podgląd sklepu demonstracyjnego"><div class="v-tpl-previewbar"><button type="button" class="v-tpl-close" data-tpl-close aria-label="Zamknij podgląd">← <span>Wróć</span></button><strong data-tpl-title></strong>
-  <div class="v-tpl-devices"><button type="button" aria-label="Komputer" aria-pressed="true" data-tpl-device="desktop">${icon('<rect height="13" rx="2" width="18" x="3" y="4"/><path d="M8 21h8m-4-4v4"/>')}</button><button type="button" aria-label="Telefon" aria-pressed="false" data-tpl-device="mobile">${icon('<rect height="20" rx="2" width="10" x="7" y="2"/><path d="M11 18h2"/>')}</button></div>
-  <a class="v-cta" href="${panel}/rejestracja">Wybierz szablon</a></div><div class="v-tpl-stage" data-tpl-stage><iframe data-tpl-frame title="Podgląd sklepu demonstracyjnego" loading="lazy"></iframe></div></dialog>` : ''}
+${previewDialog(d)}
 ${blackFooter(d, 'szablony')}</div></div>`;
 }
 
@@ -1023,29 +1022,31 @@ export function filterTemplates(items: { name: string; search: string; cats: str
 /** Wires the catalogue in `root` (the website document or the panel's shadow root); returns a cleanup. */
 export function startTemplates(root: Document | ShadowRoot): () => void {
   const grid = root.querySelector<HTMLElement>('[data-tpl-grid]');
-  if (!grid) return () => undefined;
   const off: (() => void)[] = [];
   const on = (t: EventTarget, type: string, fn: (e: Event) => void) => { t.addEventListener(type, fn); off.push(() => t.removeEventListener(type, fn)); };
-  const els = [...grid.querySelectorAll<HTMLElement>('[data-tpl-item]')];
-  const items = els.map((e) => ({ name: e.dataset['name'] ?? '', search: e.dataset['search'] ?? '', cats: (e.dataset['cats'] ?? '').split(' ').filter(Boolean), style: e.dataset['style'] ?? '', order: Number(e.dataset['order']) }));
-  const search = root.querySelector<HTMLInputElement>('[data-tpl-search]');
-  const sort = root.querySelector<HTMLSelectElement>('[data-tpl-sort]');
-  const cats = [...root.querySelectorAll<HTMLInputElement>('[data-tpl-cat]')];
-  const styles = [...root.querySelectorAll<HTMLInputElement>('[data-tpl-style]')];
-  const count = root.querySelector<HTMLElement>('[data-tpl-count]');
-  const empty = root.querySelector<HTMLElement>('[data-tpl-empty]');
-  const apply = () => {
-    const r = filterTemplates(items, search?.value ?? '', cats.filter((c) => c.checked).map((c) => c.value), styles.filter((c) => c.checked).map((c) => c.value), sort?.value ?? 'featured');
-    r.order.forEach((i) => grid.appendChild(els[i]));
-    els.forEach((e, i) => { e.hidden = !r.visible[i]; });
-    const n = r.visible.filter(Boolean).length, all = Number(count?.dataset['total'] ?? els.length);
-    if (count) count.textContent = `${n} z ${all} ${plural(all, 'szablonu', 'szablonów', 'szablonów')}`;
-    if (empty) empty.hidden = n > 0;
-  };
-  if (search) on(search, 'input', apply);
-  if (sort) on(sort, 'change', apply);
-  [...cats, ...styles].forEach((c) => on(c, 'change', apply));
-  root.querySelectorAll('[data-tpl-reset]').forEach((b) => on(b, 'click', () => { if (search) search.value = ''; [...cats, ...styles].forEach((c) => (c.checked = false)); apply(); }));
+  if (grid) {
+    const els = [...grid.querySelectorAll<HTMLElement>('[data-tpl-item]')];
+    const items = els.map((e) => ({ name: e.dataset['name'] ?? '', search: e.dataset['search'] ?? '', cats: (e.dataset['cats'] ?? '').split(' ').filter(Boolean), style: e.dataset['style'] ?? '', order: Number(e.dataset['order']) }));
+    const search = root.querySelector<HTMLInputElement>('[data-tpl-search]');
+    const sort = root.querySelector<HTMLSelectElement>('[data-tpl-sort]');
+    const cats = [...root.querySelectorAll<HTMLInputElement>('[data-tpl-cat]')];
+    const styles = [...root.querySelectorAll<HTMLInputElement>('[data-tpl-style]')];
+    const count = root.querySelector<HTMLElement>('[data-tpl-count]');
+    const empty = root.querySelector<HTMLElement>('[data-tpl-empty]');
+    const apply = () => {
+      const r = filterTemplates(items, search?.value ?? '', cats.filter((c) => c.checked).map((c) => c.value), styles.filter((c) => c.checked).map((c) => c.value), sort?.value ?? 'featured');
+      r.order.forEach((i) => grid.appendChild(els[i]));
+      els.forEach((e, i) => { e.hidden = !r.visible[i]; });
+      const n = r.visible.filter(Boolean).length, all = Number(count?.dataset['total'] ?? els.length);
+      if (count) count.textContent = `${n} z ${all} ${plural(all, 'szablonu', 'szablonów', 'szablonów')}`;
+      if (empty) empty.hidden = n > 0;
+    };
+    if (search) on(search, 'input', apply);
+    if (sort) on(sort, 'change', apply);
+    [...cats, ...styles].forEach((c) => on(c, 'change', apply));
+    root.querySelectorAll('[data-tpl-reset]').forEach((b) => on(b, 'click', () => { if (search) search.value = ''; [...cats, ...styles].forEach((c) => (c.checked = false)); apply(); }));
+    apply();
+  }
   // Live preview in the dialog; without it (or with a modifier key) the link opens the demo store as usual
   const dialog = root.querySelector<HTMLDialogElement>('[data-tpl-dialog]');
   const frame = dialog?.querySelector<HTMLIFrameElement>('[data-tpl-frame]');
@@ -1077,7 +1078,6 @@ export function startTemplates(root: Document | ShadowRoot): () => void {
       doc.defaultView?.open(url, '_blank', 'noopener');
     });
   }
-  apply();
   return () => off.forEach((f) => f());
 }
 
@@ -1610,4 +1610,223 @@ export function startReveal(root: Document | ShadowRoot, win: Window = window): 
   items.forEach((el) => io.observe(el));
   off.push(() => { io.disconnect(); items.forEach((el) => (el.style.opacity = '')); });
   return () => off.forEach((f) => f());
+}
+
+function previewDialog(d: TemplatesPageData): string {
+  const panel = esc(d.panelUrl);
+  const icon = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+  return `${d.demoUrl ? `<dialog class="v-tpl-preview" data-tpl-dialog aria-label="Podgląd sklepu demonstracyjnego"><div class="v-tpl-previewbar"><button type="button" class="v-tpl-close" data-tpl-close aria-label="Zamknij podgląd">← <span>Wróć</span></button><strong data-tpl-title></strong>
+  <div class="v-tpl-devices"><button type="button" aria-label="Komputer" aria-pressed="true" data-tpl-device="desktop">${icon('<rect height="13" rx="2" width="18" x="3" y="4"/><path d="M8 21h8m-4-4v4"/>')}</button><button type="button" aria-label="Telefon" aria-pressed="false" data-tpl-device="mobile">${icon('<rect height="20" rx="2" width="10" x="7" y="2"/><path d="M11 18h2"/>')}</button></div>
+  <a class="v-cta" href="${panel}/rejestracja">Wybierz szablon</a></div><div class="v-tpl-stage" data-tpl-stage><iframe data-tpl-frame title="Podgląd sklepu demonstracyjnego" loading="lazy"></iframe></div></dialog>` : ''}`;
+}
+
+export function templateBody(d: TemplatesPageData, t: LandingTemplate): string {
+  const detail = TEMPLATE_DETAILS[t.code];
+  const demo = d.demoUrl ? templateDemoHref(d.demoUrl, t.code) : null;
+  const more = d.templates.filter((other) => other.code !== t.code).slice(0, 3);
+  return `<div class="v15" id="top">${blackHeader(d, 'szablony')}<div class="vx">
+<main class="directory" id="main"><div class="directory-wrap">
+<nav class="trail" aria-label="Okruszki"><a href="/">Strona główna</a> / <a href="/szablony">Szablony</a> / ${esc(t.name)}</nav>
+<section class="theme-overview">
+  <div><p class="directory-label">${esc(detail?.style ?? 'Szablon sklepu')}</p><h1>${esc(t.name)}</h1><p>${esc(t.description)}</p>
+    <div class="directory-actions">
+      ${demo ? `<a class="solid" href="${esc(demo)}" target="_blank" rel="noopener" data-tpl-preview="${esc(t.code)}" data-tpl-name="${esc(t.name)}">Zobacz demo ${roundedIcon(ArrowRight02Icon)}</a>` : ''}
+      <a href="${esc(d.panelUrl)}/rejestracja">Załóż sklep</a>
+    </div>
+    <p class="theme-note">Szablon dostępny w każdym planie. <a href="/cennik">Porównaj plany</a></p>
+  </div>
+  <div class="theme-picture"><img src="/_sklepo/szablony/${esc(t.code)}.webp" width="800" height="538" alt="Strona główna sklepu ${esc(t.name)}"></div>
+</section>
+${detail ? `<section class="theme-benefits"><div><h2>Co wyróżnia ${esc(t.name)}?</h2>
+<p>Branże, do których pasuje ten układ</p><div class="theme-tags">${detail.industries.map(i => `<span>${esc(INDUSTRY_LABELS[i] ?? i)}</span>`).join('')}</div></div>
+<ul>${detail.features.map((f,i)=>`<li>${roundedIcon([PaintBoardIcon,PackageIcon,Store01Icon][i % 3])}${esc(f)}</li>`).join('')}</ul></section>` : ''}
+<section class="directory-band"><div><h2>Dopasuj sklep do swojej marki</h2><p>Dodaj logo i zdjęcia, ustaw kolory i zmień kolejność sekcji. Przed publikacją sprawdź układ na telefonie i komputerze.</p></div><a href="/funkcje#wyglad">Poznaj edytor ${roundedIcon(ArrowRight02Icon)}</a></section>
+<section>${more.length ? `<h2>Inne szablony</h2><div class="theme-more">${more.map(m=>`<a href="/szablony/${esc(m.code)}"><img loading="lazy" src="/_sklepo/szablony/${esc(m.code)}.webp" alt="">${esc(m.name)} ${roundedIcon(ArrowRight02Icon)}</a>`).join('')}</div>` : ''}</section>
+</div></main>${previewDialog(d)}${blackFooter(d, 'szablony')}</div></div>`;
+}
+
+interface ServiceGroup {
+  id: string;
+  title: string;
+  access: string;
+  steps: string[];
+  services: Record<string, string>;
+}
+const SERVICE_GROUPS: ServiceGroup[] = [
+  { id: 'platnosci', title: 'Operatorzy płatności', access: 'Konto u operatora',
+    steps: ['Załóż konto sprzedawcy i przejdź weryfikację firmy u operatora.', 'W ustawieniach płatności sklepu wybierz operatora i wprowadź dane połączenia z jego panelu.', 'Sprawdź metody widoczne w koszyku i status zamówienia po płatności testowej.'],
+    services: {
+      przelewy24: 'Pozwól klientom wybrać bank i opłacić zakupy szybkim przelewem.',
+      payu: 'Przyjmuj przelewy i płatności kartą przez bramkę PayU.',
+      tpay: 'Udostępnij klientom szybkie płatności online przez Tpay.',
+      stripe: 'Obsługuj płatności kartą i portfelami cyfrowymi przez Stripe.',
+    } },
+  { id: 'metody', title: 'Metody płatności', access: 'Przez operatora płatności',
+    steps: ['Sprawdź, który operator oferuje tę metodę dla Twojej waluty i kraju sprzedaży.', 'Połącz konto operatora ze sklepem i aktywuj metodę w jego panelu, jeśli jest to wymagane.', 'Otwórz koszyk na obsługiwanym urządzeniu i sprawdź dostępne opcje płatności.'],
+    services: {
+      blik: 'Klient wpisuje kod BLIK i potwierdza płatność w aplikacji banku.',
+      'apple-pay': 'Klienci korzystający z urządzeń Apple mogą zapłacić kartą zapisaną w Portfelu.',
+      'google-pay': 'Kupujący płaci kartą zapisaną na koncie Google bez ponownego wpisywania danych.',
+      visa: 'Przyjmuj płatności kartami Visa przez bramkę operatora.',
+      mastercard: 'Udostępnij płatności kartami debetowymi i kredytowymi Mastercard.',
+    } },
+  { id: 'dostawa', title: 'Dostawa i nadawanie', access: 'Połączenie ze sklepem',
+    steps: ['Przygotuj konto do nadawania przesyłek i dane adresowe nadawcy.', 'Połącz usługę ze sklepem, ustaw ceny dostawy i wybierz metody dostępne w koszyku.', 'Złóż zamówienie próbne i sprawdź adres lub punkt odbioru przed wygenerowaniem etykiety.'],
+    services: {
+      inpost: 'Pokaż mapę automatów Paczkomat® w koszyku i generuj etykiety bezpośrednio z zamówień.',
+      furgonetka: 'Porównuj oferty przewoźników i nadawaj paczki z jednego konta Furgonetki.',
+      apaczka: 'Korzystaj z usług różnych firm kurierskich w ramach jednego konta Apaczki.',
+    } },
+  { id: 'przewoznicy', title: 'Przewoźnicy', access: 'Przez brokera przesyłek',
+    steps: ['Sprawdź dostępność usługi i stawki na swoim koncie Furgonetki lub Apaczki.', 'Połącz brokera ze sklepem i dodaj odpowiednią formę dostawy do koszyka.', 'Sprawdź wymiary, wagę i adres odbiorcy przed zamówieniem przesyłki.'],
+    services: {
+      dhl: 'Zaoferuj dostawę kurierem DHL pod adres wybrany przez klienta.',
+      dpd: 'Zaplanuj odbiór paczek ze sklepu przez kuriera DPD.',
+      ups: 'Sprawdź opcje wysyłki UPS dla paczek krajowych i zagranicznych.',
+      fedex: 'Porównaj dostępne terminy doręczenia przesyłek FedEx.',
+      'orlen-paczka': 'Daj klientom możliwość odbioru paczki w sieci ORLEN Paczka.',
+      gls: 'Nadaj przesyłkę GLS i przekaż klientowi numer do śledzenia.',
+      'poczta-polska': 'Sprawdź usługi Poczty Polskiej dostępne w ofercie brokera.',
+    } },
+  { id: 'sprzedaz', title: 'Kanały sprzedaży', access: 'W wybranych planach',
+    steps: ['Sprawdź dostęp do integracji zewnętrznych w swoim planie i przygotuj konto sprzedażowe.', 'Połącz konto i dopasuj produkty według ich identyfikatorów.', 'Zacznij od jednego produktu. Sprawdź jego cenę i stan po pierwszym zamówieniu.'],
+    services: { allegro: 'Wystawiaj produkty na Allegro i obsługuj zamówienia z marketplace’u w panelu sklepu.', baselinker: 'Synchronizuj produkty, stany magazynowe i zamówienia między kanałami sprzedaży.' } },
+  { id: 'katalogi', title: 'Katalogi produktów', access: 'Przez plik produktowy',
+    steps: ['Uzupełnij nazwy, ceny, dostępność, identyfikatory i zdjęcia produktów.', 'Wybierz format pliku dla kanału i podaj jego adres w ustawieniach katalogu po stronie odbiorcy.', 'Po pierwszym imporcie przejrzyj raport błędów i popraw odrzucone pozycje w sklepie.'],
+    services: { 'google-merchant': 'Przekaż produkty do Google Merchant Center, aby prezentować ofertę w Google Zakupach.', ceneo: 'Prześlij ceny i dostępność produktów do porównywarki Ceneo.', facebook: 'Utwórz katalog Meta do reklam produktowych na Facebooku.', instagram: 'Wykorzystaj katalog Meta do promocji produktów na Instagramie.' } },
+  { id: 'faktury', title: 'Faktury', access: 'W wybranych planach',
+    steps: ['Uzupełnij dane firmy i ustaw numerację dokumentów w Fakturowni.', 'Połącz konto Fakturowni ze sklepem i sprawdź stawki VAT produktów.', 'Przed wystawieniem pierwszej faktury porównaj dane nabywcy i kwotę z zamówieniem.'],
+    services: { fakturownia: 'Wystawiaj faktury do zamówień bez przepisywania danych klienta i pozycji koszyka.' } },
+];
+
+export const SERVICES = SERVICE_GROUPS.flatMap(group => Object.entries(group.services).map(([icon, description]) => ({
+  icon, description, group, name: WALL_LOGOS.find(l => l.icon === icon)?.name ?? icon,
+})));
+
+function serviceLogo(icon: string): string {
+  return `<img src="/_sklepo/integrations/${icon}.webp" width="72" height="72" alt="">`;
+}
+
+function serviceCard(s: typeof SERVICES[number]): string {
+  return `<a class="service" href="/integracje/${s.icon}" data-service="${esc(searchText([s.name, s.icon, s.description, s.group.title, s.group.access].join(' ')))}">
+    ${serviceLogo(s.icon)}<span><strong>${s.name}</strong><small>${s.description}</small></span>${roundedIcon(ArrowRight02Icon)}</a>`;
+}
+
+function serviceHelp(): string {
+  return `<section class="directory-band"><div><h2>Potrzebujesz pomocy?</h2><p>Napisz, z jakiej usługi korzystasz i co chcesz połączyć ze sklepem.</p></div><a href="/kontakt?temat=SUPPORT#formularz">Zapytaj o integrację ${roundedIcon(ArrowRight02Icon)}</a></section>`;
+}
+
+export function integrationsBody(d: LandingData): string {
+  return `<div class="v15" id="top">${blackHeader(d, 'integracje')}<div class="vx"><main id="main" class="directory"><div class="directory-wrap">
+  <nav class="trail" aria-label="Okruszki"><a href="/">Strona główna</a> / Integracje</nav>
+  <section class="services-head"><div><h1>Integracje i usługi</h1><p>Sprawdź, co połączysz ze sklepem bezpośrednio, a do czego potrzebujesz operatora lub pośrednika.</p>
+  <label class="services-search">${roundedIcon(Search01Icon)}<input type="search" data-service-search aria-label="Szukaj integracji" placeholder="Szukaj usługi, np. InPost lub BLIK"></label></div>
+  <div class="logo-mosaic" aria-hidden="true">${['inpost','stripe','allegro','blik','instagram','dpd','apple-pay','fakturownia'].map(serviceLogo).join('')}</div></section>
+  <div class="services-layout">
+    <nav aria-label="Kategorie usług">${SERVICE_GROUPS.map(g=>`<a href="#${g.id}">${g.title}<span>${Object.keys(g.services).length}</span></a>`).join('')}</nav>
+    <div><p role="status" data-service-count></p><div data-service-empty hidden><h2>Brak wyników</h2><p>Spróbuj innej nazwy lub sprawdź wszystkie usługi.</p><button type="button">Wyczyść wyszukiwanie</button></div>
+    ${SERVICE_GROUPS.map(g=>`<section class="service-section" id="${g.id}"><h2>${g.title}</h2><p>${g.access}</p><div class="service-grid">${SERVICES.filter(s=>s.group===g).map(serviceCard).join('')}</div></section>`).join('')}</div>
+  </div>${serviceHelp()}</div></main>${blackFooter(d, 'integracje')}</div></div>`;
+}
+
+export function integrationBody(d: LandingData, code: string): string {
+  const s = SERVICES.find(item => item.icon === code);
+  if (!s) return integrationsBody(d);
+  const relatedGroup = ({ metody: 'platnosci', przewoznicy: 'dostawa', faktury: 'sprzedaz' } as Record<string, string>)[s.group.id] ?? s.group.id;
+  const related = SERVICES.filter(item => item !== s && item.group.id === relatedGroup).slice(0, 2);
+  return `<div class="v15" id="top">${blackHeader(d,'integracje')}<div class="vx"><main class="directory" id="main"><div class="directory-wrap">
+  <nav class="trail" aria-label="Okruszki"><a href="/">Strona główna</a> / <a href="/integracje">Integracje</a> / ${s.name}</nav>
+  <section class="theme-overview service-intro"><div><a class="directory-label" href="/integracje#${s.group.id}">${s.group.title}</a><h1>${s.name}</h1><p>${s.description}</p>
+  <div class="directory-actions"><a class="solid" href="#konfiguracja">Jak zacząć? ${roundedIcon(ArrowDown01Icon)}</a><a href="/cennik#porownanie">Porównaj plany</a></div></div>
+  <div class="partner-art"> <div class="partner-mark"><span class="mark"></span></div><span></span>${serviceLogo(s.icon)}</div></section>
+  <section class="theme-benefits setup" id="konfiguracja"><div><h2>Jak zacząć?</h2><p>${s.group.access}</p><p>Warunki i opłaty za usługę sprawdzisz u jej dostawcy.</p></div>
+  <ol>${s.group.steps.map(step=>`<li>${step}</li>`).join('')}</ol></section>
+  ${serviceHelp()}<h2>Zobacz też</h2><div class="service-grid">${related.map(serviceCard).join('')}</div>
+  </div></main>${blackFooter(d,'integracje')}</div></div>`;
+}
+
+interface TourSection {
+  id: string;
+  label: string;
+  icon: typeof Store01Icon;
+  title: string;
+  items: [string, string][];
+  link: [string, string];
+}
+
+const TOUR: TourSection[] = [
+  { id: 'wyglad', label: 'Wygląd sklepu', icon: PaintBoardIcon, title: 'Zacznij od własnego stylu',
+    items: [
+      ['Szablony i edytor', 'Wybierz układ, wstaw logo i dostosuj kolory. Przestaw sekcje strony głównej i sprawdź efekt na telefonie przed publikacją.'],
+      ['Strony i blog', 'Dodaj stronę o swojej pracowni, tabelę rozmiarów i zasady dostawy. W artykułach pokaż, jak wybrać produkt i jak o niego dbać.'],
+      ['Własna domena', 'Jeśli Twój plan obejmuje własną domenę, podepnij adres marki i ustaw rekordy DNS według instrukcji z panelu.'],
+    ], link: ['/szablony', 'Przejrzyj szablony'] },
+  { id: 'produkty', label: 'Produkty', icon: PackageIcon, title: 'Jedna koszulka, wiele wariantów',
+    items: [
+      ['Rozmiary i kolory', 'Dodaj rozmiary S, M i L oraz dwa kolory. Z tych opcji utworzysz sześć wariantów na jednej karcie produktu.'],
+      ['Stany magazynowe', 'Wpisz ilość dla każdego wariantu. Gdy zabraknie niebieskiej koszulki w rozmiarze M, pozostałe rozmiary nadal będą dostępne.'],
+      ['Kategorie i zdjęcia', 'Pogrupuj kolekcję w kategorie i podkategorie. Przeciągnij najlepsze zdjęcie na początek galerii, żeby wyróżnić je na liście produktów.'],
+    ], link: ['/faq#produkty', 'Pytania o katalog'] },
+  { id: 'platnosci', label: 'Koszyk i płatności', icon: CreditCardIcon, title: 'Daj klientowi wybór przy kasie',
+    items: [
+      ['Płatności online', 'Połącz konto Przelewy24, PayU, Tpay lub Stripe. Dostępność BLIKA, kart i portfeli cyfrowych zależy od umowy z operatorem.'],
+      ['Przelew i pobranie', 'Dodaj tradycyjny przelew lub płatność przy odbiorze. Sprawdź, dla których form dostawy chcesz udostępnić pobranie.'],
+      ['Punkty odbioru', 'Przy dostawie InPost klient może znaleźć na mapie automat Paczkomat® blisko domu lub pracy i wskazać go w koszyku.'],
+    ], link: ['/integracje#platnosci', 'Porównaj dostępne metody'] },
+  { id: 'zamowienia', label: 'Zamówienia', icon: DeliveryTruck01Icon, title: 'Od zamówienia do wysyłki',
+    items: [
+      ['Obsługa zamówień', 'Sprawdź płatność, wybrany wariant i adres dostawy. Zmień status zamówienia z komputera lub telefonu.'],
+      ['Nadawanie i śledzenie', 'Przygotuj etykietę z danych zamówienia przez InPost, Furgonetkę lub Apaczkę. Klient otrzyma numer do śledzenia przesyłki.'],
+      ['Konta klientów i zwroty', 'Klienci mogą zapisać swoje adresy i ulubione produkty. W razie pomyłki w rozmiarze zgłoszą zwrot ze swojego konta.'],
+    ], link: ['/integracje#dostawa', 'Zobacz usługi dostawy'] },
+  { id: 'marketing', label: 'Marketing', icon: Megaphone01Icon, title: 'Zaproś klientów po kolejną kolekcję',
+    items: [
+      ['Kody i promocje', 'Przygotuj kod dla stałych klientów albo zaplanuj obniżkę na koniec sezonu. Przy przecenie pokaż najniższą cenę z 30 dni przed obniżką.'],
+      ['Newsletter', 'Zbieraj zapisy z potwierdzeniem adresu e-mail. Wyeksportuj listę subskrybentów do narzędzia, w którym przygotowujesz wysyłkę.'],
+      ['SEO i katalogi produktów', 'Dopasuj tytuły i opisy do wyszukiwarki. Przygotuj plik produktowy dla Google Zakupów, Ceneo lub katalogu Meta.'],
+    ], link: ['/faq#marketing', 'Więcej o promocji sklepu'] },
+  { id: 'wyniki', label: 'Wyniki sprzedaży', icon: Store01Icon, title: 'Sprawdź, jak idzie sprzedaż',
+    items: [
+      ['Przegląd sklepu', 'Zobacz przychód i liczbę zamówień w panelu. Po premierze kolekcji sprawdź, jak zmienia się sprzedaż i które zamówienia czekają na obsługę.'],
+      ['Sprzedaż w wielu miejscach', 'Połącz Allegro, by sprzedaż na aukcji zmniejszała stan w sklepie. Przy większej liczbie kanałów skorzystaj z synchronizacji przez BaseLinker.'],
+      ['Dokumenty sprzedaży', 'Jeśli Twój plan obejmuje integrację z Fakturownią, wystawiaj faktury na podstawie zamówień. Dane kupującego i pozycje są już w sklepie.'],
+    ], link: ['/integracje#sprzedaz', 'Poznaj kanały sprzedaży'] },
+];
+
+export function featuresBody(d: LandingData): string {
+  return `<div class="v15" id="top">${blackHeader(d,'funkcje')}<div class="vx"><main id="main" class="directory"><div class="directory-wrap">
+    <nav class="trail" aria-label="Okruszki"><a href="/">Strona główna</a> / Funkcje platformy</nav>
+    <section class="theme-overview tour-cover"><div><p class="directory-label">Funkcje platformy</p><h1>Jak działa Sklepo?</h1>
+    <p>Zobacz, jak przygotować sklep na premierę kolekcji, przyjąć płatność i nadać pierwszą paczkę.</p>
+    <div class="directory-actions"><a class="solid" href="${esc(d.panelUrl)}/rejestracja">Załóż sklep ${roundedIcon(ArrowRight02Icon)}</a><a href="#wyglad">Poznaj funkcje</a></div></div>
+    <img src="/_sklepo/studio/features.webp" alt="Właściciel marki odzieży rowerowej przygotowuje koszulkę do wysyłki" width="1080" height="720"></section>
+    <div class="services-layout tour"><nav aria-label="Funkcje sklepu">${TOUR.map(t=>`<a href="#${t.id}">${roundedIcon(t.icon)}${t.label}</a>`).join('')}</nav>
+    <div>${TOUR.map(t=>`<section class="tour-section" id="${t.id}"><p class="directory-label">${t.label}</p><h2>${t.title}</h2>
+      ${t.id === 'produkty' ? variantExample() : ""}
+      ${t.items.map(([label,body],i)=>`<details ${i===0?'open':''}><summary>${label}${roundedIcon(ArrowDown01Icon)}</summary><p>${body}</p></details>`).join('')}
+      <a href="${t.link[0]}">${t.link[1]} ${roundedIcon(ArrowRight02Icon)}</a></section>`).join('')}</div></div>
+    <section class="directory-band"><div><h2>Wybierz plan dla sklepu</h2><p>Porównaj limity produktów, liczbę kont zespołu i dostępne integracje.</p></div><a href="/cennik#porownanie">Porównaj plany ${roundedIcon(ArrowRight02Icon)}</a></section>
+  </div></main>${blackFooter(d,'funkcje')}</div></div>`;
+}
+
+export function directoryMissingBody(d: LandingData, page: 'szablony' | 'integracje'): string {
+  const title = page === 'szablony' ? 'Nie znaleźliśmy tego szablonu' : 'Nie znaleźliśmy tej usługi';
+  return `<div class="v15" id="top">${blackHeader(d,page)}<div class="vx"><main id="main" class="directory">
+    <div class="directory-wrap"><h1>${title}</h1><div class="directory-actions"><a class="solid" href="/${page}">Wróć do katalogu ${roundedIcon(ArrowRight02Icon)}</a></div></div>
+  </main>${blackFooter(d,page)}</div></div>`;
+}
+
+function variantExample(): string {
+  return `<form hidden data-variant-example class="jersey">
+    <svg viewBox="0 0 230 230" aria-hidden="true">
+      <path fill="currentColor" d="M92 25Q115 33 138 25L140 37 179 51Q188 54 192 65L216 115 178 130 163 106 164 203Q115 213 66 203L67 106 52 130 14 115 38 65Q42 54 51 51L90 37Z"/>
+      <path fill="#101321" opacity=".22" d="M92 25Q115 33 138 25L140 37 115 49 90 37ZM67 106L80 168 66 203ZM163 106L150 168 164 203Z"/>
+      <path fill="white" d="M67 103H163V120H67ZM67 125H163V129H67ZM22 98L60 115 55 124 18 107ZM208 98L170 115 175 124 212 107Z"/>
+      <path fill="none" stroke="#111827" opacity=".45" stroke-width="2" d="M115 33V208M90 37Q64 53 67 106M140 37Q166 53 163 106"/>
+    </svg>
+    <div><small>Przykład produktu</small><h3>Koszulka rowerowa</h3>
+      <fieldset><legend>Kolor</legend>${['Niebieski','Pomarańczowy'].map((c,i)=>`<label><input type="radio" name="color" value="${i}"${i?'':' checked'}><span>${c}</span></label>`).join('')}</fieldset>
+      <fieldset><legend>Rozmiar</legend>${['S','M','L'].map((v,i)=>`<label><input type="radio" name="size" value="${i}"${i?'':' checked'}><span>${v}</span></label>`).join('')}</fieldset>
+      <output aria-live="polite"></output>
+    </div></form>`;
 }

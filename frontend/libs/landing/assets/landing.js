@@ -385,40 +385,44 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
 // preview (desktop / phone width). The panel runs the same logic (startTemplates in @shopivo/landing).
 (() => {
   const grid = document.querySelector('[data-tpl-grid]');
-  if (!grid) return;
-  const els = [...grid.querySelectorAll('[data-tpl-item]')];
-  const search = document.querySelector('[data-tpl-search]');
-  const sort = document.querySelector('[data-tpl-sort]');
-  const cats = [...document.querySelectorAll('[data-tpl-cat]')];
-  const styles = [...document.querySelectorAll('[data-tpl-style]')];
-  const count = document.querySelector('[data-tpl-count]');
-  const empty = document.querySelector('[data-tpl-empty]');
-  const apply = () => {
-    const words = searchText(search ? search.value.trim() : '').split(/\s+/).filter(Boolean).map((w) => (w.length >= 6 ? w.slice(0, -2) : w));
-    const on = (list) => list.filter((c) => c.checked).map((c) => c.value);
-    const c = on(cats), st = on(styles), s = sort ? sort.value : 'featured';
-    const order = els.slice().sort((a, b) => s === 'az' || s === 'za'
-      ? a.dataset.name.localeCompare(b.dataset.name, 'pl') * (s === 'az' ? 1 : -1)
-      : Number(a.dataset.order) - Number(b.dataset.order));
-    order.forEach((e) => grid.appendChild(e));
-    let n = 0;
-    els.forEach((e) => {
-      const ok = words.every((w) => e.dataset.search.includes(w)) && (!c.length || e.dataset.cats.split(' ').some((x) => c.includes(x))) && (!st.length || st.includes(e.dataset.style));
-      e.hidden = !ok;
-      if (ok) n++;
-    });
-    const all = Number(count.dataset.total);
-    count.textContent = `${n} z ${all} ${all === 1 ? 'szablonu' : 'szablonów'}`;
-    if (empty) empty.hidden = n > 0;
-  };
-  if (search) search.addEventListener('input', apply);
-  if (sort) sort.addEventListener('change', apply);
-  [...cats, ...styles].forEach((c) => c.addEventListener('change', apply));
-  document.querySelectorAll('[data-tpl-reset]').forEach((b) => b.addEventListener('click', () => {
-    if (search) search.value = '';
-    [...cats, ...styles].forEach((c) => (c.checked = false));
+  const filters = document.querySelector('.v-tpl-filters details');
+  if (filters && matchMedia('(max-width:900px)').matches) filters.open = false;
+  if (grid) {
+    const els = [...grid.querySelectorAll('[data-tpl-item]')];
+    const search = document.querySelector('[data-tpl-search]');
+    const sort = document.querySelector('[data-tpl-sort]');
+    const cats = [...document.querySelectorAll('[data-tpl-cat]')];
+    const styles = [...document.querySelectorAll('[data-tpl-style]')];
+    const count = document.querySelector('[data-tpl-count]');
+    const empty = document.querySelector('[data-tpl-empty]');
+    const apply = () => {
+      const words = searchText(search ? search.value.trim() : '').split(/\s+/).filter(Boolean).map((w) => (w.length >= 6 ? w.slice(0, -2) : w));
+      const on = (list) => list.filter((c) => c.checked).map((c) => c.value);
+      const c = on(cats), st = on(styles), s = sort ? sort.value : 'featured';
+      const order = els.slice().sort((a, b) => s === 'az' || s === 'za'
+        ? a.dataset.name.localeCompare(b.dataset.name, 'pl') * (s === 'az' ? 1 : -1)
+        : Number(a.dataset.order) - Number(b.dataset.order));
+      order.forEach((e) => grid.appendChild(e));
+      let n = 0;
+      els.forEach((e) => {
+        const ok = words.every((w) => e.dataset.search.includes(w)) && (!c.length || e.dataset.cats.split(' ').some((x) => c.includes(x))) && (!st.length || st.includes(e.dataset.style));
+        e.hidden = !ok;
+        if (ok) n++;
+      });
+      const all = Number(count.dataset.total);
+      count.textContent = `${n} z ${all} ${all === 1 ? 'szablonu' : 'szablonów'}`;
+      if (empty) empty.hidden = n > 0;
+    };
+    if (search) search.addEventListener('input', apply);
+    if (sort) sort.addEventListener('change', apply);
+    [...cats, ...styles].forEach((c) => c.addEventListener('change', apply));
+    document.querySelectorAll('[data-tpl-reset]').forEach((b) => b.addEventListener('click', () => {
+      if (search) search.value = '';
+      [...cats, ...styles].forEach((c) => (c.checked = false));
+      apply();
+    }));
     apply();
-  }));
+  }
   const dialog = document.querySelector('[data-tpl-dialog]');
   if (dialog && typeof dialog.showModal === 'function') {
     const frame = dialog.querySelector('[data-tpl-frame]');
@@ -444,7 +448,6 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       window.open(url, '_blank', 'noopener');
     });
   }
-  apply();
 })();
 
 // Scroll motion on the black pages (nothing is hidden without this script or with reduced motion): blocks rise in with
@@ -508,4 +511,53 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue, { passive: true });
   update();
+})();
+
+(() => {
+  const input = document.querySelector('[data-service-search]');
+  if (!input) return;
+  const empty = document.querySelector('[data-service-empty]');
+  const status = document.querySelector('[data-service-count]');
+  const sections = [...document.querySelectorAll('.service-section')];
+  const apply = () => {
+    const words = searchText(input.value).trim().split(/\s+/);
+    let total = 0;
+    for (const section of sections) {
+      let n = 0;
+      for (const card of section.querySelectorAll('[data-service]')) {
+        card.hidden = !words.every(w => card.dataset.service.includes(w));
+        if (!card.hidden) n++;
+      }
+      total += n;
+      section.hidden = !n;
+      const link = document.querySelector('.services-layout nav a[href="#' + section.id + '"]');
+      link.hidden = !n;
+      link.querySelector('span').textContent = n;
+    }
+    empty.hidden = total > 0;
+    status.textContent = input.value.trim() ? 'Liczba wyników: ' + total : '';
+  };
+  input.addEventListener('input', apply);
+  empty.querySelector('button').addEventListener('click', () => {
+    input.value = '';
+    apply();
+    input.focus();
+  });
+  apply();
+})();
+
+(() => {
+  const example = document.querySelector('[data-variant-example]');
+  if (!example) return;
+  const stock = [[8, 0, 3], [2, 6, 5]];
+  const update = () => {
+    const data = new FormData(example);
+    const color = Number(data.get('color'));
+    const quantity = stock[color][Number(data.get('size'))];
+    example.classList.toggle('orange', color === 1);
+    example.querySelector('output').value = quantity ? 'W magazynie: ' + quantity + ' szt.' : 'Ten wariant jest wyprzedany';
+  };
+  example.addEventListener('change', update);
+  update();
+  example.hidden = false;
 })();
