@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
-  timeout: 90_000,
+  timeout: 150_000, // a registration may wait for the per-IP limit (see PanelApi.send)
   expect: { timeout: 15_000 },
   fullyParallel: false,
   retries: process.env['CI'] ? 1 : 0,

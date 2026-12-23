@@ -27,6 +27,7 @@ import pl.shopivo.orders.OrderModel.OrderRow;
 import pl.shopivo.orders.OrderModel.OrderStats;
 import pl.shopivo.orders.OrderModel.OrderStatus;
 import pl.shopivo.orders.OrderModel.OrderView;
+import pl.shopivo.orders.OrderModel.PaymentMethod;
 import pl.shopivo.orders.OrderModel.PaymentSettingsView;
 import pl.shopivo.orders.OrderModel.PaymentStatus;
 import pl.shopivo.orders.OrderModel.ShippingMethodView;
@@ -98,10 +99,10 @@ class OrdersController {
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     PageResponse<OrderRow> list(@PathVariable UUID tenantId, @RequestParam(required = false) String q,
             @RequestParam(required = false) OrderStatus status, @RequestParam(required = false) PaymentStatus paymentStatus,
-            @RequestParam(required = false) String queue,
+            @RequestParam(required = false) String queue, @RequestParam(required = false) PaymentMethod paymentMethod,
             @RequestParam(required = false) UUID customerId, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size) {
-        return PageResponse.of(orders.search(q, status, paymentStatus, customerId,
+        return PageResponse.of(orders.search(q, status, paymentStatus, paymentMethod, customerId,
                 PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100)), queue), r -> r);
     }
 

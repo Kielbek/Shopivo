@@ -14,13 +14,14 @@ import { PagerComponent,
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { BulkEditComponent, BulkEditKind } from './bulk-edit';
+import { SavedViewsComponent } from '../../shared/saved-views';
 
 const STATUS_TONE: Record<ProductStatus, BadgeTone> = { ACTIVE: 'success', DRAFT: 'neutral', ARCHIVED: 'warning' };
 type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
 @Component({
   selector: 'sv-products-page',
-  imports: [BulkEditComponent, MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [SavedViewsComponent, BulkEditComponent, MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent,
     DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +75,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
         </div>
       </div>
 
+      <sv-saved-views list="products" [current]="viewFilters()" (apply)="applyView($event)" />
       @if (filtersActive() || sort() !== 'UPDATED') {
         <button type="button" class="sv-link mx-4 mb-2 min-h-9 text-sm" (click)="resetFilters()">Wyczyść filtry i sortowanie</button>
       }
@@ -307,6 +309,21 @@ export class ProductsPage implements OnInit {
   protected resetList(): void {
     this.page.set(0);
     this.clearSelection();
+  }
+
+  /** The list's filters as a saved view stores them. */
+  protected readonly viewFilters = computed(() => ({
+    status: this.statusTab() === 'ALL' ? '' : this.statusTab(), category: this.categoryId(), lowStock: this.lowStock() ? 'true' : '',
+    sort: this.sort() === 'UPDATED' ? '' : this.sort(), q: this.query(),
+  }));
+
+  protected applyView(f: Record<string, string>): void {
+    this.statusTab.set(f['status'] || 'ALL');
+    this.categoryId.set(f['category'] ?? '');
+    this.lowStock.set(f['lowStock'] === 'true');
+    this.sort.set(f['sort'] || 'UPDATED');
+    this.query.set(f['q'] ?? '');
+    this.resetList();
   }
 
   protected resetFilters(): void {

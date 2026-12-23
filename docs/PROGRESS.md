@@ -22,6 +22,35 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Zapisane widoki list zamówień i produktów (2026-12-23)
+
+Pozycja 13 z `docs/ANALIZA_BRAKOW.md`.
+
+**Panel.**
+- Nad listą zamówień i listą produktów jest pasek „Zapisane widoki”. Pojawia się dopiero, gdy sklep ma widoki albo gdy na liście ustawiono filtr.
+- Przy ustawionych filtrach jest przycisk „Zapisz widok” z nazwą, np. „Pobranie do wysłania”. Widok zobaczy cały zespół sklepu.
+- Kliknięcie widoku ustawia jego filtry, a ponowne kliknięcie je czyści. Widok, którego filtry są ustawione, jest zaznaczony.
+- Po zmianie filtrów otwartego widoku pojawia się link „Zapisz zmiany w widoku …”. W menu widoku są „Zmień nazwę” i „Usuń widok”.
+- Zamówienia dostały filtr metody płatności (przelew, za pobraniem, online, inna), żeby dało się zapisać widok „Pobranie”.
+
+**Backend.**
+- Migracja V98, tabela `saved_views`. Widoki należą do sklepu. Nazwa jest unikalna w liście bez względu na wielkość liter. Do 20 widoków na listę.
+- Moduł `savedviews`, endpointy `/orders/views` i `/products/views` (GET, POST, PUT, DELETE). Uprawnienia: `ORDERS_READ` dla widoków zamówień, `PRODUCTS_READ` dla widoków produktów.
+- Zapisywane są tylko znane filtry ze znanymi wartościami:
+  - zamówienia: status, płatność, metoda, kolejka, szukaj;
+  - produkty: status, kategoria, niski stan, sortowanie, szukaj.
+- `GET /orders` przyjmuje `paymentMethod`.
+- Poprawka bezpieczeństwa z poprzedniej zmiany: tabele `product_files`, `order_downloads` i `order_download_counts` (V97) nie miały polityk RLS, które mają pozostałe tabele sklepów. V98 je dodaje. `DigitalFilesIT` przechodzi z włączonym RLS.
+
+**E2E.**
+- Pełny przebieg zakłada więcej kont niż 5 na minutę, na ile pozwala limit rejestracji z jednego IP. To była przyczyna wcześniejszych losowych błędów 429 w testach zakupu i domeny.
+- `PanelApi.send` po 429 przy rejestracji czeka tyle, ile podaje `retryAfterSeconds`, i próbuje jeszcze raz. Limit czasu testu podniesiony do 150 s. Limit w backendzie bez zmian.
+
+**Testy.**
+- `SavedViewsIT`: zapis, nazwa zajęta, nieznany filtr lub wartość, brak filtrów, osobne widoki produktów, zmiana nazwy i filtrów, izolacja sklepów, usuwanie, filtr metody płatności.
+- E2E `e2e/saved-views.spec.ts`: zapis z filtrów, otwarcie po przeładowaniu, zapis zmian, zmiana nazwy, usunięcie.
+- Wyniki: backend 253/253, E2E 20/20 (pełny przebieg), panel 161/161, sklep 111/111.
+
 ## Zbiorcza zmiana cen i stanów z podglądem (2026-12-23)
 
 Pozycja 11 z `docs/ANALIZA_BRAKOW.md`. Wcześniej na liście produktów zbiorczo dało się zmienić tylko status.

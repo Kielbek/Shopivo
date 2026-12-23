@@ -19,7 +19,14 @@ export class PanelApi {
 
   async send<T = Record<string, unknown>>(method: 'POST' | 'PUT' | 'GET', path: string, data?: unknown, expected?: number): Promise<T> {
     const headers = method === 'GET' ? {} : { 'X-XSRF-TOKEN': await this.token() };
-    const res = await this.request.fetch('/api/v1' + path, { method, data, headers });
+    let res = await this.request.fetch('/api/v1' + path, { method, data, headers });
+    // The backend allows 5 registrations per IP and minute; a full run registers more merchants than that, so a
+    // registration waits for the time the limit names and tries once more (the limit itself stays as in production).
+    if (res.status() === 429 && path === '/auth/register') {
+      const wait = ((await res.json()) as { retryAfterSeconds?: number }).retryAfterSeconds ?? 60;
+      await new Promise((resolve) => setTimeout(resolve, (Math.min(wait, 70) + 1) * 1000));
+      res = await this.request.fetch('/api/v1' + path, { method, data, headers });
+    }
     if (expected) expect(res.status(), `${method} ${path}: ${await res.text()}`).toBe(expected);
     else expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBeTruthy();
     // signing in starts a new session with a new CSRF token

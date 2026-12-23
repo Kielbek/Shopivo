@@ -37,13 +37,14 @@ export class OrdersApi {
     return `/api/v1/tenants/${encodeURIComponent(t)}`;
   }
 
-  orders(t: string, q: { q?: string; status?: OrderStatus | null; paymentStatus?: OrderPaymentStatus | null; queue?: string; customerId?: string | null; page: number; size?: number })
+  orders(t: string, q: { q?: string; status?: OrderStatus | null; paymentStatus?: OrderPaymentStatus | null; queue?: string; paymentMethod?: string | null; customerId?: string | null; page: number; size?: number })
     : Observable<Page<OrderRow>> {
     let params = new HttpParams().set('page', q.page).set('size', q.size ?? 25);
     if (q.q?.trim()) params = params.set('q', q.q.trim());
     if (q.status) params = params.set('status', q.status);
     if (q.queue) params = params.set('queue', q.queue);
     if (q.paymentStatus) params = params.set('paymentStatus', q.paymentStatus);
+    if (q.paymentMethod) params = params.set('paymentMethod', q.paymentMethod);
     if (q.customerId) params = params.set('customerId', q.customerId);
     return this.http.get<Page<OrderRow>>(`${this.base(t)}/orders`, { params });
   }

@@ -32,7 +32,7 @@ Katalog z wariantami, importem CSV i akcjami zbiorczymi statusu. Zamówienia z a
 | # | Zmiana | Stan |
 |---|---|---|
 | 12 | **Edycja zamówienia po złożeniu** (dodaj lub usuń pozycję, zmień adres, dopłata lub zwrot różnicy) | brak; dziś trzeba anulować i składać nowe |
-| 13 | **Zapisane widoki list** (np. „Do wysłania dziś”, „Pobranie”) jako zakładki nad tabelą | brak |
+| 13 | **Zapisane widoki list** (np. „Do wysłania dziś”, „Pobranie”) jako zakładki nad tabelą | **zrobione (2026-12-23)**: zamówienia i produkty |
 | 14 | Motyw panelu zapisany na koncie (ten sam na każdym urządzeniu) | dziś w przeglądarce |
 | 15 | Panel na telefonie jako aplikacja (PWA) z powiadomieniem push o nowym zamówieniu | brak |
 

@@ -91,6 +91,12 @@ public class Orders {
 
     @Transactional(readOnly = true)
     public Page<OrderRow> search(String query, OrderStatus status, PaymentStatus paymentStatus, UUID customerId, Pageable pageable, String queue) {
+        return search(query, status, paymentStatus, null, customerId, pageable, queue);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderRow> search(String query, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod, UUID customerId,
+            Pageable pageable, String queue) {
         StringBuilder where = new StringBuilder(" where o.tenant_id = ?");
         if ("PREPAYMENT".equals(queue)) where.append(" and (").append(AWAITING_PAYMENT).append(")");
         if ("REFUND_DUE".equals(queue)) where.append(" and (").append(REFUND_DUE).append(")");
@@ -102,6 +108,10 @@ public class Orders {
         if (paymentStatus != null) {
             where.append(" and o.payment_status = ?");
             args.add(paymentStatus.name());
+        }
+        if (paymentMethod != null) {
+            where.append(" and o.payment_method = ?");
+            args.add(paymentMethod.name());
         }
         if (customerId != null) {
             where.append(" and o.customer_id = ?");

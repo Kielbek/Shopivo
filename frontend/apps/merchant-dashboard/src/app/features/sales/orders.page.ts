@@ -15,6 +15,7 @@ import { DialogComponent, PagerComponent,
   PageHeaderComponent, SelectComponent, SelectOption, TabOption, TabsComponent, ToastService, formatMoney, icons, plural, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { OrdersShippingBulkComponent } from './orders-shipping-bulk';
+import { SavedViewsComponent } from '../../shared/saved-views';
 
 
 type BatchAction = 'PROCESSING' | 'PAID' | 'SHIPPED' | 'COMPLETED';
@@ -29,7 +30,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [OrdersShippingBulkComponent, DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
+  imports: [SavedViewsComponent, OrdersShippingBulkComponent, DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -89,6 +90,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
         <div class="flex flex-wrap items-center gap-3 pb-4">
           <sv-select class="w-full sm:hidden" [options]="statusOptions" [value]="tab()" (valueChange)="tab.set($event || ''); resetList()" ariaLabel="Status zamówienia" />
           <sv-select class="w-full sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); resetList()" ariaLabel="Płatność" />
+          <sv-select class="w-full sm:w-56" [options]="methodOptions" [value]="method()" (valueChange)="method.set($event || ''); resetList()" ariaLabel="Metoda płatności" />
           <div class="flex flex-wrap gap-2" role="group" aria-label="Kolejki zamówień">
             @for (q of queues; track q.id) {
               <button type="button" sv-button variant="secondary" [attr.aria-pressed]="queue() === q.id" (click)="setQueue(q.id)">
@@ -99,10 +101,12 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </div>
         </div>
       </div>
+      <sv-saved-views list="orders" [current]="viewFilters()" (apply)="applyView($event)" />
       @if (filtered() || queue()) {
         <div class="mx-4 mb-2 flex flex-wrap items-center gap-x-4 text-sm">
           @if (tab()) {<span class="sm:hidden">{{ activeStatus() }}</span>}
           @if (payment()) {<span>{{ activePayment() }}</span>}
+          @if (method()) {<span>{{ activeMethod() }}</span>}
           @if (queue()) {<span>{{ activeQueue() }}</span>}
           <button type="button" class="sv-link min-h-9" (click)="setQueue('')">Wyczyść wszystkie filtry</button>
         </div>
@@ -331,7 +335,22 @@ export class OrdersPage {
     this.queue.set(value);
     this.tab.set('');
     this.payment.set('');
+    this.method.set('');
     this.query.set('');
+    this.resetList();
+  }
+
+  /** The list's filters as a saved view stores them. */
+  protected readonly viewFilters = computed(() => ({
+    status: this.tab(), payment: this.payment(), method: this.method(), queue: this.queue(), q: this.query(),
+  }));
+
+  protected applyView(f: Record<string, string>): void {
+    this.queue.set(f['queue'] ?? '');
+    this.tab.set(f['status'] ?? '');
+    this.payment.set(f['payment'] ?? '');
+    this.method.set(f['method'] ?? '');
+    this.query.set(f['q'] ?? '');
     this.resetList();
   }
 
@@ -341,13 +360,17 @@ export class OrdersPage {
   }
   protected readonly query = signal('');
   protected readonly payment = signal('');
+  protected readonly method = signal('');
+  protected readonly methodOptions: SelectOption[] = [{ value: '', label: 'Każda metoda płatności' },
+    ...(['BANK_TRANSFER', 'COD', 'ONLINE', 'MANUAL'] as const).map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] }))];
   protected readonly page = signal(0);
 
   protected readonly filtersOpen = signal(false);
   protected readonly activeStatus = computed(() => this.tabs.find(item => item.id === this.tab())?.label);
   protected readonly activePayment = computed(() => this.paymentOptions.find(item => item.value === this.payment())?.label);
+  protected readonly activeMethod = computed(() => this.methodOptions.find(item => item.value === this.method())?.label);
   protected readonly activeQueue = computed(() => this.queues.find(item => item.id === this.queue())?.label);
-  protected readonly filterCount = computed(() => Number(!!this.tab()) + Number(!!this.payment()) + Number(!!this.queue()));
+  protected readonly filterCount = computed(() => Number(!!this.tab()) + Number(!!this.payment()) + Number(!!this.method()) + Number(!!this.queue()));
 
   protected showGroup(group: 'NEW' | 'PROCESSING' | 'PREPAYMENT'): void {
     this.setQueue(group === 'PREPAYMENT' ? group : '');
@@ -359,13 +382,13 @@ export class OrdersPage {
   protected readonly stats = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.stats(params) });
   protected readonly rows = rxResource({
     params: () => ({ t: this.ctx.tenantId(), q: this.query(), queue: this.queue(), status: (this.tab() || null) as OrderStatus | null,
-      paymentStatus: (this.payment() || null) as OrderPaymentStatus | null, page: this.page() }),
+      paymentStatus: (this.payment() || null) as OrderPaymentStatus | null, paymentMethod: this.method() || null, page: this.page() }),
     stream: ({ params }) => this.api.orders(params.t, params),
   });
 
-  protected readonly filtered = computed(() => !!this.tab() || !!this.query().trim() || !!this.payment());
+  protected readonly filtered = computed(() => !!this.tab() || !!this.query().trim() || !!this.payment() || !!this.method());
   /** Search or payment filter: "no results"; a status tab: what that tab is for. */
-  protected readonly searched = computed(() => !!this.queue() || !!this.query().trim() || !!this.payment());
+  protected readonly searched = computed(() => !!this.queue() || !!this.query().trim() || !!this.payment() || !!this.method());
   protected readonly empty = computed(() => this.searched() ? { title: 'Brak wyników', text: 'Zmień wyszukiwanie lub filtr płatności.', ill: 'search' as IllustrationName } : ORDERS_EMPTY[this.tab()] ?? ORDERS_EMPTY['']);
   protected readonly revenue = computed(() => (this.stats.value() ? formatMoney(this.stats.value()!.revenue30dMinor, this.stats.value()!.currency) : null));
   protected readonly ordersCaption = computed(() => (this.stats.value() ? plural(this.stats.value()!.orders30d, 'zamówienie', 'zamówienia', 'zamówień') : ''));
