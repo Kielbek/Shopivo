@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 const ASSETS = join(process.cwd(), 'libs/landing/assets');
-import { CUSTOMER_BRANDS, REVEAL_SELECTOR, TEMPLATES, countParts, TEMPLATE_DETAILS, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
+import { CUSTOMER_BRANDS, REVEAL_SELECTOR, TEMPLATES, countParts, TEMPLATE_DETAILS, filterBlog, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 import { demoHost, isPlatformHost, platformSitemap, renderLanding } from './landing';
 
@@ -284,6 +284,13 @@ describe('platform landing page', () => {
     expect(list).toContain('Jak założyć &lt;sklep&gt;?');
     expect(list).toContain('href="/blog/seo"');
     expect(list).toContain('5 min czytania');
+    const doc = new DOMParser().parseFromString(list, 'text/html');
+    const visiblePosts = () => Array.from(doc.querySelectorAll('.v-bl-grid article:not([hidden]) h3 a'), a => a.getAttribute('href'));
+    expect(visiblePosts()).toEqual(['/blog/seo']);
+    filterBlog(doc, 'zalozyc');
+    expect(visiblePosts()).toEqual(['/blog/jak-zalozyc-sklep']);
+    filterBlog(doc, '');
+    expect(visiblePosts()).toEqual(['/blog/seo']);
     const marketing = renderLanding({ page: 'blog', category: 'marketing', articles: [base, other], plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
     expect(marketing).toContain('href="/blog/seo"');
     expect(marketing).not.toContain('href="/blog/jak-zalozyc-sklep"');

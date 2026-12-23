@@ -5,7 +5,7 @@
  * panel offers; calls to action lead to the panel's sign-up and sign-in. Styles: landing.css; images: assets/ (served
  * at /_sklepo/ by both apps).
  */
-import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon } from '@hugeicons/core-free-icons';
+import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon } from '@hugeicons/core-free-icons';
 import { Inline, parseRichText } from '@shopivo/shared-models';
 import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_VERSION_LABEL, LegalSlug, PlatformOperator, legalDoc, legalMarkdown } from './legal';
 
@@ -435,7 +435,7 @@ function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
-  ${page === 'home' || page === 'faq' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
+  ${page === 'home' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
     <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>`}
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
@@ -541,7 +541,7 @@ ${blackFooter(d, 'cennik')}</div></div>`;
 // ---------------------------------------------------------------------------------------------- /faq
 
 // The same rounded outlines as the merchant sidebar. Hugeicons paths are filled, not stroked.
-function faqIcon(glyph: typeof Store01Icon): string {
+function roundedIcon(glyph: typeof Store01Icon): string {
   const paths = glyph.map(([, p]) => `<path d="${p['d']}"${p['fillRule'] === 'evenodd' ? ' fill-rule="evenodd"' : ''}/>`).join('');
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 }
@@ -555,7 +555,7 @@ export interface FaqGroup { id: string; title: string; intro: string; icon: stri
 export function faqGroups(d: LandingData): FaqGroup[] {
   const noFee = noFeeOf(d), trial = trialDays(d), money = pricingFaq(d);
   return [
-    { id: 'start', title: 'Zakładanie sklepu', intro: 'Konto, pierwszy sklep i okres próbny.', icon: faqIcon(Store01Icon), items: [
+    { id: 'start', title: 'Zakładanie sklepu', intro: 'Konto, pierwszy sklep i okres próbny.', icon: roundedIcon(Store01Icon), items: [
       ['Jak założyć sklep w Sklepo?', 'Zakładasz konto i potwierdzasz adres e-mail. Potem podajesz nazwę sklepu, adres w internecie i branżę — na jej podstawie dostajesz startowe kategorie i podpowiedzi wariantów. Wybierasz szablon, dodajesz produkty, podłączasz płatności i wysyłki, a na koniec publikujesz sklep.'],
       ['Ile trwa uruchomienie sklepu?', 'Sam sklep skonfigurujesz w kilka godzin. Najwięcej czasu zajmują zwykle zdjęcia i opisy produktów oraz weryfikacja u operatora płatności, która trwa od jednego do kilku dni roboczych. Kolejne kroki opisujemy w poradniku [Jak założyć sklep internetowy?](/blog/jak-zalozyc-sklep-internetowy).'],
       money[1],
@@ -564,7 +564,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
       ['Czy mogę prowadzić kilka sklepów na jednym koncie?', 'Tak. Na jednym koncie możesz założyć kilka sklepów i przełączać się między nimi w panelu. Każdy sklep ma własne produkty, zamówienia, wygląd i plan.'],
       ['Mam sklep na innej platformie. Czy mogę go przenieść?', 'Tak. Klientów zaimportujesz z pliku CSV, a stare adresy stron przekierujesz na nowe przekierowaniami 301, żeby nie stracić ruchu z Google. Przy większym sklepie [napisz do nas](/kontakt?temat=MIGRATION#formularz) — podpowiemy, od czego zacząć. Plan przeprowadzki opisujemy w poradniku [Jak przenieść sklep internetowy?](/blog/jak-przeniesc-sklep-internetowy).'],
     ] },
-    { id: 'wyglad', title: 'Wygląd i szablony', intro: 'Szablony, edytor wyglądu i strony sklepu.', icon: faqIcon(PaintBoardIcon), items: [
+    { id: 'wyglad', title: 'Wygląd i szablony', intro: 'Szablony, edytor wyglądu i strony sklepu.', icon: roundedIcon(PaintBoardIcon), items: [
       ['Ile szablonów mogę wybrać?', `W galerii jest ${d.templates.length} ${plural(d.templates.length, 'szablon', 'szablony', 'szablonów')} dla różnych branż, dostępnych w każdym planie. Każdy obejrzysz na żywo jako działający sklep demonstracyjny — zobacz [katalog szablonów](/szablony).`],
       ['Co zmienię w edytorze wyglądu?', 'Kolejność i zawartość sekcji strony głównej i podstron, teksty, zdjęcia, przyciski, nagłówek z logo i menu, stopkę oraz paletę kolorów całego szablonu — a w razie potrzeby kolory każdej sekcji osobno. Zmiany widzisz w podglądzie na komputerze i telefonie, a klienci zobaczą je dopiero po publikacji.'],
       ['Czy mogę później zmienić szablon?', 'Tak, w panelu w sekcji Wygląd. Produkty, kategorie, strony, wpisy na blogu, klienci i zamówienia nie zależą od szablonu, więc zostają bez zmian. Wygląd nowego szablonu dopasowujesz w edytorze.'],
@@ -572,7 +572,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
       ['Czy mogę dodać własne strony i blog?', 'Tak. W sekcji Treści tworzysz strony informacyjne (na przykład O nas, Dostawa, FAQ sklepu) i wpisy na blogu sklepu w edytorze z podglądem, a w edytorze menu decydujesz, co pokazuje się w nawigacji i stopce.'],
       ['Czy mogę używać własnego logo i zdjęć?', 'Tak. Logo, zdjęcia sekcji, kategorii i produktów wgrywasz w panelu. Zdjęcia produktów przeciągasz prosto do edytora, a kolejność ustawiasz, przesuwając je myszką. Ze zdjęć usuwamy dane EXIF, na przykład lokalizację z telefonu.'],
     ] },
-    { id: 'produkty', title: 'Produkty i magazyn', intro: 'Katalog, warianty, stany i premiery.', icon: faqIcon(PackageIcon), items: [
+    { id: 'produkty', title: 'Produkty i magazyn', intro: 'Katalog, warianty, stany i premiery.', icon: roundedIcon(PackageIcon), items: [
       ['Ile produktów mogę dodać?', 'To zależy od planu — limity każdego planu znajdziesz w [cenniku](/cennik). Gdy sklep urośnie, zmienisz plan w panelu bez przenoszenia danych.'],
       ['Jak działają warianty?', 'Produkt może mieć warianty, na przykład rozmiar i kolor. Gotowe zestawy wartości dobieramy do branży sklepu, a każdy wariant ma osobny stan magazynowy, więc klient nie kupi rozmiaru, którego już nie ma.'],
       ['Czy mogę sprzedawać produkty, których nie mam w magazynie?', 'Tak. Przy wariancie możesz włączyć sprzedaż, gdy brak towaru w magazynie — przydaje się przy produkcji na zamówienie i przedsprzedaży. Domyślnie sklep nie sprzeda więcej, niż masz na stanie.'],
@@ -581,7 +581,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
       ['Czy mogę wyeksportować produkty?', 'Tak, listę produktów pobierzesz z panelu jako plik CSV. Klientów możesz zarówno eksportować, jak i importować z pliku CSV.'],
       ['Jak pilnować stanów przy sprzedaży w kilku miejscach?', 'Sprzedaż na Allegro przez integrację zmniejsza stan w sklepie, a BaseLinker synchronizuje produkty, stany i zamówienia z innymi marketplace’ami. Dzięki temu jeden towar nie zostanie sprzedany dwa razy.'],
     ] },
-    { id: 'zamowienia', title: 'Płatności, wysyłka i zamówienia', intro: 'Jak klienci płacą, jak wysyłasz paczki.', icon: faqIcon(DeliveryTruck01Icon), items: [
+    { id: 'zamowienia', title: 'Płatności, wysyłka i zamówienia', intro: 'Jak klienci płacą, jak wysyłasz paczki.', icon: roundedIcon(DeliveryTruck01Icon), items: [
       ['Jakie płatności mogę podłączyć?', 'Płatności online przez Przelewy24, PayU, Tpay lub Stripe — BLIK, szybkie przelewy, karty, a u części operatorów także Google Pay, Apple Pay i raty. Do tego przelew tradycyjny i płatność przy odbiorze. Umowę zawierasz bezpośrednio z wybranym operatorem.'],
       ['Kiedy dostaję pieniądze za zamówienia?', 'Płatności online trafiają do operatora płatności, z którym masz umowę, i to on wypłaca je na Twoje konto według swoich zasad. Sklepo nie przechowuje pieniędzy Twoich klientów.'],
       ['Jakich kurierów mogę używać?', 'InPost bezpośrednio — z wyborem paczkomatu na mapie w koszyku — oraz Furgonetkę i Apaczkę, które dają dostęp do wielu przewoźników z jednego konta (między innymi DPD, DHL, GLS, UPS, FedEx, Poczta Polska, ORLEN Paczka). Etykiety generujesz z zamówienia, a klient dostaje numer do śledzenia.'],
@@ -590,7 +590,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
       ['Czy mogę dodać zamówienie ręcznie?', 'Tak. Zamówienie złożone telefonicznie albo w wiadomości wprowadzisz w panelu — trafi na tę samą listę, z tymi samymi statusami i wysyłką.'],
       ['Jak wystawiam faktury?', 'Przez integrację z Fakturownią — faktura VAT do zamówienia powstaje sama po opłaceniu albo jednym kliknięciem w panelu.'],
     ] },
-    { id: 'marketing', title: 'Marketing i SEO', intro: 'Promocje, newsletter, Google i marketplace’y.', icon: faqIcon(Megaphone01Icon), items: [
+    { id: 'marketing', title: 'Marketing i SEO', intro: 'Promocje, newsletter, Google i marketplace’y.', icon: roundedIcon(Megaphone01Icon), items: [
       ['Jak przygotować promocję?', 'W sekcji Promocje ustawiasz obniżkę na wybrane produkty lub kategorie z datą początku i końca. Sklep sam pokazuje cenę promocyjną, najniższą cenę z 30 dni przed obniżką, baner kampanii i licznik do końca promocji w stylu Twojego szablonu.'],
       ['Czy mogę tworzyć kody rabatowe?', 'Tak — procentowe, kwotowe albo na darmową dostawę, z datami ważności, minimalną wartością koszyka i limitem użyć. Klient wpisuje kod w koszyku.'],
       ['Jak działa newsletter?', 'Klienci zapisują się w sklepie i potwierdzają zapis linkiem w e-mailu (double opt-in), więc masz dowód zgody. Listę subskrybentów eksportujesz z panelu do wybranego narzędzia do wysyłki.'],
@@ -599,7 +599,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
       ['Czy mogę sprzedawać na Allegro?', 'Tak. Po połączeniu konta Allegro wystawiasz produkty jednym przyciskiem, a sprzedaż na Allegro zmniejsza stan w sklepie. Inne marketplace’y, takie jak Amazon, eBay czy Erli, obsłużysz przez BaseLinker.'],
       ['Czy klienci mogą wystawiać opinie?', 'Tak. Opinie trafiają do panelu, gdzie je publikujesz albo odrzucasz. Pamiętaj, żeby nie ukrywać opinii tylko dlatego, że są krytyczne — klienci i przepisy oczekują rzetelności.'],
     ] },
-    { id: 'prawo', title: 'Przepisy i bezpieczeństwo', intro: 'Regulamin, RODO, Omnibus i ochrona konta.', icon: faqIcon(SecurityCheckIcon), items: [
+    { id: 'prawo', title: 'Przepisy i bezpieczeństwo', intro: 'Regulamin, RODO, Omnibus i ochrona konta.', icon: roundedIcon(SecurityCheckIcon), items: [
       ['Czy dostanę regulamin i politykę prywatności?', 'W panelu wygenerujesz wzory regulaminu sklepu (z informacją o prawie odstąpienia od umowy), polityki prywatności oraz stron Zwroty i reklamacje i Dostawa i płatności — z danymi Twojej firmy. To punkt wyjścia: sprawdź je i dostosuj do swojej działalności, a przy produktach regulowanych najlepiej daj je do przejrzenia prawnikowi.'],
       ['Czy sklep spełnia wymagania dyrektywy Omnibus?', 'Przy każdej obniżce sklep sam pokazuje najniższą cenę z 30 dni przed obniżką — liczoną z historii cen, a nie wpisywaną ręcznie.'],
       ['Kto odpowiada za dane klientów mojego sklepu?', 'Ty jesteś administratorem danych swoich klientów, a Sklepo przetwarza je w Twoim imieniu, żeby sklep mógł działać. Dane każdego sklepu są oddzielone od innych sklepów na poziomie bazy danych. Pytania o powierzenie przetwarzania danych [wyślij nam](/kontakt?temat=OTHER#formularz).'],
@@ -607,7 +607,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
       ['Czy mogę dać dostęp pracownikom?', 'Tak. W sekcji Zespół zapraszasz osoby i nadajesz im rolę: administrator, menedżer, menedżer produktów, obsługa zamówień albo obsługa klienta. Każda rola widzi tylko to, czego potrzebuje. Liczba osób w zespole zależy od planu.'],
       ['Czy widzę, kto co zmienił w sklepie?', 'Tak. Dziennik zdarzeń pokazuje, kto i kiedy zmienił ustawienia, produkty czy zamówienia, razem z adresem IP.'],
     ] },
-    { id: 'plany', title: 'Plany i rozliczenia', intro: 'Cennik, zmiana planu i domena.', icon: faqIcon(CreditCardIcon), items: [
+    { id: 'plany', title: 'Plany i rozliczenia', intro: 'Cennik, zmiana planu i domena.', icon: roundedIcon(CreditCardIcon), items: [
       money[0],
       ...money.slice(2),
       ['Czy Sklepo pobiera prowizję od sprzedaży?', noFee ? 'Nie. Płacisz tylko abonament planu. Opłaty za płatności online pobiera operator płatności, z którym masz umowę, według swojego cennika.' : 'Wysokość opłat od sprzedaży w każdym planie znajdziesz w szczegółowym porównaniu w [cenniku](/cennik). Opłaty za płatności online pobiera dodatkowo operator płatności według swojego cennika.'],
@@ -647,7 +647,7 @@ const questions = (n: number) => `${n} ${plural(n, 'pytanie', 'pytania', 'pytań
 export function faqBody(d: LandingData): string {
   const groups = faqGroups(d);
   const total = groups.reduce((n, g) => n + g.items.length, 0);
-  const searchIcon = faqIcon(Search01Icon);
+  const searchIcon = roundedIcon(Search01Icon);
   return `<div class="v15" id="top">${blackHeader(d, 'faq')}<div class="vx">
 <main id="main" class="v-faq-main support">
   <header class="support-banner"><div class="v-fq-wrap">
@@ -1149,7 +1149,7 @@ export interface BlogPageData extends LandingData {
   page?: string | null;
 }
 
-/** Articles per page of the blog list (five rows of two). */
+/** Articles per page of the blog list. */
 export const BLOG_PAGE_SIZE = 10;
 
 /** The page asked for, kept within 1…pages. */
@@ -1226,11 +1226,11 @@ function coverImg(code: string | null, eager = false): string {
   return `<img src="/_sklepo/blog/${c.code}.webp" width="${c.w}" height="${c.h}" alt="${esc(c.alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
 }
 
-const BL_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const BL_ARROW = roundedIcon(ArrowRight02Icon);
 
 /** Category and reading time above a title. */
 function blogMeta(a: { category: string; words: number }): string {
-  return `<div class="v-bl-meta"><span class="v-bl-cat">${esc(categoryOf(a.category)?.label ?? 'Blog')}</span><span class="v-bl-dot" aria-hidden="true">·</span><span>${readingMinutes(a.words)} min czytania</span></div>`;
+  return `<div class="v-bl-meta"><span class="v-bl-cat">${esc(categoryOf(a.category)?.label ?? 'Blog')}</span><span class="read-time">${roundedIcon(Clock01Icon)}${readingMinutes(a.words)} min czytania</span></div>`;
 }
 
 function postCard(a: ArticleSummary, page?: number, current?: number): string {
@@ -1243,11 +1243,11 @@ function postCard(a: ArticleSummary, page?: number, current?: number): string {
 
 /** Closing block of the blog pages: a way into the panel instead of the mock-up's newsletter (Sklepo has none). */
 function blogCta(panel: string, title: string, text: string): string {
-  return `<section class="v-bl-cta"><div><div class="v-bl-kicker">Sklepo</div><h2>${title}</h2><p>${text}</p></div>
-  <div><a class="v-cta" href="${panel}/rejestracja">Załóż sklep ${ARROW}</a></div></section>`;
+  return `<section class="v-bl-cta"><div><h2>${title}</h2><p>${text}</p></div>
+  <div><a class="v-cta" href="${panel}/rejestracja">Załóż sklep ${BL_ARROW}</a></div></section>`;
 }
 
-/** The blog (black, after the v18 design): the featured article, categories, search and the article list with a pager. */
+/** The blog: the featured article, categories, search and the article list with a pager. */
 export function blogBody(d: BlogPageData): string {
   const panel = esc(d.panelUrl);
   const cat = BLOG_CATEGORIES.find((c) => c.slug === d.category) ?? null;
@@ -1262,26 +1262,29 @@ export function blogBody(d: BlogPageData): string {
   const from = (current - 1) * BLOG_PAGE_SIZE + 1, to = Math.min(list.length, current * BLOG_PAGE_SIZE);
   const countAll = `Wyświetlono ${to - from + 1} z ${list.length} ${plural(list.length, 'artykułu', 'artykułów', 'artykułów')}`;
   const tab = (slug: string | null, label: string) => `<a href="/blog${slug ? `?kategoria=${slug}` : ''}#artykuly"${(cat?.slug ?? null) === slug ? ' aria-current="page"' : ''}>${label}</a>`;
-  const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+  const searchIcon = roundedIcon(Search01Icon);
+  // Page zero is only visible during search. It keeps the featured story out of normal pagination.
+  const searchOnly = featuredArticle ? postCard(featuredArticle, 0, current) : '';
   return `<div class="v15" id="top">${blackHeader(d, 'blog')}<div class="vx">
-<main id="main" class="v-blog-main"><div class="v-bl-wrap">
-<header class="v-bl-intro"><div><div class="v-bl-kicker">Sklepo / Poradniki</div><h1>Blog</h1></div><p>Poradniki o sprzedaży online, prowadzeniu sklepu i budowaniu własnej marki.</p></header>
+<main id="main" class="v-blog-main journal"><div class="journal-top"><div class="v-bl-wrap">
+<header class="v-bl-intro"><h1>Blog</h1><p>Poradniki dla sprzedawców internetowych</p></header>
 ${f ? `<section class="v-bl-feature${f.cover ? '' : ' v-bl-plain'}" aria-label="Wyróżniony artykuł">${f.cover ? `<a class="v-bl-feature-image" href="/blog/${esc(f.slug)}" tabindex="-1" aria-hidden="true">${coverImg(f.cover, true)}</a>` : ''}
-  <div class="v-bl-feature-copy"><div class="v-bl-kicker">Wyróżniony poradnik</div>${blogMeta(f)}<h2><a href="/blog/${esc(f.slug)}">${esc(f.title)}</a></h2><p>${esc(f.excerpt)}</p>
+  <div class="v-bl-feature-copy"><div class="v-bl-kicker">Wyróżniony poradnik</div><h2><a href="/blog/${esc(f.slug)}">${esc(f.title)}</a></h2><p>${esc(f.excerpt)}</p>${blogMeta(f)}
   <a class="v-bl-link" href="/blog/${esc(f.slug)}">Czytaj poradnik ${BL_ARROW}</a></div></section>` : ''}
+</div></div><div class="v-bl-wrap">
 <section class="v-bl-library" id="artykuly">
   <div class="v-bl-library-head"><h2>${cat ? esc(cat.label) : 'Najnowsze artykuły'}</h2>
     ${list.length ? `<label class="v-bl-search">${searchIcon}<input type="search" placeholder="Szukaj artykułów" aria-label="Szukaj artykułów" data-blog-search autocomplete="off"></label>` : ''}</div>
   <nav class="v-bl-filters" aria-label="Kategorie artykułów">${tab(null, 'Wszystkie')}${BLOG_CATEGORIES.map((c) => tab(c.slug, c.label)).join('')}</nav>
   ${list.length ? `<p class="v-bl-count" data-blog-count data-all="${countAll}" aria-live="polite">${countAll}</p>
-  <div class="v-bl-grid" data-current-page="${current}">${list.map((a, i) => postCard(a, Math.floor(i / BLOG_PAGE_SIZE) + 1, current)).join('')}</div>
+  <div class="v-bl-grid" data-current-page="${current}">${searchOnly}${list.map((a, i) => postCard(a, Math.floor(i / BLOG_PAGE_SIZE) + 1, current)).join('')}</div>
   <p class="v-bl-empty" data-blog-empty hidden>Nie znaleziono artykułów. Zmień wyszukiwaną frazę lub kategorię.</p>
   ${blogPager(cat?.slug ?? null, current, pages, list.length)}`
     : `<div class="v-bl-none"><h3>${d.articles === null ? 'Nie udało się wczytać artykułów.' : cat ? 'W tej kategorii nie ma jeszcze artykułów.' : 'Pierwsze poradniki są w przygotowaniu.'}</h3>
       <p>${d.articles === null ? 'Spróbuj odświeżyć stronę za chwilę.' : 'Zajrzyj tu wkrótce. Masz pytanie, na które powinniśmy odpowiedzieć w poradniku? Napisz do nas.'}</p>
       <p class="v-bl-none-links">${cat ? `<a href="/blog#artykuly">Wszystkie artykuły</a>` : ''}<a href="/kontakt">Napisz do nas ${ARROW}</a></p></div>`}
 </section>
-${blogCta(panel, 'Od wiedzy do działania.', 'Zacznij tworzyć miejsce dla swojej marki w internecie — szablony, płatności, wysyłki i SEO w jednym panelu.')}
+${blogCta(panel, 'Otwórz własny sklep', 'Wybierz szablon, dodaj produkty i przyjmij pierwsze zamówienie.')}
 </div></main>
 ${blackFooter(d, 'blog')}</div></div>`;
 }
@@ -1395,7 +1398,7 @@ export function trackReading(root: Document | ShadowRoot, win: Window = window):
   };
 }
 
-/** One article (black, after the v18 design): breadcrumbs, title, cover, table of contents, content, related articles. */
+/** One article: breadcrumbs, title, cover, table of contents, content, related articles. */
 export function articleBody(d: ArticlePageData): string {
   const panel = esc(d.panelUrl);
   const a = d.article;
@@ -1405,23 +1408,24 @@ export function articleBody(d: ArticlePageData): string {
   const updated = !!a.updatedAt && dateLabel(a.updatedAt) !== dateLabel(a.publishedAt);
   const related = [...d.others.filter((o) => o.id !== a.id && o.category === a.category), ...d.others.filter((o) => o.id !== a.id && o.category !== a.category)].slice(0, 4);
   return `<div class="v15" id="top">${blackHeader(d, 'artykul', true)}<div class="vx">
-<main id="main" class="v-blog-main"><div class="v-bl-wrap v-bl-article">
+<main id="main" class="v-blog-main journal"><div class="v-bl-wrap v-bl-article">
 <article data-article>
 <nav class="v-fq-crumb" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><a href="/blog">Blog</a>${cat ? `<span aria-hidden="true">/</span><a href="/blog?kategoria=${cat.slug}#artykuly">${esc(cat.label)}</a>` : ''}</nav>
-<header class="v-bl-article-head">${blogMeta({ category: a.category, words })}<h1>${esc(a.title)}</h1>${a.excerpt ? `<p>${esc(a.excerpt)}</p>` : ''}
+<div class="story-top"><header class="v-bl-article-head">${blogMeta({ category: a.category, words })}<h1>${esc(a.title)}</h1>${a.excerpt ? `<p>${esc(a.excerpt)}</p>` : ''}
   <p class="v-bl-byline"><b>Redakcja Sklepo</b><span>${a.publishedAt ? `<time datetime="${esc(a.publishedAt)}">${dateLabel(a.publishedAt)}</time>` : ''}${updated ? ` · aktualizacja <time datetime="${esc(a.updatedAt!)}">${dateLabel(a.updatedAt!)}</time>` : ''}</span></p></header>
 ${a.cover ? `<div class="v-bl-article-hero">${coverImg(a.cover, true)}</div>` : ''}
+</div>
 <div class="v-bl-article-grid${toc.length ? '' : ' v-bl-no-toc'}">
   ${toc.length ? `<aside class="v-bl-toc" data-toc><b>W tym artykule</b>
     <div class="v-bl-toc-progress" aria-hidden="true"><span class="v-bl-toc-track"><span data-read-bar></span></span><small data-read-pct>0%</small></div>
     <ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol>
-    <button type="button" class="v-bl-copy" data-copy-link>Kopiuj link ${ARROW}</button></aside>` : ''}
+    <button type="button" class="v-bl-copy" data-copy-link>${roundedIcon(Link01Icon)} Kopiuj link</button></aside>` : ''}
   <div class="v-bl-prose" data-prose>${html}
     <aside class="v-bl-about" aria-label="O redakcji"><b>Kto przygotował ten poradnik</b><p>Redakcja Sklepo — zespół, który buduje platformę sklepów internetowych i na co dzień pracuje z płatnościami, wysyłkami, SEO i obsługą zamówień. Przepisy opisujemy na podstawie źródeł urzędowych podanych w tekście i aktualizujemy artykuł, gdy się zmieniają. Poradnik nie zastępuje porady prawnika, doradcy podatkowego ani księgowego w Twojej konkretnej sprawie.</p></aside></div>
 </div>
 </article>
 ${related.length ? `<section class="v-bl-related"><div class="v-bl-related-head"><h2>Powiązane artykuły</h2><a class="v-bl-link" href="/blog">Wszystkie artykuły ${BL_ARROW}</a></div><div class="v-bl-grid">${related.map((r) => postCard(r)).join('')}</div></section>` : ''}
-${blogCta(panel, 'Zobacz możliwości swojego przyszłego sklepu.', 'Szablony, edytor wyglądu, płatności, wysyłki i SEO w jednym panelu.')}
+${blogCta(panel, 'Wypróbuj Sklepo', 'Szablony, edytor wyglądu, płatności, wysyłki i SEO w jednym panelu.')}
 </div></main>
 ${blackFooter(d, 'artykul')}</div></div>`;
 }
