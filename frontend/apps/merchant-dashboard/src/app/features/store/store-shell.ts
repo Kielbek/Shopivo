@@ -301,7 +301,16 @@ export class StoreShell {
     const config = this.platformConfig.value();
     if (config?.platformDomain && config.storefrontUrlTemplate) {
       const origin = config.storefrontUrlTemplate.replace('{host}', config.platformDomain).replace(/\/$/, '');
-      const help: NavItem = { label: 'Centrum pomocy', icon: 'help', externalHref: `${origin}/pomoc` };
+      // Send only a public navigation key. Never forward a tenant, record ID or query string.
+      const [area, tab] = this.path().split('/');
+      const section = area === 'produkty' && tab === 'import' ? 'import'
+        : area === 'ustawienia' && tab === 'sklep-i-zakupy' ? 'zakupy'
+        : ['blog', 'kontakt', 'faq', 'seo', 'menu-sklepu', 'przekierowania'].includes(area) ? 'tresci'
+        : ['integracje', 'produkty', 'kategorie', 'magazyn', 'opinie', 'zamowienia', 'zwroty', 'platnosci', 'wysylka',
+           'promocje', 'newsletter', 'porzucone-koszyki', 'wiadomosci', 'wyglad', 'ustawienia', 'domeny', 'zespol',
+           'dziennik', 'subskrypcja'].includes(area) ? area : '';
+      const href = '/pomoc' + (section ? '?widok=' + section : '');
+      const help: NavItem = { label: 'Centrum pomocy', icon: 'help', externalHref: origin + href };
       if (sections.length) sections[0].items.push(help);
       else sections.push({ items: [help] });
     }

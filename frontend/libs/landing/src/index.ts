@@ -829,8 +829,33 @@ export type ContactTopic = (typeof CONTACT_TOPICS)[number]['code'];
 export interface ContactPageData extends LandingData {
   /** Pre-selected topic (?temat=… in the address). */
   topic?: string | null;
+  guideRef?: string | null;
   /** Cloudflare Turnstile site key when the platform has bot protection on (GET /api/v1/contact). */
   captchaSiteKey?: string | null;
+}
+
+function supportHref(ref?: string): string {
+  return `/kontakt?temat=SUPPORT${ref ? '&amp;poradnik=' + encodeURIComponent(ref) : ''}#formularz`;
+}
+
+// Only known public guides can supply the title, link and steps sent to support.
+function supportContext(ref?: string | null): string {
+  if (!ref) return '';
+  const article = helpArticles.find(a => a.slug === ref);
+  const service = SERVICES.find(s => 'integracja-' + s.icon === ref);
+  const guide = article ?? (service && serviceGuide(service.icon, service.name, service.group.id));
+  if (!guide) return '';
+  const title = article?.title ?? `Konfiguracja – ${service!.name}`;
+  const href = article ? `/pomoc/${article.group}/${article.slug}` : `/integracje/${service!.icon}`;
+  return `<div class="v-ct-field v-full hc-report" data-report>
+    <div><span>${roundedIcon(Link01Icon)} Poradnik</span><button type="button" data-report-remove>Odłącz</button></div>
+    <a href="${href}" target="_blank" rel="noopener noreferrer" data-report-title>${esc(title)}</a>
+    <label for="c-step">Na którym kroku pojawia się problem? <small>(opcjonalnie)</small></label>
+    <select id="c-step" name="step"><option value="">Cały poradnik</option>
+      ${guide.steps.map(([name],i) => `<option value="${i+1}">${i+1}. ${esc(name)}</option>`).join('')}
+    </select>
+    <p>Dołączymy tytuł poradnika i wybrany krok. W wiadomości opisz oczekiwany efekt i treść błędu. Pomiń hasła, klucze API i dane klientów.</p>
+  </div>`;
 }
 
 /** The contact page (black, after the "sklepo kontakt" design): topics on the left, the form (POST /api/v1/contact by
@@ -855,6 +880,7 @@ export function contactBody(d: ContactPageData): string {
     <div class="v-ct-field"><label for="c-company">Nazwa firmy <small>(opcjonalnie)</small></label><input id="c-company" name="company" autocomplete="organization" placeholder="Nazwa Twojej firmy" maxlength="160"></div>
     <div class="v-ct-field"><label for="c-shop">Adres sklepu <small>(opcjonalnie)</small></label><input id="c-shop" name="shop" autocomplete="url" placeholder="twojsklep.pl" maxlength="240"></div>
     <div class="v-ct-field v-full"><label for="c-topic">Temat wiadomości *</label><select id="c-topic" name="topic" required>${CONTACT_TOPICS.map((t) => `<option value="${t.code}"${t.code === topic ? ' selected' : ''}>${t.label}</option>`).join('')}</select></div>
+    ${topic === 'SUPPORT' ? supportContext(d.guideRef) : ''}
     <div class="v-ct-field v-full"><label for="c-message">Wiadomość *</label><textarea id="c-message" name="message" placeholder="Opisz swoje pytanie w co najmniej 10 znakach…" minlength="10" maxlength="${CONTACT_MESSAGE_MAX}" required></textarea><span class="v-ct-counter" data-contact-counter>0 / ${CONTACT_MESSAGE_MAX}</span></div>
     <div class="hp" aria-hidden="true"><label for="c-website">Strona internetowa</label><input id="c-website" name="website" tabindex="-1" autocomplete="off"></div>
     ${d.captchaSiteKey ? `<div class="v-ct-field v-full" data-captcha="${esc(d.captchaSiteKey)}"></div>` : ''}
@@ -1708,8 +1734,8 @@ function serviceCard(s: typeof SERVICES[number]): string {
     ${serviceLogo(s.icon)}<span><strong>${s.name}</strong><small>${s.description}</small></span>${roundedIcon(ArrowRight02Icon)}</a>`;
 }
 
-function serviceHelp(): string {
-  return `<section class="directory-band"><div><h2>Potrzebujesz pomocy?</h2><p>Napisz, z jakiej usługi korzystasz i co chcesz połączyć ze sklepem.</p></div><a href="/kontakt?temat=SUPPORT#formularz">Zapytaj o integrację ${roundedIcon(ArrowRight02Icon)}</a></section>`;
+function serviceHelp(ref?: string): string {
+  return `<section class="directory-band"><div><h2>Potrzebujesz pomocy?</h2><p>Napisz, z jakiej usługi korzystasz i co chcesz połączyć ze sklepem.</p></div><a href="${supportHref(ref)}">Zapytaj o integrację ${roundedIcon(ArrowRight02Icon)}</a></section>`;
 }
 
 export function integrationsBody(d: LandingData): string {
@@ -1738,7 +1764,7 @@ function guidePicture(shot: string, title: string): string {
   </figure>`;
 }
 
-function guideSection(guide: Guide, label: string, heading = 'Konfiguracja krok po kroku'): string {
+function guideSection(guide: Guide, label: string, ref: string, heading = 'Konfiguracja krok po kroku'): string {
   return `<section class="guide" id="konfiguracja" aria-labelledby="guide-title">
     <nav aria-label="Spis kroków"><details open data-guide-index><summary>Na tej stronie ${roundedIcon(ArrowDown01Icon)}</summary><div>
     ${guide.steps.map(([title],i)=>`<a href="#krok-${i+1}"><span>${i+1}</span>${esc(title)}</a>`).join('')}
@@ -1753,7 +1779,7 @@ function guideSection(guide: Guide, label: string, heading = 'Konfiguracja krok 
         ${shot ? guidePicture(shot, title) : ''}</li>`).join('')}</ol>
       <section id="sprawdzenie"><h3>Jak sprawdzić efekt?</h3><p>${esc(guide.check)}</p></section>
       <details id="problemy"><summary>Rozwiązywanie problemów ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(guide.help)}</p>
-      <p>W zgłoszeniu opisz krok i komunikat błędu. Nie przesyłaj haseł, tokenów ani kluczy API.</p></details>
+      <p>W zgłoszeniu opisz krok i komunikat błędu. Nie przesyłaj haseł, tokenów ani kluczy API.</p><a class="guide-action" href="${supportHref(ref)}">Zgłoś problem z tym poradnikiem ${roundedIcon(ArrowRight02Icon)}</a></details>
     </div>
     <dialog class="guide-dialog" aria-label="Podgląd zrzutu ekranu"><form method="dialog"><a target="_blank" rel="noopener noreferrer">Otwórz obraz</a><button type="button" data-guide-zoom>Powiększ</button><button type="submit" autofocus>Zamknij ×</button></form><img alt=""></dialog>
   </section>`;
@@ -1770,8 +1796,8 @@ export function integrationBody(d: LandingData, code: string): string {
   <section class="theme-overview service-intro"><div><a class="directory-label" href="/integracje#${s.group.id}">${s.group.title}</a><h1>${s.name}</h1><p>${s.description}</p>
   <div class="directory-actions"><a class="solid" href="#konfiguracja">Instrukcja połączenia ${roundedIcon(ArrowDown01Icon)}</a><a href="/cennik#porownanie">Porównaj plany</a></div></div>
   <div class="partner-art"> <div class="partner-mark"><span class="mark"></span></div><span></span>${serviceLogo(s.icon)}</div></section>
-  ${guideSection(guide, s.group.access)}
-  ${serviceHelp()}<h2>Zobacz też</h2><div class="service-grid">${related.map(serviceCard).join('')}</div>
+  ${guideSection(guide, s.group.access, 'integracja-'+s.icon)}
+  ${serviceHelp('integracja-'+s.icon)}<h2>Zobacz też</h2><div class="service-grid">${related.map(serviceCard).join('')}</div>
   </div></main>${blackFooter(d,'integracje')}</div></div>`;
 }
 
@@ -1912,7 +1938,46 @@ function helpResults(query: string, filter: string, links: HelpLink[]): string {
   ${shown.length ? helpList(shown,true) : `<h2>Brak wyników</h2><p>${matches.length ? `<a href="${base}">Pokaż wszystkie wyniki</a>` : 'Spróbuj krótszego hasła, np. „warianty” lub „InPost”, albo <a href="/pomoc">przejrzyj tematy</a>.'}</p>`}`;
 }
 
-export function helpPage(d: LandingData, category?: string, slug?: string, q?: string | null, filter?: string | null) {
+// Keys are public panel sections, never customer, order or store identifiers.
+const panelHelp: Record<string, [string, ...string[]]> = {
+  produkty: ['Produkty', 'dodawanie', 'warianty', 'brak-produktu'],
+  import: ['Import produktów', 'import-csv', 'kategorie-marki', 'magazyn'],
+  kategorie: ['Kategorie i marki', 'kategorie-marki', 'brak-produktu', 'dodawanie'],
+  magazyn: ['Magazyn', 'magazyn', 'warianty', 'import-csv'],
+  opinie: ['Opinie', 'opinie', 'wiadomosci', 'brak-produktu'],
+  zamowienia: ['Zamówienia', 'realizacja', 'reczne', 'status-platnosci'],
+  zwroty: ['Zwroty i reklamacje', 'zwroty', 'wiadomosci', 'magazyn'],
+  platnosci: ['Płatności', 'platnosci', 'status-platnosci', 'blokada-kasy'],
+  wysylka: ['Wysyłka i dostawa', 'dostawa', 'realizacja', 'blokada-kasy'],
+  promocje: ['Promocje', 'promocja', 'kod-rabatowy', 'rabat-nie-dziala'],
+  newsletter: ['Newsletter', 'newsletter', 'kampania', 'porzucone-koszyki'],
+  'porzucone-koszyki': ['Porzucone koszyki', 'porzucone-koszyki', 'blokada-kasy', 'kampania'],
+  wiadomosci: ['Wiadomości', 'wiadomosci', 'zwroty', 'status-platnosci'],
+  wyglad: ['Wygląd sklepu', 'szablon', 'strona', 'newsletter'],
+  tresci: ['Strony i blog', 'strona', 'przekierowania', 'seo'],
+  ustawienia: ['Ustawienia sklepu', 'dane-sklepu', 'zmiana-sklepu', 'przerwa'],
+  zakupy: ['Sklep i zakupy', 'blokada-kasy', 'przerwa', 'rabat-nie-dziala'],
+  domeny: ['Domeny', 'domena', 'domena-nie-dziala', 'przekierowania'],
+  zespol: ['Zespół', 'zespol', 'logowanie', 'dziennik'],
+  dziennik: ['Dziennik zdarzeń', 'dziennik', 'zespol', 'logowanie'],
+  subskrypcja: ['Plan i rozliczenia', 'wybor-planu', 'domena', 'zespol'],
+};
+
+function suggestedGuides(section?: string | null): string {
+  if (section === 'integracje') {
+    const links = SERVICES.filter(s => ['przelewy24','inpost'].includes(s.icon))
+      .map(s => `<a href="/integracje/${s.icon}">Jak podłączyć ${esc(s.name)}? ${roundedIcon(ArrowRight02Icon)}</a>`);
+    links.push(`<a href="/integracje">Wszystkie integracje (${SERVICES.length}) ${roundedIcon(ArrowRight02Icon)}</a>`);
+    return `<section class="hc-context"><h2>Pomoc w sekcji „Integracje”</h2><div>${links.join('')}</div></section>`;
+  }
+  if (!section || !Object.hasOwn(panelHelp, section)) return '';
+  const [name, ...slugs] = panelHelp[section];
+  const cards = slugs.map(slug => helpArticles.find(a => a.slug === slug)).map(a => a ?
+    `<a href="/pomoc/${a.group}/${a.slug}">${esc(a.title)} ${roundedIcon(ArrowRight02Icon)}</a>` : '').join('');
+  return `<section class="hc-context"><h2>Pomoc w sekcji „${esc(name)}”</h2><div>${cards}</div></section>`;
+}
+
+export function helpPage(d: LandingData, category?: string, slug?: string, q?: string | null, filter?: string | null, section?: string | null) {
   const groups = faqGroups(d);
   const group = groups.find(g => g.id === category);
   const article = helpArticles.find(a => a.group === category && a.slug === slug);
@@ -1944,7 +2009,7 @@ export function helpPage(d: LandingData, category?: string, slug?: string, q?: s
     <strong>Centrum pomocy Sklepo</strong><h1>W czym możemy<br> Ci pomóc?</h1>${search}
     <div class="hc-quick">Na skróty <a href="/pomoc/produkty/dodawanie">Dodaj produkt</a><a href="/pomoc/marketing/kod-rabatowy">Kody rabatowe</a><a href="/integracje/inpost">InPost</a></div>
   </div></section>
-  <div class="directory-wrap"><section class="hc-topics"><h2>Wybierz temat</h2><div class="hc-grid">${topics.map(g => `<a href="${g.id === 'integracje' ? '/integracje' : '/pomoc/'+g.id}"><span>${g.icon}</span>${arrow}<h3>${esc(g.title)}</h3><p>${esc(g.intro)}</p></a>`).join('')}</div></section>
+  <div class="directory-wrap">${suggestedGuides(section)}<section class="hc-topics"><h2>Wybierz temat</h2><div class="hc-grid">${topics.map(g => `<a href="${g.id === 'integracje' ? '/integracje' : '/pomoc/'+g.id}"><span>${g.icon}</span>${arrow}<h3>${esc(g.title)}</h3><p>${esc(g.intro)}</p></a>`).join('')}</div></section>
   <section class="hc-picks"><div><h2>Pierwsze kroki</h2><p>Od założenia sklepu do pierwszej sprzedaży.</p><a href="/faq">Najczęstsze pytania ${arrow}</a></div>
   ${tasks}</section>
   <section class="hc-fixes"><h2>Co nie działa?</h2>${helpList(links.filter(l => isTroubleshooting(l.href)).map(l => ({...l, intro:''})))}</section>
@@ -1952,11 +2017,11 @@ export function helpPage(d: LandingData, category?: string, slug?: string, q?: s
   `<div class="directory-wrap">${crumb}${missing ? '<h1>Nie znaleziono instrukcji</h1><p><a href="/pomoc">Wróć do centrum pomocy</a></p>' :
     query ? helpResults(query,filter ?? '',links) :
     group ? `<header class="hc-head"><h1>${esc(title ?? '')}</h1><p>${esc(meta.description)}</p>${article ? `<div class="hc-actions" hidden><button type="button" data-hc-copy>${roundedIcon(Link01Icon)} Kopiuj link</button><button type="button" data-hc-print>Drukuj lub zapisz PDF</button><span role="status"></span></div>` : ''}</header>
-    ${article ? guideSection(article,group.title,'Krok po kroku') : `<h2>Poradniki</h2>${helpList(links.filter(l => l.href.startsWith(path+'/')))}`}
+    ${article ? guideSection(article,group.title,article.slug,'Krok po kroku') : `<h2>Poradniki</h2>${helpList(links.filter(l => l.href.startsWith(path+'/')))}`}
     ${article ? `<h2>Powiązane poradniki</h2>${helpList(links.filter(l => l.href.startsWith('/pomoc/'+group.id+'/') && l.href !== path).slice(0,3))}` : ''}
     <h2>Częste pytania</h2>${helpList(links.filter(l => l.href.startsWith('/faq#'+group.id+'-')))}` : ''}`;
   const body = `<div class="v15" id="top">${blackHeader(d,'pomoc')}<div class="vx"><main id="main" class="directory hc">${content}
-    <section class="directory-band"><div><h2>Nadal potrzebujesz pomocy?</h2><p>Opisz, co chcesz zrobić i na którym kroku pojawia się problem.</p></div><a href="/kontakt?temat=SUPPORT#formularz">Napisz do nas ${arrow}</a></section>
+    <section class="directory-band"><div><h2>Nadal potrzebujesz pomocy?</h2><p>Opisz, co chcesz zrobić i na którym kroku pojawia się problem.</p></div><a href="${supportHref(article?.slug)}">Napisz do nas ${arrow}</a></section>
     </div></main>${blackFooter(d,'pomoc')}</div></div>`;
   return {body, path, meta, missing, search: !!query};
 }

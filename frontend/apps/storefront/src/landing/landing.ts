@@ -126,7 +126,7 @@ export function platformLanding(options: LandingOptions) {
         let html: string;
         let status = 200;
         if (req.params['helpGroup'] || /^\/pomoc\/?$/i.test(req.path)) {
-          const help = helpPage(base, req.params['helpGroup']?.toString(), req.params['helpArticle']?.toString(), q('q'), q('typ'));
+          const help = helpPage(base, req.params['helpGroup']?.toString(), req.params['helpArticle']?.toString(), q('q'), q('typ'), q('widok'));
           if (help.missing) status = 404;
           html = renderLanding({ ...base, page: 'pomoc', help });
         } else if (req.params['templateCode'] !== undefined) {
@@ -148,7 +148,7 @@ export function platformLanding(options: LandingOptions) {
           }
         } else {
           const page = pages[req.path.replace(/\/$/, '') || '/'] ?? 'home';
-          html = renderLanding({ ...base, page, topic: q('temat'), filter: q('branza'), category: q('kategoria'), pageNo: q('strona'),
+          html = renderLanding({ ...base, page, topic: q('temat'), guideRef: q('poradnik'), filter: q('branza'), category: q('kategoria'), pageNo: q('strona'),
             articles: page === 'blog' ? await loadArticles() : null, captchaSiteKey: page === 'kontakt' ? await captchaSiteKey() : null,
             operator: isLegalPage(page) ? await loadOperator() : null });
         }
@@ -246,6 +246,7 @@ export type RenderInput = LandingData & {
   cssVersion: string;
   origin: string;
   topic?: string | null;
+  guideRef?: string | null;
   captchaSiteKey?: string | null;
   filter?: string | null;
   demoUrl?: string | null;

@@ -58,24 +58,47 @@
   // The topics on the left pick the form's topic without reloading the page and follow the one chosen in the form;
   // the counter under the message (the panel runs the same: startContact in @shopivo/landing).
   const topics = [...document.querySelectorAll('a[data-topic]')];
-  const sync = () => topics.forEach((a) => (a.dataset.topic === form.elements.topic.value ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  const report = form.querySelector('[data-report]');
+  const sync = () => {
+    const topic = form.elements.topic.value;
+    topics.forEach(a => a.dataset.topic === topic ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    if (report) report.hidden = topic !== 'SUPPORT' || !report.isConnected;
+  };
+  report?.querySelector('[data-report-remove]').addEventListener('click', () => {
+    report.remove();
+    history.replaceState(null, '', '/kontakt?temat=SUPPORT#formularz');
+    form.elements.message.focus();
+  });
+  const selectTopic = () => {
+    sync();
+    const params = new URLSearchParams({temat: form.elements.topic.value});
+    const ref = new URLSearchParams(location.search).get('poradnik');
+    if (ref && report?.isConnected) params.set('poradnik', ref);
+    history.replaceState(null, '', '/kontakt?' + params + '#formularz');
+  };
+  sync();
   const counter = document.querySelector('[data-contact-counter]');
   const count = () => { if (counter) counter.textContent = form.elements.message.value.length + ' / ' + form.elements.message.maxLength; };
   form.elements.message.addEventListener('input', count);
-  form.elements.topic.addEventListener('change', sync);
+  form.elements.topic.addEventListener('change', selectTopic);
   form.addEventListener('reset', () => setTimeout(() => { count(); sync(); }));
   topics.forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
     form.elements.topic.value = a.dataset.topic;
-    sync();
-    history.replaceState(null, '', '/kontakt?temat=' + a.dataset.topic + '#formularz');
+    selectTopic();
     form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     form.elements.name.focus({ preventScroll: true });
   }));
   // Company and store address are optional and go first in the message (same as contactMessage in @shopivo/landing).
   const message = () => {
     const f = form.elements;
-    const head = [f.company && f.company.value.trim() && 'Firma: ' + f.company.value.trim(), f.shop && f.shop.value.trim() && 'Adres sklepu: ' + f.shop.value.trim()].filter(Boolean).join('\n');
+    const info = [];
+    if (report?.isConnected && f.topic.value === 'SUPPORT') {
+      info.push('Poradnik: ' + report.querySelector('[data-report-title]').textContent);
+      const step = report.querySelector('select');
+      if (step.value) info.push('Krok ' + step.selectedOptions[0].textContent);
+    }
+    const head = [...info, f.company && f.company.value.trim() && 'Firma: ' + f.company.value.trim(), f.shop && f.shop.value.trim() && 'Adres sklepu: ' + f.shop.value.trim()].filter(Boolean).join('\n');
     return head ? head + '\n\n' + f.message.value.trim() : f.message.value.trim();
   };
   form.addEventListener('submit', (e) => {
@@ -90,6 +113,8 @@
     if (!ok) return say(TEXT.invalid, 'err');
     if (f.acknowledge && !f.acknowledge.checked) return say(TEXT.consent, 'err');
     if (captcha.box && !captcha.token) return say(TEXT.captcha, 'err');
+    const over = message().length - 5000;
+    if (over > 0) return say('Skróć wiadomość o co najmniej ' + over + ' znaków lub odłącz poradnik.', 'err');
     button.disabled = true;
     say(TEXT.sending);
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'shopivo' };

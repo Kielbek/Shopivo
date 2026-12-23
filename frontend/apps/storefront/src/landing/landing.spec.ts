@@ -52,6 +52,42 @@ describe('platform landing page', () => {
     expect(renderLanding({...d,page:'pomoc',help:missing})).toContain('content="noindex"');
   });
 
+  it('accepts only known panel sections and offers existing, relevant guides', () => {
+    const d = { plans: PLANS, templates: TPL, panelUrl: '' };
+    for (const section of ['produkty','import','kategorie','magazyn','opinie','zamowienia','zwroty','platnosci','wysylka',
+      'promocje','newsletter','porzucone-koszyki','wiadomosci','wyglad','tresci','ustawienia','zakupy','domeny','zespol','dziennik','subskrypcja']) {
+      const page = helpPage(d, undefined, undefined, null, null, section);
+      const doc = new DOMParser().parseFromString(page.body, 'text/html');
+      const links = doc.querySelectorAll('.hc-context a');
+      expect(links.length, section).toBe(3);
+      for (const link of links) expect(helpPaths).toContain(link.getAttribute('href'));
+      expect(page.path).toBe('/pomoc');
+    }
+    const services = helpPage(d, undefined, undefined, null, null, 'integracje');
+    expect(new DOMParser().parseFromString(services.body, 'text/html').querySelectorAll('.hc-context a')).toHaveLength(3);
+    for (const bad of ['__proto__', 'constructor', '<script>']) {
+      expect(helpPage(d, undefined, undefined, null, null, bad).body).not.toContain('class="hc-context"');
+    }
+  });
+
+  it('links all help articles and service guides to the correct support form and steps', () => {
+    const d = { plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
+    const contact = (guideRef: string, topic = 'SUPPORT') => renderLanding({...d, page:'kontakt', topic, guideRef});
+    for (const path of [...helpPaths.filter(p => p.split('/').length === 4), ...SERVICES.map(s => '/integracje/'+s.icon)]) {
+      const [, area, id, slug] = path.split('/');
+      const html = area === 'pomoc' ? helpPage(d, id, slug).body :
+        renderLanding({...d, page:'integracje', service: SERVICES.find(s => s.icon === id)});
+      const ref = slug ?? 'integracja-'+id;
+      expect(html).toContain('/kontakt?temat=SUPPORT&amp;poradnik='+ref+'#formularz');
+      const form = contact(ref);
+      expect(form).toContain('href="'+path+'" target="_blank" rel="noopener noreferrer" data-report-title');
+      const count = html.match(/<li id="krok-/g)?.length;
+      expect(form.match(/<option value="[0-9]+">/g)?.length, path).toBe(count);
+    }
+    expect(contact('magazyn', 'OFFER')).not.toContain('data-report-title');
+    expect(contact('"><script>alert(1)</script>')).not.toContain('data-report-title');
+  });
+
   it('searches Polish guides, service instructions and FAQ, escaping text and excluding searches from indexing', () => {
     const d = { plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
     const search = (q: string, type?: string) => helpPage(d,undefined,undefined,q,type);
