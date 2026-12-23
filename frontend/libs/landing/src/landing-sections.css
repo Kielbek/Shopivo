@@ -262,8 +262,8 @@
 }
 @media(max-width:760px){
 .support-banner .v-fq-wrap,.support .v-fq-layout{display:block;padding:32px 0}
-.support-banner .v-fq-wrap{position:relative;isolation:isolate;padding-top:clamp(124px,34vw,185px)}
-.support-banner .support-photo{position:absolute;z-index:-1;top:0;left:50%;transform:translateX(-50%);width:100vw;max-width:none;height:calc(100% - 72px);object-fit:cover;object-position:50% 20%;border-radius:0;mask-image:linear-gradient(black 16%,#0004 54%,transparent 86%)}
+.support-banner .v-fq-wrap{position:relative;isolation:isolate;padding-top:clamp(146px,41vw,222px)}
+.support-banner .support-photo{position:absolute;z-index:-1;top:0;left:50%;transform:translateX(-50%);width:100vw;max-width:none;height:calc(100% - 72px);object-fit:cover;object-position:50% 36%;border-radius:0;mask-image:linear-gradient(black 28%,#0003 58%,transparent 86%)}
 .support-banner nav{color:white}
 .support .v-fq-aside-label,.support .v-fq-aside-note,.support-links span{display:none}
 .support-banner h1{font-size:clamp(30px,8.9vw,54px);margin:22px 0}
