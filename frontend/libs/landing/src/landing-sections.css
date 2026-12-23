@@ -228,9 +228,7 @@
 .support .v-fq-search input{scroll-margin-top:160px}
 .support .v-fq-aside-note p{color:#454b55}
 .support:has(.v-fq-empty:not([hidden])) .v-fq-aside{visibility:hidden}
-.support-photos{display:flex;gap:14px;padding-bottom:48px}
-.support-photos div{flex:1;aspect-ratio:.79;border-radius:20px;background:url(/_sklepo/studio/people.webp) 9% 1% / 258% 204%}
-.support-photos div+div{background-position:88% 1%;transform:translateY(48px)}
+.support-banner .support-photo{display:block;width:100%;height:auto;border-radius:20px}
 .support .v-fq-layout{grid-template-columns: minmax(240px,26%) minmax(0,1fr);padding-top:56px}
 .support .v-fq-aside-label,.support .v-fq-toolbar{font-size:14px;color:#606875}
 .support .v-fq-aside-label{padding:5px 14px}
@@ -264,7 +262,10 @@
 }
 @media(max-width:760px){
 .support-banner .v-fq-wrap,.support .v-fq-layout{display:block;padding:32px 0}
-.support-photos,.support .v-fq-aside-label,.support .v-fq-aside-note,.support-links span{display:none}
+.support-banner .v-fq-wrap{position:relative;isolation:isolate;padding-top:clamp(124px,34vw,185px)}
+.support-banner .support-photo{position:absolute;z-index:-1;top:0;left:50%;transform:translateX(-50%);width:100vw;max-width:none;height:calc(100% - 72px);object-fit:cover;object-position:50% 20%;border-radius:0;mask-image:linear-gradient(black 16%,#0004 54%,transparent 86%)}
+.support-banner nav{color:white}
+.support .v-fq-aside-label,.support .v-fq-aside-note,.support-links span{display:none}
 .support-banner h1{font-size:clamp(30px,8.9vw,54px);margin:22px 0}
 .support .v-fq-search{height:52px;padding:0 14px;gap:9px}
 .support-links{justify-content:space-between;font-size:clamp(11px,3.3vw,14px)}

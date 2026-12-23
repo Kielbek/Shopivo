@@ -649,7 +649,7 @@ export function faqBody(d: LandingData): string {
       <div class="v-fq-search">${searchIcon}<input id="szukaj" type="search" placeholder="Szukaj, np. domena, faktura" aria-label="Szukaj w pytaniach i odpowiedziach" data-faq-search autocomplete="off"><button type="button" aria-label="Wyczyść wyszukiwanie" data-faq-clear hidden>×</button></div>
       <div class="support-links"><span>Na skróty</span><a href="#start">Pierwsze kroki</a><a href="#zamowienia">Płatności</a><a href="#plany">Rozliczenia</a></div><p class="support-hint">Przeszukujemy pytania i odpowiedzi.</p>
     </div>
-    <div class="support-photos" aria-hidden="true"><div></div><div></div></div>
+    <img class="support-photo" src="/_sklepo/studio/faq.webp" width="1080" height="720" alt="">
   </div></header>
 <div class="v-fq-wrap"><div class="v-fq-layout">
   <aside class="v-fq-aside"><span class="v-fq-aside-label">Kategorie</span><nav class="v-fq-cats" aria-label="Kategorie pytań">${groups.map((g, i) => `<a href="#${g.id}" data-faq-cat="${g.id}"${i === 0 ? ' aria-current="true"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${g.icon}"/></svg><span>${esc(g.title)}</span></a>`).join('')}</nav>
