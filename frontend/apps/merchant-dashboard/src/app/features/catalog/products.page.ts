@@ -13,13 +13,14 @@ import { PagerComponent,
   ToastService, formatMoney, icons, MenuComponent, MenuItemComponent, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { BulkEditComponent, BulkEditKind } from './bulk-edit';
 
 const STATUS_TONE: Record<ProductStatus, BadgeTone> = { ACTIVE: 'success', DRAFT: 'neutral', ARCHIVED: 'warning' };
 type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
 @Component({
   selector: 'sv-products-page',
-  imports: [MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [BulkEditComponent, MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent,
     DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,6 +82,8 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
           <span class="font-medium text-primary-strong">Na tej stronie zaznaczono: {{ selected().size }}</span>
           <button type="button" class="sv-link" [disabled]="busy()" (click)="clearSelection()">Odznacz wszystkie</button>
           <span class="flex-1"></span>
+          <button sv-button size="sm" variant="secondary" [disabled]="busy()" (click)="openEdit('prices')">Zmień ceny</button>
+          <button sv-button size="sm" variant="secondary" [disabled]="busy()" (click)="openEdit('stock')">Zmień stany</button>
           <button sv-button size="sm" variant="secondary" [disabled]="busy()" (click)="bulk('ACTIVATE')">Aktywuj</button>
           <button sv-button size="sm" variant="secondary" [disabled]="busy()" (click)="bulk('DRAFT')">Przenieś do szkiców</button>
           <button sv-button size="sm" variant="secondary" [disabled]="busy()" (click)="bulk('ARCHIVE')">Archiwizuj</button>
@@ -168,6 +171,10 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
       }
     </sv-card>
 
+    @if (editing(); as e) {
+      <sv-bulk-edit [kind]="e.kind" [ids]="e.ids" (closed)="editing.set(null)" (saved)="editSaved()" />
+    }
+
     <sv-dialog heading="Usunąć zaznaczone produkty?" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
       Usuniętych produktów ({{ selected().size }}) nie da się przywrócić, razem z ich wariantami i historią stanów.
       <ul class="my-3 max-h-44 list-disc overflow-auto pl-5 text-sm">
@@ -223,6 +230,7 @@ export class ProductsPage implements OnInit {
   protected readonly page = signal(0);
   protected readonly selected = signal(new Set<string>());
   protected readonly confirmDelete = signal(false);
+  protected readonly editing = signal<{ kind: BulkEditKind; ids: string[] } | null>(null);
   protected readonly busy = signal(false);
   protected readonly exporting = signal(false);
 
@@ -322,6 +330,24 @@ export class ProductsPage implements OnInit {
       if (on) next.add(p.id); else next.delete(p.id);
     }
     this.selected.set(next);
+  }
+
+  /** Prices or stock of the selected rows (only rows still on the page, like the other bulk actions). */
+  protected openEdit(kind: BulkEditKind): void {
+    const visible = (this.rows.value()?.items ?? []).filter(row => this.selected().has(row.id));
+    if (this.rows.isLoading() || !visible.length || visible.length !== this.selected().size) {
+      this.clearSelection();
+      this.toast.error('Lista się zmieniła. Zaznacz produkty ponownie.');
+      return;
+    }
+    this.editing.set({ kind, ids: visible.map(row => row.id) });
+  }
+
+  protected editSaved(): void {
+    this.editing.set(null);
+    this.selected.set(new Set());
+    this.rows.reload();
+    this.stats.reload();
   }
 
   protected async bulk(action: BulkAction): Promise<void> {

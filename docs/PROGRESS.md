@@ -22,6 +22,40 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Zbiorcza zmiana cen i stanów z podglądem (2026-12-23)
+
+Pozycja 11 z `docs/ANALIZA_BRAKOW.md`. Wcześniej na liście produktów zbiorczo dało się zmienić tylko status.
+
+**Panel.**
+- Pasek zaznaczonych produktów ma dwa nowe przyciski: „Zmień ceny” i „Zmień stany”. Otwierają okno, które przed zapisem pokazuje tabelę „Teraz → Po zmianie” dla każdego wariantu.
+- Ceny:
+  - obniżka lub podwyżka o procent albo o kwotę, albo jedna cena dla wszystkich;
+  - zaokrąglenie do końcówki ,99 zł albo do pełnych złotych;
+  - opcja „Pokaż dotychczasową cenę jako przekreśloną”, tylko przy obniżce.
+- Stany: dodanie sztuk (przyjęcie), odjęcie sztuk albo ustawienie stanu. Warianty bez śledzenia stanu są pomijane, a podgląd to pokazuje.
+- Jeśli zmiana jest niemożliwa (cena ≤ 0, stan poniżej zera albo poniżej sztuk zarezerwowanych w zamówieniach), podgląd pokazuje, którego produktu to dotyczy, a zapis jest zablokowany.
+
+**Backend.**
+- `BulkEdits` i `POST /products/bulk/prices` oraz `/products/bulk/stock`. Z `apply=false` zwraca podgląd, z `apply=true` zapisuje. Wynik liczy jedna i ta sama funkcja, więc podgląd zgadza się z zapisem.
+- Jednorazowo do 200 produktów. Produkty są blokowane w bazie na czas zapisu, a zapis odbywa się w jednej transakcji: albo wszystko, albo nic.
+- Ceny:
+  - trafiają do historii cen, więc najniższa cena z 30 dni (Omnibus) liczy się dalej poprawnie;
+  - „cena przed obniżką”, która nie byłaby wyższa od nowej ceny, jest usuwana;
+  - wersja produktu rośnie, więc otwarty edytor nie nadpisze zmiany.
+- Stany zapisują się przez `Inventory.adjust` jako ruchy magazynowe (przyjęcie, korekta albo „ustaw”) z notatką „Zmiana zbiorcza”. Dzięki temu działają też powiadomienia „gdy wróci” i synchronizacje.
+- Wpisy w dzienniku zdarzeń: `catalog.product.bulk_price` i `catalog.product.bulk_stock`.
+- Uprawnienie `PRODUCTS_WRITE`. Produkty innego sklepu są pomijane.
+
+**Czego nie ma.** Edycji cen bezpośrednio w tabeli produktów.
+
+**Testy.**
+- `BulkEditsIT`: podgląd bez zapisu, -20% z końcówką ,99 i ceną przekreśloną, historia cen, wersja produktu, usuwanie zbędnej ceny przekreślonej, odrzucenie ceny ≤ 0 z nazwą produktu, +5 sztuk z ruchem magazynowym, pominięcie produktu bez stanu, odrzucenie stanu poniżej zera, ustawienie stanu, inny sklep.
+- E2E `e2e/bulk-edit.spec.ts`: ceny z podglądem i zapisem, stany, blokada przy zbyt dużym odjęciu.
+- Wyniki:
+  - backend 251/251;
+  - panel 161/161, sklep 111/111;
+  - E2E: 17 z 19 w pełnym przebiegu. Testy zakupu i domeny w subskrypcji padły po ~0,2 s, ale uruchomione ponownie osobno przeszły.
+
 ## Produkty cyfrowe: pliki do pobrania po opłaceniu zamówienia (2026-12-23)
 
 Pozycja 3 z `docs/ANALIZA_BRAKOW.md`. Wcześniej produkt typu „Cyfrowy” dało się sprzedać, ale klient nie dostawał nic do pobrania.

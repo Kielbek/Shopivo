@@ -25,7 +25,7 @@ Katalog z wariantami, importem CSV i akcjami zbiorczymi statusu. Zamówienia z a
 | 8 | **Automatyczne etykiety po opłaceniu** (opcjonalnie, z domyślnym gabarytem) | **zrobione (2026-12-23)** | Zamówienie gotowe do spakowania bez wchodzenia w nie |
 | 9 | **Proste reguły „jeśli → to”**: np. zamówienie > 500 zł → tag VIP i powiadomienie zespołu; klient z 3. zamówieniem → tag „stały” | brak | Shopify Flow w prostszej wersji, bez programowania |
 | 10 | **Codzienne lub tygodniowe podsumowanie e-mailem** (sprzedaż, zamówienia do wysłania, niski stan) | brak | Sprzedawca wie, co się dzieje, bez logowania |
-| 11 | **Zbiorcza zmiana cen i stanów** (o %, o kwotę, ustaw wartość; edycja w tabeli) | zbiorczo tylko status | Przecena całej kategorii w minutę zamiast produkt po produkcie |
+| 11 | **Zbiorcza zmiana cen i stanów** (o %, o kwotę, ustaw wartość; edycja w tabeli) | **zrobione (2026-12-23)**: o %, o kwotę, ustaw wartość, z podglądem; bez edycji w tabeli | Przecena całej kategorii w minutę zamiast produkt po produkcie |
 
 ## Intuicyjność panelu
 

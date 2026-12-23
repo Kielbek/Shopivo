@@ -111,6 +111,16 @@ export class CatalogApi {
     return this.http.post<{ affected: number }>(`${this.base(tenantId)}/products/bulk`, { ids, action });
   }
 
+  /** Prices of the selected products: {@code apply=false} returns only the preview. */
+  bulkPrices(tenantId: string, ids: string[], change: BulkPriceChange, apply: boolean): Observable<BulkResult<BulkPriceRow>> {
+    return this.http.post<BulkResult<BulkPriceRow>>(`${this.base(tenantId)}/products/bulk/prices`, { ids, change, apply });
+  }
+
+  /** Stock of the selected products' tracked variants: {@code apply=false} returns only the preview. */
+  bulkStock(tenantId: string, ids: string[], change: BulkStockChange, apply: boolean): Observable<BulkResult<BulkStockRow>> {
+    return this.http.post<BulkResult<BulkStockRow>>(`${this.base(tenantId)}/products/bulk/stock`, { ids, change, apply });
+  }
+
   importTemplate(tenantId: string): Observable<Blob> {
     return this.http.get(`${this.base(tenantId)}/products/import/template.csv`, { responseType: 'blob' });
   }
@@ -211,4 +221,45 @@ export class CatalogApi {
   movements(tenantId: string, variantId: string): Observable<StockMovement[]> {
     return this.http.get<StockMovement[]>(`${this.base(tenantId)}/inventory/${encodeURIComponent(variantId)}/movements`);
   }
+}
+
+export interface BulkPriceChange {
+  mode: 'PERCENT' | 'AMOUNT' | 'SET';
+  percent: number | null;
+  amountMinor: number | null;
+  rounding: 'NONE' | 'END_99' | 'WHOLE';
+  showPrevious: boolean;
+}
+
+export interface BulkStockChange {
+  mode: 'ADD' | 'SET';
+  quantity: number;
+}
+
+interface BulkRowBase {
+  productId: string;
+  productName: string;
+  variantId: string;
+  variantTitle: string;
+  sku: string | null;
+}
+
+export interface BulkPriceRow extends BulkRowBase {
+  priceMinor: number;
+  compareAtMinor: number | null;
+  newPriceMinor: number;
+  newCompareAtMinor: number | null;
+}
+
+export interface BulkStockRow extends BulkRowBase {
+  tracked: boolean;
+  onHand: number | null;
+  newOnHand: number | null;
+}
+
+export interface BulkResult<T> {
+  rows: T[];
+  changed: number;
+  skipped: number;
+  applied: boolean;
 }
