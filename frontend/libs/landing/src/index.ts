@@ -34,7 +34,7 @@ export const LANDING_TITLE = 'Sklepo — platforma e-commerce dla Twojej marki';
 export const LANDING_DESCRIPTION = 'Załóż sklep internetowy w Sklepo: gotowe szablony z edytorem wyglądu, produkty i magazyn, zamówienia, zwroty, promocje, SEO oraz polskie płatności i kurierzy w jednym panelu.';
 
 const faq = (noFee: boolean): [string, string][] => [
-  ['Ile kosztuje sklep w Sklepo?', `Płacisz abonament wybranego planu — miesięcznie albo rocznie, taniej. Ceny w cenniku są netto, VAT doliczamy przy płatności.${noFee ? ' Sklepo nie pobiera prowizji od Twojej sprzedaży;' : ''} Operator płatności, którego podłączysz, rozlicza swoje opłaty bezpośrednio z Tobą.`],
+  ['Ile kosztuje sklep w Sklepo?', `Koszt sklepu zależy od wybranego planu i okresu rozliczeniowego. Ceny w cenniku są netto, VAT doliczamy przy płatności.${noFee ? ' Sklepo nie pobiera prowizji od Twojej sprzedaży.' : ''} Operator płatności, którego podłączysz, rozlicza swoje opłaty bezpośrednio z Tobą.`],
   ['Czy mogę najpierw wypróbować?', 'Tak. Każdy plan zaczyna się okresem próbnym — zakładasz konto, tworzysz sklep i sprawdzasz wszystko przed pierwszą płatnością.'],
   ['Czy potrzebuję programisty?', 'Nie. Wybierasz szablon, a w edytorze wyglądu zmieniasz sekcje, teksty, zdjęcia i kolory, widząc od razu podgląd na komputerze i telefonie. Zmiany publikujesz jednym przyciskiem.'],
   ['Jakie płatności i wysyłki mogę podłączyć?', 'Płatności online przez Przelewy24, PayU, Tpay lub Stripe, a do tego przelew tradycyjny i pobranie. Wysyłki przez InPost, Furgonetkę lub Apaczkę — z etykietami generowanymi z zamówienia.'],
@@ -128,7 +128,9 @@ function chargeNote(data: PlansResponse, p: PlanView): string {
   const vat = `+ ${count(data.vatRateBps / 100)}% VAT`;
   const month = m ? `Netto ${vat} · płatne co miesiąc` : y ? `Netto ${vat} · płatne raz w roku` : '';
   const year = y ? `${money(y.amountMinor, y.currency)} netto ${vat} · płatne raz w roku` : month;
-  return `<div class="v-pc-charge" data-month="${esc(month)}" data-year="${esc(year)}">${esc(month)}</div>`;
+  const saving = m && y && m.currency === y.currency ? m.amountMinor * 12 - y.amountMinor : 0;
+  const note = saving > 0 && m ? `<span class="annual-saving">Oszczędzasz ${esc(money(saving, m.currency))} rocznie</span>` : '';
+  return `<div class="v-pc-charge" data-month="${esc(m ? month : year)}" data-year="${esc(year)}">${esc(m ? month : year)}</div>${note}`;
 }
 
 function signupLabel(p: PlanView): string {
@@ -146,12 +148,11 @@ function billingSwitch(data: PlansResponse): string {
 function planCards(data: PlansResponse, panelUrl: string): string {
   const featured = featuredOf(data);
   return `<section class="v-pc-wrap v-pc-plans" aria-label="Plany Sklepo">${data.plans.map((p, i) => `<article class="v-pc-plan${i === featured ? ' v-pc-featured' : ''}">
-  <div class="v-pc-plan-top"><span class="v-pc-tag">${p.trialDays > 0 ? `${p.trialDays} ${plural(p.trialDays, 'dzień', 'dni', 'dni')} za darmo` : ''}</span>${i === featured ? '<span class="v-pc-recommend">Polecany</span>' : ''}</div>
-  <h2>${esc(p.name)}</h2>${p.description ? `<p>${esc(p.description)}</p>` : ''}
-  <div class="v-pc-price">${switchingPrice(p, 'v-pc-unit')}</div>${chargeNote(data, p)}
+  <div class="v-pc-plan-top"><h2>${esc(p.name)}</h2>${i === featured ? '<span class="v-pc-recommend">Polecany</span>' : ''}</div>
+  ${p.description ? `<p>${esc(p.description)}</p>` : ''}
+  <div class="v-pc-price" aria-live="polite">${switchingPrice(p, 'v-pc-unit')}</div>${chargeNote(data, p)}
   <a class="v-cta v-pc-select ${i === featured ? 'v-pc-primary' : 'v-pc-secondary'}" href="${esc(panelUrl)}/rejestracja">${esc(signupLabel(p))}</a>
-  <div class="v-pc-plan-rule"></div>
-  <ul>${planItems(data, p).map((t) => `<li><span class="v-pc-tick" aria-hidden="true">✓</span>${esc(t)}</li>`).join('')}</ul>
+  <ul>${planItems(data, p).slice(0, 4).map((t) => `<li><span class="v-pc-tick" aria-hidden="true">✓</span>${esc(t)}</li>`).join('')}</ul>
 </article>`).join('')}</section>`;
 }
 
@@ -196,10 +197,10 @@ function compare(data: PlansResponse | null, panelUrl: string): string {
       { label: 'Okres próbny', hint: 'Bez płatności — sprawdzasz wszystko przed pierwszym rachunkiem.', cell: (p) => p.trialDays > 0 ? `${p.trialDays} ${plural(p.trialDays, 'dzień', 'dni', 'dni')}` : '—' },
       { label: 'Prowizja Sklepo od sprzedaży', hint: 'Opłaty operatora płatności rozliczasz bezpośrednio z nim.', cell: (p) => { const bps = Number(p.entitlements['fees.transaction_bps'] ?? 0);
         return bps === 0 ? 'Bez prowizji' : `${count(bps / 100)}%`; } },
-      { label: label('products.max', 'Produkty'), hint: 'Twardy limit: po jego osiągnięciu nowy produkt doda się po zmianie planu.', cell: (p) => limitCell(p.entitlements['products.max'], count) },
+      { label: label('products.max', 'Produkty'), hint: 'Aby dodać więcej produktów, wybierz wyższy plan.', cell: (p) => limitCell(p.entitlements['products.max'], count) },
       { label: label('staff.max', 'Osoby w zespole'), cell: (p) => limitCell(p.entitlements['staff.max'], count) },
       { label: 'Miejsce na zdjęcia i pliki', cell: (p) => limitCell(p.entitlements['storage.max_mb'], (n) => (n >= 1024 ? `${count(Math.round(n / 1024))} GB` : `${count(n)} MB`)) },
-      { label: label('orders.monthly.fair_use', 'Zamówienia miesięcznie'), hint: 'Limit orientacyjny: sklep i klienci nigdy nie są blokowani — po przekroczeniu odezwiemy się z propozycją planu.',
+      { label: label('orders.monthly.fair_use', 'Zamówienia miesięcznie'), hint: 'Limit orientacyjny. Po jego przekroczeniu sklep nadal działa.',
         cell: (p) => limitCell(p.entitlements['orders.monthly.fair_use'], count) },
       { label: label('storefront.requests.monthly.fair_use', 'Odsłony sklepu miesięcznie'), hint: 'Limit orientacyjny, jak przy zamówieniach.',
         cell: (p) => limitCell(p.entitlements['storefront.requests.monthly.fair_use'], count) },
@@ -264,11 +265,20 @@ function compare(data: PlansResponse | null, panelUrl: string): string {
   const cls = (i: number) => (i === featured ? ' class="v-pc-col-featured"' : '');
   const cellHtml = (c: Cell) => (c === true ? '<span class="v-pc-check" aria-hidden="true">✓</span><span class="v-sr">tak</span>'
     : c === false ? '<span class="v-pc-no" aria-hidden="true">–</span><span class="v-sr">nie</span>' : c);
-  return `<div class="v-pc-table-box"><table class="v-pc-table"><caption class="v-sr">Porównanie planów Sklepo</caption>
+  const sections = groups.filter(([, rows]) => rows.length).map(([title, rows]) => ({
+    title,
+    rows: rows.map((row) => {
+      const values = plans.map(row.cell);
+      return { ...row, values, same: values.every((v) => v === values[0]) };
+    }),
+  }));
+  const canFilter = sections.some((g) => g.rows.some((r) => !r.same));
+  return `${canFilter ? '<label class="difference-switch"><input type="checkbox" checked> Tylko różnice</label>' : ''}
+  <div class="v-pc-table-box" style="--plan-count:${plans.length}"><table class="v-pc-table"><caption class="v-sr">Porównanie planów Sklepo</caption>
   <colgroup><col class="v-pc-label-col">${plans.map(() => '<col>').join('')}</colgroup>
   <thead><tr><th scope="col"><div class="v-pc-th-label">Funkcje i limity</div><small>Ceny netto</small></th>${plans.map((p, i) => `<th scope="col"${cls(i)}><div class="v-pc-th-name">${esc(p.name)}</div><div class="v-pc-th-price">${switchingPrice(p, 'v-pc-unit')}</div><a class="v-cta v-pc-select ${i === featured ? 'v-pc-primary' : 'v-pc-secondary'}" href="${esc(panelUrl)}/rejestracja" aria-label="Wybierz plan ${esc(p.name)}">Wybierz</a></th>`).join('')}</tr></thead>
-  ${groups.filter(([, rows]) => rows.length).map(([title, rows]) => `<tbody><tr class="v-pc-group"><th colspan="${plans.length + 1}" scope="colgroup">${esc(title)}</th></tr>
-  ${rows.map((r) => `<tr><th scope="row">${esc(r.label)}${r.hint ? `<small>${esc(r.hint)}</small>` : ''}</th>${plans.map((p, i) => `<td${cls(i)}>${cellHtml(r.cell(p))}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}
+  ${sections.map(({ title, rows }) => `<tbody${rows.every((r) => r.same) ? ' class="same"' : ''}><tr class="v-pc-group"><th colspan="${plans.length + 1}" scope="colgroup">${esc(title)}</th></tr>
+  ${rows.map((r) => `<tr${r.same ? ' class="same"' : ''}><th scope="row">${esc(r.label)}${r.hint ? `<small>${esc(r.hint)}</small>` : ''}</th>${r.values.map((value, i) => `<td${cls(i)}>${cellHtml(value)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}
   </table></div>`;
 }
 
@@ -436,7 +446,7 @@ function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
-  ${page === 'home' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
+  ${page === 'home' || page === 'cennik' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
     <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>`}
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
@@ -495,13 +505,14 @@ const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo 
 /** Questions about money only (the home page has the full list). */
 function pricingFaq(d: LandingData): [string, string][] {
   const noFee = noFeeOf(d), trial = trialDays(d);
+  const mixedTrials = d.plans?.plans.some((p) => p.trialDays !== trial);
   const yearCheaper = !!d.plans?.plans.length && d.plans.plans.every((p) => {
     const m = p.prices.find((x) => x.interval === 'MONTH'), y = p.prices.find((x) => x.interval === 'YEAR');
     return !!m && !!y && y.monthlyAmountMinor < m.monthlyAmountMinor;
   });
   const out: [string, string][] = [
   faq(noFee)[0],
-  ['Jak działa okres próbny?', trial > 0
+  ['Jak działa okres próbny?', mixedTrials ? 'Długość okresu próbnego zależy od planu. Sprawdź ją w porównaniu planów.' : trial > 0
     ? `Nowy sklep przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')} działa bez opłat. Przed końcem okresu próbnego wybierasz plan i płacisz za niego w panelu sklepu.`
     : 'Plan wybierasz i opłacasz w panelu sklepu po założeniu konta.'],
   ['Czy mogę zmienić plan później?', 'Tak, w panelu sklepu. Wyższy plan działa od razu — dopłacasz różnicę, a niewykorzystana część obecnego okresu jest zaliczana. Niższy plan zaczyna obowiązywać od końca opłaconego okresu.'],
@@ -510,31 +521,28 @@ function pricingFaq(d: LandingData): [string, string][] {
   return out;
 }
 
-/** The black pricing page (design "sklepo cennik"): plan cards with the monthly/yearly switch, the full comparison and questions. */
+/** Show the same three offers as the home page and keep the full catalogue in the comparison. */
 export function pricingBody(d: LandingData): string {
-  const panel = esc(d.panelUrl);
-  const noFee = noFeeOf(d);
-  const trial = trialDays(d);
   const data = d.plans?.plans.length ? d.plans : null;
-  const chips = [
-    ...(noFee ? ['Bez prowizji od sprzedaży'] : []),
-    ...(trial > 0 ? [`${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo w każdym planie`] : []),
-    'Szablony i edytor wyglądu w każdym planie',
-    'Plan zmienisz w każdej chwili w panelu',
-  ];
+  const offers = data && { ...data, plans: data.plans.slice(0, 3) };
+  const trial = offers?.plans[0].trialDays ?? 0;
+  const commonTrial = trial > 0 && offers?.plans.every((p) => p.trialDays === trial);
+  const intro = commonTrial ? `Wypróbuj Sklepo przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo.` : 'Dopasuj plan do liczby produktów i wielkości zespołu.';
   return `<div class="v15" id="top">${blackHeader(d, 'cennik')}<div class="vx">
-<main id="main" class="v-pc-main">
-<header class="v-pc-intro"><div class="v-pc-eyebrow"><span></span> Cennik Sklepo</div><h1>Twój sklep.<br>Twój plan na rozwój.</h1>
-  <p>Wybierz plan dopasowany do etapu Twojego biznesu.${noFee ? ' Bez prowizji od sprzedaży.' : ''}${trial > 0 ? ` Każdy plan zaczynasz od ${trial} ${plural(trial, 'dnia', 'dni', 'dni')} za darmo.` : ''}</p>
-  ${data ? `${billingSwitch(data)}<div class="v-pc-caption">Ceny netto · ${esc(data.currency)} · + ${count(data.vatRateBps / 100)}% VAT</div>` : ''}</header>
-${data ? `${planCards(data, d.panelUrl)}
-<div class="v-pc-wrap v-pc-trust">${chips.map((c) => `<span>✓ ${esc(c)}</span>`).join('')}<a href="#porownanie">Zobacz pełne porównanie ↓</a></div>
-<section class="v-pc-wrap v-pc-comparison" id="porownanie"><div class="v-pc-section-title"><div class="v-pc-eyebrow"><span></span> Porównanie planów</div><h2>Wszystko, co dostajesz.</h2><p>Ceny, limity i funkcje planów prosto z naszego cennika — te same, które obowiązują w panelu.</p></div>
+<main id="main" class="v-pc-main tariffs">
+<header class="v-pc-intro"><h1>Wybierz plan dla sklepu</h1>
+  ${data ? `<p>${intro}${noFeeOf(d) ? ' Bez prowizji od sprzedaży.' : ''}</p>
+  ${billingSwitch(data)}` : ''}</header>
+${offers && data ? `${planCards(offers, d.panelUrl)}
+<div class="v-pc-wrap v-pc-trust"><a href="#porownanie">Porównaj plany ${roundedIcon(ArrowDown01Icon)}</a></div>
+<section class="v-pc-wrap v-pc-comparison" id="porownanie"><div class="v-pc-section-title"><h2>Porównanie planów</h2></div>
   ${compare(data, d.panelUrl)}
   <p class="v-pc-caption v-pc-table-note">Ceny netto, VAT doliczamy przy płatności. Opłaty operatorów płatności i kurierów rozliczasz bezpośrednio z nimi.</p></section>`
-    : `<p class="v-pc-wrap v-pc-empty">Aktualne plany i ceny zobaczysz po założeniu konta. <a href="${panel}/rejestracja">Załóż konto ↗</a></p>`}
-<section class="v-pc-wrap v-pc-faq" id="pytania"><div class="v-pc-section-title"><div class="v-pc-eyebrow"><span></span> FAQ</div><h2>Masz pytania?</h2><p>Najważniejsze informacje o planach i rozliczeniach. Więcej w <a href="/faq#plany">centrum pomocy</a> albo <a href="/kontakt?temat=OFFER#formularz">napisz do nas</a>.</p></div>
+    : `<p class="v-pc-wrap v-pc-empty">Cennik jest chwilowo niedostępny. <a href="/cennik">Spróbuj ponownie</a> lub <a href="/kontakt?temat=OFFER#formularz">zapytaj o ceny</a>.</p>`}
+<section class="v-pc-wrap v-pc-faq" id="pytania"><div class="v-pc-section-title"><h2>Masz pytania?</h2><p><a href="/faq#plany">Więcej o rozliczeniach →</a></p></div>
   <div class="v-pc-faq-list">${pricingFaq(d).map(([q, a]) => `<details><summary>${esc(q)}<span aria-hidden="true">+</span></summary><p>${esc(a)}</p></details>`).join('')}</div></section>
+<section class="v-pc-wrap plan-advice"><div><h2>Który plan wybrać?</h2><p>Napisz, ile produktów sprzedajesz i ile osób obsługuje sklep. Pomożemy Ci dobrać plan.</p><a class="v-cta" href="/kontakt?temat=OFFER#formularz">Zapytaj o ofertę ${roundedIcon(ArrowRight02Icon)}</a></div>
+<img loading="lazy" src="/_sklepo/studio/pricing.webp" alt="" width="1080" height="720"></section>
 </main>
 ${blackFooter(d, 'cennik')}</div></div>`;
 }

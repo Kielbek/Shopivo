@@ -172,6 +172,18 @@ describe('platform landing page', () => {
     // The switch: both periods in data attributes, monthly shown without a script; the saving is computed, not invented
     expect(html).toContain('data-billing="year"');
     expect(html).toContain('oszczędź do 16%');
+    expect(html).toContain('Oszczędzasz 158\u00a0zł rocznie');
+    expect(html).not.toContain('class="difference-switch"');
+    const catalog = { ...plans, plans: ['Starter', 'Business', 'Professional', 'Extra'].map((name, i) => ({
+      ...plans.plans[0], name, entitlements: { ...plans.plans[0].entitlements, 'products.max': String(100 * (i + 1)) },
+    })) };
+    const full = renderLanding({ page: 'cennik', plans: catalog, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    const pricing = new DOMParser().parseFromString(full, 'text/html');
+    expect(pricing.querySelectorAll('.v-pc-plan')).toHaveLength(3);
+    expect(pricing.querySelector('.v-pc-featured h2')?.textContent).toBe('Business');
+    expect(pricing.querySelectorAll('.v-pc-th-name')).toHaveLength(4);
+    expect(pricing.querySelector('.difference-switch input:checked')).not.toBeNull();
+    expect(pricing.querySelector('.same')).not.toBeNull();
     expect(html).toContain('<span class="v-pc-amount" data-month="79" data-year="65,83">79</span>');
     expect(html).toContain('data-year="790\u00a0zł netto + 23% VAT · płatne raz w roku"');
     expect(html).toContain('<span class="v-pc-tick" aria-hidden="true">✓</span>Do 100 produktów');
