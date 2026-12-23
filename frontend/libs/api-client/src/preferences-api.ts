@@ -26,6 +26,8 @@ export interface CatalogPreferences {
   shareButtons: boolean;
   /** „Często kupowane razem” on the product page (pairs from the store's own orders). */
   boughtTogether: boolean;
+  /** „Powiadom mnie, gdy wróci” on sold-out products: one e-mail when the variant is back. */
+  backInStock: boolean;
 }
 
 export interface CheckoutPreferences {

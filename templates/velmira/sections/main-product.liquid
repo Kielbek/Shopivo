@@ -33,6 +33,7 @@
 {% if product.available %}<div class="studio-buy-mobile" data-studio-mobile-buy hidden><button type="button" class="pill">Dodaj do koszyka</button></div>{% endif %}
 <p class="vm-status" role="status" aria-live="polite" data-shop-status></p>
 </form>
+{% render 'shop-notify-me', product: product %}
 {% render 'shop-release-close', product: product %}
 {% render 'shop-bought-together', product: product %}
 {% render 'shop-share', product: product %}

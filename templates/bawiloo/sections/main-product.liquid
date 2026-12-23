@@ -29,6 +29,7 @@
 <button type="button" data-shop-fav="{{ product.id }}" data-on="♥ Dodano do ulubionych" data-off="♡ Dodaj do ulubionych" aria-pressed="false" class="{{ outline }}">♡ Dodaj do ulubionych</button>
 <p class="w-full text-sm font-bold" role="status" aria-live="polite" data-shop-status></p>
 </form>
+{% render 'shop-notify-me', product: product %}
 {% render 'shop-release-close', product: product %}
 {% render 'shop-bought-together', product: product %}
 {% render 'shop-share', product: product %}

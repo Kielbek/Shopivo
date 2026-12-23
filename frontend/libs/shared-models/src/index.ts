@@ -406,6 +406,21 @@ export interface ProductRow {
   /** Upcoming release (drop); null when on sale already or without one. */
   releaseAt?: string | null;
 }
+/** „Powiadom mnie, gdy wróci”: one sold-out variant customers wait for. */
+export interface StockAlertWaiting {
+  productId: string; productName: string; variantId: string; variantTitle: string; sku: string | null;
+  waiting: number; since: string;
+  /** Already on sale again: the e-mails go out within minutes. */
+  onSale: boolean;
+}
+export interface StockAlertsOverview {
+  /** Open requests and the variants they are for. */
+  open: number; variants: number;
+  /** E-mails sent in the last 30 days, and orders of the same variant from those addresses within 14 days. */
+  sent30d: number; orders30d: number;
+  items: StockAlertWaiting[];
+}
+
 export interface InventoryRow {
   variantId: string; productId: string; productName: string; variantTitle: string; sku: string | null; productStatus: ProductStatus;
   onHand: number; reserved: number; available: number; lowStockThreshold: number; low: boolean; updatedAt: string;

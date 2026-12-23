@@ -110,6 +110,13 @@ const SOLD_OUT: { id: SoldOutDisplay; hint: string }[] = [
             hint="Facebook, Pinterest, WhatsApp, X, e-mail i „Kopiuj link”, pod przyciskiem „Dodaj do koszyka”. Przy udostępnieniu pokazuje się główne zdjęcie produktu." />
         </sv-settings-card>
 
+        <sv-settings-card id="c-notify" title="Powiadom mnie, gdy wróci"
+          description="Przy wyprzedanym produkcie klient zostawia e-mail. Gdy towar wróci, dostaje jedną wiadomość z linkiem do produktu.">
+          <sv-switch-row label="Formularz przy wyprzedanych produktach" [disabled]="!canEdit"
+            [checked]="d.backInStock" (checkedChange)="patch({ backInStock: $event })"
+            hint="Wiadomość wychodzi w ciągu kilku minut od uzupełnienia stanu, niezależnie od tego, czy zmienisz go ręcznie, przez import czy integrację. Listę oczekujących znajdziesz w Magazynie." />
+        </sv-settings-card>
+
         <sv-settings-card id="c-together" title="Często kupowane razem"
           description="Na stronie produktu klient widzi, co inni kupowali razem z nim, i dodaje to jednym kliknięciem.">
           <sv-switch-row label="Pokazuj „Często kupowane razem”" [disabled]="!canEdit"

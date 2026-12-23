@@ -22,6 +22,37 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## „Powiadom mnie, gdy wróci”: zapis przy wyprzedanym produkcie, e-mail po uzupełnieniu stanu (2026-12-23)
+
+Pozycja 1 z `docs/ANALIZA_BRAKOW.md`.
+
+**Sklep (wszystkie 6 szablonów).** Wspólny fragment `templates/_shared/snippets/shop-notify-me.liquid` (część kontraktu `notify-me`) jest wstawiony pod formularzem „Do koszyka” w `main-product.liquid` każdego szablonu.
+- Gdy wyprzedany jest cały produkt, pojawia się karta „Powiadom mnie, gdy wróci” z polem e-mail.
+- Gdy wyprzedana jest tylko część wariantów, pojawia się zwinięty link „Nie ma Twojego wariantu?” z listą tylko tych niedostępnych wariantów.
+- Formularz nie pojawia się przy nadchodzącej premierze ani gdy sprzedawca wyłączył tę funkcję.
+- Zabezpieczenia: honeypot, captcha, limity żądań (adres IP i adres e-mail) oraz ograniczenie do 20 otwartych próśb na jeden adres.
+- Pod formularzem jest informacja „Adres posłuży tylko do tej jednej wiadomości” z linkiem do polityki prywatności.
+
+**Backend.**
+- Migracja V96: tabela `stock_alerts` i kolumna `store_preferences.back_in_stock`, domyślnie włączona.
+- Moduł `stockalerts`:
+  - `POST /api/v1/storefront/stock-alerts` zapisuje prośbę;
+  - `GET /api/v1/tenants/{id}/stock-alerts` zwraca listę dla panelu (uprawnienie `PRODUCTS_READ`).
+- Zadanie co 5 minut (ShedLock) wysyła jedną wiadomość, gdy wariant znów jest w sprzedaży. Działa przy każdym sposobie zmiany stanu: ręcznie, przez zwrot, import czy integrację.
+- Prośba jest oznaczana jako obsłużona przed wysyłką, więc nikt nie dostanie wiadomości dwa razy. Reply-To wskazuje e-mail kontaktowy sklepu.
+- Retencja: 30 dni po wysyłce, 180 dni dla próśb niewysłanych.
+- Prośby klienta są ujęte w eksporcie danych i usuwane przy żądaniu usunięcia danych (RODO).
+
+**Panel.**
+- Ustawienia → Sklep i zakupy → Katalog: przełącznik „Formularz przy wyprzedanych produktach”, plus wiersz w podsumowaniu.
+- Magazyn: karta „Klienci czekają na powrót” z listą wariantów (liczba oczekujących, od kiedy, status) i podsumowaniem 30 dni (wysłane wiadomości, zamówienia po nich). Przycisk „Uzupełnij stan” wyszukuje wariant w tabeli stanów. Karta jest ukryta, gdy nie ma nic do pokazania.
+
+**Testy.**
+- `StockAlertsIT`: zapis, walidacja, izolacja sklepów, brak e-maila przy braku towaru, dokładnie jeden e-mail po przyjęciu towaru, wyłączona funkcja.
+- Test silnika `back in stock` dla 6 szablonów.
+- E2E `e2e/back-in-stock.spec.ts`: wyprzedany produkt w sklepie SSR, błędny i poprawny adres, potwierdzenie zapisu, karta w Magazynie.
+- Wyniki: backend 251/251 (pełne `verify`), E2E 17/17, panel 161/161, sklep 111/111.
+
 ## Wysyłka: przesyłki dla wielu zamówień, etykiety w jednym PDF, przesyłka tworzona automatycznie (2026-12-23)
 
 - **Lista zamówień → zaznaczone → „Utwórz przesyłki”.** Okno pokazuje domyślną paczkę: gabaryt dla paczkomatów, wagę i wymiary dla kuriera, sposób nadania. Zmiany w oknie dotyczą tylko tej partii. Wynik: ile przesyłek utworzono, a przy każdym pominiętym lub odrzuconym zamówieniu powód (anulowane, już wysłane, dostawa bez przewoźnika, ma już przesyłkę, komunikat przewoźnika). Potem „Pobierz etykiety (N)”.

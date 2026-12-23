@@ -1,6 +1,6 @@
 # Raport kontraktu szablonów (etap 2)
 
-## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 17 z 29
+## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 18 z 30
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -26,6 +26,7 @@
 | Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Filtry listy produktów (cena, marka, dostępność) | A | wygląd wspólny (_shared) | 3 |
@@ -34,7 +35,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Bawiloo (BAWILOO) — własne: 16 z 29
+## Bawiloo (BAWILOO) — własne: 17 z 30
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -60,6 +61,7 @@
 | Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Filtry listy produktów (cena, marka, dostępność) | A | wygląd wspólny (_shared) | 3 |
@@ -68,7 +70,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 17 z 29
+## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 18 z 30
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -94,6 +96,7 @@
 | Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Filtry listy produktów (cena, marka, dostępność) | A | wygląd wspólny (_shared) | 3 |
@@ -102,7 +105,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Lullora (LULLORA) — własne: 16 z 29
+## Lullora (LULLORA) — własne: 17 z 30
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -128,6 +131,7 @@
 | Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Filtry listy produktów (cena, marka, dostępność) | A | wygląd wspólny (_shared) | 3 |
@@ -136,7 +140,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Nordivo (NORDIVO) — własne: 16 z 29
+## Nordivo (NORDIVO) — własne: 17 z 30
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -162,6 +166,7 @@
 | Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Filtry listy produktów (cena, marka, dostępność) | A | wygląd wspólny (_shared) | 3 |
@@ -170,7 +175,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Velmira (VELMIRA) — własne: 16 z 29
+## Velmira (VELMIRA) — własne: 17 z 30
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -196,6 +201,7 @@
 | Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
 | Filtry listy produktów (cena, marka, dostępność) | A | wygląd wspólny (_shared) | 3 |

@@ -191,6 +191,14 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Akcje: `data-shop-stock-note`
 - Stany do zaprojektowania: ukryta, ostatnie sztuki, z liczbą sztuk
 
+#### Powiadom mnie, gdy wróci (`notify-me`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-notify-me.liquid` albo `sections/main-product.liquid#shop-notify-me`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (za formularzem dodawania do koszyka, nie w nim; ustawienie z panelu: Sklep i zakupy → Katalog)
+- Dane: `product.variants (available, selected)`, `product.release`, `shop.back_in_stock`, `shop.captcha_site_key`
+- Akcje: `data-shop-form="notify"`, `data-shop-captcha`, `data-shop-error`, `data-shop-done`, `data-shop-done-email`
+- Stany do zaprojektowania: ukryty (wszystko dostępne lub premiera), produkt wyprzedany, część wariantów wyprzedana (zwinięty), zapisano
+
 #### Premiera (odliczanie i zamknięta sprzedaż) (`release`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-release-badge.liquid` albo `snippets/shop-release-open.liquid` albo `snippets/shop-release-close.liquid`

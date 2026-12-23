@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  Brand, CatalogStats, Category, InventoryRow, MovementReason, Page, Product, ProductRow, ProductStatus, ProductType, StockMovement,
+  Brand, CatalogStats, Category, InventoryRow, StockAlertsOverview, MovementReason, Page, Product, ProductRow, ProductStatus, ProductType, StockMovement,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
@@ -182,6 +182,12 @@ export class CatalogApi {
 
   deleteBrand(tenantId: string, id: string): Observable<void> {
     return this.http.delete<void>(`${this.base(tenantId)}/brands/${encodeURIComponent(id)}`);
+  }
+
+  /** What customers wait for („Powiadom mnie, gdy wróci”), optionally for one product. */
+  stockAlerts(tenantId: string, productId?: string): Observable<StockAlertsOverview> {
+    const params = productId ? new HttpParams().set('productId', productId) : undefined;
+    return this.http.get<StockAlertsOverview>(`${this.base(tenantId)}/stock-alerts`, { params });
   }
 
   inventory(tenantId: string, q: string, lowStock: boolean, page: number, size = 50): Observable<Page<InventoryRow>> {

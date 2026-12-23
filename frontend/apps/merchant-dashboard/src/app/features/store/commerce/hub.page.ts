@@ -103,6 +103,7 @@ export class CommerceHubPage {
       { label: 'Popularność produktu', value: c.soldCountMin ? `Od ${c.soldCountMin} zamówień w 30 dni` : 'Ukryta', muted: !c.soldCountMin },
       { label: 'Udostępnianie produktu', value: c.shareButtons ? 'Przyciski na stronie produktu' : 'Wyłączone', muted: !c.shareButtons },
       { label: 'Często kupowane razem', value: c.boughtTogether ? 'Na stronie produktu' : 'Wyłączone', muted: !c.boughtTogether },
+      { label: 'Powiadom mnie, gdy wróci', value: c.backInStock ? 'Przy wyprzedanych produktach' : 'Wyłączone', muted: !c.backInStock },
     ];
   }
 

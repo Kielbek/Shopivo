@@ -1312,6 +1312,9 @@
     contact: (d) => ({ method: 'POST', path: '/contact', captcha: true, then: 'done',
       body: { name: d.name.trim(), email: d.email.trim(), phone: (d.phone || '').trim() || null, orderNumber: (d.orderNumber || '').trim() || null,
         subject: (d.subject || '').trim() || null, message: d.message.trim(), website: d.website || '' } }),
+    // „Powiadom mnie, gdy wróci”: one e-mail when the variant is back (Sklep i zakupy → Katalog)
+    notify: (d) => ({ method: 'POST', path: '/stock-alerts', captcha: true, then: 'done',
+      body: { variantId: d.variantId, email: d.email.trim(), website: d.website || '' } }),
     // Review from an e-mail invitation (/opinia): authorised by the link's token, not by an account
     'invite-review': (d, form) => ({ method: 'POST', path: '/reviews', then: 'done', headers: { 'X-Review-Token': reviewToken },
       body: { productId: d.productId, rating: Number(d.rating), body: (d.body || '').trim() || null,
@@ -1327,6 +1330,7 @@
       if (d.message.trim().length < 10) return 'Napisz wiadomość (co najmniej 10 znaków).';
       if (!d.consent) return 'Zaznacz zgodę na przetwarzanie danych w celu odpowiedzi.';
     }
+    if (name === 'notify' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) return 'Podaj prawidłowy adres e-mail.';
     if ((name === 'verify' || name === 'reset') && !linkToken) return 'Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.';
     if ((name === 'review' || name === 'invite-review') && !Number(d.rating)) return 'Wybierz ocenę od 1 do 5.';
     if (name === 'return') {

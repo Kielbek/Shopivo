@@ -852,6 +852,36 @@ describe('timed promotions', () => {
   });
 });
 
+describe('back in stock', () => {
+  it('shows „Powiadom mnie, gdy wróci” for sold-out variants in every template, after the add-to-cart form', async () => {
+    const v = (id: string, title: string, available: boolean) => ({ id, title, sku: null, priceMinor: 7500, compareAtMinor: null,
+      lowestPrice30dMinor: null, available, optionValues: { Rozmiar: title } });
+    const detail = (variants: unknown[], releaseAt: string | null = null) => toProductDetail({ id: 'p1', slug: 'kubek', name: 'Kubek',
+      description: null, brand: null, currency: 'PLN', variants, images: [], breadcrumbs: [], seoTitle: null, seoDescription: null,
+      releaseAt } as unknown as Parameters<typeof toProductDetail>[0]);
+    const off = { ...store, preferences: { ...structuredClone(DEFAULT_PREFERENCES), catalog: { ...DEFAULT_PREFERENCES.catalog, backInStock: false } } };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (product: unknown, s = store) => r.renderPage({ pkg: p, api: fakeApi([]), store: s, pageType: 'product',
+        page: { product: { ...(product as object), share: null, bought_together: [] }, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const soldOut = await render(detail([v('v1', 'M', false)]));
+      expect(soldOut, p.code).toContain('data-shop-form="notify"');
+      expect(soldOut, p.code).toContain('name="variantId" value="v1"');
+      expect(soldOut, p.code).toContain('Powiadom mnie, gdy wróci');
+      // after the add-to-cart form, never inside it
+      expect(soldOut.indexOf('data-shop-form="notify"'), p.code).toBeGreaterThan(soldOut.indexOf('</form>', soldOut.indexOf('data-shop-add-form')));
+      // some sizes gone: folded, a choice of the missing ones only
+      const partial = await render(detail([v('v1', 'S', true), v('v2', 'M', false), v('v3', 'L', false)]));
+      expect(partial, p.code).toContain('Nie ma Twojego wariantu?');
+      expect(partial, p.code).toContain('<option value="v2" selected>M</option><option value="v3">L</option>');
+      expect(await render(detail([v('v1', 'S', true)])), p.code).not.toContain('data-shop-form="notify"');
+      // an upcoming drop is not „sold out”; switched off in the panel: nothing
+      expect(await render(detail([v('v1', 'M', false)], new Date(Date.now() + 86_400_000).toISOString())), p.code).not.toContain('data-shop-form="notify"');
+      expect(await render(detail([v('v1', 'M', false)]), off as typeof store), p.code).not.toContain('data-shop-form="notify"');
+    }
+  });
+});
+
 describe('store documents', () => {
   it('render the store order, settings and hidden sections, with editor markers only while editing', async () => {
     const p = packages.get('BAWILOO')!;

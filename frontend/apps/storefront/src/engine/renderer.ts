@@ -332,6 +332,8 @@ export class TemplateRenderer {
         // Ustawienia → Sklep i zakupy
         sale_badge: prefs.catalog.saleBadge,
         show_stock_count: prefs.catalog.showStockCount,
+        // „Powiadom mnie, gdy wróci” on sold-out products (on unless switched off)
+        back_in_stock: prefs.catalog.backInStock !== false,
         min_order: prefs.checkout.minOrderMinor,
         max_quantity: prefs.checkout.maxQuantity,
         phone_field: prefs.checkout.phoneField,

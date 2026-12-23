@@ -1,5 +1,5 @@
 import { SectionTabsComponent } from '../store/section-tabs';
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -11,13 +11,14 @@ import {
   LoadingComponent, PageHeaderComponent, IconName, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { StockAlertsCardComponent } from './stock-alerts-card';
 
 type Mode = 'ADD' | 'REMOVE' | 'SET';
 const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'ADJUSTMENT'], REMOVE: ['DAMAGE', 'ADJUSTMENT'], SET: ['CORRECTION'] };
 
 @Component({
   selector: 'sv-inventory-page',
-  imports: [TooltipDirective, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [StockAlertsCardComponent, TooltipDirective, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -26,6 +27,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
         <svg [lucideIcon]="icons.settings" [size]="15" />Wyprzedane w sklepie</a>
     </sv-page-header>
     <sv-section-tabs section="produkty" />
+    <sv-stock-alerts-card (find)="query.set($event); lowOnly.set(false); page.set(0)" />
 
     <sv-card class="mt-6" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-center">
@@ -220,6 +222,7 @@ export class InventoryPage implements OnInit {
     { id: 'SET', label: 'Ustaw stan', hint: 'Po policzeniu', icon: 'check' },
   ];
 
+  private readonly alerts = viewChild(StockAlertsCardComponent);
   protected readonly query = signal('');
   protected readonly lowOnly = signal(false);
   protected readonly page = signal(0);
@@ -315,6 +318,7 @@ export class InventoryPage implements OnInit {
       this.toast.success('Zapisano stan magazynowy.');
       this.adjusting.set(null);
       this.rows.reload();
+      this.alerts()?.reload();
     } catch (e) {
       const error = ApiError.from(e);
       if (error.code === 'STOCK_CHANGED') this.rows.reload();

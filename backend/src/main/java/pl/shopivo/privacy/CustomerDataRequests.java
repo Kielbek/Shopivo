@@ -133,6 +133,11 @@ public class CustomerDataRequests {
                 select name, email, phone, order_number, subject, message, created_at, replied_at
                 from store_messages where tenant_id = ? and lower(email) = ? order by created_at
                 """, tenant, email));
+        out.put("backInStock", rows("""
+                select p.name as product, a.email, a.created_at, a.notified_at
+                from stock_alerts a left join product_variants v on v.id = a.variant_id left join products p on p.id = v.product_id
+                where a.tenant_id = ? and a.email = ? order by a.created_at
+                """, tenant, email));
         out.put("cartReminders", rows("""
                 select contact_email, contact_consent, contact_at, reminder_sent_at, status
                 from carts where tenant_id = ? and lower(contact_email) = ? order by created_at
@@ -169,6 +174,7 @@ public class CustomerDataRequests {
         int newsletter = jdbc.update("delete from newsletter_subscribers where tenant_id = ? and lower(email) = ?", tenant, email);
 
         int messages = jdbc.update("delete from store_messages where tenant_id = ? and lower(email) = ?", tenant, email);
+        jdbc.update("delete from stock_alerts where tenant_id = ? and email = ?", tenant, email);
         int carts = jdbc.update("""
                 update carts set contact_email = null, contact_consent = false, contact_at = null
                 where tenant_id = ? and lower(contact_email) = ?
