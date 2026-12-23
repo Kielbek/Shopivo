@@ -305,6 +305,10 @@ describe('platform landing page', () => {
     // Reading progress: a bar under the header and one in the table of contents (filled by landing.js), only on articles
     expect(html).toContain('<div class="read-bar" aria-hidden="true"><span data-read-bar></span></div></header>');
     expect(html).toContain('<aside class="v-bl-toc" data-toc>');
+    const articleDoc = new DOMParser().parseFromString(html, 'text/html');
+    expect(articleDoc.querySelector<HTMLDetailsElement>('[data-toc] details')?.open).toBe(true);
+    expect(articleDoc.querySelector('[data-prose] .v-bl-about')).toBeNull();
+    expect(articleDoc.querySelector('.story-credits [data-copy-link]')).not.toBeNull();
     expect(html).toContain('<div class="v-bl-prose" data-prose>');
     expect(html.match(/data-read-bar/g)).toHaveLength(2);
     expect(html).toContain('<small data-read-pct>0%</small>');

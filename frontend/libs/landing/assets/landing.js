@@ -140,8 +140,18 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   }
   const copy = document.querySelector('[data-copy-link]');
   if (copy && navigator.clipboard) {
-    copy.addEventListener('click', () => navigator.clipboard.writeText(location.href.split('#')[0])
-      .then(() => { copy.textContent = 'Skopiowano'; setTimeout(() => { copy.innerHTML = 'Kopiuj link <span aria-hidden="true">↗</span>'; }, 2000); }));
+    const label = [...copy.childNodes];
+    let reset;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(location.href.split('#')[0]);
+        copy.textContent = 'Skopiowano';
+      } catch {
+        copy.textContent = 'Nie skopiowano';
+      }
+      clearTimeout(reset);
+      reset = setTimeout(() => copy.replaceChildren(...label), 2000);
+    });
   } else if (copy) {
     copy.hidden = true;
   }

@@ -5,7 +5,7 @@
  * panel offers; calls to action lead to the panel's sign-up and sign-in. Styles: landing.css; images: assets/ (served
  * at /_sklepo/ by both apps).
  */
-import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon } from '@hugeicons/core-free-icons';
+import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon } from '@hugeicons/core-free-icons';
 import { Inline, parseRichText } from '@shopivo/shared-models';
 import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_VERSION_LABEL, LegalSlug, PlatformOperator, legalDoc, legalMarkdown } from './legal';
 
@@ -1230,7 +1230,7 @@ const BL_ARROW = roundedIcon(ArrowRight02Icon);
 
 /** Category and reading time above a title. */
 function blogMeta(a: { category: string; words: number }): string {
-  return `<div class="v-bl-meta"><span class="v-bl-cat">${esc(categoryOf(a.category)?.label ?? 'Blog')}</span><span class="read-time">${roundedIcon(Clock01Icon)}${readingMinutes(a.words)} min czytania</span></div>`;
+  return `<div class="v-bl-meta"><span class="v-bl-cat">${esc(categoryOf(a.category)?.label ?? 'Blog')}</span><span class="read-time">${roundedIcon(Clock01Icon)}<span>${readingMinutes(a.words)} min czytania</span></span></div>`;
 }
 
 function postCard(a: ArticleSummary, page?: number, current?: number): string {
@@ -1406,25 +1406,41 @@ export function articleBody(d: ArticlePageData): string {
   const { html, toc } = articleHtml(a.body);
   const words = wordCount(a.body);
   const updated = !!a.updatedAt && dateLabel(a.updatedAt) !== dateLabel(a.publishedAt);
-  const related = [...d.others.filter((o) => o.id !== a.id && o.category === a.category), ...d.others.filter((o) => o.id !== a.id && o.category !== a.category)].slice(0, 4);
+  const related = [...d.others.filter((o) => o.id !== a.id && o.category === a.category), ...d.others.filter((o) => o.id !== a.id && o.category !== a.category)].slice(0, 3);
   return `<div class="v15" id="top">${blackHeader(d, 'artykul', true)}<div class="vx">
 <main id="main" class="v-blog-main journal"><div class="v-bl-wrap v-bl-article">
 <article data-article>
 <nav class="v-fq-crumb" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><a href="/blog">Blog</a>${cat ? `<span aria-hidden="true">/</span><a href="/blog?kategoria=${cat.slug}#artykuly">${esc(cat.label)}</a>` : ''}</nav>
-<div class="story-top"><header class="v-bl-article-head">${blogMeta({ category: a.category, words })}<h1>${esc(a.title)}</h1>${a.excerpt ? `<p>${esc(a.excerpt)}</p>` : ''}
-  <p class="v-bl-byline"><b>Redakcja Sklepo</b><span>${a.publishedAt ? `<time datetime="${esc(a.publishedAt)}">${dateLabel(a.publishedAt)}</time>` : ''}${updated ? ` · aktualizacja <time datetime="${esc(a.updatedAt!)}">${dateLabel(a.updatedAt!)}</time>` : ''}</span></p></header>
+<header class="v-bl-article-head">
+  ${blogMeta({ category: a.category, words })}
+  <h1>${esc(a.title)}</h1>${a.excerpt ? `<p>${esc(a.excerpt)}</p>` : ''}
+  <div class="story-credits">
+    <div class="story-author"><span class="mark" aria-hidden="true"></span><div><b>Redakcja Sklepo</b>
+      ${a.publishedAt ? `<time datetime="${esc(a.publishedAt)}">${dateLabel(a.publishedAt)}</time>` : ''}
+      ${updated ? `<span>Aktualizacja <time datetime="${esc(a.updatedAt!)}">${dateLabel(a.updatedAt!)}</time></span>` : ''}
+    </div></div>
+    <button type="button" class="v-bl-copy" data-copy-link aria-live="polite">${roundedIcon(Link01Icon)} Kopiuj link</button>
+  </div>
+</header>
 ${a.cover ? `<div class="v-bl-article-hero">${coverImg(a.cover, true)}</div>` : ''}
-</div>
 <div class="v-bl-article-grid${toc.length ? '' : ' v-bl-no-toc'}">
-  ${toc.length ? `<aside class="v-bl-toc" data-toc><b>W tym artykule</b>
+  ${toc.length ? `<aside class="v-bl-toc" data-toc>
+    <details open><summary>W tym artykule ${roundedIcon(ArrowDown01Icon)}</summary>
+      <ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol>
+    </details>
     <div class="v-bl-toc-progress" aria-hidden="true"><span class="v-bl-toc-track"><span data-read-bar></span></span><small data-read-pct>0%</small></div>
-    <ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol>
-    <button type="button" class="v-bl-copy" data-copy-link>${roundedIcon(Link01Icon)} Kopiuj link</button></aside>` : ''}
-  <div class="v-bl-prose" data-prose>${html}
-    <aside class="v-bl-about" aria-label="O redakcji"><b>Kto przygotował ten poradnik</b><p>Redakcja Sklepo — zespół, który buduje platformę sklepów internetowych i na co dzień pracuje z płatnościami, wysyłkami, SEO i obsługą zamówień. Przepisy opisujemy na podstawie źródeł urzędowych podanych w tekście i aktualizujemy artykuł, gdy się zmieniają. Poradnik nie zastępuje porady prawnika, doradcy podatkowego ani księgowego w Twojej konkretnej sprawie.</p></aside></div>
+  </aside>` : ''}
+  <div class="story-column">
+    <div class="v-bl-prose" data-prose>${html}</div>
+    <div class="story-end"><a href="#top">${roundedIcon(ArrowUp01Icon)} Wróć na górę</a><a href="/blog#artykuly">Wszystkie artykuły ${BL_ARROW}</a></div>
+    <aside class="v-bl-about" aria-label="O redakcji"><b>Kto przygotował ten poradnik</b>
+      <p>Redakcja Sklepo to zespół, który rozwija platformę i na co dzień pracuje z płatnościami, wysyłką, SEO i obsługą zamówień.</p>
+      <p>Informacje o przepisach opieramy na źródłach urzędowych. Poradnik nie zastępuje indywidualnej porady prawnej, podatkowej ani księgowej.</p>
+    </aside>
+  </div>
 </div>
 </article>
-${related.length ? `<section class="v-bl-related"><div class="v-bl-related-head"><h2>Powiązane artykuły</h2><a class="v-bl-link" href="/blog">Wszystkie artykuły ${BL_ARROW}</a></div><div class="v-bl-grid">${related.map((r) => postCard(r)).join('')}</div></section>` : ''}
+${related.length ? `<section class="v-bl-related"><div class="v-bl-related-head"><h2>Przeczytaj też</h2></div><div class="v-bl-grid">${related.map((r) => postCard(r)).join('')}</div></section>` : ''}
 ${blogCta(panel, 'Wypróbuj Sklepo', 'Szablony, edytor wyglądu, płatności, wysyłki i SEO w jednym panelu.')}
 </div></main>
 ${blackFooter(d, 'artykul')}</div></div>`;
