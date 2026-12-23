@@ -218,14 +218,14 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             </div>
             <div class="my-1 h-px bg-line"></div>
             <a sv-menu-item routerLink="/konto"><sv-nav-icon name="settings" />Ustawienia konta</a>
-            <div class="px-2 pb-1.5 pt-1">
-              <p id="sv-theme-label" class="px-0.5 pb-1.5 text-[11.5px] text-ink-muted">Motyw panelu</p>
-              <div class="grid grid-cols-3 gap-1 rounded-[10px] bg-white/[0.05] p-1" role="group" aria-labelledby="sv-theme-label">
+            <div class="flex items-center justify-between gap-2 py-1 pl-2.5 pr-1">
+              <span id="sv-theme-label" class="text-[13px] text-ink-soft">Motyw</span>
+              <div class="flex items-center gap-0.5 rounded-[9px] bg-white/[0.05] p-0.5" role="group" aria-labelledby="sv-theme-label">
                 @for (t of themes; track t.value) {
-                  <button type="button" class="flex h-8 items-center justify-center gap-1.5 rounded-[7px] text-[12px] transition-colors"
-                    [class]="theme.choice() === t.value ? 'bg-white/[0.12] text-ink' : 'text-ink-muted hover:text-ink'"
-                    [attr.aria-pressed]="theme.choice() === t.value" (click)="theme.set(t.value)">
-                    <svg [lucideIcon]="icons[t.icon]" [size]="14" />{{ t.label }}</button>
+                  <button type="button" class="grid size-7 place-items-center rounded-[7px] transition-colors"
+                    [class]="theme.choice() === t.value ? 'bg-white/[0.14] text-ink' : 'text-ink-muted hover:text-ink'"
+                    [attr.aria-pressed]="theme.choice() === t.value" [attr.aria-label]="t.label" [title]="t.label" (click)="theme.set(t.value)">
+                    <svg [lucideIcon]="icons[t.icon]" [size]="16" [strokeWidth]="1.6" /></button>
                 }
               </div>
             </div>
@@ -279,7 +279,7 @@ export class StoreShell {
   protected readonly icons = icons;
   protected readonly theme = inject(ThemePreference);
   protected readonly themes = [
-    { value: 'light', label: 'Jasny', icon: 'sun' }, { value: 'dark', label: 'Ciemny', icon: 'moon' }, { value: 'system', label: 'Auto', icon: 'monitor' },
+    { value: 'light', label: 'Jasny', icon: 'sun' }, { value: 'dark', label: 'Ciemny', icon: 'moon' }, { value: 'system', label: 'Systemowy', icon: 'system' },
   ] as const;
 
   readonly tenantId = input.required<string>();

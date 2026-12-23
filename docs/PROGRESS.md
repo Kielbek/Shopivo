@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Przełącznik motywu w menu użytkownika: jeden wiersz z ikonami (2026-12-23)
+
+- W menu (szerokość ok. 185 px) trzy przyciski z ikoną i napisem miały po 56 px, więc napisy wchodziły na ikony. Teraz jeden wiersz: „Motyw” i obok przełącznik z samymi ikonami (28 × 28 px), nazwa w podpowiedzi i w `aria-label` („Jasny”, „Ciemny”, „Systemowy”).
+- Trzy ikony z jednej rodziny konturowej (ta sama grubość linii i wielkość optyczna): słońce, księżyc, monitor. Wcześniej pochodziły z różnych zestawów.
+- Wyniki: unit 161/161, build OK, E2E 15/15.
+
 ## Panel sklepu: motyw jasny, ciemny lub systemowy (2026-12-23)
 
 - **Wybór motywu:** Konto → „Wygląd panelu” (trzy kafelki z rysowanym podglądem: Jasny, Ciemny, Systemowy) oraz szybki przełącznik „Motyw panelu” w menu użytkownika (Jasny / Ciemny / Auto). Domyślnie „Systemowy”: panel idzie za ustawieniem komputera lub telefonu i przełącza się na żywo, gdy system zmieni tryb.
