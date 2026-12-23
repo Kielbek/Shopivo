@@ -5,7 +5,8 @@
  * panel offers; calls to action lead to the panel's sign-up and sign-in. Styles: landing.css; images: assets/ (served
  * at /_sklepo/ by both apps).
  */
-import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon } from '@hugeicons/core-free-icons';
+import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon,
+  Facebook01Icon, InstagramIcon, NewTwitterIcon, Linkedin01Icon, WhatsappIcon, Mail01Icon, Share08Icon } from '@hugeicons/core-free-icons';
 import { Inline, parseRichText } from '@shopivo/shared-models';
 import { LEGAL_DOCS, LEGAL_VERSION, LEGAL_VERSION_LABEL, LegalSlug, PlatformOperator, legalDoc, legalMarkdown } from './legal';
 
@@ -1199,6 +1200,7 @@ function blogPager(cat: string | null, current: number, pages: number, total: nu
 }
 
 export interface ArticlePageData extends LandingData {
+  origin?: string;
   article: Article;
   /** Other published articles (for "Czytaj dalej"). */
   others: ArticleSummary[];
@@ -1348,6 +1350,47 @@ export function articleJsonLd(a: Article, origin: string): string {
   return data.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('');
 }
 
+// Keep the panel's share controls aligned with the static site's landing.js.
+function startArticleShare(root: Document | ShadowRoot, win: Window): () => void {
+  const group = root.querySelector<HTMLElement>('[data-share-url]');
+  const status = root.querySelector<HTMLElement>('.share-feedback');
+  const manual = root.querySelector<HTMLInputElement>('.share-manual');
+  if (!group || !status || !manual) return () => {};
+  const url = group.dataset['shareUrl']!;
+  const native = group.querySelector<HTMLButtonElement>('[data-native-share]');
+  if (native) native.hidden = !win.navigator.share;
+  let timer = 0;
+  const click = async (event: Event) => {
+    const button = (event.target as Element).closest('button');
+    if (!button) return;
+    win.clearTimeout(timer);
+    status.textContent = '';
+    manual.hidden = true;
+    const instagram = button.hasAttribute('data-instagram');
+    if (button === native) {
+      try {
+        await win.navigator.share({ title: root.querySelector('article h1')?.textContent ?? '', url });
+        return;
+      } catch (error) {
+        if ((error as Error).name === 'AbortError') return;
+      }
+    }
+    try {
+      await win.navigator.clipboard.writeText(url);
+      status.textContent = instagram ? 'Link skopiowany. Wklej go w wiadomości na Instagramie lub dodaj jako naklejkę „Link” w relacji.' : 'Link do artykułu skopiowany.';
+      timer = win.setTimeout(() => { status.textContent = ''; }, instagram ? 9000 : 3500);
+    } catch {
+      status.textContent = instagram ? 'Skopiuj adres i wklej go na Instagramie.' : 'Skopiuj zaznaczony adres artykułu.';
+      manual.value = url;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+    }
+  };
+  group.addEventListener('click', click);
+  return () => { win.clearTimeout(timer); group.removeEventListener('click', click); };
+}
+
 /**
  * Reading progress of an article page: fills every `[data-read-bar]` (under the header and in the table of contents),
  * writes the percentage to `[data-read-pct]` and marks the table-of-contents link of the section being read, keeping it
@@ -1357,6 +1400,7 @@ export function articleJsonLd(a: Article, origin: string): string {
 export function trackReading(root: Document | ShadowRoot, win: Window = window): () => void {
   const prose = root.querySelector<HTMLElement>('[data-prose]');
   if (!prose) return () => undefined;
+  const stopSharing = startArticleShare(root, win);
   const bars = [...root.querySelectorAll<HTMLElement>('[data-read-bar]')];
   const pct = root.querySelector<HTMLElement>('[data-read-pct]');
   const list = root.querySelector<HTMLElement>('[data-toc] ol');
@@ -1392,10 +1436,30 @@ export function trackReading(root: Document | ShadowRoot, win: Window = window):
   win.addEventListener('resize', onScroll);
   update();
   return () => {
+    stopSharing();
     win.removeEventListener('scroll', onScroll);
     win.removeEventListener('resize', onScroll);
     if (frame) win.cancelAnimationFrame(frame);
   };
+}
+
+function articleShare(d: ArticlePageData): string {
+  const origin = d.origin || (typeof location !== 'undefined' ? location.origin : '');
+  const url = `${origin.replace(/\/$/, '')}/blog/${encodeURIComponent(d.article.slug)}`;
+  const link = encodeURIComponent(url);
+  const title = encodeURIComponent(d.article.title);
+  const social = (label: string, href: string, icon: typeof Facebook01Icon) =>
+    `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}">${roundedIcon(icon)}</a>`;
+  return `<div class="story-share" role="group" aria-label="Udostępnij artykuł" data-share-url="${esc(url)}">
+    ${social('Udostępnij na Facebooku', `https://www.facebook.com/sharer/sharer.php?u=${link}`, Facebook01Icon)}
+    <button type="button" data-instagram aria-label="Kopiuj link na Instagram" title="Kopiuj link na Instagram">${roundedIcon(InstagramIcon)}</button>
+    ${social('Udostępnij na X', `https://twitter.com/intent/tweet?url=${link}&text=${title}`, NewTwitterIcon)}
+    ${social('Udostępnij na LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${link}`, Linkedin01Icon)}
+    ${social('Wyślij przez WhatsApp', `https://wa.me/?text=${title}%20${link}`, WhatsappIcon)}
+    <a href="mailto:?subject=${title}&amp;body=${link}" aria-label="Wyślij e-mailem" title="Wyślij e-mailem">${roundedIcon(Mail01Icon)}</a>
+    <button type="button" data-copy-link aria-label="Kopiuj link" title="Kopiuj link">${roundedIcon(Link01Icon)}</button>
+    <button type="button" data-native-share hidden aria-label="Więcej opcji udostępniania" title="Więcej opcji udostępniania">${roundedIcon(Share08Icon)}</button>
+  </div>`;
 }
 
 /** One article: breadcrumbs, title, cover, table of contents, content, related articles. */
@@ -1419,8 +1483,10 @@ export function articleBody(d: ArticlePageData): string {
       ${a.publishedAt ? `<time datetime="${esc(a.publishedAt)}">${dateLabel(a.publishedAt)}</time>` : ''}
       ${updated ? `<span>Aktualizacja <time datetime="${esc(a.updatedAt!)}">${dateLabel(a.updatedAt!)}</time></span>` : ''}
     </div></div>
-    <button type="button" class="v-bl-copy" data-copy-link aria-live="polite">${roundedIcon(Link01Icon)} Kopiuj link</button>
+    ${articleShare(d)}
   </div>
+  <div class="share-feedback" role="status"></div>
+  <input class="share-manual" readonly hidden aria-label="Adres artykułu do skopiowania">
 </header>
 ${a.cover ? `<div class="v-bl-article-hero">${coverImg(a.cover, true)}</div>` : ''}
 <div class="v-bl-article-grid${toc.length ? '' : ' v-bl-no-toc'}">

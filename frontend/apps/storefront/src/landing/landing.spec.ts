@@ -309,6 +309,14 @@ describe('platform landing page', () => {
     expect(articleDoc.querySelector<HTMLDetailsElement>('[data-toc] details')?.open).toBe(true);
     expect(articleDoc.querySelector('[data-prose] .v-bl-about')).toBeNull();
     expect(articleDoc.querySelector('.story-credits [data-copy-link]')).not.toBeNull();
+    const share = articleDoc.querySelector('[data-share-url]')!;
+    expect(share.getAttribute('data-share-url')).toBe('https://sklepo.pl/blog/jak-zalozyc-sklep');
+    expect(share.querySelector('[data-instagram]')).not.toBeNull();
+    expect(share.querySelectorAll('a')).toHaveLength(5);
+    for (const link of Array.from(share.querySelectorAll('a'))) {
+      expect(decodeURIComponent(link.href)).toContain('https://sklepo.pl/blog/jak-zalozyc-sklep');
+      expect(link.hasAttribute('aria-label')).toBe(true);
+    }
     expect(html).toContain('<div class="v-bl-prose" data-prose>');
     expect(html.match(/data-read-bar/g)).toHaveLength(2);
     expect(html).toContain('<small data-read-pct>0%</small>');

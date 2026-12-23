@@ -138,23 +138,42 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       if (count) count.textContent = q ? (shown ? `Znaleziono ${shown} ${word(shown)}` : '') : count.dataset.all;
     });
   }
-  const copy = document.querySelector('[data-copy-link]');
-  if (copy && navigator.clipboard) {
-    const label = [...copy.childNodes];
-    let reset;
-    copy.addEventListener('click', async () => {
+  const group = document.querySelector('[data-share-url]');
+  const status = document.querySelector('.share-feedback');
+  const manual = document.querySelector('.share-manual');
+  if (!group || !status || !manual) return;
+  const url = group.dataset['shareUrl'];
+  const native = group.querySelector('[data-native-share]');
+  if (native) native.hidden = !window.navigator.share;
+  let timer = 0;
+  const click = async (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    window.clearTimeout(timer);
+    status.textContent = '';
+    manual.hidden = true;
+    const instagram = button.hasAttribute('data-instagram');
+    if (button === native) {
       try {
-        await navigator.clipboard.writeText(location.href.split('#')[0]);
-        copy.textContent = 'Skopiowano';
-      } catch {
-        copy.textContent = 'Nie skopiowano';
+        await window.navigator.share({ title: document.querySelector('article h1')?.textContent ?? '', url });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
       }
-      clearTimeout(reset);
-      reset = setTimeout(() => copy.replaceChildren(...label), 2000);
-    });
-  } else if (copy) {
-    copy.hidden = true;
-  }
+    }
+    try {
+      await window.navigator.clipboard.writeText(url);
+      status.textContent = instagram ? 'Link skopiowany. Wklej go w wiadomości na Instagramie lub dodaj jako naklejkę „Link” w relacji.' : 'Link do artykułu skopiowany.';
+      timer = window.setTimeout(() => { status.textContent = ''; }, instagram ? 9000 : 3500);
+    } catch {
+      status.textContent = instagram ? 'Skopiuj adres i wklej go na Instagramie.' : 'Skopiuj zaznaczony adres artykułu.';
+      manual.value = url;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+    }
+  };
+  group.addEventListener('click', click);
 })();
 
 // Article (/blog/…): reading progress under the header and in the table of contents, and the contents link of the
