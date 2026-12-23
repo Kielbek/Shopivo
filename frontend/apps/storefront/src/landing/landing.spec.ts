@@ -132,6 +132,17 @@ describe('platform landing page', () => {
     }
   });
 
+  it('shows three public offers in catalogue order and highlights the middle plan', () => {
+    const plans = { ...PLANS, plans: ['Starter', 'Business', 'Professional', 'Extra'].map(name => ({
+      ...PLANS.plans[0], code: name.toUpperCase(), name,
+    })) };
+    const html = renderLanding({ plans, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
+    const section = new DOMParser().parseFromString(html, 'text/html').querySelector('#cennik')!;
+    expect(Array.from(section.querySelectorAll('.sheet h3'), h => h.textContent)).toEqual(['Starter', 'Business', 'Professional']);
+    expect(section.querySelector('.featured h3')?.textContent).toBe('Business');
+    expect(section.querySelectorAll('.v-plan-price')).toHaveLength(3);
+  });
+
   it('without the plan list it links to the panel instead of showing prices, and makes no fee claim', () => {
     const html = renderLanding({ plans: null, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
     expect(html).toContain('Aktualne plany i ceny zobaczysz');

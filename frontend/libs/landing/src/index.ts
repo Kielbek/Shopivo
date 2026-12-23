@@ -299,6 +299,7 @@ export function landingBody(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const trial = trialDays(d);
   const plans = d.plans?.plans.length ? d.plans : null;
+  const offers = plans?.plans.slice(0, 3) ?? [];
   const noFee = noFeeOf(d);
   return `<div class="v15" id="top">${blackHeader(d, 'home')}
 <main class="studio" id="main">
@@ -318,12 +319,12 @@ export function landingBody(d: LandingData): string {
 <section class="block connect" id="integracje"><div><h2>Połącz sklep<br>z usługami, które znasz</h2><p>Przyjmuj płatności przez BLIK, nadawaj paczki z InPost i wystawiaj faktury w Fakturowni. Wszystko z jednego panelu.</p><a class="pill outline" href="#wsparcie">Jak podłączyć usługi? ↓</a>
   <details class="services"><summary>Lista integracji</summary><ul>${WALL_LOGOS.map(l => `<li>${esc(l.name)}</li>`).join('')}</ul></details></div><div class="map" aria-hidden="true"><i class="mark" aria-hidden="true"></i>${['inpost', 'blik', 'payu', 'stripe', 'dpd', 'fakturownia'].map(icon =>
     `<img src="/_sklepo/integrations/${icon}.webp" width="160" height="160" alt="" loading="lazy">`).join('')}</div></section>
-<section class="block light prices${plans && plans.plans.length > 1 ? ' multiple' : ''}" id="cennik"><div><h2>Ile kosztuje<br>własny sklep?</h2><p>${trial ? `Wypróbuj Sklepo przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')}. ` : ''}Wybierz plan dopasowany do liczby produktów i wielkości zespołu.</p>
+<section class="block light prices${offers.length > 1 ? ' multiple' : ''}" id="cennik"><div><h2>Ile kosztuje <br>własny sklep?</h2><p>${trial ? `Wypróbuj Sklepo przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')}. ` : ''}Wybierz plan dopasowany do liczby produktów i wielkości zespołu.</p>
   <a class="inline" href="/cennik#porownanie">Porównaj plany →</a></div>
-  ${plans ? `<div><div class="offers">${plans.plans.map(p => {
+  ${plans ? `<div><div class="offers">${offers.map((p, index) => {
     const monthly = priceOf(p, 'MONTH');
     const price = monthly ?? priceOf(p, 'YEAR');
-    return `<article class="sheet">
+    return `<article class="sheet${index === featuredOf(plans) ? ' featured' : ''}">
       <h3>${esc(p.name)}</h3>
       ${price ? `<div class="v-plan-price"><span class="big">${money(price.monthlyAmountMinor, price.currency)}</span> <small>/ mies.</small></div>` : ''}
       ${!monthly && price ? '<small>Przy płatności rocznej</small>' : ''}
