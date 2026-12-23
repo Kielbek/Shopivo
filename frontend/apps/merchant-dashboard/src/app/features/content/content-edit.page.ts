@@ -46,7 +46,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
       @if (current()?.systemKey || placeholders()) {
         <section class="sv-card mt-5 overflow-hidden" aria-labelledby="fields-panel">
           <div class="flex flex-wrap items-start gap-4 p-5">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px]" [class]="placeholders() ? 'bg-[#FFF1C2] text-[#6B4E00]' : 'bg-success/15 text-success-ink'">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px]" [class]="placeholders() ? 'bg-warning-soft text-warning-ink' : 'bg-success/15 text-success-ink'">
               <svg [lucideIcon]="placeholders() ? (current()?.systemKey ? icons.legal : icons.pencil) : icons.check" [size]="18" /></span>
             <div class="min-w-0 flex-1">
               <h2 id="fields-panel" class="text-[15px] font-semibold text-ink">
@@ -63,7 +63,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
               @if (placeholders()) {
                 <ol class="mt-3 flex flex-wrap gap-1.5">
                   @for (m of missingItems(); track $index; let i = $index) {
-                    <li><button type="button" class="inline-flex max-w-[340px] items-center gap-1.5 rounded-full border border-[#E8C25A] bg-[#FFF8E1] px-2.5 py-1 text-left text-[12.5px] text-[#6B4E00] hover:bg-[#FFF1C2]"
+                    <li><button type="button" class="inline-flex max-w-[340px] items-center gap-1.5 rounded-full border border-[#E8C25A] bg-[#FFF8E1] px-2.5 py-1 text-left text-[12.5px] text-warning-ink hover:bg-warning-soft"
                       [title]="m" (click)="goToField(i)"><span class="font-semibold tabular-nums">{{ i + 1 }}</span><span class="truncate">{{ m }}</span></button></li>
                   }
                 </ol>
@@ -77,7 +77,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
             }
           </div>
           @if (current()?.systemKey) {
-            <div class="flex gap-3 border-t border-[#F0D9A0] bg-[#FFFAEB] px-5 py-3.5 text-[13px] text-[#5C4500]">
+            <div class="flex gap-3 border-t border-warning-line bg-warning-soft px-5 py-3.5 text-[13px] text-warning-ink">
               <svg class="mt-0.5 shrink-0" [lucideIcon]="icons.legal" [size]="16" />
               <p><strong class="font-semibold">Wzór dokumentu prawnego, nie porada prawna.</strong> Wypełniamy go danymi Twojej firmy, ale tylko Ty znasz zasady
                 swojej sprzedaży. Przed publikacją daj dokument do sprawdzenia prawnikowi, zwłaszcza gdy sprzedajesz firmom, za granicę, produkty na zamówienie
@@ -196,8 +196,8 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
               } @else {
                 <p class="text-[13px] text-ink-muted">Opublikowana strona działa pod swoim adresem. Żeby klienci do niej trafili, dodaj link:</p>
                 <ul class="mt-3 space-y-2 text-[13px]">
-                  <li><a class="inline-flex items-center gap-1.5 font-semibold text-[#2e59ae] hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'menu-sklepu']"><svg [lucideIcon]="icons.menu" [size]="14" />w menu nagłówka</a></li>
-                  <li><a class="inline-flex items-center gap-1.5 font-semibold text-[#2e59ae] hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'edytor-wygladu']"><svg [lucideIcon]="icons.appearance" [size]="14" />w kolumnie stopki (edytor wyglądu → Stopka)</a></li>
+                  <li><a class="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'menu-sklepu']"><svg [lucideIcon]="icons.menu" [size]="14" />w menu nagłówka</a></li>
+                  <li><a class="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'edytor-wygladu']"><svg [lucideIcon]="icons.appearance" [size]="14" />w kolumnie stopki (edytor wyglądu → Stopka)</a></li>
                 </ul>
               }
             </sv-card>

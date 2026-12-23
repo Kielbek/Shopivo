@@ -29,8 +29,10 @@ test('klient kupuje produkt przelewem, sprzedawca widzi zamówienie w panelu', a
   await expect(s.locator('main')).toContainText('59,90');
 
   // Add to cart; the cart page has the line and the total
+  // The cart cookie appears when the cart is created, before the line is added: wait for the line itself.
+  const added = s.waitForResponse((r) => r.request().method() === 'POST' && /\/cart\/items$/.test(new URL(r.url()).pathname) && r.ok());
   await s.getByRole('button', { name: /do koszyka/i }).first().click();
-  await expect.poll(async () => (await shop.cookies()).some((c) => c.name.includes('cart'))).toBeTruthy();
+  await added;
   await s.goto(shopUrl + '/koszyk');
   await expect(s.locator('main')).toContainText(store.product);
 

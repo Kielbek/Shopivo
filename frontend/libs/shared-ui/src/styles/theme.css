@@ -61,6 +61,26 @@
   --color-line: #E8EAE5;
   --color-line-strong: #D8DBD4;
 
+  /* Form fields, chips, table header and skeletons (overridden together by the merchant panel's dark mode). */
+  --color-field-line: #D9DCD5;
+  --color-field-hover: #BFC3BB;
+  --color-placeholder: #A2A79F;
+  --color-field-disabled: #F7F7F5;
+  --color-chip: #ECEDE9;
+  --color-tonal: #E6E8E3;
+  --color-tonal-hover: #DCDFD8;
+  --color-disabled: #DADDD6;
+  --color-disabled-text: #7C8279;
+  --color-table-head: #F6F6F4;
+  --color-row-hover: #FAFAF8;
+  --color-row-focus: #F1F3EE;
+  --color-skeleton: #ECEDE9;
+  --color-skeleton-hi: #F7F8F5;
+  --color-info-line: #D6E3FB;
+  --color-success-line: #C9F2E5;
+  --color-warning-line: #FFE3C2;
+  --color-danger-line: #FBD3D8;
+
   --color-primary: #2E59AE;
   --color-primary-strong: #24478C;
   --color-primary-deep: #1B3570;
@@ -126,15 +146,15 @@
 @layer components {
   /* Filled controls (reference language): grey fill, no visible border until hover/focus. */
   .sv-input {
-    @apply block h-9 w-full rounded-[10px] border border-[#D9DCD5] bg-card px-3 text-[13.5px] text-ink
-      placeholder:text-[#A2A79F] transition-[background-color,border-color,box-shadow] duration-150
-      hover:border-[#BFC3BB] focus:border-ink focus:outline-none focus:ring-[3px] focus:ring-ink/[0.07]
-      disabled:cursor-not-allowed disabled:bg-[#F7F7F5] disabled:text-ink-muted;
+    @apply block h-9 w-full rounded-[10px] border border-field-line bg-card px-3 text-[13.5px] text-ink
+      placeholder:text-placeholder transition-[background-color,border-color,box-shadow] duration-150
+      hover:border-field-hover focus:border-ink focus:outline-none focus:ring-[3px] focus:ring-ink/[0.07]
+      disabled:cursor-not-allowed disabled:bg-field-disabled disabled:text-ink-muted;
   }
 
   /* Skeleton shimmer: a soft light band sweeping across grey placeholders (no spinners in the product). */
   .sv-shimmer {
-    background: linear-gradient(90deg, #ECEDE9 0%, #ECEDE9 35%, #F7F8F5 50%, #ECEDE9 65%, #ECEDE9 100%);
+    background: linear-gradient(90deg, var(--color-skeleton) 0%, var(--color-skeleton) 35%, var(--color-skeleton-hi) 50%, var(--color-skeleton) 65%, var(--color-skeleton) 100%);
     background-size: 300% 100%;
     animation: sv-shimmer 1.5s ease-in-out infinite;
   }
@@ -168,7 +188,7 @@
 
   /* Outlined variant for full-page forms (sign-in, onboarding): white field with a visible border. */
   .sv-input-outline {
-    @apply h-11 border-line-strong bg-card text-[14.5px] hover:border-[#C6CAC2] hover:bg-card;
+    @apply h-11 border-line-strong bg-card text-[14.5px] hover:border-field-hover hover:bg-card;
   }
 
   textarea.sv-input {
@@ -191,7 +211,7 @@
 
   /* Toggle switch on a native checkbox (keeps forms and accessibility semantics). */
   .sv-switch {
-    @apply relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-[#D9DCD5] transition-colors
+    @apply relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-field-line transition-colors
       checked:bg-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
       disabled:cursor-not-allowed disabled:opacity-60;
   }
@@ -229,7 +249,7 @@
   }
   /* Tag chip (customers, filters). */
   .sv-chip {
-    @apply inline-flex items-center gap-1 rounded-full bg-[#ECEDE9] px-2 py-0.5 text-[11.5px] font-medium leading-[1.35] text-ink-soft;
+    @apply inline-flex items-center gap-1 rounded-full bg-chip px-2 py-0.5 text-[11.5px] font-medium leading-[1.35] text-ink-soft;
   }
   .sv-radio {
     @apply mt-0.5 size-4 shrink-0 accent-night;
@@ -240,7 +260,7 @@
   }
 
   .settings-pill {
-    @apply rounded-full bg-[#ECEDE9] px-2.5 py-0.5 text-[12px] font-medium text-ink-soft;
+    @apply rounded-full bg-chip px-2.5 py-0.5 text-[12px] font-medium text-ink-soft;
   }
   /* Empty section: dashed box with one small grey pill action. */
   .sv-empty-box {
@@ -272,7 +292,7 @@
   }
 
   .sv-table th {
-    @apply bg-[#F6F6F4] px-5 py-2.5 text-[12px] font-medium text-ink-muted first:rounded-l-[var(--radius-control)]
+    @apply bg-table-head px-5 py-2.5 text-[12px] font-medium text-ink-muted first:rounded-l-[var(--radius-control)]
       last:rounded-r-[var(--radius-control)];
   }
 
@@ -285,7 +305,7 @@
   }
 
   .sv-table tbody tr {
-    @apply transition-colors hover:bg-[#FAFAF8];
+    @apply transition-colors hover:bg-row-hover;
   }
 
   /* Long lists: the list scrolls inside the card and its header stays visible. */
@@ -302,7 +322,7 @@
   /* Keyboard navigation (J/K): the focused row is marked, not outlined */
   .sv-table tbody tr[data-row]:focus-visible {
     outline: none;
-    background: #F1F3EE;
+    background: var(--color-row-focus);
     box-shadow: inset 3px 0 0 var(--color-primary);
   }
 }

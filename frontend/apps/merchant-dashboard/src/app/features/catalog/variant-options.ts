@@ -67,7 +67,7 @@ const GENERAL_PRESETS = ['color', 'size', 'dimensions', 'pack'];
     .link:hover { text-decoration:underline }
     .presets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
     .browse { max-height:290px; overflow:auto; padding:3px }
-    .presets button, .values button, .choice { border:1px solid var(--color-line); border-radius:11px; background:white; padding:11px 14px; text-align:left }
+    .presets button, .values button, .choice { border:1px solid var(--color-line); border-radius:11px; background:var(--color-card); padding:11px 14px; text-align:left }
     .presets button:disabled { opacity:.55 }
     .presets button:enabled:hover, .values button:hover { border-color:var(--color-primary) }
     .examples { margin-top:4px; min-height:18px; font-size:12px; color:var(--color-ink-muted); gap:5px; overflow-wrap:anywhere }

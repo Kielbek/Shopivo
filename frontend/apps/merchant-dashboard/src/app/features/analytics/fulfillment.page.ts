@@ -37,7 +37,7 @@ function duration(hours: number | null | undefined): string {
   imports: [StatsTabs, PlanLock, RouterLink, LucideDynamicIcon, LineChartComponent, PeriodPickerComponent, ButtonComponent, AlertComponent, InfoTipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [STATS_STYLES, `
-    .st-days { display: inline-flex; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #fde8e7; color: #b42318; }
+    .st-days { display: inline-flex; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--color-danger-soft); color: var(--color-danger-ink); }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -73,12 +73,12 @@ function duration(hours: number | null | undefined): string {
         <div class="st-kpis">
           @for (k of kpis(); track k.id) {
             <div class="st-kpi">
-              <span class="flex items-center gap-1 text-[12.5px] font-medium text-[#666]">{{ k.label }}<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" /></span>
+              <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" /></span>
               @if (!report.hasValue()) {
                 <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
               } @else {
-                <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em]" [class]="k.alert ? 'text-[#b42318]' : 'text-[#111]'">{{ k.value }}</span>
-                <span class="mt-1 flex min-h-[18px] flex-wrap items-center gap-1.5 text-[12px] text-[#707070]">
+                <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em]" [class]="k.alert ? 'text-[#b42318]' : 'text-ink'">{{ k.value }}</span>
+                <span class="mt-1 flex min-h-[18px] flex-wrap items-center gap-1.5 text-[12px] text-ink-muted">
                   @if (k.change; as c) {
                     <span class="st-delta" [class]="k.lowerIsBetter ? (c.tone === 'up' ? 'down' : c.tone === 'down' ? 'up' : c.tone) : c.tone">@if (c.tone !== 'flat' && c.text !== 'nowe') {
                       <svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="14" [strokeWidth]="2.5" aria-hidden="true" />
@@ -146,7 +146,7 @@ function duration(hours: number | null | undefined): string {
             <sv-line-chart [kind]="labels().length > 1 ? 'line' : 'bar'" [labels]="labels()" [series]="series()" [height]="220" [format]="axis"
               [ariaLabel]="'Wykres: złożone i wysłane zamówienia, ' + rangeText()">
               <div class="flex flex-col items-center text-center">
-                <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-[#F7F7F5] text-[#8A8F88]" aria-hidden="true"><svg [lucideIcon]="icons.shipping" [size]="18" [strokeWidth]="1.6" /></span>
+                <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-canvas text-ink-muted" aria-hidden="true"><svg [lucideIcon]="icons.shipping" [size]="18" [strokeWidth]="1.6" /></span>
                 <p class="text-[13px] font-medium text-ink">Brak zamówień w tym okresie</p>
               </div>
             </sv-line-chart>

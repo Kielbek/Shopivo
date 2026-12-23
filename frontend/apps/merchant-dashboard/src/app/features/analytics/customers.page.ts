@@ -26,13 +26,13 @@ const REPEAT_COLOR = '#e0892b';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [STATS_STYLES, `
     .st-cohort { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
-    .st-cohort th { font-weight: 500; color: #707070; padding: 4px 6px; white-space: nowrap; text-align: center; }
+    .st-cohort th { font-weight: 500; color: var(--color-ink-muted); padding: 4px 6px; white-space: nowrap; text-align: center; }
     .st-cohort th:first-child, .st-cohort td:first-child { text-align: left; }
     .st-cohort td { padding: 0; text-align: center; white-space: nowrap; }
     .st-cohort td > span { display: block; min-width: 44px; padding: 6px 4px; border-radius: 4px; }
     .st-cohort .m { width: 6.4%; }
-    .st-cohort td.lbl { padding: 0 8px 0 0; color: #333; font-weight: 500; }
-    .st-cohort td.num { padding: 0 8px; color: #555; text-align: right; }
+    .st-cohort td.lbl { padding: 0 8px 0 0; color: var(--color-ink); font-weight: 500; }
+    .st-cohort td.num { padding: 0 8px; color: var(--color-ink-soft); text-align: right; }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -66,12 +66,12 @@ const REPEAT_COLOR = '#e0892b';
         <div class="st-kpis">
           @for (k of kpis(); track k.id) {
             <div class="st-kpi">
-              <span class="flex items-center gap-1 text-[12.5px] font-medium text-[#666]">{{ k.label }}@if (k.help) {<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" />}</span>
+              <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}@if (k.help) {<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" />}</span>
               @if (!report.hasValue()) {
                 <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
               } @else {
-                <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
-                <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[#707070]">
+                <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-ink">{{ k.value }}</span>
+                <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
                   @if (k.change; as c) {
                     <span class="st-delta" [class]="c.tone">@if (c.tone !== 'flat' && c.text !== 'nowe') {
                       <svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="14" [strokeWidth]="2.5" aria-hidden="true" />
@@ -111,7 +111,7 @@ const REPEAT_COLOR = '#e0892b';
             <sv-line-chart [kind]="labels().length > 1 ? 'line' : 'bar'" [labels]="labels()" [series]="series()" [height]="220" [format]="axis"
               [ariaLabel]="'Wykres: pierwsze i kolejne zamówienia, ' + rangeText()">
               <div class="flex flex-col items-center text-center">
-                <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-[#F7F7F5] text-[#8A8F88]" aria-hidden="true"><svg [lucideIcon]="icons.users" [size]="18" [strokeWidth]="1.6" /></span>
+                <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-canvas text-ink-muted" aria-hidden="true"><svg [lucideIcon]="icons.users" [size]="18" [strokeWidth]="1.6" /></span>
                 <p class="text-[13px] font-medium text-ink">Brak zamówień w tym okresie</p>
                 <p class="mt-0.5 text-[12px] text-ink-muted">Wykres pojawi się po pierwszych zamówieniach.</p>
               </div>

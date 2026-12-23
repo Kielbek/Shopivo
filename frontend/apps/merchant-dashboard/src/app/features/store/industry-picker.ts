@@ -37,7 +37,7 @@ export function industryArtId(id: StoreIndustry): string {
       @if (value().length) {
         <span class="text-ink-muted">Wybrane:</span>
         @for (id of value(); track id; let first = $first) {
-          <span class="inline-flex items-center gap-1 rounded-full py-1 pl-2.5 pr-1" [class]="first ? 'bg-ink text-white' : 'bg-canvas text-ink'">
+          <span class="inline-flex items-center gap-1 rounded-full py-1 pl-2.5 pr-1" [class]="first ? 'bg-ink text-card' : 'bg-canvas text-ink'">
             {{ name(id) }}@if (first) {<span class="text-white/60">· główna</span>}
             @if (!first) {
               <button type="button" class="rounded-full px-1.5 text-[11.5px] text-ink-muted hover:bg-black/5 hover:text-ink" (click)="makePrimary(id)"
@@ -65,7 +65,7 @@ export function industryArtId(id: StoreIndustry): string {
             <span class="line-clamp-2 text-[11px] leading-4 text-ink-muted">{{ i.hint }}</span>
           </span>
           @if (isOn(i.id)) {
-            <span class="absolute right-2 top-2 flex h-6 min-w-6 items-center justify-center gap-1 rounded-full bg-ink px-1.5 text-[11px] font-medium text-white" aria-hidden="true">
+            <span class="absolute right-2 top-2 flex h-6 min-w-6 items-center justify-center gap-1 rounded-full bg-ink px-1.5 text-[11px] font-medium text-card" aria-hidden="true">
               <svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="2.5" />@if (value()[0] === i.id) {Główna}</span>
           }
         </button>

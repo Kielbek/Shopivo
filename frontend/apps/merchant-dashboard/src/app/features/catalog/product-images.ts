@@ -77,7 +77,7 @@ interface Tile { key: string; url: string; alt: string; saved: ProductImage | nu
               (drop)="tileDrop($event, t)" (dragend)="tileDragEnd()">
               <div class="relative aspect-square bg-canvas">
                 <img [src]="t.url" [alt]="t.alt" class="pointer-events-none size-full object-cover" loading="lazy" />
-                @if (first) {<span class="absolute left-2 top-2 rounded-[6px] bg-ink/80 px-1.5 py-0.5 text-[11px] font-medium text-white">Główne</span>}
+                @if (first) {<span class="absolute left-2 top-2 rounded-[6px] bg-night/80 px-1.5 py-0.5 text-[11px] font-medium text-white">Główne</span>}
                 @if (t.pending) {<span class="absolute right-2 top-2 rounded-[6px] bg-card/90 px-1.5 py-0.5 text-[11px] text-ink-soft">Po zapisaniu</span>}
                 @if (canWrite()) {
                   <span class="absolute bottom-2 right-2 hidden cursor-grab rounded-[6px] bg-card/90 p-1 text-ink-soft group-hover:block" aria-hidden="true">

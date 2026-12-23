@@ -25,7 +25,7 @@ const OUT_COLOR = '#c2410c';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [STATS_STYLES, `
     .st-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-    .st-pill.on { background: #e6f4ea; color: #15803d; } .st-pill.off { background: #f1f1f1; color: #666; }
+    .st-pill.on { background: var(--color-success-soft); color: var(--color-success-ink); } .st-pill.off { background: var(--color-chip); color: var(--color-ink-muted); }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -59,12 +59,12 @@ const OUT_COLOR = '#c2410c';
         <div class="st-kpis">
           @for (k of kpis(); track k.id) {
             <div class="st-kpi">
-              <span class="flex items-center gap-1 text-[12.5px] font-medium text-[#666]">{{ k.label }}<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" /></span>
+              <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" /></span>
               @if (!report.hasValue()) {
                 <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
               } @else {
-                <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
-                <span class="mt-1 flex min-h-[18px] flex-wrap items-center gap-1.5 text-[12px] text-[#707070]">
+                <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-ink">{{ k.value }}</span>
+                <span class="mt-1 flex min-h-[18px] flex-wrap items-center gap-1.5 text-[12px] text-ink-muted">
                   @if (k.change; as c) {
                     <span class="st-delta" [class]="c.tone">@if (c.tone !== 'flat' && c.text !== 'nowe') {
                       <svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="14" [strokeWidth]="2.5" aria-hidden="true" />
@@ -160,7 +160,7 @@ const OUT_COLOR = '#c2410c';
               <sv-line-chart [kind]="labels().length > 1 ? 'line' : 'bar'" [labels]="labels()" [series]="series()" [height]="190" [format]="axis"
                 [ariaLabel]="'Wykres: zapisy i wypisy z newslettera, ' + rangeText()">
                 <div class="flex flex-col items-center text-center">
-                  <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-[#F7F7F5] text-[#8A8F88]" aria-hidden="true"><svg [lucideIcon]="icons.mail" [size]="18" [strokeWidth]="1.6" /></span>
+                  <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-canvas text-ink-muted" aria-hidden="true"><svg [lucideIcon]="icons.mail" [size]="18" [strokeWidth]="1.6" /></span>
                   <p class="text-[13px] font-medium text-ink">Brak zapisów i wypisów w tym okresie</p>
                   <p class="mt-0.5 text-[12px] text-ink-muted">Formularz zapisu jest w stopce sklepu.</p>
                 </div>

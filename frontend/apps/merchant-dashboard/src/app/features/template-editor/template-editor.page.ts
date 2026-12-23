@@ -165,7 +165,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
                         <span class="te-ico" aria-hidden="true"><svg [lucideIcon]="icons[sectionIcon(s.type)]" [size]="13" /></span>
                         <button type="button" class="min-w-0 flex-1 truncate py-[7px] pl-0.5 text-left" (click)="select({ group: g, section: id })">{{ schema?.name ?? s.type }}</button>
                         @if (scheduleState(s.schedule); as st) {
-                          <span class="grid size-6 place-items-center rounded" [class]="st === 'live' ? 'text-[#2e59ae]' : 'text-ink-muted'"
+                          <span class="grid size-6 place-items-center rounded" [class]="st === 'live' ? 'text-primary' : 'text-ink-muted'"
                             [title]="st === 'upcoming' ? 'Zaplanowana — jeszcze niewidoczna' : st === 'ended' ? 'Czas wyświetlania minął' : 'Widoczna w zaplanowanym czasie'"
                             [attr.aria-label]="st === 'upcoming' ? 'Zaplanowana' : st === 'ended' ? 'Czas wyświetlania minął' : 'Wyświetlana wg harmonogramu'"><svg [lucideIcon]="icons.schedule" [size]="13" /></span>
                         }
@@ -258,14 +258,14 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
               @if (x.requires; as r) {
                 @let need = requirements()[r];
                 @if (need.ok) {
-                  <p class="mb-5 flex gap-2 rounded-[10px] bg-[#f2f6fd] px-3 py-2.5 text-[12px] leading-snug text-ink-soft">
-                    <svg class="mt-px shrink-0 text-[#2e59ae]" [lucideIcon]="icons.check" [size]="14" />
+                  <p class="mb-5 flex gap-2 rounded-[10px] bg-primary-soft px-3 py-2.5 text-[12px] leading-snug text-ink-soft">
+                    <svg class="mt-px shrink-0 text-primary" [lucideIcon]="icons.check" [size]="14" />
                     <span>{{ need.text }} <a class="te-link" [href]="need.link" target="_blank" rel="noopener">{{ need.linkLabel }}</a></span></p>
                 } @else {
                   <div class="mb-5 rounded-[10px] border border-warning-ink/25 bg-warning-soft px-3 py-3 text-[12.5px] leading-snug text-warning-ink" role="status">
                     <p class="font-semibold">{{ need.title }}</p>
                     <p class="mt-1">{{ need.text }}</p>
-                    <a class="mt-2 inline-flex items-center gap-1 rounded-[8px] bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-white hover:opacity-90" [href]="need.link" target="_blank" rel="noopener">
+                    <a class="mt-2 inline-flex items-center gap-1 rounded-[8px] bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-card hover:opacity-90" [href]="need.link" target="_blank" rel="noopener">
                       {{ need.linkLabel }}<svg [lucideIcon]="icons.external" [size]="13" /></a>
                     <p class="mt-2 text-[11.5px] opacity-80">Otworzy się w nowej karcie. Po powrocie podgląd odświeży się sam.</p>
                   </div>
@@ -309,7 +309,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
             }
           } @else {
             <div class="te-panel-body pt-5">
-              <span class="grid size-10 place-items-center rounded-[12px] bg-[#f2f6fd] text-[#2e59ae]"><svg [lucideIcon]="icons.appearance" [size]="19" /></span>
+              <span class="grid size-10 place-items-center rounded-[12px] bg-primary-soft text-primary"><svg [lucideIcon]="icons.appearance" [size]="19" /></span>
               <h2 class="mt-3 text-[15px] font-semibold text-ink">Edycja na podglądzie</h2>
               <p class="mt-1 text-[13px] leading-snug text-ink-soft">Wybierz sekcję na podglądzie albo na liście po lewej.</p>
               <ul class="mt-5 divide-y divide-line border-y border-line">
@@ -366,7 +366,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
                       <span class="block truncate text-[12px] text-ink-muted">{{ t.blocks.length ? 'Z elementami: ' + t.blocks[0].name.toLowerCase() : plural(t.settings.length) }}</span>
                     }
                   </span>
-                  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-canvas text-ink-soft transition-colors group-hover:bg-ink group-hover:text-white" aria-hidden="true">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-canvas text-ink-soft transition-colors group-hover:bg-ink group-hover:text-card" aria-hidden="true">
                     <svg [lucideIcon]="icons.plus" [size]="15" /></span>
                 </span>
               </button>
@@ -415,7 +415,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-pagemenu { justify-self: center; }
     :host ::ng-deep .te-page { gap: 8px; height: 36px; width: 280px; padding: 0 10px; border: 1px solid var(--color-line);
       border-radius: 10px; background: var(--color-card); transition: border-color .15s, box-shadow .15s; }
-    :host ::ng-deep .te-page:hover { border-color: #c6cac2; }
+    :host ::ng-deep .te-page:hover { border-color: var(--color-field-hover); }
     :host ::ng-deep .te-page[aria-expanded="true"] { border-color: var(--te-brand); box-shadow: 0 0 0 3px #2e59ae1f; }
     .te-pagelist { width: 280px; max-height: min(520px, calc(100vh - 90px)); overflow-y: auto; }
     .te-pagegroup { padding: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-ink-muted); }
@@ -426,7 +426,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-seg button[aria-checked="true"] { background: var(--color-card); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 1px rgb(0 0 0 / .04); }
     .te-publish { background: var(--te-brand) !important; color: #fff !important; border-color: transparent !important; padding-inline: 16px !important; }
     .te-publish:hover:not(:disabled) { background: #24478c !important; }
-    .te-publish:disabled { background: #e8ebf1 !important; color: #8a93a6 !important; }
+    .te-publish:disabled { background: var(--color-disabled) !important; color: var(--color-disabled-text) !important; }
 
     .te-side { display: flex; flex-direction: column; width: 288px; flex-shrink: 0; background: var(--color-card); border-right: 1px solid var(--color-line); }
     .te-colors { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px; margin-bottom: 6px; border: 1px solid var(--color-line);
@@ -458,12 +458,12 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
       font-weight: 500; color: var(--color-ink-muted); text-align: left; transition: background-color .12s, color .12s; }
     .te-add:hover { background: var(--color-hover); color: var(--color-ink); }
     .te-add-sm { padding: 6px 8px; margin-top: 0; }
-    .te-add-main { margin-top: 6px; justify-content: center; border: 1px dashed #c3cad6; color: var(--te-brand); font-weight: 600; font-size: 13px; }
+    .te-add-main { margin-top: 6px; justify-content: center; border: 1px dashed var(--color-line-strong); color: var(--te-brand); font-weight: 600; font-size: 13px; }
     .te-add-main:hover { border-color: var(--te-brand); background: var(--te-brand-soft); color: var(--te-brand); }
 
     .te-stage { position: relative; display: flex; flex: 1; min-width: 0; align-items: flex-start; justify-content: center; overflow: hidden; padding: 12px 12px 44px;
-      background-color: #f3f4f1; background-image: radial-gradient(#d9dcd5 1px, transparent 1px); background-size: 18px 18px; }
-    .te-frame { flex-shrink: 0; transform-origin: top center; overflow: hidden; border-radius: 12px; background: #fff;
+      background-color: var(--color-canvas); background-image: radial-gradient(#d9dcd5 1px, transparent 1px); background-size: 18px 18px; }
+    .te-frame { flex-shrink: 0; transform-origin: top center; overflow: hidden; border-radius: 12px; background: var(--color-card);
       box-shadow: 0 0 0 1px rgb(15 18 16 / .08), 0 12px 32px -12px rgb(15 18 16 / .22); }
     .te-meta { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; height: 26px;
       padding: 0 12px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 0 0 1px rgb(15 18 16 / .07), 0 2px 8px -2px rgb(15 18 16 / .12);
@@ -479,7 +479,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     .te-tools { display: flex; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--color-line); }
     .te-tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 1; height: 44px; border-radius: 8px; font-size: 10.5px; font-weight: 500; color: var(--color-ink-soft); transition: background-color .12s, color .12s; }
     .te-tools button:hover { background: var(--color-hover); color: var(--color-ink); }
-    .te-tools button.is-danger:hover { background: #fdecec; color: #b3261e; }
+    .te-tools button.is-danger:hover { background: var(--color-danger-soft); color: var(--color-danger-ink); }
     .te-panel-body { padding: 16px; }
     .te-note { font-size: 12.5px; line-height: 1.45; color: var(--color-ink-soft); }
     .te-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--color-ink-soft); }

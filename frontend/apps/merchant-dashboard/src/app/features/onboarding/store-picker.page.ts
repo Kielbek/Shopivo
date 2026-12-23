@@ -29,7 +29,7 @@ import { InvitationInbox } from '../notifications/invitation-inbox';
             <a sv-button class="mt-5 self-start" routerLink="/nowy-sklep">Załóż sklep</a>
           </section>
           <section class="sv-card flex flex-col p-6" aria-labelledby="start-team">
-            <span class="flex size-11 items-center justify-center rounded-[10px] bg-[#EEF1F6] text-[#44536B]"><svg [lucideIcon]="icons.users" [size]="20" /></span>
+            <span class="flex size-11 items-center justify-center rounded-[10px] bg-violet-soft text-violet-ink"><svg [lucideIcon]="icons.users" [size]="20" /></span>
             <h2 id="start-team" class="mt-4 text-[16px] font-semibold text-ink">Dołączam do zespołu</h2>
             <p class="mt-1.5 text-[13.5px] leading-6 text-ink-soft">
               Otwórz link z e-maila z zaproszeniem, wysłanego na adres <strong class="font-medium text-ink">{{ email() }}</strong>, albo wklej go poniżej. Zaproszenie jest ważne 7 dni.

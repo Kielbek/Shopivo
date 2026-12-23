@@ -66,6 +66,7 @@ export class AccountShell {
   protected readonly sections: Section[] = [
     { path: 'profil', label: 'Profil', icon: 'user' },
     { path: 'bezpieczenstwo', label: 'Bezpieczeństwo', icon: 'shieldCheck' },
+    { path: 'wyglad', label: 'Wygląd panelu', icon: 'appearance' },
     { path: 'urzadzenia', label: 'Urządzenia', icon: 'monitor' },
     { path: 'sklepy', label: 'Sklepy', icon: 'store' },
     { path: 'dane', label: 'Prywatność', icon: 'shield' },

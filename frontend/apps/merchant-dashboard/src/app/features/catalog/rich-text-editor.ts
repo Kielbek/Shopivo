@@ -51,7 +51,7 @@ export interface EmbeddedImage { id: string; alt: string; caption: string; wide:
         <div class="flex items-center gap-2 border-b border-line px-2 py-1.5">
           <input #linkInput class="sv-input !h-8 flex-1 !text-[13px]" placeholder="https://… albo /produkty" aria-label="Adres linku"
             (keydown.enter)="$event.preventDefault(); addLink(linkInput.value)" (keydown.escape)="linking.set(false)" />
-          <button type="button" class="h-8 rounded-[8px] bg-ink px-3 text-[12.5px] font-semibold text-white" (click)="addLink(linkInput.value)">Wstaw</button>
+          <button type="button" class="h-8 rounded-[8px] bg-ink px-3 text-[12.5px] font-semibold text-card" (click)="addLink(linkInput.value)">Wstaw</button>
           <button type="button" class="h-8 rounded-[8px] px-2 text-[12.5px] text-ink-soft hover:bg-hover" (click)="linking.set(false)">Anuluj</button>
         </div>
       }
@@ -85,7 +85,7 @@ export interface EmbeddedImage { id: string; alt: string; caption: string; wide:
     .sv-rich .sv-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
     .sv-rich .sv-prod .sv-tools { top: 50%; transform: translateY(-50%); }
     .sv-rich .sv-tools button { height: 28px; padding: 0 9px; border-radius: 7px; background: rgba(255,255,255,0.94); border: 1px solid var(--color-line-strong); font-size: 12px; font-weight: 500; color: var(--color-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06); cursor: pointer; }
-    .sv-rich .sv-tools button:hover { background: #fff; border-color: var(--color-ink-muted); }
+    .sv-rich .sv-tools button:hover { background: var(--color-card); border-color: var(--color-ink-muted); }
     .sv-rich .sv-tools button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
     .sv-rich .sv-tools button[aria-pressed="true"] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
     .sv-rich .sv-tools .sv-danger { color: var(--color-danger-ink); }

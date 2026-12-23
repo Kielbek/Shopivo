@@ -142,7 +142,7 @@ sv-store-shell .sv-checkbox { accent-color: #222; }
 }
 sv-orders-page { display: block; color: var(--color-ink); }
 sv-orders-page .orders-list {
-  margin-top: 16px; background: white; border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+  margin-top: 16px; background: var(--color-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card);
 }
 sv-products-page .catalog-overview, sv-orders-page .order-metrics {
   display: grid; grid-template-columns: 1.24fr repeat(3, 1fr);
@@ -153,45 +153,45 @@ sv-products-page .catalog-overview div, sv-orders-page .order-metrics button {
   position: relative; display: grid; gap: 4px; padding: 0 20px; text-align: left;
   font-weight: 540; border-left: 1px solid var(--color-line);
 }
-sv-orders-page .order-metrics button:hover span { color: #2e59ae; }
+sv-orders-page .order-metrics button:hover span { color: var(--color-primary); }
 sv-products-page .catalog-overview div:first-child, sv-orders-page .order-metrics .order-summary { padding-left: 0; }
 sv-orders-page .order-metrics .order-summary { border: none; padding-right: 32px; }
 sv-orders-page .order-summary svg { position: absolute; right: 12px; bottom: 4px; }
 sv-products-page .catalog-overview dd, sv-orders-page .order-metrics strong { color: var(--color-ink); font-size: 23px; font-weight: 580; letter-spacing: -.03em; overflow-wrap: anywhere; }
-sv-orders-page .order-details { grid-column: 1 / -1; padding: 12px 18px 0; color: #555; }
+sv-orders-page .order-details { grid-column: 1 / -1; padding: 12px 18px 0; color: var(--color-ink-soft); }
 :is(sv-orders-page, sv-products-page) .list-toolbar, :is(sv-orders-page, sv-products-page) .list-tools, :is(sv-orders-page, sv-products-page) .list-search {
   display: flex; align-items: center; min-width: 0; gap: 8px;
 }
 :is(sv-orders-page, sv-products-page) .list-toolbar { padding: 14px 16px; justify-content: space-between; flex-wrap: wrap; }
-:is(sv-orders-page, sv-products-page) .list-status-tabs button { font-size: 12px; padding-inline: 11px; height: 32px; border-radius: 999px; color: #555; }
-:is(sv-orders-page, sv-products-page) .list-status-tabs button[aria-selected="true"] { background: #eeece9; color: #222; font-weight: 600; }
+:is(sv-orders-page, sv-products-page) .list-status-tabs button { font-size: 12px; padding-inline: 11px; height: 32px; border-radius: 999px; color: var(--color-ink-soft); }
+:is(sv-orders-page, sv-products-page) .list-status-tabs button[aria-selected="true"] { background: var(--color-chip); color: var(--color-ink); font-weight: 600; }
 :is(sv-orders-page, sv-products-page) .list-search {
-  border-radius: 999px; padding: 0 12px; color: #606060; box-shadow: 0 0 0 1px #ddd, 0 1px 2px #0001;
+  border-radius: 999px; padding: 0 12px; color: var(--color-ink-muted); box-shadow: 0 0 0 1px var(--color-field-line), 0 1px 2px #0001;
 }
-:is(sv-orders-page, sv-products-page) .list-search input { font-size: 13px; height: 32px; min-width: 0; width: 155px; color: #222; }
-:is(sv-orders-page, sv-products-page) .list-search input::placeholder { color: #666; }
+:is(sv-orders-page, sv-products-page) .list-search input { font-size: 13px; height: 32px; min-width: 0; width: 155px; color: var(--color-ink); }
+:is(sv-orders-page, sv-products-page) .list-search input::placeholder { color: var(--color-ink-muted); }
 :is(sv-orders-page, sv-products-page) .list-tools button { height: 32px; font-size: 12px; padding-inline: 12px; }
 sv-orders-page #order-filters { padding: 6px 14px 0; }
-sv-orders-page #order-filters button[aria-pressed="true"] { border-color: #222; }
+sv-orders-page #order-filters button[aria-pressed="true"] { border-color: var(--color-ink); }
 :is(sv-orders-page, sv-products-page) .sv-table th { border-radius: 0; border-block: 1px solid var(--color-line); }
 sv-orders-page .sv-table td[data-card="number"] a { font-weight: 620; }
-sv-orders-page .order-date { color: #525252; white-space: nowrap; }
+sv-orders-page .order-date { color: var(--color-ink-soft); white-space: nowrap; }
 sv-orders-page .order-items button { display: flex; align-items: center; gap: 6px; white-space: nowrap; min-height: 30px; }
-sv-orders-page .order-items svg { color: #727272; }
+sv-orders-page .order-items svg { color: var(--color-ink-muted); }
 sv-orders-page .order-items button:hover { text-decoration: underline; }
 sv-orders-page :is(.order-state,.order-payment) {
   display: inline-flex; gap: 5px; align-items: center; border-radius: 999px; padding: 3px 9px;
-  font-size: 12px; font-weight: 510; background: #ececec; color: #484848; white-space: nowrap;
+  font-size: 12px; font-weight: 510; background: var(--color-chip); color: var(--color-ink-soft); white-space: nowrap;
 }
 sv-orders-page :is(.order-state,.order-payment)::before {
-  content: ''; width: 8px; height: 8px; border-radius: 50%; background: #777;
+  content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--color-ink-muted);
 }
-sv-orders-page :is(.order-payment.unpaid,[data-state="NEW"]) { background: #fff0ce; color: #654800; }
-sv-orders-page :is(.unpaid,[data-state="NEW"])::before { background: transparent; border: 1.5px solid #986d00; }
+sv-orders-page :is(.order-payment.unpaid,[data-state="NEW"]) { background: var(--color-warning-soft); color: var(--color-warning-ink); }
+sv-orders-page :is(.unpaid,[data-state="NEW"])::before { background: transparent; border: 1.5px solid var(--color-warning-ink); }
 sv-orders-page .order-payment:not(.unpaid) { background: transparent; padding-left: 0; }
 sv-orders-page .order-payment:not(.unpaid)::before { background: #858589; width: 6px; height: 6px; }
 sv-orders-page .order-payment[data-payment="PAID"]:not(.unpaid)::before { background: #34825e; }
-sv-orders-page [data-state="PROCESSING"] { background: #e3f0ff; color: #24478c; }
+sv-orders-page [data-state="PROCESSING"] { background: var(--color-primary-soft); color: var(--color-primary-strong); }
 sv-orders-page [data-state="PROCESSING"]::before { background: linear-gradient(90deg,currentColor 50%,transparent 50%); border: 1px solid; }
 :is(sv-orders-page, sv-products-page) sv-pager { min-height: 46px; padding: 9px 16px; }
 @container sv-list (width >= 860px) {
@@ -241,4 +241,90 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
 @media (width < 23rem) {
   sv-products-page .list-status-tabs button { padding-inline: 4px; font-size: 11px; }
   sv-products-page sv-page-header [sv-button] { padding-inline: 11px; }
+}
+
+/* ------------------------------------------------------------------ Dark mode (Konto → Wygląd, theme-init.js)
+   Same structure as the light panel: the black navigation stays, the work surface turns graphite. Only tokens
+   change here; components read them. Contrast (WCAG AA) on the card #1C1E1D: ink 14:1, ink-soft 8.6:1,
+   ink-muted 5.3:1, primary-strong links 8:1. */
+:root[data-theme="dark"],
+:root[data-theme="dark"] :is(sv-store-shell, sv-create-store-page, sv-store-picker-page) {
+  color-scheme: dark;
+  --color-page: #141615;
+  --color-canvas: #191B1A;
+  --color-card: #1C1E1D;
+  --color-hover: #242726;
+  --color-ink: #ECEDEA;
+  --color-ink-soft: #BEC2BD;
+  --color-ink-muted: #949A94;
+  --color-line: #2B2F2D;
+  --color-line-strong: #3A3F3C;
+
+  --color-field-line: #393E3B;
+  --color-field-hover: #4E5450;
+  --color-placeholder: #737973;
+  --color-field-disabled: #1F2120;
+  --color-chip: #2A2D2C;
+  --color-tonal: #2A2D2C;
+  --color-tonal-hover: #343836;
+  --color-disabled: #2C302E;
+  --color-disabled-text: #7E847E;
+  --color-table-head: #202322;
+  --color-row-hover: #212423;
+  --color-row-focus: #262A28;
+  --color-skeleton: #232625;
+  --color-skeleton-hi: #2D3130;
+
+  --color-primary: #8DB2FF;
+  --color-primary-strong: #A9C5FF;
+  --color-primary-deep: #C9DBFF;
+  --color-primary-soft: #1D2A40;
+  --color-primary-ring: #2F4A78;
+  --color-neon: #3A6BCB;
+  --color-neon-deep: #4A7AD6;
+  --color-neon-soft: #1D2A40;
+  --color-on-neon: #FFFFFF;
+
+  --color-info: #6EA2FF;
+  --color-info-soft: #1A2639;
+  --color-info-ink: #9CBFFF;
+  --color-info-line: #2C4166;
+  --color-violet: #9AA8C0;
+  --color-violet-soft: #242A35;
+  --color-violet-ink: #BAC6DA;
+  --color-success: #3FBF8A;
+  --color-success-soft: #15291F;
+  --color-success-ink: #78D8AB;
+  --color-success-line: #22533C;
+  --color-warning: #F5A33B;
+  --color-warning-soft: #2E2312;
+  --color-warning-ink: #F4C27E;
+  --color-warning-line: #5A4220;
+  --color-danger: #EF6A6A;
+  --color-danger-soft: #331B1C;
+  --color-danger-ink: #FF9C96;
+  --color-danger-line: #5E2A2C;
+
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-pop: 0 18px 44px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Main buttons: light on graphite (black would vanish), danger keeps a solid red with white text. */
+:root[data-theme="dark"] [sv-button]:is(.bg-night, .bg-neon):not(:disabled),
+:root[data-theme="dark"] sv-store-shell [sv-button]:is(.bg-night, .bg-neon):not(:disabled) {
+  background: #ECEDEA;
+  color: #121413;
+  box-shadow: none;
+}
+:root[data-theme="dark"] [sv-button]:is(.bg-night, .bg-neon):not(:disabled):hover,
+:root[data-theme="dark"] sv-store-shell [sv-button]:is(.bg-night, .bg-neon):not(:disabled):hover { background: #D5D7D3; }
+:root[data-theme="dark"] [sv-button].bg-danger-ink:not(:disabled) { background: #C9383F; color: #fff; }
+:root[data-theme="dark"] [sv-button].bg-danger-ink:not(:disabled):hover { background: #B02F35; }
+:root[data-theme="dark"] .sv-switch:checked { background-color: #8DB2FF; }
+:root[data-theme="dark"] :is(.sv-checkbox, .sv-radio) { accent-color: #8DB2FF; }
+:root[data-theme="dark"] sv-store-shell .sv-checkbox { accent-color: #8DB2FF; }
+:root[data-theme="dark"] sv-store-shell .sv-table th { color: var(--color-ink-muted); }
+:root[data-theme="dark"] ::selection { background: #2F4A78; }
+:root[data-theme="dark"] select.sv-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23949A94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }

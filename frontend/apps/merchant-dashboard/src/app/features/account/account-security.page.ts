@@ -100,7 +100,7 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
         @if (mfaMsg(); as m) {<sv-alert [tone]="m.tone" class="mb-4 block">{{ m.text }}</sv-alert>}
         @if (recoveryCodes(); as codes) {
           <sv-alert tone="warning" heading="Zapisz kody zapasowe">Każdy kod działa jednorazowo, gdy nie masz dostępu do telefonu. Nie pokażemy ich ponownie.</sv-alert>
-          <ul class="mt-4 grid grid-cols-2 gap-2 rounded-[10px] border border-line bg-white p-4 font-mono text-[13px] text-ink sm:grid-cols-5">
+          <ul class="mt-4 grid grid-cols-2 gap-2 rounded-[10px] border border-line bg-canvas p-4 font-mono text-[13px] text-ink sm:grid-cols-5">
             @for (c of codes; track c) {<li>{{ c }}</li>}
           </ul>
           <div class="mt-4 flex justify-end gap-2">
@@ -113,7 +113,7 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
             <div class="text-[13px]">
               <p class="font-medium text-ink">1. Zeskanuj kod QR w aplikacji</p>
               <p class="mt-1 text-ink-muted">Albo wpisz klucz ręcznie:</p>
-              <code class="mt-1 inline-block break-all rounded-[8px] border border-line bg-white px-2.5 py-1.5 font-mono text-[12px] text-ink">{{ s.secret }}</code>
+              <code class="mt-1 inline-block break-all rounded-[8px] border border-line bg-canvas px-2.5 py-1.5 font-mono text-[12px] text-ink">{{ s.secret }}</code>
               <p class="mt-5 font-medium text-ink">2. Wpisz 6-cyfrowy kod z aplikacji</p>
               <form [formGroup]="confirmForm" (ngSubmit)="confirmMfa()" class="mt-2 flex max-w-sm gap-2" novalidate>
                 <label for="confirm-code" class="sr-only">Kod z aplikacji</label>

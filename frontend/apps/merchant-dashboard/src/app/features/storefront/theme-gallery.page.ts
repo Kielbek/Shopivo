@@ -66,11 +66,11 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
       <div class="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" role="group" aria-label="Filtry szablonów">
         <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:pb-0" role="toolbar" aria-label="Styl">
           <button type="button" class="shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] transition-colors" [attr.aria-pressed]="!style()"
-            [class]="!style() ? 'border-ink bg-ink text-white' : 'border-line bg-card text-ink-soft hover:border-line-strong hover:text-ink'"
+            [class]="!style() ? 'border-ink bg-ink text-card' : 'border-line bg-card text-ink-soft hover:border-line-strong hover:text-ink'"
             (click)="style.set(null)">Wszystkie style</button>
           @for (st of styles; track st) {
             <button type="button" class="shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] transition-colors" [attr.aria-pressed]="style() === st"
-              [class]="style() === st ? 'border-ink bg-ink text-white' : 'border-line bg-card text-ink-soft hover:border-line-strong hover:text-ink'"
+              [class]="style() === st ? 'border-ink bg-ink text-card' : 'border-line bg-card text-ink-soft hover:border-line-strong hover:text-ink'"
               (click)="style.set(style() === st ? null : st)">{{ styleLabels[st] }}</button>
           }
         </div>

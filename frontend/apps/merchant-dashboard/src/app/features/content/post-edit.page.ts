@@ -149,7 +149,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
             }
             @let e = current();
             @if (e?.status === 'SCHEDULED') {
-              <div class="rounded-[10px] bg-[#eff4ff] px-3.5 py-3 text-[13px] text-[#1e3a8a]">
+              <div class="rounded-[10px] bg-primary-soft px-3.5 py-3 text-[13px] text-primary-strong">
                 <p class="font-semibold">Zaplanowany</p>
                 <p class="mt-0.5">{{ whenLabel(e!.scheduledAt!) }} · {{ left(e!.scheduledAt!) }}</p>
               </div>

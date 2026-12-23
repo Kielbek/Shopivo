@@ -22,6 +22,17 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Panel sklepu: motyw jasny, ciemny lub systemowy (2026-12-23)
+
+- **Wybór motywu:** Konto → „Wygląd panelu” (trzy kafelki z rysowanym podglądem: Jasny, Ciemny, Systemowy) oraz szybki przełącznik „Motyw panelu” w menu użytkownika (Jasny / Ciemny / Auto). Domyślnie „Systemowy”: panel idzie za ustawieniem komputera lub telefonu i przełącza się na żywo, gdy system zmieni tryb.
+- **Zapamiętanie:** w tej przeglądarce (`localStorage`, klucz `sv-theme`), bez zmian w backendzie. Strona mówi wprost, że na innym urządzeniu ustawia się osobno. Sklep klientów się nie zmienia.
+- **Bez błysku przy starcie:** `public/theme-init.js` ustawia `data-theme` na `<html>` przed renderem (plik, nie skrypt inline, bo CSP panelu nie pozwala na inline). Szkielet ładowania w `index.html` też ma ciemny wariant.
+- **Jak to działa:** ciemny motyw to wyłącznie inne wartości tokenów kolorów (`:root[data-theme="dark"]` w `styles.css` panelu). Czarna nawigacja zostaje, powierzchnia robocza jest grafitowa. Kontrast na karcie #1C1E1D: tekst 14:1, tekst pomocniczy 5,3:1, linki 8:1. Główne przyciski w ciemnym są jasne (czarne by zniknęły).
+- **Porządki pod motyw:** nowe tokeny w `theme.css` (pola formularzy, chipy, nagłówek tabeli, wiersze, szkielety, przyciski wyłączone, ramki alertów) z tymi samymi wartościami co wcześniej, więc jasny panel i panel administratora wyglądają tak samo. Około 260 kolorów wpisanych na sztywno w szablonach i stylach komponentów (szarości, tła kart, kolory statusów) przepiętych na tokeny. Zostały: ilustracje, logo, kody QR, podglądy sklepu i e-maili (w rzeczywistości są białe), kolory serii na wykresach.
+- **Sprawdzone na zrzutach w obu motywach:** Przegląd, zamówienia (lista, nowe), produkty (lista, edytor), klienci, promocje, statystyki, ustawienia (ogólne, zespół, plan, integracje, wysyłka, domeny), powiadomienia, blog, szablony, edytor wyglądu, zwroty, konto, logowanie.
+- **Test zakupu E2E (`purchase.spec.ts`):** znaleziona przyczyna niestabilności. Test czekał na ciasteczko koszyka, które powstaje przy zakładaniu koszyka, zanim pozycja zostanie dopisana, więc czasem wchodził na pusty koszyk. Teraz czeka na odpowiedź `POST /cart/items`. 5/5 powtórzeń przeszło.
+- Wyniki: unit panelu 161/161 (3 nowe dla `ThemePreference`), platform-admin 3/3, build obu paneli OK, E2E 15/15.
+
 ## Domeny: nowy układ strony (2026-12-22)
 
 - **Adres główny** w osobnej karcie u góry, z opisem, gdzie jest używany (linki w e-mailach, powrót po płatności online, dokumenty sklepu), i przyciskiem „Zmień” z listą aktywnych domen.

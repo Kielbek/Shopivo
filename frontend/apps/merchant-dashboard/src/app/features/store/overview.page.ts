@@ -51,13 +51,13 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display: block; --ov-line: var(--color-line); --ov-brand: var(--color-primary); }
-    .overview-card { border-radius: var(--radius-card); box-shadow: var(--shadow-card); background: #fff; }
-    .overview-heading { color: #111; font-weight: 600; letter-spacing: -.01em; font-size: 14.5px; line-height: 1.35; }
+    .overview-card { border-radius: var(--radius-card); box-shadow: var(--shadow-card); background: var(--color-card); }
+    .overview-heading { color: var(--color-ink); font-weight: 600; letter-spacing: -.01em; font-size: 14.5px; line-height: 1.35; }
     .overview-kpis { display: grid; grid-template-columns: 1.3fr 1fr 1.1fr; border-bottom: 1px solid var(--ov-line); }
     .overview-kpi { min-width: 0; padding: 18px 20px; text-align: left; overflow-wrap: anywhere; }
-    .overview-kpi:hover { background: #fafafa; }
-    .overview-kpi[aria-pressed="true"] { box-shadow: inset 0 -3px #2e59ae; background: #f5f8fe; }
-    .overview-kpi[aria-pressed="true"] .overview-kpi-label { color: #224e9b; }
+    .overview-kpi:hover { background: var(--color-hover); }
+    .overview-kpi[aria-pressed="true"] { box-shadow: inset 0 -3px #2e59ae; background: var(--color-primary-soft); }
+    .overview-kpi[aria-pressed="true"] .overview-kpi-label { color: var(--color-primary-strong); }
     @media (max-width: 639px) {
       .overview-kpis { grid-template-columns: 1fr 1fr; }
       .overview-kpi { padding: 12px 16px; }
@@ -65,13 +65,13 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
       .overview-kpi:first-child .overview-kpi-value { font-size: 25px; }
     }
     .ov-delta { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .ov-delta.up { color: #15803d; } .ov-delta.down { color: #b42318; } .ov-delta.flat { color: #707070; }
+    .ov-delta.up { color: var(--color-success-ink); } .ov-delta.down { color: var(--color-danger-ink); } .ov-delta.flat { color: var(--color-ink-muted); }
     .overview-progress { background: var(--ov-brand); }
     .overview-card a[sv-button], .overview-card button[sv-button] { min-height: 34px; font-weight: 600; }
     .overview-card a:focus-visible, .overview-card button:focus-visible { outline: 2px solid var(--ov-brand); outline-offset: -2px; }
-    .overview-empty { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 20px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 1.5; color: #707070; }
+    .overview-empty { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 20px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 1.5; color: var(--color-ink-muted); }
     .ov-empty-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--color-line); border-radius: 50%; background: #f7f8fa; color: #596679; }
-    .overview-empty strong { display: block; color: #111; font-weight: 600; }
+    .overview-empty strong { display: block; color: var(--color-ink); font-weight: 600; }
     .overview-orders { container-type: inline-size; }
     .overview-order-row { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
     .overview-order-meta { display: none; }
@@ -81,15 +81,15 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
     }
     .overview-link { color: var(--ov-brand); font-weight: 600; font-size: 13px; }
     .overview-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .ov-task-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #edf3ff; color: #2e59ae; }
-    .ov-task-icon.is-warn { background: #fff3e1; color: #a45009; }
+    .ov-task-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary); }
+    .ov-task-icon.is-warn { background: var(--color-warning-soft); color: var(--color-warning-ink); }
     .ov-count { min-width: 20px; text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .ov-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
-        <p class="text-[12.5px] font-medium text-[#707070] first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
+        <p class="text-[12.5px] font-medium text-ink-muted first-letter:uppercase"><time [attr.datetime]="isoToday">{{ today }}</time></p>
         <h1 class="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
       </div>
       @if (canOrders || canCreateOrder || canCreateProduct) {
@@ -133,15 +133,15 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <div class="overview-kpis" role="group" aria-label="Wskaźniki sprzedaży">
             @for (k of kpis(); track k.id) {
               <button type="button" class="overview-kpi" [attr.aria-pressed]="metric() === k.id" (click)="metric.set(k.id)">
-                <span class="overview-kpi-label flex items-center gap-1.5 text-[12.5px] font-medium text-[#666]">
+                <span class="overview-kpi-label flex items-center gap-1.5 text-[12.5px] font-medium text-ink-muted">
                   <svg [lucideIcon]="k.icon" [size]="16" [strokeWidth]="2" aria-hidden="true" />{{ k.label }}
                 </span>
                 @if (summary.isLoading() && !summary.hasValue()) {
                   <span class="sv-shimmer mt-2 block h-7 w-28 rounded-[6px]"></span>
                   <span class="sv-shimmer mt-2 block h-4 w-20 rounded-[6px]"></span>
                 } @else {
-                  <span class="overview-kpi-value mt-1.5 block break-words text-[clamp(18px,1.8vw,27px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
-                  <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[#707070]">
+                  <span class="overview-kpi-value mt-1.5 block break-words text-[clamp(18px,1.8vw,27px)] font-semibold tabular-nums tracking-[-0.03em] text-ink">{{ k.value }}</span>
+                  <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
                     @if (k.change; as c) {
                       <span class="ov-delta" [class]="c.tone">@if (c.tone !== 'flat' && c.text !== 'nowe') {
                         <svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="14" [strokeWidth]="2.5" aria-hidden="true" />
@@ -175,7 +175,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             } @else {
               <sv-line-chart [kind]="labels().length > 1 ? 'line' : 'bar'" [labels]="labels()" [series]="series()" [height]="245" [format]="axis()" [ariaLabel]="'Wykres: ' + metricLabel() + ', ' + rangeText()">
                 <div class="flex flex-col items-center text-center">
-                  <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-[#F7F7F5] text-[#8A8F88]" aria-hidden="true"><svg [lucideIcon]="icons.chartLine" [size]="18" [strokeWidth]="1.6" /></span>
+                  <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-canvas text-ink-muted" aria-hidden="true"><svg [lucideIcon]="icons.chartLine" [size]="18" [strokeWidth]="1.6" /></span>
                   <p class="text-[13px] font-medium text-ink">Brak sprzedaży w tym okresie</p>
                   <p class="mt-0.5 text-[12px] text-ink-muted">Wykres pojawi się po pierwszych zamówieniach.</p>
                 </div>
@@ -183,9 +183,9 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
             }
           </div>
           @if (peak(); as best) {
-            <div class="mx-5 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f5f8fe] px-4 py-4 text-[13px]">
+            <div class="mx-5 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-soft px-4 py-4 text-[13px]">
               <span class="flex items-center gap-2">
-                <svg [lucideIcon]="icons.chartLine" [size]="17" class="text-[#2e59ae]" />
+                <svg [lucideIcon]="icons.chartLine" [size]="17" class="text-primary" />
                 {{ best.label }} · {{ best.date }}
               </span>
               <strong class="font-semibold tabular-nums">{{ best.result }}</strong>
@@ -203,7 +203,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <section class="overview-card px-5 py-4 max-xl:mt-5" aria-labelledby="payments-h">
             <h2 id="payments-h" class="overview-heading">Status płatności</h2>
             <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}</p>
-            <div class="my-4 flex h-2 overflow-hidden rounded-full bg-[#eee]" aria-hidden="true">
+            <div class="my-4 flex h-2 overflow-hidden rounded-full bg-chip" aria-hidden="true">
               @for (row of rows; track row.label) {
                 <span [style.flex-grow]="row.amount" [style.background]="row.color"></span>
               }
@@ -246,7 +246,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                     <button type="button" class="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left hover:bg-hover"
                       [class.hover:bg-transparent]="open" [attr.aria-expanded]="open" (click)="openStep.set(open ? null : s.id)">
                       <span class="flex size-[22px] shrink-0 items-center justify-center rounded-full"
-                        [class]="s.done ? 'bg-[#111] text-white' : 'border-[1.5px] border-dashed border-[#B5B9B1]'">
+                        [class]="s.done ? 'bg-ink text-card' : 'border-[1.5px] border-dashed border-field-hover'">
                         @if (s.done) {<svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="3" />}
                       </span>
                       <span class="flex-1 text-[13.5px]" [class]="s.done && !open ? 'text-ink-muted' : 'font-medium text-ink'">{{ s.title }}
@@ -287,7 +287,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
                   </span>
                   <span class="flex-1 text-[13.5px] text-ink">{{ t.label }}</span>
                   <span class="ov-count">{{ t.count }}</span>
-                  <svg [lucideIcon]="icons.chevronRight" [size]="15" class="text-[#b0b0b0] transition-transform group-hover:translate-x-0.5" />
+                  <svg [lucideIcon]="icons.chevronRight" [size]="15" class="text-ink-muted transition-transform group-hover:translate-x-0.5" />
                 </a>
               </li>
             }
@@ -425,7 +425,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
           <dl class="mt-3 grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-3">
             @for (d of details(); track d.label) {
               <div class="min-w-0 bg-card px-5 py-3.5">
-                <dt class="truncate text-[12.5px] text-[#666]">{{ d.label }}</dt>
+                <dt class="truncate text-[12.5px] text-ink-muted">{{ d.label }}</dt>
                 <dd class="mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.02em] text-ink">{{ d.value }}</dd>
                 <dd class="mt-0.5 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
                   @if (d.change; as c) {

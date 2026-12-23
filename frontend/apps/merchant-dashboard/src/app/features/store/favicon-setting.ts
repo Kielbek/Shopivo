@@ -42,7 +42,7 @@ const PNG_SIZE = 512;
           <p class="mt-0.5 text-[12.5px] text-ink-muted">Utwórz ikonę z liter lub symbolu albo dodaj własną: SVG (plik lub wklejony kod) — ostre w każdym rozmiarze. Może być też kwadratowy PNG lub JPEG, najlepiej 512 × 512 px.
             Ikona pokazuje się w karcie przeglądarki, w zakładkach, na ekranie telefonu i przy nazwie sklepu w panelu.</p>
           @if (notSquare()) {
-            <p class="mt-1 text-[12.5px] text-[#9a5b00]">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
+            <p class="mt-1 text-[12.5px] text-warning-ink">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
           }
           @if (canEdit) {
             <div class="relative mt-3 flex flex-wrap gap-2">

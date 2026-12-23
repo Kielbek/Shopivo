@@ -77,7 +77,7 @@ const NAMES: Record<SeoKind, { placeholder: string; fallback: string; empty: str
           </span>
         </div>
         <p class="mt-2 line-clamp-2 text-[18px] leading-6 text-[#1a0dab]">{{ previewTitle() }}</p>
-        <p class="mt-1 line-clamp-2 text-[13px] leading-5 text-[#4d5156]">{{ previewDescription() }}</p>
+        <p class="mt-1 line-clamp-2 text-[13px] leading-5 text-ink-soft">{{ previewDescription() }}</p>
       </div>
 
       <button type="button" class="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-primary-strong hover:underline"

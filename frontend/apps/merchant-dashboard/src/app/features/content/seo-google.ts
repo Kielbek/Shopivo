@@ -71,7 +71,7 @@ const GOOGLE_FILE = /^google[a-f0-9]{8,32}\.html$/;
               <div class="mt-1.5 flex flex-wrap items-center gap-2">
                 @if (file) {
                   <span class="inline-flex min-w-0 items-center gap-2 rounded-[8px] bg-canvas px-3 py-2 text-[12.5px] text-ink ring-1 ring-line">
-                    <svg [lucideIcon]="icons.check" [size]="14" class="shrink-0 text-[#1F7A45]" /><code class="truncate">{{ file }}</code></span>
+                    <svg [lucideIcon]="icons.check" [size]="14" class="shrink-0 text-success-ink" /><code class="truncate">{{ file }}</code></span>
                   @if (canSeo) {<button sv-button variant="ghost" size="sm" type="button" (click)="file = ''; touched.set(touched() + 1)">Usuń</button>}
                 }
                 @if (canSeo) {

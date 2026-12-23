@@ -43,7 +43,7 @@ interface Pick { on: boolean; price: string; name: string; }
                 @if (!only()) {<sv-brand-logo [brand]="c.id" [name]="c.name" class="h-11 w-24" />}
                 <div class="min-w-0 flex-1">
                   <h3 class="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">{{ only() ? 'Połączenie' : c.name }}
-                    @if (c.aggregator && !only()) {<span class="settings-pill !bg-neon-soft !text-[#24478C]">Wielu kurierów</span>}
+                    @if (c.aggregator && !only()) {<span class="settings-pill !bg-neon-soft !text-primary-strong">Wielu kurierów</span>}
                     @if (acc) {
                       <span class="settings-pill" [class]="acc.enabled ? '!bg-success-soft !text-success-ink' : ''">
                         {{ acc.enabled ? 'Połączony' : acc.verifiedAt ? 'Połączony — wyłączony' : 'Do sprawdzenia' }}</span>
@@ -151,7 +151,7 @@ interface Pick { on: boolean; price: string; name: string; }
                     <div class="mt-3 grid gap-2 sm:grid-cols-2">
                       @for (type of v.service.types; track type) {
                         @let p = pick(v.service.id, type);
-                        <div class="rounded-[12px] border p-3 transition-colors" [class]="p.on ? 'border-ink bg-[#FAFBF9]' : 'border-line'">
+                        <div class="rounded-[12px] border p-3 transition-colors" [class]="p.on ? 'border-ink bg-canvas' : 'border-line'">
                           <label class="flex cursor-pointer items-center gap-2.5 text-[13.5px] font-medium text-ink">
                             <input type="checkbox" class="sv-checkbox" [ngModel]="p.on" (ngModelChange)="setPick(v.service.id, type, { on: $event })" />
                             {{ type === 'PARCEL_LOCKER' ? 'Dostawa do punktu / paczkomatu' : 'Kurier pod drzwi' }}
@@ -174,7 +174,7 @@ interface Pick { on: boolean; price: string; name: string; }
                 }
               </ul>
               @if (errors()[c.id]; as e) {<div class="px-5 pb-3"><sv-alert tone="error">{{ e }}</sv-alert></div>}
-              <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-[#FAFBF9] px-5 py-3">
+              <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-canvas px-5 py-3">
                 <span class="mr-auto text-[12.5px] text-ink-muted">Zaznaczone: {{ pickedCount() }}</span>
                 <button sv-button [loading]="busy() === c.id + ':services'" (click)="saveServices(c)">Zapisz kurierów</button>
               </div>

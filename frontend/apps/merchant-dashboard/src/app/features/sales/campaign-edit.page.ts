@@ -254,7 +254,7 @@ export function testAddresses(text: string): string[] {
               </div>
             </fieldset>
             <div class="mt-4 flex items-center gap-3 rounded-[10px] border border-line bg-canvas/60 px-3.5 py-3" aria-label="Tak wiadomość wygląda na liście w skrzynce">
-              <span class="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-[14px] font-semibold text-white" aria-hidden="true">{{ initial() }}</span>
+              <span class="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-[14px] font-semibold text-card" aria-hidden="true">{{ initial() }}</span>
               <div class="min-w-0 flex-1">
                 <p class="flex justify-between gap-3 text-[13px]"><span class="truncate font-semibold text-ink">{{ storeName() }}</span>
                   <span class="shrink-0 text-ink-muted">{{ inboxTime() }}</span></p>
@@ -457,29 +457,29 @@ export function testAddresses(text: string): string[] {
                   [class]="device() === 'phone' ? 'bg-card text-ink shadow-sm' : 'text-ink-muted hover:text-ink'" (click)="device.set('phone')"><svg [lucideIcon]="icons.smartphone" [size]="14" /></button>
               </div>
             </div>
-            <div class="overflow-hidden rounded-[12px] border border-line bg-[#F3F5F8]">
+            <div class="overflow-hidden rounded-[12px] border border-line bg-canvas">
               <div class="mx-auto transition-[max-width] duration-200" [style.max-width.px]="device() === 'phone' ? 340 : 580"
                 [class]="device() === 'phone' ? 'px-3 py-5' : 'px-4 py-7'">
-                <p class="mb-4 px-1 text-[17px] font-bold tracking-[-0.01em] text-[#161916]">{{ storeName() }}</p>
-                <div class="overflow-hidden rounded-[14px] border border-[#E3E7EE] bg-white">
+                <p class="mb-4 px-1 text-[17px] font-bold tracking-[-0.01em] text-ink">{{ storeName() }}</p>
+                <div class="overflow-hidden rounded-[14px] border border-line bg-white">
                   <div class="h-1 bg-[#161916]"></div>
-                  <div class="text-[14px] leading-[1.6] text-[#161916]" [class]="device() === 'phone' ? 'px-5 pb-6 pt-5' : 'px-7 pb-7 pt-6'">
+                  <div class="text-[14px] leading-[1.6] text-ink" [class]="device() === 'phone' ? 'px-5 pb-6 pt-5' : 'px-7 pb-7 pt-6'">
                     @if (campaign()?.image; as img) {
                       <img [src]="img.urls['w1200'] ?? img.urls['w400']" [alt]="img.alt ?? ''" class="mb-5 block w-full rounded-[10px]" />
                     }
                     @if (form().heading) {<h3 class="mb-3.5 text-[20px] font-bold leading-tight tracking-[-0.015em]">{{ form().heading }}</h3>}
                     @for (p of preview(); track $index) {
-                      <p class="mb-3">@for (l of p; track $index) {@for (s of l; track $index) {@if (s.href) {<span class="text-[#2E59AE] underline" [title]="s.href">{{ s.text }}</span>} @else if (s.bold) {<strong>{{ s.text }}</strong>} @else {{{ s.text }}}}@if (!$last) {<br />}}</p>
+                      <p class="mb-3">@for (l of p; track $index) {@for (s of l; track $index) {@if (s.href) {<span class="text-primary underline" [title]="s.href">{{ s.text }}</span>} @else if (s.bold) {<strong>{{ s.text }}</strong>} @else {{{ s.text }}}}@if (!$last) {<br />}}</p>
                     }
                     @if (previewProducts().length) {
                       <div class="mt-5 grid grid-cols-2 gap-3">
                         @for (p of previewProducts(); track p.id) {
-                          <div class="overflow-hidden rounded-[10px] border border-[#E3E7EE]">
+                          <div class="overflow-hidden rounded-[10px] border border-line">
                             @if (p.thumbnailUrl) {<img [src]="p.thumbnailUrl" alt="" class="aspect-square w-full object-cover" />}
                             <div class="px-3 pb-3 pt-2.5">
                               <p class="line-clamp-2 text-[13px] font-semibold leading-snug">{{ p.name }}</p>
                               <p class="mt-0.5 text-[13px]">{{ p.price }}</p>
-                              <p class="mt-2 text-[12px] font-semibold text-[#2E59AE]">Zobacz →</p>
+                              <p class="mt-2 text-[12px] font-semibold text-primary">Zobacz →</p>
                             </div>
                           </div>
                         }
@@ -490,7 +490,7 @@ export function testAddresses(text: string): string[] {
                     }
                   </div>
                 </div>
-                <p class="mt-5 px-2 text-center text-[11.5px] leading-relaxed text-[#6B7385]">Wiadomość od sklepu <strong class="text-[#4A5263]">{{ storeName() }}</strong>,
+                <p class="mt-5 px-2 text-center text-[11.5px] leading-relaxed text-ink-muted">Wiadomość od sklepu <strong class="text-ink-soft">{{ storeName() }}</strong>,
                   wysłana za pośrednictwem platformy Sklepo.<br />Otrzymujesz tę wiadomość, bo zgodziłeś(-aś) się na informacje handlowe od tego sklepu.
                   <span class="underline">Wypisz się</span></p>
               </div>

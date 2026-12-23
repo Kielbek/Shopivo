@@ -94,7 +94,7 @@ const MAX_DAYS = 731;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative inline-block', '(document:pointerdown)': 'outside($event)', '(document:keydown.escape)': 'open.set(false)' },
   template: `
-    <button type="button" class="flex h-9 max-w-full items-center gap-2 rounded-full border border-[#D9DCD5] bg-card px-4 text-left text-[13.5px] shadow-[0_1px_0_rgba(15,18,16,0.05)] transition-colors hover:border-[#BFC3BB] hover:bg-hover"
+    <button type="button" class="flex h-9 max-w-full items-center gap-2 rounded-full border border-field-line bg-card px-4 text-left text-[13.5px] shadow-[0_1px_0_rgba(15,18,16,0.05)] transition-colors hover:border-field-hover hover:bg-hover"
       [attr.aria-expanded]="open()" aria-haspopup="dialog" (click)="toggle()"
       [attr.title]="compareRange() ? 'Porównanie z: ' + label(compareRange()!.from, compareRange()!.to) : null">
       <svg [lucideIcon]="icons.calendar" [size]="15" class="shrink-0 text-ink-soft" />
@@ -110,7 +110,7 @@ const MAX_DAYS = 731;
           <ul class="flex gap-1 overflow-x-auto border-b border-line p-2 sm:block sm:space-y-0.5 sm:border-b-0 sm:border-r" aria-label="Gotowe okresy">
             @for (p of presets; track p.id) {
               <li class="shrink-0"><button type="button" class="w-full whitespace-nowrap rounded-[8px] px-3 py-1.5 text-left text-[13px]"
-                [class]="draft().preset === p.id ? 'bg-ink font-medium text-white' : 'text-ink-soft hover:bg-hover hover:text-ink'" (click)="pickPreset(p)">{{ p.label }}</button></li>
+                [class]="draft().preset === p.id ? 'bg-ink font-medium text-card' : 'text-ink-soft hover:bg-hover hover:text-ink'" (click)="pickPreset(p)">{{ p.label }}</button></li>
             }
           </ul>
           <div class="p-4">
@@ -137,7 +137,7 @@ const MAX_DAYS = 731;
                   @let inRange = c >= draft().from && c <= (picking() ? draft().from : draft().to);
                   @let edge = c === draft().from || (!picking() && c === draft().to);
                   <button type="button" class="relative h-9 text-[13px] tabular-nums disabled:text-ink-muted/40"
-                    [class]="edge ? 'rounded-[8px] bg-ink font-semibold text-white' : inRange ? 'bg-canvas text-ink' : 'rounded-[8px] text-ink hover:bg-hover'"
+                    [class]="edge ? 'rounded-[8px] bg-ink font-semibold text-card' : inRange ? 'bg-canvas text-ink' : 'rounded-[8px] text-ink hover:bg-hover'"
                     [disabled]="c > today" [attr.aria-pressed]="edge" (click)="pickDay(c)">{{ +c.slice(8) }}</button>
                 } @else {<span></span>}
               }
@@ -159,7 +159,7 @@ const MAX_DAYS = 731;
             @if (error(); as e) {<p class="mt-2 text-[12px] text-danger-ink" role="alert">{{ e }}</p>}
             <div class="mt-4 flex justify-end gap-2">
               <button type="button" class="h-9 rounded-[10px] px-4 text-[13px] font-medium text-ink-soft hover:bg-hover" (click)="open.set(false)">Anuluj</button>
-              <button type="button" class="h-9 rounded-[10px] bg-ink px-4 text-[13px] font-semibold text-white hover:bg-ink/90 disabled:opacity-50" [disabled]="picking()" (click)="apply()">Zastosuj</button>
+              <button type="button" class="h-9 rounded-[10px] bg-ink px-4 text-[13px] font-semibold text-card hover:bg-ink/90 disabled:opacity-50" [disabled]="picking()" (click)="apply()">Zastosuj</button>
             </div>
           </div>
         </div>

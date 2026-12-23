@@ -121,10 +121,10 @@ interface Form { id: string | null; name: string; description: string; type: Shi
             <div class="mt-2 grid gap-2 sm:grid-cols-2">
               @for (t of typeOptions; track t.value) {
                 <label class="flex cursor-pointer items-start gap-3 rounded-[10px] border px-3 py-2.5 transition-colors"
-                  [class]="f.type === t.value ? 'border-[#2e59ae] bg-primary-soft shadow-[0_0_0_1px_#2e59ae]' : 'border-line hover:border-line-strong'">
+                  [class]="f.type === t.value ? 'border-primary bg-primary-soft shadow-[0_0_0_1px_#2e59ae]' : 'border-line hover:border-line-strong'">
                   <input type="radio" class="sr-only" name="type" [value]="t.value" [(ngModel)]="f.type" />
                   <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[8px] border bg-card"
-                    [class]="f.type === t.value ? 'border-[#c9d8f3] text-[#2e59ae]' : 'border-line text-ink-soft'">
+                    [class]="f.type === t.value ? 'border-primary-ring text-primary' : 'border-line text-ink-soft'">
                     <svg [lucideIcon]="icons[typeIcons[t.value]]" [size]="16" /></span>
                   <span class="min-w-0">
                     <span class="block text-[13.5px] font-medium text-ink">{{ t.label }}</span>

@@ -45,6 +45,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'profil' },
       { path: 'profil', title: 'Profil · Konto', canDeactivate: [unsavedChangesGuard], loadComponent: () => import('./features/account/account-profile.page').then((m) => m.AccountProfilePage) },
       { path: 'bezpieczenstwo', title: 'Bezpieczeństwo · Konto', loadComponent: () => import('./features/account/account-security.page').then((m) => m.AccountSecurityPage) },
+      { path: 'wyglad', title: 'Wygląd panelu · Konto', loadComponent: () => import('./features/account/account-appearance.page').then((m) => m.AccountAppearancePage) },
       { path: 'urzadzenia', title: 'Urządzenia · Konto', loadComponent: () => import('./features/account/account-devices.page').then((m) => m.AccountDevicesPage) },
       { path: 'sklepy', title: 'Sklepy · Konto', loadComponent: () => import('./features/account/account-stores.page').then((m) => m.AccountStoresPage) },
       { path: 'dane', title: 'Prywatność · Konto', loadComponent: () => import('./features/account/account-data.page').then((m) => m.AccountDataPage) },

@@ -116,7 +116,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
             <div class="grid grid-cols-3 gap-2">
               @for (m of modeCards; track m.id) {
                 <label class="flex cursor-pointer flex-col items-start gap-1 rounded-[12px] border px-3 py-2.5 transition-colors"
-                  [class]="mode() === m.id ? 'border-ink bg-[#FAFBF9]' : 'border-line hover:border-ink/30'">
+                  [class]="mode() === m.id ? 'border-ink bg-canvas' : 'border-line hover:border-ink/30'">
                   <input type="radio" class="sr-only" name="mode" [value]="m.id" [checked]="mode() === m.id" (change)="setMode(m.id)" />
                   <span class="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><svg [lucideIcon]="icons[m.icon]" [size]="15" />{{ m.label }}</span>
                   <span class="text-[11.5px] leading-4 text-ink-muted">{{ m.hint }}</span>
@@ -146,7 +146,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
               <div class="flex flex-wrap gap-1.5">
                 @for (o of reasonsFor(); track o) {
                   <label class="cursor-pointer rounded-full border px-3 py-1.5 text-[12.5px] transition-colors"
-                    [class]="reason === o ? 'border-ink bg-ink text-white' : 'border-line text-ink-soft hover:border-ink/30'">
+                    [class]="reason === o ? 'border-ink bg-ink text-card' : 'border-line text-ink-soft hover:border-ink/30'">
                     <input type="radio" class="sr-only" name="reason" [value]="o" [(ngModel)]="reason" />{{ reasons[o] }}</label>
                 }
               </div>

@@ -22,7 +22,7 @@ export type StatTone = 'coral' | 'violet' | 'orange' | 'blue' | 'green';
       } @else if (value() !== null) {
         <p class="mt-0.5 [overflow-wrap:anywhere] text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink tabular-nums">{{ value() }}</p>
       } @else {
-        <p class="mt-0.5 text-[22px] font-semibold leading-tight text-[#C2C6BF]" aria-label="Brak danych">—</p>
+        <p class="mt-0.5 text-[22px] font-semibold leading-tight text-ink-muted" aria-label="Brak danych">—</p>
       }
       @if (loading()) {
         <span class="sv-shimmer mt-2 block h-3 w-28 max-w-full rounded-[4px]" aria-hidden="true"></span>

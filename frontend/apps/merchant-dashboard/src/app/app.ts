@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ThemePreference } from './shared/theme-preference';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
@@ -7,4 +8,7 @@ import { RouterOutlet } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<router-outlet />`,
 })
-export class App {}
+export class App {
+  // Created at start so the panel follows a system light/dark switch on every page.
+  private readonly theme = inject(ThemePreference);
+}

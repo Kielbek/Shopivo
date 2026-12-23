@@ -88,7 +88,7 @@ let gradientCounter = 0;
       </defs>
       @for (tick of yTicks(); track tick.value) {
         <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="tick.y" [attr.y2]="tick.y"
-          stroke="#E8EAE5" stroke-dasharray="4 4" />
+          style="stroke: var(--color-line)" stroke-dasharray="4 4" />
         <text [attr.x]="pad.left - 10" [attr.y]="tick.y + 4" text-anchor="end" class="fill-ink-muted text-[11px]">{{ tick.label }}</text>
       }
       @for (label of labels(); track $index; let i = $index) {
@@ -97,7 +97,7 @@ let gradientCounter = 0;
         }
       }
       @if (hasData() && kind() === 'bar') {
-        @if (hover(); as h) {<rect [attr.x]="xAt(h) - band() / 2" [attr.y]="pad.top" [attr.width]="band()" [attr.height]="height() - pad.top - pad.bottom" fill="#F2F4F7" rx="4" />}
+        @if (hover(); as h) {<rect [attr.x]="xAt(h) - band() / 2" [attr.y]="pad.top" [attr.width]="band()" [attr.height]="height() - pad.top - pad.bottom" style="fill: var(--color-hover)" rx="4" />}
         @for (s of barsBackToFront(); track s.name) {
           @for (p of s.points; track $index) {
             @if (p.y < height() - pad.bottom) {
@@ -106,7 +106,7 @@ let gradientCounter = 0;
             }
           }
         }
-        <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="height() - pad.bottom" [attr.y2]="height() - pad.bottom" stroke="#D9DCE1" />
+        <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="height() - pad.bottom" [attr.y2]="height() - pad.bottom" style="stroke: var(--color-line-strong)" />
       } @else if (hasData()) {
         @for (s of plotted(); track s.name; let i = $index) {
           @if (!s.dashed) {<path [attr.d]="s.area" [attr.fill]="'url(#' + gradientId + i + ')'" />}
@@ -115,18 +115,18 @@ let gradientCounter = 0;
         }
         @if (hover(); as h) {
           <line [attr.x1]="xAt(h)" [attr.x2]="xAt(h)" [attr.y1]="pad.top" [attr.y2]="height() - pad.bottom"
-            stroke="#C2C6BF" stroke-dasharray="3 4" />
+            style="stroke: var(--color-field-hover)" stroke-dasharray="3 4" />
           @for (s of plotted(); track s.name) {
-            <circle [attr.cx]="xAt(h)" [attr.cy]="s.points[h].y" r="4.5" fill="#fff" [attr.stroke]="s.color" stroke-width="2.5" />
+            <circle [attr.cx]="xAt(h)" [attr.cy]="s.points[h].y" r="4.5" style="fill: var(--color-card)" [attr.stroke]="s.color" stroke-width="2.5" />
           }
         }
       }
     </svg>
     @if (hasData()) {
       @if (hover(); as h) {
-        <div class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-[8px] bg-ink px-3 py-2 text-white shadow-[var(--shadow-pop)]"
+        <div class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-[8px] bg-night px-3 py-2 text-white shadow-[var(--shadow-pop)] ring-1 ring-white/10"
           [style.left.px]="xAt(h)" [style.top.px]="tooltipTop(h) - 10">
-          <p class="text-[11px] text-[#A9AEA6]">{{ titles()?.[h] ?? labels()[h] }}</p>
+          <p class="text-[11px] text-white/60">{{ titles()?.[h] ?? labels()[h] }}</p>
           @for (s of series(); track s.name) {
             <p class="flex items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold tabular-nums">
               <span class="size-2 rounded-full" [style.background]="s.color"></span>{{ s.name }}: {{ format()(s.values[h] ?? 0) }}
@@ -281,7 +281,7 @@ export interface DonutSegment {
   template: `
     <div class="relative" [style.width.px]="size()" [style.height.px]="size()">
       <svg [attr.viewBox]="'0 0 ' + size() + ' ' + size()" class="-rotate-90" role="img" [attr.aria-label]="ariaLabel()">
-        <circle [attr.cx]="c()" [attr.cy]="c()" [attr.r]="r()" fill="none" stroke="#ECEDE9" [attr.stroke-width]="stroke()" />
+        <circle [attr.cx]="c()" [attr.cy]="c()" [attr.r]="r()" fill="none" style="stroke: var(--color-chip)" [attr.stroke-width]="stroke()" />
         @for (arc of arcs(); track arc.label) {
           <circle [attr.cx]="c()" [attr.cy]="c()" [attr.r]="r()" fill="none" [attr.stroke]="arc.color"
             [attr.stroke-width]="stroke()" [attr.stroke-dasharray]="arc.dash" [attr.stroke-dashoffset]="arc.offset" />

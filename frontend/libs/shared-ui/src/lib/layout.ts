@@ -80,7 +80,7 @@ export class SectionComponent {
       <p class="mt-4 text-[14px] font-semibold text-ink">{{ title() }}</p>
       @if (description()) {<p class="mt-1 max-w-sm text-[13px] leading-5 text-ink-soft">{{ description() }}</p>}
     } @else {
-      <svg [lucideIcon]="ICONS[icon()]" [size]="22" [strokeWidth]="1.5" class="text-[#B9BDB6]" />
+      <svg [lucideIcon]="ICONS[icon()]" [size]="22" [strokeWidth]="1.5" class="text-ink-muted" />
       <p class="mt-2.5 text-[13px] font-medium text-ink-soft">{{ title() }}</p>
       @if (description()) {<p class="mt-0.5 max-w-xs text-[12px] leading-5 text-ink-muted">{{ description() }}</p>}
     }
@@ -98,7 +98,7 @@ export class EmptyStateComponent {
 
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'brand' | 'info' | 'violet';
 const BADGE: Record<BadgeTone, string> = {
-  neutral: 'bg-[#EEEFEB] text-ink-soft',
+  neutral: 'bg-chip text-ink-soft',
   success: 'bg-success-soft text-success-ink',
   warning: 'bg-warning-soft text-warning-ink',
   danger: 'bg-danger-soft text-danger-ink',

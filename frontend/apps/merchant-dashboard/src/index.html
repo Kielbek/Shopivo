@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0F1210">
+  <script src="theme-init.js"></script>
 </head>
 <body>
   <sv-root>
@@ -31,6 +32,10 @@
       @media (min-width:1024px){.boot{background:#0F1210;height:100vh;overflow:hidden}.boot-side{display:block}.boot-main{margin:10px 10px 10px 0;border-radius:18px;padding:36px 40px}}
       @media (min-width:1280px){.boot-cards{grid-template-columns:repeat(4,1fr)}}
       @media (prefers-reduced-motion:reduce){.boot b{animation:none}}
+      [data-theme=dark] .boot,[data-theme=dark] .boot-main{background:#141615}
+      [data-theme=dark] .boot-card{border-color:#2B2F2D}
+      [data-theme=dark] .boot-main b{background:linear-gradient(90deg,#222524 0%,#222524 35%,#2C302E 50%,#222524 65%,#222524 100%);background-size:300% 100%}
+      @media (min-width:1024px){[data-theme=dark] .boot{background:#0F1210}}
     </style>
     <div class="boot" role="status" aria-busy="true" aria-label="Wczytywanie panelu">
       <div class="boot-side">

@@ -14,6 +14,7 @@ import { SubscriptionBanner } from './subscription-banner';
 import { SubscriptionOffer } from './subscription-offer';
 import { NotificationsBell } from '../notifications/notifications-bell';
 import { StoreContext } from './store-context';
+import { ThemePreference } from '../../shared/theme-preference';
 
 export type MerchantNavItem = Omit<NavItem, 'children'> & { path?: string; permission?: StorePermission; children?: MerchantNavItem[] };
 
@@ -217,6 +218,17 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             </div>
             <div class="my-1 h-px bg-line"></div>
             <a sv-menu-item routerLink="/konto"><sv-nav-icon name="settings" />Ustawienia konta</a>
+            <div class="px-2 pb-1.5 pt-1">
+              <p id="sv-theme-label" class="px-0.5 pb-1.5 text-[11.5px] text-ink-muted">Motyw panelu</p>
+              <div class="grid grid-cols-3 gap-1 rounded-[10px] bg-white/[0.05] p-1" role="group" aria-labelledby="sv-theme-label">
+                @for (t of themes; track t.value) {
+                  <button type="button" class="flex h-8 items-center justify-center gap-1.5 rounded-[7px] text-[12px] transition-colors"
+                    [class]="theme.choice() === t.value ? 'bg-white/[0.12] text-ink' : 'text-ink-muted hover:text-ink'"
+                    [attr.aria-pressed]="theme.choice() === t.value" (click)="theme.set(t.value)">
+                    <svg [lucideIcon]="icons[t.icon]" [size]="14" />{{ t.label }}</button>
+                }
+              </div>
+            </div>
             <button sv-menu-item type="button" class="hover:!bg-[#492c2a] hover:!text-[#ffb4ad] hover:[&_svg]:!text-[#ffb4ad]" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
           </sv-menu>
         </div>
@@ -265,6 +277,10 @@ export class StoreShell {
   private readonly messagesApi = inject(MessagesApi);
   private readonly router = inject(Router);
   protected readonly icons = icons;
+  protected readonly theme = inject(ThemePreference);
+  protected readonly themes = [
+    { value: 'light', label: 'Jasny', icon: 'sun' }, { value: 'dark', label: 'Ciemny', icon: 'moon' }, { value: 'system', label: 'Auto', icon: 'monitor' },
+  ] as const;
 
   readonly tenantId = input.required<string>();
 

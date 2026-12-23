@@ -94,7 +94,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
               </label>
               <div class="flex rounded-[10px] border border-line p-0.5 text-[12.5px]" role="group" aria-label="Rodzaj przekierowań">
                 @for (o of redirectKinds; track o.id) {
-                  <button type="button" class="rounded-[8px] px-3 py-1.5 transition-colors" [class]="redirectKind() === o.id ? 'bg-ink text-white' : 'text-ink-soft hover:bg-hover'"
+                  <button type="button" class="rounded-[8px] px-3 py-1.5 transition-colors" [class]="redirectKind() === o.id ? 'bg-ink text-card' : 'text-ink-soft hover:bg-hover'"
                     [attr.aria-pressed]="redirectKind() === o.id" (click)="redirectKind.set(o.id)">{{ o.label }} ({{ redirectCount(o.id) }})</button>
                 }
               </div>
@@ -143,7 +143,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
           }
         </sv-empty-state>
       } @else {
-        <div class="hidden grid-cols-[minmax(0,1fr)_150px_140px_16px] gap-4 border-b border-line bg-[#fafafa] px-5 py-2 text-[12px] font-medium text-ink-muted md:grid">
+        <div class="hidden grid-cols-[minmax(0,1fr)_150px_140px_16px] gap-4 border-b border-line bg-canvas px-5 py-2 text-[12px] font-medium text-ink-muted md:grid">
           <span>{{ tab() === 'blog' ? 'Wpis' : 'Strona' }}</span><span>Ostatnia zmiana</span><span>Status</span><span></span>
         </div>
         <ul>

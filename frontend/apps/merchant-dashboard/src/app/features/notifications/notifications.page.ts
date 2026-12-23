@@ -8,11 +8,11 @@ import { InvitationCard } from './invitation-card';
 import { InvitationInbox } from './invitation-inbox';
 
 const TYPES = {
-  ORDER: { label: 'Zamówienia', icon: 'orders', tint: 'bg-[#edf3ff] text-[#2e59ae]', compactTint: 'bg-[#303e54] text-[#96bbff]' },
+  ORDER: { label: 'Zamówienia', icon: 'orders', tint: 'bg-primary-soft text-primary', compactTint: 'bg-[#303e54] text-[#96bbff]' },
   MESSAGE: { label: 'Wiadomości', icon: 'mail', tint: 'bg-[#e7f5f4] text-[#216661]', compactTint: 'bg-[#223f3b] text-[#7ad5c1]' },
-  LOW_STOCK: { label: 'Niski stan', icon: 'inventory', tint: 'bg-[#fff3db] text-[#995003]', compactTint: 'bg-[#473724] text-[#f6bf7c]' },
-  RETURN: { label: 'Zwroty', icon: 'undo', tint: 'bg-[#f1f2f4] text-[#515969]', compactTint: 'bg-[#343938] text-[#d0d6d4]' },
-  PAYMENT_FAILED: { label: 'Nieudane płatności', icon: 'payments', tint: 'bg-[#ffeded] text-[#b32620]', compactTint: 'bg-[#4b2d2e] text-[#ffa5a1]' },
+  LOW_STOCK: { label: 'Niski stan', icon: 'inventory', tint: 'bg-warning-soft text-warning-ink', compactTint: 'bg-[#473724] text-[#f6bf7c]' },
+  RETURN: { label: 'Zwroty', icon: 'undo', tint: 'bg-canvas text-ink-soft', compactTint: 'bg-[#343938] text-[#d0d6d4]' },
+  PAYMENT_FAILED: { label: 'Nieudane płatności', icon: 'payments', tint: 'bg-danger-soft text-danger-ink', compactTint: 'bg-[#4b2d2e] text-[#ffa5a1]' },
 } as const satisfies Record<StoreActivityKind, { label: string; icon: keyof typeof icons; tint: string; compactTint: string }>;
 
 @Component({
@@ -26,26 +26,26 @@ const TYPES = {
     .tools { gap: 8px; flex-wrap: wrap; }
     .tabs { gap: 4px; }
     .tabs button, select, .search { font-size: 13px; border-radius: 20px; min-height: 34px; padding: 6px 12px; }
-    .tabs button { font-weight: 500; color: #56595d; }
-    .tabs button:hover, .tabs button[aria-pressed=true] { color: #191919; background: #efeeec; }
+    .tabs button { font-weight: 500; color: var(--color-ink-soft); }
+    .tabs button:hover, .tabs button[aria-pressed=true] { color: var(--color-ink); background: var(--color-chip); }
     select, .search { border: 1px solid var(--color-line-strong); }
-    .search { display: flex; align-items: center; gap: 7px; color: #63676c; }
-    input { outline: none; width: 140px; min-width: 0; color: #202020; }
+    .search { display: flex; align-items: center; gap: 7px; color: var(--color-ink-muted); }
+    input { outline: none; width: 140px; min-width: 0; color: var(--color-ink); }
     .search:focus-within { outline: 2px solid #2e59ae; }
     .event, .heading, .invite { border-top: 1px solid var(--color-line); }
-    .heading { padding: 9px 20px; background: var(--color-canvas); font-size: 12px; font-weight: 550; color: #62656b; }
+    .heading { padding: 9px 20px; background: var(--color-canvas); font-size: 12px; font-weight: 550; color: var(--color-ink-muted); }
     .event { padding-right: 14px; }
-    .event:hover { background: #fafafa; }
+    .event:hover { background: var(--color-hover); }
     .visit { min-width: 0; flex: 1; padding: 17px 12px 17px 20px; gap: 14px; }
-    .stamp { gap: 8px; color: #70747a; font-size: 12px; flex: none; }
+    .stamp { gap: 8px; color: var(--color-ink-muted); font-size: 12px; flex: none; }
     .subject { font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
     .fresh .subject { font-weight: 620; }
-    .detail { color: #62666c; font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+    .detail { color: var(--color-ink-soft); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #2e59ae; flex: none; }
-    .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #737981; }
-    .mark:hover { background: #edf3ff; color: #2e59ae; }
+    .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--color-ink-muted); }
+    .mark:hover { background: var(--color-primary-soft); color: var(--color-primary); }
     .invite { padding: 16px 20px; overflow-wrap: anywhere; }
-    .compact-time { display: none; font-size: 11.5px; color: #73777b; }
+    .compact-time { display: none; font-size: 11.5px; color: var(--color-ink-muted); }
     :host(.compact) .visit { padding: 13px 16px; gap: 11px; align-items: flex-start; }
     :host(.compact) .subject { font-size: 13px; }
     :host(.compact) .event { padding: 0; }

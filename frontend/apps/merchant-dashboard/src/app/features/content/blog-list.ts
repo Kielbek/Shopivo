@@ -32,7 +32,7 @@ type StatusFilter = 'all' | ContentStatus;
             <h2 id="blog-switch-label" class="text-[14px] font-semibold text-ink">Blog w sklepie</h2>
             @if (settings.value(); as s) {
               <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
-                [class]="s.enabled ? 'bg-[#E7F4EC] text-[#1F7A45]' : 'bg-[#EEF0EC] text-ink-soft'">{{ s.enabled ? 'Włączony' : 'Wyłączony' }}</span>
+                [class]="s.enabled ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ s.enabled ? 'Włączony' : 'Wyłączony' }}</span>
             }
           </div>
           <p class="mt-0.5 text-[13px] text-ink-soft">
@@ -79,7 +79,7 @@ type StatusFilter = 'all' | ContentStatus;
           }
         </sv-empty-state>
       } @else {
-        <div class="hidden grid-cols-[minmax(0,1fr)_170px_150px_16px] gap-4 border-b border-line bg-[#fafafa] px-5 py-2 text-[12px] font-medium text-ink-muted md:grid">
+        <div class="hidden grid-cols-[minmax(0,1fr)_170px_150px_16px] gap-4 border-b border-line bg-canvas px-5 py-2 text-[12px] font-medium text-ink-muted md:grid">
           <span>Wpis</span><span>Data</span><span>Status</span><span></span>
         </div>
         <ul [class.opacity-60]="posts.isLoading()">

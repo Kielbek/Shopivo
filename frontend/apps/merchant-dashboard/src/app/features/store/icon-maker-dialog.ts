@@ -160,7 +160,7 @@ const SAME = (a: IconSpec, b: IconSpec) => JSON.stringify(a) === JSON.stringify(
               </label>
             </div>
             @if (lowContrast()) {
-              <p class="mt-1.5 text-[12.5px] text-[#9a5b00]">Znak słabo odcina się od tła — w małej karcie przeglądarki może być nieczytelny.</p>
+              <p class="mt-1.5 text-[12.5px] text-warning-ink">Znak słabo odcina się od tła — w małej karcie przeglądarki może być nieczytelny.</p>
             }
           </section>
         </div>

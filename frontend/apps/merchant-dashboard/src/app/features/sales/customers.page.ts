@@ -28,7 +28,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
   template: `
     <sv-page-header title="Klienci" description="Kupujący w Twoim sklepie — karty klientów powstają same przy zamówieniach.">
       @if (canWrite || canExportMarketing) {
-        <sv-menu floating label="Operacje CSV" triggerClass="h-9 gap-1.5 rounded-full border border-[#D9DCD5] bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-[#BFC3BB] hover:bg-hover">
+        <sv-menu floating label="Operacje CSV" triggerClass="h-9 gap-1.5 rounded-full border border-field-line bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-field-hover hover:bg-hover">
           <span menu-trigger class="inline-flex items-center gap-1.5">CSV <svg [lucideIcon]="icons.chevronDown" [size]="14" /></span>
           <button sv-menu-item type="button" (click)="openExport()"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
           @if (canWrite) {<button sv-menu-item type="button" (click)="openImport()"><svg [lucideIcon]="icons.upload" />Importuj CSV</button>}

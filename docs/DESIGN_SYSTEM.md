@@ -129,3 +129,11 @@ Wybór branży (`sv-industry-picker` — tworzenie sklepu i Ustawienia → Bran�
 zestawu motywów (`INDUSTRY_ART` w `industry-picker.ts`, kwadratowy kadr `artSquareSvg`). Do branż dorysowane motywy:
 budowlany, chemia, muzyka, gry wideo, hobby, rękodzieło, medyczny, eko, produkty cyfrowe, biuro, turystyka, spożywczy,
 papiernicze — są też dostępne jako grafiki kategorii (46 motywów). Test pilnuje, że każda branża ma istniejący motyw.
+
+## Motyw ciemny (panel sklepu)
+
+- Panel sklepu ma motyw jasny, ciemny i systemowy (`ThemePreference`, `public/theme-init.js`, atrybut `data-theme` na `<html>`).
+- Ciemny motyw zmienia tylko wartości tokenów (`apps/merchant-dashboard/src/styles.css`, blok „Dark mode”). Komponenty nie mają osobnych klas `dark:`.
+- Zasada dla nowego kodu: kolory interfejsu wyłącznie z tokenów (`bg-card`, `bg-canvas`, `text-ink-*`, `border-line`, `border-field-line`, `bg-chip`, `*-soft` / `*-ink` statusów). Kolor wpisany na sztywno tylko dla ilustracji, logo i podglądów, które w rzeczywistości mają stały kolor.
+- Na kolorze `bg-ink` tekst to `text-card` (nie `text-white`), żeby odwracał się razem z motywem. Elementy zawsze ciemne (dymek wykresu, pasek niezapisanych zmian) używają `bg-night text-white`.
+

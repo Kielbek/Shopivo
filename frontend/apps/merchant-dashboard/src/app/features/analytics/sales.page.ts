@@ -42,8 +42,8 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
     @media (max-width: 899px) { .st-kpis.four { grid-template-columns: 1fr 1fr; } .st-kpis.four .st-kpi:first-child { grid-column: auto; } }
     .st-money td { padding-top: 8px; padding-bottom: 8px; }
     .st-money td:not(:first-child) { white-space: nowrap; }
-    .st-money .is-total td { font-weight: 600; color: #111; border-top: 1px solid var(--color-line); }
-    .st-money .is-minor td { color: #707070; font-size: 12.5px; }
+    .st-money .is-total td { font-weight: 600; color: var(--color-ink); border-top: 1px solid var(--color-line); }
+    .st-money .is-minor td { color: var(--color-ink-muted); font-size: 12.5px; }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -85,12 +85,12 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
           }
         </div>
         <ng-template #kpi let-k>
-          <span class="flex items-center gap-1 text-[12.5px] font-medium text-[#666]">{{ k.label }}</span>
+          <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}</span>
           @if (!report.hasValue()) {
             <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
           } @else {
-            <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
-            <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[#707070]">
+            <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-ink">{{ k.value }}</span>
+            <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
               @if (k.change; as c) {
                 <span class="st-delta" [class]="c.tone">@if (c.tone !== 'flat' && c.text !== 'nowe') {
                   <svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="14" [strokeWidth]="2.5" aria-hidden="true" />
@@ -114,7 +114,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
             <sv-line-chart [kind]="labels().length > 1 ? 'line' : 'bar'" [labels]="labels()" [series]="series()" [height]="240" [format]="axis()"
               [ariaLabel]="'Wykres: ' + metricLabel() + ', ' + rangeText()">
               <div class="flex flex-col items-center text-center">
-                <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-[#F7F7F5] text-[#8A8F88]" aria-hidden="true"><svg [lucideIcon]="icons.chartLine" [size]="18" [strokeWidth]="1.6" /></span>
+                <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-canvas text-ink-muted" aria-hidden="true"><svg [lucideIcon]="icons.chartLine" [size]="18" [strokeWidth]="1.6" /></span>
                 <p class="text-[13px] font-medium text-ink">Brak sprzedaży w tym okresie</p>
                 <p class="mt-0.5 text-[12px] text-ink-muted">Wykres pojawi się po pierwszych zamówieniach.</p>
               </div>
@@ -153,7 +153,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
             <sv-info-tip text="Obecny status zamówień złożonych w okresie, także anulowanych." /></h2>
           <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}</p>
           @if (statuses().length) {
-            <div class="my-4 flex h-2 overflow-hidden rounded-full bg-[#eee]" aria-hidden="true">
+            <div class="my-4 flex h-2 overflow-hidden rounded-full bg-chip" aria-hidden="true">
               @for (s of statuses(); track s.key) {<span [style.width.%]="s.width" [style.background]="s.color"></span>}
             </div>
             <ul class="space-y-2.5 text-[13px]">
@@ -165,7 +165,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
               }
             </ul>
             @if (report.value()!.totals.canceled) {
-              <p class="mt-4 rounded-lg bg-[#f7f7f5] px-3 py-2.5 text-[12.5px] text-ink-soft">Anulowano {{ canceledShare() }} zamówień okresu ({{ fmt(report.value()!.totals.canceled) }}) — nie wliczamy ich do sprzedaży.</p>
+              <p class="mt-4 rounded-lg bg-canvas px-3 py-2.5 text-[12.5px] text-ink-soft">Anulowano {{ canceledShare() }} zamówień okresu ({{ fmt(report.value()!.totals.canceled) }}) — nie wliczamy ich do sprzedaży.</p>
             }
           } @else {
             <p class="mt-4 text-[13px] text-ink-muted">Brak zamówień w tym okresie.</p>
@@ -275,7 +275,7 @@ const STATUS_COLORS: Record<string, string> = { NEW: '#c27c0e', PROCESSING: '#2e
             </tbody>
           </table></div>
           <ng-template #thumb let-p>
-            <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-line bg-[#f7f7f5] text-ink-muted">
+            <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-line bg-canvas text-ink-muted">
               @if (p.thumbnailUrl) {<img [src]="p.thumbnailUrl" alt="" class="size-full object-cover" loading="lazy" />} @else {<svg [lucideIcon]="icons.image" [size]="15" />}
             </span>
             <span class="min-w-0"><span class="block truncate font-medium text-ink">{{ p.name }}</span>

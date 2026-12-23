@@ -285,7 +285,7 @@ export class CustomerEditPage implements HasUnsavedChanges {
     if (!c) return [];
     const t = this.ctx.tenantId();
     const out: { key: string; at: string; text: string; detail?: string; dot: string; link?: unknown[]; query?: Record<string, string> }[] = [
-      { key: 'created', at: c.createdAt, text: 'Dodany do klientów sklepu', dot: 'bg-[#B9BDB6]' },
+      { key: 'created', at: c.createdAt, text: 'Dodany do klientów sklepu', dot: 'bg-field-hover' },
     ];
     if (c.accountCreatedAt) out.push({ key: 'account', at: c.accountCreatedAt, text: 'Założył konto w sklepie', dot: 'bg-primary' });
     if (c.marketingConsentAt && c.acceptsMarketing) {

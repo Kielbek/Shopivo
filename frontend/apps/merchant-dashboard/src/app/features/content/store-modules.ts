@@ -30,7 +30,7 @@ interface Module { name: string; path: string; icon: IconName; route: string; on
                 <span class="flex items-center gap-2">
                   <span class="text-[13.5px] font-semibold text-ink">{{ m.name }}</span>
                   @if (m.on !== null) {
-                    <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" [class]="m.on ? 'bg-[#E7F4EC] text-[#1F7A45]' : 'bg-[#EEF0EC] text-ink-soft'">{{ m.on ? 'Włączona' : 'Wyłączona' }}</span>
+                    <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" [class]="m.on ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ m.on ? 'Włączona' : 'Wyłączona' }}</span>
                   }
                 </span>
                 <span class="mt-0.5 block text-[12.5px] text-ink-muted">{{ m.path }} · {{ m.summary }}</span>

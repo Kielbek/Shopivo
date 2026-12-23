@@ -31,7 +31,7 @@ interface Draft { id: string | null; topic: string; question: string; answer: st
             <h2 id="faq-switch-label" class="text-[14px] font-semibold text-ink">FAQ w sklepie</h2>
             @if (settings.value(); as s) {
               <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
-                [class]="s.enabled ? 'bg-[#E7F4EC] text-[#1F7A45]' : 'bg-[#EEF0EC] text-ink-soft'">{{ s.enabled ? 'Włączone' : 'Wyłączone' }}</span>
+                [class]="s.enabled ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ s.enabled ? 'Włączone' : 'Wyłączone' }}</span>
             }
           </div>
           <p class="mt-0.5 text-[13px] text-ink-soft">
@@ -100,7 +100,7 @@ interface Draft { id: string | null; topic: string; question: string; answer: st
       } @else {
         @for (g of groups(); track g.topic) {
           <section [attr.aria-label]="g.topic">
-            <h3 class="border-b border-line bg-[#fafafa] px-5 py-2 text-[12px] font-medium uppercase tracking-wide text-ink-muted">{{ g.topic }}</h3>
+            <h3 class="border-b border-line bg-canvas px-5 py-2 text-[12px] font-medium uppercase tracking-wide text-ink-muted">{{ g.topic }}</h3>
             <ul>
               @for (q of g.items; track q.id) {
                 <li class="flex items-start gap-3 border-b border-line px-5 py-3 last:border-b-0" [class.opacity-60]="!q.visible">
@@ -174,7 +174,7 @@ interface Draft { id: string | null; topic: string; question: string; answer: st
         </div>
         <div class="mt-2 max-h-[52vh] overflow-y-auto rounded-[10px] border border-line">
           @for (g of suggestionGroups(); track g.topic) {
-            <p class="border-b border-line bg-[#fafafa] px-4 py-1.5 text-[12px] font-medium uppercase tracking-wide text-ink-muted">{{ g.topic }}</p>
+            <p class="border-b border-line bg-canvas px-4 py-1.5 text-[12px] font-medium uppercase tracking-wide text-ink-muted">{{ g.topic }}</p>
             @for (s of g.items; track s.index) {
               <label class="flex cursor-pointer items-start gap-3 border-b border-line px-4 py-2.5 last:border-b-0 hover:bg-hover" [class.opacity-55]="s.added">
                 <input type="checkbox" class="sv-checkbox mt-0.5" [checked]="s.added || picked().has(s.index)" [disabled]="s.added" (change)="togglePick(s.index)" />

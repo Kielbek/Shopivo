@@ -60,7 +60,7 @@ interface Row extends NavigationItem { kind: string; icon: IconName; problem: st
               <ol class="space-y-2" [class.mt-4]="!custom()" aria-label="Pozycje menu">
                 @for (it of rows(); track $index; let i = $index; let last = $last) {
                   <li class="rounded-[12px] border bg-card transition-[border-color,box-shadow]"
-                    [class]="dragOver() === i ? 'border-[#2e59ae] shadow-[0_0_0_3px_#2e59ae1f]' : 'border-line'"
+                    [class]="dragOver() === i ? 'border-primary shadow-[0_0_0_3px_#2e59ae1f]' : 'border-line'"
                     [attr.draggable]="canWrite" (dragstart)="dragFrom = i" (dragend)="dragFrom = null; dragOver.set(null)"
                     (dragover)="$event.preventDefault(); dragOver.set(i)" (dragleave)="dragOver.set(null)" (drop)="drop(i)">
                     <div class="flex flex-wrap items-center gap-2 px-2.5 py-2 sm:flex-nowrap">
@@ -81,7 +81,7 @@ interface Row extends NavigationItem { kind: string; icon: IconName; problem: st
                       }
                     </div>
                     @if (it.problem; as p) {
-                      <p class="flex items-start gap-1.5 border-t border-line bg-[#FFF8E6] px-3 py-2 text-[12px] text-[#7A5A00]"><svg class="mt-px shrink-0" [lucideIcon]="icons.alert" [size]="13" />{{ p }}</p>
+                      <p class="flex items-start gap-1.5 border-t border-line bg-warning-soft px-3 py-2 text-[12px] text-warning-ink"><svg class="mt-px shrink-0" [lucideIcon]="icons.alert" [size]="13" />{{ p }}</p>
                     }
                   </li>
                 }
@@ -168,7 +168,7 @@ interface Row extends NavigationItem { kind: string; icon: IconName; problem: st
               </ul>
             </div>
             @if (hiddenCount()) {
-              <p class="mt-3 text-[12px] text-[#7A5A00]">{{ hiddenCount() }} {{ hiddenCount() === 1 ? 'pozycja nie wyświetli się' : 'pozycje nie wyświetlą się' }} w sklepie — zobacz uwagi przy liście.</p>
+              <p class="mt-3 text-[12px] text-warning-ink">{{ hiddenCount() }} {{ hiddenCount() === 1 ? 'pozycja nie wyświetli się' : 'pozycje nie wyświetlą się' }} w sklepie — zobacz uwagi przy liście.</p>
             }
           </sv-card>
         </aside>

@@ -22,10 +22,10 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [STATS_STYLES, `
     .st-sort { display: inline-flex; align-items: center; gap: 2px; font: inherit; color: inherit; white-space: nowrap; }
-    .st-sort:hover, .st-sort[aria-pressed="true"] { color: #111; }
-    .st-neg { color: #b42318; }
+    .st-sort:hover, .st-sort[aria-pressed="true"] { color: var(--color-ink); }
+    .st-neg { color: var(--color-danger-ink); }
     .st-days { display: inline-flex; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-    .st-days.red { background: #fde8e7; color: #b42318; } .st-days.amber { background: #fff3e1; color: #a45009; }
+    .st-days.red { background: var(--color-danger-soft); color: var(--color-danger-ink); } .st-days.amber { background: var(--color-warning-soft); color: var(--color-warning-ink); }
   `],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -63,12 +63,12 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
         <div class="st-kpis">
           @for (k of kpis(); track k.id) {
             <div class="st-kpi">
-              <span class="flex items-center gap-1 text-[12.5px] font-medium text-[#666]">{{ k.label }}@if (k.help) {<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" />}</span>
+              <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}@if (k.help) {<sv-info-tip [text]="k.help" [label]="'Co to jest: ' + k.label" />}</span>
               @if (!report.hasValue()) {
                 <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
               } @else {
-                <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
-                <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[#707070]">
+                <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-ink">{{ k.value }}</span>
+                <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
                   @if (k.change; as c) {
                     <span class="st-delta" [class]="k.lowerIsBetter ? (c.tone === 'up' ? 'down' : c.tone === 'down' ? 'up' : c.tone) : c.tone">@if (c.tone !== 'flat' && c.text !== 'nowe') {
                       <svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="14" [strokeWidth]="2.5" aria-hidden="true" />
@@ -210,7 +210,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
                 <tr>
                   <td>
                     <a class="flex min-w-[220px] items-center gap-3 hover:underline" [routerLink]="link(p)">
-                      <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-line bg-[#f7f7f5] text-ink-muted">
+                      <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-line bg-canvas text-ink-muted">
                         @if (p.thumbnailUrl) {<img [src]="p.thumbnailUrl" alt="" class="size-full object-cover" loading="lazy" />} @else {<svg [lucideIcon]="icons.image" [size]="15" />}
                       </span>
                       <span class="block min-w-0 truncate font-medium text-ink">{{ p.name }}</span>

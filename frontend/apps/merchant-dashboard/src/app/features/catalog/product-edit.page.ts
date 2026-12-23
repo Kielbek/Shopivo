@@ -74,7 +74,7 @@ function emptyVariant(): VariantRow {
       .variant-table.basic td:nth-child(3)::before { content:'Stan' }
       .variant-table.basic td > div { width:100% }
     }
-    .back,.thumb { justify-content:center; border:1px solid var(--color-line); background:white; border-radius:50%; width:32px; height:32px }
+    .back,.thumb { justify-content:center; border:1px solid var(--color-line); background:var(--color-card); border-radius:50%; width:32px; height:32px }
     .thumb { width:76px; height:76px; flex:none; background:var(--color-canvas); color:var(--color-ink-muted); border-radius:12px; overflow:hidden }
     .thumb img { width:100%;height:100%;object-fit:cover }
     .back:hover,.thumb:hover { border-color:var(--color-ink-muted) }

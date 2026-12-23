@@ -98,12 +98,12 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
           }
         </div>
         <ng-template #kpi let-k>
-          <span class="flex items-center gap-1 text-[12.5px] font-medium text-[#666]">{{ k.label }}</span>
+          <span class="flex items-center gap-1 text-[12.5px] font-medium text-ink-muted">{{ k.label }}</span>
           @if (!report.hasValue()) {
             <span class="sv-shimmer mt-2 block h-7 w-24 rounded-[6px]"></span>
           } @else {
-            <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-[#111]">{{ k.value }}</span>
-            <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[#707070]">
+            <span class="mt-1.5 block break-words text-[clamp(18px,1.7vw,25px)] font-semibold tabular-nums tracking-[-0.03em] text-ink">{{ k.value }}</span>
+            <span class="mt-1 flex min-h-[18px] items-center gap-1.5 text-[12px] text-ink-muted">
               @if (k.change; as c) {
                 <span class="st-delta" [class]="c.tone">@if (c.tone !== 'flat' && c.text !== 'nowe') {
                   <svg [lucideIcon]="c.tone === 'up' ? icons.arrowUp : icons.arrowDown" [size]="14" [strokeWidth]="2.5" aria-hidden="true" />
@@ -122,7 +122,7 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
           } @else {
             <sv-line-chart [kind]="labels().length > 1 ? 'line' : 'bar'" [labels]="labels()" [series]="series()" [height]="230" [ariaLabel]="'Wykres: ' + metricLabel() + ', ' + rangeText()">
               <div class="flex flex-col items-center text-center">
-                <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-[#F7F7F5] text-[#8A8F88]" aria-hidden="true"><svg [lucideIcon]="icons.chartLine" [size]="18" [strokeWidth]="1.6" /></span>
+                <span class="mb-2.5 flex size-10 items-center justify-center rounded-full border border-line bg-canvas text-ink-muted" aria-hidden="true"><svg [lucideIcon]="icons.chartLine" [size]="18" [strokeWidth]="1.6" /></span>
                 <p class="text-[13px] font-medium text-ink">Brak odwiedzin w tym okresie</p>
                 <p class="mt-0.5 text-[12px] text-ink-muted">Wykres pojawi się po pierwszych wizytach w sklepie.</p>
               </div>
@@ -259,7 +259,7 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
                 <tr>
                   <td>
                     <a class="flex min-w-[220px] items-center gap-3 hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', p.productId]">
-                      <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-line bg-[#f7f7f5] text-ink-muted">
+                      <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-line bg-canvas text-ink-muted">
                         @if (p.thumbnailUrl) {<img [src]="p.thumbnailUrl" alt="" class="size-full object-cover" loading="lazy" />} @else {<svg [lucideIcon]="icons.image" [size]="15" />}
                       </span>
                       <span class="min-w-0"><span class="block truncate font-medium text-ink">{{ p.name }}</span>

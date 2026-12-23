@@ -117,7 +117,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               }
             </ul>
             @if (o.status !== 'CANCELED' && (o.shippingAddress || o.pickupPoint) && !o.shippingCarrier && !o.trackingNumber) {
-              <footer class="flex flex-wrap items-center gap-3 border-t border-line bg-[#FAFBF9] px-5 py-3.5 text-[12.5px] text-ink-soft">
+              <footer class="flex flex-wrap items-center gap-3 border-t border-line bg-canvas px-5 py-3.5 text-[12.5px] text-ink-soft">
                 <svg [lucideIcon]="icons.info" [size]="15" class="shrink-0 text-ink-muted" />
                 <span class="min-w-0 flex-1">Ten sposób dostawy nie jest połączony z kurierem — etykietę zrobisz u przewoźnika, numer wpiszesz przy wysyłce.</span>
                 <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', t(), 'integracje']" [queryParams]="{ kategoria: 'wysylka' }">Połącz kuriera</a>
@@ -188,7 +188,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             <ol class="relative mx-5 mb-5 mt-5 space-y-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-line">
               @for (e of timeline(o); track $index) {
                 <li class="relative flex gap-3.5 text-[13px]">
-                  <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.type === 'NOTE' ? 'bg-violet' : e.type === 'STATUS' ? 'bg-primary' : 'bg-[#B9BDB6]'"></span>
+                  <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.type === 'NOTE' ? 'bg-violet' : e.type === 'STATUS' ? 'bg-primary' : 'bg-field-hover'"></span>
                   <div class="min-w-0 flex-1">
                     <p class="text-ink" [class]="e.type === 'NOTE' ? 'rounded-[10px] bg-canvas px-3 py-2' : ''">{{ e.message }}</p>
                     <p class="mt-0.5 text-[12px] text-ink-muted">{{ e.createdAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}@if (e.actorName) { · {{ e.actorName }}}@if (e.type === 'NOTE') { · notatka}</p>
@@ -328,11 +328,11 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           <div style="margin-top:12px;border:2px solid #111;border-radius:6px;padding:8px 12px;font-size:15px;font-weight:700">🎁 ZAPAKUJ NA PREZENT <span style="font-size:12px;font-weight:400">— bez dokumentów z cenami w paczce</span></div>
         }
         <div style="display:flex;gap:32px;margin:14px 0;font-size:13px">
-          <div><div style="font-size:11px;text-transform:uppercase;color:#666;letter-spacing:.05em">Odbiorca</div>
+          <div><div style="font-size:11px;text-transform:uppercase;color:var(--color-ink-muted);letter-spacing:.05em">Odbiorca</div>
             @if (o.pickupPoint; as pp) {<div style="font-weight:600">Paczkomat {{ pp.code }}</div><div>{{ pp.address }}</div>}
             @if (o.shippingAddress; as a) {<div style="white-space:pre-line">{{ lines(a) }}</div>}
             <div>{{ o.phone }}</div><div>{{ o.email }}</div></div>
-          @if (o.customerNote) {<div style="max-width:300px"><div style="font-size:11px;text-transform:uppercase;color:#666;letter-spacing:.05em">Uwagi klienta</div><div>{{ o.customerNote }}</div></div>}
+          @if (o.customerNote) {<div style="max-width:300px"><div style="font-size:11px;text-transform:uppercase;color:var(--color-ink-muted);letter-spacing:.05em">Uwagi klienta</div><div>{{ o.customerNote }}</div></div>}
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:13px">
           <thead><tr style="text-align:left;border-bottom:1px solid #999"><th style="padding:6px 4px;width:28px">✓</th><th style="padding:6px 4px">Produkt</th><th style="padding:6px 4px">SKU</th><th style="padding:6px 4px;text-align:right">Ilość</th></tr></thead>
@@ -455,7 +455,7 @@ export class OrderDetailPage {
     const win = window.open('', '_blank', 'width=820,height=900');
     if (!slip || !win) return;
     win.document.write(`<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Zamówienie #${this.order.value()?.number ?? ''}</title>
-      <style>body{font-family:Inter,system-ui,sans-serif;color:#111;margin:24px}@page{margin:14mm}</style></head><body>${slip.innerHTML}</body></html>`);
+      <style>body{font-family:Inter,system-ui,sans-serif;color:var(--color-ink);margin:24px}@page{margin:14mm}</style></head><body>${slip.innerHTML}</body></html>`);
     win.document.close();
     win.focus();
     win.print();

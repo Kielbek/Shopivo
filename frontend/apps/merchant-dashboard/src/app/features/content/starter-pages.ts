@@ -128,7 +128,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
               @for (t of g.items; track t.slug) {
                 <li>
                   <button type="button" class="flex w-full items-start gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors"
-                    [class]="picked().slug === t.slug ? 'bg-ink text-white' : 'hover:bg-hover'" [attr.aria-current]="picked().slug === t.slug" (click)="picked.set(t)">
+                    [class]="picked().slug === t.slug ? 'bg-ink text-card' : 'hover:bg-hover'" [attr.aria-current]="picked().slug === t.slug" (click)="picked.set(t)">
                     <svg class="mt-0.5 shrink-0" [lucideIcon]="icons[t.icon]" [size]="16" />
                     <span class="min-w-0">
                       <span class="flex items-center gap-1.5 text-[13.5px] font-medium">{{ t.title }}
@@ -148,7 +148,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
               <p class="text-[15px] font-semibold text-ink">{{ picked().title }}</p>
               <p class="text-[12px] text-ink-muted">/strona/{{ picked().slug }} · {{ fieldCount(fields()) }} do uzupełnienia</p>
             </div>
-            <span class="inline-flex items-center gap-1.5 text-[12px] text-[#6B4E00]"><mark class="rounded bg-[#FFF1C2] px-1.5 text-[#6B4E00]">[Uzupełnij: …]</mark> = Twoje dane</span>
+            <span class="inline-flex items-center gap-1.5 text-[12px] text-warning-ink"><mark class="rounded bg-warning-soft px-1.5 text-warning-ink">[Uzupełnij: …]</mark> = Twoje dane</span>
           </div>
           <div class="max-h-[46vh] overflow-y-auto px-5 py-4">
             <sv-rich-preview [source]="preview()" [fields]="true" />
