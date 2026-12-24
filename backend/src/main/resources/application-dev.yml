@@ -12,6 +12,9 @@ springdoc:
     enabled: true
 
 shopivo:
+  # Webhooks to local receivers (http://localhost…) — never in production.
+  webhooks:
+    allow-internal-targets: true
   security:
     cookie-secure: false
     # Convenience for local work only; production default is true.

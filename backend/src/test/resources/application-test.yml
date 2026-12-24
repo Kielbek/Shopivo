@@ -1,4 +1,7 @@
 shopivo:
+  # Webhooks to local receivers (http://localhost…) — never in production.
+  webhooks:
+    allow-internal-targets: true
   # Tests write and then read the storefront at once; the cache (moved on asynchronously after commit) is covered by
   # StorefrontResponseCacheIT, which turns it on.
   storefront-cache:
