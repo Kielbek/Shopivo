@@ -22,6 +22,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Mniejsza paczka startowa panelu: koniec ostrzeżenia budżetu (2026-12-24)
+
+- Analiza `browser-stats.json` pokazała, że do paczki startowej trafiały wszystkie klienty API z `@shopivo/api-client`, także `admin-api` (panel platformy), którego panel sprzedawcy nie używa. Biblioteka nie miała własnego `package.json`, więc esbuild uznawał każdy jej plik za taki, który może mieć efekty uboczne, i nie usuwał nieużywanych.
+- Nowy `libs/api-client/package.json` z `"sideEffects": false` (biblioteka nic nie wykonuje na poziomie modułu, sprawdzone). Nieużywane klienty wypadają z paczki startowej; strony ładowane leniwie dostają swoje jak wcześniej.
+- Wynik: `main` 377,6 → 336,2 kB, paczka startowa 514,0 → 472,6 kB (budżet 500 kB, ostrzeżenie zniknęło; po kompresji ok. 110 kB). Panel platformy: 421 kB; witryna bez zmian.
+- Testy: panel 171/171, witryna 111/111, buildy panelu, panelu platformy i witryny bez ostrzeżeń, pełny Playwright 25/25.
+
 ## E2E: rejestracja przez formularz czeka na limit zamiast padać (2026-12-24)
 
 - `merchant-onboarding.spec.ts` w pełnym przebiegu trafiał na limit rejestracji (5 na minutę z jednego IP, jak na produkcji), bo wcześniejsze testy zakładają konta z tego samego adresu. Test zakłada konto przez formularz, więc pomocnik `PanelApi.send`, który już czekał na limit, go nie obejmował.
