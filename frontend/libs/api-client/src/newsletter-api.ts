@@ -99,6 +99,31 @@ export interface CampaignInput {
   version: number;
 }
 
+/** Last 30 days of one automatic e-mail: e-mails sent, orders placed with its personal codes and their value. */
+export interface RetentionStats {
+  sent: number;
+  orders: number;
+  revenueMinor: number;
+}
+
+/** Welcome code in the newsletter welcome (with a reminder before it expires) and "we miss you" to lapsed customers. */
+export interface RetentionInput {
+  welcomeEnabled: boolean;
+  welcomePercent: number;
+  welcomeValidDays: number;
+  welcomeReminder: boolean;
+  winbackEnabled: boolean;
+  winbackDays: number;
+  /** 0 = the e-mail goes without a code */
+  winbackPercent: number;
+  winbackValidDays: number;
+}
+
+export interface RetentionSettings extends RetentionInput {
+  welcome: RetentionStats;
+  winback: RetentionStats;
+}
+
 export interface CartRecoverySettings {
   enabled: boolean;
   delayHours: number;
@@ -185,6 +210,14 @@ export class CampaignsApi {
 
   cartRecovery(t: string): Observable<CartRecoverySettings> {
     return this.http.get<CartRecoverySettings>(`/api/v1/tenants/${encodeURIComponent(t)}/marketing/cart-recovery`);
+  }
+
+  retention(t: string): Observable<RetentionSettings> {
+    return this.http.get<RetentionSettings>(`/api/v1/tenants/${encodeURIComponent(t)}/marketing/retention`);
+  }
+
+  saveRetention(t: string, input: RetentionInput): Observable<RetentionSettings> {
+    return this.http.put<RetentionSettings>(`/api/v1/tenants/${encodeURIComponent(t)}/marketing/retention`, input);
   }
 
   saveCartRecovery(t: string, enabled: boolean, delayHours: number): Observable<CartRecoverySettings> {

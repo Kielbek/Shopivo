@@ -111,7 +111,7 @@ public class DiscountCodes {
     private record Row(UUID id, Method method, String code, String title, Kind kind, ValueType valueType, long value, Scope scope,
             Integer buy, Long buyAmount, Integer get, Scope getScope, Integer maxPerOrder, boolean excludeSale, Long minSubtotal,
             Integer minQuantity, Long freeShippingMax, Instant startsAt, Instant endsAt, Integer usageLimit, boolean oncePerCustomer,
-            int usedCount, boolean active, Instant now, long version) {
+            int usedCount, boolean active, Instant now, long version, String issuedTo) {
 
         Status status() {
             if (!active) return Status.DISABLED;
@@ -146,7 +146,7 @@ public class DiscountCodes {
 
     @Transactional(readOnly = true)
     public List<DiscountCodeView> list() {
-        return views(jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? order by d.created_at desc limit 500",
+        return views(jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.issued_by is null order by d.created_at desc limit 500",
                 DiscountCodes::row, TenantContext.requireTenantId()));
     }
 
@@ -215,6 +215,43 @@ public class DiscountCodes {
         auditLog.record(AuditEntry.tenant("orders.discount_code.deleted", tenant, "discount_code", id));
     }
 
+    // ---------------------------------------------------------------- personal codes
+
+    /** A code issued for one address: {@code code} as the customer types it, valid until {@code endsAt}. */
+    public record IssuedCode(UUID id, String code, Instant endsAt) {
+    }
+
+    private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    /**
+     * A personal code from an automation ({@code issuedBy}: WELCOME or WINBACK): {@code percent} off the whole order, one
+     * use, only for {@code email}, until {@code endsAt}. It is not listed with the merchant's codes.
+     */
+    @Transactional
+    public IssuedCode issuePersonal(String issuedBy, String prefix, String email, int percent, Instant endsAt) {
+        UUID tenant = TenantContext.requireTenantId();
+        if (percent < 1 || percent > 50) throw new IllegalArgumentException("percent");
+        String to = email.strip().toLowerCase(Locale.ROOT);
+        String title = ("WELCOME".equals(issuedBy) ? "Powitanie: " : "Powrót: ") + to;
+        for (int attempt = 0; ; attempt++) {
+            StringBuilder code = new StringBuilder(prefix).append('-');
+            for (int i = 0; i < 8; i++) code.append(CODE_ALPHABET.charAt(RANDOM.nextInt(CODE_ALPHABET.length())));
+            UUID id = UuidV7.generate();
+            try {
+                jdbc.update("""
+                        insert into discount_codes (id, tenant_id, method, code, title, kind, value_type, value, scope, get_scope, exclude_sale,
+                            ends_at, usage_limit, once_per_customer, active, issued_by, issued_to)
+                        values (?, ?, 'CODE', ?, ?, 'ORDER', 'PERCENT', ?, 'ALL', 'ALL', false, ?, 1, true, true, ?, ?)
+                        """, id, tenant, code.toString(), title.length() > 80 ? title.substring(0, 80) : title, percent, Timestamp.from(endsAt),
+                        issuedBy, to);
+                return new IssuedCode(id, code.toString(), endsAt);
+            } catch (DuplicateKeyException e) {
+                if (attempt >= 4) throw e;
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- checkout
 
     /** The code's id for what the customer typed (case and spaces do not matter); null when there is none. */
@@ -263,6 +300,10 @@ public class DiscountCodes {
             case USED_UP -> { return fail.apply(who + " został już wykorzystany."); }
             case SCHEDULED -> { return fail.apply(who + " zadziała od " + LABEL.format(c.startsAt()) + "."); }
             case ACTIVE -> { }
+        }
+        // A personal code (welcome, "we miss you") works only for the address it was sent to
+        if (c.issuedTo() != null && email != null && !c.issuedTo().equals(email.strip().toLowerCase(Locale.ROOT))) {
+            return fail.apply(who + " jest przypisany do innego adresu e-mail — użyj adresu, na który przyszedł.");
         }
         long subtotal = lines.stream().mapToLong(Line::total).sum();
         int items = lines.stream().mapToInt(Line::quantity).sum();
@@ -578,7 +619,7 @@ public class DiscountCodes {
                 rs.getObject("free_shipping_max_minor") == null ? null : rs.getLong("free_shipping_max_minor"),
                 s == null ? null : s.toInstant(), e == null ? null : e.toInstant(), (Integer) rs.getObject("usage_limit"),
                 rs.getBoolean("once_per_customer"), rs.getInt("used_count"), rs.getBoolean("active"), rs.getTimestamp("db_now").toInstant(),
-                rs.getLong("version"));
+                rs.getLong("version"), rs.getString("issued_to"));
     }
 
     private Map<UUID, List<Ref>> refs(String table, String column, String joinTable, String order, UUID tenant, UUID[] ids) {

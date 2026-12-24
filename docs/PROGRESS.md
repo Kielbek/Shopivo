@@ -22,6 +22,60 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## E-maile automatyczne: kod na pierwsze zakupy i „Dawno Cię nie było” (2026-12-24)
+
+Pozycja 5 z `ANALIZA_BRAKOW.md`. Sklep sam wysyła dwie wiadomości, które przynoszą sprzedaż bez pracy sprzedawcy.
+Ustawienia: **Klienci → E-maile automatyczne** (uprawnienie `MARKETING_WRITE`, plan z narzędziami marketingowymi).
+
+**Kod na pierwsze zakupy.**
+- Po potwierdzeniu zapisu na newsletter wiadomość powitalna zawiera osobisty kod: `WITAJ-XXXXXXXX`, 5–20% na zamówienie (API przyjmuje 1–50), ważny 7/14/30 dni.
+- Kod działa raz i tylko z adresem, na który przyszedł. Inny adres w kasie dostaje komunikat „przypisany do innego adresu e-mail”.
+- Kodu nie dostaje adres, z którego już złożono zamówienie, ani ktoś, kto wypisał się i zapisał ponownie (jeden kod na adres).
+- Przypomnienie (opcjonalne) idzie 3 dni przed wygaśnięciem. Warunki: kod nieużyty, brak zamówienia od wysłania kodu, adres nadal zapisany. Zadanie działa co godzinę.
+
+**„Dawno Cię nie było”.**
+- Jedna wiadomość na każdą przerwę w zakupach. Dostaje ją klient, którego ostatnie niezanulowane zamówienie było N dni temu (60–365, domyślnie 90).
+- Okno ma 30 dni, więc po włączeniu sklep nie pisze do klientów sprzed lat.
+- Opcjonalny osobisty kod `WRACAJ-XXXXXXXX` (0 = bez kodu).
+- Zadanie działa codziennie o 9:30 czasu polskiego, maksymalnie 300 wiadomości na sklep na przebieg.
+
+**Zgody.**
+- Wiadomości idą tylko do adresów, które mogą dostawać marketing (`MarketingConsents.mayEmail`): potwierdzony newsletter albo zgoda z kasy lub panelu, niewycofana.
+- Każda wiadomość ma link „Wypisz się” i nagłówki `List-Unsubscribe` (one-click).
+- Adres bez zgody jest zapisywany jako pominięty (`skipped`). Nie wraca w kolejnych przebiegach i nie liczy się do wysłanych.
+
+**Backend.**
+- `V105__retention_emails.sql`:
+  - `discount_codes.issued_by` / `issued_to` (kody osobiste, ukryte na liście rabatów);
+  - tabele `retention_settings` i `retention_emails`, obie z RLS.
+- `DiscountCodes.issuePersonal`: kod jednorazowy, przypisany do adresu; `evaluate` sprawdza adres w kasie.
+- Nowy moduł `pl.shopivo.retention`:
+  - `RetentionEmails`: ustawienia, statystyki z 30 dni, wydanie kodu powitalnego, przypomnienia, „dawno Cię nie było”;
+  - `RetentionJobs`: zadania z ShedLock;
+  - `RetentionController`: `GET/PUT /api/v1/tenants/{id}/marketing/retention`.
+- Moduł newslettera nie zależy od nowego modułu: `NewsletterMailer` pyta o kod przez interfejs `newsletter.WelcomeOffer`.
+- Szablon `order-notice.html` dostał blok z kodem (etykieta, kod, warunki).
+- Statystyki marketingu zbierają kody osobiste w dwóch wierszach: „Kody powitalne (automatyczne)” i „Kody powrotne (automatyczne)”.
+- Zmiana kodu, ustawień i wysyłki jest zapisywana w dzienniku zdarzeń (audit).
+
+**Panel.** Dwie karty z przełącznikiem, ustawieniami i wynikami z ostatnich 30 dni: wysłane e-maile, zamówienia z kodem, ich wartość (z prawdziwych zamówień). Pod nimi informacja, kto dostaje wiadomości.
+
+**Testy.**
+- `RetentionEmailsIT` 3/3. Sprawdza:
+  - kod tylko dla nowego adresu, odrzucony dla innego adresu, jednorazowy i ukryty na liście;
+  - statystyki;
+  - przypomnienie tylko dla zapisanych i tylko raz;
+  - „dawno Cię nie było” tylko ze zgodą, w oknie i raz na przerwę, z kodem użytym w zamówieniu.
+- `StorefrontResponseCacheIT`: nowe tabele dopisane do tabel bez wpływu na witrynę.
+- Pełny backend: 269 testów. Jedyna porażka to właśnie ten strażnik nowych tabel; po poprawce przechodzi.
+- Panel: 174/174 (nowe: `retention-emails.page.spec.ts`), build produkcyjny ✔.
+- E2E `retention-emails.spec.ts`:
+  - sprzedawca włącza kod w panelu, a ustawienia zostają po przeładowaniu;
+  - klient zapisuje się formularzem w sklepie i potwierdza link;
+  - e-mail powitalny (Mailpit) zawiera kod;
+  - licznik w panelu pokazuje 1.
+- Cały zestaw E2E: 26/26.
+
 ## Wydajność backendu: pomiar na dużym sklepie, indeksy kluczy obcych, raport klientów (2026-12-24)
 
 Pomiar: jeden sklep wypełniony danymi dużego sprzedawcy (20 001 produktów z wariantami, stanami i historią cen, 30 tys. klientów, 100 tys. zamówień, 200 tys. pozycji; lokalnie, PostgreSQL w Dockerze). Zalogowany sprzedawca przeszedł przez 22 widoki panelu i 6 stron sklepu, zapisano czas każdego wywołania API.

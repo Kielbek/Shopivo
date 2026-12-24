@@ -14,7 +14,7 @@ Katalog z wariantami, importem CSV i akcjami zbiorczymi statusu. Zamówienia z a
 | 2 | **Karty podarunkowe** (kupno w sklepie, kod z saldem, częściowe wykorzystanie) | brak | Święta, Dzień Matki; standard w Shopify | L |
 | 3 | **Produkty cyfrowe: dostarczenie pliku** | **zrobione (2026-12-23)** | Dziś produkt cyfrowy da się sprzedać, ale klient nie dostaje pliku. Link z limitem pobrań po opłaceniu | M |
 | 4 | **Zestawy produktów** (np. „zestaw 3 kubków”, stan liczony ze składników) | brak | Wyższa wartość koszyka | M |
-| 5 | **Seria powitalna i e-maile cykliczne**: kod na pierwsze zakupy po zapisie, „dawno Cię nie było” po 90 dniach | brak (są tylko porzucone koszyki i prośby o opinię) | Automatyczny przychód bez pracy sprzedawcy | M |
+| 5 | **Seria powitalna i e-maile cykliczne**: kod na pierwsze zakupy po zapisie, „dawno Cię nie było” po 90 dniach | **zrobione (2026-12-24)** | Automatyczny przychód bez pracy sprzedawcy | M |
 | 6 | Program lojalnościowy (punkty) | brak | Retencja; mniej pilne niż 1–5 | L |
 
 ## Automatyzacja (mniej klikania)

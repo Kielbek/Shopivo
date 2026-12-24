@@ -108,6 +108,7 @@ export const routes: Routes = [
       { path: 'newsletter/kampanie/nowa', canDeactivate: [unsavedChangesGuard], title: 'Nowa kampania', loadComponent: () => import('./features/sales/campaign-edit.page').then((m) => m.CampaignEditPage) },
       { path: 'newsletter/kampanie/:campaignId', canDeactivate: [unsavedChangesGuard], title: 'Kampania', loadComponent: () => import('./features/sales/campaign-edit.page').then((m) => m.CampaignEditPage) },
       { path: 'porzucone-koszyki', title: 'Porzucone koszyki', loadComponent: () => import('./features/sales/cart-recovery.page').then((m) => m.CartRecoveryPage) },
+      { path: 'emaile-automatyczne', title: 'E-maile automatyczne', loadComponent: () => import('./features/sales/retention-emails.page').then((m) => m.RetentionEmailsPage) },
       { path: 'opinie', title: 'Opinie', loadComponent: () => import('./features/reviews/reviews.page').then((m) => m.ReviewsPage) },
       { path: 'tresci', title: 'Strony', data: { tab: 'strony' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },
       { path: 'blog', title: 'Blog', data: { tab: 'blog' }, loadComponent: () => import('./features/content/content.page').then((m) => m.ContentPage) },

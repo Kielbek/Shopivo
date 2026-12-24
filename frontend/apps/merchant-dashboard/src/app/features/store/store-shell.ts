@@ -52,6 +52,7 @@ export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
         { label: 'Newsletter', icon: 'mail', path: 'newsletter', exact: true, permission: 'CUSTOMERS_READ' },
         { label: 'Kampanie e-mail', icon: 'marketing', path: 'newsletter/kampanie', permission: 'MARKETING_WRITE' },
         { label: 'Porzucone koszyki', icon: 'cart', path: 'porzucone-koszyki', permission: 'MARKETING_WRITE' },
+        { label: 'E-maile automatyczne', icon: 'automation', path: 'emaile-automatyczne', permission: 'MARKETING_WRITE' },
       ] },
     ],
   },

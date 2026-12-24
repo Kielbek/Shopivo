@@ -21,6 +21,13 @@
       <td th:style="${stat.last} ? 'padding:12px 0 0;text-align:right;white-space:nowrap;font-weight:700;font-size:15px;' : (${stat.first} ? 'padding:14px 0 4px;text-align:right;white-space:nowrap;' : 'padding:4px 0;text-align:right;white-space:nowrap;')" th:text="${t.value}">0,00 zł</td>
     </tr>
   </table>
+  <table th:if="${offerCode != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 4px 0;border-collapse:collapse;">
+    <tr><td style="padding:18px 20px;border:1px solid #E3E7EE;border-radius:10px;">
+      <p th:text="${offerLabel}" style="margin:0 0 8px 0;font-size:14px;color:#5B6478;">10% rabatu na pierwsze zakupy</p>
+      <p th:text="${offerCode}" style="margin:0 0 10px 0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-size:22px;font-weight:700;letter-spacing:0.08em;color:#161916;">WITAJ-ABCD2345</p>
+      <p th:text="${offerNote}" style="margin:0;font-size:13px;line-height:1.5;color:#6B7385;">Wpisz kod w koszyku.</p>
+    </td></tr>
+  </table>
   <th:block th:if="${actionUrl != null}">
     <div th:replace="~{_parts :: button(${actionUrl}, ${actionLabel})}"></div>
   </th:block>

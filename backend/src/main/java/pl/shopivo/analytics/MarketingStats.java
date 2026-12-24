@@ -139,12 +139,17 @@ public class MarketingStats {
         return jdbc.query("""
                 with firsts as (select lower(email) as k, min(created_at) as first_at from orders
                                 where tenant_id = ? and status <> 'CANCELED' and created_at < ? group by 1)
-                select d.id, coalesce(d.code, min(o.discount_code)), d.kind, coalesce(d.active, false), count(*), sum(o.total_minor), sum(o.discount_minor),
-                       count(*) filter (where o.created_at = f.first_at)
-                from orders o left join discount_codes d on d.id = o.discount_code_id join firsts f on f.k = lower(o.email)
-                where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
-                  and (o.discount_code_id is not null or o.discount_code is not null)
-                group by d.id, d.code, d.kind, d.active, case when d.id is null then upper(o.discount_code) end
+                , u as (select o.total_minor, o.discount_minor, o.created_at = f.first_at as first_order, d.kind,
+                               -- personal codes of the automatic e-mails count as one row per automation
+                               case when d.issued_by is null then d.id end as id,
+                               case d.issued_by when 'WELCOME' then 'Kody powitalne (automatyczne)' when 'WINBACK' then 'Kody powrotne (automatyczne)'
+                                    else coalesce(d.code, upper(o.discount_code)) end as code,
+                               coalesce(d.active, false) or d.issued_by is not null as active
+                        from orders o left join discount_codes d on d.id = o.discount_code_id join firsts f on f.k = lower(o.email)
+                        where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
+                          and (o.discount_code_id is not null or o.discount_code is not null))
+                select id, code, kind, bool_or(active), count(*), sum(total_minor), sum(discount_minor), count(*) filter (where first_order)
+                from u group by id, code, kind
                 order by 6 desc, 5 desc, 2 limit 30
                 """, (rs, i) -> new Code(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getLong(5), rs.getLong(6),
                 rs.getLong(7), rs.getLong(8)), r.tenant(), r.end(), r.tenant(), r.start(), r.end());
