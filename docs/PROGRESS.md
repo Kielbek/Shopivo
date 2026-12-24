@@ -22,6 +22,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## E2E: rejestracja przez formularz czeka na limit zamiast padać (2026-12-24)
+
+- `merchant-onboarding.spec.ts` w pełnym przebiegu trafiał na limit rejestracji (5 na minutę z jednego IP, jak na produkcji), bo wcześniejsze testy zakładają konta z tego samego adresu. Test zakłada konto przez formularz, więc pomocnik `PanelApi.send`, który już czekał na limit, go nie obejmował.
+- Teraz test obserwuje odpowiedź `POST /auth/register`: przy 429 czeka tyle, ile podał serwer (`retryAfterSeconds`, najwyżej 70 s), i wysyła formularz drugi raz, jak zrobiłby to człowiek. Limit w backendzie bez zmian.
+- Wynik: pełny Playwright 25/25 (onboarding 45 s, w tym odczekanie limitu).
+
 ## Panel jako aplikacja na telefonie i powiadomienia push o nowych zamówieniach (2026-12-24)
 
 Pozycja 15 z `ANALIZA_BRAKOW.md`. Panel można zainstalować jako aplikację, a nowe zamówienie od klienta przychodzi jako powiadomienie, także gdy panel jest zamknięty.

@@ -15,7 +15,16 @@ test('nowy sprzedawca: rejestracja, potwierdzenie e-maila, sklep, pierwszy produ
   await page.locator('#email').fill(email);
   await page.locator('#password').fill(PASSWORD);
   await page.locator('input[formcontrolname="acceptTerms"]').check();
+  // Earlier tests of a full run register from the same IP (5 per minute, as in production): when the form gets the
+  // limit, wait the time the server names and submit once more, like a person would.
+  const register = page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register'));
   await page.getByRole('button', { name: 'Utwórz konto' }).click();
+  const first = await register;
+  if (first.status() === 429) {
+    const wait = ((await first.json()) as { retryAfterSeconds?: number }).retryAfterSeconds ?? 60;
+    await page.waitForTimeout((Math.min(wait, 70) + 1) * 1000);
+    await page.getByRole('button', { name: 'Utwórz konto' }).click();
+  }
   await expect(page.getByText(email)).toBeVisible();
 
   // The link from the e-mail (Mailpit) confirms the address
