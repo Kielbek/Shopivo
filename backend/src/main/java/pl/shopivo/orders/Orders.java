@@ -64,9 +64,12 @@ public class Orders {
     private final AuditLog auditLog;
     private final JsonMapper json;
     private final pl.shopivo.media.Media media;
+    private final pl.shopivo.catalog.Bundles bundles;
 
     Orders(JdbcTemplate jdbc, Inventory inventory, Customers customers, PaymentSettings paymentSettings,
-            ApplicationEventPublisher events, AuditLog auditLog, JsonMapper json, pl.shopivo.media.Media media, pl.shopivo.stores.Stores stores) {
+            ApplicationEventPublisher events, AuditLog auditLog, JsonMapper json, pl.shopivo.media.Media media, pl.shopivo.stores.Stores stores,
+            pl.shopivo.catalog.Bundles bundles) {
+        this.bundles = bundles;
         this.stores = stores;
         this.media = media;
         this.jdbc = jdbc;
@@ -539,14 +542,17 @@ public class Orders {
                 rs.getString("name"), rs.getString("variant_title"), rs.getString("sku"), rs.getInt("quantity"),
                 rs.getLong("unit_price_minor"), rs.getInt("vat_rate_bps"), rs.getLong("line_total_minor"), null),
                 orderId, TenantContext.requireTenantId());
-        // The product's main photo, like in the product list (packing is faster when you see the product)
+        // The product's main photo, like in the product list (packing is faster when you see the product),
+        // and what goes into each set of a bundle
         var ids = items.stream().map(OrderItemView::productId).filter(java.util.Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) return items;
         var images = media.list(pl.shopivo.catalog.Products.IMAGE_OWNER, ids);
+        var parts = bundles.packParts(items.stream().map(OrderItemView::variantId).filter(java.util.Objects::nonNull).distinct().toList());
         return items.stream().map(it -> {
             var list = it.productId() == null ? null : images.get(it.productId());
-            return list == null || list.isEmpty() ? it : new OrderItemView(it.id(), it.productId(), it.variantId(), it.name(), it.variantTitle(),
-                    it.sku(), it.quantity(), it.unitPriceMinor(), it.vatRateBps(), it.lineTotalMinor(), list.getFirst().urls().get("w400"));
+            String image = list == null || list.isEmpty() ? null : list.getFirst().urls().get("w400");
+            return new OrderItemView(it.id(), it.productId(), it.variantId(), it.name(), it.variantTitle(), it.sku(), it.quantity(),
+                    it.unitPriceMinor(), it.vatRateBps(), it.lineTotalMinor(), image, parts.getOrDefault(it.variantId(), List.of()));
         }).toList();
     }
 

@@ -49,7 +49,7 @@ test('zestaw ze składników: skład w edytorze, stan ze składników, lista w s
 
   // An order of 1 set reserves the parts: kubek 10 → 7 free, spodek 4 → 3, so 2 sets are left
   const methods = await api.send<{ id: string }[]>('GET', `${t}/shipping-methods`);
-  await api.send('POST', `${t}/orders`, {
+  const order = await api.send<{ id: string }>('POST', `${t}/orders`, {
     lines: [{ variantId: set.variants[0].id, quantity: 1 }],
     customer: { email: 'zestaw@example.test', firstName: 'Ola', lastName: 'Nowak', shippingMethodId: methods[0].id, paymentMethod: 'MANUAL',
       termsAccepted: false, marketingConsent: false,
@@ -58,4 +58,11 @@ test('zestaw ze składników: skład w edytorze, stan ze składników, lista w s
   await page.reload();
   await expect(card.locator('[data-sets]')).toHaveText('2');
   await expect(card).toContainText('dostępne 7 szt.');
+
+  // The order says what to pack for the set
+  await page.goto(`/sklep/${store.tenant}/zamowienia/${order.id}`);
+  const parts = page.locator('[data-order-parts]');
+  await expect(parts.getByRole('listitem')).toHaveCount(2);
+  await expect(parts.getByRole('listitem').first()).toContainText('3 × Kubek ceramiczny 350 ml');
+  await expect(parts.getByRole('listitem').nth(1)).toContainText('1 × Spodek ceramiczny');
 });

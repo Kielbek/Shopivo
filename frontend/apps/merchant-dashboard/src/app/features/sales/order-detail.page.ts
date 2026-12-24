@@ -119,6 +119,14 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
                     @if (i.productId) {<a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', t(), 'produkty', i.productId]">{{ i.name }}</a>}
                     @else {<span class="font-medium text-ink">{{ i.name }}</span>}
                     <p class="mt-0.5 text-[12.5px] text-ink-muted">@if (i.variantTitle) {{{ i.variantTitle }}}@if (i.variantTitle && i.sku) { · }@if (i.sku) {SKU {{ i.sku }}}</p>
+                    @if (i.parts?.length) {
+                      <!-- a bundle: what to put in the parcel for this line (all sets together) -->
+                      <ul class="mt-1.5 space-y-0.5 border-l-2 border-line pl-2.5 text-[12.5px] text-ink-soft" [attr.aria-label]="'Skład zestawu: ' + i.name" data-order-parts>
+                        @for (part of i.parts; track $index) {
+                          <li><span class="font-semibold tabular-nums text-ink">{{ part.quantity * i.quantity }} ×</span> {{ part.name }}@if (part.variantTitle) {<span class="text-ink-muted"> · {{ part.variantTitle }}</span>}@if (part.sku) {<span class="text-ink-muted"> · SKU {{ part.sku }}</span>}</li>
+                        }
+                      </ul>
+                    }
                   </div>
                   <span class="hidden whitespace-nowrap text-[13px] tabular-nums text-ink-soft sm:block">{{ i.unitPriceMinor | svMoney: o.currency }} ×
                     <span [class]="i.quantity > 1 ? 'rounded-[6px] bg-warning-soft px-1.5 py-0.5 font-semibold text-warning-ink' : 'text-ink'">{{ i.quantity }}</span></span>
@@ -381,6 +389,12 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               <tr style="border-bottom:1px solid #ddd"><td style="padding:8px 4px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid #333"></span></td>
                 <td style="padding:8px 4px">{{ i.name }}@if (i.variantTitle) {<span style="color:#555"> · {{ i.variantTitle }}</span>}</td>
                 <td style="padding:8px 4px;color:#555">{{ i.sku || '—' }}</td><td style="padding:8px 4px;text-align:right;font-weight:700;font-size:15px">{{ i.quantity }}</td></tr>
+              <!-- a bundle: tick each part (total for all sets of the line) -->
+              @for (part of i.parts ?? []; track $index) {
+                <tr style="border-bottom:1px solid #eee"><td style="padding:5px 4px 5px 18px"><span style="display:inline-block;width:12px;height:12px;border:1.5px solid #333"></span></td>
+                  <td style="padding:5px 4px 5px 18px;color:#333">↳ {{ part.name }}@if (part.variantTitle) {<span style="color:#555"> · {{ part.variantTitle }}</span>}</td>
+                  <td style="padding:5px 4px;color:#555">{{ part.sku || '—' }}</td><td style="padding:5px 4px;text-align:right;font-weight:600">{{ part.quantity * i.quantity }}</td></tr>
+              }
             }
           </tbody>
         </table>

@@ -87,8 +87,16 @@ public final class OrderModel {
     }
 
     /** {@code imageUrl}: the product's current main photo (null when it has none or was deleted). */
+    /**
+     * {@code parts}: for a bundle, what one set contains (the packer multiplies by {@code quantity}); empty otherwise.
+     * The bundle's current composition: it cannot change while the order still holds a reservation.
+     */
     public record OrderItemView(UUID id, UUID productId, UUID variantId, String name, String variantTitle, String sku,
-            int quantity, long unitPriceMinor, int vatRateBps, long lineTotalMinor, String imageUrl) {
+            int quantity, long unitPriceMinor, int vatRateBps, long lineTotalMinor, String imageUrl, List<pl.shopivo.catalog.Bundles.PackPart> parts) {
+        public OrderItemView(UUID id, UUID productId, UUID variantId, String name, String variantTitle, String sku,
+                int quantity, long unitPriceMinor, int vatRateBps, long lineTotalMinor, String imageUrl) {
+            this(id, productId, variantId, name, variantTitle, sku, quantity, unitPriceMinor, vatRateBps, lineTotalMinor, imageUrl, List.of());
+        }
     }
 
     public record OrderEventView(String type, String message, boolean internal, String actorName, Instant createdAt) {

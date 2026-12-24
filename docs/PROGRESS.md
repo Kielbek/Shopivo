@@ -66,7 +66,10 @@ Skład ustawia się w edytorze produktu, w karcie **Zestaw** (uprawnienie `PRODU
 - Pokazuje „W zestawie”: ilość × nazwa, wariant i link do składnika, jeśli jest w sprzedaży osobno.
 - Wpis `bundle-items` w kontrakcie silnika; `docs/TEMPLATE_CONTRACT.md` wygenerowany ponownie.
 
-**Poza zakresem.** Szczegóły zamówienia i list przewozowy pokazują zestaw jako jedną pozycję, bez rozpisania składników.
+**Pakowanie.**
+- Szczegóły zamówienia pokazują pod pozycją zestawu, co włożyć do paczki. Ilości są policzone dla całej pozycji, np. 2 zestawy × 3 kubki = „6 × Kubek”, z SKU składnika.
+- Lista pakowania (Drukuj) ma pod zestawem osobny wiersz z polem do odhaczenia dla każdego składnika.
+- API: `OrderItemView.parts` (nazwa, wariant, SKU, ilość na jeden zestaw), z `Bundles.packParts`. To aktualny skład zestawu. Nie zmieni się, dopóki zamówienie trzyma rezerwację, więc przy pakowaniu jest zawsze zgodny z tym, co zarezerwowano.
 
 **Testy.**
 - `BundlesIT` 1/1. Sprawdza:
@@ -76,11 +79,13 @@ Skład ustawia się w edytorze produktu, w karcie **Zestaw** (uprawnienie `PRODU
   - pole `bundle` w API sklepu;
   - rezerwację składników przy zamówieniu i odrzucenie zamówienia bez częściowej rezerwacji;
   - blokadę zmiany składu i usuwania składnika;
-  - wysyłkę (ruch SALE na składniku), anulowanie i rozwiązanie zestawu.
+  - wysyłkę (ruch SALE na składniku), anulowanie i rozwiązanie zestawu;
+  - skład zestawu w pozycji zamówienia (`items[].parts`).
+- `OrdersIT` 22/22 i `ModularityTests` ✔ po dodaniu składu do pozycji zamówienia.
 - Cały backend: 270/270 ✔.
 - Panel: 178/178 ✔ (nowy `product-bundle.spec.ts`); build ✔.
 - Witryna: 115/115 ✔ (nowy test: skład zestawu we wszystkich 6 szablonach).
-- E2E `e2e/bundles.spec.ts`: skład w edytorze, liczba zestawów, lista w sklepie, zamówienie zmniejsza stan zestawu i składnika. Cały E2E: 27/27 ✔.
+- E2E `e2e/bundles.spec.ts`: skład w edytorze, liczba zestawów, lista w sklepie, zamówienie zmniejsza stan zestawu i składnika, szczegóły zamówienia rozpisują składniki. Cały E2E: 27/27 ✔.
 
 ## E-maile automatyczne: kod na pierwsze zakupy i „Dawno Cię nie było” (2026-12-24)
 

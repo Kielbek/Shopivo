@@ -3,6 +3,9 @@ package pl.shopivo.catalog;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -154,6 +157,28 @@ public class Bundles implements ProductRemoval {
                 where bc.tenant_id = ? and bv.product_id = ? order by bc.position
                 """, (rs, i) -> new PublicItem(rs.getString(1), rs.getString(2), title(rs.getString(3)), rs.getInt(4)),
                 TenantContext.requireTenantId(), productId);
+    }
+
+    /** One part to pack for one set of a bundle (order detail, packing slip). */
+    public record PackPart(String name, String variantTitle, String sku, int quantity) {
+    }
+
+    /** What goes into one set of each of these variants that is a bundle; variants that are not bundles are absent. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<PackPart>> packParts(Collection<UUID> variantIds) {
+        if (variantIds.isEmpty()) return Map.of();
+        Map<UUID, List<PackPart>> out = new LinkedHashMap<>();
+        jdbc.query("""
+                select bc.bundle_variant_id, p.name, cv.option_values_json, cv.sku, bc.quantity
+                from bundle_components bc
+                join product_variants cv on cv.id = bc.component_variant_id
+                join products p on p.id = cv.product_id
+                where bc.tenant_id = ? and bc.bundle_variant_id = any(?) order by bc.bundle_variant_id, bc.position
+                """, rs -> {
+            out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>())
+                    .add(new PackPart(rs.getString(2), title(rs.getString(3)), rs.getString(4), rs.getInt(5)));
+        }, TenantContext.requireTenantId(), variantIds.toArray(UUID[]::new));
+        return out;
     }
 
     /** A component cannot disappear from under its bundles: the merchant removes it from them first. */

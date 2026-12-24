@@ -131,6 +131,13 @@ class BundlesIT extends IntegrationTest {
         assertThat(mugNow.get("reserved").asInt()).isEqualTo(6);
         assertThat(stock(owner, t, saucer)).isEqualTo(2);
         assertThat(stock(owner, t, set)).isEqualTo(2); // min(24 / 3, 2)
+        // The order shows what goes into each set (order detail, packing slip)
+        JsonNode parts = order.json().get("items").get(0).get("parts");
+        assertThat(parts.size()).isEqualTo(3); // mug, saucer, untracked spoon
+        assertThat(parts.get(0).get("name").asString()).isEqualTo(mug.get("name").asString());
+        assertThat(parts.get(0).get("quantity").asInt()).isEqualTo(3);
+        assertThat(parts.get(1).get("quantity").asInt()).isEqualTo(1);
+        assertThat(owner.get(base(t) + "/orders/" + order.json().get("id").asString()).json().get("items").get(0).get("parts").size()).isEqualTo(3);
         // More than the components allow fails
         var tooMany = owner.post(base(t) + "/orders", Map.of("lines", List.of(Map.of("variantId", variantOf(set), "quantity", 3)),
                 "customer", customer(shipping.json().get("id").asString())));
