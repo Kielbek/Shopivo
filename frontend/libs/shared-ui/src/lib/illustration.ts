@@ -3,17 +3,19 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { IconName, icons } from './icons';
 
-export type IllustrationName = 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team'
+export type IllustrationName = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team'
   | 'orders-new' | 'orders-processing' | 'orders-shipped' | 'orders-completed' | 'orders-canceled'
   | 'returns-open' | 'returns-accepted' | 'returns-completed' | 'returns-rejected'
   | 'search' | 'products-active' | 'products-draft' | 'products-archived' | 'stock-ok' | 'reviews-pending' | 'reviews-approved' | 'reviews-rejected' | 'newsletter-confirmed' | 'newsletter-pending' | 'newsletter-unsubscribed' | 'page-published' | 'page-draft' | 'receipts' | 'audit'
   | 'redirects' | 'history' | 'messages' | 'messages-unread' | 'messages-answered' | 'messages-archived';
 
-type Scene = 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
+type Scene = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
 type Badge = 'check' | 'done' | 'clock' | 'cross' | 'truck' | 'pencil' | 'spark' | 'archive';
 
 /** Each illustration is a scene; state variants (shipped, draft, rejected…) add a status badge to the same scene. */
 const MAP: Record<IllustrationName, { scene: Scene; badge?: Badge; muted?: boolean }> = {
+  notifications: { scene: 'notifications' },
+  'notifications-read': { scene: 'notifications-read' },
   shipping: { scene: 'shipping' },
   brands: { scene: 'brands' }, customers: { scene: 'customers' }, products: { scene: 'products' }, orders: { scene: 'orders' },
   returns: { scene: 'returns' }, reviews: { scene: 'reviews' }, newsletter: { scene: 'newsletter' }, pages: { scene: 'pages' },
@@ -147,7 +149,26 @@ const newsletterLetter = backdrop +
 const folder = (x: number, y: number, color: string) => at(`translate(${x} ${y})`,
   path('M0 40V4Q0 0 4 0H19L26 7H51V40Z', navy) + rect(5, 10, 42, 24, white, 2) +
   path('M0 40 6 16H57L51 40Z', color));
+const notificationCard = (y: number, color: string) =>
+  shadow(rect(88, y, 108, 38, white, 7)) + dot(107, y + 19, 9, color) +
+  rect(124, y + 12, 48, 5, ink, 2.5) + rect(124, y + 23, 60, 4, grey, 2);
+
 const SCENES: Record<Scene, string> = {
+  notifications: backdrop +
+    at('rotate(8 142 68)', notificationCard(22, amber) + notificationCard(67, pale) +
+      line('M101 86l4 4 8-9', blue, 3)) +
+    at('rotate(-13 92 87)', shadow(
+      dot(92, 48, 9, navy) + dot(92, 115, 13, amber) +
+      path('M49 105C49 99 60 97 60 80V76A32 32 0 0 1 124 76V80C124 97 135 99 135 105Z', blue) +
+      line('M69 77Q69 61 85 55', sky, 5) + rect(47, 103, 90, 12, navy, 6))) +
+    line('M42 67Q41 55 48 45M32 59Q32 51 36 44', amber, 4),
+  'notifications-read': backdrop +
+    at('rotate(-7 113 83)', shadow(rect(44, 37, 135, 89, blue, 9)) +
+      path('M46 123 105 75Q112 69 119 75L177 123Q175 126 170 126H53Q48 126 46 123', navy) +
+      path('M44 47Q44 37 54 37H169Q179 37 179 47L119 92Q112 97 105 92Z', sky) +
+      line('M50 46 106 87Q112 91 118 87L173 46', pale, 3)) +
+    shadow(dot(174, 101, 28, white)) + dot(174, 101, 23, blue) +
+    line('M162 101l8 8 16-17', white, 6),
   products: productCard,
   orders: backdrop + at('translate(117 12) rotate(10)', paper(0,0,66,95) + rect(10,12,24,5,blue,2) + textRows(10,26,44) + textRows(10,44,36)) + parcel(48,39,1.35),
   customers: contacts,
