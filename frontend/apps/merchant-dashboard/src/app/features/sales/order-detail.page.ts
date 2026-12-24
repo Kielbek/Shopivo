@@ -1,3 +1,4 @@
+import { ProductPhoto } from '../../shared/product-photo';
 import { FulfilmentApi, physical } from './fulfilment';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -22,7 +23,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 
 @Component({
   selector: 'sv-order-detail-page',
-  imports: [EditHeaderComponent, OrderRefundsComponent, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
+  imports: [ProductPhoto, EditHeaderComponent, OrderRefundsComponent, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
     LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent, OrderInvoiceComponent, BrandLogoComponent,
     MenuComponent, MenuItemComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,10 +98,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             <ul class="divide-y divide-line">
               @for (i of o.items; track i.id) {
                 <li class="flex items-center gap-4 px-5 py-3.5">
-                  <span class="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px] border border-line bg-canvas">
-                    @if (i.imageUrl) {<img [src]="i.imageUrl" alt="" class="size-full object-cover" loading="lazy" />}
-                    @else {<svg [lucideIcon]="icons.products" [size]="20" class="text-ink-muted" />}
-                  </span>
+                  <sv-product-photo [size]="56" [src]="i.imageUrl" />
                   <div class="min-w-0 flex-1">
                     @if (i.productId) {<a class="font-medium text-ink hover:text-primary-strong" [routerLink]="['/sklep', t(), 'produkty', i.productId]">{{ i.name }}</a>}
                     @else {<span class="font-medium text-ink">{{ i.name }}</span>}
@@ -361,7 +359,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           <tbody>
             @for (i of o.items; track i.id) {
               <tr style="border-bottom:1px solid #ddd"><td style="padding:8px 4px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid #333"></span></td>
-                <td style="padding:8px 4px">{{ i.name }}@if (i.variantTitle) {<span style="color:#555"> · {{ i.variantTitle }}</span>}</td>
+                <td style="padding:8px 4px">@if (i.imageUrl) {<img [src]="i.imageUrl" alt="" width="44" height="44" style="object-fit:contain;vertical-align:middle;margin-right:10px"/>}{{ i.name }}@if (i.variantTitle) {<span style="color:#555"> · {{ i.variantTitle }}</span>}</td>
                 <td style="padding:8px 4px;color:#555">{{ i.sku || '—' }}</td><td style="padding:8px 4px;text-align:right;font-weight:700;font-size:15px">{{ i.quantity }}</td></tr>
             }
           </tbody>
@@ -502,7 +500,9 @@ export class OrderDetailPage {
       <style>body{font-family:Inter,system-ui,sans-serif;color:#111;margin:24px}@page{margin:14mm}</style></head><body>${slip.innerHTML}</body></html>`);
     win.document.close();
     win.focus();
-    win.print();
+    void Promise.allSettled(Array.from(win.document.images, image => image.decode())).then(() => {
+      if (!win.closed) win.print();
+    });
   }
 
   protected lines(a: OrderAddress): string {

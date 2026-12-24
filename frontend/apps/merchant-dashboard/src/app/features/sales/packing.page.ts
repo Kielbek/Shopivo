@@ -1,3 +1,4 @@
+import { ProductPhoto } from '../../shared/product-photo';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ import { OrderShipmentsComponent } from './order-shipments';
 
 @Component({
   selector: 'sv-packing-page',
-  imports: [RouterLink, FormsModule, ButtonComponent, LucideDynamicIcon, OrderShipmentsComponent],
+  imports: [ProductPhoto, RouterLink, FormsModule, ButtonComponent, LucideDynamicIcon, OrderShipmentsComponent],
   template: ` <main class="mx-auto max-w-[920px] pb-10">
     <a
       class="inline-flex items-center gap-2 text-sm text-ink-soft"
@@ -76,13 +77,7 @@ import { OrderShipmentsComponent } from './order-shipments';
               class="flex flex-wrap items-center gap-4 border-b border-line p-5"
               [class.bg-success-soft]="counts()[i.id] === i.quantity"
             >
-              @if (i.imageUrl) {
-                <img [src]="i.imageUrl" alt="" class="size-20 rounded-xl object-cover" />
-              } @else {
-                <span class="grid size-16 place-items-center rounded-xl bg-canvas text-ink-muted"
-                  ><svg [lucideIcon]="icons.box"
-                /></span>
-              }
+              <sv-product-photo [size]="80" [src]="i.imageUrl" />
               <div class="min-w-32 flex-1">
                 <strong class="text-[15px]">{{ i.name }}</strong>
                 <div class="text-sm text-ink-soft">{{ i.variantTitle }} {{ i.sku }}</div>

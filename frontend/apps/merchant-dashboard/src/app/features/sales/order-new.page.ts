@@ -1,3 +1,4 @@
+import { ProductPhoto } from '../../shared/product-photo';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -11,12 +12,12 @@ import { EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent } from '@sh
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 
-interface Line { variantId: string; name: string; title: string; unitMinor: number; quantity: number; available: number | null; }
+interface Line { photo: string | null; variantId: string; name: string; title: string; unitMinor: number; quantity: number; available: number | null; }
 
 /** Order taken by phone/e-mail. Prices, stock and totals are computed by the server, exactly as for the storefront. */
 @Component({
   selector: 'sv-order-new-page',
-  imports: [EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, FieldComponent, LoadingComponent,
+  imports: [ProductPhoto, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, FieldComponent, LoadingComponent,
     SelectComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -41,7 +42,7 @@ interface Line { variantId: string; name: string; title: string; unitMinor: numb
                   @for (p of results.value()?.items; track p.id) {
                     <li class="border-b border-line last:border-b-0">
                       <button type="button" class="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-[13px] hover:bg-hover" (click)="pick(p)">
-                        <span class="min-w-0"><span class="block truncate font-medium text-ink">{{ p.name }}</span>
+                        <sv-product-photo [src]="p.thumbnailUrl" /><span class="min-w-0 flex-1"><span class="block truncate font-medium text-ink">{{ p.name }}</span>
                           <span class="text-ink-muted">{{ p.variantCount > 1 ? p.variantCount + ' wariantów' : (p.sku || '') }}</span></span>
                         <span class="shrink-0 tabular-nums text-ink-soft">{{ p.minPriceMinor | svMoney }}</span>
                       </button>
@@ -59,7 +60,7 @@ interface Line { variantId: string; name: string; title: string; unitMinor: numb
                   <tbody>
                     @for (l of lines(); track l.variantId; let i = $index) {
                       <tr>
-                        <td><p class="font-medium text-ink">{{ l.name }}</p>@if (l.title) {<p class="text-[12px] text-ink-muted">{{ l.title }}</p>}
+                        <td><sv-product-photo class="float-left mr-3" [src]="l.photo" /><p class="font-medium text-ink">{{ l.name }}</p>@if (l.title) {<p class="text-[12px] text-ink-muted">{{ l.title }}</p>}
                           @if (l.available !== null) {<p class="text-[11px] text-ink-muted">dostępne: {{ l.available }}</p>}</td>
                         <td class="text-right tabular-nums">{{ l.unitMinor | svMoney }}</td>
                         <td><input class="sv-input !h-9 w-20" type="number" min="1" max="999" [name]="'q' + i" [attr.aria-label]="'Ilość ' + l.name"
@@ -75,10 +76,10 @@ interface Line { variantId: string; name: string; title: string; unitMinor: numb
             }
             @if (variantPick(); as vp) {
               <div class="mt-3 rounded-[var(--radius-control)] bg-canvas p-3">
-                <p class="text-[13px] font-medium text-ink">Wybierz wariant: {{ vp.name }}</p>
+                <p class="flex items-center gap-3 text-[13px] font-medium text-ink"><sv-product-photo [src]="vp.photo" />Wybierz wariant: {{ vp.name }}</p>
                 <div class="mt-2 flex flex-wrap gap-2">
                   @for (v of vp.variants; track v.id) {
-                    <button sv-button type="button" size="sm" variant="secondary" (click)="addVariant(vp.name, v.id, v.title, v.priceMinor, v.available)">
+                    <button sv-button type="button" size="sm" variant="secondary" (click)="addVariant(vp.photo, vp.name, v.id, v.title, v.priceMinor, v.available)">
                       {{ v.title }} · {{ v.priceMinor | svMoney }}</button>
                   }
                 </div>
@@ -138,7 +139,7 @@ export class OrderNewPage implements HasUnsavedChanges {
   protected readonly lines = signal<Line[]>([]);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly variantPick = signal<{ name: string; variants: { id: string; title: string; priceMinor: number; available: number | null }[] } | null>(null);
+  protected readonly variantPick = signal<{ photo: string | null; name: string; variants: { id: string; title: string; priceMinor: number; available: number | null }[] } | null>(null);
   protected readonly paymentOptions: SelectOption[] = (['MANUAL', 'BANK_TRANSFER', 'COD'] as OrderPaymentMethod[])
     .map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] }));
   protected c = { firstName: '', lastName: '', email: '', phone: '', line1: '', postalCode: '', city: '', note: '', invoice: false,
@@ -160,9 +161,9 @@ export class OrderNewPage implements HasUnsavedChanges {
       this.query.set('');
       if (full.variants.length === 1) {
         const v = full.variants[0];
-        this.addVariant(full.name, v.id, '', v.priceMinor, v.trackInventory && !v.allowBackorder ? v.available : null);
+        this.addVariant(p.thumbnailUrl, full.name, v.id, '', v.priceMinor, v.trackInventory && !v.allowBackorder ? v.available : null);
       } else {
-        this.variantPick.set({ name: full.name, variants: full.variants.map((v) => ({ id: v.id, title: v.title, priceMinor: v.priceMinor,
+        this.variantPick.set({ photo: p.thumbnailUrl, name: full.name, variants: full.variants.map((v) => ({ id: v.id, title: v.title, priceMinor: v.priceMinor,
           available: v.trackInventory && !v.allowBackorder ? v.available : null })) });
       }
     } catch (e) {
@@ -170,14 +171,14 @@ export class OrderNewPage implements HasUnsavedChanges {
     }
   }
 
-  protected addVariant(name: string, variantId: string, title: string, unitMinor: number, available: number | null): void {
+  protected addVariant(photo: string | null, name: string, variantId: string, title: string, unitMinor: number, available: number | null): void {
     this.variantPick.set(null);
     const existing = this.lines().findIndex((l) => l.variantId === variantId);
     if (existing >= 0) {
       this.setQty(existing, this.lines()[existing].quantity + 1);
       return;
     }
-    this.lines.update((ls) => [...ls, { variantId, name, title, unitMinor, quantity: 1, available }]);
+    this.lines.update((ls) => [...ls, { photo, variantId, name, title, unitMinor, quantity: 1, available }]);
   }
 
   protected setQty(i: number, q: number | string): void {

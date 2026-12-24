@@ -1,3 +1,4 @@
+import { ProductPhoto } from '../../shared/product-photo';
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys';
 import { SectionTabsComponent } from '../store/section-tabs';
@@ -19,7 +20,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
 @Component({
   selector: 'sv-products-page',
-  imports: [MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [ProductPhoto, MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent,
     DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -170,9 +171,9 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
     <sv-dialog heading="Usunąć zaznaczone produkty?" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
       Usuniętych produktów ({{ selected().size }}) nie da się przywrócić, razem z ich wariantami i historią stanów.
-      <ul class="my-3 max-h-44 list-disc overflow-auto pl-5 text-sm">
+      <ul class="my-3 max-h-60 space-y-2 overflow-auto text-sm">
         @for (p of rows.value()?.items; track p.id) {
-          @if (selected().has(p.id)) {<li class="break-words">{{ p.name }}</li>}
+          @if (selected().has(p.id)) {<li class="flex items-center gap-3"><sv-product-photo [size]="36" [src]="p.thumbnailUrl" /><span class="min-w-0 break-words">{{ p.name }}</span></li>}
         }
       </ul>
       Jeśli chcesz tylko ukryć produkty, użyj archiwizacji.

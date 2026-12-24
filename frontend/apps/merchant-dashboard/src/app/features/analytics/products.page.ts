@@ -1,3 +1,4 @@
+import { ProductPhoto } from '../../shared/product-photo';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -18,7 +19,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
  */
 @Component({
   selector: 'sv-product-stats-page',
-  imports: [StatsTabs, PlanLock, RouterLink, LucideDynamicIcon, PeriodPickerComponent, ButtonComponent, AlertComponent, InfoTipComponent],
+  imports: [ProductPhoto, StatsTabs, PlanLock, RouterLink, LucideDynamicIcon, PeriodPickerComponent, ButtonComponent, AlertComponent, InfoTipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [STATS_STYLES, `
     .st-sort { display: inline-flex; align-items: center; gap: 2px; font: inherit; color: inherit; white-space: nowrap; }
@@ -146,7 +147,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
               <tbody>
                 @for (p of runningOut(); track p.productId) {
                   <tr>
-                    <td><a class="block max-w-[240px] truncate font-medium text-ink hover:underline" [routerLink]="link(p)">{{ p.name }}</a></td>
+                    <td><a class="flex max-w-[240px] items-center gap-3 font-medium text-ink hover:underline" [routerLink]="link(p)"><sv-product-photo [size]="36" [src]="p.thumbnailUrl" /><span class="truncate">{{ p.name }}</span></a></td>
                     <td class="whitespace-nowrap">{{ p.stockText }}</td><td class="whitespace-nowrap">{{ p.pace }}</td>
                     <td><span class="st-days" [class]="p.daysTone">{{ p.daysText }}</span></td>
                   </tr>
@@ -172,7 +173,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
               <tbody>
                 @for (p of notSelling(); track p.productId) {
                   <tr>
-                    <td><a class="block max-w-[240px] truncate font-medium text-ink hover:underline" [routerLink]="link(p)">{{ p.name }}</a></td>
+                    <td><a class="flex max-w-[240px] items-center gap-3 font-medium text-ink hover:underline" [routerLink]="link(p)"><sv-product-photo [size]="36" [src]="p.thumbnailUrl" /><span class="truncate">{{ p.name }}</span></a></td>
                     <td class="whitespace-nowrap">{{ p.stockText }}</td><td class="whitespace-nowrap">{{ p.stockMoney }}</td><td>{{ p.viewsText }}</td>
                   </tr>
                 }
@@ -242,7 +243,7 @@ type Sort = 'revenue' | 'profit' | 'margin' | 'units' | 'returns' | 'days';
             <thead><tr><th scope="col">Produkt</th><th scope="col">Sprzedane szt.</th><th scope="col">Zwrócone szt.</th><th scope="col">Odsetek zwrotów</th></tr></thead>
             <tbody>
               @for (p of returns(); track p.productId) {
-                <tr><td><a class="block max-w-[260px] truncate font-medium text-ink hover:underline" [routerLink]="link(p)">{{ p.name }}</a></td>
+                <tr><td><a class="flex max-w-[260px] items-center gap-3 font-medium text-ink hover:underline" [routerLink]="link(p)"><sv-product-photo [size]="36" [src]="p.thumbnailUrl" /><span class="truncate">{{ p.name }}</span></a></td>
                   <td>{{ p.unitsText }}</td><td>{{ p.returnedText }}</td><td>{{ p.returnRate }}</td></tr>
               }
             </tbody>

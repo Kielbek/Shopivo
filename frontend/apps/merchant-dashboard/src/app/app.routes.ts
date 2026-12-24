@@ -78,6 +78,7 @@ export const routes: Routes = [
       { path: 'zespol', title: 'Zespół', loadComponent: () => import('./features/store/team.page').then((m) => m.TeamPage) },
       { path: 'zamowienia', title: 'Zamówienia', loadComponent: () => import('./features/sales/orders.page').then((m) => m.OrdersPage) },
       { path: 'zamowienia/nowe', canDeactivate: [unsavedChangesGuard], title: 'Nowe zamówienie', loadComponent: () => import('./features/sales/order-new.page').then((m) => m.OrderNewPage) },
+      { path: 'zamowienia/kompletacja', title: 'Realizacja zbiorcza', loadComponent: () => import('./features/sales/batch').then(m => m.Batch) },
       { path: 'zamowienia/:orderId/pakowanie', title: 'Pakowanie', loadComponent: () => import('./features/sales/packing.page').then(m=>m.PackingPage) },
       { path: 'ustawienia/automatyzacje', title: 'Automatyzacje', loadComponent: () => import('./features/sales/rules.page').then(m=>m.RulesPage) },
       { path: 'zamowienia/:orderId', title: 'Zamówienie', loadComponent: () => import('./features/sales/order-detail.page').then((m) => m.OrderDetailPage) },
