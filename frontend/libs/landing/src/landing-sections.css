@@ -941,3 +941,72 @@ html:has(.guide-dialog[open]){overflow:hidden}
 .reach .hc-report select{min-width:0;max-width:100%;text-overflow:ellipsis}
 .reach .hc-report p{color:#465672;font-size:13px;line-height:1.55;margin:0}
 @media(max-width:760px){.hc-context>div{grid-template-columns:1fr;gap:8px}.hc-context a{padding:16px}.hc .hc-context{padding:28px 0}.reach .hc-report{padding:14px}}
+
+/* Feature pages */
+.vx .cap [hidden]{display:none!important}
+.cap .cap-hero{display:grid;grid-template-columns:1fr 1.08fr;gap:5%;align-items:center;padding:24px 0 74px}
+.cap .cap-hero h1{font-size:clamp(46px,4.8vw,72px);line-height:1.04;letter-spacing:-.06em;margin:0 0 22px;text-wrap:balance;overflow-wrap:normal}
+.cap-hero>img{width:100%;height:auto;aspect-ratio:1.24;object-fit:cover;border-radius:26px}
+.cap .cap-hero p{font-size:clamp(17px,1.42vw,20px);line-height:1.55;max-width:49ch;margin:0}
+.cap-hero .directory-actions{margin-top:32px}
+.cap-demo,.cap-options,.cap-questions{padding:62px 0;border-top:1px solid var(--tpl-line);scroll-margin-top:68px}
+.cap .cap-demo h2,.cap .cap-options h2{margin:12px 0 38px;max-width:28ch;text-wrap:balance}
+.cap-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6%;align-items:center}
+.cap-steps>div{border-bottom:1px solid var(--tpl-line)}
+.cap-steps button,.cap-steps h3{display:flex;align-items:center;gap:14px;width:100%;font:inherit;color:#17191f;font-size:21px;font-weight:550;letter-spacing:-.035em;text-align:left;background:none;border:0;padding:24px 0;cursor:pointer;scroll-margin-top:90px}
+.cap-steps span{font-size:14px;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums;color:#697282}
+.cap-steps svg{margin-left:auto}
+.cap-steps button:hover,.cap-steps button[aria-pressed=true],.cap-steps button[aria-pressed=true] span{color:var(--blue)}
+.cap .cap-steps p{margin:-6px 0 24px 33px;font-size:16px}
+.cap .guide-figure{margin:0}
+.cap .guide-shot{display:flex;flex-direction:column;justify-content:center;position:relative;min-height:390px;padding:32px 26px 56px;background:#edf2fa;border-radius:22px;cursor:zoom-in}
+.cap .guide-shot img{max-height:420px;object-fit:contain}
+.cap .guide-shot span{position:absolute;bottom:18px;left:26px;right:26px;margin:0}
+.cap-links,.cap-links a,.cap-questions a,.cap-template{display:flex;align-items:center;gap:10px;font-weight:550}
+.cap-links{flex-wrap:wrap;gap:14px 36px;margin-top:30px}
+.cap-links a,.cap-questions a{color:var(--blue)}
+.cap-links a:hover,.cap-questions a:hover{text-decoration:underline;text-underline-offset:4px}
+.cap-math,.cap-questions{display:grid;grid-template-columns:2fr 3fr;gap:6%}
+.cap-math{align-items:center;background:#f2f6fd;padding:46px;border-radius:24px;margin-bottom:58px}
+.cap .cap-math h2{font-size:clamp(27px,2.5vw,36px);margin:0 0 14px}
+.cap .cap-math p{margin:0;font-size:15px}
+.cap-math>div+div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cap-math label{font-size:14px;font-weight:500}
+.cap-math input{display:block;width:100%;margin-top:8px;padding:13px;border:1px solid #bec9db;border-radius:12px;background:white;color:#101114;font:inherit;font-size:18px}
+.cap-math output{grid-column:1/-1;color:#1247bb;font-weight:550;font-size:19px;line-height:1.45}
+.cap-options>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.cap-options .service{padding:18px;flex-wrap:wrap}
+.cap-template{flex-wrap:wrap}
+.cap-template img{width:100%;height:auto;border-radius:14px;border:1px solid var(--tpl-line)}
+.cap-template:hover{color:var(--blue)}
+.cap-questions a{margin-top:20px}
+.cap-questions details{border-bottom:1px solid var(--tpl-line)}
+.cap-questions summary{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px 0;cursor:pointer;list-style:none;font-size:19px;font-weight:550;line-height:1.35;letter-spacing:-.025em}
+.cap-questions summary::-webkit-details-marker{display:none}
+.cap-questions details[open] svg{transform:rotate(180deg)}
+.cap .cap-questions p{margin:0 0 24px}
+.cap .directory-band{margin:0}
+@media(max-width:1050px){
+.cap .cap-hero{gap:4%}.cap .cap-hero h1{font-size:clamp(39px,4.55vw,49px)}
+.cap-hero>img{aspect-ratio:1/1.12}
+.cap-hero .directory-actions a{padding:12px 15px}
+}
+@media(max-width:840px){
+.cap .cap-hero,.cap-layout,.cap-math,.cap-questions{grid-template-columns:minmax(0,1fr);gap:28px}
+.cap .cap-hero{padding:12px 0 42px}
+.cap-hero>img{aspect-ratio:1.53;border-radius:18px}
+.cap .cap-hero h1{font-size:clamp(35px,8.7vw,56px);margin-bottom:16px;overflow-wrap:anywhere}
+.cap-hero .directory-actions{margin-top:22px}
+.cap-demo,.cap-options,.cap-questions{padding:38px 0}
+.cap .cap-demo h2,.cap .cap-options h2{margin-bottom:18px}
+.cap-steps button{font-size:19px;padding:19px 0}
+.cap .cap-steps p{margin:0 0 20px}
+.cap .guide-shot{min-height:0;padding:16px 12px 46px;border-radius:16px;margin-bottom:18px}
+.cap .guide-shot span{left:12px;right:12px;bottom:14px;font-size:12px}
+.cap-math{padding:24px 18px;margin-bottom:36px}
+.cap-math>div+div{gap:14px 8px}
+.cap-questions summary{font-size:17px}
+}
+@media(max-width:480px){.cap-hero .directory-actions a{width:100%}.cap-hero .directory-actions{gap:8px}.cap-math label{font-size:13px}}
+.v15 .v-menu-group a{padding:12px;line-height:1.4;color:#d9dce2}
+

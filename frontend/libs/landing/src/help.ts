@@ -1,6 +1,7 @@
 import type { Guide } from './service-guides';
 
 export const helpImageSizes: Record<string, readonly [number, number]> = {
+  'sales-report': [1120, 474],
   'help-welcome': [740, 475],
   'help-stores': [920, 284],
   'help-switch': [247, 365],

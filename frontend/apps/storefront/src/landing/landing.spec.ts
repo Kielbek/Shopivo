@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 const ASSETS = join(process.cwd(), 'libs/landing/assets');
-import { helpPage, helpPaths, SERVICES, WALL_LOGOS, CUSTOMER_BRANDS, REVEAL_SELECTOR, TEMPLATES, countParts, TEMPLATE_DETAILS, filterBlog, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
+import { capabilities, helpPage, helpPaths, SERVICES, WALL_LOGOS, CUSTOMER_BRANDS, REVEAL_SELECTOR, TEMPLATES, countParts, TEMPLATE_DETAILS, filterBlog, filterTemplates, pagerNumbers, searchText } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
 import { demoHost, isPlatformHost, platformSitemap, renderLanding } from './landing';
 
@@ -19,6 +19,30 @@ const PLANS = {
 const TPL = [{ code: 'velmira', name: 'Velmira', description: 'Spokojny sklep z kosmetykami.' }];
 
 describe('platform landing page', () => {
+  it('links every feature from both menus to an illustrated canonical page', () => {
+    const d = { plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
+    const menu = new DOMParser().parseFromString(renderLanding(d), 'text/html');
+    const xml = platformSitemap(d.origin, []);
+    expect(new Set(capabilities.map(c => c.slug)).size).toBe(14);
+    for (const feature of capabilities) {
+      const path = '/funkcje/'+feature.slug;
+      expect(xml).toContain('<loc>'+d.origin+path+'</loc>');
+      for (const section of ['.v-desktop-nav','.v-menu-wrap']) expect(menu.querySelector(section+' a[href="'+path+'"]'),path).not.toBeNull();
+      const html = renderLanding({...d,page:'funkcje', feature});
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(d.origin+path);
+      expect(doc.querySelector('h1')?.textContent).toBe(feature.headline);
+      expect(doc.querySelectorAll('.cap-questions details')).toHaveLength(3);
+      expect(doc.querySelectorAll('.cap-demo .guide-shot')).toHaveLength(3);
+      for (const img of doc.querySelectorAll('main img[src]')) {
+        const src = img.getAttribute('src')!.replace('/_sklepo/','');
+        expect(existsSync(join(ASSETS,src)),src).toBe(true);
+        expect(img.getAttribute('height')).not.toBe('undefined');
+      }
+    }
+    expect(renderLanding({...d,page:'funkcje',feature:null})).toContain('content="noindex"');
+  });
+
   it('serves every help guide with a canonical URL, screenshots and working category links', () => {
     const d = { plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
     const sitemap = platformSitemap(d.origin, []);
@@ -195,7 +219,7 @@ describe('platform landing page', () => {
     for (const [, href] of header.matchAll(/href="([^"]+)"/g)) {
       if (href.startsWith('https://panel.sklepo.pl/')) continue;
       if (href.startsWith('#')) { expect(ids, href).toContain(href.slice(1)); continue; }
-      expect(href).toMatch(/^\/(szablony(#katalog)?|funkcje(#[a-z]+)?|integracje(#[a-z]+)?|cennik(#porownanie)?|blog|kontakt|pomoc|faq(#marketing)?|blog\/jak-przeniesc-sklep-internetowy)?$/);
+      if (!capabilities.some(c => href === `/funkcje/${c.slug}`)) expect(href).toMatch(/^\/(szablony(#katalog)?|funkcje(#[a-z]+)?|integracje(#[a-z]+)?|cennik(#porownanie)?|blog|kontakt|pomoc|faq(#marketing)?|blog\/jak-przeniesc-sklep-internetowy)?$/);
     }
     // v32 mega menus: pictures that exist, and only things the platform does (no automations or e-mail campaigns yet)
     for (const [, src] of header.matchAll(/src="\/_sklepo\/(mega\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
@@ -569,7 +593,7 @@ describe('platform landing page', () => {
     expect(html).toContain('przez 14 dni działa bez opłat');
     expect(html).toContain('W galerii jest 1 szablon');
     expect(html).toContain('<a class="textlink" href="/blog/jak-przeniesc-sklep-internetowy">');
-    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|integracje|funkcje|blog|pomoc|pomoc\/plany\/domena|faq|regulamin|polityka-prywatnosci|cookies|umowa-powierzenia|_sklepo\/.*|blog\/[a-z0-9-]+)$/);
+    for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) if (!capabilities.some(c => href === `/funkcje/${c.slug}`)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|integracje|funkcje|blog|pomoc|pomoc\/plany\/domena|faq|regulamin|polityka-prywatnosci|cookies|umowa-powierzenia|_sklepo\/.*|blog\/[a-z0-9-]+)$/);
     expect(platformSitemap('https://sklepo.pl', [])).toContain('<loc>https://sklepo.pl/faq</loc>');
     const withFee = renderLanding({ page: 'faq', plans: { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] }, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
     expect(withFee).not.toContain('Sklepo nie pobiera prowizji');
@@ -593,7 +617,7 @@ describe('platform landing page', () => {
       expect(html).toContain('<a href="mailto:prawne@sklepo.pl"');
       expect(html).not.toContain('Wersja robocza');
       // Links stay on pages that exist
-      for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|integracje|funkcje|blog|pomoc|pomoc\/plany\/domena|faq|regulamin|polityka-prywatnosci|cookies|umowa-powierzenia|_sklepo\/.*)$/);
+      for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) if (!capabilities.some(c => href === `/funkcje/${c.slug}`)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|integracje|funkcje|blog|pomoc|pomoc\/plany\/domena|faq|regulamin|polityka-prywatnosci|cookies|umowa-powierzenia|_sklepo\/.*)$/);
     }
     const terms = renderLanding({ page: 'regulamin', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: op });
     expect(terms).toContain('ul. Przykładowa 1, 00-001 Warszawa');

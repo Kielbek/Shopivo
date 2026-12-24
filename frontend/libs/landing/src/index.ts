@@ -7,6 +7,8 @@
  */
 import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon,
   Facebook01Icon, InstagramIcon, NewTwitterIcon, Linkedin01Icon, WhatsappIcon, Mail01Icon, Share08Icon } from '@hugeicons/core-free-icons';
+import { capabilities, type Capability } from './capabilities';
+export { capabilities, type Capability } from './capabilities';
 import { providerScreens } from './provider-screens';
 import { helpArticles, helpImageSizes } from './help';
 import { type Guide, guideImageHeights, serviceGuide } from './service-guides';
@@ -370,6 +372,8 @@ export function landingBody(d: LandingData): string {
 function blackHeader(d: LandingData, page: LandingPage, readingBar = false): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
+  const mobileTopics = (shop: boolean) => capabilities.filter(c => ['zacznij-sprzedawac','przenies-sklep'].includes(c.slug) === shop)
+    .map(c => `<a href="/funkcje/${c.slug}">${esc(c.label)}</a>`).join('');
   const cur = (...p: LandingPage[]) => (p.includes(page) ? ' aria-current="page"' : '');
   const cta = trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep';
   const account = d.signedIn
@@ -378,14 +382,14 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
   return `<a class="skip" href="#main">Przejdź do treści</a>
 <header class="hdr v-site-nav"><div class="v-nav-inner">${brand(' v-brand')}
   <nav class="v-desktop-nav v-nav-left" aria-label="Menu główne">
-    <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop(d)}</details>
+    <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop()}</details>
     <details class="v-nav-dropdown v-mega-menu"><summary>Możliwości</summary>${megaFeatures(d)}</details>
     <a href="/szablony"${cur('szablony')}>Szablony sklepu</a></nav>
   <nav class="v-desktop-nav v-nav-right" aria-label="Wiedza i kontakt"><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a></nav>
   <div class="v-nav-actions">${account}</div>
   <details class="v-menu-wrap"><summary class="v-menu-toggle">Menu</summary><div class="v-menu">
-    <details class="v-menu-group"><summary>Sklep internetowy</summary><a href="${s}#platforma">O platformie</a><a href="/szablony">Szablony sklepu</a><a href="${panel}/rejestracja">Załóż sklep</a></details>
-    <details class="v-menu-group"><summary>Możliwości</summary><a href="/funkcje">Funkcje platformy</a><a href="/integracje">Płatności i integracje</a><a href="/pomoc">Centrum pomocy</a></details>
+    <details class="v-menu-group"><summary>Sklep internetowy</summary><a href="${s}#platforma">O platformie</a>${mobileTopics(true)}<a href="/szablony">Szablony sklepu</a><a href="${panel}/rejestracja">Załóż sklep</a></details>
+    <details class="v-menu-group"><summary>Możliwości</summary><a href="/funkcje">Funkcje platformy</a>${mobileTopics(false)}<a href="/integracje">Płatności i integracje</a><a href="/pomoc">Centrum pomocy</a></details>
     <a href="/szablony"${cur('szablony')}>Szablony</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>
     ${d.signedIn ? `<a class="v-cta" href="${panel}/start">Twój panel</a>` : `<a class="v-cta" href="${panel}/rejestracja">${cta}</a><a class="v-login-link v-mobile-login" href="${panel}/logowanie">Zaloguj się</a>`}
   </div></details>
@@ -411,17 +415,16 @@ const MEGA_ICONS: Record<string, string> = {
 };
 
 /** "Sklep internetowy" in the header: three ways in and two parts of the platform, each with a picture. */
-function megaShop(d: LandingData): string {
-  const panel = esc(d.panelUrl);
+function megaShop(): string {
   const story = (href: string, img: string, alt: string, title: string, text: string) =>
     `<a class="v-mega-story" href="${href}"><span class="v-mega-img"><img src="/_sklepo/mega/${img}.webp" width="640" height="640" alt="${alt}" loading="lazy" decoding="async"></span><strong>${title} <span aria-hidden="true">↗</span></strong><span>${text}</span></a>`;
   const feature = (href: string, img: string, title: string, text: string) =>
     `<a class="v-mega-feature" href="${href}"><span class="v-mega-img"><img src="/_sklepo/mega/${img}.webp" width="640" height="336" alt="" loading="lazy" decoding="async"></span><strong>${title}</strong><span>${text}</span></a>`;
   return `<div class="v-mega"><div class="v-mega-in"><div class="v-mega-stories">
-    ${story(`${panel}/rejestracja`, 'zacznij', 'Kolorowa torba płócienna w fotografii produktowej', 'Zacznij sprzedawać', 'Stwórz swój pierwszy sklep i rozwijaj własną markę.')}
-    ${story('/cennik', 'przenies', 'Dwoje sprzedawców śmiejących się za ladą', 'Przenieś swój biznes', 'Poznaj możliwości platformy i wybierz odpowiedni pakiet.')}
+    ${story('/funkcje/zacznij-sprzedawac', 'zacznij', 'Kolorowa torba płócienna w fotografii produktowej', 'Zacznij sprzedawać', 'Stwórz swój pierwszy sklep i rozwijaj własną markę.')}
+    ${story('/funkcje/przenies-sklep', 'przenies', 'Dwoje sprzedawców śmiejących się za ladą', 'Przenieś swój biznes', 'Zaplanuj import produktów i przeniesienie domeny.')}
     ${story('/szablony', 'szablony', 'Trzy sklepy w różnych szablonach', 'Twój sklep. Twój styl.', 'Zainspiruj się wyglądem sklepu na każdym urządzeniu.')}</div>
-    <div class="v-mega-aside"><h3>W jednej platformie</h3>${feature('/integracje#platnosci', 'platnosci', 'Płatności online', 'Poznaj metody płatności dla Twojego sklepu.')}${feature('/funkcje#produkty', 'produkty', 'Prezentacja produktów', 'Pokaż asortyment w atrakcyjny sposób.')}</div>
+    <div class="v-mega-aside"><h3>W jednej platformie</h3>${feature('/funkcje/operatorzy-platnosci', 'platnosci', 'Płatności online', 'Poznaj metody płatności dla Twojego sklepu.')}${feature('/funkcje/zamowienia-i-produkty', 'produkty', 'Prezentacja produktów', 'Pokaż asortyment w atrakcyjny sposób.')}</div>
   </div></div>`;
 }
 
@@ -430,17 +433,17 @@ function megaFeatures(d: LandingData): string {
   const panel = esc(d.panelUrl);
   const f = '/funkcje', i = '/integracje';
   const groups: [string, [string, string, string][]][][] = [
-    [['Utwórz swój sklep', [['window', 'Kreator sklepu', '/funkcje#wyglad'], ['grid', 'Szablony sklepu', '/szablony'], ['page', 'Strony i blog sklepu', '/funkcje#wyglad'], ['user', 'Konta klientów', '/funkcje#zamowienia']]],
-      ['Zarządzaj sprzedażą', [['box', 'Zamówienia i produkty', '/funkcje#produkty'], ['truck', 'Wysyłka i logistyka', '/integracje#dostawa'], ['invoice', 'Faktury', '/integracje#faktury']]]],
-    [['Sprzedawaj online', [['cart', 'Funkcje platformy', f], ['phone', 'Sprzedaż mobilna', '/szablony'], ['link', 'Integracje', i]]],
-      ['Płatności', [['card', 'Koszyk i płatności', '/funkcje#platnosci'], ['card', 'Operatorzy płatności', '/integracje#platnosci']]]],
-    [['Marketing i analityka', [['chart', 'Wyniki sprzedaży', '/funkcje#wyniki'], ['mail', 'Newsletter', '/funkcje#marketing'], ['tag', 'Rabaty i promocje', '/funkcje#marketing']]],
+    [['Utwórz swój sklep', [['window', 'Kreator sklepu', '/funkcje/kreator-sklepu'], ['grid', 'Szablony sklepu', '/szablony'], ['page', 'Strony i blog sklepu', '/funkcje/strony-i-blog'], ['user', 'Konta klientów', '/funkcje/konta-klientow']]],
+      ['Zarządzaj sprzedażą', [['box', 'Zamówienia i produkty', '/funkcje/zamowienia-i-produkty'], ['truck', 'Wysyłka i logistyka', '/funkcje/wysylka-i-logistyka'], ['invoice', 'Faktury', '/funkcje/faktury']]]],
+    [['Sprzedawaj online', [['cart', 'Funkcje platformy', f], ['phone', 'Sprzedaż mobilna', '/funkcje/sprzedaz-mobilna'], ['link', 'Integracje', i]]],
+      ['Płatności', [['card', 'Koszyk i płatności', '/funkcje/koszyk-i-platnosci'], ['card', 'Operatorzy płatności', '/funkcje/operatorzy-platnosci']]]],
+    [['Marketing i analityka', [['chart', 'Wyniki sprzedaży', '/funkcje/wyniki-sprzedazy'], ['mail', 'Newsletter', '/funkcje/newsletter'], ['tag', 'Rabaty i promocje', '/funkcje/rabaty-i-promocje']]],
       ['Dowiedz się więcej', [['grid', 'Porównaj pakiety', '/cennik#porownanie'], ['help', 'Centrum pomocy', '/pomoc']]]],
   ];
   const n = TEMPLATES.length;
   return `<div class="v-mega"><div class="v-mega-in"><div class="v-mega-columns">${groups.map((col) => `<div>${col.map(([title, links]) => `<div class="v-mega-group"><h3>${title}</h3>${links.map(([icon, label, href]) => `<a href="${href}"><svg viewBox="0 0 24 24" aria-hidden="true">${MEGA_ICONS[icon]}</svg>${label}</a>`).join('')}</div>`).join('')}</div>`).join('')}</div>
     <div class="v-mega-aside v-mega-news"><h3>Najnowsze aktualizacje</h3><a class="v-mega-banner" href="/szablony"><span class="v-mega-badge">Nowość</span><strong>${n} ${plural(n, 'szablon', 'szablony', 'szablonów')} z podglądem na żywo</strong><img src="/_sklepo/mega/nowosci.webp" width="654" height="332" alt="" loading="lazy" decoding="async"></a>
-      <ul><li><a href="${f}#marketing">Kody rabatowe i promocje czasowe</a></li><li><a href="${i}#katalogi">Feedy produktów do Google, Ceneo i Meta</a></li><li><a href="${i}">Integracje z BaseLinker i Fakturownią</a></li></ul></div></div>
+      <ul><li><a href="/funkcje/rabaty-i-promocje">Kody rabatowe i promocje czasowe</a></li><li><a href="${i}#katalogi">Feedy produktów do Google, Ceneo i Meta</a></li><li><a href="${i}">Integracje z BaseLinker i Fakturownią</a></li></ul></div></div>
     <div class="v-mega-bottom"><h3>Rozwijaj swój biznes</h3><a href="${i}">Integracje<small>Połącz potrzebne narzędzia</small></a><a href="/cennik">Cennik<small>Znajdź odpowiedni pakiet</small></a><a href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'}<small>Zacznij tworzyć swój sklep</small></a></div></div>`;
 }
 
@@ -1751,6 +1754,10 @@ export function integrationsBody(d: LandingData): string {
   </div>${serviceHelp()}</div></main>${blackFooter(d, 'integracje')}</div></div>`;
 }
 
+function guideDialog(): string {
+  return `<dialog class="guide-dialog" aria-label="Podgląd zrzutu ekranu"><form method="dialog"><a target="_blank" rel="noopener noreferrer">Otwórz obraz</a><button type="button" data-guide-zoom>Powiększ</button><button type="submit" autofocus>Zamknij ×</button></form><img alt=""></dialog>`;
+}
+
 function guidePicture(shot: string, title: string): string {
   const screen = providerScreens[shot];
   const panel = screen?.source.panel ?? 'Sklepo';
@@ -1781,7 +1788,7 @@ function guideSection(guide: Guide, label: string, ref: string, heading = 'Konfi
       <details id="problemy"><summary>Rozwiązywanie problemów ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(guide.help)}</p>
       <p>W zgłoszeniu opisz krok i komunikat błędu. Nie przesyłaj haseł, tokenów ani kluczy API.</p><a class="guide-action" href="${supportHref(ref)}">Zgłoś problem z tym poradnikiem ${roundedIcon(ArrowRight02Icon)}</a></details>
     </div>
-    <dialog class="guide-dialog" aria-label="Podgląd zrzutu ekranu"><form method="dialog"><a target="_blank" rel="noopener noreferrer">Otwórz obraz</a><button type="button" data-guide-zoom>Powiększ</button><button type="submit" autofocus>Zamknij ×</button></form><img alt=""></dialog>
+    ${guideDialog()}
   </section>`;
 }
 
@@ -1865,8 +1872,8 @@ export function featuresBody(d: LandingData): string {
   </div></main>${blackFooter(d,'funkcje')}</div></div>`;
 }
 
-export function directoryMissingBody(d: LandingData, page: 'szablony' | 'integracje'): string {
-  const title = page === 'szablony' ? 'Nie znaleźliśmy tego szablonu' : 'Nie znaleźliśmy tej usługi';
+export function directoryMissingBody(d: LandingData, page: 'szablony' | 'integracje' | 'funkcje'): string {
+  const title = page === 'funkcje' ? 'Nie znaleźliśmy tej funkcji' : page === 'szablony' ? 'Nie znaleźliśmy tego szablonu' : 'Nie znaleźliśmy tej usługi';
   return `<div class="v15" id="top">${blackHeader(d,page)}<div class="vx"><main id="main" class="directory">
     <div class="directory-wrap"><h1>${title}</h1><div class="directory-actions"><a class="solid" href="/${page}">Wróć do katalogu ${roundedIcon(ArrowRight02Icon)}</a></div></div>
   </main>${blackFooter(d,page)}</div></div>`;
@@ -2024,4 +2031,53 @@ export function helpPage(d: LandingData, category?: string, slug?: string, q?: s
     <section class="directory-band"><div><h2>Nadal potrzebujesz pomocy?</h2><p>Opisz, co chcesz zrobić i na którym kroku pojawia się problem.</p></div><a href="${supportHref(article?.slug)}">Napisz do nas ${arrow}</a></section>
     </div></main>${blackFooter(d,'pomoc')}</div></div>`;
   return {body, path, meta, missing, search: !!query};
+}
+
+function capabilityCalculator(mode: NonNullable<Capability['calculator']>): string {
+  const [title, note, first, second, a, b] = {
+    delivery: ['Ile brakuje do darmowej dostawy?', 'Podaj wartość produktów po rabatach dla metody objętej darmową wysyłką.', 'Koszyk (zł)', 'Próg (zł)', 149, 200],
+    discount: ['Ile zapłaci klient?', 'Przykład dla rabatu procentowego na wszystkie produkty, bez kosztów dostawy.', 'Produkty (zł)', 'Rabat (%)', 250, 10],
+    average: ['Jaka jest średnia wartość zamówienia?', 'Wpisz wartość sprzedaży i liczbę zamówień z tego samego okresu.', 'Sprzedaż (zł)', 'Zamówienia', 15000, 80],
+  }[mode];
+  return `<section class="cap-math" data-math="${mode}" hidden><div><h2>${title}</h2><p>${note}</p></div>
+    <div><label>${first}<input type="number" min="0" max="999999999" step=".01" inputmode="decimal" value="${a}" required></label>
+    <label>${second}<input type="number" min="${mode === 'average' ? 1 : 0}" max="${mode === 'discount' ? 100 : 999999999}" step="${mode === 'average' ? 1 : '.01'}" inputmode="${mode === 'average' ? 'numeric' : 'decimal'}" value="${b}" required></label>
+    <output aria-live="polite"></output></div></section>`;
+}
+
+export function capabilityBody(d: LandingData, feature: Capability): string {
+  const {slug, label, headline, summary, workflow, examples, links, answers, calculator} = feature;
+  const migration = slug === 'przenies-sklep';
+  const arrow = roundedIcon(ArrowRight02Icon);
+  const target = migration ? '/kontakt?temat=MIGRATION#formularz' : esc(d.panelUrl) + (d.signedIn ? '/start' : '/rejestracja');
+  const action = migration ? 'Porozmawiaj o migracji' : d.signedIn ? 'Otwórz panel' : 'Załóż sklep';
+  const partners = slug === 'operatorzy-platnosci' ? ['przelewy24','payu','stripe','tpay']
+    : slug === 'wysylka-i-logistyka' ? ['inpost','furgonetka','apaczka'] : [];
+  const gallery = ['kreator-sklepu','sprzedaz-mobilna'].includes(slug);
+  return `<div class="v15" id="top">${blackHeader(d,'funkcje')}<div class="vx">
+  <main id="main" class="directory cap"><div class="directory-wrap">
+    <nav class="trail" aria-label="Okruszki"><a href="/">Strona główna</a> / <a href="/funkcje">Funkcje</a> / ${esc(label)}</nav>
+    <section class="cap-hero"><div><h1>${esc(headline)}</h1><p>${esc(summary)}</p>
+      <div class="directory-actions"><a class="solid" href="${target}">${action} ${arrow}</a><a href="#prezentacja">Zobacz, jak to działa ${roundedIcon(ArrowDown01Icon)}</a></div>
+    </div><img fetchpriority="high" src="/_sklepo/studio/${slug}.webp" width="740" height="484" alt=""></section>
+    <section class="cap-demo" id="prezentacja" aria-labelledby="cap-title">
+      <p class="directory-label">W panelu Sklepo</p><h2 id="cap-title">${esc(workflow)}</h2>
+      <div class="cap-layout"><div class="cap-steps">${examples.map(([title,text],i)=>`<div>
+        <h3><span>${two(i+1)}</span>${esc(title)}</h3>
+        <button type="button" aria-controls="screen-${i}" aria-pressed="${i===0}" hidden><span>${two(i+1)}</span>${esc(title)} ${arrow}</button>
+        <p>${esc(text)}</p></div>`).join('')}</div>
+        <div class="cap-screens">${examples.map(([title,,shot],i)=>`<div id="screen-${i}">${guidePicture(shot,title)}</div>`).join('')}</div>
+      </div>${guideDialog()}
+      <div class="cap-links">${links.map(([name,url])=>`<a href="${url}">${esc(name)} ${arrow}</a>`).join('')}</div>
+    </section>
+    ${calculator ? capabilityCalculator(calculator) : ''}
+    ${partners.length ? `<section class="cap-options"><h2>Wybierz usługę i zobacz instrukcję</h2><div>${SERVICES.filter(s => partners.includes(s.icon)).map(serviceCard).join('')}</div></section>` : ''}
+    ${gallery ? `<section class="cap-options"><h2>Sprawdź przykładowe sklepy</h2><div>${TEMPLATES.filter(t=>['bawiloo','districtstudio','velmira'].includes(t.code)).map(t=>`<a class="cap-template" href="/szablony/${t.code}"><img src="/_sklepo/szablony/${t.code}.webp" width="800" height="538" loading="lazy" alt="">${esc(t.name)} ${arrow}</a>`).join('')}</div></section>` : ''}
+    <section class="cap-questions"><div><h2>Częste pytania</h2><a href="/pomoc">Centrum pomocy ${arrow}</a></div><div>
+      ${answers.map(([question,answer])=>`<details><summary>${esc(question)} ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(answer)}</p></details>`).join('')}
+    </div></section>
+    <section class="directory-band"><div><h2>${migration ? 'Zaplanuj przeniesienie sklepu' : d.signedIn ? 'Przejdź do swojego sklepu' : 'Zacznij sprzedawać w Sklepo'}</h2>
+    <p>${migration ? 'Napisz, z jakiej platformy korzystasz i ile produktów chcesz przenieść.' : 'Masz jeszcze pytania? Sprawdź dostępne funkcje i porównaj pakiety.'}</p></div>
+    <a href="${migration || d.signedIn ? target : '/cennik#porownanie'}">${migration || d.signedIn ? action : 'Porównaj pakiety'} ${arrow}</a></section>
+  </div></main>${blackFooter(d,'funkcje')}</div></div>`;
 }
