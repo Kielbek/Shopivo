@@ -1,11 +1,10 @@
-import { TopBar } from './top-bar';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, SessionStore, StoresApi, StorefrontAdminApi, TenantApi } from '@shopivo/api-client';
 import { SellerType, SlugAvailability, StoreIndustry } from '@shopivo/shared-models';
-import { ButtonComponent, IllustrationComponent, InfoTipComponent, ToastService, icons, slugify } from '@shopivo/shared-ui';
+import { ButtonComponent, IllustrationComponent, InfoTipComponent, ToastOutletComponent, ToastService, icons, slugify } from '@shopivo/shared-ui';
 import { catchError, debounceTime, distinctUntilChanged, filter, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { TEMPLATES } from '@shopivo/landing';
 import { metaOf, STYLE_LABELS } from '../storefront/theme-meta';
@@ -39,37 +38,16 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
  */
 @Component({
   selector: 'sv-create-store-page',
-  imports: [RouterLink, LucideDynamicIcon, ButtonComponent, IllustrationComponent, TopBar, InfoTipComponent, IndustryPickerComponent],
+  imports: [RouterLink, LucideDynamicIcon, ButtonComponent, IllustrationComponent, ToastOutletComponent, InfoTipComponent, IndustryPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-dvh flex-col bg-canvas' },
   styles: `
-    .wizard { display:grid; grid-template-columns:clamp(252px,22vw,320px) minmax(0,1fr); min-height:calc(100dvh - 4rem); background:var(--nav-bg); }
-    .rail { position:sticky; top:4rem; height:calc(100dvh - 4rem); overflow:auto; display:flex; flex-direction:column; padding:36px 24px; color:white; }
-    sv-top-bar { position:sticky; top:0; z-index:20; }
-    .rail h2 { margin:6px 12px 20px; font-size:12px; font-weight:550; color:#a5abab; }
-    .rail li { margin-bottom:6px; position:relative; }
-    .rail button { display:flex; text-align:left; align-items:center; gap:14px; padding:12px; width:100%; min-height:64px; border-radius:14px; color:#adb3b4; font-size:15px; }
-    .rail button:enabled:hover { background:#1b1e1e; }
-    .rail b { width:30px; height:30px; display:grid; place-items:center; flex:none; border-radius:50%; font-size:13px;
-      border:1px solid #444949; font-weight:500; }
-    .rail .past { color:#eee; }
-    .rail .past b { background:#24344a; border-color:transparent; color:#99c1ff; }
-    .rail [aria-current] { color:#fff; font-weight:550; background:#252828; }
-    .rail [aria-current] b { background:#3066d9; border-color:transparent; color:white; }
-    .rail small { display:block; font-size:12px; font-weight:400; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#b3bbbb; }
-    .privacy { margin-top:auto; padding:40px 12px 0; color:#aab1b1; display:flex; gap:10px; font-size:13px; line-height:1.55; }
-    .privacy svg { flex:none; margin-top:2px; }
-    .workspace { display:flex; flex-direction:column; margin:0 10px 10px 0; background:#fafafa; border-radius:24px; min-width:0; }
-    .workspace header { display:flex; justify-content:space-between; align-items:center; padding:24px 36px; gap:16px; }
-    .workspace header a { display:inline-flex; gap:8px; align-items:center; font-size:14px; color:#45494f; }
-    .workspace header a:hover { color:#164bb7; }
-    .meter { display:flex; align-items:center; gap:14px; color:#53565b; font-size:13px; font-weight:500; }
-    .meter div { display:flex; gap:4px; }
-    .meter i { width:26px; height:4px; border-radius:6px; background:#dedfe2; }
-    .meter .reached { background:#2e62cf; }
-    .wizard form { display:flex; flex:1; flex-direction:column; min-width:0; }
-    .fields { width:min(100%,620px); margin:auto; padding:24px 36px 52px; }
-    .fields.wide { width:min(100%,942px); }
+    .wizard { position:relative; flex:1; display:flex; background:#fff; padding:76px 36px; }
+    .exit { position:absolute; top:20px; right:24px; display:inline-flex; align-items:center; gap:8px;
+      padding:10px 14px; border-radius:999px; font-size:14px; color:#45494f; }
+    .exit:hover { background:#f4f5f6; }
+    .wizard form { width:min(100%,548px); margin:auto; min-width:0; }
+    .wizard form.wide { width:min(100%,870px); }
     .wizard h1 { outline:none; font-size:clamp(28px,3vw,40px); line-height:1.12; letter-spacing:-.05em; font-weight:600; text-wrap:balance; }
     .wizard h1 + p { font-size:16px; line-height:1.5; color:#62676e; margin-top:12px; max-width:58ch; }
     .wizard input { scroll-margin-block:110px; }
@@ -77,7 +55,7 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
     .wizard input.big:focus { border-color:#2b62c7; box-shadow:0 0 0 3px #396edd1a; }
     .wizard input[aria-invalid=true] { border-color:#ca3636; }
     .address span { max-width:52%; overflow:hidden; text-overflow:ellipsis; border-radius:0 12px 12px 0; border:1px solid #d6d8dd; border-left:0; background:#eff0f2; color:#555962; }
-    .wizard .actions { margin-top:auto; padding:20px 36px; border-top:1px solid #e3e5e8; display:flex; gap:14px; align-items:center; }
+    .wizard .actions { margin-top:32px; display:flex; gap:14px; align-items:center; }
     .actions button { font-size:14px; }
     .actions button[type=submit] { background:#101112; color:white; min-width:138px; }
     .actions button[type=submit]:hover { background:#292d31; }
@@ -96,20 +74,12 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
     .themes .choice { background:#235ec9; color:white; position:absolute; right:8px; top:8px; border-radius:50%; padding:6px; }
     .themes .match { color:#2356ae; font-weight:600; }
     @media (max-width:1000px) { .themes {grid-template-columns:repeat(2,minmax(0,1fr))} }
-    @media (min-width:801px) {
-      .actions { position:sticky; bottom:0; background:#fafafa; border-radius:0 0 24px 24px; z-index:2; }
-    }
     @media (max-width:800px) {
-      .rail { display:none; }
-      .wizard { display:flex; background:#fafafa; }
-      .wizard .workspace { width:100%; margin:0; border-radius:0; }
-      .workspace header { padding:20px; }
-      .meter { flex:1; gap:10px; }
-      .meter div { flex:1; }
-      .meter i { flex:1; }
-      .fields { padding:18px 20px 36px; margin:0 auto; }
+      .wizard { padding:72px 20px max(28px,env(safe-area-inset-bottom)); }
+      .wizard form { margin:0 auto; }
+      .exit { top:10px; right:6px; }
       .themes { gap:12px; }
-      .wizard .actions { flex-wrap:wrap; gap:6px; padding:16px 16px max(16px,env(safe-area-inset-bottom)); }
+      .wizard .actions { flex-wrap:wrap; gap:6px; }
       .wizard .actions .later { width:100%; order:3; padding:8px; }
       .wizard .actions [type=submit] { min-width:112px; }
       .mark { width:112px; height:70px; margin-left:-15px; }
@@ -125,7 +95,7 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
     .seller-pill.is-on { border-color: var(--color-ink); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
   `,
   template: `
-    <sv-top-bar />
+    <sv-toast-outlet />
     <main [class]="creating() ? 'flex justify-center px-4 pt-20' : 'wizard'">
       @if (creating()) {
         <section class="step-in w-full max-w-md text-center" aria-live="polite">
@@ -141,29 +111,9 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
           </ul>
         </section>
       } @else {
-        <nav class="rail" aria-label="Etapy zakładania sklepu">
-          <h2>Twój nowy sklep</h2>
-          <ol>
-            @for (label of labels; track label; let i = $index) {
-              <li><button type="button" [class.past]="i < index()" [disabled]="i >= index()"
-                [attr.aria-current]="i === index() ? 'step' : null" (click)="go(i - index())">
-                <b>@if (i < index()) {<svg [lucideIcon]="icons.check" [size]="16" />} @else { {{ i + 1 }} }</b>
-                <span class="min-w-0">{{ label }}@if (i <= index() && summaries()[i]) {<small>{{ summaries()[i] }}</small>}</span>
-              </button></li>
-            }
-          </ol>
-          <p class="privacy"><svg [lucideIcon]="icons.lock" [size]="16" />Sklep pozostanie prywatny do momentu publikacji.</p>
-        </nav>
-        <div class="workspace">
-          <header>
-            <div class="meter" role="progressbar" aria-label="Postęp konfiguracji" [attr.aria-valuenow]="index() + 1" aria-valuemin="1" [attr.aria-valuemax]="steps.length">
-              Krok {{ index() + 1 }} z {{ steps.length }}
-              <div>@for (item of steps; track item; let i = $index) {<i [class.reached]="i <= index()"></i>}</div>
-            </div>
-            <a routerLink="/sklepy">Wyjdź <svg [lucideIcon]="icons.close" [size]="17" /></a>
-          </header>
-          <form (submit)="$event.preventDefault(); next()" novalidate>
-            <div class="fields step-in" [class.wide]="step() === 'industry' || step() === 'theme'">
+        <a class="exit" routerLink="/sklepy">Wyjdź <svg [lucideIcon]="icons.close" [size]="17" /></a>
+        <form (submit)="$event.preventDefault(); next()" novalidate [class.wide]="step() === 'industry' || step() === 'theme'">
+          <div class="step-in">
           @switch (step()) {
             @case ('name') {
               <sv-illustration class="mark" name="store" />
@@ -292,8 +242,8 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
 
           @if (error(); as e) {<p class="mt-5 rounded-[10px] bg-danger-soft px-4 py-3 text-[13px] text-danger-ink" role="alert">{{ e }}</p>}
 
-            </div>
-            <div class="actions">
+          </div>
+          <div class="actions">
             @if (index() > 0) {
               <button sv-button type="button" variant="ghost" size="lg" (click)="go(-1)"><svg [lucideIcon]="icons.arrowLeft" />Wstecz</button>
             }
@@ -306,8 +256,7 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
               {{ step() === 'orders' ? 'Utwórz sklep' : (step() === 'theme' && !selected()) || (step() === 'industry' && !industries().length) ? 'Pomiń' : 'Dalej' }}<svg [lucideIcon]="icons.arrowRight" />
             </button>
           </div>
-          </form>
-        </div>
+        </form>
       }
     </main>
   `,
@@ -320,7 +269,6 @@ export class CreateStorePage {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   protected readonly icons = icons;
-  protected readonly steps = STEPS;
   private readonly firstInput = viewChild<ElementRef<HTMLInputElement>>('first');
 
   protected readonly config = toSignal(this.api.config().pipe(catchError(() => of(null))), { initialValue: null });
@@ -347,7 +295,6 @@ export class CreateStorePage {
   protected readonly progress = signal<{ label: string; done: boolean }[]>([]);
 
   protected readonly industryLabel = computed(() => industryLabels(this.industries()) || null);
-  protected readonly labels = ['Nazwa i adres', 'Branża', 'Szablon', 'Sprzedawca', 'Zamówienia'];
   protected readonly themeCode = signal<string | null>(null);
   protected readonly themes = computed(() => {
     const primary = this.industries()[0];
@@ -358,8 +305,6 @@ export class CreateStorePage {
     }).sort((a, b) => Number(b.match) - Number(a.match));
   });
   protected readonly selected = computed(() => this.themes().find(t => t.code === this.themeCode()));
-  protected readonly summaries = computed(() => [this.name().trim(), this.industryLabel(),
-    this.selected()?.name, this.company().legalCompanyName, this.orderEmail()]);
   protected readonly available = computed(() => {
     const a = this.availability();
     return !!a && a.available && a.slug === this.slug();
