@@ -2047,6 +2047,8 @@ function capabilityCalculator(mode: NonNullable<Capability['calculator']>): stri
 
 export function capabilityBody(d: LandingData, feature: Capability): string {
   const {slug, label, headline, summary, workflow, examples, links, answers, calculator} = feature;
+  const { scenario } = feature;
+  const related = capabilities.find(c => c.slug === scenario.related);
   const migration = slug === 'przenies-sklep';
   const arrow = roundedIcon(ArrowRight02Icon);
   const target = migration ? '/kontakt?temat=MIGRATION#formularz' : esc(d.panelUrl) + (d.signedIn ? '/start' : '/rejestracja');
@@ -2073,6 +2075,15 @@ export function capabilityBody(d: LandingData, feature: Capability): string {
         </li>`).join('')}</ol>
         <div class="cap-links">${links.map(([name,url])=>`<a href="${url}">${esc(name)} ${arrow}</a>`).join('')}</div>
       </div>
+    </section>
+    <section class="cap-case" aria-labelledby="case-title">
+      <div>
+        <p class="directory-label">Przykład ze sklepu</p>
+        <h2 id="case-title">${esc(scenario.title)}</h2>
+        <p>${esc(scenario.intro)}</p>
+        ${related ? `<a href="/funkcje/${related.slug}">${esc(related.label)} ${arrow}</a>` : ''}
+      </div>
+      <dl>${scenario.rows.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
     </section>
     ${calculator ? capabilityCalculator(calculator) : ''}
     ${partners.length ? `<section class="cap-options"><h2>Wybierz usługę i zobacz instrukcję</h2><div>${SERVICES.filter(s => partners.includes(s.icon)).map(serviceCard).join('')}</div></section>` : ''}

@@ -274,6 +274,17 @@ export function platformSitemap(origin: string, articles: ArticleSummary[], temp
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
 }
 
+function featureBreadcrumbs(feature: Capability, origin: string): string {
+  const trail = [['Strona główna', '/'], ['Funkcje', '/funkcje'], [feature.label, `/funkcje/${feature.slug}`]];
+  const data = {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: trail.map(([name, path], i) => ({
+      '@type': 'ListItem', name, position: i + 1, item: origin + path,
+    })),
+  };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+
 /** The whole document: head (title, description, canonical, Open Graph) around the shared page content. */
 export function renderLanding(d: RenderInput): string {
   const page = d.page ?? 'home';
@@ -284,7 +295,7 @@ export function renderLanding(d: RenderInput): string {
   const feature = page === 'funkcje' ? d.feature : undefined;
   const missing = feature === null || help?.missing || template === null || service === null;
   const meta = missing ? { title: 'Nie znaleziono strony | Sklepo', description: '' }
-    : feature ? { title: `${feature.label} | Sklepo`, description: feature.summary }
+    : feature ? { title: `${feature.seoTitle} | Sklepo`, description: feature.summary }
     : template ? { title: `${template.name} — szablon sklepu | Sklepo`, description: template.description }
     : service ? { title: `${service.name} — ${service.group.title} | Sklepo`, description: service.description }
     : help ? help.meta
@@ -315,7 +326,7 @@ export function renderLanding(d: RenderInput): string {
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(blogPage > 1 ? meta.title.replace(' | Sklepo', ` — strona ${blogPage} | Sklepo`) : meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
 ${!missing && !help?.search && (a || page !== 'artykul') ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
-<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}${page === 'faq' ? faqJsonLd(d) : ''}
+<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}${page === 'faq' ? faqJsonLd(d) : ''}${feature ? featureBreadcrumbs(feature, d.origin) : ''}
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/_sklepo/landing.css?v=${d.cssVersion}"><link rel="stylesheet" href="/_sklepo/landing-nav.css?v=${d.cssVersion}"><link rel="stylesheet" href="/_sklepo/landing-sections.css?v=${d.cssVersion}"><script src="/_sklepo/landing.js?v=${d.cssVersion}" defer></script>
 </head><body>

@@ -32,7 +32,14 @@ describe('platform landing page', () => {
       const doc = new DOMParser().parseFromString(html, 'text/html');
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(d.origin+path);
       expect(doc.querySelector('h1')?.textContent).toBe(feature.headline);
-      expect(doc.querySelectorAll('.cap-questions details')).toHaveLength(3);
+      expect(doc.title).toBe(feature.seoTitle + ' | Sklepo');
+      expect(doc.querySelectorAll('.cap-questions details')).toHaveLength(5);
+      expect(doc.querySelectorAll('.cap-case dt')).toHaveLength(3);
+      expect(doc.querySelector('.cap-case a')?.getAttribute('href')).toBe('/funkcje/' + feature.scenario.related);
+      expect(xml).toContain('<loc>' + d.origin + '/funkcje/' + feature.scenario.related + '</loc>');
+      const trail = JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!);
+      expect(trail['@type']).toBe('BreadcrumbList');
+      expect(trail.itemListElement[2].item).toBe(d.origin + path);
       expect(doc.querySelectorAll('.cap-steps li')).toHaveLength(3);
       expect(doc.querySelector('.cap-intro img')?.getAttribute('src')).toBe('/_sklepo/art/'+feature.slug+'.webp');
       expect(doc.querySelector('main .guide-shot, main img[src*="/guides/"]')).toBeNull();
