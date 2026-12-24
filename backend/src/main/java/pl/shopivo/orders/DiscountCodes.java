@@ -230,10 +230,24 @@ public class DiscountCodes {
      */
     @Transactional
     public IssuedCode issuePersonal(String issuedBy, String prefix, String email, int percent, Instant endsAt) {
-        UUID tenant = TenantContext.requireTenantId();
         if (percent < 1 || percent > 50) throw new IllegalArgumentException("percent");
         String to = email.strip().toLowerCase(Locale.ROOT);
-        String title = ("WELCOME".equals(issuedBy) ? "Powitanie: " : "Powrót: ") + to;
+        return insertPersonal(issuedBy, prefix, to, ("WELCOME".equals(issuedBy) ? "Powitanie: " : "Powrót: ") + to, ValueType.PERCENT, percent, endsAt);
+    }
+
+    /**
+     * A personal code bought with loyalty points: {@code amountMinor} off the order (at most the products' value), one use,
+     * only for {@code email}, without an end date (null) or until {@code endsAt}.
+     */
+    @Transactional
+    public IssuedCode issuePersonalAmount(String prefix, String email, long amountMinor, Instant endsAt) {
+        if (amountMinor < 1) throw new IllegalArgumentException("amount");
+        String to = email.strip().toLowerCase(Locale.ROOT);
+        return insertPersonal("LOYALTY", prefix, to, "Punkty: " + to, ValueType.AMOUNT, amountMinor, endsAt);
+    }
+
+    private IssuedCode insertPersonal(String issuedBy, String prefix, String to, String title, ValueType type, long value, Instant endsAt) {
+        UUID tenant = TenantContext.requireTenantId();
         for (int attempt = 0; ; attempt++) {
             StringBuilder code = new StringBuilder(prefix).append('-');
             for (int i = 0; i < 8; i++) code.append(CODE_ALPHABET.charAt(RANDOM.nextInt(CODE_ALPHABET.length())));
@@ -242,9 +256,9 @@ public class DiscountCodes {
                 jdbc.update("""
                         insert into discount_codes (id, tenant_id, method, code, title, kind, value_type, value, scope, get_scope, exclude_sale,
                             ends_at, usage_limit, once_per_customer, active, issued_by, issued_to)
-                        values (?, ?, 'CODE', ?, ?, 'ORDER', 'PERCENT', ?, 'ALL', 'ALL', false, ?, 1, true, true, ?, ?)
-                        """, id, tenant, code.toString(), title.length() > 80 ? title.substring(0, 80) : title, percent, Timestamp.from(endsAt),
-                        issuedBy, to);
+                        values (?, ?, 'CODE', ?, ?, 'ORDER', ?, ?, 'ALL', 'ALL', false, ?, 1, true, true, ?, ?)
+                        """, id, tenant, code.toString(), title.length() > 80 ? title.substring(0, 80) : title, type.name(), value,
+                        endsAt == null ? null : Timestamp.from(endsAt), issuedBy, to);
                 return new IssuedCode(id, code.toString(), endsAt);
             } catch (DuplicateKeyException e) {
                 if (attempt >= 4) throw e;
