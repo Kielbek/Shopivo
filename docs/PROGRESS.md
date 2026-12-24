@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Wydajność sklepu: pomiar i ukryte slajdy bez priorytetu (2026-12-24)
+
+Pomiar opublikowanego sklepu (Velmira, Playwright, lokalnie):
+- Lista produktów: odpowiedź serwera 28–51 ms, 6 plików, ok. 80 kB (runtime 30 kB, style 39 kB, szablon 5 kB). Strona główna: LCP 136 ms (telefon) / 332 ms (komputer), CLS 0,000 na obu.
+- Pliki statyczne: Brotli, `Cache-Control: public, max-age=31536000, immutable`, obrazy WebP. Obrazy nie mają `width`/`height`, ale szablon rezerwuje im miejsce w CSS (CLS 0), więc to nie przeszkadza.
+
+Poprawione:
+- Silnik (`eagerFirstImages` w `renderer.ts`) zmieniał 6 pierwszych obrazów pierwszej sekcji z leniwych na natychmiastowe, żeby przyspieszyć LCP — także ukryte (`hidden`) slajdy karuzeli. Na stronie głównej Velmiry oznaczało to ok. 88 kB obrazów niewidocznych slajdów pobieranych razem z obrazem głównym. Teraz ukryte obrazy zostają leniwe i nie zajmują miejsca w szóstce; doładują się, gdy slajd się pokaże. Dotyczy wszystkich szablonów.
+- Testy: `engine.spec.ts` (ukryty slajd zostaje leniwy, atrybut `data-hidden` nie jest mylony z `hidden`), witryna 114/114.
+
 ## Przegląd bezpieczeństwa starszych modułów (2026-12-24)
 
 Sprawdzone automatycznie i ręcznie, bez zmian:

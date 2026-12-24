@@ -149,6 +149,10 @@ describe('eager first images', () => {
     const html = '<img src="a" loading="lazy"><img src="b" loading=\'lazy\'><img src="c" loading="lazy">';
     expect(eagerFirstImages(html, 2)).toBe('<img fetchpriority="high" src="a" loading="eager"><img src="b" loading="eager"><img src="c" loading="lazy">');
     expect(eagerFirstImages('<img src="a" fetchpriority="low">', 1)).toBe('<img src="a" fetchpriority="low">');
+    // the next slides of a carousel stay lazy and leave their places to pictures on screen
+    expect(eagerFirstImages('<img src="a" loading="lazy"><img src="b" hidden loading="lazy"><img src="c" loading="lazy">', 2))
+      .toBe('<img fetchpriority="high" src="a" loading="eager"><img src="b" hidden loading="lazy"><img src="c" loading="eager">');
+    expect(eagerFirstImages('<img src="h" data-hidden="x" loading="lazy">', 1)).toBe('<img fetchpriority="high" src="h" data-hidden="x" loading="eager">');
   });
 });
 

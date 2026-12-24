@@ -488,6 +488,9 @@ function eagerFirstSection(order: string[], html: Map<string, string>): Map<stri
 export function eagerFirstImages(html: string, count: number): string {
   let seen = 0;
   return html.replace(/<img\b[^>]*>/gi, (tag) => {
+    // A hidden picture (the next slides of a hero carousel) is not on screen: it stays lazy and does not use up a place,
+    // so it does not take bandwidth from the one that is.
+    if (/\shidden(?=[\s=/>])/i.test(tag)) return tag;
     if (seen++ >= count) return tag;
     const lazy = /\sloading=(["']?)lazy\1/i;
     if (!lazy.test(tag)) return tag; // the template already loads it at once and sets its own priority
