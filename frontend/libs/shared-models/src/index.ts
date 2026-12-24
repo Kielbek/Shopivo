@@ -29,7 +29,11 @@ export interface Me {
   avatarVersion?: number | null;
   /** Where the photo came from: the user's own upload or their Google account. */
   avatarSource?: 'UPLOAD' | 'GOOGLE' | null;
+  /** Panel light/dark choice saved on the account; null until the user picks one. */
+  panelTheme?: PanelTheme | null;
 }
+
+export type PanelTheme = 'LIGHT' | 'DARK' | 'SYSTEM';
 
 export interface UserView {
   id: string;

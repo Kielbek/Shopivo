@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { LoginResponse, Me, MfaStatus, SessionInfo, SignInMethods, TotpSetup, UserView } from '@shopivo/shared-models';
+import { LoginResponse, Me, PanelTheme, MfaStatus, SessionInfo, SignInMethods, TotpSetup, UserView } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
 export interface RegisterRequest {
@@ -69,6 +69,11 @@ export class AccountApi {
 
   updateProfile(firstName: string, lastName: string, locale: string): Observable<UserView> {
     return this.http.patch<UserView>(`${this.base}/profile`, { firstName, lastName, locale });
+  }
+
+  /** Saves the panel's light/dark choice on the account (every device opens the panel with it). */
+  setPanelTheme(theme: PanelTheme): Observable<void> {
+    return this.http.put<void>(`${this.base}/theme`, { theme });
   }
 
   /** Sets the profile photo (JPEG or PNG; the server crops it to a square). */

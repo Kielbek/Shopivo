@@ -10,6 +10,7 @@ import jakarta.persistence.Version;
 import java.time.Duration;
 import java.time.Instant;
 import pl.shopivo.shared.persistence.BaseEntity;
+import pl.shopivo.users.PanelTheme;
 import pl.shopivo.users.PlatformRole;
 import pl.shopivo.users.UserCredentials;
 import pl.shopivo.users.UserStatus;
@@ -37,6 +38,9 @@ public class UserEntity extends BaseEntity {
     private Instant emailVerifiedAt;
     @Column(nullable = false)
     private String locale = "pl-PL";
+    @Enumerated(EnumType.STRING)
+    @Column(name = "panel_theme")
+    private PanelTheme panelTheme;
     @Column(name = "failed_login_count", nullable = false)
     private int failedLoginCount;
     @Column(name = "locked_until")
@@ -127,6 +131,10 @@ public class UserEntity extends BaseEntity {
         }
     }
 
+    public void setPanelTheme(PanelTheme panelTheme) {
+        this.panelTheme = panelTheme;
+    }
+
     public void setPlatformRole(PlatformRole role) {
         this.platformRole = role;
     }
@@ -151,7 +159,7 @@ public class UserEntity extends BaseEntity {
 
     public UserView toView() {
         return new UserView(getId(), email, firstName, lastName, status, platformRole, emailVerifiedAt != null,
-                locale, mfaEnabled, lastLoginAt, createdAt);
+                locale, mfaEnabled, lastLoginAt, createdAt, panelTheme);
     }
 
     public UserCredentials toCredentials() {

@@ -3,6 +3,7 @@ package pl.shopivo.authentication.web;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -33,6 +35,7 @@ import pl.shopivo.users.UserAvatars;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.security.CurrentUser;
 import pl.shopivo.shared.security.SecurityUtils;
+import pl.shopivo.users.PanelTheme;
 import pl.shopivo.users.UserAccounts;
 import pl.shopivo.users.UserView;
 
@@ -62,6 +65,9 @@ class AccountController {
 
     record ProfileRequest(@NotBlank @Size(max = 100) String firstName, @NotBlank @Size(max = 100) String lastName,
             @Pattern(regexp = "pl-PL|en-US") String locale) {
+    }
+
+    record ThemeRequest(@NotNull PanelTheme theme) {
     }
 
     record ChangePasswordRequest(@NotBlank @Size(max = 128) String currentPassword,
@@ -107,6 +113,13 @@ class AccountController {
     @PatchMapping("/profile")
     UserView updateProfile(@Valid @RequestBody ProfileRequest request) {
         return users.updateProfile(SecurityUtils.requireUser().id(), request.firstName(), request.lastName(), request.locale());
+    }
+
+    /** The panel's light/dark choice, saved on the account so every device opens it the same way. */
+    @PutMapping("/theme")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setTheme(@Valid @RequestBody ThemeRequest request) {
+        users.setPanelTheme(SecurityUtils.requireUser().id(), request.theme());
     }
 
     @PostMapping("/password")

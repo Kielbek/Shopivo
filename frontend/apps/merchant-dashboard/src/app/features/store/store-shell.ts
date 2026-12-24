@@ -9,12 +9,12 @@ import { ORDER_STATUS_LABELS, STORE_ROLE_LABELS, StorePermission } from '@shopiv
 import {
   AlertComponent, AppShellComponent, AvatarComponent, BadgeComponent, ButtonComponent, LoadingComponent, LogoComponent,
   MenuComponent, MenuItemComponent, NavIconComponent, NavItem, NavSection, SearchHit, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
-import { BackIconComponent, MaintenanceBarComponent } from '@shopivo/shared-ui';
+import { BackIconComponent, MaintenanceBarComponent, ToastService } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
 import { SubscriptionOffer } from './subscription-offer';
 import { NotificationsBell } from '../notifications/notifications-bell';
 import { StoreContext } from './store-context';
-import { ThemePreference } from '../../shared/theme-preference';
+import { ThemeChoice, ThemePreference } from '../../shared/theme-preference';
 
 export type MerchantNavItem = Omit<NavItem, 'children'> & { path?: string; permission?: StorePermission; children?: MerchantNavItem[] };
 
@@ -225,7 +225,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
                 @for (t of themes; track t.value) {
                   <button type="button" class="grid size-7 place-items-center rounded-[7px] transition-colors"
                     [class]="theme.choice() === t.value ? 'bg-white/[0.14] text-ink' : 'text-ink-muted hover:text-ink'"
-                    [attr.aria-pressed]="theme.choice() === t.value" [attr.aria-label]="t.label" [title]="t.label" (click)="theme.set(t.value)">
+                    [attr.aria-pressed]="theme.choice() === t.value" [attr.aria-label]="t.label" [title]="t.label" (click)="chooseTheme(t.value)">
                     <svg [lucideIcon]="icons[t.icon]" [size]="16" [strokeWidth]="1.6" /></button>
                 }
               </div>
@@ -279,9 +279,14 @@ export class StoreShell {
   private readonly router = inject(Router);
   protected readonly icons = icons;
   protected readonly theme = inject(ThemePreference);
+  private readonly toast = inject(ToastService);
   protected readonly themes = [
     { value: 'light', label: 'Jasny', icon: 'sun' }, { value: 'dark', label: 'Ciemny', icon: 'moon' }, { value: 'system', label: 'Systemowy', icon: 'system' },
   ] as const;
+
+  protected chooseTheme(choice: ThemeChoice): void {
+    this.theme.set(choice).catch(() => this.toast.error('Motyw działa na tym urządzeniu, ale nie udało się zapisać go na koncie. Spróbuj ponownie.'));
+  }
 
   readonly tenantId = input.required<string>();
 

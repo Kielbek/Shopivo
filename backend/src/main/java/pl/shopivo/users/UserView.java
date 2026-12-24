@@ -14,7 +14,9 @@ public record UserView(
         String locale,
         boolean mfaEnabled,
         Instant lastLoginAt,
-        Instant createdAt) {
+        Instant createdAt,
+        /** Null until the user picks a panel theme. */
+        PanelTheme panelTheme) {
 
     public String fullName() {
         return (firstName + " " + lastName).trim();

@@ -132,6 +132,10 @@ public class UserAccounts {
         return user.toView();
     }
 
+    public void setPanelTheme(UUID id, PanelTheme theme) {
+        load(id).setPanelTheme(theme);
+    }
+
     public void grantPlatformRole(UUID id, PlatformRole role) {
         load(id).setPlatformRole(role);
     }

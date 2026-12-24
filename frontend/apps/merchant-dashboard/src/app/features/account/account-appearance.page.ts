@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ThemeChoice, ThemePreference } from '../../shared/theme-preference';
+import { ToastService } from '@shopivo/shared-ui';
 import { AccountCardComponent, AccountPageComponent } from './account-ui';
 
 interface Option { value: ThemeChoice; label: string; hint: string }
@@ -10,13 +11,13 @@ interface Option { value: ThemeChoice; label: string; hint: string }
   imports: [AccountPageComponent, AccountCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-acc-page heading="Wygląd panelu" description="Jak wygląda panel sklepu na tym urządzeniu. Sklep klientów się nie zmienia.">
-      <sv-acc-card heading="Motyw panelu" description="Wybór zapamiętujemy w tej przeglądarce. Na innym komputerze lub telefonie ustawisz go osobno.">
+    <sv-acc-page heading="Wygląd panelu" description="Jak wygląda dla Ciebie panel sklepu. Sklep klientów się nie zmienia.">
+      <sv-acc-card heading="Motyw panelu" description="Wybór zapisujemy na Twoim koncie, więc panel wygląda tak samo na każdym komputerze i telefonie.">
         <div role="radiogroup" aria-label="Motyw panelu" class="grid gap-3 sm:grid-cols-3">
           @for (o of options; track o.value) {
             <label class="group cursor-pointer">
               <input type="radio" name="theme" class="peer sr-only" [value]="o.value" [checked]="theme.choice() === o.value"
-                (change)="theme.set(o.value)" />
+                (change)="choose(o.value)" />
               <span class="block overflow-hidden rounded-[12px] border border-line transition-colors group-hover:border-field-hover
                 peer-checked:border-primary peer-checked:ring-2 peer-checked:ring-primary-ring peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
                 <span class="relative block h-[96px] overflow-hidden" aria-hidden="true">
@@ -64,9 +65,14 @@ interface Option { value: ThemeChoice; label: string; hint: string }
 })
 export class AccountAppearancePage {
   protected readonly theme = inject(ThemePreference);
+  private readonly toast = inject(ToastService);
   protected readonly options: Option[] = [
     { value: 'light', label: 'Jasny', hint: 'Białe karty na jasnym tle' },
     { value: 'dark', label: 'Ciemny', hint: 'Grafitowe karty, mniej światła wieczorem' },
     { value: 'system', label: 'Systemowy', hint: 'Jak w ustawieniach komputera lub telefonu' },
   ];
+
+  protected choose(choice: ThemeChoice): void {
+    this.theme.set(choice).catch(() => this.toast.error('Motyw działa na tym urządzeniu, ale nie udało się zapisać go na koncie. Spróbuj ponownie.'));
+  }
 }

@@ -22,6 +22,16 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Motyw panelu zapisany na koncie (2026-12-24)
+
+Pozycja 14 z `ANALIZA_BRAKOW.md`. Jasny / ciemny / systemowy motyw panelu jest teraz częścią konta, nie przeglądarki.
+
+- Backend: V102 dodaje `users.panel_theme` (`LIGHT`/`DARK`/`SYSTEM`, null dopóki użytkownik nie wybierze). `GET /api/v1/auth/me` zwraca `panelTheme`, `PUT /api/v1/account/theme` zapisuje wybór (zła wartość lub brak pola → 400, bez sesji → 401/403).
+- Panel (`ThemePreference`): po zalogowaniu motyw z konta wygrywa z kopią w przeglądarce. Jeżeli konto nie ma jeszcze motywu, a przeglądarka ma zapamiętany jasny lub ciemny, panel jednorazowo przenosi go na konto, więc wcześniejszy wybór nie przepada. Kopia w `localStorage` zostaje, żeby `theme-init.js` ustawił motyw przed pierwszym renderem (bez białego mignięcia).
+- Zmiana motywu (Konto → Wygląd panelu i przełącznik w menu) działa od razu i zapisuje się na koncie. Gdy zapis się nie uda, motyw zostaje na tym urządzeniu, a panel pokazuje komunikat. Opis na stronie: „Wybór zapisujemy na Twoim koncie, więc panel wygląda tak samo na każdym komputerze i telefonie.”
+- `ThemePreference` ładuje się przy starcie, więc nie importuje `@shopivo/shared-ui` (import `ToastService` podnosił paczkę początkową z 513 kB do 1,03 MB, ponad próg błędu). Komunikat pokazują wywołujące strony.
+- Testy: `PanelThemeIT` 1/1 (dwie sesje jak dwa urządzenia, walidacja, brak sesji), cały backend — wynik poniżej; `theme-preference.spec.ts` 6/6 (konto wygrywa z przeglądarką, jednorazowe przeniesienie, zapis po zmianie), panel 167/167, witryna 111/111. E2E `panel-theme.spec.ts`: ciemny wybrany na jednym urządzeniu → nowa przeglądarka z jasnym systemem po zalogowaniu pokazuje ciemny panel. Pełny Playwright 24/24.
+
 ## Automatyzacje: proste reguły „jeśli → to” (2026-12-24)
 
 Pozycja 9 z `ANALIZA_BRAKOW.md`. Sprzedawca układa regułę z gotowych klocków, bez programowania.
