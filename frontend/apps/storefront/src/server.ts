@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { PREVIEW_COOKIE, templateEngine } from './engine/routes';
 import { demoHost, isPlatformHost, platformLanding } from './landing/landing';
 import { statusPage } from './engine/status-page';
+import { refusedCrossSite } from './cross-site';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 const apiOrigin = process.env['SHOPIVO_API_URL'] ?? 'http://localhost:8080';
@@ -169,6 +170,10 @@ app.get('/api/v1/storefront/downloads/:token/:file', (req, res, next) => void st
 app.all('/api/v1/storefront/{*path}', express.raw({ type: () => true, limit: '64kb' }), (req, res, next) => {
   if (!['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
     res.status(405).end();
+    return;
+  }
+  if (refusedCrossSite(req.method, req.originalUrl, req.headers['sec-fetch-site'])) {
+    res.status(403).json({ code: 'CROSS_SITE_REQUEST', message: 'Odśwież stronę sklepu i spróbuj ponownie.' });
     return;
   }
   void proxy(req, res, next, req.originalUrl, Buffer.isBuffer(req.body) ? req.body : undefined);

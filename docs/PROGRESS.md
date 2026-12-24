@@ -22,6 +22,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Przegląd bezpieczeństwa starszych modułów (2026-12-24)
+
+Sprawdzone automatycznie i ręcznie, bez zmian:
+- **Uprawnienia:** każdy endpoint `/api/v1/tenants/{t}/…` ma `@PreAuthorize` (skrypt po wszystkich kontrolerach); jedyny wyjątek to `GET /api/v1/admin/tenants/{id}`, chroniony regułą `/api/v1/admin/**` (administrator lub wsparcie platformy).
+- **SQL:** każdy fragment doklejany do zapytań (kolumny, tabele, `order by`) pochodzi ze stałych w kodzie albo ze `switch` po enumie; dane użytkownika idą zawsze jako parametry `?`.
+- **Publiczne formularze sklepu:** limity na koszyk, checkout, rejestrację i logowanie klienta, reset hasła, opinie, kontakt, newsletter, powiadomienia o dostępności i wizyty; pozostałe przechodzą przez limit 600/min na IP przy ustalaniu sklepu i mają górne granice danych (10 adresów, 100 pozycji × 999 szt., 200 ulubionych).
+- **Pliki:** obrazy sprawdzane po zawartości (magic bytes + dekoder, ochrona przed bombą dekompresyjną), `nosniff`; SVG ikon przez białą listę elementów, parser bez DOCTYPE i encji zewnętrznych, usuwane `on*`, linki zewnętrzne, `javascript:`/`data:`, `@import`.
+
+Poprawione:
+- **Żądania z innej strony do API sklepu** (`apps/storefront/src/cross-site.ts`). Sesja klienta to ciasteczko `SameSite=Lax`, a przeglądarki uznają sklepy na subdomenach jednej domeny platformy za tę samą witrynę. Skrypt jednego sklepu (np. dodany przez GTM) mógłby więc wysłać z ciasteczkiem klienta żądanie do innego sklepu. Żądania z treścią JSON blokował już brak CORS, ale żądania bez treści (np. `POST …/account/orders/{nr}/pay`, `…/logout`) by przeszły. Teraz proxy witryny odrzuca zmieniające dane żądania oznaczone przez przeglądarkę `Sec-Fetch-Site: same-site` lub `cross-site` (403 `CROSS_SITE_REQUEST`). Wyjątek: wypisanie z newslettera jednym kliknięciem (RFC 8058), wysyłane przez dostawców poczty. Strony sklepu wołają API pod własnym adresem, więc zwykłe zakupy przechodzą bez zmian.
+- Testy: `cross-site.spec.ts` 3/3, witryna 114/114, sprawdzone `curl` (same-site → 403), pełny Playwright 25/25 (zakupy, konto klienta, pliki cyfrowe przez proxy).
+
 ## Przegląd bezpieczeństwa: powiadomienia push i automatyzacje (2026-12-24)
 
 Przegląd najnowszego kodu (push, automatyzacje, motyw na koncie). Poprawione w push:
