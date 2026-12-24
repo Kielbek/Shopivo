@@ -1,11 +1,12 @@
+import { TopBar } from './top-bar';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, SessionStore, StoresApi, StorefrontAdminApi, TenantApi } from '@shopivo/api-client';
 import { SellerType, SlugAvailability, StoreIndustry } from '@shopivo/shared-models';
-import { ButtonComponent, InfoTipComponent, LogoComponent, ToastOutletComponent, ToastService, icons, slugify } from '@shopivo/shared-ui';
-import { catchError, debounceTime, distinctUntilChanged, filter, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
+import { ButtonComponent, IllustrationComponent, InfoTipComponent, ToastService, icons, slugify } from '@shopivo/shared-ui';
+import { catchError, debounceTime, distinctUntilChanged, filter, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { TEMPLATES } from '@shopivo/landing';
 import { metaOf, STYLE_LABELS } from '../storefront/theme-meta';
 import { IndustryPickerComponent } from '../store/industry-picker';
@@ -38,26 +39,53 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
  */
 @Component({
   selector: 'sv-create-store-page',
-  imports: [RouterLink, LucideDynamicIcon, ButtonComponent, LogoComponent, ToastOutletComponent, InfoTipComponent, IndustryPickerComponent],
+  imports: [RouterLink, LucideDynamicIcon, ButtonComponent, IllustrationComponent, TopBar, InfoTipComponent, IndustryPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-dvh flex-col bg-canvas' },
   styles: `
-    .wizard { width:min(100%,1170px); margin:0 auto; display:grid; grid-template-columns:235px minmax(0,1fr);
-      gap:clamp(42px,6vw,90px); align-items:start; padding:56px 32px 72px; }
-    .rail { position:sticky; top:110px; }
-    .rail li { position:relative; }
-    .wizard input { scroll-margin-block:90px; }
-    .rail li:not(:last-child)::after { content:""; position:absolute; left:15px; top:47px; height:26px; width:1px; background:#d8dce2; }
-    .rail button { display:flex; text-align:left; align-items:center; gap:14px; padding:12px 0; width:100%; min-width:0; color:#666e79; font-size:14px; }
-    .rail button:enabled:hover { color:#2357b3; }
-    .rail b { width:32px; height:32px; display:grid; place-items:center; flex:none; border-radius:50%; font-size:13px;
-      background:#fff; border:1px solid #dfe1e6; font-weight:550; }
-    .rail .past b { background:#e5eeff; border-color:transparent; color:#234fa6; }
-    .rail [aria-current] { color:#101215; font-weight:600; }
-    .rail [aria-current] b { background:#111; border-color:#111; color:white; }
-    .rail small { display:block; font-size:12px; font-weight:400; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#687385; }
-    .wizard form { min-width:0; margin-top:10px; }
-    .wizard h1 { outline:none; font-size:clamp(27px,3vw,38px); line-height:1.13; letter-spacing:-.045em; font-weight:600; }
+    .wizard { display:grid; grid-template-columns:clamp(252px,22vw,320px) minmax(0,1fr); min-height:calc(100dvh - 4rem); background:var(--nav-bg); }
+    .rail { position:sticky; top:4rem; height:calc(100dvh - 4rem); overflow:auto; display:flex; flex-direction:column; padding:36px 24px; color:white; }
+    sv-top-bar { position:sticky; top:0; z-index:20; }
+    .rail h2 { margin:6px 12px 20px; font-size:12px; font-weight:550; color:#a5abab; }
+    .rail li { margin-bottom:6px; position:relative; }
+    .rail button { display:flex; text-align:left; align-items:center; gap:14px; padding:12px; width:100%; min-height:64px; border-radius:14px; color:#adb3b4; font-size:15px; }
+    .rail button:enabled:hover { background:#1b1e1e; }
+    .rail b { width:30px; height:30px; display:grid; place-items:center; flex:none; border-radius:50%; font-size:13px;
+      border:1px solid #444949; font-weight:500; }
+    .rail .past { color:#eee; }
+    .rail .past b { background:#24344a; border-color:transparent; color:#99c1ff; }
+    .rail [aria-current] { color:#fff; font-weight:550; background:#252828; }
+    .rail [aria-current] b { background:#3066d9; border-color:transparent; color:white; }
+    .rail small { display:block; font-size:12px; font-weight:400; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#b3bbbb; }
+    .privacy { margin-top:auto; padding:40px 12px 0; color:#aab1b1; display:flex; gap:10px; font-size:13px; line-height:1.55; }
+    .privacy svg { flex:none; margin-top:2px; }
+    .workspace { display:flex; flex-direction:column; margin:0 10px 10px 0; background:#fafafa; border-radius:24px; min-width:0; }
+    .workspace header { display:flex; justify-content:space-between; align-items:center; padding:24px 36px; gap:16px; }
+    .workspace header a { display:inline-flex; gap:8px; align-items:center; font-size:14px; color:#45494f; }
+    .workspace header a:hover { color:#164bb7; }
+    .meter { display:flex; align-items:center; gap:14px; color:#53565b; font-size:13px; font-weight:500; }
+    .meter div { display:flex; gap:4px; }
+    .meter i { width:26px; height:4px; border-radius:6px; background:#dedfe2; }
+    .meter .reached { background:#2e62cf; }
+    .wizard form { display:flex; flex:1; flex-direction:column; min-width:0; }
+    .fields { width:min(100%,620px); margin:auto; padding:24px 36px 52px; }
+    .fields.wide { width:min(100%,942px); }
+    .wizard h1 { outline:none; font-size:clamp(28px,3vw,40px); line-height:1.12; letter-spacing:-.05em; font-weight:600; text-wrap:balance; }
+    .wizard h1 + p { font-size:16px; line-height:1.5; color:#62676e; margin-top:12px; max-width:58ch; }
+    .wizard input { scroll-margin-block:110px; }
+    .wizard input.big { border-radius:12px; border:1px solid #d6d8dd; background:white; min-width:0; font-size:16px; padding-left:15px; }
+    .wizard input.big:focus { border-color:#2b62c7; box-shadow:0 0 0 3px #396edd1a; }
+    .wizard input[aria-invalid=true] { border-color:#ca3636; }
+    .address span { max-width:52%; overflow:hidden; text-overflow:ellipsis; border-radius:0 12px 12px 0; border:1px solid #d6d8dd; border-left:0; background:#eff0f2; color:#555962; }
+    .wizard .actions { margin-top:auto; padding:20px 36px; border-top:1px solid #e3e5e8; display:flex; gap:14px; align-items:center; }
+    .actions button { font-size:14px; }
+    .actions button[type=submit] { background:#101112; color:white; min-width:138px; }
+    .actions button[type=submit]:hover { background:#292d31; }
+    .actions .later:hover { text-decoration:underline; }
+    .mark { width:144px; height:90px; margin:0 0 20px -20px; }
+    .summary { border:1px solid #dedfe3; background:white; border-radius:16px; padding:20px; font-size:14px; margin-top:24px; }
+    .summary dl { row-gap:12px; margin-top:16px; }
+    .summary dd { overflow-wrap:anywhere; }
     .themes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:28px; }
     .themes button { position:relative; border:1px solid #dedfe3; background:white; border-radius:16px; overflow:hidden; text-align:left; }
     .themes button:hover { border-color:#8fa4bf; }
@@ -68,43 +96,36 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
     .themes .choice { background:#235ec9; color:white; position:absolute; right:8px; top:8px; border-radius:50%; padding:6px; }
     .themes .match { color:#2356ae; font-weight:600; }
     @media (max-width:1000px) { .themes {grid-template-columns:repeat(2,minmax(0,1fr))} }
+    @media (min-width:801px) {
+      .actions { position:sticky; bottom:0; background:#fafafa; border-radius:0 0 24px 24px; z-index:2; }
+    }
     @media (max-width:800px) {
       .rail { display:none; }
-      .wizard { display:flex; justify-content:center; padding:24px 16px 48px; }
+      .wizard { display:flex; background:#fafafa; }
+      .wizard .workspace { width:100%; margin:0; border-radius:0; }
+      .workspace header { padding:20px; }
+      .meter { flex:1; gap:10px; }
+      .meter div { flex:1; }
+      .meter i { flex:1; }
+      .fields { padding:18px 20px 36px; margin:0 auto; }
       .themes { gap:12px; }
-      .wizard .actions { flex-wrap:wrap; gap:6px; }
+      .wizard .actions { flex-wrap:wrap; gap:6px; padding:16px 16px max(16px,env(safe-area-inset-bottom)); }
       .wizard .actions .later { width:100%; order:3; padding:8px; }
       .wizard .actions [type=submit] { min-width:112px; }
+      .mark { width:112px; height:70px; margin-left:-15px; }
+      .summary { padding:15px; }
     }
     .step-in { animation: step-in 260ms cubic-bezier(.2,.7,.2,1) both; }
     @keyframes step-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { .step-in { animation: none; } }
-    .big { height: 3rem; border-radius: 999px; padding-left: 1.15rem; padding-right: 1.15rem; font-size: 15px; background: var(--color-card); border-color: var(--color-line-strong); }
-    .big:focus { background: var(--color-card); }
+    .big { height:3rem; padding-right:1rem; }
     .seller-pill { height: 2.75rem; border-radius: 999px; border: 1px solid var(--color-line-strong); background: var(--color-card);
       font-size: 14px; font-weight: 500; color: var(--color-ink-soft); transition: border-color .15s, color .15s, box-shadow .15s; }
     .seller-pill:hover { color: var(--color-ink); }
     .seller-pill.is-on { border-color: var(--color-ink); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
   `,
   template: `
-    <sv-toast-outlet />
-    <header class="sticky top-0 z-10 bg-canvas/90 backdrop-blur">
-      <div class="mx-auto flex h-16 max-w-[1170px] items-center justify-between px-4 sm:px-8">
-        <sv-logo />
-        @if (!creating()) {
-          <span class="text-[13px] text-ink-muted">Krok {{ index() + 1 }} z {{ steps.length }}</span>
-          @if (hasStores()) {
-            <a routerLink="/sklepy" class="text-[13px] text-ink-soft hover:text-ink">Anuluj</a>
-          } @else {
-            <a routerLink="/sklepy" class="text-[13px] text-ink-soft hover:text-ink">Wróć</a>
-          }
-        }
-      </div>
-      <div class="h-1 bg-line/60" role="progressbar" aria-label="Postęp" [attr.aria-valuenow]="index() + 1" aria-valuemin="1" [attr.aria-valuemax]="steps.length">
-        <div class="logo-gradient h-full transition-[width] duration-300" [style.width.%]="creating() ? 100 : ((index() + 1) / steps.length) * 100"></div>
-      </div>
-    </header>
-
+    <sv-top-bar />
     <main [class]="creating() ? 'flex justify-center px-4 pt-20' : 'wizard'">
       @if (creating()) {
         <section class="step-in w-full max-w-md text-center" aria-live="polite">
@@ -121,29 +142,40 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
         </section>
       } @else {
         <nav class="rail" aria-label="Etapy zakładania sklepu">
+          <h2>Twój nowy sklep</h2>
           <ol>
             @for (label of labels; track label; let i = $index) {
               <li><button type="button" [class.past]="i < index()" [disabled]="i >= index()"
                 [attr.aria-current]="i === index() ? 'step' : null" (click)="go(i - index())">
                 <b>@if (i < index()) {<svg [lucideIcon]="icons.check" [size]="16" />} @else { {{ i + 1 }} }</b>
-                <span class="min-w-0">{{ label }}<small>{{ summaries()[i] }}</small></span>
+                <span class="min-w-0">{{ label }}@if (i <= index() && summaries()[i]) {<small>{{ summaries()[i] }}</small>}</span>
               </button></li>
             }
           </ol>
+          <p class="privacy"><svg [lucideIcon]="icons.lock" [size]="16" />Sklep pozostanie prywatny do momentu publikacji.</p>
         </nav>
-        <form class="step-in w-full" [class]="step() === 'industry' || step() === 'theme' ? 'max-w-3xl' : 'max-w-xl'" (submit)="$event.preventDefault(); next()" novalidate>
+        <div class="workspace">
+          <header>
+            <div class="meter" role="progressbar" aria-label="Postęp konfiguracji" [attr.aria-valuenow]="index() + 1" aria-valuemin="1" [attr.aria-valuemax]="steps.length">
+              Krok {{ index() + 1 }} z {{ steps.length }}
+              <div>@for (item of steps; track item; let i = $index) {<i [class.reached]="i <= index()"></i>}</div>
+            </div>
+            <a routerLink="/sklepy">Wyjdź <svg [lucideIcon]="icons.close" [size]="17" /></a>
+          </header>
+          <form (submit)="$event.preventDefault(); next()" novalidate>
+            <div class="fields step-in" [class.wide]="step() === 'industry' || step() === 'theme'">
           @switch (step()) {
             @case ('name') {
-              <p class="text-[13px] font-medium text-primary">Witaj{{ firstName() ? ', ' + firstName() : '' }}!</p>
-              <h1 tabindex="-1" class="mt-2 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Jak nazywa się Twój sklep?</h1>
-              <p class="mt-2 text-[15px] text-ink-soft">Tę nazwę zobaczą klienci. Możesz ją później zmienić.</p>
-              <label class="sr-only" for="name">Nazwa sklepu</label>
-              <input #first id="name" class="sv-input big mt-8" maxlength="150" autocomplete="organization" placeholder="np. Pracownia Ceramiki Glina"
+              <sv-illustration class="mark" name="store" />
+              <h1 tabindex="-1" class="text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Jak nazywa się Twój sklep?</h1>
+              <p class="mt-2 text-[15px] text-ink-soft">Podaj nazwę, którą zobaczą klienci. Na jej podstawie zaproponujemy adres sklepu.</p>
+              <label class="mt-8 block text-sm font-medium" for="name">Nazwa sklepu</label>
+              <input #first id="name" class="sv-input big mt-2" maxlength="150" autocomplete="organization" placeholder="np. Pracownia Ceramiki Glina"
                 [value]="name()" (input)="setName($any($event.target).value)" [attr.aria-invalid]="!!errors()['name']" aria-describedby="name-err" />
               @if (errors()['name']; as e) {<p id="name-err" class="mt-2 text-[13px] text-danger-ink">{{ e }}</p>}
               <div class="mt-5">
                 <label class="text-[13px] font-medium text-ink" for="slug">Adres sklepu w internecie</label>
-                <div class="mt-1.5 flex rounded-full">
+                <div class="address mt-2 flex">
                   <input id="slug" class="sv-input big !rounded-r-none !pr-1" maxlength="40" spellcheck="false" autocapitalize="off" [value]="slug()"
                     (input)="setSlug($any($event.target).value)" [attr.aria-invalid]="!!slugError()" aria-describedby="slug-hint" />
                   <span class="inline-flex h-12 items-center whitespace-nowrap rounded-r-full bg-line/70 pl-3 pr-4 text-[14px] text-ink-muted">.{{ domain() }}</span>
@@ -246,13 +278,13 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
                 </span>
                 <input type="checkbox" role="switch" class="sv-switch shrink-0" [checked]="pricesIncludeTax()" (change)="pricesIncludeTax.set($any($event.target).checked)" />
               </label>
-              <div class="mt-8 rounded-[12px] border border-line bg-card/60 p-4 text-[13px]">
+              <div class="summary">
                 <p class="font-medium text-ink">Podsumowanie</p>
                 <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-ink-soft">
                   <dt>Sklep</dt><dd class="break-all text-ink">{{ name().trim() }} · {{ slug() }}.{{ domain() }}</dd>
                   <dt>{{ industries().length > 1 ? 'Branże' : 'Branża' }}</dt><dd class="text-ink">{{ industryLabel() ?? 'nie wybrano' }}</dd>
                   <dt>Szablon</dt><dd class="text-ink">{{ selected()?.name ?? 'Wybierzesz później' }}</dd>
-                  <dt>Sprzedawca</dt><dd class="truncate text-ink">{{ companyFilled() ? company().legalCompanyName : sellerType() === 'BUSINESS_FOREIGN' ? 'firma z zagranicy — uzupełnisz w Ustawieniach' : 'uzupełnisz później' }}</dd>
+                  <dt>Sprzedawca</dt><dd class="text-ink">{{ companyFilled() ? company().legalCompanyName : sellerType() === 'BUSINESS_FOREIGN' ? 'firma z zagranicy — uzupełnisz w Ustawieniach' : 'uzupełnisz później' }}</dd>
                 </dl>
               </div>
             }
@@ -260,8 +292,8 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
 
           @if (error(); as e) {<p class="mt-5 rounded-[10px] bg-danger-soft px-4 py-3 text-[13px] text-danger-ink" role="alert">{{ e }}</p>}
 
-          <div class="actions -mx-4 mt-10 flex items-center gap-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur
-            sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+            </div>
+            <div class="actions">
             @if (index() > 0) {
               <button sv-button type="button" variant="ghost" size="lg" (click)="go(-1)"><svg [lucideIcon]="icons.arrowLeft" />Wstecz</button>
             }
@@ -274,8 +306,8 @@ const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
               {{ step() === 'orders' ? 'Utwórz sklep' : (step() === 'theme' && !selected()) || (step() === 'industry' && !industries().length) ? 'Pomiń' : 'Dalej' }}<svg [lucideIcon]="icons.arrowRight" />
             </button>
           </div>
-          <p class="mt-4 hidden text-right text-[12px] text-ink-muted sm:block">Sklep pozostanie prywatny do momentu publikacji.</p>
-        </form>
+          </form>
+        </div>
       }
     </main>
   `,
@@ -293,7 +325,6 @@ export class CreateStorePage {
 
   protected readonly config = toSignal(this.api.config().pipe(catchError(() => of(null))), { initialValue: null });
   protected readonly domain = computed(() => this.config()?.platformDomain ?? 'shopivo.pl');
-  protected readonly hasStores = toSignal(this.api.myStores().pipe(map((s) => s.length > 0), catchError(() => of(false))), { initialValue: false });
 
   protected readonly index = signal(0);
   protected readonly step = computed(() => STEPS[this.index()]);
@@ -315,7 +346,6 @@ export class CreateStorePage {
   protected readonly creating = signal(false);
   protected readonly progress = signal<{ label: string; done: boolean }[]>([]);
 
-  protected readonly firstName = computed(() => this.session.user()?.firstName ?? '');
   protected readonly industryLabel = computed(() => industryLabels(this.industries()) || null);
   protected readonly labels = ['Nazwa i adres', 'Branża', 'Szablon', 'Sprzedawca', 'Zamówienia'];
   protected readonly themeCode = signal<string | null>(null);
