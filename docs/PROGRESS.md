@@ -22,6 +22,19 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Przegląd bezpieczeństwa: powiadomienia push i automatyzacje (2026-12-24)
+
+Przegląd najnowszego kodu (push, automatyzacje, motyw na koncie). Poprawione w push:
+
+- **Port adresu subskrypcji.** Host był sprawdzany z listą, ale port nie, więc subskrypcja z adresem `https://fcm.googleapis.com:22/…` zostałaby przyjęta, a backend łączyłby się z dowolnym portem usługi. Teraz tylko port domyślny (443).
+- **Przejęcie urządzenia.** Ten sam adres subskrypcji przechodził na nowe konto bez sprawdzenia, więc ktoś, kto znałby cudzy adres, mógł podpiąć go pod swoje konto z innymi kluczami i wyciszyć powiadomienia właściciela. Teraz urządzenie innego konta przechodzi tylko z tej samej przeglądarki (te same klucze); inaczej `INVALID_PUSH_KEYS`.
+- **Limity.** Zapisywanie urządzeń: 20 na godzinę na konto; próbne powiadomienie: 10 na 10 minut (dalej 429). Nie da się już zasypywać usług push przez nasz serwer.
+- **Kliknięcie w powiadomienie** (`sw.js`): ścieżka jest rozwiązywana do pełnego adresu i musi mieć pochodzenie panelu. Wcześniej `/\inna-strona` przechodziło sprawdzenie „zaczyna się od /”, a przeglądarka czyta to jako inną domenę.
+
+Sprawdzone bez zmian: e-mail automatyzacji escapuje treść sprzedawcy (`th:text`), wszystkie endpointy automatyzacji mają `@PreAuthorize` (`ORDERS_READ` / `STORE_SETTINGS_WRITE`), `tenant_id` zawsze z kontekstu serwera; `PUT /account/theme` przyjmuje tylko wartości enuma.
+
+Testy: nowy `PushSenderTest` (dozwolone i odrzucane adresy: port, userinfo, http, podobna domena, adres metadanych chmury), `PushNotificationsIT` 2/2 (doszło: obcy z cudzym adresem i swoimi kluczami → odrzucony, urządzenie zostaje; 11. próbne → 429), `sw.js` sprawdzony w Node na adresach `/\evil.com`, `//evil.com`, `https://evil.com`.
+
 ## Mniejsza paczka startowa panelu: koniec ostrzeżenia budżetu (2026-12-24)
 
 - Analiza `browser-stats.json` pokazała, że do paczki startowej trafiały wszystkie klienty API z `@shopivo/api-client`, także `admin-api` (panel platformy), którego panel sprzedawcy nie używa. Biblioteka nie miała własnego `package.json`, więc esbuild uznawał każdy jej plik za taki, który może mieć efekty uboczne, i nie usuwał nieużywanych.

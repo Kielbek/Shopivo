@@ -125,6 +125,11 @@ class PushNotificationsIT extends IntegrationTest {
         ApiClient stranger = registeredUser(uniqueEmail("obcy"));
         assertThat(stranger.post(PUSH + "/devices/" + device + "/test", null).status()).isEqualTo(404);
         assertThat(stranger.delete(PUSH + "/devices/" + device).status()).isEqualTo(404);
+        // Knowing the endpoint is not enough to take the device over: the keys must be that browser's
+        Browser intruder = Browser.create();
+        assertThat(stranger.post(PUSH + "/devices", Map.of("endpoint", sub.get("endpoint"), "keys", intruder.subscription(PUSH_SERVICE()).get("keys"))).code())
+                .isEqualTo("INVALID_PUSH_KEYS");
+        assertThat(owner.get(PUSH + "/devices").json()).hasSize(1);
 
         // A store: an order entered in the panel sends nothing, one placed by a customer reaches the device
         String slug = uniqueSlug("push");
@@ -173,6 +178,16 @@ class PushNotificationsIT extends IntegrationTest {
         String second = owner.post(PUSH + "/devices", laptop.subscription(PUSH_SERVICE())).json().get("id").asString();
         assertThat(owner.delete(PUSH + "/devices/" + second).status()).isEqualTo(204);
         assertThat(owner.get(PUSH + "/devices").json()).isEmpty();
+    }
+
+    @Test
+    void sampleNoticesAreLimited() throws Exception {
+        ApiClient user = registeredUser(uniqueEmail("push-limit"));
+        String device = user.post(PUSH + "/devices", Browser.create().subscription(PUSH_SERVICE())).json().get("id").asString();
+        for (int i = 0; i < 10; i++) {
+            assertThat(user.post(PUSH + "/devices/" + device + "/test", null).status()).isEqualTo(204);
+        }
+        assertThat(user.post(PUSH + "/devices/" + device + "/test", null).status()).isEqualTo(429);
     }
 
     private static FakePushService PUSH_SERVICE() {

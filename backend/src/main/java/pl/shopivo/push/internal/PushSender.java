@@ -70,6 +70,8 @@ public class PushSender {
             String scheme = uri.getScheme(), host = uri.getHost();
             if (host == null || uri.getUserInfo() != null) return false;
             if (!"https".equals(scheme) && !(allowInsecure && "http".equals(scheme))) return false;
+            // Push services listen on the default port; any other would turn a subscription into a port probe.
+            if (uri.getPort() != -1 && !(uri.getPort() == 443 || allowInsecure)) return false;
             String h = host.toLowerCase(Locale.ROOT);
             return allowedHosts.stream().anyMatch(a -> a.startsWith("*.") ? h.endsWith(a.substring(1)) : h.equals(a));
         } catch (IllegalArgumentException e) {

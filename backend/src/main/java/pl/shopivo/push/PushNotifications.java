@@ -13,6 +13,7 @@ import pl.shopivo.push.internal.PushSender;
 import pl.shopivo.push.internal.WebPushCrypto;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.error.NotFoundException;
+import pl.shopivo.shared.ratelimit.RateLimiter;
 import pl.shopivo.shared.persistence.UuidV7;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,11 +41,13 @@ public class PushNotifications {
 
     private final JdbcTemplate jdbc;
     private final PushSender sender;
+    private final RateLimiter rateLimiter;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    PushNotifications(JdbcTemplate jdbc, PushSender sender) {
+    PushNotifications(JdbcTemplate jdbc, PushSender sender, RateLimiter rateLimiter) {
         this.jdbc = jdbc;
         this.sender = sender;
+        this.rateLimiter = rateLimiter;
     }
 
     public Config config() {
@@ -71,11 +74,21 @@ public class PushNotifications {
         if (!WebPushCrypto.validKeys(p256dh, auth)) {
             throw new BusinessRuleException("INVALID_PUSH_KEYS", "Ta przeglądarka podała nieprawidłowe klucze powiadomień.");
         }
+        rateLimiter.consume("push-subscribe:" + userId, 20, java.time.Duration.ofHours(1));
         String label = DeviceLabel.of(userAgent);
-        List<UUID> existing = jdbc.queryForList("select id from push_subscriptions where endpoint = ?", UUID.class, endpoint);
+        record Existing(UUID id, UUID userId, String p256dh, String auth) {
+        }
+        List<Existing> existing = jdbc.query("select id, user_id, p256dh, auth from push_subscriptions where endpoint = ?",
+                (rs, i) -> new Existing(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4)), endpoint);
         UUID id;
         if (!existing.isEmpty()) {
-            id = existing.getFirst();
+            Existing row = existing.getFirst();
+            // Another account's device moves over only from that very browser (same keys): knowing an endpoint alone
+            // must not let someone take over, or silence, another person's notifications.
+            if (!row.userId().equals(userId) && !(row.p256dh().equals(p256dh) && row.auth().equals(auth))) {
+                throw new BusinessRuleException("INVALID_PUSH_KEYS", "Ta przeglądarka podała nieprawidłowe klucze powiadomień.");
+            }
+            id = row.id();
             jdbc.update("update push_subscriptions set user_id = ?, p256dh = ?, auth = ?, label = ?, created_at = now() where id = ?",
                     userId, p256dh, auth, label, id);
         } else {
@@ -102,6 +115,7 @@ public class PushNotifications {
         Target target = jdbc.query("select id, endpoint, p256dh, auth from push_subscriptions where id = ? and user_id = ?",
                 (rs, i) -> new Target(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4)), id, userId)
                 .stream().findFirst().orElseThrow(() -> new NotFoundException("Nie znaleziono urządzenia."));
+        rateLimiter.consume("push-test:" + userId, 10, java.time.Duration.ofMinutes(10));
         switch (deliver(target, new Message("Powiadomienia działają",
                 "Tak zobaczysz każde nowe zamówienie ze swojego sklepu.", "/powiadomienia", "test"))) {
             case DELIVERED -> { }

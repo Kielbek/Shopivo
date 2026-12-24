@@ -5,9 +5,15 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
-/** Only a path on this panel ("/sklep/…"); anything else opens the panel's start page. */
+/** Only a page of this panel ("/sklep/…"); anything else, also "/\\host" that browsers read as another site, opens the start page. */
 function panelPath(url) {
-  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') ? url : '/start';
+  if (typeof url !== 'string' || !url.startsWith('/')) return '/start';
+  try {
+    const target = new URL(url, self.location.origin);
+    return target.origin === self.location.origin ? target.pathname + target.search + target.hash : '/start';
+  } catch (e) {
+    return '/start';
+  }
 }
 
 self.addEventListener('push', (event) => {
