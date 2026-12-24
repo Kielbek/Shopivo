@@ -588,7 +588,7 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
 })();
 
 (() => {
-  const guide = document.querySelector('.guide, .cap-demo');
+  const guide = document.querySelector('.guide');
   if (!guide) return;
   const dialog = guide.querySelector('dialog');
   if (dialog && typeof dialog.showModal === 'function') {
@@ -615,7 +615,6 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
     });
   }
-  if (!guide.classList.contains('guide')) return;
   const problem = guide.querySelector('#problemy');
   function openHelp() {
     if (location.hash === '#problemy') problem.open = true;
@@ -723,35 +722,6 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
 
 // Illustrations follow the selected step on narrow screens, staying alongside the steps on desktop.
 (() => {
-  const demo = document.querySelector('.cap-demo');
-  if (!demo) return;
-  const steps = [...demo.querySelectorAll('.cap-steps>div')];
-  const holder = demo.querySelector('.cap-screens');
-  const pictures = [...holder.children];
-  const narrow = matchMedia('(max-width: 840px)');
-  const placePictures = () => {
-    pictures.forEach((picture,i) => (narrow.matches ? steps[i] : holder).append(picture));
-    holder.hidden = narrow.matches;
-  };
-  function choose(index) {
-    steps.forEach((step,i) => {
-      step.querySelector('button').setAttribute('aria-pressed',String(i===index));
-      step.querySelector('p').hidden = pictures[i].hidden = i!==index;
-    });
-  }
-  steps.forEach((step,i) => {
-    step.querySelector('h3').hidden = true;
-    const button = step.querySelector('button');
-    button.hidden = false;
-    button.addEventListener('click', () => {
-      choose(i);
-      if (narrow.matches && button.getBoundingClientRect().top < 84) button.scrollIntoView({block:'start'});
-    });
-  });
-  choose(0);
-  placePictures();
-  narrow.addEventListener('change',placePictures);
-
   const calculator = document.querySelector('[data-math]');
   if (!calculator) return;
   const [a,b] = calculator.querySelectorAll('input');

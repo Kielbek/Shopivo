@@ -33,7 +33,9 @@ describe('platform landing page', () => {
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(d.origin+path);
       expect(doc.querySelector('h1')?.textContent).toBe(feature.headline);
       expect(doc.querySelectorAll('.cap-questions details')).toHaveLength(3);
-      expect(doc.querySelectorAll('.cap-demo .guide-shot')).toHaveLength(3);
+      expect(doc.querySelectorAll('.cap-steps li')).toHaveLength(3);
+      expect(doc.querySelector('.cap-intro img')?.getAttribute('src')).toBe('/_sklepo/art/'+feature.slug+'.webp');
+      expect(doc.querySelector('main .guide-shot, main img[src*="/guides/"]')).toBeNull();
       for (const img of doc.querySelectorAll('main img[src]')) {
         const src = img.getAttribute('src')!.replace('/_sklepo/','');
         expect(existsSync(join(ASSETS,src)),src).toBe(true);

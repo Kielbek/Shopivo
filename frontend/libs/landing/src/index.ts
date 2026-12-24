@@ -2061,14 +2061,18 @@ export function capabilityBody(d: LandingData, feature: Capability): string {
       <div class="directory-actions"><a class="solid" href="${target}">${action} ${arrow}</a><a href="#prezentacja">Zobacz, jak to działa ${roundedIcon(ArrowDown01Icon)}</a></div>
     </div><img fetchpriority="high" src="/_sklepo/studio/${slug}.webp" width="740" height="484" alt=""></section>
     <section class="cap-demo" id="prezentacja" aria-labelledby="cap-title">
-      <p class="directory-label">W panelu Sklepo</p><h2 id="cap-title">${esc(workflow)}</h2>
-      <div class="cap-layout"><div class="cap-steps">${examples.map(([title,text],i)=>`<div>
-        <h3><span>${two(i+1)}</span>${esc(title)}</h3>
-        <button type="button" aria-controls="screen-${i}" aria-pressed="${i===0}" hidden><span>${two(i+1)}</span>${esc(title)} ${arrow}</button>
-        <p>${esc(text)}</p></div>`).join('')}</div>
-        <div class="cap-screens">${examples.map(([title,,shot],i)=>`<div id="screen-${i}">${guidePicture(shot,title)}</div>`).join('')}</div>
-      </div>${guideDialog()}
-      <div class="cap-links">${links.map(([name,url])=>`<a href="${url}">${esc(name)} ${arrow}</a>`).join('')}</div>
+      <div class="cap-intro">
+        <p class="directory-label">Krok po kroku</p>
+        <h2 id="cap-title">${esc(workflow)}</h2>
+        <img src="/_sklepo/art/${slug}.webp" width="660" height="440" loading="lazy" alt="">
+      </div>
+      <div>
+        <ol class="cap-steps">${examples.map(([title,text],i)=>`<li>
+          <span aria-hidden="true">${two(i+1)}</span>
+          <div><h3>${esc(title)}</h3><p>${esc(text)}</p></div>
+        </li>`).join('')}</ol>
+        <div class="cap-links">${links.map(([name,url])=>`<a href="${url}">${esc(name)} ${arrow}</a>`).join('')}</div>
+      </div>
     </section>
     ${calculator ? capabilityCalculator(calculator) : ''}
     ${partners.length ? `<section class="cap-options"><h2>Wybierz usługę i zobacz instrukcję</h2><div>${SERVICES.filter(s => partners.includes(s.icon)).map(serviceCard).join('')}</div></section>` : ''}

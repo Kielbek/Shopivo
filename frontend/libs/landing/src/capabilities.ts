@@ -1,4 +1,4 @@
-type Example = [title: string, text: string, screen: string];
+type Example = [title: string, text: string];
 type Link = [title: string, url: string];
 type Answer = [question: string, answer: string];
 
@@ -21,9 +21,9 @@ export const capabilities: Capability[] = [
     summary: 'Nadaj sklepowi nazwę, dodaj pierwszy produkt i sprawdź, jak wygląda zakup oczami klienta. Sklep opublikujesz, gdy wszystko będzie gotowe.',
     workflow: 'Od pomysłu do pierwszego zamówienia',
     examples: [
-      ['Wybierz nazwę i adres', 'Po rejestracji potwierdź e-mail. W kreatorze wpisz nazwę marki i sprawdź proponowany adres. Możesz zacząć od adresu w domenie platformy.', 'help-welcome'],
-      ['Przygotuj pierwszą ofertę', 'Na początek wystarczy jeden produkt. Dodaj zdjęcie, cenę brutto i liczbę dostępnych sztuk. Zapisz szkic, jeśli opis wymaga jeszcze pracy.', 'help-product'],
-      ['Sprawdź zakupy przed publikacją', 'Uzupełnij dane firmy i dokumenty sklepu. Włącz płatność oraz dostawę, potem w podglądzie przejdź do podsumowania koszyka. W Przeglądzie wybierz „Opublikuj sklep”.', 'help-shipping'],
+      ['Wybierz nazwę i adres', 'Po rejestracji potwierdź e-mail. W kreatorze wpisz nazwę marki i sprawdź proponowany adres. Możesz zacząć od adresu w domenie platformy.'],
+      ['Przygotuj pierwszą ofertę', 'Na początek wystarczy jeden produkt. Dodaj zdjęcie, cenę brutto i liczbę dostępnych sztuk. Zapisz szkic, jeśli opis wymaga jeszcze pracy.'],
+      ['Sprawdź zakupy przed publikacją', 'Uzupełnij dane firmy i dokumenty sklepu. Włącz płatność oraz dostawę, potem w podglądzie przejdź do podsumowania koszyka. W Przeglądzie wybierz „Opublikuj sklep”.'],
     ],
     links: [['Instrukcja uruchomienia sklepu','/pomoc/start/pierwszy-sklep'],['Zobacz szablony','/szablony']],
     answers: [
@@ -38,9 +38,9 @@ export const capabilities: Capability[] = [
     summary: 'Przygotuj nowy sklep, gdy dotychczasowy nadal przyjmuje zamówienia. Zacznij od próbnego importu i zaplanuj moment zmiany domeny.',
     workflow: 'Plan przeprowadzki sklepu',
     examples: [
-      ['Zrób kopię katalogu', 'Zachowaj oryginalny eksport i listę adresów produktów. Pobierz szablon CSV w Sklepo. Dopasuj kolumny i sprawdź kilka produktów z różnymi wariantami, zanim wgrasz całość.', 'help-importfile'],
-      ['Zachowaj działające linki', 'Zestaw stare ścieżki z nowymi. Jeśli produkt zmienia adres, dodaj przekierowanie 301. Przetestuj zwłaszcza linki z reklam, wyników Google i wiadomości do klientów.', 'help-redirect'],
-      ['Przełącz domenę', 'Porównaj stany po ostatnich zamówieniach w starym sklepie. Sprawdź płatność, dostawę i dane firmy. Dopiero wtedy ustaw rekordy DNS według panelu i zweryfikuj HTTPS.', 'help-domains'],
+      ['Zrób kopię katalogu', 'Zachowaj oryginalny eksport i listę adresów produktów. Pobierz szablon CSV w Sklepo. Dopasuj kolumny i sprawdź kilka produktów z różnymi wariantami, zanim wgrasz całość.'],
+      ['Zachowaj działające linki', 'Zestaw stare ścieżki z nowymi. Jeśli produkt zmienia adres, dodaj przekierowanie 301. Przetestuj zwłaszcza linki z reklam, wyników Google i wiadomości do klientów.'],
+      ['Przełącz domenę', 'Porównaj stany po ostatnich zamówieniach w starym sklepie. Sprawdź płatność, dostawę i dane firmy. Dopiero wtedy ustaw rekordy DNS według panelu i zweryfikuj HTTPS.'],
     ],
     links: [['Jak zaimportować CSV','/pomoc/produkty/import-csv'],['Jak ustawić przekierowania','/pomoc/wyglad/przekierowania']],
     answers: [
@@ -55,9 +55,9 @@ export const capabilities: Capability[] = [
     summary: 'Wybierz układ dla swojej kolekcji. Dodaj logo i zdjęcia, ustaw kolory oraz zdecyduj, co klient zobaczy na pierwszym ekranie.',
     workflow: 'Tak powstaje strona główna marki',
     examples: [
-      ['Porównaj układy', 'Otwórz wersje demonstracyjne szablonów. Dla małej kolekcji sprawdź układ z dużą fotografią, a przy szerokim katalogu zwróć uwagę na menu kategorii.', 'help-themes'],
-      ['Ustaw znak marki', 'Wgraj ikonę sklepu w ustawieniach ogólnych. W edytorze wyglądu dopasuj logo, kolory i zdjęcie otwierające stronę.', 'help-settings'],
-      ['Poprowadź do kolekcji', 'Przenieś najważniejszą sekcję wyżej. Ustaw link z banera do kategorii i sprawdź, czy na telefonie widać nazwę kolekcji oraz przycisk.', 'help-categories'],
+      ['Porównaj układy', 'Otwórz wersje demonstracyjne szablonów. Dla małej kolekcji sprawdź układ z dużą fotografią, a przy szerokim katalogu zwróć uwagę na menu kategorii.'],
+      ['Ustaw znak marki', 'Wgraj ikonę sklepu w ustawieniach ogólnych. W edytorze wyglądu dopasuj logo, kolory i zdjęcie otwierające stronę.'],
+      ['Poprowadź do kolekcji', 'Przenieś najważniejszą sekcję wyżej. Ustaw link z banera do kategorii i sprawdź, czy na telefonie widać nazwę kolekcji oraz przycisk.'],
     ],
     links: [['Przejrzyj galerię szablonów','/szablony'],['Konfiguracja wyglądu','/pomoc/wyglad/szablon']],
     answers: [
@@ -72,9 +72,9 @@ export const capabilities: Capability[] = [
     summary: 'Opowiedz o pracowni, wyjaśnij zasady dostawy i pokaż, jak wybrać produkt. Połącz poradniki z konkretnymi ofertami.',
     workflow: 'Od poradnika do produktu',
     examples: [
-      ['Dodaj stronę informacyjną', 'W sekcji Strony i blog utwórz stronę „Jak dobrać rozmiar”. Dodaj tabelę wymiarów i krótką instrukcję pomiaru. Umieść odnośnik w menu sklepu.', 'help-pages'],
-      ['Połącz wpis z ofertą', 'W zakładce Blog utwórz wpis z przykładami. Dodaj linki do pasujących modeli i sprawdź tytuły oraz opisy produktów w podglądzie Google.', 'help-seo'],
-      ['Zadbaj o stare odnośniki', 'Jeżeli zmieniasz adres popularnego poradnika, przekieruj poprzednią ścieżkę na aktualną. Sprawdź wejście z linku w starszym newsletterze.', 'help-redirect'],
+      ['Dodaj stronę informacyjną', 'W sekcji Strony i blog utwórz stronę „Jak dobrać rozmiar”. Dodaj tabelę wymiarów i krótką instrukcję pomiaru. Umieść odnośnik w menu sklepu.'],
+      ['Połącz wpis z ofertą', 'W zakładce Blog utwórz wpis z przykładami. Dodaj linki do pasujących modeli i sprawdź tytuły oraz opisy produktów w podglądzie Google.'],
+      ['Zadbaj o stare odnośniki', 'Jeżeli zmieniasz adres popularnego poradnika, przekieruj poprzednią ścieżkę na aktualną. Sprawdź wejście z linku w starszym newsletterze.'],
     ],
     links: [['Dodaj stronę do menu','/pomoc/wyglad/strona'],['Przekierowania 301','/pomoc/wyglad/przekierowania']],
     answers: [
@@ -89,9 +89,9 @@ export const capabilities: Capability[] = [
     summary: 'Klient może kupić jako gość. Z kontem łatwiej wróci do wcześniejszego zamówienia i zgłosi zwrot, a Twój zespół odnajdzie sprawę w panelu.',
     workflow: 'Co dzieje się po zakupie?',
     examples: [
-      ['Odszukaj zakup', 'Kiedy klient pyta o termin wysyłki, znajdź numer zamówienia i sprawdź status płatności oraz etap realizacji.', 'help-order'],
-      ['Odpowiedz w wątku', 'W Wiadomościach wyszukaj numer zamówienia lub temat. Przed podaniem szczegółów zakupu zweryfikuj nadawcę.', 'help-messages'],
-      ['Obsłuż zgłoszenie', 'Zalogowany klient zgłasza zwrot lub reklamację ze swojego konta. W panelu porównaj zgłoszenie z zamówieniem i poinformuj klienta o kolejnych krokach.', 'help-returns'],
+      ['Odszukaj zakup', 'Kiedy klient pyta o termin wysyłki, znajdź numer zamówienia i sprawdź status płatności oraz etap realizacji.'],
+      ['Odpowiedz w wątku', 'W Wiadomościach wyszukaj numer zamówienia lub temat. Przed podaniem szczegółów zakupu zweryfikuj nadawcę.'],
+      ['Obsłuż zgłoszenie', 'Zalogowany klient zgłasza zwrot lub reklamację ze swojego konta. W panelu porównaj zgłoszenie z zamówieniem i poinformuj klienta o kolejnych krokach.'],
     ],
     links: [['Obsługa wiadomości','/pomoc/zamowienia/wiadomosci'],['Procedura zwrotu','/pomoc/zamowienia/zwroty']],
     answers: [
@@ -106,9 +106,9 @@ export const capabilities: Capability[] = [
     summary: 'Ustal ceny i zapasy każdego wariantu. Po zakupie sprawdź w zamówieniu dokładnie ten rozmiar i kolor, które wybrał klient.',
     workflow: 'Jedna kolekcja, wiele wariantów',
     examples: [
-      ['Zbuduj ofertę', 'Dodaj do koszulki dwa kolory i trzy rozmiary. Na jednej karcie powstanie sześć kombinacji. Każdej przypisz właściwy stan i cenę.', 'help-options'],
-      ['Sprawdź dostępny zapas', 'W Magazynie porównaj stan fizyczny i rezerwacje. Jeśli na półce jest 13 sztuk, a 3 czekają na spakowanie, dostępnych pozostaje 10.', 'help-stock'],
-      ['Przygotuj paczkę', 'Otwórz opłacone zamówienie, porównaj wariant i liczbę sztuk. Przyjmij zamówienie do realizacji i po nadaniu sprawdź status wysyłki.', 'help-order'],
+      ['Zbuduj ofertę', 'Dodaj do koszulki dwa kolory i trzy rozmiary. Na jednej karcie powstanie sześć kombinacji. Każdej przypisz właściwy stan i cenę.'],
+      ['Sprawdź dostępny zapas', 'W Magazynie porównaj stan fizyczny i rezerwacje. Jeśli na półce jest 13 sztuk, a 3 czekają na spakowanie, dostępnych pozostaje 10.'],
+      ['Przygotuj paczkę', 'Otwórz opłacone zamówienie, porównaj wariant i liczbę sztuk. Przyjmij zamówienie do realizacji i po nadaniu sprawdź status wysyłki.'],
     ],
     links: [['Konfiguracja wariantów','/pomoc/produkty/warianty'],['Realizacja zamówienia','/pomoc/zamowienia/realizacja']],
     answers: [
@@ -123,9 +123,9 @@ export const capabilities: Capability[] = [
     summary: 'Połącz konto przewoźnika, dodaj odbiór osobisty i ustal próg bezpłatnej wysyłki. Klient pozna koszt, zanim zatwierdzi zakup.',
     workflow: 'Jak przygotować dostawę zamówienia?',
     examples: [
-      ['Wybierz przewoźnika', 'Skonfiguruj bezpośrednie połączenie z InPost albo skorzystaj z brokera, np. Furgonetki lub Apaczki. Sprawdź dostępność usług na swoim koncie.', 'inpost'],
-      ['Ustal koszt i czas dostawy', 'Nazwij metodę tak, jak ma ją widzieć klient. Podaj cenę brutto i przewidywany czas doręczenia. Wybierz, które metody obejmuje próg darmowej dostawy.', 'help-shipping'],
-      ['Przekaż paczkę', 'Przed przygotowaniem etykiety sprawdź adres lub punkt odbioru. Po nadaniu porównaj status przesyłki z historią zamówienia.', 'help-order'],
+      ['Wybierz przewoźnika', 'Skonfiguruj bezpośrednie połączenie z InPost albo skorzystaj z brokera, np. Furgonetki lub Apaczki. Sprawdź dostępność usług na swoim koncie.'],
+      ['Ustal koszt i czas dostawy', 'Nazwij metodę tak, jak ma ją widzieć klient. Podaj cenę brutto i przewidywany czas doręczenia. Wybierz, które metody obejmuje próg darmowej dostawy.'],
+      ['Przekaż paczkę', 'Przed przygotowaniem etykiety sprawdź adres lub punkt odbioru. Po nadaniu porównaj status przesyłki z historią zamówienia.'],
     ],
     links: [['Konfiguracja InPost','/integracje/inpost'],['Ustaw próg darmowej dostawy','/pomoc/zamowienia/dostawa']],
     calculator: 'delivery',
@@ -141,9 +141,9 @@ export const capabilities: Capability[] = [
     summary: 'Połącz Sklepo z Fakturownią. Wybierz, dla jakich zakupów i kiedy wystawiać dokumenty oraz czy wysyłać je klientom e-mailem.',
     workflow: 'Od danych kupującego do faktury',
     examples: [
-      ['Połącz konto Fakturowni', 'W panelu Fakturowni utwórz osobny token dla sklepu. W Sklepo wpisz identyfikator konta i token, następnie wybierz zasady wystawiania.', 'fakturownia'],
-      ['Zweryfikuj dane nabywcy', 'Przy ręcznym zamówieniu dla firmy wybierz fakturę na firmę. Sprawdź NIP, nazwę oraz adres nabywcy, zanim zatwierdzisz zakup.', 'help-manual'],
-      ['Sprawdź kwotę dokumentu', 'Porównaj produkty, rabaty i dostawę z podsumowaniem zamówienia. Jeśli masz włączone wystawianie automatyczne, przed ręczną operacją sprawdź, czy dokument już istnieje.', 'help-order'],
+      ['Połącz konto Fakturowni', 'W panelu Fakturowni utwórz osobny token dla sklepu. W Sklepo wpisz identyfikator konta i token, następnie wybierz zasady wystawiania.'],
+      ['Zweryfikuj dane nabywcy', 'Przy ręcznym zamówieniu dla firmy wybierz fakturę na firmę. Sprawdź NIP, nazwę oraz adres nabywcy, zanim zatwierdzisz zakup.'],
+      ['Sprawdź kwotę dokumentu', 'Porównaj produkty, rabaty i dostawę z podsumowaniem zamówienia. Jeśli masz włączone wystawianie automatyczne, przed ręczną operacją sprawdź, czy dokument już istnieje.'],
     ],
     links: [['Instrukcja połączenia Fakturowni','/integracje/fakturownia'],['Sprawdź dostępność w planach','/cennik#porownanie']],
     answers: [
@@ -158,9 +158,9 @@ export const capabilities: Capability[] = [
     summary: 'Sprawdź drogę klienta od linku w telefonie przez wybór wariantu aż do płatności. Zacznij od mobilnego podglądu szablonu.',
     workflow: 'Trzy próby na własnym telefonie',
     examples: [
-      ['Otwórz menu jedną ręką', 'W galerii wybierz podgląd sklepu i otwórz go na telefonie. Spróbuj dotrzeć do jednej kategorii bez korzystania z wyszukiwarki.', 'help-themes'],
-      ['Sprawdź wybór wariantu', 'Dodaj do oferty kilka opcji. Na telefonie wybierz kolor, zmień rozmiar i sprawdź, czy w koszyku widnieje właściwa kombinacja.', 'help-options'],
-      ['Przejdź do płatności', 'Wypróbuj zakup gościnny i wybierz punkt odbioru. Sprawdź metody płatności obsługiwane przez urządzenie i operatora. Zatrzymaj się przed zatwierdzeniem zakupu.', 'help-limits'],
+      ['Otwórz menu jedną ręką', 'W galerii wybierz podgląd sklepu i otwórz go na telefonie. Spróbuj dotrzeć do jednej kategorii bez korzystania z wyszukiwarki.'],
+      ['Sprawdź wybór wariantu', 'Dodaj do oferty kilka opcji. Na telefonie wybierz kolor, zmień rozmiar i sprawdź, czy w koszyku widnieje właściwa kombinacja.'],
+      ['Przejdź do płatności', 'Wypróbuj zakup gościnny i wybierz punkt odbioru. Sprawdź metody płatności obsługiwane przez urządzenie i operatora. Zatrzymaj się przed zatwierdzeniem zakupu.'],
     ],
     links: [['Otwórz galerię sklepów','/szablony'],['Porównaj operatorów','/funkcje/operatorzy-platnosci']],
     answers: [
@@ -175,9 +175,9 @@ export const capabilities: Capability[] = [
     summary: 'Ustal warunki zamówienia. Daj klientom wybór dostawy i płatności, a w podsumowaniu pokaż cenę produktów, rabat i opłaty.',
     workflow: 'Co wpływa na kwotę do zapłaty?',
     examples: [
-      ['Ustal zasady koszyka', 'Włącz pole kodu rabatowego lub ustaw minimalną wartość zamówienia. Do minimum liczy się wartość produktów po rabatach, bez kosztu dostawy.', 'help-limits'],
-      ['Dodaj sposoby dostawy', 'Wybierz metody dostępne za darmo po przekroczeniu progu. Sprawdź koszyk tuż poniżej i dokładnie na granicy progu.', 'help-shipping'],
-      ['Wybierz płatności', 'Podłącz operatora lub podaj dane do przelewu. Jeśli oferujesz pobranie, sprawdź jego koszt oraz zgodność z wybranymi metodami dostawy.', 'help-payment'],
+      ['Ustal zasady koszyka', 'Włącz pole kodu rabatowego lub ustaw minimalną wartość zamówienia. Do minimum liczy się wartość produktów po rabatach, bez kosztu dostawy.'],
+      ['Dodaj sposoby dostawy', 'Wybierz metody dostępne za darmo po przekroczeniu progu. Sprawdź koszyk tuż poniżej i dokładnie na granicy progu.'],
+      ['Wybierz płatności', 'Podłącz operatora lub podaj dane do przelewu. Jeśli oferujesz pobranie, sprawdź jego koszt oraz zgodność z wybranymi metodami dostawy.'],
     ],
     links: [['Ustaw przelew i pobranie','/pomoc/zamowienia/platnosci'],['Rozwiąż problem z kasą','/pomoc/zamowienia/blokada-kasy']],
     answers: [
@@ -192,9 +192,9 @@ export const capabilities: Capability[] = [
     summary: 'Porównaj sposoby podłączenia Przelewy24, PayU, Tpay i Stripe. Każdy operator ma własne zasady aktywacji, opłaty i terminy wypłat.',
     workflow: 'Jak podłączyć płatności online?',
     examples: [
-      ['Porównaj dostępne metody', 'Sprawdź w umowie z operatorem dostępność BLIKA, kart, szybkich przelewów i portfeli. Porównaj także prowizje za transakcje oraz koszty zwrotów.', 'payment'],
-      ['Połącz konto', 'Wybierz instrukcję swojego operatora. Przykładowo w Przelewy24 sprawdzisz identyfikator sprzedawcy, punktu płatności oraz klucze CRC i API.', 'przelewy24'],
-      ['Zweryfikuj rozliczenie', 'Przy testach odróżnij środowisko próbne od produkcyjnego. Sprawdź zgodność kwoty i statusu w obu panelach przed realizacją zamówienia.', 'help-orders'],
+      ['Porównaj dostępne metody', 'Sprawdź w umowie z operatorem dostępność BLIKA, kart, szybkich przelewów i portfeli. Porównaj także prowizje za transakcje oraz koszty zwrotów.'],
+      ['Połącz konto', 'Wybierz instrukcję swojego operatora. Przykładowo w Przelewy24 sprawdzisz identyfikator sprzedawcy, punktu płatności oraz klucze CRC i API.'],
+      ['Zweryfikuj rozliczenie', 'Przy testach odróżnij środowisko próbne od produkcyjnego. Sprawdź zgodność kwoty i statusu w obu panelach przed realizacją zamówienia.'],
     ],
     links: [['Zestawienie płatności','/integracje#platnosci'],['Sprawdź status transakcji','/pomoc/zamowienia/status-platnosci']],
     answers: [
@@ -209,9 +209,9 @@ export const capabilities: Capability[] = [
     summary: 'Porównaj wartość sprzedaży, liczbę zamówień i średni koszyk. Sprawdź, co zmieniło się po premierze kolekcji albo po weekendowej promocji.',
     workflow: 'Jak ocenić wynik kampanii?',
     examples: [
-      ['Wybierz porównywalne okresy', 'Zestaw tydzień promocji z poprzednim tygodniem. Sprawdź, czy wartość sprzedaży wzrosła dzięki większej liczbie zakupów, czy wyższym koszykom.', 'sales-report'],
-      ['Sprawdź zamówienia', 'Przejrzyj statusy płatności i realizacji. Zwróć uwagę na anulowane zamówienia i zwroty, zanim wyciągniesz wnioski z samej sumy sprzedaży.', 'help-orders'],
-      ['Zaplanuj dostawę towaru', 'Dla często kupowanych wariantów porównaj dostępne sztuki z rezerwacjami. Zmień progi niskiego stanu tam, gdzie dostawa trwa dłużej.', 'help-stock'],
+      ['Wybierz porównywalne okresy', 'Zestaw tydzień promocji z poprzednim tygodniem. Sprawdź, czy wartość sprzedaży wzrosła dzięki większej liczbie zakupów, czy wyższym koszykom.'],
+      ['Sprawdź zamówienia', 'Przejrzyj statusy płatności i realizacji. Zwróć uwagę na anulowane zamówienia i zwroty, zanim wyciągniesz wnioski z samej sumy sprzedaży.'],
+      ['Zaplanuj dostawę towaru', 'Dla często kupowanych wariantów porównaj dostępne sztuki z rezerwacjami. Zmień progi niskiego stanu tam, gdzie dostawa trwa dłużej.'],
     ],
     calculator: 'average',
     links: [['Poznaj obsługę magazynu','/pomoc/produkty/magazyn'],['Zaplanuj kolejną promocję','/pomoc/marketing/promocja']],
@@ -227,9 +227,9 @@ export const capabilities: Capability[] = [
     summary: 'Zbieraj potwierdzone zapisy w sklepie i przygotuj kampanię e-mail. Pokaż nowe produkty osobom, które chcą otrzymywać wiadomości.',
     workflow: 'Od zapisu do pierwszej kampanii',
     examples: [
-      ['Umieść formularz w sklepie', 'W edytorze wyglądu włącz sekcję newslettera. Wyjaśnij, jakich treści spodziewać się w skrzynce. Sprawdź zapis i link potwierdzający na własnym adresie.', 'help-newsletter'],
-      ['Ułóż wiadomość', 'W Kampaniach e-mail wybierz szablon oraz grupę odbiorców. Wpisz temat, dodaj zdjęcie i jeden wyraźny link do kolekcji.', 'help-campaign'],
-      ['Połącz kampanię z ofertą', 'Jeżeli wysyłasz kod dla subskrybentów, upewnij się, że jego termin oraz próg zakupu zgadzają się z wiadomością. Po wysyłce sprawdź kliknięcia.', 'help-codeform'],
+      ['Umieść formularz w sklepie', 'W edytorze wyglądu włącz sekcję newslettera. Wyjaśnij, jakich treści spodziewać się w skrzynce. Sprawdź zapis i link potwierdzający na własnym adresie.'],
+      ['Ułóż wiadomość', 'W Kampaniach e-mail wybierz szablon oraz grupę odbiorców. Wpisz temat, dodaj zdjęcie i jeden wyraźny link do kolekcji.'],
+      ['Połącz kampanię z ofertą', 'Jeżeli wysyłasz kod dla subskrybentów, upewnij się, że jego termin oraz próg zakupu zgadzają się z wiadomością. Po wysyłce sprawdź kliknięcia.'],
     ],
     links: [['Sprawdź zapisy','/pomoc/marketing/newsletter'],['Zaplanuj kampanię','/pomoc/marketing/kampania']],
     answers: [
@@ -244,9 +244,9 @@ export const capabilities: Capability[] = [
     summary: 'Obniż cenę wybranej kolekcji na kilka dni albo daj nowym klientom kod do koszyka. Ustal warunki i sprawdź, ile zapłaci kupujący.',
     workflow: 'Dwie oferty, dwa sposoby naliczania',
     examples: [
-      ['Zaplanuj obniżkę', 'W Promocjach czasowych wybierz produkty lub kategorię, wartość obniżki oraz daty. Sprawdź też podkategorie, które wejdą do promocji.', 'help-saleform'],
-      ['Utwórz kod START10', 'W Rabatach i kodach wybierz kod rabatowy. Wpisz START10, ustaw 10% oraz minimalną wartość zakupu. Sprawdź czas obowiązywania.', 'help-codeform'],
-      ['Przetestuj koszyk', 'Sprawdź widoczność pola na kod. Porównaj koszyk spełniający warunki i taki, w którym do progu brakuje złotówki.', 'help-limits'],
+      ['Zaplanuj obniżkę', 'W Promocjach czasowych wybierz produkty lub kategorię, wartość obniżki oraz daty. Sprawdź też podkategorie, które wejdą do promocji.'],
+      ['Utwórz kod START10', 'W Rabatach i kodach wybierz kod rabatowy. Wpisz START10, ustaw 10% oraz minimalną wartość zakupu. Sprawdź czas obowiązywania.'],
+      ['Przetestuj koszyk', 'Sprawdź widoczność pola na kod. Porównaj koszyk spełniający warunki i taki, w którym do progu brakuje złotówki.'],
     ],
     calculator: 'discount',
     links: [['Jak ustawić kod','/pomoc/marketing/kod-rabatowy'],['Jak zaplanować promocję','/pomoc/marketing/promocja']],
