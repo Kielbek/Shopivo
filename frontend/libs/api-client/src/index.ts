@@ -32,3 +32,4 @@ export * from './analytics-api';
 export * from './recent-figures';
 export * from './saved-views-api';
 export * from './digests-api';
+export * from './automations-api';

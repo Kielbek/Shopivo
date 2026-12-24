@@ -80,6 +80,7 @@ export const routes: Routes = [
       { path: 'zamowienia', title: 'Zamówienia', loadComponent: () => import('./features/sales/orders.page').then((m) => m.OrdersPage) },
       { path: 'zamowienia/nowe', canDeactivate: [unsavedChangesGuard], title: 'Nowe zamówienie', loadComponent: () => import('./features/sales/order-new.page').then((m) => m.OrderNewPage) },
       { path: 'zamowienia/:orderId', title: 'Zamówienie', loadComponent: () => import('./features/sales/order-detail.page').then((m) => m.OrderDetailPage) },
+      { path: 'automatyzacje', title: 'Automatyzacje', loadComponent: () => import('./features/sales/automations.page').then((m) => m.AutomationsPage) },
       { path: 'zwroty', title: 'Zwroty i reklamacje', loadComponent: () => import('./features/sales/returns.page').then((m) => m.ReturnsPage) },
       { path: 'klienci', title: 'Klienci', loadComponent: () => import('./features/sales/customers.page').then((m) => m.CustomersPage) },
       { path: 'klienci/nowy', canDeactivate: [unsavedChangesGuard], title: 'Nowy klient', loadComponent: () => import('./features/sales/customer-edit.page').then((m) => m.CustomerEditPage) },

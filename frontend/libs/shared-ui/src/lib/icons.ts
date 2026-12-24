@@ -25,7 +25,7 @@ import {
   TextBoldIcon, Tick02Icon, ToolsIcon, ToyTrainIcon, TradeUpIcon,
   UndoIcon, Upload04Icon, UserAdd01Icon, UserGroupIcon, UserIcon,
   ViewIcon, ViewOffIcon, Wallet01Icon, WarehouseIcon, WeightScaleIcon,
-  WorkHistoryIcon, Wrench01Icon,
+  WorkHistoryIcon, Wrench01Icon, FlashIcon,
 } from '@hugeicons/core-free-icons';
 import { roundedIcon, outline } from './nav-icon-paths';
 
@@ -169,6 +169,7 @@ export const icons = {
   trash: roundedIcon('trash', Delete02Icon),
   history: roundedIcon('history', WorkHistoryIcon),
   pencil: roundedIcon('pencil', PencilEdit02Icon),
+  automation: roundedIcon('automation', FlashIcon),
 } as const;
 
 export type IconName = keyof typeof icons;

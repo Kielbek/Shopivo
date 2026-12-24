@@ -216,7 +216,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             <ol class="relative mx-5 mb-5 mt-5 space-y-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-line">
               @for (e of timeline(o); track $index) {
                 <li class="relative flex gap-3.5 text-[13px]">
-                  <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.type === 'NOTE' ? 'bg-violet' : e.type === 'STATUS' ? 'bg-primary' : 'bg-field-hover'"></span>
+                  <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.type === 'NOTE' ? 'bg-violet' : e.type === 'STATUS' ? 'bg-primary' : e.type === 'AUTOMATION' ? 'bg-warning' : 'bg-field-hover'"></span>
                   <div class="min-w-0 flex-1">
                     <p class="text-ink" [class]="e.type === 'NOTE' ? 'rounded-[10px] bg-canvas px-3 py-2' : ''">{{ e.message }}</p>
                     <p class="mt-0.5 text-[12px] text-ink-muted">{{ e.createdAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}@if (e.actorName) { · {{ e.actorName }}}@if (e.type === 'NOTE') { · notatka}</p>

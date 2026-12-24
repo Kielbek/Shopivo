@@ -34,6 +34,7 @@ export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
       { label: 'Zamówienia', icon: 'orders', path: 'zamowienia', permission: 'ORDERS_READ', children: [
         { label: 'Wszystkie zamówienia', icon: 'orders', path: 'zamowienia', permission: 'ORDERS_READ' },
         { label: 'Zwroty i reklamacje', icon: 'undo', path: 'zwroty', permission: 'ORDERS_READ' },
+        { label: 'Automatyzacje', icon: 'automation', path: 'automatyzacje', permission: 'ORDERS_READ' },
       ] },
       { label: 'Produkty', icon: 'products', path: 'produkty', permission: 'PRODUCTS_READ', children: [
         { label: 'Wszystkie produkty', icon: 'products', path: 'produkty', permission: 'PRODUCTS_READ' },

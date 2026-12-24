@@ -448,6 +448,12 @@ public class Orders {
         return get(id);
     }
 
+    /** An internal timeline entry written by a store automation rule (no user behind it). */
+    @Transactional
+    public void recordAutomation(UUID id, String message) {
+        event(jdbc, TenantContext.requireTenantId(), id, "AUTOMATION", message.length() > 1000 ? message.substring(0, 1000) : message, true, null);
+    }
+
     /** Automatic cancellation of an unpaid bank-transfer order (job, tenant context bound). */
     @Transactional
     public void cancelUnpaid(UUID id, String reason) {
