@@ -33,7 +33,7 @@ Przegląd najnowszego kodu (push, automatyzacje, motyw na koncie). Poprawione w 
 
 Sprawdzone bez zmian: e-mail automatyzacji escapuje treść sprzedawcy (`th:text`), wszystkie endpointy automatyzacji mają `@PreAuthorize` (`ORDERS_READ` / `STORE_SETTINGS_WRITE`), `tenant_id` zawsze z kontekstu serwera; `PUT /account/theme` przyjmuje tylko wartości enuma.
 
-Testy: nowy `PushSenderTest` (dozwolone i odrzucane adresy: port, userinfo, http, podobna domena, adres metadanych chmury), `PushNotificationsIT` 2/2 (doszło: obcy z cudzym adresem i swoimi kluczami → odrzucony, urządzenie zostaje; 11. próbne → 429), `sw.js` sprawdzony w Node na adresach `/\evil.com`, `//evil.com`, `https://evil.com`.
+Testy: nowy `PushSenderTest` (dozwolone i odrzucane adresy: port, userinfo, http, podobna domena, adres metadanych chmury), `PushNotificationsIT` 2/2 (doszło: obcy z cudzym adresem i swoimi kluczami → odrzucony, urządzenie zostaje; 11. próbne → 429), `sw.js` sprawdzony w Node na adresach `/\evil.com`, `//evil.com`, `https://evil.com`. Cały backend 266/266 (BUILD SUCCESS), E2E `push-notifications.spec.ts` 1/1.
 
 ## Mniejsza paczka startowa panelu: koniec ostrzeżenia budżetu (2026-12-24)
 
