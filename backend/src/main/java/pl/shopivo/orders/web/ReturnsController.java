@@ -66,7 +66,7 @@ class ReturnsController {
     @PreAuthorize("@tenantAccess.can('ORDERS_WRITE')")
     ReturnView complete(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody @jakarta.validation.Valid CompleteRequest body) {
         if (body.disposition() == Returns.Disposition.RESTOCK && !pl.shopivo.tenants.TenantAccess.currentMembership()
-                .map(m -> m.role().has(pl.shopivo.tenants.StorePermission.PRODUCTS_WRITE)).orElse(false)) {
+                .map(m -> m.has(pl.shopivo.tenants.StorePermission.PRODUCTS_WRITE)).orElse(false)) {
             throw new org.springframework.security.access.AccessDeniedException("Brak uprawnień do zmiany stanu.");
         }
         return returns.complete(id, body.note(), body.version(), SecurityUtils.requireUser().id(),

@@ -15,7 +15,7 @@ public class TenantAccess {
     static final String MEMBERSHIP_ATTRIBUTE = TenantAccess.class.getName() + ".membership";
 
     public boolean can(String permission) {
-        return currentMembership().map(m -> m.role().has(StorePermission.valueOf(permission))).orElse(false);
+        return currentMembership().map(m -> m.has(StorePermission.valueOf(permission))).orElse(false);
     }
 
     public static Optional<MembershipView> currentMembership() {

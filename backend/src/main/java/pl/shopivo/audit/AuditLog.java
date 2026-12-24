@@ -46,8 +46,14 @@ public class AuditLog {
     }
 
     private void recordAs(AuditEntry entry, UUID actorId, String actorType) {
-        String metadata = entry.metadata() == null || entry.metadata().isEmpty()
-                ? "{}" : jsonMapper.writeValueAsString(entry.metadata());
+        java.util.Map<String, Object> meta = entry.metadata() == null ? java.util.Map.of() : entry.metadata();
+        // A change made through an API key says which key (the actor is the member who created it).
+        String apiKey = org.slf4j.MDC.get("apiKeyId");
+        if (apiKey != null && actorId != null) {
+            meta = new java.util.LinkedHashMap<>(meta);
+            meta.put("apiKeyId", apiKey);
+        }
+        String metadata = meta.isEmpty() ? "{}" : jsonMapper.writeValueAsString(meta);
         repository.save(new AuditLogEntity(entry.tenantId(), actorId, actorType, entry.action(),
                 entry.targetType(), entry.targetId(), ClientInfo.current().ipAddress(), metadata));
     }

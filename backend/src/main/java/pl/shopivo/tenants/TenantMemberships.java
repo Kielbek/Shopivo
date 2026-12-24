@@ -188,7 +188,7 @@ public class TenantMemberships {
                 .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
                 .map(MembershipEntity::toView)
                 .orElseThrow(pl.shopivo.shared.error.AccessDeniedApiException::new);
-        if (!actor.role().has(StorePermission.TEAM_MANAGE)) {
+        if (!actor.has(StorePermission.TEAM_MANAGE)) {
             throw new pl.shopivo.shared.error.AccessDeniedApiException();
         }
         if (target.getId().equals(actor.id())) {

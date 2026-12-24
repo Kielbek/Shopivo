@@ -63,7 +63,7 @@ class SecurityConfiguration {
     SecurityFilterChain apiSecurity(HttpSecurity http, SessionService sessions, SessionCookies cookies,
             UserAccounts users, TenantMemberships memberships, JsonMapper jsonMapper, ProblemResponseWriter problems,
             ShopivoProperties properties, Environment environment, pl.shopivo.shared.ratelimit.RateLimiter rateLimiter, ObjectProvider<TenantWriteAccessPolicy> writePolicies,
-            PlatformGoogleLogin googleLogin,
+            PlatformGoogleLogin googleLogin, pl.shopivo.tenants.ApiKeys apiKeys,
             ObjectProvider<OAuthLoginSuccessHandler> oauthSuccessHandler) throws Exception {
 
         // Actuator endpoints are only served on the management port, which is never exposed publicly.
@@ -76,7 +76,9 @@ class SecurityConfiguration {
                         .csrfTokenRequestHandler(new HeaderOnlyCsrfTokenRequestHandler())
                         // Webhooks are signed by operators; the storefront API holds no ambient credentials (cart token in a header);
                         // the public contact form acts for no one (X-Requested-With is required, which a cross-site form cannot set).
-                        .ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/storefront/**", "/api/v1/contact"))
+                        .ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/storefront/**", "/api/v1/contact")
+                        // A request with an API key carries no cookie-based credentials (a cross-site page cannot set the header).
+                        .ignoringRequestMatchers(pl.shopivo.tenants.ApiKeyAuthenticationFilter::hasApiKey))
                 .cors(cors -> cors.disable())
                 .securityContext(c -> c.requireExplicitSave(true))
                 // Sessions are our own opaque tokens (SessionAuthenticationFilter), not HttpSession. Spring Security's
@@ -89,7 +91,9 @@ class SecurityConfiguration {
                 .requestCache(c -> c.disable())
                 .addFilterBefore(new SessionAuthenticationFilter(sessions, cookies, users,
                         properties.security().requirePlatformStaffMfa()), AnonymousAuthenticationFilter.class)
-                .addFilterAfter(new UserRateLimitFilter(rateLimiter, problems), SessionAuthenticationFilter.class)
+                .addFilterAfter(new pl.shopivo.tenants.ApiKeyAuthenticationFilter(apiKeys, memberships, users, jsonMapper),
+                        SessionAuthenticationFilter.class)
+                .addFilterAfter(new UserRateLimitFilter(rateLimiter, problems), pl.shopivo.tenants.ApiKeyAuthenticationFilter.class)
                 .addFilterAfter(new TenantAccessFilter(memberships, jsonMapper, writePolicies.orderedStream().toList()),
                         AuthorizationFilter.class)
                 .headers(h -> h
