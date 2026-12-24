@@ -1,7 +1,11 @@
 {
+  "id": "/",
   "name": "Sklepo — panel sklepu",
   "short_name": "Sklepo",
-  "start_url": "/",
+  "description": "Zamówienia, produkty i sklep w jednym miejscu.",
+  "lang": "pl",
+  "start_url": "/start",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#F2F3F0",
   "theme_color": "#0F1210",

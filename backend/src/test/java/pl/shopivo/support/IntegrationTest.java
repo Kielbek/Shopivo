@@ -58,6 +58,8 @@ public abstract class IntegrationTest {
     protected static final FakeAnthropic ANTHROPIC;
     /** Shared local MF "Biała lista" and EU VIES stand-ins. */
     protected static final FakeTaxRegistry TAX_REGISTRY;
+    /** Shared local browser push service stand-in. */
+    protected static final FakePushService PUSH;
 
     static {
         try {
@@ -70,6 +72,7 @@ public abstract class IntegrationTest {
             CLOUDFLARE = new FakeCloudflare();
             ANTHROPIC = new FakeAnthropic();
             TAX_REGISTRY = new FakeTaxRegistry();
+            PUSH = new FakePushService();
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
@@ -87,6 +90,9 @@ public abstract class IntegrationTest {
         registry.add("shopivo.google.user-info-url", GOOGLE::userInfoUrl);
         registry.add("shopivo.google.picture-hosts", () -> "127.0.0.1");
         registry.add("shopivo.baselinker.api-url", BASELINKER::url);
+        registry.add("shopivo.push.temporary-keys", () -> "true");
+        registry.add("shopivo.push.allowed-hosts", () -> "127.0.0.1");
+        registry.add("shopivo.push.allow-insecure-endpoints", () -> "true");
         registry.add("shopivo.fakturownia.url-template", FAKTUROWNIA::urlTemplate);
         registry.add("shopivo.domains.cloudflare.api-url", CLOUDFLARE::url);
         registry.add("shopivo.domains.cloudflare.api-token", () -> FakeCloudflare.TOKEN);

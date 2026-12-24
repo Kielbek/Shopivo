@@ -34,7 +34,7 @@ Katalog z wariantami, importem CSV i akcjami zbiorczymi statusu. Zamówienia z a
 | 12 | **Edycja zamówienia po złożeniu** (dodaj lub usuń pozycję, zmień adres, dopłata lub zwrot różnicy) | **zrobione (2026-12-23)**: produkty, ilości, adres, różnica do dopłaty lub zwrotu; przed wysyłką, etykietą i fakturą |
 | 13 | **Zapisane widoki list** (np. „Do wysłania dziś”, „Pobranie”) jako zakładki nad tabelą | **zrobione (2026-12-23)**: zamówienia i produkty |
 | 14 | Motyw panelu zapisany na koncie (ten sam na każdym urządzeniu) | **zrobione (2026-12-24)** |
-| 15 | Panel na telefonie jako aplikacja (PWA) z powiadomieniem push o nowym zamówieniu | brak |
+| 15 | Panel na telefonie jako aplikacja (PWA) z powiadomieniem push o nowym zamówieniu | **zrobione (2026-12-24)** |
 
 ## Zasięg (później, większe projekty)
 

@@ -158,6 +158,14 @@ shopivo:
     model: ${SHOPIVO_AI_MODEL:claude-opus-5-5}
   platform-domain: ${SHOPIVO_PLATFORM_DOMAIN:shopivo.localhost}
   app-url: ${SHOPIVO_APP_URL:http://localhost:4200}
+  # Web Push for the panel installed as an app. VAPID key pair (base64url, e.g. `npx web-push generate-vapid-keys`); without it push is off.
+  push:
+    vapid-public-key: ${SHOPIVO_PUSH_VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${SHOPIVO_PUSH_VAPID_PRIVATE_KEY:}
+    # Contact for push services (mailto: or https:); defaults to app-url.
+    subject: ${SHOPIVO_PUSH_SUBJECT:}
+    # Push services of Chrome/Edge/Opera (FCM), Firefox, Safari and Windows; no other host is ever contacted.
+    allowed-hosts: ${SHOPIVO_PUSH_ALLOWED_HOSTS:fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com,*.notify.windows.com}
   admin-url: ${SHOPIVO_ADMIN_URL:http://localhost:4300}
   mail:
     from: ${SHOPIVO_MAIL_FROM:Sklepo <no-reply@shopivo.localhost>}
