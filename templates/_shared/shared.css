@@ -611,3 +611,12 @@ summary.shop-facet__button::after{content:"";width:6px;height:6px;margin:-3px 1p
 .shop-notify__legal a{color:inherit}
 .shop-notify__done{font-size:14px}
 .shop-notify__done:focus{outline:none}
+/* „W zestawie” on a bundle's product page (shop-bundle-items snippet) */
+.shop-bundle{margin:1.25rem 0 .25rem;padding:14px 16px;border:1px solid var(--c-line,#d9d9d6);border-radius:12px}
+.shop-bundle__title{margin:0 0 8px;font-size:14px;font-weight:600}
+.shop-bundle__list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.shop-bundle__item{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:14px;line-height:1.45}
+.shop-bundle__qty{min-width:2.2em;font-variant-numeric:tabular-nums;font-weight:600}
+.shop-bundle__name{color:inherit}
+a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
+.shop-bundle__variant{font-size:13px;opacity:.7}

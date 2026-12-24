@@ -166,7 +166,7 @@ public class Products {
                  from products p
                  left join lateral (select count(*) as variant_count, min(v.price_minor) as min_price, max(v.price_minor) as max_price,
                         min(v.currency) as currency, (array_agg(v.sku order by v.position))[1] as sku,
-                        sum(i.on_hand - i.reserved) as stock, bool_or(i.on_hand - i.reserved <= i.low_stock_threshold) as low
+                        sum(i.on_hand - i.reserved) as stock, bool_or(not i.derived and i.on_hand - i.reserved <= i.low_stock_threshold) as low
                         from product_variants v left join inventory_items i on i.variant_id = v.id where v.product_id = p.id) a on true
                 """;
         if (lowStock) where.append(" and a.low");
@@ -214,7 +214,7 @@ public class Products {
     private static final String ALERTABLE = """
             join product_variants v on v.id = i.variant_id and v.track_inventory and not v.allow_backorder
             join products p on p.id = v.product_id and p.status = 'ACTIVE'
-            where i.tenant_id = ?""";
+            where i.tenant_id = ? and not i.derived""";
 
     @Transactional(readOnly = true)
     public CatalogStats stats() {
@@ -498,6 +498,20 @@ public class Products {
         String currency = stores.current().defaultCurrency();
         Map<UUID, VariantEntity> existing = variants.findByProductIdOrderByPositionAsc(p.getId()).stream()
                 .collect(Collectors.toMap(VariantEntity::getId, v -> v));
+        // A bundle keeps its one variant with stock tracked (its stock row is derived from the components)
+        List<UUID> bundleVariants = existing.isEmpty() ? List.of() : jdbc.queryForList(
+                "select distinct bundle_variant_id from bundle_components where bundle_variant_id = any(?)", UUID.class,
+                (Object) existing.keySet().toArray(UUID[]::new));
+        if (!bundleVariants.isEmpty()) {
+            VariantInput only = inputs.getFirst();
+            if (inputs.size() != 1 || only.id() == null || !bundleVariants.contains(only.id())) {
+                throw new BusinessRuleException("BUNDLE_ONE_VARIANT", "Zestaw ma jeden wariant. Aby dodać warianty, najpierw usuń skład zestawu.");
+            }
+            if (!only.trackInventory()) {
+                throw new BusinessRuleException("BUNDLE_STOCK", "Stan zestawu wynika ze składników, więc musi być śledzony.");
+            }
+            if (type == ProductType.DIGITAL) throw new BusinessRuleException("BUNDLE_DIGITAL", "Zestaw może być tylko produktem fizycznym.");
+        }
         Set<String> combos = new HashSet<>();
         Set<String> skus = new HashSet<>();
         Set<UUID> kept = new HashSet<>();
@@ -551,6 +565,17 @@ public class Products {
                 inventory.initialise(v.getId(), in.initialStock() == null ? 0 : in.initialStock(), actor);
             } else if (!track && wasTracked) {
                 inventory.remove(v.getId());
+            }
+        }
+        List<UUID> removed = existing.keySet().stream().filter(id -> !kept.contains(id)).toList();
+        if (!removed.isEmpty()) {
+            List<String> inBundles = jdbc.queryForList("""
+                    select distinct bp.name from bundle_components bc join product_variants bv on bv.id = bc.bundle_variant_id
+                    join products bp on bp.id = bv.product_id where bc.component_variant_id = any(?) order by bp.name
+                    """, String.class, (Object) removed.toArray(UUID[]::new));
+            if (!inBundles.isEmpty()) {
+                throw new ConflictException("VARIANT_IN_BUNDLE", "Usuwany wariant jest składnikiem zestawu: " + String.join(", ", inBundles)
+                        + ". Usuń go najpierw z zestawu.");
             }
         }
         existing.values().stream().filter(v -> !kept.contains(v.getId())).forEach(variants::delete);

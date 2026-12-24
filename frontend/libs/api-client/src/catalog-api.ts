@@ -28,6 +28,14 @@ export interface ProductQuery {
   q?: string; status?: ProductStatus | null; categoryId?: string | null; lowStock?: boolean; sort?: string; page: number; size?: number;
 }
 
+/** One part of a bundle: a variant of another product and how many go into one set. */
+export interface BundleComponent {
+  variantId: string; productId: string; productName: string; variantTitle: string; sku: string | null; quantity: number;
+  priceMinor: number; /** Free stock of the part; null when its stock is not tracked. */ available: number | null; status: ProductStatus;
+}
+/** A product sold as a set: its parts, what they cost bought one by one, and how many sets the stock allows (null: no tracked part). */
+export interface BundleView { components: BundleComponent[]; componentsPriceMinor: number; available: number | null; }
+
 /** What a product CSV import would do (preview) or did. */
 export interface ProductImportReport {
   rows: number;
@@ -85,6 +93,15 @@ export class CatalogApi {
 
   saveProductRecommendations(tenantId: string, id: string, excluded: boolean, relatedIds: string[]): Observable<ProductRecommendationSettings> {
     return this.http.put<ProductRecommendationSettings>(`${this.base(tenantId)}/products/${id}/recommendations`, { excluded, relatedIds });
+  }
+
+  bundle(tenantId: string, productId: string): Observable<BundleView> {
+    return this.http.get<BundleView>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/bundle`);
+  }
+
+  /** Replaces the parts; an empty list makes the product a normal one again. */
+  saveBundle(tenantId: string, productId: string, components: { variantId: string; quantity: number }[]): Observable<BundleView> {
+    return this.http.put<BundleView>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/bundle`, { components });
   }
 
   product(tenantId: string, id: string): Observable<Product> {

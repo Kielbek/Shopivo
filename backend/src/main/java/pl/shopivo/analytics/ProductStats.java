@@ -115,8 +115,8 @@ public class ProductStats {
                   group by oi.product_id),
                 stock as (
                   select v.product_id, sum(greatest(coalesce(ii.on_hand, 0) - coalesce(ii.reserved, 0), 0)) as available,
-                         sum(greatest(coalesce(ii.on_hand, 0), 0) * coalesce(v.cost_minor, 0)) as stock_cost,
-                         sum(greatest(coalesce(ii.on_hand, 0), 0) * v.price_minor) as stock_value
+                         sum(case when ii.derived then 0 else greatest(coalesce(ii.on_hand, 0), 0) * coalesce(v.cost_minor, 0) end) as stock_cost,
+                         sum(case when ii.derived then 0 else greatest(coalesce(ii.on_hand, 0), 0) * v.price_minor end) as stock_value
                   from product_variants v left join inventory_items ii on ii.variant_id = v.id
                   where v.tenant_id = ? and v.track_inventory group by v.product_id),
                 seen as (

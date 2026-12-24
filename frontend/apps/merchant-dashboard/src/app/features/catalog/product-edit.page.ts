@@ -5,7 +5,7 @@ import { ProductReleaseComponent, ReleaseDraft, fromWarsaw, toWarsaw } from './p
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, CatalogApi, ProductInput, Promotion, PromotionsApi, VariantInput } from '@shopivo/api-client';
+import { ApiError, BundleView, CatalogApi, ProductInput, Promotion, PromotionsApi, VariantInput } from '@shopivo/api-client';
 import { of } from 'rxjs';
 import { PRODUCT_STATUS_LABELS, plainText, Product, ProductImage, ProductStatus, ProductType, VAT_RATES } from '@shopivo/shared-models';
 import { PendingImage, ProductImagesComponent } from './product-images';
@@ -14,6 +14,7 @@ import { OptionRow, VariantOptionsComponent, optionColors, optionType } from './
 import { SeoPanelComponent, clip, suggestDescription, suggestTitle } from './seo-panel';
 import { ParcelFieldsComponent } from './parcel-fields';
 import { ProductFilesComponent } from './product-files';
+import { ProductBundleComponent } from './product-bundle';
 import { industryOf, storeIndustries } from './industries';
 import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { RichTextEditorComponent } from './rich-text-editor';
@@ -55,7 +56,7 @@ function emptyVariant(): VariantRow {
   selector: 'sv-product-edit-page',
   imports: [ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
-    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent],
+    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display:block; min-width:0 }
@@ -164,12 +165,12 @@ function emptyVariant(): VariantRow {
                 </sv-field>
                 @if (!hasOptions()) {
                   @let v = variants()[0];
-                  <div class="grid gap-3" [class.grid-cols-2]="v.trackInventory">
+                  <div class="grid gap-3" [class.grid-cols-2]="v.trackInventory && !isBundle()">
                     <sv-field label="Cena (brutto)" for="v0-price" [error]="attempted() && amount(v.price) == null ? 'Podaj cenę, np. 79,90.' : null">
                       <div class="relative"><input id="v0-price" name="v0-price" class="sv-input pr-9" inputmode="decimal" required aria-describedby="v0-price-error" [attr.aria-invalid]="attempted() && amount(v.price) == null" placeholder="0,00" [(ngModel)]="v.price" />
                         <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
                     </sv-field>
-                    @if (v.trackInventory) {
+                    @if (v.trackInventory && !isBundle()) {
                       <sv-field [label]="v.id ? 'Stan magazynowy' : 'Stan początkowy'" for="v0-stock" [error]="attempted() && invalidStock(v.stock) ? 'Podaj od 0 do 1 000 000 sztuk.' : null"
                         [hint]="v.id ? 'Zmiana zapisze się w historii magazynu jako korekta.' : undefined">
                         <div class="relative"><input id="v0-stock" name="v0-stock" [attr.aria-invalid]="attempted() && invalidStock(v.stock)" aria-describedby="v0-stock-error" class="sv-input pr-11" type="number" min="0" max="1000000" step="1" inputmode="numeric" [(ngModel)]="v.stock" />
@@ -230,6 +231,10 @@ function emptyVariant(): VariantRow {
                   <sv-field label="Kod kreskowy (EAN / GTIN)" for="v0-ean" [optional]="true" info="Kod kreskowy z opakowania producenta (8–14 cyfr). Pomaga w Google Shopping i porównywarkach. Nie masz — zostaw puste."><input id="v0-ean" name="v0-ean" class="sv-input" inputmode="numeric" maxlength="14" placeholder="8–14 cyfr z opakowania" [(ngModel)]="v.ean" /></sv-field>
                 </div>
                 <div class="-mx-5 mt-5 border-t border-line px-5 pt-4">
+                  @if (isBundle()) {
+                    <p class="text-[13px] text-ink-soft" data-bundle-stock>Stan zestawu wynika ze stanów składników: {{ bundleSets() === null ? 'bez limitu' : bundleSets() + ' szt.' }}
+                      Zmieniasz go, zmieniając stany składników.</p>
+                  } @else {
                   <label class="flex items-start gap-3">
                     <input type="checkbox" role="switch" class="sv-switch mt-0.5" name="v0-track" [(ngModel)]="v.trackInventory" />
                     <span><span class="block text-[13px] font-medium text-ink">Śledź stan magazynowy</span>
@@ -243,6 +248,7 @@ function emptyVariant(): VariantRow {
                           <span class="block text-[12px] text-ink-muted">Przyjmuj zamówienia mimo zerowego stanu.</span></span>
                       </label>
                     </div>
+                  }
                   }
                 </div>
               </sv-card>
@@ -309,6 +315,11 @@ function emptyVariant(): VariantRow {
 
             @if (type === 'DIGITAL') {
               <sv-product-files id="files-panel" tabindex="-1" class="block" [productId]="productId() ?? null" [canWrite]="canWrite" />
+            }
+
+            @if (type === 'PHYSICAL' && (!hasOptions() || isBundle())) {
+              <sv-product-bundle id="bundle-panel" tabindex="-1" class="block" [productId]="productId() ?? null" [canWrite]="canWrite"
+                [priceMinor]="amount(variants()[0].price) ?? null" [hasOptions]="hasOptions()" (changed)="bundle.set($event)" />
             }
 
             @if (type === 'PHYSICAL') {
@@ -527,6 +538,10 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
 
   protected readonly options = signal<OptionRow[]>([]);
   protected readonly variants = signal<VariantRow[]>([emptyVariant()]);
+  /** The saved bundle (Zestaw card); a bundle's stock comes from its parts, so the stock fields are hidden. */
+  protected readonly bundle = signal<BundleView | null>(null);
+  protected readonly isBundle = computed(() => (this.bundle()?.components.length ?? 0) > 0);
+  protected readonly bundleSets = computed(() => this.bundle()?.available ?? null);
   protected readonly categoryIds = signal<string[]>([]);
   protected readonly pendingImages = signal<PendingImage[]>([]);
   protected readonly industry = computed(() => this.ctx.store()?.industry ?? null);
@@ -881,7 +896,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     try {
       const tenant = this.ctx.tenantId();
       const id = this.productId();
-      const stockBefore = this.variants().filter((v) => v.id && v.trackInventory).map((v) => ({ id: v.id!, wanted: Number(v.stock || 0), loaded: v.onHand }));
+      const stockBefore = this.isBundle() ? [] : this.variants().filter((v) => v.id && v.trackInventory).map((v) => ({ id: v.id!, wanted: Number(v.stock || 0), loaded: v.onHand }));
       const staged = !id && input.status === 'ACTIVE' && this.pendingImages().length > 0;
       let saved = id ? await firstValueFrom(this.api.updateProduct(tenant, id, input))
         : await firstValueFrom(this.api.createProduct(tenant, staged ? { ...input, status: 'DRAFT' } : input));

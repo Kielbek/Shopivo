@@ -94,7 +94,7 @@ public class StoreActivity {
             items.addAll(jdbc.query("""
                     select i.variant_id, p.id as product_id, p.name, v.option_values_json, i.on_hand - i.reserved as available, i.updated_at
                     from inventory_items i join product_variants v on v.id = i.variant_id join products p on p.id = v.product_id
-                    where i.tenant_id = ? and i.on_hand - i.reserved <= i.low_stock_threshold and p.status = 'ACTIVE'
+                    where i.tenant_id = ? and not i.derived and i.on_hand - i.reserved <= i.low_stock_threshold and p.status = 'ACTIVE'
                       and v.track_inventory and not v.allow_backorder
                     order by i.updated_at desc limit ?
                     """, (rs, i) -> {

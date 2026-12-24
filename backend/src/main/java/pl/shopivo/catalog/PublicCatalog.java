@@ -34,9 +34,12 @@ public class PublicCatalog {
     private final JsonMapper json;
     private final pl.shopivo.stores.StorePreferences preferences;
 
+    private final Bundles bundles;
+
     PublicCatalog(JdbcTemplate jdbc, Media media, Stores stores, PriceHistory prices, JsonMapper json,
-            pl.shopivo.stores.StorePreferences preferences) {
+            pl.shopivo.stores.StorePreferences preferences, Bundles bundles) {
         this.preferences = preferences;
+        this.bundles = bundles;
         this.jdbc = jdbc;
         this.media = media;
         this.stores = stores;
@@ -103,14 +106,22 @@ public class PublicCatalog {
     public record PublicProduct(UUID id, String slug, String name, String description, String brand, ProductType type,
             int vatRateBps, String currency, List<CatalogViews.OptionView> options, List<PublicVariant> variants,
             List<Media.ImageView> images, List<Crumb> breadcrumbs, String seoTitle, String seoDescription, Instant updatedAt,
-            Instant releaseAt, PublicPromotion promotion, Integer soldRecently) {
+            Instant releaseAt, PublicPromotion promotion, Integer soldRecently, List<Bundles.PublicItem> bundle) {
+
+        public PublicProduct(UUID id, String slug, String name, String description, String brand, ProductType type,
+                int vatRateBps, String currency, List<CatalogViews.OptionView> options, List<PublicVariant> variants,
+                List<Media.ImageView> images, List<Crumb> breadcrumbs, String seoTitle, String seoDescription, Instant updatedAt,
+                Instant releaseAt, PublicPromotion promotion, Integer soldRecently) {
+            this(id, slug, name, description, brand, type, vatRateBps, currency, options, variants, images, breadcrumbs, seoTitle,
+                    seoDescription, updatedAt, releaseAt, promotion, soldRecently, List.of());
+        }
 
         public PublicProduct(UUID id, String slug, String name, String description, String brand, ProductType type,
                 int vatRateBps, String currency, List<CatalogViews.OptionView> options, List<PublicVariant> variants,
                 List<Media.ImageView> images, List<Crumb> breadcrumbs, String seoTitle, String seoDescription, Instant updatedAt,
                 Instant releaseAt, PublicPromotion promotion) {
             this(id, slug, name, description, brand, type, vatRateBps, currency, options, variants, images, breadcrumbs, seoTitle,
-                    seoDescription, updatedAt, releaseAt, promotion, null);
+                    seoDescription, updatedAt, releaseAt, promotion, null, List.of());
         }
     }
 
@@ -467,7 +478,7 @@ public class PublicCatalog {
                 media.list(Products.IMAGE_OWNER, List.of(h.id())).getOrDefault(h.id(), List.of()), crumbs, h.seoTitle(),
                 h.seoDescription(), h.updatedAt(), h.releaseAt(),
                 vs.stream().filter(v -> v.promotion() != null).findFirst().map(v -> new PublicPromotion(v.promotion(), v.promotionEndsAt())).orElse(null),
-                soldRecently);
+                soldRecently, bundles.publicItems(h.id()));
     }
 
     /** Path of the product's deepest visible category (for breadcrumbs and BreadcrumbList structured data). */

@@ -1,0 +1,16 @@
+{%- comment -%}
+„W zestawie” on a bundle's product page: what one set contains (3 × Kubek), with links to the components that are on
+sale themselves. Nothing for normal products. Put it after the add-to-cart form. Param: product
+{%- endcomment -%}
+{%- if product.bundle != blank and product.bundle.size > 0 %}
+<div class="shop-bundle">
+<p class="shop-bundle__title">W zestawie</p>
+<ul class="shop-bundle__list">
+{%- for item in product.bundle %}
+<li class="shop-bundle__item"><span class="shop-bundle__qty">{{ item.quantity }} ×</span>
+{%- if item.url %}<a class="shop-bundle__name" href="{{ item.url }}">{{ item.name }}</a>{% else %}<span class="shop-bundle__name">{{ item.name }}</span>{% endif %}
+{%- if item.variant %}<span class="shop-bundle__variant">{{ item.variant }}</span>{% endif %}</li>
+{%- endfor %}
+</ul>
+</div>
+{%- endif -%}

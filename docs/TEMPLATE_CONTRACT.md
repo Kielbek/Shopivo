@@ -199,6 +199,13 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Akcje: `data-shop-form="notify"`, `data-shop-captcha`, `data-shop-error`, `data-shop-done`, `data-shop-done-email`
 - Stany do zaprojektowania: ukryty (wszystko dostępne lub premiera), produkt wyprzedany, część wariantów wyprzedana (zwinięty), zapisano
 
+#### Skład zestawu na stronie produktu (`bundle-items`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-bundle-items.liquid` albo `sections/main-product.liquid#shop-bundle-items`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (za formularzem dodawania do koszyka; skład ustawia się w panelu: produkt → Zestaw)
+- Dane: `product.bundle (quantity, name, variant, url)`
+- Stany do zaprojektowania: ukryty (zwykły produkt), lista składników
+
 #### Premiera (odliczanie i zamknięta sprzedaż) (`release`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-release-badge.liquid` albo `snippets/shop-release-open.liquid` albo `snippets/shop-release-close.liquid`

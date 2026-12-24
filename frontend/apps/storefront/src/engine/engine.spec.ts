@@ -814,6 +814,24 @@ describe('timed promotions', () => {
     }
   });
 
+  it('shows a bundle\'s components on the product page of every template', async () => {
+    const product = toProductDetail({ id: 'p1', slug: 'zestaw', name: 'Zestaw', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 9900, compareAtMinor: null, lowestPrice30dMinor: null, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null,
+      bundle: [{ name: 'Kubek <biały>', slug: 'kubek', variantTitle: '', quantity: 3 }, { name: 'Spodek', slug: null, variantTitle: 'Szary', quantity: 1 }] });
+    expect(product.bundle).toEqual([{ name: 'Kubek <biały>', variant: null, quantity: 3, url: '/produkt/kubek' },
+      { name: 'Spodek', variant: 'Szary', quantity: 1, url: null }]);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (prod: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: prod, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const html = await render(product);
+      expect(html, p.code).toContain('W zestawie');
+      expect(html, p.code).toContain('href="/produkt/kubek">Kubek &lt;biały&gt;</a>');
+      expect(html, p.code).toContain('<span class="shop-bundle__variant">Szary</span>');
+      expect(await render({ ...product, bundle: [] }), p.code).not.toContain('shop-bundle');
+    }
+  });
+
   it('builds the share links only when the store switches sharing on, and every template shows them', async () => {
     const prefs = (shareButtons?: boolean) => ({ preferences: { ...structuredClone(store.preferences ?? {}), catalog: { shareButtons } } }) as unknown as Parameters<typeof shareLinks>[0];
     const url = 'https://sklep.pl/produkt/kubek-a&b';

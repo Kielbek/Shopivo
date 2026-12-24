@@ -328,6 +328,8 @@ export interface ApiProduct {
   promotion?: { name: string; endsAt: string } | null;
   /** Orders (not canceled) with the product in the last 30 days; only from the store's threshold (Sklep i zakupy → Katalog). */
   soldRecently?: number | null;
+  /** A bundle's components in order; `slug` only when the component is on sale itself. Empty for normal products. */
+  bundle?: { name: string; slug: string | null; variantTitle: string; quantity: number }[];
 }
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
@@ -428,6 +430,9 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
     available: p.variants.some((v) => v.available),
     // „Zamówiono 12 razy w ostatnich 30 dniach” (real orders; the store sets from how many it shows)
     sold_recently: p.soldRecently ?? null,
+    // „W zestawie”: 3 × Kubek (link to the component when it is on sale)
+    bundle: (p.bundle ?? []).map((b) => ({ name: b.name, variant: b.variantTitle || null, quantity: b.quantity,
+      url: b.slug ? '/produkt/' + encodeURIComponent(b.slug) : null })),
     sold_recently_text: p.soldRecently ? `Zamówiono ${p.soldRecently} ${p.soldRecently === 1 ? 'raz' : 'razy'} w ostatnich 30 dniach` : null,
     image: img ? { w400: img.urls['w400'], w1200: img.urls['w1200'], alt: img.alt ?? p.name, width: img.width, height: img.height } : null,
     images: p.images.map((i) => ({ w400: i.urls['w400'], w1200: i.urls['w1200'], alt: i.alt ?? p.name, width: i.width, height: i.height })),

@@ -22,6 +22,66 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Zestawy produktów: stan ze składników, skład w edytorze, „W zestawie” w sklepie (2026-12-24)
+
+Pozycja 4 z `ANALIZA_BRAKOW.md`. Produkt może być zestawem innych produktów, np. 3 × kubek + 1 × spodek w jednej cenie.
+Skład ustawia się w edytorze produktu, w karcie **Zestaw** (uprawnienie `PRODUCTS_WRITE`).
+
+**Jak działa.**
+- Składnik to wariant innego produktu z ilością 1–100. Zestaw ma do 20 składników.
+- Zestaw ma jeden wariant i śledzi stan. Nie może być produktem cyfrowym ani składnikiem innego zestawu.
+- Stan zestawu to liczba pełnych zestawów, które dają wolne stany składników: min(dostępne / ilość). Składniki bez śledzenia stanu nie ograniczają zestawu.
+- Stan liczy trigger w bazie przy każdej zmianie stanu składnika. Zapisuje go w zwykłym wierszu magazynu oznaczonym `derived`. Dzięki temu sklep, kasa, feedy, BaseLinker, Allegro i polecenia widzą poprawną dostępność bez zmian w kodzie.
+- Zamówienie zdejmuje składniki: rezerwacja, wysyłka, anulowanie i zwrot działają na stanach składników. Każdy składnik zachowuje własne ustawienie „sprzedawaj, gdy brak”.
+- Zamówienie, na które brakuje któregoś składnika, jest odrzucane w całości. Nic nie zostaje częściowo zarezerwowane.
+
+**Ochrona danych.**
+- Składu nie można zmienić, gdy zestaw ma otwarte zamówienia z rezerwacją (409 `BUNDLE_HAS_OPEN_ORDERS`). Dzięki temu zwolnienie rezerwacji trafia w te same składniki.
+- Nie można usunąć produktu ani wariantu, który jest składnikiem zestawu (409 `PRODUCT_IN_BUNDLE` / `VARIANT_IN_BUNDLE`, z nazwami zestawów).
+- Stanu zestawu nie zmienia się ręcznie (422 `BUNDLE_STOCK`).
+- Zestaw nie pojawia się na liście magazynu, w alertach niskiego stanu ani w wartości magazynu. Liczą się tylko składniki.
+- Usunięcie wszystkich składników robi z zestawu zwykły produkt ze stanem 0.
+
+**Backend.**
+- `V106__product_bundles.sql`:
+  - tabela `bundle_components` z RLS i triggerami odświeżania cache sklepu;
+  - kolumna `inventory_items.derived`;
+  - funkcja `bundle_available` i trigger `inventory_items_bundles`.
+- `catalog.Bundles`: odczyt, zapis z walidacją, lista składników dla sklepu, blokada usuwania składnika.
+- `Inventory`: rezerwacja, zwolnienie, wysyłka, zwrot i zmiana stanu rozkładane na składniki.
+- `BundleController`: `GET/PUT /api/v1/tenants/{id}/products/{productId}/bundle`.
+- Publiczne API produktu ma pole `bundle`: nazwa, slug (tylko gdy składnik jest w sprzedaży), wariant, ilość.
+- Zmiana składu jest zapisywana w dzienniku zdarzeń (`catalog.bundle.updated`).
+
+**Panel.**
+- Karta **Zestaw** w edytorze produktu (produkt fizyczny z jednym wariantem):
+  - wyszukiwanie składnika, a przy produkcie z wariantami wybór wariantu;
+  - ilości i usuwanie składników, „Zapisz skład” / „Cofnij”;
+  - suma cen składników, cena zestawu i różnica („taniej o …”), liczba dostępnych zestawów;
+  - informacja o składnikach, które nie są w sprzedaży osobno.
+- Dla zestawu edytor nie pokazuje pola stanu ani przełącznika śledzenia. Zamiast nich jest zdanie, że stan wynika ze składników, z aktualną liczbą.
+
+**Sklep.**
+- Snippet `shop-bundle-items` w `templates/_shared`, wstawiony we wszystkich 6 szablonach za formularzem koszyka.
+- Pokazuje „W zestawie”: ilość × nazwa, wariant i link do składnika, jeśli jest w sprzedaży osobno.
+- Wpis `bundle-items` w kontrakcie silnika; `docs/TEMPLATE_CONTRACT.md` wygenerowany ponownie.
+
+**Poza zakresem.** Szczegóły zamówienia i list przewozowy pokazują zestaw jako jedną pozycję, bez rozpisania składników.
+
+**Testy.**
+- `BundlesIT` 1/1. Sprawdza:
+  - walidację składu;
+  - stan min(10/3, 4) = 3, z pominięciem składnika bez śledzenia;
+  - blokadę ręcznej korekty i ukrycie zestawu w magazynie;
+  - pole `bundle` w API sklepu;
+  - rezerwację składników przy zamówieniu i odrzucenie zamówienia bez częściowej rezerwacji;
+  - blokadę zmiany składu i usuwania składnika;
+  - wysyłkę (ruch SALE na składniku), anulowanie i rozwiązanie zestawu.
+- Cały backend: 270/270 ✔.
+- Panel: 178/178 ✔ (nowy `product-bundle.spec.ts`); build ✔.
+- Witryna: 115/115 ✔ (nowy test: skład zestawu we wszystkich 6 szablonach).
+- E2E `e2e/bundles.spec.ts`: skład w edytorze, liczba zestawów, lista w sklepie, zamówienie zmniejsza stan zestawu i składnika. Cały E2E: 27/27 ✔.
+
 ## E-maile automatyczne: kod na pierwsze zakupy i „Dawno Cię nie było” (2026-12-24)
 
 Pozycja 5 z `ANALIZA_BRAKOW.md`. Sklep sam wysyła dwie wiadomości, które przynoszą sprzedaż bez pracy sprzedawcy.

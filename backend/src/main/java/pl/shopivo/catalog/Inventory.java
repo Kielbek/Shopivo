@@ -72,6 +72,9 @@ public class Inventory {
         if (Math.abs((long) quantity) > MAX_QUANTITY) {
             throw new BusinessRuleException("INVALID_QUANTITY", "Nieprawidłowa ilość.");
         }
+        if (!parts(variantId).isEmpty()) {
+            throw new BusinessRuleException("BUNDLE_STOCK", "Stan zestawu wynika ze stanów jego składników. Zmień stan składników.");
+        }
         StockLevel current = level(variantId).orElseThrow(() -> new NotFoundException("Ten wariant nie ma śledzonego stanu magazynowego."));
         int delta = mode == Mode.SET ? quantity - current.onHand() : quantity;
         if (mode == Mode.SET && quantity < 0) {
@@ -89,6 +92,14 @@ public class Inventory {
      */
     @Transactional
     public StockLevel change(UUID variantId, int delta, MovementReason reason, String note, String reference, UUID actor) {
+        List<Part> parts = parts(variantId);
+        if (!parts.isEmpty()) {
+            // A bundle sold or returned elsewhere (marketplace, return): its components move
+            for (Part part : parts) {
+                if (level(part.variantId()).isPresent()) change(part.variantId(), delta * part.quantity(), reason, note, reference, actor);
+            }
+            return level(variantId).orElse(new StockLevel(0, 0));
+        }
         var rows = jdbc.query("""
                 update inventory_items set on_hand = on_hand + ?, updated_at = now()
                 where variant_id = ? and tenant_id = ? and on_hand + ? >= 0 and (? > 0 or on_hand + ? >= reserved)
@@ -112,6 +123,12 @@ public class Inventory {
     @Transactional
     public boolean reserve(UUID variantId, int quantity, boolean allowBackorder) {
         UUID tenant = TenantContext.requireTenantId();
+        List<Part> parts = parts(variantId);
+        if (!parts.isEmpty()) {
+            // A bundle reserves its components (each with its own backorder setting); a missing one fails the whole line
+            for (Part part : parts) reserve(part.variantId(), quantity * part.quantity(), part.allowBackorder());
+            return true;
+        }
         int updated = jdbc.update("""
                 update inventory_items set reserved = reserved + ?, updated_at = now()
                 where variant_id = ? and tenant_id = ? and (? or on_hand - reserved >= ?)
@@ -126,6 +143,11 @@ public class Inventory {
     /** Releases a reservation (order canceled before shipment). */
     @Transactional
     public void release(UUID variantId, int quantity) {
+        List<Part> parts = parts(variantId);
+        if (!parts.isEmpty()) {
+            for (Part part : parts) release(part.variantId(), quantity * part.quantity());
+            return;
+        }
         jdbc.update("update inventory_items set reserved = greatest(reserved - ?, 0), updated_at = now() where variant_id = ? and tenant_id = ?",
                 quantity, variantId, TenantContext.requireTenantId());
     }
@@ -133,6 +155,11 @@ public class Inventory {
     /** Writes off reserved stock when the order ships (records a SALE movement). */
     @Transactional
     public void fulfil(UUID variantId, int quantity, String reference, UUID actor) {
+        List<Part> parts = parts(variantId);
+        if (!parts.isEmpty()) {
+            for (Part part : parts) fulfil(part.variantId(), quantity * part.quantity(), reference, actor);
+            return;
+        }
         var rows = jdbc.query("""
                 update inventory_items set on_hand = on_hand - ?, reserved = greatest(reserved - ?, 0), updated_at = now()
                 where variant_id = ? and tenant_id = ? returning on_hand
@@ -145,6 +172,11 @@ public class Inventory {
     /** Puts stock back (order canceled after shipment / returned). */
     @Transactional
     public void restock(UUID variantId, int quantity, MovementReason reason, String reference, UUID actor) {
+        List<Part> parts = parts(variantId);
+        if (!parts.isEmpty()) {
+            for (Part part : parts) restock(part.variantId(), quantity * part.quantity(), reason, reference, actor);
+            return;
+        }
         var rows = jdbc.query("""
                 update inventory_items set on_hand = on_hand + ?, updated_at = now() where variant_id = ? and tenant_id = ? returning on_hand
                 """, (rs, i) -> rs.getInt(1), quantity, variantId, TenantContext.requireTenantId());
@@ -204,7 +236,7 @@ public class Inventory {
     @Transactional(readOnly = true)
     public Page<InventoryRow> list(String query, boolean lowOnly, Pageable pageable) {
         UUID tenant = TenantContext.requireTenantId();
-        StringBuilder where = new StringBuilder(" where i.tenant_id = ? and p.status <> 'ARCHIVED'");
+        StringBuilder where = new StringBuilder(" where i.tenant_id = ? and p.status <> 'ARCHIVED' and not i.derived");
         List<Object> args = new ArrayList<>(List.of(tenant));
         if (query != null && !query.isBlank()) {
             where.append(" and (lower(p.name) like ? or lower(v.sku) like ?)");
@@ -269,6 +301,19 @@ public class Inventory {
     }
 
     /** "Rozmiar: M · Kolor: Czerwony"; empty for single-variant products. */
+    /** A bundle's component: how many of it one set takes. */
+    record Part(UUID variantId, int quantity, boolean allowBackorder) {
+    }
+
+    /** The components of a bundle variant; empty for a normal variant. */
+    List<Part> parts(UUID variantId) {
+        return jdbc.query("""
+                select bc.component_variant_id, bc.quantity, v.allow_backorder from bundle_components bc
+                join product_variants v on v.id = bc.component_variant_id
+                where bc.tenant_id = ? and bc.bundle_variant_id = ? order by bc.position
+                """, (rs, i) -> new Part(rs.getObject(1, UUID.class), rs.getInt(2), rs.getBoolean(3)), TenantContext.requireTenantId(), variantId);
+    }
+
     String variantTitle(String optionValuesJson) {
         Map<String, String> values = json.readValue(optionValuesJson, new TypeReference<java.util.LinkedHashMap<String, String>>() { });
         return String.join(" · ", values.values());
