@@ -95,6 +95,27 @@ public class Orders {
         if ("PREPAYMENT".equals(queue)) where.append(" and (").append(AWAITING_PAYMENT).append(")");
         if ("REFUND_DUE".equals(queue)) where.append(" and (").append(REFUND_DUE).append(")");
         List<Object> args = new ArrayList<>(List.of(TenantContext.requireTenantId()));
+        if ("ATTENTION".equals(queue)) where.append("""
+                 and o.status<>'CANCELED' and (
+                   (o.reminder_state='FAILED' and o.payment_status='UNPAID')
+                   or exists (select 1 from order_items di where di.tenant_id=o.tenant_id
+                     and di.order_id=o.id and di.delivery_status='FAILED')
+                   or exists (select 1 from shipments x where x.tenant_id=o.tenant_id and x.order_id=o.id
+                     and x.status in ('FAILED','RETURNED') and not exists (select 1 from shipments y
+                       where y.tenant_id=o.tenant_id and y.order_id=o.id and y.parcel_no=x.parcel_no and y.created_at>x.created_at))
+                   or
+                """).append(Fulfilment.DELAYED).append(")");
+        if ("VIP".equals(queue)) where.append(" and o.fulfilment_tag='VIP'");
+        if ("PACK".equals(queue)) where.append("""
+                 and o.status='PROCESSING' and o.packed_at is null
+                 and exists(select 1 from order_items pi left join products p on p.tenant_id=pi.tenant_id and p.id=pi.product_id
+                    where pi.tenant_id=o.tenant_id and pi.order_id=o.id and not coalesce(pi.is_digital,p.type='DIGITAL',false))
+                 and (o.payment_status='PAID' or (o.payment_status='UNPAID' and o.payment_method='COD'))
+                """);
+        if (queue!=null && queue.startsWith("CARRIER:")) {
+            where.append(" and split_part(o.shipping_carrier,':',1)=?");
+            args.add(queue.substring(8));
+        }
         if (status != null) {
             where.append(" and o.status = ?");
             args.add(status.name());
@@ -283,6 +304,22 @@ public class Orders {
         event(jdbc, tenant, id, "SHIPMENT", "Przesyłka " + carrierName + (trackingNumber == null ? " utworzona" : " nr " + trackingNumber), false, null);
     }
 
+    /** Serialise parcel transitions with staff operations on the same order. */
+    @Transactional
+    public void carrierProgress(UUID id, String carrierName) {
+        UUID tenant = TenantContext.requireTenantId();
+        var rows = jdbc.query("""
+            select o.version from orders o join store_settings f on f.tenant_id=o.tenant_id
+            where o.id=? and o.tenant_id=? and o.status='PROCESSING' and f.ship_on_scan
+              and (o.payment_status='PAID' or (o.payment_method='COD' and o.payment_status='UNPAID'))
+              and o.parcel_count=(select count(distinct parcel_no) from shipments where tenant_id=o.tenant_id
+                and order_id=o.id and not sandbox and status in ('IN_TRANSIT','READY_FOR_PICKUP','DELIVERED'))
+            for update of o
+            """, (rs,i)->rs.getLong(1), id, tenant);
+        if (!rows.isEmpty()) changeStatus(id, OrderStatus.SHIPPED, null, null, rows.getFirst(), null);
+        markDelivered(id, carrierName);
+    }
+
     /** The carrier reports the parcel delivered: a shipped order is completed (which also invites the customer to review). */
     @Transactional
     public void markDelivered(UUID id, String carrierName) {
@@ -290,6 +327,8 @@ public class Orders {
         int changed = jdbc.update("""
                 update orders set status = 'COMPLETED', completed_at = now(), updated_at = now(), version = version + 1
                 where id = ? and tenant_id = ? and status = 'SHIPPED'
+                  and parcel_count=(select count(distinct parcel_no) from shipments where order_id=orders.id
+                    and tenant_id=orders.tenant_id and status='DELIVERED')
                 """, id, tenant);
         if (changed == 1) {
             event(jdbc, tenant, id, "STATUS", "Status: zrealizowane (doręczono — " + carrierName + ")", false, null);
@@ -350,6 +389,11 @@ public class Orders {
                 event(jdbc, tenant, id, "STATUS", "Status: w realizacji", false, actor);
             }
             case SHIPPED -> {
+                if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                        select parcel_count>1 and parcel_count>(select count(distinct parcel_no) from shipments
+                          where tenant_id=orders.tenant_id and order_id=orders.id and status not in ('FAILED','CANCELED'))
+                        from orders where tenant_id=? and id=?
+                        """,Boolean.class,tenant,id))) throw new BusinessRuleException("MISSING_PARCEL","Utwórz wszystkie paczki przed wysyłką.");
                 requireFrom(o, target, OrderStatus.NEW, OrderStatus.PROCESSING);
                 for (var item : reservedItems(id)) {
                     inventory.fulfil(item.variantId(), item.quantity(), ref, actor);
@@ -361,7 +405,8 @@ public class Orders {
                         tracking, id);
                 event(jdbc, tenant, id, "STATUS", "Status: wysłane" + (tracking == null ? "" : " (przesyłka " + tracking + ")"), false, actor);
                 boolean delivered = Boolean.TRUE.equals(jdbc.queryForObject("""
-                        select exists(select 1 from shipments where tenant_id = ? and order_id = ? and status = 'DELIVERED')
+                        select parcel_count=(select count(distinct parcel_no) from shipments where order_id=orders.id
+                          and tenant_id=orders.tenant_id and status='DELIVERED') from orders where tenant_id=? and id=?
                         """, Boolean.class, tenant, id));
                 if (delivered) markDelivered(id, "potwierdzenie przewoźnika");
                 else events.publishEvent(new OrderEvents.OrderShipped(tenant, id));

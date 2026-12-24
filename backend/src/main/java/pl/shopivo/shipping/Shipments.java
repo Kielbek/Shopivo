@@ -63,10 +63,13 @@ public class Shipments {
     }
 
     public record ShipmentView(UUID id, String carrierId, String service, String trackingNumber, String trackingUrl, ShipmentStatus status,
-            String carrierStatus, boolean labelAvailable, String error, Instant createdAt, Instant deliveredAt, boolean sandbox) {
+            String carrierStatus, boolean labelAvailable, String error, Instant createdAt, Instant deliveredAt, boolean sandbox, int parcelNo) {
     }
 
-    public record CreateInput(String template, Integer weightGrams, Integer lengthMm, Integer widthMm, Integer heightMm, SendingMethod sendingMethod) {
+    public record CreateInput(String template, Integer weightGrams, Integer lengthMm, Integer widthMm, Integer heightMm, SendingMethod sendingMethod, Integer parcelNo) {
+        public CreateInput(String t, Integer g, Integer l, Integer w, Integer h, SendingMethod method) {
+            this(t,g,l,w,h,method,1);
+        }
     }
 
     public List<ShipmentView> list(UUID orderId) {
@@ -91,14 +94,18 @@ public class Shipments {
                 in.weightGrams(), in.lengthMm(), in.widthMm(), in.heightMm()));
         UUID id = UuidV7.generate();
         tx.executeWithoutResult(s -> {
-            // One live shipment per order; the advisory lock serialises concurrent clicks.
+            int slot = in.parcelNo()==null ? 1 : in.parcelNo();
+            var allowed = jdbc.query("select parcel_count from orders where id=? and tenant_id=? and version=? and status<>'CANCELED' for update",
+                    (rs,i)->rs.getInt(1),orderId,tenant,order.version());
+            if (allowed.isEmpty() || slot<1 || slot>allowed.getFirst())
+                throw new BusinessRuleException("INVALID_PARCEL","Nieprawidłowy numer paczki.");
             jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> { }, "shipment:" + orderId);
-            Integer live = jdbc.queryForObject("select count(*) from shipments where tenant_id = ? and order_id = ? and status not in ('FAILED', 'CANCELED')",
-                    Integer.class, tenant, orderId);
+            Integer live = jdbc.queryForObject("select count(*) from shipments where tenant_id = ? and order_id = ? and parcel_no=? and status not in ('FAILED', 'CANCELED')",
+                    Integer.class, tenant, orderId, slot);
             if (live != null && live > 0) throw new ConflictException("SHIPMENT_EXISTS", "To zamówienie ma już przesyłkę.");
             jdbc.update("""
-                    insert into shipments (id, tenant_id, order_id, carrier_id, service, status, parcel_json, sandbox) values (?, ?, ?, ?, ?, 'PENDING', ?, ?)
-                    """, id, tenant, orderId, active.adapter().id(), type.name(), json.writeValueAsString(parcel), active.sandbox());
+                    insert into shipments (id, tenant_id, order_id, carrier_id, service, status, parcel_json, sandbox, parcel_no) values (?, ?, ?, ?, ?, 'PENDING', ?, ?, ?)
+                    """, id, tenant, orderId, active.adapter().id(), type.name(), json.writeValueAsString(parcel), active.sandbox(),slot);
         });
         var address = order.shippingAddress();
         String name = address != null && address.name() != null ? address.name() : (order.firstName() + " " + order.lastName()).strip();
@@ -211,15 +218,17 @@ public class Shipments {
     private void apply(UUID id, UUID orderId, String carrierName, CarrierShipment state, String knownTracking) {
         String tracking = state.trackingNumber() != null ? truncate(state.trackingNumber(), 100) : knownTracking;
         tx.executeWithoutResult(s -> {
+            jdbc.query("select id from orders where tenant_id=? and id=? for update", (rs,i)->rs.getObject(1),TenantContext.requireTenantId(),orderId);
             jdbc.update("""
-                    update shipments set external_id = coalesce(?, external_id), tracking_number = coalesce(?, tracking_number), status = ?,
+                    update shipments set status_changed_at=case when status<>? then now() else status_changed_at end, external_id = coalesce(?, external_id), tracking_number = coalesce(?, tracking_number), status = ?,
                         carrier_status = ?, error = null, updated_at = now(), last_checked_at = now(),
                         delivered_at = case when ? = 'DELIVERED' then coalesce(delivered_at, now()) else delivered_at end
                     where id = ?
-                    """, truncate(state.externalId(), 100), tracking, state.status().name(), truncate(state.carrierStatus(), 60),
+                    """, state.status().name(), truncate(state.externalId(), 100), tracking, state.status().name(), truncate(state.carrierStatus(), 60),
                     state.status().name(), id);
             if (tracking != null && !tracking.equals(knownTracking)) orders.recordShipment(orderId, carrierName, tracking);
-            if (state.status() == ShipmentStatus.DELIVERED) orders.markDelivered(orderId, carrierName);
+            if (state.status()==ShipmentStatus.DELIVERED || state.status()==ShipmentStatus.IN_TRANSIT
+                    || state.status()==ShipmentStatus.READY_FOR_PICKUP) orders.carrierProgress(orderId,carrierName);
         });
     }
 
@@ -246,7 +255,7 @@ public class Shipments {
         return new ShipmentView(rs.getObject("id", UUID.class), carrier, rs.getString("service"), tracking, url, status,
                 rs.getString("carrier_status"), rs.getString("external_id") != null && status != ShipmentStatus.PENDING && status != ShipmentStatus.FAILED,
                 rs.getString("error"), rs.getTimestamp("created_at").toInstant(),
-                rs.getTimestamp("delivered_at") == null ? null : rs.getTimestamp("delivered_at").toInstant(), rs.getBoolean("sandbox"));
+                rs.getTimestamp("delivered_at") == null ? null : rs.getTimestamp("delivered_at").toInstant(), rs.getBoolean("sandbox"),rs.getInt("parcel_no"));
     }
 
     private static String truncate(String s, int max) {

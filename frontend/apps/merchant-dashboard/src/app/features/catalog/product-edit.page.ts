@@ -1,3 +1,4 @@
+import { DigitalFile } from './digital-file';
 import { ProductRecommendationsComponent } from './product-recommendations';
 import { AiDescriptionComponent } from './ai-description';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, input, signal } from '@angular/core';
@@ -52,7 +53,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [DigitalFile, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -180,6 +181,12 @@ function emptyVariant(): VariantRow {
               </div>
             </sv-card>
 
+            @if(type==='DIGITAL' && canWrite){
+              <sv-card heading="Wysyłka pliku po płatności">
+                @if(productId();as pid){<sv-digital-file [id]="pid"/>}
+                @else {<p class="text-sm text-ink-soft">Zapisz produkt, aby przypisać PDF wysyłany po wpłacie.</p>}
+              </sv-card>
+            }
             <sv-product-images class="block" id="photos-panel" tabindex="-1" [tenantId]="ctx.tenantId()" [productId]="productId() ?? null" [canWrite]="canWrite" [(images)]="images" [(pending)]="pendingImages" />
 
             <sv-card id="description-panel" tabindex="-1">

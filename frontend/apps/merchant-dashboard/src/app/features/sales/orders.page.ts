@@ -1,3 +1,5 @@
+import { Batch } from './batch';
+import { ShippingApi } from '@shopivo/api-client';
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -28,7 +30,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
+  imports: [Batch, DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -36,6 +38,23 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
       @if (canWrite) {<a sv-button routerLink="nowe" aria-label="Dodaj zamówienie"><svg [lucideIcon]="icons.plus" /><span class="sm:hidden">Dodaj</span><span class="max-sm:hidden">Dodaj zamówienie</span></a>}
     </sv-page-header>
     <sv-section-tabs section="zamowienia" />
+    @if (batchRows(); as list) {
+      <sv-batch [selected]="list" (done)="batchRows.set(null);rows.reload();clearSelected()" />
+    }
+    <div class="my-4 flex flex-wrap items-center gap-2 text-[13px]">
+      @for(group of queues.slice(3);track group.id){
+        <button sv-button size="sm" [variant]="queue()===group.id?'primary':'secondary'" (click)="setQueue(queue()===group.id?'':group.id)">{{group.short}}</button>
+      }
+      @if (carriers.value()?.carriers?.length){
+        <select class="sv-input !h-9 !w-auto max-w-full" aria-label="Przewoźnik" [value]="queue().startsWith('CARRIER:')?queue():''" (change)="setQueue($any($event.target).value)">
+          <option value="">Przewoźnik</option>
+          @for(c of carriers.value()?.carriers;track c.id){<option [value]="'CARRIER:'+c.id">{{c.name}}</option>}
+        </select>
+      }
+      @if (ctx.can('STORE_SETTINGS_WRITE')){
+        <a class="sv-link ml-auto" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','automatyzacje']">Automatyzacje</a>
+      }
+    </div>
 
     @if (showStats()) {
       <div class="order-metrics">
@@ -89,7 +108,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           <sv-select class="w-full sm:hidden" [options]="statusOptions" [value]="tab()" (valueChange)="tab.set($event || ''); resetList()" ariaLabel="Status zamówienia" />
           <sv-select class="w-full sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); resetList()" ariaLabel="Płatność" />
           <div class="flex flex-wrap gap-2" role="group" aria-label="Kolejki zamówień">
-            @for (q of queues; track q.id) {
+            @for (q of queues.slice(0,3); track q.id) {
               <button type="button" sv-button variant="secondary" [attr.aria-pressed]="queue() === q.id" (click)="setQueue(q.id)">
                 {{ q.label }}
                 @if (q.id && stats.value(); as st) { · {{ q.id === 'PREPAYMENT' ? st.unpaid : st.refundDue ?? 0 }} }
@@ -123,6 +142,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
             <span class="font-medium text-primary-strong">Zaznaczono łącznie: {{ selected().size }}</span>
             <button type="button" class="text-[12.5px] text-ink-soft underline-offset-2 hover:underline" [disabled]="!!bulkBusy()" (click)="clearSelected()">Odznacz</button>
+            <button type="button" sv-button size="sm" [disabled]="!!bulkBusy()" (click)="openBatch()">Kompletacja i dokumenty</button>
             <span class="flex-1"></span>
             <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'PROCESSING'" (click)="bulk('PROCESSING')">Przyjmij do realizacji</button>
             <button sv-button size="sm" variant="secondary" [disabled]="!!bulkBusy()" [loading]="bulkBusy() === 'PAID'" (click)="bulk('PAID')">Oznacz jako opłacone</button>
@@ -290,7 +310,7 @@ export class OrdersPage {
       if (st || pay) this.resetList();
     });
   });
-  private readonly ctx = inject(StoreContext);
+  protected readonly ctx = inject(StoreContext);
   private readonly api = inject(OrdersApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -313,10 +333,17 @@ export class OrdersPage {
   readonly status = input<string>();
   readonly platnosc = input<string>();
   readonly kolejka = input<string>();
+  protected readonly batchRows=signal<OrderRow[]|null>(null);
+  protected openBatch(){this.batchRows.set([...this.selected().values()]);}
+  private readonly shipping=inject(ShippingApi);
+  protected readonly carriers=rxResource({params:()=>this.ctx.can('STORE_READ')?this.ctx.tenantId():undefined,stream:({params})=>this.shipping.carriers(params)});
   protected readonly queues = [
     { id: '', label: 'Wszystkie zamówienia', short: 'Wszystkie' },
     { id: 'PREPAYMENT', label: 'Czekają na przedpłatę', short: 'Przedpłata' },
     { id: 'REFUND_DUE', label: 'Anulowane do rozliczenia', short: 'Do rozliczenia' },
+    {id:'PACK',label:'Do pakowania',short:'Do pakowania'},
+    {id:'ATTENTION',label:'Wymagają uwagi',short:'Wymagają uwagi'},
+    {id:'VIP',label:'VIP',short:'VIP'},
   ];
   protected readonly queue = signal('');
   private readonly queuePreset = effect(() => {
@@ -343,7 +370,7 @@ export class OrdersPage {
   protected readonly filtersOpen = signal(false);
   protected readonly activeStatus = computed(() => this.tabs.find(item => item.id === this.tab())?.label);
   protected readonly activePayment = computed(() => this.paymentOptions.find(item => item.value === this.payment())?.label);
-  protected readonly activeQueue = computed(() => this.queues.find(item => item.id === this.queue())?.label);
+  protected readonly activeQueue = computed(() => this.queues.find(item => item.id === this.queue())?.label ?? this.carriers.value()?.carriers?.find(c=>"CARRIER:"+c.id===this.queue())?.name);
   protected readonly filterCount = computed(() => Number(!!this.tab()) + Number(!!this.payment()) + Number(!!this.queue()));
 
   protected showGroup(group: 'NEW' | 'PROCESSING' | 'PREPAYMENT'): void {

@@ -1,3 +1,4 @@
+import { FulfilmentApi, physical } from './fulfilment';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -45,6 +46,9 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               @if (o.status === 'CANCELED' && (o.paymentStatus === 'PAID' || (o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && latePayment(o)))) {
                 <button sv-menu-item type="button" (click)="run(api.markRefunded(t(), o.id, o.version), 'Oznaczono zwrot pieniędzy.')"><svg [lucideIcon]="icons.undo" />Oznacz zwrot pieniędzy</button>
               }
+              @if (canPack()) {
+                <button sv-menu-item type="button" (click)="pending.set({kind:'ship'})">Oznacz jako wysłane ręcznie</button>
+              }
               @if (o.status === 'NEW' || o.status === 'PROCESSING') {
                 <button sv-menu-item type="button" class="!text-danger-ink" (click)="pending.set({ kind: 'cancel' })"><svg [lucideIcon]="icons.close" />Anuluj zamówienie</button>
               }
@@ -53,7 +57,10 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           @if (canWrite) {
             @switch (o.status) {
               @case ('NEW') {<button sv-button [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'PROCESSING', o.version), 'Przyjęto do realizacji.')"><svg [lucideIcon]="icons.check" />Przyjmij do realizacji</button>}
-              @case ('PROCESSING') {<button sv-button (click)="pending.set({ kind: 'ship' })"><svg [lucideIcon]="icons.shipping" />Oznacz jako wysłane</button>}
+              @case ('PROCESSING') {
+                @if (canPack()) {
+                  <a sv-button [routerLink]="['/sklep',t(),'zamowienia',o.id,'pakowanie']"><svg [lucideIcon]="icons.box"/>Rozpocznij pakowanie</a>
+                } @else {<button sv-button (click)="pending.set({ kind: 'ship' })"><svg [lucideIcon]="icons.shipping" />Oznacz jako wysłane</button>}}
               @case ('SHIPPED') {<button sv-button [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'COMPLETED', o.version), 'Zamówienie zrealizowane.')"><svg [lucideIcon]="icons.check" />Oznacz jako zrealizowane</button>}
             }
           }
@@ -67,23 +74,12 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 
       @if (o.status === 'CANCELED') {
         <sv-alert tone="warning" class="mt-5">Zamówienie anulowane {{ o.canceledAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}@if (o.cancelReason) {: {{ o.cancelReason }}}</sv-alert>
-      } @else {
-        <ol class="sv-card mt-5 grid grid-cols-2 gap-y-4 px-5 py-4 sm:grid-cols-4" aria-label="Postęp zamówienia">
-          @for (st of steps(o); track st.label; let last = $last) {
-            <li class="flex flex-col gap-2" [attr.aria-current]="st.current ? 'step' : null">
-              <span class="flex items-center gap-2">
-                <span class="grid size-8 shrink-0 place-items-center rounded-full border-2 text-[12px] font-semibold"
-                  [class]="st.done ? 'border-success bg-success text-white' : st.current ? 'border-ink bg-card text-ink' : 'border-line bg-card text-ink-muted'">
-                  @if (st.done) {<svg [lucideIcon]="icons.check" [size]="15" [strokeWidth]="3" />} @else {{{ $index + 1 }}}</span>
-                @if (!last) {<span class="mr-2 hidden h-0.5 flex-1 rounded sm:block" [class]="st.done ? 'bg-success' : 'bg-line'" aria-hidden="true"></span>}
-              </span>
-              <span class="min-w-0">
-                <span class="block text-[13px] font-medium" [class]="st.done || st.current ? 'text-ink' : 'text-ink-muted'">{{ st.label }}</span>
-                <span class="block text-[12px] text-ink-muted">{{ st.at ? (st.at | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw')) : st.hint }}</span>
-              </span>
-            </li>
-          }
-        </ol>
+      }
+      @if (plan.value()?.delayed) {
+        <sv-alert class="mt-4 block" tone="warning">Status przesyłki nie zmienia się. Skontaktuj się z przewoźnikiem.</sv-alert>
+      }
+      @if (plan.value()?.reminder==='FAILED') {
+        <sv-alert class="mt-4 block" tone="warning">Nie udało się potwierdzić wysłania przypomnienia. Sprawdź pocztę przed ponownym kontaktem.</sv-alert>
       }
 
       <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -126,7 +122,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           </section>
 
           @if (o.shippingCarrier) {
-            <sv-order-shipments class="block" [order]="o" (changed)="order.reload()" />
+            <sv-order-shipments class="block" [order]="o" [plan]="plan.value()" (changed)="order.reload();plan.reload()" />
           }
 
           <!-- Payment -->
@@ -188,10 +184,10 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             <ol class="relative mx-5 mb-5 mt-5 space-y-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-line">
               @for (e of timeline(o); track $index) {
                 <li class="relative flex gap-3.5 text-[13px]">
-                  <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.type === 'NOTE' ? 'bg-violet' : e.type === 'STATUS' ? 'bg-primary' : 'bg-[#B9BDB6]'"></span>
+                  <span class="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ring-4 ring-card" [class]="e.type === 'NOTE' ? 'bg-ink' : e.type === 'STATUS' ? 'bg-primary' : 'bg-[#B9BDB6]'"></span>
                   <div class="min-w-0 flex-1">
                     <p class="text-ink" [class]="e.type === 'NOTE' ? 'rounded-[10px] bg-canvas px-3 py-2' : ''">{{ e.message }}</p>
-                    <p class="mt-0.5 text-[12px] text-ink-muted">{{ e.createdAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}@if (e.actorName) { · {{ e.actorName }}}@if (e.type === 'NOTE') { · notatka}</p>
+                    <p class="mt-0.5 text-[12px] text-ink-muted">{{ e.createdAt | svDate: 'datetime': (ctx.store()?.timezone ?? 'Europe/Warsaw') }}@if (e.actorName) { · {{ e.actorName }}}@if (e.type === 'NOTE') { · wewnętrzne}</p>
                   </div>
                 </li>
               }
@@ -200,6 +196,32 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
         </div>
 
         <div class="min-w-0 space-y-5">
+          @if (plan.value(); as p) {
+            <section class="sv-card p-5 text-sm">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="flex items-center gap-2 font-semibold"><svg [lucideIcon]="icons.box" [size]="18"/>Realizacja</h2>
+                @if(p.tag){<span class="max-w-40 truncate rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-strong">{{p.tag}}</span>}
+              </div>
+              <p class="mt-3 text-ink-soft">{{ guidance(o) }}</p>
+              @for(line of p.lines;track line.id){
+                @if(line.delivery){<p class="mt-2 text-xs text-ink-soft">PDF · {{line.delivery==='SENT'?'wysłano':line.delivery==='FAILED'?'błąd wysyłki':line.delivery==='SENDING'?'wysyłanie':'oczekuje na wysyłkę'}}</p>}
+              }
+              @if(canWrite && failedFiles() && o.paymentStatus==='PAID' && o.status!=='CANCELED'){
+                <button class="sv-link mt-2" [disabled]="busy()" (click)="retryFiles(o)">Ponów wysyłkę PDF</button>
+              }
+              @if (p.packedAt) { <p class="mt-2 text-xs text-ink-muted">Spakowano {{p.packedAt | svDate:'datetime':(ctx.store()?.timezone ?? 'Europe/Warsaw')}} · Paczki: {{p.parcels}}</p> }
+              @if (canWrite) {
+                @if (editing()) {
+                  <form class="mt-3 flex gap-2" (ngSubmit)="saveTag(o)">
+                    <input class="sv-input min-w-0" name="tag" aria-label="Tag zamówienia" placeholder="np. Priorytet" maxlength="32" [(ngModel)]="tag"/>
+                    <button sv-button size="sm" [loading]="busy()">{{tag.trim()?'Zapisz':'Usuń'}}</button>
+                  </form>
+                } @else {
+                  <button class="sv-link mt-3 text-xs" (click)="tag=p.tag||'';editing.set(true)">{{p.tag?'Edytuj tag':'+ Dodaj tag'}}</button>
+                }
+              }
+            </section>
+          }
           @if (o.customerNote) {
             <section class="rounded-[var(--radius-card,16px)] border border-warning/40 bg-warning-soft px-5 py-4" aria-label="Uwagi klienta">
               <p class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-warning-ink"><svg [lucideIcon]="icons.info" [size]="14" />Uwagi klienta</p>
@@ -390,19 +412,41 @@ export class OrderDetailPage {
   protected tracking = '';
   protected reason = '';
 
-  /** Order progress: placed → in progress → shipped → delivered, with the dates the order records. */
-  protected steps(o: Order): { label: string; at: string | null; hint: string; done: boolean; current: boolean }[] {
-    const rank = { NEW: 0, PROCESSING: 1, SHIPPED: 2, COMPLETED: 3, CANCELED: -1 }[o.status];
-    const st = (i: number, label: string, at: string | null, hint: string) => ({ label, at: i <= rank ? at : null, hint, done: i < rank || (i === 3 && rank === 3), current: i === rank && rank !== 3 });
-    return [
-      st(0, 'Złożone', o.createdAt, ''),
-      st(1, 'W realizacji', null, rank >= 1 ? 'przyjęte' : 'czeka na przyjęcie'),
-      st(2, 'Wysłane', o.shippedAt, 'jeszcze nie'),
-      st(3, 'Zrealizowane', o.completedAt, 'jeszcze nie'),
-    ];
+  private readonly fulfilment=inject(FulfilmentApi);
+  protected readonly plan=rxResource({
+    params:()=>({t:this.t(),id:this.orderId()}),
+    stream:({params})=>this.fulfilment.plan(params.t,params.id)
+  });
+  protected readonly canPack=computed(()=>{
+    const p=this.plan.value(),o=this.order.value();
+    return !!(o && p && o.status==='PROCESSING' && !p.packedAt && physical(o,p).length &&
+      (o.paymentStatus==='PAID'||(o.paymentMethod==='COD' && o.paymentStatus==='UNPAID')));
+  });
+  protected guidance(o:Order) {
+    if(o.status==='CANCELED'||o.status==='COMPLETED') return this.statusLabels[o.status];
+    if(o.status==='SHIPPED') return 'Przesyłka w drodze do klienta.';
+    if(o.paymentStatus==='REFUNDED') return 'Zwrócono płatność. Sprawdź status zamówienia.';
+    if(o.paymentStatus==='UNPAID' && o.paymentMethod!=='COD') return 'Poczekaj na potwierdzenie wpłaty przed wysyłką.';
+    if(o.status==='NEW') return 'Możesz przyjąć zamówienie do realizacji.';
+    if(this.canPack()) return 'Sprawdź warianty i liczbę sztuk w trybie pakowania.';
+    return this.plan.value()?.packedAt?'Potwierdź wysyłkę po przekazaniu paczek.':'Zamówienie w realizacji.';
+  }
+  protected failedFiles=computed(()=>this.plan.value()?.lines.some(l=>l.delivery==='FAILED'));
+  protected async retryFiles(o:Order) {
+    if(!confirm('Ponownie wysłać pliki po błędzie? Upewnij się, że klient ich nie otrzymał.'))return;
+    this.busy.set(true);
+    try{await firstValueFrom(this.fulfilment.retry(this.t(),o.id));this.plan.reload();this.order.reload();}
+    catch(e){this.toast.error(ApiError.from(e).message);}finally{this.busy.set(false);}
+  }
+  protected tag='';
+  protected editing=signal(false);
+  protected async saveTag(o:Order) {
+    this.busy.set(true);
+    try {this.plan.set(await firstValueFrom(this.fulfilment.tag(this.t(),o.id,this.tag)));this.editing.set(false);this.order.reload();}
+    catch(e){this.toast.error(ApiError.from(e).message);}
+    finally{this.busy.set(false);}
   }
 
-  /** Packing slip in a clean print window (the panel's navigation stays off the paper). */
   protected readonly customer = rxResource({
     params: () => { const o = this.order.value(); return o?.customerId ? { t: this.t(), id: o.customerId } : undefined; },
     stream: ({ params }) => this.api.customer(params.t, params.id),

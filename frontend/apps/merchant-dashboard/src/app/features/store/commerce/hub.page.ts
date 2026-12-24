@@ -19,6 +19,12 @@ type Row = { label: string; value: string; muted?: boolean };
       <p class="mt-1 max-w-2xl text-[13.5px] text-ink-soft">Jak klienci przeglądają produkty, składają zamówienia, zwracają towar i oceniają zakupy.
         Zmiany działają w sklepie od razu po zapisaniu, w każdym szablonie.</p>
     </header>
+    @if(ctx.can('STORE_SETTINGS_WRITE')) {
+      <a class="sv-card my-4 flex items-center justify-between gap-4 p-5 text-sm" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','automatyzacje']">
+        <span><b>Automatyzacje zamówień</b><span class="mt-1 block text-ink-soft">Płatności, przesyłki, przypomnienia i tagi VIP</span></span>
+        <span class="sv-link">Edytuj</span>
+      </a>
+    }
 
     @if (prefs.isLoading() && !prefs.hasValue()) {
       <div class="mt-6"><sv-loading variant="form" /></div>
