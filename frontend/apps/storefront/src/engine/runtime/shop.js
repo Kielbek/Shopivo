@@ -1340,6 +1340,8 @@
     return: (d, form) => ({ method: 'POST', path: ACCOUNT + `/orders/${Number(d.orderNumber)}/returns`, then: 'done',
       body: { kind: d.kind, reason: (d.reason || '').trim() || null, refundAccount: (d.refundAccount || '').trim() || null,
         items: [...form.querySelectorAll('[data-return-item]')].map((s) => ({ orderItemId: s.dataset.returnItem, quantity: Number(s.value) })).filter((i) => i.quantity > 0) } }),
+    // Loyalty points → a one-off discount code (shown in the „Punkty” tab after the reload)
+    'loyalty-redeem': (d) => ({ method: 'POST', path: ACCOUNT + '/loyalty/redeem', body: { units: Number(d.units) }, then: 'reload' }),
     logout: () => ({ method: 'POST', path: ACCOUNT + '/logout', then: '/' }),
     'order-pay': (d) => ({ method: 'POST', path: ACCOUNT + `/orders/${Number(d.orderNumber)}/pay`, then: 'payment' }),
     // The store's contact form (CMS page "kontakt"): goes to the store's inbox in the panel

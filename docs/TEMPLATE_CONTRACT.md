@@ -206,6 +206,14 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Akcje: `data-shop-form="notify"`, `data-shop-captcha`, `data-shop-error`, `data-shop-done`, `data-shop-done-email`
 - Stany do zaprojektowania: ukryty (wszystko dostępne lub premiera), produkt wyprzedany, część wariantów wyprzedana (zwinięty), zapisano
 
+#### Punkty programu lojalnościowego w koncie klienta (`account-loyalty`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-account-loyalty.liquid` albo `sections/main-account.liquid#shop-account-loyalty`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (zakładka „Punkty” (?zakladka=punkty) w main-account; ustawienia w panelu: Promocje → Program lojalnościowy)
+- Dane: `account.loyalty (balance, pending, options, codes, history, points_per_zloty, points_per_reward, reward, pending_days, missing)`
+- Akcje: `data-shop-form="loyalty-redeem"`
+- Stany do zaprojektowania: zakładka ukryta (program wyłączony), za mało punktów, wymiana na kod, kody i historia
+
 #### Skład zestawu na stronie produktu (`bundle-items`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-bundle-items.liquid` albo `sections/main-product.liquid#shop-bundle-items`

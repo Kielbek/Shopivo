@@ -1,6 +1,6 @@
 # Raport kontraktu szablonów (etap 2)
 
-## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 20 z 32
+## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 21 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -28,6 +28,7 @@
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | A | własny | 3 |
 | Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -37,7 +38,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Bawiloo (BAWILOO) — własne: 19 z 32
+## Bawiloo (BAWILOO) — własne: 20 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -65,6 +66,7 @@
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | A | własny | 3 |
 | Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -74,7 +76,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 20 z 32
+## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 21 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -102,6 +104,7 @@
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | A | własny | 3 |
 | Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -111,7 +114,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Lullora (LULLORA) — własne: 19 z 32
+## Lullora (LULLORA) — własne: 20 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -139,6 +142,7 @@
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | A | własny | 3 |
 | Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -148,7 +152,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Nordivo (NORDIVO) — własne: 19 z 32
+## Nordivo (NORDIVO) — własne: 20 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -176,6 +180,7 @@
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | A | własny | 3 |
 | Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |
@@ -185,7 +190,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Velmira (VELMIRA) — własne: 19 z 32
+## Velmira (VELMIRA) — własne: 20 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -213,6 +218,7 @@
 | Wybór wariantu | A | wygląd wspólny (_shared) | 3 |
 | Ostatnie sztuki na stronie produktu | A | własny | 3 |
 | Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | A | własny | 3 |
 | Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | wygląd wspólny (_shared) | 3 |
 | Blog: lista, karta wpisu, artykuł | A | wygląd wspólny (_shared) | 3 |

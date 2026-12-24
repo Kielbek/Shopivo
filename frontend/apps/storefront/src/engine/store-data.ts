@@ -667,3 +667,45 @@ export function toReviews(r: ApiProductReviews, url: string): TplReviews {
     next_url: pageNo < r.reviews.totalPages ? link(pageNo + 1) : null,
   };
 }
+
+// ---------------------------------------------------------------- loyalty points (customer account)
+
+export interface ApiLoyalty {
+  enabled: boolean;
+  settings: { enabled: boolean; pointsPerZloty: number; pointsPerReward: number; rewardMinor: number; pendingDays: number };
+  balance: number;
+  pending: number;
+  redeemableUnits: number;
+  transactions: { points: number; kind: 'EARNED' | 'REVOKED' | 'REDEEMED' | 'ADJUSTED'; orderNumber: number | null; code: string | null;
+    note: string | null; availableAt: string; createdAt: string }[];
+  codes: { code: string; amountMinor: number; used: boolean; createdAt: string }[];
+}
+
+const LOYALTY_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Warsaw' });
+
+/** The account's „Punkty” tab: what to exchange (1–10 rewards and all at once), codes bought and the history in words. */
+export function toLoyalty(l: ApiLoyalty, currency: string, prefix = '', now = Date.now()) {
+  const s = l.settings;
+  const units = new Set<number>();
+  for (let u = 1; u <= Math.min(l.redeemableUnits, 10); u++) units.add(u);
+  if (l.redeemableUnits > 0) units.add(l.redeemableUnits);
+  const label = (t: ApiLoyalty['transactions'][number]) => {
+    switch (t.kind) {
+      case 'EARNED': return t.points > 0 ? 'Za zamówienie' : 'Korekta zamówienia';
+      case 'REVOKED': return 'Zmiana lub anulowanie zamówienia';
+      case 'REDEEMED': return t.code ? `Wymiana na kod ${t.code}` : 'Wymiana na kod rabatowy';
+      default: return t.note ? `Korekta sklepu: ${t.note}` : 'Korekta sklepu';
+    }
+  };
+  return {
+    balance: l.balance, pending: l.pending, currency, points_per_zloty: s.pointsPerZloty, points_per_reward: s.pointsPerReward,
+    reward: s.rewardMinor, pending_days: s.pendingDays, missing: Math.max(0, s.pointsPerReward - l.balance),
+    options: [...units].map((u) => ({ units: u, points: u * s.pointsPerReward, value: u * s.rewardMinor })),
+    codes: l.codes.map((c) => ({ code: c.code, amount: c.amountMinor, used: c.used })),
+    history: l.transactions.map((t) => ({
+      label: label(t), points: t.points, date: LOYALTY_DATE.format(new Date(t.createdAt)),
+      order_url: t.orderNumber != null ? `/konto/zamowienia/${t.orderNumber}` : null, order_name: t.orderNumber != null ? `nr ${prefix}${t.orderNumber}` : null,
+      pending: new Date(t.availableAt).getTime() > now, available_date: LOYALTY_DATE.format(new Date(t.availableAt)),
+    })),
+  };
+}

@@ -22,6 +22,45 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Program lojalnościowy: punkty za zamówienia i wymiana na kod rabatowy (2026-12-24)
+
+Pozycja 6 z `ANALIZA_BRAKOW.md`. Klient z kontem w sklepie dostaje punkty za opłacone zamówienia. W koncie, w zakładce „Punkty”,
+wymienia je na jednorazowy kod rabatowy.
+
+**Zasady (ustawia sprzedawca: Promocje → Program lojalnościowy).**
+- Punkty za 1 zł (1–100), ile punktów to jedna nagroda (10–100 000), wartość nagrody (1–1000 zł), po ilu dniach punkty są do wykorzystania (0–60, np. na czas zwrotu).
+- Panel pokazuje przykład dla wpisanych liczb („Zakupy za 100,00 zł dają 100 pkt, czyli 5,00 zł rabatu”) i jaki procent wartości produktów wraca do klienta.
+- Włączenie wymaga funkcji planu „narzędzia marketingowe” i kont klientów w sklepie (gdy konta są wyłączone: `LOYALTY_NEEDS_ACCOUNTS`).
+- Punkty nie wygasają.
+
+**Naliczanie.**
+- Tylko zamówienia klienta z potwierdzonym kontem (dopasowanie po adresie e-mail zamówienia). Gość nie dostaje punktów.
+- Podstawa: produkty po rabatach, bez dostawy i bez kart podarunkowych. Punkty = pełne złote × stawka.
+- Opłacenie, edycja i anulowanie zamówienia przeliczają punkty zamówienia (zdarzenia asynchroniczne, idempotentnie). Anulowanie odbiera punkty; saldo może zejść poniżej zera, jeśli punkty były już wymienione.
+- Zwrot towaru nie odbiera punktów automatycznie. Sprzedawca robi korektę w panelu (z powodem, który widzi klient).
+
+**Wymiana.**
+- Klient wybiera liczbę nagród (1–10 albo wszystkie naraz, maks. 50). Powstaje osobisty kod `PKT-…`: rabat kwotowy na zamówienie, jednorazowy, tylko dla adresu e-mail klienta, bez terminu ważności. Kod nie trafia na listę kodów sprzedawcy.
+- W koszyku działa jeden kod, więc kodu za punkty nie łączy się z innym kodem rabatowym.
+- Limit: 10 wymian na godzinę na klienta.
+
+**Backend.** Migracja `V108__loyalty.sql` (`loyalty_settings`, `loyalty_transactions` z RLS, nowe źródło kodu `LOYALTY` w `discount_codes`).
+Moduł `loyalty`: `Loyalty`, nasłuch `PointsForOrders`, API panelu `/tenants/{id}/loyalty` (ustawienia, klienci, historia, korekta,
+wyszukiwanie po e-mailu) i sklepu `/storefront/account/loyalty` (stan, wymiana). `DiscountCodes.issuePersonalAmount` wydaje kod kwotowy. Audyt zmian ustawień, wymian i korekt.
+
+**Sklep.** Zakładka „Punkty” w koncie we wszystkich 6 szablonach (tylko gdy program jest włączony), wspólny snippet `shop-account-loyalty`
+ze stylem w `_shared/shared.css`: saldo, punkty oczekujące z datą, zasady, wymiana (formularz `loyalty-redeem` w runtime), kody i historia.
+Wpis `account-loyalty` w kontrakcie szablonów.
+
+**Panel.** Strona `promocje/punkty`: ustawienia z przełącznikiem i przykładem, lista klientów z punktami (wyszukiwanie), okno klienta z historią
+(linki do zamówień) i korektą punktów (uprawnienie „klienci — zmiana”).
+
+**Testy.**
+- `LoyaltyIT`: walidacja, naliczanie po opłaceniu, gość bez punktów, okres oczekiwania, korekta, wymiana, kod tylko dla właściciela, anulowanie, izolacja sklepów.
+- Silnik: `toLoyalty` i render zakładki w 6 szablonach; panel: `loyalty.spec.ts`.
+- E2E `e2e/loyalty.spec.ts`: włączenie w panelu → konto klientki → opłacone zamówienie 2 × 40 zł = 80 pkt → wymiana 50 pkt na kod 5 zł → korekta +20 w panelu.
+- Wyniki: backend 273/273 (surefire + failsafe), panel 184/184, sklep 117/117, E2E 29/29, build panelu ✔.
+
 ## Karty podarunkowe: wydanie w panelu, płatność w kasie, sprzedaż jako produkt (2026-12-24)
 
 Pozycja 2 z `ANALIZA_BRAKOW.md`. Karta to kod z saldem. Klient wpisuje go w kasie w to samo pole co kod rabatowy.

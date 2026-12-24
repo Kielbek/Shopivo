@@ -46,6 +46,7 @@ export const NAV: { title?: string; items: MerchantNavItem[] }[] = [
         { label: 'Promocje czasowe', icon: 'schedule', path: 'promocje', exact: true, permission: 'PRODUCTS_READ' },
         { label: 'Rabaty i kody', icon: 'tag', path: 'promocje/kody', permission: 'PRODUCTS_READ' },
         { label: 'Karty podarunkowe', icon: 'gift', path: 'promocje/karty', permission: 'ORDERS_READ' },
+        { label: 'Program lojalnościowy', icon: 'star', path: 'promocje/punkty', permission: 'CUSTOMERS_READ' },
       ] },
       { label: 'Klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ', children: [
         { label: 'Wszyscy klienci', icon: 'users', path: 'klienci', permission: 'CUSTOMERS_READ' },

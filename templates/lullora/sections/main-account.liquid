@@ -32,6 +32,8 @@
 <button type="submit" class="{{ gold }} self-start-x">Wyślij opinię</button></form>
 <p class="mt-3 font-bold ll-accent" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
 {%- else %}<p>Nie masz produktów do oceny.</p>{% endif %}
+{%- when 'punkty' %}
+{% render 'shop-account-loyalty', loyalty: account.loyalty %}
 {%- when 'adresy' %}
 <div class="account-addresses">{% for a in account.addresses %}<div class="{{ card }} text-sm">{% if a.is_default %}<p class="mb-tiny text-xs ll-strong ll-accent">Domyślny</p>{% endif %}<address class="leading-relaxed">{{ a.name }}{% if a.company %}<br>{{ a.company }}{% endif %}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.postal_code }} {{ a.city }}{% if a.phone %}<br>{{ a.phone }}{% endif %}</address>
 <div class="mt-3 flex gap-4 text-sm"><button type="button" class="underline" data-shop-address-edit='{"id":{{ a.id | json }},"name":{{ a.name | json }},"company":{{ a.company | json }},"line1":{{ a.line1 | json }},"line2":{{ a.line2 | json }},"postalCode":{{ a.postal_code | json }},"city":{{ a.city | json }},"phone":{{ a.phone | json }},"isDefault":{{ a.is_default | json }}}'>Edytuj</button><form data-shop-form="address-delete"><input type="hidden" name="id" value="{{ a.id }}"><button type="submit" class="underline">Usuń</button></form></div></div>{% endfor %}</div>

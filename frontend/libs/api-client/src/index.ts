@@ -35,3 +35,4 @@ export * from './saved-views-api';
 export * from './digests-api';
 export * from './push-api';
 export * from './automations-api';
+export * from './loyalty-api';

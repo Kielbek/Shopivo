@@ -12,6 +12,7 @@ import {
   ApiError, StoreApi, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, cartSuggestionsQuery, toProductDetail, shareLinks, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
   blogCategoryUrl, prefsOf, accountMode, ordersPause, maintenancePause, platformNotice, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
+  toLoyalty, type ApiLoyalty,
 } from './store-data';
 import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -83,7 +84,7 @@ const AUTH_VIEWS: Record<string, string> = {
 };
 /** Paths the Angular storefront still serves for template stores. */
 const ANGULAR_ONLY = new Set<string>();
-const ACCOUNT_TABS = ['zamowienia', 'zwroty', 'opinie', 'adresy', 'ustawienia'];
+const ACCOUNT_TABS = ['zamowienia', 'punkty', 'zwroty', 'opinie', 'adresy', 'ustawienia'];
 const ORDER_STATUS: Record<string, string> = {
   NEW: 'Przyjęte', PROCESSING: 'W realizacji', SHIPPED: 'Wysłane', COMPLETED: 'Zrealizowane', CANCELED: 'Anulowane',
 };
@@ -279,15 +280,17 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   }
 
   function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: { orderNumber: number; productId: string; name: string }[],
-    returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true): PageResult {
+    returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true, loyalty: ApiLoyalty | null = null, currency = 'PLN'): PageResult {
     if (!reviewsOn) reviews = [];
+    const points = loyalty?.enabled ? loyalty : null;
+    if (tab === 'punkty' && !points) tab = 'zamowienia';
     return {
       type: 'account', status: 200, title: 'Moje konto', data: {
         account: {
           tab, email: account.email, first_name: account.firstName, last_name: account.lastName, phone: account.phone ?? '',
-          tabs: [['zamowienia', 'Zamówienia'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
+          tabs: [['zamowienia', 'Zamówienia'], ['punkty', 'Punkty'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
             // „Do oceny” only while the store collects reviews (Sklep i zakupy → Zwroty i opinie)
-            .filter(([id]) => id !== 'opinie' || reviewsOn)
+            .filter(([id]) => (id !== 'opinie' || reviewsOn) && (id !== 'punkty' || !!points))
             .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
           orders: orders.map((o) => ({ number: o.number, name: prefix + o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
             payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
@@ -299,6 +302,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
             merchant_note: r.merchantNote, items: r.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') })),
           addresses: addresses.map((a) => ({ id: a.id, name: a.name, company: a.company, line1: a.line1, line2: a.line2, postal_code: a.postalCode,
             city: a.city, phone: a.phone, is_default: a.isDefault })),
+          loyalty: points ? toLoyalty(points, currency, prefix) : null,
         },
       },
     };
@@ -359,13 +363,15 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         }
         const account = await api.get<ApiAccountFull>('/account/me').catch(() => null);
         if (!account) return toLogin(t);
-        const [orders, reviews, returns, addresses] = await Promise.all([
+        const [orders, reviews, returns, addresses, loyalty] = await Promise.all([
           tab === 'zamowienia' ? api.optional<ApiCustomerOrder[]>('/account/orders', []) : Promise.resolve([]),
           api.optional<{ orderNumber: number; productId: string; name: string }[]>('/account/reviews/pending', []),
           tab === 'zwroty' ? api.optional<ApiReturn[]>('/account/returns', []) : Promise.resolve([]),
           tab === 'adresy' ? api.optional<ApiSavedAddress[]>('/account/addresses', []) : Promise.resolve([]),
+          api.optional<ApiLoyalty | null>('/account/loyalty', null),
         ]);
-        return accountPage(account, tab, orders, reviews, returns, addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled);
+        return accountPage(account, tab, orders, reviews, returns, addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled,
+          loyalty, store.currency || 'PLN');
       }
       case 'account_order': {
         if (sampleAccount(store, t)) {

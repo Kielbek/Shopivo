@@ -620,3 +620,27 @@ summary.shop-facet__button::after{content:"";width:6px;height:6px;margin:-3px 1p
 .shop-bundle__name{color:inherit}
 a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-bundle__variant{font-size:13px;opacity:.7}
+
+/* Loyalty points in the customer account (shop-account-loyalty) */
+.shop-loyalty{display:grid;gap:18px;max-width:640px;font-size:14px;color:var(--shop-ink,#1d1d1b)}
+.shop-loyalty__summary{display:flex;flex-wrap:wrap;gap:32px}
+.shop-loyalty__label{margin:0 0 4px;font-size:13px;opacity:.7}
+.shop-loyalty__balance{margin:0;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.shop-loyalty__pending{margin:0;font-size:20px;font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}
+.shop-loyalty__rules,.shop-loyalty__muted{margin:0;opacity:.7}
+.shop-loyalty__redeem{display:grid;gap:6px}
+.shop-loyalty__row{display:flex;gap:8px;align-items:stretch}
+.shop-loyalty__row select{flex:1 1 auto;min-width:0;margin:0}
+.shop-loyalty__row button{flex:none;width:auto;margin:0}
+.shop-loyalty__error:empty{display:none}
+.shop-loyalty__error{margin:6px 0 0;color:#b42318;font-weight:600}
+.shop-loyalty__heading{margin:8px 0 0;font-size:15px;font-weight:700}
+.shop-loyalty__codes,.shop-loyalty__history{list-style:none;margin:0;padding:0;border-top:1px solid color-mix(in srgb,var(--shop-ink,#1d1d1b) 14%,transparent)}
+.shop-loyalty__codes li,.shop-loyalty__history li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;padding:10px 0;
+  border-bottom:1px solid color-mix(in srgb,var(--shop-ink,#1d1d1b) 14%,transparent)}
+.shop-loyalty__codes code{font-weight:700;letter-spacing:.04em}
+.shop-loyalty__codes li.is-used code{text-decoration:line-through;opacity:.6}
+.shop-loyalty__history p{margin:0}
+.shop-loyalty__history a{text-decoration:underline}
+.shop-loyalty__points{font-weight:700;font-variant-numeric:tabular-nums}
+.shop-loyalty__points.is-minus{opacity:.7}

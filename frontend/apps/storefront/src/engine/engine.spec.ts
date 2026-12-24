@@ -9,7 +9,7 @@ import { visitInfo } from './tracking';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiCart, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, cartSuggestionsQuery, ordersPause, maintenancePause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toOrder, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, cartSuggestionsQuery, ordersPause, maintenancePause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toOrder, toPostCard, toFaq, toPostImage, toProduct, toProductDetail, toLoyalty } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -360,6 +360,45 @@ describe('gift cards at checkout and on the order', () => {
       expect(page, p.code).toMatch(/Karta podarunkowa<\/dt><dd>−50,00\s?zł/);
       expect(page, p.code).toMatch(/Do zapłaty<\/dt><dd>95,00\s?zł/);
       expect(page, p.code).toMatch(/Kwota<\/dt><dd[^>]*>95,00\s?zł/);
+    }
+  });
+});
+
+describe('loyalty points in the account', () => {
+  it('shows the balance, the exchange, codes and the history in every template', async () => {
+    const now = Date.parse('2026-12-24T12:00:00Z');
+    const api = { enabled: true, settings: { enabled: true, pointsPerZloty: 1, pointsPerReward: 100, rewardMinor: 500, pendingDays: 14 },
+      balance: 1250, pending: 80, redeemableUnits: 12,
+      transactions: [
+        { points: 80, kind: 'EARNED', orderNumber: 1003, code: null, note: null, availableAt: '2027-01-07T12:00:00Z', createdAt: '2026-12-24T12:00:00Z' },
+        { points: -100, kind: 'REDEEMED', orderNumber: null, code: 'PKT-AB12CD34', note: null, availableAt: '2026-12-20T12:00:00Z', createdAt: '2026-12-20T12:00:00Z' },
+        { points: 40, kind: 'ADJUSTED', orderNumber: null, code: null, note: 'Przeprosiny <za> opóźnienie', availableAt: '2026-12-10T12:00:00Z', createdAt: '2026-12-10T12:00:00Z' },
+      ],
+      codes: [{ code: 'PKT-AB12CD34', amountMinor: 500, used: false, createdAt: '2026-12-20T12:00:00Z' }] } as const;
+    const loyalty = toLoyalty(api as never, 'PLN', 'S-', now);
+    // 1–10 rewards and all 12 at once
+    expect(loyalty.options.map((o) => o.units)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
+    expect(loyalty.options[11 - 1]).toEqual({ units: 12, points: 1200, value: 6000 });
+    expect(loyalty.history[0]).toMatchObject({ label: 'Za zamówienie', order_url: '/konto/zamowienia/1003', order_name: 'nr S-1003', pending: true });
+    expect(loyalty.history[1].pending).toBe(false);
+    const few = toLoyalty({ ...api, balance: 30, redeemableUnits: 0 } as never, 'PLN');
+    expect(few.options).toEqual([]);
+    expect(few.missing).toBe(70);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const account = { tab: 'punkty', email: 'a@example.com', first_name: 'Ola', last_name: 'K', phone: '', orders: [], reviews: [], returns: [], addresses: [],
+        tabs: [{ id: 'punkty', label: 'Punkty', url: '/konto?zakladka=punkty', current: true }], loyalty };
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('1250 pkt');
+      expect(html, p.code).toContain('data-shop-form="loyalty-redeem"');
+      expect(html, p.code).toMatch(/1200 pkt → 60,00\s?zł/);
+      expect(html, p.code).toContain('PKT-AB12CD34');
+      expect(html, p.code).toContain('nr S-1003');
+      expect(html, p.code).toContain('Przeprosiny &lt;za&gt; opóźnienie');
+      expect(html, p.code).toContain('do wykorzystania od 7 stycznia 2027');
+      const none = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account: { ...account, loyalty: few } }, cart: toCart(null), head: '', footer: '' });
+      expect(none, p.code).toContain('Do pierwszej nagrody brakuje 70 pkt.');
+      expect(none, p.code).not.toContain('data-shop-form="loyalty-redeem"');
     }
   });
 });

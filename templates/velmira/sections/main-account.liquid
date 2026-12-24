@@ -44,6 +44,8 @@
 <button type="submit" class="{{ gold }} vm-acc-btn">Wyślij opinię</button></form>
 <p class="vm-acc-ok" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
 {%- else %}{% render 'empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'star' %}{% endif %}
+{%- when 'punkty' %}
+{% render 'shop-account-loyalty', loyalty: account.loyalty %}
 {%- when 'adresy' %}
 <div class="vm-acc-sectionhead"><div><h2 class="vm-acc-h2">Adresy dostawy</h2><p class="vm-acc-muted">Zapisany adres podstawimy w zamówieniu jednym kliknięciem.</p></div></div>
 <div class="vm-acc-addresses">
