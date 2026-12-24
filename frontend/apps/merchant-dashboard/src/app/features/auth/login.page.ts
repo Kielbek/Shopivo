@@ -18,8 +18,8 @@ const OAUTH_ERRORS: Record<string, string> = {
   imports: [ReactiveFormsModule, RouterLink, AlertComponent, ButtonComponent, FieldComponent, PasswordRevealComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Zaloguj się.</h1>
-    <p>Witaj ponownie. Zaloguj się do swojego konta.</p>
+    <h1>Zaloguj się</h1>
+    <p>Wróć do panelu swojego sklepu.</p>
 
     @if (providers().includes('google')) {
       <a class="sv-auth-google" href="/api/v1/auth/oauth2/authorization/google">

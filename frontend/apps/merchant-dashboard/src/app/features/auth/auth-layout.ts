@@ -2,11 +2,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { LogoComponent } from '@shopivo/shared-ui';
 
-/**
- * Sign-in, registration and token flows after the "sklepo logowanie / rejestracja" designs: black, no header, one
- * centred column with the logo (link to the home page), the page and a short footer. The styles below turn the shared
- * form components (fields, alerts, buttons, password reveal) dark for every auth page.
- */
+/** One focused column for account access, registration and verification. */
 @Component({
   selector: 'sv-auth-layout',
   imports: [RouterOutlet, RouterLink, LogoComponent],
@@ -23,7 +19,7 @@ import { LogoComponent } from '@shopivo/shared-ui';
   `,
   styles: `
     .sv-auth { min-height: 100dvh; background: #050505; color: #f6f6f6; display: flex; flex-direction: column; justify-content: center;
-      align-items: center; padding: 32px 24px; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; color-scheme: dark; }
+      align-items: center; padding: 32px 24px; font-family: inherit; -webkit-font-smoothing: antialiased; color-scheme: dark; }
     .sv-auth-inner { width: min(100%, 400px); margin: 0 auto; }
     .sv-auth-brand { display: flex; width: max-content; margin: 0 auto 30px; color: #fff; }
     .sv-auth-brand sv-logo > span:last-child { font-size: 30px; letter-spacing: -.06em; gap: 10px; }
@@ -47,8 +43,8 @@ import { LogoComponent } from '@shopivo/shared-ui';
     /* Fields */
     .sv-auth .sv-label { font-size: 13px; color: #e5e5e5; font-weight: 500; }
     .sv-auth .sv-input, .sv-auth .sv-input-outline { width: 100%; min-width: 0; height: 50px; background: #101010; border: 1px solid #3b3b3b;
-      color: #fff; border-radius: 7px; padding: 13px 14px; font-size: 15px; box-shadow: none; }
-    .sv-auth .sv-input:focus, .sv-auth .sv-input-outline:focus { border-color: #fff; outline: none; box-shadow: none; }
+      color: #fff; border-radius: 12px; padding: 13px 14px; font-size: 16px; box-shadow: none; }
+    .sv-auth .sv-input:focus, .sv-auth .sv-input-outline:focus { border-color: #84acf9; outline: none; box-shadow: 0 0 0 3px #548ae333; }
     .sv-auth .sv-input::placeholder { color: #777; }
     .sv-auth .sv-input[aria-invalid="true"] { border-color: #ff8080; }
     .sv-auth .text-danger-ink { color: #ff9a9a; }
@@ -81,6 +77,12 @@ import { LogoComponent } from '@shopivo/shared-ui';
     .sv-auth sv-alert[tone="error"] { border-left-color: #ff8080 !important; }
     .sv-auth sv-alert svg { color: #bbb !important; }
 
+    .sv-auth:has(sv-register-page,sv-login-page) .sv-auth-inner { width:min(100%,416px); }
+    .sv-auth :is(sv-register-page,sv-login-page) h1 { font-size:clamp(34px,3vw,44px); font-weight:550; letter-spacing:-.05em; }
+    .sv-auth footer.sv-auth-legal { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; margin-top:32px; }
+    .sv-auth p.sv-auth-legal { display:block; }
+    .sv-auth .sv-auth-switch a { color:#91b8ff; }
+    .sv-auth strong { overflow-wrap:anywhere; }
     @media (max-width: 480px) {
       .sv-auth { padding: 28px 22px; }
       .sv-auth-brand { margin-bottom: 24px; }

@@ -4,39 +4,39 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, SessionStore, StoresApi } from '@shopivo/api-client';
 import { STORE_ROLE_LABELS } from '@shopivo/shared-models';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, LoadingComponent, icons, rxResource } from '@shopivo/shared-ui';
+import { AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, IllustrationComponent, LoadingComponent, icons, rxResource } from '@shopivo/shared-ui';
 import { TopBar } from './top-bar';
 import { InvitationCard } from '../notifications/invitation-card';
 import { InvitationInbox } from '../notifications/invitation-inbox';
 
 @Component({
   selector: 'sv-store-picker-page',
-  imports: [NgTemplateOutlet, InvitationCard, RouterLink, LucideDynamicIcon, TopBar, AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, LoadingComponent],
+  imports: [NgTemplateOutlet, InvitationCard, RouterLink, LucideDynamicIcon, TopBar, AlertComponent, BadgeComponent, ButtonComponent, EmptyStateComponent, IllustrationComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-top-bar />
     @if (welcome()) {
       <!-- First sign-in without any store: the person may be opening their own store or joining someone else's team -->
       <main class="mx-auto max-w-[880px] px-4 py-12 sm:px-6">
-        <h1 class="text-[26px] font-semibold tracking-[-0.02em] text-ink">Witaj w Sklepo{{ firstName() ? ', ' + firstName() : '' }}</h1>
-        <p class="mt-1.5 text-[14px] text-ink-soft">Jak chcesz zacząć? Konto nie musi mieć własnego sklepu — możesz też pracować w zespole innego sklepu.</p>
+        <h1 class="text-[32px] font-semibold tracking-[-0.02em] text-ink">Witaj w Sklepo{{ firstName() ? ', ' + firstName() : '' }}</h1>
+        <p class="mt-1.5 text-[14px] text-ink-soft">Otwórz własny sklep lub dołącz do zespołu, który Cię zaprosił.</p>
         <ng-container *ngTemplateOutlet="invitations" />
         <div class="mt-8 grid gap-4 md:grid-cols-2">
-          <section class="sv-card flex flex-col p-6" aria-labelledby="start-own">
-            <span class="flex size-11 items-center justify-center rounded-[10px] bg-primary-soft text-primary-strong"><svg [lucideIcon]="icons.store" [size]="20" /></span>
-            <h2 id="start-own" class="mt-4 text-[16px] font-semibold text-ink">Zakładam własny sklep</h2>
-            <p class="mt-1.5 flex-1 text-[13.5px] leading-6 text-ink-soft">Kreator przeprowadzi Cię przez nazwę i adres sklepu, branżę i dane firmy. Zajmie to kilka minut, a dane firmy możesz uzupełnić później.</p>
+          <section class="sv-card flex min-w-0 flex-col p-6" aria-labelledby="start-own">
+            <sv-illustration class="self-center" name="store" />
+            <h2 id="start-own" class="mt-4 text-[20px] tracking-tight font-semibold text-ink">Zakładam własny sklep</h2>
+            <p class="mt-1.5 flex-1 text-[13.5px] leading-6 text-ink-soft">Wybierz nazwę, branżę i szablon. Dane sprzedawcy możesz uzupełnić później. O publikacji sklepu zdecydujesz w panelu.</p>
             <a sv-button class="mt-5 self-start" routerLink="/nowy-sklep">Załóż sklep</a>
           </section>
-          <section class="sv-card flex flex-col p-6" aria-labelledby="start-team">
-            <span class="flex size-11 items-center justify-center rounded-[10px] bg-[#EEF1F6] text-[#44536B]"><svg [lucideIcon]="icons.users" [size]="20" /></span>
-            <h2 id="start-team" class="mt-4 text-[16px] font-semibold text-ink">Dołączam do zespołu</h2>
+          <section class="sv-card flex min-w-0 flex-col p-6" aria-labelledby="start-team">
+            <sv-illustration class="self-center" name="team" />
+            <h2 id="start-team" class="mt-4 text-[20px] tracking-tight font-semibold text-ink">Dołączam do zespołu</h2>
             <p class="mt-1.5 text-[13.5px] leading-6 text-ink-soft">
-              Otwórz link z e-maila z zaproszeniem, wysłanego na adres <strong class="font-medium text-ink">{{ email() }}</strong>, albo wklej go poniżej. Zaproszenie jest ważne 7 dni.
+              Otwórz link z e-maila z zaproszeniem, wysłanego na adres <strong class="font-medium text-ink break-all">{{ email() }}</strong>, albo wklej go poniżej. Zaproszenie jest ważne 7 dni.
             </p>
-            <form class="mt-4 flex flex-col gap-2 sm:flex-row" (submit)="$event.preventDefault(); join()">
+            <form class="mt-4 flex flex-col gap-2 lg:flex-row" (submit)="$event.preventDefault(); join()">
               <label for="invite-link" class="sr-only">Link z zaproszenia</label>
-              <input id="invite-link" class="sv-input flex-1" placeholder="Wklej link z zaproszenia" autocomplete="off"
+              <input id="invite-link" class="sv-input min-w-0 flex-1" placeholder="Wklej link z zaproszenia" autocomplete="off"
                 [value]="link()" (input)="link.set($any($event.target).value); linkError.set(null)" [attr.aria-invalid]="!!linkError()"
                 [attr.aria-describedby]="linkError() ? 'invite-error' : null" />
               <button sv-button variant="secondary" type="submit">Dołącz</button>

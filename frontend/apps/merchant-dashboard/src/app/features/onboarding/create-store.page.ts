@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, SessionStore, StoresApi, TenantApi } from '@shopivo/api-client';
+import { ApiError, SessionStore, StoresApi, StorefrontAdminApi, TenantApi } from '@shopivo/api-client';
 import { SellerType, SlugAvailability, StoreIndustry } from '@shopivo/shared-models';
 import { ButtonComponent, InfoTipComponent, LogoComponent, ToastOutletComponent, ToastService, icons, slugify } from '@shopivo/shared-ui';
 import { catchError, debounceTime, distinctUntilChanged, filter, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
+import { TEMPLATES } from '@shopivo/landing';
+import { metaOf, STYLE_LABELS } from '../storefront/theme-meta';
 import { IndustryPickerComponent } from '../store/industry-picker';
 import { industryLabels } from '../catalog/industries';
 
@@ -27,11 +29,11 @@ export function isValidNip(value: string): boolean {
   return sum % 11 !== 10 && sum % 11 === Number(nip[9]);
 }
 
-type Step = 'name' | 'industry' | 'company' | 'orders';
-const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
+type Step = 'name' | 'industry' | 'theme' | 'company' | 'orders';
+const STEPS: Step[] = ['name', 'industry', 'theme', 'company', 'orders'];
 
 /**
- * First-run store wizard: one question per screen on a quiet background — name and address, industry, company details
+ * First-run store wizard: one question per screen on a quiet background — name and address, industry, optional template, company details
  * (needed by law before publishing; can be skipped) and where order notifications go. The store is created at the end.
  */
 @Component({
@@ -40,6 +42,40 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-dvh flex-col bg-canvas' },
   styles: `
+    .wizard { width:min(100%,1170px); margin:0 auto; display:grid; grid-template-columns:235px minmax(0,1fr);
+      gap:clamp(42px,6vw,90px); align-items:start; padding:56px 32px 72px; }
+    .rail { position:sticky; top:110px; }
+    .rail li { position:relative; }
+    .wizard input { scroll-margin-block:90px; }
+    .rail li:not(:last-child)::after { content:""; position:absolute; left:15px; top:47px; height:26px; width:1px; background:#d8dce2; }
+    .rail button { display:flex; text-align:left; align-items:center; gap:14px; padding:12px 0; width:100%; min-width:0; color:#666e79; font-size:14px; }
+    .rail button:enabled:hover { color:#2357b3; }
+    .rail b { width:32px; height:32px; display:grid; place-items:center; flex:none; border-radius:50%; font-size:13px;
+      background:#fff; border:1px solid #dfe1e6; font-weight:550; }
+    .rail .past b { background:#e5eeff; border-color:transparent; color:#234fa6; }
+    .rail [aria-current] { color:#101215; font-weight:600; }
+    .rail [aria-current] b { background:#111; border-color:#111; color:white; }
+    .rail small { display:block; font-size:12px; font-weight:400; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#687385; }
+    .wizard form { min-width:0; margin-top:10px; }
+    .wizard h1 { outline:none; font-size:clamp(27px,3vw,38px); line-height:1.13; letter-spacing:-.045em; font-weight:600; }
+    .themes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:28px; }
+    .themes button { position:relative; border:1px solid #dedfe3; background:white; border-radius:16px; overflow:hidden; text-align:left; }
+    .themes button:hover { border-color:#8fa4bf; }
+    .themes button[aria-pressed=true] { border-color:#235ec9; box-shadow:0 0 0 2px #235ec9; }
+    .themes img { width:100%; height:auto; border-bottom:1px solid #eee; }
+    .themes strong { display:block; padding:14px 14px 2px; font-size:15px; }
+    .themes small { display:block; padding:0 14px 14px; color:#626971; font-size:12px; }
+    .themes .choice { background:#235ec9; color:white; position:absolute; right:8px; top:8px; border-radius:50%; padding:6px; }
+    .themes .match { color:#2356ae; font-weight:600; }
+    @media (max-width:1000px) { .themes {grid-template-columns:repeat(2,minmax(0,1fr))} }
+    @media (max-width:800px) {
+      .rail { display:none; }
+      .wizard { display:flex; justify-content:center; padding:24px 16px 48px; }
+      .themes { gap:12px; }
+      .wizard .actions { flex-wrap:wrap; gap:6px; }
+      .wizard .actions .later { width:100%; order:3; padding:8px; }
+      .wizard .actions [type=submit] { min-width:112px; }
+    }
     .step-in { animation: step-in 260ms cubic-bezier(.2,.7,.2,1) both; }
     @keyframes step-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { .step-in { animation: none; } }
@@ -53,7 +89,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
   template: `
     <sv-toast-outlet />
     <header class="sticky top-0 z-10 bg-canvas/90 backdrop-blur">
-      <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+      <div class="mx-auto flex h-16 max-w-[1170px] items-center justify-between px-4 sm:px-8">
         <sv-logo />
         @if (!creating()) {
           <span class="text-[13px] text-ink-muted">Krok {{ index() + 1 }} z {{ steps.length }}</span>
@@ -69,11 +105,11 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
       </div>
     </header>
 
-    <main class="flex flex-1 justify-center px-4 pb-16 pt-[8vh] sm:px-6">
+    <main [class]="creating() ? 'flex justify-center px-4 pt-20' : 'wizard'">
       @if (creating()) {
         <section class="step-in w-full max-w-md text-center" aria-live="polite">
           <span class="mx-auto flex size-14 items-center justify-center rounded-full bg-card text-primary shadow-sm"><svg [lucideIcon]="icons.store" [size]="26" /></span>
-          <h1 class="mt-5 text-[26px] font-semibold tracking-[-0.02em] text-ink">Tworzymy Twój sklep…</h1>
+          <h1 tabindex="-1" class="mt-5 text-[26px] font-semibold tracking-[-0.02em] text-ink">Tworzymy Twój sklep…</h1>
           <ul class="mx-auto mt-6 w-fit space-y-2 text-left text-[14px]">
             @for (p of progress(); track p.label) {
               <li class="flex items-center gap-2.5" [class]="p.done ? 'text-ink' : 'text-ink-muted'">
@@ -84,11 +120,22 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
           </ul>
         </section>
       } @else {
-        <form class="step-in w-full" [class]="step() === 'industry' ? 'max-w-3xl' : 'max-w-xl'" (submit)="$event.preventDefault(); next()" novalidate>
+        <nav class="rail" aria-label="Etapy zakładania sklepu">
+          <ol>
+            @for (label of labels; track label; let i = $index) {
+              <li><button type="button" [class.past]="i < index()" [disabled]="i >= index()"
+                [attr.aria-current]="i === index() ? 'step' : null" (click)="go(i - index())">
+                <b>@if (i < index()) {<svg [lucideIcon]="icons.check" [size]="16" />} @else { {{ i + 1 }} }</b>
+                <span class="min-w-0">{{ label }}<small>{{ summaries()[i] }}</small></span>
+              </button></li>
+            }
+          </ol>
+        </nav>
+        <form class="step-in w-full" [class]="step() === 'industry' || step() === 'theme' ? 'max-w-3xl' : 'max-w-xl'" (submit)="$event.preventDefault(); next()" novalidate>
           @switch (step()) {
             @case ('name') {
-              <p class="text-[13px] font-medium text-primary">Witaj{{ firstName() ? ', ' + firstName() : '' }}! Zacznijmy od podstaw</p>
-              <h1 class="mt-2 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Jak nazywa się Twój sklep?</h1>
+              <p class="text-[13px] font-medium text-primary">Witaj{{ firstName() ? ', ' + firstName() : '' }}!</p>
+              <h1 tabindex="-1" class="mt-2 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Jak nazywa się Twój sklep?</h1>
               <p class="mt-2 text-[15px] text-ink-soft">Tę nazwę zobaczą klienci. Możesz ją później zmienić.</p>
               <label class="sr-only" for="name">Nazwa sklepu</label>
               <input #first id="name" class="sv-input big mt-8" maxlength="150" autocomplete="organization" placeholder="np. Pracownia Ceramiki Glina"
@@ -108,12 +155,27 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
               </div>
             }
             @case ('industry') {
-              <h1 class="text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Co będziesz sprzedawać?</h1>
-              <p class="mt-2 text-[15px] text-ink-soft">Dopasujemy podpowiedzi: kategorie, rozmiary i kolory wariantów, typowe paczki. Nie ogranicza to, co sprzedajesz.</p>
-              <sv-industry-picker class="mt-8 block" [wide]="true" [(value)]="industries" />
+              <h1 tabindex="-1" class="text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Co będziesz sprzedawać?</h1>
+              <p class="mt-2 text-[15px] text-ink-soft">Wybierz do pięciu branż. Główna pomoże nam dobrać szablon i podpowiedzieć warianty produktów.</p>
+              <sv-industry-picker class="mt-8 block" [wide]="true" [onboarding]="true" [(value)]="industries" />
+            }
+            @case ('theme') {
+              <h1 tabindex="-1">Wybierz wygląd sklepu</h1>
+              <p class="mt-2 text-[15px] text-ink-soft">Zacznij od gotowego szablonu. Zdjęcia, kolory i układ dopasujesz później w edytorze.</p>
+              <div class="themes" role="group" aria-label="Szablony sklepu">
+                @for (t of themes(); track t.code) {
+                  <button type="button" [attr.aria-pressed]="selected()?.code === t.code"
+                    (click)="themeCode.set(themeCode() === t.code ? null : t.code)">
+                    <img [src]="'/_sklepo/szablony/' + t.code + '.webp'" alt="" width="800" height="538">
+                    @if (selected()?.code === t.code) {<span class="choice"><svg [lucideIcon]="icons.check" [size]="16" /></span>}
+                    <strong>{{ t.name }}</strong>
+                    <small [class.match]="t.match">{{ t.match ? 'Dla Twojej branży' : t.style }}</small>
+                  </button>
+                }
+              </div>
             }
             @case ('company') {
-              <h1 class="flex items-center gap-1.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Kto sprzedaje?
+              <h1 tabindex="-1" class="flex items-center gap-1.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Kto sprzedaje?
                 <sv-info-tip label="Po co te dane?" title="Po co te dane?"
                   text="Prawo wymaga, by sklep internetowy pokazywał dane sprzedawcy: imię i nazwisko lub nazwę firmy, adres, a firmy — także NIP. Wstawimy je do stopki, regulaminu i e-maili. Bez nich sklepu nie da się opublikować — ale możesz je uzupełnić później w Ustawieniach." /></h1>
               <p class="mt-2 text-[15px] text-ink-soft">Dane sprzedawcy są potrzebne do publikacji sklepu. Możesz je też uzupełnić później.</p>
@@ -171,10 +233,10 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
               @if (errors()['company']; as e) {<p class="sv-error-text mt-3" role="alert">{{ e }}</p>}
             }
             @case ('orders') {
-              <h1 class="text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Ostatni krok — zamówienia</h1>
-              <p class="mt-2 text-[15px] text-ink-soft">Gdzie mamy wysyłać powiadomienia o nowych zamówieniach?</p>
-              <label class="sr-only" for="orderEmail">E-mail do powiadomień o zamówieniach</label>
-              <input #first id="orderEmail" type="email" class="sv-input big mt-8" maxlength="320" autocomplete="email"
+              <h1 tabindex="-1" class="text-[28px] font-semibold leading-9 tracking-[-0.02em] text-ink">Gdzie wysyłać powiadomienia?</h1>
+              <p class="mt-2 text-[15px] text-ink-soft">Na ten adres wyślemy informacje o nowych zamówieniach. Możesz użyć innego adresu niż do logowania.</p>
+              <label class="mt-6 block text-[13px] font-medium" for="orderEmail">E-mail do powiadomień o zamówieniach</label>
+              <input #first id="orderEmail" type="email" class="sv-input big mt-1.5" maxlength="320" autocomplete="email"
                 [value]="orderEmail()" (input)="orderEmail.set($any($event.target).value); clearErrors('orderEmail')" [attr.aria-invalid]="!!errors()['orderEmail']" />
               @if (errors()['orderEmail']; as e) {<p class="sv-error-text mt-2">{{ e }}</p>}
               <label class="mt-6 flex cursor-pointer items-center justify-between gap-4 rounded-[12px] bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(15,18,16,0.05)]">
@@ -187,8 +249,9 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
               <div class="mt-8 rounded-[12px] border border-line bg-card/60 p-4 text-[13px]">
                 <p class="font-medium text-ink">Podsumowanie</p>
                 <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-ink-soft">
-                  <dt>Sklep</dt><dd class="truncate text-ink">{{ name().trim() }} · {{ slug() }}.{{ domain() }}</dd>
+                  <dt>Sklep</dt><dd class="break-all text-ink">{{ name().trim() }} · {{ slug() }}.{{ domain() }}</dd>
                   <dt>{{ industries().length > 1 ? 'Branże' : 'Branża' }}</dt><dd class="text-ink">{{ industryLabel() ?? 'nie wybrano' }}</dd>
+                  <dt>Szablon</dt><dd class="text-ink">{{ selected()?.name ?? 'Wybierzesz później' }}</dd>
                   <dt>Sprzedawca</dt><dd class="truncate text-ink">{{ companyFilled() ? company().legalCompanyName : sellerType() === 'BUSINESS_FOREIGN' ? 'firma z zagranicy — uzupełnisz w Ustawieniach' : 'uzupełnisz później' }}</dd>
                 </dl>
               </div>
@@ -197,23 +260,21 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
 
           @if (error(); as e) {<p class="mt-5 rounded-[10px] bg-danger-soft px-4 py-3 text-[13px] text-danger-ink" role="alert">{{ e }}</p>}
 
-          <div class="sticky bottom-0 -mx-4 mt-10 flex items-center gap-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur
+          <div class="actions -mx-4 mt-10 flex items-center gap-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur
             sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
             @if (index() > 0) {
               <button sv-button type="button" variant="ghost" size="lg" (click)="go(-1)"><svg [lucideIcon]="icons.arrowLeft" />Wstecz</button>
             }
             <span class="flex-1"></span>
-            @if (step() === 'industry' && !industries().length) {
-              <button type="button" class="px-2 text-[14px] text-ink-soft hover:text-ink" (click)="go(1)">Pomiń</button>
-            }
+
             @if (step() === 'company') {
-              <button type="button" class="px-2 text-[14px] text-ink-soft hover:text-ink" (click)="skipCompany()">Uzupełnię później</button>
+              <button type="button" class="later px-2 text-[14px] text-ink-soft hover:text-ink" (click)="skipCompany()">Uzupełnię później</button>
             }
             <button sv-button type="submit" size="lg" class="min-w-36" [variant]="step() === 'orders' ? 'accent' : 'primary'">
-              {{ step() === 'orders' ? 'Utwórz sklep' : 'Dalej' }}<svg [lucideIcon]="icons.arrowRight" />
+              {{ step() === 'orders' ? 'Utwórz sklep' : (step() === 'theme' && !selected()) || (step() === 'industry' && !industries().length) ? 'Pomiń' : 'Dalej' }}<svg [lucideIcon]="icons.arrowRight" />
             </button>
           </div>
-          <p class="mt-4 hidden text-right text-[12px] text-ink-muted sm:block">Wskazówka: naciśnij Enter, aby przejść dalej.</p>
+          <p class="mt-4 hidden text-right text-[12px] text-ink-muted sm:block">Sklep pozostanie prywatny do momentu publikacji.</p>
         </form>
       }
     </main>
@@ -221,6 +282,7 @@ const STEPS: Step[] = ['name', 'industry', 'company', 'orders'];
 })
 export class CreateStorePage {
   private readonly api = inject(StoresApi);
+  private readonly storefront = inject(StorefrontAdminApi);
   private readonly tenantApi = inject(TenantApi);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
@@ -255,6 +317,19 @@ export class CreateStorePage {
 
   protected readonly firstName = computed(() => this.session.user()?.firstName ?? '');
   protected readonly industryLabel = computed(() => industryLabels(this.industries()) || null);
+  protected readonly labels = ['Nazwa i adres', 'Branża', 'Szablon', 'Sprzedawca', 'Zamówienia'];
+  protected readonly themeCode = signal<string | null>(null);
+  protected readonly themes = computed(() => {
+    const primary = this.industries()[0];
+    return TEMPLATES.map(t => {
+      const meta = metaOf(t.code.toUpperCase());
+      return { code: t.code, name: t.name.split(' — ')[0], style: STYLE_LABELS[meta.style],
+        match: !!primary && meta.industries.includes(primary) };
+    }).sort((a, b) => Number(b.match) - Number(a.match));
+  });
+  protected readonly selected = computed(() => this.themes().find(t => t.code === this.themeCode()));
+  protected readonly summaries = computed(() => [this.name().trim(), this.industryLabel(),
+    this.selected()?.name, this.company().legalCompanyName, this.orderEmail()]);
   protected readonly available = computed(() => {
     const a = this.availability();
     return !!a && a.available && a.slug === this.slug();
@@ -291,7 +366,10 @@ export class CreateStorePage {
     effect(() => {
       this.index();
       const el = this.firstInput();
-      queueMicrotask(() => el?.nativeElement.focus());
+      queueMicrotask(() => {
+        const field = el?.nativeElement ?? document.querySelector<HTMLElement>('sv-create-store-page form h1');
+        field?.focus({ preventScroll: true });
+      });
     });
   }
 
@@ -326,6 +404,8 @@ export class CreateStorePage {
 
   protected go(delta: number): void {
     this.error.set(null);
+    this.errors.set({});
+    window.scrollTo(0, 0);
     this.index.update((i) => Math.min(STEPS.length - 1, Math.max(0, i + delta)));
   }
 
@@ -338,7 +418,12 @@ export class CreateStorePage {
   protected next(): void {
     const errs = this.validate(this.step());
     this.errors.set(errs);
-    if (Object.values(errs).some(Boolean)) return;
+    if (Object.values(errs).some(Boolean)) {
+      const field = Object.keys(errs)[0];
+      const id: Record<string, string> = { taxId: 'nip', postalCode: 'postal', company: 'legal' };
+      document.getElementById(id[field] ?? field)?.focus();
+      return;
+    }
     if (this.step() === 'orders') void this.create();
     else this.go(1);
   }
@@ -367,9 +452,12 @@ export class CreateStorePage {
   }
 
   private async create(): Promise<void> {
+    if (this.creating()) return;
     this.creating.set(true);
     this.error.set(null);
     const steps = ['Zakładamy sklep i adres', 'Zapisujemy dane firmy', 'Przygotowujemy panel'];
+    const theme = this.selected();
+    if (theme) steps.splice(2, 0, 'Ustawiamy szablon ' + theme.name);
     this.progress.set(steps.map((label) => ({ label, done: false })));
     const done = (i: number) => this.progress.update((p) => p.map((x, j) => (j <= i ? { ...x, done: true } : x)));
     let tenantId: string;
@@ -405,7 +493,18 @@ export class CreateStorePage {
       this.toast.error(`Sklep utworzony, ale nie zapisaliśmy danych firmy: ${ApiError.from(e).message} Uzupełnij je w Ustawieniach.`);
     }
     done(1);
-    done(2);
-    await this.router.navigate(['/sklep', tenantId]);
+    if (theme) {
+      try {
+        const { presets, state } = await firstValueFrom(this.storefront.theme(tenantId));
+        const preset = presets.find(p => p.code.toLowerCase() === theme.code);
+        if (!preset || state.version >= 0) throw new Error('Theme unavailable');
+        await firstValueFrom(this.storefront.saveTheme(tenantId, preset.code, state.version));
+      } catch {
+        this.toast.error('Sklep jest gotowy. Nie udało się ustawić szablonu. Wybierz go w sekcji Wygląd sklepu.');
+      }
+      done(2);
+    }
+    done(steps.length - 1);
+    await this.router.navigate(['/sklep', tenantId], { state: { openSetup: true } });
   }
 }
