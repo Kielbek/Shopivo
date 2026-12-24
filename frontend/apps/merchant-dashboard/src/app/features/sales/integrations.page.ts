@@ -68,10 +68,22 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
           description="Zmień kategorię lub wyszukiwaną frazę." />
       }
     </div>
+
+    <section class="mt-8" aria-labelledby="own-h">
+      <h2 id="own-h" class="text-[14.5px] font-semibold text-ink">Własne integracje</h2>
+      <a [routerLink]="['/sklep', ctx.tenantId(), 'integracje', 'api-i-webhooki']" data-developer-link
+        class="sv-card group mt-3 flex items-center justify-between gap-4 p-5 transition-shadow hover:shadow-[0_6px_24px_-12px_rgba(20,24,18,0.25)]">
+        <div class="min-w-0">
+          <h3 class="text-[14.5px] font-semibold text-ink">API i webhooki</h3>
+          <p class="mt-1 text-[12.5px] leading-5 text-ink-soft">Klucze do API sklepu dla własnego programu lub ERP i podpisane powiadomienia o zamówieniach na Twój serwer.</p>
+        </div>
+        <svg [lucideIcon]="icons.chevronRight" [size]="16" class="shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" />
+      </a>
+    </section>
   `,
 })
 export class IntegrationsPage {
-  private readonly ctx = inject(StoreContext);
+  protected readonly ctx = inject(StoreContext);
   private readonly loader = inject(IntegrationStatuses);
   protected readonly icons = icons;
   protected readonly labels = CATEGORY_LABELS;

@@ -22,6 +22,57 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## API i webhooki dla sprzedawców: klucze API z uprawnieniami, podpisane webhooki zamówień (2026-12-24)
+
+Pozycja 17 z `ANALIZA_BRAKOW.md`. Sprzedawca łączy sklep z własnym programem (ERP, magazyn, hurtownia). Program korzysta z API sklepu
+kluczem i dostaje powiadomienia o zamówieniach na swój serwer. Strona w panelu: Integracje → „Własne integracje” → API i webhooki
+(`integracje/api-i-webhooki`). Ustawiają ją właściciel i administrator (uprawnienie `INTEGRATIONS_MANAGE`). Tworzenie kluczy i adresów
+wymaga funkcji planu „integracje zewnętrzne”.
+
+**Klucze API.**
+- Token `shpk_…` jest pokazywany raz, przy utworzeniu. W bazie trzymamy tylko SHA-256 i początek do rozpoznania na liście.
+- Żądania: `Authorization: Bearer shpk_…` na adresy `/api/v1/tenants/{id}/…`, takie same jak w panelu. Bez ciasteczka i bez CSRF.
+- Klucz działa w imieniu osoby, która go utworzyła. Ma część jej uprawnień: wybrane spośród produktów, zamówień, klientów, treści, marketingu
+  i statystyk (plus podstawowy odczyt sklepu). Nie da się nadać uprawnienia, którego twórca nie ma (`API_KEY_SCOPE_NOT_HELD`).
+- Gdy twórca straci dostęp do sklepu, klucz przestaje działać. Gdy zmieni mu się rola, klucz traci uprawnienia, których rola już nie daje.
+- Klucz nie ma dostępu do zespołu, zaproszeń, subskrypcji, dziennika zdarzeń, kluczy ani webhooków (`API_KEY_PANEL_ONLY`).
+  Nie działa poza adresami sklepu (`API_KEY_PATH`). Zły klucz daje 401 i nie przechodzi na sesję z ciasteczka.
+- Limit: 20 aktywnych kluczy. Odwołanie działa od razu. „Ostatnie użycie” zapisujemy najwyżej raz na minutę.
+- Dziennik zdarzeń zapisuje identyfikator klucza przy zmianach zrobionych kluczem (`apiKeyId`).
+
+**Webhooki.**
+- Do 10 adresów na sklep. Zdarzenia: `order.created`, `order.paid`, `order.shipped`, `order.completed`, `order.canceled`, `order.edited` oraz `ping` (test z panelu).
+- Treść: `{id, type, createdAt, storeId, data: {orderId, number}}`. Bez danych klienta; szczegóły program pobiera kluczem API.
+- Nagłówki: `Shopivo-Event`, `Shopivo-Delivery`, `Shopivo-Signature: t=<unix>,v1=<hex HMAC-SHA256(sekret, "t.treść")>`.
+  Sekret `whsec_…` jest szyfrowany (`SecretEncryptor`). Pokazujemy go raz, przy dodaniu i przy wygenerowaniu nowego.
+- Wysyłka w tle co 15 s (ShedLock, `for update skip locked`, poza transakcją). Limity czasu: 5 s na połączenie, 10 s na odpowiedź. Bez przekierowań.
+- Każda odpowiedź inna niż 2xx to błąd. Ponowienia po 1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h i 24 h; po 8 próbach status „nie dostarczono”.
+  Z panelu można wysłać ponownie. Dziennik wysyłek (50 ostatnich na adres, z treścią, kodem HTTP i czasem) przechowujemy 30 dni.
+- Ochrona przed SSRF: tylko `https`. Nazwa hosta jest rozwiązywana przy zapisie i przed każdą wysyłką. Odrzucamy adresy loopback,
+  prywatne, link-local (metadane chmury), CGNAT 100.64/10, `fc00::/7`, multicast i zarezerwowane.
+  Profil `dev` i testy dopuszczają adresy lokalne (`shopivo.webhooks.allow-internal-targets: true`) — nigdy w produkcji.
+
+**Backend.** Migracje `V109__api_keys.sql` (`tenant_api_keys`) i `V110__webhooks.sql` (`webhook_endpoints`, `webhook_deliveries`), wszystkie z RLS.
+- Klucze: `ApiKeys`, `ApiKeyAuthenticationFilter` (po filtrze sesji), API `/tenants/{id}/api-keys`.
+  `MembershipView.has()` łączy rolę z uprawnieniami klucza w `TenantAccess`, zwrotach i zmianach zespołu.
+- Webhooki: moduł `webhooks` (`Webhooks`, `WebhookTargets`, `WebhookSender`, nasłuch `OrderWebhooks`, `WebhookJobs`), API `/tenants/{id}/webhooks`
+  (lista, zdarzenia, dodanie, zmiana, usunięcie, nowy sekret, test, wysyłki, ponowienie). Audyt kluczy i adresów; w audycie zapisujemy tylko host adresu.
+
+**Panel.** Strona `integracje/api-i-webhooki`. Klucze: lista z uprawnieniami i ostatnim użyciem, tworzenie z wyborem uprawnień
+(niedostępne dla roli są wyłączone), token raz do skopiowania, odwołanie. Webhooki: lista z wynikiem ostatniej wysyłki, okno adresu
+(zdarzenia, opis, wł./wył., test, nowy sekret, usunięcie, ostatnie wysyłki z treścią i ponowieniem). Krótka instrukcja: adres API,
+nagłówek, przykład treści i sprawdzenie podpisu w Node.js. Link z katalogu Integracji.
+
+**Testy.**
+- `ApiKeysIT`: walidacja, odczyt kluczem i 403 bez uprawnienia, adresy tylko z panelu, inny sklep, zły klucz bez przejścia na ciasteczko,
+  ostatnie użycie, `apiKeyId` w audycie, odwołanie, zawężenie przy zmianie roli, utrata dostępu przy usunięciu z zespołu.
+- `WebhooksIT`: sekret raz, podpis testu, `order.created` i `order.paid` dla opłaconego zamówienia bez danych klientki,
+  ponowienie po błędzie 500, 8 prób → `FAILED`, wyłączony adres, izolacja sklepów, 403 dla klucza, nowy sekret, usunięcie.
+  `WebhookTargetsTest`: odrzucanie adresów wewnętrznych i HMAC.
+- Panel: `developer.spec.ts`. E2E `e2e/developer.spec.ts`: klucz tylko do zamówień (200 / 403 / 401 po odwołaniu),
+  adres z lokalnym serwerem, test z panelu ze sprawdzeniem podpisu, `order.paid` po opłaceniu zamówienia.
+- Wyniki: backend 277/277 (surefire + failsafe), panel 187/187, sklep 117/117, E2E 30/30, build panelu ✔.
+
 ## Program lojalnościowy: punkty za zamówienia i wymiana na kod rabatowy (2026-12-24)
 
 Pozycja 6 z `ANALIZA_BRAKOW.md`. Klient z kontem w sklepie dostaje punkty za opłacone zamówienia. W koncie, w zakładce „Punkty”,
