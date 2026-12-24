@@ -339,7 +339,12 @@ public class Orders {
                     + ") — zwróć środki klientowi w panelu operatora", true, null);
             return OnlinePaymentOutcome.ORDER_CANCELED;
         }
-        jdbc.update("update orders set payment_status = 'PAID', paid_at = now(), updated_at = now(), version = version + 1 where id = ?", id);
+        // What the operator took (a payment started before the order was edited carries the old amount)
+        jdbc.update("""
+                update orders set payment_status = 'PAID', paid_at = now(), updated_at = now(), version = version + 1,
+                    paid_minor = coalesce((select p.amount_minor from order_payments p where p.tenant_id = orders.tenant_id
+                        and p.order_id = orders.id and p.status = 'PAID' order by p.paid_at desc nulls last limit 1), total_minor)
+                where id = ?""", id);
         event(jdbc, tenant, id, "PAYMENT", "Opłacono online (" + operator + ", " + reference + ")", false, null);
         auditLog.record(AuditEntry.tenant("order.paid.online", tenant, "order", id));
         events.publishEvent(new OrderEvents.OrderPaid(tenant, id));
@@ -394,7 +399,7 @@ public class Orders {
         Head o = lock(id, version);
         if (o.paymentStatus() != PaymentStatus.UNPAID) throw new BusinessRuleException("ALREADY_PAID", "Zamówienie jest już opłacone.");
         if (o.status() == OrderStatus.CANCELED) throw new BusinessRuleException("ORDER_CANCELED", "Zamówienie jest anulowane.");
-        jdbc.update("update orders set payment_status = 'PAID', paid_at = now(), updated_at = now(), version = version + 1 where id = ?", id);
+        jdbc.update("update orders set payment_status = 'PAID', paid_at = now(), paid_minor = total_minor, updated_at = now(), version = version + 1 where id = ?", id);
         event(jdbc, TenantContext.requireTenantId(), id, "PAYMENT", "Oznaczono jako opłacone", false, actor);
         auditLog.record(AuditEntry.tenant("order.paid", TenantContext.requireTenantId(), "order", id));
         events.publishEvent(new OrderEvents.OrderPaid(TenantContext.requireTenantId(), id));

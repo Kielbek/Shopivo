@@ -20,6 +20,17 @@ class DeliverAfterPayment {
         this.files = files;
     }
 
+    /** A digital product added to an already paid order: its link goes out like after payment (once per order). */
+    @Async
+    @TransactionalEventListener
+    void onEdited(OrderEvents.OrderEdited e) {
+        try {
+            TenantContext.runInTenant(e.tenantId(), () -> files.deliverAfterPayment(e.orderId()));
+        } catch (RuntimeException ex) {
+            log.warn("Download links not sent for an edited order: {}", ex.getClass().getSimpleName());
+        }
+    }
+
     @Async
     @TransactionalEventListener
     void onPaid(OrderEvents.OrderPaid e) {

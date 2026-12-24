@@ -119,6 +119,28 @@ class OrderMailer {
 
     @Async
     @TransactionalEventListener
+    void on(OrderEvents.OrderEdited e) {
+        if (!e.notifyCustomer()) return;
+        Data d = load(e.tenantId(), e.orderId());
+        List<String> lines = new ArrayList<>();
+        lines.add("Sklep " + d.store().name() + " zmienił Twoje zamówienie nr " + d.no() + ". Poniżej jego aktualne podsumowanie.");
+        long diff = d.order().totalMinor() - e.previousTotalMinor();
+        if (d.order().paymentStatus() == PaymentStatus.PAID && diff > 0) {
+            lines.add("Nowa kwota jest wyższa o " + money(diff) + ". Sklep skontaktuje się z Tobą w sprawie dopłaty.");
+        } else if (d.order().paymentStatus() == PaymentStatus.PAID && diff < 0) {
+            lines.add("Nowa kwota jest niższa o " + money(-diff) + ". Sklep zwróci Ci różnicę.");
+        } else if (d.order().paymentStatus() == PaymentStatus.UNPAID && d.order().paymentMethod() == PaymentMethod.BANK_TRANSFER
+                && d.payment().bankTransferEnabled()) {
+            lines.add("Prosimy o przelew " + money(d.order().totalMinor()) + " na rachunek " + formatIban(d.payment().bankAccountNumber())
+                    + " (odbiorca: " + d.payment().bankAccountHolder() + "), tytuł: „Zamówienie " + d.no() + "”.");
+        } else if (d.order().paymentStatus() == PaymentStatus.UNPAID && d.order().paymentMethod() == PaymentMethod.COD) {
+            lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().totalMinor()) + ".");
+        }
+        send(d, d.order().email(), "Zmiana w zamówieniu nr " + d.no(), "Zamówienie zostało zmienione", lines, true);
+    }
+
+    @Async
+    @TransactionalEventListener
     void on(OrderEvents.OrderCanceled e) {
         if (!e.notifyCustomer()) return;
         Data d = load(e.tenantId(), e.orderId());

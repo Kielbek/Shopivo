@@ -17,6 +17,7 @@ import { OrderDownloadsComponent } from './order-downloads';
 import { OrderShipmentsComponent } from './order-shipments';
 import { BrandLogoComponent } from './brand-logo';
 import { OrderRefundsComponent } from './order-refunds';
+import { OrderAddressComponent, OrderEditComponent } from './order-edit';
 
 type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
 
@@ -24,7 +25,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
   selector: 'sv-order-detail-page',
   imports: [EditHeaderComponent, OrderRefundsComponent, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, FieldComponent,
     LoadingComponent, DialogComponent, DatePipe, MoneyPipe, RichPreviewComponent, OrderShipmentsComponent, OrderInvoiceComponent, OrderDownloadsComponent, BrandLogoComponent,
-    MenuComponent, MenuItemComponent, AvatarComponent],
+    MenuComponent, MenuItemComponent, AvatarComponent, OrderEditComponent, OrderAddressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (order.isLoading() && !order.value()) {
@@ -98,6 +99,14 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
                 <p class="text-[12.5px] text-ink-muted">{{ o.shippingMethodName || 'Bez dostawy' }}@if (o.trackingNumber) { · nr {{ o.trackingNumber }}}</p>
               </div>
               @if (carrierBrand(o); as brand) {<sv-brand-logo [brand]="brand" class="h-9 w-20" />}
+              @if (canWrite && editState.value(); as es) {
+                @if (es.itemsEditable) {
+                  <button sv-button size="sm" variant="secondary" (click)="editing.set(true)"><svg [lucideIcon]="icons.pencil" />Edytuj</button>
+                } @else if ((o.status === 'NEW' || o.status === 'PROCESSING') && es.itemsReason) {
+                  <span [title]="es.itemsReason"><button sv-button size="sm" variant="secondary" [disabled]="true" aria-describedby="edit-why"><svg [lucideIcon]="icons.pencil" />Edytuj</button></span>
+                  <span id="edit-why" class="sr-only">{{ es.itemsReason }}</span>
+                }
+              }
             </header>
             <ul class="divide-y divide-line">
               @for (i of o.items; track i.id) {
@@ -162,11 +171,29 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               }
               <div class="flex justify-between gap-4 border-t border-line pt-3 text-[15px] font-semibold text-ink"><dt>Razem</dt><dd class="tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
               <div class="flex justify-between gap-4 text-[12px] text-ink-muted"><dt>w tym VAT</dt><dd class="tabular-nums">{{ o.taxMinor | svMoney: o.currency }}</dd></div>
-              @if (o.paymentStatus === 'PAID' || o.paymentStatus === 'REFUNDED') {
+              @if (o.paymentStatus === 'PAID' && editState.value()?.paidMinor != null) {
+                <div class="flex justify-between gap-4 border-t border-line pt-3"><dt class="text-ink-soft">Wpłacono</dt>
+                  <dd class="font-medium tabular-nums">{{ editState.value()!.paidMinor! | svMoney: o.currency }}</dd></div>
+              } @else if (o.paymentStatus === 'PAID' || o.paymentStatus === 'REFUNDED') {
                 <div class="flex justify-between gap-4 border-t border-line pt-3"><dt class="text-ink-soft">Pierwotna wpłata</dt>
                   <dd class="font-medium tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
               }
             </dl>
+            @if (o.paymentStatus === 'PAID' && editState.value()?.balanceMinor; as balance) {
+              <div class="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3.5 text-[13px]">
+                <p class="min-w-0 flex-1">
+                  <span class="font-medium" [class]="balance > 0 ? 'text-warning-ink' : 'text-info-ink'">{{ balance > 0 ? 'Do dopłaty przez klienta' : 'Do zwrotu klientowi' }}:
+                    <span class="tabular-nums">{{ abs(balance) | svMoney: o.currency }}</span></span>
+                  <span class="block text-[12px] text-ink-muted">{{ balance > 0
+                    ? 'Zamówienie zmieniono po opłaceniu. Gdy klient dopłaci, oznacz różnicę jako rozliczoną.'
+                    : o.paymentMethod === 'ONLINE' ? 'Zwróć kwotę przyciskiem „Zwróć pieniądze” poniżej, a potem oznacz różnicę jako rozliczoną.'
+                    : 'Zwróć kwotę klientowi, np. przelewem, a potem oznacz różnicę jako rozliczoną.' }}</span>
+                </p>
+                @if (canWrite) {
+                  <button sv-button size="sm" variant="secondary" [loading]="busy()" (click)="run(api.settleBalance(t(), o.id, o.version), 'Różnica rozliczona.')">Oznacz jako rozliczone</button>
+                }
+              </div>
+            }
             @if (o.paymentMethod === 'ONLINE' && (o.paymentStatus !== 'UNPAID' || o.status === 'CANCELED')) {
               <sv-order-refunds [orderId]="o.id" [canceled]="o.status === 'CANCELED'" [settled]="o.paymentStatus === 'REFUNDED'" (refunded)="order.reload()" />
             }
@@ -249,7 +276,12 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
             <section class="sv-card p-5" aria-labelledby="addr-h">
               <div class="flex items-center justify-between gap-3">
                 <h2 id="addr-h" class="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-muted">{{ o.pickupPoint ? 'Odbiór w punkcie' : 'Adres dostawy' }}</h2>
-                <button type="button" class="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-ink-muted hover:bg-hover hover:text-ink" (click)="copy(addressText(o), 'Adres')"><svg [lucideIcon]="icons.copy" [size]="13" />Kopiuj</button>
+                <span class="flex items-center gap-1">
+                  @if (canWrite && o.shippingAddress && editState.value()?.addressEditable) {
+                    <button type="button" class="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-ink-muted hover:bg-hover hover:text-ink" (click)="editingAddress.set(true)"><svg [lucideIcon]="icons.pencil" [size]="13" />Zmień</button>
+                  }
+                  <button type="button" class="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-ink-muted hover:bg-hover hover:text-ink" (click)="copy(addressText(o), 'Adres')"><svg [lucideIcon]="icons.copy" [size]="13" />Kopiuj</button>
+                </span>
               </div>
               @if (o.pickupPoint; as p) {
                 <p class="mt-3 text-[13.5px] font-medium text-ink">{{ p.code }}</p>
@@ -309,6 +341,11 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           }
         </ng-container>
       </sv-dialog>
+
+      @if (canWrite) {
+        <sv-order-edit [order]="o" [open]="editing()" (closed)="editing.set(false)" (saved)="edited($event)" />
+        <sv-order-address [order]="o" [open]="editingAddress()" (closed)="editingAddress.set(false)" (saved)="edited($event)" />
+      }
 
       <sv-dialog heading="Regulamin zaakceptowany przez klienta" [open]="!!terms()" (closed)="terms.set(null)">
         @if (terms(); as r) {
@@ -387,6 +424,13 @@ export class OrderDetailPage {
     params: () => ({ t: this.ctx.tenantId(), id: this.orderId() }),
     stream: ({ params }) => this.api.order(params.t, params.id),
   });
+  /** What can be changed now (products, address) and the payment difference; follows the order's version. */
+  protected readonly editState = rxResource({
+    params: () => { const o = this.order.value(); return o ? { t: this.t(), id: o.id, v: o.version } : undefined; },
+    stream: ({ params }) => this.api.editState(params.t, params.id),
+  });
+  protected readonly editing = signal(false);
+  protected readonly editingAddress = signal(false);
   protected readonly busy = signal(false);
   protected readonly pending = signal<Pending>(null);
   protected note = '';
@@ -467,6 +511,16 @@ export class OrderDetailPage {
   protected lines(a: OrderAddress): string {
     return [a.name, a.company, a.line1, a.line2, `${a.postalCode} ${a.city}`, a.countryCode !== 'PL' ? a.countryCode : null, a.phone]
       .filter(Boolean).join('\n');
+  }
+
+  protected abs(n: number): number {
+    return Math.abs(n);
+  }
+
+  protected edited(o: Order): void {
+    this.editing.set(false);
+    this.editingAddress.set(false);
+    this.order.set(o);
   }
 
   protected latePayment(o: Order): boolean {

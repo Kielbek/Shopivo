@@ -27,6 +27,23 @@ export interface ShippingInput {
   position: number | null; version: number; carrier: string | null;
 }
 
+/** What can be changed in a placed order now (with the reason when not), and the payment difference of a paid order. */
+export interface OrderEditState {
+  itemsEditable: boolean; itemsReason: string | null; addressEditable: boolean; addressReason: string | null;
+  paidMinor: number | null; balanceMinor: number | null;
+}
+/** A line of the edited order: itemId for a line already in it, variantId for an added product. */
+export interface OrderEditLine { itemId?: string | null; variantId?: string | null; quantity: number; }
+export interface OrderEditPreviewLine {
+  itemId: string | null; variantId: string | null; name: string; variantTitle: string | null; sku: string | null; quantity: number;
+  previousQuantity: number; unitPriceMinor: number; lineTotalMinor: number; discountMinor: number; problem: string | null;
+}
+/** balanceMinor: > 0 the customer pays more, < 0 the store returns, null when the order is not paid. */
+export interface OrderEditPreview {
+  lines: OrderEditPreviewLine[]; subtotalMinor: number; discountMinor: number; feesMinor: number; totalMinor: number; taxMinor: number;
+  previousTotalMinor: number; balanceMinor: number | null; changed: boolean; valid: boolean;
+}
+
 /** Orders, customers, shipping and payment settings of one store. */
 @Injectable({ providedIn: 'root' })
 export class OrdersApi {
@@ -110,6 +127,27 @@ export class OrdersApi {
 
   refund(t: string, id: string, amountMinor: number): Observable<OrderRefunds> {
     return this.http.post<OrderRefunds>(`${this.base(t)}/orders/${encodeURIComponent(id)}/refunds`, { amountMinor });
+  }
+
+  editState(t: string, id: string): Observable<OrderEditState> {
+    return this.http.get<OrderEditState>(`${this.base(t)}/orders/${encodeURIComponent(id)}/edit`);
+  }
+
+  previewEdit(t: string, id: string, lines: OrderEditLine[]): Observable<OrderEditPreview> {
+    return this.http.post<OrderEditPreview>(`${this.base(t)}/orders/${encodeURIComponent(id)}/edit/preview`, { lines });
+  }
+
+  applyEdit(t: string, id: string, lines: OrderEditLine[], version: number, notifyCustomer: boolean): Observable<Order> {
+    return this.http.post<Order>(`${this.base(t)}/orders/${encodeURIComponent(id)}/edit`, { lines, version, notifyCustomer });
+  }
+
+  changeShippingAddress(t: string, id: string, address: OrderAddress, version: number): Observable<Order> {
+    return this.http.put<Order>(`${this.base(t)}/orders/${encodeURIComponent(id)}/shipping-address`, { address, version });
+  }
+
+  /** The extra payment was collected or the difference returned (outside the store). */
+  settleBalance(t: string, id: string, version: number): Observable<Order> {
+    return this.http.post<Order>(`${this.base(t)}/orders/${encodeURIComponent(id)}/balance/settled`, { version });
   }
 
   addNote(t: string, id: string, message: string): Observable<Order> {

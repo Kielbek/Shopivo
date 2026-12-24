@@ -392,7 +392,7 @@ public class OrderPlacement {
         return n == null ? 1001 : n;
     }
 
-    private static Address validateAddress(Address a, String what) {
+    static Address validateAddress(Address a, String what) {
         if (a == null) throw new BusinessRuleException("ADDRESS_REQUIRED", "Podaj adres " + what + ".");
         String country = a.countryCode() == null || a.countryCode().isBlank() ? "PL" : a.countryCode().trim().toUpperCase();
         if (!country.matches("[A-Z]{2}")) throw new BusinessRuleException("INVALID_COUNTRY", "Nieprawidłowy kraj.");

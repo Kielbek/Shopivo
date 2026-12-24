@@ -22,6 +22,57 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Edycja zamówienia po złożeniu (2026-12-23)
+
+Pozycja 12 z `docs/ANALIZA_BRAKOW.md`. Wcześniej, żeby zmienić zamówienie, trzeba było je anulować i złożyć nowe.
+
+**Panel (szczegóły zamówienia).**
+- Przycisk „Edytuj” w karcie produktów otwiera okno edycji:
+  - zmiana ilości, usunięcie pozycji (z możliwością przywrócenia przed zapisem), dodanie produktu z wyszukiwarki (z wyborem wariantu);
+  - sumy liczy serwer przy każdej zmianie, tym samym kodem co zapis: produkty, rabat, dostawa i opłaty, razem (stara kwota przekreślona), „Klient dopłaci” lub „Zwrócisz klientowi” przy opłaconym zamówieniu;
+  - braki na stanie są pokazane przy pozycji i blokują zapis;
+  - opcja „Wyślij klientowi e-mail z nowym podsumowaniem” (domyślnie włączona).
+- Gdy edycja jest niemożliwa, przycisk jest wyłączony, a powód jest w podpowiedzi: zamówienie wysłane, utworzona przesyłka, wystawiona faktura.
+- W karcie „Adres dostawy” jest „Zmień” (do wysyłki i utworzenia przesyłki). Zmiana trafia do historii.
+- W karcie płatności jest „Wpłacono”, a przy różnicy: „Do dopłaty przez klienta” lub „Do zwrotu klientowi” z podpowiedzią, co zrobić, i przyciskiem „Oznacz jako rozliczone”. Przy płatności online zwrot robi się istniejącym „Zwróć pieniądze”.
+
+**Zasady (backend, `OrderEdits`).**
+- Edycja jest możliwa tylko w stanie „Nowe” lub „W realizacji”, bez aktywnej przesyłki (etykiety) i bez zwróconej płatności. Zmiana produktów jest też zablokowana po wystawieniu faktury, bo zamówienie rozjechałoby się z fakturą.
+- Pozycje z zamówienia zostają w cenie sprzedaży, a ich część rabatu skaluje się z ilością. Dodane produkty mają aktualną cenę z katalogu, bez rabatu. Ten sam produkt dodany ponownie trafia do istniejącej pozycji w jej cenie.
+- Dostawa, opłata za pobranie i opłaty prezentowe się nie zmieniają. VAT jest liczony od nowa.
+- Rezerwacje stanów idą za nowymi ilościami: zwiększenie rezerwuje (brak towaru odrzuca zapis), zmniejszenie i usunięcie zwalnia.
+- Produkt fizyczny nie może trafić do zamówienia bez dostawy.
+- Zamówienie musi mieć co najmniej jedną pozycję. Wersja zamówienia chroni przed nadpisaniem cudzej zmiany (`VERSION_CONFLICT`).
+- Zapis aktualizuje sumę wydatków klienta, dodaje wpis w historii („Zmieniono produkty: …, Razem: X → Y”) i w dzienniku audytu.
+- Produkt cyfrowy dodany do opłaconego zamówienia dostaje link do pobrania tak jak po płatności (raz na zamówienie).
+- E-mail do klienta „Zmiana w zamówieniu nr …” zawiera nowe podsumowanie. Przy opłaconym zamówieniu podaje różnicę, przy przelewie aktualną kwotę do zapłaty, przy pobraniu kwotę przy odbiorze.
+- Migracja V99 dodaje `orders.paid_minor`, czyli ile klient faktycznie zapłacił. Dla opłaconych zamówień uzupełnia się ją kwotą zamówienia.
+  - Ręczne „Oznacz jako opłacone” zapisuje kwotę zamówienia.
+  - Płatność online zapisuje kwotę u operatora, bo płatność rozpoczęta przed edycją ma starą kwotę.
+  - Różnica to kwota zamówienia minus wpłata. „Oznacz jako rozliczone” wyrównuje ją i zapisuje w historii dopłatę albo zwrot.
+- Endpointy pod `/orders/{id}`:
+  - `GET /edit` (stan i różnica);
+  - `POST /edit/preview`;
+  - `POST /edit`;
+  - `PUT /shipping-address`;
+  - `POST /balance/settled`.
+  Odczyt wymaga `ORDERS_READ`, zmiany `ORDERS_WRITE`.
+
+**Testy.**
+- `OrderEditsIT` (2 testy):
+  - podgląd bez zapisu i stany bez zmian;
+  - brak towaru w podglądzie i przy zapisie;
+  - brak zmian, puste zamówienie, nieaktualna wersja;
+  - zapis z rezerwacjami i e-mailem;
+  - różnica po opłaceniu i jej rozliczenie;
+  - zwolnienie rezerwacji usuniętej pozycji;
+  - adres (błędny kod odrzucony);
+  - blokada po wysyłce, izolacja sklepów;
+  - zamówienie bez dostawy i ten sam produkt dodany ponownie.
+- Przy pisaniu testu wyszedł błąd: nowo dodana pozycja była od razu usuwana jako „usunięta”. Poprawione przed commitem.
+- E2E `e2e/order-edit.spec.ts`: opłacone zamówienie, 2 kubki i dodany talerz, kwota 243,80 zł i dopłata 178,90 zł w oknie, zapis, rozliczenie dopłaty, zmiana adresu.
+- Wyniki: backend 255/255, E2E 21/21 (pełny przebieg), panel 161/161, sklep 111/111.
+
 ## Zapisane widoki list zamówień i produktów (2026-12-23)
 
 Pozycja 13 z `docs/ANALIZA_BRAKOW.md`.
