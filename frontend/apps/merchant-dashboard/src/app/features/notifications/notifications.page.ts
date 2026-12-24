@@ -4,6 +4,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { StoreActivityItem, StoreActivityKind } from '@shopivo/api-client';
 import { ButtonComponent, DatePipe, MoneyPipe, NavIconComponent, icons } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
+import { DigestCard } from './digest-card';
 import { InvitationCard } from './invitation-card';
 import { InvitationInbox } from './invitation-inbox';
 
@@ -213,7 +214,7 @@ export class NotificationFeed {
 
 @Component({
   selector: 'sv-notifications-page',
-  imports: [NotificationFeed, RouterLink, LucideDynamicIcon, ButtonComponent],
+  imports: [NotificationFeed, DigestCard, RouterLink, LucideDynamicIcon, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div [class]="store ? '' : 'mx-auto max-w-3xl px-4 py-8'">
@@ -232,6 +233,7 @@ export class NotificationFeed {
           }
         </div>
       </header>
+      @if (store) {<sv-digest-card class="mb-4 block" />}
       <section class="sv-card"><sv-notification-feed /></section>
     </div>
   `,

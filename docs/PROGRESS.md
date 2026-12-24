@@ -22,6 +22,37 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Podsumowanie sklepu e-mailem: codziennie lub co tydzień (2026-12-24)
+
+Pozycja 10 z `docs/ANALIZA_BRAKOW.md`. Sprzedawca widzi najważniejsze liczby bez logowania się do panelu.
+
+**Panel (Powiadomienia).**
+- Nad listą powiadomień jest karta „Podsumowanie e-mailem” z wyborem: Wyłączone, Codziennie, Co tydzień. Zmiana zapisuje się od razu.
+- Każdy członek zespołu ustawia podsumowanie sam dla siebie, osobno w każdym sklepie. Nikt nie włącza go komuś innemu. Domyślnie jest wyłączone.
+- Karta pokazuje adres, na który idą wiadomości, i co zawierają (zależnie od roli).
+- „Wyślij próbne teraz” wysyła od razu wiadomość na własny adres. Próbne podsumowanie obejmuje dzisiejszy dzień do bieżącej godziny i ma w temacie „Próbne podsumowanie”.
+
+**Wysyłka (backend, moduł `digests`).**
+- Codzienne podsumowanie wychodzi o 7:00 czasu sklepu i dotyczy poprzedniego dnia. Tygodniowe wychodzi w poniedziałek o 7:00 i dotyczy ostatnich 7 dni.
+- Zadanie działa co godzinę (ShedLock, `shopivo.digests.cron`). Wysyłka jest najpierw rezerwowana w bazie (`last_sent_at`), więc ta sama wiadomość nie wyjdzie dwa razy. Podsumowanie spóźnione o ponad 12 godzin (np. po awarii) czeka na następny termin.
+- Po włączeniu nic nie wychodzi od razu: pierwsze przychodzi w najbliższym terminie.
+- Gdy w danym okresie nie ma zamówień, nic nie czeka na obsługę i nie ma niskich stanów, wiadomość nie jest wysyłana.
+- Pomijani są: członkowie wyłączeni z zespołu, konta nieaktywne i zawieszone sklepy.
+
+**Treść (tylko prawdziwe dane, zależnie od roli).**
+- Sprzedaż (uprawnienie do statystyk): przychód i liczba zamówień z porównaniem do poprzedniego okresu (tylko gdy jest z czym porównać), średnia wartość, nowi klienci, 3 najlepiej sprzedające się produkty.
+- Do zrobienia (uprawnienie do zamówień): nowe do przyjęcia, w realizacji, czekające na wpłatę, do zwrotu pieniędzy, zwroty do rozpatrzenia. Każdy wiersz linkuje do przefiltrowanej listy w panelu.
+- Niski stan (uprawnienie do produktów): do 5 wariantów z liczbą sztuk i link do magazynu z filtrem „niski stan”.
+- Rola bez żadnego z tych uprawnień nie może włączyć podsumowania (`DIGEST_NOT_AVAILABLE`).
+
+**API.** `GET/PUT /api/v1/tenants/{t}/digest` oraz `POST /api/v1/tenants/{t}/digest/test`. Dotyczą zawsze zalogowanej osoby. Sklep i rola są brane z członkostwa, nie z żądania.
+
+**Baza.** `V100__store_digests.sql`: tabela `store_digests` (sklep × osoba, częstotliwość, czas ostatniej wysyłki) z RLS.
+
+**Testy.**
+- `StoreDigestsIT` (3 testy): treść według roli (właściciel, obsługa klienta bez sprzedaży), jedna wysyłka na dzień, próbne podsumowanie, wyłączenie, brak dostępu z innego sklepu, cichy sklep bez wiadomości, terminy dzienne i tygodniowe.
+- E2E `digest.spec.ts`: włączenie w Powiadomieniach, próbne podsumowanie w Mailpit, zapamiętanie po odświeżeniu, wyłączenie.
+
 ## Edycja zamówienia po złożeniu (2026-12-23)
 
 Pozycja 12 z `docs/ANALIZA_BRAKOW.md`. Wcześniej, żeby zmienić zamówienie, trzeba było je anulować i złożyć nowe.
