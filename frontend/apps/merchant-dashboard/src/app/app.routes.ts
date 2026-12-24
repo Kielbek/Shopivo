@@ -95,6 +95,7 @@ export const routes: Routes = [
       { path: 'produkty/:productId', canDeactivate: [unsavedChangesGuard], title: 'Produkt', loadComponent: () => import('./features/catalog/product-edit.page').then((m) => m.ProductEditPage) },
       { path: 'kategorie', title: 'Kategorie i marki', loadComponent: () => import('./features/catalog/categories.page').then((m) => m.CategoriesPage) },
       { path: 'promocje', title: 'Promocje', loadComponent: () => import('./features/promotions/promotions.page').then((m) => m.PromotionsPage) },
+      { path: 'promocje/karty', title: 'Karty podarunkowe', loadComponent: () => import('./features/promotions/gift-cards.page').then((m) => m.GiftCardsPage) },
       { path: 'promocje/kody', title: 'Kody rabatowe', loadComponent: () => import('./features/promotions/discount-codes.page').then((m) => m.DiscountCodesPage) },
       { path: 'promocje/kody/nowy', canDeactivate: [unsavedChangesGuard], title: 'Nowy kod rabatowy', loadComponent: () => import('./features/promotions/discount-code-edit.page').then((m) => m.DiscountCodeEditPage) },
       { path: 'promocje/kody/:codeId', canDeactivate: [unsavedChangesGuard], title: 'Kod rabatowy', loadComponent: () => import('./features/promotions/discount-code-edit.page').then((m) => m.DiscountCodeEditPage) },

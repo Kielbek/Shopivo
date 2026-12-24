@@ -9,7 +9,7 @@ import { visitInfo } from './tracking';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiCart, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, cartSuggestionsQuery, ordersPause, maintenancePause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import { ApiError, StoreApi as Api, cartSuggestionsQuery, ordersPause, maintenancePause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toOrder, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -324,6 +324,42 @@ describe('discount codes at checkout', () => {
       expect(problem, p.code).toContain('Kod &lt;LATO10&gt; wygasł.');
       expect(problem, p.code).toContain('data-discount="0"');
       expect(problem, p.code).not.toContain('shop-discount-line');
+    }
+  });
+});
+
+describe('gift cards at checkout and on the order', () => {
+  it('take card codes in the code field, show the card row and what is left to pay, in every template', async () => {
+    const checkout = toCheckout({ shippingMethods: [{ id: 's1', name: 'Kurier', description: null, type: 'COURIER', priceMinor: 1500, freeFromMinor: null,
+      requiresPickupPoint: false, brand: null }], paymentMethods: [{ method: 'COD', label: 'Za pobraniem', feeMinor: 0 }] });
+    const base = { currency: 'PLN', itemCount: 1, subtotalMinor: 13000, checkoutReady: true, discount: null, lines: [{ variantId: 'v', productId: 'p', name: 'Buty',
+      variantTitle: null, quantity: 1, unitPriceMinor: 13000, lineTotalMinor: 13000, available: true, productSlug: 'buty', imageUrl: null, imageColor: null }] };
+    const offered = toCart({ ...base, giftCards: true } as never);
+    const withCard = toCart({ ...base, giftCards: true, giftCard: { last4: 'Q7XZ', balanceMinor: 5000, problem: null } } as never);
+    const usedUp = toCart({ ...base, giftCards: true, giftCard: { last4: 'Q7XZ', balanceMinor: 0, problem: 'Saldo <karty> zostało już wykorzystane.' } } as never);
+    expect(withCard.gift_card).toEqual({ last4: 'Q7XZ', balance: 5000, problem: null, active: true });
+    const order = toOrder({ number: 7, status: 'NEW', paymentStatus: 'UNPAID', paymentMethod: 'BANK_TRANSFER', items: [], subtotalMinor: 13000,
+      shippingMinor: 1500, paymentFeeMinor: 0, totalMinor: 14500, giftCardMinor: 5000, currency: 'PLN', shippingMethodName: 'Kurier',
+      bankTransfer: { bankAccountHolder: 'Sklep', bankAccountNumber: 'PL61109010140000071219812874', bankName: null, unpaidCancelDays: 7 }, pickupPoint: null } as never);
+    expect(order).toMatchObject({ total: 14500, gift_card: 5000, amount_due: 9500 });
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (cart: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart: cart as never, head: '', footer: '' });
+      expect(await render(offered), p.code).toContain('Masz kod rabatowy lub kartę podarunkową?');
+      const applied = await render(withCard);
+      expect(applied, p.code).toContain('Karta ···· Q7XZ');
+      expect(applied, p.code).toContain('data-shop-gift-card="5000"');
+      expect(applied, p.code).toContain('data-shop-gift-card-remove');
+      expect(applied, p.code).toContain('data-shop-total="gift_card"');
+      // one card per order: the field stays for discount codes only
+      expect(applied, p.code).toContain('Masz kod rabatowy?');
+      const problem = await render(usedUp);
+      expect(problem, p.code).toContain('Saldo &lt;karty&gt; zostało już wykorzystane.');
+      expect(problem, p.code).not.toContain('data-shop-gift-card="');
+      const page = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'order', page: { order }, cart: toCart(null), head: '', footer: '' });
+      expect(page, p.code).toMatch(/Karta podarunkowa<\/dt><dd>−50,00\s?zł/);
+      expect(page, p.code).toMatch(/Do zapłaty<\/dt><dd>95,00\s?zł/);
+      expect(page, p.code).toMatch(/Kwota<\/dt><dd[^>]*>95,00\s?zł/);
     }
   });
 });

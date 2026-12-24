@@ -228,6 +228,7 @@ export interface ApiSavedAddress { id: string; name: string; company: string | n
 export interface ApiCustomerOrder {
   number: number; createdAt: string; status: string; paymentStatus: string; paymentMethod: string; totalMinor: number; currency: string;
   shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number;
+  giftCardMinor?: number;
   shippingAddress: { name: string; line1: string; line2: string | null; postalCode: string; city: string } | null;
   items: { id: string; name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number; imageUrl?: string | null }[];
 }
@@ -247,6 +248,8 @@ export interface ApiOrder {
   number: number; status: string; paymentStatus: string; paymentMethod: string;
   items: { name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number }[];
   subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number; totalMinor: number; currency: string; shippingMethodName: string | null;
+  /** What a gift card paid; the rest (amount_due) is what the customer pays by the chosen method. */
+  giftCardMinor?: number;
   discountMinor?: number; discountCode?: string | null;
   bankTransfer: { bankAccountHolder: string; bankAccountNumber: string; bankName: string | null; unpaidCancelDays: number } | null;
   pickupPoint: { code: string; address: string } | null;
@@ -340,6 +343,10 @@ export interface ApiCart {
   /** The discount code in the cart: what it gives now, or why it does not apply (problem). */
   discount?: { code: string | null; label: string; amountMinor: number; freeShipping: boolean; problem: string | null;
     automatic?: boolean; name?: string; freeShippingMaxMinor?: number | null } | null;
+  /** The gift card typed at checkout: balance it can pay with now, or why it cannot (problem). */
+  giftCard?: { last4: string; balanceMinor: number; problem: string | null } | null;
+  /** The store has gift cards that can be spent (the checkout's code field mentions them). */
+  giftCards?: boolean;
   lines: { variantId: string; productId: string; productSlug?: string | null; name: string; variantTitle: string; quantity: number;
     unitPriceMinor: number; lineTotalMinor: number; available: boolean; imageUrl?: string | null; imageColor?: string | null }[];
 }
@@ -459,7 +466,7 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
 }
 
 export function toCart(c: ApiCart | null) {
-  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency: 'PLN', checkout_ready: false, discount: null, total: 0, min_order_missing: null, max_quantity: null };
+  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency: 'PLN', checkout_ready: false, discount: null, total: 0, min_order_missing: null, max_quantity: null, gift_card: null, gift_cards: false };
   return {
     currency: c.currency, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
     /** Missing to the store's minimum order value; null when none applies. */
@@ -469,6 +476,8 @@ export function toCart(c: ApiCart | null) {
       problem: c.discount.problem, active: !c.discount.problem, automatic: !!c.discount.automatic,
       /** The code, or the automatic discount's title */
       name: c.discount.name ?? c.discount.code, free_shipping_max: c.discount.freeShippingMaxMinor ?? null } : null,
+    gift_card: c.giftCard ? { last4: c.giftCard.last4, balance: c.giftCard.balanceMinor, problem: c.giftCard.problem, active: !c.giftCard.problem } : null,
+    gift_cards: !!c.giftCards,
     /** Products minus the code's discount (delivery and fees come at checkout). */
     total: c.subtotalMinor - (c.discount && !c.discount.problem ? c.discount.amountMinor : 0),
     lines: c.lines.map((l) => ({
@@ -529,6 +538,7 @@ export function toOrder(o: ApiOrder, prefix = '') {
     items: o.items.map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor })),
     subtotal: o.subtotalMinor, shipping: o.shippingMinor, payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, gift_wrap_fee: o.giftWrapFeeMinor ?? 0, total: o.totalMinor, currency: o.currency,
     discount: o.discountMinor ?? 0, discount_code: o.discountCode ?? null,
+    gift_card: o.giftCardMinor ?? 0, amount_due: o.totalMinor - (o.giftCardMinor ?? 0),
     shipping_method: o.shippingMethodName,
     bank_transfer: o.bankTransfer ? { holder: o.bankTransfer.bankAccountHolder, account: groupAccount(o.bankTransfer.bankAccountNumber),
       bank: o.bankTransfer.bankName, cancel_days: o.bankTransfer.unpaidCancelDays } : null,

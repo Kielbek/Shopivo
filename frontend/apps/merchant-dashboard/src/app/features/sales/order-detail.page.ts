@@ -179,6 +179,12 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
               }
               <div class="flex justify-between gap-4 border-t border-line pt-3 text-[15px] font-semibold text-ink"><dt>Razem</dt><dd class="tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</dd></div>
               <div class="flex justify-between gap-4 text-[12px] text-ink-muted"><dt>w tym VAT</dt><dd class="tabular-nums">{{ o.taxMinor | svMoney: o.currency }}</dd></div>
+              @if (o.giftCardMinor) {
+                <div class="flex justify-between gap-4 border-t border-line pt-3" data-order-gift-card><dt class="text-ink-soft">Karta podarunkowa</dt><dd class="tabular-nums">−{{ o.giftCardMinor | svMoney: o.currency }}</dd></div>
+                @if (o.totalMinor - o.giftCardMinor > 0) {
+                  <div class="flex justify-between gap-4 font-medium text-ink"><dt>Do zapłaty · {{ methodLabels[o.paymentMethod] }}</dt><dd class="tabular-nums">{{ o.totalMinor - o.giftCardMinor | svMoney: o.currency }}</dd></div>
+                }
+              }
               @if (o.paymentStatus === 'PAID' && editState.value()?.paidMinor != null) {
                 <div class="flex justify-between gap-4 border-t border-line pt-3"><dt class="text-ink-soft">Wpłacono</dt>
                   <dd class="font-medium tabular-nums">{{ editState.value()!.paidMinor! | svMoney: o.currency }}</dd></div>

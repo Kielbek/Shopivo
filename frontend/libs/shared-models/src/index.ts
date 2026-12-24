@@ -449,7 +449,8 @@ export const VAT_RATES: { bps: number; label: string }[] = [
 // ---------------------------------------------------------------- orders & customers (Phase 3)
 export type OrderStatus = 'NEW' | 'PROCESSING' | 'SHIPPED' | 'COMPLETED' | 'CANCELED';
 export type OrderPaymentStatus = 'UNPAID' | 'PAID' | 'REFUNDED';
-export type OrderPaymentMethod = 'BANK_TRANSFER' | 'COD' | 'MANUAL' | 'ONLINE';
+/** GIFT_CARD: the whole order paid with a gift card. */
+export type OrderPaymentMethod = 'BANK_TRANSFER' | 'COD' | 'MANUAL' | 'ONLINE' | 'GIFT_CARD';
 export type ShippingType = 'COURIER' | 'PARCEL_LOCKER' | 'POST' | 'PICKUP' | 'DIGITAL';
 
 export interface OrderAddress { name: string; company: string | null; line1: string; line2: string | null; postalCode: string; city: string; countryCode: string; phone: string | null; }
@@ -475,6 +476,9 @@ export interface Order {
   /** The customer asked for gift wrapping, and what it cost (0 when free). */
   giftWrap?: boolean;
   giftWrapFeeMinor?: number;
+  /** What a gift card paid (the rest, totalMinor − giftCardMinor, is paid by paymentMethod). */
+  giftCardId?: string | null;
+  giftCardMinor?: number;
 }
 export interface OrderRow {
   id: string; number: number; status: OrderStatus; paymentStatus: OrderPaymentStatus; paymentMethod: OrderPaymentMethod;
@@ -520,7 +524,7 @@ export interface CustomerImportResult { created: number; updated: number; skippe
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = { NEW: 'Nowe', PROCESSING: 'W realizacji', SHIPPED: 'Wysłane', COMPLETED: 'Zrealizowane', CANCELED: 'Anulowane' };
 export const PAYMENT_STATUS_LABELS: Record<OrderPaymentStatus, string> = { UNPAID: 'Nieopłacone', PAID: 'Opłacone', REFUNDED: 'Zwrócone' };
-export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethod, string> = { BANK_TRANSFER: 'Przelew tradycyjny', COD: 'Za pobraniem', MANUAL: 'Inna (ręcznie)', ONLINE: 'Płatność online' };
+export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethod, string> = { BANK_TRANSFER: 'Przelew tradycyjny', COD: 'Za pobraniem', MANUAL: 'Inna (ręcznie)', ONLINE: 'Płatność online', GIFT_CARD: 'Karta podarunkowa' };
 export const SHIPPING_TYPE_LABELS: Record<ShippingType, string> = { COURIER: 'Kurier', PARCEL_LOCKER: 'Paczkomat / automat', POST: 'Poczta', PICKUP: 'Odbiór osobisty', DIGITAL: 'Dostawa elektroniczna' };
 
 // ---------------------------------------------------------------- storefront & themes (Phase 4)

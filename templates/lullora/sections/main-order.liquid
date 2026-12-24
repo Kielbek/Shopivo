@@ -16,7 +16,7 @@
 <p class="mt-2" data-shop-order-waiting>Czekamy na potwierdzenie płatności od operatora… To zwykle trwa kilka sekund.</p>
 <div data-shop-order-retry hidden><p class="mt-2">Zamówienie nie jest jeszcze opłacone. Jeśli płatność się nie udała albo została przerwana, możesz spróbować ponownie. Nieopłacone zamówienie zostanie anulowane po 24 godzinach.</p>
 <p class="checkout-error mt-2 text-sm font-bold" role="alert" data-shop-error></p>
-<button type="button" class="{{ gold }} mt-4" data-shop-order-pay data-busy-label="Przekierowanie…">Zapłać {{ order.total | money: order.currency }}</button></div>
+<button type="button" class="{{ gold }} mt-4" data-shop-order-pay data-busy-label="Przekierowanie…">Zapłać {{ order.amount_due | money: order.currency }}</button></div>
 {%- endif %}
 </section>
 {%- endif %}
@@ -28,7 +28,7 @@
 <dt class="shop-muted">Numer rachunku</dt><dd class="font-bold">{{ order.bank_transfer.account }}</dd>
 {%- if order.bank_transfer.bank %}<dt class="shop-muted">Bank</dt><dd>{{ order.bank_transfer.bank }}</dd>{% endif %}
 <dt class="shop-muted">Tytuł</dt><dd>Zamówienie {{ order.name }}</dd>
-<dt class="shop-muted">Kwota</dt><dd class="ll-strong">{{ order.total | money: order.currency }}</dd>
+<dt class="shop-muted">Kwota</dt><dd class="ll-strong">{{ order.amount_due | money: order.currency }}</dd>
 </dl>
 <p class="mt-4 text-xs shop-muted">Nieopłacone zamówienie zostanie anulowane po {{ order.bank_transfer.cancel_days }} dniach.</p>
 </section>
@@ -44,6 +44,7 @@
 {%- if order.gift_fee > 0 %}<div class="flex justify-between"><dt>Liścik do prezentu</dt><dd>{{ order.gift_fee | money: order.currency }}</dd></div>{% endif %}
 {%- if order.gift_wrap_fee > 0 %}<div class="flex justify-between"><dt>Pakowanie na prezent</dt><dd>{{ order.gift_wrap_fee | money: order.currency }}</dd></div>{% endif %}
 <div class="flex justify-between ll-total"><dt>Razem</dt><dd>{{ order.total | money: order.currency }}</dd></div>
+{% render 'shop-order-gift-card', order: order %}
 </dl>
 {%- else %}
 {% render 'page-title', text: 'Dziękujemy za zamówienie' %}

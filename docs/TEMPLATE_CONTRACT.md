@@ -140,13 +140,20 @@ Obecny etap: **2**. Element z „wymagany od” ≤ etap musi być w szablonie, 
 - Akcje: `data-shop-countdown`
 - Stany do zaprojektowania: trwa, kończy się
 
-#### Kod rabatowy w koszyku (`discount-code`) — wymagany od etapu 3
+#### Kod rabatowy i karta podarunkowa w kasie (`discount-code`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-discount-code.liquid` albo `snippets/shop-discount-row.liquid`
-- Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
-- Dane: `cart.discount`
-- Akcje: `data-shop-discount-input`, `data-shop-discount-apply`, `data-shop-discount-remove`
-- Stany do zaprojektowania: pusty, zastosowany, błędny kod
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (jedno pole na kod rabatowy i kartę podarunkową; gdy karta pokrywa całość, skrypt sklepu chowa wybór płatności)
+- Dane: `cart.discount`, `cart.gift_card (last4, balance, active, problem)`, `cart.gift_cards`
+- Akcje: `data-shop-discount-input`, `data-shop-discount-apply`, `data-shop-discount-remove`, `data-shop-gift-card-remove`, `data-shop-gift-card`, `data-shop-total="gift_card"`
+- Stany do zaprojektowania: pusty, zastosowany, błędny kod, karta częściowo, karta pokrywa całość
+
+#### Karta podarunkowa w podsumowaniu zamówienia (`order-gift-card`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-order-gift-card.liquid` albo `sections/main-order.liquid#shop-order-gift-card` albo `sections/main-account-order.liquid#shop-order-gift-card`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (pod wierszem „Razem”; kwota przelewu i przycisk „Zapłać” używają order.amount_due)
+- Dane: `order.gift_card`, `order.amount_due`
+- Stany do zaprojektowania: bez karty, karta i dopłata, opłacone kartą
 
 #### Oznaczenie „wyprzedane” (`sold-out`) — wymagany od etapu 3
 

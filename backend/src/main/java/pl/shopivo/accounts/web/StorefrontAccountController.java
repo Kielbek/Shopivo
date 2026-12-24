@@ -314,7 +314,7 @@ class StorefrontAccountController {
     /** What the customer sees about an order (no internal notes or events). */
     record CustomerOrder(long number, Instant createdAt, String status, String paymentStatus, String paymentMethod, long totalMinor,
             String currency, String shippingMethodName, String trackingNumber, Object shippingAddress, long subtotalMinor, long shippingMinor,
-            long paymentFeeMinor, List<Line> items, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor) {
+            long paymentFeeMinor, List<Line> items, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, long giftCardMinor) {
         /** {@code imageUrl}: the product's current main photo (null when it has none or was deleted). */
         record Line(UUID id, UUID productId, String name, String variantTitle, int quantity, long lineTotalMinor, String imageUrl) {
         }
@@ -324,7 +324,7 @@ class StorefrontAccountController {
                     o.totalMinor(), o.currency(), o.shippingMethodName(), o.trackingNumber(), o.shippingAddress(), o.subtotalMinor(),
                     o.shippingMinor(), o.paymentFeeMinor(), o.items().stream().map(i -> new Line(i.id(), i.productId(), i.name(), i.variantTitle(),
                             i.quantity(), i.lineTotalMinor(), i.imageUrl())).toList(), o.giftFeeMinor(),
-                    o.giftWrap(), o.giftWrapFeeMinor());
+                    o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor());
         }
     }
 

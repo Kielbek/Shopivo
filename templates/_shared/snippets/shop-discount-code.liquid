@@ -1,8 +1,14 @@
 {%- comment -%}
-  Discount code at checkout (inside the checkout form; the field has no name, so it is not part of the order). The
-  code is applied by the server, which also computes the discount. The field is left out when the store does not take
-  codes (Sklep i zakupy → Koszyk i zamówienie: shop.discount_field); an automatic discount is still shown. Param: cart.
+  Discount code or gift card at checkout (inside the checkout form; the field has no name, so it is not part of the
+  order). Both go into the same field: the server tells them apart, applies the code or the card and computes the
+  amounts. The code part is left out when the store does not take codes (Sklep i zakupy → Koszyk i zamówienie:
+  shop.discount_field); the gift card part only when the store has gift cards that can be spent (cart.gift_cards).
+  An automatic discount is still shown. Param: cart.
 {%- endcomment -%}
+{%- assign shop_codes_open = false -%}
+{%- if shop.discount_field -%}{%- if cart.discount == nil or cart.discount.automatic -%}{%- assign shop_codes_open = true -%}{%- endif -%}{%- endif -%}
+{%- assign shop_card_open = false -%}
+{%- if cart.gift_cards and cart.gift_card == nil -%}{%- assign shop_card_open = true -%}{%- endif -%}
 <div class="shop-discount" data-shop-discount>
 {%- if cart.discount -%}
 <div class="shop-discount__applied{% unless cart.discount.active %} shop-discount__applied--problem{% endunless %}">
@@ -11,14 +17,21 @@
 {%- unless cart.discount.automatic %}<button type="button" class="shop-discount__remove" data-shop-discount-remove aria-label="Usuń kod {{ cart.discount.code }}">Usuń</button>{% endunless %}
 </div>
 {%- endif -%}
-{%- if shop.discount_field -%}{%- if cart.discount == nil or cart.discount.automatic -%}
+{%- if cart.gift_card -%}
+<div class="shop-discount__applied{% unless cart.gift_card.active %} shop-discount__applied--problem{% endunless %}">
+<span class="shop-discount__tag">Karta ···· {{ cart.gift_card.last4 }}</span>
+<span class="shop-discount__label">{% if cart.gift_card.active %}Saldo {{ cart.gift_card.balance | money: cart.currency }}{% else %}{{ cart.gift_card.problem }}{% endif %}</span>
+<button type="button" class="shop-discount__remove" data-shop-gift-card-remove aria-label="Usuń kartę podarunkową ···· {{ cart.gift_card.last4 }}">Usuń</button>
+</div>
+{%- endif -%}
+{%- if shop_codes_open or shop_card_open -%}
 <details class="shop-discount__toggle">
-<summary>{% if cart.discount %}Masz kod rabatowy? Zastąpi rabat automatyczny, jeśli wpiszesz go niżej.{% else %}Masz kod rabatowy?{% endif %}</summary>
+<summary>{% if shop_codes_open and shop_card_open %}Masz kod rabatowy lub kartę podarunkową?{% elsif shop_card_open %}Masz kartę podarunkową?{% elsif cart.discount %}Masz kod rabatowy? Zastąpi rabat automatyczny, jeśli wpiszesz go niżej.{% else %}Masz kod rabatowy?{% endif %}</summary>
 <div class="shop-discount__row">
-<input class="shop-discount__input {% render 'shop-field-class' %}" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Wpisz kod" aria-label="Kod rabatowy" data-shop-discount-input>
+<input class="shop-discount__input {% render 'shop-field-class' %}" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Wpisz kod" aria-label="{% if shop_codes_open and shop_card_open %}Kod rabatowy lub kod karty podarunkowej{% elsif shop_card_open %}Kod karty podarunkowej{% else %}Kod rabatowy{% endif %}" data-shop-discount-input>
 <button type="button" class="shop-discount__apply {% render 'shop-button-class' %}" data-shop-discount-apply data-busy-label="Sprawdzam…">Zastosuj</button>
 </div>
 <p class="shop-discount__error" role="alert" data-shop-discount-error></p>
 </details>
-{%- endif -%}{%- endif -%}
+{%- endif -%}
 </div>

@@ -907,7 +907,16 @@
     const gift = note && note.value.trim() ? Number(note.dataset.fee || 0) : 0;
     const wrapBox = form.querySelector('input[name="giftWrap"]');
     const wrap = wrapBox && wrapBox.checked ? Number(wrapBox.dataset.fee || 0) : 0;
-    return { subtotal, discount, freeFor, ship, pay, shipping, fee, gift, wrap, total: subtotal - discount + (shipping || 0) + fee + gift + wrap };
+    const total = subtotal - discount + (shipping || 0) + fee + gift + wrap;
+    // A gift card in the cart (same rule as the server): when its balance covers the order without the payment fee, the
+    // order is paid with the card alone (no method, no fee); otherwise the balance is taken and the rest is paid as chosen.
+    const cardRow = form.querySelector('[data-shop-gift-card]');
+    const balance = cardRow ? Number(cardRow.dataset.shopGiftCard || 0) : 0;
+    const covered = balance > 0 && balance >= total - fee;
+    const due = covered ? total - fee : total;
+    const card = Math.min(balance, due);
+    return { subtotal, discount, freeFor, ship, pay: covered ? { value: 'GIFT_CARD', dataset: {} } : pay, shipping, fee: covered ? 0 : fee,
+      gift, wrap, total: due, card, covered, due: due - card };
   }
 
   function updateCheckout(form) {
@@ -930,7 +939,28 @@
     set('wrap', fmt(st.wrap));
     const wrapRow = form.querySelector('[data-shop-wrap-row]');
     if (wrapRow) wrapRow.hidden = !st.wrap;
-    set('total', fmt(st.total));
+    // Gift card: its row sits just above the amount to pay; the payment choice gives way when the card pays everything
+    const cardRow = form.querySelector('[data-shop-gift-card]');
+    if (cardRow) {
+      const totalRow = form.querySelector('[data-shop-total="total"]')?.parentElement;
+      if (totalRow && cardRow.nextElementSibling !== totalRow && totalRow.parentElement === cardRow.parentElement) totalRow.before(cardRow);
+      set('gift_card', '−' + fmt(st.card));
+    }
+    const radios = [...form.querySelectorAll('input[name="paymentMethod"]')];
+    const payBox = radios[0]?.closest('fieldset');
+    if (payBox) {
+      radios.forEach((r) => { r.disabled = st.covered; const l = r.closest('label'); if (l) l.hidden = st.covered; });
+      let note = payBox.querySelector('[data-shop-gift-card-covers]');
+      if (st.covered && !note) {
+        note = document.createElement('p');
+        note.className = 'checkout-muted';
+        note.dataset.shopGiftCardCovers = '';
+        note.textContent = 'Karta podarunkowa pokrywa całe zamówienie — nie musisz wybierać płatności.';
+        payBox.append(note);
+      }
+      if (note) note.hidden = !st.covered;
+    }
+    set('total', fmt(st.due));
     // Online payment: the order button says where the customer goes next ("…przez Przelewy24")
     const submit = form.querySelector('button[type="submit"]');
     if (submit && !submit.disabled) {
@@ -1041,13 +1071,14 @@
     location.reload();
   }
 
+  /** remove: false — apply the typed code (discount code or gift card); 'code' / 'card' — take it off the cart. */
   async function discountCode(form, box, remove) {
     const error = box.querySelector('[data-shop-discount-error]');
     const input = box.querySelector('[data-shop-discount-input]');
-    const button = box.querySelector(remove ? '[data-shop-discount-remove]' : '[data-shop-discount-apply]');
+    const button = box.querySelector(remove === 'card' ? '[data-shop-gift-card-remove]' : remove ? '[data-shop-discount-remove]' : '[data-shop-discount-apply]');
     const code = remove ? '' : String(input?.value || '').trim();
     if (!remove && !code) {
-      if (error) error.textContent = 'Wpisz kod rabatowy.';
+      if (error) error.textContent = 'Wpisz kod.';
       input?.focus();
       return;
     }
@@ -1055,7 +1086,7 @@
     if (!token) return;
     busy(button, true);
     try {
-      await api(remove ? 'DELETE' : 'POST', '/cart/discount', remove ? undefined : { code }, token);
+      await api(remove ? 'DELETE' : 'POST', remove === 'card' ? '/cart/gift-card' : '/cart/discount', remove ? undefined : { code }, token);
       reloadCheckout(form, remove ? '' : null);
     } catch (e) {
       busy(button, false);
@@ -1102,6 +1133,8 @@
       // the server refuses the order when prices changed since this page was shown (e.g. a promotion ended)
       expectedSubtotalMinor: form.querySelector('[data-shop-totals]') ? st.subtotal : null,
       expectedDiscountMinor: form.querySelector('[data-shop-totals]') ? st.discount : null,
+      // what the gift card pays as shown here (its balance may have been spent in another order meanwhile)
+      expectedGiftCardMinor: form.querySelector('[data-shop-gift-card]') ? st.card : null,
     };
     const button = form.querySelector('[type="submit"]');
     busy(button, true);
@@ -1113,7 +1146,7 @@
       if (config.demo) throw new Error('To podgląd szablonu — zamówienia działają w Twoim sklepie.');
       const res = await fetch(API + '/checkout', { method: 'POST', headers, body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
-      if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID')) {
+      if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID' || data.code === 'GIFT_CARD_INVALID')) {
         // show the current prices: the page is rendered again, with the message on top
         reloadCheckout(form, data.detail);
         return;
@@ -1178,7 +1211,8 @@
     if (codeBox) {
       codeBox.addEventListener('click', (e) => {
         if (e.target.closest('[data-shop-discount-apply]')) discountCode(form, codeBox, false);
-        else if (e.target.closest('[data-shop-discount-remove]')) discountCode(form, codeBox, true);
+        else if (e.target.closest('[data-shop-discount-remove]')) discountCode(form, codeBox, 'code');
+        else if (e.target.closest('[data-shop-gift-card-remove]')) discountCode(form, codeBox, 'card');
       });
       // Enter in the code field applies the code (instead of placing the order)
       codeBox.querySelector('[data-shop-discount-input]')?.addEventListener('keydown', (e) => {

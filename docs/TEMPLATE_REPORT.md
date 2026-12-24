@@ -1,6 +1,6 @@
 # Raport kontraktu szablonów (etap 2)
 
-## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 19 z 31
+## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 20 z 32
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -19,7 +19,8 @@
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
-| Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | A | wygląd wspólny (_shared) | 3 |
+| Karta podarunkowa w podsumowaniu zamówienia | A | własny | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Gwiazdki z ocen na karcie produktu | A | własny | 3 |
@@ -36,7 +37,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Bawiloo (BAWILOO) — własne: 18 z 31
+## Bawiloo (BAWILOO) — własne: 19 z 32
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -55,7 +56,8 @@
 | FAQ | A | wygląd wspólny (_shared) | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
-| Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | A | wygląd wspólny (_shared) | 3 |
+| Karta podarunkowa w podsumowaniu zamówienia | A | własny | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Gwiazdki z ocen na karcie produktu | A | własny | 3 |
@@ -72,7 +74,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 19 z 31
+## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 20 z 32
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -91,7 +93,8 @@
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
-| Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | A | wygląd wspólny (_shared) | 3 |
+| Karta podarunkowa w podsumowaniu zamówienia | A | własny | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Gwiazdki z ocen na karcie produktu | A | własny | 3 |
@@ -108,7 +111,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Lullora (LULLORA) — własne: 18 z 31
+## Lullora (LULLORA) — własne: 19 z 32
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -127,7 +130,8 @@
 | FAQ | A | wygląd wspólny (_shared) | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
-| Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | A | wygląd wspólny (_shared) | 3 |
+| Karta podarunkowa w podsumowaniu zamówienia | A | własny | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Gwiazdki z ocen na karcie produktu | A | własny | 3 |
@@ -144,7 +148,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Nordivo (NORDIVO) — własne: 18 z 31
+## Nordivo (NORDIVO) — własne: 19 z 32
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -163,7 +167,8 @@
 | FAQ | A | wygląd wspólny (_shared) | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
-| Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | A | wygląd wspólny (_shared) | 3 |
+| Karta podarunkowa w podsumowaniu zamówienia | A | własny | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Gwiazdki z ocen na karcie produktu | A | własny | 3 |
@@ -180,7 +185,7 @@
 | Telefon z krajem, punkty odbioru | B | rysuje silnik | platforma |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Velmira (VELMIRA) — własne: 18 z 31
+## Velmira (VELMIRA) — własne: 19 z 32
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -199,7 +204,8 @@
 | FAQ | A | wygląd wspólny (_shared) | 3 |
 | Strona kontaktu | A | wygląd wspólny (_shared) | 3 |
 | Notka promocji | A | wygląd wspólny (_shared) | 3 |
-| Kod rabatowy w koszyku | A | wygląd wspólny (_shared) | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | A | wygląd wspólny (_shared) | 3 |
+| Karta podarunkowa w podsumowaniu zamówienia | A | własny | 3 |
 | Oznaczenie „wyprzedane” | A | wygląd wspólny (_shared) | 3 |
 | Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | wygląd wspólny (_shared) | 3 |
 | Gwiazdki z ocen na karcie produktu | A | własny | 3 |

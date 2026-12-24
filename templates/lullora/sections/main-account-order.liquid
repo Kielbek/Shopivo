@@ -7,7 +7,7 @@
 <div id="pageBody">
 <div class="ll-narrow">
 <p class="pull-up shop-muted">{{ o.date }} · {{ o.status }} · {{ o.payment }}</p>
-{%- if o.awaiting_online %}<form class="{{ card }} mt-6 grid gap-3" data-shop-form="order-pay"><input type="hidden" name="orderNumber" value="{{ o.number }}"><p>Zamówienie czeka na płatność online.</p><p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p><button type="submit" class="{{ gold }} self-start-x" data-busy-label="Przekierowanie…">Zapłać {{ o.total | money: o.currency }}</button></form>{% endif %}
+{%- if o.awaiting_online %}<form class="{{ card }} mt-6 grid gap-3" data-shop-form="order-pay"><input type="hidden" name="orderNumber" value="{{ o.number }}"><p>Zamówienie czeka na płatność online.</p><p class="checkout-error text-sm font-bold" role="alert" data-shop-error></p><button type="submit" class="{{ gold }} self-start-x" data-busy-label="Przekierowanie…">Zapłać {{ o.amount_due | money: o.currency }}</button></form>{% endif %}
 {%- if o.tracking %}<p class="mt-4">Numer przesyłki: <strong>{{ o.tracking }}</strong></p>{% endif %}
 <ul class="{{ card }} mt-6 grid gap-3 text-sm">{% for i in o.items %}<li class="flex justify-between gap-4"><span>{{ i.quantity }} × {{ i.name }}{% if i.variant_title != blank %} ({{ i.variant_title }}){% endif %}</span><span>{{ i.line_total | money: o.currency }}</span></li>{% endfor %}</ul>
 <dl class="mt-4 grid gap-2 text-sm">
@@ -17,6 +17,7 @@
 {%- if o.gift_fee > 0 %}<div class="flex justify-between"><dt class="shop-muted">Liścik do prezentu</dt><dd>{{ o.gift_fee | money: o.currency }}</dd></div>{% endif %}
 {%- if o.gift_wrap_fee > 0 %}<div class="flex justify-between"><dt class="shop-muted">Pakowanie na prezent</dt><dd>{{ o.gift_wrap_fee | money: o.currency }}</dd></div>{% endif %}
 <div class="flex justify-between ll-rule pt-pad-3 ll-total"><dt>Razem</dt><dd>{{ o.total | money: o.currency }}</dd></div>
+{% render 'shop-order-gift-card', order: o %}
 </dl>
 {%- if o.address %}<h2 class="mt-8 ll-h3">Adres dostawy</h2><address class="mt-2 leading-relaxed">{{ o.address.name }}<br>{{ o.address.line1 }}{% if o.address.line2 %}<br>{{ o.address.line2 }}{% endif %}<br>{{ o.address.postal_code }} {{ o.address.city }}</address>{% endif %}
 {%- if o.can_return %}
