@@ -230,7 +230,7 @@ public class Invoicing {
             case BANK_TRANSFER -> "transfer";
             case COD -> "cash_on_delivery";
             case ONLINE -> "card";
-            case MANUAL -> "off";
+            case MANUAL, GIFT_CARD -> "off";
         });
         if (o.paymentStatus() == PaymentStatus.PAID) {
             i.put("status", "paid").put("payment_to_kind", "off");

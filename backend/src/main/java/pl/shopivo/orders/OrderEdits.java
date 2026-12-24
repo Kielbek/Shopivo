@@ -84,7 +84,7 @@ public class OrderEdits {
     }
 
     private record Head(UUID id, long number, String status, String paymentStatus, UUID customerId, long shipping, long fee,
-            long gift, long wrap, long total, Long paid, boolean hasShipping, long version) {
+            long gift, long wrap, long total, Long paid, boolean hasShipping, long version, long giftCard) {
 
         long fees() {
             return shipping + fee + gift + wrap;
@@ -114,7 +114,7 @@ public class OrderEdits {
         UUID tenant = TenantContext.requireTenantId();
         Head o = head(tenant, orderId, false);
         String blocked = blocked(tenant, o);
-        String items = blocked != null ? blocked : invoiced(tenant, orderId)
+        String items = blocked != null ? blocked : o.giftCard() > 0 ? GIFT_CARD_PAID : invoiced(tenant, orderId)
                 ? "Do zamówienia wystawiono fakturę. Zmiana produktów rozjechałaby się z fakturą — wystaw korektę w programie do faktur." : null;
         String address = blocked != null ? blocked : o.hasShipping() ? null : "Zamówienie nie ma dostawy.";
         Long balance = o.paid() == null || !"PAID".equals(o.paymentStatus()) ? null : o.total() - o.paid();
@@ -354,6 +354,8 @@ public class OrderEdits {
                 : "Na stanie jest tylko " + available + " szt. produktu „" + label(v.productName(), v.variantTitle()) + "”.";
     }
 
+    private static final String GIFT_CARD_PAID = "Zamówienie opłacono kartą podarunkową. Zmiana produktów wymagałaby przeliczenia salda karty — anuluj zamówienie (saldo wróci na kartę) i złóż nowe.";
+
     private static String label(String name, String variantTitle) {
         return variantTitle == null || variantTitle.isBlank() ? name : name + " — " + variantTitle;
     }
@@ -361,6 +363,7 @@ public class OrderEdits {
     private void requireItemsEditable(UUID tenant, Head o) {
         String blocked = blocked(tenant, o);
         if (blocked != null) throw new BusinessRuleException("ORDER_NOT_EDITABLE", blocked);
+        if (o.giftCard() > 0) throw new BusinessRuleException("ORDER_GIFT_CARD", GIFT_CARD_PAID);
         if (invoiced(tenant, o.id())) {
             throw new BusinessRuleException("ORDER_INVOICED", "Do zamówienia wystawiono fakturę. Zmiana produktów rozjechałaby się z fakturą — wystaw korektę w programie do faktur.");
         }
@@ -397,7 +400,8 @@ public class OrderEdits {
                 rs.getObject("customer_id", UUID.class), rs.getLong("shipping_minor"), rs.getLong("payment_fee_minor"),
                 rs.getLong("gift_fee_minor"), rs.getLong("gift_wrap_fee_minor"), rs.getLong("total_minor"),
                 rs.getObject("paid_minor") == null ? null : rs.getLong("paid_minor"),
-                rs.getString("shipping_address_json") != null || rs.getString("shipping_method_name") != null, rs.getLong("version")),
+                rs.getString("shipping_address_json") != null || rs.getString("shipping_method_name") != null, rs.getLong("version"),
+                rs.getLong("gift_card_minor")),
                 orderId, tenant);
         if (found.isEmpty()) throw new NotFoundException("Nie znaleziono zamówienia.");
         return found.getFirst();

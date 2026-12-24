@@ -37,9 +37,11 @@ public class Carts {
     private final DiscountCodes codes;
 
     private final pl.shopivo.stores.StorePreferences preferences;
+    private final GiftCards giftCards;
 
     Carts(JdbcTemplate jdbc, CatalogLookup catalog, Stores stores, pl.shopivo.catalog.PublicCatalog cards, DiscountCodes codes,
-            pl.shopivo.stores.StorePreferences preferences) {
+            pl.shopivo.stores.StorePreferences preferences, GiftCards giftCards) {
+        this.giftCards = giftCards;
         this.preferences = preferences;
         this.codes = codes;
         this.cards = cards;
@@ -58,6 +60,16 @@ public class Carts {
     @Transactional
     public CartView applyCode(String token, String typed) {
         CartRow cart = open(token);
+        // One field for both: a gift card code has its own form (16 characters) and is tried first
+        if (GiftCards.looksLikeCode(typed)) {
+            UUID card = giftCards.find(typed);
+            if (card != null) {
+                GiftCards.CartCard c = giftCards.forCart(card);
+                if (c.problem() != null) throw new BusinessRuleException("GIFT_CARD_NOT_USABLE", c.problem());
+                jdbc.update("update carts set gift_card_id = ?, updated_at = now() where id = ? and tenant_id = ?", card, cart.id(), TenantContext.requireTenantId());
+                return view(cart.id());
+            }
+        }
         // The store switched the code field off (Sklep i zakupy → Koszyk i zamówienie)
         if (!preferences.current().checkout().discountCodes()) {
             throw new BusinessRuleException("DISCOUNT_CODES_OFF", "Ten sklep nie przyjmuje kodów rabatowych.");
@@ -69,6 +81,19 @@ public class Carts {
         if (!r.ok()) throw new BusinessRuleException("DISCOUNT_CODE_NOT_APPLICABLE", r.problem());
         jdbc.update("update carts set discount_code_id = ?, updated_at = now() where id = ? and tenant_id = ?", id, cart.id(), TenantContext.requireTenantId());
         return view(cart.id());
+    }
+
+    @Transactional
+    public CartView removeGiftCard(String token) {
+        CartRow cart = open(token);
+        jdbc.update("update carts set gift_card_id = null, updated_at = now() where id = ? and tenant_id = ?", cart.id(), TenantContext.requireTenantId());
+        return view(cart.id());
+    }
+
+    /** The gift card typed at checkout (null = none). */
+    UUID giftCardOf(UUID cartId) {
+        List<UUID> ids = jdbc.queryForList("select gift_card_id from carts where id = ? and tenant_id = ?", UUID.class, cartId, TenantContext.requireTenantId());
+        return ids.isEmpty() ? null : ids.getFirst();
     }
 
     @Transactional
@@ -274,7 +299,10 @@ public class Carts {
         var checkout = preferences.current().checkout();
         Long missing = checkout.minOrderMinor() != null && !lines.isEmpty() && subtotal < checkout.minOrderMinor() ? checkout.minOrderMinor() - subtotal : null;
         if (missing != null) ready = false;
-        return new CartView(currency, lines, count, subtotal, ready, discount, missing, checkout.maxQuantity());
+        GiftCards.CartCard card = giftCards.forCart(giftCardOf(cartId));
+        OrderModel.CartGiftCard giftCard = card == null ? null : new OrderModel.CartGiftCard(card.last4(), card.balanceMinor(), card.problem());
+        return new CartView(currency, lines, count, subtotal, ready, discount, missing, checkout.maxQuantity(), giftCard,
+                card != null || giftCards.anyActive());
     }
 
     private static final java.time.format.DateTimeFormatter RELEASE_LABEL =

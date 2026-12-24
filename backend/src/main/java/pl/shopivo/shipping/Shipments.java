@@ -86,7 +86,7 @@ public class Shipments {
         boolean locker = order.pickupPoint() != null;
         if (!locker && order.shippingAddress() == null) throw new BusinessRuleException("NO_ADDRESS", "Zamówienie nie ma adresu dostawy.");
         ShippingType type = locker ? ShippingType.PARCEL_LOCKER : ShippingType.COURIER;
-        Long cod = order.paymentMethod() == PaymentMethod.COD && order.paymentStatus() == PaymentStatus.UNPAID ? order.totalMinor() : null;
+        Long cod = order.paymentMethod() == PaymentMethod.COD && order.paymentStatus() == PaymentStatus.UNPAID ? order.amountDueMinor() : null;
         ParcelSpec parcel = validate(type, new ParcelSpec(in.template() == null ? null : in.template().strip().toLowerCase(java.util.Locale.ROOT),
                 in.weightGrams(), in.lengthMm(), in.widthMm(), in.heightMm()));
         UUID id = UuidV7.generate();

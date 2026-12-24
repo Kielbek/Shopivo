@@ -14,7 +14,8 @@ public final class OrderModel {
 
     public enum PaymentStatus { UNPAID, PAID, REFUNDED }
 
-    public enum PaymentMethod { BANK_TRANSFER, COD, MANUAL, ONLINE }
+    /** {@code GIFT_CARD}: the whole order paid with a gift card (set by the server, never chosen from the list). */
+    public enum PaymentMethod { BANK_TRANSFER, COD, MANUAL, ONLINE, GIFT_CARD }
 
     public enum ShippingType { COURIER, PARCEL_LOCKER, POST, PICKUP, DIGITAL }
 
@@ -66,8 +67,17 @@ public final class OrderModel {
      * {@code minimumMissingMinor}: how much is missing to the store's minimum order value (null when there is no minimum or it
      * is reached); {@code maxQuantity}: the store's limit of pieces of one product (null = no limit).
      */
+    /**
+     * {@code giftCard}: the card typed at checkout (its balance is taken from the amount to pay); {@code giftCards}: the store
+     * has cards that can be spent, so the checkout's code field also says "karta podarunkowa".
+     */
     public record CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
-            CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity) {
+            CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards) {
+
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
+                CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, minimumMissingMinor, maxQuantity, null, false);
+        }
 
         public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady, CartDiscount discount) {
             this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, null, null);
@@ -76,6 +86,10 @@ public final class OrderModel {
         public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady) {
             this(currency, lines, itemCount, subtotalMinor, checkoutReady, null);
         }
+    }
+
+    /** A gift card in the cart: last 4 characters and the balance it can pay with now, or why it cannot ({@code problem}). */
+    public record CartGiftCard(String last4, long balanceMinor, String problem) {
     }
 
     /**
@@ -109,7 +123,12 @@ public final class OrderModel {
             String trackingNumber, List<OrderItemView> items, List<OrderEventView> events, Instant paidAt, Instant shippedAt,
             Instant completedAt, Instant canceledAt, String cancelReason, Instant termsAcceptedAt, UUID termsRevisionId,
             Instant createdAt, long version, PickupPoint pickupPoint, String shippingCarrier, String discountCode, String giftMessage,
-            long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor) {
+            long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, UUID giftCardId, long giftCardMinor) {
+
+        /** What the customer pays by the order's payment method: the total less what a gift card paid. */
+        public long amountDueMinor() {
+            return totalMinor - giftCardMinor;
+        }
     }
 
     public record OrderRow(UUID id, long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,
@@ -124,6 +143,6 @@ public final class OrderModel {
     public record OrderConfirmation(long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,
             List<OrderItemView> items, long subtotalMinor, long shippingMinor, long paymentFeeMinor, long totalMinor,
             String currency, String shippingMethodName, PaymentSettingsView bankTransfer, Instant createdAt, PickupPoint pickupPoint,
-            long discountMinor, String discountCode, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor) {
+            long discountMinor, String discountCode, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, long giftCardMinor) {
     }
 }

@@ -66,12 +66,14 @@ public class OrderPlacement {
     private final DiscountCodes codes;
     private final pl.shopivo.stores.StorePreferences preferences;
     private final pl.shopivo.customers.CustomerAccountLookup accountLookup;
+    private final GiftCards giftCards;
 
     OrderPlacement(JdbcTemplate jdbc, CatalogLookup catalog, Inventory inventory, ShippingMethods shippingMethods,
             PaymentSettings paymentSettings, Customers customers, Carts carts, Stores stores, List<UsageRecorder> usage,
             ApplicationEventPublisher events, JsonMapper json, pl.shopivo.content.LegalDocuments legal,
             List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes,
-            pl.shopivo.stores.StorePreferences preferences, pl.shopivo.customers.CustomerAccountLookup accountLookup) {
+            pl.shopivo.stores.StorePreferences preferences, pl.shopivo.customers.CustomerAccountLookup accountLookup, GiftCards giftCards) {
+        this.giftCards = giftCards;
         this.accountLookup = accountLookup;
         this.preferences = preferences;
         this.codes = codes;
@@ -97,13 +99,21 @@ public class OrderPlacement {
     public record CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress,
             Billing billing, UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted,
             boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed,
-            String giftMessage, Boolean giftWrap) {
+            String giftMessage, Boolean giftWrap, Long expectedGiftCardMinor) {
+
+        public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
+                UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
+                String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed, String giftMessage,
+                Boolean giftWrap) {
+            this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, ageConfirmed, giftMessage, giftWrap, null);
+        }
 
         public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
                 UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
                 String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed, String giftMessage) {
             this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
-                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, ageConfirmed, giftMessage, null);
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, ageConfirmed, giftMessage, null, null);
         }
 
         public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
@@ -182,7 +192,7 @@ public class OrderPlacement {
         // gift wrapping: only when the store offers it, at the store's price (0 = free)
         boolean wrap = checkoutPrefs.giftWrapping() && Boolean.TRUE.equals(customer.giftWrap());
         Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()), gift, gift == null ? 0 : checkoutPrefs.giftFee(),
-                wrap, wrap ? checkoutPrefs.wrapFee() : 0);
+                wrap, wrap ? checkoutPrefs.wrapFee() : 0, carts.giftCardOf(cart.id()));
         if (adultsOnly) {
             // The statement the store may need to show (alcohol, tobacco): when and that the customer made it
             UUID tenant = TenantContext.requireTenantId();
@@ -196,11 +206,11 @@ public class OrderPlacement {
     /** Order entered by the merchant (phone/e-mail sale). */
     @Transactional
     public Placed manual(List<LineInput> lines, CustomerInput customer, UUID actor) {
-        return place(Source.PANEL, lines, customer, actor, false, null, null, 0, false, 0);
+        return place(Source.PANEL, lines, customer, actor, false, null, null, 0, false, 0, null);
     }
 
     private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront, UUID codeId,
-            String gift, long giftFee, boolean wrap, long wrapFee) {
+            String gift, long giftFee, boolean wrap, long wrapFee, UUID giftCardId) {
         UUID tenant = TenantContext.requireTenantId();
         Map<UUID, Integer> lines = new LinkedHashMap<>();
         for (LineInput l : rawLines == null ? List.<LineInput>of() : rawLines) {
@@ -334,6 +344,27 @@ public class OrderPlacement {
         long total = subtotal - discountTotal + shipping + fee + giftFee + wrapFee;
         String currency = stores.current().defaultCurrency();
 
+        // Gift card typed at checkout: when its balance covers the order, the order is paid with it (no other method, no COD
+        // fee); otherwise its balance is taken and the rest is paid by the chosen method.
+        long giftCardAmount = 0;
+        if (giftCardId != null) {
+            long balance = giftCards.lockForOrder(giftCardId, currency);
+            long withoutFee = total - fee;
+            if (balance >= withoutFee) {
+                payment = PaymentMethod.GIFT_CARD;
+                tax -= includedVat(fee, SERVICE_VAT_BPS);
+                total = withoutFee;
+                fee = 0;
+            }
+            giftCardAmount = Math.min(balance, total);
+            if (storefront && c.expectedGiftCardMinor() != null && c.expectedGiftCardMinor() != giftCardAmount) {
+                throw new ConflictException("PRICES_CHANGED", "Saldo karty podarunkowej zmieniło się. Sprawdź nową kwotę i złóż zamówienie ponownie.");
+            }
+        }
+        if (payment == PaymentMethod.GIFT_CARD && giftCardAmount < total) {
+            throw new BusinessRuleException("PAYMENT_REQUIRED", "Karta podarunkowa nie pokrywa całego zamówienia. Wybierz metodę płatności.");
+        }
+
         // Consent only from the store's own checkbox: a store without it (Sklep i zakupy) records none
         boolean consent = c.marketingConsent() && (!storefront || preferences.current().checkout().consentBox());
         UUID customerId = customers.upsertFromOrder(email, firstName, lastName, phone, consent, address == null ? null
@@ -371,9 +402,21 @@ public class OrderPlacement {
         }
         Orders.event(jdbc, tenant, orderId, "CREATED", source == Source.PANEL ? "Zamówienie dodane w panelu" : "Zamówienie złożone w sklepie",
                 false, actor);
+        boolean paidWithCard = false;
+        if (giftCardAmount > 0) {
+            String last4 = giftCards.spend(giftCardId, giftCardAmount, orderId);
+            paidWithCard = giftCardAmount == total;
+            jdbc.update("update orders set gift_card_id = ?, gift_card_minor = ?" + (paidWithCard ? ", payment_status = 'PAID', paid_at = now(), paid_minor = total_minor" : "")
+                    + " where id = ? and tenant_id = ?", giftCardId, giftCardAmount, orderId, tenant);
+            Orders.event(jdbc, tenant, orderId, "PAYMENT", paidWithCard
+                    ? "Opłacono kartą podarunkową ···· " + last4 + " (" + money(giftCardAmount, currency) + ")"
+                    : "Kartą podarunkową ···· " + last4 + " zapłacono " + money(giftCardAmount, currency) + ", do zapłaty " + money(total - giftCardAmount, currency),
+                    false, actor);
+        }
         customers.recordOrder(customerId, 1, total, now);
         usage.forEach(u -> u.record(tenant, "orders", 1));
         events.publishEvent(new OrderEvents.OrderPlaced(tenant, orderId));
+        if (paidWithCard) events.publishEvent(new OrderEvents.OrderPaid(tenant, orderId));
         return new Placed(orderId, number, token, total, currency);
     }
 

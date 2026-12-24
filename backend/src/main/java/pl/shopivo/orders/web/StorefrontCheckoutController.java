@@ -142,6 +142,12 @@ class StorefrontCheckoutController {
         return inTenant(storefront.resolvePublished(request), () -> carts.removeCode(token));
     }
 
+    /** The gift card is typed into the same field as a discount code (POST /cart/discount); this removes it. */
+    @org.springframework.web.bind.annotation.DeleteMapping("/cart/gift-card")
+    CartView removeGiftCard(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token) {
+        return inTenant(storefront.resolvePublished(request), () -> carts.removeGiftCard(token));
+    }
+
     @PatchMapping("/cart/items/{variantId}")
     CartView updateItem(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @PathVariable UUID variantId,
             @Valid @RequestBody QuantityRequest body) {

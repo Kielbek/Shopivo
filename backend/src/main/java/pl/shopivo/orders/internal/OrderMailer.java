@@ -72,14 +72,16 @@ class OrderMailer {
             lines.add("Dostawa do paczkomatu " + d.order().pickupPoint().code() + ": " + d.order().pickupPoint().address() + ".");
         }
         if (d.order().paymentMethod() == PaymentMethod.BANK_TRANSFER && d.payment().bankTransferEnabled()) {
-            lines.add("Prosimy o przelew " + money(d.order().totalMinor()) + " na rachunek " + formatIban(d.payment().bankAccountNumber())
+            lines.add("Prosimy o przelew " + money(d.order().amountDueMinor()) + " na rachunek " + formatIban(d.payment().bankAccountNumber())
                     + " (odbiorca: " + d.payment().bankAccountHolder() + "), tytuł: „Zamówienie " + d.no() + "”. "
                     + "Nieopłacone zamówienie zostanie anulowane po " + d.payment().unpaidCancelDays() + " dniach.");
         } else if (d.order().paymentMethod() == PaymentMethod.ONLINE && d.order().paymentStatus() != PaymentStatus.PAID) {
             lines.add("Wybrałeś(-aś) płatność online. Jeśli płatność nie została dokończona, nieopłacone zamówienie zostanie anulowane"
                     + " po 24 godzinach. Jeśli masz konto w sklepie, zapłacisz też z poziomu „Moje konto”.");
         } else if (d.order().paymentMethod() == PaymentMethod.COD) {
-            lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().totalMinor()) + ".");
+            lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().amountDueMinor()) + ".");
+        } else if (d.order().paymentMethod() == PaymentMethod.GIFT_CARD) {
+            lines.add("Zamówienie zostało w całości opłacone kartą podarunkową.");
         }
         send(d, d.order().email(), "Potwierdzenie zamówienia nr " + d.no(), "Przyjęliśmy Twoje zamówienie", lines, true);
     }
@@ -131,10 +133,10 @@ class OrderMailer {
             lines.add("Nowa kwota jest niższa o " + money(-diff) + ". Sklep zwróci Ci różnicę.");
         } else if (d.order().paymentStatus() == PaymentStatus.UNPAID && d.order().paymentMethod() == PaymentMethod.BANK_TRANSFER
                 && d.payment().bankTransferEnabled()) {
-            lines.add("Prosimy o przelew " + money(d.order().totalMinor()) + " na rachunek " + formatIban(d.payment().bankAccountNumber())
+            lines.add("Prosimy o przelew " + money(d.order().amountDueMinor()) + " na rachunek " + formatIban(d.payment().bankAccountNumber())
                     + " (odbiorca: " + d.payment().bankAccountHolder() + "), tytuł: „Zamówienie " + d.no() + "”.");
         } else if (d.order().paymentStatus() == PaymentStatus.UNPAID && d.order().paymentMethod() == PaymentMethod.COD) {
-            lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().totalMinor()) + ".");
+            lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().amountDueMinor()) + ".");
         }
         send(d, d.order().email(), "Zmiana w zamówieniu nr " + d.no(), "Zamówienie zostało zmienione", lines, true);
     }
@@ -257,6 +259,10 @@ class OrderMailer {
             if (d.order().giftWrap()) totals.add(Map.of("label", "Pakowanie na prezent", "value",
                     d.order().giftWrapFeeMinor() > 0 ? money(d.order().giftWrapFeeMinor()) : "bezpłatnie"));
             totals.add(Map.of("label", "Razem (w tym VAT " + money(d.order().taxMinor()) + ")", "value", money(d.order().totalMinor())));
+            if (d.order().giftCardMinor() > 0) {
+                totals.add(Map.of("label", "Karta podarunkowa", "value", "−" + money(d.order().giftCardMinor())));
+                if (d.order().amountDueMinor() > 0) totals.add(Map.of("label", "Do zapłaty", "value", money(d.order().amountDueMinor())));
+            }
             vars.put("totals", totals);
         }
         return vars;

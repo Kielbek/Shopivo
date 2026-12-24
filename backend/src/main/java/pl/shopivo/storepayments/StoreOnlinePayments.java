@@ -68,11 +68,11 @@ class StoreOnlinePayments implements OnlinePayments {
         UUID paymentId = UuidV7.generate();
         tx.executeWithoutResult(s -> jdbc.update("""
                 insert into order_payments (id, tenant_id, order_id, provider_id, amount_minor, currency, sandbox) values (?, ?, ?, ?, ?, ?, ?)
-                """, paymentId, tenant, order.id(), active.gateway().id(), order.totalMinor(), order.currency(), active.sandbox()));
+                """, paymentId, tenant, order.id(), active.gateway().id(), order.amountDueMinor(), order.currency(), active.sandbox()));
         String returnUrl = storeUrl + "/zamowienie/potwierdzenie";
         PaymentLink link;
         try {
-            link = active.gateway().createPayment(active.context(), new PaymentRequest(paymentId.toString(), order.totalMinor(), order.currency(),
+            link = active.gateway().createPayment(active.context(), new PaymentRequest(paymentId.toString(), order.amountDueMinor(), order.currency(),
                     truncate("Zamówienie nr " + order.number() + " — " + storeName, 120), order.email(),
                     (order.firstName() + " " + order.lastName()).strip(), customerIp, returnUrl,
                     properties.publicApiUrl() + "/api/v1/webhooks/store-payments/" + tenant + "/" + active.gateway().id()));
