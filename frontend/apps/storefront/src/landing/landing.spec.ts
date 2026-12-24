@@ -33,7 +33,9 @@ describe('platform landing page', () => {
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(d.origin+path);
       expect(doc.querySelector('h1')?.textContent).toBe(feature.headline);
       expect(doc.title).toBe(feature.seoTitle + ' | Sklepo');
-      expect(doc.querySelectorAll('.cap-questions details')).toHaveLength(5);
+      expect(feature.answers.length).toBeGreaterThanOrEqual(5);
+      expect(Array.from(doc.querySelectorAll('.cap-questions summary'), node => node.textContent?.trim()))
+        .toEqual(feature.answers.map(([question]) => question));
       expect(doc.querySelectorAll('.cap-case dt')).toHaveLength(3);
       expect(doc.querySelector('.cap-case a')?.getAttribute('href')).toBe('/funkcje/' + feature.scenario.related);
       expect(xml).toContain('<loc>' + d.origin + '/funkcje/' + feature.scenario.related + '</loc>');

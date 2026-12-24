@@ -45,6 +45,7 @@ export const capabilities: Capability[] = [
     },
     links: [['Instrukcja uruchomienia sklepu','/pomoc/start/pierwszy-sklep'],['Zobacz szablony','/szablony']],
     answers: [
+      ['Ile kosztuje założenie sklepu internetowego?', 'Zacznij od ceny wybranego pakietu w cenniku Sklepo. Do kosztów uruchomienia dolicz ewentualny zakup domeny, zdjęcia i przygotowanie opisów. Osobno policz koszty sprzedaży. Przykładowo przy 50 zamówieniach po 120 zł i założonej prowizji 1,5% operator pobierze 90 zł. Sprawdź stawkę w swojej umowie.'],
       ['Czy muszę od razu kupić domenę?', 'Możesz korzystać z adresu platformy. Własną domenę podłączysz później, jeśli funkcja jest aktywna i obejmuje ją wybrany plan.'],
       ['Czy potrzebuję programisty?', 'Szablon, kolory oraz kolejność sekcji ustawisz w edytorze wyglądu. Do dodania produktów i uruchomienia standardowego sklepu wystarczy panel.'],
       ['Jak sprawdzić, czy sklep jest publiczny?', 'Po publikacji otwórz adres sklepu w oknie prywatnym. Sprawdź kategorię, dodaj produkt do koszyka i przejdź do wyboru dostawy.'],
@@ -114,7 +115,7 @@ export const capabilities: Capability[] = [
   },
   {
     slug: 'strony-i-blog', label: 'Strony i blog sklepu',
-    seoTitle: 'Blog w sklepie internetowym i strony informacyjne',
+    seoTitle: 'Blog firmowy i strony w sklepie internetowym',
     headline: 'Blog i strony w sklepie internetowym',
     summary: 'Opowiedz o pracowni, wyjaśnij zasady dostawy i pokaż, jak wybrać produkt. Połącz poradniki z konkretnymi ofertami.',
     workflow: 'Od poradnika do produktu',
@@ -144,7 +145,7 @@ export const capabilities: Capability[] = [
   },
   {
     slug: 'konta-klientow', label: 'Konta klientów',
-    seoTitle: 'Konta klientów, historia zamówień i zwroty w sklepie',
+    seoTitle: 'Konto klienta i zakupy bez rejestracji w sklepie',
     headline: 'Konto klienta i zakupy bez rejestracji',
     summary: 'Klient może kupić jako gość. Z kontem łatwiej wróci do wcześniejszego zamówienia i zgłosi zwrot, a Twój zespół odnajdzie sprawę w panelu.',
     workflow: 'Co dzieje się po zakupie?',
@@ -226,6 +227,7 @@ export const capabilities: Capability[] = [
     links: [['Konfiguracja InPost','/integracje/inpost'],['Ustaw próg darmowej dostawy','/pomoc/zamowienia/dostawa']],
     calculator: 'delivery',
     answers: [
+      ['Od jakiej kwoty ustawić darmową dostawę?', 'Zacznij od średniej wartości koszyka. Przy koszyku 150 zł i marży 40% potrzeba dodatkowych 35 zł sprzedaży, żeby pokryć wysyłkę za 14 zł. Próg 185 zł wyrówna ten koszt dla takiego zamówienia. Uwzględnij też paczki, które już dziś przekraczają próg.'],
       ['Czy mogę zaoferować odbiór osobisty?', 'Tak. Dodaj własny sposób dostawy. W nazwie lub opisie podaj miejsce, godziny odbioru i informację, kiedy można przyjść po zakup.'],
       ['Czy darmowa dostawa musi objąć wszystkich kurierów?', 'Przy ustawianiu progu wskazujesz metody, których dotyczy. Pozostałe mogą zachować standardową cenę.'],
       ['Dlaczego przy darmowej dostawie widać dopłatę?', 'Porównaj wybraną metodę z warunkami dostawy. Dodatkowa opłata za pobranie jest rozliczana oddzielnie.'],
@@ -235,7 +237,7 @@ export const capabilities: Capability[] = [
   },
   {
     slug: 'faktury', label: 'Faktury',
-    seoTitle: 'Faktury w sklepie internetowym z Fakturownią',
+    seoTitle: 'Automatyczne wystawianie faktur z Fakturownią',
     headline: 'Faktury do zamówień w Sklepo',
     summary: 'Połącz Sklepo z Fakturownią. Wybierz, dla jakich zakupów i kiedy wystawiać dokumenty oraz czy wysyłać je klientom e-mailem.',
     workflow: 'Od danych kupującego do faktury',
@@ -265,7 +267,7 @@ export const capabilities: Capability[] = [
   },
   {
     slug: 'sprzedaz-mobilna', label: 'Sprzedaż mobilna',
-    seoTitle: 'Sklep internetowy na telefonie i sprzedaż mobilna',
+    seoTitle: 'Sprzedaż mobilna w sklepie internetowym',
     headline: 'Wygodne zakupy na telefonie',
     summary: 'Sprawdź drogę klienta od linku w telefonie przez wybór wariantu aż do płatności. Zacznij od mobilnego podglądu szablonu.',
     workflow: 'Trzy próby na własnym telefonie',
@@ -316,6 +318,7 @@ export const capabilities: Capability[] = [
     },
     links: [['Ustaw przelew i pobranie','/pomoc/zamowienia/platnosci'],['Rozwiąż problem z kasą','/pomoc/zamowienia/blokada-kasy']],
     answers: [
+      ['Jak sprawdzić, skąd biorą się porzucone koszyki?', 'Porzucony koszyk oznacza, że klient dodał produkty, ale nie zakończył zakupu. Sprawdź na telefonie, kiedy widać pełny koszt dostawy, czy można kupić bez konta i co dzieje się po powrocie z banku. Aby ustalić, na którym kroku odpada najwięcej osób, porównaj zdarzenia w swoim narzędziu analitycznym.'],
       ['Gdzie klient wpisze kod?', 'Włącz opcję Kody rabatowe w ustawieniach koszyka. Pole pojawi się w koszyku i przy składaniu zamówienia.'],
       ['Czy można na chwilę zatrzymać sprzedaż?', 'Tak. Włącz przerwę w zamówieniach, opisz powód i wpisz dzień wznowienia. Wcześniejsze zakupy nadal wymagają obsługi.'],
       ['Jak sprawdzić przelew tradycyjny?', 'Porównaj kwotę, tytuł i wpływ na rachunek przed oznaczeniem zamówienia jako opłaconego.'],
@@ -346,6 +349,7 @@ export const capabilities: Capability[] = [
     },
     links: [['Zestawienie płatności','/integracje#platnosci'],['Sprawdź status transakcji','/pomoc/zamowienia/status-platnosci']],
     answers: [
+      ['Jakie płatności do sklepu internetowego wybrać na start?', 'Sprawdź, czy umowa obejmuje BLIK, karty i szybkie przelewy. Przy sprzedaży na telefonie porównaj też dostępność portfeli cyfrowych. Przed uruchomieniem sprawdź każdą metodę na urządzeniu, z którego korzystają klienci.'],
       ['Gdzie znajdę dane do połączenia?', 'Wybierz operatora na tej stronie. Instrukcja pokazuje, gdzie w jego panelu znaleźć wymagane dane i jak wprowadzić je do Sklepo.'],
       ['Kto przekazuje pieniądze na moje konto?', 'Rozliczenie i harmonogram wypłat zależą od operatora, z którym zawierasz umowę. Sprawdź je bezpośrednio u niego.'],
       ['Czy przesyłać klucze obsłudze sklepu?', 'Nie. Wpisz je wyłącznie w odpowiednim formularzu integracji. Do diagnozy wystarczą opis kroku i komunikat błędu bez sekretów.'],
@@ -355,7 +359,7 @@ export const capabilities: Capability[] = [
   },
   {
     slug: 'wyniki-sprzedazy', label: 'Wyniki sprzedaży',
-    seoTitle: 'Analiza sprzedaży sklepu i średnia wartość zamówienia',
+    seoTitle: 'Średnia wartość koszyka i analiza sprzedaży sklepu',
     headline: 'Wyniki sprzedaży i średni koszyk',
     summary: 'Porównaj wartość sprzedaży, liczbę zamówień i średni koszyk. Sprawdź, co zmieniło się po premierze kolekcji albo po weekendowej promocji.',
     workflow: 'Jak ocenić wynik kampanii?',
@@ -377,7 +381,7 @@ export const capabilities: Capability[] = [
     },
     links: [['Poznaj obsługę magazynu','/pomoc/produkty/magazyn'],['Zaplanuj kolejną promocję','/pomoc/marketing/promocja']],
     answers: [
-      ['Jak liczyć średnią wartość zamówienia?', 'Podziel sumę wartości wybranych zamówień przez ich liczbę. Do obu liczb zastosuj ten sam okres i te same filtry.'],
+      ['Jak obliczyć średnią wartość koszyka?', 'Podziel sumę wartości wybranych zamówień przez ich liczbę. Do obu liczb zastosuj ten sam okres i te same filtry.'],
       ['Czy wyższa sprzedaż oznacza większy zysk?', 'Do oceny rentowności uwzględnij koszty towaru, reklam, płatności, wysyłki i zwrotów. Sama wartość zamówień nie pokazuje marży.'],
       ['Dlaczego warto porównać liczbę zamówień?', 'Dwa duże zakupy mogą podnieść średnią. Sprawdź, czy kampania przyciągnęła więcej kupujących i czy wzrost utrzymał się po jej zakończeniu.'],
       ['Jak porównać dwa okresy o różnej długości?', 'Podziel sprzedaż w każdym okresie przez liczbę dni. Dodatkowo porównaj te same dni tygodnia, szczególnie gdy większość zakupów przypada na weekend.'],
@@ -407,6 +411,7 @@ export const capabilities: Capability[] = [
     },
     links: [['Sprawdź zapisy','/pomoc/marketing/newsletter'],['Zaplanuj kampanię','/pomoc/marketing/kampania']],
     answers: [
+      ['Co to jest newsletter w sklepie internetowym?', 'To wiadomości e-mail wysyłane do osób, które zapisały się na listę. Mogą zapowiadać kolekcję, dostawę lub promocję. Sam zakup i otrzymanie potwierdzenia zamówienia nie oznaczają zapisu na newsletter.'],
       ['Co oznacza potwierdzony zapis?', 'Odbiorca otworzył link potwierdzający w wiadomości po zapisie. W panelu można sprawdzić status oraz datę potwierdzenia.'],
       ['Czy mogę przygotować wysyłkę wcześniej?', 'Tak. Wybierz termin wysyłki, sprawdź temat i odbiorców, a potem zatwierdź harmonogram. Przed wysyłką możesz cofnąć kampanię do szkicu.'],
       ['Jak pobrać listę subskrybentów?', 'W sekcji Newsletter wybierz Eksport potwierdzonych (CSV). Chroń plik przed dostępem nieuprawnionych osób i respektuj wypisanie z listy.'],
