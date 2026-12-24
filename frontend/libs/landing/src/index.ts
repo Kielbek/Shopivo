@@ -1,3 +1,5 @@
+import { audiences, type Audience } from './audiences';
+export { audiences, type Audience } from './audiences';
 /**
  * Sklepo's home page, shared by the storefront server (the platform's main domain) and the merchant panel (its "/").
  * The offer uses real data: plans and prices from the plan catalogue (`/api/v1/plans`), the templates of the template
@@ -330,8 +332,8 @@ export function landingBody(d: LandingData): string {
 <article><img loading="lazy" width="1536" height="1024" src="/_sklepo/studio/Rytm.webp" alt="Zakupy w sklepie Rytm na telefonie"><h3>Zakupy na telefonie</h3><p>Pokaż dostępne rozmiary, kolory i ceny. Klient wybierze wariant prosto na karcie produktu.</p><a href="#rozwoj">Zobacz, jak zacząć →</a></article>
 <article><img loading="lazy" width="1536" height="1024" src="/_sklepo/studio/Mori.webp" alt="Wybór dostawy w sklepie Mori"><h3>Dostawa do wyboru</h3><p>Udostępnij odbiór w automacie lub kuriera. Przygotuj etykietę w panelu zamówień.</p><a href="#integracje">Poznaj integracje →</a></article>
 </div></section>
-<section class="block light" id="rozwoj"><div class="spread"><h2>Co chcesz<br>sprzedawać?</h2><p>Świeże bukiety, części rowerowe, a może własną ceramikę? Dopasuj sklep do tego, jak pracujesz.</p></div>
-<div class="faces"><figure class="portrait"><figcaption>Kwiaty</figcaption></figure><figure class="portrait"><figcaption>Rowery</figcaption></figure><figure class="portrait"><figcaption>Ceramika</figcaption></figure><figure class="portrait"><figcaption>Płyty winylowe</figcaption></figure></div>
+<section class="block light" id="rozwoj"><div class="spread"><h2>Co chcesz<br>sprzedawać?</h2><p>Ile kosztuje sprzedaż rękodzieła? Jak pokazać rozmiary ubrań? Wybierz temat i wypróbuj sklep na przykładzie.</p></div>
+${audienceCards()}
 <div class="links"><a href="${panel}/rejestracja"><h3>Zakładam sklep <span class="arrow">→</span></h3><p>Zacznij od gotowego szablonu i dodaj swój pierwszy produkt.</p></a><a href="#cennik"><h3>Rozwijam sprzedaż <span class="arrow">→</span></h3><p>Sprawdź, ile produktów i kont zespołu obejmuje plan.</p></a><a href="/kontakt?temat=MIGRATION#formularz"><h3>Przenoszę sklep <span class="arrow">→</span></h3><p>Ustal z zespołem, jak przenieść ofertę z innej platformy.</p></a></div></section>
 <section class="block connect" id="integracje"><div><h2>Połącz sklep<br>z usługami, które znasz</h2><p>Przyjmuj płatności przez BLIK, nadawaj paczki z InPost i wystawiaj faktury w Fakturowni. Wszystko z jednego panelu.</p><a class="pill outline" href="#wsparcie">Jak podłączyć usługi? ↓</a>
   <details class="services"><summary>Lista integracji</summary><ul>${WALL_LOGOS.map(l => `<li>${esc(l.name)}</li>`).join('')}</ul></details></div><div class="map" aria-hidden="true"><i class="mark" aria-hidden="true"></i>${['inpost', 'blik', 'payu', 'stripe', 'dpd', 'fakturownia'].map(icon =>
@@ -369,6 +371,13 @@ export function landingBody(d: LandingData): string {
  * The black pages' header, as in the "sklepo v18" design: two menus ("Sklep internetowy", "Możliwości"), templates,
  * blog, pricing and contact, then sign-in and the free trial. Below 1200 px a "Menu" button opens a full-screen list.
  */
+function audienceCards(): string {
+  return `<div class="niche-cards">${audiences.map(a => `<a href="${a.path}">
+    <img src="/_sklepo/niche/${a.photo}.webp" width="760" height="504" alt="" loading="lazy">
+    <span>${esc(a.label)} ${roundedIcon(ArrowRight02Icon)}</span>
+  </a>`).join('')}</div>`;
+}
+
 function blackHeader(d: LandingData, page: LandingPage, readingBar = false): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
@@ -384,12 +393,14 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
   <nav class="v-desktop-nav v-nav-left" aria-label="Menu główne">
     <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop()}</details>
     <details class="v-nav-dropdown v-mega-menu"><summary>Możliwości</summary>${megaFeatures(d)}</details>
+    <details class="v-nav-dropdown v-mega-menu"><summary>Dla kogo</summary><div class="v-mega">${audienceCards()}</div></details>
     <a href="/szablony"${cur('szablony')}>Szablony sklepu</a></nav>
   <nav class="v-desktop-nav v-nav-right" aria-label="Wiedza i kontakt"><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a></nav>
   <div class="v-nav-actions">${account}</div>
   <details class="v-menu-wrap"><summary class="v-menu-toggle">Menu</summary><div class="v-menu">
     <details class="v-menu-group"><summary>Sklep internetowy</summary><a href="${s}#platforma">O platformie</a>${mobileTopics(true)}<a href="/szablony">Szablony sklepu</a><a href="${panel}/rejestracja">Załóż sklep</a></details>
     <details class="v-menu-group"><summary>Możliwości</summary><a href="/funkcje">Funkcje platformy</a>${mobileTopics(false)}<a href="/integracje">Płatności i integracje</a><a href="/pomoc">Centrum pomocy</a></details>
+    <details class="v-menu-group"><summary>Dla kogo</summary>${audiences.map(a => `<a href="${a.path}">${esc(a.label)}</a>`).join('')}</details>
     <a href="/szablony"${cur('szablony')}>Szablony</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>
     ${d.signedIn ? `<a class="v-cta" href="${panel}/start">Twój panel</a>` : `<a class="v-cta" href="${panel}/rejestracja">${cta}</a><a class="v-login-link v-mobile-login" href="${panel}/logowanie">Zaloguj się</a>`}
   </div></details>
@@ -1612,7 +1623,7 @@ export function startMotion(root: Document | ShadowRoot, win: Window = window): 
 }
 
 /** What comes in with the scroll on the black pages (the hero has its own motion). */
-export const REVEAL_SELECTOR = '.studio .trio article, .studio .portrait, .studio .links a, .studio .map, .studio .prices, .studio .help, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-column';
+export const REVEAL_SELECTOR = '.studio .trio article, .studio .niche-cards a, .studio .links a, .studio .map, .studio .prices, .studio .help, .v-pc-intro>*, .v-pc-section-title, .v-pc-caption, .v-sf-column';
 
 /** "01" → [1, '', '0'-padded to 2]; "24/7" → 24; "360°" → 360. Null when there is nothing to count up. */
 export function countParts(text: string): { n: number; pad: number; rest: string } | null {
@@ -2095,4 +2106,75 @@ export function capabilityBody(d: LandingData, feature: Capability): string {
     <p>${migration ? 'Napisz, z jakiej platformy korzystasz i ile produktów chcesz przenieść.' : 'Masz jeszcze pytania? Sprawdź dostępne funkcje i porównaj pakiety.'}</p></div>
     <a href="${migration || d.signedIn ? target : '/cennik#porownanie'}">${migration || d.signedIn ? action : 'Porównaj pakiety'} ${arrow}</a></section>
   </div></main>${blackFooter(d,'funkcje')}</div></div>`;
+}
+
+function audienceDemo(a: Audience): string {
+  if (a.photo === 'pracownia') {
+    return `<section class="workshop">
+      <div><p class="directory-label">Przykładowy sklep · Pracownia Fala</p><h2>Jedna pracownia, dwie krótkie serie</h2>
+      <p>W jednym sklepie możesz łączyć kolekcje. Przy każdym produkcie pokaż, ile sztuk powstało i kiedy wyślesz paczkę.</p></div>
+      <figure><img src="/_sklepo/niche/kubek.webp" width="760" height="466" loading="lazy" alt="Kubek z ręcznie malowanymi pasami"><figcaption>Kubek Fala · 120 zł<small>Seria 8 sztuk · wysyłka w piątek</small></figcaption></figure>
+      <figure><img src="/_sklepo/niche/perly.webp" width="760" height="466" loading="lazy" alt="Nawlekanie pereł w pracowni"><figcaption>Naszyjnik Rosa · 190 zł<small>Jedyny egzemplarz · gotowy do wysyłki</small></figcaption></figure>
+    </section>
+    <section class="n-cost" id="proba"><div><p class="directory-label">Kalkulator kosztów</p><h2>Własny sklep czy marketplace?</h2>
+      <p>Porównaj miesięczny abonament i opłatę za płatności z prowizją platformy sprzedażowej. Na marketplace możesz dotrzeć do osób, które już tam kupują. We własnym sklepie samodzielnie pozyskujesz ruch.</p>
+      <p>Kwoty są przykładowe. Model pomija materiały, reklamę, podatki i inne opłaty. <a href="/cennik">Sprawdź cennik Sklepo</a></p></div>
+      <div class="n-sheet">
+        ${[['Zamówienia w miesiącu',30,100000,1],['Średni koszyk (zł)',120,100000,'.01'],['Abonament sklepu (zł)',99,100000,'.01'],['Płatności w sklepie (%)',1.5,100,'.01'],['Marketplace (%)',12,100,'.01']].map(([label,value,max,step])=>`<label>${label}<input type="number" min="0" max="${max}" required step="${step}" value="${value}" inputmode="${step===1?'numeric':'decimal'}"></label>`).join('')}
+        <output aria-live="polite">Własny sklep 153 zł · Marketplace 432 zł</output>
+      </div>
+    </section>`;
+  }
+  if (a.photo === 'butik') {
+    return `<section class="n-shirt" id="proba">
+      <img src="/_sklepo/niche/czerwien.webp" width="760" height="540" loading="lazy" alt="Czerwona koszula na wieszaku">
+      <div><p class="directory-label">Przykładowa karta produktu</p><h2>Koszula Studio</h2>
+        <p>229 zł · Popelina bawełniana</p>
+        <p>Sprawdź, jak wybór koloru i rozmiaru zmienia dostępność jednego fasonu.</p>
+        ${[['Kolor','Czerwień','Kobalt'],['Rozmiar','S','M','L']].map(([name,...options],i)=>`<fieldset><legend>${name}</legend>${options.map((opt,j)=>`<label><input type="radio" name="variant-${i}" value="${j}" ${j===0?'checked':''}><span>${opt}</span></label>`).join('')}</fieldset>`).join('')}
+        <output aria-live="polite">Czerwień · S · Dostępne sztuki · 4</output>
+      </div>
+    </section>
+    <section class="n-looks"><h2>Dwa pomysły na witrynę</h2>
+      ${TEMPLATES.filter(t=>['districtstudio','lullora'].includes(t.code)).map(t=>`<a class="cap-template" href="/szablony/${t.code}"><img width="800" height="538" loading="lazy" src="/_sklepo/szablony/${t.code}.webp" alt="">${esc(t.name)} ${roundedIcon(ArrowRight02Icon)}</a>`).join('')}
+    </section>`;
+  }
+  return `<section class="n-social" id="proba">
+    <div><p class="directory-label">Interaktywny przykład</p><h2>Od krótkiej relacji do koszyka</h2>
+    <p>W wiadomościach łatwo zgubić adres lub pomylić kolor. Zobacz, jak klient może przejść z filmiku prosto do zakupu torby. Klikaj przyciski na ekranie telefonu.</p>
+    <small>To symulacja. Nie składasz zamówienia ani nie dokonujesz płatności.</small></div>
+    <div class="n-phone"><div class="n-display">
+      <img src="/_sklepo/niche/torba.webp" width="760" height="504" alt="Pomarańczowa torba z płótna" loading="lazy">
+      <div aria-live="polite">
+        <div><small>Relacja · Studio Forma</small><strong>Co mieści się w naszej nowej torbie?</strong></div>
+        <div hidden><small>Sklep · Studio Forma</small><strong>Torba Mandarynka</strong>Bawełna · 38 × 42 cm<br>129 zł</div>
+        <div hidden><small>Twój koszyk</small>Torba · 129 zł<br>Dostawa do punktu · 12 zł<strong>Razem 141 zł</strong></div>
+        <div hidden><small>Koniec demonstracji</small><strong>Zamówienie przyjęte</strong>W sklepie po płatności sprawdzisz status zakupu.</div>
+      </div>
+      <button type="button">Zobacz torbę</button>
+    </div></div>
+  </section>`;
+}
+
+export function audienceBody(d: LandingData, a: Audience): string {
+  const arrow = roundedIcon(ArrowRight02Icon);
+  const target = esc(d.panelUrl) + (d.signedIn ? '/start' : '/rejestracja');
+  const action = d.signedIn ? 'Otwórz panel' : 'Załóż sklep';
+  return `<div class="v15" id="top">${blackHeader(d,'funkcje')}<div class="vx">
+    <main id="main" class="directory cap niche n-${a.photo}"><div class="directory-wrap">
+      <section class="cap-hero"><div><p class="directory-label">${esc(a.photo === 'pracownia' ? a.title : a.label)}</p>
+        <h1>${esc(a.headline)}</h1><p>${esc(a.intro)}</p>
+        <div class="directory-actions"><a class="solid" href="${target}">${action} ${arrow}</a><a href="#proba">${esc(a.action)} ${roundedIcon(ArrowDown01Icon)}</a></div>
+      </div><img src="/_sklepo/niche/${a.photo}.webp" width="760" height="504" fetchpriority="high" alt="${esc(a.alt)}"></section>
+      ${audienceDemo(a)}
+      <section class="n-steps"><h2>${esc(a.guide)}</h2><ol>${a.steps.map(([title,text,label,url],i)=>`<li>
+        <span>${two(i+1)}</span><h3>${esc(title)}</h3><p>${esc(text)}</p>
+        <a href="${url.startsWith('/') ? url : '/funkcje/'+url}">${esc(label)} ${arrow}</a></li>`).join('')}</ol>
+      </section>
+      <section class="cap-questions"><div><h2>Częste pytania</h2><a href="/pomoc">Centrum pomocy ${arrow}</a></div><div>
+        ${a.questions.map(([q,r])=>`<details><summary>${esc(q)} ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(r)}</p></details>`).join('')}
+      </div></section>
+      <section class="directory-band"><div><h2>${esc(a.closing)}</h2><p><a href="/cennik">Porównaj pakiety Sklepo</a></p></div>
+        <a href="${target}">${action} ${arrow}</a></section>
+    </div></main>${blackFooter(d,'funkcje')}</div></div>`;
 }

@@ -7,7 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionStore } from '@shopivo/api-client';
 import {
   Article, ArticleSummary, CONTACT_TEXT, LANDING_DESCRIPTION, LANDING_TITLE, LandingPage, PAGE_META, PlansResponse, TEMPLATES, articleBody,
-  articleMissingBody, isLegalPage, legalBody, PlatformOperator, blogBody, contactBody, contactMessage, startContact, faqBody, filterBlog, landingBody, pricingBody, startFaq, startMotion, startTemplates, templatesBody, trackReading,
+  audiences, articleMissingBody, isLegalPage, legalBody, PlatformOperator, blogBody, contactBody, contactMessage, startContact, faqBody, filterBlog, landingBody, pricingBody, startFaq, startMotion, startTemplates, templatesBody, trackReading,
 } from '@shopivo/landing';
 import { catchError, firstValueFrom, map, of } from 'rxjs';
 
@@ -98,12 +98,16 @@ export class HomePage {
           : this.page === 'blog' ? blogBody({ ...d, articles: this.articles.value() ?? null, category: q.get('kategoria'), page: q.get('strona') })
             : this.page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: this.articles.value() ?? [] }) : articleMissingBody(d))
               : landingBody(d);
-    // The full knowledge base and integration guides run on the public storefront.
+    // Guides and audience pages run on the public storefront.
     const config = this.platform.value();
     if (config?.platformDomain && config.storefrontUrlTemplate.includes('{host}')) {
       const url = new URL(config.storefrontUrlTemplate.replace('{host}', config.platformDomain), location.origin);
       if (url.protocol === 'https:' || url.protocol === 'http:') {
-        return this.sanitizer.bypassSecurityTrustHtml(body.replace(/href="\/(?=pomoc|integracje|funkcje)/g, 'href="' + url.origin + '/'));
+        const publicBody = body.replace(/href="(\/[^"]*)"/g, (link, path: string) => {
+          const external = /^\/(pomoc|integracje|funkcje)(?:[/?#]|$)/.test(path) || audiences.some(a => a.path === path);
+          return external ? `href="${url.origin}${path}"` : link;
+        });
+        return this.sanitizer.bypassSecurityTrustHtml(publicBody);
       }
     }
     return this.sanitizer.bypassSecurityTrustHtml(body);

@@ -5,7 +5,7 @@ import express from 'express';
 import {
   Article, ArticleSummary, ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingData, LandingPage, PAGE_META, PlansResponse,
   articleBody, articleJsonLd, blogPageCount, blogPageOf, BLOG_CATEGORIES, articleMissingBody, blogBody, contactBody, faqBody, faqJsonLd, landingBody, pricingBody, templatesBody,
-  capabilities, Capability, capabilityBody, helpPage, helpPaths, SERVICES, TEMPLATES, directoryMissingBody, featuresBody, integrationBody, integrationsBody, templateBody,
+  audiences, Audience, audienceBody, capabilities, Capability, capabilityBody, helpPage, helpPaths, SERVICES, TEMPLATES, directoryMissingBody, featuresBody, integrationBody, integrationsBody, templateBody,
   LEGAL_PAGES, PlatformOperator, isLegalPage, legalBody,
 } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
@@ -113,7 +113,7 @@ export function platformLanding(options: LandingOptions) {
 
   const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt', '/szablony': 'szablony', '/blog': 'blog', '/faq': 'faq', '/pomoc': 'pomoc', '/integracje': 'integracje', '/funkcje': 'funkcje',
     ...Object.fromEntries(LEGAL_PAGES.map((p) => [`/${p}`, p])) };
-  router.get([...Object.keys(pages), '/funkcje/:featureSlug', '/pomoc/:helpGroup', '/pomoc/:helpGroup/:helpArticle', '/blog/:slug', '/szablony/:templateCode', '/integracje/:serviceCode'], (req, res, next) => {
+  router.get([...Object.keys(pages), ...audiences.map(a => a.path), '/funkcje/:featureSlug', '/pomoc/:helpGroup', '/pomoc/:helpGroup/:helpArticle', '/blog/:slug', '/szablony/:templateCode', '/integracje/:serviceCode'], (req, res, next) => {
     if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
     void (async () => {
       try {
@@ -125,7 +125,10 @@ export function platformLanding(options: LandingOptions) {
         const base = { plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`, signedIn: hasPanelSession(req.headers.cookie), demoUrl };
         let html: string;
         let status = 200;
-        if (req.params['featureSlug'] !== undefined) {
+        const audience = audiences.find(a => a.path === req.path.toLowerCase().replace(/\/$/, ''));
+        if (audience) {
+          html = renderLanding({ ...base, page: 'funkcje', audience });
+        } else if (req.params['featureSlug'] !== undefined) {
           const feature = capabilities.find(c => c.slug === req.params['featureSlug']);
           if (!feature) status = 404;
           html = renderLanding({ ...base, page: 'funkcje', feature: feature ?? null });
@@ -243,6 +246,7 @@ function esc(s: string): string {
 
 export type RenderInput = LandingData & {
   page?: LandingPage;
+  audience?: Audience;
   feature?: Capability | null;
   help?: ReturnType<typeof helpPage>;
   /** Undefined for a listing, null when the requested item does not exist. */
@@ -268,7 +272,7 @@ export function platformSitemap(origin: string, articles: ArticleSummary[], temp
   const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const day = (iso: string | null | undefined) => (iso ? `<lastmod>${iso.slice(0, 10)}</lastmod>` : '');
   const urls = ['/', '/cennik', '/szablony', '/blog', '/faq', '/pomoc', ...helpPaths, '/kontakt', '/funkcje', '/integracje',
-    ...capabilities.map(c => `/funkcje/${c.slug}`), ...templates.map(t => `/szablony/${t.code}`), ...SERVICES.map(s => `/integracje/${s.icon}`),
+    ...audiences.map(a => a.path), ...capabilities.map(c => `/funkcje/${c.slug}`), ...templates.map(t => `/szablony/${t.code}`), ...SERVICES.map(s => `/integracje/${s.icon}`),
     ...LEGAL_PAGES.map((p) => `/${p}`)].map((p) => `<url><loc>${x(origin + p)}</loc></url>`)
     .concat(articles.map((a) => `<url><loc>${x(`${origin}/blog/${a.slug}`)}</loc>${day(a.updatedAt ?? a.publishedAt)}</url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
@@ -292,9 +296,11 @@ export function renderLanding(d: RenderInput): string {
   const template = page === 'szablony' ? d.template : undefined;
   const service = page === 'integracje' ? d.service : undefined;
   const help = page === 'pomoc' ? d.help ?? helpPage(d) : undefined;
+  const audience = page === 'funkcje' ? d.audience : undefined;
   const feature = page === 'funkcje' ? d.feature : undefined;
   const missing = feature === null || help?.missing || template === null || service === null;
   const meta = missing ? { title: 'Nie znaleziono strony | Sklepo', description: '' }
+    : audience ? { title: `${audience.title} | Sklepo`, description: audience.intro }
     : feature ? { title: `${feature.seoTitle} | Sklepo`, description: feature.summary }
     : template ? { title: `${template.name} — szablon sklepu | Sklepo`, description: template.description }
     : service ? { title: `${service.name} — ${service.group.title} | Sklepo`, description: service.description }
@@ -306,13 +312,13 @@ export function renderLanding(d: RenderInput): string {
   const cat = page === 'blog' ? BLOG_CATEGORIES.find((c) => c.slug === d.category)?.slug ?? null : null;
   const blogPage = page === 'blog' ? blogPageOf(d.pageNo, blogPageCount(d.articles ?? null, cat)) : 1;
   const blogQuery = [cat ? `kategoria=${cat}` : '', blogPage > 1 ? `strona=${blogPage}` : ''].filter(Boolean).join('&');
-  const path = feature ? `/funkcje/${feature.slug}` : help ? help.path : template ? `/szablony/${template.code}` : service ? `/integracje/${service.icon}` : page === 'home' ? '/' : page === 'artykul' ? `/blog/${a?.slug ?? ''}` : page === 'blog' && blogPage > 1 ? `/blog?${blogQuery}` : `/${page}`;
-  const image = feature ? `/_sklepo/studio/${feature.slug}.webp` : template ? `/_sklepo/szablony/${esc(template.code)}.webp`
+  const path = audience ? audience.path : feature ? `/funkcje/${feature.slug}` : help ? help.path : template ? `/szablony/${template.code}` : service ? `/integracje/${service.icon}` : page === 'home' ? '/' : page === 'artykul' ? `/blog/${a?.slug ?? ''}` : page === 'blog' && blogPage > 1 ? `/blog?${blogQuery}` : `/${page}`;
+  const image = audience ? `/_sklepo/niche/${audience.photo}.webp` : feature ? `/_sklepo/studio/${feature.slug}.webp` : template ? `/_sklepo/szablony/${esc(template.code)}.webp`
     : service ? `/_sklepo/integrations/${service.icon}.webp`
     : help ? '/_sklepo/studio/help.webp'
     : page === 'funkcje' ? '/_sklepo/studio/features.webp' : page === 'kontakt' ? '/_sklepo/studio/contact.webp'
     : a?.cover ? `/_sklepo/blog/${a.cover}.webp` : '/_sklepo/hero.webp';
-  const body = help ? help.body : page === 'cennik' ? pricingBody(d)
+  const body = audience ? audienceBody(d, audience) : help ? help.body : page === 'cennik' ? pricingBody(d)
     : page === 'kontakt' ? contactBody(d as ContactPageData)
       : page === 'szablony' ? (missing ? directoryMissingBody(d, page) : template ? templateBody(d, template) : templatesBody(d))
       : page === 'integracje' ? (missing ? directoryMissingBody(d, page) : service ? integrationBody(d, service.icon) : integrationsBody(d))

@@ -747,3 +747,54 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   calculator.addEventListener('input',compute);
   compute();
 })();
+
+(() => {
+  const sheet = document.querySelector('.n-sheet');
+  if (sheet) {
+    const fields = [...sheet.querySelectorAll('input')];
+    const out = sheet.querySelector('output');
+    const currency = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
+    const calculate = () => {
+      if (!fields.every(f => f.validity.valid)) {
+        out.textContent = 'Sprawdź kwoty i liczbę zamówień. Prowizja może wynosić od 0 do 100%.';
+        return;
+      }
+      const [count, average, fixed, fee, marketplace] = fields.map(f => f.valueAsNumber);
+      const volume = count * Math.round(average * 100);
+      const commission = rate => Math.round(volume * Math.round(rate * 100) / 10000);
+      const shop = Math.round(fixed * 100) + commission(fee);
+      const other = commission(marketplace);
+      out.textContent = `Własny sklep · ${currency.format(shop / 100)}\nMarketplace · ${currency.format(other / 100)}\n` +
+        (shop === other ? 'Koszty są równe.' : `${shop < other ? 'Własny sklep' : 'Marketplace'} kosztuje o ${currency.format(Math.abs(shop - other) / 100)} mniej.`);
+    };
+    sheet.addEventListener('input', calculate);
+    calculate();
+  }
+
+  const shirt = document.querySelector('.n-shirt');
+  if (shirt) {
+    const img = shirt.querySelector('img');
+    const update = () => {
+      const [color, size] = [...shirt.querySelectorAll('input:checked')].map(el => Number(el.value));
+      const stock = [[4, 2, 0], [1, 0, 5]][color][size];
+      img.src = '/_sklepo/niche/' + (color ? 'kobalt' : 'czerwien') + '.webp';
+      img.alt = color ? 'Kobaltowa koszula na wieszaku' : 'Czerwona koszula na wieszaku';
+      shirt.querySelector('output').textContent = `${color ? 'Kobalt' : 'Czerwień'} · ${['S','M','L'][size]} · ` +
+        (stock ? `Dostępne sztuki · ${stock}` : 'Wyprzedane');
+    };
+    shirt.addEventListener('change', update);
+    update();
+  }
+
+  const phone = document.querySelector('.n-display');
+  if (phone) {
+    const steps = [...phone.querySelector('[aria-live]').children];
+    const next = phone.querySelector('button');
+    let index = 0;
+    next.addEventListener('click', () => {
+      index = (index + 1) % steps.length;
+      steps.forEach((s,i) => { s.hidden = i !== index; });
+      next.textContent = ['Zobacz torbę', 'Dodaj do koszyka', 'Symuluj płatność', 'Pokaż jeszcze raz'][index];
+    });
+  }
+})();

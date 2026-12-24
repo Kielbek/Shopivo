@@ -41,7 +41,6 @@
 .studio .hero:before{content:'';position:absolute;inset:0;background:inherit;z-index:-1}
 .studio .studio-logos{padding:48px 0;border-bottom:1px solid #ffffff25;background:none}
 .studio .studio-logos .v-marquee{padding:0}
-.studio .portrait{margin:0}
 .studio-footer .v-site-footer{background:#08090b}
 .studio-footer .v-sf-column .home-arrow{display:inline}
 .studio *{box-sizing:border-box}
@@ -83,12 +82,6 @@
 .studio .light{background:white;color:#090b10}
 .studio .light .spread{margin-top:0}
 .studio .light p{color:#505763}
-.studio .faces{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:center}
-.studio .portrait{position:relative;overflow:hidden;border-radius:18px;aspect-ratio: .79;background-image:url(/_sklepo/studio/people.webp);background-size:258% 204%;background-position:9% 1%}
-.studio .portrait:nth-child(2){background-position:88% 1%;margin-top:64px}
-.studio .portrait:nth-child(3){background-position:9% 99%}
-.studio .portrait:nth-child(4){background-position:88% 99%;margin-top:64px}
-.studio .portrait figcaption{margin:0;position:absolute;inset:auto 0 0;padding:64px 8% 8%;background:linear-gradient(transparent,#030507bf);color:white;font-size:clamp(19px,1.8vw,30px);letter-spacing:-.04em;font-weight:540}
 .studio .links{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin-top:80px}
 .studio .links a{border-top:1px solid #d5d9de;padding:28px 0 0}
 .studio .links h3{display:flex;justify-content:space-between;align-items:center}
@@ -129,7 +122,6 @@
 .studio .final h2{font-size:clamp(42px,5.5vw,85px)}
 
 @media(max-width:980px){.studio .links h3{font-size:21px}
-.studio .portrait{aspect-ratio:.69;background-size:297% 204%}
 .studio .trio p{font-size:15px}
 
 }
@@ -146,9 +138,6 @@
 .studio .trio h3{margin:18px 0 8px}
 .studio .trio p{max-width:none}
 .studio .trio a,.studio .inline{margin-top:14px}
-.studio .faces{grid-template-columns:1fr 1fr;gap:10px}
-.studio .portrait:nth-child(even){margin-top:0}
-.studio .portrait figcaption{font-size:16px}
 .studio .links{margin-top:42px;gap:24px}
 .studio .links a{padding-top:18px}
 .studio .links p{margin-top:6px}
@@ -1018,3 +1007,99 @@ html:has(.guide-dialog[open]){overflow:hidden}
 @media(max-width:480px){.cap-hero .directory-actions a{width:100%}.cap-hero .directory-actions{gap:8px}.cap-math label{font-size:13px}}
 .v15 .v-menu-group a{padding:12px;line-height:1.4;color:#d9dce2}
 
+
+/* Public pages for independent sellers */
+.v15 .niche-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:42px 0}
+.v15 .niche-cards a{display:block;text-decoration:none;color:inherit}
+.v15 .niche-cards img{display:block;width:100%;height:auto;aspect-ratio:1.04;object-fit:cover;border-radius:20px}
+.v15 .niche-cards span{display:flex;align-items:center;justify-content:space-between;font-size:clamp(19px,2vw,29px);font-weight:550;letter-spacing:-.04em;margin-top:16px}
+.niche-cards svg,.n-steps svg{width:20px;height:20px;flex-shrink:0}
+.v15 .niche-cards a:hover span{color:#5288ea}
+.v15 .v-mega .niche-cards{max-width:1120px;padding:30px 32px 38px;margin:auto}
+.v15 .v-mega .niche-cards img{border-radius:14px;aspect-ratio:2}
+.v15 .v-mega .niche-cards span{font-size:18px}
+.niche .cap-hero{padding-top:48px;gap:4%}
+.niche .cap-hero .directory-label{font-size:15px;margin-bottom:20px}
+.niche .cap-hero h1{font-size:clamp(44px,4.35vw,66px)}
+.niche .cap-hero img{aspect-ratio:1.12;object-position:center}
+.niche .directory-band p a{padding:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:4px}
+.niche h2{text-wrap:balance}
+.niche #proba{scroll-margin-top:100px}
+.niche .workshop,.n-looks,.n-steps ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.niche .workshop,.n-looks,.n-steps{padding:70px 0;border-top:1px solid var(--tpl-line)}
+.niche .workshop h2,.niche .n-looks h2{font-size:clamp(31px,3vw,44px);margin:14px 0 20px}
+.workshop figure,.workshop p,.n-steps ol,.n-steps li{margin:0;padding:0;list-style:none}
+.workshop img{width:100%;height:auto;aspect-ratio:1.22;object-fit:cover;border-radius:18px}
+.workshop figcaption{font-size:19px;letter-spacing:-.03em;font-weight:550;margin-top:14px}
+.workshop small{display:block;color:var(--muted);font-size:14px;letter-spacing:0;font-weight:400;margin-top:6px}
+.n-cost,.n-shirt,.n-social{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center;padding:clamp(32px,5vw,76px);border-radius:26px;margin-bottom:70px;background:#eef4fd}
+.niche #proba h2{margin:12px 0 22px}
+.niche #proba p{margin:12px 0 0}
+.n-cost a,.n-steps a{color:var(--blue);font-weight:550}
+.n-cost a:hover,.n-steps a:hover{text-decoration:underline}
+.n-sheet{display:grid;gap:12px;padding:30px;border-radius:20px;background:white}
+.n-sheet label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.n-sheet input{width:105px;border:1px solid #cdd1d8;border-radius:10px;padding:10px;font:inherit;font-size:16px}
+.n-sheet output,.n-shirt output{display:block;color:#164ba5;font-size:16px;font-weight:550;line-height:1.6;border-top:1px solid #d6deea;padding-top:16px;margin-top:10px;white-space:pre-line}
+.n-shirt{background:#f5f5f5;padding:0;overflow:hidden}
+.n-shirt>img{width:100%;height:100%;object-fit:cover;min-height:510px}
+.n-shirt>div{padding:40px 10% 40px 0}
+.n-shirt fieldset{border:0;padding:0;margin:20px 0}
+.n-shirt legend{font-weight:550;font-size:15px;margin-bottom:9px}
+.n-shirt label{cursor:pointer;position:relative;display:inline-flex;margin:0 6px 6px 0}
+.n-shirt input{position:absolute;opacity:0}
+.n-shirt span{font-size:15px;background:white;border-radius:30px;border:1px solid #dadada;min-width:44px;text-align:center;padding:10px 16px}
+.n-shirt input:checked+span{background:#111;color:white;border-color:#111}
+.n-shirt input:focus-visible+span{outline:3px solid #649cff;outline-offset:3px}
+.n-social{background:#101116;color:white}
+.niche .n-social p,.n-social small{color:#cad1df}
+.niche .n-social .directory-label{color:#87b3ff}
+.n-social small{display:block;margin-top:24px;line-height:1.55}
+.n-phone{width:min(100%,276px);background:#040405;border-radius:40px;padding:8px;outline:2px solid #75767a;margin:auto}
+.n-display{background:white;border-radius:33px;overflow:hidden;color:#101114;font-size:15px}
+.n-display img{display:block;width:100%;height:226px;object-fit:cover}
+.n-display>div{min-height:156px;padding:20px;line-height:1.45}
+.n-display small{color:#525965;margin:0}
+.n-display strong{display:block;font-size:21px;line-height:1.12;letter-spacing:-.04em;margin:8px 0}
+.n-display button{display:block;margin:0 16px 16px;width:calc(100% - 32px);border:0;background:#195ad7;font:inherit;color:white;padding:13px;border-radius:30px;cursor:pointer}
+.n-display button:hover{background:#1045ab}
+.n-steps h2{margin:0 0 44px}
+.n-steps span{font-size:15px;color:var(--blue);font-weight:550}
+.n-steps h3{margin:14px 0 10px;font-size:24px;letter-spacing:-.04em;font-weight:550}
+.n-steps p{margin:0 0 18px}
+.n-steps a{display:inline-flex;align-items:center;gap:8px}
+@media(min-width:1201px) and (max-width:1360px){
+.v15 .v-nav-left{margin-left:24px}
+.v15 .v-desktop-nav{gap:20px}
+}
+@media(max-width:1000px){
+.niche .workshop,.n-looks{grid-template-columns:1fr 1fr}
+.workshop>div,.n-looks h2{grid-column:1/-1}
+.n-shirt>img{object-fit:contain;min-height:0}
+.n-cost,.n-social{gap:4%;padding:32px}
+.n-sheet{padding:20px}
+}
+@media(max-width:840px){
+.niche .cap-hero{padding-top:32px}
+.niche .cap-hero img{aspect-ratio:1.42}
+.niche .cap-hero h1{font-size:clamp(34px,8.6vw,54px)}
+.n-cost,.n-shirt,.n-social,.n-steps ol{grid-template-columns:minmax(0,1fr);gap:26px}
+.n-cost,.n-social{padding:32px 20px}
+.n-cost,.n-shirt,.n-social{margin-bottom:40px;border-radius:20px}
+.niche .workshop,.n-looks,.n-steps{padding:40px 0}
+.n-shirt>div{padding:0 22px 26px}
+.n-sheet label{font-size:14px}
+.n-sheet input{width:88px;padding:10px 6px}
+.n-steps h2{margin-bottom:28px}
+.n-steps h3{margin-top:6px}
+.n-social{gap:38px}
+.niche #proba h2{font-size:32px}
+}
+@media(max-width:680px){
+.v15 .niche-cards,.niche .workshop,.n-looks{grid-template-columns:minmax(0,1fr);gap:24px}
+.v15 .niche-cards img,.workshop img{aspect-ratio:1.55}
+.v15 .niche-cards span{margin-top:10px;font-size:22px}
+.n-sheet{padding:15px}
+.n-cost{padding-inline:13px}
+.n-cost>div:first-child{padding-inline:6px}
+}
