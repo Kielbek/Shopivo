@@ -22,6 +22,17 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Wydajność backendu: pomiar na dużym sklepie, indeksy kluczy obcych, raport klientów (2026-12-24)
+
+Pomiar: jeden sklep wypełniony danymi dużego sprzedawcy (20 001 produktów z wariantami, stanami i historią cen, 30 tys. klientów, 100 tys. zamówień, 200 tys. pozycji; lokalnie, PostgreSQL w Dockerze). Zalogowany sprzedawca przeszedł przez 22 widoki panelu i 6 stron sklepu, zapisano czas każdego wywołania API.
+- Listy i wyszukiwanie (zamówienia, produkty, klienci, magazyn), szczegóły i strony sklepu: 60–210 ms. Bez zmian.
+- Statystyki przy pierwszym odczycie (wyniki trzyma cache w Redisie do następnej zmiany sprzedaży): Klienci 1,66 s, Sprzedaż ok. 0,65 s, Produkty 0,53 s, Przegląd (summary, top-products) ok. 0,45 s.
+
+Poprawione:
+- **V104: indeksy na kluczach obcych**, których rekordy nadrzędne aplikacja usuwa (warianty i produkty przy usuwaniu produktu, marki, kategorie, metody wysyłki, kody rabatowe, pliki cyfrowe, pozycje zamówienia przy edycji, płatności przy zwrotach). Bez indeksu każde takie usunięcie przeszukuje całą tabelę podrzędną wszystkich sklepów (kontrola klucza nie filtruje po sklepie) i trzyma przy tym blokadę. Zmierzone na 620 tys. pozycji zamówień: usunięcie 20 wariantów trwało 1,9 s bez indeksu i 9 ms z indeksem. `if not exists`: na dużej bazie produkcyjnej indeks można zbudować wcześniej przez `CREATE INDEX CONCURRENTLY` pod tą samą nazwą, a migracja go pominie (opis w pliku migracji). Pozostałe klucze bez indeksu pominięte: wskazują na wiersze, których aplikacja nie usuwa (konta użytkowników są anonimizowane, nie usuwane; zamówień, sklepów, planów i subskrypcji nic nie usuwa), a `tenant_id` pokrywają istniejące indeksy złożone.
+- **Raport Statystyki → Klienci**: jedno zapytanie zamiast dziewięciu. Każde z dziewięciu od nowa przechodziło przez wszystkie zamówienia sklepu i grupowało je po e-mailu. Teraz zamówienia, podsumowanie klientów i zamówienia okresu liczą się raz (`MATERIALIZED`), a sumy, dni, częstotliwość, kohorty, kraje, miasta i najlepsi klienci powstają z nich jako JSON. Adres dostawy jest czytany tylko dla zamówień z okresu. 1,66 s → 0,65 s. Na dużych danych wyniki są identyczne ze starymi zapytaniami (sumy, mediana 104,2 dnia, dni, najlepsi klienci). Test `OrdersIT` 22/22, cały backend 268/268. Same definicje liczb się nie zmieniły.
+- Sprzedaż i Produkty zostały bez zmian: liczą się tylko z zamówień okresu (indeks po dacie), nie z całej historii.
+
 ## Wydajność sklepu: pomiar i ukryte slajdy bez priorytetu (2026-12-24)
 
 Pomiar opublikowanego sklepu (Velmira, Playwright, lokalnie):
