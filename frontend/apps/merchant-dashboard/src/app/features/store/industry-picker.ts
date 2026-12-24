@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model, signal } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { StoreIndustry } from '@shopivo/shared-models';
 import { icons } from '@shopivo/shared-ui';
 import { INDUSTRIES, MAX_INDUSTRIES, industryOf } from '../catalog/industries';
-import { ART_MOTIFS, artSquareSvg, suggestBackground } from '../catalog/category-art';
+
+// Row-major positions in the five-column product photo sheet.
+const PHOTO_INDEX: Record<StoreIndustry, number> = {
+  FASHION: 0, ELECTRONICS: 1, HOME: 2, COSMETICS: 3, KIDS: 4,
+  HANDMADE: 5, GROCERY: 6, GENERAL: 7, FOOTWEAR: 8, COMPUTERS: 9,
+  FURNITURE: 10, GARDEN: 11, PERFUMES: 12, JEWELLER: 13, SPORTS: 14,
+  AUTOMOTIVE: 15, PETS: 16, TOYS: 17, HOUSEHOLD: 18, BUILDING: 19,
+  TOOLS: 20, STATIONERY: 21, BOOKS: 22, MUSIC: 23, GAMES: 24,
+  HOBBY: 25, GIFTS: 26, JEWELRY: 27, ACCESSORIES: 28, MEDICAL: 29,
+  ECO: 30, DIGITAL: 31, FOOD: 32, OFFICE: 33, OUTDOOR: 34,
+};
 
 /** Graphic of each industry (motif ids from category-art). */
 const INDUSTRY_ART: Record<StoreIndustry, string> = {
@@ -29,10 +38,12 @@ export function industryArtId(id: StoreIndustry): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .shortlist button { align-items:center; background:white; padding:14px 0 0; text-align:center; }
-    .shortlist .art { width:80px; border-radius:50%; }
+    .art { display:block; margin:12px auto 0; width:72px; aspect-ratio:1; flex:none;
+      background: url('/images/industries.webp') no-repeat; background-size:500% 700%; mix-blend-mode:multiply; }
+    .shortlist .art { width:88px; margin-top:0; }
     .shortlist .hint { display:none; }
     .shortlist button[aria-checked=true] { border-color:#245ab8; box-shadow:0 0 0 1px #245ab8; }
-    @media(max-width:640px) { .shortlist .art {width:54px} }
+    @media(max-width:640px) { .shortlist .art {width:68px} }
   `,
   template: `
     <div class="relative">
@@ -66,14 +77,14 @@ export function industryArtId(id: StoreIndustry): string {
             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           [class]="isOn(i.id) ? 'border-ink shadow-[0_0_0_1px_var(--color-ink)]' : 'border-line bg-card hover:border-line-strong'"
           (click)="toggle(i.id)" (keydown)="key($event, i.id)">
-          <span class="art block overflow-hidden leading-[0] transition-transform" [innerHTML]="art(i.id, i.label)"></span>
+          <span class="art" aria-hidden="true" [style.background-position]="photoPosition(i.id)"></span>
           <span class="block min-w-0 px-3 pb-3 pt-2.5">
             <span class="block truncate text-[13px] font-medium text-ink">{{ i.label }}</span>
             <span class="hint line-clamp-2 text-[11px] leading-4 text-ink-muted">{{ i.hint }}</span>
           </span>
           @if (isOn(i.id)) {
             <span class="absolute right-2 top-2 flex h-6 min-w-6 items-center justify-center gap-1 rounded-full bg-ink px-1.5 text-[11px] font-medium text-white" aria-hidden="true">
-              <svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="2.5" />@if (value()[0] === i.id) {Główna}</span>
+              <svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="2.5" />@if (!onboarding() && value()[0] === i.id) {Główna}</span>
           }
         </button>
       } @empty {
@@ -99,18 +110,9 @@ export class IndustryPickerComponent {
   protected readonly max = MAX_INDUSTRIES;
   protected readonly limitHit = signal(false);
   protected readonly query = signal('');
-  private readonly sanitizer = inject(DomSanitizer);
-  private readonly arts = new Map<StoreIndustry, SafeHtml>();
-
-  /** Our own constant SVG (no user input) — safe to render as HTML. */
-  protected art(id: StoreIndustry, label: string): SafeHtml {
-    let html = this.arts.get(id);
-    if (!html) {
-      const motif = ART_MOTIFS.find((m) => m.id === INDUSTRY_ART[id]) ?? ART_MOTIFS.at(-1)!;
-      html = this.sanitizer.bypassSecurityTrustHtml(artSquareSvg(motif, suggestBackground(label)));
-      this.arts.set(id, html);
-    }
-    return html;
+  protected photoPosition(id: StoreIndustry): string {
+    const index = PHOTO_INDEX[id];
+    return `${(index % 5) * 25}% ${Math.floor(index / 5) * 100 / 6}%`;
   }
 
   protected readonly filtered = computed(() => {
