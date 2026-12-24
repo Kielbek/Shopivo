@@ -22,6 +22,74 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Karty podarunkowe: wydanie w panelu, płatność w kasie, sprzedaż jako produkt (2026-12-24)
+
+Pozycja 2 z `ANALIZA_BRAKOW.md`. Karta to kod z saldem. Klient wpisuje go w kasie w to samo pole co kod rabatowy.
+Jeśli zamówienie jest tańsze niż saldo, reszta zostaje na karcie.
+
+**Jak działa.**
+- Kod ma 16 znaków w formacie `XXXX-XXXX-XXXX-XXXX`, bez znaków łatwych do pomylenia (0/O, 1/I). Wielkość liter nie ma znaczenia.
+- W bazie jest skrót kodu (do wyszukiwania) i kod zaszyfrowany (do ponownej wysyłki). W panelu po wydaniu widać tylko 4 ostatnie znaki. Pełny kod sprzedawca widzi raz, zaraz po wydaniu.
+- Wartość karty: od 1 zł do 20 000 zł. Termin ważności jest opcjonalny. Bez daty karta nie wygasa; termin ustala sprzedawca zgodnie ze swoim regulaminem.
+- Status: aktywna, wykorzystana (saldo 0), wygasła, wyłączona.
+- Każda zmiana salda to wpis w historii: wydanie, płatność za zamówienie, zwrot z anulowanego zamówienia, korekta (z powodem i autorem).
+
+**Kasa.**
+- Karta pokrywa całe zamówienie: płatność `GIFT_CARD`, wybór płatności znika, nie ma opłaty za pobranie, zamówienie od razu jest opłacone.
+- Karta pokrywa część: reszta jest płatna wybraną metodą (przelew, pobranie, płatność online). Kwota przelewu, pobrania, płatności online, Furgonetki i e-maili to „Do zapłaty”, nie „Razem”.
+- Saldo jest blokowane w bazie przy składaniu zamówienia. Jeśli kwota karty zmieniła się od pokazania kasy, zamówienie nie przechodzi (`PRICES_CHANGED`).
+- Kody kart idą przez ten sam endpoint co kody rabatowe, z tym samym limitem prób.
+- Anulowanie zamówienia oddaje kwotę na kartę. Zamówienie opłacone w całości kartą dostaje status płatności „zwrócone”.
+- Pozycji zamówienia opłaconego kartą nie można edytować. Zwrot towaru nie oddaje automatycznie pieniędzy na kartę: sprzedawca robi korektę salda.
+
+**Sprzedaż karty jako produktu.**
+- Produkt cyfrowy można oznaczyć jako kartę podarunkową (przełącznik w edytorze produktu). Warianty to nominały, np. 50, 100 i 200 zł.
+- Po opłaceniu zamówienia każda sztuka staje się kartą o wartości ceny wariantu. Kod idzie e-mailem do kupującego, z informacją, że może go przekazać dalej.
+- Wydanie działa raz na pozycję zamówienia. Kolejne zdarzenie „opłacone” nic nie dodaje.
+- Kody rabatowe nie obniżają ceny karty. Karty nie można kupić inną kartą.
+- Anulowanie zamówienia wyłącza kupione w nim karty.
+- Oznaczyć można tylko produkt cyfrowy, z ceną każdego wariantu w zakresie 1–20 000 zł.
+
+**Backend.**
+- `V107__gift_cards.sql`:
+  - tabele `gift_cards` i `gift_card_transactions` z RLS;
+  - `carts.gift_card_id`, `orders.gift_card_id` i `orders.gift_card_minor`;
+  - metoda płatności `GIFT_CARD`;
+  - `products.gift_card`.
+- `orders.GiftCards`: wydanie, lista, szczegóły, korekta, wyłączenie, termin, wysyłka, użycie w kasie, zwrot, wydanie po opłaceniu.
+- `catalog.GiftCardProducts` i `GET/PUT /products/{id}/gift-card` (zapis wymaga planu z narzędziami marketingowymi).
+- `IssueGiftCardsAfterPayment`: po zdarzeniu `OrderPaid`, po zatwierdzeniu transakcji. W logu nie ma danych klienta.
+- `GiftCardsController`: `/api/v1/tenants/{id}/gift-cards`: lista, szczegóły, `by-order`, wydanie, `adjust`, `disable`/`enable`, `expiry`, `send`.
+- Sklep: `DELETE /cart/gift-card`.
+- Zmiany kart są zapisywane w dzienniku zdarzeń.
+
+**Sklep.**
+- Snippet `shop-discount-code` obsługuje kod i kartę w jednym polu. Wiersz karty pokazuje 4 ostatnie znaki i saldo albo powód, dla którego karty nie da się użyć.
+- `shop-discount-row` pokazuje w podsumowaniu kasy kwotę karty. Gdy karta pokrywa całość, kasa chowa wybór płatności i pisze dlaczego.
+- Nowy snippet `shop-order-gift-card` na stronie zamówienia i w koncie klienta, we wszystkich 6 szablonach: „Karta podarunkowa −X” i „Do zapłaty Y”.
+- Wpis `order-gift-card` w kontrakcie silnika; `docs/TEMPLATE_CONTRACT.md` wygenerowany ponownie.
+
+**Panel.**
+- Promocje → **Karty podarunkowe**:
+  - lista z wyszukiwaniem (4 ostatnie znaki, e-mail, imię) i filtrem statusu;
+  - „Wydaj kartę”: wartość, odbiorca, wiadomość, termin; z e-mailem kod idzie od razu do odbiorcy;
+  - okno z pełnym kodem (jeden raz) i kopiowaniem;
+  - szczegóły karty: saldo, historia z linkami do zamówień, korekta salda, termin, ponowna wysyłka, wyłączenie.
+- Edytor produktu cyfrowego: karta **Karta podarunkowa** z przełącznikiem. Gdy jest włączony, karta plików do pobrania się chowa.
+- Szczegóły zamówienia: wiersze „Karta podarunkowa” i „Do zapłaty”.
+
+**Testy.**
+- `GiftCardsIT` 2/2. Sprawdza:
+  - wydanie, kod pokazany raz, walidację, korektę, wyłączenie, termin;
+  - pełną i częściową płatność kartą, blokadę zmiany kwoty, zwrot przy anulowaniu, blokadę edycji pozycji;
+  - sprzedaż karty jako produktu: wydanie po opłaceniu, e-mail, brak rabatu na kartę, zakaz kupna karty kartą, jednorazowe wydanie i wyłączenie po anulowaniu.
+- E2E `gift-cards.spec.ts`: wydanie w panelu → kod w kasie → zamówienie opłacone kartą → saldo 25,10 zł i historia w panelu → przełącznik w edytorze produktu.
+- Wyniki:
+  - backend 272/272;
+  - panel 181/181;
+  - sklep 116/116;
+  - E2E: 28/28 (w tym nowy `gift-cards.spec.ts`).
+
 ## Zestawy produktów: stan ze składników, skład w edytorze, „W zestawie” w sklepie (2026-12-24)
 
 Pozycja 4 z `ANALIZA_BRAKOW.md`. Produkt może być zestawem innych produktów, np. 3 × kubek + 1 × spodek w jednej cenie.

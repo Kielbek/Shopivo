@@ -104,6 +104,15 @@ export class CatalogApi {
     return this.http.put<BundleView>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/bundle`, { components });
   }
 
+  /** Whether a digital product is sold as a gift card (each piece paid for becomes a card of the variant's price). */
+  giftCard(tenantId: string, productId: string): Observable<{ giftCard: boolean }> {
+    return this.http.get<{ giftCard: boolean }>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/gift-card`);
+  }
+
+  setGiftCard(tenantId: string, productId: string, giftCard: boolean): Observable<{ giftCard: boolean }> {
+    return this.http.put<{ giftCard: boolean }>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/gift-card`, { giftCard });
+  }
+
   product(tenantId: string, id: string): Observable<Product> {
     return this.http.get<Product>(`${this.base(tenantId)}/products/${encodeURIComponent(id)}`);
   }

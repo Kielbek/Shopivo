@@ -11,7 +11,7 @@ Katalog z wariantami, importem CSV i akcjami zbiorczymi statusu. Zamówienia z a
 | # | Funkcja | Stan w kodzie | Dlaczego ważne | Nakład |
 |---|---|---|---|---|
 | 1 | **„Powiadom mnie, gdy wróci”** na karcie wyprzedanego produktu, automatyczny e-mail po uzupełnieniu stanu | **zrobione (2026-12-23)** | Odzyskuje sprzedaż, którą dziś sklep traci. Sprzedawca widzi, na co czekają klienci | M |
-| 2 | **Karty podarunkowe** (kupno w sklepie, kod z saldem, częściowe wykorzystanie) | brak | Święta, Dzień Matki; standard w Shopify | L |
+| 2 | **Karty podarunkowe** (kupno w sklepie, kod z saldem, częściowe wykorzystanie) | **zrobione (2026-12-24)** | Święta, Dzień Matki; standard w Shopify | L |
 | 3 | **Produkty cyfrowe: dostarczenie pliku** | **zrobione (2026-12-23)** | Dziś produkt cyfrowy da się sprzedać, ale klient nie dostaje pliku. Link z limitem pobrań po opłaceniu | M |
 | 4 | **Zestawy produktów** (np. „zestaw 3 kubków”, stan liczony ze składników) | **zrobione (2026-12-24)** | Wyższa wartość koszyka | M |
 | 5 | **Seria powitalna i e-maile cykliczne**: kod na pierwsze zakupy po zapisie, „dawno Cię nie było” po 90 dniach | **zrobione (2026-12-24)** | Automatyczny przychód bez pracy sprzedawcy | M |

@@ -64,6 +64,10 @@ public class Carts {
         if (GiftCards.looksLikeCode(typed)) {
             UUID card = giftCards.find(typed);
             if (card != null) {
+                boolean buysCards = Boolean.TRUE.equals(jdbc.queryForObject("""
+                        select exists(select 1 from cart_items ci join product_variants v on v.id = ci.variant_id join products p on p.id = v.product_id
+                        where ci.cart_id = ? and p.gift_card)""", Boolean.class, cart.id()));
+                if (buysCards) throw new BusinessRuleException("GIFT_CARD_FOR_GIFT_CARD", "Karty podarunkowej nie można kupić inną kartą podarunkową.");
                 GiftCards.CartCard c = giftCards.forCart(card);
                 if (c.problem() != null) throw new BusinessRuleException("GIFT_CARD_NOT_USABLE", c.problem());
                 jdbc.update("update carts set gift_card_id = ?, updated_at = now() where id = ? and tenant_id = ?", card, cart.id(), TenantContext.requireTenantId());
@@ -120,6 +124,7 @@ public class Carts {
         for (Item item : items) {
             VariantSnapshot v = variants.get(item.variantId());
             if (v == null || v.status() != ProductStatus.ACTIVE || !v.released() || !v.canSell(item.quantity())) continue;
+            if (v.giftCard()) continue; // a gift card is sold at its value: no discount on it
             out.add(line(v, item.quantity(), grossPrices));
         }
         return out;

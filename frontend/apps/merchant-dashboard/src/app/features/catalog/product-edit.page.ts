@@ -15,6 +15,7 @@ import { SeoPanelComponent, clip, suggestDescription, suggestTitle } from './seo
 import { ParcelFieldsComponent } from './parcel-fields';
 import { ProductFilesComponent } from './product-files';
 import { ProductBundleComponent } from './product-bundle';
+import { ProductGiftCardComponent } from './product-gift-card';
 import { industryOf, storeIndustries } from './industries';
 import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { RichTextEditorComponent } from './rich-text-editor';
@@ -56,7 +57,7 @@ function emptyVariant(): VariantRow {
   selector: 'sv-product-edit-page',
   imports: [ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
-    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent],
+    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent, ProductGiftCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display:block; min-width:0 }
@@ -314,7 +315,10 @@ function emptyVariant(): VariantRow {
             </sv-card>
 
             @if (type === 'DIGITAL') {
-              <sv-product-files id="files-panel" tabindex="-1" class="block" [productId]="productId() ?? null" [canWrite]="canWrite" />
+              <sv-product-gift-card class="block" [productId]="productId() ?? null" [canWrite]="canWrite" (changed)="giftCard.set($event)" />
+              @if (!giftCard()) {
+                <sv-product-files id="files-panel" tabindex="-1" class="block" [productId]="productId() ?? null" [canWrite]="canWrite" />
+              }
             }
 
             @if (type === 'PHYSICAL' && (!hasOptions() || isBundle())) {
@@ -540,6 +544,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   protected readonly variants = signal<VariantRow[]>([emptyVariant()]);
   /** The saved bundle (Zestaw card); a bundle's stock comes from its parts, so the stock fields are hidden. */
   protected readonly bundle = signal<BundleView | null>(null);
+  protected readonly giftCard = signal(false);
   protected readonly isBundle = computed(() => (this.bundle()?.components.length ?? 0) > 0);
   protected readonly bundleSets = computed(() => this.bundle()?.available ?? null);
   protected readonly categoryIds = signal<string[]>([]);

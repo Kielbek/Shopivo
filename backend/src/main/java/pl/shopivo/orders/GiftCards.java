@@ -150,6 +150,39 @@ public class GiftCards {
         return issued;
     }
 
+    /**
+     * The order is paid: each piece of a gift card product becomes a card worth the line's unit price, e-mailed to the
+     * buyer. Runs once per order line (a line that already has its cards is skipped). Returns how many cards were issued.
+     */
+    @Transactional
+    public int issueForPaidOrder(UUID orderId) {
+        UUID tenant = TenantContext.requireTenantId();
+        List<Map<String, Object>> order = jdbc.queryForList("select email, payment_status, status from orders where id = ? and tenant_id = ? for update",
+                orderId, tenant);
+        if (order.isEmpty() || !"PAID".equals(order.getFirst().get("payment_status")) || "CANCELED".equals(order.getFirst().get("status"))) return 0;
+        String email = (String) order.getFirst().get("email");
+        List<Map<String, Object>> lines = jdbc.queryForList("""
+                select oi.id, oi.quantity, oi.unit_price_minor from order_items oi join products p on p.id = oi.product_id and p.tenant_id = oi.tenant_id
+                where oi.tenant_id = ? and oi.order_id = ? and p.gift_card
+                  and not exists (select 1 from gift_cards g where g.tenant_id = oi.tenant_id and g.order_item_id = oi.id)
+                order by oi.position""", tenant, orderId);
+        List<String> issued = new ArrayList<>();
+        for (Map<String, Object> line : lines) {
+            UUID itemId = (UUID) line.get("id");
+            long unit = ((Number) line.get("unit_price_minor")).longValue();
+            for (int i = 0; i < ((Number) line.get("quantity")).intValue(); i++) {
+                Issued card = issueForOrder(orderId, itemId, unit, email, null);
+                if (email != null) send(card.card().id(), card.code(), email);
+                issued.add(card.card().last4());
+            }
+        }
+        if (!issued.isEmpty()) {
+            Orders.event(jdbc, tenant, orderId, "GIFT_CARD", "Wydano karty podarunkowe (" + issued.size() + "): ···· " + String.join(", ···· ", issued)
+                    + (email == null ? "" : " — kody wysłane do kupującego"), false, null);
+        }
+        return issued.size();
+    }
+
     /** Merchant's correction of the balance (+ or −), with a reason in the history. */
     @Transactional
     public Detail adjust(UUID id, long deltaMinor, String note, UUID actor) {
@@ -342,6 +375,9 @@ public class GiftCards {
         vars.put("heading", c.recipientName() == null ? "Twoja karta podarunkowa" : c.recipientName() + ", to karta podarunkowa dla Ciebie");
         List<String> lines = new ArrayList<>();
         lines.add("Możesz wydać ją na dowolne zakupy w sklepie " + store.name() + ". Jeśli zamówienie będzie tańsze, reszta zostanie na karcie.");
+        if ("ORDER".equals(c.source())) {
+            lines.add("To karta kupiona w zamówieniu nr " + c.orderNumber() + ". Możesz przekazać kod osobie, którą chcesz obdarować.");
+        }
         if (c.message() != null) lines.add("„" + c.message() + "”");
         vars.put("lines", lines);
         vars.put("offerLabel", "Karta podarunkowa · " + amount);
@@ -381,7 +417,7 @@ public class GiftCards {
                 from gift_card_transactions t
                 left join orders o on o.id = t.order_id and o.tenant_id = t.tenant_id
                 left join users u on u.id = t.actor_user_id
-                where t.tenant_id = ? and t.gift_card_id = ? order by t.created_at, t.id
+                where t.tenant_id = ? and t.gift_card_id = ? order by t.created_at desc, t.id desc
                 """, (rs, i) -> new TransactionView(rs.getLong(1), Kind.valueOf(rs.getString(2)), rs.getObject(3, UUID.class),
                 rs.getObject(4) == null ? null : rs.getLong(4), rs.getString(5), rs.getString("actor"), rs.getTimestamp(6).toInstant()),
                 TenantContext.requireTenantId(), id);

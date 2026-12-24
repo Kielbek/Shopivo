@@ -1,10 +1,12 @@
 package pl.shopivo.orders;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,9 @@ class GiftCardsIT extends IntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private GiftCards giftCards;
 
     private String host;
     private String shipping;
@@ -168,7 +173,7 @@ class GiftCardsIT extends IntegrationTest {
                 .isEqualTo(200);
         var back = owner.get(base(t) + "/gift-cards/" + cardId).json();
         assertThat(back.get("card").get("balanceMinor").asLong()).isEqualTo(10_000);
-        assertThat(back.get("transactions").get(4).get("kind").asString()).isEqualTo("REFUNDED");
+        assertThat(back.get("transactions").get(0).get("kind").asString()).isEqualTo("REFUNDED");
         assertThat(order(t, placed.json().get("number").asLong()).get("payment_status")).isEqualTo("REFUNDED");
 
         // Merchant's correction needs a reason; a disabled card cannot be used
@@ -194,5 +199,64 @@ class GiftCardsIT extends IntegrationTest {
         assertThat(other.get(base(t2) + "/gift-cards/" + cardId).status()).isEqualTo(404);
         assertThat(other.get(base(t2) + "/gift-cards").json().size()).isZero();
         assertThat(other.get(base(t) + "/gift-cards").status()).isIn(403, 404);
+    }
+
+    @Test
+    void cardsBoughtInTheStoreAreIssuedAfterPaymentWithoutDiscounts() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("karty-sklep"));
+        String slug = uniqueSlug("karty-sklep");
+        String t = createStore(owner, "Sklep z kartami", slug);
+        host = slug + ".shopivo.test";
+        var cardProduct = owner.post(base(t) + "/products", Map.of("name", "Karta podarunkowa 100 zł", "type", "DIGITAL", "status", "ACTIVE", "version", 0,
+                "variants", List.of(Map.of("optionValues", Map.of(), "priceMinor", 10_000, "trackInventory", false, "allowBackorder", false, "initialStock", 0)))).json();
+        String cardProductId = cardProduct.get("id").asString();
+        String cardVariant = cardProduct.get("variants").get(0).get("id").asString();
+        var mugProduct = owner.post(base(t) + "/products", Map.of("name", "Kubek", "status", "ACTIVE", "version", 0, "variants", List.of(Map.of("optionValues",
+                Map.of(), "sku", "K-2", "priceMinor", 6_000, "trackInventory", false, "allowBackorder", false, "initialStock", 0)))).json();
+        String mug = mugProduct.get("variants").get(0).get("id").asString();
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1_000, "active", true, "version", 0));
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", true, "bankAccountHolder", "Sklep", "bankAccountNumber",
+                "PL61109010140000071219812874", "codEnabled", true, "codFeeMinor", 0, "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+        shipping = sf("GET", "/checkout/options", Map.of(), null).json().get("shippingMethods").get(0).get("id").asString();
+
+        // Only a digital product can be a gift card
+        assertThat(owner.put(base(t) + "/products/" + mugProduct.get("id").asString() + "/gift-card", Map.of("giftCard", true)).code())
+                .isEqualTo("GIFT_CARD_DIGITAL");
+        assertThat(owner.put(base(t) + "/products/" + cardProductId + "/gift-card", Map.of("giftCard", true)).json().get("giftCard").asBoolean()).isTrue();
+        assertThat(owner.get(base(t) + "/products/" + cardProductId + "/gift-card").json().get("giftCard").asBoolean()).isTrue();
+        owner.post(base(t) + "/discount-codes", Map.of("kind", "ORDER", "valueType", "PERCENT", "value", 10, "scope", "ALL", "productIds", List.of(),
+                "categoryIds", List.of(), "excludeSale", false, "oncePerCustomer", false, "active", true, "code", "DZIESIEC"));
+        String existing = owner.post(base(t) + "/gift-cards", Map.of("amountMinor", 5_000, "send", false)).json().get("code").asString();
+
+        // Two cards and a mug: the code takes 10% off the mug only; a gift card cannot pay for gift cards
+        String cart = cart(cardVariant, 2);
+        assertThat(sf("POST", "/cart/items", Map.of("X-Cart-Token", cart), Map.of("variantId", mug, "quantity", 1)).status()).isEqualTo(200);
+        assertThat(sf("POST", "/cart/discount", Map.of("X-Cart-Token", cart), Map.of("code", existing)).code()).isEqualTo("GIFT_CARD_FOR_GIFT_CARD");
+        var withCode = sf("POST", "/cart/discount", Map.of("X-Cart-Token", cart), Map.of("code", "dziesiec"));
+        assertThat(withCode.json().get("discount").get("amountMinor").asLong()).isEqualTo(600);
+        var placed = checkout(cart, "BANK_TRANSFER", null);
+        assertThat(placed.status()).isEqualTo(201);
+        Map<String, Object> o = order(t, placed.json().get("number").asLong());
+        assertThat(o.get("total_minor")).isEqualTo(26_400L);
+        String orderId = o.get("id").toString();
+
+        // Nothing before payment; after it two cards of 100 zł, e-mailed to the buyer
+        assertThat(owner.get(base(t) + "/gift-cards/by-order/" + orderId).json().size()).isZero();
+        assertThat(owner.post(base(t) + "/orders/" + orderId + "/paid", Map.of("version", o.get("version"))).status()).isEqualTo(200);
+        await().atMost(Duration.ofSeconds(10)).until(() -> owner.get(base(t) + "/gift-cards/by-order/" + orderId).json().size() == 2);
+        var bought = owner.get(base(t) + "/gift-cards/by-order/" + orderId).json();
+        assertThat(bought.get(0).get("initialMinor").asLong()).isEqualTo(10_000);
+        assertThat(bought.get(0).get("source").asString()).isEqualTo("ORDER");
+        assertThat(bought.get(0).get("recipientEmail").asString()).isEqualTo("karta@example.com");
+        await().atMost(Duration.ofSeconds(10)).until(() -> owner.get(base(t) + "/gift-cards/" + bought.get(1).get("id").asString()).json()
+                .get("card").get("sentAt").isString());
+        // Issuing again (another payment event) adds nothing
+        TenantContext.runInTenant(UUID.fromString(t), () -> assertThat(giftCards.issueForPaidOrder(UUID.fromString(orderId))).isZero());
+
+        // Canceling the order switches its cards off
+        long version = order(t, placed.json().get("number").asLong()).get("version") instanceof Number n ? n.longValue() : 0;
+        assertThat(owner.post(base(t) + "/orders/" + orderId + "/status", Map.of("status", "CANCELED", "version", version)).status()).isEqualTo(200);
+        assertThat(owner.get(base(t) + "/gift-cards/by-order/" + orderId).json().get(0).get("status").asString()).isEqualTo("DISABLED");
     }
 }

@@ -27,7 +27,7 @@ public class CatalogLookup {
     public record VariantSnapshot(UUID variantId, UUID productId, String productName, String productSlug, ProductStatus status,
             ProductType type, String variantTitle, String sku, long priceMinor, Long compareAtMinor, String currency,
             int vatRateBps, boolean trackInventory, boolean allowBackorder, Integer available, Integer weightGrams,
-            java.time.Instant releaseAt, boolean released) {
+            java.time.Instant releaseAt, boolean released, boolean giftCard) {
 
         /** Can {@code quantity} be sold now? */
         public boolean canSell(int quantity) {
@@ -43,7 +43,7 @@ public class CatalogLookup {
                 select v.id, p.id as product_id, p.name, p.slug, p.status, p.type, v.option_values_json, v.sku, vp.price_minor,
                        vp.compare_at_minor, v.currency, p.vat_rate_bps, v.track_inventory, v.allow_backorder,
                        i.on_hand - i.reserved as available, v.weight_grams, p.release_at,
-                       (p.release_at is null or p.release_at <= now()) as released
+                       (p.release_at is null or p.release_at <= now()) as released, p.gift_card
                 from product_variants v join products p on p.id = v.product_id
                 join variant_prices vp on vp.variant_id = v.id
                 left join inventory_items i on i.variant_id = v.id
@@ -61,7 +61,8 @@ public class CatalogLookup {
                             rs.getInt("vat_rate_bps"), track, rs.getBoolean("allow_backorder"),
                             track && available != null ? ((Number) available).intValue() : null,
                             weight == null ? null : ((Number) weight).intValue(),
-                            rs.getTimestamp("release_at") == null ? null : rs.getTimestamp("release_at").toInstant(), rs.getBoolean("released")));
+                            rs.getTimestamp("release_at") == null ? null : rs.getTimestamp("release_at").toInstant(), rs.getBoolean("released"),
+                            rs.getBoolean("gift_card")));
                 }, TenantContext.requireTenantId(), variantIds.toArray(UUID[]::new));
         return result;
     }

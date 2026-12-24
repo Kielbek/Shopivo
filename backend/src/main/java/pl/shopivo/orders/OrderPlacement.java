@@ -286,7 +286,8 @@ public class OrderPlacement {
         // (or, without a code, the store's best automatic discount — only for orders from the store)
         DiscountCodes.Result discount = null;
         if (storefront) {
-            List<DiscountCodes.Line> dl = lines.entrySet().stream().map(e -> Carts.line(variants.get(e.getKey()), e.getValue(), grossPrices)).toList();
+            List<DiscountCodes.Line> dl = lines.entrySet().stream().filter(e -> !variants.get(e.getKey()).giftCard())
+                    .map(e -> Carts.line(variants.get(e.getKey()), e.getValue(), grossPrices)).toList();
             discount = codes.best(codeId, dl, email);
             if (discount != null && !discount.ok()) {
                 throw new ConflictException("DISCOUNT_CODE_INVALID", discount.problem() + " Usuń kod albo zmień koszyk i złóż zamówienie ponownie.");
@@ -347,6 +348,9 @@ public class OrderPlacement {
         // Gift card typed at checkout: when its balance covers the order, the order is paid with it (no other method, no COD
         // fee); otherwise its balance is taken and the rest is paid by the chosen method.
         long giftCardAmount = 0;
+        if (giftCardId != null && lines.keySet().stream().anyMatch(v -> variants.get(v).giftCard())) {
+            throw new BusinessRuleException("GIFT_CARD_FOR_GIFT_CARD", "Karty podarunkowej nie można kupić inną kartą podarunkową. Usuń kartę z koszyka.");
+        }
         if (giftCardId != null) {
             long balance = giftCards.lockForOrder(giftCardId, currency);
             long withoutFee = total - fee;
