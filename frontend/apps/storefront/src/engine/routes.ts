@@ -22,6 +22,8 @@ import { LAYOUT_SECTIONS, loadAll, loadShared, type PageDoc, type PageType, type
  * to the Angular storefront.
  */
 export const CART_COOKIE = 'shopivo_cart';
+/** The currency the visitor chose in the store (set by the store's script; not a secret). */
+export const CURRENCY_COOKIE = 'shopivo_currency';
 export const FAV_COOKIE = 'shopivo_fav';
 /** Recently viewed products (ids, newest first, max 20): kept by the shop script, read here for „Dla Ciebie”. */
 export const SEEN_COOKIE = 'shopivo_seen';
@@ -200,8 +202,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     const customer = cookie(req.headers.cookie, CUSTOMER_COOKIE);
     const order = cookie(req.headers.cookie, ORDER_COOKIE);
     const token = (v: string | null) => (v && /^[A-Za-z0-9_-]{16,200}$/.test(v) ? v : null);
+    const currency = cookie(req.headers.cookie, CURRENCY_COOKIE);
     return { host: req.hostname, proto: req.protocol, ip: req.ip ?? '', preview, cartToken: token(cart), customer: token(customer), orderToken: token(order),
-      demo: preview ? null : demoOf(req, t) };
+      demo: preview ? null : demoOf(req, t), currency: currency && /^[A-Z]{3}$/.test(currency) ? currency : null };
   }
 
   /** `?szablon=CODE` (or the session cookie it set) of a template this engine has; `?szablon=` or a store preview ends it. */

@@ -2073,7 +2073,24 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
    * Public API for templates' own scripts (docs/TEMPLATE_CONTRACT.md). Stable: new members may be added, none removed
    * without a new `version`. Everything returns promises or plain values; nothing here draws HTML.
    */
+  /** The customer's currency: a cookie the pages and the store's API calls read; prices follow after the reload. */
+  function setCurrency(code) {
+    const c = String(code || '').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(c)) return false;
+    document.cookie = 'shopivo_currency=' + c + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    location.reload();
+    return true;
+  }
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el && el.matches && el.matches('[data-shop-currency]')) setCurrency(el.value);
+  });
+
   const Shop = Object.freeze({
+    currency: Object.freeze({
+      /** Switches the store's prices, cart and checkout to another of its currencies (reloads the page). */
+      set: (code) => setCurrency(code),
+    }),
     version: 1,
     toast,
     refreshSections,

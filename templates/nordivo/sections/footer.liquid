@@ -13,7 +13,7 @@
 {%- endfor %}
 </div>
 <div class="footer-bottom">
-<span>© {{ 'now' | date: '%Y' }} {{ shop.name }}{% if section.settings.note != blank %} · {{ section.settings.note }}{% endif %}</span>
+<span>© {{ 'now' | date: '%Y' }} {{ shop.name }}{% if section.settings.note != blank %} · {{ section.settings.note }}{% endif %}</span>{% render 'shop-currency-switcher' %}
 <span>Polska · {{ shop.currency }}</span>
 </div>
 </div>

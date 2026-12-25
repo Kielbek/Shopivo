@@ -51,7 +51,7 @@ type Row = { label: string; value: string; muted?: boolean };
           <h2 id="h-related" class="text-[14.5px] font-semibold text-ink">Powiązane ustawienia</h2>
           <div class="sv-card mt-3 divide-y divide-line overflow-hidden">
             @for (l of related; track l.path) {
-              <a class="settings-item" [routerLink]="['/sklep', ctx.tenantId(), l.path]">
+              <a class="settings-item" [routerLink]="['/sklep', ctx.tenantId()].concat(l.path.split('/'))">
                 <svg [lucideIcon]="l.icon" [size]="17" class="text-ink-soft" />
                 <span class="min-w-0 flex-1"><span class="block">{{ l.label }}</span>
                   <span class="block truncate text-[12.5px] text-ink-muted">{{ l.hint }}</span></span>
@@ -73,6 +73,7 @@ export class CommerceHubPage {
 
   protected readonly related = [
     { label: 'Płatności', hint: 'Metody płatności i anulowanie nieopłaconych', icon: icons.payments, path: 'platnosci' },
+    { label: 'Waluty', hint: 'Sprzedaż w euro i innych walutach, kursy NBP', icon: icons.domains, path: 'ustawienia/waluty' },
     { label: 'Wysyłka i dostawa', hint: 'Metody dostawy i darmowa wysyłka', icon: icons.shipping, path: 'wysylka' },
     { label: 'Kody rabatowe', hint: 'Rabaty wpisywane w koszyku', icon: icons.discount, path: 'promocje/kody' },
     { label: 'Magazyn', hint: 'Stany i sprzedaż na brak', icon: icons.inventory, path: 'magazyn' },

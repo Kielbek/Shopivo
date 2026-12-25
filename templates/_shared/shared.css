@@ -644,3 +644,9 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-loyalty__history a{text-decoration:underline}
 .shop-loyalty__points{font-weight:700;font-variant-numeric:tabular-nums}
 .shop-loyalty__points.is-minus{opacity:.7}
+
+/* Currency switch in the footer (only when the store sells in more than one currency) */
+.shop-currency { display: inline-flex; align-items: center; gap: .5em; font: inherit; color: inherit; }
+.shop-currency__label { opacity: .75; }
+.shop-currency__select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: .2em 1.6em .2em .5em; opacity: .9; cursor: pointer; }
+.shop-currency__select option { color: #111; }

@@ -1,3 +1,4 @@
+import { ProductCurrencyPricesComponent } from './product-currency-prices';
 import { ProductRecommendationsComponent } from './product-recommendations';
 import { AiDescriptionComponent } from './ai-description';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, input, signal } from '@angular/core';
@@ -55,7 +56,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductCurrencyPricesComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent, ProductGiftCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -313,6 +314,10 @@ function emptyVariant(): VariantRow {
                 }
               }
             </sv-card>
+
+            @if (productId(); as pid) {
+              <sv-product-currency-prices class="block" [productId]="pid" [canWrite]="canWrite" />
+            }
 
             @if (type === 'DIGITAL') {
               <sv-product-gift-card class="block" [productId]="productId() ?? null" [canWrite]="canWrite" (changed)="giftCard.set($event)" />

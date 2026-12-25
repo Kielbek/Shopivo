@@ -41,6 +41,9 @@ async function proxy(req: express.Request, res: express.Response, next: express.
       const kept = cookieValue(req.headers.cookie, PREVIEW_COOKIE);
       if (kept && /^[A-Za-z0-9._-]{10,600}$/.test(kept)) headers['x-store-preview'] = kept;
     }
+    // The visitor's currency for the store's own script calls (cart, checkout) — the same cookie the pages use
+    const currency = cookieValue(req.headers.cookie, 'shopivo_currency');
+    if (currency && /^[A-Z]{3}$/.test(currency)) headers['x-shop-currency'] = currency;
     const session = customerSession(req.headers.cookie);
     const google = path.startsWith('/api/v1/storefront/account/google/');
     const cookies: string[] = [];

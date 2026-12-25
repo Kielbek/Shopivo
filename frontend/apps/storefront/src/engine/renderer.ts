@@ -319,6 +319,8 @@ export class TemplateRenderer {
     return {
       shop: {
         name: s.name, currency: s.currency, hostname: s.hostname, captcha_site_key: s.captchaSiteKey ?? null,
+        // Currencies to switch between (Shop.currency.set); one entry = nothing to choose
+        currencies: s.currencies ?? [s.currency],
         categories: s.categories.map(toCategory).filter((c) => c.depth === 0),
         all_categories: s.categories.map(toCategory),
         menu: storeMenu(s),

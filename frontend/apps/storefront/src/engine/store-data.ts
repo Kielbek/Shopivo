@@ -20,6 +20,8 @@ export interface RequestInfo {
   orderToken: string | null;
   /** Template preview (`?szablon=CODE`): the template's example catalogue instead of the store's data. */
   demo?: string | null;
+  /** The currency the visitor chose (cookie); the API checks it against the store's currencies. */
+  currency?: string | null;
 }
 
 /** What a template preview never reads: the store's own carts, orders, accounts, documents and redirects. */
@@ -44,6 +46,7 @@ export class StoreApi {
       'x-forwarded-for': this.req.ip, ...extra,
     };
     if (this.req.preview) headers['x-store-preview'] = this.req.preview;
+    if (this.req.currency) headers['x-shop-currency'] = this.req.currency;
     if (path.startsWith('/account/')) {
       headers['x-requested-with'] = 'shopivo'; // the API's CSRF check for account requests
       if (this.req.customer) headers['cookie'] = `shopivo_customer=${this.req.customer}`;
@@ -82,6 +85,8 @@ export class StoreApi {
 export interface ApiCategory { id: string; parentId: string | null; name: string; slug: string; depth: number; image: Record<string, string> | null; }
 export interface ApiStore {
   name: string; status: string; open: boolean; preview: boolean; currency: string; hostname: string;
+  /** Currencies the customer can choose (main first); `currency` is the one of this request. */
+  currencies?: string[];
   theme: { code: string; settings: Record<string, string> };
   categories: ApiCategory[];
   footerLinks: { title: string; path: string; systemKey: string | null }[];

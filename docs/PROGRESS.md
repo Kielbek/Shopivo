@@ -22,6 +22,46 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Waluty: sprzedaż w euro i innych walutach, ceny ręczne, kurs NBP przy zamówieniu (2026-12-25)
+
+Pierwsza część pozycji 16 z `ANALIZA_BRAKOW.md` (kolejne: OSS VAT i języki sklepu). Sklep może sprzedawać w maksymalnie 5 walutach
+dodatkowych (EUR, USD, GBP, CZK, CHF, SEK, DKK, NOK, HUF, RON). Strona w panelu: Ustawienia → Sklep i zakupy → „Waluty”
+(`ustawienia/waluty`, zapis: `STORE_SETTINGS_WRITE`).
+
+**Ceny.**
+- Cenę w każdej walucie ustala sprzedawca. Wpisuje ją w karcie „Ceny w innych walutach” w edytorze produktu albo uzupełnia hurtem
+  z najnowszego kursu NBP („Uzupełnij z kursu”, zaokrąglenie do ,99, do pełnych albo bez zaokrąglania, opcjonalnie nadpisanie już ustawionych).
+- Wariant bez ceny w danej walucie nie jest w niej sprzedawany (w koszyku jest niedostępny). Historia cen dla Omnibusa jest prowadzona osobno dla każdej waluty.
+- Dostawa: cena każdej metody w walutach w tej samej stronie. Metoda bez ceny jest ukryta dla klienta płacącego w tej walucie.
+  Próg darmowej dostawy i minimalna wartość zamówienia są przeliczane po kursie NBP i zaokrąglane w górę do pełnej jednostki.
+
+**Sklep.** Gdy sklep ma więcej niż jedną walutę, w stopce wszystkich 6 szablonów pojawia się wybór „Waluta” (`shop-currency-switcher`).
+Wybór zapisuje ciasteczko `shopivo_currency`; serwer witryny przekazuje je do API nagłówkiem `X-Shop-Currency`. Backend przyjmuje
+tylko waluty, które sklep oferuje; każda inna wartość oznacza walutę główną. Pamięć podręczna odpowiedzi rozróżnia waluty.
+
+**Zasady w walucie innej niż główna.**
+- Promocje i kody procentowe działają. Kody i promocje kwotowe działają tylko w walucie głównej. Karta podarunkowa działa w swojej walucie.
+- Za pobraniem: tylko waluta główna. Płatność online: tylko operatorzy obsługujący walutę (Stripe). Przelew: tak.
+- Zamówienie zapisuje kurs średni NBP (tabela A) z ostatniego dnia roboczego przed dniem sprzedaży: kurs, datę i numer tabeli, do rozliczenia VAT.
+  Statystyki, wydatki klienta i punkty lojalnościowe są przeliczane na walutę główną.
+- Kursy pobiera zadanie w dni robocze o 12:20 i 16:20 (`shopivo.exchange-rates.cron`) z `https://api.nbp.pl/api`. Zamówienia, które
+  w chwili złożenia nie miały kursu, dostają go przy następnym pobraniu.
+
+**Ograniczenia (stan na dziś).**
+- Pobierania z NBP nie sprawdziliśmy na żywo: `api.nbp.pl` nie jest dostępne z tego środowiska. Testy wpisują kursy bezpośrednio do bazy.
+- Przelewy24, PayU i Tpay są podłączone tylko dla PLN.
+- Zwroty pieniędzy w statystykach sprzedaży nie są przeliczane na walutę główną. E-maile o porzuconym koszyku pokazują ceny w walucie głównej.
+
+**Poprawka przy okazji:** linki na stronie „Sklep i zakupy” prowadzące do adresów z ukośnikiem (np. „Kody rabatowe”) kodowały `/` jako `%2F`
+i otwierały Przegląd. Teraz prowadzą na właściwą stronę.
+
+**Testy.**
+- Backend: `CurrenciesIT` (cały przepływ: waluty, ceny, koszyk w EUR, zasady płatności, kurs w zamówieniu, statystyki) i `CurrencyPricesTest` (zaokrąglenia) ✔.
+  Pełny zestaw backendu: 278/279. Jedyny błąd (format kwoty „od 100 zł” w `DiscountCodesIT`) poprawiony; `DiscountCodesIT` i `CurrenciesIT` uruchomione ponownie ✔.
+- Panel: 189/189 ✔ (nowy `currencies.spec.ts`), witryna: 117/117 ✔, `ng build` panelu i witryny ✔.
+- E2E: `e2e/currencies.spec.ts` (EUR w panelu → ceny z kursu → dostawa w EUR → klient przełącza walutę w stopce i widzi 24,99 €) ✔.
+  Pełny zestaw E2E: 31/31 ✔ (`bundles.spec.ts` za pierwszym razem padł na weryfikacji e-maila przy zakładaniu konta, przy ponownym uruchomieniu ✔).
+
 ## API i webhooki dla sprzedawców: klucze API z uprawnieniami, podpisane webhooki zamówień (2026-12-24)
 
 Pozycja 17 z `ANALIZA_BRAKOW.md`. Sprzedawca łączy sklep z własnym programem (ERP, magazyn, hurtownia). Program korzysta z API sklepu

@@ -22,7 +22,7 @@
 </div>
 {% if shop.legal_links.size > 0 %}<nav class="studio-legal" aria-label="Informacje prawne">{% for link in shop.legal_links %}<a href="{{ link.url | link }}">{{ link.label | default: link.title }}</a>{% endfor %}</nav>{% endif %}
 <div class="foot-bottom">
-<span>© {{ 'now' | date: '%Y' }} {{ shop.name }}{% if section.settings.copyright != blank %} · {{ section.settings.copyright }}{% endif %}</span>
+<span>© {{ 'now' | date: '%Y' }} {{ shop.name }}{% if section.settings.copyright != blank %} · {{ section.settings.copyright }}{% endif %}</span>{% render 'shop-currency-switcher' %}
 <span>Polska · {{ shop.currency }}</span>
 </div>
 </footer>
