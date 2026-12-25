@@ -1103,7 +1103,9 @@
   "♡ Dodaj do ulubionych": "♡ Add to favourites",
   "♥ Dodano do ulubionych": "♥ Added to favourites",
   "♥ Usuń z ulubionych": "♥ Remove from favourites",
-  "＋ Powiększ": "＋ Zoom"
+  "＋ Powiększ": "＋ Zoom",
+  "1 pytanie": "1 question",
+  "{} pytania": "{0} questions"
  },
  "runtime": {
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "The address must have a street with a number, a postcode and a city.",
@@ -1234,6 +1236,9 @@
   "Zbyt wiele prób. Spróbuj ponownie za chwilę.": "Too many attempts. Please try again in a moment.",
   "Zwiń wszystkie": "Collapse all",
   "Łotwa": "Latvia",
-  "„{}” będzie dostępny od {}.": "“{0}” will be available from {1}."
+  "„{}” będzie dostępny od {}.": "“{0}” will be available from {1}.",
+  "1 pytanie": "1 question",
+  "{} pytania": "{0} questions",
+  "{} pytań": "{0} questions"
  }
 }

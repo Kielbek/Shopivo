@@ -21,6 +21,8 @@ export interface Locale {
 export const LANGUAGE_NAMES: Record<string, string> = { pl: 'Polski', en: 'English', de: 'Deutsch', cs: 'Čeština', sk: 'Slovenčina', uk: 'Українська' };
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const ARROW_AFTER = /^(.*\S)\s*([→↗↘›»]+)$/;
+const ARROW_BEFORE = /^([←‹«]+)\s*(\S.*)$/;
 
 export function compileLocale(language: string, name: string, texts: Record<string, string>, runtime: Record<string, string> = {}): Locale {
   const plain = new Map<string, string>();
@@ -90,6 +92,13 @@ export class Translator {
     if (months && DATE_RE_ONE.test(key)) {
       const dot = DAY_DOT.has(this.locale.language) ? '.' : '';
       return key.replace(DATE_RE, (_, d: string, m: string, y: string | undefined) => `${d}${dot} ${months[PL_MONTHS.indexOf(m)]}${y ?? ''}`);
+    }
+    // a link written with an arrow ("Napisz do nas →", "← Wróć"): the words are translated, the arrow stays
+    const after = ARROW_AFTER.exec(key);
+    const words = after ? after[1] : ARROW_BEFORE.exec(key)?.[2];
+    if (words) {
+      const inner = this.lookup(words);
+      if (inner !== null) return key.replace(words, inner);
     }
     return null;
   }

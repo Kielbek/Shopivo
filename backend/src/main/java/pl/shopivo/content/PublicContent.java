@@ -65,8 +65,8 @@ public class PublicContent {
     private static final String POST_SELECT = """
             select e.*, c.name as category_name, c.slug as category_slug, m.alt as cover_alt, m.width as cover_width,
                 m.height as cover_height, m.variant_ext as cover_ext
-            from content_entries e
-            left join blog_categories c on c.id = e.category_id and c.tenant_id = e.tenant_id
+            from shop_content_entries e
+            left join shop_blog_categories c on c.id = e.category_id and c.tenant_id = e.tenant_id
             left join media_assets m on m.id = e.cover_image_id and m.tenant_id = e.tenant_id
             """;
 
@@ -139,7 +139,7 @@ public class PublicContent {
     @Transactional(readOnly = true)
     public List<CategoryCount> categories() {
         if (!blogEnabled()) return List.of();
-        return jdbc.query("select c.name, c.slug, count(e.id) as posts from blog_categories c"
+        return jdbc.query("select c.name, c.slug, count(e.id) as posts from shop_blog_categories c"
                 + " join content_entries e on e.category_id = c.id and e.tenant_id = c.tenant_id and e.kind = 'POST' and " + LIVE
                 + " where c.tenant_id = ? group by c.id, c.name, c.slug, c.position order by c.position, c.name",
                 (rs, i) -> new CategoryCount(rs.getString(1), rs.getString(2), rs.getInt(3)), TenantContext.requireTenantId());
@@ -180,7 +180,7 @@ public class PublicContent {
     @Transactional(readOnly = true)
     public List<Link> footerLinks() {
         return jdbc.query("""
-                select title, slug, system_key from content_entries
+                select title, slug, system_key from shop_content_entries
                 where tenant_id = ? and kind = 'PAGE' and status = 'PUBLISHED' and (show_in_footer or system_key is not null)
                 order by case system_key when 'TERMS' then 0 when 'PRIVACY' then 1 when 'RETURNS' then 2 when 'SHIPPING' then 3 else 4 end, title
                 limit 30

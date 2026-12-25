@@ -76,3 +76,44 @@ test('Języki: sklep po angielsku z przetłumaczonym produktem', async ({ page, 
   await expect(shopper.getByRole('button', { name: /^In den Warenkorb/ }).first()).toBeVisible();
   await shopper.close();
 });
+
+/**
+ * The terms in German: from the language page the owner opens the document's translation in the page editor, writes
+ * the German title and text; the German store shows them under the same address, the Polish store keeps the Polish text.
+ */
+test('Języki: regulamin po niemiecku pod tym samym adresem', async ({ page, browser }) => {
+  const api = new PanelApi(page.request);
+  const store = await publishedStore(api, { name: 'Lampa biurkowa', priceMinor: 10_000 });
+  await api.send('POST', `/tenants/${store.tenant}/languages`, { language: 'de' });
+  await api.send('PUT', `/tenants/${store.tenant}/languages/de/published`, { published: true });
+
+  await page.goto(`/sklep/${store.tenant}/ustawienia/jezyki/de`);
+  await expect(page.getByRole('heading', { name: 'Niemiecki' })).toBeVisible();
+  await page.getByRole('tab', { name: /Strony i blog/ }).click();
+  const row = page.getByRole('row').filter({ hasText: 'Dokument prawny' }).filter({ hasText: /Regulamin/ });
+  await expect(row.getByText('Bez tłumaczenia')).toBeVisible();
+  await row.getByRole('link', { name: /^Tłumacz/ }).click();
+
+  await expect(page.getByRole('heading', { name: 'Tłumaczenia' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Tytuł (niemiecki)' }).fill('Allgemeine Geschäftsbedingungen');
+  await page.getByRole('button', { name: 'Wstaw tekst po polsku do przetłumaczenia' }).click();
+  const body = page.getByRole('textbox', { name: 'Treść (niemiecki)' });
+  await body.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Dieser Shop wird von der Pracownia E2E betrieben.');
+  await page.getByRole('button', { name: 'Zapisz tłumaczenia' }).click();
+  await expect(page.getByText('Zapisano tłumaczenia strony.')).toBeVisible();
+
+  const shopper = await browser.newPage();
+  await shopper.goto(`http://${store.host}:${STOREFRONT_PORT}/de/strona/regulamin`);
+  await expect(shopper.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(shopper.getByRole('heading', { name: 'Allgemeine Geschäftsbedingungen' })).toBeVisible();
+  await expect(shopper.getByText('Dieser Shop wird von der Pracownia E2E betrieben.')).toBeVisible();
+  await shopper.goto(`http://${store.host}:${STOREFRONT_PORT}/strona/regulamin`);
+  await expect(shopper.getByRole('heading', { name: 'Allgemeine Geschäftsbedingungen' })).toHaveCount(0);
+  await shopper.close();
+
+  await page.goto(`/sklep/${store.tenant}/ustawienia/jezyki/de`);
+  await page.getByRole('tab', { name: /Strony i blog/ }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Allgemeine Geschäftsbedingungen' })).toBeVisible();
+});

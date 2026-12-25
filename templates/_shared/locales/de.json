@@ -1103,7 +1103,9 @@
   "♡ Dodaj do ulubionych": "♡ Zu den Favoriten",
   "♥ Dodano do ulubionych": "♥ Zu den Favoriten hinzugefügt",
   "♥ Usuń z ulubionych": "♥ Aus den Favoriten entfernen",
-  "＋ Powiększ": "＋ Vergrößern"
+  "＋ Powiększ": "＋ Vergrößern",
+  "1 pytanie": "1 Frage",
+  "{} pytania": "{0} Fragen"
  },
  "runtime": {
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Die Adresse muss Straße mit Hausnummer, Postleitzahl und Ort enthalten.",
@@ -1234,6 +1236,9 @@
   "Zbyt wiele prób. Spróbuj ponownie za chwilę.": "Zu viele Versuche. Bitte versuchen Sie es gleich noch einmal.",
   "Zwiń wszystkie": "Alle zuklappen",
   "Łotwa": "Lettland",
-  "„{}” będzie dostępny od {}.": "„{0}“ ist ab {1} verfügbar."
+  "„{}” będzie dostępny od {}.": "„{0}“ ist ab {1} verfügbar.",
+  "1 pytanie": "1 Frage",
+  "{} pytania": "{0} Fragen",
+  "{} pytań": "{0} Fragen"
  }
 }

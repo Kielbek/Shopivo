@@ -10,6 +10,7 @@ import {
 import { EditHeaderComponent, HasUnsavedChanges, UnsavedBarComponent } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
+import { ContentTranslationsComponent } from './content-translations';
 import { StoreContext } from '../store/store-context';
 import { RichTextEditorComponent } from '../catalog/rich-text-editor';
 import { SeoPanelComponent } from '../catalog/seo-panel';
@@ -25,7 +26,7 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
 /** Editor of a page or blog post (route `tresci/nowa?rodzaj=` or `tresci/:id`). */
 @Component({
   selector: 'sv-content-edit-page',
-  imports: [RouterLink, EditHeaderComponent, UnsavedBarComponent, DevicePreviewComponent, LegalDataFormComponent, FormsModule, DatePipe, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [ContentTranslationsComponent, RouterLink, EditHeaderComponent, UnsavedBarComponent, DevicePreviewComponent, LegalDataFormComponent, FormsModule, DatePipe, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, DialogComponent, TabsComponent, RichTextEditorComponent, SeoPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'changes.touch()', '(change)': 'changes.touch()', '(click)': 'changes.touch()' },
@@ -150,6 +151,11 @@ const PLACEHOLDER = /\[uzupełnij[^\]]*\]/gi;
           <sv-seo-panel idPrefix="c" [kind]="kind() === 'POST' ? 'post' : 'page'" [pathPrefix]="prefix()" [name]="f.title" [text]="seoText()"
             [storeName]="ctx.store()?.name ?? ''" [host]="ctx.store()?.primaryHostname ?? ''" [disabled]="!canWrite"
             [(slug)]="f.slug" [(title)]="f.seoTitle" [(description)]="f.seoDescription" />
+
+          @if (current(); as e) {
+            <sv-content-translations class="block" [entryId]="e.id" [post]="e.kind === 'POST'" [polishTitle]="e.title" [polishBody]="e.body"
+              [canWrite]="canWrite" />
+          }
         </div>
 
         <div class="space-y-6">

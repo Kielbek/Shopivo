@@ -6,7 +6,7 @@
   - preheader  (optional) one-line summary shown by mail clients next to the subject;
   - appUrl     panel address (set by EmailTemplates).
 */-->
-<html xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)" lang="pl">
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)" lang="pl" th:lang="${lang ?: 'pl'}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -59,7 +59,7 @@
           </p>
         </th:block>
         <th:block th:unless="${brand == null or #strings.isEmpty(brand)}">
-          <p style="margin:0;">Wiadomość od sklepu <strong th:text="${brand}" style="color:#4A5263;">Sklep</strong>, wysłana za pośrednictwem platformy Sklepo.</p>
+          <p style="margin:0;"><span th:text="${t?.get('footer.storeBefore') ?: 'Wiadomość od sklepu'}">Wiadomość od sklepu</span> <strong th:text="${brand}" style="color:#4A5263;">Sklep</strong><span th:text="${t?.get('footer.storeAfter') ?: ', wysłana za pośrednictwem platformy Sklepo.'}">, wysłana za pośrednictwem platformy Sklepo.</span></p>
           <p th:if="${unsubscribeUrl != null}" style="margin:8px 0 0 0;">Otrzymujesz tę wiadomość, bo zgodziłeś(-aś) się na informacje handlowe od tego sklepu.
             <a th:href="${unsubscribeUrl}" style="color:#6B7385;text-decoration:underline;">Wypisz się</a></p>
         </th:block>

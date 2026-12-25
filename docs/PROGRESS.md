@@ -22,6 +22,56 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Tłumaczenia stron, bloga i FAQ; e-maile zamówień w języku klienta (2026-12-25)
+
+Dalszy ciąg języków sklepu: poza produktami i kategoriami sprzedawca tłumaczy teraz treści, a klient dostaje e-maile w swoim języku.
+
+**Treści w innych językach.** Strony (także regulamin, polityka prywatności, zwroty i dostawa), wpisy na blogu, pytania FAQ i kategorie bloga
+mają tłumaczenia pod tym samym adresem: `/de/strona/regulamin` pokazuje tekst niemiecki, `/strona/regulamin` — polski. Stronę lub wpis
+przełącza przetłumaczony tytuł; bez niego klient widzi wersję polską (nie ma stron w połowie przetłumaczonych). Brak tłumaczenia zajawki lub
+opisu SEO przy przetłumaczonej treści daje opis z przetłumaczonego tekstu, a nie polski. Pytanie FAQ bez tłumaczenia zostaje po polsku.
+Krótkie teksty, które nie są osobną treścią (pozycje menu, tytuł i wstęp strony kontaktu i FAQ, etykiety kanałów kontaktu), tłumaczy się
+jak dotąd we „Własnych tekstach”.
+
+**Panel.**
+- Edytor strony i wpisu: karta „Tłumaczenia” (zakładki języków; tytuł, zajawka we wpisie, treść w tym samym edytorze co po polsku,
+  tytuł i opis dla wyszukiwarek). Przycisk „Wstaw tekst po polsku do przetłumaczenia”. Zapis bez tytułu przy wypełnionych polach jest
+  zatrzymany z komunikatem.
+- Strona języka: licznik „Strony i blog”, nowe zakładki „Strony i blog” (dokumenty prawne na początku, potem strony i wpisy, nieprzetłumaczone
+  wyżej; „Tłumacz” otwiera edytor na tym języku, `?jezyk=de#tlumaczenia`; pod listą nazwy kategorii bloga) i „FAQ” (temat, pytanie i odpowiedź
+  przy każdym pytaniu; pytanie trzeba przetłumaczyć razem z odpowiedzią).
+- „Własne teksty”: lista tekstów z menu, strony kontaktu i FAQ, które nie mają jeszcze tłumaczenia sprzedawcy — kliknięcie dodaje wiersz,
+  „Dodaj wszystkie do listy” dodaje wszystkie. Popularne zwroty (np. „Nowości”) tłumaczy słownik szablonu, o czym informuje podpis.
+
+**E-maile.** Zamówienie zapamiętuje język, w którym klient je złożył (`orders.language`). Potwierdzenie, wysyłka, zmiana i anulowanie zamówienia
+oraz wiadomości o zwrocie i reklamacji idą do klienta po polsku, angielsku, niemiecku, czesku, słowacku lub ukraińsku
+(`email/i18n/orders.<język>.json`): treść, nagłówki tabeli, podsumowanie, dane do przelewu, stopka „Wiadomość od sklepu…” i `lang` dokumentu.
+Kwoty są w walucie zamówienia (wcześniej e-mail zawsze dopisywał „zł”) i w zapisie danego języka. Powiadomienia dla sprzedawcy zostają po polsku.
+
+**Słownik sklepu.** Tłumacz sklepu tłumaczy też linki ze strzałką („Napisz do nas →” → „Schreiben Sie uns →”), a liczniki pytań FAQ
+(„2 pytania”) mają odpowiedniki we wszystkich pięciu językach.
+
+**Backend.** Migracja V115: `content_translations`, `faq_item_translations`, `blog_category_translations` (RLS, wyzwalacze zmian sklepu),
+widoki `shop_content_entries`, `shop_faq_items`, `shop_blog_categories` (tłumaczenie według `app_language()`, jak przy produktach),
+kolumna `orders.language`. Sklep czyta treści przez widoki. Nowe endpointy: `GET/PUT /content/{id}/translations`,
+`GET /languages/{język}/content`, `/content-progress`, `GET/PUT /languages/{język}/faq`, `GET/PUT /languages/{język}/blog-categories`,
+`GET /languages/{język}/phrase-suggestions` (odczyt `STORE_READ`, zapis `CONTENT_WRITE`, wpisy w dzienniku zdarzeń).
+
+**Ograniczenia.** Zaakceptowana przez klienta wersja regulaminu (rewizja przy zamówieniu) to nadal wersja polska. Kasa wysyła kraj dostawy `PL`
+i sprawdza polski kod pocztowy — wysyłka za granicę z wyborem kraju w kasie to osobny temat. E-maile z kampanii, serii powitalnej i powiadomień
+o dostępności są po polsku.
+
+**Testy.**
+
+| Zestaw | Wynik |
+|---|---|
+| `ContentTranslationsIT`: postęp i lista braków, podpowiedzi tekstów, wymagany tytuł, nieobsługiwany język, regulamin/wpis/FAQ/kategoria bloga/stopka po niemiecku pod tym samym adresem i polski bez nagłówka, zamówienie po niemiecku → e-mail po niemiecku (przelew, podsumowanie, stopka, `lang="de"`), kopia dla sprzedawcy po polsku, zamówienie po polsku po polsku, brak dostępu z innego sklepu | ✔ |
+| Pełny backend `./mvnw verify` | 207 IT + 89 jednostkowych ✔ (1 pominięty: S3) |
+| Pełne E2E (Playwright) | 34/34 ✔ |
+| Panel (Vitest): normalizacja tłumaczenia treści, wymagany tytuł | 198/198 ✔ |
+| Witryna (Vitest): link ze strzałką, licznik pytań po niemiecku | 131/131 ✔ |
+| E2E `languages.spec.ts`: nowy test „regulamin po niemiecku pod tym samym adresem” (zakładka Strony i blog → edytor → zapis → sklep `/de/strona/regulamin` i polski bez zmian) | 2/2 ✔ |
+
 ## Języki w ustawieniach: dodawanie, publikacja, strona tłumaczeń; niemiecki, czeski, słowacki i ukraiński (2026-12-25)
 
 Dokończenie pozycji 16 z `ANALIZA_BRAKOW.md`. Ustawienia → Sklep i zakupy → „Języki” działa teraz jak w dużych platformach sklepowych:

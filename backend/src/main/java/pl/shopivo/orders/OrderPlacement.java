@@ -428,6 +428,11 @@ public class OrderPlacement {
         if (wrap) {
             jdbc.update("update orders set gift_wrap = true, gift_wrap_fee_minor = ? where id = ? and tenant_id = ?", wrapFee, orderId, tenant);
         }
+        // The customer's language in the store: the messages about the order are written in it (null = Polish)
+        String language = storefront ? pl.shopivo.shared.tenancy.LanguageContext.current().orElse(null) : null;
+        if (language != null) {
+            jdbc.update("update orders set language = ? where id = ? and tenant_id = ?", language, orderId, tenant);
+        }
         Orders.event(jdbc, tenant, orderId, "CREATED", source == Source.PANEL ? "Zamówienie dodane w panelu" : "Zamówienie złożone w sklepie",
                 false, actor);
         boolean paidWithCard = false;

@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, LanguagesApi, StorefrontAdminApi, type CategoryTranslation, type StorePhrase } from '@shopivo/api-client';
+import {
+  ApiError, LanguagesApi, StorefrontAdminApi, type BlogCategoryTranslation, type CategoryTranslation, type FaqTranslation,
+  type StorePhrase,
+} from '@shopivo/api-client';
 import {
   AlertComponent, ButtonComponent, EditHeaderComponent, LoadingComponent, PagerComponent, TabsComponent, ToastService, icons, plural, rxResource,
   type TabOption,
@@ -12,11 +15,14 @@ import { openLanguagePreview } from './languages.page';
 import { LANGUAGE_LABELS, NATIVE_NAMES, cleanPhrases, languageTitle, progressPercent } from './languages';
 import { StoreContext } from './store-context';
 
-type View = 'produkty' | 'kategorie' | 'teksty';
+type View = 'produkty' | 'kategorie' | 'tresci' | 'faq' | 'teksty';
+
+type FaqEdit = { topic: string; question: string; answer: string };
 
 /**
- * Ustawienia → Języki → (language): everything the merchant translates into one language. Products are listed with
- * their translation status and open in the product editor; categories and the store's own texts are edited here.
+ * Ustawienia → Języki → (language): everything the merchant translates into one language. Products, pages and posts
+ * are listed with their translation status and open in their editors; categories, FAQ questions, blog categories and
+ * the store's own texts are edited here.
  */
 @Component({
   selector: 'sv-language-detail-page',
@@ -49,17 +55,19 @@ type View = 'produkty' | 'kategorie' | 'teksty';
         @if (entry()!.published) {
           Klienci widzą sklep w tym języku pod adresem /{{ language() }}/ ({{ nativeName() }}). Zmiany w tłumaczeniach są widoczne od razu.
         } @else {
-          Ten język jest ukryty: klienci go nie widzą. Przetłumacz produkty, kategorie i własne teksty, sprawdź sklep w podglądzie i opublikuj.
+          Ten język jest ukryty: klienci go nie widzą. Przetłumacz produkty, kategorie, strony i własne teksty, sprawdź sklep w podglądzie i opublikuj.
         }
       </p>
 
       <div class="mt-6 grid max-w-4xl gap-5">
         @if (progress.value(); as p) {
-          <dl class="sv-card grid grid-cols-3 divide-x divide-line">
+          <dl class="sv-card grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
             <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Produkty</dt>
               <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ p.productsTranslated }}<span class="text-[13px] font-normal text-ink-muted"> z {{ p.products }}</span></dd></div>
             <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Kategorie</dt>
               <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ p.categoriesTranslated }}<span class="text-[13px] font-normal text-ink-muted"> z {{ p.categories }}</span></dd></div>
+            <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Strony i blog</dt>
+              <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ contentDone() }}<span class="text-[13px] font-normal text-ink-muted"> z {{ contentAll() }}</span></dd></div>
             <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Własne teksty</dt>
               <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ p.phrases }}</dd></div>
           </dl>
@@ -139,6 +147,92 @@ type View = 'produkty' | 'kategorie' | 'teksty';
               }
             </section>
           }
+          @case ('tresci') {
+            <section id="panel-tresci" role="tabpanel" aria-labelledby="tab-tresci" class="grid gap-5">
+              <div class="sv-card overflow-hidden">
+                @if (contentRows.isLoading() && !contentRows.hasValue()) {
+                  <div class="p-5"><sv-loading variant="list" /></div>
+                } @else if (contentRows.error()) {
+                  <div class="p-5"><sv-alert tone="error">Nie udało się wczytać stron i wpisów.</sv-alert></div>
+                } @else {
+                  <div class="sv-table-scroll">
+                    <table class="sv-table min-w-[620px]">
+                      <thead><tr><th>Po polsku</th><th>{{ titleCase() }}</th><th>Rodzaj</th><th><span class="sr-only">Akcje</span></th></tr></thead>
+                      <tbody>
+                        @for (r of contentRows.value() ?? []; track r.id) {
+                          <tr>
+                            <td class="font-medium text-ink">{{ r.title }}@if (r.status === 'DRAFT') {<span class="ml-1.5 text-[12px] font-normal text-ink-muted">(szkic)</span>}</td>
+                            <td>@if (r.translatedTitle) { <span class="text-ink">{{ r.translatedTitle }}</span> } @else { <span class="text-ink-muted">Bez tłumaczenia</span> }</td>
+                            <td class="text-ink-soft">{{ r.kind === 'POST' ? 'Wpis na blogu' : r.systemKey ? 'Dokument prawny' : 'Strona' }}</td>
+                            <td class="w-px whitespace-nowrap text-right">
+                              <a sv-button variant="ghost" size="sm" [routerLink]="['/sklep', ctx.tenantId(), r.kind === 'POST' ? 'blog' : 'tresci', r.id]"
+                                [queryParams]="{ jezyk: language() }" fragment="tlumaczenia" [attr.aria-label]="'Tłumacz: ' + r.title">Tłumacz</a>
+                            </td>
+                          </tr>
+                        } @empty {
+                          <tr><td colspan="4" class="py-8 text-center text-ink-muted">Sklep nie ma jeszcze stron ani wpisów.</td></tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+              @if ((blogCategories.value()?.length ?? 0) > 0) {
+                <div class="sv-card p-5">
+                  <h2 class="text-[14.5px] font-semibold text-ink">Kategorie bloga</h2>
+                  <p class="mt-0.5 text-[13px] text-ink-muted">Nazwy kategorii na liście wpisów i w artykułach. Puste pole: nazwa po polsku.</p>
+                  <ul class="mt-4 divide-y divide-line rounded-[10px] border border-line">
+                    @for (c of blogCategories.value() ?? []; track c.id) {
+                      <li class="grid items-center gap-2 px-4 py-2.5 text-[13.5px] sm:grid-cols-[1fr_1fr]">
+                        <span class="text-ink">{{ c.polishName }}</span>
+                        <input class="sv-input h-9" [disabled]="!canWriteContent" placeholder="Bez tłumaczenia" maxlength="60"
+                          [attr.aria-label]="'Nazwa kategorii bloga ' + c.polishName + ' (' + label() + ')'"
+                          [ngModel]="blogCategoryName(c)" (ngModelChange)="editBlogCategory(c.id, $event)" />
+                      </li>
+                    }
+                  </ul>
+                  @if (canWriteContent) {
+                    <div class="mt-4 flex justify-end">
+                      <button sv-button size="sm" type="button" [disabled]="!blogCategoriesDirty() || busy()" (click)="saveBlogCategories()">Zapisz kategorie bloga</button>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          }
+          @case ('faq') {
+            <section id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" class="sv-card p-5">
+              <p class="text-[13px] text-ink-muted">Pytania ze strony FAQ. Pytanie bez tłumaczenia klient zobaczy po polsku.
+                Tytuł i wstęp strony FAQ przetłumaczysz we własnych tekstach.</p>
+              @if (faq.isLoading() && !faq.hasValue()) {
+                <div class="mt-4"><sv-loading variant="list" /></div>
+              } @else {
+                <ol class="mt-4 grid gap-4">
+                  @for (q of faq.value() ?? []; track q.id; let i = $index) {
+                    <li class="rounded-[10px] border border-line p-4">
+                      <p class="text-[13.5px] font-medium text-ink">{{ q.question }}</p>
+                      <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ q.topic }}</p>
+                      <div class="mt-3 grid gap-2 sm:grid-cols-[1fr_2fr]">
+                        <input class="sv-input h-9" [disabled]="!canWriteContent" [placeholder]="q.topic" maxlength="60"
+                          [attr.aria-label]="'Temat (' + label() + '), pytanie ' + (i + 1)" [ngModel]="faqField(q, 'topic')" (ngModelChange)="editFaq(q, 'topic', $event)" />
+                        <input class="sv-input h-9" [disabled]="!canWriteContent" placeholder="Pytanie" maxlength="200"
+                          [attr.aria-label]="'Pytanie (' + label() + '), pytanie ' + (i + 1)" [ngModel]="faqField(q, 'question')" (ngModelChange)="editFaq(q, 'question', $event)" />
+                      </div>
+                      <textarea class="sv-input mt-2 min-h-20 w-full py-2" [disabled]="!canWriteContent" placeholder="Odpowiedź" maxlength="4000"
+                        [attr.aria-label]="'Odpowiedź (' + label() + '), pytanie ' + (i + 1)" [ngModel]="faqField(q, 'answer')" (ngModelChange)="editFaq(q, 'answer', $event)"></textarea>
+                    </li>
+                  } @empty {
+                    <li class="text-[13.5px] text-ink-muted">Sklep nie ma jeszcze pytań w FAQ.</li>
+                  }
+                </ol>
+                @if (canWriteContent && (faq.value()?.length ?? 0) > 0) {
+                  <div class="mt-4 flex justify-end">
+                    <button sv-button size="sm" type="button" [disabled]="!faqDirty() || busy()" (click)="saveFaq()">Zapisz pytania</button>
+                  </div>
+                }
+              }
+            </section>
+          }
           @case ('teksty') {
             <section id="panel-teksty" role="tabpanel" aria-labelledby="tab-teksty" class="sv-card p-5">
               <p class="text-[13px] text-ink-muted">Teksty, które wpisałeś w szablonie po polsku (nagłówki, banery, menu, stopka), i ich tłumaczenie.
@@ -146,6 +240,23 @@ type View = 'produkty' | 'kategorie' | 'teksty';
               @if (phrasesResource.isLoading() && !phrasesResource.hasValue()) {
                 <div class="mt-4"><sv-loading variant="list" /></div>
               } @else {
+                @if (canWriteContent && missingSuggestions().length) {
+                  <div class="mt-4 rounded-[10px] border border-line p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p class="text-[13px] text-ink-soft">Teksty z menu, strony kontaktu i FAQ bez Twojego tłumaczenia ({{ missingSuggestions().length }}).</p>
+                        <p class="text-[12.5px] text-ink-muted">Popularne zwroty, np. „Nowości”, szablon tłumaczy sam — sprawdź je w podglądzie.</p>
+                      </div>
+                      <button sv-button variant="secondary" size="sm" type="button" (click)="addSuggestions()">Dodaj wszystkie do listy</button>
+                    </div>
+                    <ul class="mt-2 flex flex-wrap gap-1.5">
+                      @for (s of missingSuggestions(); track s) {
+                        <li><button type="button" class="max-w-[320px] truncate rounded-full border border-line px-2.5 py-1 text-[12.5px] text-ink hover:border-ink-muted"
+                          [attr.aria-label]="'Dodaj do listy: ' + s" (click)="addSuggestion(s)">{{ s }}</button></li>
+                      }
+                    </ul>
+                  </div>
+                }
                 @if (rows().length) {
                   <div class="mt-4 hidden grid-cols-[1fr_1fr_auto] gap-2 text-[12.5px] font-medium text-ink-muted sm:grid">
                     <span>Po polsku</span><span>{{ titleCase() }}</span><span class="w-[52px]"></span>
@@ -213,11 +324,27 @@ export class LanguageDetailPage {
   });
 
   protected readonly view = signal<View>('produkty');
+  protected readonly contentProgress = rxResource({
+    params: () => (this.entry() ? { t: this.ctx.tenantId(), l: this.language(), n: this.reload() } : undefined),
+    stream: ({ params }) => this.api.contentProgress(params.t, params.l),
+  });
+  protected readonly contentAll = computed(() => {
+    const c = this.contentProgress.value();
+    return c ? c.pages + c.posts : 0;
+  });
+  protected readonly contentDone = computed(() => {
+    const c = this.contentProgress.value();
+    return c ? c.pagesTranslated + c.postsTranslated : 0;
+  });
+
   protected readonly tabs = computed<TabOption[]>(() => {
     const p = this.progress.value();
+    const c = this.contentProgress.value();
     return [
       { id: 'produkty', label: 'Produkty', count: p ? p.products - p.productsTranslated || undefined : undefined },
       { id: 'kategorie', label: 'Kategorie', count: p ? p.categories - p.categoriesTranslated || undefined : undefined },
+      { id: 'tresci', label: 'Strony i blog', count: this.contentAll() - this.contentDone() || undefined },
+      { id: 'faq', label: 'FAQ', count: c ? c.faq - c.faqTranslated || undefined : undefined },
       { id: 'teksty', label: 'Własne teksty' },
     ];
   });
@@ -246,6 +373,34 @@ export class LanguageDetailPage {
   protected readonly rows = signal<StorePhrase[]>([]);
   protected readonly phrasesDirty = signal(false);
 
+  protected readonly contentRows = rxResource({
+    params: () => (this.entry() && this.view() === 'tresci' ? { t: this.ctx.tenantId(), l: this.language(), n: this.reload() } : undefined),
+    stream: ({ params }) => this.api.contentRows(params.t, params.l),
+  });
+  protected readonly blogCategories = rxResource({
+    params: () => (this.entry() && this.view() === 'tresci' ? { t: this.ctx.tenantId(), l: this.language(), n: this.reload() } : undefined),
+    stream: ({ params }) => this.api.blogCategories(params.t, params.l),
+  });
+  private readonly blogCategoryEdits = signal<Record<string, string>>({});
+  protected readonly blogCategoriesDirty = computed(() => Object.keys(this.blogCategoryEdits()).length > 0);
+
+  protected readonly faq = rxResource({
+    params: () => (this.entry() && this.view() === 'faq' ? { t: this.ctx.tenantId(), l: this.language(), n: this.reload() } : undefined),
+    stream: ({ params }) => this.api.faq(params.t, params.l),
+  });
+  private readonly faqEdits = signal<Record<string, FaqEdit>>({});
+  protected readonly faqDirty = computed(() => Object.keys(this.faqEdits()).length > 0);
+
+  protected readonly suggestions = rxResource({
+    params: () => (this.entry() && this.view() === 'teksty' && this.canWriteContent ? { t: this.ctx.tenantId(), l: this.language(), n: this.reload() } : undefined),
+    stream: ({ params }) => this.api.phraseSuggestions(params.t, params.l),
+  });
+  /** Suggested texts not yet on the list being edited. */
+  protected readonly missingSuggestions = computed(() => {
+    const listed = new Set(this.rows().map((r) => r.source.trim()));
+    return (this.suggestions.value() ?? []).filter((s) => !listed.has(s));
+  });
+
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -260,6 +415,8 @@ export class LanguageDetailPage {
     effect(() => {
       this.language();
       this.categoryEdits.set({});
+      this.blogCategoryEdits.set({});
+      this.faqEdits.set({});
     });
   }
 
@@ -317,6 +474,68 @@ export class LanguageDetailPage {
       this.reload.update((n) => n + 1);
       this.toast.success('Zapisano tłumaczenia kategorii.');
     });
+  }
+
+  protected blogCategoryName(c: BlogCategoryTranslation): string {
+    const e = this.blogCategoryEdits()[c.id];
+    return e !== undefined ? e : (c.name ?? '');
+  }
+
+  protected editBlogCategory(id: string, value: string): void {
+    this.blogCategoryEdits.update((e) => ({ ...e, [id]: value }));
+  }
+
+  protected async saveBlogCategories(): Promise<void> {
+    const edits = this.blogCategoryEdits();
+    const body = Object.entries(edits).map(([id, name]) => ({ id, name: name.trim() || null }));
+    await this.run(async () => {
+      await firstValueFrom(this.api.saveBlogCategories(this.ctx.tenantId(), this.language(), body));
+      this.blogCategoryEdits.set({});
+      this.reload.update((n) => n + 1);
+      this.toast.success('Zapisano tłumaczenia kategorii bloga.');
+    });
+  }
+
+  protected faqField(q: FaqTranslation, key: keyof FaqEdit): string {
+    const e = this.faqEdits()[q.id];
+    if (e) return e[key];
+    const saved = key === 'topic' ? q.translatedTopic : key === 'question' ? q.translatedQuestion : q.translatedAnswer;
+    return saved ?? '';
+  }
+
+  protected editFaq(q: FaqTranslation, key: keyof FaqEdit, value: string): void {
+    this.faqEdits.update((all) => {
+      const current = all[q.id] ?? { topic: q.translatedTopic ?? '', question: q.translatedQuestion ?? '', answer: q.translatedAnswer ?? '' };
+      return { ...all, [q.id]: { ...current, [key]: value } };
+    });
+  }
+
+  protected async saveFaq(): Promise<void> {
+    const edits = this.faqEdits();
+    const half = Object.values(edits).find((e) => !!e.question.trim() !== !!e.answer.trim());
+    if (half) {
+      this.error.set('Przetłumacz pytanie razem z odpowiedzią (albo wyczyść oba pola).');
+      return;
+    }
+    const v = (s: string) => s.trim() || null;
+    const body = Object.entries(edits).map(([id, e]) => ({ id, topic: v(e.topic), question: v(e.question), answer: v(e.answer) }));
+    await this.run(async () => {
+      await firstValueFrom(this.api.saveFaq(this.ctx.tenantId(), this.language(), body));
+      this.faqEdits.set({});
+      this.reload.update((n) => n + 1);
+      this.toast.success('Zapisano tłumaczenia pytań.');
+    });
+  }
+
+  protected addSuggestion(text: string): void {
+    this.rows.update((r) => [...r.filter((row) => row.source.trim() || row.target.trim()), { source: text, target: '' }]);
+    this.phrasesDirty.set(true);
+  }
+
+  protected addSuggestions(): void {
+    const add = this.missingSuggestions().map((source) => ({ source, target: '' }));
+    this.rows.update((r) => [...r.filter((row) => row.source.trim() || row.target.trim()), ...add]);
+    this.phrasesDirty.set(true);
   }
 
   protected addRow(): void {

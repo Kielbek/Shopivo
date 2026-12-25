@@ -1078,7 +1078,7 @@
   "{} produkt": "{0} товар",
   "{} produkty": "{0} товари",
   "{} produktów": "{0} товарів",
-  "{} pytań": "{0} запитань",
+  "{} pytań": "{0} питань",
   "{} szt.": "{0} шт.",
   "{}, strona główna": "{0}, головна сторінка",
   "· do wykorzystania od {}": "· можна використати з {0}",
@@ -1103,7 +1103,9 @@
   "♡ Dodaj do ulubionych": "♡ Додати в улюблене",
   "♥ Dodano do ulubionych": "♥ Додано в улюблене",
   "♥ Usuń z ulubionych": "♥ Видалити з улюбленого",
-  "＋ Powiększ": "＋ Збільшити"
+  "＋ Powiększ": "＋ Збільшити",
+  "1 pytanie": "1 питання",
+  "{} pytania": "{0} питання"
  },
  "runtime": {
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Адреса має містити вулицю з номером, поштовий індекс і місто.",
@@ -1234,6 +1236,9 @@
   "Zbyt wiele prób. Spróbuj ponownie za chwilę.": "Забагато спроб. Спробуйте ще раз за хвилину.",
   "Zwiń wszystkie": "Згорнути все",
   "Łotwa": "Латвія",
-  "„{}” będzie dostępny od {}.": "«{0}» буде доступний з {1}."
+  "„{}” będzie dostępny od {}.": "«{0}» буде доступний з {1}.",
+  "1 pytanie": "1 питання",
+  "{} pytania": "{0} питання",
+  "{} pytań": "{0} питань"
  }
 }

@@ -38,10 +38,13 @@ class OrderMailer {
     private final org.springframework.beans.factory.ObjectProvider<pl.shopivo.orders.ShippingCarriers> carriers;
     private final pl.shopivo.orders.Returns returnsRef;
     private final pl.shopivo.stores.StorePreferences preferences;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     OrderMailer(Orders orders, Stores stores, PaymentSettings payments, EmailTemplates templates, EmailSender sender,
             ShopivoProperties properties, TransactionTemplate tx, org.springframework.beans.factory.ObjectProvider<pl.shopivo.orders.ShippingCarriers> carriers,
-            pl.shopivo.orders.Returns returnsRef, pl.shopivo.stores.StorePreferences preferences) {
+            pl.shopivo.orders.Returns returnsRef, pl.shopivo.stores.StorePreferences preferences,
+            org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.preferences = preferences;
         this.returnsRef = returnsRef;
         this.carriers = carriers;
@@ -54,7 +57,12 @@ class OrderMailer {
         this.tx = tx;
     }
 
-    record Data(OrderView order, StoreView store, String orderEmail, PaymentSettingsView payment, String prefix) {
+    record Data(OrderView order, StoreView store, String orderEmail, PaymentSettingsView payment, String prefix, OrderMailText text) {
+
+        /** An amount in the order's currency, formatted for the customer's language. */
+        String money(long minor) {
+            return text.money(minor, order.currency());
+        }
 
         /** The number customers see: the store's prefix + number (e.g. BW-1001). */
         String no() {
@@ -66,24 +74,22 @@ class OrderMailer {
     @TransactionalEventListener
     void on(OrderEvents.OrderPlaced e) {
         Data d = load(e.tenantId(), e.orderId());
+        OrderMailText t = d.text();
         List<String> lines = new ArrayList<>();
-        lines.add("Dziękujemy za zamówienie w sklepie " + d.store().name() + ". Poniżej jego podsumowanie.");
+        lines.add(t.t("placed.thanks", "store", d.store().name()));
         if (d.order().pickupPoint() != null) {
-            lines.add("Dostawa do paczkomatu " + d.order().pickupPoint().code() + ": " + d.order().pickupPoint().address() + ".");
+            lines.add(t.t("placed.locker", "code", d.order().pickupPoint().code(), "address", d.order().pickupPoint().address()));
         }
         if (d.order().paymentMethod() == PaymentMethod.BANK_TRANSFER && d.payment().bankTransferEnabled()) {
-            lines.add("Prosimy o przelew " + money(d.order().amountDueMinor()) + " na rachunek " + formatIban(d.payment().bankAccountNumber())
-                    + " (odbiorca: " + d.payment().bankAccountHolder() + "), tytuł: „Zamówienie " + d.no() + "”. "
-                    + "Nieopłacone zamówienie zostanie anulowane po " + d.payment().unpaidCancelDays() + " dniach.");
+            lines.add(transfer(d) + " " + t.t("transfer.cancel", "days", d.payment().unpaidCancelDays()));
         } else if (d.order().paymentMethod() == PaymentMethod.ONLINE && d.order().paymentStatus() != PaymentStatus.PAID) {
-            lines.add("Wybrałeś(-aś) płatność online. Jeśli płatność nie została dokończona, nieopłacone zamówienie zostanie anulowane"
-                    + " po 24 godzinach. Jeśli masz konto w sklepie, zapłacisz też z poziomu „Moje konto”.");
+            lines.add(t.t("placed.online"));
         } else if (d.order().paymentMethod() == PaymentMethod.COD) {
-            lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().amountDueMinor()) + ".");
+            lines.add(t.t("cod", "amount", d.money(d.order().amountDueMinor())));
         } else if (d.order().paymentMethod() == PaymentMethod.GIFT_CARD) {
-            lines.add("Zamówienie zostało w całości opłacone kartą podarunkową.");
+            lines.add(t.t("placed.giftcard"));
         }
-        send(d, d.order().email(), "Potwierdzenie zamówienia nr " + d.no(), "Przyjęliśmy Twoje zamówienie", lines, true);
+        send(d, d.order().email(), t.t("placed.subject", "no", d.no()), t.t("placed.heading"), lines, true);
     }
 
     /**
@@ -96,7 +102,7 @@ class OrderMailer {
         Data d = load(e.tenantId(), e.orderId());
         String owner = d.orderEmail() != null ? d.orderEmail() : d.store().contactEmail();
         if (owner != null) {
-            sendToMerchant(d, owner, "Nowe zamówienie nr " + d.no() + " — " + money(d.order().totalMinor()), "Nowe zamówienie nr " + d.no(),
+            sendToMerchant(d, owner, "Nowe zamówienie nr " + d.no() + " — " + OrderMailText.of("pl").money(d.order().totalMinor(), d.order().currency()), "Nowe zamówienie nr " + d.no(),
                     List.of(d.order().firstName() + " " + d.order().lastName() + " (" + d.order().email() + ") złożył(a) zamówienie w sklepie " + d.store().name() + "."),
                     true, properties.appUrl() + "/sklep/" + e.tenantId() + "/zamowienia/" + e.orderId(), "Otwórz zamówienie");
         }
@@ -106,17 +112,19 @@ class OrderMailer {
     @TransactionalEventListener
     void on(OrderEvents.OrderShipped e) {
         Data d = load(e.tenantId(), e.orderId());
+        OrderMailText t = d.text();
         List<String> lines = new ArrayList<>();
-        lines.add("Zamówienie nr " + d.no() + " zostało wysłane" + (d.order().shippingMethodName() == null ? "." : " (" + d.order().shippingMethodName() + ")."));
-        if (d.order().trackingNumber() != null) lines.add("Numer przesyłki: " + d.order().trackingNumber());
+        lines.add(d.order().shippingMethodName() == null ? t.t("shipped.line", "no", d.no())
+                : t.t("shipped.lineVia", "no", d.no(), "method", d.order().shippingMethodName()));
+        if (d.order().trackingNumber() != null) lines.add(t.t("shipped.tracking", "tracking", d.order().trackingNumber()));
         if (d.order().pickupPoint() != null) {
-            lines.add("Odbiór w paczkomacie " + d.order().pickupPoint().code() + " (" + d.order().pickupPoint().address() + ").");
+            lines.add(t.t("shipped.locker", "code", d.order().pickupPoint().code(), "address", d.order().pickupPoint().address()));
         }
         String trackingUrl = d.order().shippingCarrier() == null || d.order().trackingNumber() == null ? null
                 : java.util.Optional.ofNullable(carriers.getIfAvailable())
                         .flatMap(c -> c.trackingUrl(d.order().shippingCarrier(), d.order().trackingNumber())).orElse(null);
-        send(d, d.order().email(), "Zamówienie nr " + d.no() + " zostało wysłane", "Twoja paczka jest w drodze", lines, false,
-                trackingUrl, "Śledź przesyłkę");
+        send(d, d.order().email(), t.t("shipped.subject", "no", d.no()), t.t("shipped.heading"), lines, false,
+                trackingUrl, t.t("shipped.track"));
     }
 
     @Async
@@ -124,21 +132,21 @@ class OrderMailer {
     void on(OrderEvents.OrderEdited e) {
         if (!e.notifyCustomer()) return;
         Data d = load(e.tenantId(), e.orderId());
+        OrderMailText t = d.text();
         List<String> lines = new ArrayList<>();
-        lines.add("Sklep " + d.store().name() + " zmienił Twoje zamówienie nr " + d.no() + ". Poniżej jego aktualne podsumowanie.");
+        lines.add(t.t("edited.line", "store", d.store().name(), "no", d.no()));
         long diff = d.order().totalMinor() - e.previousTotalMinor();
         if (d.order().paymentStatus() == PaymentStatus.PAID && diff > 0) {
-            lines.add("Nowa kwota jest wyższa o " + money(diff) + ". Sklep skontaktuje się z Tobą w sprawie dopłaty.");
+            lines.add(t.t("edited.more", "amount", d.money(diff)));
         } else if (d.order().paymentStatus() == PaymentStatus.PAID && diff < 0) {
-            lines.add("Nowa kwota jest niższa o " + money(-diff) + ". Sklep zwróci Ci różnicę.");
+            lines.add(t.t("edited.less", "amount", d.money(-diff)));
         } else if (d.order().paymentStatus() == PaymentStatus.UNPAID && d.order().paymentMethod() == PaymentMethod.BANK_TRANSFER
                 && d.payment().bankTransferEnabled()) {
-            lines.add("Prosimy o przelew " + money(d.order().amountDueMinor()) + " na rachunek " + formatIban(d.payment().bankAccountNumber())
-                    + " (odbiorca: " + d.payment().bankAccountHolder() + "), tytuł: „Zamówienie " + d.no() + "”.");
+            lines.add(transfer(d));
         } else if (d.order().paymentStatus() == PaymentStatus.UNPAID && d.order().paymentMethod() == PaymentMethod.COD) {
-            lines.add("Zapłacisz przy odbiorze przesyłki: " + money(d.order().amountDueMinor()) + ".");
+            lines.add(t.t("cod", "amount", d.money(d.order().amountDueMinor())));
         }
-        send(d, d.order().email(), "Zmiana w zamówieniu nr " + d.no(), "Zamówienie zostało zmienione", lines, true);
+        send(d, d.order().email(), t.t("edited.subject", "no", d.no()), t.t("edited.heading"), lines, true);
     }
 
     @Async
@@ -146,11 +154,12 @@ class OrderMailer {
     void on(OrderEvents.OrderCanceled e) {
         if (!e.notifyCustomer()) return;
         Data d = load(e.tenantId(), e.orderId());
+        OrderMailText t = d.text();
         List<String> lines = new ArrayList<>();
-        lines.add("Zamówienie nr " + d.no() + " w sklepie " + d.store().name() + " zostało anulowane"
-                + (d.order().cancelReason() == null ? "." : ": " + d.order().cancelReason() + "."));
-        if (d.order().paymentStatus() == PaymentStatus.PAID) lines.add("Zwrot płatności zostanie zrealizowany przez sklep.");
-        send(d, d.order().email(), "Zamówienie nr " + d.no() + " zostało anulowane", "Zamówienie anulowane", lines, false);
+        lines.add(d.order().cancelReason() == null ? t.t("canceled.line", "no", d.no(), "store", d.store().name())
+                : t.t("canceled.lineReason", "no", d.no(), "store", d.store().name(), "reason", d.order().cancelReason()));
+        if (d.order().paymentStatus() == PaymentStatus.PAID) lines.add(t.t("canceled.refund"));
+        send(d, d.order().email(), t.t("canceled.subject", "no", d.no()), t.t("canceled.heading"), lines, false);
     }
 
     @Async
@@ -158,33 +167,33 @@ class OrderMailer {
     void on(pl.shopivo.orders.Returns.ReturnChanged e) {
         var r = TenantContext.callInTenant(e.tenantId(), () -> tx.execute(s -> returnsRef.get(e.returnId())));
         Data d = load(e.tenantId(), r.orderId());
-        String what = r.kind() == pl.shopivo.orders.Returns.Kind.WITHDRAWAL ? "zwrot" : "reklamację";
-        String label = (r.kind() == pl.shopivo.orders.Returns.Kind.WITHDRAWAL ? "Zwrot" : "Reklamacja") + " nr " + r.number();
+        OrderMailText t = d.text();
+        boolean withdrawal = r.kind() == pl.shopivo.orders.Returns.Kind.WITHDRAWAL;
+        String label = t.t(withdrawal ? "return.withdrawal" : "return.complaint", "number", r.number());
+        String inline = t.t(withdrawal ? "return.withdrawal.inline" : "return.complaint.inline", "number", r.number());
         List<String> lines = new ArrayList<>();
         switch (e.status()) {
             case REQUESTED -> {
-                lines.add("Otrzymaliśmy Twoje zgłoszenie (" + label.toLowerCase() + ") do zamówienia nr " + r.orderNumber() + ". Odpowiemy najszybciej, jak to możliwe"
-                        + (r.kind() == pl.shopivo.orders.Returns.Kind.COMPLAINT ? " — na reklamację odpowiadamy w ciągu 14 dni." : "."));
+                lines.add(t.t(withdrawal ? "return.requested" : "return.requestedComplaint", "case", inline, "order", r.orderNumber()));
                 r.items().forEach(i -> lines.add("• " + i.name() + (i.variantTitle() == null ? "" : " — " + i.variantTitle()) + " × " + i.quantity()));
-                if (r.kind() == pl.shopivo.orders.Returns.Kind.WITHDRAWAL) {
-                    lines.add("Odeślij produkty w ciągu 14 dni od zgłoszenia. Zwrot pieniędzy nastąpi po otrzymaniu przesyłki.");
-                }
+                if (withdrawal) lines.add(t.t("return.sendBack"));
             }
             case ACCEPTED -> {
-                lines.add("Przyjęliśmy zgłoszenie: " + label.toLowerCase() + " do zamówienia nr " + r.orderNumber() + ".");
-                if (r.merchantNote() != null) lines.add("Wiadomość od sklepu: " + r.merchantNote());
+                lines.add(t.t("return.accepted", "case", inline, "order", r.orderNumber()));
+                if (r.merchantNote() != null) lines.add(t.t("return.note", "note", r.merchantNote()));
             }
             case REJECTED -> {
-                lines.add("Niestety nie możemy przyjąć zgłoszenia (" + label.toLowerCase() + ") do zamówienia nr " + r.orderNumber() + ".");
-                if (r.merchantNote() != null) lines.add("Uzasadnienie: " + r.merchantNote());
-                lines.add("Jeśli masz pytania, odpowiedz na tę wiadomość lub skontaktuj się ze sklepem.");
+                lines.add(t.t("return.rejected", "case", inline, "order", r.orderNumber()));
+                if (r.merchantNote() != null) lines.add(t.t("return.reason", "note", r.merchantNote()));
+                lines.add(t.t("return.questions"));
             }
             case COMPLETED -> {
-                lines.add("Zakończyliśmy obsługę zgłoszenia (" + label.toLowerCase() + ") do zamówienia nr " + r.orderNumber() + ".");
-                if (r.closingNote() != null) lines.add("Wiadomość od sklepu: " + r.closingNote());
+                lines.add(t.t("return.completed", "case", inline, "order", r.orderNumber()));
+                if (r.closingNote() != null) lines.add(t.t("return.note", "note", r.closingNote()));
             }
         }
-        send(d, r.customerEmail(), label + " — " + statusText(e.status()), statusText(e.status()), lines, false);
+        String status = t.t("status." + e.status().name());
+        send(d, r.customerEmail(), label + " — " + status, status, lines, false);
     }
 
     /** New return/complaint: the merchant's notice, a separate listener for the same reason as {@link #notifyMerchant}. */
@@ -203,19 +212,23 @@ class OrderMailer {
                 false, properties.appUrl() + "/sklep/" + e.tenantId() + "/zwroty?sprawa=" + e.returnId(), "Rozpatrz zgłoszenie");
     }
 
-    private static String statusText(pl.shopivo.orders.Returns.Status s) {
-        return switch (s) {
-            case REQUESTED -> "Przyjęliśmy zgłoszenie";
-            case ACCEPTED -> "Zgłoszenie zaakceptowane";
-            case REJECTED -> "Zgłoszenie odrzucone";
-            case COMPLETED -> "Zgłoszenie zakończone";
-        };
-    }
-
     private Data load(java.util.UUID tenantId, java.util.UUID orderId) {
         return TenantContext.callInTenant(tenantId, () -> tx.execute(s ->
                 new Data(orders.get(orderId), stores.current(), stores.currentSettings().orderEmail(), payments.current(),
-                        preferences.current().checkout().orderPrefix())));
+                        preferences.current().checkout().orderPrefix(), OrderMailText.of(language(orderId)))));
+    }
+
+    /** The language the customer placed the order in (null = Polish). */
+    private String language(java.util.UUID orderId) {
+        return jdbc.query("select language from orders where id = ? and tenant_id = ?", (rs, i) -> rs.getString(1), orderId,
+                TenantContext.requireTenantId()).stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /** The bank transfer instruction: amount, account, recipient and the reference. */
+    private static String transfer(Data d) {
+        OrderMailText t = d.text();
+        return t.t("transfer", "amount", d.money(d.order().amountDueMinor()), "iban", formatIban(d.payment().bankAccountNumber()),
+                "holder", d.payment().bankAccountHolder(), "title", t.t("transfer.title", "no", d.no()));
     }
 
     private void send(Data d, String to, String subject, String heading, List<String> lines, boolean withItems) {
@@ -224,20 +237,22 @@ class OrderMailer {
 
     /** A message from the store to its customer: branded with the store's name. */
     private void send(Data d, String to, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
-        Map<String, Object> vars = vars(d, subject, heading, lines, withItems, actionUrl, actionLabel);
+        Map<String, Object> vars = vars(d, d.text(), subject, heading, lines, withItems, actionUrl, actionLabel);
         vars.put("brand", d.store().name());
+        vars.put("t", d.text().all());
+        vars.put("lang", d.text().language());
         vars.put("preheader", lines.isEmpty() ? heading : lines.get(0));
         sender.send(templates.render("order-notice", to, vars));
     }
 
     /** A platform notification to the merchant about their store (Sklepo-branded, links to the panel). */
     private void sendToMerchant(Data d, String to, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
-        Map<String, Object> vars = vars(d, subject, heading, lines, withItems, actionUrl, actionLabel);
+        Map<String, Object> vars = vars(d, OrderMailText.of("pl"), subject, heading, lines, withItems, actionUrl, actionLabel);
         vars.put("footnote", "Powiadomienie dotyczy sklepu " + d.store().name() + ". Adres dla powiadomień o zamówieniach zmienisz w ustawieniach sklepu.");
         sender.send(templates.render("order-notice", to, vars));
     }
 
-    private Map<String, Object> vars(Data d, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
+    private Map<String, Object> vars(Data d, OrderMailText t, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
         Map<String, Object> vars = new HashMap<>();
         if (actionUrl != null) {
             vars.put("actionUrl", actionUrl);
@@ -248,31 +263,26 @@ class OrderMailer {
         vars.put("lines", lines);
         vars.put("storeName", d.store().name());
         if (withItems) {
+            String currency = d.order().currency();
             vars.put("items", d.order().items().stream().map(i -> Map.of(
                     "name", i.name() + (i.variantTitle() == null ? "" : " — " + i.variantTitle()),
-                    "quantity", i.quantity(), "total", money(i.lineTotalMinor()))).toList());
+                    "quantity", t.t("qty", "n", i.quantity()), "total", t.money(i.lineTotalMinor(), currency))).toList());
             List<Map<String, String>> totals = new ArrayList<>();
-            totals.add(Map.of("label", "Produkty", "value", money(d.order().subtotalMinor())));
-            if (d.order().shippingMethodName() != null) totals.add(Map.of("label", "Dostawa: " + d.order().shippingMethodName(), "value", money(d.order().shippingMinor())));
-            if (d.order().paymentFeeMinor() > 0) totals.add(Map.of("label", "Opłata za pobranie", "value", money(d.order().paymentFeeMinor())));
-            if (d.order().giftFeeMinor() > 0) totals.add(Map.of("label", "Liścik do prezentu", "value", money(d.order().giftFeeMinor())));
-            if (d.order().giftWrap()) totals.add(Map.of("label", "Pakowanie na prezent", "value",
-                    d.order().giftWrapFeeMinor() > 0 ? money(d.order().giftWrapFeeMinor()) : "bezpłatnie"));
-            totals.add(Map.of("label", "Razem (w tym VAT " + money(d.order().taxMinor()) + ")", "value", money(d.order().totalMinor())));
+            totals.add(Map.of("label", t.t("total.products"), "value", t.money(d.order().subtotalMinor(), currency)));
+            if (d.order().shippingMethodName() != null) totals.add(Map.of("label", t.t("total.shipping", "method", d.order().shippingMethodName()),
+                    "value", t.money(d.order().shippingMinor(), currency)));
+            if (d.order().paymentFeeMinor() > 0) totals.add(Map.of("label", t.t("total.codFee"), "value", t.money(d.order().paymentFeeMinor(), currency)));
+            if (d.order().giftFeeMinor() > 0) totals.add(Map.of("label", t.t("total.giftNote"), "value", t.money(d.order().giftFeeMinor(), currency)));
+            if (d.order().giftWrap()) totals.add(Map.of("label", t.t("total.giftWrap"), "value",
+                    d.order().giftWrapFeeMinor() > 0 ? t.money(d.order().giftWrapFeeMinor(), currency) : t.t("total.free")));
+            totals.add(Map.of("label", t.t("total.total", "tax", t.money(d.order().taxMinor(), currency)), "value", t.money(d.order().totalMinor(), currency)));
             if (d.order().giftCardMinor() > 0) {
-                totals.add(Map.of("label", "Karta podarunkowa", "value", "−" + money(d.order().giftCardMinor())));
-                if (d.order().amountDueMinor() > 0) totals.add(Map.of("label", "Do zapłaty", "value", money(d.order().amountDueMinor())));
+                totals.add(Map.of("label", t.t("total.giftCard"), "value", "−" + t.money(d.order().giftCardMinor(), currency)));
+                if (d.order().amountDueMinor() > 0) totals.add(Map.of("label", t.t("total.due"), "value", t.money(d.order().amountDueMinor(), currency)));
             }
             vars.put("totals", totals);
         }
         return vars;
-    }
-
-    static String money(long minor) {
-        NumberFormat f = NumberFormat.getNumberInstance(Locale.forLanguageTag("pl-PL"));
-        f.setMinimumFractionDigits(2);
-        f.setMaximumFractionDigits(2);
-        return f.format(minor / 100.0) + " zł";
     }
 
     static String formatIban(String iban) {

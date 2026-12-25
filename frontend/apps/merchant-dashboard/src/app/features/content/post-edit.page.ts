@@ -14,6 +14,7 @@ import { EditorEmbeds, EmbeddedImage, RichTextEditorComponent } from '../catalog
 import { SeoPanelComponent } from '../catalog/seo-panel';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
 import { PickedProduct, ProductPickerComponent } from '../promotions/product-picker';
+import { ContentTranslationsComponent } from './content-translations';
 import { StoreContext } from '../store/store-context';
 import { BlogCategoriesComponent, CategoryChange } from './blog-categories';
 import { DevicePreviewComponent } from './device-preview';
@@ -37,7 +38,7 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
  */
 @Component({
   selector: 'sv-post-edit-page',
-  imports: [FormsModule, LucideDynamicIcon, DatePipe, EditHeaderComponent, UnsavedBarComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ContentTranslationsComponent, FormsModule, LucideDynamicIcon, DatePipe, EditHeaderComponent, UnsavedBarComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, DialogComponent, TabsComponent, FieldComponent, RichTextEditorComponent, SeoPanelComponent, DevicePreviewComponent, ProductPickerComponent, SelectComponent,
     BlogCategoriesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -138,6 +139,11 @@ const EMPTY: PostForm = { title: '', slug: '', excerpt: '', body: '', seoTitle: 
           <sv-seo-panel idPrefix="p" kind="post" pathPrefix="/blog/" [name]="f.title" [text]="seoText()"
             [storeName]="ctx.store()?.name ?? ''" [host]="ctx.store()?.primaryHostname ?? ''" [disabled]="!canWrite"
             [(slug)]="f.slug" [(title)]="f.seoTitle" [(description)]="f.seoDescription" />
+
+          @if (current(); as e) {
+            <sv-content-translations class="block" [entryId]="e.id" [post]="true" [polishTitle]="e.title" [polishBody]="e.body"
+              [embeds]="embeds()" [canWrite]="canWrite" />
+          }
         </div>
 
         <div class="space-y-6">

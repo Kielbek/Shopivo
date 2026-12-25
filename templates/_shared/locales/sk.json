@@ -1103,7 +1103,9 @@
   "♡ Dodaj do ulubionych": "♡ Pridať do obľúbených",
   "♥ Dodano do ulubionych": "♥ Pridané do obľúbených",
   "♥ Usuń z ulubionych": "♥ Odstrániť z obľúbených",
-  "＋ Powiększ": "＋ Zväčšiť"
+  "＋ Powiększ": "＋ Zväčšiť",
+  "1 pytanie": "1 otázka",
+  "{} pytania": "{0} otázky"
  },
  "runtime": {
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Adresa musí obsahovať ulicu s číslom, PSČ a mesto.",
@@ -1234,6 +1236,9 @@
   "Zbyt wiele prób. Spróbuj ponownie za chwilę.": "Príliš veľa pokusov. Skúste to o chvíľu znova.",
   "Zwiń wszystkie": "Zbaliť všetko",
   "Łotwa": "Lotyšsko",
-  "„{}” będzie dostępny od {}.": "„{0}“ bude dostupný od {1}."
+  "„{}” będzie dostępny od {}.": "„{0}“ bude dostupný od {1}.",
+  "1 pytanie": "1 otázka",
+  "{} pytania": "{0} otázky",
+  "{} pytań": "{0} otázok"
  }
 }

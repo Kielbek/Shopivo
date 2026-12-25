@@ -79,6 +79,17 @@ describe('the English locale', () => {
   });
 });
 
+describe('arrows and counts', () => {
+  it('translates a link written with an arrow and the FAQ count', () => {
+    const de = loadLocales().get('de')!;
+    const t = new Translator(de, {}, '/de');
+    expect(t.t('Napisz do nas →')).toBe('Schreiben Sie uns →');
+    expect(t.t('Napisz do nas ↗')).toBe('Schreiben Sie uns ↗');
+    expect(t.t('2 pytania')).toBe('2 Fragen');
+    expect(t.t('Nieznany tekst →')).toBe('Nieznany tekst →');
+  });
+});
+
 describe('the other locales', () => {
   const all = loadLocales();
 

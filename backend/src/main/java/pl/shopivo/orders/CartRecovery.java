@@ -218,7 +218,7 @@ public class CartRecovery {
         for (OrderModel.CartLine l : cart.lines()) {
             if (!l.available()) continue;
             String name = l.variantTitle() == null || l.variantTitle().isBlank() ? l.name() : l.name() + " — " + l.variantTitle();
-            items.add(Map.of("name", name, "quantity", l.quantity(), "total", money(l.lineTotalMinor())));
+            items.add(Map.of("name", name, "quantity", l.quantity() + " szt.", "total", money(l.lineTotalMinor())));
         }
         vars.put("items", items);
         vars.put("totals", List.of(Map.of("label", "Razem", "value", money(cart.subtotalMinor()))));
