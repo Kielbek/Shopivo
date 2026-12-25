@@ -97,7 +97,6 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
   {
     items: [
       { label: 'Ustawienia', icon: 'settings', path: 'ustawienia', permission: 'STORE_READ' },
-      { label: 'Centrum pomocy', icon: 'help', soon: true },
     ],
   },
 ];
@@ -319,8 +318,29 @@ export class StoreShell {
   /** Settings area: any of its sections (and sub-pages, e.g. ustawienia/firma). */
   protected readonly inSettings = computed(() => SETTINGS_PATHS.some((p) => this.path() === p || this.path().startsWith(p + '/')));
   protected readonly sections = computed<NavSection[]>(() => this.buildNav(NAV));
-  protected readonly bottomSections = computed<NavSection[]>(() =>
-    this.buildNav(NAV_BOTTOM).map((sec) => ({ ...sec, items: sec.items.map((i) => (i.label === 'Ustawienia' ? { ...i, active: this.inSettings() } : i)) })));
+  protected readonly bottomSections = computed<NavSection[]>(() => {
+    const sections = this.buildNav(NAV_BOTTOM);
+    for (const section of sections) {
+      section.items = section.items.map(i => ({ ...i, active: this.inSettings() }));
+    }
+    const config = this.platformConfig.value();
+    if (config?.platformDomain && config.storefrontUrlTemplate) {
+      const origin = config.storefrontUrlTemplate.replace('{host}', config.platformDomain).replace(/\/$/, '');
+      // Send only a public navigation key. Never forward a tenant, record ID or query string.
+      const [area, tab] = this.path().split('/');
+      const section = area === 'produkty' && tab === 'import' ? 'import'
+        : area === 'ustawienia' && tab === 'sklep-i-zakupy' ? 'zakupy'
+        : ['blog', 'kontakt', 'faq', 'seo', 'menu-sklepu', 'przekierowania'].includes(area) ? 'tresci'
+        : ['integracje', 'produkty', 'kategorie', 'magazyn', 'opinie', 'zamowienia', 'zwroty', 'platnosci', 'wysylka',
+           'promocje', 'newsletter', 'porzucone-koszyki', 'wiadomosci', 'wyglad', 'ustawienia', 'domeny', 'zespol',
+           'dziennik', 'subskrypcja'].includes(area) ? area : '';
+      const href = '/pomoc' + (section ? '?widok=' + section : '');
+      const help: NavItem = { label: 'Centrum pomocy', icon: 'help', externalHref: origin + href };
+      if (sections.length) sections[0].items.push(help);
+      else sections.push({ items: [help] });
+    }
+    return sections;
+  });
   protected readonly settingsNav = computed<NavItem[]>(() => this.buildNav(SETTINGS_NAV_GROUP)[0]?.items ?? []);
   /** The current store's icon (Ustawienia → Ogólne → Ikona sklepu), shown in the switcher instead of the initials. */
   protected readonly currentIcon = computed(() => this.ctx.allStores().find((s) => s.tenantId === this.ctx.tenantId())?.icon ?? null);

@@ -39,11 +39,13 @@ test('nowy sprzedawca: rejestracja, potwierdzenie e-maila, sklep, pierwszy produ
   await page.getByRole('button', { name: 'Zaloguj się' }).click();
   await page.waitForURL(/\/(nowy-sklep|sklepy|sklep\/)/);
 
-  // Store wizard: name → industry (skipped) → company (later) → order e-mail
+  // Store wizard: name → industry (skipped) → template (skipped) → company (later) → order e-mail
   if (!page.url().includes('/nowy-sklep')) await page.goto('/nowy-sklep');
   await page.locator('#name').fill(`Pracownia E2E ${Date.now() % 100000}`);
   await expect(page.locator('#slug-hint')).toContainText('Adres jest wolny');
   await page.getByRole('button', { name: 'Dalej' }).click();
+  await page.getByRole('button', { name: 'Pomiń' }).click();
+  await expect(page.getByRole('heading', { name: 'Wybierz wygląd sklepu' })).toBeVisible();
   await page.getByRole('button', { name: 'Pomiń' }).click();
   await page.getByRole('button', { name: 'Uzupełnię później' }).click();
   await page.locator('#orderEmail').fill(email);

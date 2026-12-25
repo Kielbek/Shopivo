@@ -1,3 +1,4 @@
+import { ProductPhoto } from '../../shared/product-photo';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, model, signal } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { CatalogApi } from '@shopivo/api-client';
@@ -10,7 +11,7 @@ export interface PickedProduct { id: string; name: string; priceMinor?: number; 
 /** Search the catalogue and pick products (chips below, removable). */
 @Component({
   selector: 'sv-product-picker',
-  imports: [LucideDynamicIcon],
+  imports: [ProductPhoto, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-3">
@@ -42,8 +43,8 @@ export interface PickedProduct { id: string; name: string; priceMinor?: number; 
       @if (value().length) {
         <ul class="flex flex-wrap gap-1.5" [attr.aria-label]="'Wybrane: ' + value().length">
           @for (p of value(); track p.id) {
-            <li class="inline-flex max-w-full items-center gap-1 rounded-full bg-primary-soft py-0.5 pl-2.5 pr-1 text-[12px] text-primary-strong">
-              <span class="truncate">{{ p.name }}</span>
+            <li class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary-soft py-1 pl-1 pr-1 text-[12px] text-primary-strong">
+              <sv-product-photo [size]="24" [src]="p.thumbnailUrl" /><span class="truncate">{{ p.name }}</span>
               @if (!disabled()) {
                 <button type="button" class="rounded-full p-0.5 hover:bg-primary/15" [attr.aria-label]="'Usuń: ' + p.name" (click)="remove(p.id)">
                   <svg [lucideIcon]="icons.close" [size]="12" /></button>

@@ -1,3 +1,5 @@
+import { ProductPhoto } from '../../shared/product-photo';
+import { ShippingApi } from '@shopivo/api-client';
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -30,7 +32,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [SavedViewsComponent, OrdersShippingBulkComponent, DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
+  imports: [ProductPhoto, SavedViewsComponent, OrdersShippingBulkComponent, DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -38,6 +40,20 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
       @if (canWrite) {<a sv-button routerLink="nowe" aria-label="Dodaj zamówienie"><svg [lucideIcon]="icons.plus" /><span class="sm:hidden">Dodaj</span><span class="max-sm:hidden">Dodaj zamówienie</span></a>}
     </sv-page-header>
     <sv-section-tabs section="zamowienia" />
+    <div class="my-4 flex flex-wrap items-center gap-2 text-[13px]">
+      @for(group of queues.slice(3);track group.id){
+        <button sv-button size="sm" [variant]="queue()===group.id?'primary':'secondary'" (click)="setQueue(queue()===group.id?'':group.id)">{{group.short}}</button>
+      }
+      @if (carriers.value()?.carriers?.length){
+        <select class="sv-input !h-9 !w-auto max-w-full" aria-label="Przewoźnik" [value]="queue().startsWith('CARRIER:')?queue():''" (change)="setQueue($any($event.target).value)">
+          <option value="">Przewoźnik</option>
+          @for(c of carriers.value()?.carriers;track c.id){<option [value]="'CARRIER:'+c.id">{{c.name}}</option>}
+        </select>
+      }
+      @if (ctx.can('STORE_SETTINGS_WRITE')){
+        <a class="sv-link ml-auto" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','automatyzacje']">Automatyzacje</a>
+      }
+    </div>
 
     @if (showStats()) {
       <div class="order-metrics">
@@ -92,7 +108,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           <sv-select class="w-full sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); resetList()" ariaLabel="Płatność" />
           <sv-select class="w-full sm:w-56" [options]="methodOptions" [value]="method()" (valueChange)="method.set($event || ''); resetList()" ariaLabel="Metoda płatności" />
           <div class="flex flex-wrap gap-2" role="group" aria-label="Kolejki zamówień">
-            @for (q of queues; track q.id) {
+            @for (q of queues.slice(0,3); track q.id) {
               <button type="button" sv-button variant="secondary" [attr.aria-pressed]="queue() === q.id" (click)="setQueue(q.id)">
                 {{ q.label }}
                 @if (q.id && stats.value(); as st) { · {{ q.id === 'PREPAYMENT' ? st.unpaid : st.refundDue ?? 0 }} }
@@ -128,6 +144,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
             <span class="font-medium text-primary-strong">Zaznaczono łącznie: {{ selected().size }}</span>
             <button type="button" class="text-[12.5px] text-ink-soft underline-offset-2 hover:underline" [disabled]="!!bulkBusy()" (click)="clearSelected()">Odznacz</button>
+            <button type="button" sv-button size="sm" [disabled]="!!bulkBusy()" (click)="openBatch()">Kompletacja i dokumenty</button>
             <span class="flex-1"></span>
             <sv-orders-shipping-bulk [orderIds]="selectedIds()" [disabled]="!!bulkBusy()" (changed)="rows.reload()" />
             <span class="mx-1 hidden h-5 w-px bg-line sm:block" aria-hidden="true"></span>
@@ -184,12 +201,12 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </table>
         </div>
         @if (preview(); as pv) {
-          <div class="fixed z-50 w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
+          <div class="fixed z-50 max-h-[min(280px,90vh)] overflow-auto w-[320px] max-w-[calc(100vw-1rem)] rounded-[14px] border border-line bg-card p-4 text-left shadow-[var(--shadow-pop)]" [style.top.px]="pv.top" [style.left.px]="pv.left" (mouseenter)="keep()" (mouseleave)="unhover()" role="tooltip">
             @if (previewOrder(); as d) {
               <p class="text-[12px] font-medium uppercase tracking-[0.05em] text-ink-muted">Zawartość</p>
               <ul class="mt-2 space-y-1.5">
                 @for (it of d.items.slice(0, 5); track it.id) {
-                  <li class="flex gap-2 text-[12.5px]"><span class="tabular-nums text-ink-muted">{{ it.quantity }}×</span>
+                  <li class="flex items-center gap-2 text-[12.5px]"><sv-product-photo [size]="34" [src]="it.imageUrl" /><span class="tabular-nums text-ink-muted">{{ it.quantity }}×</span>
                     <span class="min-w-0 flex-1 truncate text-ink">{{ it.name }}@if (it.variantTitle) {<span class="text-ink-muted"> · {{ it.variantTitle }}</span>}</span>
                     <span class="tabular-nums text-ink-soft">{{ it.lineTotalMinor | svMoney: d.currency }}</span></li>
                 }
@@ -221,7 +238,8 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           <p class="mt-2 text-sm text-ink-soft">{{ statusLabels[order.status] }} · {{ paymentLabels[order.paymentStatus] }} · {{ methodLabels[order.paymentMethod] }}</p>
           <ul class="my-4 divide-y divide-line border-y border-line">
             @for (item of order.items; track item.id) {
-              <li class="flex flex-wrap justify-between gap-2 py-3 text-sm">
+              <li class="flex items-center justify-between gap-3 py-3 text-sm">
+                <sv-product-photo [src]="item.imageUrl" />
                 <span class="min-w-0 flex-1 break-words">{{ item.quantity }} × {{ item.name }}
                   @if (item.variantTitle) {<span class="block text-ink-muted">{{ item.variantTitle }}</span>}
                 </span>
@@ -297,7 +315,7 @@ export class OrdersPage {
       if (st || pay) this.resetList();
     });
   });
-  private readonly ctx = inject(StoreContext);
+  protected readonly ctx = inject(StoreContext);
   private readonly api = inject(OrdersApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -320,10 +338,19 @@ export class OrdersPage {
   readonly status = input<string>();
   readonly platnosc = input<string>();
   readonly kolejka = input<string>();
+  protected openBatch() {
+    void this.router.navigate(['/sklep', this.ctx.tenantId(), 'zamowienia', 'kompletacja'],
+      { queryParams: { ids: [...this.selected().keys()].join(',') } });
+  }
+  private readonly shipping=inject(ShippingApi);
+  protected readonly carriers=rxResource({params:()=>this.ctx.can('STORE_READ')?this.ctx.tenantId():undefined,stream:({params})=>this.shipping.carriers(params)});
   protected readonly queues = [
     { id: '', label: 'Wszystkie zamówienia', short: 'Wszystkie' },
     { id: 'PREPAYMENT', label: 'Czekają na przedpłatę', short: 'Przedpłata' },
     { id: 'REFUND_DUE', label: 'Anulowane do rozliczenia', short: 'Do rozliczenia' },
+    {id:'PACK',label:'Do pakowania',short:'Do pakowania'},
+    {id:'ATTENTION',label:'Wymagają uwagi',short:'Wymagają uwagi'},
+    {id:'VIP',label:'VIP',short:'VIP'},
   ];
   protected readonly queue = signal('');
   private readonly queuePreset = effect(() => {
@@ -369,7 +396,7 @@ export class OrdersPage {
   protected readonly activeStatus = computed(() => this.tabs.find(item => item.id === this.tab())?.label);
   protected readonly activePayment = computed(() => this.paymentOptions.find(item => item.value === this.payment())?.label);
   protected readonly activeMethod = computed(() => this.methodOptions.find(item => item.value === this.method())?.label);
-  protected readonly activeQueue = computed(() => this.queues.find(item => item.id === this.queue())?.label);
+  protected readonly activeQueue = computed(() => this.queues.find(item => item.id === this.queue())?.label ?? this.carriers.value()?.carriers?.find(c=>"CARRIER:"+c.id===this.queue())?.name);
   protected readonly filterCount = computed(() => Number(!!this.tab()) + Number(!!this.payment()) + Number(!!this.method()) + Number(!!this.queue()));
 
   protected showGroup(group: 'NEW' | 'PROCESSING' | 'PREPAYMENT'): void {
@@ -533,7 +560,7 @@ export class OrdersPage {
     const cell = (e.currentTarget as HTMLElement).closest('td') ?? (e.currentTarget as HTMLElement);
     const r = cell.getBoundingClientRect();
     // below the cell, or above it near the bottom of the window
-    const top = r.bottom + 220 > window.innerHeight ? Math.max(8, r.top - 228) : r.bottom - 4;
+    const top = r.bottom + 290 > window.innerHeight ? Math.max(8, r.top - 290) : r.bottom - 4;
     this.hoverTimer = setTimeout(() => {
       this.preview.set({ id: o.id, top, left: Math.max(8, Math.min(window.innerWidth - 328, r.left + 8)) });
       if (!this.details()[o.id]) {

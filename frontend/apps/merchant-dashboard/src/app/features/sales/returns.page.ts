@@ -1,10 +1,11 @@
+import { ProductPhoto } from '../../shared/product-photo';
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, ReturnsApi } from '@shopivo/api-client';
+import { ApiError, OrdersApi, ReturnsApi } from '@shopivo/api-client';
 import { ReturnRequest, ReturnStatus } from '@shopivo/shared-models';
 import { PagerComponent,
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent, LoadingComponent,
@@ -37,7 +38,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
 
 @Component({
   selector: 'sv-returns-page',
-  imports: [PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductPhoto, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, TabsComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -88,7 +89,7 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
           </dl>
           <ul class="divide-y divide-line rounded-[10px] border border-line">
             @for (i of r.items; track i.orderItemId) {
-              <li class="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2"><span>{{ i.quantity }} × {{ i.name }}@if (i.variantTitle) { <span class="ml-1 text-ink-muted">({{ i.variantTitle }})</span>}</span>
+              <li class="flex items-center gap-3 px-3 py-2"><sv-product-photo [src]="photos().get(i.orderItemId)" /><span class="min-w-0 flex-1 break-words">{{ i.quantity }} × {{ i.name }}@if (i.variantTitle) { <span class="ml-1 text-ink-muted">({{ i.variantTitle }})</span>}</span>
                 <span class="tabular-nums">{{ (i.lineValueMinor ?? i.quantity * i.unitPriceMinor) | svMoney: r.currency }}</span></li>
             }
             <li class="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2 font-medium"><span>Wartość produktów</span><span class="tabular-nums">{{ r.valueMinor | svMoney: r.currency }}</span></li>
@@ -187,6 +188,15 @@ export class ReturnsPage {
   protected readonly empty = computed(() => EMPTY[this.filter()] ?? EMPTY['all']);
   protected readonly page = signal(0);
   protected readonly selected = signal<ReturnRequest | null>(null);
+  private readonly orders = inject(OrdersApi);
+  private readonly sourceOrder = rxResource({
+    params: () => {
+      const id = this.selected()?.orderId;
+      return id && this.ctx.can('ORDERS_READ') ? { tenant: this.ctx.tenantId(), id } : undefined;
+    },
+    stream: ({ params }) => this.orders.order(params.tenant, params.id),
+  });
+  protected readonly photos = computed(() => new Map(this.sourceOrder.value()?.items.map(item => [item.id, item.imageUrl])));
   protected readonly busy = signal<'accept' | 'reject' | 'complete' | null>(null);
   protected readonly error = signal<string | null>(null);
   protected note = '';

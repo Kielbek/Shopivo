@@ -117,6 +117,32 @@ class OrdersIT extends IntegrationTest {
     // ---------------------------------------------------------------- tests
 
     @Test
+    void paidRuleAndPackingAreScopedAndVersioned() {
+        Shop s = shop(6);
+        String url = base(s.tenant());
+        var rules = s.owner().get(url + "/order-rules").json();
+        assertThat(rules.get("acceptPaid").asBoolean()).isFalse();
+        var input = Map.of("acceptPaid", true, "shipOnScan", false, "reminderHours", 0, "staleDays", 3,
+                "vipMinor", 1, "version", rules.get("version").asLong());
+        assertThat(s.owner().put(url + "/order-rules", input).status()).isEqualTo(200);
+        assertThat(s.owner().put(url + "/order-rules", input).status()).isEqualTo(409);
+        var order = s.owner().post(url + "/orders", Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 2)),
+                "customer", customer("pack@example.com", "COD", s.shippingId()))).json();
+        String path = url + "/orders/" + order.get("id").asString();
+        var paid = s.owner().post(path + "/paid", Map.of("version", order.get("version").asLong())).json();
+        assertThat(paid.get("status").asString()).isEqualTo("PROCESSING");
+        assertThat(s.owner().get(path + "/packing").json().get("tag").asString()).isEqualTo("VIP");
+        String item = paid.get("items").get(0).get("id").asString();
+        var incomplete = Map.of("version",paid.get("version").asLong(),"counts",Map.of(item,1),"parcels",1);
+        assertThat(s.owner().post(path + "/packing",incomplete).code()).isEqualTo("INCOMPLETE");
+        var packed = Map.of("version",paid.get("version").asLong(),"counts",Map.of(item,2),"parcels",1);
+        assertThat(s.owner().post(path + "/packing",packed).status()).isEqualTo(200);
+        assertThat(s.owner().post(path + "/packing",packed).status()).isEqualTo(409);
+        Shop other = shop(1);
+        assertThat(other.owner().get(base(other.tenant()) + "/orders/" + order.get("id").asString() + "/packing").status()).isEqualTo(404);
+    }
+
+    @Test
     void storeShoppingPreferencesShapeCartCheckoutAndNumbering() throws Exception {
         Shop s = shop(10);
         ApiClient o = s.owner();

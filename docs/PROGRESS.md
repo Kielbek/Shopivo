@@ -22,6 +22,36 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Dołączenie gałęzi `codex/interactive-homepage` (2026-12-25)
+
+Do gałęzi dołączone 34 commity z Codexa (merge, bez przepisywania historii):
+- **Strona Sklepo:** nowa strona główna z interaktywnym podglądem sprzedaży, cennik z trzema ofertami i rocznym rabatem, 14 stron funkcji,
+  strony dla rękodzieła, butików i sprzedawców z Instagrama, katalogi szablonów, integracji i kontaktu z poradnikami krok po kroku,
+  centrum pomocy (36 poradników ze zrzutami), blog z nowym czytnikiem artykułów i udostępnianiem.
+- **Panel:** prostsza rejestracja i zakładanie sklepu (branża ze zdjęciami, szablon, dane), ilustracje pustych powiadomień,
+  pakowanie zamówień (`/sprzedaz/pakowanie`), plan paczek z szacunkiem wymiarów z produktów, realizacja zbiorcza z listą kompletacji
+  i wydrukiem, reguły automatyzacji sklepu (opcjonalne: przyjmowanie opłaconych, wysyłka po skanie, przypomnienie o przelewie,
+  ostrzeżenie o przesyłce bez zmian, oznaczanie VIP), zdjęcia produktów na listach zamówień, zwrotów, raportów i w wyborze produktów.
+- **Backend:** `Fulfilment`, `PaymentReminders`, scalanie etykiet w jeden PDF (PDFBox), testy w `OrdersIT`.
+
+**Uzgodnienia przy łączeniu.**
+- Migracja Codexa `V20261224_01__order_fulfilment.sql` ma numer `V116__order_fulfilment.sql`, zgodnie z numeracją repozytorium.
+- Formularz paczki w zamówieniu bierze szacunek z produktów (Codex); gdy produkty go nie dają, bierze domyślną paczkę sklepu
+  z Ustawień → Wysyłka (nasze). Zachowane: filtr metody dostawy i masowe nadawanie na liście zamówień, edycja zamówienia i adresu,
+  zapisane widoki, ceny w walutach i tłumaczenia w edytorze produktu, kolory motywu panelu.
+- Karta Codexa „Wysyłka pliku po płatności” (jeden PDF w załączniku) nie jest pokazywana w edytorze produktu: sklep ma już
+  „Pliki do pobrania” z linkami w e-mailu po opłaceniu, a dwa mechanizmy wysłałyby klientowi dwie wiadomości. Kod backendu
+  (`DigitalDelivery`) zostaje, ale bez ustawionego pliku nic nie wysyła.
+
+**Testy po połączeniu.**
+
+| Zestaw | Wynik |
+|---|---|
+| Pełny backend `./mvnw verify` | 208 IT + 89 jednostkowych ✔ (1 pominięty: S3) |
+| Panel (Vitest) | 203/203 ✔ |
+| Witryna i strona Sklepo (Vitest) | 140/140 ✔ |
+| Pełne E2E (Playwright) | 34/34 ✔ (test rejestracji uzupełniony o nowy krok „Wybierz wygląd sklepu”) |
+
 ## Tłumaczenia stron, bloga i FAQ; e-maile zamówień w języku klienta (2026-12-25)
 
 Dalszy ciąg języków sklepu: poza produktami i kategoriami sprzedawca tłumaczy teraz treści, a klient dostaje e-maile w swoim języku.

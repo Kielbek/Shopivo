@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
@@ -221,7 +222,7 @@ const ORDER_TONE: Record<OrderStatus, BadgeTone> = {
         }
         <!-- Setup guide -->
         @if (showGuide()) {
-          <section class="overview-card overflow-hidden max-xl:mt-5" aria-labelledby="guide-h">
+          <section class="overview-card overflow-hidden max-xl:mt-5" [class.order-first]="firstVisit" aria-labelledby="guide-h">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4">
               <div class="min-w-0 flex-1">
                 <h2 id="guide-h" class="overview-heading">Konfiguracja sklepu</h2>
@@ -596,7 +597,9 @@ export class OverviewPage {
   protected readonly doneCount = computed(() => this.steps().filter((s) => s.done).length);
   private readonly checksLoaded = computed(() => this.settings.hasValue() && !this.shipping.isLoading() && !this.legal.isLoading() && !this.theme.isLoading());
   protected readonly showGuide = computed(() => this.checksLoaded() && this.doneCount() < this.steps().length);
-  protected readonly guideOpen = signal(false);
+  // StoreShell waits for the tenant before mounting its outlet, after navigation ends.
+  protected readonly firstVisit = (inject(Location).getState() as { openSetup?: boolean } | null)?.openSetup === true;
+  protected readonly guideOpen = signal(this.firstVisit);
   protected readonly showDone = signal(false);
   protected readonly visibleSteps = computed(() => (this.showDone() ? this.steps() : this.steps().filter((s) => !s.done)));
   protected readonly openStep = signal<string | null>(null);

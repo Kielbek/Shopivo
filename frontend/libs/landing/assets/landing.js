@@ -58,24 +58,47 @@
   // The topics on the left pick the form's topic without reloading the page and follow the one chosen in the form;
   // the counter under the message (the panel runs the same: startContact in @shopivo/landing).
   const topics = [...document.querySelectorAll('a[data-topic]')];
-  const sync = () => topics.forEach((a) => (a.dataset.topic === form.elements.topic.value ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  const report = form.querySelector('[data-report]');
+  const sync = () => {
+    const topic = form.elements.topic.value;
+    topics.forEach(a => a.dataset.topic === topic ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    if (report) report.hidden = topic !== 'SUPPORT' || !report.isConnected;
+  };
+  report?.querySelector('[data-report-remove]').addEventListener('click', () => {
+    report.remove();
+    history.replaceState(null, '', '/kontakt?temat=SUPPORT#formularz');
+    form.elements.message.focus();
+  });
+  const selectTopic = () => {
+    sync();
+    const params = new URLSearchParams({temat: form.elements.topic.value});
+    const ref = new URLSearchParams(location.search).get('poradnik');
+    if (ref && report?.isConnected) params.set('poradnik', ref);
+    history.replaceState(null, '', '/kontakt?' + params + '#formularz');
+  };
+  sync();
   const counter = document.querySelector('[data-contact-counter]');
   const count = () => { if (counter) counter.textContent = form.elements.message.value.length + ' / ' + form.elements.message.maxLength; };
   form.elements.message.addEventListener('input', count);
-  form.elements.topic.addEventListener('change', sync);
+  form.elements.topic.addEventListener('change', selectTopic);
   form.addEventListener('reset', () => setTimeout(() => { count(); sync(); }));
   topics.forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
     form.elements.topic.value = a.dataset.topic;
-    sync();
-    history.replaceState(null, '', '/kontakt?temat=' + a.dataset.topic + '#formularz');
+    selectTopic();
     form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     form.elements.name.focus({ preventScroll: true });
   }));
   // Company and store address are optional and go first in the message (same as contactMessage in @shopivo/landing).
   const message = () => {
     const f = form.elements;
-    const head = [f.company && f.company.value.trim() && 'Firma: ' + f.company.value.trim(), f.shop && f.shop.value.trim() && 'Adres sklepu: ' + f.shop.value.trim()].filter(Boolean).join('\n');
+    const info = [];
+    if (report?.isConnected && f.topic.value === 'SUPPORT') {
+      info.push('Poradnik: ' + report.querySelector('[data-report-title]').textContent);
+      const step = report.querySelector('select');
+      if (step.value) info.push('Krok ' + step.selectedOptions[0].textContent);
+    }
+    const head = [...info, f.company && f.company.value.trim() && 'Firma: ' + f.company.value.trim(), f.shop && f.shop.value.trim() && 'Adres sklepu: ' + f.shop.value.trim()].filter(Boolean).join('\n');
     return head ? head + '\n\n' + f.message.value.trim() : f.message.value.trim();
   };
   form.addEventListener('submit', (e) => {
@@ -90,6 +113,8 @@
     if (!ok) return say(TEXT.invalid, 'err');
     if (f.acknowledge && !f.acknowledge.checked) return say(TEXT.consent, 'err');
     if (captcha.box && !captcha.token) return say(TEXT.captcha, 'err');
+    const over = message().length - 5000;
+    if (over > 0) return say('Skróć wiadomość o co najmniej ' + over + ' znaków lub odłącz poradnik.', 'err');
     button.disabled = true;
     say(TEXT.sending);
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'shopivo' };
@@ -138,13 +163,42 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       if (count) count.textContent = q ? (shown ? `Znaleziono ${shown} ${word(shown)}` : '') : count.dataset.all;
     });
   }
-  const copy = document.querySelector('[data-copy-link]');
-  if (copy && navigator.clipboard) {
-    copy.addEventListener('click', () => navigator.clipboard.writeText(location.href.split('#')[0])
-      .then(() => { copy.textContent = 'Skopiowano'; setTimeout(() => { copy.innerHTML = 'Kopiuj link <span aria-hidden="true">↗</span>'; }, 2000); }));
-  } else if (copy) {
-    copy.hidden = true;
-  }
+  const group = document.querySelector('[data-share-url]');
+  const status = document.querySelector('.share-feedback');
+  const manual = document.querySelector('.share-manual');
+  if (!group || !status || !manual) return;
+  const url = group.dataset['shareUrl'];
+  const native = group.querySelector('[data-native-share]');
+  if (native) native.hidden = !window.navigator.share;
+  let timer = 0;
+  const click = async (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    window.clearTimeout(timer);
+    status.textContent = '';
+    manual.hidden = true;
+    const instagram = button.hasAttribute('data-instagram');
+    if (button === native) {
+      try {
+        await window.navigator.share({ title: document.querySelector('article h1')?.textContent ?? '', url });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await window.navigator.clipboard.writeText(url);
+      status.textContent = instagram ? 'Link skopiowany. Wklej go w wiadomości na Instagramie lub dodaj jako naklejkę „Link” w relacji.' : 'Link do artykułu skopiowany.';
+      timer = window.setTimeout(() => { status.textContent = ''; }, instagram ? 9000 : 3500);
+    } catch {
+      status.textContent = instagram ? 'Skopiuj adres i wklej go na Instagramie.' : 'Skopiuj zaznaczony adres artykułu.';
+      manual.value = url;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+    }
+  };
+  group.addEventListener('click', click);
 })();
 
 // Article (/blog/…): reading progress under the header and in the table of contents, and the contents link of the
@@ -356,40 +410,44 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
 // preview (desktop / phone width). The panel runs the same logic (startTemplates in @shopivo/landing).
 (() => {
   const grid = document.querySelector('[data-tpl-grid]');
-  if (!grid) return;
-  const els = [...grid.querySelectorAll('[data-tpl-item]')];
-  const search = document.querySelector('[data-tpl-search]');
-  const sort = document.querySelector('[data-tpl-sort]');
-  const cats = [...document.querySelectorAll('[data-tpl-cat]')];
-  const styles = [...document.querySelectorAll('[data-tpl-style]')];
-  const count = document.querySelector('[data-tpl-count]');
-  const empty = document.querySelector('[data-tpl-empty]');
-  const apply = () => {
-    const words = searchText(search ? search.value.trim() : '').split(/\s+/).filter(Boolean).map((w) => (w.length >= 6 ? w.slice(0, -2) : w));
-    const on = (list) => list.filter((c) => c.checked).map((c) => c.value);
-    const c = on(cats), st = on(styles), s = sort ? sort.value : 'featured';
-    const order = els.slice().sort((a, b) => s === 'az' || s === 'za'
-      ? a.dataset.name.localeCompare(b.dataset.name, 'pl') * (s === 'az' ? 1 : -1)
-      : Number(a.dataset.order) - Number(b.dataset.order));
-    order.forEach((e) => grid.appendChild(e));
-    let n = 0;
-    els.forEach((e) => {
-      const ok = words.every((w) => e.dataset.search.includes(w)) && (!c.length || e.dataset.cats.split(' ').some((x) => c.includes(x))) && (!st.length || st.includes(e.dataset.style));
-      e.hidden = !ok;
-      if (ok) n++;
-    });
-    const all = Number(count.dataset.total);
-    count.textContent = `${n} z ${all} ${all === 1 ? 'szablonu' : 'szablonów'}`;
-    if (empty) empty.hidden = n > 0;
-  };
-  if (search) search.addEventListener('input', apply);
-  if (sort) sort.addEventListener('change', apply);
-  [...cats, ...styles].forEach((c) => c.addEventListener('change', apply));
-  document.querySelectorAll('[data-tpl-reset]').forEach((b) => b.addEventListener('click', () => {
-    if (search) search.value = '';
-    [...cats, ...styles].forEach((c) => (c.checked = false));
+  const filters = document.querySelector('.v-tpl-filters details');
+  if (filters && matchMedia('(max-width:900px)').matches) filters.open = false;
+  if (grid) {
+    const els = [...grid.querySelectorAll('[data-tpl-item]')];
+    const search = document.querySelector('[data-tpl-search]');
+    const sort = document.querySelector('[data-tpl-sort]');
+    const cats = [...document.querySelectorAll('[data-tpl-cat]')];
+    const styles = [...document.querySelectorAll('[data-tpl-style]')];
+    const count = document.querySelector('[data-tpl-count]');
+    const empty = document.querySelector('[data-tpl-empty]');
+    const apply = () => {
+      const words = searchText(search ? search.value.trim() : '').split(/\s+/).filter(Boolean).map((w) => (w.length >= 6 ? w.slice(0, -2) : w));
+      const on = (list) => list.filter((c) => c.checked).map((c) => c.value);
+      const c = on(cats), st = on(styles), s = sort ? sort.value : 'featured';
+      const order = els.slice().sort((a, b) => s === 'az' || s === 'za'
+        ? a.dataset.name.localeCompare(b.dataset.name, 'pl') * (s === 'az' ? 1 : -1)
+        : Number(a.dataset.order) - Number(b.dataset.order));
+      order.forEach((e) => grid.appendChild(e));
+      let n = 0;
+      els.forEach((e) => {
+        const ok = words.every((w) => e.dataset.search.includes(w)) && (!c.length || e.dataset.cats.split(' ').some((x) => c.includes(x))) && (!st.length || st.includes(e.dataset.style));
+        e.hidden = !ok;
+        if (ok) n++;
+      });
+      const all = Number(count.dataset.total);
+      count.textContent = `${n} z ${all} ${all === 1 ? 'szablonu' : 'szablonów'}`;
+      if (empty) empty.hidden = n > 0;
+    };
+    if (search) search.addEventListener('input', apply);
+    if (sort) sort.addEventListener('change', apply);
+    [...cats, ...styles].forEach((c) => c.addEventListener('change', apply));
+    document.querySelectorAll('[data-tpl-reset]').forEach((b) => b.addEventListener('click', () => {
+      if (search) search.value = '';
+      [...cats, ...styles].forEach((c) => (c.checked = false));
+      apply();
+    }));
     apply();
-  }));
+  }
   const dialog = document.querySelector('[data-tpl-dialog]');
   if (dialog && typeof dialog.showModal === 'function') {
     const frame = dialog.querySelector('[data-tpl-frame]');
@@ -415,7 +473,6 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       window.open(url, '_blank', 'noopener');
     });
   }
-  apply();
 })();
 
 // Scroll motion on the black pages (nothing is hidden without this script or with reduced motion): blocks rise in with
@@ -479,4 +536,265 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue, { passive: true });
   update();
+})();
+
+(() => {
+  const input = document.querySelector('[data-service-search]');
+  if (!input) return;
+  const empty = document.querySelector('[data-service-empty]');
+  const status = document.querySelector('[data-service-count]');
+  const sections = [...document.querySelectorAll('.service-section')];
+  const apply = () => {
+    const words = searchText(input.value).trim().split(/\s+/);
+    let total = 0;
+    for (const section of sections) {
+      let n = 0;
+      for (const card of section.querySelectorAll('[data-service]')) {
+        card.hidden = !words.every(w => card.dataset.service.includes(w));
+        if (!card.hidden) n++;
+      }
+      total += n;
+      section.hidden = !n;
+      const link = document.querySelector('.services-layout nav a[href="#' + section.id + '"]');
+      link.hidden = !n;
+      link.querySelector('span').textContent = n;
+    }
+    empty.hidden = total > 0;
+    status.textContent = input.value.trim() ? 'Liczba wyników: ' + total : '';
+  };
+  input.addEventListener('input', apply);
+  empty.querySelector('button').addEventListener('click', () => {
+    input.value = '';
+    apply();
+    input.focus();
+  });
+  apply();
+})();
+
+(() => {
+  const example = document.querySelector('[data-variant-example]');
+  if (!example) return;
+  const stock = [[8, 0, 3], [2, 6, 5]];
+  const update = () => {
+    const data = new FormData(example);
+    const color = Number(data.get('color'));
+    const quantity = stock[color][Number(data.get('size'))];
+    example.classList.toggle('orange', color === 1);
+    example.querySelector('output').value = quantity ? 'W magazynie: ' + quantity + ' szt.' : 'Ten wariant jest wyprzedany';
+  };
+  example.addEventListener('change', update);
+  update();
+  example.hidden = false;
+})();
+
+(() => {
+  const guide = document.querySelector('.guide');
+  if (!guide) return;
+  const dialog = guide.querySelector('dialog');
+  if (dialog && typeof dialog.showModal === 'function') {
+    const zoom = dialog.querySelector('[data-guide-zoom]');
+    function setZoom(large) {
+      dialog.classList.toggle('is-zoomed', large);
+      zoom.textContent = large ? 'Dopasuj' : 'Powiększ';
+      dialog.scrollTo(0, 0);
+    }
+    zoom.addEventListener('click', () => setZoom(!dialog.classList.contains('is-zoomed')));
+    guide.querySelectorAll('.guide-shot').forEach(link => link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      const image = dialog.querySelector('img');
+      image.src = link.href;
+      image.alt = link.querySelector('img').alt;
+      dialog.querySelector('a').href = link.href;
+      dialog.showModal();
+      setZoom(false);
+    }));
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+  }
+  const problem = guide.querySelector('#problemy');
+  function openHelp() {
+    if (location.hash === '#problemy') problem.open = true;
+  }
+  openHelp();
+  window.addEventListener('hashchange', openHelp);
+  const links = [...guide.querySelectorAll('nav a')];
+  const index = guide.querySelector('[data-guide-index]');
+  const mobile = matchMedia('(max-width:900px)');
+  const syncIndex = () => { index.open = !mobile.matches; };
+  syncIndex();
+  mobile.addEventListener('change', syncIndex);
+  index.addEventListener('click', event => {
+    if (mobile.matches && event.target.closest('a')) index.open = false;
+  });
+  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+  links[links.length - 1].addEventListener('click', () => { problem.open = true; });
+  let active;
+  function highlight() {
+    const current = sections.filter(section => section.getBoundingClientRect().top <= 155).length - 1;
+    if (current === active) return;
+    if (links[active]) links[active].removeAttribute('aria-current');
+    if (links[current]) links[current].setAttribute('aria-current', 'step');
+    active = current;
+  }
+  window.addEventListener('scroll', highlight, { passive: true });
+  highlight();
+})();
+
+// Help centre. Plain links and the GET form also work without JavaScript.
+(() => {
+  const centre = document.querySelector('.hc');
+  if (!centre) return;
+  const form = centre.querySelector('.hc-search');
+  const input = form.querySelector('input');
+  const menu = form.querySelector('.hc-suggest');
+  const normalize = value => value.toLocaleLowerCase('pl').replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const hints = Array.from(menu.querySelectorAll('a'), a => [a, normalize(a.textContent)]);
+  function suggest() {
+    const words = normalize(input.value).trim().replace(/in[ -]post/g,'inpost').split(/\s+/)
+      .filter(word => word.length > 1 && !['jak','czy','do','na','sie','nie','gdzie'].includes(word))
+      .map(word => word.length > 5 ? word.slice(0,-2) : word);
+    let count = 0;
+    for (const [a, text] of hints) {
+      a.hidden = !words.length || count >= 5 || !words.every(w => text.includes(w));
+      if (!a.hidden) count++;
+    }
+    menu.hidden = count === 0;
+  }
+  input.addEventListener('input', suggest);
+  input.addEventListener('focus', suggest);
+  form.addEventListener('focusout', e => { if (!form.contains(e.relatedTarget)) menu.hidden = true; });
+  form.addEventListener('keydown', e => {
+    if (menu.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      input.focus();
+      menu.hidden = true;
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = [input, ...menu.querySelectorAll('a:not([hidden]),button')];
+      const next = items.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
+      items[(next + items.length) % items.length].focus();
+    }
+  });
+
+  const list = centre.querySelector('.hc-check');
+  if (list) {
+    const boxes = [...list.querySelectorAll('input')];
+    const note = list.querySelector('small');
+    const key = 'sklepo.help.start.v1';
+    function update() {
+      const done = boxes.filter(box => box.checked).map(box => box.value);
+      list.querySelector('progress').value = done.length;
+      list.querySelector('output').textContent = done.length + ' z ' + boxes.length;
+      return done;
+    }
+    const unavailable = () => { note.textContent = 'Postęp jest widoczny do zamknięcia tej strony.'; };
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      boxes.forEach(box => { box.checked = Array.isArray(saved) && saved.includes(box.value); });
+    } catch { unavailable(); }
+    update();
+    list.querySelectorAll('[hidden]').forEach(el => { el.hidden = false; });
+    list.addEventListener('change', () => {
+      const done = update();
+      try { localStorage.setItem(key, JSON.stringify(done)); } catch { unavailable(); }
+    });
+  }
+
+  const actions = centre.querySelector('.hc-actions');
+  if (actions) {
+    actions.hidden = false;
+    actions.querySelector('[data-hc-print]').onclick = () => window.print();
+    actions.querySelector('[data-hc-copy]').onclick = async () => {
+      const status = actions.querySelector('[role=status]');
+      const url = location.origin + location.pathname;
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = 'Link skopiowany';
+      } catch { status.textContent = url; }
+    };
+  }
+})();
+
+// Illustrations follow the selected step on narrow screens, staying alongside the steps on desktop.
+(() => {
+  const calculator = document.querySelector('[data-math]');
+  if (!calculator) return;
+  const [a,b] = calculator.querySelectorAll('input');
+  const result = calculator.querySelector('output');
+  const money = new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'});
+  const show = cents => money.format(cents/100);
+  function compute() {
+    if (!a.validity.valid || !b.validity.valid) {
+      result.textContent = 'Sprawdź zakres i dokładność obu wartości.';
+      return;
+    }
+    const cents = Math.round(a.valueAsNumber*100);
+    const value = b.valueAsNumber;
+    if (calculator.dataset.math === 'delivery') {
+      const remaining = Math.round(value*100)-cents;
+      result.textContent = remaining>0 ? 'Do darmowej dostawy brakuje '+show(remaining) : 'Próg osiągnięty. Dostawa za 0 zł.';
+    } else if (calculator.dataset.math === 'discount') {
+      const saving = Math.round(cents*Math.round(value*100)/10000);
+      result.textContent = 'Po rabacie '+show(cents-saving)+' · Oszczędność '+show(saving);
+    } else result.textContent = 'Średni koszyk '+show(Math.round(cents/value));
+  }
+  calculator.hidden = false;
+  calculator.addEventListener('input',compute);
+  compute();
+})();
+
+(() => {
+  const sheet = document.querySelector('.n-sheet');
+  if (sheet) {
+    const fields = [...sheet.querySelectorAll('input')];
+    const out = sheet.querySelector('output');
+    const currency = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
+    const calculate = () => {
+      if (!fields.every(f => f.validity.valid)) {
+        out.textContent = 'Sprawdź kwoty i liczbę zamówień. Prowizja może wynosić od 0 do 100%.';
+        return;
+      }
+      const [count, average, fixed, fee, marketplace] = fields.map(f => f.valueAsNumber);
+      const volume = count * Math.round(average * 100);
+      const commission = rate => Math.round(volume * Math.round(rate * 100) / 10000);
+      const shop = Math.round(fixed * 100) + commission(fee);
+      const other = commission(marketplace);
+      out.textContent = `Własny sklep · ${currency.format(shop / 100)}\nMarketplace · ${currency.format(other / 100)}\n` +
+        (shop === other ? 'Koszty są równe.' : `${shop < other ? 'Własny sklep' : 'Marketplace'} kosztuje o ${currency.format(Math.abs(shop - other) / 100)} mniej.`);
+    };
+    sheet.addEventListener('input', calculate);
+    calculate();
+  }
+
+  const shirt = document.querySelector('.n-shirt');
+  if (shirt) {
+    const img = shirt.querySelector('img');
+    const update = () => {
+      const [color, size] = [...shirt.querySelectorAll('input:checked')].map(el => Number(el.value));
+      const stock = [[4, 2, 0], [1, 0, 5]][color][size];
+      img.src = '/_sklepo/niche/' + (color ? 'kobalt' : 'czerwien') + '.webp';
+      img.alt = color ? 'Kobaltowa koszula na wieszaku' : 'Czerwona koszula na wieszaku';
+      shirt.querySelector('output').textContent = `${color ? 'Kobalt' : 'Czerwień'} · ${['S','M','L'][size]} · ` +
+        (stock ? `Dostępne sztuki · ${stock}` : 'Wyprzedane');
+    };
+    shirt.addEventListener('change', update);
+    update();
+  }
+
+  const phone = document.querySelector('.n-display');
+  if (phone) {
+    const steps = [...phone.querySelector('[aria-live]').children];
+    const next = phone.querySelector('button');
+    let index = 0;
+    next.addEventListener('click', () => {
+      index = (index + 1) % steps.length;
+      steps.forEach((s,i) => { s.hidden = i !== index; });
+      next.textContent = ['Zobacz torbę', 'Dodaj do koszyka', 'Symuluj płatność', 'Pokaż jeszcze raz'][index];
+    });
+  }
 })();

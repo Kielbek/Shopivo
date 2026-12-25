@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { StoreActivityItem, StoreActivityKind } from '@shopivo/api-client';
-import { ButtonComponent, DatePipe, MoneyPipe, NavIconComponent, icons } from '@shopivo/shared-ui';
+import { ButtonComponent, DatePipe, IllustrationComponent, MoneyPipe, NavIconComponent, icons } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { DigestCard } from './digest-card';
 import { PushCard } from './push-card';
@@ -19,7 +19,7 @@ const TYPES = {
 
 @Component({
   selector: 'sv-notification-feed',
-  imports: [RouterLink, LucideDynamicIcon, NavIconComponent, InvitationCard, DatePipe, MoneyPipe],
+  imports: [RouterLink, LucideDynamicIcon, NavIconComponent, IllustrationComponent, InvitationCard, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0', '[class.compact]': 'compact()' },
   styles: [`
@@ -47,6 +47,13 @@ const TYPES = {
     .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--color-ink-muted); }
     .mark:hover { background: var(--color-primary-soft); color: var(--color-primary); }
     .invite { padding: 16px 20px; overflow-wrap: anywhere; }
+    .empty { display: flex; flex-direction: column; justify-content: center; align-items: center;
+      min-height: max(340px, calc(100dvh - 260px)); padding: 32px 16px; }
+    .empty sv-illustration { width: 176px; height: 110px; margin-bottom: 18px; }
+    .empty-title { color: var(--color-ink); font-size: 17px; font-weight: 600; letter-spacing: -.025em; }
+    :host(.compact) .empty { min-height: 0; padding: 24px 16px; }
+    :host(.compact) .empty sv-illustration { width: 96px; height: 60px; margin-bottom: 12px; }
+    :host(.compact) .empty-title { font-size: 14px; }
     .compact-time { display: none; font-size: 11.5px; color: var(--color-ink-muted); }
     :host(.compact) .visit { padding: 13px 16px; gap: 11px; align-items: flex-start; }
     :host(.compact) .subject { font-size: 13px; }
@@ -56,6 +63,7 @@ const TYPES = {
     :host(.compact) .detail { color: #c3c8c6; font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     :host(.compact) .compact-time { color: var(--color-ink-muted); display: block; margin-top: 3px; }
     @media (max-width: 680px) {
+      .empty { min-height: max(300px, calc(100dvh - 340px)); }
       .bar { padding: 12px; gap: 10px; }
       .tools { width: 100%; }
       .search { flex: 1; min-width: 0; }
@@ -144,16 +152,22 @@ const TYPES = {
     }
     @if (!groups().length && (!inbox.items().length || onlyNew() || kind() || query())) {
       @if (!inbox.failedToLoad() && !store?.activityFailed()) {
-        <div class="border-t border-line px-4 py-9 text-center text-[13px] text-ink-soft">
+        <div class="border-t border-line text-center text-[13px] text-ink-soft">
           @if (!inbox.loaded() || store?.activity() === null) {
-            <p role="status">Wczytywanie powiadomień…</p>
-          } @else if (query() || kind() || onlyNew()) {
-            <p>{{ onlyNew() && !kind() && !query() ? 'Nie masz nieprzeczytanych powiadomień.' : 'Brak pasujących powiadomień.' }}</p>
-            <button type="button" class="mt-2 text-primary hover:underline" (click)="reset()">Pokaż wszystkie</button>
+            <p class="px-4 py-9" role="status">Wczytywanie powiadomień…</p>
           } @else {
-            <svg class="mx-auto mb-3 text-primary" [lucideIcon]="icons.bellCheck" [size]="24" />
-            <p class="font-semibold text-ink">Jesteś na bieżąco</p>
-            <p class="mt-1">{{ store ? 'Tu pojawią się nowe zdarzenia w sklepie.' : 'Nie masz oczekujących zaproszeń.' }}</p>
+            @let filtered = !!(query() || kind());
+            <div class="empty">
+              <sv-illustration [name]="filtered ? 'search' : onlyNew() ? 'notifications-read' : 'notifications'" />
+              <div role="status">
+                <p class="empty-title">{{ filtered ? 'Brak pasujących powiadomień' : onlyNew() ? 'Wszystko przeczytane' : 'Jesteś na bieżąco' }}</p>
+                <p class="mt-1">{{ filtered ? 'Zmień filtry lub wyszukaj inną frazę.' : onlyNew() ? 'Nie masz nieprzeczytanych powiadomień.' :
+                  store ? 'Tu pojawią się nowe zdarzenia w sklepie.' : 'Nie masz oczekujących zaproszeń.' }}</p>
+              </div>
+              @if (filtered || onlyNew()) {
+                <button type="button" class="mt-3 font-medium text-primary hover:underline" (click)="reset()">Pokaż wszystkie</button>
+              }
+            </div>
           }
         </div>
       }

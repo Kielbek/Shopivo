@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model, signal } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { StoreIndustry } from '@shopivo/shared-models';
 import { icons } from '@shopivo/shared-ui';
 import { INDUSTRIES, MAX_INDUSTRIES, industryOf } from '../catalog/industries';
-import { ART_MOTIFS, artSquareSvg, suggestBackground } from '../catalog/category-art';
+
+// Row-major positions in the five-column product photo sheet.
+const PHOTO_INDEX: Record<StoreIndustry, number> = {
+  FASHION: 0, ELECTRONICS: 1, HOME: 2, COSMETICS: 3, KIDS: 4,
+  HANDMADE: 5, GROCERY: 6, GENERAL: 7, FOOTWEAR: 8, COMPUTERS: 9,
+  FURNITURE: 10, GARDEN: 11, PERFUMES: 12, JEWELLER: 13, SPORTS: 14,
+  AUTOMOTIVE: 15, PETS: 16, TOYS: 17, HOUSEHOLD: 18, BUILDING: 19,
+  TOOLS: 20, STATIONERY: 21, BOOKS: 22, MUSIC: 23, GAMES: 24,
+  HOBBY: 25, GIFTS: 26, JEWELRY: 27, ACCESSORIES: 28, MEDICAL: 29,
+  ECO: 30, DIGITAL: 31, FOOD: 32, OFFICE: 33, OUTDOOR: 34,
+};
 
 /** Graphic of each industry (motif ids from category-art). */
 const INDUSTRY_ART: Record<StoreIndustry, string> = {
@@ -27,6 +36,15 @@ export function industryArtId(id: StoreIndustry): string {
   selector: 'sv-industry-picker',
   imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .shortlist button { align-items:center; background:white; padding:14px 0 0; text-align:center; }
+    .art { display:block; margin:12px auto 0; width:72px; aspect-ratio:1; flex:none;
+      background: url('/images/industries.webp') no-repeat; background-size:500% 700%; mix-blend-mode:multiply; }
+    .shortlist .art { width:88px; margin-top:0; }
+    .shortlist .hint { display:none; }
+    .shortlist button[aria-checked=true] { border-color:#245ab8; box-shadow:0 0 0 1px #245ab8; }
+    @media(max-width:640px) { .shortlist .art {width:68px} }
+  `,
   template: `
     <div class="relative">
       <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
@@ -52,27 +70,32 @@ export function industryArtId(id: StoreIndustry): string {
         <span class="text-ink-muted">Możesz wybrać kilka branż (do {{ max }}), np. odzież, obuwie i perfumy. Pierwsza będzie główną.</span>
       }
     </div>
-    <div role="group" [attr.aria-label]="label()" class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3" [class.lg:grid-cols-4]="wide()">
+    <div role="group" [class.shortlist]="onboarding()" [attr.aria-label]="label()" class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3" [class.lg:grid-cols-4]="wide()">
       @for (i of filtered(); track i.id) {
         <button type="button" role="checkbox" [attr.aria-checked]="isOn(i.id)" [tabIndex]="tabIndexOf(i.id)"
           class="group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border text-left transition-[border-color,box-shadow]
             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           [class]="isOn(i.id) ? 'border-ink shadow-[0_0_0_1px_var(--color-ink)]' : 'border-line bg-card hover:border-line-strong'"
           (click)="toggle(i.id)" (keydown)="key($event, i.id)">
-          <span class="block overflow-hidden leading-[0] transition-transform" [innerHTML]="art(i.id, i.label)"></span>
+          <span class="art" aria-hidden="true" [style.background-position]="photoPosition(i.id)"></span>
           <span class="block min-w-0 px-3 pb-3 pt-2.5">
             <span class="block truncate text-[13px] font-medium text-ink">{{ i.label }}</span>
-            <span class="line-clamp-2 text-[11px] leading-4 text-ink-muted">{{ i.hint }}</span>
+            <span class="hint line-clamp-2 text-[11px] leading-4 text-ink-muted">{{ i.hint }}</span>
           </span>
           @if (isOn(i.id)) {
             <span class="absolute right-2 top-2 flex h-6 min-w-6 items-center justify-center gap-1 rounded-full bg-ink px-1.5 text-[11px] font-medium text-card" aria-hidden="true">
-              <svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="2.5" />@if (value()[0] === i.id) {Główna}</span>
+              <svg [lucideIcon]="icons.check" [size]="13" [strokeWidth]="2.5" />@if (!onboarding() && value()[0] === i.id) {Główna}</span>
           }
         </button>
       } @empty {
         <p class="col-span-full py-4 text-center text-[13px] text-ink-muted">Nic nie znaleziono — wybierz „Wielobranżowy”.</p>
       }
     </div>
+    @if (onboarding() && !query().trim()) {
+      <button type="button" class="mt-4 text-[14px] font-medium text-primary" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+        {{ expanded() ? 'Pokaż mniej' : 'Pokaż wszystkie branże' }}
+      </button>
+    }
   `,
 })
 export class IndustryPickerComponent {
@@ -80,26 +103,23 @@ export class IndustryPickerComponent {
   /** Chosen industries, primary first. */
   readonly value = model<StoreIndustry[]>([]);
   readonly label = input('Branże sklepu');
+  readonly onboarding = input(false);
+  protected readonly expanded = signal(false);
+  private readonly featured: StoreIndustry[] = ['FASHION', 'HANDMADE', 'HOME', 'COSMETICS', 'KIDS', 'FOOD', 'ELECTRONICS', 'GENERAL'];
   readonly wide = input(false);
   protected readonly max = MAX_INDUSTRIES;
   protected readonly limitHit = signal(false);
   protected readonly query = signal('');
-  private readonly sanitizer = inject(DomSanitizer);
-  private readonly arts = new Map<StoreIndustry, SafeHtml>();
-
-  /** Our own constant SVG (no user input) — safe to render as HTML. */
-  protected art(id: StoreIndustry, label: string): SafeHtml {
-    let html = this.arts.get(id);
-    if (!html) {
-      const motif = ART_MOTIFS.find((m) => m.id === INDUSTRY_ART[id]) ?? ART_MOTIFS.at(-1)!;
-      html = this.sanitizer.bypassSecurityTrustHtml(artSquareSvg(motif, suggestBackground(label)));
-      this.arts.set(id, html);
-    }
-    return html;
+  protected photoPosition(id: StoreIndustry): string {
+    const index = PHOTO_INDEX[id];
+    return `${(index % 5) * 25}% ${Math.floor(index / 5) * 100 / 6}%`;
   }
 
   protected readonly filtered = computed(() => {
     const q = normalize(this.query());
+    if (!q && this.onboarding() && !this.expanded()) {
+      return INDUSTRIES.filter(i => this.featured.includes(i.id) || this.isOn(i.id));
+    }
     if (!q) return INDUSTRIES;
     return INDUSTRIES.filter((i) => normalize(i.label + ' ' + i.hint).includes(q));
   });
