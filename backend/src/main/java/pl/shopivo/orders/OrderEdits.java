@@ -51,9 +51,11 @@ public class OrderEdits {
     private final AuditLog auditLog;
     private final ApplicationEventPublisher events;
     private final JsonMapper json;
+    private final pl.shopivo.stores.OssVat oss;
 
     OrderEdits(JdbcTemplate jdbc, CatalogLookup catalog, Inventory inventory, Customers customers, Stores stores, Orders orders,
-            AuditLog auditLog, ApplicationEventPublisher events, JsonMapper json) {
+            AuditLog auditLog, ApplicationEventPublisher events, JsonMapper json, pl.shopivo.stores.OssVat oss) {
+        this.oss = oss;
         this.jdbc = jdbc;
         this.catalog = catalog;
         this.inventory = inventory;
@@ -84,7 +86,7 @@ public class OrderEdits {
     }
 
     private record Head(UUID id, long number, String status, String paymentStatus, UUID customerId, long shipping, long fee,
-            long gift, long wrap, long total, Long paid, boolean hasShipping, long version, long giftCard) {
+            long gift, long wrap, long total, Long paid, boolean hasShipping, long version, long giftCard, String vatCountry) {
 
         long fees() {
             return shipping + fee + gift + wrap;
@@ -299,7 +301,7 @@ public class OrderEdits {
             if (v.type() == ProductType.PHYSICAL && !o.hasShipping()) {
                 throw new BusinessRuleException("SHIPPING_REQUIRED", "Zamówienie nie ma dostawy, więc nie można dodać do niego produktu do wysłania.");
             }
-            plan.add(new Planned(null, v, e.getValue(), OrderPlacement.grossUnitPrice(v, grossPrices), v.vatRateBps(), 0,
+            plan.add(new Planned(null, v, e.getValue(), OrderPlacement.grossUnitPrice(v, grossPrices), oss.forOrder(o.vatCountry()).rate(v.vatRateBps()), 0,
                     v.canSell(e.getValue()) ? null : shortage(v)));
         }
         if (plan.isEmpty()) {
@@ -331,7 +333,7 @@ public class OrderEdits {
         int currentCount = jdbc.queryForObject("select count(*) from order_items where order_id = ? and tenant_id = ?", Integer.class,
                 o.id(), TenantContext.requireTenantId());
         changed |= keptItems.size() != currentCount;
-        int vat = OrderPlacement.SERVICE_VAT_BPS;
+        int vat = oss.forOrder(o.vatCountry()).rate(OrderPlacement.SERVICE_VAT_BPS);
         tax += OrderPlacement.includedVat(o.shipping(), vat) + OrderPlacement.includedVat(o.fee(), vat)
                 + OrderPlacement.includedVat(o.gift(), vat) + OrderPlacement.includedVat(o.wrap(), vat);
         long total = subtotal - discount + o.fees();
@@ -401,7 +403,7 @@ public class OrderEdits {
                 rs.getLong("gift_fee_minor"), rs.getLong("gift_wrap_fee_minor"), rs.getLong("total_minor"),
                 rs.getObject("paid_minor") == null ? null : rs.getLong("paid_minor"),
                 rs.getString("shipping_address_json") != null || rs.getString("shipping_method_name") != null, rs.getLong("version"),
-                rs.getLong("gift_card_minor")),
+                rs.getLong("gift_card_minor"), rs.getString("vat_country")),
                 orderId, tenant);
         if (found.isEmpty()) throw new NotFoundException("Nie znaleziono zamówienia.");
         return found.getFirst();

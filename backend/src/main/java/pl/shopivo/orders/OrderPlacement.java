@@ -70,13 +70,15 @@ public class OrderPlacement {
 
     private final pl.shopivo.stores.StoreCurrencies currencies;
     private final pl.shopivo.stores.ExchangeRates rates;
+    private final pl.shopivo.stores.OssVat oss;
 
     OrderPlacement(JdbcTemplate jdbc, CatalogLookup catalog, Inventory inventory, ShippingMethods shippingMethods,
             PaymentSettings paymentSettings, Customers customers, Carts carts, Stores stores, List<UsageRecorder> usage,
             ApplicationEventPublisher events, JsonMapper json, pl.shopivo.content.LegalDocuments legal,
             List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes,
             pl.shopivo.stores.StorePreferences preferences, pl.shopivo.customers.CustomerAccountLookup accountLookup, GiftCards giftCards,
-            pl.shopivo.stores.StoreCurrencies currencies, pl.shopivo.stores.ExchangeRates rates) {
+            pl.shopivo.stores.StoreCurrencies currencies, pl.shopivo.stores.ExchangeRates rates, pl.shopivo.stores.OssVat oss) {
+        this.oss = oss;
         this.currencies = currencies;
         this.rates = rates;
         this.giftCards = giftCards;
@@ -261,6 +263,12 @@ public class OrderPlacement {
 
         Address address = physical ? validateAddress(c.shippingAddress(), "dostawy") : null;
         Billing billing = storefront && !form.companyField() ? null : validateBilling(c.billing());
+        // VAT OSS: a consumer's parcel to another EU country carries that country's VAT (the gross price stays the same)
+        String taxCountry = address != null ? address.countryCode()
+                : billing != null && billing.address() != null ? billing.address().countryCode() : null;
+        var taxation = oss.taxation(taxCountry,
+                billing != null && billing.taxId() != null && !billing.taxId().isBlank());
+        int serviceVat = taxation.rate(SERVICE_VAT_BPS);
         ShippingMethodView method = null;
         if (physical) {
             if (c.shippingMethodId() == null) throw new BusinessRuleException("SHIPPING_REQUIRED", "Wybierz sposób dostawy.");
@@ -329,9 +337,10 @@ public class OrderPlacement {
             long lineTotal = unit * qty;
             subtotal += lineTotal;
             long lineDiscount = Math.min(lineTotal, lineDiscounts.getOrDefault(v.variantId(), 0L));
-            tax += includedVat(lineTotal - lineDiscount, v.vatRateBps());
+            int vat = taxation.rate(v.vatRateBps());
+            tax += includedVat(lineTotal - lineDiscount, vat);
             items.add(new Object[] {UuidV7.generate(), tenant, orderId, v.productId(), v.variantId(), v.productName(),
-                    v.variantTitle().isEmpty() ? null : v.variantTitle(), v.sku(), qty, unit, v.vatRateBps(), lineTotal,
+                    v.variantTitle().isEmpty() ? null : v.variantTitle(), v.sku(), qty, unit, vat, lineTotal,
                     reserved ? qty : 0, position++, lineDiscount});
         }
         // The customer confirms the prices shown at checkout: if they changed meanwhile (e.g. a timed promotion ended),
@@ -351,8 +360,8 @@ public class OrderPlacement {
             throw new ConflictException("PRICES_CHANGED", "Rabat w koszyku zmienił się. Sprawdź nową kwotę i złóż zamówienie ponownie.");
         }
         long fee = payment == PaymentMethod.COD ? settings.codFeeMinor() : 0;
-        tax += includedVat(shipping, SERVICE_VAT_BPS) + includedVat(fee, SERVICE_VAT_BPS) + includedVat(giftFee, SERVICE_VAT_BPS)
-                + includedVat(wrapFee, SERVICE_VAT_BPS);
+        tax += includedVat(shipping, serviceVat) + includedVat(fee, serviceVat) + includedVat(giftFee, serviceVat)
+                + includedVat(wrapFee, serviceVat);
         long total = subtotal - discountTotal + shipping + fee + giftFee + wrapFee;
         String currency = storefront ? currencies.current() : currencies.main();
 
@@ -367,7 +376,7 @@ public class OrderPlacement {
             long withoutFee = total - fee;
             if (balance >= withoutFee) {
                 payment = PaymentMethod.GIFT_CARD;
-                tax -= includedVat(fee, SERVICE_VAT_BPS);
+                tax -= includedVat(fee, serviceVat);
                 total = withoutFee;
                 fee = 0;
             }
@@ -411,6 +420,10 @@ public class OrderPlacement {
                 where i.order_id = ? and i.tenant_id = ? and v.id = i.variant_id and v.tenant_id = i.tenant_id""", orderId, tenant);
         if (gift != null) {
             jdbc.update("update orders set gift_message = ?, gift_fee_minor = ? where id = ? and tenant_id = ?", gift, giftFee, orderId, tenant);
+        }
+        if (taxation.oss()) {
+            jdbc.update("update orders set vat_country = ?, oss = true, service_vat_bps = ? where id = ? and tenant_id = ?", taxation.country(),
+                    serviceVat, orderId, tenant);
         }
         if (wrap) {
             jdbc.update("update orders set gift_wrap = true, gift_wrap_fee_minor = ? where id = ? and tenant_id = ?", wrapFee, orderId, tenant);

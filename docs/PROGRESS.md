@@ -22,6 +22,47 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## VAT OSS: VAT kraju klienta w UE, licznik progu 42 000 zł, raport kwartalny (2026-12-25)
+
+Druga część pozycji 16 z `ANALIZA_BRAKOW.md`. Strona w panelu: Ustawienia → Sklep i zakupy → „VAT OSS” (`ustawienia/vat-oss`,
+zapis: `STORE_SETTINGS_WRITE`, raport: `ANALYTICS_READ`).
+
+**Jak działa.**
+- Domyślnie procedura jest wyłączona i każde zamówienie ma polski VAT, tak jak dotąd.
+- Po włączeniu zamówienie konsumenta z dostawą do innego kraju UE dostaje VAT tego kraju. Dla zamówień cyfrowych bez dostawy liczy się kraj z adresu do faktury.
+  Cena brutto w sklepie się nie zmienia (wybrana opcja „stała cena brutto”); zmienia się tylko VAT w niej zawarty.
+- Stawki: produkty z polską stawką 23% dostają stawkę podstawową kraju. Produkty z 5% lub 8% dostają stawkę obniżoną wpisaną przez sprzedawcę,
+  a bez niej stawkę podstawową. 0% zostaje 0%. Dostawa i opłaty mają stawkę podstawową kraju.
+- Wbudowane są stawki podstawowe 26 krajów UE według Komisji Europejskiej (2025). Sprzedawca może je zmienić. Stawek obniżonych nie wpisujemy za sprzedawcę:
+  zależą od rodzaju towaru.
+- Zamówienie zapisuje kraj (`vat_country`), znacznik `oss`, stawki pozycji i stawkę dostawy (`service_vat_bps`). Edycja zamówienia OSS liczy VAT stawkami tego kraju.
+- Zamówienia z NIP firmy zostają z polskim VAT. Wewnątrzwspólnotowa dostawa do firm jest poza OSS i nie jest tu obsługiwana.
+
+**Licznik progu.** Sprzedaż netto do konsumentów w innych krajach UE w bieżącym i poprzednim roku, wobec progu 42 000 zł (art. 22a ustawy o VAT).
+Liczy wszystkie takie zamówienia, także sprzed włączenia OSS, bez anulowanych, według daty złożenia. Zamówienia w walucie obcej przeliczamy
+kursem NBP zapisanym w zamówieniu. Gdy próg jest przekroczony, a OSS wyłączone, strona pokazuje ostrzeżenie.
+
+**Raport kwartalny.** Zamówienia rozliczone w OSS, według kraju, stawki i waluty: brutto, netto, VAT, kwoty w złotych z kursu NBP zamówienia.
+Deklarację VIU-DO składa się w euro. Zamówienia w euro wchodzą bez przeliczania. Pozostałe przeliczamy kursem EBC z ostatniego dnia kwartału, który sprzedawca wpisuje
+(nie pobieramy kursów EBC). Raport ma sumy według kraju, sumę VAT w euro i eksport CSV (średniki, przecinki dziesiętne).
+
+**Ograniczenia (stan na dziś).**
+- Zwroty i korekty nie są odejmowane w raporcie ani w liczniku.
+- Datą sprzedaży jest data złożenia zamówienia.
+- Faktury w Fakturowni dostają stawkę kraju klienta w pozycjach, ale bez osobnego oznaczenia procedury OSS. Nie sprawdziliśmy tego na koncie Fakturowni.
+- Stawek nie aktualizujemy automatycznie. Sprzedawca sprawdza je przed włączeniem.
+
+**Testy.**
+- Backend: `OssVatIT` ✔, razem z `ModularityTests`, `OrderEditsIT`, `StorefrontResponseCacheIT`, `CurrenciesIT`, `InvoicingIT` (10/10 ✔). `OssVatIT` sprawdza:
+  - polski VAT przy wyłączonym OSS;
+  - walidację kraju i stawki;
+  - VAT niemiecki 19%, obniżoną stawkę 7% i stawkę dostawy przy tej samej kwocie brutto;
+  - zamówienie do Polski z polskim VAT;
+  - licznik progu i raport kwartalny z kursem EBC;
+  - polski VAT po wyłączeniu OSS.
+- Panel: 191/191 ✔ (nowy `oss.spec.ts`: stawki w procentach, CSV), `ng build` ✔.
+- E2E: `e2e/oss.spec.ts` ✔. Przebieg: włączenie OSS w panelu → zamówienie do Berlina z VAT 19% → raport z kursem EBC → pobranie CSV.
+
 ## Waluty: sprzedaż w euro i innych walutach, ceny ręczne, kurs NBP przy zamówieniu (2026-12-25)
 
 Pierwsza część pozycji 16 z `ANALIZA_BRAKOW.md` (kolejne: OSS VAT i języki sklepu). Sklep może sprzedawać w maksymalnie 5 walutach
