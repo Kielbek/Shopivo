@@ -18,6 +18,12 @@ test('Języki: sklep po angielsku z przetłumaczonym produktem', async ({ page, 
   await page.getByRole('checkbox', { name: /angielski/ }).check();
   await page.getByRole('button', { name: 'Zapisz języki' }).click();
   await expect(page.getByRole('heading', { name: 'Własne teksty' })).toBeVisible();
+  // the merchant's own text wins over the template's translation
+  await page.getByRole('button', { name: 'Dodaj tekst' }).click();
+  await page.getByRole('textbox', { name: 'Tekst po polsku, wiersz 1' }).fill('Twój koszyk');
+  await page.getByRole('textbox', { name: 'Tłumaczenie, wiersz 1' }).fill('Your basket');
+  await page.getByRole('button', { name: 'Zapisz teksty' }).click();
+  await expect(page.getByText('Zapisano własne teksty.')).toBeVisible();
 
   await page.goto(`/sklep/${store.tenant}/produkty`);
   await page.getByRole('link', { name: 'Lampa biurkowa' }).first().click();
@@ -37,6 +43,7 @@ test('Języki: sklep po angielsku z przetłumaczonym produktem', async ({ page, 
   // the counter label is built by the shop script from a translated template
   await expect(shopper.getByRole('link', { name: 'Cart (1)' })).toBeVisible();
   await shopper.goto(`http://${store.host}:${STOREFRONT_PORT}/en/koszyk`);
+  await expect(shopper.getByRole('heading', { name: 'Your basket' })).toBeVisible();
   await expect(shopper.getByText('Desk lamp').first()).toBeVisible();
   await expect(shopper.getByText(/100\.00/).first()).toBeVisible();
   // the Polish store stays Polish

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 /** The store's main language (always "pl"), the extra ones it sells in and the ones it may add. */
 export interface LanguageSettings { main: string; extra: string[]; supported: string[]; }
@@ -30,11 +30,11 @@ export class LanguagesApi {
   }
 
   phrases(t: string, language: string): Observable<StorePhrase[]> {
-    return this.http.get<StorePhrase[]>(`${this.base(t)}/languages/${encodeURIComponent(language)}/phrases`);
+    return this.http.get<{ phrases: StorePhrase[] }>(`${this.base(t)}/languages/${encodeURIComponent(language)}/phrases`).pipe(map((r) => r.phrases));
   }
 
   savePhrases(t: string, language: string, phrases: StorePhrase[]): Observable<StorePhrase[]> {
-    return this.http.put<StorePhrase[]>(`${this.base(t)}/languages/${encodeURIComponent(language)}/phrases`, { phrases });
+    return this.http.put<{ phrases: StorePhrase[] }>(`${this.base(t)}/languages/${encodeURIComponent(language)}/phrases`, { phrases }).pipe(map((r) => r.phrases));
   }
 
   categories(t: string, language: string): Observable<CategoryTranslation[]> {
