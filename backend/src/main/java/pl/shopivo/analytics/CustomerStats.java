@@ -126,7 +126,8 @@ public class CustomerStats {
      */
     private static final String BASE = """
             with o as materialized (
-              select id, lower(email) as k, customer_id, first_name, last_name, email, created_at, total_minor,
+              select id, lower(email) as k, customer_id, first_name, last_name, email, created_at,
+                     round(total_minor * coalesce(main_rate, 0)) as total_minor, -- in the main currency
                      case when created_at >= :start then shipping_address_json end as address
               from orders where tenant_id = :tenant and status <> 'CANCELED' and created_at < :end),
             f as materialized (select k, min(created_at) as first_at, count(*) as n, sum(total_minor) as spent from o group by k),

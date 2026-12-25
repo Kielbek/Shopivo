@@ -207,7 +207,7 @@ public class Campaigns {
                     select k.campaign_id, d.email, min(k.first_at) as at from newsletter_clicks k
                     join newsletter_deliveries d on d.campaign_id = k.campaign_id and d.subscriber_id = k.subscriber_id
                     where k.tenant_id = ? and k.campaign_id = any(?) group by k.campaign_id, d.email)
-                select f.campaign_id, count(distinct o.id), coalesce(sum(o.total_minor), 0) from firsts f
+                select f.campaign_id, count(distinct o.id), coalesce(sum(round((o.total_minor) * coalesce(o.main_rate, 0))), 0) from firsts f
                 join orders o on o.tenant_id = ? and lower(o.email) = lower(f.email) and o.status <> 'CANCELED'
                     and o.created_at >= f.at and o.created_at < f.at + make_interval(days => ?)
                 group by f.campaign_id

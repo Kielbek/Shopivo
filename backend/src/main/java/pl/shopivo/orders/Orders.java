@@ -237,8 +237,8 @@ public class Orders {
                 select count(*) filter (where status = 'NEW'), count(*) filter (where status = 'PROCESSING'),
                        count(*) filter (where %s),
                        count(*) filter (where created_at >= ? and status <> 'CANCELED'),
-                       coalesce(sum(total_minor) filter (where created_at >= ? and status <> 'CANCELED'), 0),
-                       coalesce(sum(total_minor) filter (where created_at >= ? and status <> 'CANCELED'), 0),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where created_at >= ? and status <> 'CANCELED'), 0),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where created_at >= ? and status <> 'CANCELED'), 0),
                        count(*) filter (where created_at >= ? and status <> 'CANCELED'), count(*) filter (where %s)
                 from orders o where o.tenant_id = ?
                 """.formatted(AWAITING_PAYMENT, REFUND_DUE), (rs, i) -> new OrderStats(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6),
@@ -253,7 +253,7 @@ public class Orders {
         Map<LocalDate, long[]> result = new java.util.TreeMap<>();
         for (int i = 0; i < days; i++) result.put(first.plusDays(i), new long[] {0, 0});
         jdbc.query("""
-                select (created_at at time zone cast(? as text))::date as d, count(*), sum(total_minor)
+                select (created_at at time zone cast(? as text))::date as d, count(*), sum(round((total_minor) * coalesce(main_rate, 0)))
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? group by 1
                 """, rs -> {
                     long[] v = result.get(rs.getDate(1).toLocalDate());

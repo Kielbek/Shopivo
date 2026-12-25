@@ -14,7 +14,7 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
 public class TenantAwareDataSource extends DelegatingDataSource {
 
     private static final String SET_CONTEXT_SQL = "SELECT set_config('app.tenant_id', ?, false), "
-            + "set_config('app.user_id', ?, false), set_config('app.bypass_rls', ?, false)";
+            + "set_config('app.user_id', ?, false), set_config('app.bypass_rls', ?, false), set_config('app.currency', ?, false)";
 
     public TenantAwareDataSource(DataSource target) {
         super(target);
@@ -35,6 +35,7 @@ public class TenantAwareDataSource extends DelegatingDataSource {
             statement.setString(1, TenantContext.tenantId().map(UUID::toString).orElse(""));
             statement.setString(2, TenantContext.userId().map(UUID::toString).orElse(""));
             statement.setString(3, TenantContext.isSystem() ? "on" : "off");
+            statement.setString(4, CurrencyContext.current().orElse(""));
             statement.execute();
             return connection;
         } catch (SQLException | RuntimeException e) {

@@ -77,7 +77,7 @@ class StorefrontResponseCache extends OncePerRequestFilter {
         String key;
         String hit;
         try {
-            key = "sf:r:" + tenant + ":" + versions.current(tenant) + ":" + hash(request);
+            key = "sf:r:" + tenant + ":" + versions.current(tenant) + ":" + pl.shopivo.shared.tenancy.CurrencyContext.current().orElse("-") + ":" + hash(request);
             hit = redis.opsForValue().get(key);
         } catch (RuntimeException e) {
             warn(e);
@@ -112,7 +112,7 @@ class StorefrontResponseCache extends OncePerRequestFilter {
         response.setStatus(200);
         response.setContentType(stored.substring(0, a));
         response.setHeader(HttpHeaders.CACHE_CONTROL, stored.substring(a + 1, b));
-        response.setHeader(HttpHeaders.VARY, "X-Store-Preview");
+        response.setHeader(HttpHeaders.VARY, "X-Store-Preview, X-Shop-Currency");
         response.setHeader("X-Cache", "HIT");
         response.setContentLength(body.length);
         response.getOutputStream().write(body);

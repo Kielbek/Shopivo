@@ -22,6 +22,14 @@ public interface PaymentGateway {
         return descriptor().id();
     }
 
+    /**
+     * Whether payments in this currency can be registered. PLN only unless the operator's integration here passes the
+     * currency through and settles it (a merchant's account with an operator may still need the currency enabled).
+     */
+    default boolean supportsCurrency(String currency) {
+        return "PLN".equals(currency);
+    }
+
     /** Registers a payment and returns the operator page the payer is redirected to. */
     PaymentLink createPayment(GatewayContext context, PaymentRequest request);
 

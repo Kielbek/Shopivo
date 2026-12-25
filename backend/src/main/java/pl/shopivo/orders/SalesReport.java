@@ -51,7 +51,7 @@ public class SalesReport {
         Timestamp from = period.start();
         List<TopProduct> rows = new ArrayList<>(jdbc.query("""
                 select i.product_id, coalesce(min(p.name), min(i.name)) as name, sum(i.quantity) as qty,
-                       sum(i.line_total_minor - i.discount_minor) as revenue
+                       sum(round((i.line_total_minor - i.discount_minor) * coalesce(o.main_rate, 0))) as revenue
                 from order_items i join orders o on o.id = i.order_id
                 left join products p on p.id = i.product_id
                 where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
@@ -96,7 +96,7 @@ public class SalesReport {
         java.util.Map<LocalDate, long[]> days = new java.util.TreeMap<>();
         for (LocalDate d = r.from(); !d.isAfter(r.to()); d = d.plusDays(1)) days.put(d, new long[] {0, 0});
         jdbc.query("""
-                select (created_at at time zone cast(? as text))::date, count(*), sum(total_minor)
+                select (created_at at time zone cast(? as text))::date, count(*), sum(round((total_minor) * coalesce(main_rate, 0)))
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ? group by 1
                 """, rs -> {
                     long[] v = days.get(rs.getDate(1).toLocalDate());
@@ -131,12 +131,12 @@ public class SalesReport {
         Range r = range(fromDay, toDay);
         UUID tenant = TenantContext.requireTenantId();
         long[] head = jdbc.queryForObject("""
-                select coalesce(sum(total_minor) filter (where status <> 'CANCELED'), 0), count(*) filter (where status <> 'CANCELED'),
-                       coalesce(sum(discount_minor) filter (where status <> 'CANCELED'), 0),
-                       coalesce(sum(shipping_minor) filter (where status <> 'CANCELED'), 0), count(*) filter (where status = 'CANCELED'),
-                       coalesce(sum(total_minor) filter (where status <> 'CANCELED' and payment_status = 'PAID'), 0),
-                       coalesce(sum(total_minor) filter (where status <> 'CANCELED' and payment_status = 'UNPAID'), 0),
-                       coalesce(sum(total_minor) filter (where status <> 'CANCELED' and payment_status = 'REFUNDED'), 0),
+                select coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0), count(*) filter (where status <> 'CANCELED'),
+                       coalesce(sum(round((discount_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0),
+                       coalesce(sum(round((shipping_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0), count(*) filter (where status = 'CANCELED'),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED' and payment_status = 'PAID'), 0),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED' and payment_status = 'UNPAID'), 0),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED' and payment_status = 'REFUNDED'), 0),
                        count(*) filter (where status <> 'CANCELED' and payment_status = 'PAID'),
                        count(*) filter (where status <> 'CANCELED' and payment_status = 'UNPAID'),
                        count(*) filter (where status <> 'CANCELED' and payment_status = 'REFUNDED')
@@ -171,7 +171,7 @@ public class SalesReport {
 
     /** Orders and revenue of the period grouped by a fixed column (payment_method, source — never user input). */
     private List<Split> splits(String column, UUID tenant, Range r) {
-        return jdbc.query("select " + column + ", count(*), sum(total_minor) from orders where tenant_id = ? and status <> 'CANCELED' "
+        return jdbc.query("select " + column + ", count(*), sum(round((total_minor) * coalesce(main_rate, 0))) from orders where tenant_id = ? and status <> 'CANCELED' "
                 + "and created_at >= ? and created_at < ? group by 1 order by 3 desc",
                 (rs, i) -> new Split(rs.getString(1), rs.getLong(2), rs.getLong(3)), tenant, r.start(), r.end());
     }

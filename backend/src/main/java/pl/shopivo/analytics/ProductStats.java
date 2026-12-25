@@ -102,8 +102,8 @@ public class ProductStats {
         List<Row> all = jdbc.query("""
                 with sold as (
                   select i.product_id, count(distinct o.id) as orders, sum(i.quantity) as units,
-                         sum(i.line_total_minor - i.discount_minor) as revenue,
-                         sum(case when i.unit_cost_minor is not null then i.line_total_minor - i.discount_minor else 0 end) as revenue_cost,
+                         sum(round((i.line_total_minor - i.discount_minor) * coalesce(o.main_rate, 0))) as revenue,
+                         sum(case when i.unit_cost_minor is not null then round((i.line_total_minor - i.discount_minor) * coalesce(o.main_rate, 0)) else 0 end) as revenue_cost,
                          sum(case when i.unit_cost_minor is not null then i.quantity * i.unit_cost_minor else 0 end) as cost
                   from order_items i join orders o on o.id = i.order_id
                   where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ? and i.product_id is not null
@@ -166,7 +166,7 @@ public class ProductStats {
         jdbc.query("select source, sum(views), sum(clicks) from store_rec_stats where tenant_id = ? and day between ? and ? group by source",
                 rs -> { shown.put(rs.getString(1), new long[] {rs.getLong(2), rs.getLong(3)}); }, t, from, to);
         java.util.Map<String, long[]> sold = new java.util.HashMap<>();
-        jdbc.query("select i.source, count(distinct o.id), sum(i.quantity), sum(i.line_total_minor - i.discount_minor) " + scope + " group by i.source",
+        jdbc.query("select i.source, count(distinct o.id), sum(i.quantity), sum(round((i.line_total_minor - i.discount_minor) * coalesce(o.main_rate, 0))) " + scope + " group by i.source",
                 rs -> { sold.put(rs.getString(1), new long[] {rs.getLong(2), rs.getLong(3), rs.getLong(4)}); }, t, start, end);
         java.util.Set<String> kinds = new java.util.HashSet<>(shown.keySet());
         kinds.addAll(sold.keySet());

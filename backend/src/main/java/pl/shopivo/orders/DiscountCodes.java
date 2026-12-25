@@ -130,8 +130,10 @@ public class DiscountCodes {
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
     private final PlanFeatures plan;
+    private final pl.shopivo.stores.StoreCurrencies currencies;
 
-    DiscountCodes(JdbcTemplate jdbc, AuditLog auditLog, PlanFeatures plan) {
+    DiscountCodes(JdbcTemplate jdbc, AuditLog auditLog, PlanFeatures plan, pl.shopivo.stores.StoreCurrencies currencies) {
+        this.currencies = currencies;
         this.jdbc = jdbc;
         this.auditLog = auditLog;
         this.plan = plan;
@@ -319,10 +321,24 @@ public class DiscountCodes {
         if (c.issuedTo() != null && email != null && !c.issuedTo().equals(email.strip().toLowerCase(Locale.ROOT))) {
             return fail.apply(who + " jest przypisany do innego adresu e-mail — użyj adresu, na który przyszedł.");
         }
+        // In an extra currency: amounts set in the main currency are not converted into discounts (the customer would
+        // get a value that changes with the rate); percentages and free delivery work, thresholds follow the NBP rate.
+        String currency = currencies.current();
+        if (currencies.foreign() && c.valueType() == ValueType.AMOUNT && c.kind() != Kind.FREE_SHIPPING) {
+            return fail.apply(who + " działa tylko przy płatności w " + currencies.main() + ".");
+        }
+        java.util.function.LongFunction<String> money = m -> money(m, currency);
+        Long minSubtotal = currencies.thresholdOrNull(c.minSubtotal());
+        Long buyAmount = currencies.thresholdOrNull(c.buyAmount());
+        Long freeShippingMax = currencies.thresholdOrNull(c.freeShippingMax());
+        if ((c.minSubtotal() != null && minSubtotal == null) || (c.buyAmount() != null && buyAmount == null)
+                || (c.freeShippingMax() != null && freeShippingMax == null)) {
+            return fail.apply(who + " jest chwilowo niedostępny w walucie " + currency + ".");
+        }
         long subtotal = lines.stream().mapToLong(Line::total).sum();
         int items = lines.stream().mapToInt(Line::quantity).sum();
-        if (c.minSubtotal() != null && subtotal < c.minSubtotal()) {
-            return fail.apply(who + " działa przy zamówieniu od " + money(c.minSubtotal()) + " — brakuje " + money(c.minSubtotal() - subtotal) + ".");
+        if (minSubtotal != null && subtotal < minSubtotal) {
+            return fail.apply(who + " działa przy zamówieniu od " + money.apply(minSubtotal) + " — brakuje " + money.apply(minSubtotal - subtotal) + ".");
         }
         if (c.minQuantity() != null && items < c.minQuantity()) {
             return fail.apply(who + " działa przy zakupie co najmniej " + c.minQuantity() + " szt. — dodaj jeszcze " + (c.minQuantity() - items) + ".");
@@ -332,7 +348,7 @@ public class DiscountCodes {
                 """, Boolean.class, TenantContext.requireTenantId(), c.id(), email))) {
             return fail.apply(who + " można użyć tylko raz — na ten adres e-mail został już wykorzystany.");
         }
-        if (c.kind() == Kind.FREE_SHIPPING) return new Result(c.id(), c.code(), c.name(), 0, true, c.freeShippingMax(), Map.of(), label, null);
+        if (c.kind() == Kind.FREE_SHIPPING) return new Result(c.id(), c.code(), c.name(), 0, true, freeShippingMax, Map.of(), label, null);
 
         List<UUID> productIds = lines.stream().map(Line::productId).distinct().toList();
         Set<UUID> covered = covered(c.id(), c.scope(), "discount_code_products", "discount_code_categories", productIds);
@@ -352,7 +368,7 @@ public class DiscountCodes {
             }
             case BUY_X_GET_Y -> {
                 Set<UUID> gets = covered(c.id(), c.getScope(), "discount_code_get_products", "discount_code_get_categories", productIds);
-                String problem = buyXGetY(c, eligible, lines.stream().filter(l -> gets.contains(l.productId()) && !(c.excludeSale() && l.onSale())).toList(), per);
+                String problem = buyXGetY(c, buyAmount, money, eligible, lines.stream().filter(l -> gets.contains(l.productId()) && !(c.excludeSale() && l.onSale())).toList(), per);
                 if (problem != null) return fail.apply(problem);
             }
             case FREE_SHIPPING -> { }
@@ -371,7 +387,8 @@ public class DiscountCodes {
      * expensive "buy" pieces not already used (a piece never counts twice); an amount condition is met once by the value
      * of the "buy" pieces. Applications stop at {@code max_per_order}. Returns why it does not apply, or null.
      */
-    private static String buyXGetY(Row c, List<Line> buyLines, List<Line> getLines, Map<UUID, Long> per) {
+    private static String buyXGetY(Row c, Long buyAmount, java.util.function.LongFunction<String> money, List<Line> buyLines, List<Line> getLines,
+            Map<UUID, Long> per) {
         record Unit(UUID variant, long price, int id) {
         }
         List<Unit> getUnits = new ArrayList<>();
@@ -396,17 +413,17 @@ public class DiscountCodes {
         int applications = 0;
         int cap = c.maxPerOrder() == null ? Integer.MAX_VALUE : c.maxPerOrder();
         String who = c.method() == Method.CODE ? "kodu " + c.code() : "rabatu „" + c.title() + "”";
-        if (c.buyAmount() != null) {
+        if (buyAmount != null) {
             long value = buyUnits.stream().mapToLong(Unit::price).sum();
-            if (value < c.buyAmount()) {
-                return "Do " + who + " brakuje " + money(c.buyAmount() - value) + " zakupów z objętych produktów.";
+            if (value < buyAmount) {
+                return "Do " + who + " brakuje " + money.apply(buyAmount - value) + " zakupów z objętych produktów.";
             }
             cap = Math.min(cap, 1);
         }
         while (applications < cap) {
             List<Unit> gets = getUnits.stream().filter(u -> !used.contains(u.id())).limit(c.get()).toList();
             if (gets.size() < c.get()) break;
-            if (c.buyAmount() == null) {
+            if (buyAmount == null) {
                 Set<Integer> getIds = new HashSet<>(gets.stream().map(Unit::id).toList());
                 List<Unit> buys = buyUnits.stream().filter(u -> !used.contains(u.id()) && !getIds.contains(u.id())).limit(c.buy()).toList();
                 if (buys.size() < c.buy()) break;
@@ -421,7 +438,7 @@ public class DiscountCodes {
         }
         if (applications == 0) {
             if (getUnits.isEmpty() && !buyUnits.isEmpty()) return "Dodaj do koszyka produkt objęty " + who + " — " + c.get() + " szt. będzie taniej.";
-            if (c.buyAmount() != null) return "Dodaj do koszyka produkt objęty " + who + ".";
+            if (buyAmount != null) return "Dodaj do koszyka produkt objęty " + who + ".";
             long have = buyUnits.size();
             long need = c.buy() + (c.getScope() == c.scope() ? c.get() : 0);
             return have == 0 ? "Dodaj do koszyka produkty objęte warunkiem " + who + " (kup " + c.buy() + " szt.), aby z niego skorzystać."
@@ -490,8 +507,12 @@ public class DiscountCodes {
     }
 
     static String money(long minor) {
+        return money(minor, "PLN");
+    }
+
+    static String money(long minor, String currency) {
         String s = String.format(Locale.ROOT, "%d,%02d", minor / 100, minor % 100);
-        return (s.endsWith(",00") ? s.substring(0, s.length() - 3) : s) + " zł";
+        return (s.endsWith(",00") ? s.substring(0, s.length() - 3) : s) + ("PLN".equals(currency) ? " zł" : " " + currency);
     }
 
     static String normalize(String typed) {

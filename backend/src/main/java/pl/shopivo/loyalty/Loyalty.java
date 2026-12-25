@@ -130,7 +130,7 @@ public class Loyalty {
     public int syncOrder(UUID orderId) {
         UUID tenant = TenantContext.requireTenantId();
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select o.email, o.status, o.payment_status, o.subtotal_minor, o.discount_minor,
+                select o.email, o.status, o.payment_status, o.subtotal_minor, o.discount_minor, coalesce(o.main_rate, 0) as main_rate,
                        coalesce((select sum(oi.line_total_minor) from order_items oi join products p on p.id = oi.product_id
                                  where oi.tenant_id = o.tenant_id and oi.order_id = o.id and p.gift_card), 0) as cards_minor
                 from orders o where o.tenant_id = ? and o.id = ?""", tenant, orderId);
@@ -150,6 +150,9 @@ public class Loyalty {
         if (!had && (!counts || !active())) return 0;
         long base = ((Number) o.get("subtotal_minor")).longValue() - ((Number) o.get("discount_minor")).longValue()
                 - ((Number) o.get("cards_minor")).longValue();
+        // points are per unit of the store's main currency: an order in an extra currency counts at its rate
+        base = new java.math.BigDecimal(base).multiply(new java.math.BigDecimal(o.get("main_rate").toString()))
+                .setScale(0, java.math.RoundingMode.DOWN).longValue();
         int target = counts ? (int) Math.min(Integer.MAX_VALUE / 2, Math.max(0, base) / 100 * s.pointsPerZloty()) : 0;
         int delta = target - (given == null ? 0 : given);
         if (delta == 0) return 0;

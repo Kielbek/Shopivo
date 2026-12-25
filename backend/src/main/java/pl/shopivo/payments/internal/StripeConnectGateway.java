@@ -34,6 +34,12 @@ class StripeConnectGateway implements PaymentGateway {
         this.stripe = stripe;
     }
 
+    /** Stripe takes the order's currency as is (charges in currencies other than the account's are converted by Stripe). */
+    @Override
+    public boolean supportsCurrency(String currency) {
+        return true;
+    }
+
     @Override
     public GatewayDescriptor descriptor() {
         return new GatewayDescriptor(ID, "Stripe", "Karty, BLIK, Przelewy24, Apple Pay i Google Pay. Konto zakładasz w kreatorze Stripe — bez kluczy API.",

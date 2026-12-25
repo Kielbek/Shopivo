@@ -1,6 +1,7 @@
 package pl.shopivo.orders;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -24,7 +25,13 @@ public class ShippingMethods {
     /** Lazy: the shipping module depends on orders. */
     private final org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers;
 
-    ShippingMethods(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers) {
+    private final pl.shopivo.stores.StoreCurrencies currencies;
+    private final pl.shopivo.audit.AuditLog auditLog;
+
+    ShippingMethods(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers,
+            pl.shopivo.stores.StoreCurrencies currencies, pl.shopivo.audit.AuditLog auditLog) {
+        this.currencies = currencies;
+        this.auditLog = auditLog;
         this.carriers = carriers;
         this.jdbc = jdbc;
     }
@@ -38,10 +45,33 @@ public class ShippingMethods {
             rs.getObject("free_from_minor") == null ? null : rs.getLong("free_from_minor"), rs.getBoolean("active"),
             rs.getInt("position"), rs.getLong("version"), rs.getString("carrier"));
 
+    /**
+     * In the customer's extra currency a method costs the price the merchant set for that currency and is not offered
+     * without one; its free-shipping threshold follows the NBP rate. The panel always sees main-currency prices.
+     */
+    private static final String SELECT = """
+            select m.*, cp.price_minor as currency_price from shipping_methods m
+            left join shipping_method_currency_prices cp on cp.method_id = m.id and cp.currency = app_currency()
+            """;
+
+    private ShippingMethodView inCurrency(ShippingMethodView m, Long currencyPrice) {
+        if (!currencies.foreign()) return m;
+        if (currencyPrice == null) return null;
+        return new ShippingMethodView(m.id(), m.name(), m.description(), m.type(), currencyPrice, currencies.thresholdOrNull(m.freeFromMinor()),
+                m.active(), m.position(), m.version(), m.carrier());
+    }
+
+    private List<ShippingMethodView> query(String where, Object... args) {
+        return jdbc.query(SELECT + where, (rs, i) -> {
+            ShippingMethodView m = MAPPER.mapRow(rs, i);
+            return inCurrency(m, rs.getObject("currency_price") == null ? null : rs.getLong("currency_price"));
+        }, args).stream().filter(java.util.Objects::nonNull).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<ShippingMethodView> list(boolean activeOnly) {
-        return jdbc.query("select * from shipping_methods where tenant_id = ?" + (activeOnly ? " and active" : "")
-                + " order by position, lower(name)", MAPPER, TenantContext.requireTenantId());
+        return query("where m.tenant_id = ?" + (activeOnly ? " and m.active" : "") + " order by m.position, lower(m.name)",
+                TenantContext.requireTenantId());
     }
 
     /**
@@ -50,14 +80,53 @@ public class ShippingMethods {
      */
     @Transactional(readOnly = true)
     public Long freeShippingFrom() {
-        return jdbc.queryForObject("select min(free_from_minor) from shipping_methods where tenant_id = ? and active",
-                Long.class, TenantContext.requireTenantId());
+        return list(true).stream().map(ShippingMethodView::freeFromMinor).filter(java.util.Objects::nonNull).min(Long::compare).orElse(null);
     }
 
     @Transactional(readOnly = true)
     public ShippingMethodView get(UUID id) {
-        return jdbc.query("select * from shipping_methods where id = ? and tenant_id = ?", MAPPER, id, TenantContext.requireTenantId())
+        return query("where m.id = ? and m.tenant_id = ?", id, TenantContext.requireTenantId())
                 .stream().findFirst().orElseThrow(() -> new NotFoundException("Nie znaleziono metody dostawy."));
+    }
+
+    /** Prices of a method in the store's extra currencies (absent = not offered when the customer pays in it). */
+    @Transactional(readOnly = true)
+    public Map<String, Long> currencyPrices(UUID id) {
+        UUID tenant = TenantContext.requireTenantId();
+        exists(id, tenant);
+        Map<String, Long> out = new java.util.LinkedHashMap<>();
+        List<String> extra = currencies.extra();
+        jdbc.query("select currency, price_minor from shipping_method_currency_prices where method_id = ? and tenant_id = ? order by currency",
+                rs -> {
+                    if (extra.contains(rs.getString(1))) out.put(rs.getString(1), rs.getLong(2));
+                }, id, tenant);
+        return out;
+    }
+
+    @Transactional
+    public Map<String, Long> setCurrencyPrices(UUID id, Map<String, Long> prices) {
+        UUID tenant = TenantContext.requireTenantId();
+        exists(id, tenant);
+        List<String> extra = currencies.extra();
+        for (var e : prices.entrySet()) {
+            if (!extra.contains(e.getKey())) {
+                throw new BusinessRuleException("CURRENCY_NOT_ENABLED", "Sklep nie sprzedaje w walucie " + e.getKey() + ". Dodaj ją w ustawieniach.");
+            }
+            if (e.getValue() == null || e.getValue() < 0 || e.getValue() > 10_000_000) {
+                throw new BusinessRuleException("INVALID_PRICE", "Nieprawidłowa cena dostawy.");
+            }
+        }
+        jdbc.update("delete from shipping_method_currency_prices where method_id = ? and tenant_id = ?", id, tenant);
+        prices.forEach((c, p) -> jdbc.update(
+                "insert into shipping_method_currency_prices (method_id, tenant_id, currency, price_minor) values (?, ?, ?, ?)", id, tenant, c, p));
+        auditLog.record(pl.shopivo.audit.AuditEntry.tenant("shipping.currency_prices_updated", tenant, "shipping_method", id)
+                .with(Map.of("currencies", List.copyOf(new java.util.TreeSet<>(prices.keySet())))));
+        return currencyPrices(id);
+    }
+
+    private void exists(UUID id, UUID tenant) {
+        Integer n = jdbc.queryForObject("select count(*) from shipping_methods where id = ? and tenant_id = ?", Integer.class, id, tenant);
+        if (n == null || n == 0) throw new NotFoundException("Nie znaleziono metody dostawy.");
     }
 
     @Transactional

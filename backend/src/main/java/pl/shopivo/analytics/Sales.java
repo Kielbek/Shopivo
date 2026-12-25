@@ -98,14 +98,14 @@ public class Sales {
     private Totals totals(Range r) {
         long[] o = jdbc.queryForObject("""
                 select count(*) filter (where status <> 'CANCELED'),
-                       coalesce(sum(subtotal_minor) filter (where status <> 'CANCELED'), 0),
-                       coalesce(sum(discount_minor) filter (where status <> 'CANCELED'), 0),
-                       coalesce(sum(shipping_minor) filter (where status <> 'CANCELED'), 0),
-                       coalesce(sum(payment_fee_minor + gift_fee_minor + gift_wrap_fee_minor) filter (where status <> 'CANCELED'), 0),
-                       coalesce(sum(total_minor) filter (where status <> 'CANCELED'), 0),
-                       coalesce(sum(tax_minor) filter (where status <> 'CANCELED'), 0),
+                       coalesce(sum(round((subtotal_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0),
+                       coalesce(sum(round((discount_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0),
+                       coalesce(sum(round((shipping_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0),
+                       coalesce(sum(round((payment_fee_minor + gift_fee_minor + gift_wrap_fee_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0),
+                       coalesce(sum(round((tax_minor) * coalesce(main_rate, 0))) filter (where status <> 'CANCELED'), 0),
                        count(*) filter (where status = 'CANCELED'),
-                       coalesce(sum(total_minor) filter (where status = 'CANCELED'), 0),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where status = 'CANCELED'), 0),
                        count(distinct lower(email)) filter (where status <> 'CANCELED')
                 from orders where tenant_id = ? and created_at >= ? and created_at < ?
                 """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6),
@@ -130,7 +130,7 @@ public class Sales {
         Map<LocalDate, long[]> days = new TreeMap<>();
         for (LocalDate d = r.from(); !d.isAfter(r.to()); d = d.plusDays(1)) days.put(d, new long[3]);
         jdbc.query("""
-                select (o.created_at at time zone cast(? as text))::date, count(*), sum(o.total_minor),
+                select (o.created_at at time zone cast(? as text))::date, count(*), sum(round((o.total_minor) * coalesce(o.main_rate, 0))),
                        sum((select coalesce(sum(i.quantity), 0) from order_items i where i.tenant_id = o.tenant_id and i.order_id = o.id))
                 from orders o where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ? group by 1
                 """, rs -> {
@@ -144,12 +144,12 @@ public class Sales {
         List<Day> daily = days.entrySet().stream().map(e -> new Day(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2])).toList();
         List<Cell> heatmap = jdbc.query("""
                 select extract(isodow from created_at at time zone cast(? as text))::int, extract(hour from created_at at time zone cast(? as text))::int,
-                       count(*), sum(total_minor)
+                       count(*), sum(round((total_minor) * coalesce(main_rate, 0)))
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ? group by 1, 2 order by 1, 2
                 """, (rs, i) -> new Cell(rs.getInt(1), rs.getInt(2), rs.getLong(3), rs.getLong(4)), zone, zone, r.tenant(), r.start(), r.end());
         List<DayHour> hourly = ChronoUnit.DAYS.between(r.from(), r.to()) + 1 > HOURLY_DAYS ? List.of() : jdbc.query("""
                 select (created_at at time zone cast(? as text))::date, extract(hour from created_at at time zone cast(? as text))::int,
-                       count(*), sum(total_minor)
+                       count(*), sum(round((total_minor) * coalesce(main_rate, 0)))
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ? group by 1, 2 order by 1, 2
                 """, (rs, i) -> new DayHour(rs.getObject(1, LocalDate.class), rs.getInt(2), rs.getLong(3), rs.getLong(4)),
                 zone, zone, r.tenant(), r.start(), r.end());
@@ -163,13 +163,13 @@ public class Sales {
 
     /** Orders of the period by a fixed expression on {@code orders} (never user input). */
     private List<Row> ordersBy(String expr, Range r) {
-        return jdbc.query("select " + expr + ", count(*), sum(total_minor) from orders where tenant_id = ? and status <> 'CANCELED' "
+        return jdbc.query("select " + expr + ", count(*), sum(round((total_minor) * coalesce(main_rate, 0))) from orders where tenant_id = ? and status <> 'CANCELED' "
                 + "and created_at >= ? and created_at < ? group by 1 order by 3 desc, 2 desc limit 12",
                 (rs, i) -> new Row(rs.getString(1), null, rs.getLong(2), 0, rs.getLong(3)), r.tenant(), r.start(), r.end());
     }
 
     private List<Row> statuses(Range r) {
-        return jdbc.query("select status, count(*), sum(total_minor) from orders where tenant_id = ? and created_at >= ? and created_at < ? "
+        return jdbc.query("select status, count(*), sum(round((total_minor) * coalesce(main_rate, 0))) from orders where tenant_id = ? and created_at >= ? and created_at < ? "
                 + "group by 1 order by 2 desc", (rs, i) -> new Row(rs.getString(1), null, rs.getLong(2), 0, rs.getLong(3)),
                 r.tenant(), r.start(), r.end());
     }
@@ -177,7 +177,7 @@ public class Sales {
     /** Sold lines grouped through a fixed join (categories, brands): orders, units and revenue after line discounts. */
     private List<Row> itemsBy(String join, String key, String name, Range r) {
         return jdbc.query("""
-                select %s, %s, count(distinct o.id), sum(i.quantity), sum(i.line_total_minor - i.discount_minor)
+                select %s, %s, count(distinct o.id), sum(i.quantity), sum(round((i.line_total_minor - i.discount_minor) * coalesce(o.main_rate, 0)))
                 from order_items i join orders o on o.id = i.order_id %s
                 where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
                 group by 1, 2 order by 5 desc, 2 limit 15
@@ -187,7 +187,7 @@ public class Sales {
 
     private List<ProductRow> products(Range r) {
         List<ProductRow> rows = jdbc.query("""
-                select i.product_id, coalesce(min(p.name), min(i.name)), count(distinct o.id), sum(i.quantity), sum(i.line_total_minor - i.discount_minor)
+                select i.product_id, coalesce(min(p.name), min(i.name)), count(distinct o.id), sum(i.quantity), sum(round((i.line_total_minor - i.discount_minor) * coalesce(o.main_rate, 0)))
                 from order_items i join orders o on o.id = i.order_id left join products p on p.id = i.product_id
                 where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
                 group by i.product_id, case when i.product_id is null then i.name end

@@ -160,7 +160,7 @@ public class RetentionEmails implements WelcomeOffer {
         Long sent = jdbc.queryForObject("select count(*) from retention_emails where tenant_id = ? and kind in (" + kinds
                 + ") and not skipped and sent_at > ?", Long.class, tenant, since);
         long[] o = jdbc.queryForObject("""
-                select count(*), coalesce(sum(o.total_minor), 0) from orders o join discount_codes d on d.id = o.discount_code_id
+                select count(*), coalesce(sum(round((o.total_minor) * coalesce(o.main_rate, 0))), 0) from orders o join discount_codes d on d.id = o.discount_code_id
                 where o.tenant_id = ? and d.issued_by = ? and o.status <> 'CANCELED' and o.created_at > ?
                 """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)}, tenant, issuedBy, since);
         return new Stats(sent == null ? 0 : sent, o[0], o[1]);

@@ -1,4 +1,7 @@
 shopivo:
+  # No calls to the NBP API in tests: rates are inserted by the tests themselves.
+  exchange-rates:
+    nbp-url: ""
   # Webhooks to local receivers (http://localhost…) — never in production.
   webhooks:
     allow-internal-targets: true

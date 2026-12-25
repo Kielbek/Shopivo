@@ -35,13 +35,18 @@ public class CatalogLookup {
         }
     }
 
+    /** "M / Czerwony" from a variant's option values. */
+    public String variantTitle(String optionValuesJson) {
+        return inventory.variantTitle(optionValuesJson);
+    }
+
     @Transactional(readOnly = true)
     public Map<UUID, VariantSnapshot> variants(Collection<UUID> variantIds) {
         Map<UUID, VariantSnapshot> result = new HashMap<>();
         if (variantIds.isEmpty()) return result;
         jdbc.query("""
                 select v.id, p.id as product_id, p.name, p.slug, p.status, p.type, v.option_values_json, v.sku, vp.price_minor,
-                       vp.compare_at_minor, v.currency, p.vat_rate_bps, v.track_inventory, v.allow_backorder,
+                       vp.compare_at_minor, vp.currency, p.vat_rate_bps, v.track_inventory, v.allow_backorder,
                        i.on_hand - i.reserved as available, v.weight_grams, p.release_at,
                        (p.release_at is null or p.release_at <= now()) as released, p.gift_card
                 from product_variants v join products p on p.id = v.product_id

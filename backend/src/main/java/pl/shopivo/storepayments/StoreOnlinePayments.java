@@ -59,6 +59,11 @@ class StoreOnlinePayments implements OnlinePayments {
     }
 
     @Override
+    public boolean supportsCurrency(String currency) {
+        return tx.execute(s -> providers.active()).filter(a -> a.enabled()).map(a -> a.gateway().supportsCurrency(currency)).orElse(false);
+    }
+
+    @Override
     public String start(OrderView order, String customerIp) {
         UUID tenant = TenantContext.requireTenantId();
         var active = tx.execute(s -> providers.active()).filter(a -> a.enabled())

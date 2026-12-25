@@ -273,6 +273,10 @@ public class GiftCards {
         List<GiftCardView> cards = jdbc.query(SELECT + " where g.tenant_id = ? and g.id = ?", (rs, i) -> view(rs), TenantContext.requireTenantId(), id);
         if (cards.isEmpty()) return null;
         GiftCardView c = cards.getFirst();
+        String shopping = pl.shopivo.shared.tenancy.CurrencyContext.current().orElse(null);
+        if (shopping != null && !shopping.equals(c.currency())) {
+            return new CartCard(c.id(), c.last4(), 0, "Kartą podarunkową zapłacisz tylko w walucie " + c.currency() + ".");
+        }
         return new CartCard(c.id(), c.last4(), c.status() == Status.ACTIVE ? c.balanceMinor() : 0, problem(c));
     }
 

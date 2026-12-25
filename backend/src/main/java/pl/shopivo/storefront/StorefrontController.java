@@ -74,6 +74,7 @@ class StorefrontController {
     private final pl.shopivo.content.SeoSettings seoSettings;
     private final pl.shopivo.stores.StorePreferences preferences;
     private final pl.shopivo.themes.StoreFavicon storeFavicon;
+    private final pl.shopivo.stores.StoreCurrencies storeCurrencies;
 
     StorefrontController(StorefrontTenants storefront, Stores stores, Themes themes, PublicCatalog catalog, PublicContent content, Redirects redirects, Navigation navigation, Reviews reviews,
             RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
@@ -83,7 +84,8 @@ class StorefrontController {
             pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures, StoreTracking tracking,
             pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings,
             pl.shopivo.content.ContactPage contactPage, pl.shopivo.stores.StorePreferences preferences,
-            pl.shopivo.themes.StoreFavicon storeFavicon) {
+            pl.shopivo.themes.StoreFavicon storeFavicon, pl.shopivo.stores.StoreCurrencies storeCurrencies) {
+        this.storeCurrencies = storeCurrencies;
         this.preferences = preferences;
         this.storeFavicon = storeFavicon;
         this.contactPage = contactPage;
@@ -119,7 +121,7 @@ class StorefrontController {
             List<PublicContent.Link> footerLinks, boolean blog, boolean blogEnabled, List<Navigation.Item> menu, String captchaSiteKey,
             Map<String, Map<String, String>> themeImages, String panelOrigin, boolean googleSignIn, Long freeShippingFromMinor,
             StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification,
-            pl.shopivo.stores.StorePreferences.View preferences, Map<String, String> favicon) {
+            pl.shopivo.stores.StorePreferences.View preferences, Map<String, String> favicon, List<String> currencies) {
     }
 
     /**
@@ -148,7 +150,7 @@ class StorefrontController {
             // Seller data (often a sole trader's home address and phone) becomes public only once the merchant publishes.
             Seller seller = !open ? null : new Seller(st.legalCompanyName(), st.taxId(), address,
                     st.orderEmail() != null ? st.orderEmail() : s.contactEmail(), st.phone());
-            return new PublicStore(s.name(), s.status(), open, preview, s.defaultLocale(), s.defaultCurrency(), s.primaryHostname(),
+            return new PublicStore(s.name(), s.status(), open, preview, s.defaultLocale(), storeCurrencies.current(), s.primaryHostname(),
                     themes.storefront(preview), seller, open ? catalog.categories() : List.of(),
                     open ? content.footerLinks() : List.of(), open && content.hasPosts(), open && content.blogEnabled(), open ? navigation.menu() : List.of(),
                     captcha.siteKey(), themeImages.urls(), preview ? panelOrigin : null, open && googleSignIn.enabled(),
@@ -161,7 +163,9 @@ class StorefrontController {
                     // How the store sells (lists, checkout fields, returns, reviews): templates and the engine follow it
                     preferences.current(),
                     // The browser icon (Ustawienia → Ogólne): image variant URLs (w400…) and/or "svg" (data URI), null when none
-                    faviconLinks(storeFavicon.current()));
+                    faviconLinks(storeFavicon.current()),
+                    // Currencies the customer can switch to (main first); "currency" above is the one of this request
+                    open ? storeCurrencies.offered() : List.of(s.defaultCurrency()));
         });
         return cached(body, preview);
     }

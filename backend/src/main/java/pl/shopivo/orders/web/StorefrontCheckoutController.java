@@ -58,9 +58,12 @@ class StorefrontCheckoutController {
     private final List<pl.shopivo.orders.ShippingCarriers> carriers;
     private final TransactionTemplate tx;
 
+    private final pl.shopivo.stores.StoreCurrencies currencies;
+
     StorefrontCheckoutController(StorefrontTenants storefront, Carts carts, OrderPlacement placement, Orders orders,
             ShippingMethods shipping, PaymentSettings payments, RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
-            List<OnlinePayments> online, List<pl.shopivo.orders.ShippingCarriers> carriers) {
+            List<OnlinePayments> online, List<pl.shopivo.orders.ShippingCarriers> carriers, pl.shopivo.stores.StoreCurrencies currencies) {
+        this.currencies = currencies;
         this.online = online;
         this.carriers = carriers;
         this.storefront = storefront;
@@ -160,8 +163,11 @@ class StorefrontCheckoutController {
             var settings = payments.current();
             List<PaymentOption> methods = new ArrayList<>();
             if (settings.bankTransferEnabled()) methods.add(new PaymentOption(PaymentMethod.BANK_TRANSFER, "Przelew tradycyjny", 0));
-            if (settings.codEnabled()) methods.add(new PaymentOption(PaymentMethod.COD, "Za pobraniem", settings.codFeeMinor()));
-            online.stream().filter(o -> o.activeOperatorName().isPresent()).findFirst().ifPresent(o -> {
+            // In an extra currency (Carts / OrderPlacement apply the same): no cash on delivery, online only where the operator takes it
+            String currency = currencies.current();
+            boolean foreign = currencies.foreign();
+            if (settings.codEnabled() && !foreign) methods.add(new PaymentOption(PaymentMethod.COD, "Za pobraniem", settings.codFeeMinor()));
+            online.stream().filter(o -> o.activeOperatorName().isPresent() && (!foreign || o.supportsCurrency(currency))).findFirst().ifPresent(o -> {
                 String brand = o.activeOperatorId().orElse(null);
                 methods.add(0, new PaymentOption(PaymentMethod.ONLINE, "Płatność online (" + o.activeOperatorName().orElseThrow() + ")", 0,
                         brand, brand == null ? List.of() : accepts(brand)));

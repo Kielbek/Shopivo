@@ -106,8 +106,8 @@ public class MarketingStats {
 
     private Totals totals(Range r, List<Campaign> campaigns) {
         long[] o = jdbc.queryForObject("""
-                select count(*), coalesce(sum(total_minor), 0), count(*) filter (where discount_code_id is not null or discount_code is not null),
-                       coalesce(sum(total_minor) filter (where discount_code_id is not null or discount_code is not null), 0), coalesce(sum(discount_minor), 0)
+                select count(*), coalesce(sum(round((total_minor) * coalesce(main_rate, 0))), 0), count(*) filter (where discount_code_id is not null or discount_code is not null),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where discount_code_id is not null or discount_code is not null), 0), coalesce(sum(round((discount_minor) * coalesce(main_rate, 0))), 0)
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? and created_at < ?
                 """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)}, r.tenant(), r.start(), r.end());
         long[] n = jdbc.queryForObject("""
@@ -118,7 +118,7 @@ public class MarketingStats {
                 """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3)}, r.start(), r.end(), r.start(), r.end(), r.tenant());
         long[] c = jdbc.queryForObject("""
                 select (select count(*) from carts where tenant_id = ? and reminder_sent_at >= ? and reminder_sent_at < ? and recovery_token_hash is not null),
-                       count(distinct o.id), coalesce(sum(o.total_minor), 0)
+                       count(distinct o.id), coalesce(sum(round((o.total_minor) * coalesce(o.main_rate, 0))), 0)
                 from carts k join orders o on o.id = k.order_id
                 where k.tenant_id = ? and k.recovered_from is not null and k.status = 'CONVERTED' and o.status <> 'CANCELED'
                   and o.created_at >= ? and o.created_at < ?
@@ -139,7 +139,7 @@ public class MarketingStats {
         return jdbc.query("""
                 with firsts as (select lower(email) as k, min(created_at) as first_at from orders
                                 where tenant_id = ? and status <> 'CANCELED' and created_at < ? group by 1)
-                , u as (select o.total_minor, o.discount_minor, o.created_at = f.first_at as first_order, d.kind,
+                , u as (select o.total_minor, o.discount_minor, o.main_rate, o.created_at = f.first_at as first_order, d.kind,
                                -- personal codes of the automatic e-mails count as one row per automation
                                case when d.issued_by is null then d.id end as id,
                                case d.issued_by when 'WELCOME' then 'Kody powitalne (automatyczne)' when 'WINBACK' then 'Kody powrotne (automatyczne)'
@@ -148,7 +148,7 @@ public class MarketingStats {
                         from orders o left join discount_codes d on d.id = o.discount_code_id join firsts f on f.k = lower(o.email)
                         where o.tenant_id = ? and o.status <> 'CANCELED' and o.created_at >= ? and o.created_at < ?
                           and (o.discount_code_id is not null or o.discount_code is not null))
-                select id, code, kind, bool_or(active), count(*), sum(total_minor), sum(discount_minor), count(*) filter (where first_order)
+                select id, code, kind, bool_or(active), count(*), sum(round((total_minor) * coalesce(main_rate, 0))), sum(round((discount_minor) * coalesce(main_rate, 0))), count(*) filter (where first_order)
                 from u group by id, code, kind
                 order by 6 desc, 5 desc, 2 limit 30
                 """, (rs, i) -> new Code(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getLong(5), rs.getLong(6),
@@ -158,7 +158,7 @@ public class MarketingStats {
     private List<Promotion> promotions(Range r) {
         return jdbc.query("""
                 select q.id, q.name, q.discount_type, q.discount_value, q.starts_at, q.ends_at,
-                       count(distinct i.order_id), coalesce(sum(i.quantity), 0), coalesce(sum(i.line_total_minor - i.discount_minor), 0)
+                       count(distinct i.order_id), coalesce(sum(i.quantity), 0), coalesce(sum(round((i.line_total_minor - i.discount_minor) * coalesce(o.main_rate, 0))), 0)
                 from promotions q
                 left join orders o on o.tenant_id = q.tenant_id and o.status <> 'CANCELED'
                      and o.created_at >= greatest(q.starts_at, ?) and o.created_at < least(q.ends_at, ?)
@@ -177,7 +177,7 @@ public class MarketingStats {
                 firsts as (select k.campaign_id, lower(d.email) as email, min(k.first_at) as at from newsletter_clicks k
                            join newsletter_deliveries d on d.campaign_id = k.campaign_id and d.subscriber_id = k.subscriber_id
                            where k.tenant_id = ? and k.campaign_id in (select id from c) group by 1, 2),
-                att as (select f.campaign_id, count(distinct o.id) as orders, coalesce(sum(o.total_minor), 0) as revenue from firsts f
+                att as (select f.campaign_id, count(distinct o.id) as orders, coalesce(sum(round((o.total_minor) * coalesce(o.main_rate, 0))), 0) as revenue from firsts f
                         join orders o on o.tenant_id = ? and lower(o.email) = f.email and o.status <> 'CANCELED'
                              and o.created_at >= f.at and o.created_at < f.at + make_interval(days => ?)
                         group by 1)

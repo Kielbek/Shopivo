@@ -224,6 +224,19 @@ class OrdersController {
         return shipping.update(id, input);
     }
 
+    @GetMapping("/shipping-methods/{id}/currency-prices")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    java.util.Map<String, Long> shippingCurrencyPrices(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return shipping.currencyPrices(id);
+    }
+
+    @PutMapping("/shipping-methods/{id}/currency-prices")
+    @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
+    java.util.Map<String, Long> setShippingCurrencyPrices(@PathVariable UUID tenantId, @PathVariable UUID id,
+            @RequestBody java.util.Map<String, Long> body) {
+        return shipping.setCurrencyPrices(id, body);
+    }
+
     @DeleteMapping("/shipping-methods/{id}")
     @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)

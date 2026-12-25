@@ -68,11 +68,17 @@ public class OrderPlacement {
     private final pl.shopivo.customers.CustomerAccountLookup accountLookup;
     private final GiftCards giftCards;
 
+    private final pl.shopivo.stores.StoreCurrencies currencies;
+    private final pl.shopivo.stores.ExchangeRates rates;
+
     OrderPlacement(JdbcTemplate jdbc, CatalogLookup catalog, Inventory inventory, ShippingMethods shippingMethods,
             PaymentSettings paymentSettings, Customers customers, Carts carts, Stores stores, List<UsageRecorder> usage,
             ApplicationEventPublisher events, JsonMapper json, pl.shopivo.content.LegalDocuments legal,
             List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes,
-            pl.shopivo.stores.StorePreferences preferences, pl.shopivo.customers.CustomerAccountLookup accountLookup, GiftCards giftCards) {
+            pl.shopivo.stores.StorePreferences preferences, pl.shopivo.customers.CustomerAccountLookup accountLookup, GiftCards giftCards,
+            pl.shopivo.stores.StoreCurrencies currencies, pl.shopivo.stores.ExchangeRates rates) {
+        this.currencies = currencies;
+        this.rates = rates;
         this.giftCards = giftCards;
         this.accountLookup = accountLookup;
         this.preferences = preferences;
@@ -281,6 +287,11 @@ public class OrderPlacement {
                 || payment == PaymentMethod.ONLINE && online.stream().noneMatch(o -> o.activeOperatorName().isPresent()))) {
             throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Wybrana metoda płatności jest niedostępna.");
         }
+        // In an extra currency: no cash on delivery (couriers collect złoty), online only where the operator takes the currency
+        if (storefront && currencies.foreign() && (payment == PaymentMethod.COD
+                || payment == PaymentMethod.ONLINE && online.stream().noneMatch(o -> o.supportsCurrency(currencies.current())))) {
+            throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Ta metoda płatności nie jest dostępna przy płatności w " + currencies.current() + ".");
+        }
 
         // Discount code from the cart: computed again now, from current prices, with the customer's e-mail (once per customer)
         // (or, without a code, the store's best automatic discount — only for orders from the store)
@@ -330,7 +341,7 @@ public class OrderPlacement {
         }
         if (storefront && form.minOrderMinor() != null && subtotal < form.minOrderMinor()) {
             throw new BusinessRuleException("MIN_ORDER", "Minimalna wartość zamówienia w tym sklepie to "
-                    + money(form.minOrderMinor(), stores.current().defaultCurrency()) + ". Dodaj produkty do koszyka.", java.util.Map.of("minMinor", form.minOrderMinor()));
+                    + money(form.minOrderMinor(), currencies.current()) + ". Dodaj produkty do koszyka.", java.util.Map.of("minMinor", form.minOrderMinor()));
         }
         long discountTotal = lineDiscounts.values().stream().mapToLong(Long::longValue).sum();
         long shipping = method == null ? 0 : ShippingMethods.priceFor(method, subtotal);
@@ -343,7 +354,7 @@ public class OrderPlacement {
         tax += includedVat(shipping, SERVICE_VAT_BPS) + includedVat(fee, SERVICE_VAT_BPS) + includedVat(giftFee, SERVICE_VAT_BPS)
                 + includedVat(wrapFee, SERVICE_VAT_BPS);
         long total = subtotal - discountTotal + shipping + fee + giftFee + wrapFee;
-        String currency = stores.current().defaultCurrency();
+        String currency = storefront ? currencies.current() : currencies.main();
 
         // Gift card typed at checkout: when its balance covers the order, the order is paid with it (no other method, no COD
         // fee); otherwise its balance is taken and the rest is paid by the chosen method.
@@ -417,7 +428,19 @@ public class OrderPlacement {
                     : "Kartą podarunkową ···· " + last4 + " zapłacono " + money(giftCardAmount, currency) + ", do zapłaty " + money(total - giftCardAmount, currency),
                     false, actor);
         }
-        customers.recordOrder(customerId, 1, total, now);
+        if (!currency.equals(currencies.main())) {
+            jdbc.update("update orders set main_rate = ? where id = ? and tenant_id = ?",
+                    rates.factor(currency, currencies.main()).orElse(null), orderId, tenant);
+        }
+        if (!"PLN".equals(currency)) {
+            // VAT in złoty: the NBP mid rate of the last business day before the sale (art. 31a ustawy o VAT); when not
+            // fetched yet, the daily job fills it in once it is
+            rates.forTaxPoint(currency, java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"))).ifPresent(r -> jdbc.update(
+                    "update orders set exchange_rate = ?, exchange_rate_date = ?, exchange_rate_table = ? where id = ? and tenant_id = ?",
+                    r.mid(), r.effectiveDate(), r.tableNo(), orderId, tenant));
+        }
+        // the customer's total spent is kept in the store's main currency
+        customers.recordOrder(customerId, 1, rates.convert(total, currency, currencies.main()).orElse(0L), now);
         usage.forEach(u -> u.record(tenant, "orders", 1));
         events.publishEvent(new OrderEvents.OrderPlaced(tenant, orderId));
         if (paidWithCard) events.publishEvent(new OrderEvents.OrderPaid(tenant, orderId));

@@ -295,7 +295,7 @@ public class PublicCatalog {
             args.add(filters.brand().strip());
         }
         String aggregates = """
-                 join lateral (select min(vp.price_minor) as min_price, max(vp.price_minor) as max_price, min(v.currency) as currency,
+                 join lateral (select min(vp.price_minor) as min_price, max(vp.price_minor) as max_price, min(vp.currency) as currency,
                         (array_agg(v.id order by vp.price_minor, v.position))[1] as cheapest,
                         bool_or(not v.track_inventory or v.allow_backorder or coalesce(i.on_hand - i.reserved, 0) > 0) as available,
                         bool_or(not v.track_inventory or v.allow_backorder) as unlimited,
@@ -440,14 +440,14 @@ public class PublicCatalog {
                 String promotion, Instant promotionEndsAt) {
         }
         List<V> vs = jdbc.query("""
-                select v.*, vp.price_minor as sell_price, vp.compare_at_minor as sell_compare_at, vp.promotion_name, vp.promotion_ends_at,
+                select v.*, vp.price_minor as sell_price, vp.compare_at_minor as sell_compare_at, vp.currency as sell_currency, vp.promotion_name, vp.promotion_ends_at,
                        i.on_hand - i.reserved as avail
                 from product_variants v join variant_prices vp on vp.variant_id = v.id left join inventory_items i on i.variant_id = v.id
                 where v.tenant_id = ? and v.product_id = ? order by v.position
                 """, (rs, i) -> new V(rs.getObject("id", UUID.class), rs.getString("option_values_json"), rs.getString("sku"),
                 rs.getLong("sell_price"), rs.getObject("sell_compare_at") == null ? null : rs.getLong("sell_compare_at"),
                 rs.getBoolean("track_inventory"), rs.getBoolean("allow_backorder"),
-                rs.getObject("avail") == null ? null : rs.getInt("avail"), rs.getString("currency"), rs.getString("promotion_name"),
+                rs.getObject("avail") == null ? null : rs.getInt("avail"), rs.getString("sell_currency"), rs.getString("promotion_name"),
                 rs.getTimestamp("promotion_ends_at") == null ? null : rs.getTimestamp("promotion_ends_at").toInstant()), tenant, h.id());
         Map<UUID, Long> lowest = prices.lowestBeforeCurrent(vs.stream().map(V::id).toList());
         var catalogPrefs = preferences.current().catalog();
@@ -473,7 +473,7 @@ public class PublicCatalog {
             if (orders != null && orders >= catalogPrefs.soldCountFrom()) soldRecently = orders;
         }
         return new PublicProduct(h.id(), h.slug(), h.name(), h.description(), h.brand(), h.type(), h.vat(),
-                vs.isEmpty() ? "PLN" : vs.getFirst().currency(),
+                vs.isEmpty() ? pl.shopivo.shared.tenancy.CurrencyContext.current().orElseGet(() -> stores.current().defaultCurrency()) : vs.getFirst().currency(),
                 json.readValue(h.options(), new TypeReference<List<CatalogViews.OptionView>>() { }), variants,
                 media.list(Products.IMAGE_OWNER, List.of(h.id())).getOrDefault(h.id(), List.of()), crumbs, h.seoTitle(),
                 h.seoDescription(), h.updatedAt(), h.releaseAt(),
@@ -539,7 +539,7 @@ public class PublicCatalog {
         }
         List<Row> rows = jdbc.query("""
                 select p.id as product_id, v.id as variant_id, p.slug, p.name, v.option_values_json, p.description, b.name as brand,
-                       v.sku, v.ean, vp.price_minor as sell_price, vp.compare_at_minor as sell_compare_at, v.currency, v.track_inventory,
+                       v.sku, v.ean, vp.price_minor as sell_price, vp.compare_at_minor as sell_compare_at, vp.currency, v.track_inventory,
                        v.allow_backorder, i.on_hand - i.reserved as avail, v.weight_grams, p.vat_rate_bps, p.type
                 from products p
                 join product_variants v on v.product_id = p.id

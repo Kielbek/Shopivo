@@ -247,14 +247,35 @@ public class StorePreferences {
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
 
-    StorePreferences(JdbcTemplate jdbc, AuditLog auditLog) {
+    private final org.springframework.beans.factory.ObjectProvider<StoreCurrencies> currencies;
+
+    StorePreferences(JdbcTemplate jdbc, AuditLog auditLog, org.springframework.beans.factory.ObjectProvider<StoreCurrencies> currencies) {
+        this.currencies = currencies;
         this.jdbc = jdbc;
         this.auditLog = auditLog;
     }
 
     @Transactional(readOnly = true)
     public View current() {
-        return RequestMemo.get("store-preferences", this::load);
+        View v = RequestMemo.get("store-preferences", this::load);
+        return pl.shopivo.shared.tenancy.CurrencyContext.current().isPresent() ? inCustomerCurrency(v) : v;
+    }
+
+    /**
+     * The customer pays in an extra currency: the minimum order and the paid gift options are the same amounts at the
+     * NBP rate (rounded up to a whole unit). Without a rate the minimum does not apply and a paid option is not offered.
+     */
+    private View inCustomerCurrency(View v) {
+        StoreCurrencies currencies = this.currencies.getObject();
+        Checkout c = v.checkout();
+        Long min = currencies.thresholdOrNull(c.minOrderMinor());
+        Long note = currencies.thresholdOrNull(c.giftFee());
+        Long wrap = currencies.thresholdOrNull(c.wrapFee());
+        Checkout converted = new Checkout(min, c.maxQuantity(), c.phoneField(), c.companyField(), c.noteField(), c.orderPrefix(),
+                c.discountField(), c.marketingConsent(), c.customerAccounts(), c.ordersPaused(), c.pauseMessage(), c.ordersResumeOn(),
+                c.dispatchDays(), c.dispatchCutoff(), c.ageGate(), Boolean.TRUE.equals(c.giftNote()) && note != null, note == null ? 0L : note,
+                Boolean.TRUE.equals(c.giftWrap()) && wrap != null, wrap == null ? 0L : wrap, c.cartSuggestions());
+        return new View(v.catalog(), converted, v.aftersale());
     }
 
     private View load() {

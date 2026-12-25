@@ -244,7 +244,7 @@ public class Traffic {
                 """, (rs, i) -> new Totals(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6), 0, 0),
                 t, from, to);
         long[] orders = jdbc.queryForObject("""
-                select count(*), coalesce(sum(o.total_minor), 0) from store_visit_orders v join orders o on o.id = v.order_id
+                select count(*), coalesce(sum(round((o.total_minor) * coalesce(o.main_rate, 0))), 0) from store_visit_orders v join orders o on o.id = v.order_id
                 where v.tenant_id = ? and v.day between ? and ? and o.status <> 'CANCELED'
                 """, (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)}, t, from, to);
         return new Totals(visits.visitors(), visits.pageViews(), visits.productViewers(), visits.cartAdders(), visits.checkouts(),
@@ -287,7 +287,7 @@ public class Traffic {
         } else {
             sql = """
                     select s.k, s.n, s.visitors, s.buyers, coalesce(o.orders, 0), coalesce(o.revenue, 0) from (%s) s
-                    left join (select v.%s as k, %s as n, count(*) as orders, sum(o.total_minor) as revenue
+                    left join (select v.%s as k, %s as n, count(*) as orders, sum(round((o.total_minor) * coalesce(o.main_rate, 0))) as revenue
                                from store_visit_orders v join orders o on o.id = v.order_id
                                where v.tenant_id = ? and v.day between ? and ? and o.status <> 'CANCELED' group by 1, 2) o
                       on o.k = s.k and o.n is not distinct from s.n

@@ -28,17 +28,32 @@ public class PriceHistory {
         this.jdbc = jdbc;
     }
 
-    /** Records a new price (closes the previous period). No-op when the price did not change. */
+    /** Records a new price (closes the previous period). No-op when the price did not change. Main currency. */
     @Transactional
     public void record(UUID variantId, long priceMinor, Instant at) {
+        record(variantId, null, priceMinor, at);
+    }
+
+    /** Same for a price in an extra currency ({@code currency} null = the main one); each currency has its own history. */
+    @Transactional
+    public void record(UUID variantId, String currency, long priceMinor, Instant at) {
         UUID tenant = TenantContext.requireTenantId();
-        Long current = jdbc.query("select price_minor from variant_price_history where tenant_id = ? and variant_id = ? and valid_to is null",
-                (rs, i) -> rs.getLong(1), tenant, variantId).stream().findFirst().orElse(null);
+        Long current = jdbc.query("select price_minor from variant_price_history where tenant_id = ? and variant_id = ? "
+                        + "and currency is not distinct from ? and valid_to is null",
+                (rs, i) -> rs.getLong(1), tenant, variantId, currency).stream().findFirst().orElse(null);
         if (current != null && current == priceMinor) return;
         Timestamp ts = Timestamp.from(at);
-        jdbc.update("update variant_price_history set valid_to = ? where tenant_id = ? and variant_id = ? and valid_to is null", ts, tenant, variantId);
-        jdbc.update("insert into variant_price_history (id, tenant_id, variant_id, price_minor, valid_from) values (?, ?, ?, ?, ?)",
-                UuidV7.generate(), tenant, variantId, priceMinor, ts);
+        jdbc.update("update variant_price_history set valid_to = ? where tenant_id = ? and variant_id = ? and currency is not distinct from ? "
+                + "and valid_to is null", ts, tenant, variantId, currency);
+        jdbc.update("insert into variant_price_history (id, tenant_id, variant_id, currency, price_minor, valid_from) values (?, ?, ?, ?, ?, ?)",
+                UuidV7.generate(), tenant, variantId, currency, priceMinor, ts);
+    }
+
+    /** Ends the history of an extra-currency price the merchant removed (the variant is no longer sold in it). */
+    @Transactional
+    public void close(UUID variantId, String currency, Instant at) {
+        jdbc.update("update variant_price_history set valid_to = ? where tenant_id = ? and variant_id = ? and currency = ? and valid_to is null",
+                Timestamp.from(at), TenantContext.requireTenantId(), variantId, currency);
     }
 
     /**
@@ -53,20 +68,25 @@ public class PriceHistory {
         if (variantIds.isEmpty()) return result;
         jdbc.query("""
                 with cur as (
-                    select vp.variant_id, vp.product_id, vp.tenant_id, vp.promotion_id, h.price_minor as base,
+                    select vp.variant_id, vp.product_id, vp.tenant_id, vp.promotion_id, h.price_minor as base, h.currency as hcur,
+                           (vp.currency <> pv.currency) as foreign_currency,
                            coalesce(vp.promotion_starts_at, h.valid_from) as since,
                            coalesce(vp.promotion_starts_at, h.valid_from) - make_interval(days => ?) as window_from
                     from variant_prices vp
+                    join product_variants pv on pv.id = vp.variant_id
                     join variant_price_history h on h.tenant_id = vp.tenant_id and h.variant_id = vp.variant_id and h.valid_to is null
+                         and h.currency is not distinct from (case when vp.currency = pv.currency then null else vp.currency end)
                     where vp.tenant_id = ? and vp.variant_id = any(?))
                 select cur.variant_id, coalesce(least(
                     (select min(h.price_minor) from variant_price_history h
-                       where h.tenant_id = cur.tenant_id and h.variant_id = cur.variant_id
+                       where h.tenant_id = cur.tenant_id and h.variant_id = cur.variant_id and h.currency is not distinct from cur.hcur
                          and h.valid_from < cur.since and coalesce(h.valid_to, 'infinity') > cur.window_from),
                     (select min(promotion_price(q.discount_type, promotion_value(q.id, q.scope, q.discount_value, cur.product_id), h.price_minor))
                        from promotions q
                        join variant_price_history h on h.tenant_id = q.tenant_id and h.variant_id = cur.variant_id
+                            and h.currency is not distinct from cur.hcur
                        where q.tenant_id = cur.tenant_id and q.id is distinct from cur.promotion_id
+                         and (not cur.foreign_currency or q.discount_type = 'PERCENT')
                          and q.starts_at < cur.since and q.ends_at > cur.window_from and q.starts_at <= now()
                          and h.valid_from < least(q.ends_at, cur.since) and coalesce(h.valid_to, 'infinity') > greatest(q.starts_at, cur.window_from)
                          and promotion_covers(q.id, q.scope, cur.product_id))), cur.base) as lowest

@@ -38,9 +38,11 @@ public class Carts {
 
     private final pl.shopivo.stores.StorePreferences preferences;
     private final GiftCards giftCards;
+    private final pl.shopivo.stores.StoreCurrencies currencies;
 
     Carts(JdbcTemplate jdbc, CatalogLookup catalog, Stores stores, pl.shopivo.catalog.PublicCatalog cards, DiscountCodes codes,
-            pl.shopivo.stores.StorePreferences preferences, GiftCards giftCards) {
+            pl.shopivo.stores.StorePreferences preferences, GiftCards giftCards, pl.shopivo.stores.StoreCurrencies currencies) {
+        this.currencies = currencies;
         this.giftCards = giftCards;
         this.preferences = preferences;
         this.codes = codes;
@@ -141,7 +143,7 @@ public class Carts {
     @Transactional
     public NewCart create() {
         String token = Tokens.newToken();
-        String currency = stores.current().defaultCurrency();
+        String currency = currencies.current();
         jdbc.update("insert into carts (id, tenant_id, token_hash, currency) values (?, ?, ?, ?)", UuidV7.generate(),
                 TenantContext.requireTenantId(), Tokens.sha256(token), currency);
         return new NewCart(token, new CartView(currency, List.of(), 0, 0, false));
@@ -260,8 +262,9 @@ public class Carts {
         return rows.getFirst();
     }
 
+    /** Also records the currency the customer shops in now (the storefront may switch it; prices follow). */
     private void touch(UUID cartId) {
-        jdbc.update("update carts set updated_at = now() where id = ?", cartId);
+        jdbc.update("update carts set updated_at = now(), currency = ? where id = ?", currencies.current(), cartId);
     }
 
     private CartView view(UUID cartId) {
@@ -272,12 +275,21 @@ public class Carts {
         long subtotal = 0;
         int count = 0;
         boolean ready = !items.isEmpty();
-        String currency = stores.current().defaultCurrency();
+        String currency = currencies.current();
+        Map<UUID, String[]> unpriced = unpriced(items.stream().map(Item::variantId).filter(id -> !variants.containsKey(id)).toList());
         Map<UUID, pl.shopivo.catalog.PublicCatalog.ProductCard> shown = new java.util.HashMap<>();
         for (var c : cards.cards(variants.values().stream().map(VariantSnapshot::productId).distinct().toList())) shown.put(c.id(), c);
         for (Item item : items) {
             VariantSnapshot v = variants.get(item.variantId());
-            if (v == null) continue;
+            if (v == null) {
+                // No price in the customer's currency: shown as unavailable, never sold at a guessed price
+                String[] u = unpriced.get(item.variantId());
+                if (u != null) {
+                    lines.add(new CartLine(item.variantId(), UUID.fromString(u[0]), u[1], u[2], u[3], item.quantity(), 0, null, 0, false, null, u[4], null, null));
+                    ready = false;
+                }
+                continue;
+            }
             boolean available = v.status() == ProductStatus.ACTIVE && v.released() && v.canSell(item.quantity());
             long unit = OrderPlacement.grossUnitPrice(v, grossPrices);
             long line = unit * item.quantity();
@@ -302,12 +314,27 @@ public class Carts {
                     r.freeShippingMaxMinor());
         }
         var checkout = preferences.current().checkout();
-        Long missing = checkout.minOrderMinor() != null && !lines.isEmpty() && subtotal < checkout.minOrderMinor() ? checkout.minOrderMinor() - subtotal : null;
+        Long minOrder = checkout.minOrderMinor(); // already in the customer's currency
+        Long missing = minOrder != null && !lines.isEmpty() && subtotal < minOrder ? minOrder - subtotal : null;
         if (missing != null) ready = false;
         GiftCards.CartCard card = giftCards.forCart(giftCardOf(cartId));
         OrderModel.CartGiftCard giftCard = card == null ? null : new OrderModel.CartGiftCard(card.last4(), card.balanceMinor(), card.problem());
         return new CartView(currency, lines, count, subtotal, ready, discount, missing, checkout.maxQuantity(), giftCard,
-                card != null || giftCards.anyActive());
+                card != null || (!currencies.foreign() && giftCards.anyActive()));
+    }
+
+    /** Variants of the cart without a price in the customer's currency: product id, name, variant title, sku, slug. */
+    private Map<UUID, String[]> unpriced(List<UUID> ids) {
+        Map<UUID, String[]> out = new java.util.HashMap<>();
+        if (ids.isEmpty()) return out;
+        jdbc.query("""
+                select v.id, p.id as product_id, p.name, v.option_values_json, v.sku, p.slug from product_variants v join products p on p.id = v.product_id
+                where v.tenant_id = ? and v.id = any(?)
+                """, rs -> {
+                    out.put(rs.getObject(1, UUID.class), new String[] {rs.getString(2), rs.getString(3), catalog.variantTitle(rs.getString(4)), rs.getString(5),
+                            rs.getString(6)});
+                }, TenantContext.requireTenantId(), ids.toArray(UUID[]::new));
+        return out;
     }
 
     private static final java.time.format.DateTimeFormatter RELEASE_LABEL =
