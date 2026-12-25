@@ -25,12 +25,15 @@ export function withoutSamePrice(html: string, product: unknown): string {
     select.replace(/(<option\b[^>]*>)([^<]*)(<\/option>)/g, (_m, open: string, text: string, close: string) => open + text.split(label).join('') + close));
 }
 
+/** Number and currency formats of the store's languages. */
+export const NUMBER_LOCALES: Record<string, string> = { pl: 'pl-PL', en: 'en-GB', de: 'de-DE', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' };
+
 export function formatMoney(minor: unknown, currency: unknown = 'PLN', language: unknown = 'pl'): string {
   const n = Number(minor);
   if (!Number.isFinite(n)) return '';
   const cur = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? currency : 'PLN';
-  // the customer's language writes the amount its way (English: "€24.99", "PLN 24.99")
-  const locale = language === 'en' ? 'en-GB' : 'pl-PL';
+  // the customer's language writes the amount its way (English: "€24.99", "PLN 24.99"; German: "24,99 €")
+  const locale = NUMBER_LOCALES[String(language)] ?? 'pl-PL';
   let f = money.get(locale + cur);
   if (!f) money.set(locale + cur, (f = new Intl.NumberFormat(locale, { style: 'currency', currency: cur })));
   return f.format(n / 100);

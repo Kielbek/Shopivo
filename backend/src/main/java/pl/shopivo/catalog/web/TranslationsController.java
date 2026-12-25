@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pl.shopivo.catalog.CatalogTranslations;
 
@@ -43,6 +44,20 @@ class TranslationsController {
     @PreAuthorize("@tenantAccess.can('PRODUCTS_READ')")
     List<CatalogTranslations.CategoryText> categories(@PathVariable UUID tenantId, @PathVariable String language) {
         return translations.categories(language);
+    }
+
+    @GetMapping("/languages/{language}/progress")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_READ')")
+    CatalogTranslations.Progress progress(@PathVariable UUID tenantId, @PathVariable String language) {
+        return translations.progress(language);
+    }
+
+    @GetMapping("/languages/{language}/products")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_READ')")
+    CatalogTranslations.ProductPage products(@PathVariable UUID tenantId, @PathVariable String language,
+            @RequestParam(required = false) String q, @RequestParam(defaultValue = "false") boolean missing,
+            @RequestParam(defaultValue = "1") int page) {
+        return translations.products(language, q, missing, page);
     }
 
     @PutMapping("/languages/{language}/categories")

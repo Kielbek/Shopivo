@@ -62,7 +62,7 @@ public class StorefrontTenants {
         }
         usage.forEach(u -> u.record(tenantId, "storefront.requests", 1));
         currencies.bindRequested(tenantId, request.getHeader(CURRENCY_HEADER));
-        languages.bindRequested(tenantId, request.getHeader(LANGUAGE_HEADER));
+        languages.bindRequested(tenantId, request.getHeader(LANGUAGE_HEADER), isPreview(request, tenantId));
         request.setAttribute(RESOLVED, tenantId);
         return tenantId;
     }

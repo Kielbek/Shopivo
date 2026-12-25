@@ -40,7 +40,7 @@ Katalog z wariantami, importem CSV i akcjami zbiorczymi statusu. Zamówienia z a
 
 | # | Funkcja | Stan |
 |---|---|---|
-| 16 | Sklep w kilku językach i walutach (sprzedaż za granicę, OSS VAT) | częściowo (2026-12-25): waluty, VAT OSS i angielski zrobione; niemiecki, czeski, słowacki i ukraiński do zrobienia |
+| 16 | Sklep w kilku językach i walutach (sprzedaż za granicę, OSS VAT) | zrobione (2026-12-25): waluty, VAT OSS, języki EN/DE/CS/SK/UK z publikacją i stroną tłumaczeń |
 | 17 | API i webhooki dla sprzedawców (własne integracje) | **zrobione (2026-12-24)** |
 
 ## Proponowana kolejność

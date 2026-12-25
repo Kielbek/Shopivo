@@ -3,7 +3,9 @@ package pl.shopivo.stores.web;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,7 +24,10 @@ class LanguagesController {
         this.languages = languages;
     }
 
-    record Update(List<String> languages) {
+    record Add(String language) {
+    }
+
+    record Publish(boolean published) {
     }
 
     record Phrases(List<StoreLanguages.Phrase> phrases) {
@@ -34,10 +39,22 @@ class LanguagesController {
         return languages.settings();
     }
 
-    @PutMapping
+    @PostMapping
     @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
-    StoreLanguages.LanguageSettings put(@PathVariable UUID tenantId, @RequestBody Update body) {
-        return languages.update(body.languages());
+    StoreLanguages.LanguageSettings add(@PathVariable UUID tenantId, @RequestBody Add body) {
+        return languages.add(body.language());
+    }
+
+    @PutMapping("/{language}/published")
+    @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
+    StoreLanguages.LanguageSettings publish(@PathVariable UUID tenantId, @PathVariable String language, @RequestBody Publish body) {
+        return languages.publish(language, body.published());
+    }
+
+    @DeleteMapping("/{language}")
+    @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
+    StoreLanguages.LanguageSettings remove(@PathVariable UUID tenantId, @PathVariable String language) {
+        return languages.remove(language);
     }
 
     @GetMapping("/{language}/phrases")

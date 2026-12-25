@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiError, LanguagesApi, type ProductTranslation } from '@shopivo/api-client';
-import { ButtonComponent, ToastService, rxResource } from '@shopivo/shared-ui';
+import { ButtonComponent, TabsComponent, ToastService, rxResource, type TabOption } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
-import { LANGUAGE_LABELS } from '../store/languages.page';
+import { LANGUAGE_LABELS, languageTitle } from '../store/languages';
 import { StoreContext } from '../store/store-context';
 
 const EMPTY: ProductTranslation = { name: null, description: null, seoTitle: null, seoDescription: null };
@@ -21,21 +21,16 @@ export function normalizeTranslation(t: Partial<ProductTranslation>): ProductTra
  */
 @Component({
   selector: 'sv-product-translations',
-  imports: [FormsModule, RouterLink, ButtonComponent],
+  imports: [FormsModule, RouterLink, ButtonComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (languages().length) {
-      <section class="sv-card p-5" aria-labelledby="translations-heading">
+      <section id="tlumaczenia" class="sv-card scroll-mt-20 p-5" aria-labelledby="translations-heading">
         <h2 id="translations-heading" class="text-[14.5px] font-semibold text-ink">Tłumaczenia</h2>
         <p class="mt-0.5 text-[13px] text-ink-soft">Nazwa i opis w innych językach sklepu. Puste pole: klient zobaczy tekst po polsku.
           Języki wybierzesz w <a class="font-medium text-primary hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'jezyki']">Ustawieniach → Języki</a>.</p>
         @if (languages().length > 1) {
-          <div class="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Język tłumaczenia">
-            @for (l of languages(); track l) {
-              <button sv-button size="sm" type="button" role="tab" [variant]="l === lang() ? 'primary' : 'secondary'" [attr.aria-selected]="l === lang()"
-                (click)="picked.set(l)">{{ labels[l] || l }}</button>
-            }
-          </div>
+          <sv-tabs class="mt-4" label="Język tłumaczenia" [panels]="false" [tabs]="tabs()" [active]="lang() ?? ''" (activeChange)="picked.set($event)" />
         }
         @if (lang(); as l) {
           <div class="mt-4 grid gap-3">
@@ -80,7 +75,11 @@ export class ProductTranslationsComponent {
 
   private readonly settings = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.settings(params) });
   protected readonly languages = computed(() => this.settings.value()?.extra ?? []);
-  protected readonly picked = signal<string | null>(null);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly route = inject(ActivatedRoute);
+  /** From Ustawienia → Języki → (language): ?jezyk=de#tlumaczenia opens that language. */
+  protected readonly picked = signal<string | null>(this.route.snapshot.queryParamMap.get('jezyk'));
+  protected readonly tabs = computed<TabOption[]>(() => this.languages().map((l) => ({ id: l, label: languageTitle(l) })));
   protected readonly lang = computed(() => {
     const p = this.picked();
     return p && this.languages().includes(p) ? p : (this.languages()[0] ?? null);
@@ -97,6 +96,13 @@ export class ProductTranslationsComponent {
   protected readonly error = signal<string | null>(null);
 
   constructor() {
+    // Arriving with #tlumaczenia: scroll to the card once the translations are loaded (it renders only then)
+    let scrolled = false;
+    effect(() => {
+      if (scrolled || !this.saved.hasValue() || this.route.snapshot.fragment !== 'tlumaczenia') return;
+      scrolled = true;
+      setTimeout(() => this.host.nativeElement.querySelector('#tlumaczenia')?.scrollIntoView({ block: 'start' }));
+    });
     effect(() => {
       const s = this.saved.value();
       if (s) {

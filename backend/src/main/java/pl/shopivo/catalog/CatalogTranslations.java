@@ -30,6 +30,19 @@ public class CatalogTranslations {
     public record CategoryUpdate(UUID id, String name, String description) {
     }
 
+    /** How much of the catalogue has a translation: a product counts once it has a translated name. */
+    public record Progress(String language, int products, int productsTranslated, int categories, int categoriesTranslated, int phrases) {
+    }
+
+    /** A product on the translations list; translatedName null = not translated yet. */
+    public record ProductRow(UUID id, String name, String status, String translatedName, boolean translatedDescription) {
+    }
+
+    public record ProductPage(List<ProductRow> items, int page, int totalPages, long total) {
+    }
+
+    static final int PAGE_SIZE = 25;
+
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
 
@@ -112,6 +125,49 @@ public class CatalogTranslations {
         }
         auditLog.record(AuditEntry.tenant("category.translations_updated", tenant, "store", tenant).with(Map.of("language", language)));
         return categories(language);
+    }
+
+    public Progress progress(String language) {
+        requireLanguage(language);
+        UUID tenant = TenantContext.requireTenantId();
+        return jdbc.queryForObject("""
+                select (select count(*) from products p where p.tenant_id = ? and p.status <> 'ARCHIVED'),
+                       (select count(*) from products p join product_translations t on t.product_id = p.id and t.language = ?
+                         where p.tenant_id = ? and p.status <> 'ARCHIVED' and t.name is not null),
+                       (select count(*) from categories c where c.tenant_id = ?),
+                       (select count(*) from category_translations t join categories c on c.id = t.category_id
+                         where c.tenant_id = ? and t.language = ? and t.name is not null),
+                       (select count(*) from store_text_translations s where s.tenant_id = ? and s.language = ?)""",
+                (rs, i) -> new Progress(language, rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5)),
+                tenant, language, tenant, tenant, tenant, language, tenant, language);
+    }
+
+    /** Products (not archived) with their translation in a language, untranslated first when asked to. */
+    public ProductPage products(String language, String query, boolean missingOnly, int page) {
+        requireLanguage(language);
+        UUID tenant = TenantContext.requireTenantId();
+        StringBuilder where = new StringBuilder(" from products p left join product_translations t on t.product_id = p.id and t.language = ?"
+                + " where p.tenant_id = ? and p.status <> 'ARCHIVED'");
+        List<Object> args = new java.util.ArrayList<>(List.of(language, tenant));
+        if (query != null && !query.isBlank()) {
+            String like = "%" + query.strip().toLowerCase(java.util.Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            where.append(" and (lower(p.name) like ? or lower(coalesce(t.name, '')) like ?)");
+            args.add(like);
+            args.add(like);
+        }
+        if (missingOnly) where.append(" and t.name is null");
+        Long total = jdbc.queryForObject("select count(*)" + where, Long.class, args.toArray());
+        long count = total == null ? 0 : total;
+        int pages = (int) Math.max(1, (count + PAGE_SIZE - 1) / PAGE_SIZE);
+        int current = Math.min(Math.max(page, 1), pages);
+        List<Object> pageArgs = new java.util.ArrayList<>(args);
+        pageArgs.add(PAGE_SIZE);
+        pageArgs.add((current - 1) * PAGE_SIZE);
+        List<ProductRow> items = jdbc.query("select p.id, p.name, p.status, t.name as t_name, t.description is not null as t_desc" + where
+                        + " order by (t.name is null) desc, lower(p.name), p.id limit ? offset ?",
+                (rs, i) -> new ProductRow(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("status"),
+                        rs.getString("t_name"), rs.getBoolean("t_desc")), pageArgs.toArray());
+        return new ProductPage(items, current, pages, count);
     }
 
     private void requireProduct(UUID tenant, UUID productId) {

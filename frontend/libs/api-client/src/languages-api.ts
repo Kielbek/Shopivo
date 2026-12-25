@@ -2,8 +2,18 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
-/** The store's main language (always "pl"), the extra ones it sells in and the ones it may add. */
-export interface LanguageSettings { main: string; extra: string[]; supported: string[]; }
+/** A language the store added; a hidden one is seen only in the preview from the panel. */
+export interface StoreLanguage { code: string; name: string; published: boolean; }
+
+/** The store's main language (always "pl"), the languages it added (extra: their codes) and the ones it may add. */
+export interface LanguageSettings { main: string; languages: StoreLanguage[]; extra: string[]; supported: string[]; }
+
+/** How much of the catalogue is translated (a product counts once it has a translated name). */
+export interface TranslationProgress { language: string; products: number; productsTranslated: number; categories: number; categoriesTranslated: number; phrases: number; }
+
+export interface TranslationProductRow { id: string; name: string; status: string; translatedName: string | null; translatedDescription: boolean; }
+
+export interface TranslationProductPage { items: TranslationProductRow[]; page: number; totalPages: number; total: number; }
 
 /** A text of the store as the merchant wants it in a language ("Nowości" → "New in"). */
 export interface StorePhrase { source: string; target: string; }
@@ -25,8 +35,27 @@ export class LanguagesApi {
     return this.http.get<LanguageSettings>(`${this.base(t)}/languages`);
   }
 
-  update(t: string, languages: string[]): Observable<LanguageSettings> {
-    return this.http.put<LanguageSettings>(`${this.base(t)}/languages`, { languages });
+  add(t: string, language: string): Observable<LanguageSettings> {
+    return this.http.post<LanguageSettings>(`${this.base(t)}/languages`, { language });
+  }
+
+  publish(t: string, language: string, published: boolean): Observable<LanguageSettings> {
+    return this.http.put<LanguageSettings>(`${this.base(t)}/languages/${encodeURIComponent(language)}/published`, { published });
+  }
+
+  remove(t: string, language: string): Observable<LanguageSettings> {
+    return this.http.delete<LanguageSettings>(`${this.base(t)}/languages/${encodeURIComponent(language)}`);
+  }
+
+  progress(t: string, language: string): Observable<TranslationProgress> {
+    return this.http.get<TranslationProgress>(`${this.base(t)}/languages/${encodeURIComponent(language)}/progress`);
+  }
+
+  products(t: string, language: string, q: string, missing: boolean, page: number): Observable<TranslationProductPage> {
+    const params: Record<string, string> = { page: String(page) };
+    if (q.trim()) params['q'] = q.trim();
+    if (missing) params['missing'] = 'true';
+    return this.http.get<TranslationProductPage>(`${this.base(t)}/languages/${encodeURIComponent(language)}/products`, { params });
   }
 
   phrases(t: string, language: string): Observable<StorePhrase[]> {

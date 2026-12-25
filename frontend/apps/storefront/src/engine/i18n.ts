@@ -51,9 +51,15 @@ export function loadLocales(root: string | null = templatesDir()): Map<string, L
   return out;
 }
 
+/** Month names as they follow a day ("12 March", "12. März", "12. března"), and how a day and month are written. */
 const MONTHS: Record<string, string[]> = {
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+  cs: ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'],
+  sk: ['januára', 'februára', 'marca', 'apríla', 'mája', 'júna', 'júla', 'augusta', 'septembra', 'októbra', 'novembra', 'decembra'],
+  uk: ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'],
 };
+const DAY_DOT = new Set(['de', 'cs', 'sk']);
 const PL_MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 const DATE_RE = new RegExp(`\\b(\\d{1,2}) (${PL_MONTHS.join('|')})( \\d{4})?`, 'g');
 const DATE_RE_ONE = new RegExp(DATE_RE.source);
@@ -82,7 +88,8 @@ export class Translator {
     }
     const months = MONTHS[this.locale.language];
     if (months && DATE_RE_ONE.test(key)) {
-      return key.replace(DATE_RE, (_, d: string, m: string, y: string | undefined) => `${d} ${months[PL_MONTHS.indexOf(m)]}${y ?? ''}`);
+      const dot = DAY_DOT.has(this.locale.language) ? '.' : '';
+      return key.replace(DATE_RE, (_, d: string, m: string, y: string | undefined) => `${d}${dot} ${months[PL_MONTHS.indexOf(m)]}${y ?? ''}`);
     }
     return null;
   }

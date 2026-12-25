@@ -22,6 +22,42 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Języki w ustawieniach: dodawanie, publikacja, strona tłumaczeń; niemiecki, czeski, słowacki i ukraiński (2026-12-25)
+
+Dokończenie pozycji 16 z `ANALIZA_BRAKOW.md`. Ustawienia → Sklep i zakupy → „Języki” działa teraz jak w dużych platformach sklepowych:
+język dodaje się jako ukryty, tłumaczy, sprawdza w podglądzie i dopiero wtedy publikuje.
+
+**Panel.**
+- Lista „Języki sklepu”: polski (domyślny) i dodane języki z nazwą rodzimą, adresem (`/de/`), postępem tłumaczenia
+  („przetłumaczono 40% (Produkty 4 z 10 · Kategorie 3 z 3)”), statusem Opublikowany/Ukryty, przyciskiem „Tłumacz” i menu ⋯
+  (Opublikuj / Ukryj przed klientami, Podgląd, Otwórz w sklepie, Usuń język). Okno „Dodaj język” z listą dostępnych języków.
+- Strona języka (`ustawienia/jezyki/:język`): Podgląd i Opublikuj/Ukryj w nagłówku, liczniki, zakładki Produkty (wyszukiwarka,
+  „Tylko bez tłumaczenia”, stronicowanie, link do karty „Tłumaczenia” w edytorze produktu z wybranym językiem), Kategorie i Własne teksty.
+- Usunięcie języka zdejmuje go ze sklepu, ale zostawia tłumaczenia — po ponownym dodaniu wracają.
+
+**Backend.** Migracja V114 (`store_languages.published`; istniejące języki zostają opublikowane). Nowe endpointy: `POST /languages`,
+`PUT /languages/{język}/published`, `DELETE /languages/{język}` (`STORE_SETTINGS_WRITE`, wpisy w dzienniku zdarzeń),
+`GET /languages/{język}/progress` i `GET /languages/{język}/products` (`PRODUCTS_READ`). Sklep obsługuje tylko opublikowane języki;
+ukryty język działa wyłącznie w podglądzie z tokenem z panelu (nagłówek `X-Store-Preview`), bez przełącznika dla klientów.
+
+**Sklep.** Słowniki szablonów `de.json`, `cs.json`, `sk.json`, `uk.json` (po 1102 teksty szablonów + 129 komunikatów skryptu, te same klucze
+co `en.json`, sprawdzone placeholdery). Kwoty w formacie kraju języka (`de-DE`, `cs-CZ`, `sk-SK`, `uk-UA`), daty z nazwami miesięcy
+(„12. März 2026”, „12 березня 2026”), kasa podpowiada kierunkowy telefonu według języka (DE, CZ, SK, UA).
+
+**Ograniczenia.** Jak przy angielskim: strony, blog, FAQ, dokumenty prawne i e-maile są po polsku; format kodu pocztowego w kasie to nadal polski
+`00-000`. Tłumaczenia słowników są maszynowo-redakcyjne — warto, by native speaker przejrzał je przed sprzedażą na dany rynek.
+
+**Testy.**
+
+| Zestaw | Wynik |
+|---|---|
+| `LanguagesIT`: dodanie ukrytego, duplikat, podgląd z tokenem, publikacja, 404, postęp, filtr i wyszukiwarka produktów, ukrycie, usunięcie i ponowne dodanie z zachowanymi tłumaczeniami | ✔ |
+| Pełny backend `./mvnw verify` | 206 IT + 89 jednostkowych ✔ (1 pominięty: S3) |
+| Witryna (Vitest): kompletność 4 słowników, daty po niemiecku i ukraińsku | 130/130 ✔ |
+| Panel (Vitest): etykiety, adres podglądu, postęp | 196/196 ✔ |
+| E2E `languages.spec.ts`: dodanie EN i DE, własny tekst, publikacja z nagłówka i z menu ⋯, sklep po angielsku i po niemiecku | ✔ |
+| Pełne E2E (Playwright) | 33/33 ✔ |
+
 ## Sklep po angielsku: język w adresie /en, słownik szablonów, tłumaczenia produktów i kategorii (2026-12-25)
 
 Trzecia część pozycji 16 z `ANALIZA_BRAKOW.md`, na razie tylko angielski (wybrane też: niemiecki, czeski, słowacki, ukraiński — do zrobienia).

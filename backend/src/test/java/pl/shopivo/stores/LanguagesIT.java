@@ -63,12 +63,27 @@ class LanguagesIT extends IntegrationTest {
         publishStore(owner, t);
 
         // Settings: only supported languages; Polish is the store's own
-        assertThat(owner.put(base(t) + "/languages", Map.of("languages", List.of("xx"))).code()).isEqualTo("LANGUAGE_NOT_SUPPORTED");
-        var settings = owner.put(base(t) + "/languages", Map.of("languages", List.of("EN")));
+        assertThat(owner.post(base(t) + "/languages", Map.of("language", "xx")).code()).isEqualTo("LANGUAGE_NOT_SUPPORTED");
+        var settings = owner.post(base(t) + "/languages", Map.of("language", "EN"));
         assertThat(settings.status()).isEqualTo(200);
         assertThat(settings.json().get("extra").toString()).isEqualTo("[\"en\"]");
+        assertThat(settings.json().get("languages").get(0).get("published").asBoolean()).isFalse();
+        assertThat(owner.post(base(t) + "/languages", Map.of("language", "en")).code()).isEqualTo("LANGUAGE_EXISTS");
+        assertThat(owner.post(base(t) + "/languages", Map.of("language", "de")).status()).isEqualTo(200);
 
-        // Translations
+        // A hidden language: customers do not get it, the merchant's preview does
+        assertThat(sf("GET", "/store", "en", Map.of(), null).get("language").asString()).isEqualTo("pl");
+        String preview = owner.post(base(t) + "/store/preview-token", Map.of()).json().get("token").asString();
+        var previewed = sf("GET", "/store", "en", Map.of("X-Store-Preview", preview), null);
+        assertThat(previewed.get("language").asString()).isEqualTo("en");
+        assertThat(previewed.get("languages").toString()).isEqualTo("[\"pl\",\"en\",\"de\"]");
+        assertThat(owner.put(base(t) + "/languages/en/published", Map.of("published", true)).status()).isEqualTo(200);
+        assertThat(owner.put(base(t) + "/languages/fr/published", Map.of("published", true)).status()).isEqualTo(404);
+
+        // Translations (with the progress: nothing translated yet)
+        var progress = owner.get(base(t) + "/languages/en/progress").json();
+        assertThat(progress.get("products").asInt()).isEqualTo(2);
+        assertThat(progress.get("productsTranslated").asInt()).isZero();
         var saved = owner.put(base(t) + "/products/" + productId + "/translations",
                 Map.of("en", Map.of("name", "Floor lamp", "description", "<p>Warm light</p>")));
         assertThat(saved.status()).isEqualTo(200);
@@ -78,6 +93,16 @@ class LanguagesIT extends IntegrationTest {
                 .isEqualTo(200);
         assertThat(owner.put(base(t) + "/languages/en/phrases", Map.of("phrases", List.of(Map.of("source", "Bez tłumaczenia", "target", "")))).code())
                 .isEqualTo("PHRASE_INCOMPLETE");
+
+        progress = owner.get(base(t) + "/languages/en/progress").json();
+        assertThat(progress.get("productsTranslated").asInt()).isEqualTo(1);
+        assertThat(progress.get("categoriesTranslated").asInt()).isEqualTo(1);
+        assertThat(progress.get("phrases").asInt()).isEqualTo(1);
+        var missing = owner.get(base(t) + "/languages/en/products?missing=true").json();
+        assertThat(missing.get("total").asInt()).isEqualTo(1);
+        assertThat(missing.get("items").get(0).get("name").asString()).isEqualTo("Kubek");
+        var all = owner.get(base(t) + "/languages/en/products?q=floor").json();
+        assertThat(all.get("items").get(0).get("translatedName").asString()).isEqualTo("Floor lamp");
 
         // Store info: languages offered, the language of the request and the merchant's phrases
         var store = sf("GET", "/store", "en", Map.of(), null);
@@ -106,8 +131,11 @@ class LanguagesIT extends IntegrationTest {
         assertThat(sf("GET", "/cart", null, Map.of("X-Cart-Token", token), null).get("lines").get(0).get("name").asString())
                 .isEqualTo("Lampa stojąca");
 
-        // Turning English off: the header is ignored
-        owner.put(base(t) + "/languages", Map.of("languages", List.of()));
+        // Hiding English again, then removing it: the header is ignored; translations stay for when it comes back
+        owner.put(base(t) + "/languages/en/published", Map.of("published", false));
         assertThat(sf("GET", "/store", "en", Map.of(), null).get("language").asString()).isEqualTo("pl");
+        assertThat(owner.delete(base(t) + "/languages/en").json().get("extra").toString()).isEqualTo("[\"de\"]");
+        owner.post(base(t) + "/languages", Map.of("language", "en"));
+        assertThat(owner.get(base(t) + "/products/" + productId + "/translations").json().get("en").get("name").asString()).isEqualTo("Floor lamp");
     }
 }

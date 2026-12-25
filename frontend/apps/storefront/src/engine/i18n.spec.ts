@@ -78,3 +78,23 @@ describe('the English locale', () => {
     expect(Object.keys(en?.runtime ?? {}).length).toBeGreaterThan(50);
   });
 });
+
+describe('the other locales', () => {
+  const all = loadLocales();
+
+  it('has German, Czech, Slovak and Ukrainian with every English text', () => {
+    const en = all.get('en')!;
+    for (const code of ['de', 'cs', 'sk', 'uk']) {
+      const loc = all.get(code);
+      expect(loc, code).toBeTruthy();
+      expect(loc!.texts.size, code).toBe(en.texts.size);
+      expect(Object.keys(loc!.runtime).length, code).toBe(Object.keys(en.runtime).length);
+    }
+    expect(all.get('de')?.texts.get('Dodaj do koszyka')).toBe('In den Warenkorb');
+  });
+
+  it('writes dates the way each language does', () => {
+    expect(new Translator(all.get('de')!, {}, '/de').t('12 marca 2026')).toBe('12. März 2026');
+    expect(new Translator(all.get('uk')!, {}, '/uk').t('12 marca 2026')).toBe('12 березня 2026');
+  });
+});

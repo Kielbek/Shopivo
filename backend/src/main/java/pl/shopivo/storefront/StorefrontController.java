@@ -171,7 +171,7 @@ class StorefrontController {
                     // Currencies the customer can switch to (main first); "currency" above is the one of this request
                     open ? storeCurrencies.offered() : List.of(s.defaultCurrency()),
                     // The customer's language (/en/…) and the store's languages; the merchant's phrase translations of it
-                    storeLanguages.current(), open ? storeLanguages.offered() : List.of("pl"), open ? storeLanguages.currentPhrases() : Map.of());
+                    storeLanguages.current(), open ? storeLanguages.offered(preview) : List.of("pl"), open ? storeLanguages.currentPhrases() : Map.of());
         });
         return cached(body, preview);
     }

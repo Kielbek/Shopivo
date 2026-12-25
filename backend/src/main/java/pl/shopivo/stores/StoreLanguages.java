@@ -25,13 +25,18 @@ import pl.shopivo.shared.tenancy.TenantContext;
 public class StoreLanguages {
 
     /** Languages with a built-in translation of the templates (templates/_shared/locales). */
-    public static final List<String> SUPPORTED = List.of("en");
+    public static final List<String> SUPPORTED = List.of("en", "de", "cs", "sk", "uk");
     /** Native names, for the language switch in the store. */
     public static final Map<String, String> NAMES = Map.of("pl", "Polski", "en", "English", "de", "Deutsch", "cs", "Čeština",
             "sk", "Slovenčina", "uk", "Українська");
     static final int MAX_PHRASES = 2000;
 
-    public record LanguageSettings(String main, List<String> extra, List<String> supported) {
+    /** A language the store added; a hidden one is seen only in the panel's preview. */
+    public record Language(String code, String name, boolean published) {
+    }
+
+    /** extra: every added language (hidden ones too), in the store's order. */
+    public record LanguageSettings(String main, List<Language> languages, List<String> extra, List<String> supported) {
     }
 
     public record Phrase(String source, String target) {
@@ -39,6 +44,7 @@ public class StoreLanguages {
 
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
+    /** Published extra languages of a store (the storefront's view). */
     private final com.github.benmanes.caffeine.cache.Cache<UUID, List<String>> offered =
             com.github.benmanes.caffeine.cache.Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(30)).maximumSize(50_000).build();
 
@@ -48,20 +54,30 @@ public class StoreLanguages {
     }
 
     public LanguageSettings settings() {
-        return new LanguageSettings("pl", extra(), SUPPORTED);
+        List<Language> list = languages();
+        return new LanguageSettings("pl", list, list.stream().map(Language::code).toList(), SUPPORTED);
     }
 
-    /** Extra languages of the current store, in the order the store lists them. */
-    public List<String> extra() {
-        return jdbc.queryForList("select language from store_languages where tenant_id = ? order by position, language", String.class,
+    private List<Language> languages() {
+        return jdbc.query("select language, published from store_languages where tenant_id = ? order by position, language",
+                (rs, i) -> new Language(rs.getString(1), NAMES.getOrDefault(rs.getString(1), rs.getString(1)), rs.getBoolean(2)),
                 TenantContext.requireTenantId());
     }
 
-    /** Languages the storefront offers: Polish first. */
-    public List<String> offered() {
+    /** Every extra language of the current store (hidden ones too), in the order the store lists them. */
+    public List<String> extra() {
+        return languages().stream().map(Language::code).toList();
+    }
+
+    private List<String> published() {
+        return languages().stream().filter(Language::published).map(Language::code).toList();
+    }
+
+    /** Languages the storefront offers, Polish first: the published ones, in a preview also the hidden ones. */
+    public List<String> offered(boolean preview) {
         List<String> out = new ArrayList<>();
         out.add("pl");
-        out.addAll(extra());
+        out.addAll(preview ? extra() : published());
         return out;
     }
 
@@ -70,40 +86,67 @@ public class StoreLanguages {
         return LanguageContext.current().orElse("pl");
     }
 
+    /** Adds a language, hidden until the merchant publishes it. */
     @Transactional
-    public LanguageSettings update(List<String> languages) {
+    public LanguageSettings add(String language) {
         UUID tenant = TenantContext.requireTenantId();
-        LinkedHashSet<String> wanted = new LinkedHashSet<>();
-        for (String l : languages == null ? List.<String>of() : languages) {
-            String code = l == null ? "" : l.strip().toLowerCase(Locale.ROOT);
-            if (!SUPPORTED.contains(code)) throw new BusinessRuleException("LANGUAGE_NOT_SUPPORTED", "Ten język nie jest jeszcze dostępny: " + l + ".");
-            wanted.add(code);
-        }
-        List<String> before = extra();
-        jdbc.update("delete from store_languages where tenant_id = ?", tenant);
-        int position = 0;
-        for (String code : wanted) {
-            jdbc.update("insert into store_languages (tenant_id, language, position) values (?, ?, ?)", tenant, code, position++);
-        }
+        String code = normalize(language);
+        requireSupported(code);
+        if (extra().contains(code)) throw new BusinessRuleException("LANGUAGE_EXISTS", "Ten język jest już dodany.");
+        Integer next = jdbc.queryForObject("select coalesce(max(position) + 1, 0) from store_languages where tenant_id = ?", Integer.class, tenant);
+        jdbc.update("insert into store_languages (tenant_id, language, position, published) values (?, ?, ?, false)", tenant, code, next);
+        auditLog.record(AuditEntry.tenant("store.language_added", tenant, "store", tenant).with(Map.of("language", code)));
+        return settings();
+    }
+
+    /** Shows the language to customers (published) or hides it again. */
+    @Transactional
+    public LanguageSettings publish(String language, boolean published) {
+        UUID tenant = TenantContext.requireTenantId();
+        String code = normalize(language);
+        int n = jdbc.update("update store_languages set published = ? where tenant_id = ? and language = ? and published <> ?",
+                published, tenant, code, published);
+        if (n == 0 && !extra().contains(code)) throw new pl.shopivo.shared.error.NotFoundException("Sklep nie ma tego języka.");
         offered.invalidate(tenant);
-        if (!before.equals(List.copyOf(wanted))) {
-            auditLog.record(AuditEntry.tenant("store.languages_updated", tenant, "store", tenant).with(Map.of("languages", List.copyOf(wanted))));
+        if (n > 0) {
+            auditLog.record(AuditEntry.tenant(published ? "store.language_published" : "store.language_hidden", tenant, "store", tenant)
+                    .with(Map.of("language", code)));
         }
         return settings();
     }
 
+    /**
+     * Removes a language from the store. Its translations stay saved: adding the language again brings them back.
+     */
+    @Transactional
+    public LanguageSettings remove(String language) {
+        UUID tenant = TenantContext.requireTenantId();
+        String code = normalize(language);
+        if (jdbc.update("delete from store_languages where tenant_id = ? and language = ?", tenant, code) == 0) {
+            throw new pl.shopivo.shared.error.NotFoundException("Sklep nie ma tego języka.");
+        }
+        offered.invalidate(tenant);
+        auditLog.record(AuditEntry.tenant("store.language_removed", tenant, "store", tenant).with(Map.of("language", code)));
+        return settings();
+    }
+
+    private static String normalize(String language) {
+        return language == null ? "" : language.strip().toLowerCase(Locale.ROOT);
+    }
+
     /** Binds the requested language when the store offers it; anything else means Polish. */
-    public void bindRequested(UUID tenant, String requested) {
+    public void bindRequested(UUID tenant, String requested, boolean preview) {
         LanguageContext.clear();
         if (requested == null || requested.isBlank()) return;
-        String code = requested.strip().toLowerCase(Locale.ROOT);
+        String code = normalize(requested);
         if ("pl".equals(code)) return;
-        List<String> extras = offered.get(tenant, id -> TenantContext.callInTenant(id, this::extra));
+        List<String> extras = preview ? TenantContext.callInTenant(tenant, this::extra)
+                : offered.get(tenant, id -> TenantContext.callInTenant(id, this::published));
         if (extras.contains(code)) LanguageContext.bind(code);
     }
 
     public List<Phrase> phrases(String language) {
-        requireExtraOrSupported(language);
+        requireSupported(language);
         return jdbc.query("select source, target from store_text_translations where tenant_id = ? and language = ? order by lower(source)",
                 (rs, i) -> new Phrase(rs.getString(1), rs.getString(2)), TenantContext.requireTenantId(), language);
     }
@@ -123,7 +166,7 @@ public class StoreLanguages {
     /** Replaces all phrases of a language. */
     @Transactional
     public List<Phrase> savePhrases(String language, List<Phrase> phrases) {
-        requireExtraOrSupported(language);
+        requireSupported(language);
         UUID tenant = TenantContext.requireTenantId();
         Map<String, String> clean = new LinkedHashMap<>();
         for (Phrase p : phrases == null ? List.<Phrase>of() : phrases) {
@@ -142,7 +185,7 @@ public class StoreLanguages {
         return phrases(language);
     }
 
-    private static void requireExtraOrSupported(String language) {
+    private static void requireSupported(String language) {
         if (!SUPPORTED.contains(language)) throw new BusinessRuleException("LANGUAGE_NOT_SUPPORTED", "Ten język nie jest jeszcze dostępny.");
     }
 }

@@ -4,8 +4,8 @@ import { PanelApi, publishedStore } from './support/store-api';
 const STOREFRONT_PORT = process.env['E2E_STOREFRONT_PORT'] ?? '4000';
 
 /**
- * English store: the owner turns English on in Ustawienia → Języki and translates the product's name in the product
- * editor; the customer switches the store to English in the footer and sees the template, the product and the cart
+ * English and German store: the owner adds both languages in Ustawienia → Języki (hidden at first), adds an own text on
+ * the language page, publishes, and translates the product's name in the product editor; the customer switches the store to English in the footer and sees the template, the product and the cart
  * in English at /en/….
  */
 test('Języki: sklep po angielsku z przetłumaczonym produktem', async ({ page, browser }) => {
@@ -15,15 +15,34 @@ test('Języki: sklep po angielsku z przetłumaczonym produktem', async ({ page, 
   await page.goto(`/sklep/${store.tenant}/ustawienia/sklep-i-zakupy`);
   await page.getByRole('link', { name: /Języki/ }).click();
   await expect(page.getByRole('heading', { name: 'Języki sklepu' })).toBeVisible();
-  await page.getByRole('checkbox', { name: /angielski/ }).check();
-  await page.getByRole('button', { name: 'Zapisz języki' }).click();
-  await expect(page.getByRole('heading', { name: 'Własne teksty' })).toBeVisible();
+  await expect(page.getByText('Sklep jest tylko po polsku.')).toBeVisible();
+
+  // a language is added hidden, translated, then published
+  for (const name of ['Angielski', 'Niemiecki']) {
+    await page.getByRole('button', { name: 'Dodaj język' }).first().click();
+    await page.getByRole('radio', { name: new RegExp(name) }).check();
+    await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+    await expect(page.getByText(`Dodano język: ${name.toLowerCase()}.`)).toBeVisible();
+  }
+  const english = page.getByRole('list', { name: 'Lista języków' }).getByRole('listitem').filter({ hasText: 'Angielski' });
+  await expect(english.getByText('Ukryty')).toBeVisible();
+  await english.getByRole('link', { name: 'Tłumacz' }).click();
+  await expect(page.getByRole('heading', { name: 'Angielski' })).toBeVisible();
+  await expect(page.getByText('Lampa biurkowa')).toBeVisible();
   // the merchant's own text wins over the template's translation
+  await page.getByRole('tab', { name: 'Własne teksty' }).click();
   await page.getByRole('button', { name: 'Dodaj tekst' }).click();
   await page.getByRole('textbox', { name: 'Tekst po polsku, wiersz 1' }).fill('Twój koszyk');
   await page.getByRole('textbox', { name: 'Tłumaczenie, wiersz 1' }).fill('Your basket');
   await page.getByRole('button', { name: 'Zapisz teksty' }).click();
   await expect(page.getByText('Zapisano własne teksty.')).toBeVisible();
+  await page.getByRole('button', { name: 'Opublikuj' }).click();
+  await expect(page.getByText('Opublikowano język: angielski.')).toBeVisible();
+  await page.getByRole('link', { name: 'Języki' }).first().click();
+  const german = page.getByRole('list', { name: 'Lista języków' }).getByRole('listitem').filter({ hasText: 'Niemiecki' });
+  await german.getByRole('button', { name: 'Akcje: Niemiecki' }).click();
+  await page.getByRole('menuitem', { name: 'Opublikuj' }).click();
+  await expect(page.getByText('Opublikowano język: niemiecki.')).toBeVisible();
 
   await page.goto(`/sklep/${store.tenant}/produkty`);
   await page.getByRole('link', { name: 'Lampa biurkowa' }).first().click();
@@ -50,5 +69,10 @@ test('Języki: sklep po angielsku z przetłumaczonym produktem', async ({ page, 
   await shopper.getByRole('link', { name: 'Polski' }).click();
   await expect(shopper).toHaveURL(/\/koszyk$/);
   await expect(shopper.getByText('Lampa biurkowa').first()).toBeVisible();
+  // German comes from the template dictionary; the untranslated product keeps its Polish name
+  await shopper.goto(`http://${store.host}:${STOREFRONT_PORT}/de/produkt/lampa-biurkowa`);
+  await expect(shopper.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(shopper.getByRole('heading', { name: 'Lampa biurkowa' })).toBeVisible();
+  await expect(shopper.getByRole('button', { name: /^In den Warenkorb/ }).first()).toBeVisible();
   await shopper.close();
 });

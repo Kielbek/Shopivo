@@ -962,7 +962,9 @@
 
   // ------------------------------------------------------------------------------------------- checkout
 
-  const moneyFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: config.currency || 'PLN' });
+  // Amounts written the way the customer's language writes them, as the server renders them
+  const moneyFormat = new Intl.NumberFormat(({ en: 'en-GB', de: 'de-DE', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' })[LANGUAGE] || 'pl-PL',
+    { style: 'currency', currency: config.currency || 'PLN' });
   const fmt = (minor) => moneyFormat.format(minor / 100);
 
   function checkoutState(form) {
@@ -1989,8 +1991,10 @@ analitycznych i marketingowych. Zgodę możesz w każdej chwili zmienić przycis
       paint();
     };
     Object.defineProperty(input, 'value', { configurable: true, get: full, set: setValue });
-    const lang = document.documentElement.lang || '';
-    select.value = /^de/i.test(lang) ? 'DE' : 'PL';
+    // The prefix of the customer's country, guessed from the page's language (Polish when the list has none)
+    const lang = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+    select.value = ({ de: 'DE', cs: 'CZ', sk: 'SK', uk: 'UA' })[lang] || 'PL';
+    if (!select.value) select.value = 'PL';
     setValue(raw.get());
     input.dataset.shopTelFull = '1';
     select.addEventListener('change', () => {
