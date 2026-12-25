@@ -20,6 +20,7 @@ import { ProductGiftCardComponent } from './product-gift-card';
 import { industryOf, storeIndustries } from './industries';
 import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { RichTextEditorComponent } from './rich-text-editor';
+import { ProductTranslationsComponent } from './product-translations';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges, LoadingComponent,
   MenuComponent, MenuItemComponent, MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource, slugify } from '@shopivo/shared-ui';
@@ -56,7 +57,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductCurrencyPricesComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductCurrencyPricesComponent, ProductTranslationsComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent, ProductGiftCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -317,6 +318,7 @@ function emptyVariant(): VariantRow {
 
             @if (productId(); as pid) {
               <sv-product-currency-prices class="block" [productId]="pid" [canWrite]="canWrite" />
+              <sv-product-translations class="block" [productId]="pid" [polishName]="name" [canWrite]="canWrite" />
             }
 
             @if (type === 'DIGITAL') {

@@ -15,6 +15,81 @@
       return {};
     }
   })();
+  // ------------------------------------------------------------------------------------------- language
+  // A page in another language (/en/…): the script's messages, the texts it adds to the page and its links follow it
+  const LANGUAGE = config.language || null;
+  const PREFIX = config.prefix || '';
+  const MESSAGES = config.messages || {};
+  const PATTERNS = Object.keys(MESSAGES).filter((k) => k.includes('{}')).map((k) => ({
+    re: new RegExp('^' + k.split('{}').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), out: MESSAGES[k] }));
+  /** A message in the page's language (as it is when there is no translation). */
+  function tr(text) {
+    if (!LANGUAGE || typeof text !== 'string') return text;
+    const key = text.replace(/\s+/g, ' ').trim();
+    if (MESSAGES[key] !== undefined) return MESSAGES[key];
+    for (const p of PATTERNS) {
+      const m = p.re.exec(key);
+      if (m) return p.out.replace(/\{(\d)\}/g, (_, i) => m[Number(i) + 1]);
+    }
+    return text;
+  }
+  /** A store page's address in the page's language ("/koszyk" → "/en/koszyk"). (`local` is the localStorage helper.) */
+  function localPath(path) {
+    if (!PREFIX || typeof path !== 'string' || !/^\/(?!\/)/.test(path) || /^\/(_shop|_t|api)\b/.test(path)) return path;
+    if (path === PREFIX || path.startsWith(PREFIX + '/') || path.startsWith(PREFIX + '?')) return path;
+    return path === '/' ? PREFIX : PREFIX + path;
+  }
+  /** A store path without the language prefix ("/en/koszyk" → "/koszyk"). */
+  function plainPath(path) {
+    if (!PREFIX) return path;
+    if (path === PREFIX) return '/';
+    return path.startsWith(PREFIX + '/') ? path.slice(PREFIX.length) : path;
+  }
+  /** Texts the script (or a template's own script) puts on the page are translated as they appear. */
+  const SKIP = 'script,style,textarea,[translate="no"]';
+  function translateElement(el) {
+    for (const a of ['placeholder', 'aria-label', 'title']) {
+      const v = el.getAttribute(a);
+      if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); }
+    }
+    // a link to the page in another language (the language switch) keeps its address
+    if (el.tagName === 'A' && !el.hasAttribute('hreflang')) {
+      const h = el.getAttribute('href');
+      if (h && localPath(h) !== h) el.setAttribute('href', localPath(h));
+    }
+  }
+  function translateNode(node) {
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(SKIP)) return;
+      const t = tr(node.data);
+      if (t !== node.data) node.data = node.data.replace(node.data.trim(), t);
+      return;
+    }
+    if (node.nodeType !== 1 || node.closest(SKIP)) return;
+    translateElement(node);
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: (n) => (n.nodeType === 1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeType === 3) {
+        const t = tr(n.data);
+        if (t !== n.data) n.data = n.data.replace(n.data.trim(), t);
+      } else translateElement(n);
+    }
+  }
+  if (LANGUAGE) {
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === 'childList') r.addedNodes.forEach(translateNode);
+        else if (r.type === 'attributes' && r.target.nodeType === 1) {
+          const v = r.target.getAttribute(r.attributeName);
+          const t = tr(v);
+          if (v && t !== v) r.target.setAttribute(r.attributeName, t);
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
+  }
+
   const CART_COOKIE = config.cartCookie || 'shopivo_cart';
   const FAV_COOKIE = config.favCookie || 'shopivo_fav';
   const CART_KEY = 'shopivo.cart';
@@ -101,10 +176,11 @@
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers['X-Cart-Token'] = token;
     if (preview) headers['X-Store-Preview'] = preview;
+    if (LANGUAGE) headers['X-Shop-Language'] = LANGUAGE;
     const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     const data = res.status === 204 ? null : await res.json().catch(() => null);
     if (!res.ok) {
-      const error = new Error((data && data.detail) || 'Coś poszło nie tak. Spróbuj ponownie.');
+      const error = new Error(tr((data && data.detail) || 'Coś poszło nie tak. Spróbuj ponownie.'));
       error.status = res.status;
       throw error;
     }
@@ -120,7 +196,7 @@
 
   function slugOfLink(href) {
     try {
-      const m = new URL(href, location.href).pathname.match(/^\/produkt\/([^/]+)\/?$/);
+      const m = plainPath(new URL(href, location.href).pathname).match(/^\/produkt\/([^/]+)\/?$/);
       return m ? decodeURIComponent(m[1]) : null;
     } catch {
       return null;
@@ -336,7 +412,7 @@
           rememberRec(slug, source);
           recClick(source);
         }
-        location.href = '/produkt/' + encodeURIComponent(slug);
+        location.href = localPath('/produkt/' + encodeURIComponent(slug));
         return;
       }
       const recSource = recSourceOf(button, slug);
@@ -435,11 +511,11 @@
   const drawerPrefetch = {};
 
   function drawersOn(kind) {
-    return !!config.drawers && location.pathname !== (kind === 'cart' ? '/koszyk' : '/ulubione');
+    return !!config.drawers && location.pathname !== localPath(kind === 'cart' ? '/koszyk' : '/ulubione');
   }
 
   function fetchDrawer(kind) {
-    return fetch('/_shop/drawer?typ=' + (kind === 'cart' ? 'koszyk' : 'ulubione'), { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+    return fetch('/_shop/drawer?typ=' + (kind === 'cart' ? 'koszyk' : 'ulubione') + (LANGUAGE ? '&lang=' + LANGUAGE : ''), { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
       .then((res) => {
         if (!res.ok) throw new Error('drawer ' + res.status);
         return res.text();
@@ -514,7 +590,7 @@
       if (seq !== drawerSeq) return false;
       // the panel cannot be shown: the page itself
       closeDrawer();
-      location.href = kind === 'cart' ? '/koszyk' : '/ulubione';
+      location.href = localPath(kind === 'cart' ? '/koszyk' : '/ulubione');
       return false;
     } finally {
       if (seq === drawerSeq) drawerRoot?.removeAttribute('data-busy');
@@ -579,7 +655,7 @@
       } catch {
         return;
       }
-      const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[url.pathname] : undefined;
+      const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[plainPath(url.pathname)] : undefined;
       if (kind) prefetchDrawer(kind);
     }, { passive: true });
   }
@@ -600,14 +676,14 @@
     }
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = target.closest('a[href]');
-    if (!link || link.target === '_blank' || link.closest('[data-shop-drawer]')) return;
+    if (!link || link.target === '_blank' || link.hasAttribute('hreflang') || link.closest('[data-shop-drawer]')) return;
     let url;
     try {
       url = new URL(link.href, location.href);
     } catch {
       return;
     }
-    const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[url.pathname] : undefined;
+    const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[plainPath(url.pathname)] : undefined;
     if (!kind || !drawersOn(kind)) return;
     e.preventDefault();
     // a menu of the template (mobile drawer) that the link sat in stays as the template leaves it
@@ -1112,7 +1188,7 @@
     }
     const token = cartToken();
     if (!token) {
-      location.href = '/koszyk';
+      location.href = localPath('/koszyk');
       return;
     }
     const v = (name) => String(form.elements[name]?.value ?? '').trim();
@@ -1143,6 +1219,7 @@
       const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Cart-Token': token, 'X-Requested-With': 'shopivo' };
       if (captcha) headers['X-Captcha-Token'] = captcha;
       if (preview) headers['X-Store-Preview'] = preview;
+      if (LANGUAGE) headers['X-Shop-Language'] = LANGUAGE;
       if (config.demo) throw new Error('To podgląd szablonu — zamówienia działają w Twoim sklepie.');
       const res = await fetch(API + '/checkout', { method: 'POST', headers, body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
@@ -1163,7 +1240,7 @@
           // the confirmation page offers "Zapłać" again
         }
       }
-      location.assign('/zamowienie/potwierdzenie');
+      location.assign(localPath('/zamowienie/potwierdzenie'));
     } catch (e) {
       resetCaptcha(form); // tokens are single-use
       say(e.message);
@@ -1398,7 +1475,7 @@
       return;
     }
     const req = action(d, form);
-    if (req.confirm && !window.confirm(req.confirm)) return;
+    if (req.confirm && !window.confirm(tr(req.confirm))) return;
     const extra = { ...(req.headers || {}) };
     if (req.captcha) {
       const token = captchaToken(form);

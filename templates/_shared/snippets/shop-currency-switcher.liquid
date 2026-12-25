@@ -1,7 +1,9 @@
 {%- comment -%}
   The customer's currency (Ustawienia → Waluty in the panel): shown only when the store sells in more than one.
-  Changing it reloads the page with prices, cart and checkout in that currency (Shop.currency.set).
+  Changing it reloads the page with prices, cart and checkout in that currency (Shop.currency.set). The language switch
+  (shop-language-switcher) comes first, so every footer that shows the currency shows the languages too.
 {%- endcomment -%}
+{%- render 'shop-language-switcher' -%}
 {%- if shop.currencies.size > 1 -%}
 <label class="shop-currency"><span class="shop-currency__label">Waluta</span>
 <select data-shop-currency class="shop-currency__select">{% for c in shop.currencies %}<option value="{{ c }}"{% if c == shop.currency %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>

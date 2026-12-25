@@ -30,12 +30,15 @@ public class StorefrontTenants {
     private final StoreCurrencies currencies;
     /** The customer's currency chosen in the storefront (sent by the SSR server and the store's script). */
     public static final String CURRENCY_HEADER = "X-Shop-Currency";
+    public static final String LANGUAGE_HEADER = "X-Shop-Language";
+    private final StoreLanguages languages;
     private final com.github.benmanes.caffeine.cache.Cache<UUID, StoreStatus> statuses =
             com.github.benmanes.caffeine.cache.Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(30)).maximumSize(50_000).build();
 
     StorefrontTenants(StoreDomains domains, TenantMemberships tenants, RateLimiter rateLimiter,
             List<StorefrontAvailabilityPolicy> availability, List<UsageRecorder> usage, Stores stores, StorePreviewTokens previews,
-            StoreCurrencies currencies) {
+            StoreCurrencies currencies, StoreLanguages languages) {
+        this.languages = languages;
         this.currencies = currencies;
         this.stores = stores;
         this.previews = previews;
@@ -59,6 +62,7 @@ public class StorefrontTenants {
         }
         usage.forEach(u -> u.record(tenantId, "storefront.requests", 1));
         currencies.bindRequested(tenantId, request.getHeader(CURRENCY_HEADER));
+        languages.bindRequested(tenantId, request.getHeader(LANGUAGE_HEADER));
         request.setAttribute(RESOLVED, tenantId);
         return tenantId;
     }

@@ -151,7 +151,7 @@ public class PublicCatalog {
     public List<PublicBrand> brands() {
         return jdbc.query("""
                 select b.slug, b.name from brands b where b.tenant_id = ?
-                  and exists (select 1 from products p where p.tenant_id = b.tenant_id and p.brand_id = b.id and p.status = 'ACTIVE' and """ + VISIBLE + """
+                  and exists (select 1 from shop_products p where p.tenant_id = b.tenant_id and p.brand_id = b.id and p.status = 'ACTIVE' and """ + VISIBLE + """
                 )
                 order by lower(b.name) limit 200
                 """, (rs, i) -> new PublicBrand(rs.getString("slug"), rs.getString("name")), TenantContext.requireTenantId());
@@ -160,7 +160,7 @@ public class PublicCatalog {
     public List<PublicCategory> categories() {
         // A hidden category hides its whole subtree.
         List<PublicCategory> list = jdbc.query("""
-                select c.* from categories c where c.tenant_id = ?
+                select c.* from shop_categories c where c.tenant_id = ?
                   and not exists (select 1 from categories h where h.tenant_id = c.tenant_id and not h.visible and c.path like h.path || '%')
                 order by c.depth, c.position, lower(c.name)
                 """, (rs, i) -> new PublicCategory(rs.getObject("id", UUID.class), rs.getObject("parent_id", UUID.class),
@@ -305,7 +305,7 @@ public class PublicCatalog {
                         from product_variants v join variant_prices vp on vp.variant_id = v.id
                         left join inventory_items i on i.variant_id = v.id where v.product_id = p.id) a on true
                 """;
-        String from = " from products p\n" + aggregates + " left join brands b on b.id = p.brand_id\n";
+        String from = " from shop_products p\n" + aggregates + " left join brands b on b.id = p.brand_id\n";
         var prefs = preferences.current().catalog();
         // Sold-out products in lists (cards asked for by id — favourites, recently viewed — always come back)
         var soldOut = ids == null ? prefs.soldOut() : pl.shopivo.stores.StorePreferences.SoldOut.SHOW;
@@ -327,9 +327,9 @@ public class PublicCatalog {
                 : "";
         // The lowest price of every product of the store in one grouped pass — much cheaper than the per-product subquery
         // (5,000 products: 14 ms instead of 55 ms). Same value as a.min_price of the full aggregates.
-        String priceFrom = " from products p join (select vp.product_id, min(vp.price_minor) as min_price from variant_prices vp"
+        String priceFrom = " from shop_products p join (select vp.product_id, min(vp.price_minor) as min_price from variant_prices vp"
                 + " where vp.tenant_id = ? group by vp.product_id) a on a.product_id = p.id left join brands b on b.id = p.brand_id\n";
-        String plainFrom = " from products p left join brands b on b.id = p.brand_id\n";
+        String plainFrom = " from shop_products p left join brands b on b.id = p.brand_id\n";
         // The aggregate subquery always yields one row per product, so the count needs it only for what the filters use
         // (5,000 products: 40 ms → a few ms).
         List<Object> priceArgs = new ArrayList<>(args.size() + 1);
@@ -365,7 +365,7 @@ public class PublicCatalog {
                 ? columns + from + sold + where + " order by " + order + ", p.id limit ? offset ?"
                 : columns + " from (select p.id, row_number() over (order by " + order + ", p.id) as rn"
                         + (byPrice ? priceFrom : plainFrom) + sold + where
-                        + " order by " + order + ", p.id limit ? offset ?) pg join products p on p.id = pg.id\n"
+                        + " order by " + order + ", p.id limit ? offset ?) pg join shop_products p on p.id = pg.id\n"
                         + aggregates + " left join brands b on b.id = p.brand_id order by pg.rn";
         // summary: the first line of the description (templates show it under the name, e.g. "Lekka konsystencja · 30 ml")
         List<Raw> raws = jdbc.query(sql, (rs, i) -> new Raw(rs.getObject("id", UUID.class), rs.getString("slug"),
@@ -428,7 +428,7 @@ public class PublicCatalog {
         }
         Head h = jdbc.query("""
                 select p.*, b.name as brand, case when p.release_at > now() then p.release_at end as upcoming
-                from products p left join brands b on b.id = p.brand_id
+                from shop_products p left join brands b on b.id = p.brand_id
                 where p.tenant_id = ? and p.slug = ? and p.status = 'ACTIVE' and """ + VISIBLE, (rs, i) -> new Head(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
                 rs.getString("description"), rs.getString("brand"), ProductType.valueOf(rs.getString("type")), rs.getInt("vat_rate_bps"),
                 rs.getString("options_json"), rs.getString("seo_title"), rs.getString("seo_description"),
@@ -510,7 +510,7 @@ public class PublicCatalog {
     public List<SitemapEntry> sitemap() {
         List<SitemapEntry> entries = new ArrayList<>();
         categories().forEach(c -> entries.add(new SitemapEntry("/kategoria/" + c.slug(), null)));
-        jdbc.query("select slug, updated_at from products p where tenant_id = ? and status = 'ACTIVE' and " + VISIBLE + " order by updated_at desc limit 20000",
+        jdbc.query("select slug, updated_at from shop_products p where tenant_id = ? and status = 'ACTIVE' and " + VISIBLE + " order by updated_at desc limit 20000",
                 rs -> {
                     entries.add(new SitemapEntry("/produkt/" + rs.getString(1), rs.getTimestamp(2).toInstant()));
                 }, TenantContext.requireTenantId());
@@ -541,7 +541,7 @@ public class PublicCatalog {
                 select p.id as product_id, v.id as variant_id, p.slug, p.name, v.option_values_json, p.description, b.name as brand,
                        v.sku, v.ean, vp.price_minor as sell_price, vp.compare_at_minor as sell_compare_at, vp.currency, v.track_inventory,
                        v.allow_backorder, i.on_hand - i.reserved as avail, v.weight_grams, p.vat_rate_bps, p.type
-                from products p
+                from shop_products p
                 join product_variants v on v.product_id = p.id
                 join variant_prices vp on vp.variant_id = v.id
                 left join inventory_items i on i.variant_id = v.id

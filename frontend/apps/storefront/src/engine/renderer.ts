@@ -25,12 +25,14 @@ export function withoutSamePrice(html: string, product: unknown): string {
     select.replace(/(<option\b[^>]*>)([^<]*)(<\/option>)/g, (_m, open: string, text: string, close: string) => open + text.split(label).join('') + close));
 }
 
-export function formatMoney(minor: unknown, currency: unknown = 'PLN'): string {
+export function formatMoney(minor: unknown, currency: unknown = 'PLN', language: unknown = 'pl'): string {
   const n = Number(minor);
   if (!Number.isFinite(n)) return '';
   const cur = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? currency : 'PLN';
-  let f = money.get(cur);
-  if (!f) money.set(cur, (f = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: cur })));
+  // the customer's language writes the amount its way (English: "€24.99", "PLN 24.99")
+  const locale = language === 'en' ? 'en-GB' : 'pl-PL';
+  let f = money.get(locale + cur);
+  if (!f) money.set(locale + cur, (f = new Intl.NumberFormat(locale, { style: 'currency', currency: cur })));
   return f.format(n / 100);
 }
 
@@ -64,6 +66,10 @@ export interface RenderContext {
   editing?: boolean;
   head: string;
   footer: string;
+  /** The customer's language (/en/…), Polish when not set. */
+  language?: string;
+  /** The language switch: this page in each of the store's languages (empty when the store has one). */
+  languages?: { code: string; name: string; url: string; current: boolean }[];
 }
 
 interface Section { id: string; type: string; settings: Record<string, unknown>; blocks: Block[]; scheduled?: string; posts?: TplPostCard[];
@@ -91,7 +97,9 @@ export class TemplateRenderer {
 
   private registerFilters(): void {
     const l = this.liquid;
-    l.registerFilter('money', (v: unknown, currency: unknown) => formatMoney(v, currency));
+    l.registerFilter('money', function (this: { context: { getSync(path: string[]): unknown } }, v: unknown, currency: unknown) {
+      return formatMoney(v, currency, this.context.getSync(['shop', 'language']));
+    });
     // Escapes, then turns line breaks into <br> (merchant text in multi-line fields)
     l.registerFilter('lines', { handler: (v: unknown) => escapeHtml(v).replace(/\r?\n/g, '<br/>'), raw: true });
     // Formatted text (product descriptions): the Markdown subset as escaped HTML with allow-listed links
@@ -321,6 +329,9 @@ export class TemplateRenderer {
         name: s.name, currency: s.currency, hostname: s.hostname, captcha_site_key: s.captchaSiteKey ?? null,
         // Currencies to switch between (Shop.currency.set); one entry = nothing to choose
         currencies: s.currencies ?? [s.currency],
+        // The customer's language and this page in each of the store's languages (shop-language-switcher)
+        language: ctx.language ?? 'pl',
+        languages: ctx.languages ?? [],
         categories: s.categories.map(toCategory).filter((c) => c.depth === 0),
         all_categories: s.categories.map(toCategory),
         menu: storeMenu(s),

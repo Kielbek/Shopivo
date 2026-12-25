@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import pl.shopivo.shared.tenancy.CurrencyContext;
 
-/** The customer's currency lives for one request only (it is bound when the storefront resolves the store). */
+/** The customer's currency and language live for one request only (it is bound when the storefront resolves the store). */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CurrencyContextFilter extends OncePerRequestFilter {
@@ -20,10 +20,12 @@ public class CurrencyContextFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         CurrencyContext.clear();
+        pl.shopivo.shared.tenancy.LanguageContext.clear();
         try {
             chain.doFilter(request, response);
         } finally {
             CurrencyContext.clear();
+            pl.shopivo.shared.tenancy.LanguageContext.clear();
         }
     }
 }

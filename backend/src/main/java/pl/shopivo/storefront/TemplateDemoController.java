@@ -128,11 +128,16 @@ class TemplateDemoController {
     // ------------------------------------------------------------------------------------------------ store & catalogue
 
     @GetMapping("/store")
-    ResponseEntity<StorefrontController.PublicStore> store(@PathVariable String code) {
+    ResponseEntity<StorefrontController.PublicStore> store(@PathVariable String code,
+            @org.springframework.web.bind.annotation.RequestHeader(value = "X-Shop-Language", required = false) String language) {
         Demo d = demo(code);
-        return ok(new StorefrontController.PublicStore(d.storeName(), StoreStatus.PUBLISHED, true, false, "pl-PL", "PLN", null, d.theme(), null,
+        // A template's demo in another language (/en/?szablon=…): its texts translated, the example catalogue as it is
+        String lang = language != null && pl.shopivo.stores.StoreLanguages.SUPPORTED.contains(language) ? language : "pl";
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic()).varyBy("X-Shop-Language")
+                .body(new StorefrontController.PublicStore(d.storeName(), StoreStatus.PUBLISHED, true, false, "pl-PL", "PLN", null, d.theme(), null,
                 d.categories(), List.of(), false, true, List.of(), null, ThemeAssets.urls(), null, false, 19_900L, null, true, null,
-                pl.shopivo.stores.StorePreferences.DEFAULTS, null, List.of("PLN")));
+                pl.shopivo.stores.StorePreferences.DEFAULTS, null, List.of("PLN"), lang,
+                "pl".equals(lang) ? List.of("pl") : List.of("pl", lang), java.util.Map.of()));
     }
 
     @GetMapping("/categories")

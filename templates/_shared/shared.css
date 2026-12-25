@@ -650,3 +650,8 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-currency__label { opacity: .75; }
 .shop-currency__select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: .2em 1.6em .2em .5em; opacity: .9; cursor: pointer; }
 .shop-currency__select option { color: #111; }
+.shop-language { display: inline-flex; align-items: center; font: inherit; color: inherit; }
+.shop-language__list { display: inline-flex; flex-wrap: wrap; gap: .25em .9em; margin: 0; padding: 0; list-style: none; }
+.shop-language__link { color: inherit; text-decoration: none; opacity: .75; }
+.shop-language__link:hover { opacity: 1; text-decoration: underline; text-underline-offset: .2em; }
+.shop-language__link[aria-current] { opacity: 1; font-weight: 600; }

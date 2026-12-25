@@ -19,7 +19,7 @@ app.set('trust proxy', process.env['SHOPIVO_TRUST_PROXY'] ?? 'loopback');
 // Cloudflare would compress on its own; this also covers the origin link and deployments without it.
 app.use(compression({ threshold: 1024 }));
 
-const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-requested-with', 'x-captcha-token', 'user-agent'];
+const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-shop-language', 'x-requested-with', 'x-captcha-token', 'user-agent'];
 /** The only cookie the storefront API ever sees: the customer session (HttpOnly, host-only). */
 const CUSTOMER_COOKIE = 'shopivo_customer';
 const FORWARDED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'vary', 'retry-after'];

@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
+import { LANGUAGE_NAMES, Translator, loadLocales, splitLanguage } from './i18n';
 import { statusPage, type StatusKind } from './status-page';
 import { faviconLinks } from './favicon';
 import { parseRichText, plainText } from '@shopivo/shared-models';
@@ -147,6 +148,31 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   for (const p of packages.values()) renderers.set(p.code, new TemplateRenderer(p, `/_t/${p.code.toLowerCase()}/${p.version}`));
   const runtime: Record<string, string> = {};
   const router = express.Router();
+  // Languages the templates are translated into; a page in one of them lives under its prefix (/en/koszyk)
+  const locales = loadLocales();
+  const languageOf = new WeakMap<express.Request, string>();
+  router.use((req, _res, next) => {
+    const { language, path } = splitLanguage(req.path, locales.keys());
+    if (language) {
+      const q = req.url.indexOf('?');
+      req.url = path + (q >= 0 ? req.url.slice(q) : '');
+      languageOf.set(req, language);
+    }
+    next();
+  });
+  /** The translator of this page, when it is in a language the store offers (null = Polish). */
+  function translatorFor(store: ApiStore, language: string | null | undefined): Translator | null {
+    const locale = language ? locales.get(language) : undefined;
+    return locale && store.language === language ? new Translator(locale, store.phrases, '/' + language) : null;
+  }
+  /** This page in each of the store's languages (the switch in the footer). */
+  function alternates(store: ApiStore, current: string, path: string, query: Record<string, unknown>) {
+    const langs = (store.languages ?? ['pl']).filter((l) => l === 'pl' || locales.has(l));
+    if (langs.length < 2) return [];
+    const qs = new URLSearchParams(Object.entries(query).filter(([k, v]) => typeof v === 'string' && !['podglad', 'szablon', 'edycja'].includes(k)) as [string, string][]).toString();
+    return langs.map((code) => ({ code, name: LANGUAGE_NAMES[code] ?? code, current: code === current,
+      url: (code === 'pl' ? path : path === '/' ? '/' + code : '/' + code + path) + (qs ? '?' + qs : '') }));
+  }
   // Styles of the shared snippets (promotion note, drop box, discount code…); a template blends them in through --shop-* variables
   const sharedCss = loadShared().css;
   const sharedCssUrl = `/_shop/shared.css?v=${createHash('sha256').update(sharedCss).digest('hex').slice(0, 10)}`;
@@ -189,7 +215,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   }
 
   /** The page being rendered: the request itself, or another path of the same store (partial re-renders). */
-  interface Target { path: string; query: Record<string, unknown>; }
+  interface Target { path: string; query: Record<string, unknown>; language?: string | null; }
 
   function requestInfo(req: express.Request, t: Target): RequestInfo {
     // `?podglad=TOKEN` starts (or replaces) the preview, a bare `?podglad=` ends it; without it the session's token applies.
@@ -204,7 +230,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     const token = (v: string | null) => (v && /^[A-Za-z0-9_-]{16,200}$/.test(v) ? v : null);
     const currency = cookie(req.headers.cookie, CURRENCY_COOKIE);
     return { host: req.hostname, proto: req.protocol, ip: req.ip ?? '', preview, cartToken: token(cart), customer: token(customer), orderToken: token(order),
-      demo: preview ? null : demoOf(req, t), currency: currency && /^[A-Z]{3}$/.test(currency) ? currency : null };
+      demo: preview ? null : demoOf(req, t), currency: currency && /^[A-Z]{3}$/.test(currency) ? currency : null,
+      language: t.language !== undefined ? t.language : languageOf.get(req) ?? null };
   }
 
   /** `?szablon=CODE` (or the session cookie it set) of a template this engine has; `?szablon=` or a store preview ends it. */
@@ -648,13 +675,17 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   }
 
   function head(pkg: TemplatePackage, store: ApiStore, title: string, req: express.Request, noindex: boolean, extra: string,
-    og: { type?: string; image?: string | null } = {}): string {
+    og: { type?: string; image?: string | null } = {}, tr: Translator | null = null, languages: { code: string; url: string }[] = []): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const full = title ? `${title} – ${store.name}` : store.name;
-    const canonical = `${req.protocol}://${req.hostname}${req.path}`;
+    const origin = `${req.protocol}://${req.hostname}`;
+    const canonical = origin + (tr ? tr.url(req.path) : req.path);
     return [
       `<title>${escapeHtml(full)}</title>`,
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
+      // The same page in the store's other languages (search engines show the customer's one); Polish is the default
+      ...(noindex ? [] : languages.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${escapeHtml(origin + l.url)}">`)),
+      ...(noindex || !languages.length ? [] : [`<link rel="alternate" hreflang="x-default" href="${escapeHtml(origin + languages[0].url)}">`]),
       // the store's own browser icon (Ustawienia → Ogólne → Ikona sklepu), the same in every template
       // (PNG first, SVG last: browsers that read SVG icons take it, the others and the iPhone home screen use the PNG)
       faviconLinks(store.favicon),
@@ -712,7 +743,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
   }
 
   function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false,
-      visit: VisitInfo | null = null, recs: Record<string, string> | null = null, seen: string | null = null): string {
+      visit: VisitInfo | null = null, recs: Record<string, string> | null = null, seen: string | null = null, tr: Translator | null = null): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
     const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo, drawers,
@@ -720,7 +751,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       ...(recs && !editing && !demo && Object.keys(recs).length ? { recs } : {}),
       // the product of this page joins the visitor's recently viewed (not in the editor or a template demo)
       ...(seen && !editing && !demo ? { seen, seenCookie: SEEN_COOKIE } : {}),
-      ...(tracking ? { tracking, event } : {}) })
+      ...(tracking ? { tracking, event } : {}),
+      // the page's language: the script's messages, its links and the API calls follow it
+      ...(tr ? { language: tr.locale.language, prefix: tr.prefix, messages: tr.runtime() } : {}) })
       .replace(/</g, '\\u003c');
     return [
       ...(demo ? ['<div role="note" style="position:fixed;left:50%;bottom:12px;z-index:2147483000;transform:translateX(-50%);max-width:calc(100vw - 24px);'
@@ -757,7 +790,14 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart), head: '', footer: '', signals, viewed,
       docs: docsOf(template.doc), editing: t.query['edycja'] === '1' && store.preview && !!store.panelOrigin,
     };
-    return { ctx, renderer, page, info };
+    // In another language: its texts, its switch; the editor always shows the store in Polish
+    const tr = ctx.editing ? null : translatorFor(store, info.language);
+    if (tr) {
+      ctx.language = tr.locale.language;
+      if (typeof page.title === 'string') page.title = tr.t(page.title);
+    }
+    ctx.languages = ctx.editing ? [] : alternates(store, tr ? tr.locale.language : 'pl', t.path, t.query);
+    return { ctx, renderer, page, info, tr };
   }
 
   // Editor: one section of the template on its own, with its default content and the store's data — the live fallback
@@ -826,16 +866,22 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       try {
         const c = await context(req, route);
         if (!c) return next();
-        const { ctx, renderer, page, info } = c;
+        const { ctx, renderer, page, info, tr } = c;
+        // /en/… of a store that does not sell in English (any more): the same page in Polish
+        if (languageOf.get(req) && !tr && !ctx.editing) {
+          res.setHeader('Cache-Control', 'private, no-store');
+          return res.redirect(302, req.url);
+        }
+        const local = (path: string) => (tr ? tr.url(path) : path);
         // Before a 404: a redirect the merchant set up (or created automatically when a URL changed)
         if (page.status === 404) {
           const r = await ctx.api.optional<{ location?: string } | null>(`/redirect?path=${encodeURIComponent(req.path)}`, null);
           const location = r?.location;
-          if (typeof location === 'string' && /^\/(?!\/)/.test(location) && !location.includes('\\')) return res.redirect(301, location);
+          if (typeof location === 'string' && /^\/(?!\/)/.test(location) && !location.includes('\\')) return res.redirect(301, local(location));
         }
         if (page.redirect) {
           res.setHeader('Cache-Control', 'private, no-store');
-          return res.redirect(302, page.redirect);
+          return res.redirect(302, local(page.redirect));
         }
         let ld = '';
         if (page.type === 'product') {
@@ -908,20 +954,21 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
             })),
           }).replace(/</g, '\\u003c')}</script>`;
         }
-        ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld, og) + renderer.colorStyle(ctx);
+        ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld, og, tr, ctx.languages ?? []) + renderer.colorStyle(ctx);
         const tracking = ctx.editing || info.demo || info.preview ? null : trackingConfig(ctx.store.tracking);
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
           tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx),
           // the store's own visit counting: not in the merchant's preview, the editor or a template demo
           ctx.editing || info.demo || info.preview || page.status !== 200 ? null : visitInfo(page.type, page.data),
           page.status === 200 ? recommendedSlugs(page.type, page.data) : null,
-          page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null);
+          page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null, tr);
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
         let html = withPauseBar(await renderer.renderPage(ctx),
           info.demo ? null : maintenancePause(await platformNotice(apiOrigin)) ?? ordersPause(ctx.store));
         if (prefsOf(ctx.store).checkout.ageGate && !info.demo && !ctx.editing && cookie(req.headers.cookie, AGE_COOKIE) !== '18') {
           html = withAgeGate(html, ctx.store);
         }
+        if (tr) html = tr.html(html);
         keepDemo(req, res, info);
         res.status(page.status);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -976,7 +1023,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
     }
     void (async () => {
       try {
-        const c = await context(req, { type: kind }, { path: kind === 'cart' ? '/koszyk' : '/ulubione', query: {} });
+        const language = typeof req.query['lang'] === 'string' && locales.has(req.query['lang']) ? req.query['lang'] : null;
+        const c = await context(req, { type: kind }, { path: kind === 'cart' ? '/koszyk' : '/ulubione', query: {}, language });
         if (!c) {
           res.status(404).end();
           return;
@@ -984,7 +1032,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
         res.setHeader('Cache-Control', 'private, no-store');
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.send(await c.renderer.renderDrawer(c.ctx, kind));
+        const drawer = await c.renderer.renderDrawer(c.ctx, kind);
+        res.send(c.tr ? c.tr.html(drawer) : drawer);
       } catch (e) {
         next(e);
       }
@@ -1002,19 +1051,21 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string }
       res.status(400).end();
       return;
     }
-    const route = routeOf(url.pathname);
+    const local = splitLanguage(url.pathname, locales.keys());
+    const route = routeOf(local.path);
     if (!route || !ids.length || !path.startsWith('/')) {
       res.status(400).end();
       return;
     }
     void (async () => {
       try {
-        const c = await context(req, route, { path: url.pathname, query: Object.fromEntries(url.searchParams) });
+        const c = await context(req, route, { path: local.path, query: Object.fromEntries(url.searchParams), language: local.language });
         if (!c) {
           res.status(404).end();
           return;
         }
         const out = await c.renderer.renderSections(c.ctx, ids);
+        if (c.tr) for (const k of Object.keys(out)) if (typeof out[k] === 'string') out[k] = c.tr.html(out[k] as string);
         res.setHeader('Cache-Control', 'private, no-store');
         res.json(out);
       } catch (e) {

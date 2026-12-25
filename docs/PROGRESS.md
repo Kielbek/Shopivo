@@ -22,6 +22,48 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Sklep po angielsku: język w adresie /en, słownik szablonów, tłumaczenia produktów i kategorii (2026-12-25)
+
+Trzecia część pozycji 16 z `ANALIZA_BRAKOW.md`, na razie tylko angielski (wybrane też: niemiecki, czeski, słowacki, ukraiński — do zrobienia).
+Strona w panelu: Ustawienia → Sklep i zakupy → „Języki” (`ustawienia/jezyki`, zapis języków: `STORE_SETTINGS_WRITE`, kategorie: `PRODUCTS_WRITE`,
+własne teksty: `CONTENT_WRITE`). W edytorze produktu karta „Tłumaczenia” (widoczna, gdy sklep ma drugi język).
+
+**Jak działa.**
+- Język główny to polski. Angielski ma adresy `/en/…` (np. `/en/produkt/lampa`, `/en/koszyk`); polskie adresy się nie zmieniają.
+  Klient zmienia język w stopce (snippet `shop-language-switcher`, wyświetlany przez `shop-currency-switcher` we wszystkich 6 szablonach).
+- Teksty szablonów (przyciski, koszyk, zamówienie, konto, cookies, komunikaty skryptu sklepu i najczęstsze błędy API) są w słowniku
+  `templates/_shared/locales/en.json` (ok. 1100 tekstów szablonów + 130 komunikatów skryptu). Serwer witryny tłumaczy gotowy HTML: teksty,
+  atrybuty czytane przez klienta (placeholder, aria-label, title, alt i etykiety przycisków), daty i wzory z liczbami („Strona {} z {}”).
+  Skrypt sklepu tłumaczy to, co sam dopisuje do strony, i prowadzi do adresów z `/en`.
+- Nazwy i opisy produktów (z SEO) oraz kategorii wpisuje sprzedawca. Bez tłumaczenia klient widzi tekst po polsku. Własne teksty sprzedawcy
+  z szablonu (nagłówki, banery, menu) dodaje się jako pary „tekst po polsku → tłumaczenie”; mają pierwszeństwo przed słownikiem.
+- Backend: migracja V113 (`store_languages`, `product_translations`, `category_translations`, `store_text_translations`, wszystkie z RLS),
+  widoki `shop_products` i `shop_categories` podstawiają tłumaczenie według języka żądania (nagłówek `X-Shop-Language`, sprawdzany względem
+  języków sklepu). Koszyk pokazuje nazwy w języku klienta, zamówienie zapisuje polskie. Pamięć podręczna odpowiedzi rozróżnia język.
+- SEO: `<html lang="en">`, `hreflang` dla obu języków i `x-default`, canonical z `/en`. `/en/…` w sklepie bez angielskiego przekierowuje na polski adres.
+- Kwoty po angielsku w formacie `en-GB` (np. „PLN 100.00”).
+
+**Poprawione przy okazji.** Galeria szablonów (`?szablon=`) pokazuje przykładowy sklep także po angielsku.
+
+**Ograniczenia (stan na dziś).**
+- Strony, blog, FAQ, dokumenty prawne i e-maile do klientów są po polsku (można podmienić pojedyncze teksty jako własne teksty).
+- Po powrocie od operatora płatności klient trafia na polską stronę potwierdzenia.
+- Błędy z backendu są po angielsku tylko, gdy są w słowniku; pozostałe po polsku.
+- Podgląd w edytorze szablonu jest po polsku.
+- Nazwy przykładowych produktów w galerii szablonów zostają po polsku.
+
+**Testy.**
+
+| Zestaw | Wynik |
+|---|---|
+| `LanguagesIT` (ustawienia, tłumaczenia, własne teksty, katalog, wyszukiwarka, kategorie, koszyk po angielsku, wyłączenie języka) | ✔ |
+| Pełny backend `./mvnw verify` | 206 IT + 75 jednostkowych ✔ (1 pominięty: S3) |
+| Witryna (Vitest): `i18n.spec.ts` — tłumaczenie HTML, wzory, daty, linki, nagłówki w dwóch liniach, pominięte fragmenty | 128/128 ✔ |
+| Panel (Vitest): `languages.spec.ts` | 194/194 ✔ |
+| E2E `languages.spec.ts`: włączenie angielskiego, tłumaczenie produktu, zmiana języka w stopce, koszyk po angielsku, powrót do polskiego | ✔ |
+| Pełne E2E (Playwright) | 33/33 ✔ |
+| Przegląd 6 szablonów po angielsku (12 stron każdy): po polsku zostają tylko dane katalogu przykładowego sklepu | ✔ |
+
 ## VAT OSS: VAT kraju klienta w UE, licznik progu 42 000 zł, raport kwartalny (2026-12-25)
 
 Druga część pozycji 16 z `ANALIZA_BRAKOW.md`. Strona w panelu: Ustawienia → Sklep i zakupy → „VAT OSS” (`ustawienia/vat-oss`,

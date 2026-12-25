@@ -22,6 +22,8 @@ export interface RequestInfo {
   demo?: string | null;
   /** The currency the visitor chose (cookie); the API checks it against the store's currencies. */
   currency?: string | null;
+  /** The language of the page (/en/…); the API checks it against the store's languages. */
+  language?: string | null;
 }
 
 /** What a template preview never reads: the store's own carts, orders, accounts, documents and redirects. */
@@ -47,6 +49,7 @@ export class StoreApi {
     };
     if (this.req.preview) headers['x-store-preview'] = this.req.preview;
     if (this.req.currency) headers['x-shop-currency'] = this.req.currency;
+    if (this.req.language) headers['x-shop-language'] = this.req.language;
     if (path.startsWith('/account/')) {
       headers['x-requested-with'] = 'shopivo'; // the API's CSRF check for account requests
       if (this.req.customer) headers['cookie'] = `shopivo_customer=${this.req.customer}`;
@@ -87,6 +90,11 @@ export interface ApiStore {
   name: string; status: string; open: boolean; preview: boolean; currency: string; hostname: string;
   /** Currencies the customer can choose (main first); `currency` is the one of this request. */
   currencies?: string[];
+  /** The language of this request ("pl" when the store does not offer the one asked for) and the store's languages, Polish first. */
+  language?: string;
+  languages?: string[];
+  /** The merchant's own translations of texts into the language of this request (Ustawienia → Języki). */
+  phrases?: Record<string, string>;
   theme: { code: string; settings: Record<string, string> };
   categories: ApiCategory[];
   footerLinks: { title: string; path: string; systemKey: string | null }[];

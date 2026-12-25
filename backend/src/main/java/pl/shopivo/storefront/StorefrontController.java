@@ -75,6 +75,7 @@ class StorefrontController {
     private final pl.shopivo.stores.StorePreferences preferences;
     private final pl.shopivo.themes.StoreFavicon storeFavicon;
     private final pl.shopivo.stores.StoreCurrencies storeCurrencies;
+    private final pl.shopivo.stores.StoreLanguages storeLanguages;
 
     StorefrontController(StorefrontTenants storefront, Stores stores, Themes themes, PublicCatalog catalog, PublicContent content, Redirects redirects, Navigation navigation, Reviews reviews,
             RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
@@ -84,7 +85,9 @@ class StorefrontController {
             pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures, StoreTracking tracking,
             pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings,
             pl.shopivo.content.ContactPage contactPage, pl.shopivo.stores.StorePreferences preferences,
-            pl.shopivo.themes.StoreFavicon storeFavicon, pl.shopivo.stores.StoreCurrencies storeCurrencies) {
+            pl.shopivo.themes.StoreFavicon storeFavicon, pl.shopivo.stores.StoreCurrencies storeCurrencies,
+            pl.shopivo.stores.StoreLanguages storeLanguages) {
+        this.storeLanguages = storeLanguages;
         this.storeCurrencies = storeCurrencies;
         this.preferences = preferences;
         this.storeFavicon = storeFavicon;
@@ -121,7 +124,8 @@ class StorefrontController {
             List<PublicContent.Link> footerLinks, boolean blog, boolean blogEnabled, List<Navigation.Item> menu, String captchaSiteKey,
             Map<String, Map<String, String>> themeImages, String panelOrigin, boolean googleSignIn, Long freeShippingFromMinor,
             StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification,
-            pl.shopivo.stores.StorePreferences.View preferences, Map<String, String> favicon, List<String> currencies) {
+            pl.shopivo.stores.StorePreferences.View preferences, Map<String, String> favicon, List<String> currencies,
+            String language, List<String> languages, Map<String, String> phrases) {
     }
 
     /**
@@ -165,7 +169,9 @@ class StorefrontController {
                     // The browser icon (Ustawienia → Ogólne): image variant URLs (w400…) and/or "svg" (data URI), null when none
                     faviconLinks(storeFavicon.current()),
                     // Currencies the customer can switch to (main first); "currency" above is the one of this request
-                    open ? storeCurrencies.offered() : List.of(s.defaultCurrency()));
+                    open ? storeCurrencies.offered() : List.of(s.defaultCurrency()),
+                    // The customer's language (/en/…) and the store's languages; the merchant's phrase translations of it
+                    storeLanguages.current(), open ? storeLanguages.offered() : List.of("pl"), open ? storeLanguages.currentPhrases() : Map.of());
         });
         return cached(body, preview);
     }

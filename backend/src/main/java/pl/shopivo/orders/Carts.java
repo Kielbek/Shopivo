@@ -293,7 +293,9 @@ public class Carts {
             boolean available = v.status() == ProductStatus.ACTIVE && v.released() && v.canSell(item.quantity());
             long unit = OrderPlacement.grossUnitPrice(v, grossPrices);
             long line = unit * item.quantity();
-            lines.add(new CartLine(v.variantId(), v.productId(), v.productName(), v.variantTitle(), v.sku(), item.quantity(), unit,
+            // the name in the customer's language (the product card comes from the storefront catalogue)
+            String name = shown.containsKey(v.productId()) ? shown.get(v.productId()).name() : v.productName();
+            lines.add(new CartLine(v.variantId(), v.productId(), name, v.variantTitle(), v.sku(), item.quantity(), unit,
                     v.compareAtMinor() == null ? null : OrderPlacement.grossCompareAt(v, grossPrices), line, available,
                     v.trackInventory() && !v.allowBackorder() ? v.available() : null,
                     shown.containsKey(v.productId()) ? shown.get(v.productId()).slug() : null,
