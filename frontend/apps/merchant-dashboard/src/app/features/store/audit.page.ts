@@ -6,6 +6,7 @@ import {
   AlertComponent, AvatarComponent, ButtonComponent, EmptyStateComponent, LoadingComponent,
   PagerComponent, ToastService, icons, rxResource,
 } from '@shopivo/shared-ui';
+import { auditIcon } from './audit-icons';
 import { StoreContext } from './store-context';
 import { auditActionLabel } from '../../shared/audit-labels';
 
@@ -76,7 +77,7 @@ function area(action: string) {
               @let entry = row.entry;
               <details>
                 <summary>
-                  <span class="symbol"><svg [lucideIcon]="row.area.icon" [size]="18" /></span>
+                  <span class="symbol"><svg [lucideIcon]="row.icon" [size]="18" /></span>
                   <span class="event">{{ row.label }}</span>
                   <span class="actor">
                     @if (entry.actorName) { <sv-avatar [name]="row.actor" [src]="photo(entry)" size="sm" /> }
@@ -183,7 +184,11 @@ export class AuditPage {
       const actor = entry.actorName || this.actorFallback(entry);
       const label = auditActionLabel(entry.action);
       const text = [actor, label, entry.ipAddress, entry.action, entry.id, entry.targetId].join(' ').toLocaleLowerCase('pl');
-      return { entry, actor, label, text, area: area(entry.action), day: day.format(date), time: clock.format(date) };
+      const section = area(entry.action);
+      return {
+        entry, actor, label, text, area: section, icon: auditIcon(entry.action) ?? section.icon,
+        day: day.format(date), time: clock.format(date),
+      };
     });
   });
   protected readonly categories = computed(() => [...new Set([...this.rows().map(r => r.area.name), this.category()])]
