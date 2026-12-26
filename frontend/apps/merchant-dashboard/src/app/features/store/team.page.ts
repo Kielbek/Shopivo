@@ -4,8 +4,8 @@ import { ApiError, SessionStore, TenantApi } from '@shopivo/api-client';
 import { InvitableRole, STORE_ROLE_DESCRIPTIONS, STORE_ROLE_LABELS, StoreRole, TeamMember } from '@shopivo/shared-models';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
-  AlertComponent, AvatarComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, DialogComponent,
-  EmptyStateComponent, FieldComponent, LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService,
+  AlertComponent, AvatarComponent, ButtonComponent, DatePipe, DialogComponent,
+  EmptyStateComponent, FieldComponent, LoadingComponent, ToastService,
   controlError, icons, rxResource } from '@shopivo/shared-ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
@@ -16,209 +16,182 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
 
 @Component({
   selector: 'sv-team-page',
-  imports: [ReactiveFormsModule, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent, BadgeComponent,
-    DatePipe, DialogComponent, EmptyStateComponent, FieldComponent, LoadingComponent, CardComponent, AvatarComponent, SelectComponent],
+  imports: [ReactiveFormsModule, LucideDynamicIcon, ButtonComponent, AlertComponent,
+    DatePipe, DialogComponent, EmptyStateComponent, FieldComponent, LoadingComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Zespół" description="Osoby z dostępem do panelu i ich role.">
+    <header>
+      <h1 class="text-[24px] font-semibold tracking-[-0.03em]">Zespół</h1>
       @if (canManage) {
-        <button sv-button (click)="inviteOpen.set(true)"><svg [lucideIcon]="icons.userPlus" />Zaproś osobę</button>
+        <button sv-button (click)="inviteOpen.set(true)"><svg [lucideIcon]="icons.userPlus" [size]="17" />Zaproś osobę</button>
       }
-    </sv-page-header>
+    </header>
 
-    <sv-card class="mt-6" heading="Członkowie zespołu" [subheading]="membersCount()" [flush]="true">
-      @if (members.isLoading()) {
-        <sv-loading />
-      } @else if (members.error()) {
-        <div class="px-5 pb-5"><sv-alert tone="error">Nie udało się wczytać zespołu.</sv-alert></div>
-      } @else if (!members.value()?.length) {
-        <sv-empty-state illustration="team" title="Brak osób w zespole"
-          description="Tutaj zobaczysz osoby, które mają dostęp do sklepu." />
-      } @else {
-        <div class="overflow-x-auto px-5 pb-3">
-          <table class="sv-table min-w-[560px]">
-            <thead><tr><th scope="col">Osoba</th><th scope="col">Rola</th><th scope="col">Dołączył(a)</th>@if (canManage) {<th scope="col"><span class="sr-only">Akcje</span></th>}</tr></thead>
-            <tbody>
-              @for (m of members.value(); track m.membershipId + ':' + m.role + ':' + roleRevision()) {
-                <tr>
-                  <td>
-                    <div class="flex items-center gap-3">
-                      <sv-avatar [name]="m.fullName" [src]="photo(m)" />
-                      <div class="min-w-0">
-                        <p class="truncate font-medium text-ink">{{ m.fullName }}
-                          @if (m.userId === me()) {<span class="text-[12px] font-normal text-ink-muted"> (Ty)</span>}
-                        </p>
-                        <p class="truncate text-[12px] text-ink-muted">{{ m.email }}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    @if (canChange(m)) {
-                      <sv-select size="sm" class="w-[190px]" [options]="roleOptions()" [value]="roleChange()?.member === m ? roleChange()!.role : m.role"
-                        [ariaLabel]="'Rola: ' + m.fullName" (valueChange)="askRole(m, $any($event))" />
-                    } @else {
-                      <sv-badge [tone]="m.role === 'OWNER' ? 'violet' : 'info'">{{ labels[m.role] }}</sv-badge>
-                    }
-                    @if (m.status === 'DISABLED') {<sv-badge tone="danger" class="ml-1">Wyłączony</sv-badge>}
-                  </td>
-                  <td class="whitespace-nowrap text-ink-soft">{{ m.joinedAt | svDate: 'date' }}</td>
-                  @if (canManage) {
-                    <td class="text-right">
-                      @if (canChange(m)) {
-                        <button sv-button variant="ghost" size="sm" (click)="toRemove.set(m)">Usuń</button>
-                      }
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
+    <section class="sv-card roster" aria-label="Dostęp do sklepu">
+      <div class="toolbar">
+        <div class="tabs" role="group" aria-label="Widok zespołu">
+          <button [attr.aria-pressed]="!pending()" (click)="switchList(false)">Członkowie
+            @if (members.hasValue()) {<span>{{ members.value().length }}</span>}
+          </button>
+          @if (canManage) {
+            <button [attr.aria-pressed]="pending()" (click)="switchList(true)">Zaproszenia
+              @if (invitations.hasValue()) {<span>{{ invitations.value().length }}</span>}
+            </button>
+          }
         </div>
-      }
-    </sv-card>
-
-    @if (canManage) {
-      <sv-card class="mt-4" heading="Oczekujące zaproszenia" subheading="Zaproszenia są ważne przez 7 dni." [flush]="true">
-        @if (invitations.isLoading()) {
-          <sv-loading />
-        } @else if (!invitations.value()?.length) {
-          <sv-empty-state icon="mail" illustration="team" title="Brak oczekujących zaproszeń"
-            description="Zaproś wspólnika lub pracownika — każdy dostanie własne konto i uprawnienia wynikające z wybranej roli, np. obsługa zamówień.">
-            <button sv-button variant="secondary" (click)="inviteOpen.set(true)"><svg [lucideIcon]="icons.userPlus" />Zaproś osobę</button>
-          </sv-empty-state>
-        } @else {
-          <div class="overflow-x-auto px-5 pb-3">
-            <table class="sv-table min-w-[560px]">
-              <thead><tr><th scope="col">E-mail</th><th scope="col">Rola</th><th scope="col">Wygasa</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
-              <tbody>
-                @for (inv of invitations.value(); track inv.id) {
-                  <tr>
-                    <td class="font-medium">{{ inv.email }}</td>
-                    <td><sv-badge tone="info">{{ labels[inv.role] }}</sv-badge></td>
-                    <td class="whitespace-nowrap text-ink-soft">{{ inv.expiresAt | svDate: 'date' }}</td>
-                    <td class="whitespace-nowrap text-right">
-                      <button sv-button variant="ghost" size="sm" (click)="resend(inv.id)">Wyślij ponownie</button>
-                      <button sv-button variant="ghost" size="sm" (click)="revoke(inv.id)">Anuluj</button>
-                    </td>
-                  </tr>
+        <label class="search">
+          <svg [lucideIcon]="icons.search" [size]="17" />
+          <input #search type="search" [placeholder]="pending() ? 'Szukaj zaproszeń' : 'Szukaj osób lub ról'"
+            aria-label="Szukaj w zespole" [value]="query()" (input)="query.set(search.value)" />
+        </label>
+      </div>
+      @if (list().isLoading() && !(pending() ? invitations.hasValue() : members.hasValue())) {
+        <sv-loading />
+      } @else if (list().error()) {
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać listy.
+          <button class="underline" (click)="list().reload()">Spróbuj ponownie</button></sv-alert></div>
+      } @else if (!list().value()?.length) {
+        <sv-empty-state illustration="team" [title]="pending() ? 'Brak oczekujących zaproszeń' : 'Brak osób w zespole'"
+          [description]="pending() ? 'Wysłane zaproszenia pojawią się tutaj. Link jest ważny przez 7 dni.' : 'Tutaj zobaczysz osoby z dostępem do sklepu.'" />
+      } @else if (pending() ? !filteredInvites().length : !filteredMembers().length) {
+        <div class="p-8 text-center" role="status">
+          <p class="mb-3 text-sm">Nie znaleziono pasujących wyników.</p>
+          <button sv-button variant="secondary" size="sm" (click)="query.set(''); search.focus()">Wyczyść wyszukiwanie</button>
+        </div>
+      } @else {
+        <div class="line columns" aria-hidden="true">
+          <span>{{ pending() ? 'Adres e-mail' : 'Osoba' }}</span><span>Rola</span>
+          <span>{{ pending() ? 'Wygasa' : 'W zespole od' }}</span>
+        </div>
+        @if (!pending()) {
+          <ul>
+            @for (m of filteredMembers(); track m.membershipId) {
+              <li class="line">
+                <div class="identity">
+                  <sv-avatar [name]="m.fullName" [src]="photo(m)" />
+                  <div>
+                    <strong>{{ m.fullName }} @if (m.userId === me()) {<small>(Ty)</small>}</strong>
+                    <small>{{ m.email }}</small>
+                    @if (m.status === 'DISABLED') {<small class="disabled">Dostęp wyłączony</small>}
+                  </div>
+                </div>
+                @if (canChange(m)) {
+                  <button class="role" [attr.aria-label]="'Zmień rolę: ' + m.fullName + ', ' + labels[m.role]"
+                    aria-haspopup="dialog" (click)="openRole(m)">
+                    {{ labels[m.role] }} <svg [lucideIcon]="icons.pencil" [size]="14" />
+                  </button>
+                } @else {
+                  <span class="role" [class.owner]="m.role === 'OWNER'">
+                    @if (m.role === 'OWNER') {<svg [lucideIcon]="icons.shieldCheck" [size]="16" />}
+                    {{ labels[m.role] }}
+                  </span>
                 }
-              </tbody>
-            </table>
-          </div>
+                <span class="date"><span>W zespole od </span>{{ m.joinedAt | svDate: 'date' }}</span>
+                @if (canChange(m)) {
+                  <button class="remove" title="Usuń z zespołu" [attr.aria-label]="'Usuń z zespołu: ' + m.fullName" (click)="toRemove.set(m)">
+                    <svg [lucideIcon]="icons.trash" [size]="17" />
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <ul>
+            @for (inv of filteredInvites(); track inv.id) {
+              <li class="line invitation">
+                <div class="identity"><span class="mail"><svg [lucideIcon]="icons.mail" [size]="17" /></span><strong>{{ inv.email }}</strong></div>
+                <span class="role">{{ labels[inv.role] }}</span>
+                <span class="date"><span>Wygasa </span>{{ inv.expiresAt | svDate: 'date' }}</span>
+                <div class="actions">
+                  <button sv-button variant="secondary" size="sm" (click)="resend(inv.id)">Wyślij ponownie</button>
+                  <button sv-button variant="ghost" size="sm" (click)="revoke(inv.id)">Anuluj</button>
+                </div>
+              </li>
+            }
+          </ul>
         }
-      </sv-card>
-    }
+      }
+    </section>
 
-    <sv-dialog heading="Zaproś osobę do zespołu" [width]="600" [open]="inviteOpen()" (closed)="closeInvite()">
-      <p class="text-[13px] leading-5 text-ink-soft">Wyślemy link z zaproszeniem — jest ważny 7 dni. Jeśli ta osoba nie ma jeszcze konta w Sklepo, założy je po kliknięciu w link.</p>
-      <form [formGroup]="inviteForm" (ngSubmit)="invite()" id="invite-form" class="mt-5 space-y-5 text-ink" novalidate>
-        @if (inviteError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
-        <sv-field label="Adres e-mail" for="invite-email" [error]="inviteEmailError()">
-          <input id="invite-email" type="email" class="sv-input" formControlName="email" placeholder="np. anna.kowalska@firma.pl" autocomplete="off" />
-        </sv-field>
-        <fieldset>
-          <legend class="text-[13px] font-medium text-ink">Rola</legend>
-          <p class="mt-0.5 text-[12.5px] text-ink-muted">Określa, które części panelu zobaczy ta osoba. Rolę możesz później zmienić.</p>
-          <div class="mt-2.5 overflow-hidden rounded-[10px] border border-line">
-            @for (r of invitable; track r) {
-              <label class="flex cursor-pointer items-start gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0 transition-colors"
-                [class.bg-primary-soft]="inviteRole() === r" [class.hover:bg-hover]="inviteRole() !== r">
-                <input type="radio" class="mt-[3px] accent-[#2e59ae]" formControlName="role" [value]="r" />
-                <span class="min-w-0">
-                  <span class="block text-[13.5px] font-medium text-ink">{{ labels[r] }}</span>
-                  <span class="block text-[12.5px] text-ink-soft">{{ descriptions[r] }}</span>
-                </span>
+    <sv-dialog heading="Zaproś osobę do zespołu" [width]="560" [sheet]="true" [open]="inviteOpen()" (closed)="closeInvite()">
+      @if (inviteOpen()) {
+        <form [formGroup]="inviteForm" (ngSubmit)="invite()" id="invite-form" class="mt-3 text-ink" novalidate>
+          @if (inviteError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
+          <sv-field label="Adres e-mail" for="invite-email" [error]="inviteEmailError()">
+            <input id="invite-email" type="email" class="sv-input" formControlName="email" placeholder="anna@firma.pl" autocomplete="off" />
+          </sv-field>
+          <p class="mt-2 text-ink-soft">Wyślemy link do sklepu. Zaproszenie jest ważne przez 7 dni.</p>
+          <fieldset>
+            <legend>Rola w sklepie</legend>
+            <div class="options">
+              @for (r of invitable; track r) {
+                <label><input type="radio" formControlName="role" [value]="r" />{{ labels[r] }}</label>
+              }
+            </div>
+          </fieldset>
+          <p class="mt-2 text-ink-soft">{{ descriptions[inviteRole()] }}</p>
+          <details class="mt-4">
+            <summary>Zakres dostępu</summary>
+            @for (a of access(); track a.area) {
+              <div class="diff"><span>{{ a.area }}</span><b>{{ accessLabels[a.level] }}</b></div>
+            }
+          </details>
+        </form>
+      }
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="closeInvite()">Anuluj</button>
+        <button sv-button type="submit" form="invite-form" [loading]="inviting()">Wyślij zaproszenie</button>
+      </ng-container>
+    </sv-dialog>
+
+    <sv-dialog heading="Zmień rolę w zespole" [width]="560" [sheet]="true" [open]="!!roleChange()" (closed)="cancelRole()">
+      @if (roleChange(); as rc) {
+        <div class="identity person">
+          <sv-avatar [name]="rc.member.fullName" [src]="photo(rc.member)" />
+          <div><strong>{{ rc.member.fullName }}</strong><small>{{ rc.member.email }}</small></div>
+          <span>{{ labels[rc.member.role] }}</span>
+        </div>
+        <fieldset [disabled]="changingRole()">
+          <legend>Rola w sklepie</legend>
+          <div class="options">
+            @for (r of assignableRoles(); track r) {
+              <label>
+                <input type="radio" name="new-role" [value]="r" [checked]="rc.role === r" (change)="chooseRole(rc.member, r)" />
+                {{ labels[r] }}
               </label>
             }
           </div>
         </fieldset>
-        <div class="rounded-[10px] bg-[#f7f8fa] px-4 py-3.5">
-          <p class="text-[12.5px] font-medium text-ink">Dostęp roli „{{ labels[inviteRole()] }}”</p>
-          <ul class="mt-2 grid gap-y-1.5">
-            @for (a of access(); track a.area) {
-              <li class="flex items-center justify-between gap-3 text-[12.5px]" [class.text-ink-muted]="a.level === 'none'" [class.text-ink]="a.level !== 'none'">
-                <span class="flex items-center gap-2">
-                  @if (a.level === 'none') {<svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />}
-                  @else {<svg [lucideIcon]="icons.check" [size]="13" class="text-[#12b886]" [attr.stroke-width]="2.5" />}
-                  {{ a.area }}
-                </span>
-                <span class="text-[11.5px] text-ink-muted">{{ a.level === 'edit' ? 'edycja' : a.level === 'view' ? 'podgląd' : 'brak' }}</span>
-              </li>
-            }
-            <li class="flex items-center justify-between gap-3 text-[12.5px] text-ink-muted">
-              <span class="flex items-center gap-2"><svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />Plan i płatności</span>
-              <span class="text-[11.5px]">tylko właściciel</span>
-            </li>
-          </ul>
+        <p class="mt-2">{{ descriptions[rc.role] }}</p>
+        @if (rc.role === 'OWNER' && rc.member.role !== 'OWNER') {
+          <sv-alert tone="warning" class="block mt-3">Ta osoba będzie mogła zmienić plan, zarządzać płatnościami za subskrypcję i usunąć sklep.</sv-alert>
+        }
+        <div class="compare">
+          <strong aria-live="polite">{{ rc.role === rc.member.role ? 'Uprawnienia' : 'Zmiany dostępu (' + changes().length + ')' }}</strong>
+          <button type="button" (click)="showAll.set(!showAll())" [attr.aria-expanded]="showAll()">
+            {{ !showAll() ? 'Wszystkie uprawnienia' : rc.role === rc.member.role ? 'Zwiń' : 'Tylko zmiany' }}
+          </button>
         </div>
-      </form>
-      <ng-container dialog-actions>
-        <button sv-button variant="secondary" type="button" (click)="closeInvite()">Anuluj</button>
-        <button sv-button type="submit" form="invite-form" [loading]="inviting()"><svg [lucideIcon]="icons.mail" />Wyślij zaproszenie</button>
-      </ng-container>
-    </sv-dialog>
-
-    <sv-dialog heading="Zmienić rolę?" [width]="560" [open]="!!roleChange()" (closed)="cancelRole()">
-      @if (roleChange(); as rc) {
-        <div class="rounded-[12px] border border-line px-3.5 py-3">
-          <div class="flex items-center gap-3">
-            <sv-avatar [name]="rc.member.fullName" [src]="photo(rc.member)" />
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-[13.5px] font-medium text-ink">{{ rc.member.fullName }}</p>
-              <p class="truncate text-[12px] text-ink-muted">{{ rc.member.email }}</p>
+        @if (rc.role === rc.member.role && !showAll()) {
+          <p>Wybierz inną rolę, aby porównać uprawnienia przed zapisaniem.</p>
+        }
+        @for (a of (showAll() ? roleDiff() : changes()); track a.area) {
+          <div class="diff">
+            <span>{{ a.area }}</span>
+            <div>
+              @if (a.change !== 'same') {
+                {{ accessLabels[a.before] }} <svg [lucideIcon]="icons.arrowRight" [size]="14" aria-hidden="true" />
+                <span class="sr-only">po zmianie</span>
+              }
+              <b [class]="a.change">{{ accessLabels[a.after] }}</b>
             </div>
           </div>
-          <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-line pt-3 text-[12px]">
-            <span class="text-ink-muted">Rola:</span>
-            <sv-badge tone="neutral">{{ labels[rc.member.role] }}</sv-badge>
-            <svg [lucideIcon]="icons.arrowRight" [size]="14" class="text-ink-muted" aria-hidden="true" /><span class="sr-only">zmieni się na</span>
-            <sv-badge [tone]="rc.role === 'OWNER' ? 'violet' : 'info'">{{ labels[rc.role] }}</sv-badge>
-          </div>
-        </div>
-        <p class="mt-3 text-[13px] leading-5 text-ink-soft">{{ descriptions[rc.role] }}</p>
-        @if (rc.role === 'OWNER') {
-          <sv-alert tone="warning" class="mt-3">Ta osoba dostanie pełny dostęp do sklepu — także do planu, płatności za subskrypcję i usunięcia sklepu.</sv-alert>
         }
-        <div class="mt-4 overflow-hidden rounded-[12px] border border-line">
-          <div class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 sm:gap-x-4 bg-page px-3.5 py-2 text-[11.5px] font-medium uppercase tracking-wide text-ink-muted">
-            <span>Część panelu</span><span class="w-14 text-right sm:w-16">Teraz</span><span class="w-[76px] text-right sm:w-[88px]">Po zmianie</span>
-          </div>
-          <ul class="divide-y divide-line">
-            @for (a of roleDiff(); track a.area) {
-              <li class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 sm:gap-x-4 px-3.5 py-2 text-[12.5px]">
-                <span class="flex min-w-0 items-start gap-2 leading-snug" [class.text-ink]="a.after !== 'none'" [class.text-ink-muted]="a.after === 'none'">
-                  @if (a.after === 'none') {<svg [lucideIcon]="icons.minus" [size]="13" class="mt-[3px] shrink-0 text-[#b5bac3]" />}
-                  @else {<svg [lucideIcon]="icons.check" [size]="13" class="mt-[3px] shrink-0 text-[#12b886]" [attr.stroke-width]="2.5" />}
-                  <span>{{ a.area }}</span>
-                </span>
-                <span class="w-14 text-right sm:w-16 text-ink-muted">{{ accessLabels[a.before] }}</span>
-                <span class="w-[76px] text-right sm:w-[88px]">
-                  <span class="inline-flex rounded-full px-2 py-0.5 text-[11.5px] font-medium"
-                    [class]="a.change === 'up' ? 'bg-[#e7f8f1] text-[#0b7a57]' : a.change === 'down' ? 'bg-[#fdecec] text-danger-ink' : 'text-ink-soft'">
-                    {{ accessLabels[a.after] }}</span>
-                </span>
-              </li>
-            }
-            <li class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 sm:gap-x-4 px-3.5 py-2 text-[12.5px]">
-              <span class="flex items-center gap-2 leading-snug" [class.text-ink-muted]="rc.role !== 'OWNER'">
-                @if (rc.role === 'OWNER') {<svg [lucideIcon]="icons.check" [size]="13" class="text-[#12b886]" [attr.stroke-width]="2.5" />}
-                @else {<svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />}
-                Plan i płatności
-              </span>
-              <span class="w-14 text-right sm:w-16 text-ink-muted">{{ rc.member.role === 'OWNER' ? 'edycja' : 'brak' }}</span>
-              <span class="w-[76px] text-right sm:w-[88px]"><span class="inline-flex rounded-full px-2 py-0.5 text-[11.5px] font-medium"
-                [class]="rc.role === 'OWNER' && rc.member.role !== 'OWNER' ? 'bg-[#e7f8f1] text-[#0b7a57]' : rc.role !== 'OWNER' && rc.member.role === 'OWNER' ? 'bg-[#fdecec] text-danger-ink' : 'text-ink-soft'">
-                {{ rc.role === 'OWNER' ? 'edycja' : 'brak' }}</span></span>
-            </li>
-          </ul>
-        </div>
-        @if (lost()) {
-          <p class="mt-3 text-[12.5px] text-ink-soft">Części oznaczone na czerwono będą dla tej osoby ograniczone lub niedostępne.</p>
-        }
+        @if (roleError(); as error) {<sv-alert tone="error">{{ error }}</sv-alert>}
       }
       <ng-container dialog-actions>
-        <button sv-button variant="secondary" type="button" (click)="cancelRole()">Anuluj</button>
-        <button sv-button type="button" [loading]="changingRole()" (click)="confirmRole()">Zmień rolę</button>
+        <button sv-button variant="secondary" type="button" [disabled]="changingRole()" (click)="cancelRole()">Anuluj</button>
+        <button sv-button type="button" [disabled]="roleChange()?.role === roleChange()?.member?.role" [loading]="changingRole()" (click)="confirmRole()">Zapisz zmianę</button>
       </ng-container>
     </sv-dialog>
 
@@ -229,6 +202,88 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
         <button sv-button variant="danger" type="button" [loading]="removing()" (click)="remove()">Usuń z zespołu</button>
       </ng-container>
     </sv-dialog>
+  `,
+  styles: `
+    :host { display:block; container: team / inline-size; color:var(--color-ink); }
+    header, .toolbar, .tabs, .tabs button, .search, .identity, .role, .actions, .compare, .diff, .diff div, .options label {
+      display:flex; align-items:center; gap:9px;
+    }
+    header, .toolbar, .compare, .diff { justify-content:space-between; }
+    header { margin-bottom:21px; }
+    button, summary, .options label { cursor:pointer; }
+    .roster { overflow:hidden; }
+    .toolbar { padding:16px 19px; flex-wrap:wrap; gap:15px; }
+    .tabs { gap:3px; }
+    .tabs button { border-radius:10px; padding:9px 12px; font-size:13px; font-weight:500; color:var(--color-ink-soft); }
+    .tabs button:hover, .tabs [aria-pressed=true] { background:#f0f1f3; color:var(--color-ink); }
+    .tabs span { font-size:12px; color:var(--color-ink-soft); font-variant-numeric:tabular-nums; }
+    .search { width:240px; padding:0 12px; border:1px solid var(--color-line-strong); border-radius:11px; color:var(--color-ink-soft); }
+    .search input { min-width:0; flex:1; height:36px; outline:none; color:var(--color-ink); font-size:13px; }
+    .search:focus-within, .options label:has(:focus-visible) { outline:2px solid #3265ce; outline-offset:2px; }
+    .line { display:grid; grid-template-columns:minmax(0,1fr) 25% 19% 34px; align-items:center; gap:14px;
+      padding:17px 24px; border-top:1px solid var(--color-line); font-size:13px; }
+    .columns { background:#f8f9fa; color:var(--color-ink-soft); padding-block:10px; font-size:12px; font-weight:500; }
+    .identity { gap:12px; min-width:0; }
+    .identity > sv-avatar { flex:none; }
+    .identity > div, .identity strong { min-width:0; overflow-wrap:anywhere; }
+    strong, legend { font-weight:550; color:var(--color-ink); font-size:14px; }
+    small, .date { font-size:12.5px; color:var(--color-ink-soft); }
+    .identity > div > small { display:block; margin-top:2px; }
+    .identity strong small { font-weight:400; }
+    .role { width:fit-content; font-weight:500; text-align:left; font-size:13px; gap:7px; }
+    button.role { min-height:36px; border-radius:10px; padding:4px 8px; margin-left:-8px; }
+    button.role svg { color:var(--color-ink-muted); flex:none; }
+    button.role:hover { background:#edf3ff; color:#245ab8; }
+    .owner { color:#245ab8; }
+    .remove, .mail { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:var(--color-ink-muted); flex:none; }
+    .mail { background:#edf3ff; color:#245ab8; border-radius:50%; }
+    .remove:hover, .disabled { background:#fff1f1; color:#a42921; }
+    .date span { display:none; }
+    .roster:has(.invitation) .line { grid-template-columns:minmax(0,1fr) 21% 15% 200px; }
+    .actions { justify-content:end; gap:4px; }
+    .person { flex-wrap:wrap; padding:14px; background:#f6f7f9; border-radius:14px; margin-top:7px; }
+    .person div { flex:1 1 155px; }
+    .person > span { font-size:12px; font-weight:500; }
+    fieldset { margin-top:20px; min-width:0; }
+    legend { margin-bottom:10px; }
+    .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .options label { padding:10px 12px; min-height:44px; border:1px solid var(--color-line); border-radius:11px; color:var(--color-ink); font-weight:500; }
+    .options label:hover { border-color:#adb6c4; }
+    .options label:has(:checked) { border-color:#356acc; color:#204fa6; background:#f2f6ff; }
+    .options input { accent-color:#245ab8; width:15px; height:15px; flex:none; }
+    .compare { margin:20px 0 8px; flex-wrap:wrap; }
+    .compare button, summary { color:#245ab8; font-size:12.5px; font-weight:500; }
+    .diff { padding:8px 0; border-top:1px solid var(--color-line); font-size:13px; }
+    .diff > span { color:var(--color-ink); }
+    .diff div { font-size:12px; gap:7px; flex:none; }
+    .diff b { font-size:12px; font-weight:500; }
+    .up, .down { border-radius:7px; padding:1px 8px; }
+    .up { background:#e2f5ee; color:#116044; }
+    .down { background:#ffefeb; color:#993c22; }
+    @container team (max-width:710px) {
+      .columns { display:none; }
+      .line, .roster:has(.invitation) .line { grid-template-columns:minmax(0,1fr) auto; gap:5px 8px; padding:16px; }
+      .remove { grid-area:1 / 2; }
+      .role, .date, .actions { grid-column:1/-1; justify-self:start; }
+      .role { margin-top:4px; }
+      .line:not(.invitation) .role { margin-left:48px; }
+      .line:not(.invitation) button.role { margin-left:40px; }
+      .line:not(.invitation) .date { margin-left:48px; }
+      .date span { display:inline; }
+      .actions { margin-top:6px; flex-wrap:wrap; }
+      .toolbar { padding:12px; gap:10px; }
+      .tabs button { padding:8px; gap:5px; }
+      .search { width:100%; }
+      .search input { font-size:16px; }
+    }
+    @media (max-width:500px) {
+      .options label { padding:8px; gap:6px; font-size:12.5px; line-height:1.3; }
+      .diff { font-size:12.5px; }
+    }
+    @media (max-width:359px) {
+      .options { grid-template-columns:1fr; }
+      .diff { flex-wrap:wrap; gap:4px; }
+    }
   `,
 })
 export class TeamPage {
@@ -247,16 +302,25 @@ export class TeamPage {
   }
   protected readonly me = computed(() => this.session.user()?.id);
   protected readonly isOwner = computed(() => this.ctx.membership()?.role === 'OWNER');
-  protected readonly membersCount = computed(() => {
-    const n = this.members.value()?.length ?? 0;
-    return n === 1 ? '1 osoba' : `${n} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'osoby' : 'osób'}`;
-  });
-  protected readonly assignableRoles = computed<StoreRole[]>(() => (this.isOwner() ? ['OWNER', ...INVITABLE] : INVITABLE));
-  protected readonly roleOptions = computed<SelectOption[]>(() =>
-    this.assignableRoles().map((r) => ({ value: r, label: STORE_ROLE_LABELS[r], description: STORE_ROLE_DESCRIPTIONS[r] })));
-  /** Bumped after every role change attempt so a rejected change re-renders the row with the server value. */
-  protected readonly roleRevision = signal(0);
+  protected readonly pending = signal(false);
+  protected readonly query = signal('');
+  protected readonly list = computed(() => this.pending() ? this.invitations : this.members);
+  protected readonly filteredMembers = computed(() => this.members.value()?.filter(m =>
+    this.matches(m.fullName, m.email, this.labels[m.role])) ?? []);
+  protected readonly filteredInvites = computed(() => this.invitations.value()?.filter(i =>
+    this.matches(i.email, this.labels[i.role])) ?? []);
 
+  private matches(...values: string[]): boolean {
+    const normalize = (v: string) => v.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ł', 'l');
+    return normalize(values.join(' ')).includes(normalize(this.query().trim()));
+  }
+
+  protected switchList(pending: boolean): void {
+    this.pending.set(pending);
+    this.query.set('');
+  }
+
+  protected readonly assignableRoles = computed<StoreRole[]>(() => (this.isOwner() ? ['OWNER', ...INVITABLE] : INVITABLE));
   protected readonly inviteOpen = signal(false);
   protected readonly inviting = signal(false);
   protected readonly inviteError = signal<string | null>(null);
@@ -296,6 +360,7 @@ export class TeamPage {
   }
 
   async invite(): Promise<void> {
+    if (!this.canManage || this.inviting()) return;
     if (this.inviteForm.invalid) {
       this.inviteForm.markAllAsTouched();
       return;
@@ -306,6 +371,7 @@ export class TeamPage {
     try {
       await firstValueFrom(this.api.invite(this.ctx.tenantId(), email.trim(), role));
       this.closeInvite();
+      this.switchList(true);
       this.toast.success(`Wysłano zaproszenie na adres ${email.trim()}.`);
       this.invitations.reload();
     } catch (e) {
@@ -324,30 +390,43 @@ export class TeamPage {
     const rc = this.roleChange();
     return rc ? accessChanges(rc.member.role, rc.role) : [];
   });
-  protected readonly lost = computed(() => this.roleDiff().filter((a) => a.change === 'down').length);
+  protected readonly changes = computed(() => this.roleDiff().filter(a => a.change !== 'same'));
+  protected readonly showAll = signal(false);
+  protected readonly roleError = signal<string | null>(null);
 
-  /** Picking a role in the row only asks: the change is made after confirming in the dialog. */
-  protected askRole(member: TeamMember, role: StoreRole): void {
-    if (!role || role === member.role) return;
+  protected openRole(member: TeamMember): void {
+    if (!this.canChange(member) || this.changingRole()) return;
+    this.chooseRole(member, member.role);
+  }
+
+  protected chooseRole(member: TeamMember, role: StoreRole): void {
+    this.showAll.set(false);
+    this.roleError.set(null);
     this.roleChange.set({ member, role });
   }
 
   protected cancelRole(): void {
-    if (this.changingRole()) return;
-    // the row's select shows the pending role while the dialog is open; this puts the current one back
     this.roleChange.set(null);
   }
 
   protected async confirmRole(): Promise<void> {
     const rc = this.roleChange();
-    if (!rc) return;
+    if (!rc || this.changingRole() || !this.canChange(rc.member) || rc.member.role === rc.role ||
+        !this.assignableRoles().includes(rc.role)) return;
     this.changingRole.set(true);
-    await this.run(() => this.api.updateMember(this.ctx.tenantId(), rc.member.membershipId, { role: rc.role }),
-      `Zmieniono rolę: ${rc.member.fullName} — ${STORE_ROLE_LABELS[rc.role]}.`);
-    this.changingRole.set(false);
-    this.roleChange.set(null);
-    this.roleRevision.update((v) => v + 1);
-    this.members.reload();
+    this.roleError.set(null);
+    try {
+      await firstValueFrom(this.api.updateMember(this.ctx.tenantId(), rc.member.membershipId, { role: rc.role }));
+      this.toast.success(`Zmieniono rolę: ${rc.member.fullName} — ${STORE_ROLE_LABELS[rc.role]}.`);
+      this.roleChange.set(null);
+      this.members.reload();
+    } catch (e) {
+      const message = ApiError.from(e).message;
+      if (this.roleChange()) this.roleError.set(message);
+      else this.toast.error(message);
+    } finally {
+      this.changingRole.set(false);
+    }
   }
 
   async remove(): Promise<void> {

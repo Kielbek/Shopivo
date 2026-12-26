@@ -1,39 +1,39 @@
-import { InvitableRole, StoreRole } from '@shopivo/shared-models';
+import { StoreRole } from '@shopivo/shared-models';
 
 export type AccessLevel = 'edit' | 'view' | 'none';
 
 /** Areas of the panel, grouped by the permission that guards them on the server. */
-export const ACCESS_AREAS = [
-  'Produkty, magazyn i promocje', // PRODUCTS_WRITE / PRODUCTS_READ
-  'Zamówienia', //                    ORDERS_WRITE / ORDERS_READ
-  'Klienci', //                       CUSTOMERS_WRITE / CUSTOMERS_READ
-  'Wygląd sklepu', //                 THEMES_WRITE
-  'Strony, blog i SEO', //            CONTENT_WRITE
-  'Ustawienia, wysyłka i integracje', // STORE_SETTINGS_WRITE
-  'Zespół', //                        TEAM_MANAGE / TEAM_READ
-  'Dziennik zdarzeń', //              AUDIT_READ
-] as const;
-
 const E: AccessLevel = 'edit', V: AccessLevel = 'view', N: AccessLevel = 'none';
 
-/**
- * What each invitable role may do, derived from the backend's `StoreRole` permission sets
- * (pl.shopivo.tenants.StoreRole) and the permissions its controllers check. The backend stays the source of truth;
- * keep this table in sync with it. Look, content and settings are readable with STORE_READ (every role); editing
- * needs the write permission. Plan and subscription payments are owner-only.
- */
-export const ROLE_ACCESS: Record<InvitableRole, AccessLevel[]> = {
-  //                 prod ord cust look cont sett team audit
-  ADMIN:            [E,   E,  E,   E,   E,   E,   E,   V],
-  MANAGER:          [E,   E,  E,   E,   E,   E,   V,   N],
-  PRODUCT_MANAGER:  [E,   N,  N,   V,   E,   V,   N,   N],
-  ORDER_MANAGER:    [V,   E,  V,   V,   V,   V,   N,   N],
-  CUSTOMER_SUPPORT: [V,   V,  E,   V,   V,   V,   N,   N],
+// Column order follows the server roles in pl.shopivo.tenants.StoreRole.
+const permissions = [
+  // Area                              Owner Admin Manager Products Orders Support
+  ['Produkty, magazyn i promocje',       E,    E,    E,       E,       V,     V],
+  ['Zamówienia',                         E,    E,    E,       N,       E,     V],
+  ['Klienci',                            E,    E,    E,       N,       V,     E],
+  ['Wygląd sklepu',                      E,    E,    E,       V,       V,     V],
+  ['Strony, blog i SEO',                 E,    E,    E,       E,       V,     V],
+  ['Ustawienia sklepu i wysyłka',        E,    E,    E,       V,       V,     V],
+  ['Kampanie i porzucone koszyki',                          E,    E,    E,       N,       N,     N],
+  ['Statystyki',                         V,    V,    V,       N,       N,     N],
+  ['Zmiany integracji i domen',                E,    E,    N,       N,       N,     N],
+  ['Zespół',                             E,    E,    V,       N,       N,     N],
+  ['Dziennik zdarzeń',                   V,    V,    N,       N,       N,     N],
+  ['Rozliczenia i usunięcie sklepu',                 E,    N,    N,       N,       N,     N],
+] as const;
+
+export const ACCESS_AREAS = permissions.map(row => row[0]);
+export const ROLE_ACCESS: Record<StoreRole, AccessLevel[]> = {
+  OWNER: permissions.map(row => row[1]),
+  ADMIN: permissions.map(row => row[2]),
+  MANAGER: permissions.map(row => row[3]),
+  PRODUCT_MANAGER: permissions.map(row => row[4]),
+  ORDER_MANAGER: permissions.map(row => row[5]),
+  CUSTOMER_SUPPORT: permissions.map(row => row[6]),
 };
 
-/** Access of any store role; the owner may do everything, including the plan and subscription payments. */
 export function accessOf(role: StoreRole): AccessLevel[] {
-  return role === 'OWNER' ? ACCESS_AREAS.map(() => E) : ROLE_ACCESS[role];
+  return ROLE_ACCESS[role];
 }
 
 export const ACCESS_LABELS: Record<AccessLevel, string> = { edit: 'edycja', view: 'podgląd', none: 'brak' };
