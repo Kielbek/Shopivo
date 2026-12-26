@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiError, StorefrontAdminApi, type StoreFavicon } from '@shopivo/api-client';
-import { BadgeComponent, ButtonComponent, DialogComponent, ToastService, rxResource } from '@shopivo/shared-ui';
+import { icons, ButtonComponent, DialogComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { IconMakerDialogComponent } from './icon-maker-dialog';
 import { svgDataUri } from './icon-maker';
@@ -17,48 +18,49 @@ const PNG_SIZE = 512;
  */
 @Component({
   selector: 'sv-favicon-setting',
-  imports: [FormsModule, ButtonComponent, DialogComponent, BadgeComponent, IconMakerDialogComponent],
+  imports: [FormsModule, ButtonComponent, DialogComponent, LucideDynamicIcon, IconMakerDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sv-card p-5">
-      <div class="flex flex-wrap items-center gap-5">
-        <!-- how it looks: a browser tab with the icon and the store's name -->
-        <div class="w-[260px] max-w-full shrink-0 rounded-t-[10px] border border-b-0 border-line bg-surface px-3 pt-2" aria-hidden="true">
-          <div class="flex items-center gap-2 rounded-t-[8px] bg-card px-3 py-2 shadow-[0_0_0_1px_var(--color-line)]">
+      <h2 class="text-base font-semibold text-ink">Ikona sklepu</h2>
+      <p class="mt-1 text-[13px] text-ink-soft">Podgląd karty przeglądarki</p>
+      <div class="my-4 overflow-hidden rounded-xl border border-line bg-[#e8ecf1]" aria-hidden="true">
+        <div class="flex items-center gap-3 px-3 pt-3">
+          <span class="flex gap-1">
+            @for (i of [1,2,3]; track i) { <span class="size-1.5 rounded-full bg-[#a3adba]"></span> }
+          </span>
+          <div class="flex min-w-0 flex-1 items-center gap-2 rounded-t-lg bg-card px-3 py-2 text-xs">
             @if (icon(); as f) {
               <img [src]="f.src" alt="" class="size-4 shrink-0 rounded-[3px] object-contain" />
             } @else {
-              <span class="grid size-4 shrink-0 place-items-center rounded-full border border-line-strong">
-                <span class="size-1.5 rounded-full bg-line-strong"></span></span>
+              <svg [lucideIcon]="icons.domains" [size]="16" class="shrink-0 text-ink-soft" />
             }
-            <span class="min-w-0 flex-1 truncate text-[12px] text-ink">{{ ctx.store()?.name || 'Twój sklep' }}</span>
-            <span class="text-[12px] text-ink-muted">×</span>
+            <span class="truncate flex-1">{{ storeName().trim() || 'Twój sklep' }}</span>×
           </div>
         </div>
-
-        <div class="min-w-[min(100%,240px)] flex-1">
-          <p class="flex items-center gap-2 text-[13.5px] text-ink">{{ icon() ? 'Ikona ustawiona' : 'Brak ikony — przeglądarka pokazuje swoją domyślną' }}
-            @if (icon()?.svg) {<sv-badge tone="info">SVG</sv-badge>}</p>
-          <p class="mt-0.5 text-[12.5px] text-ink-muted">Utwórz ikonę z liter lub symbolu albo dodaj własną: SVG (plik lub wklejony kod) — ostre w każdym rozmiarze. Może być też kwadratowy PNG lub JPEG, najlepiej 512 × 512 px.
-            Ikona pokazuje się w karcie przeglądarki, w zakładkach, na ekranie telefonu i przy nazwie sklepu w panelu.</p>
-          @if (notSquare()) {
-            <p class="mt-1 text-[12.5px] text-[#9a5b00]">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
-          }
-          @if (canEdit) {
-            <div class="relative mt-3 flex flex-wrap gap-2">
-              <button sv-button size="sm" type="button" [disabled]="busy()" (click)="makerOpen.set(true)">Utwórz ikonę</button>
-              <input #file type="file" accept="image/svg+xml,.svg,image/png,image/jpeg" class="sr-only" (change)="upload(file)" />
-              <button sv-button variant="secondary" size="sm" type="button" [loading]="busy()" (click)="file.click()">
-                {{ icon() ? 'Zmień ikonę' : 'Wgraj ikonę' }}</button>
-              <button sv-button variant="secondary" size="sm" type="button" [disabled]="busy()" (click)="openCode()">
-                {{ icon()?.svg ? 'Edytuj kod SVG' : 'Wklej kod SVG' }}</button>
-              @if (icon()) {
-                <button sv-button variant="ghost" size="sm" type="button" [disabled]="busy()" (click)="remove()">Usuń</button>
-              }
-            </div>
-          }
+        <div class="bg-card p-2">
+          <div class="truncate rounded-full bg-[#f3f5f7] px-3 py-1 text-[11px] text-ink-soft">{{ ctx.store()?.primaryHostname || ctx.store()?.slug }}</div>
         </div>
       </div>
+      @if (canEdit) {
+        <p class="text-[13px] text-ink-soft">Wybierz kwadratowy plik SVG, PNG lub JPEG. Zalecany rozmiar to 512 × 512 px.</p>
+        @if (notSquare()) {
+          <p class="mt-1 text-[12.5px] text-[#9a5b00]">Ten obraz nie jest kwadratowy — przeglądarka go zwęzi lub przytnie.</p>
+        }
+        <div class="relative mt-3 flex flex-wrap gap-2">
+          <button sv-button size="sm" type="button" [disabled]="busy()" (click)="makerOpen.set(true)">Utwórz ikonę</button>
+          <input #file type="file" accept="image/svg+xml,.svg,image/png,image/jpeg" class="sr-only" (change)="upload(file)" />
+          <button sv-button variant="secondary" size="sm" type="button" [loading]="busy()" (click)="file.click()">
+            {{ icon() ? 'Zmień ikonę' : 'Wgraj ikonę' }}</button>
+          <button sv-button variant="ghost" size="sm" type="button" [disabled]="busy()" (click)="openCode()">
+            {{ icon()?.svg ? 'Edytuj kod SVG' : 'Wklej kod SVG' }}</button>
+          @if (icon()) {
+            <button sv-button variant="ghost" size="sm" type="button" [disabled]="busy()" (click)="remove()">Usuń</button>
+          }
+        </div>
+
+        <p class="mt-3 text-xs text-ink-muted">Ikona zapisuje się od razu.</p>
+      }
     </div>
 
     <sv-icon-maker-dialog [open]="makerOpen()" [busy]="busy()" (closed)="makerOpen.set(false)" (save)="saveMade($event)" />
@@ -97,6 +99,8 @@ const PNG_SIZE = 512;
   `,
 })
 export class FaviconSettingComponent {
+  readonly storeName = input('');
+  protected readonly icons = icons;
   protected readonly ctx = inject(StoreContext);
   private readonly api = inject(StorefrontAdminApi);
   private readonly toast = inject(ToastService);
