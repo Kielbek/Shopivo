@@ -12,7 +12,7 @@ function normalize(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ł', 'l').trim();
 }
 
-type Row = { label: string; value: string; muted?: boolean; paused?: boolean };
+type Row = { label: string; value: string; muted?: boolean; paused?: boolean; section?: string };
 
 /** Ustawienia → Sklep i zakupy: what is set today, grouped, with the way into each group. */
 @Component({
@@ -39,7 +39,8 @@ type Row = { label: string; value: string; muted?: boolean; paused?: boolean };
         @for (g of visible(); track g.path) {
           <section class="sv-card group-card" [attr.aria-labelledby]="'h-' + g.path">
             <h2 [id]="'h-' + g.path">
-              <a class="heading" [routerLink]="g.path === 'automatyzacje' ? '../automatyzacje' : g.path">
+              <a class="heading" [routerLink]="g.path === 'automatyzacje' ? '../automatyzacje' : g.path"
+                [queryParams]="g.section ? { sekcja: g.section } : null">
                 <span class="symbol"><svg [lucideIcon]="g.icon" [size]="20" /></span>
                 {{ g.title }}
                 <span class="action"><svg [lucideIcon]="canEdit() ? icons.pencil : icons.chevronRight" [size]="16" />
@@ -190,7 +191,8 @@ export class CommerceHubPage {
       const display = term
         ? g.rows.filter(r => match || normalize(r.label + ' ' + r.value).includes(term))
         : open ? g.rows : g.rows.slice(0, 3);
-      return match || display.length ? [{ ...g, open, display }] : [];
+      const section = term && display.every(row => row.section === display[0]?.section) ? display[0]?.section : undefined;
+      return match || display.length ? [{ ...g, open, display, section }] : [];
     });
   });
 
@@ -225,24 +227,26 @@ export class CommerceHubPage {
     const c = p.checkout;
     const currency = this.ctx.store()?.defaultCurrency ?? 'PLN';
     return [
-      { label: 'Przyjmowanie zamówień', value: c.ordersPaused ? (c.ordersResumeOn ? `Przerwa, wznowienie ${c.ordersResumeOn.split('-').reverse().join('.')}` : 'Przerwa') : 'Włączone',
+      { section: 'zamowienia', label: 'Przyjmowanie zamówień', value: c.ordersPaused ? (c.ordersResumeOn ? `Przerwa, wznowienie ${c.ordersResumeOn.split('-').reverse().join('.')}` : 'Przerwa') : 'Włączone',
         paused: !!c.ordersPaused },
       { label: 'Czas wysyłki', value: c.dispatchDays == null ? 'Ukryty' : c.dispatchDays === 0 ? `Tego samego dnia (do ${c.dispatchCutoff})`
         : `${c.dispatchDays} ${c.dispatchDays === 1 ? 'dzień roboczy' : c.dispatchDays < 5 ? 'dni robocze' : 'dni roboczych'}`,
         muted: c.dispatchDays == null },
       { label: 'Minimalna kwota zamówienia', value: c.minOrderMinor ? formatMoney(c.minOrderMinor, currency) : 'Brak', muted: !c.minOrderMinor },
       { label: 'Limit sztuk jednego produktu', value: c.maxQuantity ? `${c.maxQuantity} szt.` : 'Brak', muted: !c.maxQuantity },
-      { label: 'Weryfikacja wieku', value: c.ageGate ? 'Tylko 18+' : 'Wyłączona', muted: !c.ageGate },
-      { label: 'Konta klientów', value: ACCOUNT_LABELS[c.customerAccounts ?? 'OPTIONAL'] },
+      { section: 'klienci', label: 'Weryfikacja wieku', value: c.ageGate ? 'Tylko 18+' : 'Wyłączona', muted: !c.ageGate },
+      { section: 'klienci', label: 'Konta klientów', value: ACCOUNT_LABELS[c.customerAccounts ?? 'OPTIONAL'] },
       { label: 'Kody rabatowe', value: c.discountField ? 'Przyjmowane' : 'Wyłączone', muted: !c.discountField },
       { label: 'Podpowiedzi w koszyku', value: c.cartSuggestions ? 'Włączone' : 'Wyłączone', muted: !c.cartSuggestions },
-      { label: 'Telefon w formularzu', value: PHONE_LABELS[c.phoneField] },
-      { label: 'Liścik do prezentu', value: !c.giftNote ? 'Wyłączony' : c.giftNoteFeeMinor > 0
+      { section: 'formularz', label: 'Telefon w formularzu', value: PHONE_LABELS[c.phoneField] },
+      { section: 'formularz', label: 'Dane do faktury i NIP', value: c.companyField ? 'W formularzu' : 'Ukryte', muted: !c.companyField },
+      { section: 'formularz', label: 'Uwagi do zamówienia', value: c.noteField ? 'W formularzu' : 'Ukryte', muted: !c.noteField },
+      { section: 'formularz', label: 'Liścik do prezentu', value: !c.giftNote ? 'Wyłączony' : c.giftNoteFeeMinor > 0
           ? `Płatny · ${formatMoney(c.giftNoteFeeMinor, currency)}` : 'Za darmo', muted: !c.giftNote },
-      { label: 'Pakowanie na prezent', value: !c.giftWrap ? 'Wyłączone' : c.giftWrapFeeMinor > 0
+      { section: 'formularz', label: 'Pakowanie na prezent', value: !c.giftWrap ? 'Wyłączone' : c.giftWrapFeeMinor > 0
           ? `Płatne · ${formatMoney(c.giftWrapFeeMinor, currency)}` : 'Za darmo', muted: !c.giftWrap },
-      { label: 'Zgoda na newsletter', value: c.marketingConsent ? 'W formularzu' : 'Ukryta', muted: !c.marketingConsent },
-      { label: 'Następny numer zamówienia', value: next ? `${c.orderPrefix}${next}` : '—' },
+      { section: 'formularz', label: 'Zgoda na newsletter', value: c.marketingConsent ? 'W formularzu' : 'Ukryta', muted: !c.marketingConsent },
+      { section: 'zamowienia', label: 'Następny numer zamówienia', value: next ? `${c.orderPrefix}${next}` : '—' },
     ];
   }
 

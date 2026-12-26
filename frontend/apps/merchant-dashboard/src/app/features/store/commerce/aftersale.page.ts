@@ -18,17 +18,16 @@ const RETURN_PRESETS = [14, 30, 60, 100];
     UnsavedBarComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-commerce-header title="Zwroty i opinie" description="Realizacja wysłanych zamówień, termin na odstąpienie od umowy oraz opinie o produktach." />
-    @if (!canEdit) {<sv-alert class="mt-4 block max-w-3xl">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
+    <sv-commerce-header title="Zwroty i opinie" />
+    @if (!canEdit) {<sv-alert class="mt-4 block">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
 
     @if (prefs.isLoading() && !draft()) {
-      <div class="mt-6 max-w-3xl"><sv-loading variant="form" /></div>
+      <div class="mt-6"><sv-loading variant="form" /></div>
     } @else if (prefs.error() && !draft()) {
-      <sv-alert tone="error" class="mt-6 block max-w-3xl">Nie udało się wczytać ustawień.</sv-alert>
+      <sv-alert tone="error" class="mt-6 block">Nie udało się wczytać ustawień.</sv-alert>
     } @else if (draft(); as d) {
-      <div class="mt-6 grid max-w-3xl gap-5">
-        <sv-settings-card id="z-complete" title="Realizacja zamówień"
-          description="Zrealizowane zamówienie otwiera termin na zwrot i wysyła klientowi zaproszenie do opinii.">
+      <div class="mt-5 grid gap-4">
+        <sv-settings-card id="z-complete" icon="shipping" title="Po wysyłce">
           <sv-field-row label="Automatyczna realizacja" for="autoComplete" [hint]="d.autoCompleteDays
             ? 'Wysłane zamówienie zmieni status na zrealizowane ' + d.autoCompleteDays + ' dni po wysyłce, jeśli nie zrobisz tego wcześniej.'
             : 'Zamówienie kończysz ręcznie albo kończy się, gdy przewoźnik zgłosi doręczenie.'">
@@ -37,9 +36,8 @@ const RETURN_PRESETS = [14, 30, 60, 100];
           </sv-field-row>
         </sv-settings-card>
 
-        <sv-settings-card id="z-returns" title="Zwroty"
-          description="Konsument może odstąpić od umowy zawartej na odległość w ciągu 14 dni. Dłuższy termin często zwiększa zaufanie do sklepu.">
-          <sv-field-row label="Termin na zwrot" for="returnDays" hint="Liczony od zakończenia zamówienia.">
+        <sv-settings-card id="z-returns" icon="returns" title="Zwroty">
+          <sv-field-row label="Termin na zwrot" for="returnDays" hint="Sklep liczy dni od zakończenia zamówienia.">
             <sv-select inputId="returnDays" [options]="returnOptions" [disabled]="!canEdit"
               [value]="custom() ? 'custom' : '' + d.returnDays" (valueChange)="pickReturn($event)" />
             @if (custom()) {
@@ -50,14 +48,13 @@ const RETURN_PRESETS = [14, 30, 60, 100];
               </div>
             }
           </sv-field-row>
-          <p class="border-t border-line bg-canvas/60 px-5 py-3 text-[12.5px] leading-relaxed text-ink-soft">
+          <p class="border-t border-line py-3 text-[12.5px] leading-relaxed text-ink-soft">
             Zgłoszenia trafiają do <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'zwroty']">Zwrotów i reklamacji</a>.
-            Ustaw ten sam termin w regulaminie sklepu.
+            Sprawdź, czy termin w regulaminie uwzględnia prawo konsumenta do odstąpienia od umowy od dnia odbioru towaru.
           </p>
         </sv-settings-card>
 
-        <sv-settings-card id="z-reviews" title="Opinie o produktach"
-          description="Opinie wystawiają tylko klienci, którzy kupili produkt — po zakończeniu zamówienia dostają zaproszenie e-mailem.">
+        <sv-settings-card id="z-reviews" icon="star" title="Opinie o produktach">
           <sv-switch-row label="Zbieraj i pokazuj opinie" [disabled]="!canEdit" [checked]="d.reviewsEnabled"
             hint="Po wyłączeniu zaproszenia nie są wysyłane, a opinie znikają ze sklepu (nie są usuwane)."
             (checkedChange)="patch({ reviewsEnabled: $event })" />
@@ -67,7 +64,7 @@ const RETURN_PRESETS = [14, 30, 60, 100];
                 [value]="'' + d.reviewsAutoMin" (valueChange)="patch({ reviewsAutoMin: +($event ?? 0) })" />
             </sv-field-row>
             <sv-field-row label="Zaproszenie do opinii" for="inviteDays"
-              hint="E-mail z prośbą o ocenę zakupionych produktów. Później = klient zdążył ich użyć.">
+              hint="Kiedy wysłać kupującemu e-mail z prośbą o ocenę.">
               <sv-select inputId="inviteDays" [options]="inviteOptions" [disabled]="!canEdit"
                 [value]="'' + d.reviewInviteDays" (valueChange)="patch({ reviewInviteDays: +($event ?? 0) })" />
             </sv-field-row>
@@ -76,7 +73,7 @@ const RETURN_PRESETS = [14, 30, 60, 100];
                 [value]="d.reviewsSort" (valueChange)="patch({ reviewsSort: $any($event) })" />
             </sv-field-row>
           }
-          <a class="settings-item border-t border-line" [routerLink]="['/sklep', ctx.tenantId(), 'opinie']">
+          <a class="flex items-center border-t border-line py-4 text-sm font-medium hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'opinie']">
             <span class="flex-1">Moderacja opinii</span>
             <svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted" />
           </a>

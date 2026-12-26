@@ -30,35 +30,32 @@ const SOLD_OUT: { id: SoldOutDisplay; hint: string }[] = [
     AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-commerce-header title="Katalog i listy produktów"
-      description="Kolejność produktów w kategoriach i wyszukiwarce, długość strony listy oraz etykiety na kartach produktów." />
-    @if (!canEdit) {<sv-alert class="mt-4 block max-w-3xl">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
+    <sv-commerce-header title="Katalog produktów" />
+    @if (!canEdit) {<sv-alert class="mt-4 block">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
 
     @if (prefs.isLoading() && !draft()) {
-      <div class="mt-6 max-w-3xl"><sv-loading variant="form" /></div>
+      <div class="mt-6"><sv-loading variant="form" /></div>
     } @else if (prefs.error() && !draft()) {
-      <sv-alert tone="error" class="mt-6 block max-w-3xl">Nie udało się wczytać ustawień katalogu.</sv-alert>
+      <sv-alert tone="error" class="mt-6 block">Nie udało się wczytać ustawień katalogu.</sv-alert>
     } @else if (draft(); as d) {
-      <div class="mt-6 grid max-w-3xl gap-5">
-        <sv-settings-card id="c-lists" title="Listy produktów"
-          description="Jak sklep układa produkty w kategoriach i wynikach wyszukiwania, dopóki klient sam nie zmieni sortowania.">
+      <div class="mt-5 grid gap-4">
+        <sv-settings-card id="c-lists" icon="list" title="Listy produktów">
           <sv-field-row label="Domyślne sortowanie" for="defaultSort" hint="Klient może je zmienić na liście produktów.">
             <sv-select inputId="defaultSort" [options]="sortOptions" [disabled]="!canEdit"
               [value]="d.defaultSort" (valueChange)="patch({ defaultSort: $any($event) })" />
           </sv-field-row>
-          <sv-field-row label="Produktów na stronie" for="pageSize" hint="Dalsze produkty są na kolejnych stronach listy.">
+          <sv-field-row label="Produktów na stronie" for="pageSize">
             <sv-select inputId="pageSize" [options]="pageSizes" [disabled]="!canEdit"
               [value]="'' + d.pageSize" (valueChange)="patch({ pageSize: +($event ?? 24) })" />
           </sv-field-row>
           <sv-field-row label="Wyprzedane produkty" for="soldOut"
-            hint="Gdy żaden wariant nie ma stanu. Strona produktu zawsze się otwiera — zmienia się tylko miejsce na listach.">
+            hint="Gdy zabraknie wszystkich wariantów, strona produktu nadal będzie dostępna pod swoim adresem.">
             <sv-select inputId="soldOut" [options]="soldOutOptions" [disabled]="!canEdit"
               [value]="d.soldOut" (valueChange)="patch({ soldOut: $any($event) })" />
           </sv-field-row>
         </sv-settings-card>
 
-        <sv-settings-card id="c-badges" title="Etykiety na kartach produktów"
-          description="Krótkie oznaczenia na zdjęciu produktu. Kolory i kształt etykiet dopasowuje szablon sklepu.">
+        <sv-settings-card id="c-badges" icon="tag" title="Etykiety na kartach produktów">
           <sv-switch-row label="Nowość" hint="Oznacza produkty opublikowane w ostatnich dniach." [disabled]="!canEdit"
             [checked]="d.newBadgeDays > 0" (checkedChange)="patch({ newBadgeDays: $event ? 30 : 0 })">
             <div class="flex flex-wrap items-center gap-3">
@@ -90,10 +87,9 @@ const SOLD_OUT: { id: SoldOutDisplay; hint: string }[] = [
             hint="Średnia ocena i liczba opinii pod nazwą produktu. Tylko przy produktach, które mają opinie." />
         </sv-settings-card>
 
-        <sv-settings-card id="c-sold" title="Popularność produktu"
-          description="Prawdziwa liczba zamówień przy przycisku „Dodaj do koszyka” — pokazuje, że inni kupują.">
-          <sv-switch-row label="„Zamówiono N razy w ostatnich 30 dniach”" [disabled]="!canEdit"
-            hint="Liczymy zamówienia z tym produktem z ostatnich 30 dni, bez anulowanych. Pod progiem informacja się nie pokazuje."
+        <sv-settings-card id="c-sold" icon="products" title="Strona produktu">
+          <sv-switch-row label="Liczba zamówień z ostatnich 30 dni" [disabled]="!canEdit"
+            hint="Pomijamy anulowane zamówienia. Licznik pojawi się po osiągnięciu wybranego progu."
             [checked]="d.soldCountMin > 0" (checkedChange)="patch({ soldCountMin: $event ? 5 : 0 })">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-[13px] text-ink-soft">Pokazuj od</span>
@@ -101,20 +97,14 @@ const SOLD_OUT: { id: SoldOutDisplay; hint: string }[] = [
                 [value]="'' + d.soldCountMin" (valueChange)="patch({ soldCountMin: +($event ?? 5) })" /></div>
             </div>
           </sv-switch-row>
-        </sv-settings-card>
 
-        <sv-settings-card id="c-share" title="Udostępnianie produktu"
-          description="Klienci polecają produkty znajomym — to darmowy ruch do sklepu.">
-          <sv-switch-row label="Przyciski „Udostępnij” na stronie produktu" [disabled]="!canEdit"
+          <sv-switch-row label="Udostępnianie produktu" [disabled]="!canEdit"
             [checked]="d.shareButtons" (checkedChange)="patch({ shareButtons: $event })"
-            hint="Facebook, Pinterest, WhatsApp, X, e-mail i „Kopiuj link”, pod przyciskiem „Dodaj do koszyka”. Przy udostępnieniu pokazuje się główne zdjęcie produktu." />
-        </sv-settings-card>
+            hint="Klient może wysłać link przez e-mail, Facebook, Pinterest, WhatsApp lub X albo go skopiować." />
 
-        <sv-settings-card id="c-together" title="Często kupowane razem"
-          description="Na stronie produktu klient widzi, co inni kupowali razem z nim, i dodaje to jednym kliknięciem.">
-          <sv-switch-row label="Pokazuj „Często kupowane razem”" [disabled]="!canEdit"
+          <sv-switch-row label="Często kupowane razem" [disabled]="!canEdit"
             [checked]="d.boughtTogether" (checkedChange)="patch({ boughtTogether: $event })"
-            hint="Do 3 produktów z prawdziwych zamówień Twojego sklepu z ostatnich 12 miesięcy, tylko dostępnych. Przy produkcie, którego nikt jeszcze nie kupił z innymi, sekcja się nie pokazuje." />
+            hint="Do trzech dostępnych produktów kupowanych razem w ostatnich 12 miesiącach." />
         </sv-settings-card>
       </div>
 
