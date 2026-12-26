@@ -76,7 +76,7 @@ export const routes: Routes = [
       { path: 'ustawienia/sklep-i-zakupy/zwroty-i-opinie', canDeactivate: [unsavedChangesGuard], title: 'Zwroty i opinie — Sklep i zakupy', loadComponent: () => import('./features/store/commerce/aftersale.page').then((m) => m.CommerceAftersalePage) },
       { path: 'ustawienia/vat-oss', title: 'VAT OSS', loadComponent: () => import('./features/store/oss.page').then((m) => m.OssPage) },
       { path: 'ustawienia/jezyki', title: 'Języki', loadComponent: () => import('./features/store/languages.page').then((m) => m.LanguagesPage) },
-      { path: 'ustawienia/jezyki/:language', title: 'Tłumaczenia', loadComponent: () => import('./features/store/language-detail.page').then((m) => m.LanguageDetailPage) },
+      { path: 'ustawienia/jezyki/:language', title: 'Tłumaczenia', canDeactivate: [(page: import('./features/store/language-detail.page').LanguageDetailPage) => page.canLeave()], loadComponent: () => import('./features/store/language-detail.page').then((m) => m.LanguageDetailPage) },
       { path: 'ustawienia/waluty', title: 'Waluty', loadComponent: () => import('./features/store/currencies.page').then((m) => m.CurrenciesPage) },
       { path: 'ustawienia/firma', canDeactivate: [unsavedChangesGuard], title: 'Dane firmy', data: { sekcja: 'company' }, loadComponent: () => import('./features/store/settings.page').then((m) => m.SettingsPage) },
       { path: 'domeny', title: 'Domeny', loadComponent: () => import('./features/store/domains.page').then((m) => m.DomainsPage) },

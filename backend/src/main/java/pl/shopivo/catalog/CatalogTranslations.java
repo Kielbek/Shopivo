@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.shopivo.audit.AuditEntry;
 import pl.shopivo.audit.AuditLog;
+import pl.shopivo.media.Media;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.error.NotFoundException;
 import pl.shopivo.shared.tenancy.TenantContext;
@@ -35,7 +36,7 @@ public class CatalogTranslations {
     }
 
     /** A product on the translations list; translatedName null = not translated yet. */
-    public record ProductRow(UUID id, String name, String status, String translatedName, boolean translatedDescription) {
+    public record ProductRow(UUID id, String name, String status, String translatedName, boolean translatedDescription, String thumbnailUrl) {
     }
 
     public record ProductPage(List<ProductRow> items, int page, int totalPages, long total) {
@@ -46,7 +47,10 @@ public class CatalogTranslations {
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
 
-    CatalogTranslations(JdbcTemplate jdbc, AuditLog auditLog) {
+    private final Media media;
+
+    CatalogTranslations(JdbcTemplate jdbc, AuditLog auditLog, Media media) {
+        this.media = media;
         this.jdbc = jdbc;
         this.auditLog = auditLog;
     }
@@ -166,7 +170,14 @@ public class CatalogTranslations {
         List<ProductRow> items = jdbc.query("select p.id, p.name, p.status, t.name as t_name, t.description is not null as t_desc" + where
                         + " order by (t.name is null) desc, lower(p.name), p.id limit ? offset ?",
                 (rs, i) -> new ProductRow(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("status"),
-                        rs.getString("t_name"), rs.getBoolean("t_desc")), pageArgs.toArray());
+                        rs.getString("t_name"), rs.getBoolean("t_desc"), null), pageArgs.toArray());
+        var images = media.list(Products.IMAGE_OWNER, items.stream().map(ProductRow::id).toList());
+        items = items.stream().map(row -> {
+            var photos = images.get(row.id());
+            if (photos == null || photos.isEmpty()) return row;
+            return new ProductRow(row.id(), row.name(), row.status(), row.translatedName(), row.translatedDescription(),
+                    photos.getFirst().urls().get("w400"));
+        }).toList();
         return new ProductPage(items, current, pages, count);
     }
 

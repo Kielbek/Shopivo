@@ -80,7 +80,7 @@ export class CommerceHubPage {
   protected readonly related = [
     { label: 'Płatności', hint: 'Metody płatności i anulowanie nieopłaconych', icon: icons.payments, path: 'platnosci' },
     { label: 'Waluty', hint: 'Sprzedaż w euro i innych walutach, kursy NBP', icon: icons.domains, path: 'ustawienia/waluty' },
-    { label: 'Języki', hint: 'Sklep po angielsku, tłumaczenia produktów i kategorii', icon: icons.domains, path: 'ustawienia/jezyki' },
+    { label: 'Języki', hint: 'Języki szablonu, katalog i treści sklepu', icon: icons.domains, path: 'ustawienia/jezyki' },
     { label: 'VAT OSS', hint: 'VAT kraju klienta w UE, próg 42 000 zł, raport kwartalny', icon: icons.company, path: 'ustawienia/vat-oss' },
     { label: 'Wysyłka i dostawa', hint: 'Metody dostawy i darmowa wysyłka', icon: icons.shipping, path: 'wysylka' },
     { label: 'Kody rabatowe', hint: 'Rabaty wpisywane w koszyku', icon: icons.discount, path: 'promocje/kody' },
