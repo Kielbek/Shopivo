@@ -41,6 +41,20 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Landing: „Konta klientów” z ilustrowanymi sekcjami
+
+- `/funkcje/konta-klientow` dostała blok sekcji „Od pierwszego zakupu do stałego klienta” (6 sekcji): gość albo konto
+  (tryby Opcjonalne / Wymagane / Wyłączone), rejestracja z potwierdzeniem e-maila, reset hasła i Google, zamówienia z
+  ponowną płatnością i zapisane adresy, zwroty i reklamacje z wyborem sztuk, ulubione, opinie i punkty, kartoteka w panelu
+  (aktywność, tagi, notatki, CSV, RODO).
+- Fakty sprawdzone w kodzie: `StorefrontAccountController` (rejestracja, weryfikacja, reset, adresy, zamówienia, `/pay`
+  tylko dla nieopłaconych online, zwroty, ulubione, opinie), `CustomerAccounts.orders` (zamówienia po potwierdzonym
+  adresie e-mail, więc także wcześniejsze zakupy gościa), `StorePreferences.AccountMode`, `StorefrontLoyaltyController`,
+  `customer-edit.page.ts`, `customers.page.ts`.
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/konta/`).
+
+Testy: storefront tsc i build OK, testy witryny przechodzą; zrzut sekcji bez uszkodzonych obrazów.
 ## Ciemny motyw w Ustawieniach: bez jasnych wysp
 
 - Sonda w przeglądarce (17 zakładek Ustawień w trybie ciemnym, elementy z jasnym tłem) wskazała elementy z kolorami

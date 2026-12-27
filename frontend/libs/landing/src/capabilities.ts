@@ -158,6 +158,18 @@ export const capabilities: Capability[] = [
       ['Odpowiedz w wątku', 'W Wiadomościach wyszukaj numer zamówienia lub temat. Przed podaniem szczegółów zakupu zweryfikuj nadawcę.'],
       ['Obsłuż zgłoszenie', 'Zalogowany klient zgłasza zwrot lub reklamację ze swojego konta. W panelu porównaj zgłoszenie z zamówieniem i poinformuj klienta o kolejnych krokach.'],
     ],
+    reports: {
+      title: 'Od pierwszego zakupu do stałego klienta',
+      intro: 'Klient kupuje jako gość albo z kontem. Na koncie widzi swoje zamówienia i zwroty, a Ty w panelu masz pełną kartotekę klienta.',
+      items: [
+        { id: 'konta/goscie', title: 'Gość albo konto', text: 'Sam decydujesz, czy konto jest opcjonalne, wymagane do zamówienia czy wyłączone. Zakupy jako gość działają zawsze, gdy konto nie jest wymagane.', points: ['Trzy tryby w ustawieniach koszyka', 'Wcześniejsze zakupy na ten sam adres e-mail widoczne na koncie', 'Wyłączenie kont nie usuwa danych ani zamówień'] },
+        { id: 'konta/logowanie', title: 'Rejestracja i logowanie', text: 'Konto działa po potwierdzeniu adresu e-mail. Klient może też zalogować się przez Google, jeśli podłączysz własne klucze.', points: ['Potwierdzenie adresu przed pierwszym logowaniem', 'Reset hasła linkiem wysłanym e-mailem', 'Logowanie przez Google na Twoim kliencie OAuth'] },
+        { id: 'konta/zamowienia', title: 'Zamówienia i adresy', text: 'Na koncie klient sprawdza status każdego zamówienia i jego pozycje. Nieopłacone zamówienie może opłacić ponownie.', points: ['Historia zamówień ze statusem płatności i wysyłki', 'Ponowna płatność za nieopłacone zamówienie', 'Zapisane adresy do szybszych zakupów'] },
+        { id: 'konta/zwroty', title: 'Zwroty i reklamacje', text: 'Klient zgłasza odstąpienie od umowy albo reklamację prosto z zamówienia. Wybiera tylko te sztuki, których dotyczy zgłoszenie.', points: ['Odstąpienie od umowy i reklamacja', 'Wybór pozycji i liczby sztuk', 'Status zgłoszenia na koncie i w panelu'] },
+        { id: 'konta/ulubione', title: 'Ulubione, opinie i punkty', text: 'Klient zapisuje produkty na później i ocenia to, co kupił. Przy włączonym programie lojalnościowym widzi swoje punkty.', points: ['Lista ulubionych produktów', 'Produkty z zamówień czekające na opinię', 'Saldo punktów i wymiana na kod rabatowy'] },
+        { id: 'konta/kartoteka', title: 'Kartoteka klienta w panelu', text: 'Każdy klient ma swoją kartę z zamówieniami, wiadomościami i notatką. Tagi pomagają szybko znaleźć grupę klientów.', points: ['Aktywność: zamówienia i wiadomości w jednym miejscu', 'Tagi, notatki, import i eksport CSV', 'Kopia albo usunięcie danych na prośbę klienta (RODO)'] },
+      ],
+    },
     scenario: {
       title: 'Klient chce zwrócić jedną rzecz z zestawu zakupów',
       intro: 'W jednej paczce były dwie koszulki w różnych rozmiarach. Kupujący chce oddać tylko większą. Zacznij od potwierdzenia pozycji, żeby nie objąć zwrotem całego zamówienia.',
