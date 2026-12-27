@@ -52,21 +52,26 @@ export class StoreModulesComponent {
   private readonly faqSettings = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.faqSettings(params) });
   private readonly faq = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.faq(params) });
   private readonly blog = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.blogSettings(params) });
+  private readonly posts = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.counts(params, 'POST') });
 
   protected readonly modules = computed<Module[]>(() => {
     const c = this.contact.value();
     const emails = c?.channels.filter((x) => x.type === 'EMAIL').length ?? 0;
     const phones = c?.channels.filter((x) => x.type === 'PHONE').length ?? 0;
     const visible = (this.faq.value() ?? []).filter((q) => q.visible).length;
-    const faqOn = this.faqSettings.value()?.enabled;
-    const blogOn = this.blog.value()?.enabled;
+    const faqSet = this.faqSettings.value()?.enabled;
+    const faqOn = faqSet === undefined || !this.faq.hasValue() ? undefined : faqSet && visible > 0;
+    const live = this.posts.value();
+    const blogSet = this.blog.value()?.enabled;
+    const blogOn = blogSet === undefined || !live ? undefined : blogSet && live.published + live.scheduled > 0;
     return [
-      { name: 'Kontakt', path: '/kontakt', icon: 'mail', route: 'kontakt', on: null,
+      { name: 'Kontakt', path: '/kontakt', icon: 'mail', route: 'kontakt', on: c ? c.channels.length > 0 || c.formEnabled : null,
         summary: !c ? '…' : [plural(emails, 'e-mail', 'e-maile', 'e-maili'), phones ? plural(phones, 'telefon', 'telefony', 'telefonów') : '',
           c.formEnabled ? 'formularz' : 'bez formularza'].filter(Boolean).join(', ') + (c.saved ? '' : ' · nie zapisano') },
       { name: 'FAQ', path: '/faq', icon: 'question', route: 'faq', on: faqOn ?? null,
-        summary: faqOn === undefined ? '…' : visible ? plural(visible, 'pytanie', 'pytania', 'pytań') : 'brak pytań — strona się nie pokaże' },
-      { name: 'Blog', path: '/blog', icon: 'pen', route: 'blog', on: blogOn ?? null, summary: blogOn === undefined ? '…' : blogOn ? 'wpisy i kategorie' : 'linki do bloga są ukryte' },
+        summary: faqOn === undefined ? '…' : visible ? plural(visible, 'pytanie', 'pytania', 'pytań') : 'brak pytań — dodaj pierwsze, aby włączyć' },
+      { name: 'Blog', path: '/blog', icon: 'pen', route: 'blog', on: blogOn ?? null, summary: blogOn === undefined ? '…' : blogOn ? plural(live!.published, 'wpis', 'wpisy', 'wpisów')
+          : live!.published + live!.scheduled === 0 ? 'brak wpisów — opublikuj pierwszy, aby włączyć' : 'linki do bloga są ukryte' },
     ];
   });
 }

@@ -73,7 +73,8 @@ public class PublicContent {
     @Transactional(readOnly = true)
     public PublicEntry entry(ContentKind kind, String slug, boolean preview) {
         if (slug == null || slug.length() > 140) throw new NotFoundException();
-        if (kind == ContentKind.POST && !blogEnabled()) throw new NotFoundException("Nie znaleziono wpisu.");
+        // A signed preview shows a draft even before the first post goes live; only the switch counts there
+        if (kind == ContentKind.POST && !(preview ? BlogSettings.enabled(jdbc) : blogEnabled())) throw new NotFoundException("Nie znaleziono wpisu.");
         UUID tenant = TenantContext.requireTenantId();
         PublicEntry e = jdbc.query(POST_SELECT + " where e.tenant_id = ? and e.kind = ? and e.slug = ?" + (preview ? "" : " and " + LIVE),
                 (rs, i) -> {
@@ -188,15 +189,15 @@ public class PublicContent {
                 rs.getString(3) == null ? null : LegalKey.valueOf(rs.getString(3))), TenantContext.requireTenantId());
     }
 
-    /** The merchant can switch the store's blog off (posts stay in the panel). */
+    /** The store has a blog: the merchant's switch is on and at least one post is live (posts stay in the panel either way). */
     @Transactional(readOnly = true)
     public boolean blogEnabled() {
-        return BlogSettings.enabled(jdbc);
+        return hasPosts();
     }
 
     @Transactional(readOnly = true)
     public boolean hasPosts() {
-        return blogEnabled() && Boolean.TRUE.equals(jdbc.queryForObject(
+        return BlogSettings.enabled(jdbc) && Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists(select 1 from content_entries e where e.tenant_id = ? and e.kind = 'POST' and " + LIVE + ")", Boolean.class,
                 TenantContext.requireTenantId()));
     }

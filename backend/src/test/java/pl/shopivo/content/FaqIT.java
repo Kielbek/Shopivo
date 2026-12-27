@@ -58,6 +58,7 @@ class FaqIT extends IntegrationTest {
         assertThat(owner.get(base(t) + "/faq-settings").json().get("enabled").asBoolean()).isTrue();
         assertThat(sf(host, "/faq").getStatus()).isEqualTo(404);
         assertThat(json(sf(host, "/store")).get("faq").asBoolean()).isFalse();
+        assertThat(owner.put(base(t) + "/faq-settings", Map.of("enabled", true)).code()).isEqualTo("FAQ_EMPTY");
 
         // Ready questions: grouped by topic, added in one go, never twice
         JsonNode ready = owner.get(base(t) + "/faq/suggestions").json();

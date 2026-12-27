@@ -29,28 +29,30 @@ interface Draft { id: string | null; topic: string; question: string; answer: st
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <h2 id="faq-switch-label" class="text-[14px] font-semibold text-ink">FAQ w sklepie</h2>
-            @if (settings.value(); as s) {
+            @if (settings.value()) {
               <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
-                [class]="s.enabled ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ s.enabled ? 'Włączone' : 'Wyłączone' }}</span>
+                [class]="on() ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ on() ? 'Włączone' : 'Wyłączone' }}</span>
             }
           </div>
           <p class="mt-0.5 text-[13px] text-ink-soft">
-            @if (on()) {
+            @if (empty()) {
+              Nie ma jeszcze widocznych pytań, więc sklep nie pokazuje strony /faq. Dodaj pierwsze pytanie poniżej, wtedy włączysz FAQ.
+            } @else if (on()) {
               Klienci widzą pytania pod adresem /faq, w wyglądzie Twojego szablonu, z wyszukiwarką i podziałem na tematy.
               Google dostaje je jako dane strukturalne FAQ, a strona trafia do mapy strony.
-              @if (!visibleCount()) {<span class="text-ink"> Strona pojawi się, gdy dodasz pierwsze widoczne pytanie.</span>}
             } @else {
               Pytania zostają w panelu, ale sklep nie pokazuje strony /faq, a linki do niej znikają z menu i stopki.
             }
           </p>
-          @if (on() && visibleCount() && storeUrl(); as url) {
+          @if (on() && storeUrl(); as url) {
             <a class="sv-link mt-1.5 inline-flex items-center gap-1.5 text-[13px]" [href]="url + '/faq'" target="_blank" rel="noopener">
               <svg [lucideIcon]="icons.external" [size]="14" />Zobacz FAQ w sklepie</a>
           }
         </div>
-        @if (settings.value(); as s) {
+        @if (settings.value()) {
           <input type="checkbox" role="switch" class="sv-switch mt-1 shrink-0" aria-labelledby="faq-switch-label"
-            [checked]="s.enabled" [disabled]="!canWrite || savingSettings()" (change)="toggle($any($event.target).checked)" />
+            [attr.title]="empty() ? 'Najpierw dodaj widoczne pytanie' : null"
+            [checked]="on()" [disabled]="!canWrite || savingSettings() || empty()" (change)="toggle($any($event.target).checked)" />
         }
       </div>
 
@@ -215,8 +217,10 @@ export class FaqManagerComponent {
   protected readonly suggestions = rxResource({ params: () => (this.picking() ? this.ctx.tenantId() : undefined), stream: ({ params }) => this.api.faqSuggestions(params) });
   private readonly config = rxResource({ stream: () => this.stores.config() });
 
-  protected readonly on = computed(() => this.settings.value()?.enabled ?? true);
   protected readonly visibleCount = computed(() => (this.items.value() ?? []).filter((i) => i.visible).length);
+  /** No visible question: the store has no FAQ page and the switch stays off until the first one. */
+  protected readonly empty = computed(() => this.items.hasValue() && this.visibleCount() === 0);
+  protected readonly on = computed(() => (this.settings.value()?.enabled ?? true) && !this.empty());
   protected readonly storeUrl = computed(() => {
     const host = this.ctx.store()?.primaryHostname;
     return host && this.ctx.store()?.status === 'PUBLISHED' ? (this.config.value()?.storefrontUrlTemplate ?? 'https://{host}').replace('{host}', host).replace(/\/+$/, '') : null;

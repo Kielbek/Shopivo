@@ -151,7 +151,7 @@ class ContentIT extends IntegrationTest {
         var draft = owner.post(base(t) + "/content", entry("POST", "Jak parzyć herbatę?", null, "## Woda\n\nNie wrzątek.", "DRAFT", 0));
         assertThat(draft.status()).as(draft.body()).isEqualTo(201);
         assertThat(draft.json().get("slug").asString()).isEqualTo("jak-parzyc-herbate");
-        assertThat(json(sf(host, "/posts")).get("totalItems").asInt()).isZero();
+        assertThat(sf(host, "/posts").getStatus()).isEqualTo(404); // only a draft: the store has no blog yet
         assertThat(sf(host, "/posts/jak-parzyc-herbate").getStatus()).isEqualTo(404);
         // Preview shows the draft
         String token = owner.post(base(t) + "/store/preview-token", Map.of()).json().get("token").asString();

@@ -69,6 +69,11 @@ class BlogIT extends IntegrationTest {
         String t = sellableStore(owner, "Pracownia Glina", slug);
         String productId = owner.get(base(t) + "/products").json().get("items").get(0).get("id").asString();
 
+        // No post yet: the store has no blog, and it cannot be switched on
+        assertThat(json(sf(host, "/store")).get("blogEnabled").asBoolean()).isFalse();
+        assertThat(sf(host, "/posts").getStatus()).isEqualTo(404);
+        assertThat(owner.put(base(t) + "/blog-settings", Map.of("enabled", true)).code()).isEqualTo("BLOG_EMPTY");
+
         // Categories: unique names, the address stays after a rename
         var tips = owner.post(base(t) + "/blog-categories", Map.of("name", "Porady"));
         assertThat(tips.status()).as(tips.body()).isEqualTo(201);
@@ -196,9 +201,9 @@ class BlogIT extends IntegrationTest {
         String id = created.json().get("id").asString();
         assertThat(owner.get(base(t) + "/content/counts?kind=POST").json().get("scheduled").asInt()).isEqualTo(1);
 
-        // Not visible before its time
+        // Not visible before its time: with no live post the store has no blog yet
         assertThat(sf(host, "/posts/nowa-kolekcja").getStatus()).isEqualTo(404);
-        assertThat(json(sf(host, "/posts")).get("totalItems").asInt()).isZero();
+        assertThat(sf(host, "/posts").getStatus()).isEqualTo(404);
 
         // Validation
         Map<String, Object> noDate = post("Bez daty", "x", "SCHEDULED", 0);

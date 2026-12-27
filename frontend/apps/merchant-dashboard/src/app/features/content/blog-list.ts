@@ -30,22 +30,25 @@ type StatusFilter = 'all' | ContentStatus;
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <h2 id="blog-switch-label" class="text-[14px] font-semibold text-ink">Blog w sklepie</h2>
-            @if (settings.value(); as s) {
+            @if (settings.value()) {
               <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
-                [class]="s.enabled ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ s.enabled ? 'Włączony' : 'Wyłączony' }}</span>
+                [class]="blogOn() ? 'bg-success-soft text-success-ink' : 'bg-chip text-ink-soft'">{{ blogOn() ? 'Włączony' : 'Wyłączony' }}</span>
             }
           </div>
           <p class="mt-0.5 text-[13px] text-ink-soft">
-            @if (blogOn()) {
+            @if (empty()) {
+              Nie ma jeszcze opublikowanych ani zaplanowanych wpisów, więc sklep nie pokazuje bloga. Opublikuj pierwszy wpis, wtedy włączysz blog.
+            } @else if (blogOn()) {
               Klienci widzą listę wpisów pod adresem /blog, a wpisy trafiają do mapy strony dla Google.
             } @else {
               Wpisy zostają w panelu, ale sklep nie pokazuje bloga: strona /blog i wpisy są niedostępne, a linki do bloga znikają z menu i stopki.
             }
           </p>
         </div>
-        @if (settings.value(); as s) {
+        @if (settings.value()) {
           <input type="checkbox" role="switch" class="sv-switch mt-1 shrink-0" aria-labelledby="blog-switch-label"
-            [checked]="s.enabled" [disabled]="!canWrite || savingSwitch()" (change)="toggleBlog($any($event.target).checked)" />
+            [attr.title]="empty() ? 'Najpierw opublikuj wpis' : null"
+            [checked]="blogOn()" [disabled]="!canWrite || savingSwitch() || empty()" (change)="toggleBlog($any($event.target).checked)" />
         }
       </div>
     </sv-card>
@@ -181,7 +184,9 @@ export class BlogListComponent {
     ...(this.categories.value() ?? []).map((c) => ({ value: c.id, label: c.name, description: postsLabel(c.posts) }))]);
 
   protected readonly settings = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.blogSettings(params) });
-  protected readonly blogOn = computed(() => this.settings.value()?.enabled ?? true);
+  /** No published or scheduled post: the store has no blog and the switch stays off until the first one. */
+  protected readonly empty = computed(() => { const c = this.counts.value(); return !!c && c.published + c.scheduled === 0; });
+  protected readonly blogOn = computed(() => (this.settings.value()?.enabled ?? true) && !this.empty());
   protected readonly savingSwitch = signal(false);
 
   protected async toggleBlog(enabled: boolean): Promise<void> {

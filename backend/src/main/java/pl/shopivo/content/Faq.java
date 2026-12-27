@@ -66,6 +66,9 @@ public class Faq {
     @Transactional
     public Settings saveSettings(Settings in) {
         UUID tenant = TenantContext.requireTenantId();
+        if (in.enabled() && !Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists(select 1 from shop_faq_items where tenant_id = ? and visible)", Boolean.class, tenant)))
+            throw new BusinessRuleException("FAQ_EMPTY", "Dodaj co najmniej jedno widoczne pytanie, zanim włączysz FAQ.");
         String title = optional(in.title(), 80, "Tytuł strony FAQ");
         String intro = optional(in.intro(), 300, "Wstęp");
         jdbc.update("""

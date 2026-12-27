@@ -39,6 +39,17 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## FAQ i Blog: puste nie są włączone i nie da się ich włączyć
+
+- FAQ: bez widocznego pytania przełącznik jest wyłączony i nieaktywny, a backend odrzuca włączenie (`FAQ_EMPTY`).
+  Strona /faq i tak pojawiała się dopiero z pytaniami; teraz panel pokazuje to zgodnie z prawdą.
+- Blog: bez opublikowanego ani zaplanowanego wpisu przełącznik jest wyłączony i nieaktywny, a backend odrzuca
+  włączenie (`BLOG_EMPTY`). Sklep bez opublikowanego wpisu nie ma bloga (/posts → 404, `blogEnabled=false`).
+  Podpisany podgląd szkicu działa jak dotąd.
+- Strony wbudowane (karty Kontakt/FAQ/Blog): status liczony z treści; Kontakt „Włączona”, gdy ma kanał albo formularz.
+
+Testy: BlogIT, FaqIT, ContactPageIT, ContentIT, ContentTranslationsIT, StorefrontIT — zielone; panel 214/214, tsc OK.
 ## Strona /funkcje/wysylka-i-logistyka i nowy styl ilustracji
 
 - Wysyłka i logistyka: sześć sekcji (sposoby dostawy, przewoźnicy, paczkomaty w koszyku, darmowa dostawa, przesyłki
