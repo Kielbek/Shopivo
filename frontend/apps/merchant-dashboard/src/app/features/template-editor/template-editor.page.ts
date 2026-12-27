@@ -16,7 +16,7 @@ import { ColorFieldComponent } from './color-field';
 import { SectionThumbComponent } from './section-thumb';
 import { CategoryOption, LinkOption, SettingFieldsComponent } from './setting-fields';
 import {
-  Docs, History, Target, add, addBlock, setColors, canAddBlock, duplicate, duplicateBlock, fullDocs, isFixed, move, moveBlock, newSection, scheduleState, setSchedule,
+  Docs, History, Target, add, addBlock, setColors, canAddBlock, duplicate, duplicateBlock, fullDocs, orderedSections, isFixed, move, moveBlock, newSection, scheduleState, setSchedule,
   ownKeys, remove, removeBlock, setSetting, step, stepBlock, storeDoc, toggleBlockHidden, toggleHidden,
 } from './template-doc';
 
@@ -275,6 +275,14 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
               </div>
             }
             <div class="te-panel-body">
+              @if (x.type === 'header' && ctx.can('STORE_READ')) {
+                <p class="mb-5 rounded-[10px] bg-primary-soft px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">Domyślnie menu pokazuje główne kategorie z produktami.
+                  <a class="te-link block" [href]="'/sklep/' + tenantId() + '/menu-sklepu'" target="_blank" rel="noopener">Ustaw linki i ich kolejność ↗</a></p>
+              }
+              @if (x.type === 'newsletter' && ctx.can('CUSTOMERS_READ')) {
+                <p class="mb-5 rounded-[10px] bg-primary-soft px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">Formularz zapisuje klientów na listę sklepu.
+                  <a class="te-link block" [href]="'/sklep/' + tenantId() + '/newsletter'" target="_blank" rel="noopener">Zobacz subskrybentów ↗</a></p>
+              }
               @if (x.requires; as r) {
                 @let need = requirements()[r];
                 @if (need.ok) {
@@ -791,11 +799,11 @@ export class TemplateEditorPage {
       const b = section.blocks?.[s.block];
       const bs = schema?.blocks.find((x) => x.type === b?.type);
       if (!b || !bs) return null;
-      return { title: this.blockLabel(schema, b), sectionName: schema?.name ?? '', block: true, fixed: false, hidden: !!b.disabled,
+      return { type: section.type, title: this.blockLabel(schema, b), sectionName: schema?.name ?? '', block: true, fixed: false, hidden: !!b.disabled,
         settings: bs.settings, values: b.settings, key: `${s.section}-${s.block}`, schedule: undefined, colors: {} as Record<string, string>,
         requires: null as TemplateRequirement | null };
     }
-    return { title: schema?.name ?? section.type, sectionName: '', block: false, fixed: isFixed(section.type), hidden: !!section.disabled,
+    return { type: section.type, title: schema?.name ?? section.type, sectionName: '', block: false, fixed: isFixed(section.type), hidden: !!section.disabled,
       settings: schema?.settings ?? [], values: section.settings, key: s.section, schedule: section.schedule, colors: section.colors ?? {},
       requires: schema?.requires ?? null };
   });
@@ -1016,7 +1024,7 @@ export class TemplateEditorPage {
     if (!this.canWrite) return;
     const key = this.keyOf(group);
     this.history.push(this.snapshot(), opts.mergeKey ?? null);
-    this.docs.update((d) => ({ ...d, [key]: next }));
+    this.docs.update((d) => ({ ...d, [key]: orderedSections(next) }));
     this.own.add(key);
     this.afterChange(opts.render !== false);
   }

@@ -857,3 +857,142 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-points-qr code{font:600 13px monospace;color:inherit;background:none}
 .shop-loyalty__redeem{border:1px solid #80808040;border-radius:14px;padding:16px;gap:12px}
 @media(max-width:500px){.shop-loyalty__row{flex-direction:column}.shop-points-card>div:first-child{flex-basis:100%}}
+
+/* Storefront navigation. Without popover support the row remains scrollable. */
+header [data-shop-nav] {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+header [data-shop-nav] > a {
+  flex: none;
+  white-space: nowrap;
+  max-width: 23ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+header [data-shop-nav] > button.shop-menu-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 36px;
+  padding: 0 .45em;
+}
+header [data-shop-nav] > button.shop-menu-more[hidden] {display:none}
+.shop-menu-more::after {
+  content: "";
+  width: .44em;
+  height: .44em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-.1em) rotate(45deg);
+}
+#shop-menu-extra {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(390px, 92vw);
+  max-height: 75dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--c-page, white);
+  color: var(--c-text, var(--c-ink, #191919));
+  padding: 0 12px 12px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 18px 60px #0002;
+}
+#shop-menu-extra::backdrop {background: rgb(0 0 0 / 32%)}
+#shop-menu-extra > :is(a,button) {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  color: inherit;
+  width: 100%;
+  max-width: none;
+  padding: 10px 12px;
+  text-align: left;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+#shop-menu-extra > a::after {content:"→";padding-left:12px}
+#shop-menu-extra > a:is(:hover,:focus-visible) {background:color-mix(in srgb,currentColor 7%,transparent)}
+#shop-menu-extra > button {position:sticky;top:0;background:inherit;font-weight:700;min-height:56px;border-radius:0}
+#shop-menu-extra > button::after {content:"×";font-size:23px}
+header :is(.mobile-links,.mobile-nav,.district-info-panel,.am-shop-menu nav) {
+  max-height: 72dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+#headerNavSlot {min-width:60px}
+#headerNav {max-width:100%}
+#storeHeader > a:first-child {min-width:0;max-width:29vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1}
+.am-shop-hero-layout > .am-shop-hero:only-child {grid-column:1/-1}
+.am-shop-hero-layout > .am-shop-cats {max-height:28rem;overflow:auto;overscroll-behavior:contain}
+
+@media (max-width:560px) {
+  #headerNavSlot #headerNav {font-size:13px}
+  #headerNavSlot #headerNav > button {min-height:42px}
+}
+@media (prefers-contrast:more) {
+  #newsletter img.shop-letter {mix-blend-mode:normal}
+}
+
+/* Newsletter artwork is decorative. Keep the original layout when disabled. */
+#newsletter .shop-letter {
+  display:block;
+  width:clamp(124px,14vw,218px);
+  height:auto;
+  align-self:center;
+  justify-self:center;
+  border-radius:18px;
+  background:white;
+  mix-blend-mode:multiply;
+}
+#newsletter:has(> .shop-letter),
+#newsletter :is(.newsletter-panel,.grid):has(> .shop-letter) {
+  display:grid;
+  align-items:center;
+  grid-template-columns:auto minmax(0,1fr) minmax(0,1.08fr);
+  gap:clamp(20px,3vw,54px);
+}
+#newsletter :is(h2,p,label) {overflow-wrap:anywhere}
+#newsletter:has(.shop-letter) h2 {font-size:clamp(28px,3.2vw,52px);line-height:1.08;text-wrap:balance}
+#newsletter :is(form,input[type=email]) {min-width:0}
+#newsletter button[type=submit] {min-height:44px;white-space:nowrap;flex-shrink:0}
+@media (max-width:1050px) {
+  #newsletter:has(> .shop-letter),
+  #newsletter :is(.newsletter-panel,.grid):has(> .shop-letter) {
+    grid-template-columns:minmax(0,1fr);
+    justify-items:stretch;
+    text-align:center;
+  }
+  #newsletter .shop-letter {width:clamp(130px,32vw,185px)}
+  #newsletter:has(.shop-letter) form {width:100%;max-width:520px;margin-inline:auto;text-align:left}
+  #newsletter:has(.shop-letter) p {margin-inline:auto}
+}
+@media (max-width:520px) {
+  #newsletter :is(.subscribe,.form-row,.newsletter-entry) {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;height:auto}
+  #newsletter :is(input[type=email],button[type=submit]) {width:100%;box-sizing:border-box;font-size:16px}
+}

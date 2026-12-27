@@ -3,7 +3,7 @@
     "newsletter": {
       "type": "newsletter",
       "settings": {
-        "kicker": "Listy od Velmira"
+        "kicker": "Newsletter"
       }
     },
     "footer": {
@@ -84,7 +84,7 @@
         "text-3": {
           "type": "text",
           "settings": {
-            "title": "Klub Velmira",
+            "title": "Newsletter",
             "text": "Inspiracje dla Twojej codziennej pielęgnacji.",
             "link_label": "Dołącz do newslettera ↗",
             "link_url": "/#newsletter"

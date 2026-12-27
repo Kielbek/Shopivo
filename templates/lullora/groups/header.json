@@ -3,8 +3,8 @@
     "header": {
       "type": "header",
       "settings": {
-        "logo_first": "Lull",
-        "logo_second": "ora"
+        "logo_first": "",
+        "logo_second": ""
       },
       "blocks": {
         "link-1": {

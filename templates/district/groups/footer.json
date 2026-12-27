@@ -3,7 +3,7 @@
     "newsletter": {
       "type": "newsletter",
       "settings": {
-        "kicker": "Listy z DISTRICT"
+        "kicker": "Newsletter"
       }
     },
     "footer": {
@@ -23,7 +23,7 @@
             "url": "/#drop"
           }
         ],
-        "text": "Independent streetwear / DISTRICT"
+        "text": "Independent streetwear"
       },
       "blocks": {
         "links-1": {
@@ -85,7 +85,7 @@
         "text-3": {
           "type": "text",
           "settings": {
-            "title": "Klub DISTRICT",
+            "title": "Newsletter",
             "text": "Inspiracje dla Twojej codzienności.",
             "link_label": "Dołącz do newslettera ↗",
             "link_url": "/#newsletter"
@@ -100,7 +100,7 @@
     }
   },
   "order": [
-    "footer",
-    "newsletter"
+    "newsletter",
+    "footer"
   ]
 }

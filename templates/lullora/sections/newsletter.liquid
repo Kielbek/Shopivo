@@ -1,4 +1,7 @@
 <section class="newsletter" id="newsletter">
+{% if section.settings.show_illustration %}
+<img class="shop-letter" src="{{ 'letter.webp' | asset_url }}" alt="" width="500" height="400" loading="lazy" decoding="async">
+{% endif %}
 <div>
 <span class="eyebrow"{{ section | edit: 'eyebrow' }}>{{ section.settings.eyebrow }}</span>
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
@@ -19,10 +22,11 @@
 {
   "name": "Newsletter",
   "settings": [
+    { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
     { "id": "eyebrow", "type": "text", "label": "Nadtytuł", "default": "Listy od nas", "max": 30 },
     { "id": "heading", "type": "text", "label": "Nagłówek", "default": "Małe inspiracje, wielkie uśmiechy.", "max": 60 },
     { "id": "text", "type": "textarea", "label": "Tekst", "default": "Nowości, pomysły i informacje o ofertach prosto do Twojej skrzynki.", "max": 200 },
-    { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Dołącz ↗", "max": 30 }
+    { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Zapisz się", "max": 30 }
   ]
 }
 {% endschema %}

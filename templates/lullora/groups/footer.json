@@ -3,8 +3,8 @@
     "footer": {
       "type": "footer",
       "settings": {
-        "logo_first": "Lull",
-        "logo_second": "ora",
+        "logo_first": "",
+        "logo_second": "",
         "text": "Małe chwile. Wielka troska.\nŚwiat produktów dla maluszków."
       },
       "blocks": {
@@ -51,7 +51,7 @@
         "links-3": {
           "type": "links",
           "settings": {
-            "title": "Lullora",
+            "title": "O nas",
             "links": [
               {
                 "label": "O marce",

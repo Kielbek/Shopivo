@@ -15,12 +15,21 @@ export function clone<T>(v: T): T {
   return structuredClone(v);
 }
 
+/** Stable order also repairs previously saved layouts without mutating their documents. */
+export function orderedSections(doc: TemplatePageDoc): TemplatePageDoc {
+  const rank = (id: string) => {
+    const type = doc.sections[id]?.type;
+    return type === 'footer' ? 2 : type === 'newsletter' ? 1 : 0;
+  };
+  return { ...doc, order: [...doc.order].sort((a, b) => rank(a) - rank(b)) };
+}
+
 /** Every page and group: the store's version where it has one, otherwise the template's. */
 export function fullDocs(defaults: Record<string, TemplatePageDoc>, draft: TemplateStoreDoc): Docs {
   const out: Docs = {};
   for (const [key, doc] of Object.entries(defaults)) {
     const own = (GROUPS as readonly string[]).includes(key) ? draft.groups?.[key as 'header' | 'footer'] : draft.pages?.[key];
-    out[key] = clone(own ?? doc);
+    out[key] = orderedSections(clone(own ?? doc));
   }
   return out;
 }

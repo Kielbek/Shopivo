@@ -2,10 +2,19 @@ import { richTextHtml } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
-  faqLink, prefsOf, ordersPause, dispatchInfo, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
+  faqLink, prefsOf, ordersPause, dispatchInfo, emptyCategory, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
 import { colorVars, DRAWER_SETTING, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
+
+/** Stable order also repairs previously saved layouts without mutating their documents. */
+export function orderedSections(doc: PageDoc): PageDoc {
+  const rank = (id: string) => {
+    const type = doc.sections[id]?.type;
+    return type === 'footer' ? 2 : type === 'newsletter' ? 1 : 0;
+  };
+  return { ...doc, order: [...doc.order].sort((a, b) => rank(a) - rank(b)) };
+}
 
 const ESCAPE: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
@@ -284,7 +293,7 @@ export class TemplateRenderer {
   }
 
   private categories(store: ApiStore, v: { mode: string; slugs?: string[] }) {
-    const all = store.categories.map(toCategory);
+    const all = store.categories.filter((c) => c.hasProducts !== false).map(toCategory);
     if (v.mode === 'selected' && v.slugs) return v.slugs.map((s) => all.find((c) => c.slug === s)).filter((c) => !!c);
     return all.filter((c) => c.depth === 0);
   }
@@ -306,7 +315,7 @@ export class TemplateRenderer {
       if (!b || !bdef || b.disabled) continue;
       const bs = settingsOf(bdef.settings, b.settings);
       // Blog switched off, no FAQ: a link block pointing at it (menu item, footer link) is not shown
-      if (bdef.settings.some((x) => x.type === 'url' && isOffUrl(ctx.store, bs[x.id]))) continue;
+      if (bdef.settings.some((x) => x.type === 'url' && (isOffUrl(ctx.store, bs[x.id]) || (doc.type === 'header' && emptyCategory(ctx.store, bs[x.id]))))) continue;
       jobs.push(this.resolve(ctx, bdef.settings, bs));
       blocks.push({ id: bid, type: b.type, settings: bs });
       if (def.schema.max_blocks && blocks.length >= def.schema.max_blocks) break;
@@ -342,6 +351,7 @@ export class TemplateRenderer {
   private globals(ctx: RenderContext): Record<string, unknown> {
     const s = ctx.store;
     const prefs = prefsOf(s);
+    const categories = s.categories.filter((c) => c.hasProducts !== false).map(toCategory);
     return {
       shop: {
         name: s.name, currency: s.currency, hostname: s.hostname, captcha_site_key: s.captchaSiteKey ?? null,
@@ -350,8 +360,8 @@ export class TemplateRenderer {
         // The customer's language and this page in each of the store's languages (shop-language-switcher)
         language: ctx.language ?? 'pl',
         languages: ctx.languages ?? [],
-        categories: s.categories.map(toCategory).filter((c) => c.depth === 0),
-        all_categories: s.categories.map(toCategory),
+        categories: categories.filter((c) => c.depth === 0),
+        all_categories: categories,
         menu: storeMenu(s),
         // true when the header menu is the merchant's own (Menu sklepu), false when it falls back to the categories
         menu_custom: (s.menu ?? []).length > 0,
@@ -427,9 +437,9 @@ export class TemplateRenderer {
   /** Documents of the page being rendered: the store's (draft or published) or the template's defaults. */
   private docsOf(ctx: RenderContext): { page: PageDoc; header: PageDoc; footer: PageDoc } {
     return {
-      page: ctx.docs?.pages?.[ctx.pageType] ?? this.pkg.pages[ctx.pageType],
+      page: orderedSections(ctx.docs?.pages?.[ctx.pageType] ?? this.pkg.pages[ctx.pageType]),
       header: ctx.docs?.header ?? this.pkg.groups.header,
-      footer: ctx.docs?.footer ?? this.pkg.groups.footer,
+      footer: orderedSections(ctx.docs?.footer ?? this.pkg.groups.footer),
     };
   }
 

@@ -1,31 +1,11 @@
 /*
  * Bawiloo — behaviour from the design, unchanged apart from reading the server-rendered markup (instead of building
- * it from a product array): the header menu shows only when it fits, and the promotions slider moves its slides.
+ * it from a product array): the promotions slider moves its slides.
  * Cart, favourites, newsletter and filters are handled by the platform runtime (data-shop-* attributes).
  */
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-
-  // Header: the menu is shown only when it fits next to the logo and the icons (otherwise the icons alone).
-  function fitHeaderNav() {
-    const slot = $('headerNavSlot');
-    const nav = $('headerNav');
-    if (!slot || !nav) return;
-    nav.style.visibility = nav.getBoundingClientRect().width <= slot.clientWidth ? 'visible' : 'hidden';
-  }
-  const observer = 'ResizeObserver' in window ? new ResizeObserver(fitHeaderNav) : null;
-  function watchHeader() {
-    const slot = $('headerNavSlot');
-    if (!slot || !observer) return;
-    observer.disconnect();
-    observer.observe(slot);
-    observer.observe($('headerNav'));
-  }
-  watchHeader();
-  window.addEventListener('resize', fitHeaderNav);
-  if (document.fonts) document.fonts.ready.then(fitHeaderNav);
-  fitHeaderNav();
 
   // Promotions: one product in the middle, neighbours smaller; arrows, dots, keyboard and swipe. Endless.
   function setupPromoSlider(shell) {
@@ -154,9 +134,6 @@
   // A section re-rendered in the editor: set up its behaviour again
   document.addEventListener('shop:section-load', (e) => {
     init(e.target);
-    if (e.target.querySelector('#headerNav')) {
-      watchHeader();
-      fitHeaderNav();
-    }
+
   });
 })();

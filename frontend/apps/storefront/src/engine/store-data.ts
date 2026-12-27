@@ -98,7 +98,7 @@ export class StoreApi {
 
 // ------------------------------------------------------------------------------------------------- API shapes
 
-export interface ApiCategory { id: string; parentId: string | null; name: string; slug: string; depth: number; image: Record<string, string> | null; }
+export interface ApiCategory { hasProducts?: boolean; id: string; parentId: string | null; name: string; slug: string; depth: number; image: Record<string, string> | null; }
 export interface ApiStore {
   name: string; status: string; open: boolean; preview: boolean; currency: string; hostname: string;
   /**
@@ -530,11 +530,19 @@ export function toCart(c: ApiCart | null, currency = 'PLN') {
   };
 }
 
+/** Preserve direct category pages, including those with no published products yet. */
+export function emptyCategory(store: Pick<ApiStore, 'categories'>, url: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  const path = url.split(/[?#]/, 1)[0].replace(/\/$/, '');
+  if (!path.startsWith('/kategoria/')) return false;
+  return store.categories.some((c) => c.hasProducts === false && path === '/kategoria/' + encodeURIComponent(c.slug));
+}
+
 /** Header menu: the merchant's own (Strony i blog → Menu sklepu) or, when none is set, the top-level categories. */
 export function storeMenu(s: Pick<ApiStore, 'menu' | 'categories' | 'blogEnabled' | 'faq'>): { label: string; url: string }[] {
-  const own = (s.menu ?? []).map((i) => ({ label: i.label, url: String(faqLink(s, i.path)) })).filter((i) => !isOffUrl(s, i.url));
+  const own = (s.menu ?? []).map((i) => ({ label: i.label, url: String(faqLink(s, i.path)) })).filter((i) => !isOffUrl(s, i.url) && !emptyCategory(s, i.url));
   if (own.length) return own;
-  return s.categories.filter((c) => c.depth === 0).map((c) => ({ label: c.name, url: '/kategoria/' + encodeURIComponent(c.slug) }));
+  return s.categories.filter((c) => c.depth === 0 && c.hasProducts !== false).map((c) => ({ label: c.name, url: '/kategoria/' + encodeURIComponent(c.slug) }));
 }
 
 export function toCategory(c: ApiCategory) {

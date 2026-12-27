@@ -135,7 +135,7 @@
     "newsletter": {
       "type": "newsletter",
       "settings": {
-        "eyebrow": "Listy od Lullora"
+        "eyebrow": "Newsletter dla rodziców"
       }
     }
   },

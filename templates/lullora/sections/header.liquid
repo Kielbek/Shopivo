@@ -1,13 +1,14 @@
 <header class="header">
 <div class="wrap nav-inner">
 <a aria-label="{{ shop.name }}, strona główna" class="brand" href="/">{% render 'brand', first: section.settings.logo_first, second: section.settings.logo_second, shop: shop %}</a>
-<nav aria-label="Główna" class="nav">
-{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
+<nav aria-label="Główna" class="nav" data-shop-nav="{{ section.settings.menu_limit }}">
+{%- if section.settings.menu_source == 'links' %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
 {%- endfor %}
 {%- else %}
 {%- for item in shop.menu %}
 <a href="{{ item.url | link }}">{{ item.label }}</a>
+{%- else %}<a href="/produkty">Wszystkie produkty</a>
 {%- endfor %}
 {%- endif %}
 </nav>
@@ -20,12 +21,13 @@
 </div>
 </div>
 <nav class="mobile-nav" hidden id="mobileNav" aria-label="Menu">
-{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
+{%- if section.settings.menu_source == 'links' %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}">{{ block.settings.label }}</a>
 {%- endfor %}
 {%- else %}
 {%- for item in shop.menu %}
 <a href="{{ item.url | link }}">{{ item.label }}</a>
+{%- else %}<a href="/produkty">Wszystkie produkty</a>
 {%- endfor %}
 {%- endif %}
 </nav>
@@ -35,9 +37,12 @@
 {
   "name": "Nagłówek",
   "settings": [
+    { "id": "menu_limit", "type": "select", "label": "Linki widoczne w nagłówku", "default": "5",
+      "options": [ { "value": "3", "label": "Do 3" }, { "value": "4", "label": "Do 4" }, { "value": "5", "label": "Do 5" } ],
+      "info": "Pozostałe linki znajdziesz pod przyciskiem „Więcej”. Na wąskim ekranie lista skróci się automatycznie." },
     { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
       "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
-      "info": "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie). Linki poniżej działają po wybraniu „Własne linki”." },
+      "info": "Ustaw kolejność w panelu w sekcji Menu sklepu. Bez własnego menu pokazujemy główne kategorie z produktami, również w podkategoriach." },
     { "id": "logo_first", "type": "text", "label": "Nazwa w logo — początek", "default": "", "max": 20, "info": "Puste pola: nazwa sklepu." },
     { "id": "logo_second", "type": "text", "label": "Nazwa w logo — koniec (kolor akcentu)", "default": "", "max": 20 }
   ],
