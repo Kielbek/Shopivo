@@ -43,6 +43,17 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Landing: „Operatorzy płatności” z ilustrowanymi sekcjami
+
+- `/funkcje/operatorzy-platnosci` dostała blok „Płatności online od podłączenia do zwrotu” (6 sekcji): jeden operator na
+  sklep (Stripe, Przelewy24, PayU, Tpay), Stripe przez kreator Connect z weryfikacją i metodami, klucze Przelewy24/PayU/Tpay
+  tylko do zapisu ze sprawdzeniem połączenia, tryb testowy, potwierdzenie płatności (podpis, zgodność kwoty i waluty,
+  okresowe sprawdzanie, płatność za anulowane zamówienie do zwrotu), zwroty częściowe z panelu (dziś Stripe).
+- Fakty z `sales/online-payments.ts`, `online-payments-api.ts`, `StorePaymentNotifications`, `StoreRefunds`.
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/operatorzy/`).
+
+Testy: storefront tsc, build i testy OK; zrzut sekcji bez uszkodzonych obrazów.
 ## Landing: „Koszyk i płatności” z ilustrowanymi sekcjami
 
 - `/funkcje/koszyk-i-platnosci` dostała blok „Od koszyka do opłaconego zamówienia” (6 sekcji): zasady koszyka (minimum,

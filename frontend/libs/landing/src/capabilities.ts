@@ -395,6 +395,18 @@ export const capabilities: Capability[] = [
       ['Połącz konto', 'Wybierz instrukcję swojego operatora. Przykładowo w Przelewy24 sprawdzisz identyfikator sprzedawcy, punktu płatności oraz klucze CRC i API.'],
       ['Zweryfikuj rozliczenie', 'Przy testach odróżnij środowisko próbne od produkcyjnego. Sprawdź zgodność kwoty i statusu w obu panelach przed realizacją zamówienia.'],
     ],
+    reports: {
+      title: 'Płatności online od podłączenia do zwrotu',
+      intro: 'Sklep ma jednego operatora płatności online. Pieniądze trafiają prosto na Twoje konto u operatora, Sklepoo ich nie przechowuje.',
+      items: [
+        { id: 'operatorzy/wybor', title: 'Jeden operator na sklep', text: 'Wybierasz Stripe, Przelewy24, PayU albo Tpay. Wybór innego operatora zastępuje poprzedniego, więc klient nie trafi na dwie różne bramki.', points: ['Cztery operatorzy do wyboru', 'Wypłaty według umowy z operatorem', 'Włączanie i wyłączanie płatności online w panelu'] },
+        { id: 'operatorzy/stripe', title: 'Stripe bez przepisywania kluczy', text: 'Konto Stripe zakładasz w jego kreatorze, uruchamianym z panelu. Gdy Stripe zweryfikuje dane, włączasz płatności w sklepie.', points: ['Kreator Stripe z danymi firmy i rachunkiem do wypłat', 'Status weryfikacji konta w panelu', 'Karty, BLIK, Przelewy24, Apple Pay i Google Pay'] },
+        { id: 'operatorzy/klucze', title: 'Przelewy24, PayU i Tpay', text: 'Wpisujesz dane ze swojego konta u operatora. Po zapisaniu panel nie pokazuje ich ponownie, tylko informację, które pola są uzupełnione.', points: ['Klucze tylko do zapisu', 'Przycisk „Sprawdź połączenie” przed włączeniem', 'Zmiana zapisanych danych w dowolnej chwili'] },
+        { id: 'operatorzy/test', title: 'Tryb testowy', text: 'Przed startem przejdź zakup w środowisku testowym operatora. Płatności testowe nie są prawdziwe, a panel oznacza ten tryb.', points: ['Przełącznik trybu testowego (sandbox)', 'Oznaczenie „Tryb testowy” w ustawieniach', 'Wyłączenie trybu testowego przed startem sprzedaży'] },
+        { id: 'operatorzy/statusy', title: 'Potwierdzenie płatności', text: 'Zamówienie zmienia status po powiadomieniu od operatora. Sklep przyjmuje tylko powiadomienia podpisane Twoimi danymi.', points: ['Kwota i waluta muszą zgadzać się z zamówieniem', 'Automatyczne sprawdzanie niedokończonych płatności', 'Płatność za anulowane zamówienie oznaczona do zwrotu'] },
+        { id: 'operatorzy/zwroty', title: 'Zwroty z panelu', text: 'Zwrot płatności online zlecasz w zamówieniu, w całości albo w częściach. Panel pokazuje, ile pieniędzy można jeszcze zwrócić.', points: ['Zwroty częściowe, które się sumują', 'Nigdy więcej, niż klient zapłacił', 'Dziś dostępne dla płatności przez Stripe'] },
+      ],
+    },
     scenario: {
       title: 'Która oferta płatności kosztuje mniej?',
       intro: 'Porównaj dwie przykładowe oferty dla 100 transakcji po 80 zł. To symulacja bez abonamentu i opłat za zwroty. Do własnego porównania użyj stawek z umowy.',
