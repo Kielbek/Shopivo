@@ -104,4 +104,14 @@ public class StoreFavicon implements pl.shopivo.stores.StoreIcons {
         });
         return icons;
     }
+
+    @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public String emailIconOf(UUID tenantId) {
+        return TenantContext.callAsSystem(() -> jdbc.query("""
+                select f.image_id, m.variant_ext from store_favicons f
+                join media_assets m on m.id = f.image_id and m.tenant_id = f.tenant_id
+                where f.tenant_id = ?""", rs -> rs.next() && rs.getString("variant_ext") != null
+                ? Media.urls(tenantId, rs.getObject("image_id", UUID.class), rs.getString("variant_ext")).get("w400") : null, tenantId));
+    }
 }

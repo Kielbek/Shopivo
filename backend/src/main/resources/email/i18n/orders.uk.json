@@ -58,5 +58,17 @@
  "qty": "{n} шт.",
  "footer.storeBefore": "Повідомлення від магазину",
  "footer.storeAfter": ", надіслане через платформу Sklepoo.",
- "button.fallback": "Якщо кнопка не працює, скопіюйте цю адресу в браузер:"
+ "button.fallback": "Якщо кнопка не працює, скопіюйте цю адресу в браузер:",
+ "total.discount": "Знижка",
+ "total.discountCode": "Знижка ({code})",
+ "info.order": "Замовлення",
+ "info.delivery": "Доставка",
+ "info.payment": "Оплата",
+ "pay.BANK_TRANSFER": "Банківський переказ",
+ "pay.COD": "Накладений платіж",
+ "pay.MANUAL": "Узгоджено з магазином",
+ "pay.ONLINE": "Онлайн-оплата",
+ "pay.GIFT_CARD": "Подарункова картка",
+ "footer.questions": "Маєте запитання? Напишіть нам:",
+ "item.noPhoto": "Без фото"
 }

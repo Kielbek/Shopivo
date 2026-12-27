@@ -35,7 +35,10 @@ class StoreMessageMailer {
     private final ShopivoProperties properties;
     private final TransactionTemplate tx;
 
-    StoreMessageMailer(Stores stores, EmailTemplates templates, EmailSender sender, ShopivoProperties properties, TransactionTemplate tx) {
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
+    StoreMessageMailer(Stores stores, EmailTemplates templates, EmailSender sender, ShopivoProperties properties, TransactionTemplate tx, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.stores = stores;
         this.templates = templates;
         this.sender = sender;
@@ -93,7 +96,7 @@ class StoreMessageMailer {
         String original = r.originalMessage();
         lines.addAll(List.of((original.length() > 1500 ? original.substring(0, 1499) + "…" : original).split("\\R")));
         vars.put("lines", lines);
-        vars.put("brand", name);
+        vars.putAll(branding.of(store.view()));
         vars.put("storeName", name);
         vars.put("preheader", r.body().length() > 120 ? r.body().substring(0, 119) + "…" : r.body());
         vars.put("footnote", "Aby odpowiedzieć sklepowi, odpowiedz na tę wiadomość.");

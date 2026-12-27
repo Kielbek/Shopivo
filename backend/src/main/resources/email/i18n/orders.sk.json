@@ -58,5 +58,17 @@
  "qty": "{n} ks",
  "footer.storeBefore": "Správa od obchodu",
  "footer.storeAfter": ", odoslaná prostredníctvom platformy Sklepoo.",
- "button.fallback": "Ak tlačidlo nefunguje, skopírujte túto adresu do prehliadača:"
+ "button.fallback": "Ak tlačidlo nefunguje, skopírujte túto adresu do prehliadača:",
+ "total.discount": "Zľava",
+ "total.discountCode": "Zľava ({code})",
+ "info.order": "Objednávka",
+ "info.delivery": "Doručenie",
+ "info.payment": "Platba",
+ "pay.BANK_TRANSFER": "Bankový prevod",
+ "pay.COD": "Dobierka",
+ "pay.MANUAL": "Dohodnutá s obchodom",
+ "pay.ONLINE": "Online platba",
+ "pay.GIFT_CARD": "Darčeková karta",
+ "footer.questions": "Máte otázky? Napíšte nám:",
+ "item.noPhoto": "Bez fotografie"
 }

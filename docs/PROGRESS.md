@@ -30,6 +30,22 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## E-maile sklepów: wspólny, biały szablon z ikoną i nazwą sklepu
+
+- Wszystkie wiadomości sklepu do klientów (zamówienia, wysyłka, zwroty, porzucone koszyki, newsletter i kampanie, kody
+  powitalne i powrotne, karty podarunkowe, „powiadom gdy wróci”, pliki do pobrania, konto klienta, prośba o opinię,
+  odpowiedzi na wiadomości) mają jeden układ: białe tło, na górze ikona sklepu (Ustawienia → Ogólne → Ikona sklepu,
+  wersja PNG/JPEG, bo klienci poczty nie pokazują SVG) i nazwa, w stopce nazwa, adres sklepu i e-mail kontaktowy.
+  Dane daje `stores.StoreEmailBranding` (nowa metoda `StoreIcons.emailIconOf`); wiadomości Sklepoo bez zmian.
+- Zdjęcia produktów (główne zdjęcie, adres sklepu `/api/v1/media/...`) w zamówieniach, porzuconym koszyku, prośbie o opinię
+  i „produkt wrócił”; bez zdjęcia — jasny kafelek. Wariant pod nazwą.
+- Zamówienie: rabat (z kodem) w podsumowaniu, „Do zapłaty” zawsze po karcie podarunkowej, blok z numerem i datą, dostawą
+  (adres albo punkt odbioru) i płatnością. Nowe teksty w 6 językach (`email/i18n/orders.*.json`).
+
+Testy: `EmailTemplatesTest` 6/6, `ModularityTests` 2/2, `OrdersIT` 25/25, `AccountsIT` 6/6, `DigitalFilesIT` 1/1, `StoreMessagesIT` 1/1,
+`CampaignsIT` 3/3, `NewsletterIT` 2/2, `CartRecoveryIT` 1/1, `GiftCardsIT` 2/2, `RetentionEmailsIT` 3/3, `ReviewsIT` 3/3,
+`StockAlertsIT` 1/1, `ContactIT` 3/3, `BillingIT` 10/10.
 ## E-maile: nowy wygląd i ilustracje
 
 - **Układ** (`email/_layout.html`, `_parts.html`): logo w nagłówku karty (Sklepoo albo nazwa sklepu), nagłówek 26 px, spokojna

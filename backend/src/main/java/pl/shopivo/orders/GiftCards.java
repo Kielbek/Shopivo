@@ -90,8 +90,11 @@ public class GiftCards {
     private final EmailSender sender;
     private final String urlTemplate;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     GiftCards(JdbcTemplate jdbc, Stores stores, SecretEncryptor encryptor, AuditLog auditLog, EmailTemplates templates, EmailSender sender,
-            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.jdbc = jdbc;
         this.stores = stores;
         this.encryptor = encryptor;
@@ -389,7 +392,7 @@ public class GiftCards {
         vars.put("offerNote", "Wpisz kod w kasie, w polu na kod rabatowy lub kartę podarunkową."
                 + (c.expiresAt() == null ? "" : " Ważna do " + DAY.format(c.expiresAt().atZone(ZoneId.of(store.timezone()))) + "."));
         String base = urlTemplate.replace("{host}", store.primaryHostname());
-        vars.put("brand", store.name());
+        vars.putAll(branding.of(store));
         vars.put("actionUrl", base + "/");
         vars.put("actionLabel", "Przejdź do sklepu");
         var message = templates.render("order-notice", to, vars);

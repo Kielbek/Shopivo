@@ -86,8 +86,11 @@ public class RetentionEmails implements WelcomeOffer {
     private final AuditLog auditLog;
     private final String urlTemplate;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     RetentionEmails(JdbcTemplate jdbc, DiscountCodes codes, MarketingConsents consents, Stores stores, PlanFeatures plan, EmailTemplates templates,
-            EmailSender sender, AuditLog auditLog, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            EmailSender sender, AuditLog auditLog, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.jdbc = jdbc;
         this.codes = codes;
         this.consents = consents;
@@ -314,7 +317,7 @@ public class RetentionEmails implements WelcomeOffer {
     private EmailMessage marketing(StoreView store, String to, Map<String, Object> vars, String path, String actionLabel) {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         String unsubscribeToken = consents.unsubscribeToken(to);
-        vars.put("brand", store.name());
+        vars.putAll(branding.of(store));
         vars.put("actionUrl", base + (path.isEmpty() ? "/" : path));
         vars.put("actionLabel", actionLabel);
         vars.put("unsubscribeUrl", base + "/newsletter?wypisz=1#t=" + unsubscribeToken);

@@ -61,8 +61,13 @@ public class StockAlerts {
     private final AuditLog auditLog;
     private final String urlTemplate;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+    private final pl.shopivo.media.Media media;
+
     StockAlerts(JdbcTemplate jdbc, JsonMapper json, Stores stores, StorePreferences preferences, EmailTemplates templates, EmailSender sender,
-            AuditLog auditLog, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            AuditLog auditLog, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding, pl.shopivo.media.Media media) {
+        this.branding = branding;
+        this.media = media;
         this.jdbc = jdbc;
         this.json = json;
         this.stores = stores;
@@ -171,13 +176,13 @@ public class StockAlerts {
 
     // ------------------------------------------------------------------------------------------------ sending
 
-    private record Due(UUID id, UUID tenantId, String email, String productName, String slug, UUID variantId, String options) {
+    private record Due(UUID id, UUID tenantId, String email, String productName, String slug, UUID variantId, String options, UUID productId) {
     }
 
     /** Sends the e-mails of variants that are on sale again, across stores (system context). Oldest requests first. */
     public int notifyDue(int batch) {
         List<Due> due = TenantContext.callAsSystem(() -> jdbc.query("""
-                select a.id, a.tenant_id, a.email, p.name, p.slug, v.id, v.option_values_json
+                select a.id, a.tenant_id, a.email, p.name, p.slug, v.id, v.option_values_json, p.id
                 from stock_alerts a
                 join product_variants v on v.id = a.variant_id
                 join products p on p.id = v.product_id
@@ -189,7 +194,7 @@ public class StockAlerts {
                   and not exists (select 1 from subscriptions sub where sub.tenant_id = a.tenant_id and sub.access_ended_at is not null)
                 order by a.created_at limit ?
                 """.formatted(ON_SALE), (rs, i) -> new Due(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-                rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7)), batch));
+                rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getObject(8, UUID.class)), batch));
         int sent = 0;
         for (Due d : due) {
             // Closed first: a request is never e-mailed twice, even if sending fails half-way
@@ -224,7 +229,15 @@ public class StockAlerts {
         String name = variant.isBlank() ? d.productName() : d.productName() + " (" + variant + ")";
         Map<String, Object> vars = new HashMap<>();
         vars.put("subject", d.productName() + " jest znowu dostępny");
-        vars.put("brand", store.name());
+        vars.putAll(branding.of(store));
+        // The product itself, with its main photo, above the button
+        var photos = d.productId() == null ? null : media.list(pl.shopivo.catalog.Products.IMAGE_OWNER, List.of(d.productId())).get(d.productId());
+        Map<String, Object> item = new java.util.HashMap<>();
+        item.put("name", d.productName());
+        if (!variant.isBlank()) item.put("variant", variant);
+        String photo = photos == null || photos.isEmpty() ? null : branding.absolute(store, photos.getFirst().urls().get("w400"));
+        if (photo != null) item.put("image", photo);
+        vars.put("items", List.of(item));
         vars.put("preheader", "Produkt, na który czekasz, wrócił do sklepu " + store.name() + ".");
         vars.put("heading", "Produkt znowu jest dostępny");
         vars.put("lines", List.of("Prosiłeś(-aś) o wiadomość, gdy „" + name + "” wróci do sklepu " + store.name() + ". Właśnie wrócił.",

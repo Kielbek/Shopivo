@@ -40,10 +40,13 @@ class OrderMailer {
     private final pl.shopivo.stores.StorePreferences preferences;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     OrderMailer(Orders orders, Stores stores, PaymentSettings payments, EmailTemplates templates, EmailSender sender,
             ShopivoProperties properties, TransactionTemplate tx, org.springframework.beans.factory.ObjectProvider<pl.shopivo.orders.ShippingCarriers> carriers,
             pl.shopivo.orders.Returns returnsRef, pl.shopivo.stores.StorePreferences preferences,
-            org.springframework.jdbc.core.JdbcTemplate jdbc) {
+            org.springframework.jdbc.core.JdbcTemplate jdbc, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.jdbc = jdbc;
         this.preferences = preferences;
         this.returnsRef = returnsRef;
@@ -238,8 +241,9 @@ class OrderMailer {
     /** A message from the store to its customer: branded with the store's name. */
     private void send(Data d, String to, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
         Map<String, Object> vars = vars(d, d.text(), subject, heading, lines, withItems, actionUrl, actionLabel);
-        vars.put("brand", d.store().name());
+        vars.putAll(branding.of(d.store()));
         vars.put("t", d.text().all());
+        if (withItems) vars.put("info", info(d));
         vars.put("lang", d.text().language());
         vars.put("preheader", lines.isEmpty() ? heading : lines.get(0));
         sender.send(templates.render("order-notice", to, vars));
@@ -266,11 +270,20 @@ class OrderMailer {
         vars.put("storeName", d.store().name());
         if (withItems) {
             String currency = d.order().currency();
-            vars.put("items", d.order().items().stream().map(i -> Map.of(
-                    "name", i.name() + (i.variantTitle() == null ? "" : " — " + i.variantTitle()),
-                    "quantity", t.t("qty", "n", i.quantity()), "total", t.money(i.lineTotalMinor(), currency))).toList());
+            vars.put("items", d.order().items().stream().map(i -> {
+                Map<String, Object> item = new HashMap<>();
+                item.put("name", i.name());
+                if (i.variantTitle() != null && !i.variantTitle().isBlank()) item.put("variant", i.variantTitle());
+                item.put("quantity", t.t("qty", "n", i.quantity()));
+                item.put("total", t.money(i.lineTotalMinor(), currency));
+                String image = branding.absolute(d.store(), i.imageUrl());
+                if (image != null) item.put("image", image);
+                return item;
+            }).toList());
             List<Map<String, String>> totals = new ArrayList<>();
             totals.add(Map.of("label", t.t("total.products"), "value", t.money(d.order().subtotalMinor(), currency)));
+            if (d.order().discountMinor() > 0) totals.add(Map.of("label", d.order().discountCode() == null ? t.t("total.discount")
+                    : t.t("total.discountCode", "code", d.order().discountCode()), "value", "−" + t.money(d.order().discountMinor(), currency)));
             if (d.order().shippingMethodName() != null) totals.add(Map.of("label", t.t("total.shipping", "method", d.order().shippingMethodName()),
                     "value", t.money(d.order().shippingMinor(), currency)));
             if (d.order().paymentFeeMinor() > 0) totals.add(Map.of("label", t.t("total.codFee"), "value", t.money(d.order().paymentFeeMinor(), currency)));
@@ -280,11 +293,43 @@ class OrderMailer {
             totals.add(Map.of("label", t.t("total.total", "tax", t.money(d.order().taxMinor(), currency)), "value", t.money(d.order().totalMinor(), currency)));
             if (d.order().giftCardMinor() > 0) {
                 totals.add(Map.of("label", t.t("total.giftCard"), "value", "−" + t.money(d.order().giftCardMinor(), currency)));
-                if (d.order().amountDueMinor() > 0) totals.add(Map.of("label", t.t("total.due"), "value", t.money(d.order().amountDueMinor(), currency)));
+                totals.add(Map.of("label", t.t("total.due"), "value", t.money(d.order().amountDueMinor(), currency)));
             }
             vars.put("totals", totals);
         }
         return vars;
+    }
+
+    /** Order number, date, delivery (address or pickup point) and payment, shown under the customer's order summary. */
+    private static List<Map<String, Object>> info(Data d) {
+        OrderMailText t = d.text();
+        OrderView o = d.order();
+        List<Map<String, Object>> info = new ArrayList<>();
+        java.time.ZoneId zone;
+        try {
+            zone = java.time.ZoneId.of(d.store().timezone() == null ? "Europe/Warsaw" : d.store().timezone());
+        } catch (java.time.DateTimeException e) {
+            zone = java.time.ZoneId.of("Europe/Warsaw");
+        }
+        String date = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG)
+                .withLocale(java.util.Locale.forLanguageTag(t.language())).format(o.createdAt().atZone(zone));
+        info.add(Map.of("label", t.t("info.order"), "lines", List.of(d.no(), date)));
+        List<String> delivery = new ArrayList<>();
+        if (o.shippingMethodName() != null) delivery.add(o.shippingMethodName());
+        if (o.pickupPoint() != null) {
+            delivery.add(o.pickupPoint().code() + (o.pickupPoint().name() == null ? "" : " · " + o.pickupPoint().name()));
+            if (o.pickupPoint().address() != null) delivery.add(o.pickupPoint().address());
+        } else if (o.shippingAddress() != null) {
+            var a = o.shippingAddress();
+            if (a.name() != null) delivery.add(a.name());
+            if (a.company() != null && !a.company().isBlank()) delivery.add(a.company());
+            if (a.line1() != null) delivery.add(a.line1() + (a.line2() == null || a.line2().isBlank() ? "" : ", " + a.line2()));
+            if (a.city() != null) delivery.add(((a.postalCode() == null ? "" : a.postalCode() + " ") + a.city())
+                    + (a.countryCode() == null || "PL".equals(a.countryCode()) ? "" : ", " + a.countryCode()));
+        }
+        if (!delivery.isEmpty()) info.add(Map.of("label", t.t("info.delivery"), "lines", delivery));
+        info.add(Map.of("label", t.t("info.payment"), "lines", List.of(t.t("pay." + o.paymentMethod().name()))));
+        return info;
     }
 
     static String formatIban(String iban) {

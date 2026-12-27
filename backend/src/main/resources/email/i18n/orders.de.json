@@ -58,5 +58,17 @@
  "qty": "{n} Stk.",
  "footer.storeBefore": "Nachricht von",
  "footer.storeAfter": ", versendet über die Plattform Sklepoo.",
- "button.fallback": "Falls die Schaltfläche nicht funktioniert, kopieren Sie diese Adresse in Ihren Browser:"
+ "button.fallback": "Falls die Schaltfläche nicht funktioniert, kopieren Sie diese Adresse in Ihren Browser:",
+ "total.discount": "Rabatt",
+ "total.discountCode": "Rabatt ({code})",
+ "info.order": "Bestellung",
+ "info.delivery": "Lieferung",
+ "info.payment": "Zahlung",
+ "pay.BANK_TRANSFER": "Überweisung",
+ "pay.COD": "Nachnahme",
+ "pay.MANUAL": "Mit dem Shop vereinbart",
+ "pay.ONLINE": "Online-Zahlung",
+ "pay.GIFT_CARD": "Geschenkkarte",
+ "footer.questions": "Fragen? Schreiben Sie uns:",
+ "item.noPhoto": "Kein Foto"
 }

@@ -59,8 +59,11 @@ public class CartRecovery {
     private final AuditLog auditLog;
     private final String urlTemplate;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     CartRecovery(JdbcTemplate jdbc, Carts carts, Stores stores, MarketingConsents consents, PlanFeatures plan, EmailTemplates templates,
-            EmailSender sender, AuditLog auditLog, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            EmailSender sender, AuditLog auditLog, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.jdbc = jdbc;
         this.carts = carts;
         this.stores = stores;
@@ -209,7 +212,7 @@ public class CartRecovery {
         String unsubscribeToken = consents.unsubscribeToken(to);
         Map<String, Object> vars = new HashMap<>();
         vars.put("subject", "Twój koszyk w sklepie " + store.name() + " czeka");
-        vars.put("brand", store.name());
+        vars.putAll(branding.of(store));
         vars.put("preheader", "Produkty, które wybrałeś(-aś), wciąż są w koszyku.");
         vars.put("heading", "Zostawiłeś(-aś) coś w koszyku");
         vars.put("lines", List.of("Produkty, które wybrałeś(-aś) w sklepie " + store.name() + ", wciąż na Ciebie czekają.",
@@ -217,8 +220,14 @@ public class CartRecovery {
         List<Map<String, Object>> items = new ArrayList<>();
         for (OrderModel.CartLine l : cart.lines()) {
             if (!l.available()) continue;
-            String name = l.variantTitle() == null || l.variantTitle().isBlank() ? l.name() : l.name() + " — " + l.variantTitle();
-            items.add(Map.of("name", name, "quantity", l.quantity() + " szt.", "total", money(l.lineTotalMinor())));
+            Map<String, Object> item = new HashMap<>();
+            item.put("name", l.name());
+            if (l.variantTitle() != null && !l.variantTitle().isBlank()) item.put("variant", l.variantTitle());
+            item.put("quantity", l.quantity() + " szt.");
+            item.put("total", money(l.lineTotalMinor()));
+            String image = branding.absolute(store, l.imageUrl());
+            if (image != null) item.put("image", image);
+            items.add(item);
         }
         vars.put("items", items);
         vars.put("totals", List.of(Map.of("label", "Razem", "value", money(cart.subtotalMinor()))));

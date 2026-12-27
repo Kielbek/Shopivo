@@ -79,9 +79,12 @@ public class DigitalFiles implements StorageUsage, ProductRemoval {
     private final AuditLog auditLog;
     private final String urlTemplate;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     DigitalFiles(JdbcTemplate jdbc, ObjectStorage storage, Media media, List<MediaQuotaPolicy> quota, TransactionTemplate tx,
             Orders orders, Stores stores, EmailTemplates templates, EmailSender sender, AuditLog auditLog,
-            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.jdbc = jdbc;
         this.storage = storage;
         this.media = media;
@@ -307,7 +310,7 @@ public class DigitalFiles implements StorageUsage, ProductRemoval {
         }
         Map<String, Object> vars = new HashMap<>();
         vars.put("subject", "Pliki z zamówienia nr " + number + " są gotowe do pobrania");
-        vars.put("brand", store.name());
+        vars.putAll(branding.of(store));
         vars.put("preheader", "Dziękujemy za zakupy w sklepie " + store.name() + ". Twoje pliki czekają.");
         vars.put("heading", "Twoje pliki są gotowe");
         vars.put("lines", List.of("Dziękujemy za zamówienie nr " + number + ". Płatność dotarła, więc możesz pobrać zakupione pliki."));

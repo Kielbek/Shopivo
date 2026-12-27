@@ -58,5 +58,17 @@
  "qty": "{n} szt.",
  "footer.storeBefore": "Wiadomość od sklepu",
  "footer.storeAfter": ", wysłana za pośrednictwem platformy Sklepoo.",
- "button.fallback": "Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:"
+ "button.fallback": "Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:",
+ "total.discount": "Rabat",
+ "total.discountCode": "Rabat ({code})",
+ "info.order": "Zamówienie",
+ "info.delivery": "Dostawa",
+ "info.payment": "Płatność",
+ "pay.BANK_TRANSFER": "Przelew tradycyjny",
+ "pay.COD": "Za pobraniem",
+ "pay.MANUAL": "Uzgodniona ze sklepem",
+ "pay.ONLINE": "Płatność online",
+ "pay.GIFT_CARD": "Karta podarunkowa",
+ "footer.questions": "Masz pytania? Napisz do nas:",
+ "item.noPhoto": "Bez zdjęcia"
 }

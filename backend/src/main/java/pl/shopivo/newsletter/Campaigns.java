@@ -105,9 +105,12 @@ public class Campaigns {
     private final String urlTemplate;
     private final Map<UUID, Integer> testsSent = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     Campaigns(JdbcTemplate jdbc, Stores stores, EmailTemplates templates, EmailSender sender, MarketingConsents consents, PlanFeatures plan,
             AuditLog auditLog, Media media, PublicCatalog catalog, MarketingTokens tokens,
-            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.media = media;
         this.catalog = catalog;
         this.tokens = tokens;
@@ -618,7 +621,7 @@ public class Campaigns {
         };
         Map<String, Object> vars = new HashMap<>();
         vars.put("subject", (test ? "[TEST] " : "") + c.subject());
-        vars.put("brand", store.name());
+        vars.putAll(branding.of(store));
         vars.put("preheader", c.preheader());
         vars.put("heading", c.heading());
         vars.put("paragraphs", formatted(c.body(), link));

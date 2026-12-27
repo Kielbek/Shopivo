@@ -37,8 +37,11 @@ class NewsletterMailer {
     private final EmailSender sender;
     private final String urlTemplate;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     NewsletterMailer(Stores stores, ObjectProvider<WelcomeOffer> offers, EmailTemplates templates, EmailSender sender,
-            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.stores = stores;
         this.offers = offers;
         this.templates = templates;
@@ -53,7 +56,7 @@ class NewsletterMailer {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         Map<String, Object> vars = new HashMap<>();
         vars.put("storeName", store.name());
-        vars.put("brand", store.name());
+        vars.putAll(branding.of(store));
         if (mail.kind() == NewsletterMail.Kind.CONFIRM) {
             vars.put("subject", "Potwierdź zapis na newsletter sklepu " + store.name());
             vars.put("heading", "Potwierdź zapis na newsletter");

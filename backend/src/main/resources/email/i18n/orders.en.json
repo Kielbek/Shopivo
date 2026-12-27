@@ -58,5 +58,17 @@
  "qty": "× {n}",
  "footer.storeBefore": "Message from",
  "footer.storeAfter": ", sent via the Sklepoo platform.",
- "button.fallback": "If the button does not work, copy this address into your browser:"
+ "button.fallback": "If the button does not work, copy this address into your browser:",
+ "total.discount": "Discount",
+ "total.discountCode": "Discount ({code})",
+ "info.order": "Order",
+ "info.delivery": "Delivery",
+ "info.payment": "Payment",
+ "pay.BANK_TRANSFER": "Bank transfer",
+ "pay.COD": "Cash on delivery",
+ "pay.MANUAL": "Agreed with the store",
+ "pay.ONLINE": "Online payment",
+ "pay.GIFT_CARD": "Gift card",
+ "footer.questions": "Questions? Write to us:",
+ "item.noPhoto": "No photo"
 }

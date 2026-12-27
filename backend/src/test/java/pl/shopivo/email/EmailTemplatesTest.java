@@ -102,4 +102,38 @@ class EmailTemplatesTest {
                 "brand", "Pracownia", "paragraphs", List.of(), "unsubscribeUrl", "https://x.test/wypisz")).htmlBody();
         assertThat(campaign).contains("Nowa kolekcja jest już w sklepie", "Wypisz się");
     }
+
+    @Test
+    void storeMessagesShareTheStoreLayoutWithIconPhotosAndDetails() throws IOException {
+        String img = "https://app.sklepo.test/email/order.png";
+        Map<String, Object> vars = new HashMap<>(Map.of("subject", "Potwierdzenie zamówienia nr RZ-1001", "heading", "Przyjęliśmy Twoje zamówienie",
+                "lines", List.of("Dziękujemy za zamówienie w sklepie Kwiaciarnia Róża. Poniżej jego podsumowanie."),
+                "items", List.of(Map.of("name", "Bukiet róż", "variant", "Czerwone · 21 szt.", "quantity", "1 szt.", "total", "189,00 zł", "image", img),
+                        Map.of("name", "Wazon szklany", "quantity", "1 szt.", "total", "59,00 zł")),
+                "totals", List.of(Map.of("label", "Produkty", "value", "248,00 zł"), Map.of("label", "Rabat (WIOSNA10)", "value", "−24,80 zł"),
+                        Map.of("label", "Dostawa: Kurier", "value", "14,99 zł"), Map.of("label", "Razem (w tym VAT 44,54 zł)", "value", "238,19 zł")),
+                "info", List.of(Map.of("label", "Zamówienie", "lines", List.of("RZ-1001", "27 grudnia 2026")),
+                        Map.of("label", "Dostawa", "lines", List.of("Kurier", "Jan Kowalski", "ul. Kwiatowa 5", "00-001 Warszawa")),
+                        Map.of("label", "Płatność", "lines", List.of("Płatność online")))));
+        vars.putAll(Map.of("brand", "Kwiaciarnia Róża", "brandIcon", "https://app.sklepo.test/icon-192.png", "storeUrl", "https://roza.sklepo.test",
+                "storeHost", "roza.sklepo.test", "storeEmail", "kontakt@roza.test"));
+        EmailMessage m = templates.render("order-notice", "jan@example.com", vars);
+        Files.writeString(Path.of("target", "email-preview", "store-order.html"), m.htmlBody());
+        assertThat(m.htmlBody()).contains("https://app.sklepo.test/icon-192.png", img, "Czerwone · 21 szt.", "Rabat (WIOSNA10)",
+                "ul. Kwiatowa 5", "Płatność online", "roza.sklepo.test", "mailto:kontakt@roza.test").doesNotContain("/regulamin");
+
+        Map<String, Object> cart = new HashMap<>(vars);
+        cart.keySet().removeAll(List.of("info", "brandIcon"));
+        cart.putAll(Map.of("subject", "Twój koszyk czeka", "heading", "Zostawiłeś(-aś) coś w koszyku", "actionUrl", "https://roza.sklepo.test/koszyk",
+                "actionLabel", "Wróć do koszyka", "unsubscribeUrl", "https://roza.sklepo.test/newsletter?wypisz=1",
+                "totals", List.of(Map.of("label", "Razem", "value", "248,00 zł"))));
+        Files.writeString(Path.of("target", "email-preview", "store-cart.html"), templates.render("order-notice", "jan@example.com", cart).htmlBody());
+
+        Map<String, Object> code = new HashMap<>(Map.of("subject", "Dziękujemy za zapis", "heading", "Dziękujemy za zapis!",
+                "lines", List.of("Od teraz będziesz otrzymywać nowości i promocje sklepu Kwiaciarnia Róża."), "offerLabel", "10% rabatu na pierwsze zakupy",
+                "offerCode", "WITAJ-ABCD2345", "offerNote", "Wpisz kod w koszyku.", "actionUrl", "https://roza.sklepo.test/produkty", "actionLabel", "Przejdź do sklepu"));
+        code.putAll(Map.of("brand", "Kwiaciarnia Róża", "brandIcon", "https://app.sklepo.test/icon-192.png", "storeUrl", "https://roza.sklepo.test",
+                "storeHost", "roza.sklepo.test", "unsubscribeUrl", "https://roza.sklepo.test/newsletter?wypisz=1"));
+        Files.writeString(Path.of("target", "email-preview", "store-code.html"), templates.render("order-notice", "jan@example.com", code).htmlBody());
+    }
 }

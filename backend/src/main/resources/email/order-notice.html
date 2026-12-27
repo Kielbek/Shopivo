@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<!--/* Generic notice about an order, return, message or offer: heading, lines, optional items with totals, an offer code,
-       a call to action and a footnote. `illustration` (optional) is shown in Sklepoo messages to the merchant only. */-->
+<!--/* Generic notice about an order, return, cart, message or offer: heading, lines, optional items (with photos in a
+       store's message) and totals, order details (`info`), an offer code, a call to action and a footnote.
+       `illustration` (optional) is shown in Sklepoo messages to the merchant only. */-->
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{_layout :: layout(~{::title}, ~{::section})}" lang="pl">
 <head><title th:text="${subject}">Zamówienie</title></head>
 <body>
@@ -10,13 +11,20 @@
   <p th:each="line : ${lines}" th:text="${line}" style="margin:0 0 14px 0;">Treść</p>
 
   <th:block th:if="${items != null}">
+    <!--/* Items: the product photo (store messages; a plain tile when there is none), name, variant, quantity and price. */-->
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0 0;border-collapse:collapse;font-size:14px;border-top:1px solid #E4E6EB;">
       <tr th:each="item : ${items}">
+        <td th:unless="${platform}" class="sv-thumb-cell" width="72" style="width:72px;padding:14px 14px 14px 0;border-bottom:1px solid #E4E6EB;vertical-align:top;">
+          <img th:if="${item['image'] != null}" th:src="${item['image']}" src="" width="64" height="64" alt="" class="sv-thumb"
+               style="display:block;width:64px;height:64px;border:1px solid #ECEDF0;border-radius:10px;object-fit:cover;background:#F5F6F8;">
+          <div th:if="${item['image'] == null}" class="sv-thumb" style="width:64px;height:64px;border-radius:10px;background:#F3F4F6;font-size:0;line-height:0;">&nbsp;</div>
+        </td>
         <td style="padding:14px 12px 14px 0;border-bottom:1px solid #E4E6EB;vertical-align:top;">
           <span th:text="${item.name}" style="display:block;font-weight:600;color:#0F1222;line-height:1.45;">Produkt</span>
-          <span th:text="${item.quantity}" style="display:block;margin-top:2px;font-size:13px;color:#737B8C;">1 szt.</span>
+          <span th:if="${item['variant'] != null}" th:text="${item['variant']}" style="display:block;margin-top:2px;font-size:13px;color:#5A6273;">Rozmiar M</span>
+          <span th:if="${item['quantity'] != null}" th:text="${item['quantity']}" style="display:block;margin-top:2px;font-size:13px;color:#737B8C;">1 szt.</span>
         </td>
-        <td style="padding:14px 0;border-bottom:1px solid #E4E6EB;text-align:right;white-space:nowrap;vertical-align:top;color:#0F1222;" th:text="${item.total}">0,00 zł</td>
+        <td th:if="${item['total'] != null}" style="padding:14px 0;border-bottom:1px solid #E4E6EB;text-align:right;white-space:nowrap;vertical-align:top;font-weight:600;color:#0F1222;" th:text="${item['total']}">0,00 zł</td>
       </tr>
     </table>
     <table th:if="${totals != null and !#lists.isEmpty(totals)}" th:with="last=${totals[#lists.size(totals) - 1]}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
@@ -29,6 +37,16 @@
       <tr>
         <td style="padding:14px 12px 0 0;border-top:1px solid #E4E6EB;font-weight:700;font-size:15.5px;color:#0F1222;" th:text="${last.label}">Razem</td>
         <td style="padding:14px 0 0 0;border-top:1px solid #E4E6EB;text-align:right;white-space:nowrap;font-weight:700;font-size:17px;color:#0F1222;" th:text="${last.value}">0,00 zł</td>
+      </tr>
+    </table>
+    <!--/* Order number and date, delivery and payment (the customer's order e-mails) */-->
+    <table th:if="${info != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+           style="margin:30px 0 0 0;border-collapse:separate;background:#F7F8FA;border-radius:12px;">
+      <tr>
+        <td th:each="block : ${info}" class="sv-stack" valign="top" style="padding:18px 20px;vertical-align:top;font-size:13.5px;line-height:1.55;color:#3A4152;">
+          <span th:text="${block.label}" style="display:block;margin-bottom:4px;font-size:12.5px;font-weight:600;color:#737B8C;">Dostawa</span>
+          <span th:each="line : ${block.lines}" th:text="${line}" style="display:block;">Linia</span>
+        </td>
       </tr>
     </table>
   </th:block>

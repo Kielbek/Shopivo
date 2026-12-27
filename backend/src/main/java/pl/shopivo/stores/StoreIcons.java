@@ -8,4 +8,9 @@ import java.util.UUID;
 public interface StoreIcons {
 
     Map<UUID, String> iconsOf(Collection<UUID> tenantIds);
+
+    /** The icon as an image path for e-mails (PNG/JPEG, no SVG), or null when the store has no image icon. */
+    default String emailIconOf(UUID tenantId) {
+        return null;
+    }
 }

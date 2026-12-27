@@ -23,8 +23,11 @@ class AccountMailer {
     private final EmailSender sender;
     private final String urlTemplate;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     AccountMailer(Stores stores, EmailTemplates templates, EmailSender sender,
-            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.stores = stores;
         this.templates = templates;
         this.sender = sender;
@@ -38,7 +41,7 @@ class AccountMailer {
         String base = urlTemplate.replace("{host}", store.primaryHostname());
         Map<String, Object> vars = new HashMap<>();
         vars.put("storeName", store.name());
-        vars.put("brand", store.name());
+        vars.putAll(branding.of(store));
         switch (mail.kind()) {
             case VERIFY -> {
                 vars.put("subject", "Potwierdź konto w sklepie " + store.name());

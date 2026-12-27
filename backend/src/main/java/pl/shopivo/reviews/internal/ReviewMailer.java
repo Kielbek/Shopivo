@@ -38,8 +38,11 @@ class ReviewMailer {
     private final TransactionTemplate tx;
     private final String urlTemplate;
 
+    private final pl.shopivo.stores.StoreEmailBranding branding;
+
     ReviewMailer(Reviews reviews, Orders orders, Stores stores, EmailTemplates templates, EmailSender sender, ShopivoProperties properties,
-            TransactionTemplate tx, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate) {
+            TransactionTemplate tx, @Value("${shopivo.storefront-url-template:https://{host}}") String urlTemplate, pl.shopivo.stores.StoreEmailBranding branding) {
+        this.branding = branding;
         this.reviews = reviews;
         this.orders = orders;
         this.stores = stores;
@@ -89,7 +92,7 @@ class ReviewMailer {
         send(inv.order().email(), "Jak oceniasz zakupy w sklepie " + inv.store().name() + "?", "Podziel się opinią",
                 List.of("Dziękujemy za zamówienie nr " + inv.order().number() + ". Będzie nam miło, jeśli ocenisz kupione produkty —"
                         + " Twoja opinia pomoże innym klientom.", "Link jest ważny przez 90 dni."),
-                inv.store().name(), link, "Oceń produkty", true);
+                inv.store(), link, "Oceń produkty", true, inv.order());
     }
 
     @Async
@@ -104,19 +107,30 @@ class ReviewMailer {
         send(to, "Nowa opinia do moderacji (" + n.review().rating() + "/5)", "Nowa opinia klienta",
                 List.of(n.review().authorName() + " ocenił(a) produkt „" + n.review().productName() + "” na " + n.review().rating() + "/5.",
                         "Opinia pojawi się w sklepie po zatwierdzeniu."),
-                n.store().name(), properties.appUrl() + "/sklep/" + e.tenantId() + "/opinie", "Przejdź do opinii", false);
+                n.store(), properties.appUrl() + "/sklep/" + e.tenantId() + "/opinie", "Przejdź do opinii", false, null);
     }
 
     /** {@code toCustomer}: the store's own message (store-branded); otherwise a platform notice to the merchant. */
-    private void send(String to, String subject, String heading, List<String> lines, String storeName, String actionUrl, String actionLabel,
-            boolean toCustomer) {
+    private void send(String to, String subject, String heading, List<String> lines, StoreView store, String actionUrl, String actionLabel,
+            boolean toCustomer, OrderView order) {
+        String storeName = store.name();
         Map<String, Object> vars = new HashMap<>();
         vars.put("subject", subject);
         vars.put("heading", heading);
         vars.put("lines", lines);
         vars.put("storeName", storeName);
         if (toCustomer) {
-            vars.put("brand", storeName);
+            vars.putAll(branding.of(store));
+            if (order != null) {
+                vars.put("items", order.items().stream().filter(i -> i.productId() != null).map(i -> {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("name", i.name());
+                    if (i.variantTitle() != null && !i.variantTitle().isBlank()) item.put("variant", i.variantTitle());
+                    String image = branding.absolute(store, i.imageUrl());
+                    if (image != null) item.put("image", image);
+                    return item;
+                }).toList());
+            }
         } else {
             vars.put("footnote", "Powiadomienie dotyczy sklepu " + storeName + ".");
             vars.put("illustration", "message");
