@@ -1188,6 +1188,7 @@
           break;
         }
         button.dataset.code = p.code;
+        button.setAttribute('aria-pressed', String(p.code === box.querySelector('[data-shop-pickup-code]')?.value.trim().toUpperCase()));
         code.textContent = p.code;
         address.textContent = p.address;
         description.textContent = p.description || '';
@@ -1497,6 +1498,14 @@
       });
     }
     form.addEventListener('input', (e) => {
+      if (e.target.matches?.('[data-shop-pickup-code]')) {
+        const box = e.target.closest('[data-shop-pickup]');
+        const current = e.target.value.trim().toUpperCase();
+        box.querySelectorAll('[data-shop-pickup-results] button').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.code === current));
+        });
+        box.querySelector('[data-shop-pickup-status]').textContent = '';
+      }
       if (e.target.matches?.('[data-shop-pickup-query]')) {
         const box = e.target.closest('[data-shop-pickup]');
         invalidatePickup(box);
@@ -1513,8 +1522,10 @@
       const choice = t && t.closest('[data-shop-pickup-results] button');
       if (choice) {
         const box = choice.closest('[data-shop-pickup]');
-        box.querySelector('[data-shop-pickup-code]').value = choice.dataset.code;
-        box.querySelector('[data-shop-pickup-status]').textContent = 'Wybrano: ' + choice.textContent;
+        const input = box.querySelector('[data-shop-pickup-code]');
+        input.value = choice.dataset.code;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        box.querySelector('[data-shop-pickup-status]').textContent = 'Wybrano: ' + choice.dataset.code + ' · ' + choice.querySelector('[data-shop-pickup-result-address]').textContent;
       }
     });
     form.addEventListener('keydown', (e) => {

@@ -131,6 +131,11 @@ test('pickup search ignores a response for an older query', async ({ page }) => 
   await expect(results).toContainText('<img src=x onerror=alert(1)>');
   await results.getByRole('button').click();
   await expect(page.locator('[data-shop-pickup-code]')).toHaveValue('SZZ001');
+  await expect(results.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-shop-pickup-status]')).toContainText('SZZ001');
+  await page.locator('[data-shop-pickup-code]').fill('KRA123');
+  await expect(results.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('[data-shop-pickup-status]')).toBeEmpty();
 });
 
 /** Exercise the actual platform Liquid checkout, with every theme's delivered CSS and the real browser runtime.
@@ -189,7 +194,7 @@ for (const theme of ['automoto', 'bawiloo', 'district', 'lullora', 'nordivo', 'v
       await page.addScriptTag({ content: runtime });
       await expect(page.locator('[data-shop-platform-page="checkout"]')).toBeVisible();
       await expect(page.locator('[data-shop-needs-shipping]')).toHaveCount(physical ? 1 : 0);
-      for (const width of [390, 768, 1440]) {
+      for (const width of [320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1366, 1440, 1536, 1920]) {
         await page.setViewportSize({ width, height: 900 });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         expect(overflow, theme + ' overflow at ' + width).toBeLessThanOrEqual(1);
