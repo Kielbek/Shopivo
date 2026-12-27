@@ -174,11 +174,12 @@ const TIMEZONES: SelectOption[] = [
               @for (o of sellerOptions; track o.value) {
                 <label class="seller-card" [class.is-on]="sellerType() === o.value">
                   <input type="radio" class="sr-only" formControlName="sellerType" [value]="o.value" />
-                  <span class="flex items-center gap-2.5">
-                    <span class="seller-ico"><svg [lucideIcon]="o.icon" [size]="16" aria-hidden="true"></svg></span>
-                    <span class="text-[14px] font-semibold text-ink">{{ o.label }}</span>
+                  <span class="flex items-start justify-between gap-3">
+                    <span class="seller-ico"><svg [lucideIcon]="o.icon" [size]="18" aria-hidden="true"></svg></span>
+                    <span class="seller-radio" aria-hidden="true"></span>
                   </span>
-                  <span class="mt-1.5 block text-[12.5px] leading-snug text-ink-muted">{{ o.hint }}</span>
+                  <span class="mt-3 block text-[14px] font-semibold text-ink">{{ o.label }}</span>
+                  <span class="mt-1 block text-[12.5px] leading-snug text-ink-muted">{{ o.hint }}</span>
                 </label>
               }
             </div>
@@ -349,14 +350,17 @@ const TIMEZONES: SelectOption[] = [
       .settings-row .grid { grid-template-columns:minmax(0,1fr); }
       .settings-row .grid > * { grid-column:1/-1; }
     }
-    .seller-card { display: block; cursor: pointer; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-card);
-      padding: 0.9rem 1rem; transition: border-color .15s, box-shadow .15s; }
+    .seller-card { display: block; cursor: pointer; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-card);
+      padding: 1rem; transition: border-color .15s, box-shadow .15s; }
     .seller-card:hover { border-color: var(--color-line-strong); }
-    .seller-card.is-on { border-color:#326ce5; background:#f6f9ff; }
-    .seller-card.is-on .seller-ico { background:#245ecd; color:white; }
+    .seller-card.is-on { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); }
     .seller-card:has(input:focus-visible) { outline: 2px solid var(--color-primary-ring); outline-offset: 2px; }
     .seller-card:has(input:disabled) { cursor: default; opacity: .7; }
-    .seller-ico { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--color-canvas); color: var(--color-ink); }
+    .seller-ico { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 999px;
+      background: var(--color-canvas); color: var(--color-ink-soft); transition: background .15s, color .15s; }
+    .seller-card.is-on .seller-ico { background: var(--color-ink); color: #fff; }
+    .seller-radio { box-sizing: border-box; width: 18px; height: 18px; flex: none; border-radius: 999px; border: 1.5px solid var(--color-line-strong); background: var(--color-card); }
+    .seller-card.is-on .seller-radio { border: 5px solid var(--color-ink); }
     .tax-result { display: flex; gap: 0.6rem; border-radius: 10px; padding: 0.7rem 0.85rem; background: var(--color-canvas); color: var(--color-ink-muted); }
     .tax-result.is-ok { background: var(--color-success-soft); }
     .tax-result.is-ok > svg { color: var(--color-success); }

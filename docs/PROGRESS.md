@@ -33,6 +33,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Dane firmy: karty „Kto sprzedaje?”
+
+- Karty wyboru formy sprzedaży bez niebieskiego tła: okrągła ikona, znacznik wyboru (radio) w rogu, wybrana karta z ciemną ramką.
+
+Testy: panel 214/214, tsc bez błędów; wygląd sprawdzony zrzutem.
 ## Pasek przewijania w menu panelu
 
 - Menu boczne i menu sekcji (panel sklepu i panel administratora) mają cienki, ciemny pasek przewijania bez szarego toru i strzałek
