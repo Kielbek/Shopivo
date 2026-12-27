@@ -352,6 +352,18 @@ export const capabilities: Capability[] = [
       ['Dodaj sposoby dostawy', 'Wybierz metody dostępne za darmo po przekroczeniu progu. Sprawdź koszyk tuż poniżej i dokładnie na granicy progu.'],
       ['Wybierz płatności', 'Podłącz operatora lub podaj dane do przelewu. Jeśli oferujesz pobranie, sprawdź jego koszt oraz zgodność z wybranymi metodami dostawy.'],
     ],
+    reports: {
+      title: 'Od koszyka do opłaconego zamówienia',
+      intro: 'Zasady koszyka, pola formularza i sposoby płatności ustawiasz w panelu. Klient widzi je w koszyku i przy składaniu zamówienia.',
+      items: [
+        { id: 'koszyk/zasady', title: 'Zasady koszyka', text: 'Ustal minimalną wartość zamówienia i limit sztuk jednego produktu. Pole kodu rabatowego włączysz albo ukryjesz jednym przełącznikiem.', points: ['Minimum liczone od produktów po rabatach, bez dostawy', 'Limit sztuk jednego produktu w zamówieniu', 'Do trzech podpowiedzi produktów w koszyku, także do progu darmowej dostawy'] },
+        { id: 'koszyk/formularz', title: 'Formularz zamówienia', text: 'Decydujesz, o co pytasz klienta. Każde pole możesz dopasować do tego, co sprzedajesz.', points: ['Telefon wymagany, opcjonalny albo ukryty', 'Dane do faktury: firma i NIP', 'Uwagi do zamówienia i zgoda na newsletter'] },
+        { id: 'koszyk/prezent', title: 'Zakup na prezent', text: 'Klient zaznacza pakowanie na prezent i dopisuje liścik. Każdą z tych opcji oferujesz za darmo albo za opłatą.', points: ['Pakowanie na prezent z własną ceną', 'Liścik do prezentu', 'Karta podarunkowa jako częściowa lub pełna zapłata'] },
+        { id: 'koszyk/platnosci', title: 'Sposoby płatności', text: 'Płatności online działają przez podłączonego operatora. Obok możesz przyjmować przelew tradycyjny i pobranie.', points: ['Płatności online przez Stripe, Przelewy24, PayU albo Tpay', 'Przelew z terminem, po którym nieopłacone zamówienie się anuluje', 'Pobranie z opłatą doliczaną do zamówienia'] },
+        { id: 'koszyk/porzucone', title: 'Porzucone koszyki', text: 'Sklep może przypomnieć o produktach zostawionych w koszyku. Wiadomość trafia tylko do osób, które zgodziły się na informacje handlowe.', points: ['Jedno przypomnienie na koszyk, po wybranym czasie', 'Lista produktów i przycisk powrotu do koszyka', 'Liczba przypomnień i zamówień z 30 dni'] },
+        { id: 'koszyk/przerwa', title: 'Przerwa i weryfikacja wieku', text: 'Na urlop wstrzymasz przyjmowanie zamówień z komunikatem dla klientów. Sklep z towarem dla dorosłych zapyta o wiek.', points: ['Przerwa w zamówieniach z opisem i datą wznowienia', 'Pytanie o ukończone 18 lat przy pierwszym wejściu', 'Oświadczenie o wieku zapisane w historii zamówienia'] },
+      ],
+    },
     scenario: {
       title: 'Skąd bierze się kwota do zapłaty?',
       intro: 'Kupujący wrzuca do koszyka lampę za 180 zł i żarówkę za 20 zł. Ma kod na 10% zniżki wyłącznie na lampę. Zobacz, jak zmienia się suma przy wyborze dostawy.',

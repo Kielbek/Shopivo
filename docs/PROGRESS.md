@@ -42,6 +42,19 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Landing: „Koszyk i płatności” z ilustrowanymi sekcjami
+
+- `/funkcje/koszyk-i-platnosci` dostała blok „Od koszyka do opłaconego zamówienia” (6 sekcji): zasady koszyka (minimum,
+  limit sztuk, kody, podpowiedzi), formularz zamówienia (telefon, dane do faktury, uwagi, zgoda), zakup na prezent
+  (pakowanie, liścik, karta podarunkowa), sposoby płatności (Stripe, Przelewy24, PayU, Tpay, przelew z terminem
+  i anulowaniem, pobranie), porzucone koszyki (tylko za zgodą, jedno przypomnienie, wyniki z 30 dni), przerwa
+  w zamówieniach i weryfikacja wieku.
+- Fakty sprawdzone w `store/commerce/checkout.page.ts`, `sales/payments.page.ts`, `sales/online-payments.ts`,
+  `sales/cart-recovery.page.ts` i bramkach płatności w backendzie.
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/koszyk/`).
+
+Testy: storefront tsc, build i testy OK; zrzut sekcji bez uszkodzonych obrazów.
 ## Landing: „Konta klientów” z ilustrowanymi sekcjami
 
 - `/funkcje/konta-klientow` dostała blok sekcji „Od pierwszego zakupu do stałego klienta” (6 sekcji): gość albo konto
