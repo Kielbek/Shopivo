@@ -19,9 +19,31 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
   selector: 'sv-theme-gallery-page',
   imports: [EmptyStateComponent, PageHeaderComponent, DatePipe, RouterLink, LucideDynamicIcon, AlertComponent, BadgeComponent, ButtonComponent, LoadingComponent, SelectComponent, ThemeSwitchDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .theme-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 24px; }
+    .industry-select { flex: 1 1 220px; max-width: 260px; }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 20px; }
+    .theme-grid li { min-width: 0; }
+    .theme-cover { display: block; padding: 18px 16px 0; background: var(--color-hover); border-bottom: 1px solid var(--color-line); overflow: hidden; }
+    .theme-window { background: var(--color-card); border-radius: 9px 9px 0 0; overflow: hidden; box-shadow: 0 2px 12px #11182714, 0 0 0 1px #1118270a; }
+    .window-bar { display: flex; gap: 4px; padding: 7px 9px; border-bottom: 1px solid var(--color-line); }
+    .window-bar i { width: 5px; height: 5px; background: var(--color-field-line); border-radius: 50%; }
+    .theme-image, .theme-placeholder { display: block; width: 100%; aspect-ratio: 800 / 538; height: auto; object-fit: cover; object-position: top; }
+    .theme-placeholder { display: grid; place-items: center; padding: 12px; text-align: center; }
+    .theme-placeholder strong { padding: 8px 14px; background: var(--color-card); color: var(--color-ink); border-radius: 10px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .theme-window { transition: transform 200ms ease; }
+      .theme-cover:is(:hover, :focus-visible) .theme-window { transform: translateY(-4px); }
+    }
+    @media (max-width: 639px) {
+      .industry-select { max-width: none; }
+      .theme-grid { gap: 16px; }
+      .theme-grid [sv-button] { min-height: 44px; }
+    }
+  `,
   template: `
     <sv-page-header [title]="chosen() ? 'Wygląd sklepu' : 'Wybierz szablon sklepu'"
-      description="Gotowe wyglądy sklepu — kolory, kroje pisma i układ stron. Każdy dopasujesz w edytorze, a klienci zobaczą zmiany dopiero po opublikowaniu.">
+      description="Wybierz szablon i dostosuj go w edytorze. Klienci zobaczą zmiany dopiero po publikacji.">
       <p class="inline-flex items-center gap-1.5 text-[13px] text-ink-soft"><svg [lucideIcon]="icons.check" [size]="14" class="text-success-ink" />Wszystkie szablony są bezpłatne</p>
     </sv-page-header>
 
@@ -33,10 +55,15 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
       @if (current(); as cur) {
         <!-- the store's template -->
         <section class="mt-6 overflow-hidden rounded-[16px] border border-line bg-card" aria-labelledby="cur-name">
-          <div class="flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-5">
-            <div class="relative w-full shrink-0 overflow-hidden rounded-[10px] border border-line bg-canvas sm:w-[220px]">
-              @if (previewOf(cur.code); as src) {<img [src]="src" alt="" class="block aspect-[16/10] w-full object-cover object-top" />}
-              @else {<span class="block aspect-[16/10]"></span>}
+          <div class="flex flex-col gap-5 p-4 lg:flex-row lg:items-center sm:p-5">
+            <div class="relative w-full shrink-0 overflow-hidden rounded-[10px] border border-line bg-canvas lg:w-[220px]">
+              @if (previewOf(cur.code); as src) {
+                <img [src]="src" alt="" width="800" height="538" class="theme-image" (error)="previewFailed(src)" />
+              } @else {
+                <div class="theme-placeholder" [style.background]="cur.colors[0]">
+                  <strong>{{ cur.name }}</strong>
+                </div>
+              }
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-[12px] font-medium uppercase tracking-wide text-ink-muted">Twój szablon</p>
@@ -63,8 +90,8 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
       }
 
       <!-- filters -->
-      <div class="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" role="group" aria-label="Filtry szablonów">
-        <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:pb-0" role="toolbar" aria-label="Styl">
+      <div class="theme-filters" role="group" aria-label="Filtry szablonów">
+        <div class="flex flex-wrap gap-1.5" role="toolbar" aria-label="Styl">
           <button type="button" class="shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] transition-colors" [attr.aria-pressed]="!style()"
             [class]="!style() ? 'border-ink bg-ink text-card' : 'border-line bg-card text-ink-soft hover:border-line-strong hover:text-ink'"
             (click)="style.set(null)">Wszystkie style</button>
@@ -74,7 +101,7 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
               (click)="style.set(style() === st ? null : st)">{{ styleLabels[st] }}</button>
           }
         </div>
-        <div class="flex items-center gap-3">
+        <div class="industry-select">
           <sv-select class="w-full lg:w-64" [options]="industryOptions()" [value]="industry() ?? ''" ariaLabel="Branża" leadingIcon="store"
             (valueChange)="industry.set($any($event) || null)" />
         </div>
@@ -95,36 +122,35 @@ import { ThemeSwitchDialogComponent } from './theme-switch-dialog';
           <button type="button" class="mt-1 text-[13px] text-primary hover:underline" (click)="style.set(null); industry.set(null)">Pokaż wszystkie szablony</button>
         </sv-empty-state>
       }
-      <ul class="mt-3 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <ul class="theme-grid mt-3">
         @for (p of list(); track p.code) {
           @let meta = metaFor(p.code);
           <li>
             <article class="group flex h-full flex-col overflow-hidden rounded-[16px] border border-line bg-card transition-[box-shadow,border-color] hover:border-line-strong hover:shadow-[0_12px_32px_rgba(15,18,16,0.08)]">
-              <a class="relative block overflow-hidden border-b border-line bg-canvas px-6 pt-7" [routerLink]="[p.code]" [attr.aria-label]="'Podgląd szablonu ' + p.name">
-                <div class="relative mx-auto">
-                  <div class="overflow-hidden rounded-t-[8px] bg-card shadow-[0_4px_20px_rgba(15,18,16,0.10)] transition-transform duration-300 group-hover:-translate-y-1">
-                    @if (previewOf(p.code); as src) {<img [src]="src" alt="" class="block aspect-[16/10] w-full object-cover object-top" loading="lazy" />}
-                    @else {<span class="block aspect-[16/10]"></span>}
-                  </div>
-                  @if (previewOf(p.code, true); as src) {
-                    <div class="absolute -right-2 bottom-0 w-[22%] overflow-hidden rounded-t-[10px] border-[3px] border-b-0 border-[#0F1210] shadow-lg transition-transform duration-300 group-hover:-translate-y-2">
-                      <img [src]="src" alt="" class="block aspect-[9/17] w-full object-cover object-top" loading="lazy" />
+              <a class="theme-cover" [routerLink]="[p.code]" [attr.aria-label]="'Podgląd szablonu ' + p.name">
+                <div class="theme-window">
+                  <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                  @if (previewOf(p.code); as src) {
+                    <img [src]="src" alt="" width="800" height="538" class="theme-image" (error)="previewFailed(src)" />
+                  } @else {
+                    <div class="theme-placeholder" [style.background]="p.colors[0]">
+                      <strong>{{ p.name }}</strong>
                     </div>
                   }
                 </div>
-                @if (recommended(p)) {<span class="absolute left-3 top-3"><sv-badge tone="success">Dla Twojej branży</sv-badge></span>}
               </a>
               <div class="flex flex-1 flex-col p-4">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
+                    @if (recommended(p)) {<sv-badge tone="success">Dla Twojej branży</sv-badge>}
                     <h3 class="text-[15.5px] font-semibold text-ink">{{ p.name }}</h3>
                     <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ styleLabels[meta.style] }}@if (usageOf(p.code); as n) { · {{ stores(n) }}}</p>
                   </div>
                   <div class="flex shrink-0 -space-x-1 pt-1" [attr.aria-label]="'Kolory szablonu ' + p.name" role="img">
-                    @for (c of swatches(p); track $index) {<span class="size-4 rounded-full border-2 border-card ring-1 ring-black/10" [style.background]="c"></span>}
+                    @for (c of swatches(p); track $index) {<span class="size-5 rounded-full border-2 border-card ring-1 ring-black/10" [style.background]="c"></span>}
                   </div>
                 </div>
-                <p class="mt-2 line-clamp-2 text-[13px] leading-5 text-ink-soft">{{ p.description }}</p>
+                <p class="mt-2 text-[13px] leading-5 text-ink-soft">{{ meta.summary ?? p.description }}</p>
                 <div class="mt-auto flex gap-2 pt-4">
                   <a sv-button variant="secondary" size="sm" class="flex-1" [routerLink]="[p.code]"><svg [lucideIcon]="icons.eye" />Podgląd</a>
                   @if (canWrite) {
@@ -155,8 +181,17 @@ export class ThemeGalleryPage {
   protected readonly industries = INDUSTRIES;
 
   protected readonly data = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.theme(params) });
-  protected previewOf(code: string, phone = false): string | null {
-    return templatePreview(this.data.hasValue() ? this.data.value().templateImages : [], code, phone);
+  private readonly failedPreviews = signal(new Set<string>());
+
+  protected previewOf(code: string): string | null {
+    const local = '/_sklepo/szablony/' + code.toLowerCase() + '.webp';
+    if (Object.hasOwn(THEME_META, code) && !this.failedPreviews().has(local)) return local;
+    const remote = templatePreview(this.data.value()?.templateImages, code);
+    return remote && !this.failedPreviews().has(remote) ? remote : null;
+  }
+
+  protected previewFailed(src: string): void {
+    this.failedPreviews.update(urls => new Set(urls).add(src));
   }
 
   protected readonly style = signal<ThemeStyle | null>(null);

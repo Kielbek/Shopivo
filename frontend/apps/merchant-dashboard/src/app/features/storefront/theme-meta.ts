@@ -4,6 +4,7 @@ import { StoreIndustry } from '@shopivo/shared-models';
 export interface ThemeMeta {
   industries: StoreIndustry[];
   style: ThemeStyle;
+  summary?: string;
   features: string[];
 }
 
@@ -14,17 +15,23 @@ export const STYLE_LABELS: Record<ThemeStyle, string> = {
 };
 
 export const THEME_META: Record<string, ThemeMeta> = {
-  BAWILOO: { industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'], style: 'colorful',
+  BAWILOO: { summary: 'Zabawki na złotym tle, obrazkowe kategorie i duże banery promocji.',
+    industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'], style: 'colorful',
     features: ['Jasny, złoty wygląd i 16 przykładowych zabawek', 'Kategorie ze zdjęciami bez tła i slider promocji', 'Ilustrowane ikony korzyści'] },
-  VELMIRA: { industries: ['COSMETICS', 'PERFUMES', 'MEDICAL', 'ECO'], style: 'natural',
+  VELMIRA: { summary: 'Kosmetyki w odcieniach szałwii, zestawy produktów i rytuały pielęgnacyjne.',
+    industries: ['COSMETICS', 'PERFUMES', 'MEDICAL', 'ECO'], style: 'natural',
     features: ['Duży slider z bocznym kafelkiem', 'Karuzela produktów z zakładkami i rytuały krok po kroku', 'Pytania i odpowiedzi, wyróżniony zestaw z ceną'] },
-  AUTOMOTO: { industries: ['AUTOMOTIVE'], style: 'technical',
+  AUTOMOTO: { summary: 'Wyszukiwarka części, przejrzyste kategorie i widoczna dostępność produktów.',
+    industries: ['AUTOMOTIVE'], style: 'technical',
     features: ['Wyszukiwarka i kategorie części na stronie głównej', 'Czytelne karty produktów z ceną i dostępnością', 'Responsywny koszyk i proces zakupu'] },
-  DISTRICTSTUDIO: { industries: ['FASHION', 'FOOTWEAR'], style: 'minimal',
+  DISTRICTSTUDIO: { summary: 'Modowa siatka zdjęć, kompaktowe menu i odliczanie do premiery kolekcji.',
+    industries: ['FASHION', 'FOOTWEAR'], style: 'minimal',
     features: ['Fotograficzna siatka 6/4/2 kolumny z opisem po najechaniu', 'Odliczanie do premiery (dropu) na stronie głównej', 'Centralne menu, kompaktowy koszyk i dolne skróty na telefonie'] },
-  LULLORA: { industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'], style: 'colorful',
+  LULLORA: { summary: 'Pastelowe banery, wyróżnione kolekcje i katalog artykułów dziecięcych.',
+    industries: ['KIDS', 'TOYS', 'COSMETICS', 'GIFTS'], style: 'colorful',
     features: ['Zdjęcie z wycięciami i kafelki pod banerem', 'Katalog z filtrem kategorii na stronie głównej', 'Osobne, spójne widoki koszyka, konta i zamówienia'] },
-  NORDIVO: { industries: ['FURNITURE', 'HOME', 'GARDEN', 'HANDMADE'], style: 'minimal',
+  NORDIVO: { summary: 'Aranżacje wnętrz z cenami mebli i gotowymi zestawami do kupienia.',
+    industries: ['FURNITURE', 'HOME', 'GARDEN', 'HANDMADE'], style: 'minimal',
     features: ['Zdjęcie aranżacji z cenami produktów (przeciągasz je w edytorze)', 'Karuzela nowości i katalog z filtrem kategorii', 'Slider zestawów, którego tło dopasowuje się do zdjęcia'] },
 };
 
