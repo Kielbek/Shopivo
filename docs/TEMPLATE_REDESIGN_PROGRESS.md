@@ -53,3 +53,11 @@ Przejrzano publiczne karty Prestige, Impact, Dawn, Pipeline, Warehouse i Impulse
 | Dostęp | Logowanie, rejestracja, reset, nowe hasło, potwierdzenie konta |
 | Konto | Historia, szczegóły zamówienia, profil, adresy, zwroty, punkty, opinie |
 | Treści | Kontakt, FAQ, o nas, regulamin, blog, artykuł, nieprawidłowy link newslettera, brak zaproszenia do opinii, 404 |
+
+### AutoMoto — weryfikacja karty klienta i galerii
+
+- [x] 3142ef8 — rejestr pierwszej serii kontroli.
+- [x] 0bd9bec — karta w kolorach AutoMoto, saldo i postęp, wymiana na rabat, lista kodów i historia. Na telefonie QR nad saldem. Pasek dolny zasłaniał część QR przy 320 px, więc jest ukryty na widoku z kartą.
+- [x] jsQR odczytał zgodny numer karty ze zrzutów SVG w Chromium przy 13 szerokościach, dla konta przed i po osiągnięciu progu nagrody (26/26). Bez fizycznego skanera.
+- [x] Galeria robocza AutoMoto w katalogu /workspace obejmuje 44 widoki i stany, 172 zrzuty po zmianach, 136 przed oraz 5 dodatkowych z testu zakupu i Studio. Menu i filtry mobilne pokazano tylko na telefonach. Formularz opinii i potwierdzenia newslettera przetestowano z lokalnymi odpowiedziami API. Przykładowe dane nie są częścią szablonu.
+- [ ] Dalsza praca przed zatwierdzeniem AutoMoto obejmuje m.in. pozostałe warianty zakupu i konta, fizyczny skan, zewnętrzne integracje, duży katalog, wersje językowe, waluty i komplet materiałów graficznych. Pozostałe pięć motywów oczekuje w kolejności z tabeli.
