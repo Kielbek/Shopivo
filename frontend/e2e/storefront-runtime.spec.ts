@@ -301,3 +301,47 @@ test('marketing-only cookie consent never loads standalone analytics; later cons
   await expect.poll(() => analytics).toBe(1);
   expect(marketing).toBe(1);
 });
+
+test('return form distinguishes variants and checks complaint details before posting', async ({ page }) => {
+  const account_order = {
+    number: 1001, currency: 'PLN', subtotal: 1000, total: 1000, shipping: 0,
+    can_return: true, withdrawal: true, return_kinds: ['WITHDRAWAL', 'COMPLAINT'],
+    items: ['A', 'B'].map(variant => ({
+      id: variant, name: 'Filtr', variant_title: variant, quantity: 1, line_total: 500, returnable: 1, choices: [0, 1],
+    })),
+  };
+  const markup = await platformLiquid.parseAndRender(platformSource('main-account-order'), { account_order, shop: platformShop });
+  const requests: unknown[] = [];
+  await page.route(origin + '/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('</body>', markup + '</body>') });
+    if (path.endsWith('/orders/1001/returns')) {
+      requests.push(route.request().postDataJSON());
+      return route.fulfill({ json: { number: 201 } });
+    }
+    return route.fulfill({ status: 404 });
+  });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto(origin);
+  await page.addScriptTag({ content: runtime });
+  await page.locator('.sp-return summary').click();
+  const form = page.locator('[data-shop-form="return"]');
+  const submit = form.getByRole('button', { name: 'Wyślij zgłoszenie' });
+  await form.locator('[value="COMPLAINT"]').check();
+  await submit.click();
+  await expect(form.getByRole('alert')).toContainText('Wybierz co najmniej');
+  await form.getByLabel('Ile sztuk: Filtr · B').selectOption('1');
+  await form.locator('textarea').fill('Wada');
+  await submit.click();
+  await expect(form.getByRole('alert')).toContainText('10 znaków');
+  await form.locator('textarea').fill('Uszkodzona obudowa');
+  await form.locator('[name=refundAccount]').fill('123');
+  await submit.click();
+  await expect(form.getByRole('alert')).toContainText('26 cyfr');
+  expect(requests).toHaveLength(0);
+  await form.locator('[name=refundAccount]').fill('');
+  await submit.click();
+  await expect(page.locator('.sp-return [data-shop-done]')).toBeFocused();
+  await expect(page.locator('[data-shop-done-number]')).toHaveText('201');
+  expect(requests).toEqual([{ kind: 'COMPLAINT', items: [{ orderItemId: 'B', quantity: 1 }], reason: 'Uszkodzona obudowa', refundAccount: null }]);
+});

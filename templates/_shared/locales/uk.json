@@ -2,6 +2,7 @@
  "language": "uk",
  "name": "Українська",
  "texts": {
+  "Powód (przy reklamacji opisz wadę, minimum 10 znaków)": "Причина (для рекламації опишіть дефект, щонайменше 10 символів)",
   "{} pkt → {}": "{0} б. → {1}",
   "Wymiana na kod {}": "Обмін на код {0}",
   "Za każde wydane {} otrzymujesz {} pkt.": "За кожні витрачені {0} ви отримуєте {1} балів.",
@@ -1125,6 +1126,8 @@
   "Sklep nie wysyła do wybranego kraju.": "Магазин не доставляє до вибраної країни."
  },
  "runtime": {
+  "Numer rachunku powinien mieć 26 cyfr.": "Номер рахунку має містити 26 цифр.",
+  "Opisz wadę produktu (co najmniej 10 znaków).": "Опишіть дефект товару (щонайменше 10 символів).",
   "Wybrano: {} · {}": "Вибрано: {0} · {1}",
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Адреса має містити вулицю з номером, поштовий індекс і місто.",
   "Akceptuję wszystkie": "Прийняти всі",

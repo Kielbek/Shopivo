@@ -2,6 +2,7 @@
  "language": "sk",
  "name": "Slovenčina",
  "texts": {
+  "Powód (przy reklamacji opisz wadę, minimum 10 znaków)": "Dôvod (pri reklamácii opíšte chybu aspoň 10 znakmi)",
   "{} pkt → {}": "{0} b. → {1}",
   "Wymiana na kod {}": "Výmena za kód {0}",
   "Za każde wydane {} otrzymujesz {} pkt.": "Za každých minutých {0} získate {1} bodov.",
@@ -1125,6 +1126,8 @@
   "Sklep nie wysyła do wybranego kraju.": "Obchod do vybranej krajiny neodosiela."
  },
  "runtime": {
+  "Numer rachunku powinien mieć 26 cyfr.": "Číslo účtu musí mať 26 číslic.",
+  "Opisz wadę produktu (co najmniej 10 znaków).": "Opíšte chybu aspoň 10 znakmi.",
   "Wybrano: {} · {}": "Vybrané: {0} · {1}",
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Adresa musí obsahovať ulicu s číslom, PSČ a mesto.",
   "Akceptuję wszystkie": "Prijať všetky",

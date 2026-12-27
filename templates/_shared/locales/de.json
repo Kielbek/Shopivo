@@ -2,6 +2,7 @@
  "language": "de",
  "name": "Deutsch",
  "texts": {
+  "Powód (przy reklamacji opisz wadę, minimum 10 znaków)": "Grund (bei Reklamationen mindestens 10 Zeichen zum Mangel)",
   "{} pkt → {}": "{0} Pkt. → {1}",
   "Wymiana na kod {}": "Eingelöst für Code {0}",
   "Za każde wydane {} otrzymujesz {} pkt.": "Für je {0} Einkaufswert erhältst du {1} Punkte.",
@@ -1125,6 +1126,8 @@
   "Sklep nie wysyła do wybranego kraju.": "Der Shop versendet nicht in das gewählte Land."
  },
  "runtime": {
+  "Numer rachunku powinien mieć 26 cyfr.": "Die Kontonummer muss 26 Ziffern enthalten.",
+  "Opisz wadę produktu (co najmniej 10 znaków).": "Beschreibe den Mangel mit mindestens 10 Zeichen.",
   "Wybrano: {} · {}": "Ausgewählt: {0} · {1}",
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Die Adresse muss Straße mit Hausnummer, Postleitzahl und Ort enthalten.",
   "Akceptuję wszystkie": "Alle akzeptieren",

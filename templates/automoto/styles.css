@@ -600,6 +600,12 @@ button:disabled,[aria-disabled=true]{opacity:.56;cursor:not-allowed}
 .am-back{display:inline-block;margin-bottom:32px;font-weight:650}
 .district-auth-form{display:grid;gap:18px}
 .shop-platform.sp-screen{padding-inline:0;--sp-radius:var(--am-radius);--sp-accent:var(--c-primary)}
+.shop-platform.sp-screen .sp-return{border-inline-start:3px solid var(--c-primary)}
+.shop-platform.sp-screen .sp-return>summary{font-size:clamp(18px,2vw,22px);font-weight:700;letter-spacing:-.025em}
+.shop-platform.sp-screen .sp-return>summary::marker{color:var(--c-primary)}
+.shop-platform.sp-screen .sp-return .sp-ord-thumb img{object-fit:contain}
+.shop-platform.sp-screen .sp-return [data-shop-done]{padding:18px;background:var(--c-surface);line-height:1.6}
+.shop-platform.sp-screen .sp-return [data-shop-done] a{display:block;width:fit-content;padding-top:10px}
 .shop-platform.sp-screen .sp-co-legend span,.shop-platform.sp-screen .sp-back{color:var(--c-primary)}
 .studio-cart-layout .studio-cart-summary{padding:24px;background:var(--c-surface);border-radius:var(--am-radius)}
 .district-view-page .vm-article{max-width:780px;margin-inline:auto;line-height:1.75}
@@ -625,7 +631,7 @@ button:disabled,[aria-disabled=true]{opacity:.56;cursor:not-allowed}
   .am-shop-menu nav{max-height:55dvh;overflow-y:auto;overscroll-behavior:contain}
   .am-shop-mobile a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;min-height:44px}
   body:not(.district-view-auth):not(:has(.shop-points-qr)){padding-bottom:calc(65px + env(safe-area-inset-bottom))}
-  body:has(.shop-points-qr,.studio-buy-mobile:not([hidden]),input:focus,textarea:focus,form:focus-within,form:active) .am-shop-mobile,.district-view-checkout .am-shop-mobile{display:none}
+  body:has(.shop-points-qr,.sp-return[open],.studio-buy-mobile:not([hidden]),input:focus,textarea:focus,form:focus-within,form:active) .am-shop-mobile,.district-view-checkout .am-shop-mobile{display:none}
   .product-grid,.district-favorites-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .studio-filter-button{display:inline-flex;margin-bottom:14px;width:100%}
   #studio-main :is(.field,select,textarea){font-size:16px}

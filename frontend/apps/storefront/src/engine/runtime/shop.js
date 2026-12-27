@@ -1699,7 +1699,9 @@
     if ((name === 'review' || name === 'invite-review') && !Number(d.rating)) return 'Wybierz ocenę od 1 do 5.';
     if (name === 'return') {
       if (![...form.querySelectorAll('[data-return-item]')].some((s) => Number(s.value) > 0)) return 'Wybierz co najmniej jeden produkt.';
-      if (d.kind === 'COMPLAINT' && !(d.reason || '').trim()) return 'Opisz wadę produktu.';
+      if (d.kind === 'COMPLAINT' && (d.reason || '').trim().length < 10) return 'Opisz wadę produktu (co najmniej 10 znaków).';
+      const account = (d.refundAccount || '').replace(/[\s-]/g, '');
+      if (account && !/^(PL)?\d{26}$/i.test(account)) return 'Numer rachunku powinien mieć 26 cyfr.';
     }
     return null;
   }
@@ -1722,7 +1724,8 @@
     }
     const problem = precheck(name, d, form);
     if (problem) {
-      say(problem);
+      say(tr(problem));
+      if (name === 'return') error?.focus();
       return;
     }
     const req = action(d, form);

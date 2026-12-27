@@ -815,6 +815,19 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .account-stars span{font-size:28px;cursor:pointer;color:var(--sp-line)}
 .shop-platform .account-stars label:has(input:checked) span,.shop-platform .account-stars label:has(~ label input:checked) span{color:var(--sp-accent)}
 .shop-platform .account-stars label:has(input:focus-visible) span{outline:2px solid var(--sp-accent)}
+.shop-platform .sp-return>summary{display:list-item;padding-block:12px;min-height:44px}
+.shop-platform .sp-return-products{min-width:0}
+.shop-platform .sp-return-line{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--sp-line);padding-block:14px}
+.shop-platform .sp-return-name{display:grid;min-width:0;gap:4px;flex:1;overflow-wrap:anywhere}
+.shop-platform .sp-return-line select{flex:0 0 94px}
+.shop-platform .sp-return [data-shop-error]:empty{display:none}
+.shop-platform .sp-return [data-shop-error]{scroll-margin-block:110px}
+@media(max-width:520px){
+  .shop-platform .sp-return-line{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .shop-platform .sp-return-name{grid-column:2}
+  .shop-platform .sp-return-line .account-qty{grid-column:1/-1;max-width:none}
+  .shop-platform .sp-return .sp-button{width:100%}
+}
 .shop-platform .account-qty{max-width:110px}
 .shop-platform .sp-acc-ok{color:var(--sp-ink);font-weight:600;font-size:14px}
 .shop-platform .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;white-space:nowrap;clip-path:inset(50%);border:0}

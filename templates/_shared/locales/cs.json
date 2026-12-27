@@ -2,6 +2,7 @@
  "language": "cs",
  "name": "Čeština",
  "texts": {
+  "Powód (przy reklamacji opisz wadę, minimum 10 znaków)": "Důvod (u reklamace popište vadu alespoň 10 znaky)",
   "{} pkt → {}": "{0} b. → {1}",
   "Wymiana na kod {}": "Výměna za kód {0}",
   "Za każde wydane {} otrzymujesz {} pkt.": "Za každých utracených {0} získáte {1} bodů.",
@@ -1125,6 +1126,8 @@
   "Sklep nie wysyła do wybranego kraju.": "Obchod do vybrané země neodesílá."
  },
  "runtime": {
+  "Numer rachunku powinien mieć 26 cyfr.": "Číslo účtu musí mít 26 číslic.",
+  "Opisz wadę produktu (co najmniej 10 znaków).": "Popište vadu alespoň 10 znaky.",
   "Wybrano: {} · {}": "Vybráno: {0} · {1}",
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Adresa musí obsahovat ulici s číslem, PSČ a město.",
   "Akceptuję wszystkie": "Přijmout vše",

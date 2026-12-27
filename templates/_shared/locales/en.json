@@ -2,6 +2,7 @@
  "language": "en",
  "name": "English",
  "texts": {
+  "Powód (przy reklamacji opisz wadę, minimum 10 znaków)": "Reason (for a complaint, describe the fault in at least 10 characters)",
   "Za każde wydane {} otrzymujesz 1 pkt.": "Earn 1 point for every {0} spent.",
   "{} pkt → {}": "{0} pts → {1}",
   "Wymiana na kod {}": "Redeemed for code {0}",
@@ -1126,6 +1127,8 @@
   "Sklep nie wysyła do wybranego kraju.": "The shop does not ship to the selected country."
  },
  "runtime": {
+  "Numer rachunku powinien mieć 26 cyfr.": "The account number must contain 26 digits.",
+  "Opisz wadę produktu (co najmniej 10 znaków).": "Describe the fault in at least 10 characters.",
   "Wybrano: {} · {}": "Selected: {0} · {1}",
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "The address must have a street with a number, a postcode and a city.",
   "Akceptuję wszystkie": "Accept all",
