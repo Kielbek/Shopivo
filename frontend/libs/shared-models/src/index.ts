@@ -235,6 +235,20 @@ export interface AdminTenantRow {
   owner: UserView | null;
 }
 
+export interface AdminTenantMember {
+  userId: string; email: string; firstName: string | null; lastName: string | null; role: StoreRole; status: 'ACTIVE' | 'DISABLED'; since: string;
+}
+export interface AdminTenantDomain { hostname: string; type: 'PLATFORM_SUBDOMAIN' | 'CUSTOM'; status: string; primary: boolean; }
+export interface AdminTenantDetails {
+  row: AdminTenantRow;
+  storeUrl: string | null;
+  facts: {
+    counts: { products: number; activeProducts: number; orders: number; orders30d: number; revenue30dMinor: number; currency: string; customers: number; lastOrderAt: string | null };
+    team: AdminTenantMember[];
+    domains: AdminTenantDomain[];
+  };
+}
+
 export interface AdminGrowth {
   days: string[];
   users: number[];

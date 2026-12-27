@@ -2,6 +2,7 @@ package pl.shopivo.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import pl.shopivo.support.ApiClient;
@@ -72,5 +73,34 @@ class PlatformAdminIT extends IntegrationTest {
 
         var audit = admin.get("/api/v1/admin/audit-logs?tenantId=" + tenant);
         assertThat(audit.json().get("items").toString()).contains("admin.tenant.suspended", "admin.tenant.reactivated");
+    }
+
+    @Test
+    void storeCardShowsCountsTeamAndDomains() {
+        String ownerEmail = uniqueEmail("karta");
+        ApiClient owner = registeredUser(ownerEmail);
+        String slug = uniqueSlug("karta");
+        String tenant = createStore(owner, "Karta sklepu", slug);
+        var v = Map.of("optionValues", Map.of(), "priceMinor", 4900, "trackInventory", false, "allowBackorder", false, "initialStock", 0);
+        assertThat(owner.post("/api/v1/tenants/" + tenant + "/products", Map.of("name", "Kubek", "status", "ACTIVE", "variants", List.of(v), "version", 0)).status()).isEqualTo(201);
+        assertThat(owner.post("/api/v1/tenants/" + tenant + "/products", Map.of("name", "Szkic", "status", "DRAFT", "variants", List.of(v), "version", 0)).status()).isEqualTo(201);
+
+        var card = admin().get("/api/v1/admin/tenants/" + tenant + "/details");
+        assertThat(card.status()).as(card.body()).isEqualTo(200);
+        var json = card.json();
+        assertThat(json.get("row").get("tenant").get("name").asString()).isEqualTo("Karta sklepu");
+        assertThat(json.get("storeUrl").asString()).contains(slug);
+        var counts = json.get("facts").get("counts");
+        assertThat(counts.get("products").asLong()).isEqualTo(2);
+        assertThat(counts.get("activeProducts").asLong()).isEqualTo(1);
+        assertThat(counts.get("orders").asLong()).isZero();
+        assertThat(counts.get("currency").asString()).isEqualTo("PLN");
+        var team = json.get("facts").get("team");
+        assertThat(team.size()).isEqualTo(1);
+        assertThat(team.get(0).get("email").asString()).isEqualTo(ownerEmail);
+        assertThat(team.get(0).get("role").asString()).isEqualTo("OWNER");
+        assertThat(json.get("facts").get("domains").toString()).contains(slug, "PLATFORM_SUBDOMAIN");
+
+        assertThat(owner.get("/api/v1/admin/tenants/" + tenant + "/details").status()).isEqualTo(403);
     }
 }
