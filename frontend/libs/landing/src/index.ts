@@ -393,14 +393,12 @@ function blackHeader(d: LandingData, page: LandingPage, readingBar = false): str
   <nav class="v-desktop-nav v-nav-left" aria-label="Menu główne">
     <details class="v-nav-dropdown v-mega-menu"><summary>Sklep internetowy</summary>${megaShop()}</details>
     <details class="v-nav-dropdown v-mega-menu"><summary>Możliwości</summary>${megaFeatures(d)}</details>
-    <details class="v-nav-dropdown v-mega-menu"><summary>Dla kogo</summary><div class="v-mega">${audienceCards()}</div></details>
     <a href="/szablony"${cur('szablony')}>Szablony sklepu</a></nav>
   <nav class="v-desktop-nav v-nav-right" aria-label="Wiedza i kontakt"><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a></nav>
   <div class="v-nav-actions">${account}</div>
   <details class="v-menu-wrap"><summary class="v-menu-toggle">Menu</summary><div class="v-menu">
     <details class="v-menu-group"><summary>Sklep internetowy</summary><a href="${s}#platforma">O platformie</a>${mobileTopics(true)}<a href="/szablony">Szablony sklepu</a><a href="${panel}/rejestracja">Załóż sklep</a></details>
     <details class="v-menu-group"><summary>Możliwości</summary><a href="/funkcje">Funkcje platformy</a>${mobileTopics(false)}<a href="/integracje">Płatności i integracje</a><a href="/pomoc">Centrum pomocy</a></details>
-    <details class="v-menu-group"><summary>Dla kogo</summary>${audiences.map(a => `<a href="${a.path}">${esc(a.label)}</a>`).join('')}</details>
     <a href="/szablony"${cur('szablony')}>Szablony</a><a href="/blog"${cur('blog', 'artykul')}>Blog</a><a href="/cennik"${cur('cennik')}>Cennik</a><a href="/kontakt"${cur('kontakt')}>Kontakt</a>
     ${d.signedIn ? `<a class="v-cta" href="${panel}/start">Twój panel</a>` : `<a class="v-cta" href="${panel}/rejestracja">${cta}</a><a class="v-login-link v-mobile-login" href="${panel}/logowanie">Zaloguj się</a>`}
   </div></details>
@@ -467,7 +465,7 @@ function blackFooter(d: LandingData, page: LandingPage): string {
     <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>`}
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
-    <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="/funkcje">Możliwości platformy</a><a href="/integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
+    <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="/funkcje">Możliwości platformy</a>${audiences.map(a => `<a href="${a.path}">${esc(a.label)}</a>`).join('')}<a href="/integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
     <nav class="v-sf-column" aria-label="Sprzedaż online"><h3>Sprzedaż online</h3><a href="/funkcje#produkty">Zarządzanie produktami</a><a href="/funkcje#zamowienia">Obsługa zamówień</a><a href="/integracje#platnosci">Płatności online</a><a href="/integracje#dostawa">Dostawa i logistyka</a><a href="/funkcje#wyniki">Analityka sprzedaży</a></nav>
     <nav class="v-sf-column" aria-label="Wiedza i pomoc"><h3>Wiedza i pomoc</h3><a href="/blog">Blog</a><a href="/pomoc">Centrum pomocy</a><a href="/kontakt">Kontakt</a><a href="/faq#start">Najczęstsze pytania</a></nav>
     <nav class="v-sf-column" aria-label="Konto"><h3>Sklepo</h3>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="${panel}/rejestracja">Załóż sklep ${page === 'home' ? HOME_ARROW : ARROW}</a></nav>

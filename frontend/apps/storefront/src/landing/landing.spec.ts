@@ -19,13 +19,13 @@ const PLANS = {
 const TPL = [{ code: 'velmira', name: 'Velmira', description: 'Spokojny sklep z kosmetykami.' }];
 
 describe('platform landing page', () => {
-  it('exposes each audience page from home and both menus with canonical URLs and assets', () => {
+  it('exposes each audience page from home and the footer (not the header) with canonical URLs and assets', () => {
     const d = { plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
     const dom = (html: string) => new DOMParser().parseFromString(html, 'text/html');
     const home = dom(renderLanding(d));
     expect(new Set(audiences.map(a => a.path)).size).toBe(3);
     for (const audience of audiences) {
-      for (const nav of ['#rozwoj', '.v-menu-wrap', '.v-desktop-nav']) {
+      for (const nav of ['#rozwoj', '.v-site-footer']) {
         expect(home.querySelector(`${nav} a[href="${audience.path}"]`)).not.toBeNull();
       }
       const doc = dom(renderLanding({...d, page:'funkcje', audience}));
@@ -255,7 +255,8 @@ describe('platform landing page', () => {
     }
     // v32 mega menus: pictures that exist, and only things the platform does (no automations or e-mail campaigns yet)
     for (const [, src] of header.matchAll(/src="\/_sklepo\/(mega\/[^"]+)"/g)) expect(existsSync(join(ASSETS, src)), src).toBe(true);
-    expect(header.match(/class="v-mega"/g)).toHaveLength(3);
+    expect(header.match(/class="v-mega"/g)).toHaveLength(2);
+    expect(header).not.toContain('Dla kogo');
     expect(header).toContain('6 szablonów z podglądem na żywo');
     expect(header).not.toMatch(/Automatyzacje|E-mail marketing|wiosna/);
     // No "about us" page, sustainability claims or custom domains (still being prepared) in the menus

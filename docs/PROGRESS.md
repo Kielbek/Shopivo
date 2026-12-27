@@ -34,6 +34,7 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
   - Po przewinięciu strony głównej nagłówek robi się czarny. Wcześniej zostawał przezroczysty nad treścią, bo skrypt robiła to tylko kopia w panelu; teraz robi to `landing.js` serwera.
   - Logo i przyciski stoją w kolumnie treści (1360 px, margines 5vw) zamiast przy krawędziach ekranu.
   - Usunięta 1-pikselowa linia przecinająca zdjęcie pod nagłówkiem: przezroczysta ramka powtarzała ciemny początek gradientu tła.
+  - Z nagłówka (komputer i menu na telefonie) usunięte „Dla kogo”. Trzy strony branżowe (Rękodzieło, Butik internetowy, Sprzedaż na Instagramie) są teraz w stopce w kolumnie „Platforma” i nadal w sekcji na stronie głównej.
 
 | Sprawdzenie | Wynik |
 |---|---|
