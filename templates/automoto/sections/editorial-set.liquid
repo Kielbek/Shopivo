@@ -1,7 +1,7 @@
 {%- assign p = section.settings.product -%}
 <section class="home-section" id="{{ section.settings.anchor | default: 'sets' }}">
 <div class="editorial">
-{%- if section.settings.image %}<img src="{{ section.settings.image | image_url: 'w1200' }}" alt="{{ section.settings.image_alt }}" loading="lazy"{{ section | edit: 'image' }}>{% endif %}
+{%- if section.settings.image %}<img src="{{ section.settings.image | image_url: 'w1200' }}" {% if section.settings.image.srcset %}srcset="{{ section.settings.image.srcset }}" sizes="(max-width: 800px) 100vw, 50vw"{% endif %} alt="{{ section.settings.image_alt }}" loading="lazy"{{ section | edit: 'image' }}>{% endif %}
 <div>
 <p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
@@ -20,10 +20,10 @@
   "name": "Wyróżniony zestaw",
   "settings": [
     { "id": "image", "type": "image", "label": "Zdjęcie", "default": "asset:editorial.webp" },
-    { "id": "image_alt", "type": "text", "label": "Opis zdjęcia", "default": "Kampania AutoMoto", "max": 160 },
-    { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "The everyday edit", "max": 50 },
-    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Mniej, ale lepiej.", "max": 80 },
-    { "id": "text", "type": "textarea", "label": "Opis", "default": "Przemyślane fasony i codzienna swoboda.", "max": 300 },
+    { "id": "image_alt", "type": "text", "label": "Opis zdjęcia", "default": "Filtr kabinowy", "max": 160 },
+    { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Przegląd okresowy", "max": 50 },
+    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Czas na wymianę filtra?", "max": 80 },
+    { "id": "text", "type": "textarea", "label": "Opis", "default": "Sprawdź wymiary filtra i porównaj go z częścią zamontowaną w aucie.", "max": 300 },
     { "id": "product", "type": "product", "label": "Produkt (cena i link)", "default": "", "info": "Cena i różnica względem ceny regularnej pochodzą z produktu." },
     { "id": "button_label", "type": "text", "label": "Tekst przycisku", "default": "Zobacz produkty ↗", "max": 30 },
     { "id": "button_url", "type": "url", "label": "Link przycisku (gdy brak produktu)", "default": "/produkty" },
