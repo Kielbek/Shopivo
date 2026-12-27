@@ -381,19 +381,6 @@ address{font-style:normal}
 /* Shared snippets (promotion note, drop box, discount code) in this template's colours, corners and fonts */
 :root{--shop-ink:var(--c-text,#283129);--shop-bg:var(--c-surface,#f3f2ed);--shop-muted:var(--c-muted,#6d7268);--shop-accent:var(--c-primary,#28372b);--shop-on-accent:var(--c-page,#ffffff);--shop-radius:24px;--shop-font:Arial,Helvetica,sans-serif;--shop-max:1700px;--shop-gutter:clamp(16px,3vw,48px)}
 
-/* Promotion note, drop box and discount code — DISTRICT: outlined labels, wide tracking, deep green */
-.shop-promo-note__name,.shop-release__box p.shop-release__eyebrow{background:none;color:var(--c-primary,#28372b);border:1px solid currentColor;font-weight:500;letter-spacing:.3em;font-size:10px;padding:4px 12px}
-.shop-promo-note__end{font-weight:400;letter-spacing:.02em}
-.shop-promo-note__left{color:var(--c-primary,#28372b)}
-.shop-release__box{border-radius:999px 999px 20px 20px;padding-top:34px;background:var(--c-surface,#f3f2ed);border-color:color-mix(in srgb,var(--c-primary,#28372b) 12.2%,transparent);justify-items:center;text-align:center}
-.shop-release__box p.shop-release__date{font-weight:400;letter-spacing:-.01em}
-.shop-release__unit{border-radius:0;background:none;border:0;border-left:1px solid color-mix(in srgb,var(--c-primary,#28372b) 14.9%,transparent)}
-.shop-release__unit:first-child{border-left:0}
-.shop-release__box .shop-release__unit b{font-weight:200}
-.shop-discount__applied{border-radius:16px;background:var(--c-surface,#f3f2ed);border:1px solid color-mix(in srgb,var(--c-primary,#28372b) 14.9%,transparent)}
-.shop-discount__tag{background:var(--c-primary,#28372b);color:var(--c-surface,#f3f2ed);letter-spacing:.2em;font-weight:500}
-.shop-discount-line{color:var(--c-primary,#28372b)}
-.shop-discount__toggle summary{font-weight:500;letter-spacing:.04em}
 /* ==== promo sections (generated: countdown, campaign banner, free shipping) ==== */
 .vm-drop{margin:0 0 26px;border-radius:26px;background:var(--c-surface,#f3f2ed);color:var(--c-text,#283129);overflow:hidden}
 .vm-drop__inner{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(22px,4vw,56px)}
@@ -638,7 +625,7 @@ button:disabled,[aria-disabled=true]{opacity:.56;cursor:not-allowed}
   .am-shop-menu nav{max-height:55dvh;overflow-y:auto;overscroll-behavior:contain}
   .am-shop-mobile a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;min-height:44px}
   body:not(.district-view-auth):not(:has(.shop-points-qr)){padding-bottom:calc(65px + env(safe-area-inset-bottom))}
-  body:has(.shop-points-qr,.studio-buy-mobile:not([hidden]),input:focus,textarea:focus) .am-shop-mobile,.district-view-checkout .am-shop-mobile{display:none}
+  body:has(.shop-points-qr,.studio-buy-mobile:not([hidden]),input:focus,textarea:focus,form:focus-within,form:active) .am-shop-mobile,.district-view-checkout .am-shop-mobile{display:none}
   .product-grid,.district-favorites-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .studio-filter-button{display:inline-flex;margin-bottom:14px;width:100%}
   #studio-main :is(.field,select,textarea){font-size:16px}
