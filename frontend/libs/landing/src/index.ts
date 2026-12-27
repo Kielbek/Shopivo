@@ -378,12 +378,12 @@ function audienceCards(): string {
   </a>`).join('')}</div>`;
 }
 
-function blackHeader(d: LandingData, page: LandingPage, readingBar = false): string {
+function blackHeader(d: LandingData, page: LandingPage | '404', readingBar = false): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   const mobileTopics = (shop: boolean) => capabilities.filter(c => ['zacznij-sprzedawac','przenies-sklep'].includes(c.slug) === shop)
     .map(c => `<a href="/funkcje/${c.slug}">${esc(c.label)}</a>`).join('');
-  const cur = (...p: LandingPage[]) => (p.includes(page) ? ' aria-current="page"' : '');
+  const cur = (...p: LandingPage[]) => (page !== '404' && p.includes(page) ? ' aria-current="page"' : '');
   const cta = trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep';
   const account = d.signedIn
     ? `<a class="v-nav-cta" href="${panel}/start">Twój panel</a>`
@@ -457,7 +457,7 @@ function megaFeatures(d: LandingData): string {
 }
 
 /** The footer of the black pages: a call to action, links to pages that exist and the platform's legal documents (no socials). */
-function blackFooter(d: LandingData, page: LandingPage): string {
+function blackFooter(d: LandingData, page: LandingPage | '404'): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
@@ -1562,12 +1562,31 @@ ${blogCta(panel, 'Wypróbuj Sklepoo', 'Szablony, edytor wyglądu, płatności, w
 ${blackFooter(d, 'artykul')}</div></div>`;
 }
 
-/** The page shown for an address under /blog with no published article. */
-export function articleMissingBody(d: LandingData): string {
-  return `<div class="v15" id="top">${blackHeader(d, 'artykul')}<div class="vx">
-<main id="main" class="v-blog-main"><div class="v-bl-wrap"><header class="v-bl-intro v-bl-missing"><div><div class="v-bl-kicker">Blog Sklepoo</div><h1>Nie znaleźliśmy<br>tego artykułu.</h1></div>
-  <div><p>Mógł zostać przeniesiony albo jeszcze nie jest opublikowany.</p><a class="v-bl-link" href="/blog">Wszystkie artykuły ${BL_ARROW}</a></div></header></div></main>
-${blackFooter(d, 'artykul')}</div></div>`;
+/** Shared recovery page with a useful destination for each missing resource. */
+export function missingBody(d: LandingData, page: LandingPage): string {
+  const links: Partial<Record<LandingPage, [string, string, string]>> = {
+    artykul: ['Nie znaleźliśmy<br>tego artykułu.', '/blog', 'Wszystkie artykuły'],
+    funkcje: ['Nie znaleźliśmy tej funkcji.', '/funkcje', 'Wszystkie funkcje'],
+    szablony: ['Nie znaleźliśmy tego szablonu.', '/szablony', 'Wszystkie szablony'],
+    integracje: ['Nie znaleźliśmy tej integracji.', '/integracje', 'Wszystkie integracje'],
+    pomoc: ['Nie znaleźliśmy tej instrukcji.', '/pomoc', 'Centrum pomocy'],
+  };
+  const [title, href, label] = links[page] ?? ['Nie tędy droga.', '/', 'Wróć na stronę główną'];
+  const section = page === 'home' ? '404' : page;
+  return `<div class="v15" id="top">${blackHeader(d, section)}<div class="vx lost-wrap">
+    <main id="main" class="lost-page">
+      <div class="lost-copy">
+        <p class="lost-code">Błąd 404</p>
+        <h1>${title}</h1>
+        <p class="lost-note">Pod tym adresem nie ma strony. Sprawdź, czy w linku nie ma literówki.</p>
+        <div class="lost-links">
+          <a class="lost-primary" href="${href}">${label} <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          ${href === '/' ? '<a href="/pomoc">Centrum pomocy</a>' : '<a href="/">Strona główna</a>'}
+        </div>
+      </div>
+      <img src="/_sklepo/art/404.webp" width="1536" height="1024" alt="" fetchpriority="high">
+    </main>
+    ${blackFooter(d, section)}</div></div>`;
 }
 
 // ---------------------------------------------------------------------------------------------- black pages: motion
@@ -1953,13 +1972,6 @@ export function featuresBody(d: LandingData): string {
       <a href="${t.link[0]}">${t.link[1]} ${roundedIcon(ArrowRight02Icon)}</a></section>`).join('')}</div></div>
     <section class="directory-band"><div><h2>Wybierz plan dla sklepu</h2><p>Porównaj limity produktów, liczbę kont zespołu i dostępne integracje.</p></div><a href="/cennik#porownanie">Porównaj plany ${roundedIcon(ArrowRight02Icon)}</a></section>
   </div></main>${blackFooter(d,'funkcje')}</div></div>`;
-}
-
-export function directoryMissingBody(d: LandingData, page: 'szablony' | 'integracje' | 'funkcje'): string {
-  const title = page === 'funkcje' ? 'Nie znaleźliśmy tej funkcji' : page === 'szablony' ? 'Nie znaleźliśmy tego szablonu' : 'Nie znaleźliśmy tej usługi';
-  return `<div class="v15" id="top">${blackHeader(d,page)}<div class="vx"><main id="main" class="directory">
-    <div class="directory-wrap"><h1>${title}</h1><div class="directory-actions"><a class="solid" href="/${page}">Wróć do katalogu ${roundedIcon(ArrowRight02Icon)}</a></div></div>
-  </main>${blackFooter(d,page)}</div></div>`;
 }
 
 function variantExample(): string {
