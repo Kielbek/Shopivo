@@ -730,7 +730,7 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
   const show = cents => money.format(cents/100);
   function compute() {
     if (!a.validity.valid || !b.validity.valid) {
-      result.textContent = 'Sprawdź zakres i dokładność obu wartości.';
+      result.replaceChildren('Sprawdź zakres i dokładność obu wartości.');
       return;
     }
     const cents = Math.round(a.valueAsNumber*100);
@@ -740,7 +740,11 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
       result.textContent = remaining>0 ? 'Do darmowej dostawy brakuje '+show(remaining) : 'Próg osiągnięty. Dostawa za 0 zł.';
     } else if (calculator.dataset.math === 'discount') {
       const saving = Math.round(cents*Math.round(value*100)/10000);
-      result.textContent = 'Po rabacie '+show(cents-saving)+' · Oszczędność '+show(saving);
+      result.replaceChildren();
+      const line = (cls, text) => { const el = document.createElement('span'); el.className = cls; el.textContent = text; result.append(el); };
+      if (saving > 0) line('was', show(cents));
+      line('now', show(cents-saving));
+      line('save', saving > 0 ? 'Klient oszczędza '+show(saving) : 'Bez rabatu');
     } else result.textContent = 'Średni koszyk '+show(Math.round(cents/value));
   }
   calculator.hidden = false;

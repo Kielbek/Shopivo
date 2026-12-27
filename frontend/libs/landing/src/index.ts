@@ -2149,7 +2149,7 @@ export function capabilityBody(d: LandingData, feature: Capability): string {
       <div class="cap-intro">
         <p class="directory-label">Krok po kroku</p>
         <h2 id="cap-title">${esc(workflow)}</h2>
-        <img src="/_sklepo/art/${slug}.webp" width="660" height="440" loading="lazy" alt="">
+        <div class="cap-art"><img src="/_sklepo/art/${slug}.webp" width="660" height="440" loading="lazy" alt=""></div>
       </div>
       <div>
         <ol class="cap-steps">${examples.map(([title,text],i)=>`<li>
@@ -2168,6 +2168,8 @@ export function capabilityBody(d: LandingData, feature: Capability): string {
       </div>
       <dl>${scenario.rows.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
     </section>
+    ${feature.tools ? `<section class="cap-tools" aria-labelledby="tools-title"><div><p class="directory-label">W Sklepo</p><h2 id="tools-title">${esc(feature.tools.title)}</h2><p>${esc(feature.tools.intro)}</p></div>
+      <ul class="tour-grid">${feature.tools.items.map(([t,x])=>`<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ul></section>` : ''}
     ${calculator ? capabilityCalculator(calculator) : ''}
     ${partners.length ? `<section class="cap-options"><h2>Wybierz usługę i zobacz instrukcję</h2><div>${SERVICES.filter(s => partners.includes(s.icon)).map(serviceCard).join('')}</div></section>` : ''}
     ${gallery ? `<section class="cap-options"><h2>Sprawdź przykładowe sklepy</h2><div>${TEMPLATES.filter(t=>['bawiloo','districtstudio','velmira'].includes(t.code)).map(t=>`<a class="cap-template" href="/szablony/${t.code}"><img src="/_sklepo/szablony/${t.code}.webp" width="800" height="538" loading="lazy" alt="">${esc(t.name)} ${arrow}</a>`).join('')}</div></section>` : ''}

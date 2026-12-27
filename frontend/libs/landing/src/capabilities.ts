@@ -19,6 +19,8 @@ export interface Capability {
   links: [Link, Link];
   answers: Answer[];
   calculator?: 'delivery' | 'discount' | 'average';
+  /** Optional overview of every tool of this area, shown after the steps. */
+  tools?: { title: string; intro: string; items: [string, string][] };
 }
 
 export const capabilities: Capability[] = [
@@ -431,6 +433,21 @@ export const capabilities: Capability[] = [
       ['Przetestuj koszyk', 'Sprawdź widoczność pola na kod. Porównaj koszyk spełniający warunki i taki, w którym do progu brakuje złotówki.'],
     ],
     calculator: 'discount',
+    tools: {
+      title: 'Wszystkie narzędzia promocji w jednym panelu',
+      intro: 'Kod i obniżka to początek. Tak jeszcze możesz zachęcić klientów do zakupu i do powrotu.',
+      items: [
+        ['Promocje czasowe', 'Obniżka na wybrane produkty lub kategorie od dnia do dnia. Po terminie ceny wracają same.'],
+        ['Kody rabatowe', 'Procentowe lub kwotowe, z limitem użyć, minimalną kwotą zakupu i datą ważności.'],
+        ['Najniższa cena z 30 dni', 'Przy przecenie sklep sam pokazuje najniższą cenę sprzed obniżki, zgodnie z dyrektywą Omnibus.'],
+        ['Premiery z odliczaniem', 'Zapowiedz nową kolekcję na stronie premier. Licznik odlicza czas do startu sprzedaży.'],
+        ['Baner kampanii', 'Pasek z hasłem promocji i odliczaniem do jej końca, w kolorach Twojego szablonu.'],
+        ['Darmowa dostawa od progu', 'Klient widzi w koszyku, ile brakuje mu do darmowej wysyłki.'],
+        ['Karty podarunkowe', 'Sprzedawaj karty w sklepie albo wydawaj je w panelu. Klient płaci nimi w kasie.'],
+        ['Punkty lojalnościowe', 'Punkty za zakupy, które klient wymienia na kod rabatowy przy kolejnym zamówieniu.'],
+        ['Porzucone koszyki', 'Przypomnienie e-mailem dla klienta, który dodał produkty do koszyka i nie dokończył zakupu.'],
+      ],
+    },
     scenario: {
       title: 'Rabat kwotowy czy procentowy?',
       intro: 'Porównaj dwa osobne kody na te same produkty. Pierwszy obniża cenę o 20 zł, drugi o 10%. W przykładzie każdy koszyk spełnia warunki promocji, a dostawę liczymy osobno.',

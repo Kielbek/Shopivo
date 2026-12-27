@@ -25,6 +25,17 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Strona /funkcje/rabaty-i-promocje: wszystkie narzędzia promocji, kalkulator (2026-12-27)
+
+- Nowa sekcja „Wszystkie narzędzia promocji w jednym panelu” z 9 narzędziami: promocje czasowe, kody rabatowe, najniższa cena z 30 dni (Omnibus), premiery z odliczaniem, baner kampanii, darmowa dostawa od progu, karty podarunkowe, punkty lojalnościowe i porzucone koszyki. Wcześniej strona opisywała tylko kod i obniżkę. Pole `tools` w `Capability` można dodać także innym podstronom funkcji.
+- Kalkulator „Ile zapłaci klient?” pokazuje wynik jak cenę w sklepie: stara cena przekreślona, nowa duża, a pod nimi oszczędność. Wynik jest w osobnej białej karcie.
+- Ilustracje kroków na wszystkich podstronach funkcji stoją na jasnym tle w zaokrąglonej ramce (`isolation` + `multiply`). Zniknął jaśniejszy prostokąt wokół rysunku.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| Testy witryny | 151/151 ✔ |
+| Zrzuty 1440 px i 390 px | sprawdzone |
 ## Strona /funkcje: pełny katalog funkcji (2026-12-27)
 
 - `/funkcje` pokazuje 58 funkcji w 10 działach. Wcześniej było ich 18, schowanych w zwijanych listach.
