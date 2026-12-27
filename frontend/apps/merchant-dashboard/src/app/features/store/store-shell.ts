@@ -248,16 +248,6 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 
 
         <div shell-drawer-links class="lg:hidden">
-          <div class="mobile-store">
-            <a routerLink="/sklepy" aria-label="Zmień sklep">
-              <span>{{ initials() }}</span>
-              <strong class="truncate">{{ store.name }}</strong>
-              <svg [lucideIcon]="icons.chevronsUpDown" [size]="16" />
-            </a>
-            <a routerLink="/konto" aria-label="Ustawienia konta">
-              <sv-avatar [name]="fullName()" size="sm" />
-            </a>
-          </div>
           @if (inSettings()) {
             <p class="mb-1 px-3 text-xs font-medium text-nav-muted">Ustawienia</p>
             <ul class="mb-3 border-b border-nav-line pb-3">
