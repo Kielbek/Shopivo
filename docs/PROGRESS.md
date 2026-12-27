@@ -36,6 +36,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Strona /funkcje/rabaty-i-promocje: sześć ilustrowanych sekcji
+
+- Promocje czasowe, cztery rodzaje rabatów, warunki rabatu, kalendarz okazji i grafiki (z banerem i premierami),
+  karty podarunkowe oraz program lojalnościowy — opisy zgodne z panelem (zakładka Promocje).
+- Krótsza lista „Więcej sposobów na zachętę do zakupu” (pasek darmowej dostawy, porzucone koszyki, kod powitalny, wyniki).
+- Ilustracje `libs/landing/assets/promocje/*.svg`.
+
+Testy: storefront 154/154, tsc bez błędów; strona sprawdzona zrzutem z lokalnie zbudowanej witryny.
 ## Strona /funkcje/newsletter: sześć ilustrowanych sekcji
 
 - Zamiast listy narzędzi: zapis z potwierdzeniem, kampania (wzory, treść, przycisk), grupy odbiorców, test i planowanie,
