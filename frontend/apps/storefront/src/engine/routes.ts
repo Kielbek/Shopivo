@@ -570,7 +570,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         return {
           type: 'checkout', status: 200, title: 'Zamówienie', data: {
             checkout: {
-              ...toCheckout(options, cart?.requiresShipping ?? true), captcha_site_key: store.captchaSiteKey ?? null,
+              ...toCheckout(options, cart?.requiresShipping ?? true, t.language ?? null), captcha_site_key: store.captchaSiteKey ?? null,
               customer: account ? { email: account.email, first_name: account.firstName, last_name: account.lastName, phone: account.phone ?? '',
                 line1: address ? address.line1 + (address.line2 ? ', ' + address.line2 : '') : '', postal_code: address?.postalCode ?? '', city: address?.city ?? '' } : null,
             },

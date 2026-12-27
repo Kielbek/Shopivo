@@ -500,7 +500,9 @@ export interface ReportSummary {
 }
 /** A best-selling product of a period (overview); productId is null for a product deleted since. */
 export interface TopProduct { productId: string | null; name: string; quantity: number; revenueMinor: number; thumbnailUrl: string | null; }
-export interface ShippingMethod { id: string; name: string; description: string | null; type: ShippingType; priceMinor: number; freeFromMinor: number | null; active: boolean; position: number; version: number; carrier: string | null; requiresPickupPoint: boolean; }
+export interface ShippingMethod { id: string; name: string; description: string | null; type: ShippingType; priceMinor: number; freeFromMinor: number | null; active: boolean; position: number; version: number; carrier: string | null; requiresPickupPoint: boolean;
+  /** Where it delivers (ISO codes, Poland first). */
+  countries: string[]; }
 export interface StorePaymentSettings { bankTransferEnabled: boolean; bankAccountHolder: string | null; bankAccountNumber: string | null; bankName: string | null; codEnabled: boolean; codFeeMinor: number; unpaidCancelDays: number; version: number; }
 export interface CustomerAddress {
   company: string | null; line1: string | null; line2: string | null; postalCode: string | null; city: string | null; countryCode: string | null;

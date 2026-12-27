@@ -270,7 +270,7 @@ public class CarrierAccounts {
                 boolean kept = choices.stream().anyMatch(c -> (adapter.id() + ":" + c.serviceId()).equals(m.carrier()) && c.type() == m.type());
                 if (!kept && m.active()) {
                     methods.update(m.id(), new ShippingMethods.ShippingInput(m.name(), m.description(), m.type(), m.priceMinor(), m.freeFromMinor(),
-                            false, m.position(), m.version(), m.carrier()));
+                            false, m.position(), m.version(), m.carrier(), null));
                 }
             }
             // 2) Remember the ticked services (checkout names, couriers, pickup points) and enable the account
@@ -285,7 +285,7 @@ public class CarrierAccounts {
                 Long freeFrom = match.isPresent() ? match.get().freeFromMinor() : methods.freeShipping().fromMinor();
                 var input = new ShippingMethods.ShippingInput(name, null, c.type(), c.priceMinor(), freeFrom, true,
                         match.map(pl.shopivo.orders.OrderModel.ShippingMethodView::position).orElse(null),
-                        match.map(pl.shopivo.orders.OrderModel.ShippingMethodView::version).orElse(0L), ref);
+                        match.map(pl.shopivo.orders.OrderModel.ShippingMethodView::version).orElse(0L), ref, null);
                 if (match.isPresent()) methods.update(match.get().id(), input);
                 else methods.create(input);
             }

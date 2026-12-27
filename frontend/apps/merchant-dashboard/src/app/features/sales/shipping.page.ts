@@ -13,7 +13,9 @@ import { ShowInStoreComponent } from '../storefront/show-in-store';
 import { IntegrationsSummaryComponent } from './integrations-summary';
 import { ShippingDefaultsComponent } from './shipping-defaults';
 
-interface Form { id: string | null; name: string; description: string; type: ShippingType; price: string; free: boolean; active: boolean; version: number; carrier: string; }
+interface Form { id: string | null; name: string; description: string; type: ShippingType; price: string; free: boolean; active: boolean; version: number; carrier: string;
+  /** abroad: the method also (or only) delivers outside Poland, to the ticked countries. */
+  abroad: boolean; countries: string[]; }
 
 @Component({
   selector: 'sv-shipping-page',
@@ -49,7 +51,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
               <svg [lucideIcon]="icons.shipping" [size]="17" class="shrink-0 text-ink-soft" />
               <div class="min-w-0 flex-1">
                 <p class="font-medium text-ink">{{ m.name }}</p>
-                <p class="truncate text-[12px] text-ink-muted">{{ typeLabels[m.type] }}@if (m.carrier) { · {{ carrierName(m.carrier) }}}@if (m.freeFromMinor !== null) { · darmowa od {{ m.freeFromMinor | svMoney }}}@if (m.description) { · {{ m.description }}}</p>
+                <p class="truncate text-[12px] text-ink-muted">{{ typeLabels[m.type] }}@if (countriesLabel(m); as where) { · {{ where }}}@if (m.carrier) { · {{ carrierName(m.carrier) }}}@if (m.freeFromMinor !== null) { · darmowa od {{ m.freeFromMinor | svMoney }}}@if (m.description) { · {{ m.description }}}</p>
               </div>
               <span class="text-[13px] font-medium tabular-nums text-ink">{{ m.priceMinor === 0 ? 'Bezpłatna' : (m.priceMinor | svMoney) }}</span>
               <span class="settings-pill" [class.!bg-success-soft]="m.active" [class.!text-success-ink]="m.active">{{ m.active ? 'Włączona' : 'Wyłączona' }}</span>
@@ -167,6 +169,33 @@ interface Form { id: string | null; name: string; description: string; type: Shi
             }
           }
 
+          @if (abroadAllowed(f.type)) {
+            <div class="overflow-hidden rounded-[10px] border border-line">
+              <label class="flex cursor-pointer items-center gap-3 px-3.5 py-3">
+                <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium text-ink">Wysyłka za granicę</span>
+                  <span class="block text-[12px] text-ink-muted">{{ f.abroad ? 'Klient wybierze kraj w kasie i zobaczy tylko dostępne sposoby dostawy.' : 'Tylko na adresy w Polsce.' }}</span></span>
+                <input type="checkbox" role="switch" class="sv-switch" name="abroad" [(ngModel)]="f.abroad" />
+              </label>
+              @if (f.abroad) {
+                <fieldset class="border-t border-line px-3.5 py-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <legend class="text-[13px] font-medium text-ink">Kraje dostawy</legend>
+                    <button type="button" class="text-[12.5px] font-medium text-primary-strong hover:underline" (click)="toggleAllCountries(f)">
+                      {{ f.countries.length === countryList().length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie' }}</button>
+                  </div>
+                  <div class="mt-2.5 grid max-h-56 gap-x-4 gap-y-2 overflow-y-auto sm:grid-cols-3">
+                    @for (c of countryList(); track c.code) {
+                      <label class="flex cursor-pointer items-center gap-2 text-[13px] text-ink">
+                        <input type="checkbox" class="sv-checkbox" [name]="'country-' + c.code" [ngModel]="f.countries.includes(c.code)" (ngModelChange)="toggleCountry(f, c.code, $event)" />{{ c.name }}</label>
+                    }
+                  </div>
+                  <p class="mt-3 text-[12px] leading-[1.5] text-ink-muted">Cena jest taka sama dla każdego zaznaczonego kraju — jeśli za granicę wysyłasz drożej, dodaj osobny sposób dostawy.
+                    VAT od sprzedaży do klientów w innych krajach UE ustawisz w <a class="font-medium text-primary-strong hover:underline" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'vat-oss']" (click)="form.set(null)">VAT OSS</a>.</p>
+                </fieldset>
+              }
+            </div>
+          }
+
           <div class="overflow-hidden rounded-[10px] border border-line">
             <label class="flex cursor-pointer items-center gap-3 px-3.5 py-3">
               <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium text-ink">Dostępna przy zamówieniu</span>
@@ -257,6 +286,37 @@ export class ShippingPage {
     return this.linkable(null).find((c) => c.id === id)?.name ?? this.carrierData.value()?.carriers.find((c) => c.id === id.split(':')[0])?.name ?? id;
   }
 
+  /** Countries a method can deliver to (Poland first, then the EU by Polish name), as the server lists them. */
+  private readonly countries = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.shippingCountries(params) });
+  protected readonly countryList = computed(() => this.countries.value() ?? [{ code: 'PL', name: 'Polska' }]);
+
+  /** Couriers and the post deliver abroad; parcel lockers and pickup in the shop stay in Poland. */
+  protected abroadAllowed(type: ShippingType): boolean {
+    return type === 'COURIER' || type === 'POST';
+  }
+
+  /** Where a method delivers, when not only Poland: up to three names, otherwise how many countries. */
+  protected countriesLabel(m: ShippingMethod): string | null {
+    const list = m.countries ?? ['PL'];
+    if (list.length === 1 && list[0] === 'PL') return null;
+    if (list.length <= 3) {
+      const names = new Map(this.countryList().map((c) => [c.code, c.name]));
+      return list.map((c) => names.get(c) ?? c).join(', ');
+    }
+    const n = list.length;
+    return `${n} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'kraje' : 'krajów'}`;
+  }
+
+  protected toggleCountry(f: Form, code: string, on: boolean): void {
+    const set = new Set(f.countries);
+    if (on) set.add(code); else set.delete(code);
+    f.countries = this.countryList().map((c) => c.code).filter((c) => set.has(c));
+  }
+
+  protected toggleAllCountries(f: Form): void {
+    f.countries = f.countries.length === this.countryList().length ? [] : this.countryList().map((c) => c.code);
+  }
+
   private initialForm = '';
   private readonly parcelDefaults = viewChild(ShippingDefaultsComponent);
   protected readonly hasCarrierMethod = computed(() => !!this.methods.value()?.some((m) => !!m.carrier));
@@ -268,8 +328,9 @@ export class ShippingPage {
     this.error.set(null);
     // a new method joins the store's free-shipping rule by default
     this.form.set(m ? { id: m.id, name: m.name, description: m.description ?? '', type: m.type, price: moneyInput(m.priceMinor),
-      free: m.freeFromMinor !== null, active: m.active, version: m.version, carrier: m.carrier ?? '' }
-      : { id: null, name: '', description: '', type: 'COURIER', price: '', free: true, active: true, version: 0, carrier: '' });
+      free: m.freeFromMinor !== null, active: m.active, version: m.version, carrier: m.carrier ?? '',
+      abroad: (m.countries ?? ['PL']).some((c) => c !== 'PL'), countries: [...(m.countries ?? ['PL'])] }
+      : { id: null, name: '', description: '', type: 'COURIER', price: '', free: true, active: true, version: 0, carrier: '', abroad: false, countries: ['PL'] });
     this.initialForm = JSON.stringify(this.form());
   }
 
@@ -286,10 +347,15 @@ export class ShippingPage {
       this.error.set('Podaj prawidłową cenę, np. 14,99 (0 = bezpłatna).');
       return;
     }
+    const countries = this.abroadAllowed(f.type) && f.abroad ? f.countries : ['PL'];
+    if (!countries.length) {
+      this.error.set('Zaznacz co najmniej jeden kraj dostawy.');
+      return;
+    }
     this.saving.set(true);
     const input = { name: f.name.trim(), description: f.description.trim() || null, type: f.type, priceMinor: price, freeFromMinor: free,
       active: f.active, position: null, version: f.version,
-      carrier: (f.type === 'COURIER' || f.type === 'PARCEL_LOCKER') && f.carrier ? f.carrier : null };
+      carrier: (f.type === 'COURIER' || f.type === 'PARCEL_LOCKER') && f.carrier ? f.carrier : null, countries };
     try {
       await firstValueFrom(f.id ? this.api.updateShipping(this.ctx.tenantId(), f.id, input) : this.api.createShipping(this.ctx.tenantId(), input));
       this.toast.success('Zapisano sposób dostawy.');

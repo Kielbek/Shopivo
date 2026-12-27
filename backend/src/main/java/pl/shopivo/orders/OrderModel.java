@@ -29,17 +29,22 @@ public final class OrderModel {
     public record Billing(boolean invoice, String companyName, String taxId, Address address) {
     }
 
+    /** {@code countries}: where the method delivers (ISO codes, Poland by default). */
     public record ShippingMethodView(UUID id, String name, String description, ShippingType type, long priceMinor,
-            Long freeFromMinor, boolean active, int position, long version, String carrier, String brand) {
+            Long freeFromMinor, boolean active, int position, long version, String carrier, String brand, List<String> countries) {
 
         public ShippingMethodView(UUID id, String name, String description, ShippingType type, long priceMinor, Long freeFromMinor,
-                boolean active, int position, long version, String carrier) {
-            this(id, name, description, type, priceMinor, freeFromMinor, active, position, version, carrier, null);
+                boolean active, int position, long version, String carrier, List<String> countries) {
+            this(id, name, description, type, priceMinor, freeFromMinor, active, position, version, carrier, null, countries);
         }
 
         /** The same method with the logo brand of its courier (checkout). */
         public ShippingMethodView withBrand(String brand) {
-            return new ShippingMethodView(id, name, description, type, priceMinor, freeFromMinor, active, position, version, carrier, brand);
+            return new ShippingMethodView(id, name, description, type, priceMinor, freeFromMinor, active, position, version, carrier, brand, countries);
+        }
+
+        public boolean deliversTo(String country) {
+            return countries == null || countries.isEmpty() ? "PL".equals(country) : countries.contains(country);
         }
 
         /** Linked to a carrier's parcel lockers: the customer picks a point at checkout. */

@@ -218,6 +218,13 @@ public class OrderEdits {
         if (blocked != null) throw new BusinessRuleException("ORDER_NOT_EDITABLE", blocked);
         if (!o.hasShipping()) throw new BusinessRuleException("ORDER_NOT_EDITABLE", "Zamówienie nie ma dostawy.");
         Address valid = OrderPlacement.validateAddress(address, "dostawy");
+        // the country set the order's VAT (OSS) and its shipping method: it stays as ordered
+        String ordered = jdbc.queryForObject("select coalesce(shipping_address_json::jsonb ->> 'countryCode', 'PL') from orders where id = ? and tenant_id = ?",
+                String.class, orderId, tenant);
+        if (!valid.countryCode().equals(ordered)) {
+            throw new BusinessRuleException("COUNTRY_NOT_EDITABLE", "Kraju dostawy nie można zmienić: od niego zależą VAT i sposób dostawy. "
+                    + "Kraj w zamówieniu: " + ShippingCountries.name(ordered) + ".");
+        }
         jdbc.update("update orders set shipping_address_json = ?, updated_at = now(), version = version + 1 where id = ? and tenant_id = ?",
                 json.writeValueAsString(valid), orderId, tenant);
         Orders.event(jdbc, tenant, orderId, "EDITED", "Zmieniono adres dostawy: " + valid.name() + ", " + valid.line1()

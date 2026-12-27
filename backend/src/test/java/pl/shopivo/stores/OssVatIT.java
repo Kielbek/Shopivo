@@ -55,7 +55,7 @@ class OssVatIT extends IntegrationTest {
         String lamp = owner.post(base(t) + "/products", product("Lampa", 12_300, 2300)).json().get("variants").get(0).get("id").asString();
         String book = owner.post(base(t) + "/products", product("Książka", 10_800, 800)).json().get("variants").get(0).get("id").asString();
         String courier = owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1_000,
-                "active", true, "version", 0)).json().get("id").asString();
+                "active", true, "version", 0, "countries", List.of("PL", "DE"))).json().get("id").asString();
         owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0,
                 "unpaidCancelDays", 7, "version", -1));
         List<Map<String, Object>> lines = List.of(Map.of("variantId", lamp, "quantity", 1), Map.of("variantId", book, "quantity", 1));

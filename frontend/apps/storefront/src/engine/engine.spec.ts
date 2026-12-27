@@ -1595,6 +1595,32 @@ describe('checkout shipping contract', () => {
       expect(notReady, p.code).not.toContain('data-shop-checkout');
     }
   });
+
+  it('lets the customer pick a delivery country when the store ships abroad, named in the page language', async () => {
+    const abroad = { ...options, countries: [{ code: 'PL', name: 'Polska' }, { code: 'DE', name: 'Niemcy' }],
+      shippingMethods: [{ ...options.shippingMethods[0], countries: ['PL', 'DE'] },
+        { id: 'locker', name: 'Paczkomat', type: 'PICKUP_POINT', description: null, priceMinor: 900, freeFromMinor: null, requiresPickupPoint: true, countries: ['PL'] }] };
+    const pl = toCheckout(abroad, true);
+    expect(pl.countries.map((c) => [c.code, c.name, c.selected])).toEqual([['PL', 'Polska', true], ['DE', 'Niemcy', false]]);
+    expect(pl.shipping_methods.map((m) => m.countries)).toEqual(['PL DE', 'PL']);
+    const de = toCheckout(abroad, true, 'de');
+    expect(de.country).toBe('DE');
+    expect(de.countries[1]).toMatchObject({ code: 'DE', name: 'Deutschland', postal_example: '10115', selected: true });
+    // only Poland: no choice to make, the form sends PL
+    expect(toCheckout(options, true).countries.map((c) => c.code)).toEqual(['PL']);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (checkout: ReturnType<typeof toCheckout>) =>
+        r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart, head: '', footer: '' });
+      const html = await render(pl);
+      expect(html, p.code).toMatch(/<select name="countryCode"[^>]*data-shop-country/);
+      expect(html, p.code).toContain('<option value="DE" data-postal-example="10115">Niemcy</option>');
+      expect(html, p.code).toContain('data-countries="PL DE"');
+      const single = await render(toCheckout(options, true));
+      expect(single, p.code).toContain('<input type="hidden" name="countryCode" value="PL">');
+      expect(single, p.code).not.toContain('data-shop-country');
+    }
+  });
 });
 
 describe('Studio — globalny styl sklepu', () => {

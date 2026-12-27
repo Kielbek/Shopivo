@@ -1,6 +1,6 @@
 {%- comment -%} Shared platform checkout controls. Theme passes its existing style classes; server supplies allowed methods. {%- endcomment -%}
 {%- for m in checkout.shipping_methods %}
-<label class="checkout-choice"><input type="radio" name="shippingMethodId" value="{{ m.id }}" required data-price="{{ m.price }}" data-free-from="{{ m.free_from }}"{% if m.pickup_point %} data-pickup{% endif %}{% if forloop.first %} checked{% endif %}>{% render 'shop-brand-logo', brand: m.brand, icon: m.kind %}<span class="checkout-choice-text"><strong>{{ m.name }}</strong>{% if m.description != blank %}<span class="checkout-muted">{{ m.description }}</span>{% endif %}</span><span class="checkout-price" data-shop-shipping-price>{{ m.price | money: cart.currency }}</span></label>
+<label class="checkout-choice"><input type="radio" name="shippingMethodId" value="{{ m.id }}" required data-price="{{ m.price }}" data-free-from="{{ m.free_from }}" data-countries="{{ m.countries | default: 'PL' }}"{% if m.pickup_point %} data-pickup{% endif %}{% if forloop.first %} checked{% endif %}>{% render 'shop-brand-logo', brand: m.brand, icon: m.kind %}<span class="checkout-choice-text"><strong>{{ m.name }}</strong>{% if m.description != blank %}<span class="checkout-muted">{{ m.description }}</span>{% endif %}</span><span class="checkout-price" data-shop-shipping-price>{{ m.price | money: cart.currency }}</span></label>
 {%- if m.pickup_point %}
 <div class="checkout-pickup" data-shop-pickup="{{ m.id }}" hidden>
 <p class="{{ pickup_title_class }}">Wybierz paczkomat</p>

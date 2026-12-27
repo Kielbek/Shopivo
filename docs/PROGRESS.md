@@ -22,6 +22,36 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Wybór kraju w kasie: wysyłka do krajów UE (2026-12-27)
+
+**Panel — Wysyłka → sposób dostawy.** Kurier i Poczta mają przełącznik „Wysyłka za granicę” i listę krajów dostawy: Polska
+i pozostałe kraje UE (bez krajów spoza Unii — tam dochodzą cło i odprawa). Jeden sposób ma jedną cenę dla wszystkich zaznaczonych krajów;
+drożej za granicę = osobny sposób dostawy. Paczkomaty i odbiór osobisty zostają w Polsce. Na liście sposobów widać kraje
+(do trzech nazw albo liczba). Link do ustawień VAT OSS przy liście krajów.
+
+**Backend.** `V118__shipping_countries.sql`: `shipping_methods.countries varchar(2)[] not null default '{PL}'` (istniejące metody
+wysyłają tylko do Polski). `ShippingCountries`: lista krajów (PL + UE z `OssVat`), polskie nazwy, format kodu pocztowego każdego kraju.
+Zapis metody sprawdza kraje (`SHIPPING_COUNTRY_UNSUPPORTED`), paczkomaty połączonego przewoźnika tylko w Polsce, aktualizacja bez
+`countries` zostawia zapisane. `GET /tenants/{id}/shipping-countries` (lista dla panelu). Kasa: `checkout/options` zwraca `countries`
+(kraje, do których wysyła choć jedna aktywna metoda), zamówienie odrzuca metodę, która nie obsługuje kraju adresu
+(`SHIPPING_COUNTRY_UNAVAILABLE`), kod pocztowy sprawdzany według kraju (`INVALID_POSTAL_CODE` z przykładowym formatem).
+Zmiana kraju w edycji adresu zamówienia jest zablokowana (`COUNTRY_NOT_EDITABLE`) — zmieniłaby VAT i dostępne metody.
+
+**Sklep (wspólna kasa wszystkich szablonów).** Pole „Kraj” pojawia się, gdy sklep wysyła do więcej niż jednego kraju (inaczej ukryte
+`countryCode`). Nazwy krajów w języku strony (`Intl.DisplayNames`), domyślny kraj wg języka (de → Niemcy, cs → Czechy, sk → Słowacja),
+jeśli sklep tam wysyła. Po zmianie kraju widać tylko sposoby dostawy obsługujące ten kraj, podpowiedź kodu pocztowego zmienia się na
+format kraju; gdy żaden sposób nie obsługuje kraju — komunikat „Sklep nie wysyła do wybranego kraju.” Tłumaczenia EN/DE/CS/SK/UK.
+Adresy zapisane na koncie klienta nadal są tylko polskie.
+
+**Testy.**
+
+| Zestaw | Wynik |
+|---|---|
+| `OrdersIT` (w tym nowy test krajów dostawy) | 25/25 ✔ |
+| Witryna (Vitest, nowy test pola kraju we wszystkich szablonach) | 151/151 ✔ |
+| Panel (Vitest) + `tsc` | 211/211 ✔ |
+| Pełny backend `./mvnw verify` | 213 IT + 90 jednostkowych ✔ (1 pominięty: S3); `OssVatIT` i `CurrenciesIT` zamawiały do Niemiec kurierem tylko na Polskę — kurier w teście ma teraz kraje PL i DE |
+
 ## Dołączenie gałęzi `fix/mobile-store-navigation` (2026-12-27)
 
 Scalony commit „Uprość mobilny wybór sklepu i animuj menu oraz dolne panele” (style panelu i `app-shell`), bez konfliktów.

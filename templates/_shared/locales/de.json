@@ -1105,7 +1105,9 @@
   "♥ Usuń z ulubionych": "♥ Aus den Favoriten entfernen",
   "＋ Powiększ": "＋ Vergrößern",
   "1 pytanie": "1 Frage",
-  "{} pytania": "{0} Fragen"
+  "{} pytania": "{0} Fragen",
+  "Kraj": "Land",
+  "Sklep nie wysyła do wybranego kraju.": "Der Shop versendet nicht in das gewählte Land."
  },
  "runtime": {
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Die Adresse muss Straße mit Hausnummer, Postleitzahl und Ort enthalten.",
@@ -1239,6 +1241,7 @@
   "„{}” będzie dostępny od {}.": "„{0}“ ist ab {1} verfügbar.",
   "1 pytanie": "1 Frage",
   "{} pytania": "{0} Fragen",
-  "{} pytań": "{0} Fragen"
+  "{} pytań": "{0} Fragen",
+  "Sklep nie wysyła do wybranego kraju.": "Der Shop versendet nicht in das gewählte Land."
  }
 }

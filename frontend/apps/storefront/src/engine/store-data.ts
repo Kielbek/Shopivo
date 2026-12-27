@@ -264,10 +264,12 @@ export interface ApiReturn {
 export interface ApiAddress { line1: string; line2: string | null; postalCode: string; city: string; isDefault: boolean; }
 export interface ApiCheckoutOptions {
   shippingMethods: { id: string; name: string; description: string | null; type: string; priceMinor: number; freeFromMinor: number | null; requiresPickupPoint: boolean;
-    /** Courier of a linked carrier (inpost, dpd…), for its logo. */
-    brand?: string | null }[];
+    /** Courier of a linked carrier (inpost, dpd…), for its logo. countries: where it delivers (Poland when missing). */
+    brand?: string | null; countries?: string[] }[];
   /** brand: operator of online payments; accepts: payment means it takes for sure (blik, visa…). */
   paymentMethods: { method: 'BANK_TRANSFER' | 'COD' | 'ONLINE'; label: string; feeMinor: number; brand?: string | null; accepts?: string[] }[];
+  /** Where the active methods deliver, Poland first (Poland when missing). */
+  countries?: { code: string; name: string }[];
 }
 export interface ApiOrder {
   number: number; status: string; paymentStatus: string; paymentMethod: string;
@@ -534,13 +536,36 @@ export function toCategory(c: ApiCategory) {
   };
 }
 
-export function toCheckout(o: ApiCheckoutOptions, requiresShipping = true) {
+/** Postal code shown as the example for each delivery country (the server checks the same formats). */
+const POSTAL_EXAMPLE: Record<string, string> = {
+  PL: '00-000', AT: '1010', BE: '1000', BG: '1000', CY: '1010', CZ: '110 00', DE: '10115', DK: '1050', EE: '10111', ES: '28001',
+  FI: '00100', FR: '75001', GR: '105 57', HR: '10000', HU: '1011', IE: 'D02 X285', IT: '00118', LT: '01100', LU: '1009', LV: '1050',
+  MT: 'VLT 1117', NL: '1011 AB', PT: '1000-001', RO: '010011', SE: '111 22', SI: '1000', SK: '811 01',
+};
+/** The country a page in this language most likely ships to. */
+const LANGUAGE_COUNTRY: Record<string, string> = { de: 'DE', cs: 'CZ', sk: 'SK' };
+
+/**
+ * Checkout options for the template. Countries are named in the page's language (the API names them in Polish);
+ * the preselected one follows the language when the store delivers there, otherwise Poland or the first on the list.
+ */
+export function toCheckout(o: ApiCheckoutOptions, requiresShipping = true, language: string | null = null) {
+  const codes = o.countries?.length ? o.countries.map((c) => c.code) : ['PL'];
+  let names: Intl.DisplayNames | null = null;
+  try { names = new Intl.DisplayNames([language || 'pl'], { type: 'region' }); } catch { names = null; }
+  const fallback = new Map((o.countries ?? []).map((c) => [c.code, c.name]));
+  const preferred = (language && LANGUAGE_COUNTRY[language]) || 'PL';
+  const selected = codes.includes(preferred) ? preferred : codes.includes('PL') ? 'PL' : codes[0];
   return {
     requires_shipping: requiresShipping,
+    countries: codes.map((code) => ({ code, name: names?.of(code) ?? fallback.get(code) ?? code, postal_example: POSTAL_EXAMPLE[code] ?? '',
+      selected: code === selected })),
+    country: selected,
     shipping_methods: (requiresShipping ? o.shippingMethods.filter((m) => m.type !== 'DIGITAL') : []).map((m) => ({
       id: m.id, name: m.name, description: m.description, price: m.priceMinor, free_from: m.freeFromMinor, pickup_point: m.requiresPickupPoint,
       brand: toBrand(m.brand),
       kind: m.type,
+      countries: (m.countries?.length ? m.countries : ['PL']).join(' '),
     })),
     payment_methods: o.paymentMethods.filter((p) => requiresShipping || p.method !== 'COD').map((p) => {
       const brand = toBrand(p.brand);

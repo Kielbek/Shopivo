@@ -199,6 +199,17 @@ class OrdersController {
         return shipping.list(false);
     }
 
+    record ShippingCountry(String code, String name) {
+    }
+
+    /** Where a method can deliver: Poland and the other EU countries. */
+    @GetMapping("/shipping-countries")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    List<ShippingCountry> shippingCountries(@PathVariable UUID tenantId) {
+        return pl.shopivo.orders.ShippingCountries.CODES.stream()
+                .map(c -> new ShippingCountry(c, pl.shopivo.orders.ShippingCountries.name(c))).toList();
+    }
+
     @PostMapping("/shipping-methods")
     @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
     @ResponseStatus(HttpStatus.CREATED)

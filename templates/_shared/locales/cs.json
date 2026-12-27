@@ -1105,7 +1105,9 @@
   "♥ Usuń z ulubionych": "♥ Odebrat z oblíbených",
   "＋ Powiększ": "＋ Zvětšit",
   "1 pytanie": "1 otázka",
-  "{} pytania": "{0} otázky"
+  "{} pytania": "{0} otázky",
+  "Kraj": "Země",
+  "Sklep nie wysyła do wybranego kraju.": "Obchod do vybrané země neodesílá."
  },
  "runtime": {
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Adresa musí obsahovat ulici s číslem, PSČ a město.",
@@ -1239,6 +1241,7 @@
   "„{}” będzie dostępny od {}.": "„{0}“ bude dostupný od {1}.",
   "1 pytanie": "1 otázka",
   "{} pytania": "{0} otázky",
-  "{} pytań": "{0} otázek"
+  "{} pytań": "{0} otázek",
+  "Sklep nie wysyła do wybranego kraju.": "Obchod do vybrané země neodesílá."
  }
 }

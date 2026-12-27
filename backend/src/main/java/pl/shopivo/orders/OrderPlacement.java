@@ -44,7 +44,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class OrderPlacement {
 
     static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]+\\.[^@\\s]{2,}$");
-    static final Pattern PL_POSTAL = Pattern.compile("^\\d{2}-\\d{3}$");
     static final Pattern PHONE = Pattern.compile("^\\+?[0-9 ()-]{6,30}$");
     /** Shipping and the COD fee are taxed at the standard rate (simplification documented in ARCHITECTURE.md). */
     static final int SERVICE_VAT_BPS = 2300;
@@ -276,6 +275,10 @@ public class OrderPlacement {
             if (!method.active() || method.type() == ShippingType.DIGITAL) {
                 throw new BusinessRuleException("SHIPPING_UNAVAILABLE", "Wybrany sposób dostawy jest niedostępny.");
             }
+            if (address != null && !method.deliversTo(address.countryCode())) {
+                throw new BusinessRuleException("SHIPPING_COUNTRY_UNAVAILABLE", "Wybrany sposób dostawy nie obejmuje kraju: "
+                        + ShippingCountries.name(address.countryCode()) + ". Wybierz inny.");
+            }
         }
         OrderModel.PickupPoint pickupPoint = null;
         String pointCode = c.pickupPointCode() == null ? "" : c.pickupPointCode().strip().toUpperCase(java.util.Locale.ROOT);
@@ -484,10 +487,8 @@ public class OrderPlacement {
         if (a == null) throw new BusinessRuleException("ADDRESS_REQUIRED", "Podaj adres " + what + ".");
         String country = a.countryCode() == null || a.countryCode().isBlank() ? "PL" : a.countryCode().trim().toUpperCase();
         if (!country.matches("[A-Z]{2}")) throw new BusinessRuleException("INVALID_COUNTRY", "Nieprawidłowy kraj.");
-        String postal = require(a.postalCode(), 12, "Podaj kod pocztowy.");
-        if ("PL".equals(country) && !PL_POSTAL.matcher(postal).matches()) {
-            throw new BusinessRuleException("INVALID_POSTAL_CODE", "Kod pocztowy w formacie 00-000.");
-        }
+        String postal = ShippingCountries.normalizePostal(require(a.postalCode(), 12, "Podaj kod pocztowy."));
+        ShippingCountries.checkPostal(country, postal);
         String phone = a.phone() == null || a.phone().isBlank() ? null : a.phone().trim();
         if (phone != null && !PHONE.matcher(phone).matches()) throw new BusinessRuleException("INVALID_PHONE", "Nieprawidłowy numer telefonu.");
         return new Address(require(a.name(), 200, "Podaj odbiorcę przesyłki."), opt(a.company(), 200),

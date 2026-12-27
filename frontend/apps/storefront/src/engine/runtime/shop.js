@@ -1206,6 +1206,61 @@
     return box ? box.querySelector('[data-shop-pickup-code]').value.trim().toUpperCase() : '';
   }
 
+  /** Postal code formats of the delivery countries (the same as the server's). */
+  const POSTAL = {
+    PL: /^\d{2}-\d{3}$/, AT: /^\d{4}$/, BE: /^\d{4}$/, BG: /^\d{4}$/, CY: /^\d{4}$/, CZ: /^\d{3} ?\d{2}$/, DE: /^\d{5}$/,
+    DK: /^\d{4}$/, EE: /^\d{5}$/, ES: /^\d{5}$/, FI: /^\d{5}$/, FR: /^\d{5}$/, GR: /^\d{3} ?\d{2}$/, HR: /^\d{5}$/, HU: /^\d{4}$/,
+    IE: /^[A-Z]\d[\dW] ?[A-Z\d]{4}$/, IT: /^\d{5}$/, LT: /^(LT-)?\d{5}$/, LU: /^(L-)?\d{4}$/, LV: /^(LV-)?\d{4}$/, MT: /^[A-Z]{3} ?\d{4}$/,
+    NL: /^\d{4} ?[A-Z]{2}$/, PT: /^\d{4}-\d{3}$/, RO: /^\d{6}$/, SE: /^\d{3} ?\d{2}$/, SI: /^\d{4}$/, SK: /^\d{3} ?\d{2}$/,
+  };
+  const postalOf = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+  const countryOf = (form) => String(form.elements['countryCode']?.value || 'PL').toUpperCase();
+  const postalOk = (country, value) => !POSTAL[country] || POSTAL[country].test(postalOf(value));
+
+  /**
+   * The delivery country: only the methods that deliver there can be chosen, and the postal code field shows that
+   * country's format. A chosen method that does not deliver there gives way to the first one that does.
+   */
+  function applyCountry(form) {
+    const country = countryOf(form);
+    const radios = [...form.querySelectorAll('input[name="shippingMethodId"]')];
+    let visible = 0;
+    for (const r of radios) {
+      const ok = !r.dataset.countries || r.dataset.countries.split(' ').includes(country);
+      const label = r.closest('label');
+      if (label) label.hidden = !ok;
+      r.disabled = !ok;
+      if (!ok && r.checked) r.checked = false;
+      if (ok) visible++;
+    }
+    if (!radios.some((r) => r.checked)) {
+      const first = radios.find((r) => !r.disabled);
+      if (first) first.checked = true;
+    }
+    form.querySelectorAll('[data-shop-pickup]').forEach((box) => {
+      const r = radios.find((x) => x.value === box.dataset.shopPickup);
+      if (r && r.disabled) box.hidden = true;
+    });
+    const box = radios[0]?.closest('fieldset') || form.querySelector('[data-shop-needs-shipping]');
+    if (box) {
+      let note = box.querySelector('[data-shop-no-country]');
+      if (radios.length && !visible && !note) {
+        note = document.createElement('p');
+        note.setAttribute('role', 'alert');
+        note.className = 'checkout-error';
+        note.dataset.shopNoCountry = '';
+        box.append(note);
+      }
+      if (note) {
+        note.hidden = !!visible;
+        note.textContent = 'Sklep nie wysyła do wybranego kraju.';
+      }
+    }
+    const option = form.querySelector('[data-shop-country]')?.selectedOptions?.[0];
+    const postal = form.elements['postalCode'];
+    if (postal && option?.dataset.postalExample) postal.placeholder = option.dataset.postalExample;
+  }
+
   /** Same rules as the server (which checks everything again). Returns the first problem or null. */
   function validateCheckout(form) {
     const v = (name) => String(form.elements[name]?.value ?? '').trim();
@@ -1217,7 +1272,7 @@
       mark('firstName', !v('firstName')),
       mark('lastName', !v('lastName')),
       shipping && mark('line1', !v('line1')),
-      shipping && mark('postalCode', !/^\d{2}-\d{3}$/.test(v('postalCode'))),
+      shipping && mark('postalCode', !v('postalCode') || !postalOk(countryOf(form), v('postalCode'))),
       shipping && mark('city', !v('city')),
       invoice && mark('companyName', !v('companyName')),
       invoice && mark('taxId', v('taxId').replace(/\D/g, '').length !== 10),
@@ -1225,7 +1280,8 @@
     ].some(Boolean);
     if (bad) return 'Uzupełnij zaznaczone pola i zaakceptuj regulamin.';
     const st = checkoutState(form);
-    if (shipping && !st.ship) return 'Wybierz sposób dostawy.';
+    if (shipping && !st.ship) return form.querySelector('input[name="shippingMethodId"]:not(:disabled)')
+      ? 'Wybierz sposób dostawy.' : 'Sklep nie wysyła do wybranego kraju.';
     if (pickupCode(form) === '') return 'Wybierz paczkomat.';
     if (!st.pay) return 'Wybierz metodę płatności.';
     return null;
@@ -1327,7 +1383,7 @@
     const body = {
       email: v('email'), phone: v('phone') || null, firstName: v('firstName'), lastName: v('lastName'),
       shippingAddress: shipping ? { name: `${v('firstName')} ${v('lastName')}`.trim(), company: invoice ? v('companyName') : null,
-        line1: v('line1'), line2: null, postalCode: v('postalCode'), city: v('city'), countryCode: 'PL', phone: v('phone') || null } : null,
+        line1: v('line1'), line2: null, postalCode: postalOf(v('postalCode')), city: v('city'), countryCode: countryOf(form), phone: v('phone') || null } : null,
       billing: invoice ? { invoice: true, companyName: v('companyName'), taxId: v('taxId'), address: null } : null,
       shippingMethodId: shipping && st.ship ? st.ship.value : null, paymentMethod: st.pay.value,
       customerNote: v('customerNote') || null, termsAccepted: true, marketingConsent: !!form.elements['marketingConsent']?.checked,
@@ -1408,8 +1464,12 @@
         });
       }
     } catch { /* no storage: nothing to show */ }
+    applyCountry(form);
     updateCheckout(form);
-    form.addEventListener('change', () => updateCheckout(form));
+    form.addEventListener('change', (e) => {
+      if (e.target?.name === 'countryCode') applyCountry(form);
+      updateCheckout(form);
+    });
     form.addEventListener('input', (e) => { if (e.target.name === 'giftMessage') updateCheckout(form); });
     // The e-mail typed here, with the marketing consent, lets the store send one cart reminder (only with that consent)
     let sentContact = '';

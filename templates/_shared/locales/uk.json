@@ -1105,7 +1105,9 @@
   "♥ Usuń z ulubionych": "♥ Видалити з улюбленого",
   "＋ Powiększ": "＋ Збільшити",
   "1 pytanie": "1 питання",
-  "{} pytania": "{0} питання"
+  "{} pytania": "{0} питання",
+  "Kraj": "Країна",
+  "Sklep nie wysyła do wybranego kraju.": "Магазин не доставляє до вибраної країни."
  },
  "runtime": {
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Адреса має містити вулицю з номером, поштовий індекс і місто.",
@@ -1239,6 +1241,7 @@
   "„{}” będzie dostępny od {}.": "«{0}» буде доступний з {1}.",
   "1 pytanie": "1 питання",
   "{} pytania": "{0} питання",
-  "{} pytań": "{0} питань"
+  "{} pytań": "{0} питань",
+  "Sklep nie wysyła do wybranego kraju.": "Магазин не доставляє до вибраної країни."
  }
 }

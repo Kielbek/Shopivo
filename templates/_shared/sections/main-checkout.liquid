@@ -28,9 +28,13 @@
 {%- assign n = n | plus: 1 -%}
 <fieldset class="sp-co-step" data-shop-needs-shipping>
 <legend class="sp-co-legend"><span>0{{ n }}</span> / Adres dostawy</legend>
+{%- if checkout.countries.size > 1 %}
+<label class="sp-label">Kraj<select name="countryCode" autocomplete="country" required class="{{ field }}" data-shop-country>{% for k in checkout.countries %}<option value="{{ k.code }}" data-postal-example="{{ k.postal_example }}"{% if k.selected %} selected{% endif %}>{{ k.name }}</option>{% endfor %}</select></label>
+{%- else %}<input type="hidden" name="countryCode" value="{{ checkout.country | default: 'PL' }}">{% endif %}
 <label class="sp-label">Ulica i numer<input name="line1" autocomplete="address-line1" required maxlength="200" value="{{ c.line1 }}" class="{{ field }}"></label>
 <div class="checkout-grid checkout-grid-postal">
-<label class="sp-label">Kod pocztowy<input name="postalCode" autocomplete="postal-code" required placeholder="00-000" maxlength="6" pattern="\d{2}-\d{3}" value="{{ c.postal_code }}" class="{{ field }}"></label>
+{%- assign postal_example = '00-000' -%}{%- for k in checkout.countries %}{% if k.selected and k.postal_example != blank %}{% assign postal_example = k.postal_example %}{% endif %}{% endfor %}
+<label class="sp-label">Kod pocztowy<input name="postalCode" autocomplete="postal-code" required placeholder="{{ postal_example }}" maxlength="12" value="{{ c.postal_code }}" class="{{ field }}" data-shop-postal></label>
 <label class="sp-label">Miejscowość<input name="city" autocomplete="address-level2" required maxlength="100" value="{{ c.city }}" class="{{ field }}"></label>
 </div>
 </fieldset>

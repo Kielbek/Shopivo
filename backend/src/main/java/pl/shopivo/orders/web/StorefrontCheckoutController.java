@@ -105,7 +105,11 @@ class StorefrontCheckoutController {
         };
     }
 
-    record CheckoutOptions(List<ShippingMethodView> shippingMethods, List<PaymentOption> paymentMethods) {
+    /** {@code countries}: where the active methods deliver (the checkout's country list), Poland first. */
+    record CheckoutOptions(List<ShippingMethodView> shippingMethods, List<PaymentOption> paymentMethods, List<Country> countries) {
+    }
+
+    record Country(String code, String name) {
     }
 
     record CheckoutResult(long number, String orderToken, long totalMinor, String currency) {
@@ -175,7 +179,10 @@ class StorefrontCheckoutController {
             List<ShippingMethodView> shippingMethods = shipping.list(true).stream()
                     .map(m -> m.carrier() == null ? m : m.withBrand(carriers.stream().flatMap(c -> c.brand(m.carrier()).stream()).findFirst().orElse(null)))
                     .toList();
-            return new CheckoutOptions(shippingMethods, methods);
+            var served = shippingMethods.stream().flatMap(m -> m.countries().stream()).collect(java.util.stream.Collectors.toSet());
+            List<Country> countries = pl.shopivo.orders.ShippingCountries.CODES.stream().filter(served::contains)
+                    .map(c -> new Country(c, pl.shopivo.orders.ShippingCountries.name(c))).toList();
+            return new CheckoutOptions(shippingMethods, methods, countries);
         });
     }
 

@@ -25,7 +25,11 @@ export interface FreeShippingRule { fromMinor: number | null; methodIds: string[
 export interface ShippingInput {
   name: string; description: string | null; type: ShippingType; priceMinor: number; freeFromMinor: number | null; active: boolean;
   position: number | null; version: number; carrier: string | null;
+  /** Where it delivers; null keeps what is saved (Poland for a new method). */
+  countries?: string[] | null;
 }
+/** A country a method can deliver to (Poland and the other EU countries), named in Polish. */
+export interface ShippingCountry { code: string; name: string; }
 
 /** What can be changed in a placed order now (with the reason when not), and the payment difference of a paid order. */
 export interface OrderEditState {
@@ -156,6 +160,10 @@ export class OrdersApi {
 
   shippingMethods(t: string): Observable<ShippingMethod[]> {
     return this.http.get<ShippingMethod[]>(`${this.base(t)}/shipping-methods`);
+  }
+
+  shippingCountries(t: string): Observable<ShippingCountry[]> {
+    return this.http.get<ShippingCountry[]>(`${this.base(t)}/shipping-countries`);
   }
 
   /** The store's free-shipping rule: one threshold (null = off) for the listed methods. */

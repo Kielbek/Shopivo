@@ -37,13 +37,17 @@ public class ShippingMethods {
     }
 
     public record ShippingInput(String name, String description, ShippingType type, long priceMinor, Long freeFromMinor,
-            boolean active, Integer position, long version, String carrier) {
+            boolean active, Integer position, long version, String carrier, List<String> countries) {
     }
 
     static final RowMapper<ShippingMethodView> MAPPER = (rs, i) -> new ShippingMethodView(rs.getObject("id", UUID.class),
             rs.getString("name"), rs.getString("description"), ShippingType.valueOf(rs.getString("type")), rs.getLong("price_minor"),
             rs.getObject("free_from_minor") == null ? null : rs.getLong("free_from_minor"), rs.getBoolean("active"),
-            rs.getInt("position"), rs.getLong("version"), rs.getString("carrier"));
+            rs.getInt("position"), rs.getLong("version"), rs.getString("carrier"), countries(rs.getArray("countries")));
+
+    private static List<String> countries(java.sql.Array a) throws java.sql.SQLException {
+        return a == null ? List.of("PL") : List.of((String[]) a.getArray());
+    }
 
     /**
      * In the customer's extra currency a method costs the price the merchant set for that currency and is not offered
@@ -58,7 +62,7 @@ public class ShippingMethods {
         if (!currencies.foreign()) return m;
         if (currencyPrice == null) return null;
         return new ShippingMethodView(m.id(), m.name(), m.description(), m.type(), currencyPrice, currencies.thresholdOrNull(m.freeFromMinor()),
-                m.active(), m.position(), m.version(), m.carrier());
+                m.active(), m.position(), m.version(), m.carrier(), m.countries());
     }
 
     private List<ShippingMethodView> query(String where, Object... args) {
@@ -137,10 +141,10 @@ public class ShippingMethods {
         if (count != null && count >= MAX) throw new BusinessRuleException("SHIPPING_LIMIT", "Najwyżej " + MAX + " metod dostawy.");
         UUID id = UuidV7.generate();
         jdbc.update("""
-                insert into shipping_methods (id, tenant_id, name, description, type, price_minor, free_from_minor, active, position, carrier)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                insert into shipping_methods (id, tenant_id, name, description, type, price_minor, free_from_minor, active, position, carrier, countries)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::varchar(2)[])
                 """, id, tenant, in.name().trim(), blank(in.description()), in.type().name(), in.priceMinor(), in.freeFromMinor(),
-                in.active(), in.position() == null ? (count == null ? 0 : count) : in.position(), blank(in.carrier()));
+                in.active(), in.position() == null ? (count == null ? 0 : count) : in.position(), blank(in.carrier()), countriesOf(in));
         return get(id);
     }
 
@@ -149,10 +153,10 @@ public class ShippingMethods {
         validate(in);
         int updated = jdbc.update("""
                 update shipping_methods set name = ?, description = ?, type = ?, price_minor = ?, free_from_minor = ?, active = ?,
-                    position = coalesce(?, position), carrier = ?, version = version + 1
+                    position = coalesce(?, position), carrier = ?, countries = coalesce(?::varchar(2)[], countries), version = version + 1
                 where id = ? and tenant_id = ? and version = ?
                 """, in.name().trim(), blank(in.description()), in.type().name(), in.priceMinor(), in.freeFromMinor(), in.active(),
-                in.position(), blank(in.carrier()), id, TenantContext.requireTenantId(), in.version());
+                in.position(), blank(in.carrier()), in.countries() == null ? null : countriesOf(in), id, TenantContext.requireTenantId(), in.version());
         if (updated == 0) {
             get(id);
             throw new ConflictException("VERSION_CONFLICT", "Metoda dostawy została w międzyczasie zmieniona.");
@@ -234,6 +238,16 @@ public class ShippingMethods {
         if (in.description() != null && in.description().length() > 300) {
             throw new BusinessRuleException("TOO_LONG", "Opis może mieć najwyżej 300 znaków.");
         }
+    }
+
+    /** The method's countries as a Postgres array literal ("{PL,DE}"); checked by {@link ShippingCountries}. */
+    private static String countriesOf(ShippingInput in) {
+        List<String> codes = ShippingCountries.normalize(in.countries());
+        // parcel lockers of the connected carriers are in Poland only
+        if (in.type() == ShippingType.PARCEL_LOCKER && blank(in.carrier()) != null && !codes.equals(List.of("PL"))) {
+            throw new BusinessRuleException("SHIPPING_COUNTRY_UNSUPPORTED", "Paczkomaty przewoźnika są tylko w Polsce. Zostaw sam kraj Polska.");
+        }
+        return "{" + String.join(",", codes) + "}";
     }
 
     private static String blank(String s) {

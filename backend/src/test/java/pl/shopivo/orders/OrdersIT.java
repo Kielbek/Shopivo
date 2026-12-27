@@ -227,6 +227,57 @@ class OrdersIT extends IntegrationTest {
 
 
     @Test
+    void shippingMethodsChooseTheCountriesTheyDeliverToAndCheckoutFollowsThem() throws Exception {
+        Shop s = shop(5);
+        ApiClient o = s.owner();
+        String t = s.tenant();
+        var countries = o.get(base(t) + "/shipping-countries").json();
+        assertThat(countries.size()).isEqualTo(27);
+        assertThat(countries.get(0).get("code").asString()).isEqualTo("PL");
+        assertThat(o.get(base(t) + "/shipping-methods").json().get(0).get("countries").get(0).asString()).isEqualTo("PL");
+
+        assertThat(o.post(base(t) + "/shipping-methods", Map.of("name", "USA", "type", "COURIER", "priceMinor", 9900, "active", true,
+                "version", 0, "countries", List.of("US"))).json().get("code").asString()).isEqualTo("SHIPPING_COUNTRY_UNSUPPORTED");
+        var abroad = o.post(base(t) + "/shipping-methods", Map.of("name", "Kurier UE", "type", "COURIER", "priceMinor", 4900, "active", true,
+                "version", 0, "countries", List.of("de", "AT")));
+        assertThat(abroad.status()).as(abroad.body()).isEqualTo(201);
+        // kept in the list's order (Poland first, then by Polish name)
+        assertThat(abroad.json().get("countries").toString()).isEqualTo("[\"AT\",\"DE\"]");
+        String abroadId = abroad.json().get("id").asString();
+
+        Res options = sf("GET", s.host(), "/checkout/options", null, null);
+        assertThat(options.json().get("countries").toString()).contains("\"code\":\"PL\"").contains("\"code\":\"DE\"");
+        List<String> codes = new ArrayList<>();
+        options.json().get("countries").forEach(c -> codes.add(c.get("code").asString()));
+        assertThat(codes).containsExactly("PL", "AT", "DE");
+
+        String cart = newCart(s.host());
+        assertThat(sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1)).status()).isEqualTo(200);
+        Map<String, Object> toBerlin = customer("hans@example.com", "BANK_TRANSFER", s.shippingId());
+        toBerlin.put("shippingAddress", Map.of("name", "Hans Kunde", "line1", "Unter den Linden 1", "postalCode", "10115", "city", "Berlin", "countryCode", "DE"));
+        // the Polish courier does not go to Germany
+        assertThat(sf("POST", s.host(), "/checkout", cart, toBerlin).code()).isEqualTo("SHIPPING_COUNTRY_UNAVAILABLE");
+        toBerlin.put("shippingMethodId", abroadId);
+        Map<String, Object> badPostal = new HashMap<>(toBerlin);
+        badPostal.put("shippingAddress", Map.of("name", "Hans Kunde", "line1", "Unter den Linden 1", "postalCode", "1011", "city", "Berlin", "countryCode", "DE"));
+        assertThat(sf("POST", s.host(), "/checkout", cart, badPostal).code()).isEqualTo("INVALID_POSTAL_CODE");
+        Map<String, Object> toPoland = customer("anna@example.com", "BANK_TRANSFER", abroadId);
+        assertThat(sf("POST", s.host(), "/checkout", cart, toPoland).code()).isEqualTo("SHIPPING_COUNTRY_UNAVAILABLE");
+        Res placed = sf("POST", s.host(), "/checkout", cart, toBerlin);
+        assertThat(placed.status()).as(placed.body()).isEqualTo(201);
+        long number = placed.json().get("number").asLong();
+        String country = TenantContext.callInTenant(UUID.fromString(t), () -> tx.execute(st -> jdbc.queryForObject(
+                "select shipping_address_json::jsonb->>'countryCode' from orders where tenant_id = ?::uuid and number = ?", String.class, t, number)));
+        assertThat(country).isEqualTo("DE");
+
+        // an update without countries keeps them
+        var renamed = o.put(base(t) + "/shipping-methods/" + abroadId, Map.of("name", "Kurier Europa", "type", "COURIER", "priceMinor", 4900,
+                "active", true, "version", abroad.json().get("version").asLong()));
+        assertThat(renamed.status()).as(renamed.body()).isEqualTo(200);
+        assertThat(renamed.json().get("countries").size()).isEqualTo(2);
+    }
+
+    @Test
     void storefrontCheckoutReservesStockAndMerchantFulfilsTheOrder() throws Exception {
         Shop s = shop(2);
         String cart = newCart(s.host());

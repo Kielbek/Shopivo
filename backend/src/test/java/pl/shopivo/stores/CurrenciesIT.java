@@ -78,7 +78,7 @@ class CurrenciesIT extends IntegrationTest {
         String productSlug = product.get("slug").asString();
         String variant = product.get("variants").get(0).get("id").asString();
         String courier = owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1_500,
-                "freeFromMinor", 30_000, "active", true, "version", 0)).json().get("id").asString();
+                "freeFromMinor", 30_000, "active", true, "version", 0, "countries", List.of("PL", "DE"))).json().get("id").asString();
         owner.post(base(t) + "/shipping-methods", Map.of("name", "Poczta", "type", "COURIER", "priceMinor", 1_200, "active", true, "version", 0));
         owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", true, "bankAccountHolder", "Sklep", "bankAccountNumber",
                 "PL61109010140000071219812874", "codEnabled", true, "codFeeMinor", 500, "unpaidCancelDays", 7, "version", -1));
