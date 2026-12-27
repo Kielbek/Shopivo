@@ -236,6 +236,18 @@ export const capabilities: Capability[] = [
       ['Ustal koszt i czas dostawy', 'Nazwij metodę tak, jak ma ją widzieć klient. Podaj cenę brutto i przewidywany czas doręczenia. Wybierz, które metody obejmuje próg darmowej dostawy.'],
       ['Przekaż paczkę', 'Przed przygotowaniem etykiety sprawdź adres lub punkt odbioru. Po nadaniu porównaj status przesyłki z historią zamówienia.'],
     ],
+    reports: {
+      title: 'Od wyboru dostawy do numeru przesyłki',
+      intro: 'Klient wybiera dostawę w koszyku, a Ty nadajesz paczkę z poziomu zamówienia. Etykieta i numer do śledzenia trafiają do zamówienia.',
+      items: [
+        { id: 'wysylka/sposoby', title: 'Sposoby dostawy', text: 'Każdy sposób dostawy nazwiesz i wycenisz po swojemu. Klient widzi go w koszyku, w zamówieniu i w e-mailach.', points: ['Kurier, paczkomat, poczta, odbiór osobisty albo dostawa elektroniczna', 'Cena brutto, przewidywany czas dostawy i krótki opis', 'Wysyłka za granicę do zaznaczonych krajów', 'Wyłączony sposób zostaje na później, a klienci go nie widzą'] },
+        { id: 'wysylka/przewoznicy', title: 'Przewoźnicy', text: 'Połącz konto InPost albo skorzystaj z Furgonetki lub Apaczki. Wtedy przesyłkę utworzysz prosto z zamówienia.', points: ['Bezpośrednie połączenie z InPost', 'Furgonetka i Apaczka z wyborem kurierów', 'Sprawdzenie połączenia przy zapisie', 'Konto testowe do próby przed startem'] },
+        { id: 'wysylka/punkty', title: 'Paczkomaty w koszyku', text: 'Przy dostawie do automatu klient wybiera punkt w trakcie zamówienia. Punkt zapisuje się w zamówieniu i na przesyłce.', points: ['Wyszukiwanie punktu w koszyku', 'Sprawdzenie, czy wybrany punkt istnieje', 'Punkt odbioru widoczny w szczegółach zamówienia'] },
+        { id: 'wysylka/darmowa', title: 'Darmowa dostawa', text: 'Próg ustawiasz raz dla całego sklepu i wybierasz, które sposoby dostawy obejmuje.', points: ['Jeden próg kwoty brutto dla sklepu', 'Wybór sposobów dostawy objętych progiem', 'Pasek nad nagłówkiem z kwotą i informacją, ile brakuje', 'Próg w innych walutach liczony po kursie NBP'] },
+        { id: 'wysylka/etykiety', title: 'Przesyłki i etykiety', text: 'Przesyłkę tworzysz w zamówieniu, z gabarytem albo wagą i wymiarami. Etykietę PDF pobierasz od razu.', points: ['Gabaryty paczkomatu albo waga i wymiary paczki', 'Nadanie w automacie albo odbiór przez kuriera', 'Pobranie na kwotę zamówienia', 'Numer przesyłki z linkiem do śledzenia'] },
+        { id: 'wysylka/automaty', title: 'Wiele paczek naraz', text: 'Zaznacz zamówienia na liście, utwórz przesyłki i pobierz etykiety jednym kliknięciem. Resztę mogą zrobić reguły.', points: ['Przesyłki i etykiety dla zaznaczonych zamówień', 'Automatyczna przesyłka po opłaceniu zamówienia, z domyślną paczką', 'Status „wysłane” po odbiorze paczek przez przewoźnika', 'Alert, gdy status przesyłki długo się nie zmienia'] },
+      ],
+    },
     scenario: {
       title: 'Kiedy opłaca się darmowa dostawa?',
       intro: 'Przyjmijmy, że koszyk rośnie ze 150 do 200 zł. Przy marży 40% dodatkowe produkty dają 20 zł marży. Jeśli sklep przejmuje koszt wysyłki 14 zł, zostaje 6 zł więcej przed innymi kosztami.',

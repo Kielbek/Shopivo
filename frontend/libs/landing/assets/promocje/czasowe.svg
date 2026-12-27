@@ -1,6 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-<path d="M70 150l110-90h170a20 20 0 0 1 20 20v170a20 20 0 0 1-20 20H180z" fill="#f6f1e6"/><circle cx="150" cy="150" r="16" fill="#fff"/>
-<path d="M220 120h110" stroke="#9aa1ac" stroke-width="10"/><path d="M215 132l120-24" stroke="#f07a3a" stroke-width="7"/>
-<path d="M220 185h90" stroke="#1d3fd6" stroke-width="18"/>
-<circle cx="420" cy="270" r="80" fill="#fff"/><path d="M420 225v45l30 20" stroke-width="9"/><path d="M400 176h40M420 176v14"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400"><defs><filter id="g" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="1" seed="9" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 2.4 -1.25" result="dots"/><feComposite in="dots" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="d"/><feMergeNode in="grain"/></feMerge></filter></defs><g filter="url(#g)" fill="none" stroke="#141414" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+<!-- price tag -->
+<g transform="rotate(-14 230 220)">
+<path d="M90 220l70-80h200a14 14 0 0 1 14 14v132a14 14 0 0 1-14 14H160z" fill="#1d3fd6"/>
+<circle cx="150" cy="220" r="15" fill="#f4efe4"/>
+<path d="M200 190h120" stroke="#f4efe4" stroke-width="12"/>
+<path d="M200 245h80" stroke="#f4efe4" stroke-width="22"/>
+<path d="M195 205l130-28" stroke="#f07a3a" stroke-width="8"/>
+</g>
+<path d="M150 214c-40-40-70-90-40-120" fill="none" stroke-width="5"/>
+<!-- stopwatch -->
+<circle cx="400" cy="230" r="92" fill="#f4efe4"/>
+<circle cx="400" cy="230" r="70" fill="#fff" stroke-width="5"/>
+<path d="M400 230V178" stroke-width="9"/><path d="M400 230l34 22" stroke="#f07a3a" stroke-width="9"/>
+<circle cx="400" cy="230" r="9" fill="#141414"/>
+<rect x="380" y="112" width="40" height="28" rx="6" fill="#141414"/>
+<path d="M468 160l20-20" stroke-width="12"/>
+<path d="M400 168v8M462 230h-8M400 292v-8M338 230h8" stroke-width="5"/>
+</g></svg>

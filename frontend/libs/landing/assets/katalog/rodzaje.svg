@@ -1,6 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-<path d="M70 170l90-40 90 40v110l-90 40-90-40z" fill="#f6f1e6"/><path d="M70 170l90 40 90-40M160 210v110"/>
-<rect x="120" y="70" width="80" height="60" rx="10" fill="#1d3fd6"/>
-<path d="M300 80h120l50 50v190H300z" fill="#fff"/><path d="M420 80v50h50"/><path d="M385 180v80M355 230l30 30 30-30" stroke="#1d3fd6" stroke-width="9"/>
-<rect x="320" y="290" width="180" height="70" rx="14" fill="#f07a3a" transform="rotate(-8 410 325)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400"><defs><filter id="g" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="1" seed="9" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 2.4 -1.25" result="dots"/><feComposite in="dots" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="d"/><feMergeNode in="grain"/></feMerge></filter></defs><g filter="url(#g)" fill="none" stroke="#141414" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M60 203.2l90.0 -53.2 90.0 53.2v117.8l-90.0 57.0-90.0 -57.0z" fill="#f4efe4"/><path d="M60 203.2l90.0 53.2 90.0 -53.2M150.0 256.4v117.8"/><rect x="100" y="70" width="100" height="66" rx="10" fill="#1d3fd6"/>
+<path d="M270 90h120l50 50v200H270z" fill="#ffffff"/><path d="M390 90v50h50"/><path d="M355 180v100M322 250l33 33 33-33" stroke="#1d3fd6" stroke-width="10"/>
+<rect x="380" y="280" width="150" height="90" rx="14" fill="#f07a3a" transform="rotate(-10 455 325)"/><path d="M420 290v90" stroke="#f4efe4" stroke-width="10" transform="rotate(-10 455 325)"/></g></svg>

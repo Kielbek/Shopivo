@@ -1,8 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-<rect x="60" y="50" width="440" height="300" rx="24" fill="#fff"/>
-<rect x="95" y="85" width="170" height="170" rx="16" fill="#f07a3a"/><path d="M140 150h80l-8 80h-64z" fill="#f6f1e6"/><path d="M160 150v-12a20 20 0 0 1 40 0v12"/>
-<rect x="95" y="275" width="50" height="40" rx="8" fill="#f6f1e6"/><rect x="155" y="275" width="50" height="40" rx="8" fill="#f6f1e6"/><rect x="215" y="275" width="50" height="40" rx="8" fill="#f6f1e6"/>
-<path d="M300 100h160" stroke-width="12"/><path d="M300 140h90" stroke="#1d3fd6" stroke-width="12"/>
-<path d="M300 190h160M300 220h130M300 250h150" stroke="#9aa1ac" stroke-width="8"/>
-<rect x="300" y="280" width="160" height="40" rx="12" fill="#111"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400"><defs><filter id="g" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="1" seed="9" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 2.4 -1.25" result="dots"/><feComposite in="dots" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="d"/><feMergeNode in="grain"/></feMerge></filter></defs><g filter="url(#g)" fill="none" stroke="#141414" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M280 70v22c0 16 30 18 30 34l130 74H120l130-74c0-10-6-14-6-24" stroke-width="7"/>
+<path d="M150 200h260l-20 150H170z" fill="#1d3fd6"/><path d="M150 200l-50 60 40 30 20-40M410 200l50 60-40 30-20-40" fill="#1d3fd6"/>
+<path d="M370 230h70l14 14v40h-84z" fill="#f07a3a" transform="rotate(16 410 260)"/><circle cx="388" cy="246" r="7" fill="#ffffff"/><path d="M360 205c10 10 14 22 20 34" stroke-width="4"/></g></svg>

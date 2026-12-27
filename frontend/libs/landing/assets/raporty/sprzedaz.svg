@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-<rect x="60" y="50" width="440" height="300" rx="24" fill="#f6f1e6"/>
-<path d="M110 290h340M110 290V100" stroke-width="6"/>
-<path d="M130 250l60-30 60 18 60-50 60 10 50-40" stroke="#9aa1ac" stroke-width="9" stroke-dasharray="2 18"/>
-<path d="M130 240l60-50 60 22 60-80 60 26 50-70" stroke="#1d3fd6" stroke-width="13"/>
-<circle cx="310" cy="132" r="13" fill="#f07a3a"/><circle cx="420" cy="88" r="13" fill="#f07a3a"/>
-<rect x="352" y="300" width="128" height="72" rx="16" fill="#111" stroke="none"/><path d="M378 336h40M378 352h70" stroke="#fff" stroke-width="7"/><path d="M448 322l10-10 10 10" stroke="#f07a3a" stroke-width="7"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400"><defs><filter id="g" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="1" seed="9" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 2.4 -1.25" result="dots"/><feComposite in="dots" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="d"/><feMergeNode in="grain"/></feMerge></filter></defs><g filter="url(#g)" fill="none" stroke="#141414" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M150 60h170v270l-21-14-21 14-21-14-21 14-21-14-21 14-22-14-22 14z" fill="#f4efe4"/>
+<rect x="180" y="210" width="26" height="70" fill="#1d3fd6"/><rect x="222" y="170" width="26" height="110" fill="#1d3fd6"/><rect x="264" y="120" width="26" height="160" fill="#f07a3a"/>
+<path d="M178 95h110M178 125h70" stroke-width="6"/>
+<g fill="#ffffff"><ellipse cx="410" cy="300" rx="62" ry="18"/><path d="M348 300v-26M472 300v-26"/><ellipse cx="410" cy="274" rx="62" ry="18"/><path d="M348 274v-26M472 274v-26"/><ellipse cx="410" cy="248" rx="62" ry="18" fill="#f07a3a"/></g>
+<path d="M390 160l20-30 20 30M410 130v70" stroke="#1d3fd6" stroke-width="10"/></g></svg>

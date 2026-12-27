@@ -38,6 +38,16 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Strona /funkcje/wysylka-i-logistyka i nowy styl ilustracji
+
+- Wysyłka i logistyka: sześć sekcji (sposoby dostawy, przewoźnicy, paczkomaty w koszyku, darmowa dostawa, przesyłki
+  i etykiety, wiele paczek naraz) — opisy zgodne z panelem (sales/shipping, carrier-accounts, order-shipments,
+  orders-shipping-bulk, rules, AutoShipments).
+- Wszystkie ilustracje sekcji (raporty, newsletter, promocje, katalog, wysylka — 30 plików) przerysowane w stylu
+  ilustracji działów: przedmioty zamiast schematów ekranu, ziarno i lekko nierówna kreska (filtr SVG).
+
+Testy: storefront 154/154, tsc bez błędów, build OK; strony sprawdzone zrzutem.
 ## Strona /funkcje/zamowienia-i-produkty: sześć ilustrowanych sekcji
 
 - Karta produktu, warianty, rodzaje produktów (zestawy, pliki, karty podarunkowe, premiery), magazyn i zmiany zbiorcze,

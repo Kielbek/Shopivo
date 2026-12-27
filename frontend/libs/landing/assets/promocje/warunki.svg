@@ -1,8 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-<rect x="60" y="60" width="250" height="280" rx="24" fill="#f6f1e6"/>
-<rect x="95" y="100" width="34" height="34" rx="8" fill="#1d3fd6"/><path d="M103 117l8 8 12-14" stroke="#fff" stroke-width="5"/><path d="M150 117h120" stroke-width="9"/>
-<rect x="95" y="170" width="34" height="34" rx="8" fill="#1d3fd6"/><path d="M103 187l8 8 12-14" stroke="#fff" stroke-width="5"/><path d="M150 187h90" stroke-width="9"/>
-<rect x="95" y="240" width="34" height="34" rx="8" fill="#fff"/><path d="M150 257h110" stroke="#9aa1ac" stroke-width="9"/>
-<path d="M350 150h28l30 130h100l20-90H392" fill="none" stroke-width="8"/><path d="M392 190h136l-20 90H408z" fill="#f07a3a"/>
-<circle cx="420" cy="320" r="14" fill="#111"/><circle cx="490" cy="320" r="14" fill="#111"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400"><defs><filter id="g" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="1" seed="9" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 2.4 -1.25" result="dots"/><feComposite in="dots" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="d"/><feMergeNode in="grain"/></feMerge></filter></defs><g filter="url(#g)" fill="none" stroke="#141414" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><rect x="90" y="70" width="210" height="270" rx="16" fill="#f4efe4"/><rect x="150" y="52" width="90" height="36" rx="10" fill="#141414"/>
+<path d="M125 130l14 14 24-26M125 200l14 14 24-26" stroke="#1d3fd6" stroke-width="9"/><path d="M185 132h85M185 202h65" stroke-width="7"/><rect x="122" y="255" width="32" height="32" rx="6" fill="#ffffff"/><path d="M185 272h80" stroke="#a9aeb6" stroke-width="7"/>
+<path d="M330 150h40l34 140h110l22-100H385" stroke-width="9"/><path d="M385 190h151l-22 100H408z" fill="#f07a3a"/><circle cx="420" cy="330" r="17" fill="#141414"/><circle cx="500" cy="330" r="17" fill="#141414"/></g></svg>
