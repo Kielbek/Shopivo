@@ -295,7 +295,7 @@ public class SubscriptionEngine {
             return;
         }
         charges.findAllUnpaid(s.getId()).forEach(this::voidCharge);
-        s.expire();
+        s.expire(now);
         record(s, "TRIAL_EXPIRED", SubscriptionStatus.TRIALING, s.getStatus(), planCode(s.getPlanId()), null);
         notice(s, Type.TRIAL_EXPIRED, null);
         cache.invalidate(s.getTenantId());
@@ -381,7 +381,7 @@ public class SubscriptionEngine {
             return;
         }
         charges.findAllUnpaid(s.getId()).forEach(this::voidCharge);
-        s.expire();
+        s.expire(now);
         record(s, "EXPIRED", SubscriptionStatus.PAST_DUE, s.getStatus(), planCode(s.getPlanId()), null);
         notice(s, Type.EXPIRED, null);
         cache.invalidate(s.getTenantId());

@@ -49,7 +49,7 @@ class StockAlertsController {
         if (!"shopivo".equals(request.getHeader("X-Requested-With"))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "MISSING_HEADER", "Brak wymaganego nagłówka żądania.");
         }
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         rateLimiter.consume("stock-alert-ip:" + request.getRemoteAddr(), 10, Duration.ofMinutes(10));
         captcha.verify(request.getHeader("X-Captcha-Token"), request.getRemoteAddr());
         if (body.website() != null && !body.website().isBlank()) {

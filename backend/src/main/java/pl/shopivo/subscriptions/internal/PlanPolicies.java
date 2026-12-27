@@ -48,10 +48,10 @@ class PlanPolicies implements TeamSizePolicy, TenantWriteAccessPolicy, Storefron
 
     /**
      * Fair-use limits never take the storefront down — customers of a busy store must still be able to buy.
-     * Only an expired/canceled subscription does.
+     * Only an expired/canceled subscription stops new orders; customers of past orders are served for a while longer.
      */
     @Override
-    public boolean isAvailable(UUID tenantId) {
-        return entitlements.hasFullAccess(tenantId);
+    public Mode mode(UUID tenantId) {
+        return entitlements.storefrontMode(tenantId);
     }
 }

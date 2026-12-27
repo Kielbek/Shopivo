@@ -46,7 +46,7 @@ class CartRecoveryController {
 
     @PutMapping("/api/v1/storefront/cart/contact")
     ResponseEntity<Void> contact(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @RequestBody ContactRequest body) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         rateLimiter.consume("cart-contact:" + request.getRemoteAddr(), 30, Duration.ofMinutes(10));
         TenantContext.runInTenant(tenant, () -> recovery.contact(token, body.email(), body.marketingConsent()));
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
@@ -54,7 +54,7 @@ class CartRecoveryController {
 
     @PostMapping("/api/v1/storefront/cart/recover")
     Carts.NewCart recover(HttpServletRequest request, @RequestBody TokenRequest body) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         rateLimiter.consume("cart-recover:" + request.getRemoteAddr(), 20, Duration.ofMinutes(10));
         return TenantContext.callInTenant(tenant, () -> recovery.recover(body.token()));
     }

@@ -43,6 +43,9 @@ public class SubscriptionEntity extends BaseEntity {
     private Instant canceledAt;
     @Column(name = "grace_until")
     private Instant graceUntil;
+    /** When full access ended (expired or canceled); null while the store has full access. */
+    @Column(name = "access_ended_at")
+    private Instant accessEndedAt;
     @Column(name = "pending_plan_id")
     private UUID pendingPlanId;
     @Column(name = "pending_price_id")
@@ -87,6 +90,7 @@ public class SubscriptionEntity extends BaseEntity {
         this.pendingPriceId = null;
         this.cancelAtPeriodEnd = false;
         this.canceledAt = null;
+        this.accessEndedAt = null;
     }
 
     public void changePlanNow(UUID planId, UUID priceId) {
@@ -109,13 +113,15 @@ public class SubscriptionEntity extends BaseEntity {
         this.graceUntil = graceUntil;
     }
 
-    public void expire() {
+    public void expire(Instant now) {
         this.status = SubscriptionStatus.EXPIRED;
+        this.accessEndedAt = now;
     }
 
     public void cancelNow(Instant now) {
         this.status = SubscriptionStatus.CANCELED;
         this.canceledAt = now;
+        this.accessEndedAt = now;
     }
 
     public void setCancelAtPeriodEnd(boolean cancel, Instant now) {
@@ -136,6 +142,7 @@ public class SubscriptionEntity extends BaseEntity {
         this.trialEndsAt = until;
         if (status == SubscriptionStatus.EXPIRED && currentPeriodEnd == null) {
             status = SubscriptionStatus.TRIALING;
+            accessEndedAt = null;
         }
     }
 
@@ -145,6 +152,7 @@ public class SubscriptionEntity extends BaseEntity {
     public SubscriptionStatus getStatus() { return status; }
     public BillingInterval getInterval() { return interval; }
     public Instant getTrialEndsAt() { return trialEndsAt; }
+    public Instant getAccessEndedAt() { return accessEndedAt; }
     public Instant getCurrentPeriodStart() { return currentPeriodStart; }
     public Instant getCurrentPeriodEnd() { return currentPeriodEnd; }
     public boolean isCancelAtPeriodEnd() { return cancelAtPeriodEnd; }

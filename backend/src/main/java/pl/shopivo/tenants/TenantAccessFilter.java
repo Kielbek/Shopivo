@@ -90,16 +90,27 @@ public class TenantAccessFilter extends OncePerRequestFilter {
         return !("GET".equals(m) || "HEAD".equals(m) || "OPTIONS".equals(m));
     }
 
-    private static final java.util.regex.Pattern ORDER_FULFILMENT =
-            java.util.regex.Pattern.compile("^/orders/[0-9a-fA-F-]{36}/(status|paid|refunded|notes)$");
+    private static final String ID = "[0-9a-fA-F-]{36}";
+    /** Obligations towards customers of orders already placed, which do not end with the subscription. */
+    private static final java.util.regex.Pattern AFTER_SALES = java.util.regex.Pattern.compile("^(" + String.join("|",
+            // order handling: status, payment, refund, notes, packing, tags, digital files, invoice, shipments
+            "/orders/" + ID + "/(status|paid|refunded|notes|packing|tag|retry-files|invoice|shipments)",
+            "/shipments/(labels|bulk)", "/shipments/" + ID + "/refresh",
+            // returns and complaints
+            "/returns/" + ID + "/(decision|complete)",
+            // answering customers
+            "/messages/" + ID + "(/replies|/read|/archived)?",
+            // GDPR requests of customers (erasure)
+            "/customers/" + ID + "/privacy/erase") + ")$");
 
     /**
-     * Writes still allowed for a read-only store: billing (otherwise the merchant could never pay) and handling of
-     * orders customers already placed (shipping, payment, cancellation) — obligations towards consumers do not end
-     * with the subscription. Creating new orders, products etc. stays blocked.
+     * Writes still allowed for a read-only store: billing (otherwise the merchant could never pay) and the
+     * after-sales service of orders customers already placed (shipping, payment, refunds, returns, invoices, messages,
+     * GDPR erasure) — obligations towards consumers do not end with the subscription. Creating new orders, products,
+     * campaigns etc. stays blocked.
      */
     static boolean allowedWhenReadOnly(String rest) {
-        return rest != null && (rest.startsWith("/subscription") || ORDER_FULFILMENT.matcher(rest).matches());
+        return rest != null && (rest.startsWith("/subscription") || AFTER_SALES.matcher(rest).matches());
     }
 
     private void notFound(HttpServletResponse response) throws IOException {

@@ -125,7 +125,9 @@ class StorefrontController {
             Map<String, Map<String, String>> themeImages, String panelOrigin, boolean googleSignIn, Long freeShippingFromMinor,
             StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification,
             pl.shopivo.stores.StorePreferences.View preferences, Map<String, String> favicon, List<String> currencies,
-            String language, List<String> languages, Map<String, String> phrases) {
+            String language, List<String> languages, Map<String, String> phrases,
+            /** OPEN; AFTER_SALES: no new orders, customers of past orders still served; CLOSED: only the seller's contact. */
+            String sales) {
     }
 
     /**
@@ -141,8 +143,9 @@ class StorefrontController {
 
     @GetMapping("/store")
     ResponseEntity<PublicStore> store(HttpServletRequest request) {
-        UUID tenant = storefront.resolve(request);
+        UUID tenant = storefront.resolveAny(request);
         boolean preview = storefront.isPreview(request, tenant);
+        String sales = preview ? "OPEN" : storefront.mode(request).name();
         PublicStore body = inTenant(tenant, () -> {
             StoreView s = stores.current();
             if (s.status() == StoreStatus.SUSPENDED) throw new NotFoundException();
@@ -171,7 +174,8 @@ class StorefrontController {
                     // Currencies the customer can switch to (main first); "currency" above is the one of this request
                     open ? storeCurrencies.offered() : List.of(s.defaultCurrency()),
                     // The customer's language (/en/…) and the store's languages; the merchant's phrase translations of it
-                    storeLanguages.current(), open ? storeLanguages.offered(preview) : List.of("pl"), open ? storeLanguages.currentPhrases() : Map.of());
+                    storeLanguages.current(), open ? storeLanguages.offered(preview) : List.of("pl"), open ? storeLanguages.currentPhrases() : Map.of(),
+                    sales);
         });
         return cached(body, preview);
     }
@@ -186,14 +190,14 @@ class StorefrontController {
 
     @GetMapping("/categories")
     ResponseEntity<List<PublicCatalog.PublicCategory>> categories(HttpServletRequest request) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         return cached(inTenant(tenant, catalog::categories), storefront.isPreview(request, tenant));
     }
 
     /** Brands for the filter of product lists (only those with products on sale). */
     @GetMapping("/brands")
     ResponseEntity<List<PublicCatalog.PublicBrand>> brands(HttpServletRequest request) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         return cached(inTenant(tenant, catalog::brands), storefront.isPreview(request, tenant));
     }
 
@@ -205,7 +209,7 @@ class StorefrontController {
             @RequestParam(required = false) UUID promocja, @RequestParam(defaultValue = "false") boolean premiery,
             @RequestParam(name = "cena_od", required = false) Long cenaOd, @RequestParam(name = "cena_do", required = false) Long cenaDo,
             @RequestParam(defaultValue = "false") boolean dostepne, @RequestParam(required = false) String marka) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if ((cenaOd != null && (cenaOd < 0 || cenaOd > 100_000_000_00L)) || (cenaDo != null && (cenaDo < 0 || cenaDo > 100_000_000_00L))) {
             throw new pl.shopivo.shared.error.BusinessRuleException("INVALID_PRICE", "Nieprawidłowy zakres cen.");
         }
@@ -219,27 +223,27 @@ class StorefrontController {
     /** Cards of the given products (`ids=a,b,…`, max 60; unknown or inactive ids are skipped) — favourites, recently viewed. */
     @GetMapping("/product-cards")
     ResponseEntity<List<PublicCatalog.ProductCard>> cards(HttpServletRequest request, @RequestParam List<UUID> ids) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if (ids.size() > 60) throw new pl.shopivo.shared.error.BusinessRuleException("TOO_MANY_IDS", "Za dużo produktów naraz.");
         return cached(inTenant(tenant, () -> catalog.cards(ids)), storefront.isPreview(request, tenant));
     }
 
     @GetMapping("/reviews/latest")
     ResponseEntity<List<pl.shopivo.reviews.Reviews.FeaturedReview>> latestReviews(HttpServletRequest request) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         return cached(inTenant(tenant, () -> reviews.latest(6)), storefront.isPreview(request, tenant));
     }
 
     /** A timed promotion for a campaign banner linked to it (name, discount, window); 404 when it does not exist. */
     @GetMapping("/promotions/{id}")
     ResponseEntity<PublicCatalog.PromotionInfo> promotion(HttpServletRequest request, @PathVariable UUID id) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         return cached(inTenant(tenant, () -> catalog.promotion(id)), storefront.isPreview(request, tenant));
     }
 
     @GetMapping("/products/{slug}")
     ResponseEntity<PublicCatalog.PublicProduct> product(HttpServletRequest request, @PathVariable String slug) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if (slug.length() > 220) throw new NotFoundException();
         return cached(inTenant(tenant, () -> catalog.product(slug)), storefront.isPreview(request, tenant));
     }
@@ -251,7 +255,7 @@ class StorefrontController {
     @GetMapping("/products/{slug}/reviews")
     ResponseEntity<ProductReviews> productReviews(HttpServletRequest request, @PathVariable String slug,
             @RequestParam(defaultValue = "0") int page) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if (slug.length() > 220) throw new NotFoundException();
         return cached(inTenant(tenant, () -> {
             UUID productId = catalog.product(slug).id();
@@ -291,7 +295,7 @@ class StorefrontController {
     ResponseEntity<PageResponse<PublicContent.PostCard>> posts(HttpServletRequest request, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size, @RequestParam(required = false) String category,
             @RequestParam(required = false) String tag) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         var result = inTenant(tenant, () -> PageResponse.of(content.posts(PageRequest.of(Math.clamp(page, 0, 500), Math.clamp(size, 1, 48)),
                 category, tag), c -> c));
         return cached(result, storefront.isPreview(request, tenant));
@@ -299,13 +303,13 @@ class StorefrontController {
 
     @GetMapping("/blog-categories")
     ResponseEntity<List<PublicContent.CategoryCount>> blogCategories(HttpServletRequest request) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         return cached(inTenant(tenant, content::categories), storefront.isPreview(request, tenant));
     }
 
     @GetMapping("/posts/{slug}")
     ResponseEntity<PublicContent.PublicEntry> post(HttpServletRequest request, @PathVariable String slug) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         boolean preview = storefront.isPreview(request, tenant);
         return cached(inTenant(tenant, () -> content.entry(ContentKind.POST, slug, preview)), preview);
     }
@@ -323,7 +327,7 @@ class StorefrontController {
 
     @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     ResponseEntity<String> sitemap(HttpServletRequest request) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         String base = base(request);
         StringBuilder xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
         xml.append("  <url><loc>").append(HtmlUtils.htmlEscape(base + "/")).append("</loc></url>\n");
@@ -353,7 +357,7 @@ class StorefrontController {
     @GetMapping(value = "/feeds/{name}.xml", produces = MediaType.APPLICATION_XML_VALUE)
     ResponseEntity<String> feed(HttpServletRequest request, @PathVariable String name) {
         if (!name.equals("google") && !name.equals("ceneo")) throw new NotFoundException();
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if (storefront.isPreview(request, tenant)) throw new NotFoundException();
         // Product feeds belong to the external integrations of the plan.
         if (!planFeatures.enabled(tenant, PlanFeature.EXTERNAL_INTEGRATIONS)) throw new NotFoundException();

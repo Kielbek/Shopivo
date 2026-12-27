@@ -74,6 +74,11 @@ class StorefrontResponseCache extends OncePerRequestFilter {
             chain.doFilter(request, response); // the controller answers with the same error
             return;
         }
+        // After the subscription ended the controllers refuse what sells: nothing is served from (or kept in) the cache
+        if (tenants.mode(request) != pl.shopivo.stores.StorefrontAvailabilityPolicy.Mode.OPEN) {
+            chain.doFilter(request, response);
+            return;
+        }
         String key;
         String hit;
         try {

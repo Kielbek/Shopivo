@@ -16,6 +16,12 @@ public record BillingProperties(
         @DefaultValue("7d") Duration renewalLead,
         /** After an unpaid period end the store keeps full access for this long (PAST_DUE). */
         @DefaultValue("7d") Duration gracePeriod,
+        /**
+         * After full access ended the storefront takes no new orders but still serves customers of past orders
+         * (account, order status, payment of an order already placed, returns, downloads, contact, legal pages) for
+         * this long. Then only a "store closed" page with the seller's contact details remains.
+         */
+        @DefaultValue("60d") Duration afterSalesPeriod,
         /** "Trial ends soon" notice is sent this long before the trial ends. */
         @DefaultValue("3d") Duration trialEndingNotice,
         /** Minimum time between payment reminders for the same charge. */

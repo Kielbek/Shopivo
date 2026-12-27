@@ -8,6 +8,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,8 @@ class BillingIT extends IntegrationTest {
     @Autowired
     UsageRecorder usageRecorder;
 
+    @Autowired
+    private pl.shopivo.subscriptions.internal.BillingStateCache billingState;
     private ApiClient admin;
 
     @BeforeEach
@@ -131,7 +134,10 @@ class BillingIT extends IntegrationTest {
         assertThat(write.status()).isEqualTo(402);
         assertThat(write.code()).isEqualTo("SUBSCRIPTION_INACTIVE");
         assertThat(owner.get("/api/v1/tenants/" + tenant + "/store").status()).isEqualTo(200);
-        assertThat(storefront(slug + ".shopivo.test").getStatus()).isEqualTo(404);
+        // No new orders, but the store info is still served (customers of past orders, the "no orders" page)
+        var info = storefront(slug + ".shopivo.test");
+        assertThat(info.getStatus()).isEqualTo(200);
+        assertThat(jsonMapper.readTree(info.getContentAsString()).get("sales").asString()).isEqualTo("AFTER_SALES");
 
         // The billing path stays writable, so the merchant can pay and get the store back immediately
         var checkout = owner.post(base(tenant) + "/checkout", Map.of("planCode", "BUSINESS", "interval", "YEAR"));
@@ -148,6 +154,62 @@ class BillingIT extends IntegrationTest {
         assertThat(owner.patch("/api/v1/tenants/" + tenant + "/store", Map.of("name", "Znowu działa", "defaultLocale", "pl-PL",
                 "defaultCurrency", "PLN", "timezone", "Europe/Warsaw", "version", store.get("version").asLong())).status()).isEqualTo(200);
         assertThat(storefront(slug + ".shopivo.test").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void afterTheSubscriptionEndsCustomersOfPastOrdersAreServedForSixtyDaysThenOnlyTheContactRemains() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("after-sales"));
+        String slug = uniqueSlug("after");
+        String tenant = createStore(owner, "Sklep Posprzedażowy", slug);
+        String host = slug + ".shopivo.test";
+        Map<String, Object> v = new java.util.HashMap<>(Map.of("optionValues", Map.of(), "sku", "AS-1", "priceMinor", 1000,
+                "trackInventory", false, "allowBackorder", false, "initialStock", 0));
+        owner.post("/api/v1/tenants/" + tenant + "/products", Map.of("name", "Produkt", "status", "ACTIVE", "variants", List.of(v), "version", 0));
+        owner.post("/api/v1/tenants/" + tenant + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0));
+        owner.put("/api/v1/tenants/" + tenant + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0,
+                "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, tenant);
+        assertThat(sf(get("/api/v1/storefront/products"), host).getStatus()).isEqualTo(200);
+
+        sql("update subscriptions set trial_ends_at = now() - interval '1 minute' where tenant_id = ?", UUID.fromString(tenant));
+        lifecycle.runAt(Instant.now());
+
+        JsonNode sub = owner.get(base(tenant)).json();
+        assertThat(Instant.parse(sub.get("afterSalesUntil").asString()))
+                .isBetween(Instant.now().plus(java.time.Duration.ofDays(59)), Instant.now().plus(java.time.Duration.ofDays(61)));
+
+        // What sells is refused …
+        var products = sf(get("/api/v1/storefront/products"), host);
+        assertThat(products.getStatus()).isEqualTo(409);
+        assertThat(products.getContentAsString()).contains("STORE_SALES_PAUSED");
+        assertThat(sf(post("/api/v1/storefront/cart").contentType(MediaType.APPLICATION_JSON).content("{}"), host).getStatus()).isEqualTo(409);
+        assertThat(sf(post("/api/v1/storefront/newsletter").contentType(MediaType.APPLICATION_JSON).header("X-Requested-With", "shopivo")
+                .content("{\"email\":\"k@example.com\"}"), host).getStatus()).isEqualTo(409);
+        // … the after-sales service is not: the customer account answers (here: not signed in), the store info too
+        assertThat(sf(get("/api/v1/storefront/account/me"), host).getStatus()).isIn(401, 403);
+        assertThat(sf(get("/api/v1/storefront/template"), host).getStatus()).isEqualTo(200);
+        JsonNode info = jsonMapper.readTree(storefront(host).getContentAsString());
+        assertThat(info.get("sales").asString()).isEqualTo("AFTER_SALES");
+        assertThat(info.get("seller").get("email").asString()).isEqualTo("zamowienia@example.com");
+        // The panel still handles returns and messages of customers (unknown ids here: 404, not "subscription inactive")
+        var decision = owner.post(base(tenant).replace("/subscription", "") + "/returns/" + UUID.randomUUID() + "/decision", Map.of("approve", true));
+        assertThat(decision.code()).isNotEqualTo("SUBSCRIPTION_INACTIVE");
+        assertThat(owner.post("/api/v1/tenants/" + tenant + "/products", Map.of("name", "Nowy")).code()).isEqualTo("SUBSCRIPTION_INACTIVE");
+
+        // 60 days later only the "store closed" page with the seller's contact details remains
+        sql("update subscriptions set access_ended_at = now() - interval '61 days' where tenant_id = ?", UUID.fromString(tenant));
+        billingState.invalidate(UUID.fromString(tenant));
+        var closed = storefront(host);
+        assertThat(closed.getStatus()).isEqualTo(200);
+        info = jsonMapper.readTree(closed.getContentAsString());
+        assertThat(info.get("sales").asString()).isEqualTo("CLOSED");
+        assertThat(info.get("seller").get("email").asString()).isEqualTo("zamowienia@example.com");
+        assertThat(sf(get("/api/v1/storefront/template"), host).getStatus()).isEqualTo(404);
+        assertThat(sf(get("/api/v1/storefront/products"), host).getStatus()).isEqualTo(404);
+    }
+
+    private MockHttpServletResponse sf(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, String host) throws Exception {
+        return mvc.perform(request.header("Host", host)).andReturn().getResponse();
     }
 
     @Test

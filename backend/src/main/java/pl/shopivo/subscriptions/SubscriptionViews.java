@@ -49,7 +49,9 @@ public final class SubscriptionViews {
             PriceView price, BillingInterval interval, Instant trialEndsAt, Instant currentPeriodStart,
             Instant currentPeriodEnd, boolean cancelAtPeriodEnd, Instant graceUntil, PlanSummary pendingPlan,
             BillingInterval pendingInterval, CouponSummary coupon, List<ChargeView> unpaidCharges,
-            List<EntitlementView> entitlements, List<UsageView> usage, boolean paymentsAvailable, int vatRateBps) {
+            List<EntitlementView> entitlements, List<UsageView> usage, boolean paymentsAvailable, int vatRateBps,
+            /** After full access ended: until when customers of past orders are still served; null with full access. */
+            Instant afterSalesUntil) {
     }
 
     public record HistoryView(String type, String fromStatus, String toStatus, String planCode, String detail,

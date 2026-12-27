@@ -137,7 +137,7 @@ class TemplateDemoController {
                 .body(new StorefrontController.PublicStore(d.storeName(), StoreStatus.PUBLISHED, true, false, "pl-PL", "PLN", null, d.theme(), null,
                 d.categories(), List.of(), false, true, List.of(), null, ThemeAssets.urls(), null, false, 19_900L, null, true, null,
                 pl.shopivo.stores.StorePreferences.DEFAULTS, null, List.of("PLN"), lang,
-                "pl".equals(lang) ? List.of("pl") : List.of("pl", lang), java.util.Map.of()));
+                "pl".equals(lang) ? List.of("pl") : List.of("pl", lang), java.util.Map.of(), "OPEN"));
     }
 
     @GetMapping("/categories")

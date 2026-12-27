@@ -3,6 +3,8 @@ package pl.shopivo.subscriptions;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import pl.shopivo.stores.StorefrontAvailabilityPolicy;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import pl.shopivo.shared.error.ApiException;
@@ -19,9 +21,11 @@ public class Entitlements {
     public static final long UNLIMITED = -1;
 
     private final BillingStateCache state;
+    private final BillingProperties properties;
 
-    Entitlements(BillingStateCache state) {
+    Entitlements(BillingStateCache state, BillingProperties properties) {
         this.state = state;
+        this.properties = properties;
     }
 
     /** Numeric value; {@link #UNLIMITED} for no limit; 0 when the plan does not define the key. */
@@ -57,6 +61,23 @@ public class Entitlements {
     /** Whether the store may be modified and served (false after the subscription expired or was canceled). */
     public boolean hasFullAccess(UUID tenantId) {
         return state.get(tenantId).fullAccess(Instant.now());
+    }
+
+    /**
+     * Until when customers of past orders are still served after full access ended (see
+     * {@link BillingProperties#afterSalesPeriod()}); empty while the store has full access.
+     */
+    public Optional<Instant> afterSalesUntil(UUID tenantId) {
+        return state.get(tenantId).accessEnded(Instant.now()).map(ended -> ended.plus(properties.afterSalesPeriod()));
+    }
+
+    /** Full access: everything. After it ended: post-sale service only, and after that period not even that. */
+    public StorefrontAvailabilityPolicy.Mode storefrontMode(UUID tenantId) {
+        var s = state.get(tenantId);
+        Instant now = Instant.now();
+        if (s.fullAccess(now)) return StorefrontAvailabilityPolicy.Mode.OPEN;
+        Instant until = s.accessEnded(now).map(ended -> ended.plus(properties.afterSalesPeriod())).orElse(null);
+        return until == null || now.isBefore(until) ? StorefrontAvailabilityPolicy.Mode.AFTER_SALES : StorefrontAvailabilityPolicy.Mode.CLOSED;
     }
 
     static long parse(String value) {

@@ -190,7 +190,8 @@ public class SubscriptionService {
                 s.getPriceId() == null ? null : prices.findById(s.getPriceId()).map(PlanCatalog::price).orElse(null),
                 s.getInterval(), s.getTrialEndsAt(), s.getCurrentPeriodStart(), s.getCurrentPeriodEnd(),
                 s.isCancelAtPeriodEnd(), s.getGraceUntil(), pending, pendingInterval, coupon, unpaid, entitlements,
-                usage(tenantId, state), payments.activeProvider().isPresent(), billing.vatRateBps());
+                usage(tenantId, state), payments.activeProvider().isPresent(), billing.vatRateBps(),
+                state.accessEnded(Instant.now()).map(ended -> ended.plus(billing.afterSalesPeriod())).orElse(null));
     }
 
     private List<UsageView> usage(UUID tenantId, BillingStateCache.TenantBillingState state) {

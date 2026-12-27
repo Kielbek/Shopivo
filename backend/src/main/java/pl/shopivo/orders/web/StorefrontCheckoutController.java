@@ -118,7 +118,7 @@ class StorefrontCheckoutController {
     @PostMapping("/cart")
     @ResponseStatus(HttpStatus.CREATED)
     Carts.NewCart createCart(HttpServletRequest request) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         rateLimiter.consume("cart-create:" + request.getRemoteAddr(), 30, Duration.ofMinutes(1));
         return inTenant(tenant, carts::create);
     }
@@ -130,7 +130,7 @@ class StorefrontCheckoutController {
 
     @PostMapping("/cart/items")
     CartView addItem(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @Valid @RequestBody ItemRequest item) {
-        return inTenant(storefront.resolvePublished(request), () -> carts.add(token, item.variantId(), item.quantity(), item.source()));
+        return inTenant(storefront.resolveForSale(request), () -> carts.add(token, item.variantId(), item.quantity(), item.source()));
     }
 
     record CodeRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 60) String code) {
@@ -139,7 +139,7 @@ class StorefrontCheckoutController {
     /** Applies a discount code; limited per address (codes must not be guessable by trying). */
     @PostMapping("/cart/discount")
     CartView applyCode(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @Valid @RequestBody CodeRequest body) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         rateLimiter.consume("discount-code:" + request.getRemoteAddr(), 20, Duration.ofMinutes(10));
         return inTenant(tenant, () -> carts.applyCode(token, body.code()));
     }
@@ -158,12 +158,12 @@ class StorefrontCheckoutController {
     @PatchMapping("/cart/items/{variantId}")
     CartView updateItem(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @PathVariable UUID variantId,
             @Valid @RequestBody QuantityRequest body) {
-        return inTenant(storefront.resolvePublished(request), () -> carts.update(token, variantId, body.quantity()));
+        return inTenant(storefront.resolveForSale(request), () -> carts.update(token, variantId, body.quantity()));
     }
 
     @GetMapping("/checkout/options")
     CheckoutOptions options(HttpServletRequest request) {
-        return inTenant(storefront.resolvePublished(request), () -> {
+        return inTenant(storefront.resolveForSale(request), () -> {
             var settings = payments.current();
             List<PaymentOption> methods = new ArrayList<>();
             if (settings.bankTransferEnabled()) methods.add(new PaymentOption(PaymentMethod.BANK_TRANSFER, "Przelew tradycyjny", 0));
@@ -190,7 +190,7 @@ class StorefrontCheckoutController {
     @ResponseStatus(HttpStatus.CREATED)
     CheckoutResult checkout(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token,
             @RequestBody OrderPlacement.CustomerInput input) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         rateLimiter.consume("checkout:" + request.getRemoteAddr(), 10, Duration.ofMinutes(10));
         captcha.verify(request.getHeader("X-Captcha-Token"), request.getRemoteAddr());
         String session = null;

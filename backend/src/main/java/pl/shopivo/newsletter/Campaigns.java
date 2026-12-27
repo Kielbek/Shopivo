@@ -511,7 +511,10 @@ public class Campaigns {
                 select d.campaign_id, d.subscriber_id, d.tenant_id, d.email, coalesce(s.status = 'CONFIRMED', false) from newsletter_deliveries d
                 join newsletter_campaigns c on c.id = d.campaign_id and c.status = 'SENDING'
                 left join newsletter_subscribers s on s.id = d.subscriber_id and s.tenant_id = d.tenant_id
-                where d.status = 'PENDING' order by c.sending_at, d.subscriber_id limit ?
+                where d.status = 'PENDING'
+                  -- paused while the store takes no orders (subscription ended); continues once it is paid again
+                  and not exists (select 1 from subscriptions sub where sub.tenant_id = d.tenant_id and sub.access_ended_at is not null)
+                order by c.sending_at, d.subscriber_id limit ?
                 """, (rs, i) -> new Pending(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getString(4),
                 rs.getBoolean(5)), batch));
         Map<UUID, Prepared> prepared = new HashMap<>();

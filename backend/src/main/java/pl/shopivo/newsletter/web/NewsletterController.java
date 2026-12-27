@@ -61,6 +61,7 @@ class NewsletterController {
     @PostMapping("/api/v1/storefront/newsletter")
     ResponseEntity<Void> subscribe(HttpServletRequest request, @RequestBody EmailRequest body) {
         UUID tenant = guard(request);
+        storefront.resolveForSale(request); // no new sign-ups after the subscription ended; unsubscribing always works
         rateLimiter.consume("nl-ip:" + request.getRemoteAddr(), 10, Duration.ofMinutes(10));
         String email = body.email() == null ? "" : body.email().strip().toLowerCase(Locale.ROOT);
         rateLimiter.consume("nl-email:" + tenant + ":" + Tokens.sha256(email), 3, Duration.ofHours(1));

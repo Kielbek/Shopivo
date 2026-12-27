@@ -28,13 +28,22 @@ class PlanFeatureGate implements PlanFeatures, WebMvcConfigurer {
         this.entitlements = entitlements;
     }
 
+    /**
+     * Marketing (abandoned cart and welcome e-mails, campaigns, loyalty, discount codes) invites customers to buy:
+     * off once the subscription ended and the store takes no new orders.
+     */
     @Override
     public boolean enabled(UUID tenantId, PlanFeature feature) {
+        if (feature == PlanFeature.MARKETING_TOOLS && !entitlements.hasFullAccess(tenantId)) return false;
         return entitlements.feature(tenantId, key(feature));
     }
 
     @Override
     public void require(UUID tenantId, PlanFeature feature) {
+        if (feature == PlanFeature.MARKETING_TOOLS && !entitlements.hasFullAccess(tenantId)) {
+            throw new pl.shopivo.shared.error.ApiException(org.springframework.http.HttpStatus.PAYMENT_REQUIRED, "SUBSCRIPTION_INACTIVE",
+                    "Subskrypcja sklepu wygasła. Opłać ją, aby korzystać z narzędzi marketingu.");
+        }
         entitlements.requireFeature(tenantId, key(feature));
     }
 

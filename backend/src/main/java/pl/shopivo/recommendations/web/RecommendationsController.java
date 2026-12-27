@@ -42,7 +42,7 @@ class RecommendationsController {
     @GetMapping("/collections/{source}")
     ResponseEntity<List<ProductCard>> collection(HttpServletRequest request, @PathVariable String source,
             @RequestParam(required = false) String kategoria, @RequestParam(defaultValue = "8") int limit) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         Recommendations.Source s = Recommendations.Source.of(source);
         return cached(inTenant(tenant, () -> recommendations.list(s, kategoria, limit)), storefront.isPreview(request, tenant));
     }
@@ -50,7 +50,7 @@ class RecommendationsController {
     /** "Często kupowane razem" — only pairs from this store's orders (empty for a product nobody bought with others yet). */
     @GetMapping("/products/{slug}/bought-together")
     ResponseEntity<List<ProductCard>> boughtTogether(HttpServletRequest request, @PathVariable String slug, @RequestParam(defaultValue = "4") int limit) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if (slug.length() > 220) throw new NotFoundException();
         return cached(inTenant(tenant, () -> recommendations.boughtTogether(slug, limit)), storefront.isPreview(request, tenant));
     }
@@ -58,7 +58,7 @@ class RecommendationsController {
     /** "Podobne produkty" — same categories, close price, same brand. */
     @GetMapping("/products/{slug}/similar")
     ResponseEntity<List<ProductCard>> similar(HttpServletRequest request, @PathVariable String slug, @RequestParam(defaultValue = "4") int limit) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if (slug.length() > 220) throw new NotFoundException();
         return cached(inTenant(tenant, () -> recommendations.similar(slug, limit)), storefront.isPreview(request, tenant));
     }
@@ -70,7 +70,7 @@ class RecommendationsController {
     @GetMapping("/recommendations/cart")
     ResponseEntity<List<ProductCard>> cart(HttpServletRequest request, @RequestParam(required = false) List<UUID> ids,
             @RequestParam(required = false) Long brakuje, @RequestParam(defaultValue = "4") int limit) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if (ids != null && ids.size() > 30) throw new BusinessRuleException("TOO_MANY_IDS", "Za dużo produktów naraz.");
         if (brakuje != null && (brakuje < 0 || brakuje > 100_000_000)) throw new BusinessRuleException("INVALID_AMOUNT", "Nieprawidłowa kwota.");
         return cached(inTenant(tenant, () -> recommendations.cartComplements(ids, brakuje, limit)), storefront.isPreview(request, tenant));
@@ -83,7 +83,7 @@ class RecommendationsController {
     @GetMapping("/recommendations/for-you")
     ResponseEntity<List<ProductCard>> forYou(HttpServletRequest request, @RequestParam(required = false) List<UUID> ids,
             @RequestParam(required = false) List<UUID> viewed, @RequestParam(defaultValue = "8") int limit) {
-        UUID tenant = storefront.resolvePublished(request);
+        UUID tenant = storefront.resolveForSale(request);
         if ((ids != null && ids.size() > 30) || (viewed != null && viewed.size() > 20)) {
             throw new BusinessRuleException("TOO_MANY_IDS", "Za dużo produktów naraz.");
         }

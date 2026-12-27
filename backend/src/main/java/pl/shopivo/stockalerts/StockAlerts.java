@@ -185,6 +185,8 @@ public class StockAlerts {
                 left join store_preferences sp on sp.tenant_id = a.tenant_id
                 left join inventory_items i on i.variant_id = v.id
                 where a.notified_at is null and coalesce(sp.back_in_stock, true) and %s
+                  -- not while the store takes no orders (subscription ended): kept for when it is back
+                  and not exists (select 1 from subscriptions sub where sub.tenant_id = a.tenant_id and sub.access_ended_at is not null)
                 order by a.created_at limit ?
                 """.formatted(ON_SALE), (rs, i) -> new Due(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
                 rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7)), batch));
