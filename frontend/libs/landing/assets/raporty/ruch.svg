@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-<path d="M80 70h400l-110 120v80l-90 30V190z" fill="#f6f1e6"/>
-<path d="M120 112h320" stroke="#1d3fd6" stroke-width="14"/><path d="M175 160h210" stroke="#1d3fd6" stroke-width="14"/><path d="M245 210h70" stroke="#f07a3a" stroke-width="14"/>
-<circle cx="140" cy="38" r="10" fill="#111"/><circle cx="210" cy="30" r="10" fill="#111"/><circle cx="290" cy="40" r="10" fill="#111"/><circle cx="360" cy="28" r="10" fill="#111"/><circle cx="420" cy="40" r="10" fill="#111"/>
-<path d="M240 322h80l8 62h-96z" fill="#f07a3a"/><path d="M262 322v-6a18 18 0 0 1 36 0v6"/>
+<rect x="60" y="50" width="440" height="300" rx="24" fill="#f6f1e6"/>
+<path d="M60 108h440"/><circle cx="96" cy="79" r="7" fill="#111"/><circle cx="122" cy="79" r="7" fill="#111"/><circle cx="148" cy="79" r="7" fill="#111"/>
+<rect x="100" y="140" width="340" height="30" rx="10" fill="#1d3fd6"/>
+<rect x="100" y="188" width="250" height="30" rx="10" fill="#1d3fd6"/>
+<rect x="100" y="236" width="160" height="30" rx="10" fill="#1d3fd6"/>
+<rect x="100" y="284" width="90" height="30" rx="10" fill="#f07a3a"/>
+<path d="M300 320l-6-58 50 26-22 7 14 26-12 6-14-26z" fill="#fff" stroke-width="6"/>
 </svg>
