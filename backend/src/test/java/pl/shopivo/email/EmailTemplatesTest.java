@@ -55,7 +55,7 @@ class EmailTemplatesTest {
     @Test
     void subscriptionNoticeRenders() throws IOException {
         EmailMessage m = render("subscription-notice", Map.of("subject", "Subskrypcja sklepu Róża wygasła", "heading", "Subskrypcja wygasła",
-                "lines", List.of("Sklep jest w trybie tylko do odczytu."), "ctaLabel", "Odnów subskrypcję",
+                "lines", List.of("Sklep nie przyjmuje teraz nowych zamówień."), "ctaLabel", "Odnów subskrypcję",
                 "link", "https://app.sklepo.test/sklep/1/subskrypcja"));
         assertThat(m.subject()).isEqualTo("Subskrypcja sklepu Róża wygasła");
         assertThat(m.htmlBody()).contains("Odnów subskrypcję");
@@ -68,15 +68,38 @@ class EmailTemplatesTest {
                 "items", List.of(Map.of("name", "Bukiet róż", "quantity", 2, "total", "198,00 zł")),
                 "totals", List.of(Map.of("label", "Produkty", "value", "198,00 zł"), Map.of("label", "Razem (w tym VAT 37,02 zł)", "value", "213,99 zł"))));
         vars.put("brand", "Kwiaciarnia Róża");
+        vars.put("illustration", "order");
         EmailMessage customer = render("order-notice", vars);
-        assertThat(customer.htmlBody()).contains("Wiadomość od sklepu", "Bukiet róż", "213,99 zł").doesNotContain("/regulamin");
+        // A store's message carries the store's brand only: no Sklepoo logo or illustration
+        assertThat(customer.htmlBody()).contains("Wiadomość od sklepu", "Bukiet róż", "213,99 zł").doesNotContain("/regulamin")
+                .doesNotContain("/email/order.png").doesNotContain("/icon-192.png");
 
         vars.remove("brand");
         vars.put("footnote", "Powiadomienie dotyczy sklepu Kwiaciarnia Róża.");
         vars.put("actionUrl", "https://app.sklepo.test/sklep/1/zamowienia/2");
         vars.put("actionLabel", "Otwórz zamówienie");
         EmailMessage merchant = render("order-notice", vars);
-        assertThat(merchant.htmlBody()).contains("Otwórz zamówienie", "Powiadomienie dotyczy sklepu", "/regulamin")
+        assertThat(merchant.htmlBody()).contains("Otwórz zamówienie", "Powiadomienie dotyczy sklepu", "/regulamin",
+                        "https://app.sklepo.test/email/order.png", "https://app.sklepo.test/icon-192.png", "na adres <span")
                 .doesNotContain("Wiadomość od sklepu");
+    }
+
+    @Test
+    void digestShowsSalesAsTilesAndDownloadsAndCampaignRender() throws IOException {
+        Map<String, Object> digest = new HashMap<>(Map.of("subject", "Podsumowanie dnia — Kwiaciarnia Róża", "heading", "Wczoraj w sklepie Kwiaciarnia Róża",
+                "intro", "Środa, 16 grudnia 2026", "actionUrl", "https://app.sklepo.test/sklep/1", "footnote", "Podsumowania wyłączysz w ustawieniach powiadomień.",
+                "sales", List.of(Map.of("label", "Przychód", "value", "1 240,00 zł", "change", "+12% wobec poprzedniego dnia"),
+                        Map.of("label", "Zamówienia", "value", "9", "change", ""), Map.of("label", "Średnia wartość", "value", "137,78 zł", "change", "")),
+                "tasks", List.of(Map.of("label", "Do wysłania", "value", "3", "url", "https://app.sklepo.test/sklep/1/zamowienia"))));
+        String html = render("store-digest", digest).htmlBody();
+        assertThat(html).contains("1 240,00 zł", "+12% wobec poprzedniego dnia", "137,78 zł", "Do wysłania", "/email/report.png");
+
+        String files = render("downloads", Map.of("subject", "Twoje pliki", "heading", "Pliki do pobrania", "lines", List.of("Dziękujemy."),
+                "brand", "Pracownia", "files", List.of(Map.of("name", "Poradnik.pdf", "size", "2,4 MB", "url", "https://x.test/d/1")))).htmlBody();
+        assertThat(files).contains("Poradnik.pdf", "2,4 MB", "https://x.test/d/1", "Pracownia");
+
+        String campaign = render("newsletter-campaign", Map.of("subject", "Nowa kolekcja", "heading", "Nowa kolekcja jest już w sklepie",
+                "brand", "Pracownia", "paragraphs", List.of(), "unsubscribeUrl", "https://x.test/wypisz")).htmlBody();
+        assertThat(campaign).contains("Nowa kolekcja jest już w sklepie", "Wypisz się");
     }
 }

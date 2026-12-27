@@ -51,6 +51,7 @@ class ContactMailer {
         lines.addAll(List.of(m.message().split("\\R")));
         lines.add("Odpowiedz na tę wiadomość, aby napisać bezpośrednio do nadawcy.");
         vars.put("lines", lines);
+        vars.put("illustration", "message");
         if (!adminUrl.isEmpty()) {
             vars.put("actionUrl", adminUrl + "/wiadomosci");
             vars.put("actionLabel", "Otwórz w panelu administracyjnym");

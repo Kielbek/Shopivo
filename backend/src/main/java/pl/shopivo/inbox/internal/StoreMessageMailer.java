@@ -73,6 +73,7 @@ class StoreMessageMailer {
         vars.put("storeName", store.view().name());
         vars.put("actionUrl", properties.appUrl() + "/sklep/" + m.tenantId() + "/wiadomosci/" + m.id());
         vars.put("actionLabel", "Odpowiedz w panelu");
+        vars.put("illustration", "message");
         vars.put("footnote", "Powiadomienie dotyczy sklepu " + store.view().name() + ". Adres dla powiadomień zmienisz w ustawieniach sklepu.");
         sender.send(templates.render("order-notice", store.notifyTo(), vars).withReplyTo(m.email()));
     }

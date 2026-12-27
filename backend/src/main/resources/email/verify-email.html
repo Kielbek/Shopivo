@@ -3,6 +3,7 @@
 <head><title>Potwierdź adres e-mail w Sklepoo</title></head>
 <body>
 <section>
+  <div th:replace="~{_parts :: illustration('verify')}"></div>
   <h1 th:replace="~{_parts :: heading('Potwierdź adres e-mail')}"></h1>
   <p style="margin:0 0 14px 0;">Cześć <span th:text="${firstName}">Jan</span>,</p>
   <p style="margin:0 0 14px 0;">dziękujemy za założenie konta w Sklepoo. Kliknij przycisk poniżej, aby potwierdzić adres e-mail i dokończyć rejestrację.</p>

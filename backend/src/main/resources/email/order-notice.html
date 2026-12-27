@@ -1,33 +1,46 @@
 <!DOCTYPE html>
+<!--/* Generic notice about an order, return, message or offer: heading, lines, optional items with totals, an offer code,
+       a call to action and a footnote. `illustration` (optional) is shown in Sklepoo messages to the merchant only. */-->
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{_layout :: layout(~{::title}, ~{::section})}" lang="pl">
 <head><title th:text="${subject}">Zamówienie</title></head>
 <body>
 <section>
+  <div th:replace="~{_parts :: illustration(${illustration})}"></div>
   <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
   <p th:each="line : ${lines}" th:text="${line}" style="margin:0 0 14px 0;">Treść</p>
-  <table th:if="${items != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 6px 0;border-collapse:collapse;font-size:14px;">
-    <tr>
-      <td style="padding:0 0 8px 0;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;" th:text="${t?.get('col.product') ?: 'Produkt'}">Produkt</td>
-      <td style="padding:0 8px 8px 8px;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;text-align:right;" th:text="${t?.get('col.qty') ?: 'Ilość'}">Ilość</td>
-      <td style="padding:0 0 8px 0;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;text-align:right;" th:text="${t?.get('col.value') ?: 'Wartość'}">Wartość</td>
-    </tr>
-    <tr th:each="item : ${items}">
-      <td style="padding:12px 0;border-bottom:1px solid #EDF0F4;" th:text="${item.name}">Produkt</td>
-      <td style="padding:12px 8px;border-bottom:1px solid #EDF0F4;color:#5B6478;white-space:nowrap;text-align:right;" th:text="${item.quantity}">1 szt.</td>
-      <td style="padding:12px 0;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;" th:text="${item.total}">0,00 zł</td>
-    </tr>
-    <tr th:each="t, stat : ${totals}">
-      <td colspan="2" th:style="${stat.last} ? 'padding:12px 0 0;font-weight:700;font-size:15px;' : (${stat.first} ? 'padding:14px 0 4px;color:#5B6478;' : 'padding:4px 0;color:#5B6478;')" th:text="${t.label}">Suma</td>
-      <td th:style="${stat.last} ? 'padding:12px 0 0;text-align:right;white-space:nowrap;font-weight:700;font-size:15px;' : (${stat.first} ? 'padding:14px 0 4px;text-align:right;white-space:nowrap;' : 'padding:4px 0;text-align:right;white-space:nowrap;')" th:text="${t.value}">0,00 zł</td>
-    </tr>
-  </table>
-  <table th:if="${offerCode != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 4px 0;border-collapse:collapse;">
-    <tr><td style="padding:18px 20px;border:1px solid #E3E7EE;border-radius:10px;">
-      <p th:text="${offerLabel}" style="margin:0 0 8px 0;font-size:14px;color:#5B6478;">10% rabatu na pierwsze zakupy</p>
-      <p th:text="${offerCode}" style="margin:0 0 10px 0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-size:22px;font-weight:700;letter-spacing:0.08em;color:#161916;">WITAJ-ABCD2345</p>
-      <p th:text="${offerNote}" style="margin:0;font-size:13px;line-height:1.5;color:#6B7385;">Wpisz kod w koszyku.</p>
+
+  <th:block th:if="${items != null}">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0 0;border-collapse:collapse;font-size:14px;border-top:1px solid #E4E6EB;">
+      <tr th:each="item : ${items}">
+        <td style="padding:14px 12px 14px 0;border-bottom:1px solid #E4E6EB;vertical-align:top;">
+          <span th:text="${item.name}" style="display:block;font-weight:600;color:#0F1222;line-height:1.45;">Produkt</span>
+          <span th:text="${item.quantity}" style="display:block;margin-top:2px;font-size:13px;color:#737B8C;">1 szt.</span>
+        </td>
+        <td style="padding:14px 0;border-bottom:1px solid #E4E6EB;text-align:right;white-space:nowrap;vertical-align:top;color:#0F1222;" th:text="${item.total}">0,00 zł</td>
+      </tr>
+    </table>
+    <table th:if="${totals != null and !#lists.isEmpty(totals)}" th:with="last=${totals[#lists.size(totals) - 1]}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+           style="margin:6px 0 4px 0;border-collapse:collapse;font-size:14px;">
+      <tr th:each="row, stat : ${totals}" th:unless="${stat.last}">
+        <td th:style="'padding:' + (${stat.first} ? '16px' : '8px') + ' 12px 0 0;color:#5A6273;'" th:text="${row.label}">Produkty</td>
+        <td th:style="'padding:' + (${stat.first} ? '16px' : '8px') + ' 0 0 0;text-align:right;white-space:nowrap;color:#3A4152;'" th:text="${row.value}">0,00 zł</td>
+      </tr>
+      <tr><td colspan="2" style="height:14px;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr>
+        <td style="padding:14px 12px 0 0;border-top:1px solid #E4E6EB;font-weight:700;font-size:15.5px;color:#0F1222;" th:text="${last.label}">Razem</td>
+        <td style="padding:14px 0 0 0;border-top:1px solid #E4E6EB;text-align:right;white-space:nowrap;font-weight:700;font-size:17px;color:#0F1222;" th:text="${last.value}">0,00 zł</td>
+      </tr>
+    </table>
+  </th:block>
+
+  <table th:if="${offerCode != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 4px 0;border-collapse:separate;">
+    <tr><td style="padding:22px 24px;border:1px dashed #BCC2CD;border-radius:12px;text-align:center;">
+      <p th:text="${offerLabel}" style="margin:0 0 10px 0;font-size:14px;color:#5A6273;">10% rabatu na pierwsze zakupy</p>
+      <p th:text="${offerCode}" style="margin:0 0 10px 0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:0.1em;color:#0F1222;">WITAJ-ABCD2345</p>
+      <p th:text="${offerNote}" style="margin:0;font-size:13px;line-height:1.5;color:#737B8C;">Wpisz kod w koszyku.</p>
     </td></tr>
   </table>
+
   <th:block th:if="${actionUrl != null}">
     <div th:replace="~{_parts :: button(${actionUrl}, ${actionLabel})}"></div>
   </th:block>

@@ -127,7 +127,7 @@ class BillingIT extends IntegrationTest {
         JsonNode sub = owner.get(base(tenant)).json();
         assertThat(sub.get("status").asString()).isEqualTo("EXPIRED");
         assertThat(sub.get("access").asString()).isEqualTo("READ_ONLY");
-        assertThat(emails.awaitEmail(email, "zakończył się").textBody()).contains("tylko do odczytu");
+        assertThat(emails.awaitEmail(email, "zakończył się").textBody()).contains("nie przyjmuje teraz nowych zamówień", "Przez 60 dni klienci");
 
         var write = owner.patch("/api/v1/tenants/" + tenant + "/store", Map.of("name", "Zmiana", "defaultLocale", "pl-PL",
                 "defaultCurrency", "PLN", "timezone", "Europe/Warsaw", "version", 0));
@@ -244,7 +244,7 @@ class BillingIT extends IntegrationTest {
         assertThat(sub.get("status").asString()).isEqualTo("EXPIRED");
         assertThat(sub.get("access").asString()).isEqualTo("READ_ONLY");
         assertThat(find(owner.get(base(tenant) + "/charges").json(), "RENEWAL").get("status").asString()).isEqualTo("VOID");
-        assertThat(emails.awaitEmail(email, "wygasła").textBody()).contains("tylko do odczytu");
+        assertThat(emails.awaitEmail(email, "wygasła").textBody()).contains("nie przyjmuje teraz nowych zamówień");
     }
 
     @Test

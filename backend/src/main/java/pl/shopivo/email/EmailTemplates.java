@@ -36,6 +36,7 @@ public class EmailTemplates {
     public EmailMessage render(String template, String to, Map<String, Object> variables) {
         Map<String, Object> vars = new HashMap<>(variables);
         vars.putIfAbsent("appUrl", properties.appUrl());
+        vars.putIfAbsent("recipient", to);
         Context context = new Context(Locale.forLanguageTag("pl-PL"), vars);
         String html = engine.process(template, context);
         String subject = extract(html, "<title>", "</title>").trim();

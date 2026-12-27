@@ -119,6 +119,7 @@ class ReviewMailer {
             vars.put("brand", storeName);
         } else {
             vars.put("footnote", "Powiadomienie dotyczy sklepu " + storeName + ".");
+            vars.put("illustration", "message");
         }
         vars.put("actionUrl", actionUrl);
         vars.put("actionLabel", actionLabel);

@@ -248,6 +248,8 @@ class OrderMailer {
     /** A platform notification to the merchant about their store (Sklepo-branded, links to the panel). */
     private void sendToMerchant(Data d, String to, String subject, String heading, List<String> lines, boolean withItems, String actionUrl, String actionLabel) {
         Map<String, Object> vars = vars(d, OrderMailText.of("pl"), subject, heading, lines, withItems, actionUrl, actionLabel);
+        // Illustration of a Sklepoo notice: a return request or a new order
+        vars.put("illustration", actionUrl != null && actionUrl.contains("/zwroty") ? "return" : "order");
         vars.put("footnote", "Powiadomienie dotyczy sklepu " + d.store().name() + ". Adres dla powiadomień o zamówieniach zmienisz w ustawieniach sklepu.");
         sender.send(templates.render("order-notice", to, vars));
     }

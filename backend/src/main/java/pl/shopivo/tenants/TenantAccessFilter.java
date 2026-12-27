@@ -69,7 +69,7 @@ public class TenantAccessFilter extends OncePerRequestFilter {
         }
         if (isWrite(request) && !allowedWhenReadOnly(matcher.group(2)) && writePolicies.stream().anyMatch(p -> !p.canWrite(tenantId))) {
             writeProblem(response, HttpStatus.PAYMENT_REQUIRED, "SUBSCRIPTION_INACTIVE",
-                    "Subskrypcja sklepu wygasła — sklep działa w trybie tylko do odczytu. Opłać subskrypcję, aby wprowadzać zmiany.");
+                    "Subskrypcja sklepu wygasła — sklep nie przyjmuje nowych zamówień, a w panelu obsłużysz tylko złożone zamówienia, zwroty i wiadomości. Opłać subskrypcję, aby wprowadzać zmiany.");
             return;
         }
         @SuppressWarnings("unchecked")

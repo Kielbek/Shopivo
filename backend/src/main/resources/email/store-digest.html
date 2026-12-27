@@ -5,52 +5,59 @@
 <head><title th:text="${subject}">Podsumowanie sklepu</title></head>
 <body>
 <section>
+  <div th:replace="~{_parts :: illustration('report')}"></div>
   <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
-  <p th:text="${intro}" style="margin:0 0 6px 0;color:#5B6478;">Okres</p>
+  <p th:text="${intro}" style="margin:0 0 6px 0;color:#5A6273;">Okres</p>
 
   <th:block th:if="${sales != null}">
-    <p style="margin:24px 0 8px 0;font-size:13px;font-weight:600;color:#161916;">Sprzedaż</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;">
-      <tr th:each="row : ${sales}">
-        <td style="padding:9px 0;border-bottom:1px solid #EDF0F4;color:#5B6478;" th:text="${row.label}">Przychód</td>
-        <td style="padding:9px 0;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;">
-          <span style="font-weight:600;color:#161916;" th:text="${row.value}">0 zł</span>
-          <span th:if="${!#strings.isEmpty(row.change)}" style="display:block;font-size:12px;color:#6B7385;" th:text="${row.change}">+0%</span>
+    <p style="margin:30px 0 10px 0;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#0F1222;">Sprzedaż</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0;">
+      <tr th:if="${!#lists.isEmpty(sales)}" th:each="pair : ${#numbers.sequence(0, (#lists.size(sales) - 1) / 2)}">
+        <td th:each="i : ${ {pair * 2, pair * 2 + 1} }" class="sv-col" width="50%" valign="top"
+            th:style="${i % 2 == 0} ? 'padding:0 6px 12px 0;' : 'padding:0 0 12px 6px;'">
+          <table th:if="${i < #lists.size(sales)}" th:with="row=${sales[i]}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                 style="border:1px solid #E4E6EB;border-radius:12px;">
+            <tr><td style="padding:16px 18px;">
+              <span th:text="${row.label}" style="display:block;font-size:13px;color:#737B8C;">Przychód</span>
+              <span th:text="${row.value}" style="display:block;margin-top:4px;font-size:22px;font-weight:700;letter-spacing:-0.02em;color:#0F1222;line-height:1.2;">0 zł</span>
+              <span th:if="${!#strings.isEmpty(row.change)}" th:text="${row.change}" style="display:block;margin-top:4px;font-size:12.5px;color:#5A6273;">+0%</span>
+            </td></tr>
+          </table>
         </td>
       </tr>
     </table>
   </th:block>
 
   <th:block th:if="${tasks != null}">
-    <p style="margin:24px 0 8px 0;font-size:13px;font-weight:600;color:#161916;">Do zrobienia</p>
-    <p th:if="${#lists.isEmpty(tasks)}" style="margin:0;color:#5B6478;">Nic nie czeka — wszystkie zamówienia są obsłużone.</p>
-    <table th:unless="${#lists.isEmpty(tasks)}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;">
+    <p style="margin:30px 0 10px 0;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#0F1222;">Do zrobienia</p>
+    <p th:if="${#lists.isEmpty(tasks)}" style="margin:0;color:#5A6273;">Nic nie czeka — wszystkie zamówienia są obsłużone.</p>
+    <table th:unless="${#lists.isEmpty(tasks)}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;border-top:1px solid #E4E6EB;">
       <tr th:each="row : ${tasks}">
-        <td style="padding:9px 0;border-bottom:1px solid #EDF0F4;"><a th:href="${row.url}" th:text="${row.label}" style="color:#24478C;text-decoration:none;">Do wysłania</a></td>
-        <td style="padding:9px 0;border-bottom:1px solid #EDF0F4;text-align:right;font-weight:600;color:#161916;" th:text="${row.value}">0</td>
+        <td style="padding:11px 0;border-bottom:1px solid #E4E6EB;"><a th:href="${row.url}" th:text="${row.label}" style="color:#2747C8;text-decoration:none;">Do wysłania</a></td>
+        <td style="padding:11px 0;border-bottom:1px solid #E4E6EB;text-align:right;font-weight:600;color:#0F1222;" th:text="${row.value}">0</td>
       </tr>
     </table>
   </th:block>
 
   <th:block th:if="${top != null and !#lists.isEmpty(top)}">
-    <p style="margin:24px 0 8px 0;font-size:13px;font-weight:600;color:#161916;">Najlepiej sprzedające się</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;">
+    <p style="margin:30px 0 10px 0;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#0F1222;">Najlepiej sprzedające się</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;border-top:1px solid #E4E6EB;">
       <tr th:each="row : ${top}">
-        <td style="padding:9px 0;border-bottom:1px solid #EDF0F4;" th:text="${row.label}">Produkt</td>
-        <td style="padding:9px 0;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;color:#5B6478;" th:text="${row.value}">0 szt.</td>
+        <td style="padding:11px 0;border-bottom:1px solid #E4E6EB;" th:text="${row.label}">Produkt</td>
+        <td style="padding:11px 0;border-bottom:1px solid #E4E6EB;text-align:right;white-space:nowrap;color:#5A6273;" th:text="${row.value}">0 szt.</td>
       </tr>
     </table>
   </th:block>
 
   <th:block th:if="${low != null and !#lists.isEmpty(low)}">
-    <p style="margin:24px 0 8px 0;font-size:13px;font-weight:600;color:#161916;" th:text="${lowHeading}">Niski stan</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;">
+    <p style="margin:30px 0 10px 0;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#0F1222;" th:text="${lowHeading}">Niski stan</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;border-top:1px solid #E4E6EB;">
       <tr th:each="row : ${low}">
-        <td style="padding:9px 0;border-bottom:1px solid #EDF0F4;" th:text="${row.label}">Produkt</td>
-        <td style="padding:9px 0;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;color:#5B6478;" th:text="${row.value}">0 szt.</td>
+        <td style="padding:11px 0;border-bottom:1px solid #E4E6EB;" th:text="${row.label}">Produkt</td>
+        <td style="padding:11px 0;border-bottom:1px solid #E4E6EB;text-align:right;white-space:nowrap;color:#5A6273;" th:text="${row.value}">0 szt.</td>
       </tr>
     </table>
-    <p th:if="${lowUrl != null}" style="margin:10px 0 0 0;font-size:13px;"><a th:href="${lowUrl}" style="color:#24478C;">Zobacz wszystkie w magazynie</a></p>
+    <p th:if="${lowUrl != null}" style="margin:10px 0 0 0;font-size:13px;"><a th:href="${lowUrl}" style="color:#2747C8;">Zobacz wszystkie w magazynie</a></p>
   </th:block>
 
   <div th:replace="~{_parts :: button(${actionUrl}, 'Otwórz panel sklepu')}"></div>

@@ -3,10 +3,12 @@
 <head><title>Włączono weryfikację dwuetapową</title></head>
 <body>
 <section>
+  <div th:replace="~{_parts :: illustration('security')}"></div>
   <h1 th:replace="~{_parts :: heading('Weryfikacja dwuetapowa włączona')}"></h1>
   <p style="margin:0 0 14px 0;">Cześć <span th:text="${firstName}">Jan</span>,</p>
   <p style="margin:0 0 14px 0;">na Twoim koncie w Sklepoo włączono weryfikację dwuetapową. Od teraz przy logowaniu poprosimy o kod z aplikacji uwierzytelniającej — to skutecznie chroni konto nawet po wycieku hasła.</p>
-  <div th:replace="~{_parts :: alert('Jeśli to nie Ty, natychmiast zmień hasło i skontaktuj się z pomocą techniczną.')}"></div>
+  <div th:replace="~{_parts :: alert('Natychmiast zmień hasło — ktoś inny może mieć dostęp do Twojego konta.')}"></div>
+  <div th:replace="~{_parts :: button(${appUrl + '/przypomnij-haslo'}, 'Zmień hasło')}"></div>
 </section>
 </body>
 </html>

@@ -29,6 +29,24 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## E-maile: nowy wygląd i ilustracje
+
+- **Układ** (`email/_layout.html`, `_parts.html`): logo w nagłówku karty (Sklepoo albo nazwa sklepu), nagłówek 26 px, spokojna
+  typografia, szerokość 600 px, wersja mobilna (przycisk na całą szerokość, kafelki jeden pod drugim). Bez kolorowego paska na górze karty.
+  Stopka platformy z linkami i adresem odbiorcy (`recipient`, ustawiany w `EmailTemplates`). Wiadomości sklepu do klientów są neutralne
+  (czarne przyciski, bez logo i ilustracji Sklepoo), żeby pasowały do każdej marki.
+- **Elementy:** szczegóły jako wiersze z liniami zamiast szarego pudełka; ostrzeżenie bezpieczeństwa „Nie rozpoznajesz tej zmiany?”;
+  pozycje zamówienia z ilością pod nazwą i wyróżnioną sumą; kod rabatowy w przerywanej ramce; pliki do pobrania z przyciskiem;
+  podsumowanie sklepu ze sprzedażą w kafelkach.
+- **Ilustracje** (nowe, w stylu marki: czarny kontur, kobalt, krem, pomarańcz): źródła SVG w `design/email-art/`, PNG 400×267
+  (6–11 KB) w `apps/merchant-dashboard/public/email/` (serwowane z adresu panelu). Przypisanie: potwierdzenie e-maila — `verify`,
+  hasło i 2FA — `security`, konto istnieje — `account`, zaproszenie — `team`, subskrypcja — `billing`, podsumowanie — `report`,
+  nowe zamówienie dla sprzedawcy — `order`, zgłoszenie zwrotu — `return`, wiadomości, kontakt i opinie — `message`.
+- Treść powiadomień o subskrypcji opisuje nowe zasady (sprzedaż wstrzymana, obsługa posprzedażowa przez `billing.after-sales-period`).
+
+Testy: `EmailTemplatesTest` ✔ (nowy test podsumowania, plików i newslettera), `BillingIT` 10/10, `OrdersIT` 25/25, `ContactIT` 3/3,
+`RetentionEmailsIT` 3/3, `ReviewsIT` 3/3, `StoreMessagesIT` 1/1, `TeamManagementIT` 4/4, `AuthenticationFlowIT` 13/13.
 ## Nowy znak Sklepoo wszędzie
 
 Panel, panel administratora i landing korzystały już ze wspólnego znaku (torba, `favicon.svg`, `sv-logo`). Uzupełnione:

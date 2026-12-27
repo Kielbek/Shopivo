@@ -5,15 +5,15 @@
 <section>
   <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
   <p th:each="line : ${lines}" th:text="${line}" style="margin:0 0 14px 0;">Treść</p>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;border-collapse:collapse;font-size:14px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 6px 0;border-collapse:collapse;font-size:14px;border-top:1px solid #E4E6EB;">
     <tr th:each="file : ${files}">
-      <td style="padding:14px 0;border-bottom:1px solid #EDF0F4;">
-        <span th:text="${file.name}" style="font-weight:600;color:#161916;word-break:break-word;">plik.pdf</span><br>
-        <span th:text="${file.size}" style="font-size:12.5px;color:#6B7385;">1 MB</span>
+      <td style="padding:16px 12px 16px 0;border-bottom:1px solid #E4E6EB;vertical-align:middle;">
+        <span th:text="${file.name}" style="display:block;font-weight:600;color:#0F1222;word-break:break-word;line-height:1.45;">plik.pdf</span><br>
+        <span th:text="${file.size}" style="display:block;margin-top:2px;font-size:13px;color:#737B8C;">1 MB</span>
       </td>
-      <td style="padding:14px 0 14px 12px;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;">
+      <td style="padding:16px 0;border-bottom:1px solid #E4E6EB;text-align:right;white-space:nowrap;vertical-align:middle;">
         <a th:href="${file.url}" target="_blank"
-           style="display:inline-block;padding:9px 18px;border-radius:8px;background:#2E59AE;color:#FFFFFF;font-weight:600;font-size:14px;text-decoration:none;">Pobierz</a>
+           style="display:inline-block;padding:9px 18px;border-radius:9px;border:1px solid #111318;background:#111318;color:#FFFFFF;font-weight:600;font-size:14px;text-decoration:none;">Pobierz</a>
       </td>
     </tr>
   </table>

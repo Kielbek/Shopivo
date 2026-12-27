@@ -41,10 +41,12 @@ class SubscriptionNoticeMailer {
     private final EmailSender sender;
     private final ShopivoProperties properties;
     private final TransactionTemplate tx;
+    private final pl.shopivo.subscriptions.BillingProperties billing;
 
     SubscriptionNoticeMailer(TenantMemberships memberships, Stores stores, SubscriptionRepository subscriptions,
             ChargeRepository charges, PlanRepository plans, UserAccounts users, EmailTemplates templates,
-            EmailSender sender, ShopivoProperties properties, TransactionTemplate tx) {
+            EmailSender sender, ShopivoProperties properties, TransactionTemplate tx,
+            pl.shopivo.subscriptions.BillingProperties billing) {
         this.memberships = memberships;
         this.stores = stores;
         this.subscriptions = subscriptions;
@@ -55,6 +57,7 @@ class SubscriptionNoticeMailer {
         this.sender = sender;
         this.properties = properties;
         this.tx = tx;
+        this.billing = billing;
     }
 
     record Content(List<String> recipients, Map<String, Object> variables) {
@@ -100,8 +103,9 @@ class SubscriptionNoticeMailer {
             case TRIAL_EXPIRED -> {
                 subject = "Okres próbny sklepu " + store + " zakończył się";
                 heading = "Okres próbny zakończył się";
-                lines.add("Sklep jest teraz w trybie tylko do odczytu, a strona sklepu jest niedostępna dla klientów.");
-                lines.add("Twoje dane są bezpieczne — po opłaceniu subskrypcji wszystko wróci do działania od razu.");
+                lines.add("Sklep nie przyjmuje teraz nowych zamówień.");
+                lines.add("Przez " + billing.afterSalesPeriod().toDays() + " dni klienci nadal mają dostęp do złożonych zamówień, zwrotów i kontaktu z Tobą, a Ty obsłużysz je w panelu. Potem sklep pokaże klientom tylko Twoje dane kontaktowe.");
+                lines.add("Twoje dane są bezpieczne — po opłaceniu subskrypcji sklep od razu wraca do sprzedaży.");
                 cta = "Wybierz plan";
             }
             case PAYMENT_DUE, PAYMENT_REMINDER -> {
@@ -132,19 +136,21 @@ class SubscriptionNoticeMailer {
             case PAST_DUE -> {
                 subject = "Subskrypcja sklepu " + store + " nie została opłacona";
                 heading = "Brak płatności za nowy okres";
-                lines.add("Sklep działa normalnie do " + date(sub.getGraceUntil()) + ". Jeśli do tego dnia płatność nie wpłynie, sklep przejdzie w tryb tylko do odczytu.");
+                lines.add("Sklep działa normalnie do " + date(sub.getGraceUntil()) + ". Jeśli do tego dnia płatność nie wpłynie, sklep przestanie przyjmować nowe zamówienia.");
                 cta = "Opłać subskrypcję";
             }
             case EXPIRED -> {
                 subject = "Subskrypcja sklepu " + store + " wygasła";
                 heading = "Subskrypcja wygasła";
-                lines.add("Sklep jest w trybie tylko do odczytu, a strona sklepu jest niedostępna dla klientów. Dane pozostają zachowane.");
+                lines.add("Sklep nie przyjmuje teraz nowych zamówień. Dane pozostają zachowane, a po opłaceniu subskrypcji sklep od razu wraca do sprzedaży.");
+                lines.add("Przez " + billing.afterSalesPeriod().toDays() + " dni klienci nadal mają dostęp do złożonych zamówień, zwrotów i kontaktu z Tobą, a Ty obsłużysz je w panelu. Potem sklep pokaże klientom tylko Twoje dane kontaktowe.");
                 cta = "Odnów subskrypcję";
             }
             case CANCELED -> {
                 subject = "Subskrypcja sklepu " + store + " została zakończona";
                 heading = "Subskrypcja zakończona";
-                lines.add("Zgodnie z Twoją decyzją subskrypcja została zakończona. Sklep jest w trybie tylko do odczytu.");
+                lines.add("Zgodnie z Twoją decyzją subskrypcja została zakończona. Sklep nie przyjmuje teraz nowych zamówień.");
+                lines.add("Przez " + billing.afterSalesPeriod().toDays() + " dni klienci nadal mają dostęp do złożonych zamówień, zwrotów i kontaktu z Tobą, a Ty obsłużysz je w panelu. Potem sklep pokaże klientom tylko Twoje dane kontaktowe.");
                 lines.add("Możesz wrócić w każdej chwili — wystarczy wybrać plan.");
                 cta = "Wybierz plan";
             }

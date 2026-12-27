@@ -3,6 +3,7 @@
 <head><title th:text="${subject}">Subskrypcja Sklepoo</title></head>
 <body>
 <section>
+  <div th:replace="~{_parts :: illustration('billing')}"></div>
   <h1 th:replace="~{_parts :: heading(${heading})}"></h1>
   <p th:each="line : ${lines}" th:text="${line}" style="margin:0 0 14px 0;">Treść</p>
   <div th:replace="~{_parts :: button(${link}, ${ctaLabel})}"></div>
