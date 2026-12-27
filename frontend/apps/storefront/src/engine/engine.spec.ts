@@ -6,7 +6,7 @@ import { imageSize } from './image-size';
 import { designCss, orderedSections, TemplateRenderer, eagerFirstImages, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
 import { visitInfo } from './tracking';
-import { pageNumber, readCookie, validPreviewToken } from './request-utils';
+import { catalogPages, pageNumber, readCookie, validPreviewToken } from './request-utils';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
 import type { ApiCard, ApiCart, ApiStore, StoreApi } from './store-data';
@@ -1063,6 +1063,11 @@ describe('untrusted request inputs', () => {
     for (const bad of ['1.5', 'Infinity', '-1', '0', 'NaN', ['2']]) expect(pageNumber(bad)).toBe(1);
     expect(pageNumber('3')).toBe(3);
     expect(pageNumber('600')).toBe(500);
+    const pages = (page: number, total: number) => catalogPages(page, total, String).map(p => p.number);
+    expect(pages(1, 0)).toEqual([]);
+    expect(pages(1, 2)).toEqual([1, 2]);
+    expect(pages(9, 105)).toEqual([7, 8, 9, 10, 11]);
+    expect(pages(500, 900)).toEqual([496, 497, 498, 499, 500]);
   });
 });
 

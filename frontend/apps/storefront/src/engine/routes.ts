@@ -1,5 +1,5 @@
 import { PageEvent, pageEvent, trackingConfig, visitInfo, type VisitInfo, widenCsp } from './tracking';
-import { pageNumber, readCookie, safeDecode, validPreviewToken } from './request-utils';
+import { catalogPages, MAX_PAGE, pageNumber, readCookie, safeDecode, validPreviewToken } from './request-utils';
 import express from 'express';
 import { BRANDS_URL, brandsDir } from './brands';
 import { existsSync, readFileSync } from 'node:fs';
@@ -488,12 +488,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           const s = u.toString();
           return t.path + (s ? '?' + s : '');
         };
-        // Keep the window bounded even when the catalogue spans thousands of pages.
-        const firstPage = Math.max(1, Math.min(page - 2, result.totalPages - 4));
-        const pagination = Array.from({ length: Math.min(5, result.totalPages) }, (_, i) => {
-          const number = firstPage + i;
-          return { number, url: urlFor(number), current: number === page };
-        });
+        const totalPages = Math.min(result.totalPages, MAX_PAGE);
         const clearUrl = (() => {
           const u = new URLSearchParams();
           if (q) u.set('q', q);
@@ -509,9 +504,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           title: route.drops ? 'Premiery' : sale ? 'Promocje' : category?.name ?? (q ? `Wyniki: ${q}` : 'Wszystkie produkty'),
           data: {
             catalog: {
-              items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q,
+              items: result.items.map(toProduct), total: result.totalItems, page, total_pages: totalPages, q,
               // sort: the customer's choice ('' = none); default_sort: the store's order shown without one (Sklep i zakupy → Katalog)
-              pagination, promotion_id: promotion || null,
+              pagination: catalogPages(page, totalPages, urlFor), promotion_id: promotion || null,
               sort, default_sort: sale ? 'DISCOUNT' : prefsOf(store).catalog.defaultSort, sale, drops: !!route.drops,
               // active filters (prices in złote, as typed): templates can show them in their filter form
               // active: how many are set (the filter panel opens and shows the count); clear_url: the list without them
@@ -524,7 +519,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
               category: slug,
               // the list of drops: templates title it like a category (their catalogue has no own heading for it)
               category_name: route.drops ? 'Premiery' : category?.name ?? null,
-              prev_url: page > 1 ? urlFor(page - 1) : null, next_url: page < result.totalPages ? urlFor(page + 1) : null,
+              prev_url: page > 1 ? urlFor(page - 1) : null, next_url: page < totalPages ? urlFor(page + 1) : null,
             },
           },
         };
