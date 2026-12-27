@@ -47,6 +47,32 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Rabaty i kody: nowa lista, karta rabatowa do druku, link z kodem
+
+- **Lista** (`promotions/discount-codes.page.ts`):
+  - podsumowanie z prawdziwych danych: aktywne, zaplanowane, kody do wpisania, wykorzystania łącznie;
+  - filtr statusu (Wszystkie / Aktywne / Zaplanowane / Zakończone, z licznikami) i wyszukiwarka po kodzie, nazwie i opisie;
+  - kolumny: Ważność (od–do, bez daty końca, zakończony) i Wykorzystanie z paskiem, gdy jest limit;
+  - kod pisany czcionką o stałej szerokości, z przyciskiem kopiowania; rabaty automatyczne mają etykietę „Automatyczny”;
+  - menu wiersza: Kopiuj kod, Kopiuj link z kodem, Karta do druku, Duplikuj, Włącz/Wyłącz, Usuń. Duplikat dostaje nowy losowy kod, startuje wyłączony i otwiera się w edytorze. Do duplikowania i przełączania służy wspólne `toInput()`.
+- **Karta do druku** (`discount-card.ts` + `discount-print.ts`, dostępna z listy i z bocznego panelu edytora w sekcji „Udostępnij”):
+  - wzory: Klasyczny, Kupon (z linią perforacji), Kolor i Ciemny; 6 kolorów albo własny, tekst zawsze czytelny na kolorze;
+  - logo: ikona sklepu (favicon), obraz z biblioteki Wyglądu sklepu, inicjał sklepu albo tylko nazwa;
+  - wartość i dopisek z rabatu (np. „−15%” / „na całe zamówienie”), z możliwością zmiany; własna wiadomość;
+  - warunki rabatu pokazują tylko to, co rabat naprawdę ustawia (minimalny zakup, wybrane produkty, bez przecen, raz na klienta, ważność);
+  - kod QR do sklepu z linkiem `?kod=`;
+  - formaty: ulotka A6, 4 × A6 na arkuszu A4 i karta 85 × 55 mm (10 na A4), oba arkusze z liniami cięcia; liczba kart lub arkuszy;
+  - podgląd jest tym samym dokumentem, który idzie do druku; tekst wpisany przez sprzedawcę jest zabezpieczony przed wstrzyknięciem HTML, a obrazy przyjmowane są tylko z adresów http(s) i data:image;
+  - ostrzega, gdy kod jest wyłączony, po terminie albo wykorzystany, oraz gdy sklep nie jest opublikowany;
+  - wybory zapamiętują się dla każdego sklepu w przeglądarce.
+- **Sklep** (`runtime/shop.js`): link z `?kod=KOD` zapamiętuje kod, usuwa go z adresu i pokazuje komunikat. Przy kasie kod wpisuje się sam, jeśli w koszyku nie ma jeszcze kodu; niespełnione warunki pokazują zwykły komunikat pod polem. Nieprawidłowy parametr jest pomijany.
+- **Testy:**
+  - panel 221/221, w tym nowe `discount-card.spec.ts`: ucieczka znaków, formaty, bezpieczne obrazy, słowa i warunki na karcie, `toInput`;
+  - runtime 4/4, w tym 2 nowe testy `?kod=`;
+  - storefront 154/154; build panelu OK.
+- Zrzuty: lista, menu, 4 wzory, karta 85 × 55 i wydruk A4.
+- Nie sprawdzono na żywo w sklepie: przejścia od zeskanowania QR do kasy z produktem (sprawdzone tylko testami skryptu).
 ## Plansza wyboru planu po końcu okresu próbnego / subskrypcji (ciemny motyw, nowy układ)
 
 - `subscription-offer.ts`: tło z tokenu `--color-canvas` zamiast jasnego `rgb(246 247 249)` na sztywno, więc w ciemnym motywie plansza jest ciemna.
