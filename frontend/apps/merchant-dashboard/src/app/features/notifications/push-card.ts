@@ -116,7 +116,7 @@ export class PushCard {
   protected readonly status = computed(() => {
     switch (this.state()) {
       case 'loading': return 'Wczytywanie…';
-      case 'disabled': return 'Powiadomienia push nie są jeszcze uruchomione na serwerze Sklepo. Nowe zamówienia zobaczysz w panelu i w e-mailach.';
+      case 'disabled': return 'Powiadomienia push nie są jeszcze uruchomione na serwerze Sklepoo. Nowe zamówienia zobaczysz w panelu i w e-mailach.';
       case 'ios-install': return 'Na iPhonie i iPadzie powiadomienia działają w aplikacji: w Safari stuknij Udostępnij → Do ekranu początkowego, otwórz panel z ikony i włącz je tutaj.';
       case 'unsupported': return 'Ta przeglądarka nie obsługuje powiadomień push. Użyj aktualnej wersji Chrome, Edge, Firefox lub Safari.';
       case 'blocked': return 'Powiadomienia dla panelu są zablokowane w ustawieniach przeglądarki. Odblokuj je przy pasku adresu (ikona kłódki), a potem wróć tutaj.';

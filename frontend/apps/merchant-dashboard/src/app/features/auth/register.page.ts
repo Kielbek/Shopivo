@@ -27,7 +27,7 @@ import { siteUrl } from '../../shared/site-url';
       </p>
       <a class="sv-auth-primary mt-8 flex items-center justify-center" routerLink="/logowanie">Przejdź do logowania</a>
     } @else {
-      <h1>Załóż konto w Sklepo</h1>
+      <h1>Załóż konto w Sklepoo</h1>
       <p>Po potwierdzeniu adresu e-mail wybierzesz nazwę i wygląd swojego sklepu.</p>
 
       @if (providers().includes('google')) {
@@ -84,7 +84,7 @@ import { siteUrl } from '../../shared/site-url';
   `,
 })
 export class RegisterPage {
-  /** Pages of Sklepo's website (served by the storefront SSR server, not by the panel). */
+  /** Pages of Sklepoo's website (served by the storefront SSR server, not by the panel). */
   protected readonly site = siteUrl;
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly api = inject(AuthApi);

@@ -12,7 +12,7 @@ import pl.shopivo.email.EmailMessage;
 import pl.shopivo.support.ApiClient;
 import pl.shopivo.support.IntegrationTest;
 
-/** The contact form on Sklepo's website: stored for platform staff, forwarded by e-mail, protected against abuse. */
+/** The contact form on Sklepoo's website: stored for platform staff, forwarded by e-mail, protected against abuse. */
 class ContactIT extends IntegrationTest {
 
     private int send(String ip, Map<String, Object> body, boolean header) throws Exception {

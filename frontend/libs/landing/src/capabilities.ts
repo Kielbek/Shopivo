@@ -47,7 +47,7 @@ export const capabilities: Capability[] = [
     },
     links: [['Instrukcja uruchomienia sklepu','/pomoc/start/pierwszy-sklep'],['Zobacz szablony','/szablony']],
     answers: [
-      ['Ile kosztuje założenie sklepu internetowego?', 'Zacznij od ceny wybranego pakietu w cenniku Sklepo. Do kosztów uruchomienia dolicz ewentualny zakup domeny, zdjęcia i przygotowanie opisów. Osobno policz koszty sprzedaży. Przykładowo przy 50 zamówieniach po 120 zł i założonej prowizji 1,5% operator pobierze 90 zł. Sprawdź stawkę w swojej umowie.'],
+      ['Ile kosztuje założenie sklepu internetowego?', 'Zacznij od ceny wybranego pakietu w cenniku Sklepoo. Do kosztów uruchomienia dolicz ewentualny zakup domeny, zdjęcia i przygotowanie opisów. Osobno policz koszty sprzedaży. Przykładowo przy 50 zamówieniach po 120 zł i założonej prowizji 1,5% operator pobierze 90 zł. Sprawdź stawkę w swojej umowie.'],
       ['Czy muszę od razu kupić domenę?', 'Możesz korzystać z adresu platformy. Własną domenę podłączysz później, jeśli funkcja jest aktywna i obejmuje ją wybrany plan.'],
       ['Czy potrzebuję programisty?', 'Szablon, kolory oraz kolejność sekcji ustawisz w edytorze wyglądu. Do dodania produktów i uruchomienia standardowego sklepu wystarczy panel.'],
       ['Jak sprawdzić, czy sklep jest publiczny?', 'Po publikacji otwórz adres sklepu w oknie prywatnym. Sprawdź kategorię, dodaj produkt do koszyka i przejdź do wyboru dostawy.'],
@@ -58,11 +58,11 @@ export const capabilities: Capability[] = [
   {
     slug: 'przenies-sklep', label: 'Przenieś swój biznes',
     seoTitle: 'Migracja sklepu internetowego i import produktów CSV',
-    headline: 'Przenieś sklep internetowy do Sklepo',
+    headline: 'Przenieś sklep internetowy do Sklepoo',
     summary: 'Przygotuj nowy sklep, gdy dotychczasowy nadal przyjmuje zamówienia. Zacznij od próbnego importu i zaplanuj moment zmiany domeny.',
     workflow: 'Plan przeprowadzki sklepu',
     examples: [
-      ['Zrób kopię katalogu', 'Zachowaj oryginalny eksport i listę adresów produktów. Pobierz szablon CSV w Sklepo. Dopasuj kolumny i sprawdź kilka produktów z różnymi wariantami, zanim wgrasz całość.'],
+      ['Zrób kopię katalogu', 'Zachowaj oryginalny eksport i listę adresów produktów. Pobierz szablon CSV w Sklepoo. Dopasuj kolumny i sprawdź kilka produktów z różnymi wariantami, zanim wgrasz całość.'],
       ['Zachowaj działające linki', 'Zestaw stare ścieżki z nowymi. Jeśli produkt zmienia adres, dodaj przekierowanie 301. Przetestuj zwłaszcza linki z reklam, wyników Google i wiadomości do klientów.'],
       ['Przełącz domenę', 'Porównaj stany po ostatnich zamówieniach w starym sklepie. Sprawdź płatność, dostawę i dane firmy. Dopiero wtedy ustaw rekordy DNS według panelu i zweryfikuj HTTPS.'],
     ],
@@ -168,7 +168,7 @@ export const capabilities: Capability[] = [
     },
     links: [['Obsługa wiadomości','/pomoc/zamowienia/wiadomosci'],['Procedura zwrotu','/pomoc/zamowienia/zwroty']],
     answers: [
-      ['Czy zakup wymaga rejestracji?', 'Sklepo obsługuje zakupy gościnne. Sprawdź ustawienia kont klientów w sekcji Koszyk i zamówienie.'],
+      ['Czy zakup wymaga rejestracji?', 'Sklepoo obsługuje zakupy gościnne. Sprawdź ustawienia kont klientów w sekcji Koszyk i zamówienie.'],
       ['Jak pomóc osobie, która kupiła jako gość?', 'Udostępnij kontakt do sklepu. Po potwierdzeniu tożsamości kupującego odszukaj transakcję po numerze zamówienia.'],
       ['Czy konto oznacza zapis na newsletter?', 'Zgoda marketingowa jest odrębna. Przed wysyłką sprawdź status subskrypcji odbiorcy.'],
       ['Co sprawdzić, gdy klient nie widzi zakupu na koncie?', 'Ustal, czy zamówienie złożono po zalogowaniu i czy użyto tego samego adresu e-mail. Zakup gościnny odszukaj w panelu po numerze zamówienia.'],
@@ -240,11 +240,11 @@ export const capabilities: Capability[] = [
   {
     slug: 'faktury', label: 'Faktury',
     seoTitle: 'Automatyczne wystawianie faktur z Fakturownią',
-    headline: 'Faktury do zamówień w Sklepo',
-    summary: 'Połącz Sklepo z Fakturownią. Wybierz, dla jakich zakupów i kiedy wystawiać dokumenty oraz czy wysyłać je klientom e-mailem.',
+    headline: 'Faktury do zamówień w Sklepoo',
+    summary: 'Połącz Sklepoo z Fakturownią. Wybierz, dla jakich zakupów i kiedy wystawiać dokumenty oraz czy wysyłać je klientom e-mailem.',
     workflow: 'Od danych kupującego do faktury',
     examples: [
-      ['Połącz konto Fakturowni', 'W panelu Fakturowni utwórz osobny token dla sklepu. W Sklepo wpisz identyfikator konta i token, następnie wybierz zasady wystawiania.'],
+      ['Połącz konto Fakturowni', 'W panelu Fakturowni utwórz osobny token dla sklepu. W Sklepoo wpisz identyfikator konta i token, następnie wybierz zasady wystawiania.'],
       ['Zweryfikuj dane nabywcy', 'Przy ręcznym zamówieniu dla firmy wybierz fakturę na firmę. Sprawdź NIP, nazwę oraz adres nabywcy, zanim zatwierdzisz zakup.'],
       ['Sprawdź kwotę dokumentu', 'Porównaj produkty, rabaty i dostawę z podsumowaniem zamówienia. Jeśli masz włączone wystawianie automatyczne, przed ręczną operacją sprawdź, czy dokument już istnieje.'],
     ],
@@ -260,7 +260,7 @@ export const capabilities: Capability[] = [
     },
     links: [['Instrukcja połączenia Fakturowni','/integracje/fakturownia'],['Sprawdź dostępność w planach','/cennik#porownanie']],
     answers: [
-      ['Czy potrzebuję osobnego konta?', 'Tak. To połączenie wymaga konta w Fakturowni, uprawnień do integracji i odpowiedniego planu Sklepo.'],
+      ['Czy potrzebuję osobnego konta?', 'Tak. To połączenie wymaga konta w Fakturowni, uprawnień do integracji i odpowiedniego planu Sklepoo.'],
       ['Czy mogę zatwierdzać dokumenty ręcznie?', 'Tak. W ustawieniach połączenia wybierz ręczne wystawianie. To wygodny sposób na sprawdzenie danych pierwszych zamówień.'],
       ['Kto wysyła dokument do klienta?', 'Przy włączonej wysyłce e-mailem dokument wysyła Fakturownia. Sprawdź adres kupującego i ustawienia wysyłki przed uruchomieniem automatyzacji.'],
       ['Co zrobić, jeśli klient nie otrzymał faktury?', 'Najpierw odszukaj dokument w Fakturowni. Porównaj adres e-mail z zamówieniem i sprawdź ustawienia wysyłki. Jeżeli dokument istnieje, prześlij go ponownie bez wystawiania drugiej faktury.'],
@@ -352,7 +352,7 @@ export const capabilities: Capability[] = [
     links: [['Zestawienie płatności','/integracje#platnosci'],['Sprawdź status transakcji','/pomoc/zamowienia/status-platnosci']],
     answers: [
       ['Jakie płatności do sklepu internetowego wybrać na start?', 'Sprawdź, czy umowa obejmuje BLIK, karty i szybkie przelewy. Przy sprzedaży na telefonie porównaj też dostępność portfeli cyfrowych. Przed uruchomieniem sprawdź każdą metodę na urządzeniu, z którego korzystają klienci.'],
-      ['Gdzie znajdę dane do połączenia?', 'Wybierz operatora na tej stronie. Instrukcja pokazuje, gdzie w jego panelu znaleźć wymagane dane i jak wprowadzić je do Sklepo.'],
+      ['Gdzie znajdę dane do połączenia?', 'Wybierz operatora na tej stronie. Instrukcja pokazuje, gdzie w jego panelu znaleźć wymagane dane i jak wprowadzić je do Sklepoo.'],
       ['Kto przekazuje pieniądze na moje konto?', 'Rozliczenie i harmonogram wypłat zależą od operatora, z którym zawierasz umowę. Sprawdź je bezpośrednio u niego.'],
       ['Czy przesyłać klucze obsłudze sklepu?', 'Nie. Wpisz je wyłącznie w odpowiednim formularzu integracji. Do diagnozy wystarczą opis kroku i komunikat błędu bez sekretów.'],
       ['Co poza prowizją warto porównać?', 'Sprawdź koszt aktywacji, abonament, warunki zwrotów, obsługiwane waluty i terminy wypłat. Dla małych koszyków szczególne znaczenie ma stała opłata za każdą transakcję.'],

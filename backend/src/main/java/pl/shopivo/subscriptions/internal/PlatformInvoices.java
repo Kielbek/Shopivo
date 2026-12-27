@@ -155,7 +155,7 @@ public class PlatformInvoices {
                     .put("buyer_country", company.countryCode() == null ? "PL" : company.countryCode());
         }
         if (!blank(store.contactEmail())) i.put("buyer_email", store.contactEmail());
-        String position = (blank(c.getDescription()) ? "Subskrypcja Sklepo" : c.getDescription())
+        String position = (blank(c.getDescription()) ? "Subskrypcja Sklepoo" : c.getDescription())
                 + (c.getPeriodStart() != null && c.getPeriodEnd() != null
                         ? ", okres " + DATE.format(c.getPeriodStart()) + "–" + DATE.format(c.getPeriodEnd()) : "");
         i.putArray("positions").addObject().put("name", position).put("quantity", 1).put("quantity_unit", "usł")

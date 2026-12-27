@@ -213,7 +213,7 @@ const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long
         <section class="st-card" aria-labelledby="st-camp">
           <div class="px-5 pt-4">
             <h2 id="st-camp" class="st-h">Kampanie
-              <sv-info-tip text="Linki z parametrem utm_campaign — np. z kampanii newslettera Sklepo (dodawany automatycznie) albo z reklam i postów, w których sam go dopiszesz." /></h2>
+              <sv-info-tip text="Linki z parametrem utm_campaign — np. z kampanii newslettera Sklepoo (dodawany automatycznie) albo z reklam i postów, w których sam go dopiszesz." /></h2>
             <p class="mt-1 text-[12px] text-ink-muted">{{ rangeText() }}</p>
           </div>
           @if (campaigns().length) {

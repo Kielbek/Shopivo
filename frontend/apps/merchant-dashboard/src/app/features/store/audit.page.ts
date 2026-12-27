@@ -234,7 +234,7 @@ export class AuditPage {
 
   protected actorFallback(entry: AuditLogEntry): string {
     switch (entry.actorType) {
-      case 'PLATFORM_ADMIN': return 'Pomoc techniczna Sklepo';
+      case 'PLATFORM_ADMIN': return 'Pomoc techniczna Sklepoo';
       case 'SYSTEM': return 'Automatycznie';
       case 'ANONYMOUS': return 'Bez logowania';
       default: return 'Usunięte konto';

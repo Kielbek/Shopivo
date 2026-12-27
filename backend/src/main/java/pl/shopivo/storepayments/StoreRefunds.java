@@ -68,7 +68,7 @@ public class StoreRefunds {
                     ? "Płatność oznaczono jako zwróconą."
                     : active.isEmpty() || !active.get().gateway().id().equals(p.providerId())
                     ? "Płatność przyjął inny operator niż obecnie podłączony — zwróć ją w panelu tamtego operatora."
-                    : !active.get().gateway().supportsRefunds() ? "Ten operator nie obsługuje zwrotów przez Sklepo — zwróć pieniądze w jego panelu, a potem oznacz zwrot."
+                    : !active.get().gateway().supportsRefunds() ? "Ten operator nie obsługuje zwrotów przez Sklepoo — zwróć pieniądze w jego panelu, a potem oznacz zwrot."
                     : refunded >= p.amountMinor() ? "Cała płatność została już zwrócona."
                     : refunded + pending >= p.amountMinor() ? "Czekamy na potwierdzenie operatora." : null;
             String name = active.map(a -> a.gateway().descriptor().name()).orElse(p.providerId());
@@ -90,7 +90,7 @@ public class StoreRefunds {
             var active = providers.active().filter(a -> a.gateway().id().equals(p.providerId()))
                     .orElseThrow(() -> new BusinessRuleException("REFUND_UNAVAILABLE", "Płatność przyjął inny operator — zwróć ją w jego panelu."));
             if (!active.gateway().supportsRefunds()) {
-                throw new BusinessRuleException("REFUND_UNAVAILABLE", "Ten operator nie obsługuje zwrotów przez Sklepo — zwróć pieniądze w jego panelu.");
+                throw new BusinessRuleException("REFUND_UNAVAILABLE", "Ten operator nie obsługuje zwrotów przez Sklepoo — zwróć pieniądze w jego panelu.");
             }
             long left = p.amountMinor() - reserved(p.id());
             if (left <= 0) throw new BusinessRuleException("ALREADY_REFUNDED", "Cała kwota jest już zwrócona lub w realizacji.");

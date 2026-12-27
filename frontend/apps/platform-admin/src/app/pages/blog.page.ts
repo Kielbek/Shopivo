@@ -11,13 +11,13 @@ import { firstValueFrom, of } from 'rxjs';
 
 const CATEGORY_LABEL = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.code, c.label])) as Record<string, string>;
 
-/** Sklepo's blog (/blog on the platform's website): list of articles. */
+/** Sklepoo's blog (/blog on the platform's website): list of articles. */
 @Component({
   selector: 'sv-admin-blog',
   imports: [PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, ButtonComponent, BadgeComponent, DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Blog" description="Artykuły na stronie Sklepo (/blog). Opublikowane widzą wszyscy odwiedzający; szkice tylko zespół.">
+    <sv-page-header title="Blog" description="Artykuły na stronie Sklepoo (/blog). Opublikowane widzą wszyscy odwiedzający; szkice tylko zespół.">
       @if (isAdmin) {<a sv-button routerLink="/blog/nowy">Nowy artykuł</a>}
     </sv-page-header>
     <div class="sv-card mt-6 overflow-hidden">

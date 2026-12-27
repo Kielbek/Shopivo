@@ -53,7 +53,7 @@ describe('platform landing page', () => {
       const doc = new DOMParser().parseFromString(html, 'text/html');
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(d.origin+path);
       expect(doc.querySelector('h1')?.textContent).toBe(feature.headline);
-      expect(doc.title).toBe(feature.seoTitle + ' | Sklepo');
+      expect(doc.title).toBe(feature.seoTitle + ' | Sklepoo');
       expect(feature.answers.length).toBeGreaterThanOrEqual(5);
       expect(Array.from(doc.querySelectorAll('.cap-questions summary'), node => node.textContent?.trim()))
         .toEqual(feature.answers.map(([question]) => question));
@@ -96,7 +96,7 @@ describe('platform landing page', () => {
         for (const [, width, height, file, alt] of images) {
           expect(Number(width)).toBeGreaterThan(0);
           expect(Number(height)).toBeGreaterThan(0);
-          expect(alt).toContain('Sklepo');
+          expect(alt).toContain('Sklepoo');
           expect(help.body).toContain('href="/_sklepo/guides/' + file + '"');
         }
       }
@@ -216,7 +216,7 @@ describe('platform landing page', () => {
     // without plan names that do not exist
     expect(html).toContain('href="/kontakt?temat=MIGRATION#formularz"');
     for (const href of ['/faq', '/kontakt', '/blog']) expect(html).toContain(`href="${href}"`);
-    expect(html).not.toMatch(/Sklepo Start|Grow &amp; Scale|Od pierwszego produktu/);
+    expect(html).not.toMatch(/Sklepoo Start|Grow &amp; Scale|Od pierwszego produktu/);
     // Nothing from the mock-up: no placeholders, no demo notes, no inline scripts, no example prices
     expect(html).not.toMatch(/logo 0\d|Do ustalenia|demonstracyjn|do uzupełnienia|49 zł|149 zł|399 zł/i);
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
@@ -345,7 +345,7 @@ describe('platform landing page', () => {
     // Nothing from the mock-up: no example prices or "proposal" notes, no own-domain chip
     expect(html).not.toMatch(/Przykładowa oferta|propozycję|Własna domena<\/span>|49 zł|149 zł/);
     // The page of its own: title, canonical address, current menu item, section links back to the home page
-    expect(html).toContain('<title>Cennik — plany sklepu internetowego | Sklepo</title>');
+    expect(html).toContain('<title>Cennik — plany sklepu internetowego | Sklepoo</title>');
     expect(html).toContain('<link rel="canonical" href="http://localhost:4200/cennik">');
     expect(html).toContain('<a href="/cennik" aria-current="page">Cennik</a>');
     expect(html).toContain('href="/faq#plany"');
@@ -357,7 +357,7 @@ describe('platform landing page', () => {
 
   it('contact page: a real form for POST /api/v1/contact, topics of the API, no links to pages that do not exist', () => {
     const html = renderLanding({ page: 'kontakt', plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl', topic: 'MIGRATION' });
-    expect(html).toContain('<title>Kontakt — porozmawiajmy o Twoim sklepie | Sklepo</title>');
+    expect(html).toContain('<title>Kontakt — porozmawiajmy o Twoim sklepie | Sklepoo</title>');
     expect(html).toContain('<form class="v-ct-form" data-contact novalidate>');
     expect(html).toContain('id="formularz"');
     // The design's topics lead to the form with the topic chosen; company and store address are optional
@@ -436,7 +436,7 @@ describe('platform landing page', () => {
 
   it('templates page: only the real template packages, filtered by the industries they declare', () => {
     const html = renderLanding({ page: 'szablony', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
-    expect(html).toContain('<title>Szablony sklepów internetowych | Sklepo</title>');
+    expect(html).toContain('<title>Szablony sklepów internetowych | Sklepoo</title>');
     for (const t of TEMPLATES) expect(html).toContain(`/_sklepo/szablony/${t.code}.webp`);
     expect(html).toContain('<a href="/szablony" aria-current="page">Szablony sklepu</a>');
     const dom = renderLanding({ page: 'szablony', filter: 'dom', plans: null, templates: TEMPLATES, panelUrl: '', cssVersion: 'x', origin: 'x' });
@@ -475,7 +475,7 @@ describe('platform landing page', () => {
     expect(html).toContain('<h1>Blog</h1>');
     expect(html).toContain('Pierwsze poradniki są w przygotowaniu.');
     expect(html).not.toContain('class="v-bl-post');
-    // No newsletter form from the mock-up: Sklepo has no newsletter of its own
+    // No newsletter form from the mock-up: Sklepoo has no newsletter of its own
     expect(html).not.toMatch(/bl-news|type="email"|Zapisz się/);
     expect(html).not.toContain('data-blog-search');
     expect(html).toContain('<a href="/blog" aria-current="page">Blog</a>');
@@ -507,7 +507,7 @@ describe('platform landing page', () => {
     const { words: _words, ...fields } = base; // the API's full article carries no word count
     const html = renderLanding({ page: 'artykul', article: { ...fields, body, seoTitle: null, seoDescription: null }, others: [base, other],
       plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' });
-    expect(html).toContain('<title>Jak założyć &lt;sklep&gt;? | Sklepo</title>');
+    expect(html).toContain('<title>Jak założyć &lt;sklep&gt;? | Sklepoo</title>');
     expect(html).toContain('<link rel="canonical" href="https://sklepo.pl/blog/jak-zalozyc-sklep">');
     expect(html).toContain('<h2 id="s-zacznij-od-pomyslu">');
     // Reading progress: a bar under the header and one in the table of contents (filled by landing.js), only on articles
@@ -538,7 +538,7 @@ describe('platform landing page', () => {
     expect(html).toContain('<span>1 min czytania</span>');
     // Structured data for Google (author, dates, breadcrumbs) — with "<" escaped inside the script
     expect(html).toContain('"@type":"BlogPosting"');
-    expect(html).toContain('"author":{"@type":"Organization","name":"Redakcja Sklepo"');
+    expect(html).toContain('"author":{"@type":"Organization","name":"Redakcja Sklepoo"');
     expect(html).toContain('"datePublished":"2026-12-01T10:00:00Z"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).toContain('Jak założyć \\u003csklep>?');
@@ -571,7 +571,7 @@ describe('platform landing page', () => {
     expect(third).toContain('artykuły 21–21 z 21');
     expect(third).toContain('Wyświetlono 1 z 21 artykułów');
     expect(third).toContain('<link rel="canonical" href="https://sklepo.pl/blog?strona=3">');
-    expect(third).toContain('<title>Blog e-commerce — poradniki o sprzedaży online — strona 3 | Sklepo</title>');
+    expect(third).toContain('<title>Blog e-commerce — poradniki o sprzedaży online — strona 3 | Sklepoo</title>');
     expect(third).toContain('<span class="pager-arrow next" aria-disabled="true">');
     // Nonsense or too-high page numbers fall back to a real page
     expect(renderLanding({ ...base, pageNo: '99' })).toContain('Strona <b>3</b> z <b>3</b>');
@@ -597,7 +597,7 @@ describe('platform landing page', () => {
 
   it('help centre: questions grouped by topic, a search, FAQPage data and only links to pages that exist', () => {
     const html = renderLanding({ page: 'faq', plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl' });
-    expect(html).toContain('<title>Najczęściej zadawane pytania — centrum pomocy | Sklepo</title>');
+    expect(html).toContain('<title>Najczęściej zadawane pytania — centrum pomocy | Sklepoo</title>');
     expect(html).toContain('<link rel="canonical" href="https://sklepo.pl/faq">');
     expect(html).toContain('data-faq-search');
     expect(html).toContain('<div class="v15" id="top">');
@@ -629,12 +629,12 @@ describe('platform landing page', () => {
     for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) if (!audiences.some(a => href === a.path) && !capabilities.some(c => href === `/funkcje/${c.slug}`)) expect(href).toMatch(/^\/(|cennik|kontakt|szablony|integracje|funkcje|blog|pomoc|pomoc\/plany\/domena|faq|regulamin|polityka-prywatnosci|cookies|umowa-powierzenia|_sklepo\/.*|blog\/[a-z0-9-]+)$/);
     expect(platformSitemap('https://sklepo.pl', [])).toContain('<loc>https://sklepo.pl/faq</loc>');
     const withFee = renderLanding({ page: 'faq', plans: { ...PLANS, plans: [{ ...PLANS.plans[0], entitlements: { ...PLANS.plans[0].entitlements, 'fees.transaction_bps': '100' } }] }, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x' });
-    expect(withFee).not.toContain('Sklepo nie pobiera prowizji');
+    expect(withFee).not.toContain('Sklepoo nie pobiera prowizji');
     expect(withFee).not.toContain('Nie. Płacisz tylko abonament');
   });
 
   it('legal documents: real pages with the operator from configuration, missing details marked, never invented', () => {
-    const op = { name: 'Sklepo sp. z o.o.', address: 'ul. Przykładowa 1\n00-001 Warszawa', taxId: '5250000000', registry: 'KRS 0000000000', email: 'prawne@sklepo.pl', hostingProvider: 'Dostawca Chmury — region Warszawa', mailProvider: 'Dostawca Poczty — UE' };
+    const op = { name: 'Sklepoo sp. z o.o.', address: 'ul. Przykładowa 1\n00-001 Warszawa', taxId: '5250000000', registry: 'KRS 0000000000', email: 'prawne@sklepo.pl', hostingProvider: 'Dostawca Chmury — region Warszawa', mailProvider: 'Dostawca Poczty — UE' };
     for (const page of ['regulamin', 'polityka-prywatnosci', 'cookies', 'umowa-powierzenia'] as const) {
       const html = renderLanding({ page, plans: PLANS, templates: TPL, panelUrl: 'https://panel.sklepo.pl', cssVersion: 'x', origin: 'https://sklepo.pl', operator: op });
       expect(html).toContain(`<link rel="canonical" href="https://sklepo.pl/${page}">`);
@@ -646,7 +646,7 @@ describe('platform landing page', () => {
       expect(toc.length).toBeGreaterThan(4);
       for (const id of toc) expect(ids.has(id), id).toBe(true);
       // Operator from configuration, address on one line, the e-mail as a link
-      expect(html).toContain('Sklepo sp. z o.o.');
+      expect(html).toContain('Sklepoo sp. z o.o.');
       expect(html).toContain('<a href="mailto:prawne@sklepo.pl"');
       expect(html).not.toContain('Wersja robocza');
       // Links stay on pages that exist
@@ -655,7 +655,7 @@ describe('platform landing page', () => {
     const terms = renderLanding({ page: 'regulamin', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: op });
     expect(terms).toContain('ul. Przykładowa 1, 00-001 Warszawa');
     expect(terms).toContain('NIP 5250000000, KRS 0000000000');
-    expect(terms).toContain('<title>Regulamin platformy | Sklepo</title>');
+    expect(terms).toContain('<title>Regulamin platformy | Sklepoo</title>');
     // Facts of the platform: 7 days of grace, read-only panel and closed store after that, version accepted at sign-up
     expect(terms).toContain('Sklep działa nadal przez 7 dni');
     expect(terms).toContain('Sklep przestaje przyjmować nowe zamówienia');

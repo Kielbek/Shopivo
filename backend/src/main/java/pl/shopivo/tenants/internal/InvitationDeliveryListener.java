@@ -66,7 +66,7 @@ class InvitationDeliveryListener {
                 }
                 String token = Tokens.newToken();
                 inv.reissue(Tokens.sha256(token), Instant.now().plus(TenantInvitations.VALIDITY));
-                String storeName = tenants.findById(event.tenantId()).map(TenantEntity::getName).orElse("Sklepo");
+                String storeName = tenants.findById(event.tenantId()).map(TenantEntity::getName).orElse("Sklepoo");
                 String inviter = users.findById(inv.getInvitedBy()).map(UserView::fullName).orElse("Zespół sklepu");
                 String link = UriComponentsBuilder.fromUriString(properties.appUrl()).path("/zaproszenie")
                         .queryParam("token", token).build().toUriString();
@@ -74,7 +74,7 @@ class InvitationDeliveryListener {
                 return templates.render("invitation", inv.getEmail(), Map.of(
                         "storeName", storeName, "inviterName", inviter,
                         "roleLabel", inv.getRole().label(), "link", link,
-                        "preheader", inviter + " zaprasza Cię do zespołu sklepu " + storeName + " w Sklepo.",
+                        "preheader", inviter + " zaprasza Cię do zespołu sklepu " + storeName + " w Sklepoo.",
                         "details", List.of(
                                 Map.of("label", "Sklep", "value", storeName),
                                 Map.of("label", "Rola", "value", inv.getRole().label()),

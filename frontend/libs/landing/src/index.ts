@@ -1,7 +1,7 @@
 import { audiences, type Audience } from './audiences';
 export { audiences, type Audience } from './audiences';
 /**
- * Sklepo's home page, shared by the storefront server (the platform's main domain) and the merchant panel (its "/").
+ * Sklepoo's home page, shared by the storefront server (the platform's main domain) and the merchant panel (its "/").
  * The offer uses real data: plans and prices from the plan catalogue (`/api/v1/plans`), the templates of the template
  * packages (TEMPLATES — kept equal to templates/<name>/template.json by the storefront's tests), the integrations the
  * panel offers; calls to action lead to the panel's sign-up and sign-in. Styles: landing.css; images: assets/ (served
@@ -37,16 +37,16 @@ export const TEMPLATES: LandingTemplate[] = [
   { code: 'velmira', name: 'Velmira', description: 'Spokojny, premium sklep z kosmetykami: szałwiowa zieleń, duży slider, karuzela produktów z zakładkami, rytuały krok po kroku i FAQ.' },
 ];
 
-export const LANDING_TITLE = 'Sklepo — platforma e-commerce dla Twojej marki';
-export const LANDING_DESCRIPTION = 'Załóż sklep internetowy w Sklepo: gotowe szablony z edytorem wyglądu, produkty i magazyn, zamówienia, zwroty, promocje, SEO oraz polskie płatności i kurierzy w jednym panelu.';
+export const LANDING_TITLE = 'Sklepoo — platforma e-commerce dla Twojej marki';
+export const LANDING_DESCRIPTION = 'Załóż sklep internetowy w Sklepoo: gotowe szablony z edytorem wyglądu, produkty i magazyn, zamówienia, zwroty, promocje, SEO oraz polskie płatności i kurierzy w jednym panelu.';
 
 const faq = (noFee: boolean): [string, string][] => [
-  ['Ile kosztuje sklep w Sklepo?', `Koszt sklepu zależy od wybranego planu i okresu rozliczeniowego. Ceny w cenniku są netto, VAT doliczamy przy płatności.${noFee ? ' Sklepo nie pobiera prowizji od Twojej sprzedaży.' : ''} Operator płatności, którego podłączysz, rozlicza swoje opłaty bezpośrednio z Tobą.`],
+  ['Ile kosztuje sklep w Sklepoo?', `Koszt sklepu zależy od wybranego planu i okresu rozliczeniowego. Ceny w cenniku są netto, VAT doliczamy przy płatności.${noFee ? ' Sklepoo nie pobiera prowizji od Twojej sprzedaży.' : ''} Operator płatności, którego podłączysz, rozlicza swoje opłaty bezpośrednio z Tobą.`],
   ['Czy mogę najpierw wypróbować?', 'Tak. Każdy plan zaczyna się okresem próbnym — zakładasz konto, tworzysz sklep i sprawdzasz wszystko przed pierwszą płatnością.'],
   ['Czy potrzebuję programisty?', 'Nie. Wybierasz szablon, a w edytorze wyglądu zmieniasz sekcje, teksty, zdjęcia i kolory, widząc od razu podgląd na komputerze i telefonie. Zmiany publikujesz jednym przyciskiem.'],
   ['Jakie płatności i wysyłki mogę podłączyć?', 'Płatności online przez Przelewy24, PayU, Tpay lub Stripe, a do tego przelew tradycyjny i pobranie. Wysyłki przez InPost, Furgonetkę lub Apaczkę — z etykietami generowanymi z zamówienia.'],
   ['Czy sklep jest gotowy pod polskie przepisy?', 'W panelu wygenerujesz wzory regulaminu i polityki prywatności z danymi Twojej firmy (do sprawdzenia i dostosowania), a sklep pokazuje najniższą cenę z 30 dni przed obniżką, obsługuje zwroty i reklamacje.'],
-  ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepo. Jeśli Twój plan obejmuje własne domeny i funkcja jest włączona na platformie, otwórz Ustawienia → Domeny. [Zobacz instrukcję podłączenia domeny](/pomoc/plany/domena).'],
+  ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepoo. Jeśli Twój plan obejmuje własne domeny i funkcja jest włączona na platformie, otwórz Ustawienia → Domeny. [Zobacz instrukcję podłączenia domeny](/pomoc/plany/domena).'],
 ];
 
 function esc(s: string): string {
@@ -154,7 +154,7 @@ function billingSwitch(data: PlansResponse): string {
 /** Plan cards of the pricing page. */
 function planCards(data: PlansResponse, panelUrl: string): string {
   const featured = featuredOf(data);
-  return `<section class="v-pc-wrap v-pc-plans" aria-label="Plany Sklepo">${data.plans.map((p, i) => `<article class="v-pc-plan${i === featured ? ' v-pc-featured' : ''}">
+  return `<section class="v-pc-wrap v-pc-plans" aria-label="Plany Sklepoo">${data.plans.map((p, i) => `<article class="v-pc-plan${i === featured ? ' v-pc-featured' : ''}">
   <div class="v-pc-plan-top"><h2>${esc(p.name)}</h2>${i === featured ? '<span class="v-pc-recommend">Polecany</span>' : ''}</div>
   ${p.description ? `<p>${esc(p.description)}</p>` : ''}
   <div class="v-pc-price" aria-live="polite">${switchingPrice(p, 'v-pc-unit')}</div>${chargeNote(data, p)}
@@ -168,7 +168,7 @@ const NOT_COMPARED = new Set(['themes.premium', 'ai.monthly_credits']);
 /** Shown in their own rows of the "Ceny i limity" group. */
 const LIMIT_KEYS = new Set(['products.max', 'staff.max', 'storage.max_mb', 'orders.monthly.fair_use', 'storefront.requests.monthly.fair_use', 'fees.transaction_bps']);
 const FEATURE_HINTS: Record<string, string> = {
-  'domains.custom': 'Każdy sklep działa pod adresem w domenie Sklepo. Podłączenie własnej domeny przygotowujemy.',
+  'domains.custom': 'Każdy sklep działa pod adresem w domenie Sklepoo. Podłączenie własnej domeny przygotowujemy.',
   'marketing.tools': 'Promocje czasowe, kody rabatowe i baner kampanii z odliczaniem.',
   'integrations.external': 'Allegro, BaseLinker, Fakturownia oraz pliki produktowe dla Google Zakupów, Ceneo i Facebooka.',
   'support.priority': 'Twoje zgłoszenia obsługujemy w pierwszej kolejności.',
@@ -202,7 +202,7 @@ function compare(data: PlansResponse | null, panelUrl: string): string {
       { label: 'Oszczędzasz przy płatności rocznej', cell: (p) => { const m = price(p, 'MONTH'), y = price(p, 'YEAR');
         return m && y && m.amountMinor * 12 > y.amountMinor ? money(m.amountMinor * 12 - y.amountMinor, y.currency) : '—'; } },
       { label: 'Okres próbny', hint: 'Bez płatności — sprawdzasz wszystko przed pierwszym rachunkiem.', cell: (p) => p.trialDays > 0 ? `${p.trialDays} ${plural(p.trialDays, 'dzień', 'dni', 'dni')}` : '—' },
-      { label: 'Prowizja Sklepo od sprzedaży', hint: 'Opłaty operatora płatności rozliczasz bezpośrednio z nim.', cell: (p) => { const bps = Number(p.entitlements['fees.transaction_bps'] ?? 0);
+      { label: 'Prowizja Sklepoo od sprzedaży', hint: 'Opłaty operatora płatności rozliczasz bezpośrednio z nim.', cell: (p) => { const bps = Number(p.entitlements['fees.transaction_bps'] ?? 0);
         return bps === 0 ? 'Bez prowizji' : `${count(bps / 100)}%`; } },
       { label: label('products.max', 'Produkty'), hint: 'Aby dodać więcej produktów, wybierz wyższy plan.', cell: (p) => limitCell(p.entitlements['products.max'], count) },
       { label: label('staff.max', 'Osoby w zespole'), cell: (p) => limitCell(p.entitlements['staff.max'], count) },
@@ -221,7 +221,7 @@ function compare(data: PlansResponse | null, panelUrl: string): string {
       feature('Edytor sekcji z podglądem na komputerze i telefonie'),
       feature('Kolory całego szablonu i każdej sekcji osobno'),
       feature('Szkic, publikacja i historia zmian wyglądu'),
-      feature('Adres sklepu w domenie Sklepo'),
+      feature('Adres sklepu w domenie Sklepoo'),
       feature('Strony informacyjne i blog'),
       feature('Wzory regulaminu i polityki prywatności', undefined, 'Z danymi Twojej firmy — do sprawdzenia i dostosowania.'),
       feature('Zgody cookies w sklepie'),
@@ -281,7 +281,7 @@ function compare(data: PlansResponse | null, panelUrl: string): string {
   }));
   const canFilter = sections.some((g) => g.rows.some((r) => !r.same));
   return `${canFilter ? '<label class="difference-switch"><input type="checkbox" checked> Tylko różnice</label>' : ''}
-  <div class="v-pc-table-box" style="--plan-count:${plans.length}"><table class="v-pc-table"><caption class="v-sr">Porównanie planów Sklepo</caption>
+  <div class="v-pc-table-box" style="--plan-count:${plans.length}"><table class="v-pc-table"><caption class="v-sr">Porównanie planów Sklepoo</caption>
   <colgroup><col class="v-pc-label-col">${plans.map(() => '<col>').join('')}</colgroup>
   <thead><tr><th scope="col"><div class="v-pc-th-label">Funkcje i limity</div><small>Ceny netto</small></th>${plans.map((p, i) => `<th scope="col"${cls(i)}><div class="v-pc-th-name">${esc(p.name)}</div><div class="v-pc-th-price">${switchingPrice(p, 'v-pc-unit')}</div><a class="v-cta v-pc-select ${i === featured ? 'v-pc-primary' : 'v-pc-secondary'}" href="${esc(panelUrl)}/rejestracja" aria-label="Wybierz plan ${esc(p.name)}">Wybierz</a></th>`).join('')}</tr></thead>
   ${sections.map(({ title, rows }) => `<tbody${rows.every((r) => r.same) ? ' class="same"' : ''}><tr class="v-pc-group"><th colspan="${plans.length + 1}" scope="colgroup">${esc(title)}</th></tr>
@@ -322,9 +322,9 @@ export function landingBody(d: LandingData): string {
   const noFee = noFeeOf(d);
   return `<div class="v15" id="top">${blackHeader(d, 'home')}
 <main class="studio" id="main">
-<section class="hero" id="platforma"><img class="studio-cover" alt="" fetchpriority="high" src="/_sklepo/studio/hero.webp" width="1672" height="941"><h1>Twoja marka.<br>Twój własny sklep.</h1><p>Stwórz sklep internetowy i zarządzaj sprzedażą od pierwszego zamówienia po wysyłkę.</p><div class="actions"><a class="pill" href="${panel}/rejestracja">${trial ? 'Zacznij za darmo' : 'Załóż sklep'}</a><a class="pill outline" href="#funkcje">Poznaj Sklepo ↓</a></div></section>
+<section class="hero" id="platforma"><img class="studio-cover" alt="" fetchpriority="high" src="/_sklepo/studio/hero.webp" width="1672" height="941"><h1>Twoja marka.<br>Twój własny sklep.</h1><p>Stwórz sklep internetowy i zarządzaj sprzedażą od pierwszego zamówienia po wysyłkę.</p><div class="actions"><a class="pill" href="${panel}/rejestracja">${trial ? 'Zacznij za darmo' : 'Załóż sklep'}</a><a class="pill outline" href="#funkcje">Poznaj Sklepoo ↓</a></div></section>
 <section class="block night">
-<section class="vx studio-logos" aria-labelledby="brands-title"><p class="v-sr" id="brands-title">Marki, które sprzedają ze Sklepo</p><ul class="v-sr">${CUSTOMER_BRANDS.map((b) => `<li>${esc(b.name)}</li>`).join('')}</ul>
+<section class="vx studio-logos" aria-labelledby="brands-title"><p class="v-sr" id="brands-title">Marki, które sprzedają ze Sklepoo</p><ul class="v-sr">${CUSTOMER_BRANDS.map((b) => `<li>${esc(b.name)}</li>`).join('')}</ul>
   <div class="v-marquee" aria-hidden="true"><div class="v-track v-brand-track">${[...CUSTOMER_BRANDS, ...CUSTOMER_BRANDS].map((b) => `<img src="/_sklepo/klienci/${b.id}.svg" width="${Math.round(b.w * 0.34)}" height="${Math.round(b.h * 0.34)}" style="height:${Math.round(b.h * 0.34)}px" alt="" loading="lazy" decoding="async">`).join('')}</div></div></section>
 <div class="spread" id="funkcje"><h2>Od pierwszego kliknięcia<br>do odbioru paczki</h2><p>Ty wybierasz wygląd sklepu, a klienci decydują, jak zapłacić i gdzie odebrać zakupy.</p></div>
 <div class="trio">
@@ -338,7 +338,7 @@ ${audienceCards()}
 <section class="block connect" id="integracje"><div><h2>Połącz sklep<br>z usługami, które znasz</h2><p>Przyjmuj płatności przez BLIK, nadawaj paczki z InPost i wystawiaj faktury w Fakturowni. Wszystko z jednego panelu.</p><a class="pill outline" href="#wsparcie">Jak podłączyć usługi? ↓</a>
   <details class="services"><summary>Lista integracji</summary><ul>${WALL_LOGOS.map(l => `<li>${esc(l.name)}</li>`).join('')}</ul></details></div><div class="map" aria-hidden="true"><i class="mark" aria-hidden="true"></i>${['inpost', 'blik', 'payu', 'stripe', 'dpd', 'fakturownia'].map(icon =>
     `<img src="/_sklepo/integrations/${icon}.webp" width="160" height="160" alt="" loading="lazy">`).join('')}</div></section>
-<section class="block light prices${offers.length > 1 ? ' multiple' : ''}" id="cennik"><div><h2>Ile kosztuje <br>własny sklep?</h2><p>${trial ? `Wypróbuj Sklepo przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')}. ` : ''}Wybierz plan dopasowany do liczby produktów i wielkości zespołu.</p>
+<section class="block light prices${offers.length > 1 ? ' multiple' : ''}" id="cennik"><div><h2>Ile kosztuje <br>własny sklep?</h2><p>${trial ? `Wypróbuj Sklepoo przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')}. ` : ''}Wybierz plan dopasowany do liczby produktów i wielkości zespołu.</p>
   <a class="inline" href="/cennik#porownanie">Porównaj plany →</a></div>
   ${plans ? `<div><div class="offers">${offers.map((p, index) => {
     const monthly = priceOf(p, 'MONTH');
@@ -461,16 +461,16 @@ function blackFooter(d: LandingData, page: LandingPage): string {
   const panel = esc(d.panelUrl);
   const s = page === 'home' ? '' : '/';
   return `<footer class="v-site-footer"><div class="v-sf-inner">
-  ${page === 'integracje' || page === 'funkcje' || page === 'home' || page === 'szablony' || page === 'kontakt' || page === 'cennik' || page === 'pomoc' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
+  ${page === 'integracje' || page === 'funkcje' || page === 'home' || page === 'szablony' || page === 'kontakt' || page === 'cennik' || page === 'pomoc' || page === 'faq' || page === 'blog' || page === 'artykul' ? '' : `<div class="v-sf-cta"><div class="v-sf-cta-copy"><span class="v-sf-kicker"><span></span> Twój biznes zaczyna się tutaj</span><h2>Twórz. Sprzedawaj.<br>Rozwijaj się ze Sklepoo.</h2><p>Otwórz własny sklep i zamień swój pomysł w biznes online.</p></div>
     <div class="v-sf-cta-action"><a class="v-cta" href="${panel}/rejestracja">${trialDays(d) > 0 ? 'Wypróbuj za darmo' : 'Załóż sklep'} ${ARROW}</a></div></div>`}
   <div class="v-sf-main">
     <div class="v-sf-identity">${brand(' v-sf-brand')}<p>Wszystko, czego potrzebujesz, aby prowadzić i rozwijać swój sklep internetowy. W jednym miejscu.</p></div>
     <nav class="v-sf-column" aria-label="Platforma"><h3>Platforma</h3><a href="${s}#platforma">Sklep internetowy</a><a href="/szablony">Szablony sklepu</a><a href="/funkcje">Możliwości platformy</a>${audiences.map(a => `<a href="${a.path}">${esc(a.label)}</a>`).join('')}<a href="/integracje">Integracje</a><a href="/cennik">Cennik</a></nav>
     <nav class="v-sf-column" aria-label="Sprzedaż online"><h3>Sprzedaż online</h3><a href="/funkcje#produkty">Zarządzanie produktami</a><a href="/funkcje#zamowienia">Obsługa zamówień</a><a href="/integracje#platnosci">Płatności online</a><a href="/integracje#dostawa">Dostawa i logistyka</a><a href="/funkcje#wyniki">Analityka sprzedaży</a></nav>
     <nav class="v-sf-column" aria-label="Wiedza i pomoc"><h3>Wiedza i pomoc</h3><a href="/blog">Blog</a><a href="/pomoc">Centrum pomocy</a><a href="/kontakt">Kontakt</a><a href="/faq#start">Najczęstsze pytania</a></nav>
-    <nav class="v-sf-column" aria-label="Konto"><h3>Sklepo</h3>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="${panel}/rejestracja">Załóż sklep ${page === 'home' ? HOME_ARROW : ARROW}</a></nav>
+    <nav class="v-sf-column" aria-label="Konto"><h3>Sklepoo</h3>${d.signedIn ? `<a href="${panel}/start">Twój panel</a>` : `<a href="${panel}/logowanie">Zaloguj się</a>`}<a href="${panel}/rejestracja">Załóż sklep ${page === 'home' ? HOME_ARROW : ARROW}</a></nav>
   </div>
-  <div class="v-sf-bottom"><span>© ${new Date().getFullYear()} Sklepo. Wszelkie prawa zastrzeżone.</span><nav class="v-sf-legal" aria-label="Dokumenty prawne">${LEGAL_DOCS.map((l) => `<a href="/${l.slug}"${l.slug === page ? ' aria-current="page"' : ''}>${esc(l.title)}</a>`).join('')}</nav><a class="v-sf-top" href="#top">Wróć na górę <span aria-hidden="true">↑</span></a></div>
+  <div class="v-sf-bottom"><span>© ${new Date().getFullYear()} Sklepoo. Wszelkie prawa zastrzeżone.</span><nav class="v-sf-legal" aria-label="Dokumenty prawne">${LEGAL_DOCS.map((l) => `<a href="/${l.slug}"${l.slug === page ? ' aria-current="page"' : ''}>${esc(l.title)}</a>`).join('')}</nav><a class="v-sf-top" href="#top">Wróć na górę <span aria-hidden="true">↑</span></a></div>
 </div></footer>`;
 }
 
@@ -481,19 +481,19 @@ export type LandingPage = 'home' | 'cennik' | 'kontakt' | 'szablony' | 'blog' | 
 
 /** Title and description of each sub-page (the home page has LANDING_TITLE / LANDING_DESCRIPTION). */
 export const PAGE_META: Record<Exclude<LandingPage, 'home' | 'artykul'>, { title: string; description: string }> = {
-  integracje: { title: 'Integracje i usługi dla sklepu internetowego | Sklepo', description: 'Sprawdź, jak połączyć sklep z operatorami płatności, kurierami, marketplace’ami i programem do faktur.' },
-  funkcje: { title: 'Funkcje sklepu internetowego | Sklepo', description: 'Poznaj edytor sklepu, warianty produktów, obsługę zamówień, płatności, wysyłki i narzędzia marketingowe Sklepo.' },
-  szablony: { title: 'Szablony sklepów internetowych | Sklepo',
-    description: 'Szablony sklepów Sklepo: gotowe układy dla różnych branż z edytorem wyglądu, kolorami i podglądem na telefonie. Dostępne w każdym planie.' },
-  blog: { title: 'Blog e-commerce — poradniki o sprzedaży online | Sklepo',
+  integracje: { title: 'Integracje i usługi dla sklepu internetowego | Sklepoo', description: 'Sprawdź, jak połączyć sklep z operatorami płatności, kurierami, marketplace’ami i programem do faktur.' },
+  funkcje: { title: 'Funkcje sklepu internetowego | Sklepoo', description: 'Poznaj edytor sklepu, warianty produktów, obsługę zamówień, płatności, wysyłki i narzędzia marketingowe Sklepoo.' },
+  szablony: { title: 'Szablony sklepów internetowych | Sklepoo',
+    description: 'Szablony sklepów Sklepoo: gotowe układy dla różnych branż z edytorem wyglądu, kolorami i podglądem na telefonie. Dostępne w każdym planie.' },
+  blog: { title: 'Blog e-commerce — poradniki o sprzedaży online | Sklepoo',
     description: 'Praktyczne poradniki o zakładaniu sklepu internetowego, marketingu, SEO i prowadzeniu sprzedaży online.' },
-  cennik: { title: 'Cennik — plany sklepu internetowego | Sklepo',
-    description: 'Plany Sklepo: ceny miesięczne i roczne, limity produktów i zespołu oraz szczegółowe porównanie funkcji każdego planu.' },
-  pomoc: { title: 'Centrum pomocy | Sklepo', description: 'Znajdź instrukcje obsługi sklepu, konfiguracji integracji i odpowiedzi na pytania o Sklepo.' },
-  faq: { title: 'Najczęściej zadawane pytania — centrum pomocy | Sklepo',
-    description: 'Odpowiedzi na pytania o Sklepo: zakładanie sklepu, szablony, produkty, płatności, wysyłki, marketing, SEO, przepisy i plany.' },
-  kontakt: { title: 'Kontakt — porozmawiajmy o Twoim sklepie | Sklepo',
-    description: 'Napisz do zespołu Sklepo: pytania o ofertę i plany, pomoc techniczna oraz przeniesienie sklepu z innej platformy.' },
+  cennik: { title: 'Cennik — plany sklepu internetowego | Sklepoo',
+    description: 'Plany Sklepoo: ceny miesięczne i roczne, limity produktów i zespołu oraz szczegółowe porównanie funkcji każdego planu.' },
+  pomoc: { title: 'Centrum pomocy | Sklepoo', description: 'Znajdź instrukcje obsługi sklepu, konfiguracji integracji i odpowiedzi na pytania o Sklepoo.' },
+  faq: { title: 'Najczęściej zadawane pytania — centrum pomocy | Sklepoo',
+    description: 'Odpowiedzi na pytania o Sklepoo: zakładanie sklepu, szablony, produkty, płatności, wysyłki, marketing, SEO, przepisy i plany.' },
+  kontakt: { title: 'Kontakt — porozmawiajmy o Twoim sklepie | Sklepoo',
+    description: 'Napisz do zespołu Sklepoo: pytania o ofertę i plany, pomoc techniczna oraz przeniesienie sklepu z innej platformy.' },
   ...(Object.fromEntries(LEGAL_DOCS.map((l) => [l.slug, l.meta])) as Record<LegalSlug, { title: string; description: string }>),
 };
 
@@ -513,7 +513,7 @@ function noFeeOf(d: LandingData): boolean {
   return !!d.plans?.plans.length && d.plans.plans.every((p) => Number(p.entitlements['fees.transaction_bps'] ?? 0) === 0);
 }
 
-const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepo — strona główna"><span class="mark" aria-hidden="true"></span><span aria-hidden="true">sklepo<span class="dot">.</span></span></a>`;
+const brand = (cls = '') => `<a class="brand${cls}" href="/" aria-label="Sklepoo — strona główna"><span class="mark" aria-hidden="true"></span><span aria-hidden="true">sklepoo<span class="dot">.</span></span></a>`;
 
 
 
@@ -545,7 +545,7 @@ export function pricingBody(d: LandingData): string {
   const offers = data && { ...data, plans: data.plans.slice(0, 3) };
   const trial = offers?.plans[0].trialDays ?? 0;
   const commonTrial = trial > 0 && offers?.plans.every((p) => p.trialDays === trial);
-  const intro = commonTrial ? `Wypróbuj Sklepo przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo.` : 'Dopasuj plan do liczby produktów i wielkości zespołu.';
+  const intro = commonTrial ? `Wypróbuj Sklepoo przez ${trial} ${plural(trial, 'dzień', 'dni', 'dni')} za darmo.` : 'Dopasuj plan do liczby produktów i wielkości zespołu.';
   return `<div class="v15" id="top">${blackHeader(d, 'cennik')}<div class="vx">
 <main id="main" class="v-pc-main tariffs">
 <header class="v-pc-intro"><h1>Wybierz plan dla sklepu</h1>
@@ -583,11 +583,11 @@ export function faqGroups(d: LandingData): FaqGroup[] {
   const noFee = noFeeOf(d), trial = trialDays(d), money = pricingFaq(d);
   return [
     { id: 'start', title: 'Zakładanie sklepu', intro: 'Konto, pierwszy sklep i okres próbny.', icon: roundedIcon(Store01Icon), items: [
-      ['Jak założyć sklep w Sklepo?', 'Zakładasz konto i potwierdzasz adres e-mail. Potem podajesz nazwę sklepu, adres w internecie i branżę — na jej podstawie dostajesz startowe kategorie i podpowiedzi wariantów. Wybierasz szablon, dodajesz produkty, podłączasz płatności i wysyłki, a na koniec publikujesz sklep.'],
+      ['Jak założyć sklep w Sklepoo?', 'Zakładasz konto i potwierdzasz adres e-mail. Potem podajesz nazwę sklepu, adres w internecie i branżę — na jej podstawie dostajesz startowe kategorie i podpowiedzi wariantów. Wybierasz szablon, dodajesz produkty, podłączasz płatności i wysyłki, a na koniec publikujesz sklep.'],
       ['Ile trwa uruchomienie sklepu?', 'Sam sklep skonfigurujesz w kilka godzin. Najwięcej czasu zajmują zwykle zdjęcia i opisy produktów oraz weryfikacja u operatora płatności, która trwa od jednego do kilku dni roboczych. Kolejne kroki opisujemy w poradniku [Jak założyć sklep internetowy?](/blog/jak-zalozyc-sklep-internetowy).'],
       money[1],
       ['Czy potrzebuję programisty?', 'Nie. Szablon wybierasz z galerii, a w edytorze wyglądu zmieniasz sekcje, teksty, zdjęcia i kolory, widząc od razu podgląd na komputerze i telefonie. Produkty, zamówienia i ustawienia obsługujesz w panelu bez kodu.'],
-      ['Czy muszę mieć firmę, żeby sprzedawać?', 'Sklepo nie wymaga firmy do założenia konta, ale sprzedaż to działalność, która ma swoje zasady. Możesz prowadzić jednoosobową działalność, spółkę albo — w małej skali — działalność nierejestrowaną. Operatorzy płatności mają własne wymagania co do danych sprzedawcy. Więcej w poradniku [Sklep internetowy bez działalności gospodarczej](/blog/sklep-internetowy-bez-dzialalnosci).'],
+      ['Czy muszę mieć firmę, żeby sprzedawać?', 'Sklepoo nie wymaga firmy do założenia konta, ale sprzedaż to działalność, która ma swoje zasady. Możesz prowadzić jednoosobową działalność, spółkę albo — w małej skali — działalność nierejestrowaną. Operatorzy płatności mają własne wymagania co do danych sprzedawcy. Więcej w poradniku [Sklep internetowy bez działalności gospodarczej](/blog/sklep-internetowy-bez-dzialalnosci).'],
       ['Czy mogę prowadzić kilka sklepów na jednym koncie?', 'Tak. Na jednym koncie możesz założyć kilka sklepów i przełączać się między nimi w panelu. Każdy sklep ma własne produkty, zamówienia, wygląd i plan.'],
       ['Mam sklep na innej platformie. Czy mogę go przenieść?', 'Tak. Klientów zaimportujesz z pliku CSV, a stare adresy stron przekierujesz na nowe przekierowaniami 301, żeby nie stracić ruchu z Google. Przy większym sklepie [napisz do nas](/kontakt?temat=MIGRATION#formularz) — podpowiemy, od czego zacząć. Plan przeprowadzki opisujemy w poradniku [Jak przenieść sklep internetowy?](/blog/jak-przeniesc-sklep-internetowy).'],
     ] },
@@ -610,7 +610,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
     ] },
     { id: 'zamowienia', title: 'Płatności, wysyłka i zamówienia', intro: 'Jak klienci płacą, jak wysyłasz paczki.', icon: roundedIcon(DeliveryTruck01Icon), items: [
       ['Jakie płatności mogę podłączyć?', 'Płatności online przez Przelewy24, PayU, Tpay lub Stripe — BLIK, szybkie przelewy, karty, a u części operatorów także Google Pay, Apple Pay i raty. Do tego przelew tradycyjny i płatność przy odbiorze. Umowę zawierasz bezpośrednio z wybranym operatorem.'],
-      ['Kiedy dostaję pieniądze za zamówienia?', 'Płatności online trafiają do operatora płatności, z którym masz umowę, i to on wypłaca je na Twoje konto według swoich zasad. Sklepo nie przechowuje pieniędzy Twoich klientów.'],
+      ['Kiedy dostaję pieniądze za zamówienia?', 'Płatności online trafiają do operatora płatności, z którym masz umowę, i to on wypłaca je na Twoje konto według swoich zasad. Sklepoo nie przechowuje pieniędzy Twoich klientów.'],
       ['Jakich kurierów mogę używać?', 'InPost bezpośrednio — z wyborem paczkomatu na mapie w koszyku — oraz Furgonetkę i Apaczkę, które dają dostęp do wielu przewoźników z jednego konta (między innymi DPD, DHL, GLS, UPS, FedEx, Poczta Polska, ORLEN Paczka). Etykiety generujesz z zamówienia, a klient dostaje numer do śledzenia.'],
       ['Czy klient musi zakładać konto, żeby kupić?', 'Nie. Klient może złożyć zamówienie bez konta, podając tylko dane do wysyłki. Jeśli chce, zakłada konto w sklepie — także jednym kliknięciem przez Google — i widzi historię zamówień, adresy, ulubione produkty i swoje zwroty.'],
       ['Jak obsługuję zwroty?', 'Klient zgłasza zwrot na swoim koncie w sklepie, a Ty widzisz zgłoszenia w panelu w sekcji Zwroty i prowadzisz je do końca. Sklep informuje o prawie do odstąpienia od umowy w ciągu 14 dni.'],
@@ -621,7 +621,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
       ['Jak przygotować promocję?', 'W sekcji Promocje ustawiasz obniżkę na wybrane produkty lub kategorie z datą początku i końca. Sklep sam pokazuje cenę promocyjną, najniższą cenę z 30 dni przed obniżką, baner kampanii i licznik do końca promocji w stylu Twojego szablonu.'],
       ['Czy mogę tworzyć kody rabatowe?', 'Tak — procentowe, kwotowe albo na darmową dostawę, z datami ważności, minimalną wartością koszyka i limitem użyć. Klient wpisuje kod w koszyku.'],
       ['Jak działa newsletter?', 'Klienci zapisują się w sklepie i potwierdzają zapis linkiem w e-mailu (double opt-in), więc masz dowód zgody. Listę subskrybentów eksportujesz z panelu do wybranego narzędzia do wysyłki.'],
-      ['Jak Sklepo pomaga w SEO?', 'Każdy produkt, kategoria i strona ma własny adres, tytuł i opis SEO z podglądem wyniku w Google i podpowiedziami. Sklep ma mapę strony i plik robots.txt, a w panelu ustawisz przekierowania 301. Wiedzę o pozycjonowaniu zebraliśmy w poradniku [SEO sklepu internetowego](/blog/seo-sklepu-internetowego).'],
+      ['Jak Sklepoo pomaga w SEO?', 'Każdy produkt, kategoria i strona ma własny adres, tytuł i opis SEO z podglądem wyniku w Google i podpowiedziami. Sklep ma mapę strony i plik robots.txt, a w panelu ustawisz przekierowania 301. Wiedzę o pozycjonowaniu zebraliśmy w poradniku [SEO sklepu internetowego](/blog/seo-sklepu-internetowego).'],
       ['Czy mogę pokazywać produkty w Google Zakupach i na Ceneo?', 'Tak. Sklep udostępnia pliki produktowe dla Google Merchant Center (zakładka Zakupy i reklamy produktowe), Ceneo oraz katalog dla Facebooka i Instagrama.'],
       ['Czy mogę sprzedawać na Allegro?', 'Tak. Po połączeniu konta Allegro wystawiasz produkty jednym przyciskiem, a sprzedaż na Allegro zmniejsza stan w sklepie. Inne marketplace’y, takie jak Amazon, eBay czy Erli, obsłużysz przez BaseLinker.'],
       ['Czy klienci mogą wystawiać opinie?', 'Tak. Opinie trafiają do panelu, gdzie je publikujesz albo odrzucasz. Pamiętaj, żeby nie ukrywać opinii tylko dlatego, że są krytyczne — klienci i przepisy oczekują rzetelności.'],
@@ -629,7 +629,7 @@ export function faqGroups(d: LandingData): FaqGroup[] {
     { id: 'prawo', title: 'Przepisy i bezpieczeństwo', intro: 'Regulamin, RODO, Omnibus i ochrona konta.', icon: roundedIcon(SecurityCheckIcon), items: [
       ['Czy dostanę regulamin i politykę prywatności?', 'W panelu wygenerujesz wzory regulaminu sklepu (z informacją o prawie odstąpienia od umowy), polityki prywatności oraz stron Zwroty i reklamacje i Dostawa i płatności — z danymi Twojej firmy. To punkt wyjścia: sprawdź je i dostosuj do swojej działalności, a przy produktach regulowanych najlepiej daj je do przejrzenia prawnikowi.'],
       ['Czy sklep spełnia wymagania dyrektywy Omnibus?', 'Przy każdej obniżce sklep sam pokazuje najniższą cenę z 30 dni przed obniżką — liczoną z historii cen, a nie wpisywaną ręcznie.'],
-      ['Kto odpowiada za dane klientów mojego sklepu?', 'Ty jesteś administratorem danych swoich klientów, a Sklepo przetwarza je w Twoim imieniu, żeby sklep mógł działać. Dane każdego sklepu są oddzielone od innych sklepów na poziomie bazy danych. Pytania o powierzenie przetwarzania danych [wyślij nam](/kontakt?temat=OTHER#formularz).'],
+      ['Kto odpowiada za dane klientów mojego sklepu?', 'Ty jesteś administratorem danych swoich klientów, a Sklepoo przetwarza je w Twoim imieniu, żeby sklep mógł działać. Dane każdego sklepu są oddzielone od innych sklepów na poziomie bazy danych. Pytania o powierzenie przetwarzania danych [wyślij nam](/kontakt?temat=OTHER#formularz).'],
       ['Jak zabezpieczyć konto w panelu?', 'Włącz logowanie dwuetapowe z aplikacją uwierzytelniającą — przy logowaniu poza hasłem podasz 6-cyfrowy kod. Dostaniesz też kody zapasowe na wypadek utraty telefonu.'],
       ['Czy mogę dać dostęp pracownikom?', 'Tak. W sekcji Zespół zapraszasz osoby i nadajesz im rolę: administrator, menedżer, menedżer produktów, obsługa zamówień albo obsługa klienta. Każda rola widzi tylko to, czego potrzebuje. Liczba osób w zespole zależy od planu.'],
       ['Czy widzę, kto co zmienił w sklepie?', 'Tak. Dziennik zdarzeń pokazuje, kto i kiedy zmienił ustawienia, produkty czy zamówienia, razem z adresem IP.'],
@@ -637,8 +637,8 @@ export function faqGroups(d: LandingData): FaqGroup[] {
     { id: 'plany', title: 'Plany i rozliczenia', intro: 'Cennik, zmiana planu i domena.', icon: roundedIcon(CreditCardIcon), items: [
       money[0],
       ...money.slice(2),
-      ['Czy Sklepo pobiera prowizję od sprzedaży?', noFee ? 'Nie. Płacisz tylko abonament planu. Opłaty za płatności online pobiera operator płatności, z którym masz umowę, według swojego cennika.' : 'Wysokość opłat od sprzedaży w każdym planie znajdziesz w szczegółowym porównaniu w [cenniku](/cennik). Opłaty za płatności online pobiera dodatkowo operator płatności według swojego cennika.'],
-      ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepo. Jeśli Twój plan obejmuje własne domeny i funkcja jest włączona na platformie, otwórz Ustawienia → Domeny. [Zobacz instrukcję podłączenia domeny](/pomoc/plany/domena).'],
+      ['Czy Sklepoo pobiera prowizję od sprzedaży?', noFee ? 'Nie. Płacisz tylko abonament planu. Opłaty za płatności online pobiera operator płatności, z którym masz umowę, według swojego cennika.' : 'Wysokość opłat od sprzedaży w każdym planie znajdziesz w szczegółowym porównaniu w [cenniku](/cennik). Opłaty za płatności online pobiera dodatkowo operator płatności według swojego cennika.'],
+      ['Czy mogę mieć własną domenę?', 'Każdy sklep od razu działa pod adresem w domenie Sklepoo. Jeśli Twój plan obejmuje własne domeny i funkcja jest włączona na platformie, otwórz Ustawienia → Domeny. [Zobacz instrukcję podłączenia domeny](/pomoc/plany/domena).'],
       ['Co się dzieje po okresie próbnym?', trial > 0 ? 'Przed końcem okresu próbnego wybierasz plan i opłacasz go w panelu sklepu. Wszystko, co przygotujesz w okresie próbnym — produkty, wygląd, ustawienia — zostaje.' : 'Plan wybierasz i opłacasz w panelu sklepu. Wszystko, co przygotujesz przed płatnością, zostaje w sklepie.'],
     ] },
   ];
@@ -717,8 +717,8 @@ export function legalBody(d: LandingData, slug: LegalSlug): string {
   return `<div class="v15" id="top">${blackHeader(d, slug)}<div class="vx">
 <main id="main" class="v-faq-main v-legal-main"><div class="v-fq-wrap">
 <nav class="v-fq-crumb" aria-label="Okruszki"><a href="/">Strona główna</a><span aria-hidden="true">/</span><span>Dokumenty prawne</span><span aria-hidden="true">/</span><span aria-current="page">${esc(doc.title)}</span></nav>
-<header class="v-lg-head"><div><span class="v-lg-kicker">Dokumenty prawne Sklepo</span><h1>${esc(doc.title)}</h1><p>${esc(doc.lead)}</p></div>
-  <dl class="v-lg-facts"><div><dt>Wersja</dt><dd>${LEGAL_VERSION}</dd></div><div><dt>Data wersji</dt><dd>${LEGAL_VERSION_LABEL}</dd></div><div><dt>Dotyczy</dt><dd>${slug === 'umowa-powierzenia' ? 'sprzedawców i klientów ich sklepów' : 'strony i panelu Sklepo'}</dd></div></dl></header>
+<header class="v-lg-head"><div><span class="v-lg-kicker">Dokumenty prawne Sklepoo</span><h1>${esc(doc.title)}</h1><p>${esc(doc.lead)}</p></div>
+  <dl class="v-lg-facts"><div><dt>Wersja</dt><dd>${LEGAL_VERSION}</dd></div><div><dt>Data wersji</dt><dd>${LEGAL_VERSION_LABEL}</dd></div><div><dt>Dotyczy</dt><dd>${slug === 'umowa-powierzenia' ? 'sprzedawców i klientów ich sklepów' : 'strony i panelu Sklepoo'}</dd></div></dl></header>
 <div class="v-lg-layout">
   <aside class="v-lg-aside"><span class="v-fq-aside-label">Dokumenty</span><nav class="v-fq-cats v-lg-docs" aria-label="Dokumenty prawne">${LEGAL_DOCS.map((l) => `<a href="/${l.slug}"${l.slug === slug ? ' aria-current="page"' : ''}><span>${esc(l.title)}</span></a>`).join('')}</nav>
     ${toc.length ? `<div class="v-lg-toc"><span class="v-fq-aside-label">W tym dokumencie</span><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol></div>` : ''}
@@ -901,7 +901,7 @@ export function contactBody(d: ContactPageData): string {
     <p class="status v-ct-status" role="status" aria-live="polite"></p>
   </form></section>
 </div>
-<div class="v-ct-end"><div>Informacje o planach znajdziesz na stronie <a href="/cennik">Cennik</a>.</div><div>Poznaj poradniki na <a href="/blog">blogu Sklepo</a>.</div></div>
+<div class="v-ct-end"><div>Informacje o planach znajdziesz na stronie <a href="/cennik">Cennik</a>.</div><div>Poznaj poradniki na <a href="/blog">blogu Sklepoo</a>.</div></div>
 </div></main>
 ${blackFooter(d, 'kontakt')}</div></div>`;
 }
@@ -1293,7 +1293,7 @@ function postCard(a: ArticleSummary, page?: number, current?: number): string {
     <h3><a href="${href}">${esc(a.title)}</a></h3><p>${esc(a.excerpt)}</p><a class="v-bl-link" href="${href}" aria-label="Czytaj: ${esc(a.title)}">Czytaj artykuł ${BL_ARROW}</a></article>`;
 }
 
-/** Closing block of the blog pages: a way into the panel instead of the mock-up's newsletter (Sklepo has none). */
+/** Closing block of the blog pages: a way into the panel instead of the mock-up's newsletter (Sklepoo has none). */
 function blogCta(panel: string, title: string, text: string): string {
   return `<section class="v-bl-cta"><div><h2>${title}</h2><p>${text}</p></div>
   <div><a class="v-cta" href="${panel}/rejestracja">Załóż sklep ${BL_ARROW}</a></div></section>`;
@@ -1381,13 +1381,13 @@ export function articleHtml(body: string): { html: string; toc: { id: string; te
 export function articleJsonLd(a: Article, origin: string): string {
   const url = `${origin}/blog/${a.slug}`;
   const cat = categoryOf(a.category);
-  const org = { '@type': 'Organization', name: 'Sklepo', url: `${origin}/`, logo: { '@type': 'ImageObject', url: `${origin}/_sklepo/favicon.svg` } };
+  const org = { '@type': 'Organization', name: 'Sklepoo', url: `${origin}/`, logo: { '@type': 'ImageObject', url: `${origin}/_sklepo/favicon.svg` } };
   const data = [{
     '@context': 'https://schema.org', '@type': 'BlogPosting', headline: a.title, description: a.seoDescription || a.excerpt,
     url, mainEntityOfPage: url, inLanguage: 'pl-PL', articleSection: cat?.label, wordCount: wordCount(a.body),
     datePublished: a.publishedAt ?? undefined, dateModified: a.updatedAt ?? a.publishedAt ?? undefined,
     ...(a.cover ? { image: `${origin}/_sklepo/blog/${a.cover}.webp` } : {}),
-    author: { '@type': 'Organization', name: 'Redakcja Sklepo', url: `${origin}/blog` }, publisher: org,
+    author: { '@type': 'Organization', name: 'Redakcja Sklepoo', url: `${origin}/blog` }, publisher: org,
   }, {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Strona główna', item: `${origin}/` },
@@ -1529,7 +1529,7 @@ export function articleBody(d: ArticlePageData): string {
   ${blogMeta({ category: a.category, words })}
   <h1>${esc(a.title)}</h1>${a.excerpt ? `<p>${esc(a.excerpt)}</p>` : ''}
   <div class="story-credits">
-    <div class="story-author"><span class="mark" aria-hidden="true"></span><div><b>Redakcja Sklepo</b>
+    <div class="story-author"><span class="mark" aria-hidden="true"></span><div><b>Redakcja Sklepoo</b>
       ${a.publishedAt ? `<time datetime="${esc(a.publishedAt)}">${dateLabel(a.publishedAt)}</time>` : ''}
       ${updated ? `<span>Aktualizacja <time datetime="${esc(a.updatedAt!)}">${dateLabel(a.updatedAt!)}</time></span>` : ''}
     </div></div>
@@ -1550,14 +1550,14 @@ ${a.cover ? `<div class="v-bl-article-hero">${coverImg(a.cover, true)}</div>` : 
     <div class="v-bl-prose" data-prose>${html}</div>
     <div class="story-end"><a href="#top">${roundedIcon(ArrowUp01Icon)} Wróć na górę</a><a href="/blog#artykuly">Wszystkie artykuły ${BL_ARROW}</a></div>
     <aside class="v-bl-about" aria-label="O redakcji"><b>Kto przygotował ten poradnik</b>
-      <p>Redakcja Sklepo to zespół, który rozwija platformę i na co dzień pracuje z płatnościami, wysyłką, SEO i obsługą zamówień.</p>
+      <p>Redakcja Sklepoo to zespół, który rozwija platformę i na co dzień pracuje z płatnościami, wysyłką, SEO i obsługą zamówień.</p>
       <p>Informacje o przepisach opieramy na źródłach urzędowych. Poradnik nie zastępuje indywidualnej porady prawnej, podatkowej ani księgowej.</p>
     </aside>
   </div>
 </div>
 </article>
 ${related.length ? `<section class="v-bl-related"><div class="v-bl-related-head"><h2>Przeczytaj też</h2></div><div class="v-bl-grid">${related.map((r) => postCard(r)).join('')}</div></section>` : ''}
-${blogCta(panel, 'Wypróbuj Sklepo', 'Szablony, edytor wyglądu, płatności, wysyłki i SEO w jednym panelu.')}
+${blogCta(panel, 'Wypróbuj Sklepoo', 'Szablony, edytor wyglądu, płatności, wysyłki i SEO w jednym panelu.')}
 </div></main>
 ${blackFooter(d, 'artykul')}</div></div>`;
 }
@@ -1565,7 +1565,7 @@ ${blackFooter(d, 'artykul')}</div></div>`;
 /** The page shown for an address under /blog with no published article. */
 export function articleMissingBody(d: LandingData): string {
   return `<div class="v15" id="top">${blackHeader(d, 'artykul')}<div class="vx">
-<main id="main" class="v-blog-main"><div class="v-bl-wrap"><header class="v-bl-intro v-bl-missing"><div><div class="v-bl-kicker">Blog Sklepo</div><h1>Nie znaleźliśmy<br>tego artykułu.</h1></div>
+<main id="main" class="v-blog-main"><div class="v-bl-wrap"><header class="v-bl-intro v-bl-missing"><div><div class="v-bl-kicker">Blog Sklepoo</div><h1>Nie znaleźliśmy<br>tego artykułu.</h1></div>
   <div><p>Mógł zostać przeniesiony albo jeszcze nie jest opublikowany.</p><a class="v-bl-link" href="/blog">Wszystkie artykuły ${BL_ARROW}</a></div></header></div></main>
 ${blackFooter(d, 'artykul')}</div></div>`;
 }
@@ -1769,12 +1769,12 @@ function guideDialog(): string {
 
 function guidePicture(shot: string, title: string): string {
   const screen = providerScreens[shot];
-  const panel = screen?.source.panel ?? 'Sklepo';
+  const panel = screen?.source.panel ?? 'Sklepoo';
   const src = `/_sklepo/guides/${esc(shot)}.webp`;
   return `<figure class="guide-figure">
     <a class="guide-shot" href="${src}" aria-label="Powiększ zrzut ekranu – ${esc(title)}">
       <img loading="lazy" width="${screen?.width ?? helpImageSizes[shot]?.[0] ?? 1208}" height="${screen?.height ?? helpImageSizes[shot]?.[1] ?? guideImageHeights[shot]}" src="${src}" alt="${esc(panel)} – ${esc(title)}">
-      <span>${screen ? esc(panel) : 'Sklepo · przykład'} <b>${roundedIcon(Search01Icon)} Powiększ</b></span>
+      <span>${screen ? esc(panel) : 'Sklepoo · przykład'} <b>${roundedIcon(Search01Icon)} Powiększ</b></span>
     </a>
     ${screen ? `<figcaption>Źródło zrzutu · <a href="${esc(screen.source.url)}" target="_blank" rel="noopener noreferrer">${esc(screen.source.author)} ↗</a></figcaption>` : ''}
   </figure>`;
@@ -1942,7 +1942,7 @@ export function featuresBody(d: LandingData): string {
   const total = TOUR.reduce((n, t) => n + t.items.length, 0);
   return `<div class="v15" id="top">${blackHeader(d,'funkcje')}<div class="vx"><main id="main" class="directory"><div class="directory-wrap">
     <nav class="trail" aria-label="Okruszki"><a href="/">Strona główna</a> / Funkcje platformy</nav>
-    <section class="theme-overview tour-cover"><div><p class="directory-label">Funkcje platformy</p><h1>Jak działa Sklepo?</h1>
+    <section class="theme-overview tour-cover"><div><p class="directory-label">Funkcje platformy</p><h1>Jak działa Sklepoo?</h1>
     <p>Wszystko, czego potrzebuje sklep: od pierwszego produktu, przez płatności i wysyłkę, po sprzedaż za granicą. Poniżej ${total} funkcji w ${TOUR.length} działach.</p>
     <div class="directory-actions"><a class="solid" href="${esc(d.panelUrl)}/rejestracja">Załóż sklep ${roundedIcon(ArrowRight02Icon)}</a><a href="#wyglad">Poznaj funkcje</a></div></div>
     <img src="/_sklepo/studio/features.webp" alt="Właściciel marki odzieży rowerowej przygotowuje koszulkę do wysyłki" width="1080" height="720"></section>
@@ -2076,7 +2076,7 @@ export function helpPage(d: LandingData, category?: string, slug?: string, q?: s
   const home = !category && !query;
   const path = article ? `/pomoc/${article.group}/${article.slug}` : group ? `/pomoc/${group.id}` : '/pomoc';
   const title = query ? 'Wyniki wyszukiwania' : article?.title ?? group?.title;
-  const meta = title ? {title: `${title} | Centrum pomocy Sklepo`, description: article?.intro ?? group?.intro ?? PAGE_META.pomoc.description} : PAGE_META.pomoc;
+  const meta = title ? {title: `${title} | Centrum pomocy Sklepoo`, description: article?.intro ?? group?.intro ?? PAGE_META.pomoc.description} : PAGE_META.pomoc;
   const links = helpLinks(groups);
   const hints = [...links.filter(l => l.type === 'poradniki'), ...SERVICES.map(s => ({ title: s.name+' – konfiguracja', href: '/integracje/'+s.icon }))];
   const search = `<form class="hc-search" action="/pomoc" role="search">${roundedIcon(Search01Icon)}<input name="q" type="search" autocomplete="off" value="${esc(query)}" maxlength="100" placeholder="Szukaj w centrum pomocy" aria-label="Szukaj w centrum pomocy"><button type="submit" aria-label="Szukaj">${roundedIcon(ArrowRight02Icon)}</button>
@@ -2096,7 +2096,7 @@ export function helpPage(d: LandingData, category?: string, slug?: string, q?: s
     ${checklist.map(([href,name]) => `<div><label hidden><input type="checkbox" value="${href}" aria-label="Gotowe – ${name}"></label><a href="${href}">${name}${arrow}</a></div>`).join('')}
     <small hidden>Postęp zapisuje się tylko w tej przeglądarce.</small></div>`;
   const content = home ? `<section class="hc-hero"><img src="/_sklepo/studio/help.webp" width="1080" height="720" alt=""><div class="directory-wrap">
-    <strong>Centrum pomocy Sklepo</strong><h1>W czym możemy<br> Ci pomóc?</h1>${search}
+    <strong>Centrum pomocy Sklepoo</strong><h1>W czym możemy<br> Ci pomóc?</h1>${search}
     <div class="hc-quick">Na skróty <a href="/pomoc/produkty/dodawanie">Dodaj produkt</a><a href="/pomoc/marketing/kod-rabatowy">Kody rabatowe</a><a href="/integracje/inpost">InPost</a></div>
   </div></section>
   <div class="directory-wrap">${suggestedGuides(section)}<section class="hc-topics"><h2>Wybierz temat</h2><div class="hc-grid">${topics.map(g => `<a href="${g.id === 'integracje' ? '/integracje' : '/pomoc/'+g.id}"><span>${g.icon}</span>${arrow}<h3>${esc(g.title)}</h3><p>${esc(g.intro)}</p></a>`).join('')}</div></section>
@@ -2168,7 +2168,7 @@ export function capabilityBody(d: LandingData, feature: Capability): string {
       </div>
       <dl>${scenario.rows.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
     </section>
-    ${feature.tools ? `<section class="cap-tools" aria-labelledby="tools-title"><div><p class="directory-label">W Sklepo</p><h2 id="tools-title">${esc(feature.tools.title)}</h2><p>${esc(feature.tools.intro)}</p></div>
+    ${feature.tools ? `<section class="cap-tools" aria-labelledby="tools-title"><div><p class="directory-label">W Sklepoo</p><h2 id="tools-title">${esc(feature.tools.title)}</h2><p>${esc(feature.tools.intro)}</p></div>
       <ul class="tour-grid">${feature.tools.items.map(([t,x])=>`<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ul></section>` : ''}
     ${calculator ? capabilityCalculator(calculator) : ''}
     ${partners.length ? `<section class="cap-options"><h2>Wybierz usługę i zobacz instrukcję</h2><div>${SERVICES.filter(s => partners.includes(s.icon)).map(serviceCard).join('')}</div></section>` : ''}
@@ -2176,7 +2176,7 @@ export function capabilityBody(d: LandingData, feature: Capability): string {
     <section class="cap-questions"><div><h2>Częste pytania</h2><a href="/pomoc">Centrum pomocy ${arrow}</a></div><div>
       ${answers.map(([question,answer])=>`<details><summary>${esc(question)} ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(answer)}</p></details>`).join('')}
     </div></section>
-    <section class="directory-band"><div><h2>${migration ? 'Zaplanuj przeniesienie sklepu' : d.signedIn ? 'Przejdź do swojego sklepu' : 'Zacznij sprzedawać w Sklepo'}</h2>
+    <section class="directory-band"><div><h2>${migration ? 'Zaplanuj przeniesienie sklepu' : d.signedIn ? 'Przejdź do swojego sklepu' : 'Zacznij sprzedawać w Sklepoo'}</h2>
     <p>${migration ? 'Napisz, z jakiej platformy korzystasz i ile produktów chcesz przenieść.' : 'Masz jeszcze pytania? Sprawdź dostępne funkcje i porównaj pakiety.'}</p></div>
     <a href="${migration || d.signedIn ? target : '/cennik#porownanie'}">${migration || d.signedIn ? action : 'Porównaj pakiety'} ${arrow}</a></section>
   </div></main>${blackFooter(d,'funkcje')}</div></div>`;
@@ -2192,7 +2192,7 @@ function audienceDemo(a: Audience): string {
     </section>
     <section class="n-cost" id="proba"><div><p class="directory-label">Kalkulator kosztów</p><h2>Własny sklep czy marketplace?</h2>
       <p>Porównaj miesięczny abonament i opłatę za płatności z prowizją platformy sprzedażowej. Na marketplace możesz dotrzeć do osób, które już tam kupują. We własnym sklepie samodzielnie pozyskujesz ruch.</p>
-      <p>Kwoty są przykładowe. Model pomija materiały, reklamę, podatki i inne opłaty. <a href="/cennik">Sprawdź cennik Sklepo</a></p></div>
+      <p>Kwoty są przykładowe. Model pomija materiały, reklamę, podatki i inne opłaty. <a href="/cennik">Sprawdź cennik Sklepoo</a></p></div>
       <div class="n-sheet">
         ${[['Zamówienia w miesiącu',30,100000,1],['Średni koszyk (zł)',120,100000,'.01'],['Abonament sklepu (zł)',99,100000,'.01'],['Płatności w sklepie (%)',1.5,100,'.01'],['Marketplace (%)',12,100,'.01']].map(([label,value,max,step])=>`<label>${label}<input type="number" min="0" max="${max}" required step="${step}" value="${value}" inputmode="${step===1?'numeric':'decimal'}"></label>`).join('')}
         <output aria-live="polite">Własny sklep 153 zł · Marketplace 432 zł</output>
@@ -2248,7 +2248,7 @@ export function audienceBody(d: LandingData, a: Audience): string {
       <section class="cap-questions"><div><h2>Częste pytania</h2><a href="/pomoc">Centrum pomocy ${arrow}</a></div><div>
         ${a.questions.map(([q,r])=>`<details><summary>${esc(q)} ${roundedIcon(ArrowDown01Icon)}</summary><p>${esc(r)}</p></details>`).join('')}
       </div></section>
-      <section class="directory-band"><div><h2>${esc(a.closing)}</h2><p><a href="/cennik">Porównaj pakiety Sklepo</a></p></div>
+      <section class="directory-band"><div><h2>${esc(a.closing)}</h2><p><a href="/cennik">Porównaj pakiety Sklepoo</a></p></div>
         <a href="${target}">${action} ${arrow}</a></section>
     </div></main>${blackFooter(d,'funkcje')}</div></div>`;
 }

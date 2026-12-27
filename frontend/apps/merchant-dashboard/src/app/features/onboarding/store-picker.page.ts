@@ -18,7 +18,7 @@ import { InvitationInbox } from '../notifications/invitation-inbox';
     @if (welcome()) {
       <!-- First sign-in without any store: the person may be opening their own store or joining someone else's team -->
       <main class="mx-auto max-w-[880px] px-4 py-12 sm:px-6">
-        <h1 class="text-[32px] font-semibold tracking-[-0.02em] text-ink">Witaj w Sklepo{{ firstName() ? ', ' + firstName() : '' }}</h1>
+        <h1 class="text-[32px] font-semibold tracking-[-0.02em] text-ink">Witaj w Sklepoo{{ firstName() ? ', ' + firstName() : '' }}</h1>
         <p class="mt-1.5 text-[14px] text-ink-soft">Otwórz własny sklep lub dołącz do zespołu, który Cię zaprosił.</p>
         <ng-container *ngTemplateOutlet="invitations" />
         <div class="mt-8 grid gap-4 md:grid-cols-2">
@@ -42,7 +42,7 @@ import { InvitationInbox } from '../notifications/invitation-inbox';
               <button sv-button variant="secondary" type="submit">Dołącz</button>
             </form>
             @if (linkError(); as e) {<p id="invite-error" class="mt-1.5 text-[12px] text-danger-ink">{{ e }}</p>}
-            <p class="mt-3 text-[12.5px] leading-5 text-ink-muted">Nie widzisz e-maila? Sprawdź folder spam albo poproś właściciela sklepu, by wysłał zaproszenie ponownie (Ustawienia → Zespół) — na adres, którym logujesz się do Sklepo.</p>
+            <p class="mt-3 text-[12.5px] leading-5 text-ink-muted">Nie widzisz e-maila? Sprawdź folder spam albo poproś właściciela sklepu, by wysłał zaproszenie ponownie (Ustawienia → Zespół) — na adres, którym logujesz się do Sklepoo.</p>
           </section>
         </div>
       </main>

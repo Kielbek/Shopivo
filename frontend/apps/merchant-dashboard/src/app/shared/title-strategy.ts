@@ -8,6 +8,6 @@ export class ShopivoTitleStrategy extends TitleStrategy {
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
     const page = this.buildTitle(snapshot);
-    this.title.setTitle(page ? `${page} · Sklepo` : 'Sklepo');
+    this.title.setTitle(page ? `${page} · Sklepoo` : 'Sklepoo');
   }
 }

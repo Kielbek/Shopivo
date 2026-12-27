@@ -72,7 +72,7 @@ test('nowy sprzedawca: rejestracja, potwierdzenie e-maila, sklep, pierwszy produ
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Pobierz', exact: true }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('sklepo-moje-dane.json');
+  expect(file.suggestedFilename()).toBe('sklepoo-moje-dane.json');
 
   expect(errors).toEqual([]);
 });

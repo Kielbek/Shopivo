@@ -8,13 +8,13 @@ const TOPICS: Record<ContactMessage['topic'], string> = {
   OFFER: 'Oferta i cennik', SUPPORT: 'Pomoc techniczna', MIGRATION: 'Migracja sklepu', PARTNERSHIP: 'Współpraca', PRIVACY: 'Dane osobowe (RODO)', OTHER: 'Inny temat',
 };
 
-/** Messages from the contact form on Sklepo's website (/kontakt). */
+/** Messages from the contact form on Sklepoo's website (/kontakt). */
 @Component({
   selector: 'sv-admin-messages',
   imports: [PagerComponent, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, ButtonComponent, BadgeComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Wiadomości" description="Wiadomości z formularza kontaktowego na stronie Sklepo. Odpowiadasz z własnej skrzynki — na adres nadawcy." />
+    <sv-page-header title="Wiadomości" description="Wiadomości z formularza kontaktowego na stronie Sklepoo. Odpowiadasz z własnej skrzynki — na adres nadawcy." />
     <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filtr wiadomości">
       @for (f of filters; track f.label) {
         <button sv-button size="sm" [variant]="filter() === f.value ? 'primary' : 'secondary'" [attr.aria-pressed]="filter() === f.value" (click)="setFilter(f.value)">{{ f.label }}</button>

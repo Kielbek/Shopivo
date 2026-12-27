@@ -35,7 +35,7 @@ type Dialog =
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
 
-    <sv-page-header title="Plan i rozliczenia" description="Twój plan, limity i historia płatności za Sklepo." class="mb-6" />
+    <sv-page-header title="Plan i rozliczenia" description="Twój plan, limity i historia płatności za Sklepoo." class="mb-6" />
     @if (confirming()) {
       <sv-alert tone="info" heading="Czekamy na potwierdzenie płatności" class="mt-6">
         Operator płatności przekazuje nam potwierdzenie zwykle w ciągu kilku sekund. Ta strona odświeży się sama.
@@ -48,7 +48,7 @@ type Dialog =
       <sv-alert tone="error" class="mt-6">Nie udało się wczytać subskrypcji. <button class="underline" (click)="sub.reload()">Spróbuj ponownie</button></sv-alert>
     } @else if (sub.value(); as s) {
       @if (!s.paymentsAvailable && canManage) {
-        <sv-alert tone="warning" class="mt-4">Płatności za subskrypcje są chwilowo niedostępne. Spróbuj później lub skontaktuj się z obsługą Sklepo.</sv-alert>
+        <sv-alert tone="warning" class="mt-4">Płatności za subskrypcje są chwilowo niedostępne. Spróbuj później lub skontaktuj się z obsługą Sklepoo.</sv-alert>
       }
       @if (!canManage) {
         <sv-alert tone="info" class="mt-4">Subskrypcją zarządza właściciel sklepu.</sv-alert>

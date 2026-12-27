@@ -110,6 +110,6 @@ export class IntegrationDetailPage {
   });
 
   constructor() {
-    effect(() => this.title.setTitle(`${this.def()?.name ?? 'Integracje'} · Integracje · Sklepo`));
+    effect(() => this.title.setTitle(`${this.def()?.name ?? 'Integracje'} · Integracje · Sklepoo`));
   }
 }
