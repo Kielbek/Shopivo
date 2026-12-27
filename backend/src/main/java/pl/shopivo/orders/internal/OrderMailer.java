@@ -175,10 +175,20 @@ class OrderMailer {
         String label = t.t(withdrawal ? "return.withdrawal" : "return.complaint", "number", r.number());
         String inline = t.t(withdrawal ? "return.withdrawal.inline" : "return.complaint.inline", "number", r.number());
         List<String> lines = new ArrayList<>();
+        List<Map<String, Object>> returned = new ArrayList<>();
         switch (e.status()) {
             case REQUESTED -> {
                 lines.add(t.t(withdrawal ? "return.requested" : "return.requestedComplaint", "case", inline, "order", r.orderNumber()));
-                r.items().forEach(i -> lines.add("• " + i.name() + (i.variantTitle() == null ? "" : " — " + i.variantTitle()) + " × " + i.quantity()));
+                // The returned products, with their photos from the order (like in the order e-mail)
+                for (var i : r.items()) {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("name", i.name());
+                    if (i.variantTitle() != null && !i.variantTitle().isBlank()) item.put("variant", i.variantTitle());
+                    item.put("quantity", t.t("qty", "n", i.quantity()));
+                    d.order().items().stream().filter(o -> o.id().equals(i.orderItemId()) && o.imageUrl() != null)
+                            .findFirst().map(o -> branding.absolute(d.store(), o.imageUrl())).ifPresent(img -> item.put("image", img));
+                    returned.add(item);
+                }
                 if (withdrawal) lines.add(t.t("return.sendBack"));
             }
             case ACCEPTED -> {
@@ -196,7 +206,13 @@ class OrderMailer {
             }
         }
         String status = t.t("status." + e.status().name());
-        send(d, r.customerEmail(), label + " — " + status, status, lines, false);
+        Map<String, Object> vars = vars(d, t, label + " — " + status, status, lines, false, null, null);
+        vars.putAll(branding.of(d.store()));
+        vars.put("t", t.all());
+        vars.put("lang", t.language());
+        vars.put("preheader", lines.isEmpty() ? status : lines.get(0));
+        if (!returned.isEmpty()) vars.put("items", returned);
+        sender.send(templates.render("order-notice", r.customerEmail(), vars));
     }
 
     /** New return/complaint: the merchant's notice, a separate listener for the same reason as {@link #notifyMerchant}. */

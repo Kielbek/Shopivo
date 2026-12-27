@@ -31,6 +31,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Logo Sklepoo bez starej kopii w przeglądarce; znak sklepu w każdym e-mailu
+
+- Ikony Sklepoo (`favicon.svg/.ico`, `apple-touch-icon`, `icon-192/512`) mają w adresach `?v=2`: pliki statyczne idą z pamięcią
+  podręczną na rok, więc przeglądarki pokazywały stary znak na landingu (nagłówek, karta integracji, ikona karty) i w panelach.
+- E-maile sklepu: w nagłówku zawsze znak i nazwa — ikona sklepu, a bez niej kafelek z pierwszą literą nazwy.
+  Zwroty i reklamacje pokazują produkty jak zamówienie (zdjęcie z pozycji zamówienia, wariant, ilość).
+- `CapturingEmailSender`: ze zmienną `EMAIL_DUMP_DIR` zapisuje każdą wysłaną w testach wiadomość jako HTML (podgląd prawdziwych e-maili).
+
+Testy: `EmailTemplatesTest` 6/6, `ModularityTests` 2/2, `OrdersIT` 25/25, `AccountsIT` 6/6, `AccountPrivacyIT` 3/3 oraz pozostałe IT
+e-maili sklepu (koszyki, kody, karty, newsletter, kampanie, pliki, opinie, „powiadom gdy wróci”, wiadomości) bez błędów;
+storefront 154/154, panel 214/214, tsc bez błędów.
 ## E-maile sklepów: wspólny, biały szablon z ikoną i nazwą sklepu
 
 - Wszystkie wiadomości sklepu do klientów (zamówienia, wysyłka, zwroty, porzucone koszyki, newsletter i kampanie, kody

@@ -18,7 +18,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       @if (suffix()) {<span class="rounded-full bg-neon px-2 py-0.5 text-[11px] font-semibold text-on-neon">{{ suffix() }}</span>}
     }
   `,
-  styles: `.sv-logo-mark { display: inline-block; flex: none; background: url('/favicon.svg') center / contain no-repeat; }
+  styles: `.sv-logo-mark { display: inline-block; flex: none; background: url('/favicon.svg?v=2') center / contain no-repeat; }
     .sv-logo-dot { color: #548ae3; }`,
 })
 export class LogoComponent {

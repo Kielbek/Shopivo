@@ -19,6 +19,20 @@ public class CapturingEmailSender implements EmailSender {
     @Override
     public void send(EmailMessage message) {
         sent.add(message);
+        dump(message);
+    }
+
+    /** With EMAIL_DUMP_DIR set, every e-mail is also saved there as HTML (to look at what the app really sends). */
+    private static void dump(EmailMessage message) {
+        String dir = System.getenv("EMAIL_DUMP_DIR");
+        if (dir == null || dir.isBlank()) return;
+        try {
+            java.nio.file.Path folder = java.nio.file.Files.createDirectories(java.nio.file.Path.of(dir));
+            String name = System.nanoTime() + "-" + message.subject().replaceAll("[^A-Za-z0-9]+", "-");
+            java.nio.file.Files.writeString(folder.resolve(name.substring(0, Math.min(name.length(), 90)) + ".html"), message.htmlBody());
+        } catch (RuntimeException | java.io.IOException e) {
+            // a preview only: never fails a test
+        }
     }
 
     public List<EmailMessage> sent() {
