@@ -1,5 +1,5 @@
 import { IllustrationComponent, IllustrationName } from './illustration';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { IconName, icons } from './icons';
 
@@ -7,13 +7,13 @@ import { IconName, icons } from './icons';
 @Component({
   selector: 'sv-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between' },
+  host: { class: 'flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between' },
   template: `
     <div class="min-w-0">
-      <h1 class="break-words text-[24px] font-bold leading-tight tracking-[-0.025em] sm:text-[28px] text-ink">{{ title() }}</h1>
+      <h1 class="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">{{ title() }}</h1>
       @if (description()) {<p class="mt-1 max-w-2xl text-[13.5px] leading-[1.55] text-ink-soft">{{ description() }}</p>}
     </div>
-    <div class="flex min-w-0 flex-wrap items-center gap-2"><ng-content /></div>
+    <div class="flex shrink-0 flex-wrap items-center gap-2"><ng-content /></div>
   `,
 })
 export class PageHeaderComponent {
@@ -33,8 +33,8 @@ export class PageHeaderComponent {
     @if (heading()) {
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-5" [class.pb-4]="flush()">
         <div class="min-w-0">
-          <h2 class="text-[16px] font-semibold text-ink">{{ heading() }}</h2>
-          @if (subheading()) {<p class="mt-0.5 text-[13px] text-ink-muted">{{ subheading() }}</p>}
+          <h2 class="text-[15px] font-semibold text-ink">{{ heading() }}</h2>
+          @if (subheading()) {<p class="mt-0.5 text-[12px] text-ink-muted">{{ subheading() }}</p>}
         </div>
         <div class="flex items-center gap-2"><ng-content select="[card-actions]" /></div>
       </div>
@@ -81,10 +81,10 @@ export class SectionComponent {
       @if (description()) {<p class="mt-1 max-w-sm text-[13px] leading-5 text-ink-soft">{{ description() }}</p>}
     } @else {
       <svg [lucideIcon]="ICONS[icon()]" [size]="22" [strokeWidth]="1.5" class="text-ink-muted" />
-      <p class="mt-3 text-[15px] font-semibold text-ink">{{ title() }}</p>
-      @if (description()) {<p class="mt-1 max-w-xs text-[13px] leading-5 text-ink-muted">{{ description() }}</p>}
+      <p class="mt-2.5 text-[13px] font-medium text-ink-soft">{{ title() }}</p>
+      @if (description()) {<p class="mt-0.5 max-w-xs text-[12px] leading-5 text-ink-muted">{{ description() }}</p>}
     }
-    <div class="mt-4 flex flex-wrap justify-center gap-2 empty:mt-0"><ng-content /></div>
+    <div class="mt-4 flex gap-2 empty:mt-0"><ng-content /></div>
   `,
 })
 export class EmptyStateComponent {
@@ -98,7 +98,7 @@ export class EmptyStateComponent {
 
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'brand' | 'info' | 'violet';
 const BADGE: Record<BadgeTone, string> = {
-  neutral: 'bg-[#EEEFEB] text-ink-soft',
+  neutral: 'bg-chip text-ink-soft',
   success: 'bg-success-soft text-success-ink',
   warning: 'bg-warning-soft text-warning-ink',
   danger: 'bg-danger-soft text-danger-ink',
@@ -132,15 +132,18 @@ export class BadgeComponent {
     '[style.color]': 'palette().fg',
     'aria-hidden': 'true',
   },
-  template: `{{ initials() }}`,
+  template: `@if (src() && failed() !== src()) {<img [src]="src()" alt="" class="size-full rounded-full object-cover" (error)="failed.set(src())" />} @else {{{ initials() }}}`,
 })
 export class AvatarComponent {
   readonly name = input.required<string>();
-  readonly size = input<'sm' | 'md' | 'lg'>('md');
+  /** A photo to show instead of the initials (they come back if it fails to load). */
+  readonly src = input<string | null>(null);
+  protected readonly failed = signal<string | null>(null);
+  readonly size = input<'sm' | 'md' | 'lg' | 'xl'>('md');
   protected readonly initials = computed(() =>
     this.name().trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '?');
   protected readonly sizeClass = computed(() =>
-    ({ sm: 'size-7 text-[11px]', md: 'size-9 text-[13px]', lg: 'size-12 text-[16px]' })[this.size()]);
+    ({ sm: 'size-7 text-[11px]', md: 'size-9 text-[13px]', lg: 'size-12 text-[16px]', xl: 'size-20 text-[24px]' })[this.size()]);
   protected readonly palette = computed(() => {
     const options = [
       { bg: '#EDF3FC', fg: '#24478C' }, { bg: '#EEF1F6', fg: '#44536B' },

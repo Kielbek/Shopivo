@@ -627,3 +627,6 @@ body:not(.district-view-auth){padding-bottom:0!important}
 .shop-consent__btn{font-weight:700}
 .shop-consent__btn[data-act=reject]{background:var(--c-accent,#172b44);border-color:var(--c-accent,#172b44)}
 .shop-consent-reopen{border-radius:6px}
+
+/* Telefon: filtry schowane pod przyciskiem od pierwszego renderu, nie dopiero po template.js (bez przesunięcia układu). Bez JS zostają widoczne. */
+@media(max-width:800px) and (scripting:enabled){.studio-filter-button[aria-expanded=false]+.catalog-filters{display:none}}

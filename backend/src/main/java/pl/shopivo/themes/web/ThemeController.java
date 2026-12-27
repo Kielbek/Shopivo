@@ -24,9 +24,12 @@ class ThemeController {
     private final pl.shopivo.themes.ThemeImages images;
     private final pl.shopivo.themes.ThemeSamples samples;
     private final pl.shopivo.themes.ThemeUsage usage;
+    private final pl.shopivo.themes.StoreFavicon favicon;
 
-    ThemeController(Themes themes, pl.shopivo.themes.ThemeImages images, pl.shopivo.themes.ThemeSamples samples, pl.shopivo.themes.ThemeUsage usage) {
+    ThemeController(Themes themes, pl.shopivo.themes.ThemeImages images, pl.shopivo.themes.ThemeSamples samples, pl.shopivo.themes.ThemeUsage usage,
+            pl.shopivo.themes.StoreFavicon favicon) {
         this.usage = usage;
+        this.favicon = favicon;
         this.themes = themes;
         this.images = images;
         this.samples = samples;
@@ -98,5 +101,25 @@ class ThemeController {
     @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     void deleteImage(@PathVariable UUID tenantId, @PathVariable UUID imageId) {
         images.delete(imageId);
+    }
+
+    record FaviconResponse(pl.shopivo.themes.StoreFavicon.View favicon) {
+    }
+
+    record FaviconRequest(UUID imageId, @jakarta.validation.constraints.Size(max = pl.shopivo.themes.SvgIcon.MAX_INPUT) String svg) {
+    }
+
+    /** The store's browser icon (null inside when it has none). */
+    @GetMapping("/favicon")
+    @PreAuthorize("@tenantAccess.can('STORE_READ')")
+    FaviconResponse favicon(@PathVariable UUID tenantId) {
+        return new FaviconResponse(favicon.current());
+    }
+
+    /** Sets the store icon: an image of the store's library and/or SVG code (both null removes it). */
+    @PutMapping("/favicon")
+    @PreAuthorize("@tenantAccess.can('THEMES_WRITE')")
+    FaviconResponse setFavicon(@PathVariable UUID tenantId, @RequestBody FaviconRequest request) {
+        return new FaviconResponse(favicon.set(request.imageId(), request.svg()));
     }
 }

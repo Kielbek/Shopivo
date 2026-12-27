@@ -14,7 +14,7 @@ import { icons } from './icons';
   host: { class: 'absolute inset-y-0 right-1 flex items-center' },
   template: `
     @if (label()) {
-      <button type="button" class="h-8 rounded-[8px] px-2.5 text-[12px] text-[#555] transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+      <button type="button" class="h-8 rounded-[8px] px-2.5 text-[12px] text-ink-soft transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
         [attr.aria-label]="shown() ? 'Ukryj hasło' : 'Pokaż hasło'" [attr.aria-pressed]="shown()" [attr.aria-controls]="input().id || null" (click)="toggle()">
         {{ shown() ? 'Ukryj' : 'Pokaż' }}
       </button>

@@ -33,7 +33,7 @@
             "links": [
               {
                 "label": "FAQ",
-                "url": "/strona/faq"
+                "url": "/faq"
               },
               {
                 "label": "Dostawa i zwroty",
@@ -57,7 +57,7 @@
               },
               {
                 "label": "Kontakt",
-                "url": "/strona/kontakt"
+                "url": "/kontakt"
               }
             ]
           }
@@ -77,7 +77,7 @@
               },
               {
                 "label": "Kontakt",
-                "url": "/strona/kontakt"
+                "url": "/kontakt"
               }
             ]
           }

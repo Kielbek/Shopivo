@@ -3,8 +3,10 @@ package pl.shopivo.shared.error;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -13,6 +15,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -25,6 +28,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private final AtomicLong lastBusyWarning = new AtomicLong();
+    private final AtomicLong busyResponses = new AtomicLong();
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
@@ -88,6 +93,32 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             problem.setDetail(defaultDetail(statusCode));
         }
         return super.createResponseEntity(body, headers, statusCode, request);
+    }
+
+    /**
+     * No database connection within the pool timeout (overload, or the database is unreachable): a temporary state, so
+     * 503 with Retry-After instead of 500, and one short warning every 10 s instead of a stack trace per request
+     * (under overload the log itself would add to the load).
+     */
+    @ExceptionHandler({CannotCreateTransactionException.class, DataAccessResourceFailureException.class})
+    ResponseEntity<ProblemDetail> handleNoConnection(Exception ex) {
+        long now = System.currentTimeMillis();
+        long last = lastBusyWarning.get();
+        long count = busyResponses.incrementAndGet();
+        if (now - last >= 10_000 && lastBusyWarning.compareAndSet(last, now)) {
+            busyResponses.set(0);
+            log.warn("No database connection available ({} requests answered 503 in the last period): {}", count,
+                    rootMessage(ex));
+        }
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "5")
+                .body(ProblemDetails.of(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_BUSY",
+                        "Serwis jest chwilowo przeciążony. Spróbuj ponownie za kilka sekund."));
+    }
+
+    private static String rootMessage(Throwable ex) {
+        Throwable t = ex;
+        while (t.getCause() != null && t.getCause() != t) t = t.getCause();
+        return t.getClass().getSimpleName() + ": " + t.getMessage();
     }
 
     @ExceptionHandler(Exception.class)

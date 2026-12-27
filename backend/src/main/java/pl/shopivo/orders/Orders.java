@@ -47,6 +47,15 @@ public class Orders {
 
     static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
 
+    /** Up to this many search matches are read by id through the trigram indexes; more fall back to a scan. */
+    private static final int SEARCH_BY_ID_LIMIT = 2000;
+    private static final String AWAITING_PAYMENT = "o.payment_status = 'UNPAID' and o.status <> 'CANCELED' and o.payment_method <> 'COD'";
+    private static final String REFUND_DUE = """
+            o.status = 'CANCELED' and o.payment_status <> 'REFUNDED' and
+            (o.payment_status = 'PAID' or exists (select 1 from order_payments op
+             where op.tenant_id = o.tenant_id and op.order_id = o.id and op.status = 'PAID'))
+            """;
+    private final pl.shopivo.stores.Stores stores;
     private final JdbcTemplate jdbc;
     private final Inventory inventory;
     private final Customers customers;
@@ -55,9 +64,15 @@ public class Orders {
     private final AuditLog auditLog;
     private final JsonMapper json;
     private final pl.shopivo.media.Media media;
+    private final pl.shopivo.catalog.Bundles bundles;
+    private final GiftCards giftCards;
 
     Orders(JdbcTemplate jdbc, Inventory inventory, Customers customers, PaymentSettings paymentSettings,
-            ApplicationEventPublisher events, AuditLog auditLog, JsonMapper json, pl.shopivo.media.Media media) {
+            ApplicationEventPublisher events, AuditLog auditLog, JsonMapper json, pl.shopivo.media.Media media, pl.shopivo.stores.Stores stores,
+            pl.shopivo.catalog.Bundles bundles, GiftCards giftCards) {
+        this.giftCards = giftCards;
+        this.bundles = bundles;
+        this.stores = stores;
         this.media = media;
         this.jdbc = jdbc;
         this.inventory = inventory;
@@ -76,8 +91,42 @@ public class Orders {
 
     @Transactional(readOnly = true)
     public Page<OrderRow> search(String query, OrderStatus status, PaymentStatus paymentStatus, UUID customerId, Pageable pageable) {
+        return search(query, status, paymentStatus, customerId, pageable, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderRow> search(String query, OrderStatus status, PaymentStatus paymentStatus, UUID customerId, Pageable pageable, String queue) {
+        return search(query, status, paymentStatus, null, customerId, pageable, queue);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderRow> search(String query, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod, UUID customerId,
+            Pageable pageable, String queue) {
         StringBuilder where = new StringBuilder(" where o.tenant_id = ?");
+        if ("PREPAYMENT".equals(queue)) where.append(" and (").append(AWAITING_PAYMENT).append(")");
+        if ("REFUND_DUE".equals(queue)) where.append(" and (").append(REFUND_DUE).append(")");
         List<Object> args = new ArrayList<>(List.of(TenantContext.requireTenantId()));
+        if ("ATTENTION".equals(queue)) where.append("""
+                 and o.status<>'CANCELED' and (
+                   (o.reminder_state='FAILED' and o.payment_status='UNPAID')
+                   or exists (select 1 from order_items di where di.tenant_id=o.tenant_id
+                     and di.order_id=o.id and di.delivery_status='FAILED')
+                   or exists (select 1 from shipments x where x.tenant_id=o.tenant_id and x.order_id=o.id
+                     and x.status in ('FAILED','RETURNED') and not exists (select 1 from shipments y
+                       where y.tenant_id=o.tenant_id and y.order_id=o.id and y.parcel_no=x.parcel_no and y.created_at>x.created_at))
+                   or
+                """).append(Fulfilment.DELAYED).append(")");
+        if ("VIP".equals(queue)) where.append(" and o.fulfilment_tag='VIP'");
+        if ("PACK".equals(queue)) where.append("""
+                 and o.status='PROCESSING' and o.packed_at is null
+                 and exists(select 1 from order_items pi left join products p on p.tenant_id=pi.tenant_id and p.id=pi.product_id
+                    where pi.tenant_id=o.tenant_id and pi.order_id=o.id and not coalesce(pi.is_digital,p.type='DIGITAL',false))
+                 and (o.payment_status='PAID' or (o.payment_status='UNPAID' and o.payment_method='COD'))
+                """);
+        if (queue!=null && queue.startsWith("CARRIER:")) {
+            where.append(" and split_part(o.shipping_carrier,':',1)=?");
+            args.add(queue.substring(8));
+        }
         if (status != null) {
             where.append(" and o.status = ?");
             args.add(status.name());
@@ -86,6 +135,10 @@ public class Orders {
             where.append(" and o.payment_status = ?");
             args.add(paymentStatus.name());
         }
+        if (paymentMethod != null) {
+            where.append(" and o.payment_method = ?");
+            args.add(paymentMethod.name());
+        }
         if (customerId != null) {
             where.append(" and o.customer_id = ?");
             args.add(customerId);
@@ -93,17 +146,26 @@ public class Orders {
         if (query != null && !query.isBlank()) {
             String q = query.trim().replaceFirst("^#", "");
             String like = "%" + q.toLowerCase().replace("%", "\\%").replace("_", "\\_") + "%";
-            where.append(" and (o.number::text = ? or lower(o.email) like ? or lower(o.first_name || ' ' || o.last_name) like ?)");
-            args.add(q);
-            args.add(like);
-            args.add(like);
+            // A rare fragment is matched through the trigram indexes (order_search_ids, V92; row-level security
+            // keeps LIKE off indexes in a plain query). A common one matches most orders, where reading them is faster.
+            Long number = q.matches("\\d{1,18}") ? Long.valueOf(q) : null;
+            List<UUID> ids = jdbc.queryForList("select order_search_ids(?, ?, ?)", UUID.class, like, number, SEARCH_BY_ID_LIMIT + 1);
+            if (ids.size() <= SEARCH_BY_ID_LIMIT) {
+                where.append(" and o.id = any(?)");
+                args.add(ids.toArray(UUID[]::new));
+            } else {
+                where.append(" and (o.number = ? or lower(o.email) like ? or lower(o.first_name || ' ' || o.last_name) like ?)");
+                args.add(number);
+                args.add(like);
+                args.add(like);
+            }
         }
         Long total = jdbc.queryForObject("select count(*) from orders o" + where, Long.class, args.toArray());
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(pageable.getPageSize());
         pageArgs.add(pageable.getOffset());
         List<OrderRow> rows = jdbc.query("""
-                select o.*, (select coalesce(sum(quantity), 0) from order_items i where i.order_id = o.id) as item_count
+                select o.*, (select coalesce(sum(quantity), 0) from order_items i where i.tenant_id = o.tenant_id and i.order_id = o.id) as item_count
                 from orders o""" + where + " order by o.created_at desc, o.number desc limit ? offset ?", (rs, i) -> new OrderRow(
                 rs.getObject("id", UUID.class), rs.getLong("number"), OrderStatus.valueOf(rs.getString("status")),
                 PaymentStatus.valueOf(rs.getString("payment_status")), PaymentMethod.valueOf(rs.getString("payment_method")),
@@ -187,28 +249,32 @@ public class Orders {
     @Transactional(readOnly = true)
     public OrderStats stats() {
         UUID tenant = TenantContext.requireTenantId();
-        Timestamp today = Timestamp.from(LocalDate.now(ZONE).atStartOfDay(ZONE).toInstant());
-        Timestamp month = Timestamp.from(LocalDate.now(ZONE).minusDays(29).atStartOfDay(ZONE).toInstant());
+        var store = stores.current();
+        String currency = store.defaultCurrency();
+        ZoneId zone = ZoneId.of(store.timezone());
+        Timestamp today = Timestamp.from(LocalDate.now(zone).atStartOfDay(zone).toInstant());
+        Timestamp month = Timestamp.from(LocalDate.now(zone).minusDays(29).atStartOfDay(zone).toInstant());
         return jdbc.queryForObject("""
                 select count(*) filter (where status = 'NEW'), count(*) filter (where status = 'PROCESSING'),
-                       count(*) filter (where payment_status = 'UNPAID' and status not in ('CANCELED') and payment_method <> 'COD'),
+                       count(*) filter (where %s),
                        count(*) filter (where created_at >= ? and status <> 'CANCELED'),
-                       coalesce(sum(total_minor) filter (where created_at >= ? and status <> 'CANCELED'), 0),
-                       coalesce(sum(total_minor) filter (where created_at >= ? and status <> 'CANCELED'), 0),
-                       count(*) filter (where created_at >= ? and status <> 'CANCELED')
-                from orders where tenant_id = ?
-                """, (rs, i) -> new OrderStats(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6),
-                rs.getLong(7), "PLN"), today, today, month, month, tenant);
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where created_at >= ? and status <> 'CANCELED'), 0),
+                       coalesce(sum(round((total_minor) * coalesce(main_rate, 0))) filter (where created_at >= ? and status <> 'CANCELED'), 0),
+                       count(*) filter (where created_at >= ? and status <> 'CANCELED'), count(*) filter (where %s)
+                from orders o where o.tenant_id = ?
+                """.formatted(AWAITING_PAYMENT, REFUND_DUE), (rs, i) -> new OrderStats(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6),
+                rs.getLong(7), currency, rs.getLong(8)), today, today, month, month, tenant);
     }
 
     /** Daily revenue (non-canceled orders, gross) for the last {@code days} days — overview chart. */
     @Transactional(readOnly = true)
     public Map<LocalDate, long[]> daily(int days) {
-        LocalDate first = LocalDate.now(ZONE).minusDays(days - 1L);
+        ZoneId zone = ZoneId.of(stores.current().timezone());
+        LocalDate first = LocalDate.now(zone).minusDays(days - 1L);
         Map<LocalDate, long[]> result = new java.util.TreeMap<>();
         for (int i = 0; i < days; i++) result.put(first.plusDays(i), new long[] {0, 0});
         jdbc.query("""
-                select (created_at at time zone 'Europe/Warsaw')::date as d, count(*), sum(total_minor)
+                select (created_at at time zone cast(? as text))::date as d, count(*), sum(round((total_minor) * coalesce(main_rate, 0)))
                 from orders where tenant_id = ? and status <> 'CANCELED' and created_at >= ? group by 1
                 """, rs -> {
                     long[] v = result.get(rs.getDate(1).toLocalDate());
@@ -216,7 +282,7 @@ public class Orders {
                         v[0] = rs.getLong(2);
                         v[1] = rs.getLong(3);
                     }
-                }, TenantContext.requireTenantId(), Timestamp.from(first.atStartOfDay(ZONE).toInstant()));
+                }, zone.getId(), TenantContext.requireTenantId(), Timestamp.from(first.atStartOfDay(zone).toInstant()));
         return result;
     }
 
@@ -232,7 +298,7 @@ public class Orders {
                 ? paymentSettings.current() : null;
         return new OrderConfirmation(o.number(), o.status(), o.paymentStatus(), o.paymentMethod(), o.items(), o.subtotalMinor(),
                 o.shippingMinor(), o.paymentFeeMinor(), o.totalMinor(), o.currency(), o.shippingMethodName(), bank, o.createdAt(), o.pickupPoint(),
-                o.discountMinor(), o.discountCode());
+                o.discountMinor(), o.discountCode(), o.giftFeeMinor(), o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor());
     }
 
     /** The order behind a customer's order token (confirmation page), or 404. */
@@ -253,6 +319,22 @@ public class Orders {
         event(jdbc, tenant, id, "SHIPMENT", "Przesyłka " + carrierName + (trackingNumber == null ? " utworzona" : " nr " + trackingNumber), false, null);
     }
 
+    /** Serialise parcel transitions with staff operations on the same order. */
+    @Transactional
+    public void carrierProgress(UUID id, String carrierName) {
+        UUID tenant = TenantContext.requireTenantId();
+        var rows = jdbc.query("""
+            select o.version from orders o join store_settings f on f.tenant_id=o.tenant_id
+            where o.id=? and o.tenant_id=? and o.status='PROCESSING' and f.ship_on_scan
+              and (o.payment_status='PAID' or (o.payment_method='COD' and o.payment_status='UNPAID'))
+              and o.parcel_count=(select count(distinct parcel_no) from shipments where tenant_id=o.tenant_id
+                and order_id=o.id and not sandbox and status in ('IN_TRANSIT','READY_FOR_PICKUP','DELIVERED'))
+            for update of o
+            """, (rs,i)->rs.getLong(1), id, tenant);
+        if (!rows.isEmpty()) changeStatus(id, OrderStatus.SHIPPED, null, null, rows.getFirst(), null);
+        markDelivered(id, carrierName);
+    }
+
     /** The carrier reports the parcel delivered: a shipped order is completed (which also invites the customer to review). */
     @Transactional
     public void markDelivered(UUID id, String carrierName) {
@@ -260,9 +342,26 @@ public class Orders {
         int changed = jdbc.update("""
                 update orders set status = 'COMPLETED', completed_at = now(), updated_at = now(), version = version + 1
                 where id = ? and tenant_id = ? and status = 'SHIPPED'
+                  and parcel_count=(select count(distinct parcel_no) from shipments where order_id=orders.id
+                    and tenant_id=orders.tenant_id and status='DELIVERED')
                 """, id, tenant);
         if (changed == 1) {
             event(jdbc, tenant, id, "STATUS", "Status: zrealizowane (doręczono — " + carrierName + ")", false, null);
+            events.publishEvent(new OrderEvents.OrderCompleted(tenant, id));
+        }
+    }
+
+    /**
+     * Sklep i zakupy → automatyczna realizacja: a shipped order nobody completed is completed {@code days} after shipping
+     * (which also starts the return window and invites the customer to review).
+     */
+    @Transactional
+    public void autoComplete(UUID id, int days) {
+        UUID tenant = TenantContext.requireTenantId();
+        int changed = jdbc.update("update orders set status = 'COMPLETED', completed_at = now(), updated_at = now(), version = version + 1 "
+                + "where id = ? and tenant_id = ? and status = 'SHIPPED'", id, tenant);
+        if (changed == 1) {
+            event(jdbc, tenant, id, "STATUS", "Status: zrealizowane (automatycznie, " + days + " dni po wysyłce)", false, null);
             events.publishEvent(new OrderEvents.OrderCompleted(tenant, id));
         }
     }
@@ -284,7 +383,12 @@ public class Orders {
                     + ") — zwróć środki klientowi w panelu operatora", true, null);
             return OnlinePaymentOutcome.ORDER_CANCELED;
         }
-        jdbc.update("update orders set payment_status = 'PAID', paid_at = now(), updated_at = now(), version = version + 1 where id = ?", id);
+        // What the operator took (a payment started before the order was edited carries the old amount)
+        jdbc.update("""
+                update orders set payment_status = 'PAID', paid_at = now(), updated_at = now(), version = version + 1,
+                    paid_minor = coalesce((select p.amount_minor from order_payments p where p.tenant_id = orders.tenant_id
+                        and p.order_id = orders.id and p.status = 'PAID' order by p.paid_at desc nulls last limit 1) + gift_card_minor, total_minor)
+                where id = ?""", id);
         event(jdbc, tenant, id, "PAYMENT", "Opłacono online (" + operator + ", " + reference + ")", false, null);
         auditLog.record(AuditEntry.tenant("order.paid.online", tenant, "order", id));
         events.publishEvent(new OrderEvents.OrderPaid(tenant, id));
@@ -305,6 +409,11 @@ public class Orders {
                 event(jdbc, tenant, id, "STATUS", "Status: w realizacji", false, actor);
             }
             case SHIPPED -> {
+                if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                        select parcel_count>1 and parcel_count>(select count(distinct parcel_no) from shipments
+                          where tenant_id=orders.tenant_id and order_id=orders.id and status not in ('FAILED','CANCELED'))
+                        from orders where tenant_id=? and id=?
+                        """,Boolean.class,tenant,id))) throw new BusinessRuleException("MISSING_PARCEL","Utwórz wszystkie paczki przed wysyłką.");
                 requireFrom(o, target, OrderStatus.NEW, OrderStatus.PROCESSING);
                 for (var item : reservedItems(id)) {
                     inventory.fulfil(item.variantId(), item.quantity(), ref, actor);
@@ -315,7 +424,12 @@ public class Orders {
                 jdbc.update("update orders set status = 'SHIPPED', tracking_number = coalesce(?, tracking_number), shipped_at = now(), updated_at = now(), version = version + 1 where id = ?",
                         tracking, id);
                 event(jdbc, tenant, id, "STATUS", "Status: wysłane" + (tracking == null ? "" : " (przesyłka " + tracking + ")"), false, actor);
-                events.publishEvent(new OrderEvents.OrderShipped(tenant, id));
+                boolean delivered = Boolean.TRUE.equals(jdbc.queryForObject("""
+                        select parcel_count=(select count(distinct parcel_no) from shipments where order_id=orders.id
+                          and tenant_id=orders.tenant_id and status='DELIVERED') from orders where tenant_id=? and id=?
+                        """, Boolean.class, tenant, id));
+                if (delivered) markDelivered(id, "potwierdzenie przewoźnika");
+                else events.publishEvent(new OrderEvents.OrderShipped(tenant, id));
             }
             case COMPLETED -> {
                 requireFrom(o, target, OrderStatus.SHIPPED);
@@ -335,7 +449,7 @@ public class Orders {
         Head o = lock(id, version);
         if (o.paymentStatus() != PaymentStatus.UNPAID) throw new BusinessRuleException("ALREADY_PAID", "Zamówienie jest już opłacone.");
         if (o.status() == OrderStatus.CANCELED) throw new BusinessRuleException("ORDER_CANCELED", "Zamówienie jest anulowane.");
-        jdbc.update("update orders set payment_status = 'PAID', paid_at = now(), updated_at = now(), version = version + 1 where id = ?", id);
+        jdbc.update("update orders set payment_status = 'PAID', paid_at = now(), paid_minor = total_minor, updated_at = now(), version = version + 1 where id = ?", id);
         event(jdbc, TenantContext.requireTenantId(), id, "PAYMENT", "Oznaczono jako opłacone", false, actor);
         auditLog.record(AuditEntry.tenant("order.paid", TenantContext.requireTenantId(), "order", id));
         events.publishEvent(new OrderEvents.OrderPaid(TenantContext.requireTenantId(), id));
@@ -349,7 +463,7 @@ public class Orders {
     @Transactional
     public void recordOperatorRefund(UUID id, String amountLabel, boolean full, UUID actor) {
         UUID tenant = TenantContext.requireTenantId();
-        if (full) jdbc.update("update orders set payment_status = 'REFUNDED', updated_at = now(), version = version + 1 where id = ? and payment_status = 'PAID'", id);
+        if (full) jdbc.update("update orders set payment_status = 'REFUNDED', updated_at = now(), version = version + 1 where id = ? and tenant_id = ? and (payment_status = 'PAID' or status = 'CANCELED')", id, tenant);
         else jdbc.update("update orders set updated_at = now(), version = version + 1 where id = ?", id);
         event(jdbc, tenant, id, "PAYMENT", (full ? "Zwrócono całą płatność przez operatora: " : "Zwrócono część płatności przez operatora: ") + amountLabel, false, actor);
         auditLog.record(AuditEntry.tenant("order.refund.sent", tenant, "order", id));
@@ -357,9 +471,17 @@ public class Orders {
 
     @Transactional
     public OrderView markRefunded(UUID id, long version, UUID actor) {
+        UUID tenant = TenantContext.requireTenantId();
         Head o = lock(id, version);
-        if (o.paymentStatus() != PaymentStatus.PAID || o.status() != OrderStatus.CANCELED) {
+        if (o.status() != OrderStatus.CANCELED || !Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists(select 1 from orders o where o.id = ? and o.tenant_id = ? and " + REFUND_DUE + ")",
+                Boolean.class, id, tenant))) {
             throw new BusinessRuleException("INVALID_TRANSITION", "Zwrot pieniędzy można oznaczyć dla opłaconego, anulowanego zamówienia.");
+        }
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select 1 from order_refunds where tenant_id = ? and order_id = ? and status in ('PENDING','PROCESSING'))
+                """, Boolean.class, tenant, id))) {
+            throw new BusinessRuleException("REFUND_PENDING", "Najpierw sprawdź wynik zwrotu u operatora.");
         }
         jdbc.update("update orders set payment_status = 'REFUNDED', updated_at = now(), version = version + 1 where id = ?", id);
         event(jdbc, TenantContext.requireTenantId(), id, "PAYMENT", "Oznaczono zwrot pieniędzy", false, actor);
@@ -374,6 +496,12 @@ public class Orders {
         if (message.length() > 1000) throw new BusinessRuleException("NOTE_TOO_LONG", "Notatka może mieć najwyżej 1000 znaków.");
         event(jdbc, TenantContext.requireTenantId(), id, "NOTE", message.strip(), true, actor);
         return get(id);
+    }
+
+    /** An internal timeline entry written by a store automation rule (no user behind it). */
+    @Transactional
+    public void recordAutomation(UUID id, String message) {
+        event(jdbc, TenantContext.requireTenantId(), id, "AUTOMATION", message.length() > 1000 ? message.substring(0, 1000) : message, true, null);
     }
 
     /** Automatic cancellation of an unpaid bank-transfer order (job, tenant context bound). */
@@ -402,6 +530,13 @@ public class Orders {
                 r, o.id());
         if (o.customerId() != null) customers.recordOrder(o.customerId(), -1, -o.total(), Instant.now());
         event(jdbc, tenant, o.id(), "STATUS", "Zamówienie anulowane" + (r == null ? "" : ": " + r), false, actor);
+        // What a gift card paid goes back onto it; an order paid only with the card has nothing left to refund
+        giftCards.refund(o.id(), actor);
+        if (o.paymentMethod() == PaymentMethod.GIFT_CARD && o.paymentStatus() == PaymentStatus.PAID) {
+            jdbc.update("update orders set payment_status = 'REFUNDED' where id = ? and tenant_id = ?", o.id(), tenant);
+        }
+        // Gift cards bought with this order stop working
+        giftCards.disableBoughtWith(o.id(), actor);
         events.publishEvent(new OrderEvents.OrderCanceled(tenant, o.id(), notify));
     }
 
@@ -444,6 +579,12 @@ public class Orders {
         });
     }
 
+    /** Adds an entry to the order's history (e.g. download links sent by another module); visible to the customer when not internal. */
+    @Transactional
+    public void recordEvent(UUID orderId, String type, String message, boolean internal, UUID actor) {
+        event(jdbc, TenantContext.requireTenantId(), orderId, type, message, internal, actor);
+    }
+
     static void event(JdbcTemplate jdbc, UUID tenant, UUID orderId, String type, String message, boolean internal, UUID actor) {
         jdbc.update("insert into order_events (id, tenant_id, order_id, type, message, internal, actor_user_id) values (?, ?, ?, ?, ?, ?, ?)",
                 UuidV7.generate(), tenant, orderId, type, message, internal, actor);
@@ -455,14 +596,17 @@ public class Orders {
                 rs.getString("name"), rs.getString("variant_title"), rs.getString("sku"), rs.getInt("quantity"),
                 rs.getLong("unit_price_minor"), rs.getInt("vat_rate_bps"), rs.getLong("line_total_minor"), null),
                 orderId, TenantContext.requireTenantId());
-        // The product's main photo, like in the product list (packing is faster when you see the product)
+        // The product's main photo, like in the product list (packing is faster when you see the product),
+        // and what goes into each set of a bundle
         var ids = items.stream().map(OrderItemView::productId).filter(java.util.Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) return items;
         var images = media.list(pl.shopivo.catalog.Products.IMAGE_OWNER, ids);
+        var parts = bundles.packParts(items.stream().map(OrderItemView::variantId).filter(java.util.Objects::nonNull).distinct().toList());
         return items.stream().map(it -> {
             var list = it.productId() == null ? null : images.get(it.productId());
-            return list == null || list.isEmpty() ? it : new OrderItemView(it.id(), it.productId(), it.variantId(), it.name(), it.variantTitle(),
-                    it.sku(), it.quantity(), it.unitPriceMinor(), it.vatRateBps(), it.lineTotalMinor(), list.getFirst().urls().get("w400"));
+            String image = list == null || list.isEmpty() ? null : list.getFirst().urls().get("w400");
+            return new OrderItemView(it.id(), it.productId(), it.variantId(), it.name(), it.variantTitle(), it.sku(), it.quantity(),
+                    it.unitPriceMinor(), it.vatRateBps(), it.lineTotalMinor(), image, parts.getOrDefault(it.variantId(), List.of()));
         }).toList();
     }
 
@@ -490,7 +634,9 @@ public class Orders {
                 ts(rs, "paid_at"), ts(rs, "shipped_at"), ts(rs, "completed_at"), ts(rs, "canceled_at"), rs.getString("cancel_reason"),
                 ts(rs, "terms_accepted_at"), rs.getObject("terms_revision_id", UUID.class), ts(rs, "created_at"), rs.getLong("version"),
                 rs.getString("pickup_point_json") == null ? null : json.readValue(rs.getString("pickup_point_json"), OrderModel.PickupPoint.class),
-                rs.getString("shipping_carrier"), rs.getString("discount_code"));
+                rs.getString("shipping_carrier"), rs.getString("discount_code"), rs.getString("gift_message"),
+                rs.getLong("gift_fee_minor"), rs.getBoolean("gift_wrap"), rs.getLong("gift_wrap_fee_minor"),
+                rs.getObject("gift_card_id", UUID.class), rs.getLong("gift_card_minor"));
     }
 
     private static Instant ts(ResultSet rs, String col) throws SQLException {

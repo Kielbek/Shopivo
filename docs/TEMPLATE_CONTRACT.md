@@ -141,20 +141,33 @@ Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej 
 - Akcje: `data-shop-countdown`
 - Stany do zaprojektowania: trwa, kończy się
 
-#### Kod rabatowy w koszyku (`discount-code`) — wymagany od etapu 3
-
-- Plik: `snippets/shop-discount-code.liquid` oraz `snippets/shop-discount-row.liquid`
-- Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
-- Dane: `cart.discount`
-- Akcje: `data-shop-discount-input`, `data-shop-discount-apply`, `data-shop-discount-remove`
-- Stany do zaprojektowania: pusty, zastosowany, błędny kod
-
 #### Oznaczenie „wyprzedane” (`sold-out`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-sold-out.liquid` albo `snippets/product-card.liquid#product.sold_out`
 - Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
 - Dane: `product.sold_out`
 - Akcje: `data-shop-sold-out`
+
+#### Etykiety na karcie (nowość, promocja, ostatnie sztuki) (`card-badges`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-card-badges.liquid` albo `snippets/product-card.liquid#shop-card-badges`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (ustawienia z panelu: Sklep i zakupy → Katalog)
+- Dane: `product.is_new`, `product.stock_left`, `product.on_sale`, `shop.sale_badge`, `shop.show_stock_count`
+- Stany do zaprojektowania: nowość, promocja (procent, kwota, tekst, brak), ostatnie sztuki
+
+#### Gwiazdki z ocen na karcie produktu (`card-rating`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-card-rating.liquid` albo `snippets/product-card.liquid#shop-card-rating`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (ustawienie z panelu: Sklep i zakupy → Katalog („Oceny na kartach”))
+- Dane: `product.rating (average, count)`
+- Stany do zaprojektowania: brak opinii, ze średnią i liczbą opinii
+
+#### Opinie na stronie produktu (`product-reviews`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-product-reviews.liquid` albo `sections/main-product.liquid#shop-product-reviews`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (kolejność opinii i opóźnienie zaproszeń: Sklep i zakupy → Zwroty i opinie)
+- Dane: `product.reviews (average, count, distribution, items, page, pages, prev_url, next_url)`
+- Stany do zaprojektowania: opinie wyłączone, brak opinii, lista z podsumowaniem, kolejne strony (?opinie=N)
 
 #### Wybór wariantu (`variant-picker`) — wymagany od etapu 3
 
@@ -163,6 +176,29 @@ Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej 
 - Dane: `product.options`, `product.variants`, `product.selected_variant_id`
 - Akcje: `data-shop-variants`, `data-shop-option`, `data-shop-variant`, `select[name="variant"]`, `data-shop-variant-price`, `data-shop-variant-omnibus`
 - Stany do zaprojektowania: nic nie wybrano, wybrano, brak kombinacji, niedostępny
+
+#### Ostatnie sztuki na stronie produktu (`stock-note`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-stock-note.liquid` albo `sections/main-product.liquid#shop-stock-note`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (wewnątrz formularza dodawania do koszyka; skrypt sklepu śledzi pole variant)
+- Dane: `product.variants (low_stock, stock_left)`, `product.selected_variant_id`
+- Akcje: `data-shop-stock-note`
+- Stany do zaprojektowania: ukryta, ostatnie sztuki, z liczbą sztuk
+
+#### Powiadom mnie, gdy wróci (`notify-me`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-notify-me.liquid` albo `sections/main-product.liquid#shop-notify-me`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (za formularzem dodawania do koszyka, nie w nim; ustawienie z panelu: Sklep i zakupy → Katalog)
+- Dane: `product.variants (available, selected)`, `product.release`, `shop.back_in_stock`, `shop.captcha_site_key`
+- Akcje: `data-shop-form="notify"`, `data-shop-captcha`, `data-shop-error`, `data-shop-done`, `data-shop-done-email`
+- Stany do zaprojektowania: ukryty (wszystko dostępne lub premiera), produkt wyprzedany, część wariantów wyprzedana (zwinięty), zapisano
+
+#### Skład zestawu na stronie produktu (`bundle-items`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-bundle-items.liquid` albo `sections/main-product.liquid#shop-bundle-items`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared` (za formularzem dodawania do koszyka; skład ustawia się w panelu: produkt → Zestaw)
+- Dane: `product.bundle (quantity, name, variant, url)`
+- Stany do zaprojektowania: ukryty (zwykły produkt), lista składników
 
 #### Premiera (odliczanie i zamknięta sprzedaż) (`release`) — wymagany od etapu 3
 
@@ -179,6 +215,14 @@ Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej 
 - Dane: `blog.posts`, `blog.categories`, `entry (artykuł)`, `post (argument karty)`
 - Stany do zaprojektowania: lista, kategoria, pusty, artykuł
 
+#### Filtry listy produktów (cena, marka, dostępność) (`catalog-filters`) — wymagany od etapu 3
+
+- Plik: `snippets/shop-catalog-filters.liquid` albo `sections/main-catalog.liquid#shop-catalog-filters`
+- Bez pliku w szablonie: wygląd wspólny z `templates/_shared`
+- Dane: `catalog.filters (price_from, price_to, brand, available, active, clear_url)`, `catalog.brands`
+- Akcje: `data-shop-filter`, `data-shop-filter-count`, `data-shop-filter-clear`
+- Stany do zaprojektowania: zwinięte, rozwinięte z aktywnymi filtrami, bez marek
+
 #### Przycisk „Zaloguj przez Google” (`google-button`) — wymagany od etapu 3
 
 - Plik: `snippets/shop-google-button.liquid`
@@ -186,6 +230,29 @@ Obecny etap: **4**. Element z „wymagany od” ≤ etap musi istnieć w swojej 
 - Dane: `auth.google`
 
 ### Warstwa B
+
+#### Kod rabatowy i karta podarunkowa w kasie (`discount-code`) — platforma — wymagany od etapu 3
+
+- Plik: `snippets/platform-discount-code.liquid` oraz `snippets/platform-discount-row.liquid`
+- Źródło: wspólne pliki platformy w `templates/_shared`; motyw nie zastępuje ich drugim widokiem. jedno pole na kod rabatowy i kartę podarunkową; gdy karta pokrywa całość, skrypt sklepu chowa wybór płatności
+- Dane: `cart.discount`, `cart.gift_card (last4, balance, active, problem)`, `cart.gift_cards`
+- Akcje: `data-shop-discount-input`, `data-shop-discount-apply`, `data-shop-discount-remove`, `data-shop-gift-card-remove`, `data-shop-gift-card`, `data-shop-total="gift_card"`
+- Stany do zaprojektowania: pusty, zastosowany, błędny kod, karta częściowo, karta pokrywa całość
+
+#### Karta podarunkowa w podsumowaniu zamówienia (`order-gift-card`) — platforma — wymagany od etapu 3
+
+- Plik: `snippets/shop-order-gift-card.liquid` albo `sections/main-order.liquid#shop-order-gift-card` albo `sections/main-account-order.liquid#shop-order-gift-card`
+- Źródło: wspólne pliki platformy w `templates/_shared`; motyw nie zastępuje ich drugim widokiem. pod wierszem „Razem”; kwota przelewu i przycisk „Zapłać” używają order.amount_due
+- Dane: `order.gift_card`, `order.amount_due`
+- Stany do zaprojektowania: bez karty, karta i dopłata, opłacone kartą
+
+#### Punkty programu lojalnościowego w koncie klienta (`account-loyalty`) — platforma — wymagany od etapu 3
+
+- Plik: `snippets/shop-account-loyalty.liquid` albo `sections/main-account.liquid#shop-account-loyalty`
+- Źródło: wspólne pliki platformy w `templates/_shared`; motyw nie zastępuje ich drugim widokiem. zakładka „Punkty” (?zakladka=punkty) w main-account; ustawienia w panelu: Promocje → Program lojalnościowy
+- Dane: `account.loyalty (balance, pending, options, codes, history, points_per_zloty, points_per_reward, reward, pending_days, missing)`
+- Akcje: `data-shop-form="loyalty-redeem"`
+- Stany do zaprojektowania: zakładka ukryta (program wyłączony), za mało punktów, wymiana na kod, kody i historia
 
 #### Checkout, potwierdzenie zamówienia, konto klienta (`checkout`) — platforma — wymagany od etapu 4
 

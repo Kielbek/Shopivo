@@ -48,9 +48,12 @@ public class Media {
     private final ImageProcessor images;
     private final List<MediaQuotaPolicy> quota;
     private final TransactionTemplate tx;
+    private final org.springframework.beans.factory.ObjectProvider<StorageUsage> otherUsage;
 
-    Media(JdbcTemplate jdbc, ObjectStorage storage, ImageProcessor images, List<MediaQuotaPolicy> quota, TransactionTemplate tx) {
+    Media(JdbcTemplate jdbc, ObjectStorage storage, ImageProcessor images, List<MediaQuotaPolicy> quota, TransactionTemplate tx,
+            org.springframework.beans.factory.ObjectProvider<StorageUsage> otherUsage) {
         this.tx = tx;
+        this.otherUsage = otherUsage;
         this.jdbc = jdbc;
         this.storage = storage;
         this.images = images;
@@ -194,10 +197,13 @@ public class Media {
     }
 
     @Transactional(readOnly = true)
+    /** Images plus every other file of the store in object storage (digital product files). */
     public long usedBytes() {
-        Long used = jdbc.queryForObject("select coalesce(sum(total_bytes), 0) from media_assets where tenant_id = ?", Long.class,
-                TenantContext.requireTenantId());
-        return used == null ? 0 : used;
+        UUID tenant = TenantContext.requireTenantId();
+        Long used = jdbc.queryForObject("select coalesce(sum(total_bytes), 0) from media_assets where tenant_id = ?", Long.class, tenant);
+        long total = used == null ? 0 : used;
+        for (StorageUsage u : otherUsage.orderedStream().toList()) total += u.usedBytes(tenant);
+        return total;
     }
 
     /** Public URLs of the variants (paths relative to the API origin). */

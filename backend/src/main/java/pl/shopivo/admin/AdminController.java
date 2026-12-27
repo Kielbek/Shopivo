@@ -19,12 +19,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.transaction.support.TransactionTemplate;
 import pl.shopivo.audit.AuditEntry;
 import pl.shopivo.audit.AuditLog;
 import pl.shopivo.audit.AuditLogView;
+import pl.shopivo.audit.AuditRetention;
 import pl.shopivo.shared.error.BusinessRuleException;
 import pl.shopivo.shared.security.SecurityUtils;
 import pl.shopivo.shared.tenancy.TenantContext;
@@ -52,9 +54,11 @@ class AdminController {
     private final UserAccounts users;
     private final AuditLog auditLog;
     private final TransactionTemplate tx;
+    private final AuditRetention retention;
 
     AdminController(TenantAdministration tenants, Stores stores, UserAccounts users, AuditLog auditLog,
-            TransactionTemplate tx) {
+            TransactionTemplate tx, AuditRetention retention) {
+        this.retention = retention;
         this.tenants = tenants;
         this.stores = stores;
         this.users = users;
@@ -177,5 +181,20 @@ class AdminController {
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
         return TenantContext.callAsSystem(() -> PageResponse.of(
                 auditLog.allEntries(tenantId, PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100))), v -> v));
+    }
+
+    record RetentionRequest(Integer months) {
+    }
+
+    /** How long the audit log is kept (null = without limit) and what the next nightly run would remove. */
+    @GetMapping("/audit-retention")
+    AuditRetention.State auditRetention() {
+        return retention.state();
+    }
+
+    @PutMapping("/audit-retention")
+    @PreAuthorize("hasRole('PLATFORM_ADMIN')")
+    AuditRetention.State saveAuditRetention(@RequestBody RetentionRequest request) {
+        return retention.save(request.months(), SecurityUtils.requireUser().id());
     }
 }

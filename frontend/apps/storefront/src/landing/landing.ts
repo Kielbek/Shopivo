@@ -5,6 +5,7 @@ import express from 'express';
 import {
   Article, ArticleSummary, ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingData, LandingPage, PAGE_META, PlansResponse,
   articleBody, articleJsonLd, blogPageCount, blogPageOf, BLOG_CATEGORIES, articleMissingBody, blogBody, contactBody, faqBody, faqJsonLd, landingBody, pricingBody, templatesBody,
+  audiences, Audience, audienceBody, capabilities, Capability, capabilityBody, helpPage, helpPaths, SERVICES, TEMPLATES, directoryMissingBody, featuresBody, integrationBody, integrationsBody, templateBody,
   LEGAL_PAGES, PlatformOperator, isLegalPage, legalBody,
 } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
@@ -110,9 +111,9 @@ export function platformLanding(options: LandingOptions) {
     }
   }
 
-  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt', '/szablony': 'szablony', '/blog': 'blog', '/faq': 'faq',
+  const pages: Record<string, LandingPage> = { '/': 'home', '/cennik': 'cennik', '/kontakt': 'kontakt', '/szablony': 'szablony', '/blog': 'blog', '/faq': 'faq', '/pomoc': 'pomoc', '/integracje': 'integracje', '/funkcje': 'funkcje',
     ...Object.fromEntries(LEGAL_PAGES.map((p) => [`/${p}`, p])) };
-  router.get([...Object.keys(pages), '/blog/:slug'], (req, res, next) => {
+  router.get([...Object.keys(pages), ...audiences.map(a => a.path), '/funkcje/:featureSlug', '/pomoc/:helpGroup', '/pomoc/:helpGroup/:helpArticle', '/blog/:slug', '/szablony/:templateCode', '/integracje/:serviceCode'], (req, res, next) => {
     if (!isPlatformHost(req.hostname, options.platformDomain)) return next();
     void (async () => {
       try {
@@ -124,7 +125,26 @@ export function platformLanding(options: LandingOptions) {
         const base = { plans: await loadPlans(), templates, panelUrl, cssVersion, origin: `${req.protocol}://${host}`, signedIn: hasPanelSession(req.headers.cookie), demoUrl };
         let html: string;
         let status = 200;
-        if (req.params['slug'] !== undefined) {
+        const audience = audiences.find(a => a.path === req.path.toLowerCase().replace(/\/$/, ''));
+        if (audience) {
+          html = renderLanding({ ...base, page: 'funkcje', audience });
+        } else if (req.params['featureSlug'] !== undefined) {
+          const feature = capabilities.find(c => c.slug === req.params['featureSlug']);
+          if (!feature) status = 404;
+          html = renderLanding({ ...base, page: 'funkcje', feature: feature ?? null });
+        } else if (req.params['helpGroup'] || /^\/pomoc\/?$/i.test(req.path)) {
+          const help = helpPage(base, req.params['helpGroup']?.toString(), req.params['helpArticle']?.toString(), q('q'), q('typ'), q('widok'));
+          if (help.missing) status = 404;
+          html = renderLanding({ ...base, page: 'pomoc', help });
+        } else if (req.params['templateCode'] !== undefined) {
+          const template = templates.find(t => t.code === req.params['templateCode']);
+          if (!template) status = 404;
+          html = renderLanding({ ...base, page: 'szablony', template: template ?? null });
+        } else if (req.params['serviceCode'] !== undefined) {
+          const service = SERVICES.find(s => s.icon === req.params['serviceCode']);
+          if (!service) status = 404;
+          html = renderLanding({ ...base, page: 'integracje', service: service ?? null });
+        } else if (req.params['slug'] !== undefined) {
           const article = await loadArticle(String(req.params['slug']));
           if (article === undefined) throw new Error('blog API unavailable');
           if (article === null) {
@@ -134,8 +154,8 @@ export function platformLanding(options: LandingOptions) {
             html = renderLanding({ ...base, page: 'artykul', article, others: (await loadArticles()) ?? [] });
           }
         } else {
-          const page = pages[req.path] ?? 'home';
-          html = renderLanding({ ...base, page, topic: q('temat'), filter: q('branza'), category: q('kategoria'), pageNo: q('strona'),
+          const page = pages[req.path.replace(/\/$/, '') || '/'] ?? 'home';
+          html = renderLanding({ ...base, page, topic: q('temat'), guideRef: q('poradnik'), filter: q('branza'), category: q('kategoria'), pageNo: q('strona'),
             articles: page === 'blog' ? await loadArticles() : null, captchaSiteKey: page === 'kontakt' ? await captchaSiteKey() : null,
             operator: isLegalPage(page) ? await loadOperator() : null });
         }
@@ -155,7 +175,7 @@ export function platformLanding(options: LandingOptions) {
         const origin = `${req.protocol}://${req.get('host') ?? req.hostname}`;
         const articles = (await loadArticles()) ?? [];
         res.setHeader('Cache-Control', 'public, max-age=300');
-        res.type('application/xml').send(platformSitemap(origin, articles));
+        res.type('application/xml').send(platformSitemap(origin, articles, templates));
       } catch (e) {
         next(e);
       }
@@ -226,9 +246,16 @@ function esc(s: string): string {
 
 export type RenderInput = LandingData & {
   page?: LandingPage;
+  audience?: Audience;
+  feature?: Capability | null;
+  help?: ReturnType<typeof helpPage>;
+  /** Undefined for a listing, null when the requested item does not exist. */
+  template?: LandingData['templates'][number] | null;
+  service?: typeof SERVICES[number] | null;
   cssVersion: string;
   origin: string;
   topic?: string | null;
+  guideRef?: string | null;
   captchaSiteKey?: string | null;
   filter?: string | null;
   demoUrl?: string | null;
@@ -241,30 +268,61 @@ export type RenderInput = LandingData & {
 };
 
 /** The platform's pages and published articles (with their last change) for search engines. */
-export function platformSitemap(origin: string, articles: ArticleSummary[]): string {
+export function platformSitemap(origin: string, articles: ArticleSummary[], templates = TEMPLATES): string {
   const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const day = (iso: string | null | undefined) => (iso ? `<lastmod>${iso.slice(0, 10)}</lastmod>` : '');
-  const urls = ['/', '/cennik', '/szablony', '/blog', '/faq', '/kontakt', ...LEGAL_PAGES.map((p) => `/${p}`)].map((p) => `<url><loc>${x(origin + p)}</loc></url>`)
+  const urls = ['/', '/cennik', '/szablony', '/blog', '/faq', '/pomoc', ...helpPaths, '/kontakt', '/funkcje', '/integracje',
+    ...audiences.map(a => a.path), ...capabilities.map(c => `/funkcje/${c.slug}`), ...templates.map(t => `/szablony/${t.code}`), ...SERVICES.map(s => `/integracje/${s.icon}`),
+    ...LEGAL_PAGES.map((p) => `/${p}`)].map((p) => `<url><loc>${x(origin + p)}</loc></url>`)
     .concat(articles.map((a) => `<url><loc>${x(`${origin}/blog/${a.slug}`)}</loc>${day(a.updatedAt ?? a.publishedAt)}</url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
+}
+
+function featureBreadcrumbs(feature: Capability, origin: string): string {
+  const trail = [['Strona główna', '/'], ['Funkcje', '/funkcje'], [feature.label, `/funkcje/${feature.slug}`]];
+  const data = {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: trail.map(([name, path], i) => ({
+      '@type': 'ListItem', name, position: i + 1, item: origin + path,
+    })),
+  };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 
 /** The whole document: head (title, description, canonical, Open Graph) around the shared page content. */
 export function renderLanding(d: RenderInput): string {
   const page = d.page ?? 'home';
   const a = page === 'artykul' ? d.article : undefined;
-  const meta = page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION }
+  const template = page === 'szablony' ? d.template : undefined;
+  const service = page === 'integracje' ? d.service : undefined;
+  const help = page === 'pomoc' ? d.help ?? helpPage(d) : undefined;
+  const audience = page === 'funkcje' ? d.audience : undefined;
+  const feature = page === 'funkcje' ? d.feature : undefined;
+  const missing = feature === null || help?.missing || template === null || service === null;
+  const meta = missing ? { title: 'Nie znaleziono strony | Sklepo', description: '' }
+    : audience ? { title: `${audience.title} | Sklepo`, description: audience.intro }
+    : feature ? { title: `${feature.seoTitle} | Sklepo`, description: feature.summary }
+    : template ? { title: `${template.name} — szablon sklepu | Sklepo`, description: template.description }
+    : service ? { title: `${service.name} — ${service.group.title} | Sklepo`, description: service.description }
+    : help ? help.meta
+    : page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION }
     : page === 'artykul' ? (a ? { title: `${a.seoTitle || a.title} | Sklepo`, description: a.seoDescription || a.excerpt } : { title: 'Nie znaleziono artykułu | Sklepo', description: '' })
       : PAGE_META[page];
   // A later page of the blog list is its own address (title and canonical name the page)
   const cat = page === 'blog' ? BLOG_CATEGORIES.find((c) => c.slug === d.category)?.slug ?? null : null;
   const blogPage = page === 'blog' ? blogPageOf(d.pageNo, blogPageCount(d.articles ?? null, cat)) : 1;
   const blogQuery = [cat ? `kategoria=${cat}` : '', blogPage > 1 ? `strona=${blogPage}` : ''].filter(Boolean).join('&');
-  const path = page === 'home' ? '/' : page === 'artykul' ? `/blog/${a?.slug ?? ''}` : page === 'blog' && blogPage > 1 ? `/blog?${blogQuery}` : `/${page}`;
-  const image = a?.cover ? `/_sklepo/blog/${a.cover}.webp` : '/_sklepo/hero.webp';
-  const body = page === 'cennik' ? pricingBody(d)
+  const path = audience ? audience.path : feature ? `/funkcje/${feature.slug}` : help ? help.path : template ? `/szablony/${template.code}` : service ? `/integracje/${service.icon}` : page === 'home' ? '/' : page === 'artykul' ? `/blog/${a?.slug ?? ''}` : page === 'blog' && blogPage > 1 ? `/blog?${blogQuery}` : `/${page}`;
+  const image = audience ? `/_sklepo/niche/${audience.photo}.webp` : feature ? `/_sklepo/studio/${feature.slug}.webp` : template ? `/_sklepo/szablony/${esc(template.code)}.webp`
+    : service ? `/_sklepo/integrations/${service.icon}.webp`
+    : help ? '/_sklepo/studio/help.webp'
+    : page === 'funkcje' ? '/_sklepo/studio/features.webp' : page === 'kontakt' ? '/_sklepo/studio/contact.webp'
+    : a?.cover ? `/_sklepo/blog/${a.cover}.webp` : '/_sklepo/hero.webp';
+  const body = audience ? audienceBody(d, audience) : help ? help.body : page === 'cennik' ? pricingBody(d)
     : page === 'kontakt' ? contactBody(d as ContactPageData)
-      : page === 'szablony' ? templatesBody(d)
+      : page === 'szablony' ? (missing ? directoryMissingBody(d, page) : template ? templateBody(d, template) : templatesBody(d))
+      : page === 'integracje' ? (missing ? directoryMissingBody(d, page) : service ? integrationBody(d, service.icon) : integrationsBody(d))
+      : page === 'funkcje' ? (missing ? directoryMissingBody(d, page) : feature ? capabilityBody(d, feature) : featuresBody(d))
         : page === 'faq' ? faqBody(d)
         : isLegalPage(page) ? legalBody(d, page)
         : page === 'blog' ? blogBody({ ...d, articles: d.articles ?? null, page: d.pageNo })
@@ -273,8 +331,8 @@ export function renderLanding(d: RenderInput): string {
   return `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(blogPage > 1 ? meta.title.replace(' | Sklepo', ` — strona ${blogPage} | Sklepo`) : meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
-${a || page !== 'artykul' ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
-<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}${page === 'faq' ? faqJsonLd(d) : ''}
+${!missing && !help?.search && (a || page !== 'artykul') ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
+<meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}${page === 'faq' ? faqJsonLd(d) : ''}${feature ? featureBreadcrumbs(feature, d.origin) : ''}
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/_sklepo/landing.css?v=${d.cssVersion}"><link rel="stylesheet" href="/_sklepo/landing-nav.css?v=${d.cssVersion}"><link rel="stylesheet" href="/_sklepo/landing-sections.css?v=${d.cssVersion}"><script src="/_sklepo/landing.js?v=${d.cssVersion}" defer></script>
 </head><body>

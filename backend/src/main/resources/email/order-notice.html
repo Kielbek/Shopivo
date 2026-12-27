@@ -7,19 +7,26 @@
   <p th:each="line : ${lines}" th:text="${line}" style="margin:0 0 14px 0;">Treść</p>
   <table th:if="${items != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 6px 0;border-collapse:collapse;font-size:14px;">
     <tr>
-      <td style="padding:0 0 8px 0;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;">Produkt</td>
-      <td style="padding:0 8px 8px 8px;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;text-align:right;">Ilość</td>
-      <td style="padding:0 0 8px 0;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;text-align:right;">Wartość</td>
+      <td style="padding:0 0 8px 0;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;" th:text="${t?.get('col.product') ?: 'Produkt'}">Produkt</td>
+      <td style="padding:0 8px 8px 8px;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;text-align:right;" th:text="${t?.get('col.qty') ?: 'Ilość'}">Ilość</td>
+      <td style="padding:0 0 8px 0;border-bottom:1px solid #E3E7EE;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B7385;text-align:right;" th:text="${t?.get('col.value') ?: 'Wartość'}">Wartość</td>
     </tr>
     <tr th:each="item : ${items}">
       <td style="padding:12px 0;border-bottom:1px solid #EDF0F4;" th:text="${item.name}">Produkt</td>
-      <td style="padding:12px 8px;border-bottom:1px solid #EDF0F4;color:#5B6478;white-space:nowrap;text-align:right;" th:text="${item.quantity} + ' szt.'">1 szt.</td>
+      <td style="padding:12px 8px;border-bottom:1px solid #EDF0F4;color:#5B6478;white-space:nowrap;text-align:right;" th:text="${item.quantity}">1 szt.</td>
       <td style="padding:12px 0;border-bottom:1px solid #EDF0F4;text-align:right;white-space:nowrap;" th:text="${item.total}">0,00 zł</td>
     </tr>
     <tr th:each="t, stat : ${totals}">
       <td colspan="2" th:style="${stat.last} ? 'padding:12px 0 0;font-weight:700;font-size:15px;' : (${stat.first} ? 'padding:14px 0 4px;color:#5B6478;' : 'padding:4px 0;color:#5B6478;')" th:text="${t.label}">Suma</td>
       <td th:style="${stat.last} ? 'padding:12px 0 0;text-align:right;white-space:nowrap;font-weight:700;font-size:15px;' : (${stat.first} ? 'padding:14px 0 4px;text-align:right;white-space:nowrap;' : 'padding:4px 0;text-align:right;white-space:nowrap;')" th:text="${t.value}">0,00 zł</td>
     </tr>
+  </table>
+  <table th:if="${offerCode != null}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 4px 0;border-collapse:collapse;">
+    <tr><td style="padding:18px 20px;border:1px solid #E3E7EE;border-radius:10px;">
+      <p th:text="${offerLabel}" style="margin:0 0 8px 0;font-size:14px;color:#5B6478;">10% rabatu na pierwsze zakupy</p>
+      <p th:text="${offerCode}" style="margin:0 0 10px 0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-size:22px;font-weight:700;letter-spacing:0.08em;color:#161916;">WITAJ-ABCD2345</p>
+      <p th:text="${offerNote}" style="margin:0;font-size:13px;line-height:1.5;color:#6B7385;">Wpisz kod w koszyku.</p>
+    </td></tr>
   </table>
   <th:block th:if="${actionUrl != null}">
     <div th:replace="~{_parts :: button(${actionUrl}, ${actionLabel})}"></div>

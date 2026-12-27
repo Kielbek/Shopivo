@@ -13,7 +13,7 @@ import { PASSWORD_MIN_LENGTH } from '../../shared/validators';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (registeredEmail(); as email) {
-      <h1>Sprawdź skrzynkę.</h1>
+      <h1>Sprawdź skrzynkę</h1>
       <p class="text-center">
         Wysłaliśmy wiadomość na adres <strong>{{ email }}</strong>. Kliknij link w wiadomości, aby potwierdzić
         adres e-mail i dokończyć zakładanie konta.
@@ -26,8 +26,8 @@ import { PASSWORD_MIN_LENGTH } from '../../shared/validators';
       </p>
       <a class="sv-auth-primary mt-8 flex items-center justify-center" routerLink="/logowanie">Przejdź do logowania</a>
     } @else {
-      <h1>Utwórz konto.</h1>
-      <p>Zacznij tworzyć swój sklep internetowy. Sklep skonfigurujesz zaraz po zalogowaniu.</p>
+      <h1>Załóż konto w Sklepo</h1>
+      <p>Po potwierdzeniu adresu e-mail wybierzesz nazwę i wygląd swojego sklepu.</p>
 
       @if (providers().includes('google')) {
         <a class="sv-auth-google" href="/api/v1/auth/oauth2/authorization/google">
@@ -40,7 +40,7 @@ import { PASSWORD_MIN_LENGTH } from '../../shared/validators';
 
       @if (error(); as e) {<sv-alert tone="error" class="mb-5">{{ e.message }}</sv-alert>}
       <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-[17px]" novalidate>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid min-[380px]:grid-cols-2 gap-3">
           <sv-field label="Imię" for="firstName" [error]="err('firstName')">
             <input id="firstName" class="sv-input sv-input-outline" formControlName="firstName" autocomplete="given-name" placeholder="Jan" [attr.aria-invalid]="!!err('firstName')" />
           </sv-field>

@@ -1,0 +1,7 @@
+{%- comment -%}
+  The store's languages (Ustawienia → Języki in the panel): shown only when the store sells in more than one. Each link
+  is this page in that language; language names stay in their own language (the page translation leaves them alone).
+{%- endcomment -%}
+{%- if shop.languages.size > 1 -%}
+<nav class="shop-language" aria-label="Język"><!--notranslate--><ul class="shop-language__list" translate="no">{% for l in shop.languages %}<li><a class="shop-language__link" href="{{ l.url }}" hreflang="{{ l.code }}" lang="{{ l.code }}"{% if l.current %} aria-current="true"{% endif %}>{{ l.name }}</a></li>{% endfor %}</ul><!--/notranslate--></nav>
+{%- endif -%}

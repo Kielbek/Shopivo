@@ -84,6 +84,73 @@ class ThemeIT extends IntegrationTest {
     }
 
     @Test
+    void theStoreSetsItsBrowserIconFromItsOwnImages() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("ikona"));
+        String slug = uniqueSlug("ikona");
+        String t = createStore(owner, "Ikona", slug);
+        assertThat(owner.get(base(t) + "/theme/favicon").json().get("favicon").isNull()).isTrue();
+
+        String imageId = owner.upload(base(t) + "/theme/images", StorefrontIT.png(512, 512), "ikona.png", "image/png").json().get("id").asString();
+        var set = owner.put(base(t) + "/theme/favicon", Map.of("imageId", imageId));
+        assertThat(set.status()).as(set.body()).isEqualTo(200);
+        assertThat(set.json().get("favicon").get("urls").get("w400").asString()).contains(t).contains(imageId);
+        // the storefront gets its URLs (the engine links them in every template's head)
+        var store = jsonMapper.readTree(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/storefront/store")
+                .header("Host", slug + ".shopivo.test")).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(store.get("favicon").get("w400").asString()).contains(imageId);
+
+        // Only an image of the store's own library; another store cannot touch it
+        ApiClient other = registeredUser(uniqueEmail("ikona-obcy"));
+        String to = createStore(other, "Obcy", uniqueSlug("ikona-obcy"));
+        assertThat(other.put(base(to) + "/theme/favicon", Map.of("imageId", imageId)).code()).isEqualTo("IMAGE_NOT_FOUND");
+        assertThat(other.put(base(t) + "/theme/favicon", java.util.Collections.singletonMap("imageId", null)).status()).isEqualTo(404);
+
+        // Deleting the image leaves no broken icon behind; removing the icon works too
+        assertThat(owner.delete(base(t) + "/theme/images/" + imageId).status()).isEqualTo(204);
+        assertThat(owner.get(base(t) + "/theme/favicon").json().get("favicon").isNull()).isTrue();
+        assertThat(owner.put(base(t) + "/theme/favicon", java.util.Collections.singletonMap("imageId", null)).json().get("favicon").isNull()).isTrue();
+    }
+
+    @Test
+    void theStoreIconCanBeSvgCodeAndShowsInTheStoreList() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("ikona-svg"));
+        String slug = uniqueSlug("ikona-svg");
+        String t = createStore(owner, "Ikona SVG", slug);
+        String code = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' onload='alert(1)'><script>alert(1)</script>"
+                + "<rect width='24' height='24' rx='5' fill='#1f6feb'/></svg>";
+
+        var bad = owner.put(base(t) + "/theme/favicon", Map.of("svg", "<html>nie svg</html>"));
+        assertThat(bad.code()).isEqualTo("INVALID_SVG");
+
+        // SVG alone, cleaned on the way in
+        var set = owner.put(base(t) + "/theme/favicon", Map.of("svg", code));
+        assertThat(set.status()).as(set.body()).isEqualTo(200);
+        var icon = set.json().get("favicon");
+        assertThat(icon.get("svg").asString()).contains("<rect").doesNotContain("script").doesNotContain("onload");
+        assertThat(icon.get("src").asString()).startsWith("data:image/svg+xml;base64,");
+        assertThat(icon.get("urls").isNull()).isTrue();
+
+        // with the PNG made from it in the panel (phones, older browsers)
+        String imageId = owner.upload(base(t) + "/theme/images", StorefrontIT.png(512, 512), "ikona.png", "image/png").json().get("id").asString();
+        var both = owner.put(base(t) + "/theme/favicon", Map.of("svg", code, "imageId", imageId)).json().get("favicon");
+        assertThat(both.get("urls").get("w400").asString()).contains(imageId);
+        assertThat(both.get("src").asString()).startsWith("data:image/svg+xml");
+
+        var store = jsonMapper.readTree(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/storefront/store")
+                .header("Host", slug + ".shopivo.test")).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(store.get("favicon").get("svg").asString()).startsWith("data:image/svg+xml;base64,");
+        assertThat(store.get("favicon").get("w400").asString()).contains(imageId);
+
+        // the panel's store list (picker, switcher) shows it
+        var mine = owner.get("/api/v1/stores").json();
+        assertThat(mine.get(0).get("icon").asString()).startsWith("data:image/svg+xml;base64,");
+        owner.put(base(t) + "/theme/favicon", Map.of("imageId", imageId));
+        assertThat(owner.get("/api/v1/stores").json().get(0).get("icon").asString()).contains(imageId).endsWith(".png");
+        owner.put(base(t) + "/theme/favicon", java.util.Collections.singletonMap("imageId", null));
+        assertThat(owner.get("/api/v1/stores").json().get(0).get("icon").isNull()).isTrue();
+    }
+
+    @Test
     void templateSampleProductsArePreviewOnlyUntilTheMerchantAddsThem() throws Exception {
         ApiClient owner = registeredUser(uniqueEmail("probki"));
         String slug = uniqueSlug("probki");

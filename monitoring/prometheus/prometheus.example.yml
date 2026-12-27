@@ -1,0 +1,39 @@
+# Example Prometheus configuration for Shopivo — adjust targets to the real deployment (service discovery in Kubernetes).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # Backend instances: Actuator on the management port, which must not be reachable from the internet.
+  - job_name: shopivo-backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["backend-1:8081", "backend-2:8081"]
+
+  # Checks from outside the cluster through Cloudflare (blackbox exporter, module in monitoring/blackbox/blackbox.yml).
+  # One store per plan is enough; the API check uses a public endpoint that needs no session.
+  - job_name: shopivo-probe
+    metrics_path: /probe
+    params:
+      module: [https_2xx]
+    static_configs:
+      - targets:
+          - https://shopivo.pl/
+          - https://panel.shopivo.pl/
+          - https://panel.shopivo.pl/api/v1/maintenance
+          - https://sklep-kontrolny.shopivo.pl/   # własny sklep testowy platformy
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

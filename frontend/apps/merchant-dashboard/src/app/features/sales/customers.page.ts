@@ -28,10 +28,13 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
   template: `
     <sv-page-header title="Klienci" description="Kupujący w Twoim sklepie — karty klientów powstają same przy zamówieniach.">
       @if (canWrite || canExportMarketing) {
-        <button sv-button variant="secondary" (click)="exportOpen.set(true)"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
+        <sv-menu floating label="Operacje CSV" triggerClass="h-9 gap-1.5 rounded-full border border-field-line bg-card px-4 text-[13.5px] font-medium text-ink shadow-[0_1px_0_rgba(15,18,16,0.05)] hover:border-field-hover hover:bg-hover">
+          <span menu-trigger class="inline-flex items-center gap-1.5">CSV <svg [lucideIcon]="icons.chevronDown" [size]="14" /></span>
+          <button sv-menu-item type="button" (click)="openExport()"><svg [lucideIcon]="icons.download" />Eksportuj CSV</button>
+          @if (canWrite) {<button sv-menu-item type="button" (click)="openImport()"><svg [lucideIcon]="icons.upload" />Importuj CSV</button>}
+        </sv-menu>
       }
       @if (canWrite) {
-        <button sv-button variant="secondary" (click)="openImport()"><svg [lucideIcon]="icons.upload" />Importuj CSV</button>
         <a sv-button routerLink="nowy"><svg [lucideIcon]="icons.userPlus" />Dodaj klienta</a>
       }
     </sv-page-header>
@@ -42,24 +45,24 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <div class="relative lg:w-80">
           <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input class="sv-input pl-9" type="search" placeholder="Imię, e-mail, telefon, miasto, tag…" aria-label="Szukaj klientów"
-            [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0); clearSelection()" />
+            [ngModel]="query()" (ngModelChange)="query.set($event); resetList()" />
         </div>
         @if (tagOptions().length > 1) {
-          <sv-select class="lg:w-52" [options]="tagOptions()" [value]="tag()" (valueChange)="tag.set($event || ''); page.set(0); clearSelection()" ariaLabel="Tag" leadingIcon="tag" />
+          <sv-select class="lg:w-52" [options]="tagOptions()" [value]="tag()" (valueChange)="tag.set($event || ''); resetList()" ariaLabel="Tag" leadingIcon="tag" />
         }
-        <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'LAST_ORDER'); page.set(0); clearSelection()" ariaLabel="Sortowanie" />
+        <sv-select class="lg:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'LAST_ORDER'); resetList()" ariaLabel="Sortowanie" />
         <label class="flex items-center gap-2.5 text-[13px] text-ink lg:ml-auto">
-          <input type="checkbox" role="switch" class="sv-switch" [ngModel]="marketing()" (ngModelChange)="marketing.set($event); page.set(0); clearSelection()" />Subskrybują e-maile
+          <input type="checkbox" role="switch" class="sv-switch" [ngModel]="marketing()" (ngModelChange)="marketing.set($event); resetList()" />Subskrybują e-maile
         </label>
       </div>
 
-      @if (filtersActive()) {
-        <div class="px-5 pt-3"><button type="button" class="sv-link text-[13px]" (click)="clearFilters()">Wyczyść filtry</button></div>
+      @if (filtersActive() || sort() !== 'LAST_ORDER') {
+        <button type="button" class="sv-link mx-5 mt-2 min-h-9 text-sm" (click)="resetFilters()">Wyczyść filtry i sortowanie</button>
       }
       @if (selected().size > 0) {
         <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-canvas px-4 py-2.5 text-[13px]">
-          <span class="font-medium text-ink">Zaznaczono: {{ selected().size }}</span>
-          <button type="button" class="text-ink-muted underline-offset-2 hover:text-ink hover:underline" (click)="clearSelection()">Wyczyść</button>
+          <span class="font-medium text-ink">Zaznaczono łącznie: {{ selected().size }}</span>
+          <button type="button" class="text-ink-muted underline-offset-2 hover:text-ink hover:underline" (click)="clearSelection()">Odznacz wszystkich</button>
           <span class="flex-1"></span>
           @if (canWrite) {
             <button sv-button size="sm" variant="secondary" (click)="tagOpen.set(true)"><svg [lucideIcon]="icons.tag" />Dodaj tag</button>
@@ -71,10 +74,10 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
       @if (rows.isLoading() && !rows.value()) {
         <sv-loading variant="table" [rows]="6" />
       } @else if (rows.error()) {
-        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać klientów.</sv-alert><button sv-button variant="secondary" class="mt-3" (click)="rows.reload()">Spróbuj ponownie</button></div>
+        <div class="p-5"><sv-alert tone="error">Nie udało się wczytać klientów. <button type="button" class="sv-link ml-2" (click)="rows.reload()">Spróbuj ponownie</button></sv-alert></div>
       } @else if (!rows.value()?.items?.length) {
         @if (filtersActive()) {
-          <sv-empty-state icon="search" illustration="search" title="Brak wyników" description="Nikt nie pasuje do wyszukiwania lub filtrów — zmień je albo wyczyść.">@if (filtersActive()) {<button sv-button variant="secondary" (click)="clearFilters()">Wyczyść filtry</button>}</sv-empty-state>
+          <sv-empty-state icon="search" illustration="search" title="Brak wyników" description="Nikt nie pasuje do wyszukiwania lub filtrów — zmień je albo wyczyść." />
         } @else {
           <sv-empty-state icon="users" illustration="customers" title="Nie masz jeszcze klientów" description="Klienci pojawią się po pierwszych zamówieniach. Możesz też dodać ich ręcznie lub zaimportować z pliku CSV.">
             @if (canWrite) {
@@ -90,21 +93,21 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
           <table class="sv-table sv-table--cards min-w-[760px]">
             <thead>
               <tr>
-                <th scope="col" class="w-10"><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkich na stronie"
-                  [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll($any($event.target).checked)" /></th>
+                <th scope="col" data-card="all"><label><input type="checkbox" class="sv-checkbox" aria-label="Zaznacz wszystkich na stronie"
+                  [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll($any($event.target).checked)" /><span>Zaznacz wszystkich na stronie</span></label></th>
                 <th scope="col">Klient</th><th scope="col">Subskrypcja e-maili</th><th scope="col">Lokalizacja</th>
-                <th scope="col" class="text-right">Zamówienia</th><th scope="col" class="text-right">Wydana kwota</th>
+                <th scope="col" class="text-right">Zamówienia</th><th scope="col" class="text-right">Wartość zamówień</th>
                 <th scope="col" class="w-12"><span class="sr-only">Akcje</span></th>
               </tr>
             </thead>
             <tbody>
               @for (c of rows.value()!.items; track c.id) {
                 <tr class="cursor-pointer" data-row tabindex="0" (click)="open(c)">
-                  <td data-card="select" (click)="$event.stopPropagation()"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
-                    [checked]="selected().has(c.id)" (change)="toggle(c.id, $any($event.target).checked)" /></td>
+                  <td data-card="select" (click)="$event.stopPropagation()"><label><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Zaznacz ' + name(c)"
+                    [checked]="selected().has(c.id)" (change)="toggle(c.id, $any($event.target).checked)" /></label></td>
                   <td data-card="full">
                     <a [routerLink]="[c.id]" class="font-medium text-ink hover:text-primary-strong" (click)="$event.stopPropagation()">{{ name(c) }}</a>
-                    @if (name(c) !== c.email) {<p class="truncate text-[12px] text-ink-muted">{{ c.email }}</p>}
+                    @if (name(c) !== c.email) {<p class="text-[12px] text-ink-muted [overflow-wrap:anywhere]">{{ c.email }}</p>}
                     @if (c.tags.length) {
                       <p class="mt-1 flex flex-wrap gap-1">@for (t of c.tags.slice(0, 3); track t) {<span class="sv-chip">{{ t }}</span>}
                         @if (c.tags.length > 3) {<span class="text-[11.5px] text-ink-muted">+{{ c.tags.length - 3 }}</span>}</p>
@@ -113,7 +116,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
                   <td>@if (c.acceptsMarketing) {<sv-badge tone="success">Zasubskrybowano</sv-badge>} @else {<sv-badge>Nie subskrybuje</sv-badge>}</td>
                   <td class="text-ink-soft">{{ location(c) }}</td>
                   <td class="text-right tabular-nums" data-label="Zamówienia">{{ c.ordersCount }}</td>
-                  <td class="text-right tabular-nums" data-label="Wydał">{{ c.totalSpentMinor | svMoney }}</td>
+                  <td class="text-right tabular-nums" data-label="Wartość zamówień">{{ c.totalSpentMinor | svMoney: (ctx.store()?.defaultCurrency ?? 'PLN') }}</td>
                   <td class="text-right" data-card="actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
                     <sv-menu floating [label]="'Akcje: ' + name(c)" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                       <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
@@ -129,7 +132,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
             </tbody>
           </table>
         </div>
-        <sv-pager [page]="page()" (pageChange)="page.set($event); clearSelection()" [totalPages]="rows.value()?.totalPages ?? 1">{{ rows.value()!.totalItems }} {{ plural(rows.value()!.totalItems) }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
+        <sv-pager [(page)]="page" [totalPages]="rows.value()?.totalPages ?? 1">{{ rows.value()!.totalItems }} {{ plural(rows.value()!.totalItems) }}<sv-list-keys-hint [select]="canWrite" /></sv-pager>
       }
     </sv-card>
 
@@ -139,7 +142,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         <legend class="sr-only">Zakres eksportu</legend>
         @if (canWrite) {
           <label class="sv-choice"><input type="radio" name="scope" class="sv-radio" value="ALL" [(ngModel)]="scope" />
-            <span><span class="block font-medium text-ink">Wszyscy klienci</span><span class="block text-[12.5px] text-ink-muted">{{ rows.value()?.totalItems ?? 0 }} {{ plural(rows.value()?.totalItems ?? 0) }} bez filtrów</span></span></label>
+            <span><span class="block font-medium text-ink">Wszyscy klienci</span><span class="block text-[12.5px] text-ink-muted">Pełna baza sklepu, również osoby spoza aktywnych filtrów</span></span></label>
           <label class="sv-choice" [class.opacity-50]="!selected().size"><input type="radio" name="scope" class="sv-radio" value="SELECTED" [(ngModel)]="scope" [disabled]="!selected().size" />
             <span><span class="block font-medium text-ink">Zaznaczeni</span><span class="block text-[12.5px] text-ink-muted">{{ selected().size }} {{ plural(selected().size) }}</span></span></label>
         }
@@ -152,7 +155,7 @@ const SAMPLE_CSV = '﻿email;imie;nazwisko;telefon;firma;adres;adres2;kod_poczto
         Plik zawiera dane osobowe — przechowuj go bezpiecznie.</p>
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="exportOpen.set(false)">Anuluj</button>
-        <button sv-button type="button" [loading]="exporting()" (click)="export(scope)">Eksportuj</button>
+        <button sv-button type="button" [loading]="exporting()" [disabled]="scope === 'SELECTED' && !selected().size" (click)="export(scope)">Eksportuj</button>
       </ng-container>
     </sv-dialog>
 
@@ -263,6 +266,9 @@ export class CustomersPage implements OnInit {
   protected readonly tagOptions = computed<SelectOption[]>(() => [{ value: '', label: 'Wszystkie tagi' },
     ...(this.tags.value() ?? []).map((t) => ({ value: t, label: t }))]);
   protected readonly filtersActive = computed(() => !!this.query().trim() || this.marketing() || !!this.tag());
+  protected readonly someSelected = computed(() =>
+    !this.allSelected() && !!this.rows.value()?.items.some(row => this.selected().has(row.id)));
+
   protected readonly allSelected = computed(() => {
     const items = this.rows.value()?.items ?? [];
     return items.length > 0 && items.every((c) => this.selected().has(c.id));
@@ -295,10 +301,17 @@ export class CustomersPage implements OnInit {
     this.selected.set(new Set());
   }
 
-  protected clearFilters(): void {
-    this.query.set(''); this.tag.set(''); this.marketing.set(false);
+  protected resetList(): void {
     this.page.set(0);
-    this.selected.set(new Set());
+    this.clearSelection();
+  }
+
+  protected resetFilters(): void {
+    this.query.set('');
+    this.sort.set('LAST_ORDER');
+    this.tag.set('');
+    this.marketing.set(false);
+    this.resetList();
   }
 
   protected toggle(id: string, on: boolean): void {
@@ -317,7 +330,13 @@ export class CustomersPage implements OnInit {
     this.selected.set(next);
   }
 
+  protected openExport(): void {
+    this.scope = !this.canWrite ? 'MARKETING' : this.selected().size ? 'SELECTED' : 'ALL';
+    this.exportOpen.set(true);
+  }
+
   protected async export(scope: ExportScope): Promise<void> {
+    if (this.exporting() || (scope === 'SELECTED' && !this.selected().size)) return;
     this.exporting.set(true);
     const day = new Date().toISOString().slice(0, 10);
     try {
@@ -325,7 +344,7 @@ export class CustomersPage implements OnInit {
         downloadBlob(await firstValueFrom(this.api.marketingExport(this.ctx.tenantId())), `zgody-marketingowe-${day}.csv`);
       } else {
         const ids = scope === 'SELECTED' ? [...this.selected()] : [];
-        downloadBlob(await firstValueFrom(this.api.customersExport(this.ctx.tenantId(), ids)), `klienci-${day}.csv`);
+        downloadBlob(await firstValueFrom(this.api.customersExport(this.ctx.tenantId(), ids, scope === 'ALL')), `klienci-${day}.csv`);
       }
       this.exportOpen.set(false);
     } catch (e) {

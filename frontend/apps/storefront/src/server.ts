@@ -1,10 +1,12 @@
 import { createNodeRequestHandler, isMainModule } from '@angular/ssr/node';
+import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
 import { PREVIEW_COOKIE, templateEngine } from './engine/routes';
 import { readCookie, validPreviewToken } from './engine/request-utils';
 import { demoHost, isPlatformHost, platformLanding } from './landing/landing';
 import { statusPage } from './engine/status-page';
+import { refusedCrossSite } from './cross-site';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 const apiOrigin = process.env['SHOPIVO_API_URL'] ?? 'http://localhost:8080';
@@ -14,8 +16,11 @@ app.disable('x-powered-by');
 // One instance serves every store: the visitor's host is forwarded to the backend, which resolves the store
 // (unknown hosts → 404). Proxy headers are trusted only from the platform's load balancer.
 app.set('trust proxy', process.env['SHOPIVO_TRUST_PROXY'] ?? 'loopback');
+// Pages, styles and scripts compressed (brotli or gzip): the stylesheets block the first paint, ~160 kB → ~25 kB.
+// Cloudflare would compress on its own; this also covers the origin link and deployments without it.
+app.use(compression({ threshold: 1024 }));
 
-const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-requested-with', 'x-captcha-token'];
+const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-cart-token', 'x-order-token', 'x-review-token', 'x-store-preview', 'x-shop-language', 'x-requested-with', 'x-captcha-token', 'user-agent'];
 /** The only cookie the storefront API ever sees: the customer session (HttpOnly, host-only). */
 const CUSTOMER_COOKIE = 'shopivo_customer';
 const FORWARDED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'vary', 'retry-after'];
@@ -37,10 +42,14 @@ async function proxy(req: express.Request, res: express.Response, next: express.
       const kept = readCookie(req.headers.cookie, PREVIEW_COOKIE);
       if (validPreviewToken(kept)) headers['x-store-preview'] = kept;
     }
+    // The visitor's currency for the store's own script calls (cart, checkout) — the same cookie the pages use
+    const currency = cookieValue(req.headers.cookie, 'shopivo_currency');
+    if (currency && /^[A-Z]{3}$/.test(currency)) headers['x-shop-currency'] = currency;
     const session = customerSession(req.headers.cookie);
     const google = path.startsWith('/api/v1/storefront/account/google/');
     const cookies: string[] = [];
-    if (session && path.startsWith('/api/v1/storefront/account/')) cookies.push(`${CUSTOMER_COOKIE}=${session}`);
+    // the checkout too: a store can require a signed-in customer to order (Sklep i zakupy → Koszyk i zamówienie)
+    if (session && (path.startsWith('/api/v1/storefront/account/') || path === '/api/v1/storefront/checkout')) cookies.push(`${CUSTOMER_COOKIE}=${session}`);
     if (google) {
       // Google sign-in: the state cookie goes along, and the store's origin as the visitor sees it (callback address)
       const state = cookieValue(req.headers.cookie, OAUTH_COOKIE);
@@ -119,10 +128,56 @@ async function redirectFor(req: express.Request): Promise<string | null> {
   }
 }
 
+/**
+ * Bought files (link from the order e-mail): streamed straight from the API without buffering, so large files work.
+ * Only the headers have a time limit; the body may take as long as the visitor's connection needs.
+ */
+async function streamDownload(req: express.Request, res: express.Response, next: express.NextFunction, token: string, file: string) {
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(token) || !/^[0-9a-f-]{36}$/.test(file)) {
+    res.status(404).end();
+    return;
+  }
+  const headersTimeout = new AbortController();
+  const timer = setTimeout(() => headersTimeout.abort(), 15_000);
+  try {
+    const upstream = await fetch(`${apiOrigin}/api/v1/storefront/downloads/${token}/${file}`, {
+      headers: { 'x-forwarded-host': req.hostname, 'x-forwarded-proto': req.protocol, 'x-forwarded-for': req.ip ?? '' },
+      redirect: 'manual',
+      signal: headersTimeout.signal,
+    });
+    clearTimeout(timer);
+    res.status(upstream.status);
+    for (const h of ['content-type', 'content-length', 'content-disposition', 'cache-control', 'x-content-type-options', 'content-security-policy']) {
+      const v = upstream.headers.get(h);
+      if (v) res.setHeader(h, v);
+    }
+    res.setHeader('x-robots-tag', 'noindex');
+    if (!upstream.body) {
+      res.end();
+      return;
+    }
+    const { Readable } = await import('node:stream');
+    const body = Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream);
+    req.on('close', () => body.destroy());
+    body.on('error', () => res.destroy());
+    body.pipe(res);
+  } catch (error) {
+    clearTimeout(timer);
+    next(error);
+  }
+}
+
+app.get('/pobierz/:token/:file', (req, res, next) => void streamDownload(req, res, next, req.params['token'], req.params['file']));
+app.get('/api/v1/storefront/downloads/:token/:file', (req, res, next) => void streamDownload(req, res, next, req.params['token'], req.params['file']));
+
 // Storefront API (cart and checkout included). Bodies are small JSON documents — anything larger is refused here.
 app.all('/api/v1/storefront/{*path}', express.raw({ type: () => true, limit: '64kb' }), (req, res, next) => {
   if (!['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
     res.status(405).end();
+    return;
+  }
+  if (refusedCrossSite(req.method, req.originalUrl, req.headers['sec-fetch-site'])) {
+    res.status(403).json({ code: 'CROSS_SITE_REQUEST', message: 'Odśwież stronę sklepu i spróbuj ponownie.' });
     return;
   }
   void proxy(req, res, next, req.originalUrl, Buffer.isBuffer(req.body) ? req.body : undefined);

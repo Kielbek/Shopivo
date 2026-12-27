@@ -14,7 +14,7 @@
 <div class="tools">
 <button aria-expanded="false" aria-controls="mobileNav" aria-label="Menu" class="icon-btn menu-btn" type="button" data-menu>{% render 'icon', name: 'menu' %}</button>
 <a aria-label="Szukaj" class="icon-btn" href="/produkty#szukaj">{% render 'icon', name: 'search' %}</a>
-<a aria-label="Konto" class="icon-btn" href="/konto">{% render 'icon', name: 'user' %}</a>
+{% if shop.accounts_enabled %}<a aria-label="Konto" class="icon-btn" href="/konto">{% render 'icon', name: 'user' %}</a>{% endif %}
 <a aria-label="Ulubione" class="icon-btn" href="/ulubione" data-shop-fav-label="Ulubione ({count})">{% render 'icon', name: 'heart' %}<span class="counter" data-shop-fav-count data-count="0"></span></a>
 <a aria-label="Koszyk ({{ cart.item_count }})" class="icon-btn" href="/koszyk" data-shop-cart-label="Koszyk ({count})">{% render 'icon', name: 'cart' %}<span class="counter" data-shop-cart-count data-count="{{ cart.item_count }}">{% if cart.item_count > 0 %}{{ cart.item_count }}{% endif %}</span></a>
 </div>

@@ -40,13 +40,16 @@ class StoreControllers {
     private final ShopivoProperties properties;
     private final pl.shopivo.stores.StorefrontTenants storefront;
     private final pl.shopivo.stores.StorePreviewTokens previews;
+    private final pl.shopivo.stores.StoreTaxChecks taxChecks;
     private final String storefrontUrlTemplate;
 
     StoreControllers(Stores stores, StoreProvisioning provisioning, RateLimiter rateLimiter, ShopivoProperties properties,
             pl.shopivo.stores.StorefrontTenants storefront, pl.shopivo.stores.StorePreviewTokens previews,
+            pl.shopivo.stores.StoreTaxChecks taxChecks,
             @org.springframework.beans.factory.annotation.Value("${shopivo.storefront-url-template:https://{host}}") String storefrontUrlTemplate) {
         this.storefront = storefront;
         this.previews = previews;
+        this.taxChecks = taxChecks;
         this.storefrontUrlTemplate = storefrontUrlTemplate;
         this.stores = stores;
         this.provisioning = provisioning;
@@ -75,6 +78,8 @@ class StoreControllers {
     }
 
     record UpdateSettingsRequest(
+            /* null = BUSINESS_PL (clients from before the seller type) */
+            pl.shopivo.stores.SellerType sellerType,
             @Size(max = 255) String legalCompanyName,
             @Size(max = 20) String taxId,
             @Size(max = 200) String addressLine1,
@@ -138,15 +143,31 @@ class StoreControllers {
     @GetMapping("/api/v1/tenants/{tenantId}/store/settings")
     @PreAuthorize("@tenantAccess.can('STORE_READ')")
     StoreSettingsView settings(@PathVariable UUID tenantId) {
-        return stores.currentSettings();
+        return withTaxCheck(stores.currentSettings());
+    }
+
+    record TaxCheckRequest(@Pattern(regexp = "[A-Z]{2}") String countryCode, @NotBlank @Size(max = 30) String taxNumber) {
+    }
+
+    /** Checks a tax number in the public register (MF list of VAT payers / VIES) before or after saving it. */
+    @PostMapping("/api/v1/tenants/{tenantId}/store/settings/tax-check")
+    @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
+    pl.shopivo.stores.StoreTaxChecks.Result checkTaxNumber(@PathVariable UUID tenantId, @Valid @RequestBody TaxCheckRequest r) {
+        // The registers limit queries per day (for the whole platform): a few checks per store and hour are enough
+        rateLimiter.consume("tax-check:" + tenantId, 10, java.time.Duration.ofHours(1));
+        return taxChecks.check(r.countryCode(), r.taxNumber());
+    }
+
+    private StoreSettingsView withTaxCheck(StoreSettingsView s) {
+        return s.isPrivate() ? s : s.withTaxCheck(taxChecks.forNumber(s.countryCode(), s.taxId()));
     }
 
     @PutMapping("/api/v1/tenants/{tenantId}/store/settings")
     @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
     StoreSettingsView updateSettings(@PathVariable UUID tenantId, @Valid @RequestBody UpdateSettingsRequest r) {
-        return stores.updateSettings(new StoreSettingsView(r.legalCompanyName(), r.taxId(), r.addressLine1(),
+        return withTaxCheck(stores.updateSettings(new StoreSettingsView(r.sellerType(), r.legalCompanyName(), r.taxId(), r.addressLine1(),
                 r.addressLine2(), r.postalCode(), r.city(), r.countryCode(), r.phone(), r.orderEmail(),
-                r.pricesIncludeTax(), r.version()));
+                r.pricesIncludeTax(), null, r.version())));
     }
 
     record Readiness(boolean ready, List<String> missing) {

@@ -24,4 +24,8 @@ public final class OrderEvents {
 
     public record OrderCanceled(UUID tenantId, UUID orderId, boolean notifyCustomer) {
     }
+
+    /** The merchant changed the order's products after it was placed (the customer is e-mailed when asked to). */
+    public record OrderEdited(UUID tenantId, UUID orderId, long previousTotalMinor, boolean notifyCustomer) {
+    }
 }

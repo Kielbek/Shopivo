@@ -111,7 +111,7 @@ public class DiscountCodes {
     private record Row(UUID id, Method method, String code, String title, Kind kind, ValueType valueType, long value, Scope scope,
             Integer buy, Long buyAmount, Integer get, Scope getScope, Integer maxPerOrder, boolean excludeSale, Long minSubtotal,
             Integer minQuantity, Long freeShippingMax, Instant startsAt, Instant endsAt, Integer usageLimit, boolean oncePerCustomer,
-            int usedCount, boolean active, Instant now, long version) {
+            int usedCount, boolean active, Instant now, long version, String issuedTo) {
 
         Status status() {
             if (!active) return Status.DISABLED;
@@ -130,8 +130,10 @@ public class DiscountCodes {
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
     private final PlanFeatures plan;
+    private final pl.shopivo.stores.StoreCurrencies currencies;
 
-    DiscountCodes(JdbcTemplate jdbc, AuditLog auditLog, PlanFeatures plan) {
+    DiscountCodes(JdbcTemplate jdbc, AuditLog auditLog, PlanFeatures plan, pl.shopivo.stores.StoreCurrencies currencies) {
+        this.currencies = currencies;
         this.jdbc = jdbc;
         this.auditLog = auditLog;
         this.plan = plan;
@@ -146,7 +148,7 @@ public class DiscountCodes {
 
     @Transactional(readOnly = true)
     public List<DiscountCodeView> list() {
-        return views(jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? order by d.created_at desc limit 500",
+        return views(jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.issued_by is null order by d.created_at desc limit 500",
                 DiscountCodes::row, TenantContext.requireTenantId()));
     }
 
@@ -215,6 +217,57 @@ public class DiscountCodes {
         auditLog.record(AuditEntry.tenant("orders.discount_code.deleted", tenant, "discount_code", id));
     }
 
+    // ---------------------------------------------------------------- personal codes
+
+    /** A code issued for one address: {@code code} as the customer types it, valid until {@code endsAt}. */
+    public record IssuedCode(UUID id, String code, Instant endsAt) {
+    }
+
+    private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    /**
+     * A personal code from an automation ({@code issuedBy}: WELCOME or WINBACK): {@code percent} off the whole order, one
+     * use, only for {@code email}, until {@code endsAt}. It is not listed with the merchant's codes.
+     */
+    @Transactional
+    public IssuedCode issuePersonal(String issuedBy, String prefix, String email, int percent, Instant endsAt) {
+        if (percent < 1 || percent > 50) throw new IllegalArgumentException("percent");
+        String to = email.strip().toLowerCase(Locale.ROOT);
+        return insertPersonal(issuedBy, prefix, to, ("WELCOME".equals(issuedBy) ? "Powitanie: " : "Powrót: ") + to, ValueType.PERCENT, percent, endsAt);
+    }
+
+    /**
+     * A personal code bought with loyalty points: {@code amountMinor} off the order (at most the products' value), one use,
+     * only for {@code email}, without an end date (null) or until {@code endsAt}.
+     */
+    @Transactional
+    public IssuedCode issuePersonalAmount(String prefix, String email, long amountMinor, Instant endsAt) {
+        if (amountMinor < 1) throw new IllegalArgumentException("amount");
+        String to = email.strip().toLowerCase(Locale.ROOT);
+        return insertPersonal("LOYALTY", prefix, to, "Punkty: " + to, ValueType.AMOUNT, amountMinor, endsAt);
+    }
+
+    private IssuedCode insertPersonal(String issuedBy, String prefix, String to, String title, ValueType type, long value, Instant endsAt) {
+        UUID tenant = TenantContext.requireTenantId();
+        for (int attempt = 0; ; attempt++) {
+            StringBuilder code = new StringBuilder(prefix).append('-');
+            for (int i = 0; i < 8; i++) code.append(CODE_ALPHABET.charAt(RANDOM.nextInt(CODE_ALPHABET.length())));
+            UUID id = UuidV7.generate();
+            try {
+                jdbc.update("""
+                        insert into discount_codes (id, tenant_id, method, code, title, kind, value_type, value, scope, get_scope, exclude_sale,
+                            ends_at, usage_limit, once_per_customer, active, issued_by, issued_to)
+                        values (?, ?, 'CODE', ?, ?, 'ORDER', ?, ?, 'ALL', 'ALL', false, ?, 1, true, true, ?, ?)
+                        """, id, tenant, code.toString(), title.length() > 80 ? title.substring(0, 80) : title, type.name(), value,
+                        endsAt == null ? null : Timestamp.from(endsAt), issuedBy, to);
+                return new IssuedCode(id, code.toString(), endsAt);
+            } catch (DuplicateKeyException e) {
+                if (attempt >= 4) throw e;
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- checkout
 
     /** The code's id for what the customer typed (case and spaces do not matter); null when there is none. */
@@ -233,9 +286,10 @@ public class DiscountCodes {
         if (!inPlan()) return null;
         if (typedCode != null) return evaluate(typedCode, lines, email);
         Result best = null;
-        for (UUID id : jdbc.queryForList("select id from discount_codes where tenant_id = ? and method = 'AUTOMATIC' and active", UUID.class,
-                TenantContext.requireTenantId())) {
-            Result r = evaluate(id, lines, email);
+        // All automatic discounts in one query; the checks after it query only for the ones that pass the cheap conditions.
+        for (Row row : jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.method = 'AUTOMATIC' and d.active",
+                DiscountCodes::row, TenantContext.requireTenantId())) {
+            Result r = evaluate(row, lines, email);
             if (!r.ok()) continue;
             if (best == null || r.discountMinor() > best.discountMinor() || (r.discountMinor() == best.discountMinor() && r.freeShipping() && !best.freeShipping())) {
                 best = r;
@@ -249,6 +303,10 @@ public class DiscountCodes {
         Row c = jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.id = ?", DiscountCodes::row,
                 TenantContext.requireTenantId(), codeId).stream().findFirst().orElse(null);
         if (c == null) return new Result(codeId, null, null, 0, false, null, Map.of(), null, "Ten kod nie jest już dostępny.");
+        return evaluate(c, lines, email);
+    }
+
+    private Result evaluate(Row c, List<Line> lines, String email) {
         String label = label(c);
         String who = c.method() == Method.CODE ? "Kod " + c.code() : "Rabat „" + c.title() + "”";
         java.util.function.Function<String, Result> fail = p -> new Result(c.id(), c.code(), c.name(), 0, false, null, Map.of(), label, p);
@@ -259,10 +317,28 @@ public class DiscountCodes {
             case SCHEDULED -> { return fail.apply(who + " zadziała od " + LABEL.format(c.startsAt()) + "."); }
             case ACTIVE -> { }
         }
+        // A personal code (welcome, "we miss you") works only for the address it was sent to
+        if (c.issuedTo() != null && email != null && !c.issuedTo().equals(email.strip().toLowerCase(Locale.ROOT))) {
+            return fail.apply(who + " jest przypisany do innego adresu e-mail — użyj adresu, na który przyszedł.");
+        }
+        // In an extra currency: amounts set in the main currency are not converted into discounts (the customer would
+        // get a value that changes with the rate); percentages and free delivery work, thresholds follow the NBP rate.
+        String currency = currencies.current();
+        if (currencies.foreign() && c.valueType() == ValueType.AMOUNT && c.kind() != Kind.FREE_SHIPPING) {
+            return fail.apply(who + " działa tylko przy płatności w " + currencies.main() + ".");
+        }
+        java.util.function.LongFunction<String> money = m -> money(m, currency);
+        Long minSubtotal = currencies.thresholdOrNull(c.minSubtotal());
+        Long buyAmount = currencies.thresholdOrNull(c.buyAmount());
+        Long freeShippingMax = currencies.thresholdOrNull(c.freeShippingMax());
+        if ((c.minSubtotal() != null && minSubtotal == null) || (c.buyAmount() != null && buyAmount == null)
+                || (c.freeShippingMax() != null && freeShippingMax == null)) {
+            return fail.apply(who + " jest chwilowo niedostępny w walucie " + currency + ".");
+        }
         long subtotal = lines.stream().mapToLong(Line::total).sum();
         int items = lines.stream().mapToInt(Line::quantity).sum();
-        if (c.minSubtotal() != null && subtotal < c.minSubtotal()) {
-            return fail.apply(who + " działa przy zamówieniu od " + money(c.minSubtotal()) + " — brakuje " + money(c.minSubtotal() - subtotal) + ".");
+        if (minSubtotal != null && subtotal < minSubtotal) {
+            return fail.apply(who + " działa przy zamówieniu od " + money.apply(minSubtotal) + " — brakuje " + money.apply(minSubtotal - subtotal) + ".");
         }
         if (c.minQuantity() != null && items < c.minQuantity()) {
             return fail.apply(who + " działa przy zakupie co najmniej " + c.minQuantity() + " szt. — dodaj jeszcze " + (c.minQuantity() - items) + ".");
@@ -272,7 +348,7 @@ public class DiscountCodes {
                 """, Boolean.class, TenantContext.requireTenantId(), c.id(), email))) {
             return fail.apply(who + " można użyć tylko raz — na ten adres e-mail został już wykorzystany.");
         }
-        if (c.kind() == Kind.FREE_SHIPPING) return new Result(c.id(), c.code(), c.name(), 0, true, c.freeShippingMax(), Map.of(), label, null);
+        if (c.kind() == Kind.FREE_SHIPPING) return new Result(c.id(), c.code(), c.name(), 0, true, freeShippingMax, Map.of(), label, null);
 
         List<UUID> productIds = lines.stream().map(Line::productId).distinct().toList();
         Set<UUID> covered = covered(c.id(), c.scope(), "discount_code_products", "discount_code_categories", productIds);
@@ -292,7 +368,7 @@ public class DiscountCodes {
             }
             case BUY_X_GET_Y -> {
                 Set<UUID> gets = covered(c.id(), c.getScope(), "discount_code_get_products", "discount_code_get_categories", productIds);
-                String problem = buyXGetY(c, eligible, lines.stream().filter(l -> gets.contains(l.productId()) && !(c.excludeSale() && l.onSale())).toList(), per);
+                String problem = buyXGetY(c, buyAmount, money, eligible, lines.stream().filter(l -> gets.contains(l.productId()) && !(c.excludeSale() && l.onSale())).toList(), per);
                 if (problem != null) return fail.apply(problem);
             }
             case FREE_SHIPPING -> { }
@@ -311,7 +387,8 @@ public class DiscountCodes {
      * expensive "buy" pieces not already used (a piece never counts twice); an amount condition is met once by the value
      * of the "buy" pieces. Applications stop at {@code max_per_order}. Returns why it does not apply, or null.
      */
-    private static String buyXGetY(Row c, List<Line> buyLines, List<Line> getLines, Map<UUID, Long> per) {
+    private static String buyXGetY(Row c, Long buyAmount, java.util.function.LongFunction<String> money, List<Line> buyLines, List<Line> getLines,
+            Map<UUID, Long> per) {
         record Unit(UUID variant, long price, int id) {
         }
         List<Unit> getUnits = new ArrayList<>();
@@ -336,17 +413,17 @@ public class DiscountCodes {
         int applications = 0;
         int cap = c.maxPerOrder() == null ? Integer.MAX_VALUE : c.maxPerOrder();
         String who = c.method() == Method.CODE ? "kodu " + c.code() : "rabatu „" + c.title() + "”";
-        if (c.buyAmount() != null) {
+        if (buyAmount != null) {
             long value = buyUnits.stream().mapToLong(Unit::price).sum();
-            if (value < c.buyAmount()) {
-                return "Do " + who + " brakuje " + money(c.buyAmount() - value) + " zakupów z objętych produktów.";
+            if (value < buyAmount) {
+                return "Do " + who + " brakuje " + money.apply(buyAmount - value) + " zakupów z objętych produktów.";
             }
             cap = Math.min(cap, 1);
         }
         while (applications < cap) {
             List<Unit> gets = getUnits.stream().filter(u -> !used.contains(u.id())).limit(c.get()).toList();
             if (gets.size() < c.get()) break;
-            if (c.buyAmount() == null) {
+            if (buyAmount == null) {
                 Set<Integer> getIds = new HashSet<>(gets.stream().map(Unit::id).toList());
                 List<Unit> buys = buyUnits.stream().filter(u -> !used.contains(u.id()) && !getIds.contains(u.id())).limit(c.buy()).toList();
                 if (buys.size() < c.buy()) break;
@@ -361,7 +438,7 @@ public class DiscountCodes {
         }
         if (applications == 0) {
             if (getUnits.isEmpty() && !buyUnits.isEmpty()) return "Dodaj do koszyka produkt objęty " + who + " — " + c.get() + " szt. będzie taniej.";
-            if (c.buyAmount() != null) return "Dodaj do koszyka produkt objęty " + who + ".";
+            if (buyAmount != null) return "Dodaj do koszyka produkt objęty " + who + ".";
             long have = buyUnits.size();
             long need = c.buy() + (c.getScope() == c.scope() ? c.get() : 0);
             return have == 0 ? "Dodaj do koszyka produkty objęte warunkiem " + who + " (kup " + c.buy() + " szt.), aby z niego skorzystać."
@@ -430,8 +507,12 @@ public class DiscountCodes {
     }
 
     static String money(long minor) {
+        return money(minor, "PLN");
+    }
+
+    static String money(long minor, String currency) {
         String s = String.format(Locale.ROOT, "%d,%02d", minor / 100, minor % 100);
-        return (s.endsWith(",00") ? s.substring(0, s.length() - 3) : s) + " zł";
+        return (s.endsWith(",00") ? s.substring(0, s.length() - 3) : s) + ("PLN".equals(currency) ? " zł" : " " + currency);
     }
 
     static String normalize(String typed) {
@@ -551,9 +632,9 @@ public class DiscountCodes {
     }
 
     private void insert(String table, String column, UUID tenant, UUID id, Set<UUID> targets) {
-        for (UUID t : targets) {
-            jdbc.update("insert into " + table + " (discount_code_id, " + column + ", tenant_id) values (?, ?, ?)", id, t, tenant);
-        }
+        if (targets.isEmpty()) return;
+        jdbc.batchUpdate("insert into " + table + " (discount_code_id, " + column + ", tenant_id) values (?, ?, ?)",
+                targets.stream().map(t -> new Object[] {id, t, tenant}).toList());
     }
 
     private Row require(UUID id, boolean lock) {
@@ -573,7 +654,7 @@ public class DiscountCodes {
                 rs.getObject("free_shipping_max_minor") == null ? null : rs.getLong("free_shipping_max_minor"),
                 s == null ? null : s.toInstant(), e == null ? null : e.toInstant(), (Integer) rs.getObject("usage_limit"),
                 rs.getBoolean("once_per_customer"), rs.getInt("used_count"), rs.getBoolean("active"), rs.getTimestamp("db_now").toInstant(),
-                rs.getLong("version"));
+                rs.getLong("version"), rs.getString("issued_to"));
     }
 
     private Map<UUID, List<Ref>> refs(String table, String column, String joinTable, String order, UUID tenant, UUID[] ids) {

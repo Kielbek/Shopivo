@@ -3,7 +3,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { IsActiveMatchOptions, NavigationEnd, NavigationSkipped, NavigationSkippedCode, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { filter, map } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -30,6 +30,7 @@ export interface SearchHit {
 type Result = Omit<SearchHit, 'link' | 'section'> & { link: string | readonly unknown[]; section?: string };
 
 export interface NavItem {
+  externalHref?: string;
   label: string;
   icon: IconName;
   /** Absolute router link. Omit together with `soon: true` for modules that are not available yet. */
@@ -86,7 +87,13 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         </aside>
       }
 
-      <div #panel [attr.inert]="!isDesktop() && drawerOpen() ? '' : null" class="flex min-w-0 flex-1 flex-col bg-canvas lg:overflow-y-auto">
+      <div #panel [attr.inert]="!isDesktop() && drawerOpen() ? '' : null" [class.sv-workspace]="sidebarOnly()" class="flex min-w-0 flex-1 flex-col bg-card lg:my-2.5 lg:mr-2.5 lg:overflow-y-auto lg:rounded-[18px]">
+        @if (sidebarOnly()) {
+          <button #drawerTrigger type="button" class="ml-4 mt-3 inline-flex h-11 items-center gap-2 self-start rounded-control border border-line bg-card px-3 text-sm font-medium text-ink sm:ml-6 lg:hidden"
+            (click)="openDrawer()" aria-controls="sv-navigation" aria-label="Otwórz menu" [attr.aria-expanded]="drawerOpen()">
+            <svg [lucideIcon]="icons.menu" [size]="18" /> Menu
+          </button>
+        } @else {
         <header class="sticky top-0 z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-card px-4 py-2.5 sm:px-6 lg:min-h-16 lg:flex-nowrap lg:px-8">
           <button #drawerTrigger type="button" class="-ml-1 flex size-10 shrink-0 items-center justify-center rounded-[8px] text-ink-soft hover:bg-hover lg:hidden" (click)="openDrawer()"
             aria-label="Otwórz menu" [attr.aria-expanded]="drawerOpen()" aria-controls="sv-navigation">
@@ -130,6 +137,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
           </div>
           <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2"><ng-content select="[shell-header-end]" /></div>
         </header>
+        }
 
         <main #main id="sv-main" tabindex="-1" class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 focus:outline-none">
           <div class="mx-auto w-full" [class]="narrow() ? 'max-w-[840px]' : 'max-w-[1360px]'"><ng-content /></div>
@@ -156,10 +164,50 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         </div>
       </div>
 
+      @if (sidebarOnly()) {
+      <div class="relative px-3" [class.lg:hidden]="rail()">
+        <svg [lucideIcon]="icons.search" [size]="15" class="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-nav-muted" />
+        <label for="sv-nav-search" class="sr-only">Szukaj w panelu</label>
+        <input #search id="sv-nav-search" type="search" autocomplete="off" placeholder="Szukaj" [attr.aria-keyshortcuts]="sidebarOnly() ? 'Control+k Meta+k /' : '/'"
+          class="h-9 w-full rounded-full border border-nav-line bg-nav-field pl-9 pr-10 text-[13px] text-nav-strong placeholder:text-nav-muted hover:bg-nav-hover focus:border-neon/70 focus:outline-none focus:ring-2 focus:ring-neon/25"
+          [value]="query()" (input)="query.set($any($event.target).value); activeResult.set(0)"
+          (focus)="searchFocused.set(true)" (keydown)="onSearchKey($event)" (blur)="closeSearchSoon()" role="combobox" aria-autocomplete="list"
+          [attr.aria-expanded]="showResults()" [attr.aria-controls]="showResults() ? 'sv-nav-results' : null"
+          [attr.aria-activedescendant]="showResults() && results()[activeIndex()] ? 'sv-nav-result-' + activeIndex() : null" />
+        <kbd class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-[5px] border border-nav-line px-1.5 text-[10px] font-medium text-nav-muted sm:block">/</kbd>
+        @if (showResults()) {
+          <ul id="sv-nav-results" role="listbox" class="absolute left-3 top-11 z-40 max-h-[min(26rem,calc(100dvh-8rem))] w-[min(28rem,calc(100vw-1.5rem))] overflow-auto rounded-[12px] border border-line bg-card p-1.5 text-ink shadow-[var(--shadow-pop)]">
+            @for (r of results(); track $index; let i = $index) {
+              <li role="option" [id]="'sv-nav-result-' + i" [attr.aria-selected]="i === activeIndex()">
+                <button type="button" (mousedown)="go(r)"
+                  class="flex w-full items-center gap-3 rounded-[8px] px-2.5 py-2 text-left text-[13px]"
+                  [class.bg-hover]="i === activeIndex()">
+                  <svg [lucideIcon]="icons[r.icon]" [size]="16" class="shrink-0 text-ink-muted" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-ink">{{ r.label }}</span>
+                    @if (r.detail) {<span class="block truncate text-[11.5px] text-ink-muted">{{ r.detail }}</span>}
+                  </span>
+                  @if (r.section) {<span class="shrink-0 text-[11px] text-ink-muted">{{ r.section }}</span>}
+                </button>
+              </li>
+            } @empty {
+              <li class="px-3 py-3 text-[13px] text-ink-muted">{{ searching() ? 'Szukam…' : unavailableSources().length && query().trim().length >= 2 ? 'Brak wyników w dostępnych źródłach.' : 'Brak wyników dla „' + query() + '”.' }}</li>
+            }
+            @if (!searching() && query().trim().length >= 2 && unavailableSources().length) {
+              <li class="px-3 py-2 text-[12px] text-warning-ink" role="status">Nie udało się przeszukać: {{ unavailableSources().join(', ') }}.
+                <button type="button" class="sv-link" (mousedown)="$event.preventDefault()" (click)="retrySearch()">Ponów</button>
+              </li>
+            }
+            @if (searching() && results().length) {<li class="px-3 py-2 text-[11.5px] text-ink-muted" aria-live="polite">Szukam w zamówieniach, klientach i produktach…</li>}
+          </ul>
+        }
+      </div>
+      }
       <div class="relative px-3 pt-3" [class.lg:hidden]="rail()"><ng-content select="[shell-sidebar-top]" /></div>
 
       <nav class="relative flex min-h-0 flex-1 flex-col" [attr.aria-label]="navLabel()">
         <div class="min-h-0 flex-1 overflow-y-auto pb-3 pt-2 [scrollbar-width:thin]" [class]="rail() ? 'px-3 lg:px-2.5' : 'px-3'">
+          <ng-content select="[shell-drawer-links]" />
           @for (section of visibleSections(); track $index) {
             @if (section.title) {
               <p class="mb-1 mt-5 px-3 text-[11.5px] font-medium uppercase tracking-[0.06em] text-nav-muted" [class.lg:hidden]="rail()">{{ section.title }}</p>
@@ -192,7 +240,14 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
 
     <ng-template #navItem let-item>
       @if (asNav(item); as it) {
-        @if (it.link && !it.soon) {
+        @if (it.externalHref && !it.soon) {
+          <a [href]="it.externalHref" target="_blank" rel="noopener noreferrer" [svTooltip]="rail() ? it.label : null"
+            class="group flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] text-nav-text transition-colors hover:bg-nav-hover hover:text-nav-strong"
+            [class.lg:justify-center]="rail()" [class.lg:px-0]="rail()">
+            <sv-nav-icon [name]="it.icon" [size]="19" class="text-nav-muted group-hover:text-nav-strong" />
+            <span class="min-w-0 flex-1 truncate" [class.lg:sr-only]="rail()">{{ it.label }}<span class="sr-only"> (nowa karta)</span></span>
+          </a>
+        } @else if (it.link && !it.soon) {
           @let open = isOpen(it);
           @let childActive = hasActiveChild(it);
           @let current = (isActive(it) || !!it.active) && !childActive;
@@ -255,6 +310,7 @@ export class AppShellComponent {
   readonly subnavLabel = input('Nawigacja sekcji');
   /** Narrower reading column (forms, settings). */
   readonly narrow = input(false);
+  readonly sidebarOnly = input(false);
 
   protected readonly drawerOpen = signal(false);
   /** Current swipe offset of the mobile drawer (null when not dragging). */
@@ -284,14 +340,18 @@ export class AppShellComponent {
     { initialValue: this.router.url });
 
   /** Searches the store's records (orders by number, customers by e-mail…); results join the matching pages. */
+  readonly unavailableSources = input<string[]>([]);
   readonly search = input<((q: string) => Promise<SearchHit[]>) | null>(null);
   protected readonly hits = signal<SearchHit[]>([]);
   protected readonly searching = signal(false);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private searchSeq = 0;
+  private readonly searchRetry = signal(0);
+  protected retrySearch(): void { this.searchRetry.update((n) => n + 1); }
   private blurTimer: ReturnType<typeof setTimeout> | null = null;
   protected readonly searchFailed = signal(false);
   private readonly runSearch = effect(() => {
+    this.searchRetry();
     const q = this.query().trim();
     const fn = this.search();
     if (this.searchTimer) clearTimeout(this.searchTimer);
@@ -356,7 +416,8 @@ export class AppShellComponent {
       if (this.searchTimer) clearTimeout(this.searchTimer);
       if (this.blurTimer) clearTimeout(this.blurTimer);
     });
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd ||
+      (e instanceof NavigationSkipped && e.code === NavigationSkippedCode.IgnoredSameUrlNavigation)), takeUntilDestroyed())
       .subscribe(() => {
         const wasOpen = this.drawerOpen();
         this.closeDrawer(false);
@@ -397,13 +458,20 @@ export class AppShellComponent {
 
   protected onSearchKey(event: KeyboardEvent): void {
     const results = this.results();
+    if (event.isComposing) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!results.length) return;
       event.preventDefault();
-      if (results.length) this.activeResult.set(Math.max(0, Math.min(results.length - 1, this.activeIndex() + (event.key === 'ArrowDown' ? 1 : -1))));
-    } else if (event.key === 'Enter' && this.showResults() && results[this.activeIndex()]) {
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const index = Math.max(0, Math.min(results.length - 1, this.activeIndex() + delta));
+      this.activeResult.set(index);
+      document.getElementById('sv-nav-result-' + index)?.scrollIntoView?.({ block: 'nearest' });
+    } else if (event.key === 'Enter' && results[this.activeIndex()]) {
       event.preventDefault();
       this.go(results[this.activeIndex()]);
-    } else if (event.key === 'Escape') {
+      (event.target as HTMLInputElement).blur();
+    } else if (event.key === 'Escape' && this.query()) {
+      event.stopPropagation();
       this.query.set('');
       event.stopPropagation();
     }
@@ -430,6 +498,7 @@ export class AppShellComponent {
 
   @HostListener('document:keydown', ['$event'])
   protected onKey(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not(#sv-navigation)')) return;
     const target = event.target as HTMLElement;
     if (this.drawerOpen() && !this.isDesktop()) {
       if (event.key === 'Escape') { event.preventDefault(); this.closeDrawer(); }
@@ -445,15 +514,27 @@ export class AppShellComponent {
       return;
     }
     const shortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
-    if (shortcut || (event.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) && !target.isContentEditable)) {
+    const slash = event.key === '/' && !event.ctrlKey && !event.metaKey &&
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) && !target.isContentEditable;
+    if ((shortcut || slash) && !event.altKey && !(this.sidebarOnly() && this.rail() && this.isDesktop())) {
       event.preventDefault();
-      this.searchInput()?.nativeElement.focus();
+      const focus = () => {
+        const input = this.searchInput()?.nativeElement;
+        input?.focus({ preventScroll: true });
+        input?.select();
+      };
+      if (this.sidebarOnly() && !this.isDesktop() && !this.drawerOpen()) {
+        this.drawerOpen.set(true);
+        requestAnimationFrame(() => { if (this.drawerOpen()) focus(); });
+      } else {
+        focus();
+      }
     }
   }
 }
 
 function availableSections(sections: NavSection[]): NavSection[] {
-  return sections.map((section) => ({ ...section, items: section.items.filter((item) => item.link && !item.soon) }))
+  return sections.map((section) => ({ ...section, items: section.items.filter((item) => (item.link || item.externalHref) && !item.soon) }))
     .filter((section) => section.items.length);
 }
 

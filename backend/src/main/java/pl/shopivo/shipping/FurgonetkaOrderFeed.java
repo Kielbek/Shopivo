@@ -220,8 +220,8 @@ public class FurgonetkaOrderFeed {
         m.put("shippingCost", money(o.shippingMinor()));
         m.put("shippingMethodId", null);
         m.put("shippingTaxRate", 23); // shipping is taxed at the standard rate (OrderPlacement.SERVICE_VAT_BPS)
-        m.put("totalPaid", paid ? money(o.totalMinor()) : 0);
-        m.put("codAmount", cod ? money(o.totalMinor()) : 0);
+        m.put("totalPaid", paid ? money(o.totalMinor()) : o.giftCardMinor() > 0 ? money(o.giftCardMinor()) : 0);
+        m.put("codAmount", cod ? money(o.amountDueMinor()) : 0);
         List<Map<String, Object>> products = new ArrayList<>();
         long weightGrams = 0;
         boolean allWeighed = !o.items().isEmpty();

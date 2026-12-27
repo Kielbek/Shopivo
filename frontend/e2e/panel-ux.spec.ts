@@ -108,10 +108,10 @@ test('merchant: global store/account controls and safe phone selection and filte
   const checkbox = page.getByRole('checkbox', { name: 'Zaznacz ' + product.name });
   await expect(checkbox).toBeVisible();
   await checkbox.check();
-  await expect(page.getByText('Zaznaczono: 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Na tej stronie zaznaczono: 1', { exact: true })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Szukaj produktów' }).fill('nieistniejący');
   await expect(page.getByText('Brak wyników', { exact: true })).toBeVisible();
-  await expect(page.getByText('Zaznaczono: 1', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Na tej stronie zaznaczono: 1', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Wyczyść filtry' }).first().click();
   await expect(page.getByText(product.name, { exact: true })).toBeVisible();
   await expect(checkbox).not.toBeChecked();

@@ -17,12 +17,12 @@
 <legend class="sp-co-legend"><span>0{{ n }}</span> / Dane kontaktowe</legend>
 <div class="checkout-grid">
 <label class="sp-label">E-mail<input name="email" type="email" autocomplete="email" required maxlength="254" value="{{ c.email }}" class="{{ field }}"></label>
-<div class="sp-label"><label for="checkout-phone">Telefon</label><input id="checkout-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ c.phone }}" class="{{ field }}"></div>
+{%- if shop.phone_field != 'HIDDEN' %}<div class="sp-label"><label for="checkout-phone">Telefon</label><input id="checkout-phone" name="phone" type="tel"{% if shop.phone_field == 'REQUIRED' %} required{% endif %} autocomplete="tel" maxlength="30" value="{{ c.phone }}" class="{{ field }}"></div>{% endif %}
 <label class="sp-label">Imię<input name="firstName" autocomplete="given-name" required maxlength="100" value="{{ c.first_name }}" class="{{ field }}"></label>
 <label class="sp-label">Nazwisko<input name="lastName" autocomplete="family-name" required maxlength="100" value="{{ c.last_name }}" class="{{ field }}"></label>
 </div>
 {%- if c %}<p class="sp-co-note">Uzupełniliśmy dane z Twojego konta ({{ c.email }}). Możesz je zmienić dla tego zamówienia.</p>
-{%- else %}<p class="sp-co-note">Masz konto? <a href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
+{%- elsif shop.accounts_enabled %}<p class="sp-co-note">Masz konto? <a href="/konto/logowanie?powrot=/zamowienie">Zaloguj się</a>, aby uzupełnić dane i śledzić zamówienie.</p>{% endif %}
 </fieldset>
 {%- if checkout.requires_shipping != false %}
 {%- assign n = n | plus: 1 -%}
@@ -49,16 +49,21 @@
 {% render 'shop-checkout-payment-options', checkout: checkout, cart: cart, payment_note_class: 'sp-co-note' %}
 </div>
 </fieldset>
+{%- if shop.company_field or shop.note_field or shop.gift_note or shop.gift_wrap %}
 {%- assign n = n | plus: 1 -%}
 <fieldset class="sp-co-step">
 <legend class="sp-co-legend"><span>0{{ n }}</span> / Dodatkowe informacje</legend>
+{%- if shop.company_field %}
 <label class="sp-checkline"><input type="checkbox" name="invoice" class="sp-check" data-shop-toggle="invoice"><span>Chcę fakturę na firmę</span></label>
 <div class="checkout-grid" data-shop-when="invoice" hidden>
 <label class="sp-label">Nazwa firmy<input name="companyName" autocomplete="organization" maxlength="200" class="{{ field }}"></label>
 <label class="sp-label">NIP<input name="taxId" inputmode="numeric" maxlength="13" class="{{ field }}"></label>
 </div>
-<label class="sp-label">Uwagi do zamówienia <small>(opcjonalnie)</small><textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>
+{%- endif %}
+{%- if shop.note_field %}<label class="sp-label">Uwagi do zamówienia <small>(opcjonalnie)</small><textarea name="customerNote" maxlength="1000" rows="3" class="{{ field }}"></textarea></label>{% endif %}
+{% render 'shop-gift-note', field: field %}
 </fieldset>
+{%- endif %}
 </div>
 <aside class="sp-co-summary checkout-summary">
 <h2 class="sp-co-summary-title">Twoje zamówienie</h2>
@@ -72,11 +77,17 @@
 {% render 'platform-discount-row', cart: cart %}
 {%- if checkout.requires_shipping != false %}<div class="sp-co-row"><span>Dostawa</span><span data-shop-total="shipping">—</span></div>{% endif %}
 <div class="sp-co-row" data-shop-fee-row hidden><span>Opłata za pobranie</span><span data-shop-total="fee"></span></div>
+{%- if shop.gift_note and shop.gift_note_fee > 0 %}
+<div class="sp-co-row" data-shop-gift-row hidden><span>Liścik do prezentu</span><span data-shop-total="gift"></span></div>
+{%- endif %}
+{%- if shop.gift_wrap and shop.gift_wrap_fee > 0 %}
+<div class="sp-co-row" data-shop-wrap-row hidden><span>Pakowanie na prezent</span><span data-shop-total="wrap"></span></div>
+{%- endif %}
 <div class="sp-co-row sp-co-grand"><span>Do zapłaty</span><span data-shop-total="total">{{ cart.total | money: cart.currency }}</span></div>
 </div>
 <div class="sp-co-consents">
 <label class="sp-checkline"><input type="checkbox" name="termsAccepted" required class="sp-check"><span>Akceptuję <a href="{{ 'legal:TERMS' | link }}" target="_blank" rel="noopener">regulamin sklepu</a> i zapoznałem(-am) się z informacją o prawie odstąpienia od umowy. Dane przetwarzamy zgodnie z <a href="{{ 'legal:PRIVACY' | link }}" target="_blank" rel="noopener">polityką prywatności</a>.</span></label>
-<label class="sp-checkline"><input type="checkbox" name="marketingConsent" class="sp-check"><span>Chcę otrzymywać informacje o nowościach i promocjach e-mailem (zgodę możesz wycofać w każdej chwili).</span></label>
+{%- if shop.marketing_consent %}<label class="sp-checkline"><input type="checkbox" name="marketingConsent" class="sp-check"><span>Chcę otrzymywać informacje o nowościach i promocjach e-mailem (zgodę możesz wycofać w każdej chwili).</span></label>{% endif %}
 </div>
 {%- if checkout.captcha_site_key %}<div class="sp-co-captcha" data-shop-captcha="{{ checkout.captcha_site_key }}"></div>{% endif %}
 <p class="checkout-error sp-co-error" role="alert" data-shop-error></p>

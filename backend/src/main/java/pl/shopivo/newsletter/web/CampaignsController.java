@@ -33,7 +33,7 @@ class CampaignsController {
         this.campaigns = campaigns;
     }
 
-    record Overview(long audience, List<Campaigns.Campaign> campaigns) {
+    record Overview(long audience, List<Campaigns.Campaign> campaigns, Map<String, Long> counts) {
     }
 
     record SendRequest(long version) {
@@ -50,8 +50,10 @@ class CampaignsController {
 
     @GetMapping
     @PreAuthorize("@tenantAccess.can('MARKETING_WRITE')")
-    Overview list(@PathVariable UUID tenantId) {
-        return new Overview(campaigns.audience(), campaigns.list());
+    Overview list(@PathVariable UUID tenantId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "all") String tab,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page) {
+        return new Overview(campaigns.audience(), campaigns.list(tab, page), campaigns.counts());
     }
 
     @GetMapping("/{id}")

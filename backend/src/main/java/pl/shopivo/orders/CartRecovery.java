@@ -107,8 +107,8 @@ public class CartRecovery {
         UUID newId = jdbc.queryForObject("select id from carts where token_hash = ? and tenant_id = ?", UUID.class,
                 Tokens.sha256(fresh.token()), tenant);
         jdbc.update("""
-                insert into cart_items (cart_id, tenant_id, variant_id, quantity, added_at)
-                select ?, tenant_id, variant_id, quantity, added_at from cart_items where cart_id = ? and tenant_id = ?
+                insert into cart_items (cart_id, tenant_id, variant_id, quantity, added_at, source)
+                select ?, tenant_id, variant_id, quantity, added_at, source from cart_items where cart_id = ? and tenant_id = ?
                 """, newId, row.id(), tenant);
         jdbc.update("update carts set discount_code_id = ?, recovered_from = ? where id = ? and tenant_id = ?", row.code(), row.id(), newId, tenant);
         return new Carts.NewCart(fresh.token(), carts.view(fresh.token()));
@@ -218,7 +218,7 @@ public class CartRecovery {
         for (OrderModel.CartLine l : cart.lines()) {
             if (!l.available()) continue;
             String name = l.variantTitle() == null || l.variantTitle().isBlank() ? l.name() : l.name() + " — " + l.variantTitle();
-            items.add(Map.of("name", name, "quantity", l.quantity(), "total", money(l.lineTotalMinor())));
+            items.add(Map.of("name", name, "quantity", l.quantity() + " szt.", "total", money(l.lineTotalMinor())));
         }
         vars.put("items", items);
         vars.put("totals", List.of(Map.of("label", "Razem", "value", money(cart.subtotalMinor()))));

@@ -230,7 +230,7 @@ public class Invoicing {
             case BANK_TRANSFER -> "transfer";
             case COD -> "cash_on_delivery";
             case ONLINE -> "card";
-            case MANUAL -> "off";
+            case MANUAL, GIFT_CARD -> "off";
         });
         if (o.paymentStatus() == PaymentStatus.PAID) {
             i.put("status", "paid").put("payment_to_kind", "off");
@@ -269,6 +269,14 @@ public class Invoicing {
         if (o.paymentFeeMinor() > 0) {
             positions.addObject().put("name", "Opłata za pobranie").put("quantity", 1).put("quantity_unit", "usł").put("tax", 23)
                     .put("total_price_gross", amount(o.paymentFeeMinor()));
+        }
+        if (o.giftFeeMinor() > 0) {
+            positions.addObject().put("name", "Liścik do prezentu").put("quantity", 1).put("quantity_unit", "usł").put("tax", 23)
+                    .put("total_price_gross", amount(o.giftFeeMinor()));
+        }
+        if (o.giftWrapFeeMinor() > 0) {
+            positions.addObject().put("name", "Pakowanie na prezent").put("quantity", 1).put("quantity_unit", "usł").put("tax", 23)
+                    .put("total_price_gross", amount(o.giftWrapFeeMinor()));
         }
         return i;
     }

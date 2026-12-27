@@ -1,4 +1,4 @@
-import { PageEvent, pageEvent, trackingConfig, widenCsp } from './tracking';
+import { PageEvent, pageEvent, trackingConfig, visitInfo, type VisitInfo, widenCsp } from './tracking';
 import { pageNumber, readCookie, safeDecode, validPreviewToken } from './request-utils';
 import express from 'express';
 import { BRANDS_URL, brandsDir } from './brands';
@@ -6,12 +6,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TemplateRenderer, escapeHtml, type RenderContext } from './renderer';
+import { LANGUAGE_NAMES, Translator, loadLocales, splitLanguage } from './i18n';
 import { statusPage, type StatusKind } from './status-page';
+import { faviconLinks } from './favicon';
 import { parseRichText, plainText } from '@shopivo/shared-models';
 import {
-  ApiError, StoreApi, type ApiCart, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, toProductDetail, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
+  ApiError, StoreApi, type ApiCart, type ApiAccountFull, type ApiCustomerOrder, type ApiReturn, type ApiSavedAddress, toCart, toCheckout, toOrder, toProduct, cartSuggestionsQuery, toProductDetail, shareLinks, toReviews, type ApiProductReviews, type TplReviews, type ApiAddress, type ApiCard, type ApiCheckoutOptions,
   type ApiBlogCategory, type ApiEntry, type ApiPage, type ApiPostCard, type ApiProduct, type ApiStore, type RequestInfo,
-  blogCategoryUrl, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
+  blogCategoryUrl, prefsOf, accountMode, ordersPause, maintenancePause, platformNotice, blogTagUrl, lineImage, toFaq, toFaqPage, toContact, NO_CONTACT, type ApiContact, type TplContact, toPostCard, toPostImage, type ApiFaq, type TplFaqPage,
+  toLoyalty, type ApiLoyalty,
 } from './store-data';
 import { LAYOUT_SECTIONS, loadAll, loadShared, templatesDir, type PageDoc, type PageType, type SectionDoc, type TemplatePackage } from './template-package';
 
@@ -21,17 +24,23 @@ import { LAYOUT_SECTIONS, loadAll, loadShared, templatesDir, type PageDoc, type 
  * to the Angular storefront.
  */
 export const CART_COOKIE = 'shopivo_cart';
+/** The currency the visitor chose in the store (set by the store's script; not a secret). */
+export const CURRENCY_COOKIE = 'shopivo_currency';
 export const FAV_COOKIE = 'shopivo_fav';
+/** Recently viewed products (ids, newest first, max 20): kept by the shop script, read here for „Dla Ciebie”. */
+export const SEEN_COOKIE = 'shopivo_seen';
 export const ORDER_COOKIE = 'shopivo_order';
 const CUSTOMER_COOKIE = 'shopivo_customer';
+/** Set by the age question of an 18+ store (Sklep i zakupy → Weryfikacja wieku) once the visitor says they are adults. */
+const AGE_COOKIE = 'shopivo_age';
 /** Template preview kept for the browser session while the visitor moves between pages. */
 const DEMO_COOKIE = 'shopivo_template_demo';
 /** The merchant's draft preview token (`?podglad=`), kept for the browser session so links inside the preview keep working. */
 export const PREVIEW_COOKIE = 'shopivo_store_preview';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SORTS = new Set(['PRICE_ASC', 'PRICE_DESC', 'NAME']);
-const PAGE_SIZE = 12;
+const SORTS = new Set(['NEWEST', 'BESTSELLERS', 'PRICE_ASC', 'PRICE_DESC', 'NAME', 'DISCOUNT']);
+const PAGE_SIZES = new Set([12, 24, 36, 48]);
 
 /** A file of the storefront runtime (shop.js, editor.js), from $SHOPIVO_RUNTIME's folder or the sources. */
 function runtimeSource(file: string): string {
@@ -43,7 +52,7 @@ function runtimeSource(file: string): string {
 
 export const cookie = readCookie;
 
-interface Route { type: PageType; slug?: string; post?: boolean; view?: string; number?: number; drops?: boolean; }
+interface Route { type: PageType; slug?: string; post?: boolean; view?: string; number?: number; drops?: boolean; sale?: boolean; }
 
 /** The store's template document (validated by the backend on save): pages and groups it changed. */
 interface StoreDoc { pages?: Partial<Record<PageType, PageDoc>>; groups?: { header?: PageDoc; footer?: PageDoc }; colors?: Record<string, string>; }
@@ -72,7 +81,7 @@ const AUTH_VIEWS: Record<string, string> = {
 };
 /** Paths the Angular storefront still serves for template stores. */
 const ANGULAR_ONLY = new Set<string>();
-const ACCOUNT_TABS = ['zamowienia', 'zwroty', 'opinie', 'adresy', 'ustawienia'];
+const ACCOUNT_TABS = ['zamowienia', 'punkty', 'zwroty', 'opinie', 'adresy', 'ustawienia'];
 const ORDER_STATUS: Record<string, string> = {
   NEW: 'Przyjęte', PROCESSING: 'W realizacji', SHIPPED: 'Wysłane', COMPLETED: 'Zrealizowane', CANCELED: 'Anulowane',
 };
@@ -95,6 +104,8 @@ export function routeOf(path: string): Route | null {
   if (path === '/produkty' || path === '/szukaj') return { type: 'catalog' };
   // Announced drops (products with a later release date), the nearest first
   if (path === '/premiery') return { type: 'catalog', drops: true };
+  // Products on sale (a lower price than before: compare-at price or a running timed promotion), the biggest discount first
+  if (path === '/promocje') return { type: 'catalog', sale: true };
   if (path === '/koszyk') return { type: 'cart' };
   if (path === '/ulubione') return { type: 'favorites' };
   if (path === '/zamowienie') return { type: 'checkout' };
@@ -130,10 +141,32 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   const renderers = new Map<string, TemplateRenderer>();
   for (const p of packages.values()) renderers.set(p.code, new TemplateRenderer(p, `/_t/${p.code.toLowerCase()}/${p.version}`));
   const runtime: Record<string, string> = {};
-  // Runtime and declarative UI must change as one release; don't reuse an older cached script with new HTML.
-  runtime['shop.js'] = runtimeSource('shop.js');
-  const runtimeUrl = `/_shop/runtime.js?v=${createHash('sha256').update(runtime['shop.js']).digest('hex').slice(0, 10)}`;
   const router = express.Router();
+  // Languages the templates are translated into; a page in one of them lives under its prefix (/en/koszyk)
+  const locales = loadLocales();
+  const languageOf = new WeakMap<express.Request, string>();
+  router.use((req, _res, next) => {
+    const { language, path } = splitLanguage(req.path, locales.keys());
+    if (language) {
+      const q = req.url.indexOf('?');
+      req.url = path + (q >= 0 ? req.url.slice(q) : '');
+      languageOf.set(req, language);
+    }
+    next();
+  });
+  /** The translator of this page, when it is in a language the store offers (null = Polish). */
+  function translatorFor(store: ApiStore, language: string | null | undefined): Translator | null {
+    const locale = language ? locales.get(language) : undefined;
+    return locale && store.language === language ? new Translator(locale, store.phrases, '/' + language) : null;
+  }
+  /** This page in each of the store's languages (the switch in the footer). */
+  function alternates(store: ApiStore, current: string, path: string, query: Record<string, unknown>) {
+    const langs = (store.languages ?? ['pl']).filter((l) => l === 'pl' || locales.has(l));
+    if (langs.length < 2) return [];
+    const qs = new URLSearchParams(Object.entries(query).filter(([k, v]) => typeof v === 'string' && !['podglad', 'szablon', 'edycja'].includes(k)) as [string, string][]).toString();
+    return langs.map((code) => ({ code, name: LANGUAGE_NAMES[code] ?? code, current: code === current,
+      url: (code === 'pl' ? path : path === '/' ? '/' + code : '/' + code + path) + (qs ? '?' + qs : '') }));
+  }
   // Relax framing only after the backend has verified the signed preview token, including cookie-based navigation.
   function allowPreviewFrame(req: express.Request, res: express.Response, store: ApiStore) {
     if (!store.preview || !options.previewFrameAncestors) return;
@@ -173,16 +206,24 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     // release while servers roll over): served, but cached only briefly so they don't stick when the version moves.
     router.use(`/_t/${p.code.toLowerCase()}/:version`, express.static(join(p.dir, 'assets'), { maxAge: '1h', index: false, redirect: false, dotfiles: 'deny' }));
   }
+  // The store's scripts: the page links them with a hash of their content (?v=…), so they are cached for a year and a
+  // new release is fetched at once; an address without the current hash (an old page) is cached only briefly.
+  const scriptVersion: Record<string, string> = {};
+  const scriptUrl = (url: string, file: string) => {
+    runtime[file] ??= runtimeSource(file);
+    scriptVersion[file] ??= createHash('sha256').update(runtime[file]).digest('hex').slice(0, 10);
+    return `${url}?v=${scriptVersion[file]}`;
+  };
   for (const [url, file] of [['/_shop/runtime.js', 'shop.js'], ['/_shop/editor.js', 'editor.js']]) {
-    router.get(url, (_req, res) => {
-      runtime[file] ??= runtimeSource(file);
-      res.type('text/javascript').setHeader('Cache-Control', 'public, max-age=300');
+    router.get(url, (req, res) => {
+      scriptUrl(url, file);
+      res.type('text/javascript').setHeader('Cache-Control', req.query['v'] === scriptVersion[file] ? 'public, max-age=31536000, immutable' : 'public, max-age=300');
       res.send(runtime[file]);
     });
   }
 
   /** The page being rendered: the request itself, or another path of the same store (partial re-renders). */
-  interface Target { path: string; query: Record<string, unknown>; }
+  interface Target { path: string; query: Record<string, unknown>; language?: string | null; }
 
   function requestInfo(req: express.Request, t: Target): RequestInfo {
     // `?podglad=TOKEN` starts (or replaces) the preview, a bare `?podglad=` ends it; without it the session's token applies.
@@ -195,8 +236,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     const customer = cookie(req.headers.cookie, CUSTOMER_COOKIE);
     const order = cookie(req.headers.cookie, ORDER_COOKIE);
     const token = (v: string | null) => (v && /^[A-Za-z0-9_-]{16,200}$/.test(v) ? v : null);
+    const currency = cookie(req.headers.cookie, CURRENCY_COOKIE);
     return { host: req.hostname, proto: req.protocol, ip: req.ip ?? '', preview, cartToken: token(cart), customer: token(customer), orderToken: token(order),
-      demo: preview ? null : demoOf(req, t) };
+      demo: preview ? null : demoOf(req, t), currency: currency && /^[A-Z]{3}$/.test(currency) ? currency : null,
+      language: t.language !== undefined ? t.language : languageOf.get(req) ?? null };
   }
 
   /** `?szablon=CODE` (or the session cookie it set) of a template this engine has; `?szablon=` or a store preview ends it. */
@@ -275,36 +318,43 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   }
 
   function accountPage(account: ApiAccountFull, tab: string, orders: ApiCustomerOrder[], reviews: { orderNumber: number; productId: string; name: string }[],
-    returns: ApiReturn[], addresses: ApiSavedAddress[]): PageResult {
+    returns: ApiReturn[], addresses: ApiSavedAddress[], prefix = '', reviewsOn = true, loyalty: ApiLoyalty | null = null, currency = 'PLN'): PageResult {
+    if (!reviewsOn) reviews = [];
+    const points = loyalty?.enabled ? loyalty : null;
+    if (tab === 'punkty' && !points) tab = 'zamowienia';
     return {
       type: 'account', status: 200, title: 'Moje konto', data: {
         account: {
           tab, email: account.email, first_name: account.firstName, last_name: account.lastName, phone: account.phone ?? '',
-          tabs: [['zamowienia', 'Zamówienia'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
+          tabs: [['zamowienia', 'Zamówienia'], ['punkty', 'Punkty'], ['zwroty', 'Zwroty i reklamacje'], ['opinie', 'Do oceny'], ['adresy', 'Adresy'], ['ustawienia', 'Ustawienia']]
+            // „Do oceny” only while the store collects reviews (Sklep i zakupy → Zwroty i opinie)
+            .filter(([id]) => (id !== 'opinie' || reviewsOn) && (id !== 'punkty' || !!points))
             .map(([id, label]) => ({ id, label: id === 'opinie' && reviews.length ? `${label} (${reviews.length})` : label, url: id === 'zamowienia' ? '/konto' : `/konto?zakladka=${id}`, current: id === tab })),
-          orders: orders.map((o) => ({ number: o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
+          orders: orders.map((o) => ({ number: o.number, name: prefix + o.number, url: `/konto/zamowienia/${o.number}`, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status,
             payment: paymentLabel(o), payment_code: o.paymentStatus, total: o.totalMinor, currency: o.currency,
             item_count: o.items.reduce((n, i) => n + i.quantity, 0), more: Math.max(0, o.items.length - 4),
             items: o.items.slice(0, 4).map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, image: lineImage(i.imageUrl, i.name) })) })),
-          reviews: reviews.map((r) => ({ order_number: r.orderNumber, product_id: r.productId, name: r.name })),
-          returns: returns.map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber,
+          reviews: reviews.map((r) => ({ order_number: r.orderNumber, order_name: prefix + r.orderNumber, product_id: r.productId, name: r.name })),
+          returns: returns.map((r) => ({ number: r.number, kind: r.kind === 'WITHDRAWAL' ? 'Zwrot' : 'Reklamacja', order_number: r.orderNumber, order_name: prefix + r.orderNumber,
             order_url: `/konto/zamowienia/${r.orderNumber}`, date: date(r.createdAt), status: RETURN_STATUS[r.status] ?? r.status, status_code: r.status,
             merchant_note: r.merchantNote, items: r.items.map((i) => `${i.quantity} × ${i.name}`).join(', ') })),
           addresses: addresses.map((a) => ({ id: a.id, name: a.name, company: a.company, line1: a.line1, line2: a.line2, postal_code: a.postalCode,
             city: a.city, phone: a.phone, is_default: a.isDefault })),
+          loyalty: points ? toLoyalty(points, currency, prefix) : null,
         },
       },
     };
   }
 
-  function accountOrderPage(o: ApiCustomerOrder, options: { kinds: string[]; returnable: Record<string, number> }): PageResult {
+  function accountOrderPage(o: ApiCustomerOrder, options: { kinds: string[]; returnable: Record<string, number> }, prefix = ''): PageResult {
     return {
-      type: 'account_order', status: 200, title: `Zamówienie nr ${o.number}`, data: {
+      type: 'account_order', status: 200, title: `Zamówienie nr ${prefix}${o.number}`, data: {
         account_order: {
-          number: o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
+          number: o.number, name: prefix + o.number, date: date(o.createdAt), status: ORDER_STATUS[o.status] ?? o.status, status_code: o.status,
           payment: paymentLabel(o), payment_code: o.paymentStatus, awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
           tracking: o.trackingNumber, currency: o.currency, subtotal: o.subtotalMinor, shipping: o.shippingMinor, shipping_method: o.shippingMethodName,
-          payment_fee: o.paymentFeeMinor, total: o.totalMinor,
+          payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, gift_wrap_fee: o.giftWrapFeeMinor ?? 0, total: o.totalMinor,
+          gift_card: o.giftCardMinor ?? 0, amount_due: o.totalMinor - (o.giftCardMinor ?? 0),
           address: o.shippingAddress ? { name: o.shippingAddress.name, line1: o.shippingAddress.line1, line2: o.shippingAddress.line2,
             postal_code: o.shippingAddress.postalCode, city: o.shippingAddress.city } : null,
           items: o.items.map((i) => ({ id: i.id, name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor,
@@ -318,6 +368,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   }
 
   async function pageData(api: StoreApi, store: ApiStore, route: Route, req: express.Request, t: Target, cartPromise: Promise<ApiCart | null>): Promise<PageResult> {
+    // Konta klientów: „Wyłączone” — the store has no sign-in, registration or account pages
+    if ((route.type === 'auth' || route.type === 'account' || route.type === 'account_order') && accountMode(store) === 'DISABLED') {
+      return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
+    }
     switch (route.type) {
       case 'auth': {
         if (route.view === 'login' || route.view === 'register') {
@@ -338,26 +392,29 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           google: api.isDemo ? '#podglad-google' : store.googleSignIn ? `/api/v1/storefront/account/google/start?powrot=${encodeURIComponent(back)}` : null, error } } };
       }
       case 'account': {
-        const tab = typeof t.query['zakladka'] === 'string' && ACCOUNT_TABS.includes(t.query['zakladka']) ? t.query['zakladka'] : 'zamowienia';
+        const tab = typeof t.query['zakladka'] === 'string' && ACCOUNT_TABS.includes(t.query['zakladka'])
+          && (t.query['zakladka'] !== 'opinie' || prefsOf(store).aftersale.reviewsEnabled) ? t.query['zakladka'] : 'zamowienia';
         // The template editor: no customer is signed in there, so the page is shown with labelled sample data
         if (sampleAccount(store, t)) {
           const s = await sampleData(api, store);
-          return accountPage(s.account, tab, s.orders, s.reviews, s.returns, s.addresses);
+          return accountPage(s.account, tab, s.orders, s.reviews, s.returns, s.addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled);
         }
         const account = await api.account<ApiAccountFull>();
         if (!account) return toLogin(t);
-        const [orders, reviews, returns, addresses] = await Promise.all([
+        const [orders, reviews, returns, addresses, loyalty] = await Promise.all([
           tab === 'zamowienia' ? api.get<ApiCustomerOrder[]>('/account/orders') : Promise.resolve([]),
           api.get<{ orderNumber: number; productId: string; name: string }[]>('/account/reviews/pending'),
           tab === 'zwroty' ? api.get<ApiReturn[]>('/account/returns') : Promise.resolve([]),
           tab === 'adresy' ? api.get<ApiSavedAddress[]>('/account/addresses') : Promise.resolve([]),
+          api.optional<ApiLoyalty | null>('/account/loyalty', null),
         ]);
-        return accountPage(account, tab, orders, reviews, returns, addresses);
+        return accountPage(account, tab, orders, reviews, returns, addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled,
+          loyalty, store.currency || 'PLN');
       }
       case 'account_order': {
         if (sampleAccount(store, t)) {
           const s = await sampleData(api, store);
-          return accountOrderPage({ ...s.orders[0], number: route.number! }, s.returnOptions);
+          return accountOrderPage({ ...s.orders[0], number: route.number! }, s.returnOptions, prefsOf(store).checkout.orderPrefix);
         }
         if (!(await api.account())) return toLogin(t);
         let o: ApiCustomerOrder;
@@ -368,7 +425,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           throw e;
         }
         const options = await api.optional<{ kinds: string[]; returnable: Record<string, number> }>(`/account/orders/${o.number}/return-options`, { kinds: [], returnable: {} });
-        return accountOrderPage(o, options);
+        return accountOrderPage(o, options, prefsOf(store).checkout.orderPrefix);
       }
       case 'review':
         // The invitation is loaded in the browser: its token (from the e-mail link fragment) never reaches this server
@@ -385,33 +442,78 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         const sort = typeof query['sort'] === 'string' && SORTS.has(query['sort']) ? query['sort'] : '';
         // ?promocja=<id>: the products of one timed promotion (campaign banner button)
         const promotion = typeof query['promocja'] === 'string' && UUID.test(query['promocja']) ? query['promocja'] : '';
-        const sale = query['promocje'] === 'tak' || !!promotion;
+        const sale = !!route.sale || query['promocje'] === 'tak' || !!promotion;
+        // Filters: ?cena_od / ?cena_do in złote (as the customer sees prices), ?dostepne=tak, ?marka=<brand slug>
+        const zl = (v: unknown) => {
+          const n = typeof v === 'string' && /^\d{1,7}([.,]\d{1,2})?$/.test(v.trim()) ? Math.round(Number(v.trim().replace(',', '.')) * 100) : null;
+          return n === null || Number.isNaN(n) ? null : n;
+        };
+        const priceFrom = zl(query['cena_od']);
+        const priceTo = zl(query['cena_do']);
+        const available = query['dostepne'] === 'tak';
+        const brand = typeof query['marka'] === 'string' && SLUG.test(query['marka']) && query['marka'].length <= 140 ? query['marka'] : '';
         const page = pageNumber(query['strona']);
-        const params = new URLSearchParams({ page: String(page - 1), size: String(PAGE_SIZE) });
+        // the store's page length (Sklep i zakupy → Katalog); without ?sort the API uses the store's default order
+        const size = PAGE_SIZES.has(prefsOf(store).catalog.pageSize) ? prefsOf(store).catalog.pageSize : 12;
+        const params = new URLSearchParams({ page: String(page - 1), size: String(size) });
         if (q) params.set('q', q);
         if (slug) params.set('kategoria', slug);
         if (sort) params.set('sort', sort);
         if (promotion) params.set('promocja', promotion);
         else if (sale) params.set('promocje', 'true');
         if (route.drops) params.set('premiery', 'true');
-        const result = await api.get<ApiPage<ApiCard>>('/products?' + params);
+        if (priceFrom !== null) params.set('cena_od', String(priceFrom));
+        if (priceTo !== null) params.set('cena_do', String(priceTo));
+        if (available) params.set('dostepne', 'true');
+        if (brand) params.set('marka', brand);
+        // products on sale: the biggest discount first unless the customer picked an order
+        if (sale && !sort) params.set('sort', 'DISCOUNT');
+        const [result, brands] = await Promise.all([
+          api.get<ApiPage<ApiCard>>('/products?' + params),
+          // brands with products on sale: the brand filter (hidden when the store has none)
+          api.optional<{ slug: string; name: string }[]>('/brands', []),
+        ]);
         const urlFor = (n: number) => {
           const u = new URLSearchParams();
           if (q) u.set('q', q);
           if (fromQuery && !route.slug) u.set('kategoria', fromQuery);
           if (sort) u.set('sort', sort);
           if (promotion) u.set('promocja', promotion);
-          else if (sale) u.set('promocje', 'tak');
+          else if (sale && !route.sale) u.set('promocje', 'tak');
+          if (priceFrom !== null) u.set('cena_od', String(priceFrom / 100));
+          if (priceTo !== null) u.set('cena_do', String(priceTo / 100));
+          if (available) u.set('dostepne', 'tak');
+          if (brand) u.set('marka', brand);
           if (n > 1) u.set('strona', String(n));
           const s = u.toString();
           return t.path + (s ? '?' + s : '');
         };
+        const clearUrl = (() => {
+          const u = new URLSearchParams();
+          if (q) u.set('q', q);
+          if (fromQuery && !route.slug) u.set('kategoria', fromQuery);
+          if (sort) u.set('sort', sort);
+          if (promotion) u.set('promocja', promotion);
+          else if (sale && !route.sale) u.set('promocje', 'tak');
+          const s = u.toString();
+          return t.path + (s ? '?' + s : '');
+        })();
         return {
           type: 'catalog', status: 200,
           title: route.drops ? 'Premiery' : sale ? 'Promocje' : category?.name ?? (q ? `Wyniki: ${q}` : 'Wszystkie produkty'),
           data: {
             catalog: {
-              items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q, sort, sale, drops: !!route.drops,
+              items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q,
+              // sort: the customer's choice ('' = none); default_sort: the store's order shown without one (Sklep i zakupy → Katalog)
+              sort, default_sort: sale ? 'DISCOUNT' : prefsOf(store).catalog.defaultSort, sale, drops: !!route.drops,
+              // active filters (prices in złote, as typed): templates can show them in their filter form
+              // active: how many are set (the filter panel opens and shows the count); clear_url: the list without them
+              filters: {
+                price_from: priceFrom === null ? null : priceFrom / 100, price_to: priceTo === null ? null : priceTo / 100, available, brand: brand || null,
+                active: (priceFrom !== null ? 1 : 0) + (priceTo !== null ? 1 : 0) + (available ? 1 : 0) + (brand ? 1 : 0),
+                clear_url: clearUrl,
+              },
+              brands: brands.map((b) => ({ slug: b.slug, name: b.name, selected: b.slug === brand })),
               category: slug,
               // the list of drops: templates title it like a category (their catalogue has no own heading for it)
               category_name: route.drops ? 'Premiery' : category?.name ?? null,
@@ -428,10 +530,26 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           if (e instanceof ApiError && e.status === 404) return { type: 'not_found', data: {}, title: 'Nie znaleziono produktu', status: 404 };
           throw e;
         }
-        const related = await api.optional<ApiCard[]>(`/products/${encodeURIComponent(product.slug)}/similar?limit=4`, []);
+        // ?opinie=N: the page of reviews (10 each), in the store's order (Sklep i zakupy → Zwroty i opinie)
+        const reviewPage = Math.min(500, Math.max(1, Number.parseInt(String(t.query['opinie'] ?? '1'), 10) || 1));
+        const [related, reviews, together] = await Promise.all([
+          api.optional<ApiCard[]>(`/products/${encodeURIComponent(product.slug)}/similar?limit=4`, []),
+          prefsOf(store).aftersale.reviewsEnabled
+            ? api.optional<ApiProductReviews | null>(`/products/${encodeURIComponent(product.slug)}/reviews?page=${reviewPage - 1}`, null)
+            : Promise.resolve(null),
+          // „Często kupowane razem” (Sklep i zakupy → Katalog): only pairs from the store's own orders
+          prefsOf(store).catalog.boughtTogether === true
+            ? api.optional<ApiCard[]>(`/products/${encodeURIComponent(product.slug)}/bought-together?limit=3`, [])
+            : Promise.resolve([] as ApiCard[]),
+        ]);
         // ?wariant=<id> (links from Google Shopping, Ceneo, Meta): that variant is chosen on the page
         const wanted = typeof t.query['wariant'] === 'string' && UUID.test(t.query['wariant']) ? t.query['wariant'] : null;
-        return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: toProductDetail(product, wanted), related: related.map(toProduct) } };
+        const base = toProductDetail(product, wanted);
+        const origin = `${req.protocol}://${req.hostname}`;
+        const share = shareLinks(store, origin + '/produkt/' + encodeURIComponent(product.slug), product.name,
+          base.images[0] ? origin + base.images[0].w1200 : null);
+        const detail = { ...base, share, bought_together: together.map(toProduct), reviews: reviews ? toReviews(reviews, '/produkt/' + encodeURIComponent(product.slug)) : null };
+        return { type: 'product', status: 200, title: product.seoTitle || product.name, data: { product: detail, related: related.map(toProduct) } };
       }
       case 'favorites': {
         const ids = api.isDemo ? [] : (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(0, 60);
@@ -444,6 +562,10 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         const [options, account, cart] = await Promise.all([
           api.isDemo ? Promise.resolve<ApiCheckoutOptions>({ shippingMethods: [], paymentMethods: [] })
             : api.get<ApiCheckoutOptions>('/checkout/options'), api.account(), cartPromise]);
+        // Przerwa w zamówieniach: no checkout; the cart says why (the template preview shows the form as it is)
+        if (ordersPause(store) && !demoOf(req, t) && !sampleAccount(store, t)) return { type: 'cart', data: {}, title: '', status: 302, redirect: '/koszyk' };
+        // Konta klientów: „Wymagane” — only signed-in customers order (the template preview shows the form as it is)
+        if (!account && accountMode(store) === 'REQUIRED' && !demoOf(req, t) && !sampleAccount(store, t)) return toLogin(t);
         const address = account ? (await api.optional<ApiAddress[]>('/account/addresses', [])).find((a) => a.isDefault) ?? null : null;
         return {
           type: 'checkout', status: 200, title: 'Zamówienie', data: {
@@ -457,37 +579,25 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       }
       case 'order': {
         const order = await api.order();
-        return { type: 'order', status: 200, title: 'Potwierdzenie zamówienia', data: { order: order ? toOrder(order) : null } };
+        return { type: 'order', status: 200, title: 'Potwierdzenie zamówienia', data: { order: order ? toOrder(order, prefsOf(store).checkout.orderPrefix) : null } };
       }
       case 'page': {
-        // The templates' own FAQ links (/strona/faq) lead to the FAQ module when it is on
-        if (!route.post && route.slug === 'faq' && store.faq) return { type: 'page', status: 302, title: '', data: {}, redirect: '/faq' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '') };
-        // One address for the contact page
-        if (!route.post && route.slug === 'kontakt' && t.path !== '/kontakt') return { type: 'page', status: 302, title: '', data: {}, redirect: '/kontakt' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '') };
+        const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+        // Kontakt and FAQ are built-in pages with their own editors: old links (/strona/kontakt, /strona/faq) lead there
+        if (!route.post && route.slug === 'faq') return { type: 'page', status: 301, title: '', data: {}, redirect: '/faq' + qs };
+        if (!route.post && route.slug === 'kontakt' && t.path !== '/kontakt') return { type: 'page', status: 301, title: '', data: {}, redirect: '/kontakt' + qs };
         if (route.post && store.blogEnabled === false) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
-        // The contact page: the settings from the panel (Strony i blog → Kontakt); a CMS page "kontakt" adds its text below them
-        const contactData = !route.post && route.slug === 'kontakt' ? api.optional<ApiContact>('/contact', NO_CONTACT) : null;
+        // The contact page: only the settings from the panel (Strony i blog → Kontakt)
+        if (!route.post && route.slug === 'kontakt') {
+          const contact = toContact(await api.optional<ApiContact>('/contact', NO_CONTACT));
+          return { type: 'page', status: 200, title: contact.title, data: { contact, entry: { kind: 'page', title: contact.title, slug: 'kontakt', blocks: [], faq: toFaq([]) } } };
+        }
         let entry: ApiEntry;
         try {
           entry = await api.get<ApiEntry>(`/${route.post ? 'posts' : 'pages'}/${encodeURIComponent(route.slug!)}`);
         } catch (e) {
-          if (e instanceof ApiError && e.status === 404) {
-            if (contactData) {
-              const contact = toContact(await contactData);
-              return { type: 'page', status: 200, title: contact.title, data: { contact, entry: { kind: 'page', title: contact.title, slug: 'kontakt', blocks: [], faq: toFaq([]) } } };
-            }
-            return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
-          }
+          if (e instanceof ApiError && e.status === 404) return { type: 'not_found', data: {}, title: 'Nie znaleziono strony', status: 404 };
           throw e;
-        }
-        if (contactData) {
-          const contact = toContact(await contactData);
-          return {
-            type: 'page', status: 200, title: contact.title, data: {
-              contact, entry: { kind: 'page', title: contact.title, slug: 'kontakt', excerpt: entry.excerpt, blocks: parseRichText(entry.body), faq: toFaq([]),
-                seo_description: entry.seoDescription },
-            },
-          };
         }
         if (entry.kind !== 'POST') {
           return {
@@ -574,14 +684,20 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   }
 
   function head(pkg: TemplatePackage, store: ApiStore, title: string, req: express.Request, noindex: boolean, extra: string,
-    og: { type?: string; image?: string | null } = {}): string {
+    og: { type?: string; image?: string | null } = {}, tr: Translator | null = null, languages: { code: string; url: string }[] = []): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const full = title ? `${title} – ${store.name}` : store.name;
-    const canonical = `${req.protocol}://${req.hostname}${req.path}`;
+    const origin = `${req.protocol}://${req.hostname}`;
+    const canonical = origin + (tr ? tr.url(req.path) : req.path);
     return [
       `<title>${escapeHtml(full)}</title>`,
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
-      ...(favicon && existsSync(favicon) ? ['<link rel="icon" type="image/svg+xml" href="/_shop/favicon.svg">'] : []),
+      // The same page in the store's other languages (search engines show the customer's one); Polish is the default
+      ...(noindex ? [] : languages.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${escapeHtml(origin + l.url)}">`)),
+      ...(noindex || !languages.length ? [] : [`<link rel="alternate" hreflang="x-default" href="${escapeHtml(origin + languages[0].url)}">`]),
+      // the store's own browser icon (Ustawienia → Ogólne → Ikona sklepu), the same in every template
+      // (PNG first, SVG last: browsers that read SVG icons take it, the others and the iPhone home screen use the PNG)
+      faviconLinks(store.favicon) || (favicon && existsSync(favicon) ? '<link rel="icon" type="image/svg+xml" href="/_shop/favicon.svg">' : ''),
       `<meta property="og:title" content="${escapeHtml(full)}"><meta property="og:type" content="${og.type ?? 'website'}"><meta property="og:url" content="${escapeHtml(canonical)}">`,
       og.image ? `<meta property="og:image" content="${escapeHtml(og.image)}"><meta name="twitter:card" content="summary_large_image">` : '',
       noindex ? '<meta name="robots" content="noindex, nofollow">' : '',
@@ -594,22 +710,70 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     ].filter(Boolean).join('\n');
   }
 
-  function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false): string {
+  /**
+   * Przerwa w zamówieniach: a bar at the top of every page (drawn by the engine, the same in every template) and the
+   * checkout buttons shown as unavailable.
+   */
+  function withPauseBar(html: string, pause: { message: string; resumes: string | null } | null): string {
+    if (!pause) return html;
+    const bar = '<div class="shop-pause" role="status"><p>' + escapeHtml(pause.message)
+      + (pause.resumes ? ` <strong>Zamówienia przyjmujemy znów od ${escapeHtml(pause.resumes)}.</strong>` : '') + '</p></div>';
+    return html.replace(/<body\b[^>]*>/i, (m) => m.replace(/class="/, 'class="shop-paused ') .replace(/^<body(?![^>]*class=)/, '<body class="shop-paused"') + bar);
+  }
+
+  /**
+   * 18+ store: until the visitor confirms their age (cookie), every page opens with the question over it. Drawn by the
+   * engine like the cookie banner; the shop script answers it. Not in the template preview or the editor.
+   */
+  function withAgeGate(html: string, store: ApiStore): string {
+    const box = '<div class="shop-age" role="dialog" aria-modal="true" aria-labelledby="shop-age-h" aria-describedby="shop-age-d" data-shop-age>'
+      + '<div class="shop-age__box"><span class="shop-age__badge" aria-hidden="true">18+</span>'
+      + '<h2 id="shop-age-h" class="shop-age__title">Masz ukończone 18 lat?</h2>'
+      + `<p id="shop-age-d" class="shop-age__text">${escapeHtml(store.name)} sprzedaje produkty przeznaczone wyłącznie dla osób pełnoletnich.</p>`
+      + '<div class="shop-age__actions"><button type="button" class="shop-age__btn shop-age__btn--yes" data-shop-age-yes>Tak, mam 18 lat</button>'
+      + '<button type="button" class="shop-age__btn" data-shop-age-no>Nie</button></div>'
+      + '<p class="shop-age__sorry" data-shop-age-sorry role="alert" hidden>Przepraszamy, ten sklep jest dostępny tylko dla osób pełnoletnich.</p>'
+      + '</div></div>';
+    return html.replace(/<body\b[^>]*>/i, (m) => m.replace(/class="/, 'class="shop-age-locked ').replace(/^<body(?![^>]*class=)/, '<body class="shop-age-locked"') + box);
+  }
+
+  /**
+   * Products this page recommends (slug → SIMILAR or TOGETHER, on a product page): the shop script remembers a click on one
+   * and sends the source with „Dodaj do koszyka”, so the panel counts orders from recommendations. Cart suggestions carry
+   * data-shop-rec in their snippet instead (they are also drawn in the cart drawer).
+   */
+  function recommendedSlugs(type: string, data: Record<string, unknown>): Record<string, string> | null {
+    if (type !== 'product') return null;
+    const recs: Record<string, string> = {};
+    for (const p of (data['related'] as { slug?: string }[] | undefined) ?? []) if (p.slug) recs[p.slug] = 'SIMILAR';
+    const product = data['product'] as { bought_together?: { slug?: string }[] } | undefined;
+    for (const p of product?.bought_together ?? []) if (p.slug) recs[p.slug] = 'TOGETHER';
+    return recs;
+  }
+
+  function footer(pkg: TemplatePackage, store: ApiStore, editing = false, demo: string | null = null, event: PageEvent | null = null, drawers = false,
+      visit: VisitInfo | null = null, recs: Record<string, string> | null = null, seen: string | null = null, tr: Translator | null = null): string {
     const base = `/_t/${pkg.code.toLowerCase()}/${pkg.version}`;
     const tracking = editing || demo ? null : trackingConfig(store.tracking);
     const config = JSON.stringify({ currency: store.currency, cartCookie: CART_COOKIE, favCookie: FAV_COOKIE, orderCookie: ORDER_COOKIE, demo, drawers,
-      ...(tracking ? { tracking, event } : {}) })
+      ...(visit && !editing && !demo ? { visit } : {}),
+      ...(recs && !editing && !demo && Object.keys(recs).length ? { recs } : {}),
+      // the product of this page joins the visitor's recently viewed (not in the editor or a template demo)
+      ...(seen && !editing && !demo ? { seen, seenCookie: SEEN_COOKIE } : {}),
+      ...(tracking ? { tracking, event } : {}),
+      // the page's language: the script's messages, its links and the API calls follow it
+      ...(tr ? { language: tr.locale.language, prefix: tr.prefix, messages: tr.runtime() } : {}) })
       .replace(/</g, '\\u003c');
     return [
       ...(demo ? ['<div role="note" style="position:fixed;left:50%;bottom:12px;z-index:2147483000;transform:translateX(-50%);max-width:calc(100vw - 24px);'
         + 'border-radius:999px;background:#111;color:#fff;padding:6px 14px;font:600 11px/1.4 system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 24px #0004">'
         + 'Podgląd szablonu · <a href="/?szablon=" target="_top" style="color:#fff;text-decoration:underline">Zamknij</a></div>'] : []),
       `<script type="application/json" id="shop-config">${config}</script>`,
-      `<script src="${runtimeUrl}" defer></script>`,
+      `<script src="${scriptUrl('/_shop/runtime.js', 'shop.js')}" defer></script>`,
       // The merchant edits in the panel's preview: the editor overlay, talking only to the panel's origin
       ...(editing && store.panelOrigin ? [
         `<script type="application/json" id="shop-editor-config">${JSON.stringify({ panelOrigin: store.panelOrigin }).replace(/</g, '\\u003c')}</script>`,
-        '<script src="/_shop/editor.js" defer></script>'] : []),
+        `<script src="${scriptUrl('/_shop/editor.js', 'editor.js')}" defer></script>`] : []),
       ...pkg.scripts.map((s) => `<script src="${base}/${encodeURIComponent(s)}" defer></script>`),
     ].join('\n');
   }
@@ -618,15 +782,32 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     const info = requestInfo(req, t);
     const api = new StoreApi(apiOrigin, info);
     const { store, renderer } = await storeFor(api);
-    if (!store.open && !store.preview) throw new StoreClosed(store.name);
+    if (!store.open && !store.preview) throw new StoreClosed(store.name, store.favicon ?? null);
     const cartPromise = api.cart();
     const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t, cartPromise), cartPromise,
       api.expected<{ code: string; doc: StoreDoc }>('/template', { code: '', doc: {} })]);
+    // „Pasuje do Twojego koszyka” (cart page and drawer): needs the cart's products, so after it
+    const suggest = page.type === 'cart' && page.status === 200 ? cartSuggestionsQuery(store, cart) : null;
+    if (suggest) page.data = { ...page.data, suggestions: (await api.optional<ApiCard[]>(suggest, [])).map(toProduct) };
+    // „Dla Ciebie” lists: favourites (cookie) and the cart's products — ids only
+    const favs = api.isDemo ? [] : (cookie(req.headers.cookie, FAV_COOKIE) ?? '').split(',').filter((id) => UUID.test(id)).slice(-15);
+    const signals = [...new Set([...(cart?.lines ?? []).map((l) => l.productId), ...favs])].slice(0, 30);
+    // … and, weighing less, the recently viewed products (newest first; on a product page that product leads)
+    const current = page.type === 'product' ? (page.data['product'] as { id?: string } | undefined)?.id : undefined;
+    const seen = api.isDemo ? [] : (cookie(req.headers.cookie, SEEN_COOKIE) ?? '').split(',').filter((id) => UUID.test(id));
+    const viewed = [...new Set([...(current && UUID.test(current) ? [current] : []), ...seen])].slice(0, 20);
     const ctx: RenderContext = {
       pkg: renderer.pkg, api, store, pageType: page.type, page: page.data, cart: toCart(cart, store.currency), head: '', footer: '',
       docs: docsOf(template.doc), editing: t.query['edycja'] === '1' && store.preview && !!store.panelOrigin,
     };
-    return { ctx, renderer, page, info };
+    // In another language: its texts, its switch; the editor always shows the store in Polish
+    const tr = ctx.editing ? null : translatorFor(store, info.language);
+    if (tr) {
+      ctx.language = tr.locale.language;
+      if (typeof page.title === 'string') page.title = tr.t(page.title);
+    }
+    ctx.languages = ctx.editing ? [] : alternates(store, tr ? tr.locale.language : 'pl', t.path, t.query);
+    return { ctx, renderer, page, info, tr };
   }
 
   // Editor: one section of the template on its own, with its default content and the store's data — the live fallback
@@ -670,6 +851,21 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     })();
   });
 
+  // Browsers, bookmarks and search engines that ask for /favicon.ico get the store's own icon (the PNG made from it)
+  router.get('/favicon.ico', (req, res, next) => {
+    void (async () => {
+      try {
+        const { store } = await storeFor(new StoreApi(apiOrigin, requestInfo(req, { path: '/', query: {} })));
+        const png = store.favicon?.['w400'];
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        if (png && /^(\/(?!\/)|https:\/\/)/.test(png)) return res.redirect(302, png);
+        res.status(404).end();
+      } catch (e) {
+        next(e);
+      }
+    })();
+  });
+
   // Pages
   router.get('/{*path}', (req, res, next) => {
     // Unknown paths of a template store get the template's 404 page; files (Angular bundles, images) and the pages still
@@ -681,26 +877,35 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       try {
         const c = await context(req, route);
         if (!c) return next();
-        const { ctx, renderer, page, info } = c;
+        const { ctx, renderer, page, info, tr } = c;
         allowPreviewFrame(req, res, ctx.store);
+        // /en/… of a store that does not sell in English (any more): the same page in Polish
+        if (languageOf.get(req) && !tr && !ctx.editing) {
+          res.setHeader('Cache-Control', 'private, no-store');
+          return res.redirect(302, req.url);
+        }
+        const local = (path: string) => (tr ? tr.url(path) : path);
         // Before a 404: a redirect the merchant set up (or created automatically when a URL changed)
         if (page.status === 404) {
           const r = await ctx.api.optional<{ location?: string } | null>(`/redirect?path=${encodeURIComponent(req.path)}`, null);
           const location = r?.location;
-          if (typeof location === 'string' && /^\/(?!\/)/.test(location) && !location.includes('\\')) return res.redirect(301, location);
+          if (typeof location === 'string' && /^\/(?!\/)/.test(location) && !location.includes('\\')) return res.redirect(301, local(location));
         }
         if (page.redirect) {
           res.setHeader('Cache-Control', 'private, no-store');
-          return res.redirect(302, page.redirect);
+          return res.redirect(302, local(page.redirect));
         }
         let ld = '';
         if (page.type === 'product') {
           const p = page.data['product'] as ReturnType<typeof toProductDetail>;
+          const r = (page.data['product'] as { reviews?: TplReviews | null }).reviews;
           ld = `<script type="application/ld+json">${JSON.stringify({
             '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: plainText(p.description, 5000),
             image: p.images.map((i) => `${req.protocol}://${req.hostname}${i.w1200}`),
             offers: { '@type': 'Offer', priceCurrency: p.currency, price: (p.price / 100).toFixed(2),
               availability: p.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
+            // Only real, approved reviews of verified buyers
+            ...(r && r.count > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: r.average, reviewCount: r.count, bestRating: 5, worstRating: 1 } } : {}),
           }).replace(/</g, '\\u003c')}</script>`;
           const desc = (p.seo_description || plainText(p.description, 300) || p.name).slice(0, 300);
           ld += `\n<meta name="description" content="${escapeHtml(desc)}">`;
@@ -708,6 +913,11 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         const noindex = !!info.preview || !!info.demo || page.status === 404 || (page.type === 'catalog' && !!req.query['q'])
           || ['checkout', 'order', 'cart', 'favorites', 'auth', 'account', 'account_order', 'newsletter', 'review'].includes(page.type);
         const og: { type?: string; image?: string | null } = {};
+        if (page.type === 'product') {
+          // the main photo when the product is shared (Facebook, Messenger, WhatsApp read og:image)
+          const first = (page.data['product'] as ReturnType<typeof toProductDetail>).images[0];
+          if (first) og.image = `${req.protocol}://${req.hostname}${first.w1200}`;
+        }
         if (page.type === 'page') {
           const e = page.data['entry'] as { kind: string; title: string; seo_description: string | null; excerpt: string | null; published_at: string | null;
             updated_at?: string; author?: string | null; cover?: { w1200: string } | null };
@@ -756,12 +966,21 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             })),
           }).replace(/</g, '\\u003c')}</script>`;
         }
-        ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld, og) + renderer.colorStyle(ctx);
+        ctx.head = head(renderer.pkg, ctx.store, page.title, req, noindex, ld, og, tr, ctx.languages ?? []) + renderer.colorStyle(ctx);
         const tracking = ctx.editing || info.demo || info.preview ? null : trackingConfig(ctx.store.tracking);
         ctx.footer = footer(renderer.pkg, ctx.store, ctx.editing, info.demo ?? null,
-          tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx));
+          tracking && page.status === 200 ? pageEvent(page.type, page.data, ctx.cart as Parameters<typeof pageEvent>[2]) : null, renderer.drawersEnabled(ctx),
+          // the store's own visit counting: not in the merchant's preview, the editor or a template demo
+          ctx.editing || info.demo || info.preview || page.status !== 200 ? null : visitInfo(page.type, page.data),
+          page.status === 200 ? recommendedSlugs(page.type, page.data) : null,
+          page.type === 'product' && page.status === 200 && !info.preview ? (page.data['product'] as { id?: string } | undefined)?.id ?? null : null, tr);
         if (tracking) res.setHeader('Content-Security-Policy', widenCsp(String(res.getHeader('Content-Security-Policy') ?? "default-src 'self'"), tracking));
-        const html = await renderer.renderPage(ctx);
+        let html = withPauseBar(await renderer.renderPage(ctx),
+          info.demo ? null : maintenancePause(await platformNotice(apiOrigin)) ?? ordersPause(ctx.store));
+        if (prefsOf(ctx.store).checkout.ageGate && !info.demo && !ctx.editing && cookie(req.headers.cookie, AGE_COOKIE) !== '18') {
+          html = withAgeGate(html, ctx.store);
+        }
+        if (tr) html = tr.html(html);
         keepDemo(req, res, info);
         res.status(page.status);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -816,7 +1035,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     }
     void (async () => {
       try {
-        const c = await context(req, { type: kind }, { path: kind === 'cart' ? '/koszyk' : '/ulubione', query: req.query });
+        const language = typeof req.query['lang'] === 'string' && locales.has(req.query['lang']) ? req.query['lang'] : null;
+        const c = await context(req, { type: kind }, { path: kind === 'cart' ? '/koszyk' : '/ulubione', query: req.query, language });
         if (!c) {
           res.status(404).end();
           return;
@@ -824,7 +1044,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         res.setHeader('Cache-Control', 'private, no-store');
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.send(await c.renderer.renderDrawer(c.ctx, kind));
+        const drawer = await c.renderer.renderDrawer(c.ctx, kind);
+        res.send(c.tr ? c.tr.html(drawer) : drawer);
       } catch (e) {
         next(e);
       }
@@ -842,19 +1063,21 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
       res.status(400).end();
       return;
     }
-    const route = routeOf(url.pathname);
+    const local = splitLanguage(url.pathname, locales.keys());
+    const route = routeOf(local.path);
     if (!route || !ids.length || !path.startsWith('/')) {
       res.status(400).end();
       return;
     }
     void (async () => {
       try {
-        const c = await context(req, route, { path: url.pathname, query: Object.fromEntries(url.searchParams) });
+        const c = await context(req, route, { path: local.path, query: Object.fromEntries(url.searchParams), language: local.language });
         if (!c) {
           res.status(404).end();
           return;
         }
         const out = await c.renderer.renderSections(c.ctx, ids);
+        if (c.tr) for (const k of Object.keys(out)) if (typeof out[k] === 'string') out[k] = c.tr.html(out[k] as string);
         res.setHeader('Cache-Control', 'private, no-store');
         res.json(out);
       } catch (e) {
@@ -868,7 +1091,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     if (res.headersSent) return next(err);
     const kind: StatusKind = err instanceof StoreClosed ? 'closed' : err instanceof ApiError && err.status === 404 ? 'no_store' : 'unavailable';
     if (kind === 'unavailable') console.error('Strona sklepu:', req.method, req.path, err instanceof Error ? err.message : err);
-    const page = statusPage(kind, err instanceof StoreClosed ? err.storeName : undefined);
+    const page = statusPage(kind, err instanceof StoreClosed ? err.storeName : undefined, err instanceof StoreClosed ? err.favicon : null);
     // The store refused the preview (ended with `?podglad=`, expired or not this store's token): it is not kept any longer
     if (kind === 'closed' && cookie(req.headers.cookie, PREVIEW_COOKIE)) res.clearCookie(PREVIEW_COOKIE, { path: '/' });
     res.status(page.status).setHeader('Cache-Control', 'private, no-store');
@@ -882,7 +1105,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
 
 /** The store exists but is not published (and this is not a preview). */
 class StoreClosed extends Error {
-  constructor(readonly storeName: string) {
+  constructor(readonly storeName: string, readonly favicon: Record<string, string> | null) {
     super('Sklep nie jest opublikowany');
   }
 }

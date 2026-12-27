@@ -28,12 +28,28 @@
                 "glob": "**/*",
                 "input": "libs/landing/assets",
                 "output": "_sklepo"
+              },
+              {
+                "glob": "inter-latin*-700-normal.woff",
+                "input": "node_modules/@fontsource/inter/files",
+                "output": "fonts/icon"
+              },
+              {
+                "glob": "dm-serif-display-latin*-400-normal.woff",
+                "input": "node_modules/@fontsource/dm-serif-display/files",
+                "output": "fonts/icon"
+              },
+              {
+                "glob": "nunito-latin*-800-normal.woff",
+                "input": "node_modules/@fontsource/nunito/files",
+                "output": "fonts/icon"
               }
             ],
             "styles": [
               "apps/merchant-dashboard/src/styles.css"
             ],
             "allowedCommonJsDependencies": [
+              "opentype.js",
               "qrcode"
             ]
           },

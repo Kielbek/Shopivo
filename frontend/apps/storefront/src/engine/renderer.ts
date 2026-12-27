@@ -2,7 +2,7 @@ import { richTextHtml } from '@shopivo/shared-models';
 import { Liquid, type Template } from 'liquidjs';
 import { safeLink, settingsOf, type ProductListSetting } from './settings';
 import {
-  faqLink, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
+  faqLink, prefsOf, ordersPause, dispatchInfo, isOffUrl, storeMenu, toCategory, toPostCard, toProduct, toProductDetail, type ApiCard, type ApiPostCard, type ApiProduct, type ApiStore, type StoreApi, type TplImage,
 } from './store-data';
 import { colorVars, DRAWER_SETTING, type PageDoc, type PageType, type SectionDoc, type SettingSchema, type TemplatePackage } from './template-package';
 import { isShown, scheduleLabel, toTplDate, toTplPromotionInfo, type ApiPromotionInfo } from './schedule';
@@ -25,12 +25,17 @@ export function withoutSamePrice(html: string, product: unknown): string {
     select.replace(/(<option\b[^>]*>)([^<]*)(<\/option>)/g, (_m, open: string, text: string, close: string) => open + text.split(label).join('') + close));
 }
 
-export function formatMoney(minor: unknown, currency: unknown = 'PLN'): string {
+/** Number and currency formats of the store's languages. */
+export const NUMBER_LOCALES: Record<string, string> = { pl: 'pl-PL', en: 'en-GB', de: 'de-DE', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' };
+
+export function formatMoney(minor: unknown, currency: unknown = 'PLN', language: unknown = 'pl'): string {
   const n = Number(minor);
   if (!Number.isFinite(n)) return '';
   const cur = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? currency : 'PLN';
-  let f = money.get(cur);
-  if (!f) money.set(cur, (f = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: cur })));
+  // the customer's language writes the amount its way (English: "€24.99", "PLN 24.99"; German: "24,99 €")
+  const locale = NUMBER_LOCALES[String(language)] ?? 'pl-PL';
+  let f = money.get(locale + cur);
+  if (!f) money.set(locale + cur, (f = new Intl.NumberFormat(locale, { style: 'currency', currency: cur })));
   return f.format(n / 100);
 }
 
@@ -55,14 +60,24 @@ export interface RenderContext {
   /** Page data the main section needs (catalog, product, cart…), already in template shape. */
   page: Record<string, unknown>;
   cart: unknown;
+  /** Product ids from the visitor's browser (favourites, cart) for „Dla Ciebie” lists; no personal data. */
+  signals?: string[];
+  /** Recently viewed product ids, newest first (weaker signals of „Dla Ciebie”). */
+  viewed?: string[];
   /** Draft documents from the editor; template defaults otherwise. */
   docs?: { pages?: Partial<Record<PageType, PageDoc>>; header?: PageDoc; footer?: PageDoc; colors?: Record<string, string> };
   editing?: boolean;
   head: string;
   footer: string;
+  /** The customer's language (/en/…), Polish when not set. */
+  language?: string;
+  /** The language switch: this page in each of the store's languages (empty when the store has one). */
+  languages?: { code: string; name: string; url: string; current: boolean }[];
 }
 
-interface Section { id: string; type: string; settings: Record<string, unknown>; blocks: Block[]; scheduled?: string; posts?: TplPostCard[]; }
+interface Section { id: string; type: string; settings: Record<string, unknown>; blocks: Block[]; scheduled?: string; posts?: TplPostCard[];
+  /** Kind of recommendation the whole section is („Dla Ciebie”, „Ostatnio oglądane”), for CTR and sales from recommendations. */
+  rec?: 'FOR_YOU' | 'RECENT'; }
 type TplPostCard = ReturnType<typeof toPostCard>;
 interface Block { id: string; type: string; settings: Record<string, unknown>; }
 
@@ -85,7 +100,9 @@ export class TemplateRenderer {
 
   private registerFilters(): void {
     const l = this.liquid;
-    l.registerFilter('money', (v: unknown, currency: unknown) => formatMoney(v, currency));
+    l.registerFilter('money', function (this: { context: { getSync(path: string[]): unknown } }, v: unknown, currency: unknown) {
+      return formatMoney(v, currency, this.context.getSync(['shop', 'language']));
+    });
     // Escapes, then turns line breaks into <br> (merchant text in multi-line fields)
     l.registerFilter('lines', { handler: (v: unknown) => escapeHtml(v).replace(/\r?\n/g, '<br/>'), raw: true });
     // Formatted text (product descriptions): the Markdown subset as escaped HTML with allow-listed links
@@ -102,7 +119,7 @@ export class TemplateRenderer {
     l.registerFilter('image_srcset', (img: unknown) => {
       if (!img || typeof img !== 'object') return '';
       const i = img as TplImage;
-      if (i.asset) return i.width ? `${i.w1200} ${i.width}w` : '';
+      if (i.asset) return i.srcset ?? (i.width ? `${i.w1200} ${i.width}w` : '');
       return `${i.w400} 400w, ${i.w1200} 1200w`;
     });
     // Editor hooks: attributes only while the merchant edits in the panel's preview, empty for visitors.
@@ -146,7 +163,11 @@ export class TemplateRenderer {
   }
 
   assetUrl(file: string): string {
-    return this.pkg.assets.has(file) ? `${this.assetBase}/${encodeURIComponent(file)}` : '';
+    return this.pkg.assets.has(file) ? `${this.assetBase}/${file.split('/').map(encodeURIComponent).join('/')}` : '';
+  }
+
+  private copyUrl(file: string): string {
+    return `${this.assetBase}/${encodeURIComponent(file)}`;
   }
 
   private template(key: string, source: string): Template[] {
@@ -163,7 +184,13 @@ export class TemplateRenderer {
       if (!this.pkg.assets.has(file)) return null;
       const url = this.assetUrl(file);
       const size = this.pkg.assets.get(file);
-      return { w400: url, w1200: url, asset: true, width: size?.width, height: size?.height };
+      const copies = (this.pkg.variants.get(file) ?? []).map((c) => ({ width: c.width, url: this.copyUrl(c.file) }));
+      if (!copies.length || !size) return { w400: url, w1200: url, asset: true, width: size?.width, height: size?.height };
+      // A copy as wide as the original replaces it (same picture, much lighter); the original stays the fallback otherwise
+      const widths = copies.some((c) => c.width === size.width) ? copies : [...copies, { width: size.width, url }];
+      const near = (w: number) => (widths.find((c) => c.width >= w) ?? widths[widths.length - 1]).url;
+      return { w400: near(400), w1200: near(1200), asset: true, width: size.width, height: size.height,
+        srcset: widths.map((c) => `${c.url} ${c.width}w`).join(', ') };
     }
     const urls = store.themeImages?.[ref];
     return urls ? { w400: urls['w400'], w1200: urls['w1200'] } : null;
@@ -174,10 +201,12 @@ export class TemplateRenderer {
     const jobs: Promise<void>[] = [];
     for (const s of schemaSettings) {
       const v = values[s.id];
-      if (s.type === 'url') values[s.id] = isOffUrl(ctx.store, v) ? '' : faqLink(ctx.store, v);
-      else if (s.type === 'link_list' && Array.isArray(v)) {
-        values[s.id] = v.filter((l) => !isOffUrl(ctx.store, (l as { url?: unknown })?.url))
-          .map((l) => (l && typeof l === 'object' ? { ...(l as object), url: faqLink(ctx.store, (l as { url?: unknown }).url) } : l));
+      if (s.type === 'url') {
+        const url = faqLink(ctx.store, v);
+        values[s.id] = isOffUrl(ctx.store, url) ? '' : url;
+      } else if (s.type === 'link_list' && Array.isArray(v)) {
+        values[s.id] = v.map((l) => (l && typeof l === 'object' ? { ...(l as object), url: faqLink(ctx.store, (l as { url?: unknown }).url) } : l))
+          .filter((l) => !isOffUrl(ctx.store, (l as { url?: unknown })?.url));
       }
       else if (s.type === 'image') values[s.id] = this.image(v, ctx.store);
       else if (s.type === 'datetime') values[s.id] = toTplDate(v);
@@ -218,10 +247,25 @@ export class TemplateRenderer {
     let cards: ApiCard[];
     if (list.source === 'category') {
       cards = (await ctx.api.optional<{ items: ApiCard[] }>(`/products?size=${n}${cat}`, { items: [] })).items;
+    } else if (list.source === 'upcoming') {
+      cards = (await ctx.api.optional<{ items: ApiCard[] }>(`/products?size=${n}&premiery=true${cat}`, { items: [] })).items;
+    } else if (list.source === 'recently_viewed') {
+      // the visitor's own history, without the product of this page; in the editor without any history: the newest
+      // products, so the merchant sees how the section looks (customers without history do not see it at all)
+      const current = ctx.pageType === 'product' ? (ctx.page['product'] as { id?: string } | undefined)?.id : undefined;
+      const ids = (ctx.viewed ?? []).filter((id) => id !== current).slice(0, n);
+      cards = ids.length ? await ctx.api.optional<ApiCard[]>('/product-cards?ids=' + ids.map(encodeURIComponent).join(','), [])
+        : ctx.editing ? await ctx.api.optional<ApiCard[]>(`/collections/nowosci?limit=${n}`, []) : [];
+    } else if (list.source === 'for_you') {
+      const ids = (ctx.signals ?? []).slice(0, 30);
+      const viewed = (ctx.viewed ?? []).slice(0, 20);
+      cards = await ctx.api.optional<ApiCard[]>(`/recommendations/for-you?limit=${n}${ids.length ? '&ids=' + ids.map(encodeURIComponent).join(',') : ''}`
+        + (viewed.length ? '&viewed=' + viewed.map(encodeURIComponent).join(',') : ''), []);
     } else {
       cards = await ctx.api.optional<ApiCard[]>(`/collections/${COLLECTION[list.source]}?limit=${n}${cat}`, []);
     }
-    const url = list.source === 'sale' ? '/produkty?promocje=tak' + (list.category ? '&kategoria=' + encodeURIComponent(list.category) : '')
+    const url = list.source === 'sale' ? '/promocje' + (list.category ? '?kategoria=' + encodeURIComponent(list.category) : '')
+      : list.source === 'upcoming' ? '/premiery'
       : list.category ? '/kategoria/' + encodeURIComponent(list.category) : '/produkty';
     return { items: cards.map(toProduct), source: list.source, url, count: n };
   }
@@ -270,14 +314,29 @@ export class TemplateRenderer {
         .then((r) => { posts = r.items.map(toPostCard); }));
     }
     await Promise.all(jobs);
-    return { id, type: doc.type, settings, blocks, ...(nPosts ? { posts: posts ?? [] } : {}), ...(!fixed && doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
+    // „Ostatnio oglądane” of a visitor who has not viewed anything yet: no empty section (when all its lists are such)
+    const lists = def.schema.settings.filter((s) => s.type === 'product_list').map((s) => settings[s.id] as { source?: string; items?: unknown[] } | undefined);
+    if (!ctx.editing && lists.length && lists.every((l) => l?.source === 'recently_viewed' && !l.items?.length)) return null;
+    // (as saved: after resolving, `items` holds the products shown; a list with products picked by hand is not a recommendation)
+    const saved = def.schema.settings.filter((s) => s.type === 'product_list')
+      .map((s) => (doc.settings as Record<string, unknown> | undefined)?.[s.id] as { source?: string; items?: unknown[] } | undefined);
+    const recOf = (source: string): 'FOR_YOU' | 'RECENT' | undefined =>
+      saved.length && saved.every((l) => l?.source === source && !l.items?.length) ? (source === 'for_you' ? 'FOR_YOU' : 'RECENT') : undefined;
+    const rec = ctx.editing ? undefined : recOf('for_you') ?? recOf('recently_viewed');
+    return { id, type: doc.type, settings, blocks, ...(rec ? { rec } : {}), ...(nPosts ? { posts: posts ?? [] } : {}), ...(!fixed && doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
   }
 
   private globals(ctx: RenderContext): Record<string, unknown> {
     const s = ctx.store;
+    const prefs = prefsOf(s);
     return {
       shop: {
         name: s.name, currency: s.currency, hostname: s.hostname, captcha_site_key: s.captchaSiteKey ?? null,
+        // Currencies to switch between (Shop.currency.set); one entry = nothing to choose
+        currencies: s.currencies ?? [s.currency],
+        // The customer's language and this page in each of the store's languages (shop-language-switcher)
+        language: ctx.language ?? 'pl',
+        languages: ctx.languages ?? [],
         categories: s.categories.map(toCategory).filter((c) => c.depth === 0),
         all_categories: s.categories.map(toCategory),
         menu: storeMenu(s),
@@ -288,6 +347,36 @@ export class TemplateRenderer {
         free_shipping_from: s.freeShippingFromMinor ?? null,
         // The FAQ page when the merchant has one (switched on, at least one question), otherwise null
         faq_url: s.faq === true ? '/faq' : null,
+        // Ustawienia → Sklep i zakupy
+        sale_badge: prefs.catalog.saleBadge,
+        show_stock_count: prefs.catalog.showStockCount,
+        // „Powiadom mnie, gdy wróci” on sold-out products (on unless switched off)
+        back_in_stock: prefs.catalog.backInStock !== false,
+        min_order: prefs.checkout.minOrderMinor,
+        max_quantity: prefs.checkout.maxQuantity,
+        phone_field: prefs.checkout.phoneField,
+        company_field: prefs.checkout.companyField,
+        note_field: prefs.checkout.noteField,
+        order_prefix: prefs.checkout.orderPrefix,
+        return_days: prefs.aftersale.returnDays,
+        reviews_enabled: prefs.aftersale.reviewsEnabled,
+        discount_field: prefs.checkout.discountField !== false,
+        marketing_consent: prefs.checkout.marketingConsent !== false,
+        // customer accounts: 'optional' | 'required' (sign in to order) | 'disabled' (no account links, guest orders only)
+        accounts: (prefs.checkout.customerAccounts ?? 'OPTIONAL').toLowerCase(),
+        accounts_enabled: prefs.checkout.customerAccounts !== 'DISABLED',
+        // a break in taking orders: { message, resumes } or null (the engine shows the bar itself; templates may use it too)
+        orders_pause: ordersPause(ctx.store),
+        dispatch: dispatchInfo(ctx.store),
+        /** 18+ store (Sklep i zakupy): the checkout asks for the customer's statement. */
+        age_gate: prefsOf(ctx.store).checkout.ageGate === true,
+        /** Liścik do prezentu in the checkout (shop-gift-note snippet). */
+        gift_note: prefsOf(ctx.store).checkout.giftNote === true,
+        /** The note's price in minor units (0 = free). */
+        gift_note_fee: Math.max(0, Number(prefsOf(ctx.store).checkout.giftNoteFeeMinor ?? 0) || 0),
+        /** Pakowanie na prezent in the checkout's „To prezent?” box, and its price (0 = free). */
+        gift_wrap: prefsOf(ctx.store).checkout.giftWrap === true,
+        gift_wrap_fee: Math.max(0, Number(prefsOf(ctx.store).checkout.giftWrapFeeMinor ?? 0) || 0),
       },
       cart: ctx.cart, page_type: ctx.pageType, editing: !!ctx.editing, template: { code: this.pkg.code, version: this.pkg.version },
       ...ctx.page,
@@ -303,13 +392,15 @@ export class TemplateRenderer {
     await Promise.all(sections.map(async (sec) => {
       if (!sec) return;
       const def = this.pkg.sections.get(sec.type)!;
-      const section = { ...sec, blocks: sec.blocks.map((b) => ({ ...b, section_id: sec.id, section_type: sec.type })) };
+      const { rec, ...view } = sec;
+      const section = { ...view, blocks: sec.blocks.map((b) => ({ ...b, section_id: sec.id, section_type: sec.type })) };
       const html = await this.liquid.render(this.template('section:' + sec.type, def.source), { section }, { globals });
       const attrs = ctx.editing ? ` data-shop-section-type="${escapeHtml(sec.type)}"${sec.scheduled ? ` data-shop-scheduled="${escapeHtml(sec.scheduled)}"` : ''}` : '';
       // Colours of this section only: the palette's variables redefined for everything inside it
       const colors = colorVars(this.pkg.colors, doc.sections[sec.id]?.colors, this.pkg.shades);
       const bg = colors && doc.sections[sec.id]?.colors?.['page'] ? ' data-shop-bg' : '';
-      out.set(sec.id, `<div id="shop-section-${escapeHtml(sec.id)}" data-shop-section="${escapeHtml(sec.id)}"${attrs}${bg} style="display:contents${colors ? ';' + colors : ''}">${html}</div>`);
+      const recAttr = rec ? ` data-shop-rec="${rec}"` : '';
+      out.set(sec.id, `<div id="shop-section-${escapeHtml(sec.id)}" data-shop-section="${escapeHtml(sec.id)}"${attrs}${bg}${recAttr} style="display:contents${colors ? ';' + colors : ''}">${html}</div>`);
     }));
     return out;
   }
@@ -354,7 +445,7 @@ export class TemplateRenderer {
     const runtimeSource = this.pkg.snippets['platform-runtime'];
     const runtimeMarkup = runtimeSource ? await this.liquid.render(this.template('platform-runtime', runtimeSource), {}, { globals }) : '';
     const scope = {
-      content_for_layout: this.joined(page, main, 'page', e), header_group: this.joined(header, head, 'header', e),
+      content_for_layout: this.joined(page, e ? main : eagerFirstSection(page.order, main), 'page', e), header_group: this.joined(header, head, 'header', e),
       footer_group: this.joined(footer, foot, 'footer', e),
       content_for_header: ctx.head, content_for_footer: runtimeMarkup + ctx.footer,
     };
@@ -397,4 +488,35 @@ export class TemplateRenderer {
     }
     return out;
   }
+}
+
+/**
+ * How many pictures of the first section with pictures load at once even when the template marks them lazy: the first
+ * product cards of a list, the main product photo. Lazy loading them delays the largest paint (the browser waits for
+ * layout before fetching) — the usual cause of a slow LCP on lists (Core Web Vitals). Later sections stay lazy, so
+ * pictures below the fold don't compete with the stylesheets and the hero.
+ */
+const EAGER_IMAGES = 6;
+
+function eagerFirstSection(order: string[], html: Map<string, string>): Map<string, string> {
+  const first = order.find((id) => /<img\b/i.test(html.get(id) ?? ''));
+  if (!first) return html;
+  const out = new Map(html);
+  out.set(first, eagerFirstImages(html.get(first)!, EAGER_IMAGES));
+  return out;
+}
+
+export function eagerFirstImages(html: string, count: number): string {
+  let seen = 0;
+  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+    // A hidden picture (the next slides of a hero carousel) is not on screen: it stays lazy and does not use up a place,
+    // so it does not take bandwidth from the one that is.
+    if (/\shidden(?=[\s=/>])/i.test(tag)) return tag;
+    if (seen++ >= count) return tag;
+    const lazy = /\sloading=(["']?)lazy\1/i;
+    if (!lazy.test(tag)) return tag; // the template already loads it at once and sets its own priority
+    const eager = tag.replace(lazy, ' loading="eager"');
+    // The first picture of the page is usually the LCP element: fetch it before fonts and scripts.
+    return seen === 1 && !/\sfetchpriority=/i.test(eager) ? eager.replace(/^<img\b/i, '<img fetchpriority="high"') : eager;
+  });
 }

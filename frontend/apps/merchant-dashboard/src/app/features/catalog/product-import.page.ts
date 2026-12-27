@@ -32,7 +32,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
           <div>
             <h2 class="text-[16px] font-semibold text-ink">Import zakończony</h2>
             <p class="mt-1 text-[13.5px] text-ink-soft">Dodano {{ r.created }} {{ plural(r.created) }}, zaktualizowano {{ r.updated }}.
-              @if (r.errors.length) {{{ r.errors.length }} {{ r.errors.length === 1 ? 'wiersz pominięto' : 'wierszy pominięto' }} — szczegóły poniżej.}</p>
+              @if (r.errors.length) {{{ r.errors.length }} {{ r.errors.length === 1 ? 'błąd' : 'błędów' }} — szczegóły poniżej.}</p>
             @if (r.created) {<p class="mt-1 text-[13px] text-ink-muted">Nowe produkty bez podanego statusu są szkicami — opublikujesz je z listy produktów.</p>}
           </div>
         </div>

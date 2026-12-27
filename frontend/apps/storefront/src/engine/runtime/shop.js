@@ -15,6 +15,81 @@
       return {};
     }
   })();
+  // ------------------------------------------------------------------------------------------- language
+  // A page in another language (/en/…): the script's messages, the texts it adds to the page and its links follow it
+  const LANGUAGE = config.language || null;
+  const PREFIX = config.prefix || '';
+  const MESSAGES = config.messages || {};
+  const PATTERNS = Object.keys(MESSAGES).filter((k) => k.includes('{}')).map((k) => ({
+    re: new RegExp('^' + k.split('{}').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), out: MESSAGES[k] }));
+  /** A message in the page's language (as it is when there is no translation). */
+  function tr(text) {
+    if (!LANGUAGE || typeof text !== 'string') return text;
+    const key = text.replace(/\s+/g, ' ').trim();
+    if (MESSAGES[key] !== undefined) return MESSAGES[key];
+    for (const p of PATTERNS) {
+      const m = p.re.exec(key);
+      if (m) return p.out.replace(/\{(\d)\}/g, (_, i) => m[Number(i) + 1]);
+    }
+    return text;
+  }
+  /** A store page's address in the page's language ("/koszyk" → "/en/koszyk"). (`local` is the localStorage helper.) */
+  function localPath(path) {
+    if (!PREFIX || typeof path !== 'string' || !/^\/(?!\/)/.test(path) || /^\/(_shop|_t|api)\b/.test(path)) return path;
+    if (path === PREFIX || path.startsWith(PREFIX + '/') || path.startsWith(PREFIX + '?')) return path;
+    return path === '/' ? PREFIX : PREFIX + path;
+  }
+  /** A store path without the language prefix ("/en/koszyk" → "/koszyk"). */
+  function plainPath(path) {
+    if (!PREFIX) return path;
+    if (path === PREFIX) return '/';
+    return path.startsWith(PREFIX + '/') ? path.slice(PREFIX.length) : path;
+  }
+  /** Texts the script (or a template's own script) puts on the page are translated as they appear. */
+  const SKIP = 'script,style,textarea,[translate="no"]';
+  function translateElement(el) {
+    for (const a of ['placeholder', 'aria-label', 'title']) {
+      const v = el.getAttribute(a);
+      if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); }
+    }
+    // a link to the page in another language (the language switch) keeps its address
+    if (el.tagName === 'A' && !el.hasAttribute('hreflang')) {
+      const h = el.getAttribute('href');
+      if (h && localPath(h) !== h) el.setAttribute('href', localPath(h));
+    }
+  }
+  function translateNode(node) {
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(SKIP)) return;
+      const t = tr(node.data);
+      if (t !== node.data) node.data = node.data.replace(node.data.trim(), t);
+      return;
+    }
+    if (node.nodeType !== 1 || node.closest(SKIP)) return;
+    translateElement(node);
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: (n) => (n.nodeType === 1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeType === 3) {
+        const t = tr(n.data);
+        if (t !== n.data) n.data = n.data.replace(n.data.trim(), t);
+      } else translateElement(n);
+    }
+  }
+  if (LANGUAGE) {
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === 'childList') r.addedNodes.forEach(translateNode);
+        else if (r.type === 'attributes' && r.target.nodeType === 1) {
+          const v = r.target.getAttribute(r.attributeName);
+          const t = tr(v);
+          if (v && t !== v) r.target.setAttribute(r.attributeName, t);
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
+  }
+
   const CART_COOKIE = config.cartCookie || 'shopivo_cart';
   const FAV_COOKIE = config.favCookie || 'shopivo_fav';
   const CART_KEY = 'shopivo.cart';
@@ -36,6 +111,12 @@
   function setCookie(name, value, days) {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${value ? days * 86400 : 0}; SameSite=Lax${secure}`;
+  }
+  // Recently viewed (ids only, newest first, max 20, in this store's cookie): „Dla Ciebie” takes them into account
+  const SEEN_COOKIE = config.seenCookie || 'shopivo_seen';
+  if (config.seen && UUID.test(config.seen)) {
+    const before = (getCookie(SEEN_COOKIE) || '').split(',').filter((id) => UUID.test(id) && id !== config.seen);
+    setCookie(SEEN_COOKIE, [config.seen, ...before].slice(0, 20).join(','), 90);
   }
   function local(key, value) {
     try {
@@ -98,14 +179,110 @@
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers['X-Cart-Token'] = token;
     if (preview) headers['X-Store-Preview'] = preview;
+    if (LANGUAGE) headers['X-Shop-Language'] = LANGUAGE;
     const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     const data = res.status === 204 ? null : await res.json().catch(() => null);
     if (!res.ok) {
-      const error = new Error((data && data.detail) || 'Coś poszło nie tak. Spróbuj ponownie.');
+      const error = new Error(tr((data && data.detail) || 'Coś poszło nie tak. Spróbuj ponownie.'));
       error.status = res.status;
       throw error;
     }
     return data;
+  }
+
+  // ------------------------------------------------------------------------------------------- recommendations
+  // „Sprzedaż z poleceń”: a product added from a recommendation (similar, bought together, cart suggestion) — straight
+  // from its „Dodaj” or on its page after a click on it — goes to the cart with its source; the order keeps it.
+  const REC_KEY = 'shopivo.recs';
+  const REC_SOURCES = ['SIMILAR', 'TOGETHER', 'CART', 'FOR_YOU', 'RECENT'];
+  const pageRecs = config.recs && typeof config.recs === 'object' ? config.recs : {};
+
+  function slugOfLink(href) {
+    try {
+      const m = plainPath(new URL(href, location.href).pathname).match(/^\/produkt\/([^/]+)\/?$/);
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function recSourceOf(el, slug) {
+    const source = el.closest('[data-shop-rec]')?.getAttribute('data-shop-rec') || (slug ? pageRecs[slug] : null);
+    return REC_SOURCES.includes(source) ? source : null;
+  }
+
+  function rememberedRecs() {
+    try {
+      const recs = JSON.parse(sessionStorage.getItem(REC_KEY) || '{}');
+      return recs && typeof recs === 'object' ? recs : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function rememberRec(slug, source) {
+    const recs = rememberedRecs();
+    delete recs[slug];
+    recs[slug] = source;
+    const keys = Object.keys(recs).slice(-20);
+    try { sessionStorage.setItem(REC_KEY, JSON.stringify(Object.fromEntries(keys.map((k) => [k, recs[k]])))); } catch { /* not counted */ }
+  }
+
+  /** The source of the product page being viewed, when it was opened from a recommendation in this visit. */
+  function currentPageRec() {
+    const slug = slugOfLink(location.href);
+    const source = slug ? rememberedRecs()[slug] : null;
+    return REC_SOURCES.includes(source) ? source : null;
+  }
+
+  document.addEventListener('click', (e) => {
+    const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    const slug = link && slugOfLink(link.getAttribute('href'));
+    const source = slug && recSourceOf(link, slug);
+    if (source) {
+      rememberRec(slug, source);
+      recClick(source);
+    }
+  }, true);
+
+  // CTR of recommendations: a block counts as shown once per kind and page when half of it (or of a recommended
+  // product's card) is on screen; a click on a product in it or its „Dodaj” counts as a click. Counters only.
+  const recShown = new Set();
+  const recSeen = new WeakSet();
+  const recObserver = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      recObserver.unobserve(e.target);
+      const kind = e.target.closest('[data-shop-rec]')?.getAttribute('data-shop-rec') || pageRecs[slugOfLink(e.target.getAttribute('href') || '')];
+      if (!REC_SOURCES.includes(kind) || recShown.has(kind)) continue;
+      recShown.add(kind);
+      visit('rec_view', { rec: kind });
+    }
+  }, { threshold: 0.5 }) : null;
+
+  function observeRecs() {
+    if (!recObserver || editingPreview) return;
+    const targets = [];
+    // A block with a box of its own is watched as a whole; a section wrapper (display: contents) through its products
+    for (const box of document.querySelectorAll('[data-shop-rec]')) {
+      if (getComputedStyle(box).display !== 'contents') targets.push(box);
+      else targets.push(...box.querySelectorAll('a[href*="/produkt/"]'));
+    }
+    if (Object.keys(pageRecs).length) {
+      for (const a of document.querySelectorAll('a[href*="/produkt/"]')) {
+        const slug = slugOfLink(a.getAttribute('href'));
+        if (slug && pageRecs[slug] && !a.closest('[data-shop-rec]')) targets.push(a);
+      }
+    }
+    for (const el of targets) {
+      if (recSeen.has(el)) continue;
+      recSeen.add(el);
+      recObserver.observe(el);
+    }
+  }
+
+  function recClick(kind) {
+    if (!editingPreview) visit('rec_click', { rec: kind });
   }
 
   // Serialize cart changes in this page, including creation of the first token. A failed operation
@@ -117,9 +294,9 @@
     return next;
   }
 
-  function addToCart(variantId, quantity) {
+  function addToCart(variantId, quantity, source) {
     return queueCart(async () => {
-      const cart = await addToCartRaw(variantId, quantity);
+      const cart = await addToCartRaw(variantId, quantity, source);
       trackAddToCart(cart, variantId, quantity);
       setCounts(cart.itemCount, cart);
       return cart;
@@ -136,7 +313,8 @@
     });
   }
 
-  async function addToCartRaw(variantId, quantity) {
+  async function addToCartRaw(variantId, quantity, source) {
+    const body = REC_SOURCES.includes(source) ? { variantId, quantity, source } : { variantId, quantity };
     let token = cartToken();
     if (!token) {
       const created = await api('POST', '/cart', null);
@@ -144,7 +322,7 @@
       saveCartToken(token);
     }
     try {
-      return await api('POST', '/cart/items', { variantId, quantity }, token);
+      return await api('POST', '/cart/items', body, token);
     } catch (e) {
       if (e.status !== 404) throw e;
       // A missing variant can also return 404. Only replace the cart after confirming that the cart
@@ -155,7 +333,7 @@
         if (missing.status !== 404) throw missing;
         const created = await api('POST', '/cart', null);
         saveCartToken(created.token);
-        return api('POST', '/cart/items', { variantId, quantity }, created.token);
+        return api('POST', '/cart/items', body, created.token);
       }
       throw e;
     }
@@ -282,10 +460,17 @@
       const available = product.variants.filter((v) => v.available);
       // Products with options are chosen on their page
       if (product.variants.length !== 1 || available.length !== 1) {
-        location.href = '/produkt/' + encodeURIComponent(slug);
+        const source = recSourceOf(button, slug);
+        if (source) {
+          rememberRec(slug, source);
+          recClick(source);
+        }
+        location.href = localPath('/produkt/' + encodeURIComponent(slug));
         return;
       }
-      await addToCart(available[0].id, 1);
+      const recSource = recSourceOf(button, slug);
+      if (recSource) recClick(recSource);
+      await addToCart(available[0].id, 1, recSource);
       if (!openDrawer('cart')) toast('Dodano do koszyka');
     } catch (e) {
       toast(e.message);
@@ -379,11 +564,12 @@
   const drawerPrefetch = {};
 
   function drawersOn(kind) {
-    return !!config.drawers && location.pathname !== (kind === 'cart' ? '/koszyk' : '/ulubione');
+    return !!config.drawers && location.pathname !== localPath(kind === 'cart' ? '/koszyk' : '/ulubione');
   }
 
   function fetchDrawer(kind) {
     const query = new URLSearchParams({ typ: kind === 'cart' ? 'koszyk' : 'ulubione' });
+    if (LANGUAGE) query.set('lang', LANGUAGE);
     if (config.demo) query.set('szablon', config.demo);
     if (preview) query.set('podglad', preview);
     return fetch('/_shop/drawer?' + query, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
@@ -461,7 +647,7 @@
       if (seq !== drawerSeq) return false;
       // the panel cannot be shown: the page itself
       closeDrawer();
-      location.href = kind === 'cart' ? '/koszyk' : '/ulubione';
+      location.href = localPath(kind === 'cart' ? '/koszyk' : '/ulubione');
       return false;
     } finally {
       if (seq === drawerSeq) drawerRoot?.removeAttribute('data-busy');
@@ -528,7 +714,7 @@
       } catch {
         return;
       }
-      const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[url.pathname] : undefined;
+      const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[plainPath(url.pathname)] : undefined;
       if (kind) prefetchDrawer(kind);
     }, { passive: true });
   }
@@ -549,14 +735,14 @@
     }
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = target.closest('a[href]');
-    if (!link || link.target === '_blank' || link.closest('[data-shop-drawer]')) return;
+    if (!link || link.target === '_blank' || link.hasAttribute('hreflang') || link.closest('[data-shop-drawer]')) return;
     let url;
     try {
       url = new URL(link.href, location.href);
     } catch {
       return;
     }
-    const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[url.pathname] : undefined;
+    const kind = url.origin === location.origin && !url.search && !url.hash ? DRAWER_PATHS[plainPath(url.pathname)] : undefined;
     if (!kind || !drawersOn(kind)) return;
     e.preventDefault();
     // a menu of the template (mobile drawer) that the link sat in stays as the template leaves it
@@ -594,6 +780,7 @@
   }
   function syncVariantSelect(select) {
     const option = select.selectedOptions[0];
+    if (select.form) syncStockNote(select.form);
     showVariant(select.closest('form'), option?.value || '', option ? !option.disabled : false);
   }
   function syncVariantPicker(box) {
@@ -620,6 +807,18 @@
     const field = box.querySelector('input[name="variant"]');
     if (field) field.value = match ? match.id : '';
     showVariant(form, match?.id || '', complete ? !!match?.available : null);
+    if (form) syncStockNote(form);
+  }
+  /** „Ostatnie sztuki” (Sklep i zakupy → Katalog) of the variant in the form's `variant` field — buttons, a list or one variant. */
+  function syncStockNote(form) {
+    const note = form.querySelector('[data-shop-stock-note]');
+    const field = form.querySelector('[name="variant"]');
+    if (!note || !field) return;
+    const entry = (note.dataset.shopStockNote || '').split(',').map((x) => x.split(':')).find(([id]) => id === field.value);
+    const low = !!entry && entry[1] !== '-';
+    const left = low ? Number(entry[1]) || 0 : 0;
+    note.hidden = !low;
+    note.textContent = low ? (left ? `Ostatnie sztuki · w magazynie: ${left} szt.` : 'Ostatnie sztuki') : '';
   }
   document.addEventListener('change', (e) => {
     const box = e.target instanceof HTMLInputElement && e.target.closest('[data-shop-variants]');
@@ -662,7 +861,7 @@
       const button = form.querySelector('[type="submit"]');
       addingForms.add(form);
       if (button) button.disabled = true;
-      addToCart(variant, quantity)
+      addToCart(variant, quantity, currentPageRec())
         .then(() => {
           say('');
           if (!openDrawer('cart')) toast('Dodano do koszyka');
@@ -722,12 +921,83 @@
     history.replaceState(null, '', url);
     const section = sectionOf(form);
     if (section) refreshSections([section], true).catch(() => { location.href = url; });
+    syncFilterState(form);
     return category;
   }
+  // Price, brand and availability (shop-catalog-filters): the facets show which are set, the active ones are chips
+  const FILTER_FIELDS = ['cena_od', 'cena_do', 'marka', 'dostepne'];
+  const fieldsOf = (form, name) => [...form.querySelectorAll(`[name="${name}"]`)];
+  const valueOf = (form, name) => {
+    for (const el of fieldsOf(form, name)) {
+      if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked && el.value) return el; }
+      else if (String(el.value).trim()) return el;
+    }
+    return null;
+  };
+  function syncFilterState(form) {
+    const box = form.querySelector('[data-shop-facets]');
+    if (!box) return;
+    form.querySelectorAll('[data-shop-facet]').forEach((d) => { d.open = false; });
+    const from = valueOf(form, 'cena_od')?.value.trim(), to = valueOf(form, 'cena_do')?.value.trim();
+    const brand = valueOf(form, 'marka'), available = valueOf(form, 'dostepne');
+    const mark = (name, on) => {
+      const el = fieldsOf(form, name)[0];
+      (el?.closest('[data-shop-facet]')?.querySelector('summary') ?? el?.closest('.shop-facet__check'))?.classList.toggle('is-active', on);
+    };
+    mark('cena_od', !!(from || to));
+    mark('marka', !!brand);
+    mark('dostepne', !!available);
+    const chips = box.querySelector('[data-shop-filter-chips]');
+    if (!chips) return;
+    const clear = chips.querySelector('[data-shop-filter-clear]');
+    chips.querySelectorAll('.shop-chip').forEach((c) => c.remove());
+    const chip = (label, fields) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'shop-chip';
+      b.dataset.shopFilterRemove = fields;
+      b.append(label);
+      const x = document.createElement('span'); x.setAttribute('aria-hidden', 'true'); x.textContent = '×';
+      const sr = document.createElement('span'); sr.className = 'shop-chip__sr'; sr.textContent = 'Usuń filtr';
+      b.append(x, sr);
+      chips.insertBefore(b, clear);
+    };
+    if (from || to) chip(from && to ? `${from}–${to} zł` : from ? `od ${from} zł` : `do ${to} zł`, 'cena_od,cena_do');
+    if (brand) chip(brand.closest('label')?.textContent.trim() || brand.value, 'marka');
+    if (available) chip('Tylko dostępne', 'dostepne');
+    chips.hidden = !(from || to || brand || available);
+  }
+  function resetFields(form, names) {
+    for (const name of names) {
+      for (const el of fieldsOf(form, name)) {
+        if (el.type === 'checkbox') el.checked = false;
+        else if (el.type === 'radio') el.checked = el.value === '';
+        else el.value = '';
+      }
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const form = t?.closest('form[data-shop-filter]');
+    // a facet panel closes when the customer clicks elsewhere
+    document.querySelectorAll('[data-shop-facet][open]').forEach((d) => { if (!d.contains(t)) d.open = false; });
+    if (!form) return;
+    const remove = t.closest('[data-shop-filter-remove]');
+    const clear = t.closest('[data-shop-filter-clear]');
+    if (!remove && !clear) return;
+    e.preventDefault();
+    resetFields(form, remove ? remove.dataset.shopFilterRemove.split(',') : FILTER_FIELDS);
+    applyFilter(form);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('[data-shop-facet][open]').forEach((d) => { d.open = false; d.querySelector('summary')?.focus(); });
+  });
   let filterTimer;
   document.addEventListener('change', (e) => {
     const form = e.target instanceof Element ? e.target.closest('form[data-shop-filter]') : null;
-    if (form && e.target.tagName === 'SELECT') applyFilter(form);
+    // selects, checkboxes and brands at once; prices with „Zastosuj” or Enter (the form's submit)
+    if (form && (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'radio')) applyFilter(form);
   });
   document.addEventListener('input', (e) => {
     const form = e.target instanceof Element ? e.target.closest('form[data-shop-filter]') : null;
@@ -794,7 +1064,9 @@
 
   // ------------------------------------------------------------------------------------------- checkout
 
-  const moneyFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: config.currency || 'PLN' });
+  // Amounts written the way the customer's language writes them, as the server renders them
+  const moneyFormat = new Intl.NumberFormat(({ en: 'en-GB', de: 'de-DE', cs: 'cs-CZ', sk: 'sk-SK', uk: 'uk-UA' })[LANGUAGE] || 'pl-PL',
+    { style: 'currency', currency: config.currency || 'PLN' });
   const fmt = (minor) => moneyFormat.format(minor / 100);
 
   function checkoutState(form) {
@@ -810,7 +1082,21 @@
     const freeFor = (price) => freeShipping && (freeShippingMax === null || price <= freeShippingMax);
     const shipping = ship ? (freeFor(Number(ship.dataset.price || 0)) || (freeFrom !== null && subtotal >= freeFrom) ? 0 : Number(ship.dataset.price || 0)) : null;
     const fee = pay ? Number(pay.dataset.fee || 0) : 0;
-    return { subtotal, discount, freeFor, ship, pay, shipping, fee, total: subtotal - discount + (shipping || 0) + fee };
+    // a paid gift note (Sklep i zakupy): charged only once the customer writes one
+    const note = form.querySelector('textarea[name="giftMessage"]');
+    const gift = note && note.value.trim() ? Number(note.dataset.fee || 0) : 0;
+    const wrapBox = form.querySelector('input[name="giftWrap"]');
+    const wrap = wrapBox && wrapBox.checked ? Number(wrapBox.dataset.fee || 0) : 0;
+    const total = subtotal - discount + (shipping || 0) + fee + gift + wrap;
+    // A gift card in the cart (same rule as the server): when its balance covers the order without the payment fee, the
+    // order is paid with the card alone (no method, no fee); otherwise the balance is taken and the rest is paid as chosen.
+    const cardRow = form.querySelector('[data-shop-gift-card]');
+    const balance = cardRow ? Number(cardRow.dataset.shopGiftCard || 0) : 0;
+    const covered = balance > 0 && balance >= total - fee;
+    const due = covered ? total - fee : total;
+    const card = Math.min(balance, due);
+    return { subtotal, discount, freeFor, ship, pay: covered ? { value: 'GIFT_CARD', dataset: {} } : pay, shipping, fee: covered ? 0 : fee,
+      gift, wrap, total: due, card, covered, due: due - card };
   }
 
   function updateCheckout(form) {
@@ -827,7 +1113,34 @@
     set('fee', fmt(st.fee));
     const feeRow = form.querySelector('[data-shop-fee-row]');
     if (feeRow) feeRow.hidden = !st.fee;
-    set('total', fmt(st.total));
+    set('gift', fmt(st.gift));
+    const giftRow = form.querySelector('[data-shop-gift-row]');
+    if (giftRow) giftRow.hidden = !st.gift;
+    set('wrap', fmt(st.wrap));
+    const wrapRow = form.querySelector('[data-shop-wrap-row]');
+    if (wrapRow) wrapRow.hidden = !st.wrap;
+    // Gift card: its row sits just above the amount to pay; the payment choice gives way when the card pays everything
+    const cardRow = form.querySelector('[data-shop-gift-card]');
+    if (cardRow) {
+      const totalRow = form.querySelector('[data-shop-total="total"]')?.parentElement;
+      if (totalRow && cardRow.nextElementSibling !== totalRow && totalRow.parentElement === cardRow.parentElement) totalRow.before(cardRow);
+      set('gift_card', '−' + fmt(st.card));
+    }
+    const radios = [...form.querySelectorAll('input[name="paymentMethod"]')];
+    const payBox = radios[0]?.closest('fieldset');
+    if (payBox) {
+      radios.forEach((r) => { r.disabled = st.covered; const l = r.closest('label'); if (l) l.hidden = st.covered; });
+      let note = payBox.querySelector('[data-shop-gift-card-covers]');
+      if (st.covered && !note) {
+        note = document.createElement('p');
+        note.className = 'checkout-muted';
+        note.dataset.shopGiftCardCovers = '';
+        note.textContent = 'Karta podarunkowa pokrywa całe zamówienie — nie musisz wybierać płatności.';
+        payBox.append(note);
+      }
+      if (note) note.hidden = !st.covered;
+    }
+    set('total', fmt(st.due));
     // Online payment: the order button says where the customer goes next ("…przez Przelewy24")
     const submit = form.querySelector('button[type="submit"]');
     if (submit && !submit.disabled) {
@@ -956,14 +1269,15 @@
   }
 
   const checkoutBusy = new WeakSet();
+  /** remove: false — apply the typed code (discount code or gift card); 'code' / 'card' — take it off the cart. */
   async function discountCode(form, box, remove) {
     if (checkoutBusy.has(form)) return;
     const error = box.querySelector('[data-shop-discount-error]');
     const input = box.querySelector('[data-shop-discount-input]');
-    const button = box.querySelector(remove ? '[data-shop-discount-remove]' : '[data-shop-discount-apply]');
+    const button = box.querySelector(remove === 'card' ? '[data-shop-gift-card-remove]' : remove ? '[data-shop-discount-remove]' : '[data-shop-discount-apply]');
     const code = remove ? '' : String(input?.value || '').trim();
     if (!remove && !code) {
-      if (error) error.textContent = 'Wpisz kod rabatowy.';
+      if (error) error.textContent = 'Wpisz kod.';
       input?.focus();
       return;
     }
@@ -974,7 +1288,7 @@
     busy(button, true);
     if (submit) submit.disabled = true;
     try {
-      await queueCart(() => api(remove ? 'DELETE' : 'POST', '/cart/discount', remove ? undefined : { code }, token));
+      await queueCart(() => api(remove ? 'DELETE' : 'POST', remove === 'card' ? '/cart/gift-card' : '/cart/discount', remove ? undefined : { code }, token));
       reloadCheckout(form, remove ? '' : null);
     } catch (e) {
       checkoutBusy.delete(form);
@@ -1003,7 +1317,7 @@
     }
     const token = cartToken();
     if (!token) {
-      location.href = '/koszyk';
+      location.href = localPath('/koszyk');
       return;
     }
     const v = (name) => String(form.elements[name]?.value ?? '').trim();
@@ -1017,10 +1331,15 @@
       billing: invoice ? { invoice: true, companyName: v('companyName'), taxId: v('taxId'), address: null } : null,
       shippingMethodId: shipping && st.ship ? st.ship.value : null, paymentMethod: st.pay.value,
       customerNote: v('customerNote') || null, termsAccepted: true, marketingConsent: !!form.elements['marketingConsent']?.checked,
+      ageConfirmed: form.elements['ageConfirmed'] ? form.elements['ageConfirmed'].checked : null,
+      giftMessage: v('giftMessage') || null,
+      giftWrap: !!form.querySelector('input[name="giftWrap"]')?.checked,
       pickupPointCode: pickupCode(form) || null,
       // the server refuses the order when prices changed since this page was shown (e.g. a promotion ended)
       expectedSubtotalMinor: form.querySelector('[data-shop-totals]') ? st.subtotal : null,
       expectedDiscountMinor: form.querySelector('[data-shop-totals]') ? st.discount : null,
+      // what the gift card pays as shown here (its balance may have been spent in another order meanwhile)
+      expectedGiftCardMinor: form.querySelector('[data-shop-gift-card]') ? st.card : null,
     };
     const button = form.querySelector('[type="submit"]');
     checkoutBusy.add(form);
@@ -1030,10 +1349,11 @@
       const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Cart-Token': token, 'X-Requested-With': 'shopivo' };
       if (captcha) headers['X-Captcha-Token'] = captcha;
       if (preview) headers['X-Store-Preview'] = preview;
+      if (LANGUAGE) headers['X-Shop-Language'] = LANGUAGE;
       if (config.demo) throw new Error('To podgląd szablonu — zamówienia działają w Twoim sklepie.');
       const res = await fetch(API + '/checkout', { method: 'POST', headers, body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
-      if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID')) {
+      if (!res.ok && data && (data.code === 'PRICES_CHANGED' || data.code === 'DISCOUNT_CODE_INVALID' || data.code === 'GIFT_CARD_INVALID')) {
         // show the current prices: the page is rendered again, with the message on top
         reloadCheckout(form, data.detail);
         return;
@@ -1050,7 +1370,7 @@
           // the confirmation page offers "Zapłać" again
         }
       }
-      location.assign('/zamowienie/potwierdzenie');
+      location.assign(localPath('/zamowienie/potwierdzenie'));
     } catch (e) {
       checkoutBusy.delete(form);
       resetCaptcha(form); // tokens are single-use
@@ -1090,6 +1410,7 @@
     } catch { /* no storage: nothing to show */ }
     updateCheckout(form);
     form.addEventListener('change', () => updateCheckout(form));
+    form.addEventListener('input', (e) => { if (e.target.name === 'giftMessage') updateCheckout(form); });
     // The e-mail typed here, with the marketing consent, lets the store send one cart reminder (only with that consent)
     let sentContact = '';
     const sendContact = () => {
@@ -1107,7 +1428,8 @@
     if (codeBox) {
       codeBox.addEventListener('click', (e) => {
         if (e.target.closest('[data-shop-discount-apply]')) discountCode(form, codeBox, false);
-        else if (e.target.closest('[data-shop-discount-remove]')) discountCode(form, codeBox, true);
+        else if (e.target.closest('[data-shop-discount-remove]')) discountCode(form, codeBox, 'code');
+        else if (e.target.closest('[data-shop-gift-card-remove]')) discountCode(form, codeBox, 'card');
       });
       // Enter in the code field applies the code (instead of placing the order)
       codeBox.querySelector('[data-shop-discount-input]')?.addEventListener('keydown', (e) => {
@@ -1249,12 +1571,17 @@
     return: (d, form) => ({ method: 'POST', path: ACCOUNT + `/orders/${Number(d.orderNumber)}/returns`, then: 'done',
       body: { kind: d.kind, reason: (d.reason || '').trim() || null, refundAccount: (d.refundAccount || '').trim() || null,
         items: [...form.querySelectorAll('[data-return-item]')].map((s) => ({ orderItemId: s.dataset.returnItem, quantity: Number(s.value) })).filter((i) => i.quantity > 0) } }),
+    // Loyalty points → a one-off discount code (shown in the „Punkty” tab after the reload)
+    'loyalty-redeem': (d) => ({ method: 'POST', path: ACCOUNT + '/loyalty/redeem', body: { units: Number(d.units) }, then: 'reload' }),
     logout: () => ({ method: 'POST', path: ACCOUNT + '/logout', then: '/' }),
     'order-pay': (d) => ({ method: 'POST', path: ACCOUNT + `/orders/${Number(d.orderNumber)}/pay`, then: 'payment' }),
     // The store's contact form (CMS page "kontakt"): goes to the store's inbox in the panel
     contact: (d) => ({ method: 'POST', path: '/contact', captcha: true, then: 'done',
       body: { name: d.name.trim(), email: d.email.trim(), phone: (d.phone || '').trim() || null, orderNumber: (d.orderNumber || '').trim() || null,
         subject: (d.subject || '').trim() || null, message: d.message.trim(), website: d.website || '' } }),
+    // „Powiadom mnie, gdy wróci”: one e-mail when the variant is back (Sklep i zakupy → Katalog)
+    notify: (d) => ({ method: 'POST', path: '/stock-alerts', captcha: true, then: 'done',
+      body: { variantId: d.variantId, email: d.email.trim(), website: d.website || '' } }),
     // Review from an e-mail invitation (/opinia): authorised by the link's token, not by an account
     'invite-review': (d, form) => ({ method: 'POST', path: '/reviews', then: 'done', headers: { 'X-Review-Token': reviewToken },
       body: { productId: d.productId, rating: Number(d.rating), body: (d.body || '').trim() || null,
@@ -1270,6 +1597,7 @@
       if (d.message.trim().length < 10) return 'Napisz wiadomość (co najmniej 10 znaków).';
       if (!d.consent) return 'Zaznacz zgodę na przetwarzanie danych w celu odpowiedzi.';
     }
+    if (name === 'notify' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) return 'Podaj prawidłowy adres e-mail.';
     if ((name === 'verify' || name === 'reset') && !linkToken) return 'Link jest niepełny. Otwórz go ponownie z wiadomości e-mail.';
     if ((name === 'review' || name === 'invite-review') && !Number(d.rating)) return 'Wybierz ocenę od 1 do 5.';
     if (name === 'return') {
@@ -1301,7 +1629,7 @@
       return;
     }
     const req = action(d, form);
-    if (req.confirm && !window.confirm(req.confirm)) return;
+    if (req.confirm && !window.confirm(tr(req.confirm))) return;
     const extra = { ...(req.headers || {}) };
     if (req.captcha) {
       const token = captchaToken(form);
@@ -1583,9 +1911,25 @@
     }
   }
 
+  /**
+   * Statystyki → Ruch i konwersja: the store's own visit counting. One small request per page view and per add to
+   * cart, without cookies or storage; the server keeps no address and no browser string (see the store's analytics).
+   */
+  function visit(event, extra) {
+    const v = config.visit;
+    if (!v) return;
+    const body = JSON.stringify({ event, type: v.type, path: location.pathname + location.search, referrer: event === 'view' ? document.referrer : null,
+      product: v.product ?? null, order: v.order ?? null, term: v.term ?? null, results: v.results ?? null, ...extra });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(API + '/visits', new Blob([body], { type: 'application/json' }))) return;
+    } catch { /* fall back to fetch */ }
+    fetch(API + '/visits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true, credentials: 'same-origin' }).catch(() => {});
+  }
+
   function trackAddToCart(cart, variantId, quantity) {
     const line = cart && Array.isArray(cart.lines) ? cart.lines.find((l) => l.variantId === variantId) : null;
     if (!line) return;
+    visit('cart', { product: line.productId });
     track({ name: 'add_to_cart', currency: cart.currency, value: (line.unitPriceMinor * quantity) / 100,
       items: [{ item_id: line.productId, item_name: line.name, item_variant: line.variantTitle, price: line.unitPriceMinor / 100, quantity }] });
   }
@@ -1674,6 +2018,40 @@
     });
   }
 
+  // ------------------------------------------------------------------------------------------- „Udostępnij” (product page)
+  // „Kopiuj link”: the product's address to the clipboard; the other buttons are plain links to the services.
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-shop-share-copy]');
+    if (!btn) return;
+    const done = btn.closest('[data-shop-share]')?.querySelector('[data-shop-share-done]');
+    try {
+      await navigator.clipboard.writeText(btn.getAttribute('data-shop-share-copy'));
+      if (done) done.textContent = 'Link skopiowany';
+      emit('share', { method: 'copy' });
+    } catch {
+      if (done) done.textContent = 'Nie udało się skopiować — skopiuj adres z paska przeglądarki';
+    }
+    if (done) setTimeout(() => { done.textContent = ''; }, 2500);
+  });
+
+  // ------------------------------------------------------------------------------------------- age question (18+ store)
+  // The engine draws it on every page until the visitor answers yes; the answer is kept for a year (cookie shopivo_age).
+  const ageBox = document.querySelector('[data-shop-age]');
+  if (ageBox) {
+    ageBox.querySelector('[data-shop-age-yes]')?.focus();
+    ageBox.addEventListener('click', (e) => {
+      if (e.target.closest('[data-shop-age-yes]')) {
+        document.cookie = 'shopivo_age=18; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+        ageBox.remove();
+        document.body.classList.remove('shop-age-locked');
+        emit('age-confirmed', {});
+      } else if (e.target.closest('[data-shop-age-no]')) {
+        ageBox.querySelector('[data-shop-age-sorry]').hidden = false;
+        ageBox.querySelector('.shop-age__actions').hidden = true;
+      }
+    });
+  }
+
   // ------------------------------------------------------------------------------------------- phone numbers
 
   // Every phone field gets a country picker with the flag and dialling code (+48 by default). The field shows only the
@@ -1732,8 +2110,10 @@
       paint();
     };
     Object.defineProperty(input, 'value', { configurable: true, get: full, set: setValue });
-    const lang = document.documentElement.lang || '';
-    select.value = /^de/i.test(lang) ? 'DE' : 'PL';
+    // The prefix of the customer's country, guessed from the page's language (Polish when the list has none)
+    const lang = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+    select.value = ({ de: 'DE', cs: 'CZ', sk: 'SK', uk: 'UA' })[lang] || 'PL';
+    if (!select.value) select.value = 'PL';
     setValue(raw.get());
     input.dataset.shopTelFull = '1';
     select.addEventListener('change', () => {
@@ -1852,6 +2232,18 @@
   syncFavButtons();
   setCounts();
   faqInit();
+  // Statystyki → Ruch i konwersja: this page view (not in the editor; the engine leaves it out of previews and demos)
+  if (!editingPreview) visit('view');
+  // Recommendations shown later (drawer, refreshed sections) are picked up as they are added to the page
+  observeRecs();
+  if (recObserver && !editingPreview && 'MutationObserver' in window) {
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; observeRecs(); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
   // The link from a cart reminder e-mail: a new cart with the reminded products, in this browser
   const restore = new URLSearchParams(location.search).get('przywroc');
   if (restore && !config.demo) {
@@ -1886,7 +2278,24 @@
    * Public API for templates' own scripts (docs/TEMPLATE_CONTRACT.md). Stable: new members may be added, none removed
    * without a new `version`. Everything returns promises or plain values; nothing here draws HTML.
    */
+  /** The customer's currency: a cookie the pages and the store's API calls read; prices follow after the reload. */
+  function setCurrency(code) {
+    const c = String(code || '').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(c)) return false;
+    document.cookie = 'shopivo_currency=' + c + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    location.reload();
+    return true;
+  }
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el && el.matches && el.matches('[data-shop-currency]')) setCurrency(el.value);
+  });
+
   const Shop = Object.freeze({
+    currency: Object.freeze({
+      /** Switches the store's prices, cart and checkout to another of its currencies (reloads the page). */
+      set: (code) => setCurrency(code),
+    }),
     version: 1,
     toast,
     refreshSections,

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  Brand, CatalogStats, Category, InventoryRow, MovementReason, Page, Product, ProductRow, ProductStatus, ProductType, StockMovement,
+  Brand, CatalogStats, Category, InventoryRow, StockAlertsOverview, MovementReason, Page, Product, ProductRow, ProductStatus, ProductType, StockMovement,
 } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
@@ -28,6 +28,14 @@ export interface ProductQuery {
   q?: string; status?: ProductStatus | null; categoryId?: string | null; lowStock?: boolean; sort?: string; page: number; size?: number;
 }
 
+/** One part of a bundle: a variant of another product and how many go into one set. */
+export interface BundleComponent {
+  variantId: string; productId: string; productName: string; variantTitle: string; sku: string | null; quantity: number;
+  priceMinor: number; /** Free stock of the part; null when its stock is not tracked. */ available: number | null; status: ProductStatus;
+}
+/** A product sold as a set: its parts, what they cost bought one by one, and how many sets the stock allows (null: no tracked part). */
+export interface BundleView { components: BundleComponent[]; componentsPriceMinor: number; available: number | null; }
+
 /** What a product CSV import would do (preview) or did. */
 export interface ProductImportReport {
   rows: number;
@@ -49,7 +57,13 @@ export interface DescriptionBrief {
   tone: 'PROFESSIONAL' | 'FRIENDLY' | 'PREMIUM'; length: 'SHORT' | 'MEDIUM' | 'LONG';
 }
 
-export type SoldOutDisplay = 'SHOW' | 'LAST' | 'HIDE';
+
+/** Merchant's say in recommendations for one product. */
+export interface ProductRecommendationSettings {
+  productId: string;
+  excluded: boolean;
+  related: { id: string; name: string; status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED' }[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
@@ -57,15 +71,6 @@ export class CatalogApi {
 
   private base(tenantId: string): string {
     return `/api/v1/tenants/${encodeURIComponent(tenantId)}`;
-  }
-
-  /** How the store lists sold-out products: as usual, after the available ones, or not at all. */
-  catalogDisplay(tenantId: string): Observable<{ soldOut: SoldOutDisplay }> {
-    return this.http.get<{ soldOut: SoldOutDisplay }>(`${this.base(tenantId)}/catalog-display`);
-  }
-
-  saveCatalogDisplay(tenantId: string, soldOut: SoldOutDisplay): Observable<{ soldOut: SoldOutDisplay }> {
-    return this.http.put<{ soldOut: SoldOutDisplay }>(`${this.base(tenantId)}/catalog-display`, { soldOut });
   }
 
   products(tenantId: string, query: ProductQuery): Observable<Page<ProductRow>> {
@@ -80,6 +85,32 @@ export class CatalogApi {
 
   stats(tenantId: string): Observable<CatalogStats> {
     return this.http.get<CatalogStats>(`${this.base(tenantId)}/products/stats`);
+  }
+
+  productRecommendations(tenantId: string, id: string): Observable<ProductRecommendationSettings> {
+    return this.http.get<ProductRecommendationSettings>(`${this.base(tenantId)}/products/${id}/recommendations`);
+  }
+
+  saveProductRecommendations(tenantId: string, id: string, excluded: boolean, relatedIds: string[]): Observable<ProductRecommendationSettings> {
+    return this.http.put<ProductRecommendationSettings>(`${this.base(tenantId)}/products/${id}/recommendations`, { excluded, relatedIds });
+  }
+
+  bundle(tenantId: string, productId: string): Observable<BundleView> {
+    return this.http.get<BundleView>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/bundle`);
+  }
+
+  /** Replaces the parts; an empty list makes the product a normal one again. */
+  saveBundle(tenantId: string, productId: string, components: { variantId: string; quantity: number }[]): Observable<BundleView> {
+    return this.http.put<BundleView>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/bundle`, { components });
+  }
+
+  /** Whether a digital product is sold as a gift card (each piece paid for becomes a card of the variant's price). */
+  giftCard(tenantId: string, productId: string): Observable<{ giftCard: boolean }> {
+    return this.http.get<{ giftCard: boolean }>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/gift-card`);
+  }
+
+  setGiftCard(tenantId: string, productId: string, giftCard: boolean): Observable<{ giftCard: boolean }> {
+    return this.http.put<{ giftCard: boolean }>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/gift-card`, { giftCard });
   }
 
   product(tenantId: string, id: string): Observable<Product> {
@@ -104,6 +135,16 @@ export class CatalogApi {
 
   bulk(tenantId: string, ids: string[], action: 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE'): Observable<{ affected: number }> {
     return this.http.post<{ affected: number }>(`${this.base(tenantId)}/products/bulk`, { ids, action });
+  }
+
+  /** Prices of the selected products: {@code apply=false} returns only the preview. */
+  bulkPrices(tenantId: string, ids: string[], change: BulkPriceChange, apply: boolean): Observable<BulkResult<BulkPriceRow>> {
+    return this.http.post<BulkResult<BulkPriceRow>>(`${this.base(tenantId)}/products/bulk/prices`, { ids, change, apply });
+  }
+
+  /** Stock of the selected products' tracked variants: {@code apply=false} returns only the preview. */
+  bulkStock(tenantId: string, ids: string[], change: BulkStockChange, apply: boolean): Observable<BulkResult<BulkStockRow>> {
+    return this.http.post<BulkResult<BulkStockRow>>(`${this.base(tenantId)}/products/bulk/stock`, { ids, change, apply });
   }
 
   importTemplate(tenantId: string): Observable<Blob> {
@@ -179,6 +220,12 @@ export class CatalogApi {
     return this.http.delete<void>(`${this.base(tenantId)}/brands/${encodeURIComponent(id)}`);
   }
 
+  /** What customers wait for („Powiadom mnie, gdy wróci”), optionally for one product. */
+  stockAlerts(tenantId: string, productId?: string): Observable<StockAlertsOverview> {
+    const params = productId ? new HttpParams().set('productId', productId) : undefined;
+    return this.http.get<StockAlertsOverview>(`${this.base(tenantId)}/stock-alerts`, { params });
+  }
+
   inventory(tenantId: string, q: string, lowStock: boolean, page: number, size = 50): Observable<Page<InventoryRow>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (q.trim()) params = params.set('q', q.trim());
@@ -186,10 +233,11 @@ export class CatalogApi {
     return this.http.get<Page<InventoryRow>>(`${this.base(tenantId)}/inventory`, { params });
   }
 
-  adjust(tenantId: string, variantId: string, mode: 'DELTA' | 'SET', quantity: number, reason: MovementReason, note: string | null)
+  adjust(tenantId: string, variantId: string, mode: 'DELTA' | 'SET', quantity: number, reason: MovementReason, note: string | null,
+      threshold?: number, expectedOnHand?: number)
     : Observable<{ onHand: number; reserved: number }> {
     return this.http.post<{ onHand: number; reserved: number }>(`${this.base(tenantId)}/inventory/${encodeURIComponent(variantId)}/adjust`,
-      { mode, quantity, reason, note });
+      { mode, quantity, reason, note, threshold, expectedOnHand });
   }
 
   setThreshold(tenantId: string, variantId: string, threshold: number): Observable<void> {
@@ -199,4 +247,45 @@ export class CatalogApi {
   movements(tenantId: string, variantId: string): Observable<StockMovement[]> {
     return this.http.get<StockMovement[]>(`${this.base(tenantId)}/inventory/${encodeURIComponent(variantId)}/movements`);
   }
+}
+
+export interface BulkPriceChange {
+  mode: 'PERCENT' | 'AMOUNT' | 'SET';
+  percent: number | null;
+  amountMinor: number | null;
+  rounding: 'NONE' | 'END_99' | 'WHOLE';
+  showPrevious: boolean;
+}
+
+export interface BulkStockChange {
+  mode: 'ADD' | 'SET';
+  quantity: number;
+}
+
+interface BulkRowBase {
+  productId: string;
+  productName: string;
+  variantId: string;
+  variantTitle: string;
+  sku: string | null;
+}
+
+export interface BulkPriceRow extends BulkRowBase {
+  priceMinor: number;
+  compareAtMinor: number | null;
+  newPriceMinor: number;
+  newCompareAtMinor: number | null;
+}
+
+export interface BulkStockRow extends BulkRowBase {
+  tracked: boolean;
+  onHand: number | null;
+  newOnHand: number | null;
+}
+
+export interface BulkResult<T> {
+  rows: T[];
+  changed: number;
+  skipped: number;
+  applied: boolean;
 }

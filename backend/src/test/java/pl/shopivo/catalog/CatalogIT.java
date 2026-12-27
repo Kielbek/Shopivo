@@ -126,7 +126,10 @@ class CatalogIT extends IntegrationTest {
 
         // Inventory adjustments
         String variantId = p.get("variants").get(0).get("id").asString();
-        var adj = owner.post(base(t) + "/inventory/" + variantId + "/adjust", Map.of("mode", "DELTA", "quantity", 6, "reason", "RECEIPT", "note", "Dostawa 12/2026"));
+        var delivery = Map.of("mode", "DELTA", "quantity", 6, "reason", "RECEIPT", "note", "Dostawa 12/2026",
+                "threshold", 3, "expectedOnHand", 4);
+        var adj = owner.post(base(t) + "/inventory/" + variantId + "/adjust", delivery);
+        assertThat(owner.post(base(t) + "/inventory/" + variantId + "/adjust", delivery).code()).isEqualTo("STOCK_CHANGED");
         assertThat(adj.json().get("onHand").asInt()).isEqualTo(10);
         assertThat(owner.post(base(t) + "/inventory/" + variantId + "/adjust", Map.of("mode", "DELTA", "quantity", -11, "reason", "DAMAGE")).code())
                 .isEqualTo("INSUFFICIENT_STOCK");

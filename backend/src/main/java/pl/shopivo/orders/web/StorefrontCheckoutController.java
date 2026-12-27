@@ -58,9 +58,12 @@ class StorefrontCheckoutController {
     private final List<pl.shopivo.orders.ShippingCarriers> carriers;
     private final TransactionTemplate tx;
 
+    private final pl.shopivo.stores.StoreCurrencies currencies;
+
     StorefrontCheckoutController(StorefrontTenants storefront, Carts carts, OrderPlacement placement, Orders orders,
             ShippingMethods shipping, PaymentSettings payments, RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
-            List<OnlinePayments> online, List<pl.shopivo.orders.ShippingCarriers> carriers) {
+            List<OnlinePayments> online, List<pl.shopivo.orders.ShippingCarriers> carriers, pl.shopivo.stores.StoreCurrencies currencies) {
+        this.currencies = currencies;
         this.online = online;
         this.carriers = carriers;
         this.storefront = storefront;
@@ -74,7 +77,9 @@ class StorefrontCheckoutController {
         this.tx = tx;
     }
 
-    record ItemRequest(@NotNull UUID variantId, @Min(1) @Max(999) int quantity) {
+    /** {@code source}: the recommendation the product was picked from (SIMILAR, TOGETHER, CART, FOR_YOU, RECENT), if any. */
+    record ItemRequest(@NotNull UUID variantId, @Min(1) @Max(999) int quantity,
+            @jakarta.validation.constraints.Pattern(regexp = "SIMILAR|TOGETHER|CART|FOR_YOU|RECENT") String source) {
     }
 
     record QuantityRequest(@Min(0) @Max(999) int quantity) {
@@ -121,7 +126,7 @@ class StorefrontCheckoutController {
 
     @PostMapping("/cart/items")
     CartView addItem(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @Valid @RequestBody ItemRequest item) {
-        return inTenant(storefront.resolvePublished(request), () -> carts.add(token, item.variantId(), item.quantity()));
+        return inTenant(storefront.resolvePublished(request), () -> carts.add(token, item.variantId(), item.quantity(), item.source()));
     }
 
     record CodeRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 60) String code) {
@@ -140,6 +145,12 @@ class StorefrontCheckoutController {
         return inTenant(storefront.resolvePublished(request), () -> carts.removeCode(token));
     }
 
+    /** The gift card is typed into the same field as a discount code (POST /cart/discount); this removes it. */
+    @org.springframework.web.bind.annotation.DeleteMapping("/cart/gift-card")
+    CartView removeGiftCard(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token) {
+        return inTenant(storefront.resolvePublished(request), () -> carts.removeGiftCard(token));
+    }
+
     @PatchMapping("/cart/items/{variantId}")
     CartView updateItem(HttpServletRequest request, @RequestHeader("X-Cart-Token") String token, @PathVariable UUID variantId,
             @Valid @RequestBody QuantityRequest body) {
@@ -152,8 +163,11 @@ class StorefrontCheckoutController {
             var settings = payments.current();
             List<PaymentOption> methods = new ArrayList<>();
             if (settings.bankTransferEnabled()) methods.add(new PaymentOption(PaymentMethod.BANK_TRANSFER, "Przelew tradycyjny", 0));
-            if (settings.codEnabled()) methods.add(new PaymentOption(PaymentMethod.COD, "Za pobraniem", settings.codFeeMinor()));
-            online.stream().filter(o -> o.activeOperatorName().isPresent()).findFirst().ifPresent(o -> {
+            // In an extra currency (Carts / OrderPlacement apply the same): no cash on delivery, online only where the operator takes it
+            String currency = currencies.current();
+            boolean foreign = currencies.foreign();
+            if (settings.codEnabled() && !foreign) methods.add(new PaymentOption(PaymentMethod.COD, "Za pobraniem", settings.codFeeMinor()));
+            online.stream().filter(o -> o.activeOperatorName().isPresent() && (!foreign || o.supportsCurrency(currency))).findFirst().ifPresent(o -> {
                 String brand = o.activeOperatorId().orElse(null);
                 methods.add(0, new PaymentOption(PaymentMethod.ONLINE, "Płatność online (" + o.activeOperatorName().orElseThrow() + ")", 0,
                         brand, brand == null ? List.of() : accepts(brand)));
@@ -172,7 +186,12 @@ class StorefrontCheckoutController {
         UUID tenant = storefront.resolvePublished(request);
         rateLimiter.consume("checkout:" + request.getRemoteAddr(), 10, Duration.ofMinutes(10));
         captcha.verify(request.getHeader("X-Captcha-Token"), request.getRemoteAddr());
-        var placed = inTenant(tenant, () -> placement.checkout(token, input));
+        String session = null;
+        if (request.getCookies() != null) {
+            for (var c : request.getCookies()) if ("shopivo_customer".equals(c.getName())) session = c.getValue();
+        }
+        String accountSession = session;
+        var placed = inTenant(tenant, () -> placement.checkout(token, input, accountSession));
         return new CheckoutResult(placed.number(), placed.publicToken(), placed.totalMinor(), placed.currency());
     }
 

@@ -88,16 +88,16 @@ let gradientCounter = 0;
       </defs>
       @for (tick of yTicks(); track tick.value) {
         <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="tick.y" [attr.y2]="tick.y"
-          stroke="#E8EAE5" stroke-dasharray="4 4" />
+          style="stroke: var(--color-line)" stroke-dasharray="4 4" />
         <text [attr.x]="pad.left - 10" [attr.y]="tick.y + 4" text-anchor="end" class="fill-ink-muted text-[11px]">{{ tick.label }}</text>
       }
       @for (label of labels(); track $index; let i = $index) {
         @if (showLabel(i)) {
-          <text [attr.x]="xAt(i)" [attr.y]="height() - 8" text-anchor="middle" class="fill-ink-muted text-[11px]">{{ label }}</text>
+          <text [attr.x]="xAt(i)" [attr.y]="height() - 8" [attr.text-anchor]="labelAnchor(i)" class="fill-ink-muted text-[11px]">{{ label }}</text>
         }
       }
       @if (hasData() && kind() === 'bar') {
-        @if (hover(); as h) {<rect [attr.x]="xAt(h) - band() / 2" [attr.y]="pad.top" [attr.width]="band()" [attr.height]="height() - pad.top - pad.bottom" fill="#F2F4F7" rx="4" />}
+        @if (hover(); as h) {<rect [attr.x]="xAt(h) - band() / 2" [attr.y]="pad.top" [attr.width]="band()" [attr.height]="height() - pad.top - pad.bottom" style="fill: var(--color-hover)" rx="4" />}
         @for (s of barsBackToFront(); track s.name) {
           @for (p of s.points; track $index) {
             @if (p.y < height() - pad.bottom) {
@@ -106,7 +106,7 @@ let gradientCounter = 0;
             }
           }
         }
-        <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="height() - pad.bottom" [attr.y2]="height() - pad.bottom" stroke="#D9DCE1" />
+        <line [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="height() - pad.bottom" [attr.y2]="height() - pad.bottom" style="stroke: var(--color-line-strong)" />
       } @else if (hasData()) {
         @for (s of plotted(); track s.name; let i = $index) {
           @if (!s.dashed) {<path [attr.d]="s.area" [attr.fill]="'url(#' + gradientId + i + ')'" />}
@@ -115,18 +115,18 @@ let gradientCounter = 0;
         }
         @if (hover(); as h) {
           <line [attr.x1]="xAt(h)" [attr.x2]="xAt(h)" [attr.y1]="pad.top" [attr.y2]="height() - pad.bottom"
-            stroke="#C2C6BF" stroke-dasharray="3 4" />
+            style="stroke: var(--color-field-hover)" stroke-dasharray="3 4" />
           @for (s of plotted(); track s.name) {
-            <circle [attr.cx]="xAt(h)" [attr.cy]="s.points[h].y" r="4.5" fill="#fff" [attr.stroke]="s.color" stroke-width="2.5" />
+            <circle [attr.cx]="xAt(h)" [attr.cy]="s.points[h].y" r="4.5" style="fill: var(--color-card)" [attr.stroke]="s.color" stroke-width="2.5" />
           }
         }
       }
     </svg>
     @if (hasData()) {
       @if (hover(); as h) {
-        <div class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-[8px] bg-ink px-3 py-2 text-white shadow-[var(--shadow-pop)]"
+        <div class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-[8px] bg-night px-3 py-2 text-white shadow-[var(--shadow-pop)] ring-1 ring-white/10"
           [style.left.px]="xAt(h)" [style.top.px]="tooltipTop(h) - 10">
-          <p class="text-[11px] text-[#A9AEA6]">{{ labels()[h] }}</p>
+          <p class="text-[11px] text-white/60">{{ titles()?.[h] ?? labels()[h] }}</p>
           @for (s of series(); track s.name) {
             <p class="flex items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold tabular-nums">
               <span class="size-2 rounded-full" [style.background]="s.color"></span>{{ s.name }}: {{ format()(s.values[h] ?? 0) }}
@@ -143,12 +143,16 @@ let gradientCounter = 0;
 })
 export class LineChartComponent {
   readonly labels = input.required<string[]>();
+  /** Longer descriptions for the tooltip, one per label (the axis keeps the short labels). */
+  readonly titles = input<string[] | null>(null);
   readonly series = input.required<ChartSeries[]>();
   readonly height = input(280);
   readonly format = input<(v: number) => string>((v) => v.toLocaleString('pl-PL'));
   readonly ariaLabel = input('Wykres');
   /** `bar`: one column per label (the dashed comparison series as a wider, light column behind) — for sparse daily data. */
   readonly kind = input<'line' | 'bar'>('line');
+  /** Whole-number values (counts): the axis steps by whole numbers. */
+  readonly integer = input(false);
 
   protected readonly pad = PAD;
   protected readonly gradientId = `sv-grad-${++gradientCounter}-`;
@@ -156,8 +160,15 @@ export class LineChartComponent {
   protected readonly hover = signal<number | null>(null);
 
   protected readonly hasData = computed(() => this.series().some((s) => s.values.length > 0));
-  protected readonly max = computed(() =>
-    niceMax(Math.max(0, ...this.series().flatMap((s) => s.values))));
+  protected readonly max = computed(() => {
+    const top = Math.max(0, ...this.series().flatMap((s) => s.values));
+    if (!this.integer()) return niceMax(top);
+    // Counts: four whole-number steps of 1, 2, 5, 10, 20… so the axis never reads "1,3 zamówienia"
+    const raw = Math.max(1, Math.ceil(top / 4));
+    const exponent = 10 ** Math.floor(Math.log10(raw));
+    const f = raw / exponent;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * exponent * 4;
+  });
   protected readonly yTicks = computed(() => {
     const max = this.hasData() ? this.max() : 4;
     return Array.from({ length: 5 }, (_, i) => {
@@ -212,6 +223,8 @@ export class LineChartComponent {
     return PAD.top + h - (h * value) / (max || 1);
   }
 
+  private readonly sparse = computed(() => this.labels().some((l) => l === ''));
+
   /** Every step-th label, so they never overlap: a slot fits the longest label (≈6.3 px a character at 11 px) plus a gap. */
   protected readonly labelStep = computed(() => {
     const labels = this.labels();
@@ -222,8 +235,16 @@ export class LineChartComponent {
   });
 
   protected showLabel(i: number): boolean {
+    // Labels already thinned by the caller (blank in between) are shown as given
+    if (this.sparse()) return this.labels()[i] !== '';
     // The last label only when it falls on the step: an extra one squeezed in next to it would overlap
     return i % this.labelStep() === 0;
+  }
+
+  /** The line chart's end points sit on the plot's edges: anchor their labels inwards so they are never cut off. */
+  protected labelAnchor(i: number): 'start' | 'middle' | 'end' {
+    if (this.kind() === 'bar' || this.labels().length < 2) return 'middle';
+    return i === this.labels().length - 1 ? 'end' : 'middle';
   }
 
   protected tooltipTop(i: number): number {
@@ -260,7 +281,7 @@ export interface DonutSegment {
   template: `
     <div class="relative" [style.width.px]="size()" [style.height.px]="size()">
       <svg [attr.viewBox]="'0 0 ' + size() + ' ' + size()" class="-rotate-90" role="img" [attr.aria-label]="ariaLabel()">
-        <circle [attr.cx]="c()" [attr.cy]="c()" [attr.r]="r()" fill="none" stroke="#ECEDE9" [attr.stroke-width]="stroke()" />
+        <circle [attr.cx]="c()" [attr.cy]="c()" [attr.r]="r()" fill="none" style="stroke: var(--color-chip)" [attr.stroke-width]="stroke()" />
         @for (arc of arcs(); track arc.label) {
           <circle [attr.cx]="c()" [attr.cy]="c()" [attr.r]="r()" fill="none" [attr.stroke]="arc.color"
             [attr.stroke-width]="stroke()" [attr.stroke-dasharray]="arc.dash" [attr.stroke-dashoffset]="arc.offset" />

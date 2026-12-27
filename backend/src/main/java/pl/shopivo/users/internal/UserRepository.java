@@ -16,6 +16,17 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
     boolean existsByEmail(String email);
 
+    /**
+     * Accounts on the same Gmail mailbox as the given one: Gmail ignores dots and anything after "+" in the local
+     * part, and googlemail.com is the same domain. {@code local} is already in that canonical form.
+     */
+    @Query(value = """
+            select * from users
+            where lower(split_part(cast(email as text), '@', 2)) in ('gmail.com', 'googlemail.com')
+              and replace(split_part(split_part(lower(cast(email as text)), '@', 1), '+', 1), '.', '') = :local
+            """, nativeQuery = true)
+    java.util.List<UserEntity> findOnGmailMailbox(@Param("local") String local);
+
     boolean existsByPlatformRole(PlatformRole role);
 
     long countByCreatedAtAfter(Instant since);

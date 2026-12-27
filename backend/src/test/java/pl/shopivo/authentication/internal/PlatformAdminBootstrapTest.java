@@ -40,7 +40,7 @@ class PlatformAdminBootstrapTest {
     private static UserView user(boolean verified) {
         return new UserView(UUID.randomUUID(), "admin@firma.pl", "A", "B",
                 verified ? UserStatus.ACTIVE : UserStatus.PENDING_VERIFICATION, null, verified, "pl-PL", false, null,
-                Instant.now());
+                Instant.now(), null);
     }
 
     @Test

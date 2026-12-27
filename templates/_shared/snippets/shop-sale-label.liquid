@@ -1,0 +1,7 @@
+{%- comment -%} Text of a card's own sale tag in the store's style (Sklep i zakupy → Katalog); empty when the store shows none. Param: product {%- endcomment -%}
+{%- case shop.sale_badge -%}
+{%- when 'AMOUNT' -%}{{ product.compare_at | minus: product.price | money: product.currency | remove: ',00' | prepend: '−' }}
+{%- when 'TEXT' -%}Promocja
+{%- when 'OFF' -%}
+{%- else -%}−{{ product.discount }}%
+{%- endcase -%}

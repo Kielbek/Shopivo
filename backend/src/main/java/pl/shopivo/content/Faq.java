@@ -157,7 +157,7 @@ public class Faq {
         if (!s.enabled()) return Optional.empty();
         List<PublicItem> items = new ArrayList<>();
         Instant[] updated = {null};
-        jdbc.query("select id, topic, question, answer, updated_at from faq_items where tenant_id = ? and visible order by position, created_at",
+        jdbc.query("select id, topic, question, answer, updated_at from shop_faq_items where tenant_id = ? and visible order by position, created_at",
                 rs -> {
                     items.add(new PublicItem(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4)));
                     Instant u = Content.instant(rs, "updated_at");

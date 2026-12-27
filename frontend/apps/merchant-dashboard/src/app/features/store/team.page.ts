@@ -31,6 +31,9 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
         <sv-loading />
       } @else if (members.error()) {
         <div class="px-5 pb-5"><sv-alert tone="error">Nie udało się wczytać zespołu.</sv-alert></div>
+      } @else if (!members.value()?.length) {
+        <sv-empty-state illustration="team" title="Brak osób w zespole"
+          description="Tutaj zobaczysz osoby, które mają dostęp do sklepu." />
       } @else {
         <div class="overflow-x-auto px-5 pb-3">
           <table class="sv-table min-w-[560px]">
@@ -40,7 +43,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
                 <tr>
                   <td>
                     <div class="flex items-center gap-3">
-                      <sv-avatar [name]="m.fullName" />
+                      <sv-avatar [name]="m.fullName" [src]="photo(m)" />
                       <div class="min-w-0">
                         <p class="truncate font-medium text-ink">{{ m.fullName }}
                           @if (m.userId === me()) {<span class="text-[12px] font-normal text-ink-muted"> (Ty)</span>}
@@ -129,21 +132,21 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
             }
           </div>
         </fieldset>
-        <div class="rounded-[10px] bg-[#f7f8fa] px-4 py-3.5">
+        <div class="rounded-[10px] bg-canvas px-4 py-3.5">
           <p class="text-[12.5px] font-medium text-ink">Dostęp roli „{{ labels[inviteRole()] }}”</p>
           <ul class="mt-2 grid gap-y-1.5">
             @for (a of access(); track a.area) {
               <li class="flex items-center justify-between gap-3 text-[12.5px]" [class.text-ink-muted]="a.level === 'none'" [class.text-ink]="a.level !== 'none'">
                 <span class="flex items-center gap-2">
-                  @if (a.level === 'none') {<svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />}
-                  @else {<svg [lucideIcon]="icons.check" [size]="13" class="text-[#12b886]" [attr.stroke-width]="2.5" />}
+                  @if (a.level === 'none') {<svg [lucideIcon]="icons.minus" [size]="13" class="text-ink-muted" />}
+                  @else {<svg [lucideIcon]="icons.check" [size]="13" class="text-success" [attr.stroke-width]="2.5" />}
                   {{ a.area }}
                 </span>
                 <span class="text-[11.5px] text-ink-muted">{{ a.level === 'edit' ? 'edycja' : a.level === 'view' ? 'podgląd' : 'brak' }}</span>
               </li>
             }
             <li class="flex items-center justify-between gap-3 text-[12.5px] text-ink-muted">
-              <span class="flex items-center gap-2"><svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />Plan i płatności</span>
+              <span class="flex items-center gap-2"><svg [lucideIcon]="icons.minus" [size]="13" class="text-ink-muted" />Plan i płatności</span>
               <span class="text-[11.5px]">tylko właściciel</span>
             </li>
           </ul>
@@ -159,7 +162,7 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
       @if (roleChange(); as rc) {
         <div class="rounded-[12px] border border-line px-3.5 py-3">
           <div class="flex items-center gap-3">
-            <sv-avatar [name]="rc.member.fullName" />
+            <sv-avatar [name]="rc.member.fullName" [src]="photo(rc.member)" />
             <div class="min-w-0 flex-1">
               <p class="truncate text-[13.5px] font-medium text-ink">{{ rc.member.fullName }}</p>
               <p class="truncate text-[12px] text-ink-muted">{{ rc.member.email }}</p>
@@ -184,27 +187,27 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
             @for (a of roleDiff(); track a.area) {
               <li class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 sm:gap-x-4 px-3.5 py-2 text-[12.5px]">
                 <span class="flex min-w-0 items-start gap-2 leading-snug" [class.text-ink]="a.after !== 'none'" [class.text-ink-muted]="a.after === 'none'">
-                  @if (a.after === 'none') {<svg [lucideIcon]="icons.minus" [size]="13" class="mt-[3px] shrink-0 text-[#b5bac3]" />}
-                  @else {<svg [lucideIcon]="icons.check" [size]="13" class="mt-[3px] shrink-0 text-[#12b886]" [attr.stroke-width]="2.5" />}
+                  @if (a.after === 'none') {<svg [lucideIcon]="icons.minus" [size]="13" class="mt-[3px] shrink-0 text-ink-muted" />}
+                  @else {<svg [lucideIcon]="icons.check" [size]="13" class="mt-[3px] shrink-0 text-success" [attr.stroke-width]="2.5" />}
                   <span>{{ a.area }}</span>
                 </span>
                 <span class="w-14 text-right sm:w-16 text-ink-muted">{{ accessLabels[a.before] }}</span>
                 <span class="w-[76px] text-right sm:w-[88px]">
                   <span class="inline-flex rounded-full px-2 py-0.5 text-[11.5px] font-medium"
-                    [class]="a.change === 'up' ? 'bg-[#e7f8f1] text-[#0b7a57]' : a.change === 'down' ? 'bg-[#fdecec] text-danger-ink' : 'text-ink-soft'">
+                    [class]="a.change === 'up' ? 'bg-success-soft text-success-ink' : a.change === 'down' ? 'bg-danger-soft text-danger-ink' : 'text-ink-soft'">
                     {{ accessLabels[a.after] }}</span>
                 </span>
               </li>
             }
             <li class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 sm:gap-x-4 px-3.5 py-2 text-[12.5px]">
               <span class="flex items-center gap-2 leading-snug" [class.text-ink-muted]="rc.role !== 'OWNER'">
-                @if (rc.role === 'OWNER') {<svg [lucideIcon]="icons.check" [size]="13" class="text-[#12b886]" [attr.stroke-width]="2.5" />}
-                @else {<svg [lucideIcon]="icons.minus" [size]="13" class="text-[#b5bac3]" />}
+                @if (rc.role === 'OWNER') {<svg [lucideIcon]="icons.check" [size]="13" class="text-success" [attr.stroke-width]="2.5" />}
+                @else {<svg [lucideIcon]="icons.minus" [size]="13" class="text-ink-muted" />}
                 Plan i płatności
               </span>
               <span class="w-14 text-right sm:w-16 text-ink-muted">{{ rc.member.role === 'OWNER' ? 'edycja' : 'brak' }}</span>
               <span class="w-[76px] text-right sm:w-[88px]"><span class="inline-flex rounded-full px-2 py-0.5 text-[11.5px] font-medium"
-                [class]="rc.role === 'OWNER' && rc.member.role !== 'OWNER' ? 'bg-[#e7f8f1] text-[#0b7a57]' : rc.role !== 'OWNER' && rc.member.role === 'OWNER' ? 'bg-[#fdecec] text-danger-ink' : 'text-ink-soft'">
+                [class]="rc.role === 'OWNER' && rc.member.role !== 'OWNER' ? 'bg-success-soft text-success-ink' : rc.role !== 'OWNER' && rc.member.role === 'OWNER' ? 'bg-danger-soft text-danger-ink' : 'text-ink-soft'">
                 {{ rc.role === 'OWNER' ? 'edycja' : 'brak' }}</span></span>
             </li>
           </ul>
@@ -239,6 +242,9 @@ export class TeamPage {
   protected readonly descriptions = STORE_ROLE_DESCRIPTIONS;
   protected readonly invitable = INVITABLE;
   protected readonly canManage = this.ctx.can('TEAM_MANAGE');
+  protected photo(m: TeamMember): string | null {
+    return m.avatarVersion ? `/api/v1/tenants/${this.ctx.tenantId()}/members/${m.userId}/avatar?v=${m.avatarVersion}` : null;
+  }
   protected readonly me = computed(() => this.session.user()?.id);
   protected readonly isOwner = computed(() => this.ctx.membership()?.role === 'OWNER');
   protected readonly membersCount = computed(() => {

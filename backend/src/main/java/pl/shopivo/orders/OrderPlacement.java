@@ -64,11 +64,26 @@ public class OrderPlacement {
     private final List<OnlinePayments> online;
     private final org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers;
     private final DiscountCodes codes;
+    private final pl.shopivo.stores.StorePreferences preferences;
+    private final pl.shopivo.customers.CustomerAccountLookup accountLookup;
+    private final GiftCards giftCards;
+
+    private final pl.shopivo.stores.StoreCurrencies currencies;
+    private final pl.shopivo.stores.ExchangeRates rates;
+    private final pl.shopivo.stores.OssVat oss;
 
     OrderPlacement(JdbcTemplate jdbc, CatalogLookup catalog, Inventory inventory, ShippingMethods shippingMethods,
             PaymentSettings paymentSettings, Customers customers, Carts carts, Stores stores, List<UsageRecorder> usage,
             ApplicationEventPublisher events, JsonMapper json, pl.shopivo.content.LegalDocuments legal,
-            List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes) {
+            List<OnlinePayments> online, org.springframework.beans.factory.ObjectProvider<ShippingCarriers> carriers, DiscountCodes codes,
+            pl.shopivo.stores.StorePreferences preferences, pl.shopivo.customers.CustomerAccountLookup accountLookup, GiftCards giftCards,
+            pl.shopivo.stores.StoreCurrencies currencies, pl.shopivo.stores.ExchangeRates rates, pl.shopivo.stores.OssVat oss) {
+        this.oss = oss;
+        this.currencies = currencies;
+        this.rates = rates;
+        this.giftCards = giftCards;
+        this.accountLookup = accountLookup;
+        this.preferences = preferences;
         this.codes = codes;
         this.carriers = carriers;
         this.online = online;
@@ -91,7 +106,37 @@ public class OrderPlacement {
 
     public record CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress,
             Billing billing, UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted,
-            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor) {
+            boolean marketingConsent, String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed,
+            String giftMessage, Boolean giftWrap, Long expectedGiftCardMinor) {
+
+        public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
+                UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
+                String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed, String giftMessage,
+                Boolean giftWrap) {
+            this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, ageConfirmed, giftMessage, giftWrap, null);
+        }
+
+        public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
+                UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
+                String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed, String giftMessage) {
+            this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, ageConfirmed, giftMessage, null, null);
+        }
+
+        public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
+                UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
+                String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor, Boolean ageConfirmed) {
+            this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, ageConfirmed, null);
+        }
+
+        public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
+                UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
+                String pickupPointCode, Long expectedSubtotalMinor, Long expectedDiscountMinor) {
+            this(email, phone, firstName, lastName, shippingAddress, billing, shippingMethodId, paymentMethod, customerNote, termsAccepted,
+                    marketingConsent, pickupPointCode, expectedSubtotalMinor, expectedDiscountMinor, null, null);
+        }
 
         public CustomerInput(String email, String phone, String firstName, String lastName, Address shippingAddress, Billing billing,
                 UUID shippingMethodId, PaymentMethod paymentMethod, String customerNote, boolean termsAccepted, boolean marketingConsent,
@@ -105,9 +150,31 @@ public class OrderPlacement {
     public record Placed(UUID orderId, long number, String publicToken, long totalMinor, String currency) {
     }
 
-    /** Storefront checkout of a cart (converts it). */
+    /** Storefront checkout of a cart by a guest (converts it). */
     @Transactional
     public Placed checkout(String cartToken, CustomerInput customer) {
+        return checkout(cartToken, customer, null);
+    }
+
+    /**
+     * Storefront checkout of a cart (converts it). {@code accountSession}: the customer's storefront sign-in, if any — when
+     * the store requires accounts (Sklep i zakupy → Koszyk i zamówienie) only a signed-in customer can order, with the
+     * account's own e-mail.
+     */
+    @Transactional
+    public Placed checkout(String cartToken, CustomerInput customer, String accountSession) {
+        var checkoutPrefs = preferences.current().checkout();
+        if (checkoutPrefs.pausedOn(java.time.LocalDate.now(pl.shopivo.stores.StorePreferences.WARSAW))) {
+            throw new BusinessRuleException("ORDERS_PAUSED", checkoutPrefs.pauseMessage() != null ? checkoutPrefs.pauseMessage()
+                    : "Sklep ma przerwę w przyjmowaniu zamówień. Spróbuj ponownie później.");
+        }
+        if (preferences.current().checkout().accounts() == pl.shopivo.stores.StorePreferences.AccountMode.REQUIRED) {
+            String email = accountLookup.signedInEmail(accountSession).orElseThrow(() ->
+                    new BusinessRuleException("ACCOUNT_REQUIRED", "Zaloguj się lub załóż konto, aby złożyć zamówienie."));
+            if (customer.email() == null || !email.equalsIgnoreCase(customer.email().strip())) {
+                throw new BusinessRuleException("ACCOUNT_EMAIL_MISMATCH", "Zamówienie składasz z konta " + email + " — użyj tego adresu e-mail.");
+            }
+        }
         Carts.CartRow cart = carts.lockOpen(cartToken);
         if (!"OPEN".equals(cart.status())) {
             throw new ConflictException("CART_ALREADY_ORDERED", "To zamówienie zostało już złożone.");
@@ -119,7 +186,27 @@ public class OrderPlacement {
         if (customer.paymentMethod() == PaymentMethod.MANUAL) {
             throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Wybierz metodę płatności.");
         }
-        Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()));
+        // Gift message: only when the store offers it (Sklep i zakupy); the merchant prints it with the packing slip
+        String gift = checkoutPrefs.giftMessages() && customer.giftMessage() != null && !customer.giftMessage().isBlank()
+                ? customer.giftMessage().strip() : null;
+        if (gift != null && gift.length() > 300) {
+            throw new BusinessRuleException("GIFT_MESSAGE_TOO_LONG", "Liścik do prezentu może mieć do 300 znaków.");
+        }
+        boolean adultsOnly = checkoutPrefs.adultsOnly();
+        if (adultsOnly && !Boolean.TRUE.equals(customer.ageConfirmed())) {
+            throw new BusinessRuleException("AGE_CONFIRMATION_REQUIRED", "Potwierdź, że masz ukończone 18 lat.");
+        }
+        // the store's price of the note (0 = free), charged only when the customer writes one
+        // gift wrapping: only when the store offers it, at the store's price (0 = free)
+        boolean wrap = checkoutPrefs.giftWrapping() && Boolean.TRUE.equals(customer.giftWrap());
+        Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()), gift, gift == null ? 0 : checkoutPrefs.giftFee(),
+                wrap, wrap ? checkoutPrefs.wrapFee() : 0, carts.giftCardOf(cart.id()));
+        if (adultsOnly) {
+            // The statement the store may need to show (alcohol, tobacco): when and that the customer made it
+            UUID tenant = TenantContext.requireTenantId();
+            jdbc.update("update orders set age_confirmed_at = now() where id = ? and tenant_id = ?", placed.orderId(), tenant);
+            Orders.event(jdbc, tenant, placed.orderId(), "AGE_CONFIRMED", "Klient oświadczył, że ma ukończone 18 lat", true, null);
+        }
         carts.markConverted(cart.id(), placed.orderId());
         return placed;
     }
@@ -127,10 +214,11 @@ public class OrderPlacement {
     /** Order entered by the merchant (phone/e-mail sale). */
     @Transactional
     public Placed manual(List<LineInput> lines, CustomerInput customer, UUID actor) {
-        return place(Source.PANEL, lines, customer, actor, false, null);
+        return place(Source.PANEL, lines, customer, actor, false, null, null, 0, false, 0, null);
     }
 
-    private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront, UUID codeId) {
+    private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront, UUID codeId,
+            String gift, long giftFee, boolean wrap, long wrapFee, UUID giftCardId) {
         UUID tenant = TenantContext.requireTenantId();
         Map<UUID, Integer> lines = new LinkedHashMap<>();
         for (LineInput l : rawLines == null ? List.<LineInput>of() : rawLines) {
@@ -146,9 +234,19 @@ public class OrderPlacement {
         if (!EMAIL.matcher(email).matches()) throw new BusinessRuleException("INVALID_EMAIL", "Nieprawidłowy adres e-mail.");
         String firstName = require(c.firstName(), 100, "Podaj imię.");
         String lastName = require(c.lastName(), 100, "Podaj nazwisko.");
+        // The store's checkout fields (Ustawienia → Sklep i zakupy); orders entered in the panel are not limited by them
+        var form = preferences.current().checkout();
         String phone = c.phone() == null || c.phone().isBlank() ? null : c.phone().trim();
+        if (storefront && form.phoneField() == pl.shopivo.stores.StorePreferences.PhoneField.HIDDEN) phone = null;
+        if (storefront && phone == null && form.phoneField() == pl.shopivo.stores.StorePreferences.PhoneField.REQUIRED) {
+            throw new BusinessRuleException("PHONE_REQUIRED", "Podaj numer telefonu — kurier skontaktuje się w sprawie dostawy.");
+        }
         if (phone != null && !PHONE.matcher(phone).matches()) throw new BusinessRuleException("INVALID_PHONE", "Nieprawidłowy numer telefonu.");
-        String note = c.customerNote() == null || c.customerNote().isBlank() ? null : c.customerNote().strip();
+        if (storefront && form.maxQuantity() != null && lines.values().stream().anyMatch(q -> q > form.maxQuantity())) {
+            throw Carts.quantityLimit(form.maxQuantity());
+        }
+        String note = !storefront || form.noteField() ? c.customerNote() : null;
+        note = note == null || note.isBlank() ? null : note.strip();
         if (note != null && note.length() > 1000) throw new BusinessRuleException("NOTE_TOO_LONG", "Uwagi mogą mieć najwyżej 1000 znaków.");
 
         Map<UUID, VariantSnapshot> variants = catalog.variants(lines.keySet());
@@ -164,7 +262,13 @@ public class OrderPlacement {
         }
 
         Address address = physical ? validateAddress(c.shippingAddress(), "dostawy") : null;
-        Billing billing = validateBilling(c.billing());
+        Billing billing = storefront && !form.companyField() ? null : validateBilling(c.billing());
+        // VAT OSS: a consumer's parcel to another EU country carries that country's VAT (the gross price stays the same)
+        String taxCountry = address != null ? address.countryCode()
+                : billing != null && billing.address() != null ? billing.address().countryCode() : null;
+        var taxation = oss.taxation(taxCountry,
+                billing != null && billing.taxId() != null && !billing.taxId().isBlank());
+        int serviceVat = taxation.rate(SERVICE_VAT_BPS);
         ShippingMethodView method = null;
         if (physical) {
             if (c.shippingMethodId() == null) throw new BusinessRuleException("SHIPPING_REQUIRED", "Wybierz sposób dostawy.");
@@ -191,12 +295,18 @@ public class OrderPlacement {
                 || payment == PaymentMethod.ONLINE && online.stream().noneMatch(o -> o.activeOperatorName().isPresent()))) {
             throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Wybrana metoda płatności jest niedostępna.");
         }
+        // In an extra currency: no cash on delivery (couriers collect złoty), online only where the operator takes the currency
+        if (storefront && currencies.foreign() && (payment == PaymentMethod.COD
+                || payment == PaymentMethod.ONLINE && online.stream().noneMatch(o -> o.supportsCurrency(currencies.current())))) {
+            throw new BusinessRuleException("PAYMENT_METHOD_UNAVAILABLE", "Ta metoda płatności nie jest dostępna przy płatności w " + currencies.current() + ".");
+        }
 
         // Discount code from the cart: computed again now, from current prices, with the customer's e-mail (once per customer)
         // (or, without a code, the store's best automatic discount — only for orders from the store)
         DiscountCodes.Result discount = null;
         if (storefront) {
-            List<DiscountCodes.Line> dl = lines.entrySet().stream().map(e -> Carts.line(variants.get(e.getKey()), e.getValue(), grossPrices)).toList();
+            List<DiscountCodes.Line> dl = lines.entrySet().stream().filter(e -> !variants.get(e.getKey()).giftCard())
+                    .map(e -> Carts.line(variants.get(e.getKey()), e.getValue(), grossPrices)).toList();
             discount = codes.best(codeId, dl, email);
             if (discount != null && !discount.ok()) {
                 throw new ConflictException("DISCOUNT_CODE_INVALID", discount.problem() + " Usuń kod albo zmień koszyk i złóż zamówienie ponownie.");
@@ -227,15 +337,20 @@ public class OrderPlacement {
             long lineTotal = unit * qty;
             subtotal += lineTotal;
             long lineDiscount = Math.min(lineTotal, lineDiscounts.getOrDefault(v.variantId(), 0L));
-            tax += includedVat(lineTotal - lineDiscount, v.vatRateBps());
+            int vat = taxation.rate(v.vatRateBps());
+            tax += includedVat(lineTotal - lineDiscount, vat);
             items.add(new Object[] {UuidV7.generate(), tenant, orderId, v.productId(), v.variantId(), v.productName(),
-                    v.variantTitle().isEmpty() ? null : v.variantTitle(), v.sku(), qty, unit, v.vatRateBps(), lineTotal,
+                    v.variantTitle().isEmpty() ? null : v.variantTitle(), v.sku(), qty, unit, vat, lineTotal,
                     reserved ? qty : 0, position++, lineDiscount});
         }
         // The customer confirms the prices shown at checkout: if they changed meanwhile (e.g. a timed promotion ended),
         // nothing is ordered (the stock reservations above roll back) and the checkout shows the new prices.
         if (storefront && c.expectedSubtotalMinor() != null && c.expectedSubtotalMinor() != subtotal) {
             throw new ConflictException("PRICES_CHANGED", "Ceny w koszyku zmieniły się (np. skończyła się promocja). Sprawdź nową kwotę i złóż zamówienie ponownie.");
+        }
+        if (storefront && form.minOrderMinor() != null && subtotal < form.minOrderMinor()) {
+            throw new BusinessRuleException("MIN_ORDER", "Minimalna wartość zamówienia w tym sklepie to "
+                    + money(form.minOrderMinor(), currencies.current()) + ". Dodaj produkty do koszyka.", java.util.Map.of("minMinor", form.minOrderMinor()));
         }
         long discountTotal = lineDiscounts.values().stream().mapToLong(Long::longValue).sum();
         long shipping = method == null ? 0 : ShippingMethods.priceFor(method, subtotal);
@@ -245,11 +360,38 @@ public class OrderPlacement {
             throw new ConflictException("PRICES_CHANGED", "Rabat w koszyku zmienił się. Sprawdź nową kwotę i złóż zamówienie ponownie.");
         }
         long fee = payment == PaymentMethod.COD ? settings.codFeeMinor() : 0;
-        tax += includedVat(shipping, SERVICE_VAT_BPS) + includedVat(fee, SERVICE_VAT_BPS);
-        long total = subtotal - discountTotal + shipping + fee;
-        String currency = stores.current().defaultCurrency();
+        tax += includedVat(shipping, serviceVat) + includedVat(fee, serviceVat) + includedVat(giftFee, serviceVat)
+                + includedVat(wrapFee, serviceVat);
+        long total = subtotal - discountTotal + shipping + fee + giftFee + wrapFee;
+        String currency = storefront ? currencies.current() : currencies.main();
 
-        UUID customerId = customers.upsertFromOrder(email, firstName, lastName, phone, c.marketingConsent(), address == null ? null
+        // Gift card typed at checkout: when its balance covers the order, the order is paid with it (no other method, no COD
+        // fee); otherwise its balance is taken and the rest is paid by the chosen method.
+        long giftCardAmount = 0;
+        if (giftCardId != null && lines.keySet().stream().anyMatch(v -> variants.get(v).giftCard())) {
+            throw new BusinessRuleException("GIFT_CARD_FOR_GIFT_CARD", "Karty podarunkowej nie można kupić inną kartą podarunkową. Usuń kartę z koszyka.");
+        }
+        if (giftCardId != null) {
+            long balance = giftCards.lockForOrder(giftCardId, currency);
+            long withoutFee = total - fee;
+            if (balance >= withoutFee) {
+                payment = PaymentMethod.GIFT_CARD;
+                tax -= includedVat(fee, serviceVat);
+                total = withoutFee;
+                fee = 0;
+            }
+            giftCardAmount = Math.min(balance, total);
+            if (storefront && c.expectedGiftCardMinor() != null && c.expectedGiftCardMinor() != giftCardAmount) {
+                throw new ConflictException("PRICES_CHANGED", "Saldo karty podarunkowej zmieniło się. Sprawdź nową kwotę i złóż zamówienie ponownie.");
+            }
+        }
+        if (payment == PaymentMethod.GIFT_CARD && giftCardAmount < total) {
+            throw new BusinessRuleException("PAYMENT_REQUIRED", "Karta podarunkowa nie pokrywa całego zamówienia. Wybierz metodę płatności.");
+        }
+
+        // Consent only from the store's own checkbox: a store without it (Sklep i zakupy) records none
+        boolean consent = c.marketingConsent() && (!storefront || preferences.current().checkout().consentBox());
+        UUID customerId = customers.upsertFromOrder(email, firstName, lastName, phone, consent, address == null ? null
                 : new Customers.Address(address.company(), address.line1(), address.line2(), address.postalCode(), address.city(), address.countryCode()));
         long number = nextNumber(tenant);
         String token = Tokens.newToken();
@@ -272,12 +414,62 @@ public class OrderPlacement {
                     unit_price_minor, vat_rate_bps, line_total_minor, reserved_qty, position, discount_minor)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, items);
+        // Purchase cost at the time of sale (statistics: profit must not change when the cost is edited later)
+        jdbc.update("""
+                update order_items i set unit_cost_minor = v.cost_minor from product_variants v
+                where i.order_id = ? and i.tenant_id = ? and v.id = i.variant_id and v.tenant_id = i.tenant_id""", orderId, tenant);
+        if (gift != null) {
+            jdbc.update("update orders set gift_message = ?, gift_fee_minor = ? where id = ? and tenant_id = ?", gift, giftFee, orderId, tenant);
+        }
+        if (taxation.oss()) {
+            jdbc.update("update orders set vat_country = ?, oss = true, service_vat_bps = ? where id = ? and tenant_id = ?", taxation.country(),
+                    serviceVat, orderId, tenant);
+        }
+        if (wrap) {
+            jdbc.update("update orders set gift_wrap = true, gift_wrap_fee_minor = ? where id = ? and tenant_id = ?", wrapFee, orderId, tenant);
+        }
+        // The customer's language in the store: the messages about the order are written in it (null = Polish)
+        String language = storefront ? pl.shopivo.shared.tenancy.LanguageContext.current().orElse(null) : null;
+        if (language != null) {
+            jdbc.update("update orders set language = ? where id = ? and tenant_id = ?", language, orderId, tenant);
+        }
         Orders.event(jdbc, tenant, orderId, "CREATED", source == Source.PANEL ? "Zamówienie dodane w panelu" : "Zamówienie złożone w sklepie",
                 false, actor);
-        customers.recordOrder(customerId, 1, total, now);
+        boolean paidWithCard = false;
+        if (giftCardAmount > 0) {
+            String last4 = giftCards.spend(giftCardId, giftCardAmount, orderId);
+            paidWithCard = giftCardAmount == total;
+            jdbc.update("update orders set gift_card_id = ?, gift_card_minor = ?" + (paidWithCard ? ", payment_status = 'PAID', paid_at = now(), paid_minor = total_minor" : "")
+                    + " where id = ? and tenant_id = ?", giftCardId, giftCardAmount, orderId, tenant);
+            Orders.event(jdbc, tenant, orderId, "PAYMENT", paidWithCard
+                    ? "Opłacono kartą podarunkową ···· " + last4 + " (" + money(giftCardAmount, currency) + ")"
+                    : "Kartą podarunkową ···· " + last4 + " zapłacono " + money(giftCardAmount, currency) + ", do zapłaty " + money(total - giftCardAmount, currency),
+                    false, actor);
+        }
+        if (!currency.equals(currencies.main())) {
+            jdbc.update("update orders set main_rate = ? where id = ? and tenant_id = ?",
+                    rates.factor(currency, currencies.main()).orElse(null), orderId, tenant);
+        }
+        if (!"PLN".equals(currency)) {
+            // VAT in złoty: the NBP mid rate of the last business day before the sale (art. 31a ustawy o VAT); when not
+            // fetched yet, the daily job fills it in once it is
+            rates.forTaxPoint(currency, java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"))).ifPresent(r -> jdbc.update(
+                    "update orders set exchange_rate = ?, exchange_rate_date = ?, exchange_rate_table = ? where id = ? and tenant_id = ?",
+                    r.mid(), r.effectiveDate(), r.tableNo(), orderId, tenant));
+        }
+        // the customer's total spent is kept in the store's main currency
+        customers.recordOrder(customerId, 1, rates.convert(total, currency, currencies.main()).orElse(0L), now);
         usage.forEach(u -> u.record(tenant, "orders", 1));
         events.publishEvent(new OrderEvents.OrderPlaced(tenant, orderId));
+        if (paidWithCard) events.publishEvent(new OrderEvents.OrderPaid(tenant, orderId));
         return new Placed(orderId, number, token, total, currency);
+    }
+
+    static String money(long minor, String currency) {
+        java.text.NumberFormat f = java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag("pl-PL"));
+        f.setMinimumFractionDigits(2);
+        f.setMaximumFractionDigits(2);
+        return f.format(minor / 100.0) + ("PLN".equals(currency) ? " zł" : " " + currency);
     }
 
     private long nextNumber(UUID tenant) {
@@ -288,7 +480,7 @@ public class OrderPlacement {
         return n == null ? 1001 : n;
     }
 
-    private static Address validateAddress(Address a, String what) {
+    static Address validateAddress(Address a, String what) {
         if (a == null) throw new BusinessRuleException("ADDRESS_REQUIRED", "Podaj adres " + what + ".");
         String country = a.countryCode() == null || a.countryCode().isBlank() ? "PL" : a.countryCode().trim().toUpperCase();
         if (!country.matches("[A-Z]{2}")) throw new BusinessRuleException("INVALID_COUNTRY", "Nieprawidłowy kraj.");

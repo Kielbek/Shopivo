@@ -24,7 +24,7 @@
 {%- endfor %}
 </div>
 <div class="mt-12 flex flex-wrap justify-between gap-3 border-t border-black/10 pt-5 text-xs text-black/50">
-<span>© {{ 'now' | date: '%Y' }} {{ shop.name }}.{% if section.settings.copyright != blank %} {{ section.settings.copyright }}{% endif %}</span>
+<span>© {{ 'now' | date: '%Y' }} {{ shop.name }}.{% if section.settings.copyright != blank %} {{ section.settings.copyright }}{% endif %}</span>{% render 'shop-currency-switcher' %}
 <span>Polski · {{ shop.currency }}</span>
 </div>
 </footer>

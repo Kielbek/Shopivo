@@ -17,6 +17,11 @@ public interface OnlinePayments {
         return Optional.empty();
     }
 
+    /** Whether the active operator takes payments in this currency. */
+    default boolean supportsCurrency(String currency) {
+        return "PLN".equals(currency);
+    }
+
     /** Registers a payment of the (unpaid) order with the operator and returns the page the customer is sent to. */
     String start(OrderView order, String customerIp);
 

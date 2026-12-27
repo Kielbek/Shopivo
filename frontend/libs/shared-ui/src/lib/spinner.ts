@@ -35,7 +35,7 @@ export type LoadingVariant = 'list' | 'table' | 'form' | 'cards' | 'detail' | 'p
         @case ('table') {
           <!-- Mirrors .sv-table: a soft header band, then 52 px rows with a thumbnail, text columns and a status pill. -->
           <div class="px-5 py-4">
-            <div class="flex items-center gap-6 rounded-[var(--radius-control)] bg-[#F6F6F4] px-4 py-3">
+            <div class="flex items-center gap-6 rounded-[var(--radius-control)] bg-canvas px-4 py-3">
               <span class="h-2.5 w-9 shrink-0"></span>
               @for (c of cols; track $index) {<span class="sv-shimmer h-2.5 flex-1 rounded-[4px] opacity-70" [style.max-width.px]="c * 0.6"></span>}
             </div>

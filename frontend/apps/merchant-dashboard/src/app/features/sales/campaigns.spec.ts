@@ -51,7 +51,8 @@ describe('campaign body', () => {
 describe('campaign pages', () => {
   let current: Campaign;
   const api = {
-    list: vi.fn(() => of({ audience: 12, campaigns: [current] })),
+    list: vi.fn((_tenant: string, _tab: string, _page: number) =>
+      of({ audience: 12, campaigns: [current], counts: { all: 1, drafts: 1, scheduled: 0, sent: 0 } })),
     get: vi.fn(() => of(current)),
     create: vi.fn((_t: string, input: object) => of(campaign({ ...input, id: 'c9' }))), update: vi.fn(), delete: vi.fn(() => of(undefined)),
     sendTest: vi.fn(() => of({ sentTo: 'ja@example.com' })),
@@ -211,7 +212,9 @@ describe('campaign pages', () => {
   it('lists campaigns by status and deletes one after confirmation', async () => {
     const sent = campaign({ id: 'c3', subject: 'Wysłana', status: 'SENT', sentCount: 10, recipientsCount: 10, audience: 'CUSTOMERS',
       stats: { clickers: 3, clicks: 4, orders: 1, revenueMinor: 10000, links: [] } });
-    api.list.mockImplementation(() => of({ audience: 12, campaigns: [current, sent] }));
+    const counts = { all: 2, drafts: 1, scheduled: 0, sent: 1 };
+    api.list.mockImplementationOnce(() => of({ audience: 12, campaigns: [current, sent], counts }))
+      .mockImplementationOnce(() => of({ audience: 12, campaigns: [sent], counts }));
     const { fixture, el, text } = await render(CampaignsPage);
     expect(text()).toContain('Wszystkie 2');
     expect(text()).toContain('Szkice 1');
@@ -219,17 +222,20 @@ describe('campaign pages', () => {
     expect(text()).toContain('3 · 30%');
     expect(text()).toContain('Klienci');
     [...el.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((b) => b.textContent?.includes('Wysłane'))!.click();
+    await fixture.whenStable();
     fixture.detectChanges();
+    expect(api.list).toHaveBeenLastCalledWith('t1', 'sent', 0);
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
     el.querySelector<HTMLButtonElement>('tbody sv-menu button')!.click();
     fixture.detectChanges();
     [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Usuń')!.click();
     fixture.detectChanges();
     expect(text()).toContain('Usunąć kampanię?');
+    api.list.mockImplementationOnce(() => of({ audience: 12, campaigns: [], counts: { ...counts, all: 1, sent: 0 } }));
     [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Usuń').at(-1)!.click();
     await fixture.whenStable();
     expect(api.delete).toHaveBeenCalledWith('t1', 'c3');
-    api.list.mockImplementation(() => of({ audience: 12, campaigns: [current] }));
+    expect(api.list).toHaveBeenCalledTimes(3);
   });
 
   it('switches abandoned cart reminders on with the chosen delay', async () => {

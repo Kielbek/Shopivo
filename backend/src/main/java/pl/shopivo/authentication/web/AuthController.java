@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import pl.shopivo.users.UserAvatars;
 import pl.shopivo.authentication.internal.PlatformGoogleLogin;
 import pl.shopivo.shared.config.ShopivoProperties;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -29,6 +30,7 @@ import pl.shopivo.authentication.internal.SessionService;
 import pl.shopivo.shared.security.CurrentUser;
 import pl.shopivo.shared.security.SecurityUtils;
 import pl.shopivo.shared.web.ClientInfo;
+import pl.shopivo.users.PanelTheme;
 import pl.shopivo.users.PlatformRole;
 import pl.shopivo.users.UserAccounts;
 import pl.shopivo.users.UserView;
@@ -45,9 +47,11 @@ class AuthController {
     private final PlatformGoogleLogin googleLogin;
     private final ShopivoProperties properties;
     private final CsrfTokenRotation csrf;
+    private final UserAvatars avatars;
 
     AuthController(AuthenticationService auth, MfaService mfa, SessionCookies cookies, UserAccounts users,
-            PlatformGoogleLogin googleLogin, ShopivoProperties properties, CsrfTokenRotation csrf) {
+            PlatformGoogleLogin googleLogin, ShopivoProperties properties, CsrfTokenRotation csrf, UserAvatars avatars) {
+        this.avatars = avatars;
         this.csrf = csrf;
         this.auth = auth;
         this.mfa = mfa;
@@ -84,8 +88,10 @@ class AuthController {
     record ResetPasswordRequest(@NotBlank @Size(max = 100) String token, @NotBlank @Size(max = 128) String newPassword) {
     }
 
+    /** {@code avatarVersion}: when the profile photo last changed (epoch ms, for {@code /account/avatar?v=}), null without one. */
     record MeResponse(UUID id, String email, String firstName, String lastName, String locale,
-            PlatformRole platformRole, boolean mfaEnabled, boolean mfaPending) {
+            PlatformRole platformRole, boolean mfaEnabled, boolean mfaPending, Long avatarVersion,
+            /** UPLOAD or GOOGLE; null without a photo. */ String avatarSource, PanelTheme panelTheme) {
     }
 
     record CsrfResponse(String headerName, String token) {
@@ -171,8 +177,10 @@ class AuthController {
     MeResponse me() {
         CurrentUser current = SecurityUtils.requireUser();
         UserView user = users.getById(current.id());
+        var photo = avatars.info(user.id());
         return new MeResponse(user.id(), user.email(), user.firstName(), user.lastName(), user.locale(),
                 current.platformRole() == null ? null : PlatformRole.valueOf(current.platformRole()),
-                user.mfaEnabled(), current.mfaPending());
+                user.mfaEnabled(), current.mfaPending(), photo.map(p -> p.version().toEpochMilli()).orElse(null),
+                photo.map(UserAvatars.Info::source).orElse(null), user.panelTheme());
     }
 }

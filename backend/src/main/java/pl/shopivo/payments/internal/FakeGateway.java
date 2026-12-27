@@ -56,6 +56,12 @@ class FakeGateway implements PaymentGateway {
         this.autoConfirm = autoConfirm;
     }
 
+    /** Stripe takes the order's currency as is (charges in currencies other than the account's are converted by Stripe). */
+    @Override
+    public boolean supportsCurrency(String currency) {
+        return true;
+    }
+
     @Override
     public GatewayDescriptor descriptor() {
         return DESCRIPTOR;

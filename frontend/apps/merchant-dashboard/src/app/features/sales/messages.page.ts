@@ -156,7 +156,7 @@ const EMPTY: Record<StoreMessageFilter, { title: string; text: string; illustrat
             <form class="border-t border-line p-4" (ngSubmit)="send(m)">
               <label class="sr-only" for="reply-body">Odpowiedź</label>
               <textarea id="reply-body" name="reply" class="sv-input min-h-[110px] !py-2.5 !text-[13.5px] leading-6" maxlength="5000" rows="4"
-                [placeholder]="'Odpowiedz ' + m.name + '…'" [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keydown)="shortcut($event, m)"></textarea>
+                [placeholder]="'Odpowiedz ' + m.name + '…'" [ngModel]="draft()" (ngModelChange)="writeDraft(m.id, $event)" (keydown)="shortcut($event, m)"></textarea>
               @if (replyError(); as e) {<sv-alert tone="error" class="mt-2">{{ e }}</sv-alert>}
               <div class="mt-3 flex flex-wrap items-center gap-3">
                 <p class="min-w-0 flex-1 text-[12px] text-ink-muted">Klient dostanie odpowiedź na {{ m.email }} od nazwy sklepu. Jego odpowiedź trafi na adres kontaktowy sklepu.</p>
@@ -196,6 +196,11 @@ export class MessagesPage {
   protected readonly query = signal('');
   protected readonly page = signal(0);
   protected readonly draft = signal('');
+  protected writeDraft(id: string, value: string): void {
+    this.draft.set(value);
+    if (value) this.ctx.replyDrafts.set(id, value);
+    else this.ctx.replyDrafts.delete(id);
+  }
   protected readonly sending = signal(false);
   protected readonly busy = signal(false);
   protected readonly replyError = signal<string | null>(null);
@@ -242,8 +247,8 @@ export class MessagesPage {
     // Opening a message marks it read: refresh the counters and the dot in the list
     effect(() => {
       const m = this.detail.value();
-      if (m) {
-        this.draft.set('');
+      if (m && m.id === this.messageId()) {
+        this.draft.set(this.ctx.replyDrafts.get(m.id) ?? '');
         this.replyError.set(null);
         void this.ctx.refreshInbox();
         this.patchRow(m);
@@ -265,18 +270,24 @@ export class MessagesPage {
 
   protected async send(m: StoreMessage): Promise<void> {
     const body = this.draft().trim();
-    if (body.length < 2 || this.sending()) return;
+    if (body.length < 2 || this.sending() || this.messageId() !== m.id) return;
+    const tenant = this.ctx.tenantId();
     this.sending.set(true);
     this.replyError.set(null);
     try {
-      const updated = await firstValueFrom(this.api.reply(this.ctx.tenantId(), m.id, body));
-      this.detail.set(updated);
-      this.draft.set('');
-      this.toast.success('Odpowiedź wysłana do ' + m.email);
+      const updated = await firstValueFrom(this.api.reply(tenant, m.id, body));
+      if (this.ctx.tenantId() !== tenant) return;
+      if (this.ctx.replyDrafts.get(m.id)?.trim() === body) this.ctx.replyDrafts.delete(m.id);
+      if (this.messageId() === m.id) {
+        this.detail.set(updated);
+        this.draft.set(this.ctx.replyDrafts.get(m.id) ?? '');
+      }
+      this.toast.success('Odpowiedź przekazana do wysyłki do ' + m.email);
       this.reload.update((n) => n + 1);
       void this.ctx.refreshInbox();
     } catch (e) {
-      this.replyError.set(ApiError.from(e).message);
+      if (this.messageId() === m.id) this.replyError.set(ApiError.from(e).message);
+      else this.toast.error('Nie udało się wysłać odpowiedzi. Szkic pozostał w rozmowie.');
     } finally {
       this.sending.set(false);
     }
@@ -302,6 +313,7 @@ export class MessagesPage {
     if (!id) return;
     await this.run(async () => {
       await firstValueFrom(this.api.delete(this.ctx.tenantId(), id));
+      this.ctx.replyDrafts.delete(id);
       this.confirmDelete.set(false);
       this.toast.success('Wiadomość usunięta');
       await this.backToList();

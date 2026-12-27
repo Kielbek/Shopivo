@@ -24,17 +24,23 @@
 {%- endif %}
 {%- for v in product.variants %}<template data-shop-variant-price="{{ v.id }}">{% render 'price', product: v, del_class: 'ml-2 text-lg font-semibold text-black/50' %}</template><template data-shop-variant-omnibus="{{ v.id }}">{% render 'omnibus', product: v, classes: 'product-omnibus' %}</template>{% endfor %}
 <label class="grid gap-2 text-sm">Ilość<input type="number" id="quantity" name="quantity" value="1" min="1" max="99" required class="{{ field }} w-24"></label>
+{% render 'shop-stock-note', product: product %}
 {%- if product.available %}<button class="{{ gold }}" type="submit">Do koszyka</button>{% else %}<button class="{{ gold }} is-disabled" type="button" disabled>Chwilowo niedostępny</button>{% endif %}
 <button type="button" data-shop-fav="{{ product.id }}" data-on="♥ Dodano do ulubionych" data-off="♡ Dodaj do ulubionych" aria-pressed="false" class="{{ outline }}">♡ Dodaj do ulubionych</button>
 <p class="w-full text-sm font-bold" role="status" aria-live="polite" data-shop-status></p>
 </form>
+{% render 'shop-notify-me', product: product %}
+{% render 'shop-bundle-items', product: product %}
 {% render 'shop-release-close', product: product %}
+{% render 'shop-bought-together', product: product %}
+{% render 'shop-share', product: product %}
 <div class="mt-10 border-t border-black/10 pt-5">
 <details open class="py-3"><summary class="cursor-pointer font-bold">Szczegóły produktu</summary><p class="mt-2 text-sm text-black/60">{% if product.category_name %}Kategoria: {{ product.category_name }}.{% endif %}{% if product.brand %} Marka: {{ product.brand }}.{% endif %}{% if product.variants.first.sku %} Kod: {{ product.variants.first.sku }}.{% endif %}</p></details>
 {%- if section.settings.shipping_text != blank %}<details class="py-3"><summary class="cursor-pointer font-bold">Dostawa i zwroty</summary><p class="mt-2 text-sm text-black/60">{{ section.settings.shipping_text }} <a href="{{ 'legal:SHIPPING' | link }}" class="underline">Szczegóły</a></p></details>{% endif %}
 </div>
 </div>
 </div>
+{% render 'shop-product-reviews', product: product %}
 {%- if related.size > 0 %}
 <h2 class="mb-6 mt-16 text-2xl font-extrabold">{{ section.settings.related_title }}</h2>
 {% render 'product-grid', products: related %}

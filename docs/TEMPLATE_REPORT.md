@@ -1,6 +1,6 @@
 # Raport kontraktu szablonów (etap 4)
 
-## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 21 z 24
+## AutoMoto — części i akcesoria (AUTOMOTO) — własne: 27 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -19,17 +19,26 @@
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | własny | 3 |
 | Notka promocji | A | własny | 3 |
-| Kod rabatowy w koszyku | A | własny | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | B | wspólny widok platformy — `snippets/platform-discount-code.liquid` | platforma (4) |
+| Karta podarunkowa w podsumowaniu zamówienia | B | wspólny widok platformy — `snippets/shop-order-gift-card.liquid` | platforma (4) |
 | Oznaczenie „wyprzedane” | A | własny | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | własny | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | własny | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | B | wspólny widok platformy — `snippets/shop-account-loyalty.liquid` | platforma (4) |
+| Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | własny | 3 |
 | Blog: lista, karta wpisu, artykuł | A | własny | 3 |
+| Filtry listy produktów (cena, marka, dostępność) | A | własny | 3 |
 | Przycisk „Zaloguj przez Google” | A | własny | 3 |
 | Checkout, potwierdzenie zamówienia, konto klienta | B | wspólny widok platformy — `sections/main-checkout.liquid` | platforma (4) |
 | Telefon z krajem, punkty odbioru | B | wspólny widok platformy — `sections/main-checkout.liquid#type="tel"` | platforma (4) |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Bawiloo (BAWILOO) — własne: 21 z 24
+## Bawiloo (BAWILOO) — własne: 27 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -48,17 +57,26 @@
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | własny | 3 |
 | Notka promocji | A | własny | 3 |
-| Kod rabatowy w koszyku | A | własny | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | B | wspólny widok platformy — `snippets/platform-discount-code.liquid` | platforma (4) |
+| Karta podarunkowa w podsumowaniu zamówienia | B | wspólny widok platformy — `snippets/shop-order-gift-card.liquid` | platforma (4) |
 | Oznaczenie „wyprzedane” | A | własny | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | własny | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | własny | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | B | wspólny widok platformy — `snippets/shop-account-loyalty.liquid` | platforma (4) |
+| Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | własny | 3 |
 | Blog: lista, karta wpisu, artykuł | A | własny | 3 |
+| Filtry listy produktów (cena, marka, dostępność) | A | własny | 3 |
 | Przycisk „Zaloguj przez Google” | A | własny | 3 |
 | Checkout, potwierdzenie zamówienia, konto klienta | B | wspólny widok platformy — `sections/main-checkout.liquid` | platforma (4) |
 | Telefon z krajem, punkty odbioru | B | wspólny widok platformy — `sections/main-checkout.liquid#type="tel"` | platforma (4) |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 21 z 24
+## DISTRICT / 02 — Grid edition (DISTRICTSTUDIO) — własne: 27 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -77,17 +95,26 @@
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | własny | 3 |
 | Notka promocji | A | własny | 3 |
-| Kod rabatowy w koszyku | A | własny | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | B | wspólny widok platformy — `snippets/platform-discount-code.liquid` | platforma (4) |
+| Karta podarunkowa w podsumowaniu zamówienia | B | wspólny widok platformy — `snippets/shop-order-gift-card.liquid` | platforma (4) |
 | Oznaczenie „wyprzedane” | A | własny | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | własny | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | własny | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | B | wspólny widok platformy — `snippets/shop-account-loyalty.liquid` | platforma (4) |
+| Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | własny | 3 |
 | Blog: lista, karta wpisu, artykuł | A | własny | 3 |
+| Filtry listy produktów (cena, marka, dostępność) | A | własny | 3 |
 | Przycisk „Zaloguj przez Google” | A | własny | 3 |
 | Checkout, potwierdzenie zamówienia, konto klienta | B | wspólny widok platformy — `sections/main-checkout.liquid` | platforma (4) |
 | Telefon z krajem, punkty odbioru | B | wspólny widok platformy — `sections/main-checkout.liquid#type="tel"` | platforma (4) |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Lullora (LULLORA) — własne: 21 z 24
+## Lullora (LULLORA) — własne: 27 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -106,17 +133,26 @@
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | własny | 3 |
 | Notka promocji | A | własny | 3 |
-| Kod rabatowy w koszyku | A | własny | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | B | wspólny widok platformy — `snippets/platform-discount-code.liquid` | platforma (4) |
+| Karta podarunkowa w podsumowaniu zamówienia | B | wspólny widok platformy — `snippets/shop-order-gift-card.liquid` | platforma (4) |
 | Oznaczenie „wyprzedane” | A | własny | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | własny | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | własny | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | B | wspólny widok platformy — `snippets/shop-account-loyalty.liquid` | platforma (4) |
+| Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | własny | 3 |
 | Blog: lista, karta wpisu, artykuł | A | własny | 3 |
+| Filtry listy produktów (cena, marka, dostępność) | A | własny | 3 |
 | Przycisk „Zaloguj przez Google” | A | własny | 3 |
 | Checkout, potwierdzenie zamówienia, konto klienta | B | wspólny widok platformy — `sections/main-checkout.liquid` | platforma (4) |
 | Telefon z krajem, punkty odbioru | B | wspólny widok platformy — `sections/main-checkout.liquid#type="tel"` | platforma (4) |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Nordivo (NORDIVO) — własne: 21 z 24
+## Nordivo (NORDIVO) — własne: 27 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -135,17 +171,26 @@
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | własny | 3 |
 | Notka promocji | A | własny | 3 |
-| Kod rabatowy w koszyku | A | własny | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | B | wspólny widok platformy — `snippets/platform-discount-code.liquid` | platforma (4) |
+| Karta podarunkowa w podsumowaniu zamówienia | B | wspólny widok platformy — `snippets/shop-order-gift-card.liquid` | platforma (4) |
 | Oznaczenie „wyprzedane” | A | własny | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | własny | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | własny | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | B | wspólny widok platformy — `snippets/shop-account-loyalty.liquid` | platforma (4) |
+| Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | własny | 3 |
 | Blog: lista, karta wpisu, artykuł | A | własny | 3 |
+| Filtry listy produktów (cena, marka, dostępność) | A | własny | 3 |
 | Przycisk „Zaloguj przez Google” | A | własny | 3 |
 | Checkout, potwierdzenie zamówienia, konto klienta | B | wspólny widok platformy — `sections/main-checkout.liquid` | platforma (4) |
 | Telefon z krajem, punkty odbioru | B | wspólny widok platformy — `sections/main-checkout.liquid#type="tel"` | platforma (4) |
 | Baner zgody na cookies | C | rysuje silnik | platforma |
 
-## Velmira (VELMIRA) — własne: 21 z 24
+## Velmira (VELMIRA) — własne: 27 z 33
 
 | Element | Warstwa | Stan | Wymagany od etapu |
 |---|---|---|---|
@@ -164,11 +209,20 @@
 | FAQ | A | własny | 3 |
 | Strona kontaktu | A | własny | 3 |
 | Notka promocji | A | własny | 3 |
-| Kod rabatowy w koszyku | A | własny | 3 |
+| Kod rabatowy i karta podarunkowa w kasie | B | wspólny widok platformy — `snippets/platform-discount-code.liquid` | platforma (4) |
+| Karta podarunkowa w podsumowaniu zamówienia | B | wspólny widok platformy — `snippets/shop-order-gift-card.liquid` | platforma (4) |
 | Oznaczenie „wyprzedane” | A | własny | 3 |
+| Etykiety na karcie (nowość, promocja, ostatnie sztuki) | A | własny | 3 |
+| Gwiazdki z ocen na karcie produktu | A | własny | 3 |
+| Opinie na stronie produktu | A | własny | 3 |
 | Wybór wariantu | A | własny | 3 |
+| Ostatnie sztuki na stronie produktu | A | własny | 3 |
+| Powiadom mnie, gdy wróci | A | własny | 3 |
+| Punkty programu lojalnościowego w koncie klienta | B | wspólny widok platformy — `snippets/shop-account-loyalty.liquid` | platforma (4) |
+| Skład zestawu na stronie produktu | A | własny | 3 |
 | Premiera (odliczanie i zamknięta sprzedaż) | A | własny | 3 |
 | Blog: lista, karta wpisu, artykuł | A | własny | 3 |
+| Filtry listy produktów (cena, marka, dostępność) | A | własny | 3 |
 | Przycisk „Zaloguj przez Google” | A | własny | 3 |
 | Checkout, potwierdzenie zamówienia, konto klienta | B | wspólny widok platformy — `sections/main-checkout.liquid` | platforma (4) |
 | Telefon z krajem, punkty odbioru | B | wspólny widok platformy — `sections/main-checkout.liquid#type="tel"` | platforma (4) |

@@ -3,6 +3,7 @@
  * templates see. Templates never get raw API objects: everything goes through the `to*` functions below, so the
  * template contract (docs/TEMPLATE_FORMAT.md) stays stable when the API changes.
  */
+import { dispatchDay, type DispatchDay } from '@shopivo/shared-models';
 import { parseRichText, swatchFor, type Block } from '@shopivo/shared-models';
 import { toBrand, type TplBrand } from './brands';
 import { toTplPromotion, toTplRelease } from './schedule';
@@ -19,6 +20,10 @@ export interface RequestInfo {
   orderToken: string | null;
   /** Template preview (`?szablon=CODE`): the template's example catalogue instead of the store's data. */
   demo?: string | null;
+  /** The currency the visitor chose (cookie); the API checks it against the store's currencies. */
+  currency?: string | null;
+  /** The language of the page (/en/…); the API checks it against the store's languages. */
+  language?: string | null;
 }
 
 /** What a template preview never reads: the store's own carts, orders, accounts, documents and redirects. */
@@ -45,6 +50,8 @@ export class StoreApi {
       'x-forwarded-for': this.req.ip, ...extra,
     };
     if (this.req.preview) headers['x-store-preview'] = this.req.preview;
+    if (this.req.currency) headers['x-shop-currency'] = this.req.currency;
+    if (this.req.language) headers['x-shop-language'] = this.req.language;
     if (path.startsWith('/account/')) {
       headers['x-requested-with'] = 'shopivo'; // the API's CSRF check for account requests
       if (this.req.customer) headers['cookie'] = `shopivo_customer=${this.req.customer}`;
@@ -93,6 +100,13 @@ export class StoreApi {
 export interface ApiCategory { id: string; parentId: string | null; name: string; slug: string; depth: number; image: Record<string, string> | null; }
 export interface ApiStore {
   name: string; status: string; open: boolean; preview: boolean; currency: string; hostname: string;
+  /** Currencies the customer can choose (main first); `currency` is the one of this request. */
+  currencies?: string[];
+  /** The language of this request ("pl" when the store does not offer the one asked for) and the store's languages, Polish first. */
+  language?: string;
+  languages?: string[];
+  /** The merchant's own translations of texts into the language of this request (Ustawienia → Języki). */
+  phrases?: Record<string, string>;
   theme: { code: string; settings: Record<string, string> };
   categories: ApiCategory[];
   footerLinks: { title: string; path: string; systemKey: string | null }[];
@@ -114,13 +128,132 @@ export interface ApiStore {
   verification?: { google: string | null; bing: string | null } | null;
   /** Analytics and advertising tags (live store only). */
   tracking?: { ga4Id: string | null; gtmId: string | null; metaPixelId: string | null } | null;
+  /** Ustawienia → Sklep i zakupy (older APIs leave it out: the defaults apply). */
+  preferences?: ApiPreferences | null;
+  /** The browser icon (Ustawienia → Ogólne): image variant URLs (w400 / w1200) and/or `svg` (data URI), null when none. */
+  favicon?: Record<string, string> | null;
+}
+export interface ApiPreferences {
+  catalog: { soldOut: string; defaultSort: string; pageSize: number; newBadgeDays: number; lowStockBadge: number; showStockCount: boolean;
+    saleBadge: 'PERCENT' | 'AMOUNT' | 'TEXT' | 'OFF'; cardRatings?: boolean; shareButtons?: boolean; boughtTogether?: boolean; backInStock?: boolean };
+  checkout: { minOrderMinor: number | null; maxQuantity: number | null; phoneField: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN'; companyField: boolean;
+    noteField: boolean; orderPrefix: string; discountField?: boolean; marketingConsent?: boolean;
+    customerAccounts?: 'OPTIONAL' | 'REQUIRED' | 'DISABLED'; ordersPaused?: boolean; pauseMessage?: string | null;
+    ordersResumeOn?: string | null; dispatchDays?: number | null; dispatchCutoff?: string | null;
+    ageGate?: boolean; giftNote?: boolean; giftNoteFeeMinor?: number;
+    giftWrap?: boolean; giftWrapFeeMinor?: number; cartSuggestions?: boolean };
+  aftersale: { returnDays: number; reviewsEnabled: boolean; reviewsAutoMin: number; reviewInviteDays?: number; reviewsSort?: string };
+}
+export const DEFAULT_PREFERENCES: ApiPreferences = {
+  catalog: { soldOut: 'SHOW', defaultSort: 'NEWEST', pageSize: 12, newBadgeDays: 0, lowStockBadge: 3, showStockCount: false, saleBadge: 'PERCENT',
+    cardRatings: true },
+  checkout: { minOrderMinor: null, maxQuantity: null, phoneField: 'OPTIONAL', companyField: true, noteField: true, orderPrefix: '',
+    discountField: true, marketingConsent: true, customerAccounts: 'OPTIONAL' },
+  aftersale: { returnDays: 14, reviewsEnabled: true, reviewsAutoMin: 0, reviewInviteDays: 0, reviewsSort: 'NEWEST' },
+};
+/** Today's date in Poland (YYYY-MM-DD): the stores sell in Poland, so day-based settings follow the Polish calendar. */
+export function polishToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+/**
+ * Sklep i zakupy → Koszyk i zamówienie → Przerwa w zamówieniach: what the storefront says while the store takes no orders
+ * (null when it does). `resumes`: the day orders are taken again, written out in Polish ("7 stycznia").
+ */
+export function ordersPause(s: Pick<ApiStore, 'preferences'>, now = new Date()): { message: string; resumes: string | null } | null {
+  const c = prefsOf(s).checkout;
+  if (!c.ordersPaused) return null;
+  const resume = c.ordersResumeOn && /^\d{4}-\d{2}-\d{2}$/.test(c.ordersResumeOn) ? c.ordersResumeOn : null;
+  if (resume && polishToday(now) >= resume) return null;
+  const resumes = resume ? new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(resume + 'T00:00:00Z')) : null;
+  return { message: c.pauseMessage?.trim() || 'Sklep chwilowo nie przyjmuje zamówień. Możesz przeglądać ofertę i dodawać produkty do ulubionych.', resumes };
+}
+/** Platform maintenance (Sklepo's own works): the API refuses orders meanwhile, so every store says so in the pause bar. */
+export interface PlatformNotice { enabled: boolean; message: string | null; until: string | null }
+
+let noticeCache: { at: number; value: PlatformNotice | null } | null = null;
+
+/** The platform notice, read at most every 15 s; a failure means no notice (the page must not break). */
+export async function platformNotice(origin: string, now = Date.now()): Promise<PlatformNotice | null> {
+  if (noticeCache && now - noticeCache.at < 15_000) return noticeCache.value;
+  let value: PlatformNotice | null = null;
+  try {
+    const res = await fetch(origin + '/api/v1/maintenance', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(3_000) });
+    if (res.ok) value = (await res.json()) as PlatformNotice;
+  } catch {
+    value = null;
+  }
+  noticeCache = { at: now, value };
+  return value;
+}
+
+/** The bar's text while the platform is in maintenance, or null. */
+export function maintenancePause(n: PlatformNotice | null): { message: string; resumes: string | null } | null {
+  if (!n?.enabled) return null;
+  const until = n.until ? new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' }).format(new Date(n.until)) : null;
+  const base = n.message?.trim() || 'Trwają prace serwisowe. Zamówienia są chwilowo wstrzymane — możesz przeglądać ofertę.';
+  return { message: base + (until ? ` Planowany koniec: ${until}.` : ''), resumes: null };
+}
+
+/**
+ * Sklep i zakupy → Koszyk i zamówienie → Czas wysyłki, on the product page (worked out in shared-models, which the panel
+ * uses for its preview). Hidden while orders are paused: the bar says it then.
+ */
+export function dispatchInfo(s: Pick<ApiStore, 'preferences'>, now = new Date()): DispatchDay | null {
+  const c = prefsOf(s).checkout;
+  if (c.dispatchDays == null || c.dispatchDays < 0 || ordersPause(s, now)) return null;
+  return dispatchDay(c.dispatchDays, c.dispatchCutoff, now);
+}
+/**
+ * Sklep i zakupy → Koszyk i zamówienie → „Pasuje do Twojego koszyka”: the recommendations query for the cart (null when the
+ * store keeps it off or the cart is empty). `brakuje` — what is still missing to free shipping — puts first the products
+ * that close the gap.
+ */
+export function cartSuggestionsQuery(s: Pick<ApiStore, 'preferences' | 'freeShippingFromMinor'>, cart: ApiCart | null, limit = 3): string | null {
+  if (prefsOf(s).checkout.cartSuggestions !== true || !cart?.lines.length) return null;
+  const ids = [...new Set(cart.lines.map((l) => l.productId))].slice(0, 30);
+  const total = cart.subtotalMinor - (cart.discount && !cart.discount.problem ? cart.discount.amountMinor : 0);
+  const free = s.freeShippingFromMinor;
+  const missing = free != null && free > 0 && !cart.discount?.freeShipping ? free - total : 0;
+  return `/recommendations/cart?ids=${ids.map(encodeURIComponent).join(',')}${missing > 0 ? '&brakuje=' + missing : ''}&limit=${limit}`;
+}
+/**
+ * Sklep i zakupy → Katalog → Udostępnianie: links of the product page to Facebook, Pinterest, WhatsApp, X and e-mail
+ * (the services' public share addresses: nothing is sent until the customer clicks), null when the store keeps it off.
+ * `url` and `image` are absolute.
+ */
+export function shareLinks(s: Pick<ApiStore, 'preferences'>, url: string, name: string, image: string | null):
+    { url: string; facebook: string; pinterest: string | null; whatsapp: string; x: string; email: string } | null {
+  if (prefsOf(s).catalog.shareButtons !== true) return null;
+  const u = encodeURIComponent(url);
+  const n = encodeURIComponent(name);
+  return {
+    url,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+    // Pinterest pins a picture: without one there is nothing to pin
+    pinterest: image ? `https://pinterest.com/pin/create/button/?url=${u}&media=${encodeURIComponent(image)}&description=${n}` : null,
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(name + ' ' + url)}`,
+    x: `https://x.com/intent/post?url=${u}&text=${n}`,
+    email: `mailto:?subject=${n}&body=${encodeURIComponent(name + '\n' + url)}`,
+  };
+}
+/** Sklep i zakupy → Koszyk i zamówienie → Konta klientów. */
+export function accountMode(s: Pick<ApiStore, 'preferences'>): 'OPTIONAL' | 'REQUIRED' | 'DISABLED' {
+  return prefsOf(s).checkout.customerAccounts ?? 'OPTIONAL';
+}
+export function prefsOf(s: Pick<ApiStore, 'preferences'>): ApiPreferences {
+  return s.preferences ?? DEFAULT_PREFERENCES;
+}
+/** The order number as customers see it: the store's prefix (Sklep i zakupy) + the number. */
+export function orderName(s: Pick<ApiStore, 'preferences'>, n: number): string {
+  return `${prefsOf(s).checkout.orderPrefix}${n}`;
 }
 export interface ApiAccount { email: string; firstName: string; lastName: string; phone: string | null; }
 export interface ApiAccountFull extends ApiAccount { id: string; emailVerified: boolean; }
 export interface ApiSavedAddress { id: string; name: string; company: string | null; line1: string; line2: string | null; postalCode: string; city: string; phone: string | null; isDefault: boolean; }
 export interface ApiCustomerOrder {
   number: number; createdAt: string; status: string; paymentStatus: string; paymentMethod: string; totalMinor: number; currency: string;
-  shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number;
+  shippingMethodName: string | null; trackingNumber: string | null; subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number;
+  giftCardMinor?: number;
   shippingAddress: { name: string; line1: string; line2: string | null; postalCode: string; city: string } | null;
   items: { id: string; name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number; imageUrl?: string | null }[];
 }
@@ -139,7 +272,9 @@ export interface ApiCheckoutOptions {
 export interface ApiOrder {
   number: number; status: string; paymentStatus: string; paymentMethod: string;
   items: { name: string; variantTitle: string | null; quantity: number; lineTotalMinor: number }[];
-  subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; totalMinor: number; currency: string; shippingMethodName: string | null;
+  subtotalMinor: number; shippingMinor: number; paymentFeeMinor: number; giftFeeMinor?: number; giftWrapFeeMinor?: number; totalMinor: number; currency: string; shippingMethodName: string | null;
+  /** What a gift card paid; the rest (amount_due) is what the customer pays by the chosen method. */
+  giftCardMinor?: number;
   discountMinor?: number; discountCode?: string | null;
   bankTransfer: { bankAccountHolder: string; bankAccountNumber: string; bankName: string | null; unpaidCancelDays: number } | null;
   pickupPoint: { code: string; address: string } | null;
@@ -169,12 +304,17 @@ export function toPostImage(i: ApiPostImage | null | undefined, fallbackAlt = ''
 /** A link to the store's blog (list, filters or a post). */
 export const isBlogUrl = (url: unknown) => typeof url === 'string' && /^\/blog(?:[/?#]|$)/.test(url.trim());
 export const isFaqUrl = (url: unknown) => typeof url === 'string' && /^\/faq(?:[?#]|$)/.test(url.trim());
-/** A link to a part of the store the merchant switched off (blog) or has not filled in (FAQ): menus and sections leave it out. */
-export const isOffUrl = (store: Pick<ApiStore, 'blogEnabled' | 'faq'>, url: unknown) =>
-  (store.blogEnabled === false && isBlogUrl(url)) || (store.faq !== true && isFaqUrl(url));
-/** The templates' own FAQ page links (/strona/faq) go straight to the FAQ module when it is on. */
-export const faqLink = (store: Pick<ApiStore, 'faq'>, url: unknown) =>
-  store.faq === true && typeof url === 'string' && /^\/strona\/faq(?:[?#]|$)/.test(url.trim()) ? url.trim().replace(/^\/strona\/faq/, '/faq') : url;
+export const isAccountUrl = (url: unknown) => typeof url === 'string' && /^\/konto(?:[/?#]|$)/.test(url.trim());
+/**
+ * A link to a part of the store the merchant switched off (blog, customer accounts) or has not filled in (FAQ): menus and
+ * sections leave it out.
+ */
+export const isOffUrl = (store: Pick<ApiStore, 'blogEnabled' | 'faq'> & Partial<Pick<ApiStore, 'preferences'>>, url: unknown) =>
+  (store.blogEnabled === false && isBlogUrl(url)) || (store.faq !== true && isFaqUrl(url))
+  || (store.preferences?.checkout?.customerAccounts === 'DISABLED' && isAccountUrl(url));
+/** Old links to the information pages "faq" and "kontakt" (/strona/faq, /strona/kontakt) lead to the built-in pages. */
+export const faqLink = (_store: Pick<ApiStore, 'faq'>, url: unknown) =>
+  typeof url === 'string' && /^\/strona\/(faq|kontakt)(?:[?#]|$)/.test(url.trim()) ? url.trim().replace(/^\/strona\/(faq|kontakt)/, '/$1') : url;
 
 export const blogCategoryUrl = (slug: string) => '/blog?kategoria=' + encodeURIComponent(slug);
 export const blogTagUrl = (tag: string) => '/blog?tag=' + encodeURIComponent(tag);
@@ -194,12 +334,18 @@ export interface ApiCard {
   releaseAt?: string | null;
   /** The product's second photo (w400), if it has one. */
   hoverImageUrl?: string | null;
+  /** Published within the store's „Nowość” period. */
+  isNew?: boolean;
+  /** Few pieces left (at or under the store's „Ostatnie sztuki” threshold); null otherwise. */
+  stockLeft?: number | null;
+  /** Approved reviews (average, count) when the store shows stars on cards; null otherwise. */
+  rating?: number | null; reviewCount?: number | null;
 }
 export interface ApiPage<T> { items: T[]; page: number; size: number; totalItems: number; totalPages: number; }
 export interface ApiProduct {
   id: string; slug: string; name: string; description: string | null; brand: string | null; currency: string;
   variants: { id: string; title: string; sku: string | null; priceMinor: number; compareAtMinor: number | null; lowestPrice30dMinor: number | null; available: boolean;
-    optionValues?: Record<string, string> }[];
+    optionValues?: Record<string, string>; lowStock?: boolean; stockLeft?: number | null }[];
   /** Options (size, colour…): `type` text = buttons, color = swatches; `colors` value → #rrggbb. */
   options?: { name: string; values: string[]; type?: string | null; colors?: Record<string, string> | null }[];
   images: { alt: string | null; width: number; height: number; urls: Record<string, string>; color?: string | null }[];
@@ -208,21 +354,35 @@ export interface ApiProduct {
   releaseAt?: string | null;
   /** Timed promotion running now (its prices are already in the variants). */
   promotion?: { name: string; endsAt: string } | null;
+  /** Orders (not canceled) with the product in the last 30 days; only from the store's threshold (Sklep i zakupy → Katalog). */
+  soldRecently?: number | null;
+  /** A bundle's components in order; `slug` only when the component is on sale itself. Empty for normal products. */
+  bundle?: { name: string; slug: string | null; variantTitle: string; quantity: number }[];
 }
 export interface ApiCart {
   currency: string; itemCount: number; subtotalMinor: number; checkoutReady: boolean;
+  /** How much is missing to the store's minimum order value (null when there is none or it is reached). */
+  minimumMissingMinor?: number | null;
+  /** The most pieces of one product in an order (null: no limit). */
+  maxQuantity?: number | null;
   /** Determined by the same product types as order placement; optional during a rolling backend upgrade. */
   requiresShipping?: boolean;
   /** The discount code in the cart: what it gives now, or why it does not apply (problem). */
   discount?: { code: string | null; label: string; amountMinor: number; freeShipping: boolean; problem: string | null;
     automatic?: boolean; name?: string; freeShippingMaxMinor?: number | null } | null;
+  /** The gift card typed at checkout: balance it can pay with now, or why it cannot (problem). */
+  giftCard?: { last4: string; balanceMinor: number; problem: string | null } | null;
+  /** The store has gift cards that can be spent (the checkout's code field mentions them). */
+  giftCards?: boolean;
   lines: { variantId: string; productId: string; productSlug?: string | null; name: string; variantTitle: string; quantity: number;
     unitPriceMinor: number; lineTotalMinor: number; available: boolean; imageUrl?: string | null; imageColor?: string | null }[];
 }
 
 // ------------------------------------------------------------------------------------------------- template shapes
 
-export interface TplImage { w400: string; w1200: string; alt?: string; width?: number; height?: number; asset?: boolean; }
+export interface TplImage { w400: string; w1200: string; alt?: string; width?: number; height?: number; asset?: boolean;
+  /** Template pictures: every width there is (smaller copies and the original), for srcset. */
+  srcset?: string; }
 
 export interface TplProduct {
   id: string; slug: string; url: string; name: string; brand: string | null; price: number; has_range: boolean;
@@ -230,6 +390,12 @@ export interface TplProduct {
   available: boolean; image: TplImage | null; color: string | null; summary: string | null;
   /** Nothing to buy now (no stock, no backorders) and not an announced drop: templates mark it „Wyprzedane”. */
   sold_out: boolean;
+  /** Published within the store's „Nowość” period (Sklep i zakupy → Katalog). */
+  is_new: boolean;
+  /** Pieces left when few are (the store's „Ostatnie sztuki” threshold); null otherwise. */
+  stock_left: number | null;
+  /** Approved reviews {average (1 decimal), count} when the store shows stars on cards and there are any; null otherwise. */
+  rating: { average: number; count: number } | null;
   /** Main photo and, when the product has one, the second photo (cards swap to it on hover). */
   images: TplImage[];
   /** Upcoming drop (null once on sale): {iso, label, short, remaining}. */
@@ -256,6 +422,10 @@ export function toProduct(c: ApiCard): TplProduct {
     image: c.imageUrl ? { w400: c.imageUrl, w1200: variantUrl(c.imageUrl, 'w400', 'w1200'), alt: c.imageAlt ?? c.name } : null,
     color: c.imageColor ?? null, summary: c.summary ?? null, release,
     sold_out: !c.available && !release,
+    is_new: !!c.isNew,
+    // „Ostatnie sztuki”: how many are left when few are (the store's threshold), otherwise null
+    stock_left: c.stockLeft ?? null,
+    rating: c.rating != null && c.reviewCount ? { average: c.rating, count: c.reviewCount } : null,
     images: [c.imageUrl, c.hoverImageUrl].flatMap((url) => (url ? [{ w400: url, w1200: variantUrl(url, 'w400', 'w1200'), alt: c.imageAlt ?? c.name }] : [])),
   };
 }
@@ -295,6 +465,12 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
     discount: onSale ? Math.round((1 - cheapest.priceMinor / cheapest.compareAtMinor!) * 100) : 0,
     lowest_30d: onSale ? cheapest.lowestPrice30dMinor : null,
     available, sold_out: !available && !release,
+    // „Zamówiono 12 razy w ostatnich 30 dniach” (real orders; the store sets from how many it shows)
+    sold_recently: p.soldRecently ?? null,
+    // „W zestawie”: 3 × Kubek (link to the component when it is on sale)
+    bundle: (p.bundle ?? []).map((b) => ({ name: b.name, variant: b.variantTitle || null, quantity: b.quantity,
+      url: b.slug ? '/produkt/' + encodeURIComponent(b.slug) : null })),
+    sold_recently_text: p.soldRecently ? `Zamówiono ${p.soldRecently} ${p.soldRecently === 1 ? 'raz' : 'razy'} w ostatnich 30 dniach` : null,
     image: img ? { w400: img.urls['w400'], w1200: img.urls['w1200'], alt: img.alt ?? p.name, width: img.width, height: img.height } : null,
     images: p.images.map((i) => ({ w400: i.urls['w400'], w1200: i.urls['w1200'], alt: i.alt ?? p.name, width: i.width, height: i.height })),
     color: img?.color ?? null,
@@ -302,6 +478,8 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
       const sale = !!v.compareAtMinor && v.compareAtMinor > v.priceMinor;
       return { id: v.id, title: v.title, sku: v.sku, price: v.priceMinor, compare_at: sale ? v.compareAtMinor : null, available: v.available,
         selected: v.id === picked?.id,
+        // few left: true under the store's threshold; stock_left only when the store shows exact counts
+        low_stock: !!v.lowStock, stock_left: v.stockLeft ?? null,
         // the price snippets take it like a product
         on_sale: sale, has_range: false, lowest_30d: sale ? v.lowestPrice30dMinor : null, currency: p.currency,
         options_key: JSON.stringify(names.map((n) => v.optionValues?.[n] ?? '')) };
@@ -318,13 +496,18 @@ export function toProductDetail(p: ApiProduct, selected: string | null = null) {
 }
 
 export function toCart(c: ApiCart | null, currency = 'PLN') {
-  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency, checkout_ready: false, discount: null, total: 0 };
+  if (!c) return { lines: [], item_count: 0, subtotal: 0, currency, checkout_ready: false, discount: null, total: 0, min_order_missing: null, max_quantity: null, gift_card: null, gift_cards: false };
   return {
     currency: c.currency, item_count: c.itemCount, subtotal: c.subtotalMinor, checkout_ready: c.checkoutReady,
+    /** Missing to the store's minimum order value; null when none applies. */
+    min_order_missing: c.minimumMissingMinor ?? null,
+    max_quantity: c.maxQuantity ?? null,
     discount: c.discount ? { code: c.discount.code, label: c.discount.label, amount: c.discount.amountMinor, free_shipping: c.discount.freeShipping,
       problem: c.discount.problem, active: !c.discount.problem, automatic: !!c.discount.automatic,
       /** The code, or the automatic discount's title */
       name: c.discount.name ?? c.discount.code, free_shipping_max: c.discount.freeShippingMaxMinor ?? null } : null,
+    gift_card: c.giftCard ? { last4: c.giftCard.last4, balance: c.giftCard.balanceMinor, problem: c.giftCard.problem, active: !c.giftCard.problem } : null,
+    gift_cards: !!c.giftCards,
     /** Products minus the code's discount (delivery and fees come at checkout). */
     total: c.subtotalMinor - (c.discount && !c.discount.problem ? c.discount.amountMinor : 0),
     lines: c.lines.map((l) => ({
@@ -339,7 +522,7 @@ export function toCart(c: ApiCart | null, currency = 'PLN') {
 
 /** Header menu: the merchant's own (Strony i blog → Menu sklepu) or, when none is set, the top-level categories. */
 export function storeMenu(s: Pick<ApiStore, 'menu' | 'categories' | 'blogEnabled' | 'faq'>): { label: string; url: string }[] {
-  const own = (s.menu ?? []).filter((i) => !isOffUrl(s, i.path)).map((i) => ({ label: i.label, url: String(faqLink(s, i.path)) }));
+  const own = (s.menu ?? []).map((i) => ({ label: i.label, url: String(faqLink(s, i.path)) })).filter((i) => !isOffUrl(s, i.url));
   if (own.length) return own;
   return s.categories.filter((c) => c.depth === 0).map((c) => ({ label: c.name, url: '/kategoria/' + encodeURIComponent(c.slug) }));
 }
@@ -378,14 +561,15 @@ export function groupAccount(n: string): string {
   return (m[1] ?? '') + m[2].slice(0, 2) + ' ' + m[2].slice(2).replace(/(.{4})/g, '$1 ').trim();
 }
 
-export function toOrder(o: ApiOrder) {
+export function toOrder(o: ApiOrder, prefix = '') {
   return {
-    number: o.number, status: o.status, payment_status: o.paymentStatus, payment_method: o.paymentMethod,
+    number: o.number, name: prefix + o.number, status: o.status, payment_status: o.paymentStatus, payment_method: o.paymentMethod,
     paid: o.paymentStatus === 'PAID', canceled: o.status === 'CANCELED',
     awaiting_online: o.paymentMethod === 'ONLINE' && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELED',
     items: o.items.map((i) => ({ name: i.name, variant_title: i.variantTitle, quantity: i.quantity, line_total: i.lineTotalMinor })),
-    subtotal: o.subtotalMinor, shipping: o.shippingMinor, payment_fee: o.paymentFeeMinor, total: o.totalMinor, currency: o.currency,
+    subtotal: o.subtotalMinor, shipping: o.shippingMinor, payment_fee: o.paymentFeeMinor, gift_fee: o.giftFeeMinor ?? 0, gift_wrap_fee: o.giftWrapFeeMinor ?? 0, total: o.totalMinor, currency: o.currency,
     discount: o.discountMinor ?? 0, discount_code: o.discountCode ?? null,
+    gift_card: o.giftCardMinor ?? 0, amount_due: o.totalMinor - (o.giftCardMinor ?? 0),
     shipping_method: o.shippingMethodName,
     bank_transfer: o.bankTransfer ? { holder: o.bankTransfer.bankAccountHolder, account: groupAccount(o.bankTransfer.bankAccountNumber),
       bank: o.bankTransfer.bankName, cancel_days: o.bankTransfer.unpaidCancelDays } : null,
@@ -477,4 +661,82 @@ export function toFaqPage(faq: ApiFaq): TplFaqPage {
     topic.count++;
   }
   return { title: faq.title, intro: faq.intro ?? '', count: n, topics };
+}
+
+// ------------------------------------------------------------------------------------------------- product reviews
+
+export interface ApiProductReviews {
+  summary: { average: number; count: number; distribution: number[] };
+  reviews: ApiPage<{ authorName: string; rating: number; body: string | null; createdAt: string; reply: string | null; repliedAt: string | null }>;
+}
+
+export interface TplReviews {
+  average: number; count: number;
+  /** 5 → 1 stars: {stars, count, percent} */
+  distribution: { stars: number; count: number; percent: number }[];
+  items: { author: string; rating: number; body: string | null; date: string; iso: string; reply: string | null }[];
+  page: number; pages: number; prev_url: string | null; next_url: string | null;
+}
+
+const REVIEW_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Warsaw' });
+
+/** Approved reviews of a product page (verified buyers only), with links to the other pages (`?opinie=N#opinie`). */
+export function toReviews(r: ApiProductReviews, url: string): TplReviews {
+  const count = r.summary.count;
+  const pageNo = r.reviews.page + 1;
+  const link = (n: number) => (n === 1 ? url : `${url}?opinie=${n}`) + '#opinie';
+  return {
+    average: r.summary.average, count,
+    distribution: [5, 4, 3, 2, 1].map((stars) => {
+      const n = r.summary.distribution[stars - 1] ?? 0;
+      return { stars, count: n, percent: count ? Math.round((n / count) * 100) : 0 };
+    }),
+    items: r.reviews.items.map((i) => ({ author: i.authorName, rating: i.rating, body: i.body, date: REVIEW_DATE.format(new Date(i.createdAt)),
+      iso: i.createdAt.slice(0, 10), reply: i.reply })),
+    page: pageNo, pages: r.reviews.totalPages,
+    prev_url: pageNo > 1 ? link(pageNo - 1) : null,
+    next_url: pageNo < r.reviews.totalPages ? link(pageNo + 1) : null,
+  };
+}
+
+// ---------------------------------------------------------------- loyalty points (customer account)
+
+export interface ApiLoyalty {
+  enabled: boolean;
+  settings: { enabled: boolean; pointsPerZloty: number; pointsPerReward: number; rewardMinor: number; pendingDays: number };
+  balance: number;
+  pending: number;
+  redeemableUnits: number;
+  transactions: { points: number; kind: 'EARNED' | 'REVOKED' | 'REDEEMED' | 'ADJUSTED'; orderNumber: number | null; code: string | null;
+    note: string | null; availableAt: string; createdAt: string }[];
+  codes: { code: string; amountMinor: number; used: boolean; createdAt: string }[];
+}
+
+const LOYALTY_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Warsaw' });
+
+/** The account's „Punkty” tab: what to exchange (1–10 rewards and all at once), codes bought and the history in words. */
+export function toLoyalty(l: ApiLoyalty, currency: string, prefix = '', now = Date.now()) {
+  const s = l.settings;
+  const units = new Set<number>();
+  for (let u = 1; u <= Math.min(l.redeemableUnits, 10); u++) units.add(u);
+  if (l.redeemableUnits > 0) units.add(l.redeemableUnits);
+  const label = (t: ApiLoyalty['transactions'][number]) => {
+    switch (t.kind) {
+      case 'EARNED': return t.points > 0 ? 'Za zamówienie' : 'Korekta zamówienia';
+      case 'REVOKED': return 'Zmiana lub anulowanie zamówienia';
+      case 'REDEEMED': return t.code ? `Wymiana na kod ${t.code}` : 'Wymiana na kod rabatowy';
+      default: return t.note ? `Korekta sklepu: ${t.note}` : 'Korekta sklepu';
+    }
+  };
+  return {
+    balance: l.balance, pending: l.pending, currency, points_per_zloty: s.pointsPerZloty, points_per_reward: s.pointsPerReward,
+    reward: s.rewardMinor, pending_days: s.pendingDays, missing: Math.max(0, s.pointsPerReward - l.balance),
+    options: [...units].map((u) => ({ units: u, points: u * s.pointsPerReward, value: u * s.rewardMinor })),
+    codes: l.codes.map((c) => ({ code: c.code, amount: c.amountMinor, used: c.used })),
+    history: l.transactions.map((t) => ({
+      label: label(t), points: t.points, date: LOYALTY_DATE.format(new Date(t.createdAt)),
+      order_url: t.orderNumber != null ? `/konto/zamowienia/${t.orderNumber}` : null, order_name: t.orderNumber != null ? `nr ${prefix}${t.orderNumber}` : null,
+      pending: new Date(t.availableAt).getTime() > now, available_date: LOYALTY_DATE.format(new Date(t.availableAt)),
+    })),
+  };
 }

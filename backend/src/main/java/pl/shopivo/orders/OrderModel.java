@@ -14,7 +14,8 @@ public final class OrderModel {
 
     public enum PaymentStatus { UNPAID, PAID, REFUNDED }
 
-    public enum PaymentMethod { BANK_TRANSFER, COD, MANUAL, ONLINE }
+    /** {@code GIFT_CARD}: the whole order paid with a gift card (set by the server, never chosen from the list). */
+    public enum PaymentMethod { BANK_TRANSFER, COD, MANUAL, ONLINE, GIFT_CARD }
 
     public enum ShippingType { COURIER, PARCEL_LOCKER, POST, PICKUP, DIGITAL }
 
@@ -62,16 +63,39 @@ public final class OrderModel {
             String productSlug, String imageUrl, String imageColor) {
     }
 
+    /**
+     * {@code minimumMissingMinor}: how much is missing to the store's minimum order value (null when there is no minimum or it
+     * is reached); {@code maxQuantity}: the store's limit of pieces of one product (null = no limit).
+     */
+    /**
+     * {@code giftCard}: the card typed at checkout (its balance is taken from the amount to pay); {@code giftCards}: the store
+     * has cards that can be spent, so the checkout's code field also says "karta podarunkowa".
+     */
     public record CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
-            CartDiscount discount, boolean requiresShipping) {
+            CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards,
+            boolean requiresShipping) {
 
-        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady) {
-            this(currency, lines, itemCount, subtotalMinor, checkoutReady, null, !lines.isEmpty());
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
+                CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, minimumMissingMinor, maxQuantity, giftCard, giftCards, !lines.isEmpty());
+        }
+
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
+                CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, minimumMissingMinor, maxQuantity, null, false);
         }
 
         public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady, CartDiscount discount) {
-            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, !lines.isEmpty());
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, null, null);
         }
+
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, null);
+        }
+    }
+
+    /** A gift card in the cart: last 4 characters and the balance it can pay with now, or why it cannot ({@code problem}). */
+    public record CartGiftCard(String last4, long balanceMinor, String problem) {
     }
 
     /**
@@ -83,8 +107,16 @@ public final class OrderModel {
     }
 
     /** {@code imageUrl}: the product's current main photo (null when it has none or was deleted). */
+    /**
+     * {@code parts}: for a bundle, what one set contains (the packer multiplies by {@code quantity}); empty otherwise.
+     * The bundle's current composition: it cannot change while the order still holds a reservation.
+     */
     public record OrderItemView(UUID id, UUID productId, UUID variantId, String name, String variantTitle, String sku,
-            int quantity, long unitPriceMinor, int vatRateBps, long lineTotalMinor, String imageUrl) {
+            int quantity, long unitPriceMinor, int vatRateBps, long lineTotalMinor, String imageUrl, List<pl.shopivo.catalog.Bundles.PackPart> parts) {
+        public OrderItemView(UUID id, UUID productId, UUID variantId, String name, String variantTitle, String sku,
+                int quantity, long unitPriceMinor, int vatRateBps, long lineTotalMinor, String imageUrl) {
+            this(id, productId, variantId, name, variantTitle, sku, quantity, unitPriceMinor, vatRateBps, lineTotalMinor, imageUrl, List.of());
+        }
     }
 
     public record OrderEventView(String type, String message, boolean internal, String actorName, Instant createdAt) {
@@ -96,7 +128,13 @@ public final class OrderModel {
             long subtotalMinor, long discountMinor, long totalMinor, long taxMinor, String currency, String customerNote,
             String trackingNumber, List<OrderItemView> items, List<OrderEventView> events, Instant paidAt, Instant shippedAt,
             Instant completedAt, Instant canceledAt, String cancelReason, Instant termsAcceptedAt, UUID termsRevisionId,
-            Instant createdAt, long version, PickupPoint pickupPoint, String shippingCarrier, String discountCode) {
+            Instant createdAt, long version, PickupPoint pickupPoint, String shippingCarrier, String discountCode, String giftMessage,
+            long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, UUID giftCardId, long giftCardMinor) {
+
+        /** What the customer pays by the order's payment method: the total less what a gift card paid. */
+        public long amountDueMinor() {
+            return totalMinor - giftCardMinor;
+        }
     }
 
     public record OrderRow(UUID id, long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,
@@ -104,13 +142,13 @@ public final class OrderModel {
     }
 
     public record OrderStats(long newOrders, long processing, long unpaid, long ordersToday, long revenueTodayMinor,
-            long revenue30dMinor, long orders30d, String currency) {
+            long revenue30dMinor, long orders30d, String currency, long refundDue) {
     }
 
     /** Public confirmation for the customer (no internal notes). */
     public record OrderConfirmation(long number, OrderStatus status, PaymentStatus paymentStatus, PaymentMethod paymentMethod,
             List<OrderItemView> items, long subtotalMinor, long shippingMinor, long paymentFeeMinor, long totalMinor,
             String currency, String shippingMethodName, PaymentSettingsView bankTransfer, Instant createdAt, PickupPoint pickupPoint,
-            long discountMinor, String discountCode) {
+            long discountMinor, String discountCode, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, long giftCardMinor) {
     }
 }

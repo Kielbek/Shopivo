@@ -20,6 +20,8 @@ describe('DomainsPage', () => {
   let feature = true;
 
   beforeEach(() => {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
     feature = true;
     api.add.mockClear();
     overview = {
@@ -54,6 +56,9 @@ describe('DomainsPage', () => {
 
   it('adds a domain with what the merchant typed', async () => {
     const { fixture, el } = await render();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Podłącz domenę'))!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
     const input = el.querySelector<HTMLInputElement>('#hostname')!;
     input.value = 'sklep.firma.pl';
     input.dispatchEvent(new Event('input'));
@@ -68,5 +73,20 @@ describe('DomainsPage', () => {
     const { text, el } = await render();
     expect(text).toContain('Podłączanie własnych domen nie jest jeszcze włączone na tej platformie');
     expect(el.querySelector('#hostname')).toBeNull();
+    expect([...el.querySelectorAll('sv-page-header button')].some((b) => b.textContent?.includes('Podłącz domenę'))).toBe(false);
+  });
+
+  it('tells which part goes into the name field and suggests www for a bare domain', async () => {
+    overview = { ...overview, domains: [domain({}), domain({ id: 'd3', hostname: 'mojsklep.pl', type: 'CUSTOM', status: 'PENDING_VERIFICATION', primary: false })] };
+    const { text } = await render();
+    expect(text).toContain('otwórz ustawienia DNS domeny mojsklep.pl');
+    expect(text).toContain('To domena bez „www”');
+    expect(text).not.toContain('w polu nazwy wpisz tylko');
+  });
+
+  it('names the host part for an address with www', async () => {
+    const { text } = await render();
+    expect(text).toContain('w polu nazwy wpisz tylko www');
+    expect(text).toContain('Adres główny');
   });
 });

@@ -16,7 +16,7 @@
 </button>
 <div class="young-stage" data-promo-stage>
 {%- for product in slides %}
-<a class="young-slide no-motion" href="{{ product.url }}" style="--offset:0;--scale:.69;--visible:0" tabindex="-1"><img src="{{ product.image | image_url: 'w400' }}" alt="{{ product.name }}" draggable="false" decoding="async">{% if product.on_sale %}<span class="promo-discount">−{{ product.discount }}%</span>{% endif %}<h3>{{ product.name }}</h3><div class="young-prices"><strong>{{ product.price | money: product.currency }}</strong>{% if product.on_sale %}<del>{{ product.compare_at | money: product.currency }}</del>{% endif %}</div>{% render 'omnibus', product: product, classes: 'promo-omnibus' %}</a>
+<a class="young-slide no-motion" href="{{ product.url }}" style="--offset:0;--scale:.69;--visible:0" tabindex="-1"><img src="{{ product.image | image_url: 'w400' }}" alt="{{ product.name }}" draggable="false" loading="lazy" decoding="async">{% if product.on_sale %}<span class="promo-discount">−{{ product.discount }}%</span>{% endif %}<h3>{{ product.name }}</h3><div class="young-prices"><strong>{{ product.price | money: product.currency }}</strong>{% if product.on_sale %}<del>{{ product.compare_at | money: product.currency }}</del>{% endif %}</div>{% render 'omnibus', product: product, classes: 'promo-omnibus' %}</a>
 {%- endfor %}
 </div>
 <button class="young-arrow" type="button" aria-label="Następna zabawka" data-promo-next>

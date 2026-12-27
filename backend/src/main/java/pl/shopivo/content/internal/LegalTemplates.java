@@ -37,9 +37,20 @@ public class LegalTemplates {
         LegalSettings.View l = legal.current();
         String address = or(Stream.of(s.addressLine1(), s.addressLine2(), join(s.postalCode(), s.city()))
                 .filter(x -> x != null && !x.isBlank()).collect(Collectors.joining(", ")), "adres firmy");
+        // Who sells: a private person (name, no NIP), a Polish business (NIP) or a foreign one (its tax number, country)
+        String taxPart = switch (s.sellerType()) {
+            case PRIVATE -> "";
+            case BUSINESS_PL -> ", NIP " + or(s.taxId(), "NIP");
+            case BUSINESS_FOREIGN -> ", numer podatkowy " + or(s.taxId() == null ? null
+                    : (pl.shopivo.stores.TaxIds.EU.contains(s.countryCode()) ? pl.shopivo.stores.TaxIds.viesPrefix(s.countryCode()) : "") + s.taxId(),
+                    "numer podatkowy");
+        };
+        if (s.sellerType() == pl.shopivo.stores.SellerType.BUSINESS_FOREIGN && s.countryCode() != null && !address.equals("adres firmy")) {
+            address = address + ", " + java.util.Locale.of("", s.countryCode()).getDisplayCountry(java.util.Locale.forLanguageTag("pl"));
+        }
         Data d = new Data(
-                or(s.legalCompanyName(), "nazwa firmy"),
-                or(s.taxId(), "NIP"),
+                or(s.legalCompanyName(), s.isPrivate() ? "imię i nazwisko" : "nazwa firmy"),
+                taxPart,
                 address,
                 or(s.orderEmail() != null ? s.orderEmail() : store.contactEmail(), "adres e-mail"),
                 s.phone() == null || s.phone().isBlank() ? null : s.phone(),
@@ -68,7 +79,7 @@ public class LegalTemplates {
         return """
                 ## § 1. Postanowienia ogólne
 
-                1. Sklep internetowy %s, dostępny pod adresem %s, prowadzi %s, %s, NIP %s (dalej: „Sprzedawca”).
+                1. Sklep internetowy %s, dostępny pod adresem %s, prowadzi %s, %s%s (dalej: „Sprzedawca”).
                 2. Kontakt ze Sprzedawcą: %s.
                 3. Regulamin określa zasady zawierania umów sprzedaży za pośrednictwem sklepu, prawa i obowiązki stron oraz tryb składania reklamacji i odstępowania od umowy.
 
@@ -137,7 +148,7 @@ public class LegalTemplates {
         return """
                 ## Administrator danych
 
-                Administratorem Twoich danych osobowych jest %s, %s, NIP %s. Kontakt w sprawach danych osobowych: %s.
+                Administratorem Twoich danych osobowych jest %s, %s%s. Kontakt w sprawach danych osobowych: %s.
 
                 ## Jakie dane i w jakim celu przetwarzamy
 

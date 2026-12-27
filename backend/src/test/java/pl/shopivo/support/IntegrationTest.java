@@ -56,6 +56,10 @@ public abstract class IntegrationTest {
     /** Shared local Cloudflare custom hostnames stand-in. */
     protected static final FakeCloudflare CLOUDFLARE;
     protected static final FakeAnthropic ANTHROPIC;
+    /** Shared local MF "Biała lista" and EU VIES stand-ins. */
+    protected static final FakeTaxRegistry TAX_REGISTRY;
+    /** Shared local browser push service stand-in. */
+    protected static final FakePushService PUSH;
 
     static {
         try {
@@ -67,6 +71,8 @@ public abstract class IntegrationTest {
             ALLEGRO = new FakeAllegro();
             CLOUDFLARE = new FakeCloudflare();
             ANTHROPIC = new FakeAnthropic();
+            TAX_REGISTRY = new FakeTaxRegistry();
+            PUSH = new FakePushService();
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
@@ -75,12 +81,18 @@ public abstract class IntegrationTest {
     @DynamicPropertySource
     static void containers(DynamicPropertyRegistry registry) {
         registry.add("shopivo.stripe.api-base", STRIPE::url);
+        registry.add("shopivo.tax-registry.mf-url", TAX_REGISTRY::mfUrl);
+        registry.add("shopivo.tax-registry.vies-url", TAX_REGISTRY::viesUrl);
         registry.add("shopivo.ai.base-url", ANTHROPIC::url);
         registry.add("shopivo.ai.anthropic-api-key", () -> FakeAnthropic.API_KEY);
         registry.add("shopivo.google.token-url", GOOGLE::tokenUrl);
         registry.add("shopivo.google.jwk-set-url", GOOGLE::jwksUrl);
         registry.add("shopivo.google.user-info-url", GOOGLE::userInfoUrl);
+        registry.add("shopivo.google.picture-hosts", () -> "127.0.0.1");
         registry.add("shopivo.baselinker.api-url", BASELINKER::url);
+        registry.add("shopivo.push.temporary-keys", () -> "true");
+        registry.add("shopivo.push.allowed-hosts", () -> "127.0.0.1");
+        registry.add("shopivo.push.allow-insecure-endpoints", () -> "true");
         registry.add("shopivo.fakturownia.url-template", FAKTUROWNIA::urlTemplate);
         registry.add("shopivo.domains.cloudflare.api-url", CLOUDFLARE::url);
         registry.add("shopivo.domains.cloudflare.api-token", () -> FakeCloudflare.TOKEN);

@@ -20,6 +20,7 @@ export class InvitationInbox {
   private readonly toast = inject(ToastService);
 
   readonly items = signal<IncomingInvitation[]>([]);
+  readonly failedToLoad = signal(false);
   readonly loaded = signal(false);
   /** Invitation currently being accepted or declined. */
   readonly busy = signal<string | null>(null);
@@ -37,6 +38,7 @@ export class InvitationInbox {
   refresh(force = false): Promise<void> {
     const userId = this.session.user()?.id ?? null;
     if (!userId) {
+      this.failedToLoad.set(false);
       this.items.set([]);
       this.loaded.set(false);
       this.loadedFor = null;
@@ -51,12 +53,14 @@ export class InvitationInbox {
     }
     this.inflight = firstValueFrom(this.api.myInvitations())
       .then((list) => {
+        if (this.session.user()?.id !== userId) return;
+        this.failedToLoad.set(false);
         this.items.set(list);
         this.loaded.set(true);
         this.loadedAt = Date.now();
         this.loadedFor = userId;
       })
-      .catch(() => { /* notifications are best effort; the e-mail link still works */ })
+      .catch(() => { this.failedToLoad.set(true); })
       .finally(() => (this.inflight = null));
     return this.inflight;
   }

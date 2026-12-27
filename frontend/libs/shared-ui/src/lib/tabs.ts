@@ -21,12 +21,12 @@ export interface TabOption {
       <button type="button" role="tab" [id]="'tab-' + t.id" [attr.aria-selected]="active() === t.id"
         [attr.aria-controls]="panels() ? 'panel-' + t.id : null" [tabIndex]="active() === t.id ? 0 : -1"
         (click)="active.set(t.id)" (keydown)="onKey($event)"
-        class="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2.5 text-[13px] font-medium sm:px-3.5 transition-colors"
-        [class]="active() === t.id ? 'bg-primary-soft font-semibold text-primary-strong' : 'text-ink-soft hover:bg-hover hover:text-ink'">
+        class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors"
+        [class]="active() === t.id ? 'bg-tonal-hover text-ink' : 'text-ink-soft hover:bg-chip hover:text-ink'">
         {{ t.label }}
         @if (t.count !== undefined) {
           <span class="min-w-[20px] rounded-full px-1.5 text-center text-[11.5px] font-medium tabular-nums leading-[18px]"
-            [class]="active() === t.id ? 'bg-white text-ink' : 'bg-canvas text-ink-muted'">{{ t.count }}</span>
+            [class]="active() === t.id ? 'bg-card text-ink' : 'bg-chip text-ink-muted'">{{ t.count }}</span>
         }
       </button>
     }

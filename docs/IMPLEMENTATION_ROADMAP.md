@@ -1,7 +1,7 @@
 # Shopivo — plan implementacji
 
 Legenda: `[x]` zrobione i przetestowane · `[~]` częściowo · `[ ]` do zrobienia.
-Bieżący stan szczegółowy i wyniki testów: `docs/PROGRESS.md`.
+Bieżący stan szczegółowy i wyniki testów: `docs/PROGRESS.md`. Plan zaktualizowany 2026-12-20 na podstawie PROGRESS i kodu.
 
 ## Faza 0 — audyt i architektura
 - [x] Audyt repozytorium (wynik: repozytorium puste — projekt od zera)
@@ -47,19 +47,22 @@ Infrastruktura
 - [x] Webhooki (podpis, idempotencja, ponawianie), historia, kupony, VAT
 - [x] Pomiar zużycia, fair use, raport rentowności, MRR/ARR
 - [x] Testy cyklu subskrypcji i webhooków
-- [ ] Faktury VAT / KSeF (Q-06) — **otwarte**
+- [~] Faktury VAT za abonament z konta Fakturowni operatora (numeracja i KSeF wg ustawień konta Fakturowni) · [ ] test na prawdziwym koncie operatora
 - [ ] Test adapterów na sandboxach operatorów (wymaga kont testowych)
 
 ## Faza 3 — silnik e-commerce
 - [x] Produkty (szkic/aktywny/archiwum, fizyczne/cyfrowe), warianty i opcje, marki, SKU/EAN, wymiary, SEO, opis z formatowaniem
 - [x] Zdjęcia produktów, premiery produktów (drop: zapowiedź z odliczaniem albo ukryty do premiery)
 - [x] Kategorie (drzewo), magazyn + ruchy, niskie stany
-- [x] Eksport CSV, akcje masowe · [ ] Import CSV
+- [x] Eksport CSV, akcje masowe, import CSV (podgląd, aktualizacja po id/SKU, raport błędów)
+- [x] Kolejność kategorii, kto sprzedaje (osoba prywatna / firma w PL / firma z zagranicy, sprawdzanie NIP i VAT UE)
 - [x] Klienci sklepu, zgody, eksport zgód, konta klientów i adresy
 - [x] Koszyk gościa, VAT PL, koszty dostawy z progiem darmowej dostawy
 - [x] Checkout, zamówienia, statusy, historia, notatki, anulowanie, zwroty i reklamacje
 - [x] Omnibus — historia cen
 - [x] Testy cyklu zamówienia, izolacji i współbieżności
+- [x] Ustawienia „Sklep i zakupy”: sortowanie, etykiety, pola checkoutu, opinie, numeracja, zwroty, konta klientów, tryb urlopowy,
+      automatyczna realizacja, czas wysyłki, weryfikacja wieku, prezenty (liścik, pakowanie), udostępnianie, popularność
 
 ## Faza 4 — sklep i szablony
 - [x] Routing po hoście (SSR), publikacja sklepu z listą braków, podgląd tokenem
@@ -72,33 +75,49 @@ Infrastruktura
 - [x] Sekcje zależne od danych z panelu (baner z promocji, odliczanie z premiery, pasek darmowej dostawy) + pytanie „Pokazać w sklepie?” po ustawieniu
 - [x] Strony CMS, dokumenty prawne, blog, przekierowania 301, SEO (meta, sitemap, robots, JSON-LD)
 - [x] Opinie produktów, konta klientów (też logowanie Google), ulubione, CAPTCHA, menu, newsletter z double opt-in
-- [x] Media: upload S3, warianty obrazów, EXIF · [ ] CDN (Faza 6), WebP/AVIF ze zdjęć sprzedawcy
-- [ ] Kolejne szablony (każdy jako pakiet w `templates/`)
+- [x] Media: upload S3, warianty obrazów, EXIF · [ ] CDN (Faza 6), WebP/AVIF ze zdjęć sprzedawcy (świadomie odłożone: przez CDN po wyborze dostawcy)
+- [x] Szablony: Bawiloo, Velmira, Lullora, Nordivo, DISTRICT, AutoMoto · [ ] kolejne (każdy jako pakiet w `templates/`)
+- [x] Silnik v3: kontrakt szablonu z raportem braków, `window.Shop`, wysuwany koszyk i ulubione, baner zgody w stylu szablonu
+- [x] Moduły sklepu: Kontakt (formularz + skrzynka Wiadomości), FAQ, premiery, ikona sklepu (SVG, generator)
+- [x] Filtry list produktów (cena, marka, dostępność), sortowanie, „Największa obniżka”
 
 ## Faza 5 — płatności i wysyłka sprzedawców
 - [x] Szyfrowane poświadczenia, test połączenia, statusy integracji
-- [x] Płatności online sklepów: Przelewy24, PayU, Tpay, Stripe Connect · [ ] zwroty przez API, test na sandboxach
-- [x] Wysyłka: InPost ShipX, Furgonetka i Apaczka (wielu kurierów), wybór paczkomatu, etykiety, śledzenie, loga kurierów · [ ] test na sandboxach
+- [x] Płatności online sklepów: Przelewy24, PayU, Tpay, Stripe Connect · [~] zwroty przez API (Stripe; u pozostałych oznaczenie zwrotu z panelu operatora) · [ ] test na sandboxach
+- [x] Wysyłka: InPost ShipX, Furgonetka i Apaczka (wielu kurierów), Furgonetka „Własne”, wybór paczkomatu, etykiety, śledzenie, loga kurierów,
+      przesyłki dla wielu zamówień naraz, etykiety w jednym PDF, przesyłka tworzona automatycznie po opłaceniu (domyślna paczka) · [ ] test na sandboxach
 - [x] Pliki produktów: Google Merchant Center, katalog Meta (Facebook/Instagram), Ceneo
 - [x] BaseLinker: katalog, ceny i stany do BaseLinkera, sprzedaże z marketplace'ów zmniejszają stan · [ ] test na prawdziwym koncie
 - [x] Fakturownia: faktury VAT do zamówień (automatycznie po opłaceniu lub ręcznie) · [ ] inFakt (brak dostępu do dokumentacji) · [ ] test na prawdziwym koncie
 - [x] Allegro bezpośrednio: logowanie OAuth, oferty po EAN z katalogu Allegro, ceny i stany, sprzedaż zmniejsza stan · [ ] rejestracja aplikacji Shopivo w Allegro Developer i test na sandboksie
 
 ## Faza 6 — domeny i infrastruktura chmurowa
-- [ ] Domeny własne: rejestracja, weryfikacja DNS/własności, Cloudflare Custom Hostnames, SSL, status,
-      domena główna, usuwanie, zadania w tle
-- [ ] IaC (Terraform), konfiguracja produkcyjna, HTTPS/HSTS
+- [x] Domeny własne: dodawanie, weryfikacja DNS/własności, Cloudflare Custom Hostnames, SSL, status, domena główna,
+      usuwanie, zadania w tle (test na lokalnej atrapie Cloudflare) · [ ] konto Cloudflare for SaaS operatora i test na żywo
+- [ ] IaC (Terraform) — czeka na wybór dostawcy chmury · [ ] konfiguracja produkcyjna, HTTPS/HSTS
 
 ## Faza 7 — marketing, analityka, AI
 - [x] Promocje czasowe (różne rabaty na produkty, kalendarz okazji, grafiki), kody rabatowe, rabaty automatyczne, darmowa dostawa
-- [x] Newsletter (zapis, eksport), polecanie produktów, przegląd sprzedaży (dowolny okres, porównanie, najlepiej sprzedające się)
-- [ ] Wysyłka newslettera z panelu, porzucone koszyki
-- [ ] GA4, GTM, Meta Pixel (z Consent Mode)
-- [ ] AI: abstrakcja dostawcy, limity/koszty per dzierżawa, generowanie treści, tłumaczenia, asystent
+- [x] Newsletter (zapis z double opt-in, eksport), kampanie e-mail z panelu, porzucone koszyki (za zgodą)
+- [x] GA4, GTM, Meta Pixel z banerem zgody (Consent Mode v2)
+- [x] Polecanie produktów: gotowe listy, „Często kupowane razem”, podobne, podpowiedzi w koszyku, „Dla Ciebie”,
+      „Ostatnio oglądane”, ręczny wybór i wykluczanie, sprzedaż z poleceń oraz wyświetlenia, kliknięcia i CTR
+- [x] Statystyki: ruch i konwersja (własne liczenie bez cookies), sprzedaż, produkty, klienci, marketing, realizacja
+- [~] AI: opisy produktów (Claude, limit 30/h na sklep; nie sprawdzone na prawdziwym API) · [ ] limity/koszty per dzierżawa,
+      tłumaczenia, asystent
 
 ## Faza 8 — utwardzanie i produkcja
-- [ ] Testy E2E (Playwright): rejestracja → sklep → motyw → produkt → koszyk → zamówienie → subskrypcja → domena
-- [ ] Testy obciążeniowe, optymalizacja zapytań, Core Web Vitals
-- [ ] Monitoring, alerty, tracing, Sentry, runbooki, testy odtwarzania kopii
-- [ ] RODO: eksport/usuwanie danych, retencja; zgłoszenia supportu; tryb serwisowy; ustawienia platformy
+- [~] Testy E2E (Playwright) w repozytorium: rejestracja → kreator sklepu → produkt → eksport danych, złe hasło ·
+      [x] pełny zakup w sklepie SSR: katalog → koszyk → zamówienie (przelew) → e-maile → zamówienie i magazyn w panelu ·
+      [x] subskrypcja → domena (płatność u symulowanego operatora, Cloudflare jako lokalna atrapa) · [x] uruchamianie w CI (job `e2e`: cały stos lokalny, artefakt ze zrzutami i logami)
+- [~] Testy obciążeniowe (k6 w `loadtest/`, zmierzone lokalnie; wąskie gardło: pula połączeń z bazą, 503 `SERVICE_BUSY`) ·
+      [x] optymalizacja zapytań przy 5 tys. produktów (p95 API 7,5 s → 54 ms) · [x] Core Web Vitals witryny (LCP strony głównej Bawiloo 8,5 → 2,5 s, CLS 0 we wszystkich szablonach) · [ ] powtórzenie na stagingu
+- [~] Monitoring: Sentry (opcjonalnie, bez danych osobowych), Actuator + Prometheus · [x] runbooki (`docs/runbooks/`) ·
+      [x] alerty (`monitoring/`: 16 reguł z testami w CI, metryki kolejki/webhooków/domen) · [ ] Alertmanager i dashboardy
+      po wyborze chmury, tracing, testy odtwarzania kopii
+- [x] E-maile z ponowieniami (outbox zdarzeń: osobny wpis na każdy e-mail, limit zadań w tle, wznawianie zawieszonych wpisów)
+- [x] RODO: eksport i usunięcie konta sprzedawcy, kopia i usunięcie danych klienta sklepu
+- [x] Retencja: czyszczenie m.in. niepotwierdzonych kont, sesji i statystyk ruchu (25 mies.) · [x] okres retencji dziennika audytu (ustawiany w panelu admina, domyślnie bez limitu)
+- [~] Zgłoszenia: skrzynka wiadomości platformy (m.in. wnioski RODO) · [x] tryb serwisowy (blokada zapisów 503 z Retry-After, komunikat w panelach i sklepach)
+- [~] Ustawienia platformy w panelu admina: plany, operator płatności, Stripe, logowanie Google · [ ] pozostałe
 - [ ] Przegląd bezpieczeństwa, pentest zewnętrzny

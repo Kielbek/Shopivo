@@ -12,6 +12,9 @@ springdoc:
     enabled: true
 
 shopivo:
+  # Webhooks to local receivers (http://localhost…) — never in production.
+  webhooks:
+    allow-internal-targets: true
   security:
     cookie-secure: false
     # Convenience for local work only; production default is true.
@@ -20,6 +23,9 @@ shopivo:
       # 32 zero-bytes key, base64 — DEV ONLY
       keys: "1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
   public-api-url: http://localhost:8080
+  # Temporary VAPID keys when none are set (subscriptions stop working after a restart) — DEV ONLY.
+  push:
+    temporary-keys: true
   # Storefront SSR server (README: ng build storefront + node dist/storefront/server/server.mjs) serves every store on <slug>.shopivo.localhost:4000.
   storefront-url-template: "http://{host}:4000"
   shipping:

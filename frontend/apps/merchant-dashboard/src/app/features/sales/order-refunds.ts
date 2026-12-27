@@ -24,18 +24,27 @@ export function parseAmount(text: string): number | null {
   imports: [FormsModule, ButtonComponent, DialogComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (data.value(); as r) {
+    @if (data.error()) {
+      <p class="px-5 py-3 text-danger" role="alert">Nie udało się sprawdzić zwrotów.
+        <button type="button" class="sv-link" (click)="data.reload()">Spróbuj ponownie</button></p>
+    } @else if (data.value(); as r) {
       @if (r.paidMinor > 0 || r.refunds.length) {
         <div class="border-t border-line px-5 py-4 text-[13px]">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
+              @if (canceled() && r.paidMinor > r.refundedMinor && !settled()) {
+                <p class="mb-2 font-semibold text-warning-ink">Wpłata do rozliczenia po anulowaniu</p>
+              }
               <p class="font-medium text-ink">Zwroty{{ r.providerName ? ' przez ' + r.providerName : '' }}</p>
-              <p class="text-[12.5px] text-ink-muted">Zwrócono {{ r.refundedMinor | svMoney: r.currency ?? 'PLN' }} z {{ r.paidMinor | svMoney: r.currency ?? 'PLN' }}</p>
+              <p class="text-[12.5px] text-ink-muted">Potwierdzono u operatora {{ r.refundedMinor | svMoney: r.currency ?? 'PLN' }} z {{ r.paidMinor | svMoney: r.currency ?? 'PLN' }}</p>
             </div>
-            @if (canWrite && r.refundable) {
+            @if (canWrite && r.refundable && !settled()) {
               <button sv-button size="sm" variant="secondary" type="button" (click)="openDialog()">Zwróć pieniądze</button>
             }
           </div>
+          @if (r.pendingMinor > 0) {
+            <p class="mt-2 text-warning-ink" role="status">W realizacji {{ r.pendingMinor | svMoney: r.currency ?? 'PLN' }} · Dostępne do zwrotu {{ left() | svMoney: r.currency ?? 'PLN' }}</p>
+          }
           @if (!r.refundable && r.unavailableReason && r.refundedMinor < r.paidMinor) {
             <p class="mt-2 text-[12.5px] text-ink-soft">{{ r.unavailableReason }}</p>
           }
@@ -43,7 +52,10 @@ export function parseAmount(text: string): number | null {
             <ul class="mt-3 space-y-1.5" aria-label="Zwroty">
               @for (x of r.refunds; track x.id) {
                 <li class="flex justify-between gap-3 text-[12.5px]">
-                  <span class="text-ink-soft">{{ x.createdAt | svDate }} · {{ statusLabel(x.status) }}@if (x.error) { — {{ x.error }}}</span>
+                  <span class="text-ink-soft">{{ x.createdAt | svDate }} · {{ statusLabel(x.status) }}
+                  @if (canWrite && x.status === 'PROCESSING') {
+                    <button class="sv-link ml-1" type="button" [disabled]="busy()" (click)="check(x.id)">Sprawdź status</button>
+                  }@if (x.error) { — {{ x.error }}}</span>
                   <span class="tabular-nums" [class]="x.status === 'FAILED' ? 'text-ink-muted line-through' : 'text-ink'">−{{ x.amountMinor | svMoney: x.currency }}</span>
                 </li>
               }
@@ -67,6 +79,8 @@ export function parseAmount(text: string): number | null {
 })
 export class OrderRefundsComponent {
   readonly orderId = input.required<string>();
+  readonly canceled = input(false);
+  readonly settled = input(false);
   /** Emitted after a refund, so the order (payment status, history) is reloaded. */
   readonly refunded = output<void>();
   protected readonly ctx = inject(StoreContext);
@@ -80,7 +94,7 @@ export class OrderRefundsComponent {
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
   protected readonly amount = signal('');
-  protected readonly left = computed(() => { const r = this.data.value(); return r ? r.paidMinor - r.refundedMinor : 0; });
+  protected readonly left = computed(() => { const r = this.data.value(); return r ? Math.max(0, r.paidMinor - r.refundedMinor - (r.pendingMinor ?? 0)) : 0; });
   protected readonly amountMinor = computed(() => parseAmount(this.amount()));
   protected readonly amountError = computed(() => {
     if (!this.amount().trim()) return 'Podaj kwotę.';
@@ -98,14 +112,34 @@ export class OrderRefundsComponent {
     this.open.set(true);
   }
 
+  protected async check(id: string): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      const current = await firstValueFrom(this.api.refreshRefund(this.ctx.tenantId(), this.orderId(), id));
+      this.data.set(current);
+      const status = current.refunds.find((x) => x.id === id)?.status;
+      if (status === 'FAILED') this.toast.error('Operator nie zrealizował zwrotu.');
+      else this.toast.success(status === 'SUCCEEDED' ? 'Operator potwierdził zwrot.' : 'Zwrot nadal jest w realizacji.');
+      this.refunded.emit();
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally { this.busy.set(false); }
+  }
+
   protected async refund(): Promise<void> {
+    if (this.busy()) return;
     const minor = this.amountMinor();
     if (minor === null || this.amountError()) return;
     this.busy.set(true);
     try {
-      this.data.set(await firstValueFrom(this.api.refund(this.ctx.tenantId(), this.orderId(), minor)));
+      const before = this.data.value()?.refundedMinor ?? 0;
+      const updated = await firstValueFrom(this.api.refund(this.ctx.tenantId(), this.orderId(), minor));
+      this.data.set(updated);
       this.open.set(false);
-      this.toast.success(`Zwrócono ${formatMoney(minor, this.data.value()?.currency ?? 'PLN')}.`);
+      this.toast.success(updated.refundedMinor - before >= minor && !updated.pendingMinor
+        ? `Zwrócono ${formatMoney(minor, updated.currency ?? 'PLN')}.`
+        : 'Zlecono zwrot. Sprawdź status w historii zwrotów.');
       this.refunded.emit();
     } catch (e) {
       this.toast.error(e instanceof ApiError ? e.message : 'Nie udało się zlecić zwrotu.');

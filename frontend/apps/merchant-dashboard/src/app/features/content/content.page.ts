@@ -94,13 +94,13 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
               </label>
               <div class="flex rounded-[10px] border border-line p-0.5 text-[12.5px]" role="group" aria-label="Rodzaj przekierowań">
                 @for (o of redirectKinds; track o.id) {
-                  <button type="button" class="rounded-[8px] px-3 py-1.5 transition-colors" [class]="redirectKind() === o.id ? 'bg-ink text-white' : 'text-ink-soft hover:bg-hover'"
+                  <button type="button" class="rounded-[8px] px-3 py-1.5 transition-colors" [class]="redirectKind() === o.id ? 'bg-ink text-card' : 'text-ink-soft hover:bg-hover'"
                     [attr.aria-pressed]="redirectKind() === o.id" (click)="redirectKind.set(o.id)">{{ o.label }} ({{ redirectCount(o.id) }})</button>
                 }
               </div>
             </div>
             @if (!shownRedirects().length) {
-              <p class="mt-4 text-[13px] text-ink-muted">Brak przekierowań pasujących do wyszukiwania.</p>
+              <sv-empty-state illustration="search" title="Brak pasujących przekierowań" description="Spróbuj wpisać inny adres." />
             }
             <ul class="mt-3 divide-y divide-line">
               @for (r of shownRedirects(); track r.id) {
@@ -143,7 +143,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
           }
         </sv-empty-state>
       } @else {
-        <div class="hidden grid-cols-[minmax(0,1fr)_150px_140px_16px] gap-4 border-b border-line bg-[#fafafa] px-5 py-2 text-[12px] font-medium text-ink-muted md:grid">
+        <div class="hidden grid-cols-[minmax(0,1fr)_150px_140px_16px] gap-4 border-b border-line bg-canvas px-5 py-2 text-[12px] font-medium text-ink-muted md:grid">
           <span>{{ tab() === 'blog' ? 'Wpis' : 'Strona' }}</span><span>Ostatnia zmiana</span><span>Status</span><span></span>
         </div>
         <ul>
@@ -152,7 +152,7 @@ type Tab = 'strony' | 'blog' | 'kontakt' | 'faq' | 'seo' | 'menu' | 'przekierowa
               <div class="min-w-0">
                 <a [routerLink]="['/sklep', ctx.tenantId(), 'tresci', e.id]" class="text-[13.5px] font-medium text-ink after:absolute after:inset-0">{{ e.title }}</a>
                 <p class="mt-0.5 truncate text-[12.5px] text-ink-muted">
-                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}@if (e.slug === 'kontakt') { · tekst pod danymi na stronie /kontakt}@if (e.slug === 'faq') { · gdy FAQ jest włączone, link prowadzi do /faq}}
+                  @if (tab() === 'blog' && e.excerpt) {{{ e.excerpt }}} @else {{{ e.path }}}
                 </p>
               </div>
               <span class="hidden text-[12.5px] text-ink-soft tabular-nums md:block">{{ (e.status === 'PUBLISHED' && e.publishedAt ? e.publishedAt : e.updatedAt) | svDate }}</span>

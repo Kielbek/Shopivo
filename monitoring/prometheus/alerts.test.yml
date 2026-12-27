@@ -1,0 +1,190 @@
+# promtool test rules monitoring/prometheus/alerts.test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # All instances down → critical; one instance down → only the instance warning.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="shopivo-backend", instance="a"}'
+        values: '1 0x10'
+      - series: 'up{job="shopivo-backend", instance="b"}'
+        values: '1 1 0x9'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ShopivoBackendDown
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "Żadna instancja backendu nie odpowiada"
+              description: "Prometheus nie może pobrać metryk z żadnej instancji backendu od 2 minut. Sklepy, panele i zamówienia nie działają."
+              runbook: docs/runbooks/README.md
+      - eval_time: 3m
+        alertname: ShopivoBackendInstanceDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ShopivoBackendInstanceDown
+        exp_alerts:
+          - exp_labels: {severity: warning, job: shopivo-backend, instance: a}
+            exp_annotations:
+              summary: "Instancja backendu a nie odpowiada"
+              description: "Pozostałe instancje przejmują ruch. Sprawdź restarty, pamięć i logi tej instancji."
+              runbook: docs/runbooks/overload.md
+
+  # 2% of requests are 500 → alert. 503 (maintenance / busy database) at the same share → no alert.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="shopivo-backend", status="200"}'
+        values: '0+600x20'
+      - series: 'http_server_requests_seconds_count{job="shopivo-backend", status="500"}'
+        values: '0+12x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: ShopivoHighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "Ponad 1% żądań API kończy się błędem 5xx"
+              description: "Udział błędów 5xx (bez 503): 1.961%. Sprawdź ostatnie wdrożenie, Sentry i logi."
+              runbook: docs/runbooks/README.md
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="shopivo-backend", status="200"}'
+        values: '0+600x20'
+      - series: 'http_server_requests_seconds_count{job="shopivo-backend", status="503"}'
+        values: '0+12x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: ShopivoHighErrorRate
+        exp_alerts: []
+  # Almost no traffic: a single 500 is not 1% of anything worth waking up for.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="shopivo-backend", status="200"}'
+        values: '0+5x20'
+      - series: 'http_server_requests_seconds_count{job="shopivo-backend", status="500"}'
+        values: '0+1x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: ShopivoHighErrorRate
+        exp_alerts: []
+
+  # 10% of requests slower than 800 ms → warning; 2% → nothing.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="shopivo-backend"}'
+        values: '0+600x40'
+      - series: 'http_server_requests_seconds_bucket{job="shopivo-backend", le="0.8"}'
+        values: '0+540x40'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ShopivoSlowRequests
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Ponad 5% żądań API trwa dłużej niż 800 ms"
+              description: "Udział wolnych żądań: 10%. Zwykle wolne zapytanie albo brak wolnych połączeń z bazą."
+              runbook: docs/runbooks/overload.md
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="shopivo-backend"}'
+        values: '0+600x40'
+      - series: 'http_server_requests_seconds_bucket{job="shopivo-backend", le="0.8"}'
+        values: '0+588x40'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ShopivoSlowRequests
+        exp_alerts: []
+
+  # Database pool timeouts.
+  - interval: 1m
+    input_series:
+      - series: 'hikaricp_connections_timeout_total{job="shopivo-backend", instance="a"}'
+        values: '0 0 0+3x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: ShopivoDatabaseBusy
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Brakuje połączeń z bazą — część żądań dostaje 503 SERVICE_BUSY"
+              description: "W ciągu 5 minut 15 żądań nie dostało połączenia z bazą (limit 5 s)."
+              runbook: docs/runbooks/overload.md
+
+  # Outbox: the oldest pending event grows past 30 minutes (SMTP down), metrics from two replicas.
+  - interval: 1m
+    input_series:
+      - series: 'shopivo_events_oldest_pending_seconds{instance="a"}'
+        values: '0+60x60'
+      - series: 'shopivo_events_oldest_pending_seconds{instance="b"}'
+        values: '0+60x60'
+      - series: 'shopivo_events_pending{instance="a"}'
+        values: '40x60'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: ShopivoEventBacklog
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: ShopivoEventBacklog
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "E-maile i zadania w tle czekają ponad 30 minut"
+              description: "Najstarsze nieprzetworzone zdarzenie czeka 45m 0s, w kolejce 40. Najczęściej SMTP — kolejka wyśle je sama po naprawie."
+              runbook: docs/runbooks/email.md
+
+  # Domains: a long-standing failed domain does not alert, a new one does.
+  - interval: 1m
+    input_series:
+      - series: 'shopivo_domains_failed{instance="a"}'
+        values: '1x120 2x120'
+    alert_rule_test:
+      - eval_time: 110m
+        alertname: ShopivoDomainsFailing
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: ShopivoDomainsFailing
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Przybyło domen własnych z błędem weryfikacji"
+              description: "Domen w statusie FAILED: 2. Pojedyncza to zwykle błędny DNS sprzedawcy; wiele naraz — problem z Cloudflare."
+              runbook: docs/runbooks/custom-domains.md
+
+  # Maintenance mode left on.
+  - interval: 1m
+    input_series:
+      - series: 'shopivo_maintenance_enabled{instance="a"}'
+        values: '1x200'
+    alert_rule_test:
+      - eval_time: 110m
+        alertname: ShopivoMaintenanceTooLong
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: ShopivoMaintenanceTooLong
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Tryb serwisowy jest włączony od ponad 2 godzin"
+              description: "Sklepy nie przyjmują zamówień. Jeśli prace się skończyły, wyłącz tryb w panelu administratora."
+              runbook: docs/runbooks/maintenance.md
+
+  # Metrics refresh stops at minute 5 (timestamps in seconds since the test start).
+  - interval: 1m
+    input_series:
+      - series: 'shopivo_metrics_refresh_timestamp_seconds{instance="a"}'
+        values: '0 60 120 180 240 300x30'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: ShopivoMetricsStale
+        exp_alerts: []
+      - eval_time: 21m
+        alertname: ShopivoMetricsStale
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Metryki platformy nie odświeżają się od ponad 10 minut"
+              description: "Alerty o kolejce, webhookach i domenach mogą nie działać. W logach: „Operational metrics could not be refreshed”."
+              runbook: docs/runbooks/README.md

@@ -37,7 +37,15 @@ public class Carts {
 
     private final DiscountCodes codes;
 
-    Carts(JdbcTemplate jdbc, CatalogLookup catalog, Stores stores, pl.shopivo.catalog.PublicCatalog cards, DiscountCodes codes) {
+    private final pl.shopivo.stores.StorePreferences preferences;
+    private final GiftCards giftCards;
+    private final pl.shopivo.stores.StoreCurrencies currencies;
+
+    Carts(JdbcTemplate jdbc, CatalogLookup catalog, Stores stores, pl.shopivo.catalog.PublicCatalog cards, DiscountCodes codes,
+            pl.shopivo.stores.StorePreferences preferences, GiftCards giftCards, pl.shopivo.stores.StoreCurrencies currencies) {
+        this.currencies = currencies;
+        this.giftCards = giftCards;
+        this.preferences = preferences;
         this.codes = codes;
         this.cards = cards;
         this.jdbc = jdbc;
@@ -55,6 +63,24 @@ public class Carts {
     @Transactional
     public CartView applyCode(String token, String typed) {
         CartRow cart = open(token);
+        // One field for both: a gift card code has its own form (16 characters) and is tried first
+        if (GiftCards.looksLikeCode(typed)) {
+            UUID card = giftCards.find(typed);
+            if (card != null) {
+                boolean buysCards = Boolean.TRUE.equals(jdbc.queryForObject("""
+                        select exists(select 1 from cart_items ci join product_variants v on v.id = ci.variant_id join products p on p.id = v.product_id
+                        where ci.cart_id = ? and p.gift_card)""", Boolean.class, cart.id()));
+                if (buysCards) throw new BusinessRuleException("GIFT_CARD_FOR_GIFT_CARD", "Karty podarunkowej nie można kupić inną kartą podarunkową.");
+                GiftCards.CartCard c = giftCards.forCart(card);
+                if (c.problem() != null) throw new BusinessRuleException("GIFT_CARD_NOT_USABLE", c.problem());
+                jdbc.update("update carts set gift_card_id = ?, updated_at = now() where id = ? and tenant_id = ?", card, cart.id(), TenantContext.requireTenantId());
+                return view(cart.id());
+            }
+        }
+        // The store switched the code field off (Sklep i zakupy → Koszyk i zamówienie)
+        if (!preferences.current().checkout().discountCodes()) {
+            throw new BusinessRuleException("DISCOUNT_CODES_OFF", "Ten sklep nie przyjmuje kodów rabatowych.");
+        }
         // After a plan downgrade the store's codes stop working; the customer sees the same message as for a wrong code.
         UUID id = codes.inPlan() ? codes.find(typed) : null;
         if (id == null) throw new BusinessRuleException("DISCOUNT_CODE_NOT_FOUND", "Nie ma takiego kodu rabatowego. Sprawdź pisownię.");
@@ -65,14 +91,28 @@ public class Carts {
     }
 
     @Transactional
+    public CartView removeGiftCard(String token) {
+        CartRow cart = open(token);
+        jdbc.update("update carts set gift_card_id = null, updated_at = now() where id = ? and tenant_id = ?", cart.id(), TenantContext.requireTenantId());
+        return view(cart.id());
+    }
+
+    /** The gift card typed at checkout (null = none). */
+    UUID giftCardOf(UUID cartId) {
+        List<UUID> ids = jdbc.queryForList("select gift_card_id from carts where id = ? and tenant_id = ?", UUID.class, cartId, TenantContext.requireTenantId());
+        return ids.isEmpty() ? null : ids.getFirst();
+    }
+
+    @Transactional
     public CartView removeCode(String token) {
         CartRow cart = open(token);
         jdbc.update("update carts set discount_code_id = null, updated_at = now() where id = ? and tenant_id = ?", cart.id(), TenantContext.requireTenantId());
         return view(cart.id());
     }
 
-    /** The code applied to a cart (null = none). */
+    /** The code applied to a cart (null = none, also while the store does not take codes). */
     UUID codeOf(UUID cartId) {
+        if (!preferences.current().checkout().discountCodes()) return null;
         List<UUID> ids = jdbc.queryForList("select discount_code_id from carts where id = ? and tenant_id = ?", UUID.class,
                 cartId, TenantContext.requireTenantId());
         return ids.isEmpty() ? null : ids.getFirst();
@@ -87,6 +127,7 @@ public class Carts {
         for (Item item : items) {
             VariantSnapshot v = variants.get(item.variantId());
             if (v == null || v.status() != ProductStatus.ACTIVE || !v.released() || !v.canSell(item.quantity())) continue;
+            if (v.giftCard()) continue; // a gift card is sold at its value: no discount on it
             out.add(line(v, item.quantity(), grossPrices));
         }
         return out;
@@ -103,7 +144,7 @@ public class Carts {
     @Transactional
     public NewCart create() {
         String token = Tokens.newToken();
-        String currency = stores.current().defaultCurrency();
+        String currency = currencies.current();
         jdbc.update("insert into carts (id, tenant_id, token_hash, currency) values (?, ?, ?, ?)", UuidV7.generate(),
                 TenantContext.requireTenantId(), Tokens.sha256(token), currency);
         return new NewCart(token, new CartView(currency, List.of(), 0, 0, false));
@@ -119,15 +160,36 @@ public class Carts {
         return view(open(token).id());
     }
 
+    /** The store's limit of pieces of one product in an order (Ustawienia → Sklep i zakupy → Koszyk i zamówienie). */
+    void checkLimit(int quantity) {
+        Integer max = preferences.current().checkout().maxQuantity();
+        if (max != null && quantity > max) throw quantityLimit(max);
+    }
+
+    static BusinessRuleException quantityLimit(int max) {
+        return new BusinessRuleException("QUANTITY_LIMIT", "W jednym zamówieniu możesz kupić najwyżej " + max + " szt. tego produktu.",
+                java.util.Map.of("max", max));
+    }
+
     @Transactional
     public CartView add(String token, UUID variantId, int quantity) {
+        return add(token, variantId, quantity, null);
+    }
+
+    /**
+     * Adds a line; {@code source} says which recommendation it came from (SIMILAR, TOGETHER, CART, FOR_YOU, RECENT) or null. A line keeps
+     * the first source it got, so adding more of it later from the product page does not erase where it came from.
+     */
+    @Transactional
+    public CartView add(String token, UUID variantId, int quantity, String source) {
         CartRow cart = open(token);
         if (quantity < 1 || quantity > MAX_QUANTITY) throw new BusinessRuleException("INVALID_QUANTITY", "Nieprawidłowa ilość.");
         int current = items(cart.id()).stream().filter(i -> i.variantId().equals(variantId)).mapToInt(Item::quantity).findFirst().orElse(0);
         if (current == 0 && items(cart.id()).size() >= MAX_LINES) {
             throw new BusinessRuleException("CART_FULL", "Koszyk może zawierać najwyżej " + MAX_LINES + " pozycji.");
         }
-        setQuantity(cart, variantId, Math.min(current + quantity, MAX_QUANTITY));
+        checkLimit(current + quantity);
+        setQuantity(cart, variantId, Math.min(current + quantity, MAX_QUANTITY), source);
         return view(cart.id());
     }
 
@@ -140,12 +202,13 @@ public class Carts {
                     TenantContext.requireTenantId());
             touch(cart.id());
         } else {
-            setQuantity(cart, variantId, quantity);
+            checkLimit(quantity);
+            setQuantity(cart, variantId, quantity, null);
         }
         return view(cart.id());
     }
 
-    private void setQuantity(CartRow cart, UUID variantId, int quantity) {
+    private void setQuantity(CartRow cart, UUID variantId, int quantity, String source) {
         VariantSnapshot v = catalog.variants(List.of(variantId)).get(variantId);
         if (v == null || v.status() != ProductStatus.ACTIVE) {
             throw new NotFoundException("Ten produkt nie jest dostępny.");
@@ -158,9 +221,9 @@ public class Carts {
                     Map.of("available", Math.max(v.available() == null ? 0 : v.available(), 0)));
         }
         jdbc.update("""
-                insert into cart_items (cart_id, tenant_id, variant_id, quantity) values (?, ?, ?, ?)
-                on conflict (cart_id, variant_id) do update set quantity = excluded.quantity
-                """, cart.id(), TenantContext.requireTenantId(), variantId, quantity);
+                insert into cart_items (cart_id, tenant_id, variant_id, quantity, source) values (?, ?, ?, ?, ?)
+                on conflict (cart_id, variant_id) do update set quantity = excluded.quantity, source = coalesce(cart_items.source, excluded.source)
+                """, cart.id(), TenantContext.requireTenantId(), variantId, quantity, source);
         touch(cart.id());
     }
 
@@ -180,6 +243,12 @@ public class Carts {
     }
 
     void markConverted(UUID cartId, UUID orderId) {
+        // Which order lines came from recommendations (for "Sprzedaż z poleceń")
+        jdbc.update("""
+                update order_items oi set source = ci.source from cart_items ci
+                where ci.cart_id = ? and ci.tenant_id = ? and ci.source is not null and oi.order_id = ? and oi.tenant_id = ci.tenant_id
+                  and oi.variant_id = ci.variant_id
+                """, cartId, TenantContext.requireTenantId(), orderId);
         jdbc.update("update carts set status = 'CONVERTED', order_id = ?, updated_at = now() where id = ? and tenant_id = ?",
                 orderId, cartId, TenantContext.requireTenantId());
     }
@@ -194,8 +263,9 @@ public class Carts {
         return rows.getFirst();
     }
 
+    /** Also records the currency the customer shops in now (the storefront may switch it; prices follow). */
     private void touch(UUID cartId) {
-        jdbc.update("update carts set updated_at = now() where id = ?", cartId);
+        jdbc.update("update carts set updated_at = now(), currency = ? where id = ?", currencies.current(), cartId);
     }
 
     private CartView view(UUID cartId) {
@@ -207,20 +277,28 @@ public class Carts {
         int count = 0;
         boolean ready = !items.isEmpty();
         boolean requiresShipping = false;
-        String currency = stores.current().defaultCurrency();
+        String currency = currencies.current();
+        Map<UUID, String[]> unpriced = unpriced(items.stream().map(Item::variantId).filter(id -> !variants.containsKey(id)).toList());
         Map<UUID, pl.shopivo.catalog.PublicCatalog.ProductCard> shown = new java.util.HashMap<>();
         for (var c : cards.cards(variants.values().stream().map(VariantSnapshot::productId).distinct().toList())) shown.put(c.id(), c);
         for (Item item : items) {
             VariantSnapshot v = variants.get(item.variantId());
             if (v == null) {
                 ready = false;
+                // No price in the customer's currency: shown as unavailable, never sold at a guessed price
+                String[] u = unpriced.get(item.variantId());
+                if (u != null) {
+                    lines.add(new CartLine(item.variantId(), UUID.fromString(u[0]), u[1], u[2], u[3], item.quantity(), 0, null, 0, false, null, u[4], null, null));
+                }
                 continue;
             }
             requiresShipping |= v.type() == ProductType.PHYSICAL;
             boolean available = v.status() == ProductStatus.ACTIVE && v.released() && v.canSell(item.quantity());
             long unit = OrderPlacement.grossUnitPrice(v, grossPrices);
             long line = unit * item.quantity();
-            lines.add(new CartLine(v.variantId(), v.productId(), v.productName(), v.variantTitle(), v.sku(), item.quantity(), unit,
+            // the name in the customer's language (the product card comes from the storefront catalogue)
+            String name = shown.containsKey(v.productId()) ? shown.get(v.productId()).name() : v.productName();
+            lines.add(new CartLine(v.variantId(), v.productId(), name, v.variantTitle(), v.sku(), item.quantity(), unit,
                     v.compareAtMinor() == null ? null : OrderPlacement.grossCompareAt(v, grossPrices), line, available,
                     v.trackInventory() && !v.allowBackorder() ? v.available() : null,
                     shown.containsKey(v.productId()) ? shown.get(v.productId()).slug() : null,
@@ -240,7 +318,28 @@ public class Carts {
             discount = new OrderModel.CartDiscount(r.code(), r.label(), r.discountMinor(), r.freeShipping(), r.problem(), r.automatic(), r.name(),
                     r.freeShippingMaxMinor());
         }
-        return new CartView(currency, lines, count, subtotal, ready, discount, requiresShipping);
+        var checkout = preferences.current().checkout();
+        Long minOrder = checkout.minOrderMinor(); // already in the customer's currency
+        Long missing = minOrder != null && !lines.isEmpty() && subtotal < minOrder ? minOrder - subtotal : null;
+        if (missing != null) ready = false;
+        GiftCards.CartCard card = giftCards.forCart(giftCardOf(cartId));
+        OrderModel.CartGiftCard giftCard = card == null ? null : new OrderModel.CartGiftCard(card.last4(), card.balanceMinor(), card.problem());
+        return new CartView(currency, lines, count, subtotal, ready, discount, missing, checkout.maxQuantity(), giftCard,
+                card != null || (!currencies.foreign() && giftCards.anyActive()), requiresShipping);
+    }
+
+    /** Variants of the cart without a price in the customer's currency: product id, name, variant title, sku, slug. */
+    private Map<UUID, String[]> unpriced(List<UUID> ids) {
+        Map<UUID, String[]> out = new java.util.HashMap<>();
+        if (ids.isEmpty()) return out;
+        jdbc.query("""
+                select v.id, p.id as product_id, p.name, v.option_values_json, v.sku, p.slug from product_variants v join products p on p.id = v.product_id
+                where v.tenant_id = ? and v.id = any(?)
+                """, rs -> {
+                    out.put(rs.getObject(1, UUID.class), new String[] {rs.getString(2), rs.getString(3), catalog.variantTitle(rs.getString(4)), rs.getString(5),
+                            rs.getString(6)});
+                }, TenantContext.requireTenantId(), ids.toArray(UUID[]::new));
+        return out;
     }
 
     private static final java.time.format.DateTimeFormatter RELEASE_LABEL =

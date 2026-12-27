@@ -113,6 +113,30 @@ public class ApiClient {
         }
     }
 
+    /** Raw request body (application/octet-stream), with session cookies and the CSRF header. */
+    public Response uploadRaw(String path, byte[] content) {
+        try {
+            if (csrfToken == null) {
+                csrfToken = send(HttpMethod.GET, "/api/v1/auth/csrf", null, false).json().get("token").asString();
+            }
+            var builder = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(java.net.URI.create(path))
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM).content(content)
+                    .header("X-XSRF-TOKEN", csrfToken)
+                    .with(r -> {
+                        r.setRemoteAddr(remoteAddr);
+                        return r;
+                    });
+            if (!cookies.isEmpty()) {
+                builder.cookie(cookies.entrySet().stream().map(e -> new Cookie(e.getKey(), e.getValue())).toArray(Cookie[]::new));
+            }
+            MockHttpServletResponse response = mvc.perform(builder).andReturn().getResponse();
+            String body = response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+            return new Response(response.getStatus(), body, body.isBlank() ? null : tryParse(body), response);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public String cookie(String name) {
         return cookies.get(name);
     }

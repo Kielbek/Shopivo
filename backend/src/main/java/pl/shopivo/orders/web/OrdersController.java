@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +27,7 @@ import pl.shopivo.orders.OrderModel.OrderRow;
 import pl.shopivo.orders.OrderModel.OrderStats;
 import pl.shopivo.orders.OrderModel.OrderStatus;
 import pl.shopivo.orders.OrderModel.OrderView;
+import pl.shopivo.orders.OrderModel.PaymentMethod;
 import pl.shopivo.orders.OrderModel.PaymentSettingsView;
 import pl.shopivo.orders.OrderModel.PaymentStatus;
 import pl.shopivo.orders.OrderModel.ShippingMethodView;
@@ -34,7 +36,9 @@ import pl.shopivo.orders.Orders;
 import pl.shopivo.orders.SalesReport;
 import pl.shopivo.orders.PaymentSettings;
 import pl.shopivo.orders.ShippingMethods;
+import pl.shopivo.shared.cache.TenantReports;
 import pl.shopivo.shared.security.SecurityUtils;
+import tools.jackson.core.type.TypeReference;
 import pl.shopivo.shared.web.PageResponse;
 
 @RestController
@@ -51,15 +55,28 @@ class OrdersController {
     /** Without "advanced analytics" reports reach this many days back (a 30-day period and the 30 days before it). */
     static final int BASIC_HISTORY_DAYS = 62;
     private final PlanFeatures plan;
+    private final TenantReports reports;
 
     OrdersController(Orders orders, OrderPlacement placement, ShippingMethods shipping, PaymentSettings payments, SalesReport sales,
-            PlanFeatures plan) {
+            PlanFeatures plan, TenantReports reports) {
         this.plan = plan;
+        this.reports = reports;
         this.orders = orders;
         this.sales = sales;
         this.placement = placement;
         this.shipping = shipping;
         this.payments = payments;
+    }
+
+    /**
+     * Cached figures (Redis, under the store's sales version: a new or changed order shows at once). A period that
+     * reaches today also counts carts and the time since they were touched, which no version follows: a minute at most.
+     */
+    private static final Duration OPEN_PERIOD = Duration.ofMinutes(1);
+    private static final Duration CLOSED_PERIOD = Duration.ofHours(1);
+
+    private Duration ttl(LocalDate to) {
+        return to.isBefore(LocalDate.now(sales.zone())) ? CLOSED_PERIOD : OPEN_PERIOD;
     }
 
     record StatusRequest(@NotNull OrderStatus status, @Size(max = 80) String trackingNumber, @Size(max = 300) String reason, long version) {
@@ -82,22 +99,23 @@ class OrdersController {
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     PageResponse<OrderRow> list(@PathVariable UUID tenantId, @RequestParam(required = false) String q,
             @RequestParam(required = false) OrderStatus status, @RequestParam(required = false) PaymentStatus paymentStatus,
+            @RequestParam(required = false) String queue, @RequestParam(required = false) PaymentMethod paymentMethod,
             @RequestParam(required = false) UUID customerId, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size) {
-        return PageResponse.of(orders.search(q, status, paymentStatus, customerId,
-                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100))), r -> r);
+        return PageResponse.of(orders.search(q, status, paymentStatus, paymentMethod, customerId,
+                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100)), queue), r -> r);
     }
 
     @GetMapping("/orders/stats")
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     OrderStats stats(@PathVariable UUID tenantId) {
-        return orders.stats();
+        return reports.get("order-stats", List.of(LocalDate.now(sales.zone())), OPEN_PERIOD, new TypeReference<>() {}, orders::stats);
     }
 
     @GetMapping("/orders/daily")
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     List<DailyPoint> daily(@PathVariable UUID tenantId, @RequestParam(defaultValue = "30") int days) {
-        checkHistory(tenantId, LocalDate.now(WARSAW).minusDays(Math.clamp(days, 1, 366) - 1L));
+        checkHistory(tenantId, LocalDate.now(sales.zone()).minusDays(Math.clamp(days, 1, 366) - 1L));
         return orders.daily(Math.clamp(days, 1, 366)).entrySet().stream()
                 .map(e -> new DailyPoint(e.getKey(), e.getValue()[0], e.getValue()[1])).toList();
     }
@@ -107,14 +125,14 @@ class OrdersController {
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     SalesReport.Summary summary(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         checkHistory(tenantId, from);
-        return sales.summary(from, to);
+        return reports.get("summary", List.of(from, to), ttl(to), new TypeReference<>() {}, () -> sales.summary(from, to));
     }
 
     @GetMapping("/reports/daily")
     @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
     List<SalesReport.Day> reportDaily(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         checkHistory(tenantId, from);
-        return sales.daily(from, to);
+        return reports.get("daily", List.of(from, to), ttl(to), new TypeReference<>() {}, () -> sales.daily(from, to));
     }
 
     @GetMapping("/reports/top-products")
@@ -122,7 +140,8 @@ class OrdersController {
     List<SalesReport.TopProduct> reportTop(@PathVariable UUID tenantId, @RequestParam LocalDate from, @RequestParam LocalDate to,
             @RequestParam(defaultValue = "5") int limit) {
         checkHistory(tenantId, from);
-        return sales.topProducts(from, to, Math.clamp(limit, 1, 20));
+        int top = Math.clamp(limit, 1, 20);
+        return reports.get("top-products", List.of(from, to, top), ttl(to), new TypeReference<>() {}, () -> sales.topProducts(from, to, top));
     }
 
     /** Best-selling products of the last {@code days} days (overview). */
@@ -205,6 +224,19 @@ class OrdersController {
         return shipping.update(id, input);
     }
 
+    @GetMapping("/shipping-methods/{id}/currency-prices")
+    @PreAuthorize("@tenantAccess.can('ORDERS_READ')")
+    java.util.Map<String, Long> shippingCurrencyPrices(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return shipping.currencyPrices(id);
+    }
+
+    @PutMapping("/shipping-methods/{id}/currency-prices")
+    @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
+    java.util.Map<String, Long> setShippingCurrencyPrices(@PathVariable UUID tenantId, @PathVariable UUID id,
+            @RequestBody java.util.Map<String, Long> body) {
+        return shipping.setCurrencyPrices(id, body);
+    }
+
     @DeleteMapping("/shipping-methods/{id}")
     @PreAuthorize("@tenantAccess.can('STORE_SETTINGS_WRITE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -224,11 +256,11 @@ class OrdersController {
         return payments.update(input);
     }
 
-    private static final java.time.ZoneId WARSAW = java.time.ZoneId.of("Europe/Warsaw");
+    
 
     /** Older figures (any period, the full history) are part of the plan's advanced analytics. */
     private void checkHistory(UUID tenantId, LocalDate from) {
-        if (from.isBefore(LocalDate.now(WARSAW).minusDays(BASIC_HISTORY_DAYS - 1L))) {
+        if (from.isBefore(LocalDate.now(sales.zone()).minusDays(BASIC_HISTORY_DAYS - 1L))) {
             plan.require(tenantId, PlanFeature.ADVANCED_ANALYTICS);
         }
     }

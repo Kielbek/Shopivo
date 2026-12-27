@@ -18,7 +18,7 @@ import { AvatarComponent, LogoComponent, MenuComponent, MenuItemComponent, Toast
       <sv-notifications-bell tone="light" />
       <sv-menu label="Menu użytkownika" triggerClass="gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-nav-hover">
         <span menu-trigger class="flex items-center gap-2">
-          <sv-avatar [name]="fullName()" size="sm" />
+          <sv-avatar [name]="fullName()" [src]="session.avatarUrl()" size="sm" />
           <span class="hidden text-[13px] font-medium text-nav-strong sm:inline">{{ fullName() }}</span>
           <svg [lucideIcon]="icons.chevronDown" [size]="14" class="hidden text-nav-muted sm:block" />
         </span>

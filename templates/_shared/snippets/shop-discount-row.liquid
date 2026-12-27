@@ -1,4 +1,11 @@
-{%- comment -%} The code's discount in the checkout totals (data-shop-totals). Param: cart {%- endcomment -%}
+{%- comment -%}
+  The code's discount and the gift card in the checkout totals (data-shop-totals). The gift card row carries the card's
+  balance; the runtime moves it just above the amount to pay, fills in what the card pays for the chosen delivery and
+  payment, and takes that from the amount to pay. Param: cart
+{%- endcomment -%}
 {%- if cart.discount and cart.discount.active and cart.discount.amount > 0 -%}
 <div class="shop-discount-line"><span>Rabat · {{ cart.discount.name }}</span><span>−{{ cart.discount.amount | money: cart.currency }}</span></div>
+{%- endif -%}
+{%- if cart.gift_card and cart.gift_card.active -%}
+<div class="shop-discount-line" data-shop-gift-card="{{ cart.gift_card.balance }}"><span>Karta podarunkowa ···· {{ cart.gift_card.last4 }}</span><span data-shop-total="gift_card"></span></div>
 {%- endif -%}

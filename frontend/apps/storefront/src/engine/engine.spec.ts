@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseRichText, swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
-import { TemplateRenderer, formatMoney, resolveLink } from './renderer';
+import { TemplateRenderer, eagerFirstImages, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
+import { visitInfo } from './tracking';
 import { pageNumber, readCookie, validPreviewToken } from './request-utils';
 import { isShown, toTplDate, toTplPromotionInfo, warsawToUtc } from './schedule';
 import { safeLink, settingValue, settingsOf } from './settings';
-import type { ApiCard, ApiStore, StoreApi } from './store-data';
-import { ApiError, StoreApi as Api, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toPostCard, toFaq, toPostImage, toProduct, toProductDetail } from './store-data';
+import type { ApiCard, ApiCart, ApiStore, StoreApi } from './store-data';
+import { ApiError, StoreApi as Api, cartSuggestionsQuery, ordersPause, maintenancePause, polishToday, dispatchInfo, shareLinks, DEFAULT_PREFERENCES, faqLink, groupAccount, isBlogUrl, isOffUrl, toFaqPage, type ApiFaq, toContact, NO_CONTACT, type ApiContact, lineImage, toCart, toCheckout, toOrder, toPostCard, toFaq, toPostImage, toProduct, toProductDetail, toLoyalty } from './store-data';
 import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } from './template-package';
 
 const packages = loadAll(templatesDir());
@@ -76,6 +77,16 @@ describe('template packages', () => {
     expect(p.assets.get('cat-pluszaki.png')).toEqual({ width: 268, height: 297 });
   });
 
+  it('attach smaller WebP copies to a large picture instead of listing them as assets', () => {
+    const p = packages.get('BAWILOO')!;
+    expect([...p.assets.keys()].some((f) => /\.w\d+\.webp$/.test(f))).toBe(false);
+    const widths = p.variants.get('hero.webp')!.map((c) => c.width);
+    expect(widths).toContain(400);
+    expect(widths).toEqual([...widths].sort((a, b) => a - b));
+    expect(Math.max(...widths)).toBeLessThanOrEqual(1738);
+    expect(p.assets.has('fonts/nunito-sans-latin-wght-normal.woff2')).toBe(true);
+  });
+
   // The designer's stylesheet is compiled Tailwind: a utility class that is not in it does nothing. Every class the
   // template's Liquid uses must exist in its CSS (new ones go to the "Shopivo additions" block).
   it.each([...packages.values()].map((p) => [p.code, p] as const))('%s uses only classes its stylesheet defines', (_code, p: TemplatePackage) => {
@@ -134,6 +145,18 @@ describe('settings', () => {
   });
 });
 
+describe('eager first images', () => {
+  it('load the first pictures of the page at once and the first one before the rest', () => {
+    const html = '<img src="a" loading="lazy"><img src="b" loading=\'lazy\'><img src="c" loading="lazy">';
+    expect(eagerFirstImages(html, 2)).toBe('<img fetchpriority="high" src="a" loading="eager"><img src="b" loading="eager"><img src="c" loading="lazy">');
+    expect(eagerFirstImages('<img src="a" fetchpriority="low">', 1)).toBe('<img src="a" fetchpriority="low">');
+    // the next slides of a carousel stay lazy and leave their places to pictures on screen
+    expect(eagerFirstImages('<img src="a" loading="lazy"><img src="b" hidden loading="lazy"><img src="c" loading="lazy">', 2))
+      .toBe('<img fetchpriority="high" src="a" loading="eager"><img src="b" hidden loading="lazy"><img src="c" loading="eager">');
+    expect(eagerFirstImages('<img src="h" data-hidden="x" loading="lazy">', 1)).toBe('<img fetchpriority="high" src="h" data-hidden="x" loading="eager">');
+  });
+});
+
 describe('rendering', () => {
   it('renders the home page with store data, escaped merchant text and no editor attributes for visitors', async () => {
     const p = packages.get('BAWILOO')!;
@@ -150,7 +173,12 @@ describe('rendering', () => {
     expect(html).toContain('PLUSZAKI');
     expect(html).not.toContain('MISIE'); // only top-level categories
     expect(html).toContain('href="/strona/polityka-prywatnosci"');
-    expect(html).toContain('/_t/bawiloo/' + p.version + '/hero.webp');
+    // the hero comes in sizes for each screen; the first picture of the page is not lazy and goes first
+    const hero = html.match(/<img[^>]*hero\.w1200\.webp[^>]*>/)![0];
+    expect(hero).toContain('/_t/bawiloo/' + p.version + '/hero.w400.webp 400w');
+    expect(hero).toContain('fetchpriority="high"');
+    expect(html.match(/fetchpriority="high"/g)).toHaveLength(1);
+    expect(html).toContain('<link rel="preload" href="/_t/bawiloo/' + p.version + '/fonts/nunito-sans-latin-wght-normal.woff2"');
     expect(html).toContain('Najniższa cena z 30 dni przed obniżką');
     expect(html).toContain('--product-color:#963bb0');
     expect(html).not.toContain('data-shop-edit');
@@ -220,13 +248,50 @@ describe('checkout logos', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart, head: '', footer: '' });
-      expect(html, p.code).toContain('<img src="/_shop/brands/inpost.svg" alt="InPost"');
-      expect(html, p.code).toContain('<img src="/_shop/brands/dpd.svg" alt="DPD"');
-      expect(html, p.code).toContain('<img src="/_shop/brands/przelewy24.png" alt="Przelewy24"');
+      expect(html, p.code).toContain('src="/_shop/brands/inpost.svg" alt="InPost"');
+      expect(html, p.code).toContain('src="/_shop/brands/dpd.svg" alt="DPD"');
+      expect(html, p.code).toContain('src="/_shop/brands/przelewy24.png" alt="Przelewy24"');
       expect(html, p.code).toContain('alt="BLIK"');
       expect(html, p.code).toContain('data-submit-label="Zamawiam i płacę przez Przelewy24"');
       expect(html, p.code).toContain('shop-brand-icon'); // pickup and cash on delivery: neutral pictograms
       expect(html, p.code).not.toContain('a"><b');
+    }
+  });
+});
+
+describe('gift note at checkout', () => {
+  it('shows the note with its price (or free) and a summary row for a paid one, in every template', async () => {
+    const checkout = toCheckout({ shippingMethods: [{ id: 's1', name: 'Kurier', description: null, type: 'COURIER', priceMinor: 1500, freeFromMinor: null,
+      requiresPickupPoint: false, brand: null }], paymentMethods: [{ method: 'COD', label: 'Za pobraniem', feeMinor: 0 }] });
+    const cart = toCart({ currency: 'PLN', itemCount: 1, subtotalMinor: 1000, checkoutReady: true, lines: [{ variantId: 'v', productId: 'p', name: 'Kubek',
+      variantTitle: null, quantity: 1, unitPriceMinor: 1000, lineTotalMinor: 1000, available: true, productSlug: 'kubek', imageUrl: null, imageColor: null }] } as never);
+    const withGift = (giftNote: boolean, giftNoteFeeMinor: number) => ({ ...store,
+      preferences: { ...DEFAULT_PREFERENCES, checkout: { ...DEFAULT_PREFERENCES.checkout, giftNote, giftNoteFeeMinor } } }) as typeof store;
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (s: typeof store) => r.renderPage({ pkg: p, api: fakeApi([]), store: s, pageType: 'checkout', page: { checkout }, cart, head: '', footer: '' });
+      const paid = await render(withGift(true, 750));
+      expect(paid, p.code).toMatch(/shop-gift__price">\+7,50\s?zł/);
+      expect(paid, p.code).toContain('name="giftMessage" data-fee="750"');
+      expect(paid, p.code).toContain('data-shop-gift-row hidden');
+      const free = await render(withGift(true, 0));
+      expect(free, p.code).toContain('shop-gift__price">bezpłatnie');
+      expect(free, p.code).not.toContain('data-shop-gift-row');
+      expect(await render(withGift(false, 750)), p.code).not.toContain('shop-gift');
+      // gift wrapping, alone and together with the note: each option with its own price
+      const wrapStore = (giftNote: boolean, giftWrapFeeMinor: number) => ({ ...store, preferences: { ...DEFAULT_PREFERENCES,
+        checkout: { ...DEFAULT_PREFERENCES.checkout, giftNote, giftNoteFeeMinor: 0, giftWrap: true, giftWrapFeeMinor } } }) as typeof store;
+      const wrapOnly = await render(wrapStore(false, 1299));
+      expect(wrapOnly, p.code).toContain('To prezent? Zapakujemy go');
+      expect(wrapOnly, p.code).toMatch(/shop-gift__price">\+12,99\s?zł/);
+      expect(wrapOnly, p.code).toContain('name="giftWrap" value="1" data-fee="1299"');
+      expect(wrapOnly, p.code).toContain('data-shop-wrap-row hidden');
+      expect(wrapOnly, p.code).not.toContain('name="giftMessage"');
+      const both = await render(wrapStore(true, 0));
+      expect(both, p.code).toContain('Zapakujemy go i dołączymy liścik');
+      expect(both, p.code).toContain('name="giftMessage"');
+      expect(both, p.code).toMatch(/shop-gift__opt-price">bezpłatnie/);
+      expect(both, p.code).not.toContain('data-shop-wrap-row');
     }
   });
 });
@@ -260,6 +325,81 @@ describe('discount codes at checkout', () => {
       expect(problem, p.code).toContain('Kod &lt;LATO10&gt; wygasł.');
       expect(problem, p.code).toContain('data-discount="0"');
       expect(problem, p.code).not.toContain('shop-discount-line');
+    }
+  });
+});
+
+describe('gift cards at checkout and on the order', () => {
+  it('take card codes in the code field, show the card row and what is left to pay, in every template', async () => {
+    const checkout = toCheckout({ shippingMethods: [{ id: 's1', name: 'Kurier', description: null, type: 'COURIER', priceMinor: 1500, freeFromMinor: null,
+      requiresPickupPoint: false, brand: null }], paymentMethods: [{ method: 'COD', label: 'Za pobraniem', feeMinor: 0 }] });
+    const base = { currency: 'PLN', itemCount: 1, subtotalMinor: 13000, checkoutReady: true, discount: null, lines: [{ variantId: 'v', productId: 'p', name: 'Buty',
+      variantTitle: null, quantity: 1, unitPriceMinor: 13000, lineTotalMinor: 13000, available: true, productSlug: 'buty', imageUrl: null, imageColor: null }] };
+    const offered = toCart({ ...base, giftCards: true } as never);
+    const withCard = toCart({ ...base, giftCards: true, giftCard: { last4: 'Q7XZ', balanceMinor: 5000, problem: null } } as never);
+    const usedUp = toCart({ ...base, giftCards: true, giftCard: { last4: 'Q7XZ', balanceMinor: 0, problem: 'Saldo <karty> zostało już wykorzystane.' } } as never);
+    expect(withCard.gift_card).toEqual({ last4: 'Q7XZ', balance: 5000, problem: null, active: true });
+    const order = toOrder({ number: 7, status: 'NEW', paymentStatus: 'UNPAID', paymentMethod: 'BANK_TRANSFER', items: [], subtotalMinor: 13000,
+      shippingMinor: 1500, paymentFeeMinor: 0, totalMinor: 14500, giftCardMinor: 5000, currency: 'PLN', shippingMethodName: 'Kurier',
+      bankTransfer: { bankAccountHolder: 'Sklep', bankAccountNumber: 'PL61109010140000071219812874', bankName: null, unpaidCancelDays: 7 }, pickupPoint: null } as never);
+    expect(order).toMatchObject({ total: 14500, gift_card: 5000, amount_due: 9500 });
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (cart: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'checkout', page: { checkout }, cart: cart as never, head: '', footer: '' });
+      expect(await render(offered), p.code).toContain('Masz kod rabatowy lub kartę podarunkową?');
+      const applied = await render(withCard);
+      expect(applied, p.code).toContain('Karta ···· Q7XZ');
+      expect(applied, p.code).toContain('data-shop-gift-card="5000"');
+      expect(applied, p.code).toContain('data-shop-gift-card-remove');
+      expect(applied, p.code).toContain('data-shop-total="gift_card"');
+      // one card per order: the field stays for discount codes only
+      expect(applied, p.code).toContain('Masz kod rabatowy?');
+      const problem = await render(usedUp);
+      expect(problem, p.code).toContain('Saldo &lt;karty&gt; zostało już wykorzystane.');
+      expect(problem, p.code).not.toContain('data-shop-gift-card="');
+      const page = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'order', page: { order }, cart: toCart(null), head: '', footer: '' });
+      expect(page, p.code).toMatch(/Karta podarunkowa<\/dt><dd>−50,00\s?zł/);
+      expect(page, p.code).toMatch(/Do zapłaty<\/dt><dd>95,00\s?zł/);
+      expect(page, p.code).toMatch(/Kwota<\/dt><dd[^>]*>95,00\s?zł/);
+    }
+  });
+});
+
+describe('loyalty points in the account', () => {
+  it('shows the balance, the exchange, codes and the history in every template', async () => {
+    const now = Date.parse('2026-12-24T12:00:00Z');
+    const api = { enabled: true, settings: { enabled: true, pointsPerZloty: 1, pointsPerReward: 100, rewardMinor: 500, pendingDays: 14 },
+      balance: 1250, pending: 80, redeemableUnits: 12,
+      transactions: [
+        { points: 80, kind: 'EARNED', orderNumber: 1003, code: null, note: null, availableAt: '2027-01-07T12:00:00Z', createdAt: '2026-12-24T12:00:00Z' },
+        { points: -100, kind: 'REDEEMED', orderNumber: null, code: 'PKT-AB12CD34', note: null, availableAt: '2026-12-20T12:00:00Z', createdAt: '2026-12-20T12:00:00Z' },
+        { points: 40, kind: 'ADJUSTED', orderNumber: null, code: null, note: 'Przeprosiny <za> opóźnienie', availableAt: '2026-12-10T12:00:00Z', createdAt: '2026-12-10T12:00:00Z' },
+      ],
+      codes: [{ code: 'PKT-AB12CD34', amountMinor: 500, used: false, createdAt: '2026-12-20T12:00:00Z' }] } as const;
+    const loyalty = toLoyalty(api as never, 'PLN', 'S-', now);
+    // 1–10 rewards and all 12 at once
+    expect(loyalty.options.map((o) => o.units)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
+    expect(loyalty.options[11 - 1]).toEqual({ units: 12, points: 1200, value: 6000 });
+    expect(loyalty.history[0]).toMatchObject({ label: 'Za zamówienie', order_url: '/konto/zamowienia/1003', order_name: 'nr S-1003', pending: true });
+    expect(loyalty.history[1].pending).toBe(false);
+    const few = toLoyalty({ ...api, balance: 30, redeemableUnits: 0 } as never, 'PLN');
+    expect(few.options).toEqual([]);
+    expect(few.missing).toBe(70);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const account = { tab: 'punkty', email: 'a@example.com', first_name: 'Ola', last_name: 'K', phone: '', orders: [], reviews: [], returns: [], addresses: [],
+        tabs: [{ id: 'punkty', label: 'Punkty', url: '/konto?zakladka=punkty', current: true }], loyalty };
+      const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
+      expect(html, p.code).toContain('1250 pkt');
+      expect(html, p.code).toContain('data-shop-form="loyalty-redeem"');
+      expect(html, p.code).toMatch(/1200 pkt → 60,00\s?zł/);
+      expect(html, p.code).toContain('PKT-AB12CD34');
+      expect(html, p.code).toContain('nr S-1003');
+      expect(html, p.code).toContain('Przeprosiny &lt;za&gt; opóźnienie');
+      expect(html, p.code).toContain('do wykorzystania od 7 stycznia 2027');
+      const none = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account: { ...account, loyalty: few } }, cart: toCart(null), head: '', footer: '' });
+      expect(none, p.code).toContain('Do pierwszej nagrody brakuje 70 pkt.');
+      expect(none, p.code).not.toContain('data-shop-form="loyalty-redeem"');
     }
   });
 });
@@ -327,6 +467,38 @@ describe('blog', () => {
     expect(isBlogUrl('/blog')).toBe(true);
     expect(isBlogUrl('/blog/wpis')).toBe(true);
     expect(isBlogUrl('/blogowanie')).toBe(false);
+  });
+});
+
+describe('recently viewed (product_list source)', () => {
+  const page = { order: ['seen'], sections: { seen: { type: 'featured-products', settings: { products: { source: 'recently_viewed', count: 4 } } } } };
+  const p = () => packages.get('BAWILOO')!;
+  const ctx = (calls: string[], extra: Record<string, unknown>) => ({ pkg: p(), api: fakeApi(calls), store, pageType: 'index' as const, page: {},
+    cart: toCart(null), head: '', footer: '', ...extra }) as Parameters<TemplateRenderer['renderDoc']>[0];
+  it('shows the visitor\'s own products, newest first, without the product of the page', async () => {
+    const calls: string[] = [];
+    const html = [...(await new TemplateRenderer(p(), '/_t/x/1').renderDoc(ctx(calls, { pageType: 'product', page: { product: { id: 'a' } }, viewed: ['a', 'b', 'c'] }), page)).values()].join('');
+    expect(calls).toContain('/product-cards?ids=b,c');
+    expect(html).toContain('Zabawka &lt;1&gt;');
+  });
+  it('is not shown at all to a visitor without history; the editor shows the newest products instead', async () => {
+    const calls: string[] = [];
+    const r = new TemplateRenderer(p(), '/_t/x/1');
+    expect([...(await r.renderDoc(ctx(calls, {}), page)).values()].join('')).toBe('');
+    expect(calls.some((c) => c.startsWith('/product-cards'))).toBe(false);
+    const edit = [...(await r.renderDoc(ctx(calls, { editing: true }), page)).values()].join('');
+    expect(calls).toContain('/collections/nowosci?limit=4');
+    expect(edit).toContain('Zabawka &lt;1&gt;');
+  });
+  it('marks the section as a recommendation for CTR and sales (not in the editor, not a section with other lists)', async () => {
+    const r = new TemplateRenderer(p(), '/_t/x/1');
+    const seen = [...(await r.renderDoc(ctx([], { viewed: ['b'] }), page)).values()].join('');
+    expect(seen).toContain('data-shop-rec="RECENT"');
+    const forYou = { order: ['fy'], sections: { fy: { type: 'featured-products', settings: { products: { source: 'for_you', count: 4 } } } } };
+    expect([...(await r.renderDoc(ctx([], {}), forYou)).values()].join('')).toContain('data-shop-rec="FOR_YOU"');
+    expect([...(await r.renderDoc(ctx([], { editing: true }), forYou)).values()].join('')).not.toContain('data-shop-rec');
+    const best = { order: ['b'], sections: { b: { type: 'featured-products', settings: { products: { source: 'bestsellers', count: 4 } } } } };
+    expect([...(await r.renderDoc(ctx([], {}), best)).values()].join('')).not.toContain('data-shop-rec');
   });
 });
 
@@ -440,6 +612,20 @@ describe('sold out products and upcoming drops', () => {
       expect(html, p.code).not.toContain('class="shop-sold-out"');
       const drops = await render({ catalog: { ...catalog(true, []).catalog, category_name: 'Premiery' } });
       expect(drops, p.code).toContain('Premiery');
+      // price, brand and availability filters inside the template's filter form, the active ones as removable chips
+      const filtered = await render({ catalog: { ...catalog(false, []).catalog,
+        filters: { price_from: 20, price_to: null, available: true, brand: 'mila', active: 3, clear_url: '/produkty' },
+        brands: [{ slug: 'mila', name: 'Mila <M>', selected: true }, { slug: 'bartek', name: 'Bartek', selected: false }] } });
+      const form = filtered.match(/<form[^>]*data-shop-filter[\s\S]*?<\/form>/)?.[0] ?? '';
+      expect(form, p.code).toContain('name="cena_od"');
+      expect(form, p.code).toContain('value="20"');
+      expect(form, p.code).toContain('<input type="radio" name="marka" value="mila" checked> Mila &lt;M&gt;');
+      expect(form, p.code).toContain('name="dostepne" value="tak" checked');
+      expect(form.match(/class="shop-chip"/g)?.length, p.code).toBe(3);
+      expect(form, p.code).toContain('od 20 zł');
+      const plain = await render(catalog(false, []));
+      expect(plain, p.code).not.toContain('name="marka"'); // no brands with products: no brand facet
+      expect(plain, p.code).toMatch(/data-shop-filter-chips hidden/);
     }
   });
 });
@@ -486,8 +672,14 @@ describe('FAQ module (/faq)', () => {
     expect(isOffUrl({ faq: false }, '/faq')).toBe(true);
     expect(isOffUrl({ faq: true }, '/faq#dostawa')).toBe(false);
     expect(isOffUrl({}, '/faqs')).toBe(false);
+    const noAccounts = { preferences: { checkout: { customerAccounts: 'DISABLED' } } } as unknown as Parameters<typeof isOffUrl>[0];
+    expect(isOffUrl(noAccounts, '/konto')).toBe(true);
+    expect(isOffUrl(noAccounts, '/konto/logowanie?powrot=/')).toBe(true);
+    expect(isOffUrl(noAccounts, '/kontakt')).toBe(false);
+    expect(isOffUrl({}, '/konto')).toBe(false);
     expect(faqLink({ faq: true }, '/strona/faq')).toBe('/faq');
-    expect(faqLink({ faq: false }, '/strona/faq')).toBe('/strona/faq');
+    expect(faqLink({ faq: false }, '/strona/faq')).toBe('/faq');
+    expect(faqLink({ faq: false }, '/strona/kontakt#mapa')).toBe('/kontakt#mapa');
     const p = packages.get('BAWILOO')!;
     const r = new TemplateRenderer(p, '/_t/x/1');
     const header = {
@@ -499,6 +691,45 @@ describe('FAQ module (/faq)', () => {
     const base = { pkg: p, api: fakeApi([]), pageType: 'index' as const, page: {}, cart: toCart(null), head: '', footer: '', docs: { header } };
     expect(await r.renderPage({ ...base, store: { ...store, faq: true } })).toContain('POMOC FAQ');
     expect(await r.renderPage({ ...base, store })).not.toContain('POMOC FAQ');
+  });
+
+  it('says so in the pause bar while the platform is in maintenance (end time in Polish time)', () => {
+    expect(maintenancePause(null)).toBeNull();
+    expect(maintenancePause({ enabled: false, message: null, until: null })).toBeNull();
+    expect(maintenancePause({ enabled: true, message: null, until: null })?.message).toContain('prace serwisowe');
+    expect(maintenancePause({ enabled: true, message: 'Aktualizacja', until: '2027-01-06T13:30:00Z' }))
+      .toEqual({ message: 'Aktualizacja Planowany koniec: 14:30.', resumes: null });
+  });
+
+  it('shows the break in taking orders until the resume day (Polish calendar)', () => {
+    const store = (checkout: Record<string, unknown>) => ({ preferences: { checkout } }) as unknown as Parameters<typeof ordersPause>[0];
+    // 2027-01-06 23:30 UTC is already 7 January in Poland
+    const lateEvening = new Date('2027-01-06T23:30:00Z');
+    expect(polishToday(lateEvening)).toBe('2027-01-07');
+    expect(ordersPause(store({ ordersPaused: false }), lateEvening)).toBeNull();
+    expect(ordersPause(store({ ordersPaused: true, pauseMessage: '  Urlop!  ' }), lateEvening)).toEqual({ message: 'Urlop!', resumes: null });
+    expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-08' }), lateEvening)?.resumes).toBe('8 stycznia');
+    expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-08' }), lateEvening)?.message).toContain('nie przyjmuje zamówień');
+    expect(ordersPause(store({ ordersPaused: true, ordersResumeOn: '2027-01-07' }), lateEvening)).toBeNull();
+  });
+
+  it('tells when the order ships: Polish working days, holidays and the store\'s hour', () => {
+    const store = (checkout: Record<string, unknown>) => ({ preferences: { checkout } }) as unknown as Parameters<typeof dispatchInfo>[0];
+    const sameDay = store({ dispatchDays: 0, dispatchCutoff: '14:00' });
+    // Tuesday 5 January 2027, 10:00 in Poland: before the hour
+    expect(dispatchInfo(sameDay, new Date('2027-01-05T09:00:00Z'))).toEqual({ text: 'Zamów do 14:00, a wyślemy dziś.', today: true, date: '2027-01-05', cutoff: '14:00' });
+    // 14:30: after the hour; 6 January is a holiday, so Thursday
+    expect(dispatchInfo(sameDay, new Date('2027-01-05T13:30:00Z'))?.text).toBe('Wyślemy w czwartek, 7 stycznia.');
+    // Saturday before Easter: Sunday and Easter Monday are off
+    expect(dispatchInfo(sameDay, new Date('2027-03-27T10:00:00Z'))?.text).toBe('Wyślemy we wtorek, 30 marca.');
+    // Corpus Christi (Thursday 27 May 2027) after the hour on Wednesday
+    expect(dispatchInfo(sameDay, new Date('2027-05-26T13:00:00Z'))?.date).toBe('2027-05-28');
+    // 2 working days from Friday: Tuesday; 1 day from Monday: tomorrow
+    expect(dispatchInfo(store({ dispatchDays: 2 }), new Date('2027-01-08T09:00:00Z'))?.text).toBe('Wyślemy najpóźniej we wtorek, 12 stycznia.');
+    expect(dispatchInfo(store({ dispatchDays: 1 }), new Date('2027-01-11T09:00:00Z'))?.text).toBe('Wyślemy najpóźniej jutro, 12 stycznia.');
+    // not set, or orders paused: nothing
+    expect(dispatchInfo(store({}), new Date('2027-01-05T09:00:00Z'))).toBeNull();
+    expect(dispatchInfo(store({ dispatchDays: 0, ordersPaused: true }), new Date('2027-01-05T09:00:00Z'))).toBeNull();
   });
 });
 
@@ -591,6 +822,34 @@ describe('cart and favourites side panel', () => {
     }
   });
 
+  it('shows „Pasuje do Twojego koszyka” under the lines, in the drawer and on the cart page, only with suggestions', async () => {
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const base = { pkg: p, api: fakeApi([]), store, pageType: 'cart' as const, head: '', footer: '', cart: cartOf([line]) };
+      const page = { suggestions: [toProduct(card(1)), toProduct(card(2))] };
+      const drawer = await r.renderDrawer({ ...base, page }, 'cart');
+      expect(drawer, p.code).toContain('Pasuje do Twojego koszyka');
+      expect(drawer, p.code).toContain(`data-shop-add data-product="${card(2).slug}"`);
+      expect(drawer.indexOf('shop-suggest'), p.code).toBeGreaterThan(drawer.indexOf('Olej &lt;5W-30&gt;'));
+      const cartPage = await r.renderPage({ ...base, page });
+      expect(cartPage, p.code).toContain('shop-suggest shop-suggest--page');
+      expect(await r.renderDrawer({ ...base, page: {} }, 'cart'), p.code).not.toContain('shop-suggest');
+    }
+  });
+
+  it('asks for suggestions only when the store has them on, with what is missing to free shipping', () => {
+    const cart = { currency: 'PLN', itemCount: 3, subtotalMinor: 12000, checkoutReady: true, discount: null,
+      lines: [{ productId: 'a' }, { productId: 'b' }, { productId: 'a' }] } as unknown as ApiCart;
+    const on = (freeShippingFromMinor: number | null) => ({ freeShippingFromMinor,
+      preferences: { ...DEFAULT_PREFERENCES, checkout: { ...DEFAULT_PREFERENCES.checkout, cartSuggestions: true } } });
+    expect(cartSuggestionsQuery({ preferences: DEFAULT_PREFERENCES, freeShippingFromMinor: 20000 }, cart)).toBeNull();
+    expect(cartSuggestionsQuery(on(20000), cart)).toBe('/recommendations/cart?ids=a,b&brakuje=8000&limit=3');
+    expect(cartSuggestionsQuery(on(10000), cart)).toBe('/recommendations/cart?ids=a,b&limit=3');
+    expect(cartSuggestionsQuery(on(null), cart)).toBe('/recommendations/cart?ids=a,b&limit=3');
+    expect(cartSuggestionsQuery(on(20000), { ...cart, lines: [] })).toBeNull();
+    expect(cartSuggestionsQuery(on(20000), null)).toBeNull();
+  });
+
   it('shows the favourites with a remove button, or an empty list', async () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
@@ -614,6 +873,9 @@ describe('timed promotions', () => {
     expect(ending.promotion?.soon).toBe(true);
     expect(ending.promotion?.remaining.h).toBe('04');
     expect(toProductDetail({ ...base, promotion: { name: 'Stara', endsAt: new Date(Date.now() - 1000).toISOString() } }).promotion).toBeNull();
+    // recent orders: the text only when the API sends a count (the store's threshold is applied there)
+    expect(toProductDetail({ ...base, soldRecently: 12 }).sold_recently_text).toBe('Zamówiono 12 razy w ostatnich 30 dniach');
+    expect(toProductDetail({ ...base, soldRecently: null }).sold_recently_text).toBeNull();
     const week = toProductDetail({ ...base, promotion: { name: 'Black Week', endsAt: later } });
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
@@ -626,6 +888,95 @@ describe('timed promotions', () => {
       expect(calm, p.code).toContain('shop-promo-note__end');
       expect(calm, p.code).not.toContain('shop-promo-note__left');
       expect(await render({ ...week, promotion: null }), p.code).not.toContain('shop-promo-note');
+    }
+  });
+
+  it('shows a bundle\'s components on the product page of every template', async () => {
+    const product = toProductDetail({ id: 'p1', slug: 'zestaw', name: 'Zestaw', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 9900, compareAtMinor: null, lowestPrice30dMinor: null, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null,
+      bundle: [{ name: 'Kubek <biały>', slug: 'kubek', variantTitle: '', quantity: 3 }, { name: 'Spodek', slug: null, variantTitle: 'Szary', quantity: 1 }] });
+    expect(product.bundle).toEqual([{ name: 'Kubek <biały>', variant: null, quantity: 3, url: '/produkt/kubek' },
+      { name: 'Spodek', variant: 'Szary', quantity: 1, url: null }]);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (prod: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: prod, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const html = await render(product);
+      expect(html, p.code).toContain('W zestawie');
+      expect(html, p.code).toContain('href="/produkt/kubek">Kubek &lt;biały&gt;</a>');
+      expect(html, p.code).toContain('<span class="shop-bundle__variant">Szary</span>');
+      expect(await render({ ...product, bundle: [] }), p.code).not.toContain('shop-bundle');
+    }
+  });
+
+  it('builds the share links only when the store switches sharing on, and every template shows them', async () => {
+    const prefs = (shareButtons?: boolean) => ({ preferences: { ...structuredClone(store.preferences ?? {}), catalog: { shareButtons } } }) as unknown as Parameters<typeof shareLinks>[0];
+    const url = 'https://sklep.pl/produkt/kubek-a&b';
+    expect(shareLinks(prefs(), url, 'Kubek', null)).toBeNull();
+    const s = shareLinks(prefs(true), url, 'Kubek "Biały"', 'https://sklep.pl/media/k.webp')!;
+    expect(s.facebook).toBe('https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fsklep.pl%2Fprodukt%2Fkubek-a%26b');
+    expect(s.pinterest).toContain('&media=https%3A%2F%2Fsklep.pl%2Fmedia%2Fk.webp&description=Kubek%20%22Bia%C5%82y%22');
+    expect(s.whatsapp).toBe('https://wa.me/?text=' + encodeURIComponent('Kubek "Biały" ' + url));
+    expect(s.email.startsWith('mailto:?subject=')).toBe(true);
+    // nothing to pin without a photo
+    expect(shareLinks(prefs(true), url, 'Kubek', null)!.pinterest).toBeNull();
+    const base = toProductDetail({ id: 'p1', slug: 'kubek', name: 'Kubek', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 7500, compareAtMinor: null, lowestPrice30dMinor: null, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null } as unknown as Parameters<typeof toProductDetail>[0]);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (share: unknown) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: { ...base, share }, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const on = await render(s);
+      expect(on, p.code).toContain('class="shop-share"');
+      expect(on, p.code).toContain('data-shop-share-copy="https://sklep.pl/produkt/kubek-a&amp;b"');
+      expect(on, p.code).toContain('href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fsklep.pl%2Fprodukt%2Fkubek-a%26b"');
+      expect(await render(null), p.code).not.toContain('shop-share');
+    }
+  });
+
+  it('shows „Często kupowane razem” on the product page in every template, only with products to show', async () => {
+    const base = toProductDetail({ id: 'p1', slug: 'kubek', name: 'Kubek', description: null, brand: null, currency: 'PLN',
+      variants: [{ id: 'v1', title: 'Domyślny', sku: null, priceMinor: 7500, compareAtMinor: null, lowestPrice30dMinor: null, available: true }],
+      images: [], breadcrumbs: [], seoTitle: null, seoDescription: null } as unknown as Parameters<typeof toProductDetail>[0]);
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (together: unknown[]) => r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product',
+        page: { product: { ...base, share: null, bought_together: together }, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const on = await render([toProduct(card(1)), toProduct(card(2))]);
+      expect(on, p.code).toContain('Często kupowane razem');
+      expect(on, p.code).toContain('id="shop-suggest-title-together-page"');
+      expect(on, p.code).toContain(`data-shop-add data-product="${card(2).slug}"`);
+      expect(await render([]), p.code).not.toContain('Często kupowane razem');
+    }
+  });
+});
+
+describe('back in stock', () => {
+  it('shows „Powiadom mnie, gdy wróci” for sold-out variants in every template, after the add-to-cart form', async () => {
+    const v = (id: string, title: string, available: boolean) => ({ id, title, sku: null, priceMinor: 7500, compareAtMinor: null,
+      lowestPrice30dMinor: null, available, optionValues: { Rozmiar: title } });
+    const detail = (variants: unknown[], releaseAt: string | null = null) => toProductDetail({ id: 'p1', slug: 'kubek', name: 'Kubek',
+      description: null, brand: null, currency: 'PLN', variants, images: [], breadcrumbs: [], seoTitle: null, seoDescription: null,
+      releaseAt } as unknown as Parameters<typeof toProductDetail>[0]);
+    const off = { ...store, preferences: { ...structuredClone(DEFAULT_PREFERENCES), catalog: { ...DEFAULT_PREFERENCES.catalog, backInStock: false } } };
+    for (const p of packages.values()) {
+      const r = new TemplateRenderer(p, '/_t/x/1');
+      const render = (product: unknown, s = store) => r.renderPage({ pkg: p, api: fakeApi([]), store: s, pageType: 'product',
+        page: { product: { ...(product as object), share: null, bought_together: [] }, related: [] }, cart: toCart(null), head: '', footer: '' });
+      const soldOut = await render(detail([v('v1', 'M', false)]));
+      expect(soldOut, p.code).toContain('data-shop-form="notify"');
+      expect(soldOut, p.code).toContain('name="variantId" value="v1"');
+      expect(soldOut, p.code).toContain('Powiadom mnie, gdy wróci');
+      // after the add-to-cart form, never inside it
+      expect(soldOut.indexOf('data-shop-form="notify"'), p.code).toBeGreaterThan(soldOut.indexOf('</form>', soldOut.indexOf('data-shop-add-form')));
+      // some sizes gone: folded, a choice of the missing ones only
+      const partial = await render(detail([v('v1', 'S', true), v('v2', 'M', false), v('v3', 'L', false)]));
+      expect(partial, p.code).toContain('Nie ma Twojego wariantu?');
+      expect(partial, p.code).toContain('<option value="v2" selected>M</option><option value="v3">L</option>');
+      expect(await render(detail([v('v1', 'S', true)])), p.code).not.toContain('data-shop-form="notify"');
+      // an upcoming drop is not „sold out”; switched off in the panel: nothing
+      expect(await render(detail([v('v1', 'M', false)], new Date(Date.now() + 86_400_000).toISOString())), p.code).not.toContain('data-shop-form="notify"');
+      expect(await render(detail([v('v1', 'M', false)]), off as typeof store), p.code).not.toContain('data-shop-form="notify"');
     }
   });
 });
@@ -911,6 +1262,18 @@ describe('pages without a template', () => {
     expect(statusPage('no_store').status).toBe(404);
     expect(statusPage('not_found').html).toContain('Nie znaleziono strony');
     expect(statusPage('unavailable').status).toBe(503);
+    expect(closed.html).not.toContain('rel="icon"');
+  });
+
+  it('show the store own icon on the "being prepared" page, PNG first and SVG (data URI only) last', async () => {
+    const { statusPage } = await import('./status-page');
+    const html = statusPage('closed', 'Semilio', { w400: '/api/v1/media/t/i/w400.png', svg: 'data:image/svg+xml;base64,PHN2Zz4=' }).html;
+    const png = html.indexOf('<link rel="icon" type="image/png"');
+    const svg = html.indexOf('<link rel="icon" type="image/svg+xml"');
+    expect(png).toBeGreaterThan(0);
+    expect(svg).toBeGreaterThan(png);
+    expect(html).toContain('<link rel="apple-touch-icon" href="/api/v1/media/t/i/w400.png">');
+    expect(statusPage('closed', 'X', { svg: 'javascript:alert(1)' }).html).not.toContain('javascript:');
   });
 });
 
@@ -959,7 +1322,7 @@ describe('platform account orders', () => {
     };
     const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
     expect(html, p.code).toContain('data-shop-platform-page="account"');
-    expect(html, p.code).toContain(`<img src="${img}" alt="Serum &lt;b&gt;"`);
+    expect(html, p.code).toContain(`src="${img}" alt="Serum &lt;b&gt;"`);
     expect(html).toContain('class="sp-ord-noimg"'); // a product without a photo gets a neutral icon
     expect(html).toContain('<span class="sp-ord-qty">2</span>');
     expect(html).toContain('+2</li>');
@@ -970,7 +1333,7 @@ describe('platform account orders', () => {
     const detail = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account_order', page: { account_order: order }, cart: toCart(null), head: '', footer: '' });
     expect(detail, p.code).toContain('data-shop-platform-page="account_order"');
     expect(detail).toContain('class="sp-ord-lines"');
-    expect(detail).toContain(`<img src="${img}" alt=""`);
+    expect(detail).toContain(`src="${img}" alt=""`);
     if (process.env['SHOT_DIR'] && p.code === 'VELMIRA') {
       const { writeFileSync } = await import('node:fs');
       writeFileSync(join(process.env['SHOT_DIR'], 'acc.html'), html);
@@ -1160,6 +1523,36 @@ describe('cart and favourites panel (cart-drawer)', () => {
       expect(empty, p.code).not.toMatch(/darmowej dostawy/i);
       if (process.env['DRAWER_DUMP']) (await import('node:fs')).writeFileSync(`${process.env['DRAWER_DUMP']}/${p.code}.html`, html);
     }
+  });
+});
+
+describe('product reviews and card stars (Sklep i zakupy)', () => {
+  it('turns the reviews API into template data with page links', async () => {
+    const { toReviews, toProduct } = await import('./store-data');
+    const r = toReviews({
+      summary: { average: 4.5, count: 12, distribution: [0, 0, 1, 4, 7] },
+      reviews: { items: [{ authorName: 'Ewa R.', rating: 5, body: 'Super', createdAt: '2026-12-01T10:00:00Z', reply: null, repliedAt: null }],
+        page: 1, size: 10, totalItems: 12, totalPages: 2 },
+    }, '/produkt/kubek');
+    expect(r.page).toBe(2);
+    expect(r.prev_url).toBe('/produkt/kubek#opinie');
+    expect(r.next_url).toBeNull();
+    expect(r.distribution[0]).toEqual({ stars: 5, count: 7, percent: 58 });
+    expect(r.items[0]).toMatchObject({ author: 'Ewa R.', rating: 5, iso: '2026-12-01', date: '1 grudnia 2026' });
+    const card = { id: 'x', slug: 'k', name: 'K', brand: null, priceMinor: 100, maxPriceMinor: 100, compareAtMinor: null, lowestPrice30dMinor: null,
+      currency: 'PLN', available: true, imageUrl: null, imageAlt: null } as ApiCard;
+    expect(toProduct({ ...card, rating: 4.5, reviewCount: 2 }).rating).toEqual({ average: 4.5, count: 2 });
+    expect(toProduct(card).rating).toBeNull();
+  });
+});
+
+describe('visit counting', () => {
+  it('reports the page type with the product, the order number or the search, and nothing else about the page', () => {
+    expect(visitInfo('index', {})).toEqual({ type: 'index' });
+    expect(visitInfo('product', { product: { id: 'p1', name: 'Kubek', price: 100 } })).toEqual({ type: 'product', product: 'p1' });
+    expect(visitInfo('order', { order: { number: 1042, total: 9900, items: [] } })).toEqual({ type: 'order', order: 1042 });
+    expect(visitInfo('catalog', { catalog: { q: '  kubek ', total: 0 } })).toEqual({ type: 'catalog', term: 'kubek', results: 0 });
+    expect(visitInfo('catalog', { catalog: { q: '', total: 12 } })).toEqual({ type: 'catalog' });
   });
 });
 

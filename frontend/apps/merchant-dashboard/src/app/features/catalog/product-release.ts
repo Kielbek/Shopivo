@@ -55,7 +55,7 @@ export function timeLeft(ms: number): string {
         [ngModel]="value().on" (ngModelChange)="toggle($event)" />
       <span>
         <span class="block text-[13.5px] font-semibold text-ink">Zaplanuj premierę</span>
-        <span class="block text-[12.5px] leading-snug text-ink-soft">Sprzedaż ruszy o wybranej godzinie. Wcześniej nikt nie kupi produktu — pilnuje tego serwer, nie tylko licznik.</span>
+        <span class="block text-[12.5px] leading-snug text-ink-soft">Wybierz dzień i godzinę rozpoczęcia sprzedaży.</span>
       </span>
     </label>
 
@@ -123,7 +123,7 @@ export function timeLeft(ms: number): string {
           <p class="sv-error-text" role="alert">Wybierz dzień i godzinę premiery.</p>
         }
         @if (status() !== 'ACTIVE') {
-          <p class="text-[12px] leading-snug text-ink-soft">Ustaw status „Aktywny” — premiera dotyczy produktów w sprzedaży. Licznik i zapowiedź pojawią się po zapisaniu.</p>
+          <p class="text-[12px] leading-snug text-ink-soft">Opublikuj produkt, aby zaplanować premierę. Szkic pozostanie niewidoczny dla klientów.</p>
         }
       </div>
     }

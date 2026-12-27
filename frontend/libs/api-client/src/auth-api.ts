@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { LoginResponse, Me, MfaStatus, SessionInfo, TotpSetup, UserView } from '@shopivo/shared-models';
+import { LoginResponse, Me, PanelTheme, MfaStatus, SessionInfo, SignInMethods, TotpSetup, UserView } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
 export interface RegisterRequest {
@@ -71,8 +71,37 @@ export class AccountApi {
     return this.http.patch<UserView>(`${this.base}/profile`, { firstName, lastName, locale });
   }
 
+  /** Saves the panel's light/dark choice on the account (every device opens the panel with it). */
+  setPanelTheme(theme: PanelTheme): Observable<void> {
+    return this.http.put<void>(`${this.base}/theme`, { theme });
+  }
+
+  /** Sets the profile photo (JPEG or PNG; the server crops it to a square). */
+  uploadAvatar(file: File): Observable<{ avatarVersion: number }> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<{ avatarVersion: number }>(`${this.base}/avatar`, form);
+  }
+
+  removeAvatar(): Observable<void> {
+    return this.http.delete<void>(`${this.base}/avatar`);
+  }
+
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.http.post<void>(`${this.base}/password`, { currentPassword, newPassword });
+  }
+
+  signInMethods(): Observable<SignInMethods> {
+    return this.http.get<SignInMethods>(`${this.base}/sign-in-methods`);
+  }
+
+  /** Marks this session as linking; then the browser goes to the Google sign-in. */
+  startGoogleLink(): Observable<void> {
+    return this.http.post<void>(`${this.base}/sign-in-methods/google`, {});
+  }
+
+  unlinkGoogle(): Observable<void> {
+    return this.http.delete<void>(`${this.base}/sign-in-methods/google`);
   }
 
   sessions(): Observable<SessionInfo[]> {

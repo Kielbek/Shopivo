@@ -25,7 +25,15 @@ export interface Me {
   platformRole: PlatformRole | null;
   mfaEnabled: boolean;
   mfaPending: boolean;
+  /** When the profile photo last changed (epoch ms); null when the user has none. */
+  avatarVersion?: number | null;
+  /** Where the photo came from: the user's own upload or their Google account. */
+  avatarSource?: 'UPLOAD' | 'GOOGLE' | null;
+  /** Panel light/dark choice saved on the account; null until the user picks one. */
+  panelTheme?: PanelTheme | null;
 }
+
+export type PanelTheme = 'LIGHT' | 'DARK' | 'SYSTEM';
 
 export interface UserView {
   id: string;
@@ -54,6 +62,12 @@ export interface SessionInfo {
   current: boolean;
 }
 
+/** How the account can sign in: with a password and/or a linked Google account. */
+export interface SignInMethods {
+  password: boolean;
+  providers: { provider: string; email: string; connectedAt: string }[];
+}
+
 export interface TotpSetup {
   secret: string;
   otpauthUri: string;
@@ -73,6 +87,8 @@ export interface MyStore {
   primaryHostname: string | null;
   role: StoreRole;
   permissions: StorePermission[];
+  /** The store icon (data URI of its SVG or an image URL), null when the store has none. */
+  icon: string | null;
 }
 
 /** A pending team invitation addressed to the logged-in user (panel notifications). */
@@ -113,7 +129,32 @@ export interface Store {
   version: number;
 }
 
+/** Who sells: a private person (no registered business), a business registered in Poland, or one registered abroad. */
+export type SellerType = 'PRIVATE' | 'BUSINESS_PL' | 'BUSINESS_FOREIGN';
+
+/** Result of the last check of the store's tax number in a public register (MF "Biała lista" or EU VIES). */
+export interface TaxCheck {
+  source: 'MF' | 'VIES';
+  found: boolean;
+  name: string | null;
+  address: string | null;
+  status: string | null;
+  checkedAt: string;
+}
+
+export interface TaxCheckResult {
+  check: TaxCheck;
+  countryCode: string;
+  taxNumber: string;
+  /** Address split from the register (Polish register only), ready to fill in the form. */
+  addressLine1: string | null;
+  postalCode: string | null;
+  city: string | null;
+}
+
 export interface StoreSettings {
+  /** Sent on save; a client that leaves it out keeps the stored type. */
+  sellerType?: SellerType;
   legalCompanyName: string | null;
   taxId: string | null;
   addressLine1: string | null;
@@ -124,6 +165,8 @@ export interface StoreSettings {
   phone: string | null;
   orderEmail: string | null;
   pricesIncludeTax: boolean;
+  /** Present on read when the saved number was checked in a register (never for a private seller). */
+  taxCheck?: TaxCheck | null;
   version: number;
 }
 
@@ -141,6 +184,8 @@ export interface TeamMember {
   role: StoreRole;
   status: MembershipStatus;
   joinedAt: string;
+  /** Profile photo version (epoch ms), null without one. */
+  avatarVersion?: number | null;
 }
 
 export interface Invitation {
@@ -162,6 +207,9 @@ export interface AuditLogEntry {
   ipAddress: string | null;
   metadata: string;
   createdAt: string;
+  /** Store audit log only: who did it (not given for platform staff) and their photo version. */
+  actorName?: string | null;
+  actorAvatarVersion?: number | null;
 }
 
 export interface Page<T> {
@@ -362,6 +410,21 @@ export interface ProductRow {
   /** Upcoming release (drop); null when on sale already or without one. */
   releaseAt?: string | null;
 }
+/** „Powiadom mnie, gdy wróci”: one sold-out variant customers wait for. */
+export interface StockAlertWaiting {
+  productId: string; productName: string; variantId: string; variantTitle: string; sku: string | null;
+  waiting: number; since: string;
+  /** Already on sale again: the e-mails go out within minutes. */
+  onSale: boolean;
+}
+export interface StockAlertsOverview {
+  /** Open requests and the variants they are for. */
+  open: number; variants: number;
+  /** E-mails sent in the last 30 days, and orders of the same variant from those addresses within 14 days. */
+  sent30d: number; orders30d: number;
+  items: StockAlertWaiting[];
+}
+
 export interface InventoryRow {
   variantId: string; productId: string; productName: string; variantTitle: string; sku: string | null; productStatus: ProductStatus;
   onHand: number; reserved: number; available: number; lowStockThreshold: number; low: boolean; updatedAt: string;
@@ -386,12 +449,15 @@ export const VAT_RATES: { bps: number; label: string }[] = [
 // ---------------------------------------------------------------- orders & customers (Phase 3)
 export type OrderStatus = 'NEW' | 'PROCESSING' | 'SHIPPED' | 'COMPLETED' | 'CANCELED';
 export type OrderPaymentStatus = 'UNPAID' | 'PAID' | 'REFUNDED';
-export type OrderPaymentMethod = 'BANK_TRANSFER' | 'COD' | 'MANUAL' | 'ONLINE';
+/** GIFT_CARD: the whole order paid with a gift card. */
+export type OrderPaymentMethod = 'BANK_TRANSFER' | 'COD' | 'MANUAL' | 'ONLINE' | 'GIFT_CARD';
 export type ShippingType = 'COURIER' | 'PARCEL_LOCKER' | 'POST' | 'PICKUP' | 'DIGITAL';
 
 export interface OrderAddress { name: string; company: string | null; line1: string; line2: string | null; postalCode: string; city: string; countryCode: string; phone: string | null; }
 export interface OrderBilling { invoice: boolean; companyName: string; taxId: string; address: OrderAddress | null; }
-export interface OrderItem { id: string; productId: string | null; variantId: string | null; name: string; variantTitle: string | null; sku: string | null; quantity: number; unitPriceMinor: number; vatRateBps: number; lineTotalMinor: number; imageUrl?: string | null; }
+export interface OrderItem { id: string; productId: string | null; variantId: string | null; name: string; variantTitle: string | null; sku: string | null; quantity: number; unitPriceMinor: number; vatRateBps: number; lineTotalMinor: number; imageUrl?: string | null;
+  /** A bundle: what one set contains (multiply by quantity to pack); empty for normal products. */
+  parts?: { name: string; variantTitle: string | null; sku: string | null; quantity: number }[]; }
 export interface OrderEvent { type: string; message: string; internal: boolean; actorName: string | null; createdAt: string; }
 export interface Order {
   id: string; number: number; source: 'STOREFRONT' | 'PANEL'; status: OrderStatus; paymentStatus: OrderPaymentStatus;
@@ -403,12 +469,22 @@ export interface Order {
   customerNote: string | null; trackingNumber: string | null; items: OrderItem[]; events: OrderEvent[]; paidAt: string | null;
   shippedAt: string | null; completedAt: string | null; canceledAt: string | null; cancelReason: string | null; termsAcceptedAt: string | null; termsRevisionId: string | null; createdAt: string; version: number;
   pickupPoint: { carrier: string; code: string; name: string; address: string } | null; shippingCarrier: string | null;
+  /** Liścik do prezentu written by the customer in the checkout (printed with the packing slip). */
+  giftMessage?: string | null;
+  /** What the customer paid for the gift note (0 when free or none). */
+  giftFeeMinor?: number;
+  /** The customer asked for gift wrapping, and what it cost (0 when free). */
+  giftWrap?: boolean;
+  giftWrapFeeMinor?: number;
+  /** What a gift card paid (the rest, totalMinor − giftCardMinor, is paid by paymentMethod). */
+  giftCardId?: string | null;
+  giftCardMinor?: number;
 }
 export interface OrderRow {
   id: string; number: number; status: OrderStatus; paymentStatus: OrderPaymentStatus; paymentMethod: OrderPaymentMethod;
   customerName: string; email: string; itemCount: number; totalMinor: number; currency: string; createdAt: string;
 }
-export interface OrderStats { newOrders: number; processing: number; unpaid: number; ordersToday: number; revenueTodayMinor: number; revenue30dMinor: number; orders30d: number; currency: string; }
+export interface OrderStats { refundDue?: number; newOrders: number; processing: number; unpaid: number; ordersToday: number; revenueTodayMinor: number; revenue30dMinor: number; orders30d: number; currency: string; }
 export interface DailySales { day: string; orders: number; revenueMinor: number; }
 /** Orders and revenue of one group of a report (a payment method, an order source). */
 export interface ReportSplit { key: string; orders: number; revenueMinor: number; }
@@ -417,6 +493,10 @@ export interface ReportSummary {
   revenueMinor: number; orders: number; units: number; discountsMinor: number; shippingMinor: number; canceled: number;
   customers: number; newCustomers: number; returningCustomers: number; byPayment: ReportSplit[]; bySource: ReportSplit[]; returns: number;
   cartsConverted: number; cartsAbandoned: number;
+  paymentTotals?: {
+    paidMinor: number; unpaidMinor: number; refundedMinor: number;
+    paidOrders: number; unpaidOrders: number; refundedOrders: number;
+  };
 }
 /** A best-selling product of a period (overview); productId is null for a product deleted since. */
 export interface TopProduct { productId: string | null; name: string; quantity: number; revenueMinor: number; thumbnailUrl: string | null; }
@@ -444,7 +524,7 @@ export interface CustomerImportResult { created: number; updated: number; skippe
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = { NEW: 'Nowe', PROCESSING: 'W realizacji', SHIPPED: 'Wysłane', COMPLETED: 'Zrealizowane', CANCELED: 'Anulowane' };
 export const PAYMENT_STATUS_LABELS: Record<OrderPaymentStatus, string> = { UNPAID: 'Nieopłacone', PAID: 'Opłacone', REFUNDED: 'Zwrócone' };
-export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethod, string> = { BANK_TRANSFER: 'Przelew tradycyjny', COD: 'Za pobraniem', MANUAL: 'Inna (ręcznie)', ONLINE: 'Płatność online' };
+export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethod, string> = { BANK_TRANSFER: 'Przelew tradycyjny', COD: 'Za pobraniem', MANUAL: 'Inna (ręcznie)', ONLINE: 'Płatność online', GIFT_CARD: 'Karta podarunkowa' };
 export const SHIPPING_TYPE_LABELS: Record<ShippingType, string> = { COURIER: 'Kurier', PARCEL_LOCKER: 'Paczkomat / automat', POST: 'Poczta', PICKUP: 'Odbiór osobisty', DIGITAL: 'Dostawa elektroniczna' };
 
 // ---------------------------------------------------------------- storefront & themes (Phase 4)
@@ -558,6 +638,16 @@ export interface Shipment {
 }
 export interface ShipmentInput { template: string | null; weightGrams: number | null; lengthMm: number | null; widthMm: number | null; heightMm: number | null; sendingMethod: 'PARCEL_LOCKER' | 'COURIER_PICKUP'; }
 
+/** The store's default parcel: prefills the shipment form, sizes bulk shipments and the automatic ones (autoCreate). */
+export interface ShippingDefaults {
+  autoCreate: boolean; lockerTemplate: 'small' | 'medium' | 'large'; weightGrams: number; lengthMm: number; widthMm: number; heightMm: number;
+  sendingMethod: 'PARCEL_LOCKER' | 'COURIER_PICKUP';
+}
+
+export type BulkShipmentOutcome = 'CREATED' | 'SKIPPED' | 'FAILED';
+/** `number` is null for an order that does not exist in this store. */
+export interface BulkShipmentResult { orderId: string; number: number | null; outcome: BulkShipmentOutcome; message: string | null; shipmentId: string | null; }
+
 export type NewsletterStatus = 'PENDING' | 'CONFIRMED' | 'UNSUBSCRIBED';
 
 export interface NewsletterSubscriber {
@@ -570,8 +660,9 @@ export type ReturnStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'COMPLETED';
 
 export interface ReturnRequest {
   id: string; number: number; orderId: string; orderNumber: number; kind: ReturnKind; status: ReturnStatus; reason: string | null;
+  closingNote?: string | null; resolution?: string | null; disposition?: string | null; settlementReference?: string | null;
   refundAccount: string | null; merchantNote: string | null; customerEmail: string; customerName: string; valueMinor: number; currency: string;
-  items: { orderItemId: string; name: string; variantTitle: string | null; quantity: number; unitPriceMinor: number }[];
+  items: { orderItemId: string; name: string; variantTitle: string | null; quantity: number; unitPriceMinor: number; lineValueMinor?: number }[];
   createdAt: string; decidedAt: string | null; completedAt: string | null; version: number;
 }
 
@@ -619,3 +710,4 @@ export interface TemplateResponse {
   /** Colour roles of the template (empty for templates without them). */
   colors: TemplateColorRole[];
 }
+export * from './dispatch';

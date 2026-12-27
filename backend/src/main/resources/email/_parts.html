@@ -17,7 +17,7 @@
 
 <!--/* The raw link under a button, for clients that block buttons. */-->
 <p th:fragment="fallback(href)" style="margin:20px 0 0 0;font-size:12.5px;line-height:1.55;color:#6B7385;">
-  Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:<br>
+  <span th:text="${t?.get('button.fallback') ?: 'Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:'}">Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:</span><br>
   <a th:href="${href}" th:text="${href}" style="color:#24478C;word-break:break-all;">https://</a>
 </p>
 

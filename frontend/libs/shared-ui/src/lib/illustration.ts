@@ -3,17 +3,20 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { IconName, icons } from './icons';
 
-export type IllustrationName = 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team'
+export type IllustrationName = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team'
   | 'orders-new' | 'orders-processing' | 'orders-shipped' | 'orders-completed' | 'orders-canceled'
   | 'returns-open' | 'returns-accepted' | 'returns-completed' | 'returns-rejected'
   | 'search' | 'products-active' | 'products-draft' | 'products-archived' | 'stock-ok' | 'reviews-pending' | 'reviews-approved' | 'reviews-rejected' | 'newsletter-confirmed' | 'newsletter-pending' | 'newsletter-unsubscribed' | 'page-published' | 'page-draft' | 'receipts' | 'audit'
   | 'redirects' | 'history' | 'messages' | 'messages-unread' | 'messages-answered' | 'messages-archived';
 
-type Scene = 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
+type Scene = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
 type Badge = 'check' | 'done' | 'clock' | 'cross' | 'truck' | 'pencil' | 'spark' | 'archive';
 
 /** Each illustration is a scene; state variants (shipped, draft, rejected…) add a status badge to the same scene. */
 const MAP: Record<IllustrationName, { scene: Scene; badge?: Badge; muted?: boolean }> = {
+  notifications: { scene: 'notifications' },
+  'notifications-read': { scene: 'notifications-read' },
+  shipping: { scene: 'shipping' },
   brands: { scene: 'brands' }, customers: { scene: 'customers' }, products: { scene: 'products' }, orders: { scene: 'orders' },
   returns: { scene: 'returns' }, reviews: { scene: 'reviews' }, newsletter: { scene: 'newsletter' }, pages: { scene: 'pages' },
   categories: { scene: 'categories' }, inventory: { scene: 'inventory' }, store: { scene: 'store' }, promotions: { scene: 'promotions' },
@@ -52,175 +55,199 @@ const BADGE: Record<Badge, { icon: IconName; bg: string }> = {
   spark: { icon: 'sparkles', bg: '#2E59AE' }, archive: { icon: 'box', bg: '#8A8F88' },
 };
 
-// Palette: the panel's own tokens — ink, quiet greys and the brand blue as the only accent.
-const P = '#2E59AE', PD = '#24478C', PS = '#EDF3FC', PR = '#D6E4F8', K = '#161916', S = '#EEF0EC', S2 = '#DFE2DC', LN = '#E3E6E0', F = '#F7F8F6';
+// All shapes are local artwork on the same 240 × 150 canvas.
+const blue = '#2e59ae', sky = '#6896d8', navy = '#193f7c', pale = '#deeafb';
+const ink = '#39424c', grey = '#cdd2d7', mist = '#eef0f2', white = '#fff';
+const amber = '#e9a546', rust = '#cd7f28', coral = '#df7864', teal = '#428e94';
+const rect = (x: number, y: number, w: number, h: number, fill: string, r = 0) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+const dot = (x: number, y: number, r: number, fill: string) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+const path = (d: string, fill: string) => `<path d="${d}" fill="${fill}"/>`;
+const line = (d: string, stroke: string, width = 4) =>
+  `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const at = (transform: string, body: string) => `<g transform="${transform}">${body}</g>`;
+const shadow = (body: string) => `<g style="filter:drop-shadow(1px 2px 3px #25354b29)">${body}</g>`;
+const backdrop = dot(120, 81, 65, mist);
+const paper = (x: number, y: number, w: number, h: number) => shadow(rect(x, y, w, h, white, 3));
+const textRows = (x: number, y: number, w: number, color = grey) =>
+  rect(x, y, w, 4, color, 2) + rect(x, y + 9, w * .72, 4, color, 2);
+const avatar = (x: number, y: number, color: string) =>
+  at(`translate(${x} ${y})`, dot(0, -5, 5, color) + path('M-9 9V6Q0-3 9 6V9Q9 11 7 11H-7Q-9 11-9 9', color));
+const star = path('M0-12 3.6-4 12-3 6 3 7 11 0 7-7 11-6 3-12-3-3.6-4Z', amber);
 
-const bar = (x: number, y: number, w: number, h = 5, c = S2, o = 1) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${c}"${o < 1 ? ` opacity="${o}"` : ''}/>`;
-const card = (x: number, y: number, w: number, h: number, r = 9) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fff" stroke="${LN}" filter="url(#svl-sh)"/>`;
-const tile = (x: number, y: number, w: number, h: number, c = F, r = 6) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
-const avatar = (cx: number, cy: number, r: number, bg = PS, fg = P) =>
-  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${bg}"/><circle cx="${cx}" cy="${cy - r * 0.22}" r="${r * 0.36}" fill="${fg}"/>` +
-  `<path d="M${cx - r * 0.62} ${cy + r * 0.72}a${r * 0.62} ${r * 0.5} 0 0 1 ${r * 1.24} 0z" fill="${fg}"/>`;
-const star = (cx: number, cy: number, r: number, c: string) => {
-  const pts = Array.from({ length: 10 }, (_, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
-    return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`;
-  });
-  return `<polygon points="${pts.join(' ')}" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>`;
-};
-const browser = (x: number, y: number, w: number, h: number) =>
-  card(x, y, w, h, 10) + `<line x1="${x}" y1="${y + 15}" x2="${x + w}" y2="${y + 15}" stroke="${LN}"/>` +
-  [0, 8, 16].map((d) => `<circle cx="${x + 10 + d}" cy="${y + 7.5}" r="2.3" fill="${S2}"/>`).join('') +
-  tile(x + 40, y + 4, w - 80, 7, S, 3.5);
-const cube = (cx: number, cy: number, s: number, top: string, left: string, right: string) =>
-  `<path d="M${cx} ${cy - s}l${s} ${s / 2}-${s} ${s / 2}-${s}-${s / 2}z" fill="${top}"/>` +
-  `<path d="M${cx - s} ${cy - s / 2}l${s} ${s / 2}v${s * 1.1}l-${s}-${s / 2}z" fill="${left}"/>` +
-  `<path d="M${cx} ${cy}l${s}-${s / 2}v${s * 1.1}l-${s} ${s / 2}z" fill="${right}"/>`;
-const listRows = (x: number, y: number, w: number, n: number, gap = 24) =>
-  Array.from({ length: n }, (_, i) => {
-    const yy = y + i * gap;
-    return tile(x, yy, 16, 16, S, 4) + bar(x + 22, yy + 2, w * 0.38, 4.5, S2) + bar(x + 22, yy + 10, w * 0.24, 3.5, S) +
-      `<rect x="${x + w - 30}" y="${yy + 3}" width="30" height="10" rx="5" fill="${PS}"/>` + bar(x + w - 24, yy + 6.5, 18, 3, P, 0.55) +
-      (i < n - 1 ? `<line x1="${x}" y1="${yy + gap - 4}" x2="${x + w}" y2="${yy + gap - 4}" stroke="${S}"/>` : '');
-  }).join('');
-const percent = (cx: number, cy: number, r: number) =>
-  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${P}"/>` +
-  `<circle cx="${cx - r * 0.33}" cy="${cy - r * 0.33}" r="${r * 0.18}" fill="none" stroke="#fff" stroke-width="1.9"/>` +
-  `<circle cx="${cx + r * 0.33}" cy="${cy + r * 0.33}" r="${r * 0.18}" fill="none" stroke="#fff" stroke-width="1.9"/>` +
-  `<line x1="${cx + r * 0.38}" y1="${cy - r * 0.42}" x2="${cx - r * 0.38}" y2="${cy + r * 0.42}" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>`;
+// Timed campaigns: a highlighted date range and a clock.
+const campaignCalendar = backdrop +
+  at('rotate(-6 111 75)', shadow(rect(56, 27, 109, 97, white, 8)) +
+    path('M56 52V35Q56 27 64 27H157Q165 27 165 35V52Z', blue) +
+    [78, 143].map(x => dot(x, 37, 5, navy) + rect(x - 3, 19, 6, 20, ink, 3)).join('') +
+    [66, 85, 104].map(y => [74, 92, 110, 128, 146].map(x => rect(x - 5, y - 4, 10, 8, grey, 2)).join('')).join('') +
+    rect(83, 77, 54, 16, '#ffe4ad', 8) + [92, 110, 128].map(x => dot(x, 85, 4, rust)).join('')) +
+  shadow(dot(158, 104, 32, navy)) + dot(158, 103, 30, blue) + dot(158, 103, 24, white) +
+  line('M158 86V103L170 110', navy, 4) + dot(158, 103, 3.5, amber);
+
+// Die-cut voucher with a detachable barcode strip.
+const ticket = 'M55 43H185Q191 43 191 49V71A10 10 0 0 0 191 91V113Q191 119 185 119H55Q49 119 49 113V91A10 10 0 0 0 49 71V49Q49 43 55 43Z';
+const discountCoupon = backdrop +
+  at('translate(-4 -10) rotate(10 120 81)', path(ticket, '#a8c5ef') + rect(65, 53, 56, 5, pale, 2)) +
+  at('rotate(-9 120 81)', shadow(path(ticket, white)) +
+    path('M55 43H143V119H55Q49 119 49 113V91A10 10 0 0 0 49 71V49Q49 43 55 43Z', blue) +
+    line('M84 97 113 65', white, 5) +
+    dot(86, 69, 8, white) + dot(86, 69, 3.5, blue) + dot(111, 93, 8, white) + dot(111, 93, 3.5, blue) +
+    [49, 59, 69, 79, 89, 99, 109].map(y => rect(142, y, 2, 5, pale, 1)).join('') +
+    [155, 159, 165, 168, 173, 177].map((x, i) => rect(x, 58, [2, 4, 1, 3, 2, 1][i], 39, ink)).join('') +
+    rect(155, 102, 23, 4, grey, 2));
+
+const customerCard = (color: string, light: string) => shadow(rect(0, 0, 107, 68, white, 5)) +
+  rect(0, 0, 107, 12, color, 3) + rect(0, 7, 107, 5, color) +
+  dot(25, 39, 17, light) + avatar(25, 39, color) + rect(51, 26, 29, 5, ink, 2) + textRows(51, 38, 45);
+const contacts = backdrop + at('translate(95 8) rotate(11)', customerCard(teal, '#ddf2ef')) +
+  at('translate(39 71) rotate(-10)', customerCard(blue, pale));
+
+const productCard = backdrop +
+  at('translate(101 11) rotate(11)', shadow(rect(0,0,86,111,sky,5)) + rect(7,7,72,72,pale,3)) +
+  at('translate(64 20) rotate(-6 44 55)', paper(0,0,91,114) +
+    rect(7,7,77,69,'#f3f0e9',3) +
+    line('M34 38V30C34 15 57 15 57 30V38',navy,4) +
+    path('M24 33H67L72 64H19Z',navy) +
+    path('M24 33H67V44Q45 57 24 44Z',blue) + rect(42,45,7,8,amber,1) +
+    rect(10,85,54,5,ink,2) + rect(10,97,30,5,grey,2)) +
+  dot(161,110,18,blue) + line('M153 110H169M161 102V118',white,3);
+
+const parcel = (x: number, y: number, scale = 1) => at(`translate(${x} ${y}) scale(${scale})`,
+  path('M0 16 38 0 76 16 38 33Z', '#f3d09d') + path('M0 16 38 33V75L0 57Z', '#dfa962') +
+  path('M38 33 76 16V57L38 75Z', '#bb7b42') +
+  path('M14 10 25 5 63 22 52 27Z', '#fff0cf') + path('M52 27 63 22V37L52 42Z', '#edc586') +
+  path('M6 38 25 46V58L6 50Z', white) + line('M10 44 20 48', ink, 2));
+// Two clipped staff passes with individual portraits.
+const staffPass = (color: string, portrait: string) =>
+  shadow(rect(-34, -42, 68, 91, white, 7)) +
+  path('M-34-22V-35Q-34-42-27-42H27Q34-42 34-35V-22Z', color) +
+  rect(-10, -35, 20, 6, navy, 3) + rect(-6, -52, 12, 21, ink, 4) + dot(0, -46, 2, grey) +
+  portrait + rect(-19, 28, 38, 4, color, 2) + rect(-12, 36, 24, 3, grey, 1.5);
+const teamPasses = backdrop +
+  at('translate(89 70) rotate(-13)', staffPass(teal,
+    dot(0, 1, 21, '#dff1ed') + path('M-16 14Q-14 3 0 3T16 14Q0 30-16 14', teal) +
+    dot(0, -4, 10, '#c4825a') + path('M-10-4C-17-10-7-19-2-15 5-20 15-12 10-3L6-8Q0-5-7-8L-10-4', ink))) +
+  at('translate(145 81) rotate(10)', staffPass(blue,
+    dot(0, 1, 21, pale) + path('M-14 12-12-5C-10-21 10-21 12-5L14 12Z', navy) +
+    path('M-16 14Q-14 3 0 3T16 14Q0 30-16 14', amber) +
+    dot(0, -3, 9, '#f2b88e') + path('M-10-4Q-9-15 0-15T10-3Q4-4 0-10-3-5-10-4', navy))) +
+  dot(171, 111, 18, white) + dot(171, 111, 15, blue) + line('M164 111H178M171 104V118', white, 3.5);
+
+// The folded envelope frames a miniature newsletter and its outgoing paper plane.
+const newsletterLetter = backdrop +
+  path('M58 67 114 25Q120 20 126 25L182 67V122H58Z', navy) +
+  at('rotate(-6 119 70)', shadow(rect(76, 20, 88, 98, white, 5)) +
+    rect(87, 32, 39, 6, blue, 3) + rect(87, 47, 30, 25, pale, 3) +
+    dot(108, 54, 4, amber) + path('M87 69 98 57 107 66 111 62 117 69V72H87Z', sky) +
+    textRows(124, 49, 29) + rect(124, 67, 25, 4, grey, 2) + rect(87, 80, 57, 4, grey, 2)) +
+  path('M58 67 120 104 182 67V123Q182 130 175 130H65Q58 130 58 123Z', sky) +
+  path('M59 127 113 91Q120 86 127 91L181 127Q179 130 175 130H65Q61 130 59 127', blue) +
+  at('translate(152 12)', path('M0 22 51 3 34 44 20 31 10 39 12 28Z', amber) +
+    path('M10 39 12 28 51 3 20 31Z', rust) + path('M0 22 51 3 12 28Z', '#ffcf74'));
+const folder = (x: number, y: number, color: string) => at(`translate(${x} ${y})`,
+  path('M0 40V4Q0 0 4 0H19L26 7H51V40Z', navy) + rect(5, 10, 42, 24, white, 2) +
+  path('M0 40 6 16H57L51 40Z', color));
+const notificationCard = (y: number, color: string) =>
+  shadow(rect(88, y, 108, 38, white, 7)) + dot(107, y + 19, 9, color) +
+  rect(124, y + 12, 48, 5, ink, 2.5) + rect(124, y + 23, 60, 4, grey, 2);
 
 const SCENES: Record<Scene, string> = {
-  messages:
-    card(30, 22, 116, 106, 10) + bar(40, 32, 38, 5, K, 0.85) + bar(118, 32.5, 18, 4) +
-    [46, 72, 98].map((y, i) => `<rect x="36" y="${y}" width="104" height="22" rx="6" fill="${i === 0 ? PS : '#fff'}"/>` +
-      avatar(47, y + 11, 7, i === 0 ? PR : S, i === 0 ? P : S2) + bar(58, y + 6, 40, 4, i === 0 ? K : S2, i === 0 ? 0.8 : 1) + bar(58, y + 13, 56, 3.5, S) +
-      (i === 0 ? `<circle cx="132" cy="${y + 8}" r="3" fill="${P}"/>` : '')).join('') +
-    `<path d="M126 58h74a10 10 0 0 1 10 10v34a10 10 0 0 1-10 10h-48l-14 12v-12h-12a10 10 0 0 1-10-10V68a10 10 0 0 1 10-10z" fill="#fff" stroke="${LN}" stroke-linejoin="round" filter="url(#svl-sh)"/>` +
-    bar(130, 70, 58, 4.5, K, 0.8) + bar(130, 80, 70, 3.5) + bar(130, 88, 50, 3.5, S) + bar(130, 96, 62, 3.5, S) +
-    `<rect x="168" y="24" width="36" height="26" rx="5" fill="${P}"/><path d="M170 27l16 12 16-12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
-  products:
-    `<g transform="rotate(-7 74 82)" opacity=".75">${card(40, 36, 70, 88)}${tile(47, 43, 56, 44, S)}${bar(47, 95, 36)}${bar(47, 104, 22, 4, S)}</g>` +
-    card(98, 20, 94, 112, 10) + tile(105, 27, 80, 58, PS, 7) + cube(145, 56, 17, PR, P, PD) +
-    bar(105, 94, 52, 5, K, 0.85) + bar(105, 104, 32, 4) +
-    `<rect x="155" y="111" width="30" height="14" rx="7" fill="${P}"/>` + bar(161, 116.5, 18, 3, '#fff'),
-  orders:
-    card(34, 24, 132, 104) + bar(44, 35, 42, 5, K, 0.85) + bar(138, 35, 18, 5) + listRows(44, 50, 112, 3) +
-    card(148, 66, 62, 54) + bar(156, 75, 26, 4) + bar(156, 84, 36, 7, K, 0.85) +
-    [10, 16, 12, 20, 26].map((hh, i) => `<rect x="${156 + i * 9}" y="${112 - hh}" width="6" height="${hh}" rx="2" fill="${i === 4 ? P : PR}"/>`).join(''),
-  customers:
-    `<g opacity=".7">${card(30, 46, 40, 40, 20)}${avatar(50, 66, 12, S, S2)}${card(172, 70, 40, 40, 20)}${avatar(192, 90, 12, S, S2)}</g>` +
-    card(64, 20, 112, 110, 10) + avatar(120, 46, 16) + bar(94, 70, 52, 5, K, 0.85) + bar(102, 80, 36, 4) +
-    [74, 106, 138].map((x) => `<rect x="${x}" y="94" width="28" height="24" rx="5" fill="${F}" stroke="${LN}"/>` + bar(x + 6, 101, 12, 3.5, S2) + bar(x + 6, 108, 16, 4, K, 0.7)).join(''),
-  returns:
-    `<g filter="url(#svl-sh)">${cube(120, 66, 42, '#FBFBFA', '#F1F2EF', '#E6E8E3')}</g>` +
-    `<path d="M120 24l42 21-42 21-42-21z M78 45v46.2l42 21 42-21V45" fill="none" stroke="${LN}" stroke-linejoin="round"/><line x1="120" y1="66" x2="120" y2="112" stroke="${LN}"/>` +
-    `<path d="M99 34.5l42 21v9l-42-21z" fill="${PR}"/>` +
-    `<path d="M178 88c-6 28-42 42-86 32" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round"/><path d="M99 111l-9 9 12 4" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
-  reviews:
-    `<g opacity=".55">${card(62, 16, 116, 70)}</g>` + card(44, 30, 152, 84, 10) + avatar(64, 50, 10) + bar(81, 44, 44, 5, K, 0.85) + bar(81, 54, 26, 3.5) +
-    [0, 1, 2, 3, 4].map((i) => star(60 + i * 14, 74, 5.5, i < 4 ? K : S2)).join('') +
-    bar(54, 88, 120, 3.5, S) + bar(54, 96, 84, 3.5, S) +
-    card(156, 96, 54, 26, 13) + star(170, 109, 6, P) + bar(181, 107, 20, 4),
-  newsletter:
-    card(74, 22, 92, 74, 8) + tile(82, 30, 76, 16, PS, 4) + bar(88, 36, 32, 4, P, 0.6) + bar(82, 54, 70, 3.5) + bar(82, 62, 56, 3.5, S) + bar(82, 70, 64, 3.5, S) +
-    `<path d="M54 70l66 34 66-34v54a6 6 0 0 1-6 6H60a6 6 0 0 1-6-6z" fill="#fff" stroke="${LN}" stroke-linejoin="round" filter="url(#svl-sh)"/>` +
-    `<path d="M57 128l50-32M183 128l-50-32" stroke="${LN}"/><circle cx="178" cy="64" r="11" fill="none" stroke="${PR}" stroke-width="2"/><circle cx="178" cy="64" r="6.5" fill="${P}"/>`,
-  pages:
-    browser(34, 20, 172, 112) + tile(44, 44, 152, 38, PS, 6) + bar(56, 52, 64, 6, P, 0.85) + bar(56, 63, 42, 4, PR) +
-    `<rect x="56" y="71" width="26" height="6" rx="3" fill="${P}"/>` +
-    `<rect x="44" y="90" width="72" height="32" rx="5" fill="${F}" stroke="${LN}"/><rect x="124" y="90" width="72" height="32" rx="5" fill="${F}" stroke="${LN}"/>` +
-    bar(52, 98, 40, 4) + bar(52, 106, 52, 3.5, S) + bar(132, 98, 40, 4) + bar(132, 106, 52, 3.5, S),
-  store:
-    browser(34, 20, 172, 112) + bar(44, 44, 26, 5, K, 0.85) + bar(146, 44.5, 14, 4) + bar(166, 44.5, 14, 4) +
-    `<circle cx="192" cy="46.5" r="4" fill="${PS}" stroke="${PR}"/>` +
-    [44, 96, 148].map((x, i) => tile(x, 58, 48, 38, i === 1 ? PS : F, 5) + bar(x, 102, 32, 4) + bar(x, 110, 20, 4, K, 0.75)).join('') +
-    cube(120, 78, 11, PR, P, PD),
-  categories:
-    `<path d="M120 46v14M60 60h120M60 60v16M120 60v16M180 60v16M120 98v14" fill="none" stroke="${S2}" stroke-width="1.5"/>` +
-    card(86, 22, 68, 24, 7) + `<circle cx="98" cy="34" r="4" fill="${P}"/>` + bar(107, 31.5, 36, 5, K, 0.85) +
-    [32, 92, 152].map((x, i) => card(x, 76, 56, 22, 6) + `<circle cx="${x + 10}" cy="87" r="3" fill="${i === 1 ? P : S2}"/>` + bar(x + 18, 85, 28, 4)).join('') +
-    card(98, 112, 44, 18, 5) + bar(106, 119, 28, 4, S),
-  inventory:
-    `<rect x="40" y="116" width="128" height="5" rx="2.5" fill="${S2}"/>` +
-    [[46, 76], [96, 76], [71, 36]].map(([x, y], i) =>
-      `<rect x="${x}" y="${y}" width="46" height="40" rx="4" fill="${i === 2 ? '#fff' : F}" stroke="${LN}" filter="url(#svl-sh)"/>` +
-      `<rect x="${x + 17}" y="${y}" width="12" height="13" fill="${i === 2 ? PR : S2}"/>` + bar(x + 8, y + 28, 18, 3.5, S2)).join('') +
-    card(150, 30, 62, 50, 8) + bar(158, 39, 26, 4) + bar(158, 48, 38, 7, K, 0.85) +
-    `<rect x="158" y="63" width="46" height="6" rx="3" fill="${S}"/><rect x="158" y="63" width="32" height="6" rx="3" fill="${P}"/>`,
-  promotions:
-    `<path d="M72 34h86a8 8 0 0 1 8 8v64a8 8 0 0 1-8 8H72L48 74z" fill="#fff" stroke="${LN}" stroke-linejoin="round" filter="url(#svl-sh)"/>` +
-    `<circle cx="64" cy="74" r="4.5" fill="#fff" stroke="${S2}" stroke-width="1.5"/>` +
-    bar(86, 52, 40, 5) + `<line x1="83" y1="54.5" x2="130" y2="54.5" stroke="#8A8F88" stroke-width="1.5"/>` +
-    bar(86, 66, 58, 10, K, 0.85) + bar(86, 86, 34, 4, S) + bar(86, 94, 50, 4, S) + percent(168, 40, 17),
-  discounts:
-    card(40, 42, 160, 66, 9) +
-    `<path d="M143 42.5a7 7 0 0 0 14 0zM143 107.5a7 7 0 0 1 14 0z" fill="#fff" stroke="${LN}"/><rect x="143.5" y="41" width="13" height="2" fill="#fff"/><rect x="143.5" y="107" width="13" height="2" fill="#fff"/>` +
-    `<line x1="150" y1="52" x2="150" y2="98" stroke="${S2}" stroke-dasharray="3 3"/>` +
-    bar(54, 56, 44, 5, K, 0.85) + `<rect x="54" y="68" width="78" height="22" rx="5" fill="${PS}" stroke="${PR}" stroke-dasharray="4 3"/>` + bar(64, 76.5, 50, 5, P, 0.75) +
-    percent(175, 75, 14),
-  team:
-    card(46, 50, 148, 76, 10) +
-    `<circle cx="98" cy="48" r="16" fill="#fff"/>${avatar(98, 48, 13, S, S2)}<circle cx="120" cy="44" r="18" fill="#fff"/>${avatar(120, 44, 15)}` +
-    `<circle cx="142" cy="48" r="16" fill="#fff"/><circle cx="142" cy="48" r="13" fill="#fff" stroke="${P}" stroke-width="1.5" stroke-dasharray="3 2.5"/>` +
-    `<path d="M142 43v10M137 48h10" stroke="${P}" stroke-width="1.8" stroke-linecap="round"/>` +
-    bar(84, 76, 72, 5, K, 0.85) + bar(96, 86, 48, 4) + `<rect x="91" y="100" width="58" height="15" rx="7.5" fill="${P}"/>` + bar(104, 106, 32, 3, '#fff'),
-  search:
-    `<g opacity=".5">${card(36, 24, 136, 100)}${listRows(46, 36, 116, 4, 22)}</g>` +
-    `<circle cx="152" cy="80" r="25" fill="#fff" fill-opacity=".9" stroke="${K}" stroke-width="4"/>` +
-    `<line x1="170" y1="98" x2="190" y2="118" stroke="${K}" stroke-width="8" stroke-linecap="round"/>` + bar(140, 74, 24, 4) + bar(144, 82, 16, 3.5, S),
-  receipts:
-    `<path d="M76 16h88a6 6 0 0 1 6 6v108l-8-5-8 5-8-5-8 5-8-5-8 5-8-5-8 5-8-5-8 5-8-5-8 5V22a6 6 0 0 1 6-6z" fill="#fff" stroke="${LN}" stroke-linejoin="round" filter="url(#svl-sh)"/>` +
-    bar(84, 28, 32, 5, K, 0.85) + `<rect x="148" y="26" width="10" height="10" rx="2.5" fill="${P}"/>` +
-    [46, 56, 66].map((y) => bar(84, y, 46, 3.5) + bar(140, y, 18, 3.5)).join('') +
-    `<line x1="84" y1="80" x2="158" y2="80" stroke="${S}"/>` + bar(84, 90, 26, 4, S2) + bar(130, 88, 28, 7, K, 0.85) +
-    `<circle cx="170" cy="108" r="15" fill="${PS}" stroke="${PR}"/><path d="M163.5 108l4.5 4.5 8.5-9" fill="none" stroke="${P}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
-  audit:
-    `<line x1="64" y1="34" x2="64" y2="118" stroke="${S2}" stroke-width="2"/>` +
-    [28, 64, 100].map((y, i) =>
-      `<circle cx="64" cy="${y + 13}" r="5.5" fill="${i === 0 ? P : '#fff'}" stroke="${i === 0 ? P : S2}" stroke-width="2"/>` +
-      `<g${i === 2 ? ' opacity=".55"' : ''}>${card(80, y, 118, 26, 7)}${avatar(93, y + 13, 7, i === 0 ? PS : S, i === 0 ? P : S2)}${bar(106, y + 8, 50, 4, i === 0 ? K : S2, i === 0 ? 0.8 : 1)}${bar(106, y + 15, 30, 3.5, S)}${bar(170, y + 11, 18, 3.5, S)}</g>`).join(''),
-  redirects:
-    `<g opacity=".6">${card(28, 32, 126, 28, 14)}<circle cx="44" cy="46" r="5" fill="${S}"/>${bar(56, 44, 70, 4)}<line x1="54" y1="46" x2="130" y2="46" stroke="#8A8F88" stroke-width="1.3"/></g>` +
-    `<path d="M62 62c0 26 6 38 24 38" fill="none" stroke="${P}" stroke-width="2.6" stroke-linecap="round"/><path d="M80 93l8 7-8 7" fill="none" stroke="${P}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` +
-    card(94, 86, 126, 28, 14) + `<circle cx="110" cy="100" r="5" fill="${P}"/>` + bar(122, 98, 78, 4, K, 0.8) +
-    `<rect x="172" y="42" width="32" height="14" rx="7" fill="${PS}"/>` + bar(179, 47.5, 18, 3, P, 0.6),
-  brands:
-    `<g opacity=".6"><g transform="rotate(-10 84 78)">${card(52, 40, 64, 76)}${tile(62, 50, 44, 30, S)}</g><g transform="rotate(10 156 78)">${card(124, 40, 64, 76)}${tile(134, 50, 44, 30, S)}</g></g>` +
-    card(84, 26, 72, 92, 10) + `<circle cx="120" cy="58" r="20" fill="${PS}"/><path d="M120 45l12 13-12 13-12-13z" fill="${P}"/><path d="M120 51l6 7-6 7-6-7z" fill="${PR}"/>` +
-    bar(100, 90, 40, 5, K, 0.85) + bar(108, 100, 24, 4),
+  notifications: backdrop +
+    at('rotate(8 142 68)', notificationCard(22, amber) + notificationCard(67, pale) +
+      line('M101 86l4 4 8-9', blue, 3)) +
+    at('rotate(-13 92 87)', shadow(
+      dot(92, 48, 9, navy) + dot(92, 115, 13, amber) +
+      path('M49 105C49 99 60 97 60 80V76A32 32 0 0 1 124 76V80C124 97 135 99 135 105Z', blue) +
+      line('M69 77Q69 61 85 55', sky, 5) + rect(47, 103, 90, 12, navy, 6))) +
+    line('M42 67Q41 55 48 45M32 59Q32 51 36 44', amber, 4),
+  'notifications-read': backdrop +
+    at('rotate(-7 113 83)', shadow(rect(44, 37, 135, 89, blue, 9)) +
+      path('M46 123 105 75Q112 69 119 75L177 123Q175 126 170 126H53Q48 126 46 123', navy) +
+      path('M44 47Q44 37 54 37H169Q179 37 179 47L119 92Q112 97 105 92Z', sky) +
+      line('M50 46 106 87Q112 91 118 87L173 46', pale, 3)) +
+    shadow(dot(174, 101, 28, white)) + dot(174, 101, 23, blue) +
+    line('M162 101l8 8 16-17', white, 6),
+  products: productCard,
+  orders: backdrop + at('translate(117 12) rotate(10)', paper(0,0,66,95) + rect(10,12,24,5,blue,2) + textRows(10,26,44) + textRows(10,44,36)) + parcel(48,39,1.35),
+  customers: contacts,
+  discounts: discountCoupon,
+  newsletter: newsletterLetter,
+  brands: backdrop +
+    at('rotate(-10 76 63)', paper(39, 29, 74, 65) +
+      path('M49 78 73 43 84 59 92 50 105 78Z', blue) + dot(94, 43, 6, amber)) +
+    at('rotate(9 157 55)', shadow(rect(123, 20, 66, 66, navy, 6)) +
+      [0, 60, 120].map(a => at(`rotate(${a} 156 53)`, rect(149, 31, 14, 44, white, 7))).join('') + dot(156, 53, 6, navy)) +
+    shadow(rect(86, 76, 67, 60, white, 6)) +
+    path('M100 108Q131 111 136 89Q146 125 100 122Z', teal) + path('M100 103Q101 87 125 90Q122 104 100 103', '#85bfb6'),
+  categories: backdrop + line('M120 43V76M78 92V76H162V92', '#a8b7c8',3) +
+    folder(92,12,blue) + folder(47,89,teal) + folder(133,89,amber),
+  team: teamPasses,
+  messages: backdrop + shadow(rect(45,28,110,60,white,12)) + path('M60 83V102L83 83Z',white) +
+    avatar(65,57,teal) + textRows(83,51,54) + rect(99,76,92,47,blue,11) +
+    path('M154 119 177 137V119Z',blue) + [128,145,162].map(x => dot(x,99,4,white)).join(''),
+  reviews: backdrop + at('rotate(-8 120 76)', paper(54,34,132,88) +
+    [76,98,120,142,164].map(x => at(`translate(${x} 59) scale(.8)`,star)).join('') +
+    avatar(79,94,blue) + textRows(98,86,69)),
+  inventory: backdrop +
+    rect(54, 18, 8, 118, ink, 2) + rect(178, 18, 8, 118, ink, 2) +
+    rect(46, 70, 148, 7, navy, 2) + rect(46, 122, 148, 7, navy, 2) +
+    rect(69, 30, 55, 40, '#eab675', 2) + rect(90, 30, 13, 17, '#ffdda9') + rect(76, 54, 20, 9, white, 1) +
+    rect(130, 41, 41, 29, teal, 2) + rect(142, 49, 17, 5, white, 2) +
+    rect(69, 90, 42, 32, sky, 2) + rect(80, 98, 19, 5, white, 2) +
+    rect(117, 81, 54, 41, blue, 2) + rect(137, 81, 13, 16, sky) + rect(124, 106, 20, 9, white, 1),
+  returns: backdrop + parcel(68,42,1.31) + line('M181 74Q196 12 95 26',blue,9) +
+    path('M69 29 103 4 108 46Z',blue),
+  shipping: backdrop + rect(48,41,95,65,blue,5) + path('M143 61H169L195 88V106H143Z',sky) +
+    path('M153 68H166L183 86H153Z',white) + rect(54,101,142,8,navy,2) +
+    [79,165].map(x => dot(x,108,16,ink) + dot(x,108,7,grey)).join('') +
+    line('M35 61H81M25 73H65M43 85H73', '#aac5ed',5),
+  store: backdrop + paper(65,43,110,84) + rect(79,77,34,33,pale) + rect(130,77,30,50,navy) +
+    dot(136,102,2,white) + path('M82 106 108 80H100L82 98Z',white) +
+    [0,1,2,3,4].map(i => path(`M${70+i*20} 23h20L${78+i*28} 55a14 14 0 0 1-28 0Z`, i % 2 ? '#f5deb6' : blue)).join('') +
+    rect(69,18,102,7,navy,2) + rect(58,126,124,5,grey,1),
+  pages: backdrop + at('rotate(10 125 70)',rect(84,19,88,108,blue,4)) +
+    at('rotate(-6 110 75)',paper(64,15,93,110) + rect(75,28,47,5,blue,2) +
+      rect(75,42,71,39,pale,2) + dot(126,54,7,amber) + path('M75 81 96 53 114 72 127 62 146 81Z',teal) +
+      textRows(75,93,69)),
+  redirects: backdrop + paper(43,27,104,75) + rect(43,27,104,14,ink,2) +
+    [53,60,67].map(x => dot(x,34,2,white)).join('') + rect(55,51,27,30,pale) + textRows(89,56,46) +
+    paper(105,71,93,61) + rect(105,71,93,12,sky,2) + textRows(143,98,43) +
+    line('M63 91V111H124',blue,7) + path('M116 95 137 111 116 127Z',blue),
+  receipts: backdrop + at('rotate(-12 105 63)',paper(65,13,74,113) + textRows(76,28,51) + textRows(76,53,46)) +
+    at('rotate(7 143 96)',rect(86,61,110,69,blue,7) + rect(86,73,110,14,navy) +
+      rect(97,97,18,14,amber,3) + rect(126,107,53,4,pale,2)),
+  promotions: campaignCalendar,
+  audit: backdrop + paper(61,24,97,103) + rect(74,38,47,5,blue,2) +
+    [59,78,97].map(y => dot(77,y,4,teal) + rect(87,y-2,55,4,grey,2)).join('') +
+    dot(157,98,37,blue) + dot(157,98,29,white) + line('M157 79V98L172 108',ink,4) + dot(157,98,4,coral),
+  search: backdrop + paper(58,24,112,96) +
+    [37,65,93].map(y => rect(69,y,18,16,pale,2) + textRows(94,y+1,60)).join('') +
+    line('M163 99 190 128',navy,14) + dot(142,78,36,blue) + dot(142,78,28,'#edf6ff') +
+    textRows(123,71,39,sky) + line('M128 62Q132 57 142 57',white,4),
 };
 
 const FRAME = (body: string, muted: boolean) =>
   `<svg viewBox="0 0 240 150" width="100%" height="100%" focusable="false" xmlns="http://www.w3.org/2000/svg">` +
-  `<defs><pattern id="svl-dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#D9DCD5"/></pattern>` +
-  `<radialGradient id="svl-fade" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
-  `<mask id="svl-mask"><rect width="240" height="150" fill="url(#svl-fade)"/></mask>` +
-  `<filter id="svl-sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="0.6" flood-color="#161916" flood-opacity=".05"/>` +
-  `<feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#161916" flood-opacity=".07"/></filter></defs>` +
-  `<rect width="240" height="150" fill="url(#svl-dots)" mask="url(#svl-mask)"/>` +
   `<g${muted ? ' opacity=".6"' : ''}>${body}</g></svg>`;
 
 /** The SVG markup of an illustration's scene (without the status badge). */
 export const illustrationSvg = (name: IllustrationName): string => FRAME(SCENES[MAP[name].scene], !!MAP[name].muted);
 
 /**
- * Empty-state illustrations: small, original "product UI" scenes drawn in the panel's own palette — white cards,
- * quiet grey placeholders and the brand blue as the only accent — on a faded dot grid. State variants (shipped,
- * draft, rejected…) add a status badge to the same scene. The markup is static and built here, so it is trusted.
+ * Static SVG only. Status variants add a badge to the base illustration.
  * Decorative only — hidden from assistive technology.
  */
 @Component({
   selector: 'sv-illustration',
   imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'relative block h-[131px] w-[210px] max-w-full', 'aria-hidden': 'true' },
+  host: { class: 'relative block h-[136px] w-[218px]] max-w-full', 'aria-hidden': 'true' },
   template: `
     <div class="size-full" [innerHTML]="svg()"></div>
     @if (badge(); as b) {
-      <span class="absolute bottom-[4px] right-[20px] flex size-[26px] items-center justify-center rounded-full text-white ring-[3px] ring-card"
+      <span class="absolute bottom-[8px] right-[38px] flex size-[26px] items-center justify-center rounded-full text-white ring-[3px] ring-card"
         [style.background]="b.bg">
         <svg [lucideIcon]="ICONS[b.icon]" [size]="13" [strokeWidth]="2.4" />
       </span>

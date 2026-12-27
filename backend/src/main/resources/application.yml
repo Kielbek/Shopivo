@@ -53,6 +53,14 @@ spring:
         schema-initialization:
           enabled: false
       republish-outstanding-events-on-restart: true
+      # A publication left "in progress" (crash or deploy during sending, or a failure before its state was saved)
+      # is marked failed after this time, so SchedulingConfiguration.EventRedelivery retries it. Without these
+      # values Spring Modulith never revisits it and the e-mail is never sent.
+      staleness:
+        check-interval: PT5M
+        published: ${SHOPIVO_EVENTS_STALE_AFTER:PT1H}
+        processing: ${SHOPIVO_EVENTS_STALE_AFTER:PT1H}
+        resubmitted: ${SHOPIVO_EVENTS_STALE_AFTER:PT1H}
       # Completed publications are removed so the outbox table does not grow without bound.
       completion-mode: delete
   mvc:
@@ -86,6 +94,11 @@ server:
 management:
   server:
     port: ${MANAGEMENT_PORT:8081}
+  metrics:
+    distribution:
+      # Buckets for the latency alerts (share of requests slower than 800 ms) — three fixed buckets, not a full histogram.
+      slo:
+        http.server.requests: 300ms,800ms,2s
   endpoints:
     web:
       exposure:
@@ -133,12 +146,26 @@ logging:
     org.hibernate.SQL: WARN
 
 shopivo:
+  # Public storefront responses in Redis under the store's version (StorefrontResponseCache); false turns it off.
+  storefront-cache:
+    enabled: ${SHOPIVO_STOREFRONT_CACHE_ENABLED:true}
+  # Workers for @Async event listeners (e-mails, invoices, integrations); keep well below SHOPIVO_DB_POOL_SIZE.
+  async:
+    workers: ${SHOPIVO_ASYNC_WORKERS:8}
   # AI product description drafts (Claude API). Off without ANTHROPIC_API_KEY; only product data is sent.
   ai:
     anthropic-api-key: ${ANTHROPIC_API_KEY:}
     model: ${SHOPIVO_AI_MODEL:claude-opus-5-5}
   platform-domain: ${SHOPIVO_PLATFORM_DOMAIN:shopivo.localhost}
   app-url: ${SHOPIVO_APP_URL:http://localhost:4200}
+  # Web Push for the panel installed as an app. VAPID key pair (base64url, e.g. `npx web-push generate-vapid-keys`); without it push is off.
+  push:
+    vapid-public-key: ${SHOPIVO_PUSH_VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${SHOPIVO_PUSH_VAPID_PRIVATE_KEY:}
+    # Contact for push services (mailto: or https:); defaults to app-url.
+    subject: ${SHOPIVO_PUSH_SUBJECT:}
+    # Push services of Chrome/Edge/Opera (FCM), Firefox, Safari and Windows; no other host is ever contacted.
+    allowed-hosts: ${SHOPIVO_PUSH_ALLOWED_HOSTS:fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com,*.notify.windows.com}
   admin-url: ${SHOPIVO_ADMIN_URL:http://localhost:4300}
   mail:
     from: ${SHOPIVO_MAIL_FROM:Sklepo <no-reply@shopivo.localhost>}

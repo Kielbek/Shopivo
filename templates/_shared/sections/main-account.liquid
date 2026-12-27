@@ -17,7 +17,7 @@
 {%- if account.orders.size > 0 %}
 <ul class="sp-acc-orders">{% for o in account.orders %}<li class="sp-ord">
 <div class="sp-ord-head">
-<div class="sp-ord-meta"><span>Zamówienie</span><strong>nr {{ o.number }}</strong></div>
+<div class="sp-ord-meta"><span>Zamówienie</span><strong>nr {{ o.name | default: o.number }}</strong></div>
 <div class="sp-ord-meta"><span>Data</span><strong>{{ o.date }}</strong></div>
 <div class="sp-ord-meta"><span>Razem</span><strong>{{ o.total | money: o.currency }}</strong></div>
 <div class="sp-ord-tags"><span class="account-badge">{{ o.status }}</span><span class="account-badge sp-pay-{{ o.payment_code | downcase }}">{{ o.payment }}</span></div>
@@ -25,20 +25,20 @@
 <div class="sp-ord-body">
 <ul class="sp-ord-thumbs" aria-label="Produkty w zamówieniu">{% for i in o.items %}<li class="sp-ord-thumb" title="{{ i.quantity }} × {{ i.name }}">{% if i.image %}<img src="{{ i.image | image_url: 'w400' }}" alt="{{ i.name }}" loading="lazy" decoding="async">{% else %}<span class="sp-ord-noimg" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg></span><span class="sr-only">{{ i.name }}</span>{% endif %}{% if i.quantity > 1 %}<span class="sp-ord-qty">{{ i.quantity }}</span>{% endif %}</li>{% endfor %}{% if o.more > 0 %}<li class="sp-ord-thumb sp-ord-more">+{{ o.more }}</li>{% endif %}</ul>
 <div class="sp-ord-desc">{% assign first = o.items.first %}<strong>{{ first.name }}</strong><span>{% if o.items.size > 1 or o.more > 0 %}{% assign others = o.items.size | minus: 1 | plus: o.more %}i {{ others }} {% if others == 1 %}inny produkt{% elsif others < 5 %}inne produkty{% else %}innych produktów{% endif %} · {% endif %}{{ o.item_count }} szt.</span></div>
-<a class="sp-button sp-secondary sp-ord-link" href="{{ o.url }}">Szczegóły<span class="sr-only"> zamówienia nr {{ o.number }}</span></a>
+<a class="sp-button sp-secondary sp-ord-link" href="{{ o.url }}">Szczegóły<span class="sr-only"> zamówienia nr {{ o.name | default: o.number }}</span></a>
 </div>
 </li>{% endfor %}</ul>
 <p class="sp-acc-note">Widzisz tu wszystkie zamówienia złożone na adres {{ account.email }} — także te złożone bez logowania.</p>
 {%- else %}{% render 'platform-empty', text: 'Nie masz jeszcze zamówień złożonych na ten adres e-mail.', icon: 'box' %}{% endif %}
 {%- when 'zwroty' %}
-<p class="sp-acc-note sp-acc-note--top">Zwrot (14 dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a href="/konto">Zamówienia</a>.</p>
+<p class="sp-acc-note sp-acc-note--top">Zwrot ({{ shop.return_days | default: 14 }} dni od otrzymania) lub reklamację zgłosisz na stronie zamówienia — wybierz je w zakładce <a href="/konto">Zamówienia</a>.</p>
 {%- if account.returns.size > 0 %}
-<ul class="sp-acc-list">{% for r in account.returns %}<li class="sp-acc-box"><div class="sp-acc-boxhead"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}">zamówienie nr {{ r.order_number }}</a><span class="sp-acc-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p>{{ r.items }}</p>{% if r.merchant_note != blank %}<p><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
+<ul class="sp-acc-list">{% for r in account.returns %}<li class="sp-acc-box"><div class="sp-acc-boxhead"><strong>{{ r.kind }} nr {{ r.number }}</strong><a href="{{ r.order_url }}">zamówienie nr {{ r.order_name | default: r.order_number }}</a><span class="sp-acc-muted">{{ r.date }}</span><span class="account-badge account-row-end">{{ r.status }}</span></div><p>{{ r.items }}</p>{% if r.merchant_note != blank %}<p><strong>Sklep:</strong> {{ r.merchant_note }}</p>{% endif %}</li>{% endfor %}</ul>
 {%- else %}{% render 'platform-empty', text: 'Nie masz zgłoszeń zwrotów ani reklamacji.', label: '', icon: 'return' %}{% endif %}
 {%- when 'opinie' %}
 <p class="sp-acc-note sp-acc-note--top">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
 {%- if account.reviews.size > 0 %}
-<ul class="sp-acc-list">{% for r in account.reviews %}<li class="sp-acc-box"><p class="sp-acc-boxtitle">{{ r.name }}</p><p class="sp-acc-muted">Zamówienie nr {{ r.order_number }}</p>
+<ul class="sp-acc-list">{% for r in account.reviews %}<li class="sp-acc-box"><p class="sp-acc-boxtitle">{{ r.name }}</p><p class="sp-acc-muted">Zamówienie nr {{ r.order_name | default: r.order_number }}</p>
 <form class="sp-auth-form" data-shop-form="review"><input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
 <fieldset><legend class="sp-auth-label">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
 <label class="sp-auth-label">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="sp-field sp-acc-textarea"></textarea></label>
@@ -46,6 +46,8 @@
 <button type="submit" class="{{ gold }} sp-acc-btn">Wyślij opinię</button></form>
 <p class="sp-acc-ok" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
 {%- else %}{% render 'platform-empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'star' %}{% endif %}
+{%- when 'punkty' %}
+{% render 'shop-account-loyalty', loyalty: account.loyalty %}
 {%- when 'adresy' %}
 <div class="sp-acc-sectionhead"><div><h2 class="sp-acc-h2">Adresy dostawy</h2><p class="sp-acc-muted">Zapisany adres podstawimy w zamówieniu jednym kliknięciem.</p></div></div>
 <div class="sp-acc-addresses">

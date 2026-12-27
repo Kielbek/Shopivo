@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { CarrierAccount, CarrierServiceChoice, CarrierServiceView, CarriersOverview, Shipment, ShipmentInput } from '@shopivo/shared-models';
+import { BulkShipmentResult, CarrierAccount, CarrierServiceChoice, CarrierServiceView, CarriersOverview, Shipment, ShipmentInput, ShippingDefaults } from '@shopivo/shared-models';
 import { Observable } from 'rxjs';
 
 /** Carrier accounts (secrets write-only) and shipments of orders. */
@@ -56,5 +56,23 @@ export class ShippingApi {
 
   label(t: string, shipmentId: string): Observable<Blob> {
     return this.http.get(`${this.base(t)}/shipments/${encodeURIComponent(shipmentId)}/label`, { responseType: 'blob' });
+  }
+
+  defaults(t: string): Observable<ShippingDefaults> {
+    return this.http.get<ShippingDefaults>(`${this.base(t)}/shipping-defaults`);
+  }
+
+  saveDefaults(t: string, input: ShippingDefaults): Observable<ShippingDefaults> {
+    return this.http.put<ShippingDefaults>(`${this.base(t)}/shipping-defaults`, input);
+  }
+
+  /** Shipments for many orders (up to 50); `parcel` sizes this batch, without it the store's default parcel. */
+  createShipments(t: string, orderIds: string[], parcel: ShippingDefaults | null): Observable<BulkShipmentResult[]> {
+    return this.http.post<BulkShipmentResult[]>(`${this.base(t)}/shipments/bulk`, { orderIds, parcel });
+  }
+
+  /** Labels of the orders in one PDF; header X-Labels-Missing lists order numbers without a ready label. */
+  labels(t: string, orderIds: string[]): Observable<HttpResponse<Blob>> {
+    return this.http.post(`${this.base(t)}/shipments/labels`, { orderIds }, { responseType: 'blob', observe: 'response' });
   }
 }

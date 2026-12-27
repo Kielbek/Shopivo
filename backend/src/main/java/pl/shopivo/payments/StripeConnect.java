@@ -225,6 +225,12 @@ public class StripeConnect {
 
     // ------------------------------------------------------------------ HTTP
 
+    public String refundStatus(String accountId, String id) {
+        JsonNode r = get("/v1/refunds/" + URLEncoder.encode(id, StandardCharsets.UTF_8), accountId);
+        if (!id.equals(r.path("id").asString(""))) throw new GatewayException("Nieznany identyfikator zwrotu.");
+        return r.path("status").asString("");
+    }
+
     public record Refund(String id, String status) {
     }
 

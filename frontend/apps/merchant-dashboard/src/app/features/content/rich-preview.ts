@@ -14,7 +14,7 @@ import { parseRichText } from '@shopivo/shared-models';
         @else if (i.route || i.href) {<span class="text-brand underline" [title]="i.route || i.href">{{ i.text }}</span>}
         @else if (i.bold) {<strong class="font-semibold">{{ i.text }}</strong>}
         @else if (i.italic) {<em>{{ i.text }}</em>}
-        @else if (fields()) {@for (part of split(i.text); track $index) {@if (part.field) {<mark class="rounded bg-[#FFF1C2] px-1 text-[#6B4E00]">{{ part.text }}</mark>} @else {{{ part.text }}}}}
+        @else if (fields()) {@for (part of split(i.text); track $index) {@if (part.field) {<mark class="rounded bg-warning-soft px-1 text-warning-ink">{{ part.text }}</mark>} @else {{{ part.text }}}}}
         @else {{{ i.text }}}
       }
     </ng-template>

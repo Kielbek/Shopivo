@@ -14,6 +14,11 @@ export class SessionStore {
 
   readonly user = this._user.asReadonly();
   readonly loaded = this._loaded.asReadonly();
+  /** The signed-in user's profile photo (versioned, so the browser may cache it), null without one. */
+  readonly avatarUrl = computed(() => {
+    const v = this._user()?.avatarVersion;
+    return v ? `/api/v1/account/avatar?v=${v}` : null;
+  });
   readonly isAuthenticated = computed(() => !!this._user() && !this._user()!.mfaPending);
   readonly isMfaPending = computed(() => !!this._user()?.mfaPending);
   readonly isPlatformStaff = computed(() => !!this._user()?.platformRole && !this._user()!.mfaPending);

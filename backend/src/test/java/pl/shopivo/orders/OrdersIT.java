@@ -30,6 +30,8 @@ class OrdersIT extends IntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
+    org.springframework.transaction.support.TransactionTemplate tx;
+    @Autowired
     OrderJobs jobs;
 
     record Shop(ApiClient owner, String ownerEmail, String tenant, String host, String tracked, String digital, String shippingId) {
@@ -131,6 +133,100 @@ class OrdersIT extends IntegrationTest {
     // ---------------------------------------------------------------- tests
 
     @Test
+    void paidRuleAndPackingAreScopedAndVersioned() {
+        Shop s = shop(6);
+        String url = base(s.tenant());
+        var rules = s.owner().get(url + "/order-rules").json();
+        assertThat(rules.get("acceptPaid").asBoolean()).isFalse();
+        var input = Map.of("acceptPaid", true, "shipOnScan", false, "reminderHours", 0, "staleDays", 3,
+                "vipMinor", 1, "version", rules.get("version").asLong());
+        assertThat(s.owner().put(url + "/order-rules", input).status()).isEqualTo(200);
+        assertThat(s.owner().put(url + "/order-rules", input).status()).isEqualTo(409);
+        var order = s.owner().post(url + "/orders", Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 2)),
+                "customer", customer("pack@example.com", "COD", s.shippingId()))).json();
+        String path = url + "/orders/" + order.get("id").asString();
+        var paid = s.owner().post(path + "/paid", Map.of("version", order.get("version").asLong())).json();
+        assertThat(paid.get("status").asString()).isEqualTo("PROCESSING");
+        assertThat(s.owner().get(path + "/packing").json().get("tag").asString()).isEqualTo("VIP");
+        String item = paid.get("items").get(0).get("id").asString();
+        var incomplete = Map.of("version",paid.get("version").asLong(),"counts",Map.of(item,1),"parcels",1);
+        assertThat(s.owner().post(path + "/packing",incomplete).code()).isEqualTo("INCOMPLETE");
+        var packed = Map.of("version",paid.get("version").asLong(),"counts",Map.of(item,2),"parcels",1);
+        assertThat(s.owner().post(path + "/packing",packed).status()).isEqualTo(200);
+        assertThat(s.owner().post(path + "/packing",packed).status()).isEqualTo(409);
+        Shop other = shop(1);
+        assertThat(other.owner().get(base(other.tenant()) + "/orders/" + order.get("id").asString() + "/packing").status()).isEqualTo(404);
+    }
+
+    @Test
+    void storeShoppingPreferencesShapeCartCheckoutAndNumbering() throws Exception {
+        Shop s = shop(10);
+        ApiClient o = s.owner();
+        String t = s.tenant();
+        JsonNode defaults = o.get(base(t) + "/preferences").json();
+        assertThat(defaults.get("checkout").get("phoneField").asString()).isEqualTo("OPTIONAL");
+        assertThat(defaults.get("aftersale").get("returnDays").asInt()).isEqualTo(14);
+
+        Map<String, Object> checkout = new HashMap<>();
+        checkout.put("minOrderMinor", 29000L);
+        checkout.put("maxQuantity", 2);
+        checkout.put("phoneField", "REQUIRED");
+        checkout.put("companyField", false);
+        checkout.put("noteField", false);
+        checkout.put("orderPrefix", "sk-");
+        JsonNode saved = o.put(base(t) + "/preferences/checkout", checkout).json();
+        assertThat(saved.get("checkout").get("orderPrefix").asString()).isEqualTo("SK-");
+        Map<String, Object> bad = new HashMap<>(checkout);
+        bad.put("orderPrefix", "ZA-DŁUGI#");
+        assertThat(o.put(base(t) + "/preferences/checkout", bad).code()).isEqualTo("INVALID_ORDER_PREFIX");
+        bad = new HashMap<>(checkout);
+        bad.put("maxQuantity", 0);
+        assertThat(o.put(base(t) + "/preferences/checkout", bad).code()).isEqualTo("INVALID_MAX_QUANTITY");
+        assertThat(o.put(base(t) + "/preferences/aftersale", Map.of("returnDays", 7, "reviewsEnabled", true, "reviewsAutoMin", 0)).code())
+                .as("never below the statutory 14 days").isEqualTo("INVALID_RETURN_DAYS");
+        assertThat(o.put(base(t) + "/preferences/aftersale", Map.of("returnDays", 30, "reviewsEnabled", true, "reviewsAutoMin", 4)).json()
+                .get("aftersale").get("returnDays").asInt()).isEqualTo(30);
+
+        // Cart: quantity limit and the missing amount to the minimum order
+        String cart = newCart(s.host());
+        assertThat(sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 3)).code()).isEqualTo("QUANTITY_LIMIT");
+        Res view = sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 2));
+        assertThat(view.status()).as(view.body()).isEqualTo(200);
+        assertThat(view.json().get("maxQuantity").asInt()).isEqualTo(2);
+        assertThat(view.json().get("minimumMissingMinor").asLong()).isEqualTo(29000 - 24000);
+        assertThat(view.json().get("checkoutReady").asBoolean()).isFalse();
+        assertThat(sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1)).code()).isEqualTo("QUANTITY_LIMIT");
+        assertThat(sf("POST", s.host(), "/checkout", cart, customer("ola@example.com", "BANK_TRANSFER", s.shippingId())).code()).isEqualTo("MIN_ORDER");
+        view = sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.digital(), "quantity", 2));
+        assertThat(view.json().get("minimumMissingMinor").isNull()).isTrue();
+
+        // Checkout: phone required, company and note fields switched off
+        Map<String, Object> noPhone = customer("ola@example.com", "BANK_TRANSFER", s.shippingId());
+        noPhone.remove("phone");
+        assertThat(sf("POST", s.host(), "/checkout", cart, noPhone).code()).isEqualTo("PHONE_REQUIRED");
+
+        // Numbering: never back, then the next order carries the prefix in e-mails
+        assertThat(o.get(base(t) + "/order-numbering").json().get("nextNumber").asLong()).isEqualTo(1001);
+        assertThat(o.put(base(t) + "/order-numbering", Map.of("nextNumber", 1000)).code()).isEqualTo("NUMBER_TOO_LOW");
+        assertThat(o.put(base(t) + "/order-numbering", Map.of("nextNumber", 5000)).json().get("nextNumber").asLong()).isEqualTo(5000);
+
+        Map<String, Object> ok = customer("ola@example.com", "BANK_TRANSFER", s.shippingId());
+        ok.put("billing", Map.of("invoice", true, "companyName", "Firma Oli", "taxId", "526-000-12-46"));
+        ok.put("customerNote", "Proszę dzwonić");
+        Res placed = sf("POST", s.host(), "/checkout", cart, ok);
+        assertThat(placed.status()).as(placed.body()).isEqualTo(201);
+        assertThat(placed.json().get("number").asLong()).isEqualTo(5000);
+        assertThat(emails.awaitEmail("ola@example.com", "Potwierdzenie zamówienia nr SK-5000")).isNotNull();
+        assertThat(o.put(base(t) + "/order-numbering", Map.of("nextNumber", 5000)).code()).isEqualTo("NUMBER_TOO_LOW");
+        String id = TenantContext.callInTenant(UUID.fromString(t), () -> jdbc.queryForObject(
+                "select id::text from orders where tenant_id = ? and number = 5000", String.class, UUID.fromString(t)));
+        JsonNode order = o.get(base(t) + "/orders/" + id).json();
+        assertThat(order.get("customerNote").isNull()).as("the note field was off").isTrue();
+        assertThat(order.toString()).doesNotContain("Firma Oli");
+    }
+
+
+    @Test
     void storefrontCheckoutReservesStockAndMerchantFulfilsTheOrder() throws Exception {
         Shop s = shop(2);
         String cart = newCart(s.host());
@@ -197,6 +293,13 @@ class OrdersIT extends IntegrationTest {
         long version = order.get("version").asLong();
         assertThat(s.owner().post(base(s.tenant()) + "/orders/" + orderId + "/status", Map.of("status", "COMPLETED", "version", version)).code())
                 .isEqualTo("INVALID_TRANSITION");
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).toString();
+        String summaryUrl = base(s.tenant()) + "/reports/summary?from=" + today + "&to=" + today;
+        JsonNode pending = s.owner().get(summaryUrl).json().get("paymentTotals");
+        assertThat(pending.get("unpaidOrders").asLong()).isEqualTo(1);
+        assertThat(pending.get("unpaidMinor").asLong()).isEqualTo(order.get("totalMinor").asLong());
+        assertThat(pending.get("paidMinor").asLong()).isZero();
+
         order = s.owner().post(base(s.tenant()) + "/orders/" + orderId + "/paid", Map.of("version", version)).json();
         assertThat(order.get("paymentStatus").asString()).isEqualTo("PAID");
         assertThat(s.owner().post(base(s.tenant()) + "/orders/" + orderId + "/paid", Map.of("version", version)).code()).isEqualTo("VERSION_CONFLICT");
@@ -238,10 +341,14 @@ class OrdersIT extends IntegrationTest {
         assertThat(top.get(0).get("revenueMinor").asLong()).isGreaterThanOrEqualTo(top.get(top.size() - 1).get("revenueMinor").asLong());
 
         // Reports of any period: today has the order, last month nothing; invalid and too long periods are refused
-        String today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).toString();
         String monthAgo = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).minusDays(40).toString();
         String weekAgo = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).minusDays(6).toString();
-        JsonNode sum = s.owner().get(base(s.tenant()) + "/reports/summary?from=" + today + "&to=" + today).json();
+        JsonNode sum = s.owner().get(summaryUrl).json();
+        JsonNode payments = sum.get("paymentTotals");
+        assertThat(payments.get("paidOrders").asLong()).isEqualTo(1);
+        assertThat(payments.get("paidMinor").asLong()).isEqualTo(order.get("totalMinor").asLong());
+        assertThat(payments.get("unpaidMinor").asLong()).isZero();
+        assertThat(payments.get("refundedOrders").asLong()).isZero();
         assertThat(sum.get("orders").asLong()).isEqualTo(1);
         assertThat(sum.get("revenueMinor").asLong()).isEqualTo(order.get("totalMinor").asLong());
         assertThat(sum.get("units").asLong()).isPositive();
@@ -256,6 +363,616 @@ class OrdersIT extends IntegrationTest {
         assertThat(s.owner().get(base(s.tenant()) + "/reports/top-products?from=" + today + "&to=" + today).json().size()).isEqualTo(top.size());
         assertThat(s.owner().get(base(s.tenant()) + "/reports/summary?from=" + today + "&to=" + weekAgo).code()).isEqualTo("INVALID_PERIOD");
         assertThat(s.owner().get(base(s.tenant()) + "/reports/daily?from=2020-01-01&to=" + today).code()).isEqualTo("PERIOD_TOO_LONG");
+    }
+
+    private String shippedOrder(Shop s, String email, int daysAgo) {
+        var manual = s.owner().post(base(s.tenant()) + "/orders", Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 1)),
+                "customer", customer(email, "COD", s.shippingId())));
+        assertThat(manual.status()).as(manual.body()).isEqualTo(201);
+        String id = manual.json().get("id").asString();
+        var shipped = s.owner().post(base(s.tenant()) + "/orders/" + id + "/status", Map.of("status", "SHIPPED", "version", manual.json().get("version").asLong()));
+        assertThat(shipped.json().get("status").asString()).as(shipped.body()).isEqualTo("SHIPPED");
+        TenantContext.runAsSystem(() -> jdbc.update("update orders set shipped_at = now() - make_interval(days => ?) where id = ?", daysAgo, UUID.fromString(id)));
+        return id;
+    }
+
+    @Test
+    void shippedOrdersCompleteByThemselvesWhenTheStoreWantsIt() throws Exception {
+        Shop s = shop(10);
+        String old = shippedOrder(s, "stara@example.com", 8);
+        String recent = shippedOrder(s, "nowa@example.com", 2);
+
+        // off by default: nothing changes
+        jobs.completeShippedAt(Instant.now());
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + old).json().get("status").asString()).isEqualTo("SHIPPED");
+
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", true, "reviewsAutoMin", 0,
+                "autoCompleteDays", 5)).code()).isEqualTo("INVALID_AUTO_COMPLETE_DAYS");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/aftersale", Map.of("returnDays", 14, "reviewsEnabled", true, "reviewsAutoMin", 0,
+                "autoCompleteDays", 7)).json().get("aftersale").get("autoCompleteDays").asInt()).isEqualTo(7);
+
+        jobs.completeShippedAt(Instant.now());
+        var done = s.owner().get(base(s.tenant()) + "/orders/" + old).json();
+        assertThat(done.get("status").asString()).isEqualTo("COMPLETED");
+        assertThat(done.toString()).contains("automatycznie, 7 dni po wysyłce");
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + recent).json().get("status").asString()).isEqualTo("SHIPPED");
+    }
+
+    private Map<String, Object> pausePrefs(boolean paused, String message, String resumeOn) {
+        Map<String, Object> prefs = new HashMap<>();
+        prefs.put("minOrderMinor", null);
+        prefs.put("maxQuantity", null);
+        prefs.put("phoneField", "OPTIONAL");
+        prefs.put("companyField", true);
+        prefs.put("noteField", true);
+        prefs.put("orderPrefix", "");
+        prefs.put("ordersPaused", paused);
+        prefs.put("pauseMessage", message);
+        prefs.put("ordersResumeOn", resumeOn);
+        return prefs;
+    }
+
+    @Test
+    void storeCanPauseTakingOrders() throws Exception {
+        Shop s = shop(10);
+        String tomorrow = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw")).plusDays(1).toString();
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", pausePrefs(true, null, "2020-01-01")).code())
+                .isEqualTo("INVALID_RESUME_DATE");
+        var saved = s.owner().put(base(s.tenant()) + "/preferences/checkout", pausePrefs(true, "Urlop do poniedziałku.", tomorrow)).json().get("checkout");
+        assertThat(saved.get("ordersPaused").asBoolean()).isTrue();
+        assertThat(saved.get("ordersResumeOn").asString()).isEqualTo(tomorrow);
+
+        // the storefront cannot order; the customer sees the store's message
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        Res refused = sf("POST", s.host(), "/checkout", cart, customer("urlop@example.com", "COD", s.shippingId()));
+        assertThat(refused.code()).isEqualTo("ORDERS_PAUSED");
+        assertThat(refused.json().get("detail").asString()).isEqualTo("Urlop do poniedziałku.");
+        // the merchant still enters orders by hand
+        assertThat(s.owner().post(base(s.tenant()) + "/orders", Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 1)),
+                "customer", customer("telefon@example.com", "COD", s.shippingId()))).status()).isEqualTo(201);
+
+        // switched off: orders again (a resume date only counts while paused)
+        var resumed = s.owner().put(base(s.tenant()) + "/preferences/checkout", pausePrefs(false, null, tomorrow)).json().get("checkout");
+        assertThat(resumed.get("ordersResumeOn").isNull()).isTrue();
+        assertThat(sf("POST", s.host(), "/checkout", cart, customer("urlop@example.com", "COD", s.shippingId())).status()).isEqualTo(201);
+    }
+
+    @Test
+    void giftMessageReachesTheOrderOnlyWhenTheStoreOffersIt() throws Exception {
+        Shop s = shop(5);
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        Map<String, Object> buyer = customer("prezent@example.com", "COD", s.shippingId());
+        buyer.put("giftMessage", "Wszystkiego najlepszego!");
+        // not offered: the text is ignored
+        assertThat(sf("POST", s.host(), "/checkout", cart, buyer).status()).isEqualTo(201);
+        String first = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + first).json().get("giftMessage").isNull()).isTrue();
+
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("giftNote", true);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("giftNote").asBoolean()).isTrue();
+        String cart2 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart2, Map.of("variantId", s.tracked(), "quantity", 1));
+        buyer.put("giftMessage", "x".repeat(301));
+        assertThat(sf("POST", s.host(), "/checkout", cart2, buyer).code()).isEqualTo("GIFT_MESSAGE_TOO_LONG");
+        buyer.put("giftMessage", "  Wszystkiego najlepszego, Kasiu! — Tomek  ");
+        assertThat(sf("POST", s.host(), "/checkout", cart2, buyer).status()).isEqualTo(201);
+        String second = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + second).json().get("giftMessage").asString())
+                .isEqualTo("Wszystkiego najlepszego, Kasiu! — Tomek");
+        var free = s.owner().get(base(s.tenant()) + "/orders/" + second).json();
+        assertThat(free.get("giftFeeMinor").asLong()).isZero();
+
+        // the merchant's own price of the note: added to the total (with VAT) only when the customer writes one
+        prefs.put("giftNoteFeeMinor", 1_000_001);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).code()).isEqualTo("INVALID_GIFT_FEE");
+        prefs.put("giftNoteFeeMinor", 500);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("giftNoteFeeMinor").asLong()).isEqualTo(500);
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("giftNoteFeeMinor").asLong()).isEqualTo(500);
+        String cart3 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart3, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(sf("POST", s.host(), "/checkout", cart3, buyer).json().get("totalMinor").asLong()).isEqualTo(free.get("totalMinor").asLong() + 500);
+        String third = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        var paid = s.owner().get(base(s.tenant()) + "/orders/" + third).json();
+        assertThat(paid.get("giftFeeMinor").asLong()).isEqualTo(500);
+        assertThat(paid.get("taxMinor").asLong()).isEqualTo(free.get("taxMinor").asLong() + 93); // 23% VAT included in 5,00 zł
+        // no note written: no charge
+        String cart4 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart4, Map.of("variantId", s.tracked(), "quantity", 1));
+        buyer.put("giftMessage", "   ");
+        assertThat(sf("POST", s.host(), "/checkout", cart4, buyer).json().get("totalMinor").asLong()).isEqualTo(free.get("totalMinor").asLong());
+    }
+
+    @Test
+    void giftWrappingIsChargedAtTheStoresPriceOnlyWhenChosen() throws Exception {
+        Shop s = shop(5);
+        Map<String, Object> buyer = customer("paczka@example.com", "COD", s.shippingId());
+        buyer.put("giftWrap", true);
+        // not offered: the choice is ignored
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        long plain = sf("POST", s.host(), "/checkout", cart, buyer).json().get("totalMinor").asLong();
+        String first = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + first).json().get("giftWrap").asBoolean()).isFalse();
+
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("giftWrap", true);
+        prefs.put("giftWrapFeeMinor", -1);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).code()).isEqualTo("INVALID_GIFT_WRAP_FEE");
+        prefs.put("giftWrapFeeMinor", 1299);
+        var saved = s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout");
+        assertThat(saved.get("giftWrap").asBoolean()).isTrue();
+        assertThat(saved.get("giftWrapFeeMinor").asLong()).isEqualTo(1299);
+
+        String cart2 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart2, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(sf("POST", s.host(), "/checkout", cart2, buyer).json().get("totalMinor").asLong()).isEqualTo(plain + 1299);
+        String second = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        var wrapped = s.owner().get(base(s.tenant()) + "/orders/" + second).json();
+        assertThat(wrapped.get("giftWrap").asBoolean()).isTrue();
+        assertThat(wrapped.get("giftWrapFeeMinor").asLong()).isEqualTo(1299);
+
+        // not chosen: nothing charged
+        buyer.put("giftWrap", false);
+        String cart3 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart3, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(sf("POST", s.host(), "/checkout", cart3, buyer).json().get("totalMinor").asLong()).isEqualTo(plain);
+    }
+
+    @Test
+    void productPageShowsRecentOrdersFromTheStoresThreshold() throws Exception {
+        Shop s = shop(20);
+        Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,
+                "lowStockBadge", 3, "showStockCount", false, "saleBadge", "PERCENT", "soldCountMin", 4));
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).code()).isEqualTo("INVALID_SOLD_COUNT");
+        catalog.put("soldCountMin", 3);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("soldCountMin").asInt()).isEqualTo(3);
+        Map<String, Object> manual = Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 2)),
+                "customer", customer("staly@example.com", "COD", s.shippingId()));
+        for (int i = 0; i < 2; i++) assertThat(s.owner().post(base(s.tenant()) + "/orders", manual).status()).isEqualTo(201);
+        // below the threshold: nothing to show (one or two sales are no social proof)
+        assertThat(sf("GET", s.host(), "/products/wazon", null, null).json().get("soldRecently").isNull()).isTrue();
+        assertThat(s.owner().post(base(s.tenant()) + "/orders", manual).status()).isEqualTo(201);
+        // orders, not pieces: 3 orders of 2 pieces each
+        assertThat(sf("GET", s.host(), "/products/wazon", null, null).json().get("soldRecently").asInt()).isEqualTo(3);
+        // switched off: hidden again
+        catalog.put("soldCountMin", 0);
+        s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog);
+        assertThat(sf("GET", s.host(), "/products/wazon", null, null).json().get("soldRecently").isNull()).isTrue();
+    }
+
+    @Test
+    void shareButtonsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
+        Shop s = shop(1);
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("shareButtons").asBoolean()).isFalse();
+        Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,
+                "lowStockBadge", 3, "showStockCount", false, "saleBadge", "PERCENT", "shareButtons", true));
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("shareButtons").asBoolean()).isTrue();
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("shareButtons").asBoolean()).isTrue();
+        // a client that does not know the setting (no field) switches it off, like the other on/off options
+        catalog.remove("shareButtons");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("shareButtons").asBoolean()).isFalse();
+    }
+
+    @Test
+    void boughtTogetherIsOffUntilTheStoreSwitchesItOn() throws Exception {
+        Shop s = shop(1);
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("boughtTogether").asBoolean()).isFalse();
+        Map<String, Object> catalog = new HashMap<>(Map.of("soldOut", "SHOW", "defaultSort", "NEWEST", "pageSize", 12, "newBadgeDays", 0,
+                "lowStockBadge", 3, "showStockCount", false, "saleBadge", "PERCENT", "boughtTogether", true));
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("boughtTogether").asBoolean()).isTrue();
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("catalog").get("boughtTogether").asBoolean()).isTrue();
+        catalog.remove("boughtTogether");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/catalog", catalog).json().get("catalog").get("boughtTogether").asBoolean()).isFalse();
+    }
+
+    private int visit(String host, String ip, String ua, Map<String, Object> hit) throws Exception {
+        return mvc.perform(post("/api/v1/storefront/visits").header("Host", host).header("User-Agent", ua)
+                .contentType(MediaType.APPLICATION_JSON).content(jsonMapper.writeValueAsString(hit)).with(req -> {
+                    req.setRemoteAddr(ip);
+                    return req;
+                })).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void storeCountsVisitsWithoutCookiesAndAttributesOrdersToTheirSource() throws Exception {
+        Shop s = shop(5);
+        String chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+        String iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+        String productId = null;
+        for (var it : s.owner().get(base(s.tenant()) + "/products").json().get("items")) {
+            if (it.get("name").asString().equals("Wazon")) productId = it.get("id").asString();
+        }
+        // visitor A: from Instagram, views the product, adds it to the cart, checks out and orders
+        assertThat(visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "index", "path", "/?utm_source=instagram&utm_medium=social&utm_campaign=wiosna",
+                "referrer", "https://l.instagram.com/"))).isEqualTo(204);
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "product", "path", "/produkt/wazon", "referrer", "https://" + s.host() + "/", "product", productId));
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "cart", "type", "product", "path", "/produkt/wazon", "product", productId));
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "checkout", "path", "/zamowienie"));
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        Res placed = sf("POST", s.host(), "/checkout", cart, customer("ruch@example.com", "COD", s.shippingId()));
+        assertThat(placed.status()).as(placed.body()).isEqualTo(201);
+        long number = placed.json().get("number").asLong();
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "order", "path", "/zamowienie/potwierdzenie", "order", number));
+        // the same confirmation again (reload) does not count the order twice
+        visit(s.host(), "198.51.100.7", chrome, Map.of("event", "view", "type", "order", "path", "/zamowienie/potwierdzenie", "order", number));
+        // visitor B: from Google on a phone, searches and finds nothing
+        visit(s.host(), "198.51.100.8", iphone, Map.of("event", "view", "type", "catalog", "path", "/szukaj?q=Kubek", "referrer", "https://www.google.pl/",
+                "term", "  Kubek ", "results", 0));
+        // not counted: a crawler, a merchant's preview without a type, and nonsense
+        visit(s.host(), "198.51.100.9", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", Map.of("event", "view", "type", "index", "path", "/"));
+        visit(s.host(), "198.51.100.9", chrome, Map.of("event", "view", "type", "<script>", "path", "/"));
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(s.tenant()) + "/analytics/traffic?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var t = report.json().get("totals");
+        assertThat(t.get("visitors").asLong()).isEqualTo(2);
+        assertThat(t.get("pageViews").asLong()).isEqualTo(6);
+        assertThat(t.get("productViewers").asLong()).isEqualTo(1);
+        assertThat(t.get("cartAdders").asLong()).isEqualTo(1);
+        assertThat(t.get("checkouts").asLong()).isEqualTo(1);
+        assertThat(t.get("buyers").asLong()).isEqualTo(1);
+        assertThat(t.get("orders").asLong()).isEqualTo(1);
+        assertThat(t.get("revenueMinor").asLong()).isEqualTo(placed.json().get("totalMinor").asLong());
+        assertThat(report.json().get("sourceNames").toString()).contains("\"key\":\"SOCIAL\",\"name\":\"instagram\"").contains("\"name\":\"Google\"");
+        assertThat(report.json().get("campaigns").get(0).get("key").asString()).isEqualTo("wiosna");
+        assertThat(report.json().get("devices").toString()).contains("MOBILE").contains("DESKTOP");
+        assertThat(report.json().get("products").get(0).get("views").asLong()).isEqualTo(1);
+        assertThat(report.json().get("products").get(0).get("adds").asLong()).isEqualTo(1);
+        assertThat(report.json().get("products").get(0).get("unitsSold").asLong()).isEqualTo(1);
+        assertThat(report.json().get("missing").get(0).get("term").asString()).isEqualTo("kubek");
+        // nothing that identifies a person is stored: no address, no browser string
+        String stored = pl.shopivo.shared.tenancy.TenantContext.callInTenant(UUID.fromString(s.tenant()), () -> tx.execute(st -> jdbc.queryForList("select * from store_visitors where tenant_id = ?::uuid", s.tenant()).toString()));
+        assertThat(stored).contains("SOCIAL").doesNotContain("198.51.100").doesNotContain("Chrome").doesNotContain("iPhone");
+    }
+
+    @Test
+    void salesReportSplitsTheMoneyAndLeavesCanceledOrdersOut() throws Exception {
+        Shop s = shop(10);
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 2));
+        Res first = sf("POST", s.host(), "/checkout", cart, customer("sprzedaz@example.com", "COD", s.shippingId()));
+        assertThat(first.status()).as(first.body()).isEqualTo(201);
+        String cart2 = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart2, Map.of("variantId", s.tracked(), "quantity", 1));
+        Res second = sf("POST", s.host(), "/checkout", cart2, customer("drugi@example.com", "COD", s.shippingId()));
+        tools.jackson.databind.JsonNode row = null;
+        for (var it : s.owner().get(base(s.tenant()) + "/orders").json().get("items")) {
+            if (it.get("number").asLong() == second.json().get("number").asLong()) row = it;
+        }
+        var full = s.owner().get(base(s.tenant()) + "/orders/" + row.get("id").asString()).json();
+        var canceled = s.owner().post(base(s.tenant()) + "/orders/" + full.get("id").asString() + "/status",
+                Map.of("status", "CANCELED", "reason", "Test", "version", full.get("version").asLong()));
+        assertThat(canceled.json().get("status").asString()).isEqualTo("CANCELED");
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(s.tenant()) + "/analytics/sales?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var t = report.json().get("totals");
+        var o = first.json();
+        assertThat(t.get("orders").asLong()).isEqualTo(1);
+        assertThat(t.get("units").asLong()).isEqualTo(2);
+        assertThat(t.get("totalMinor").asLong()).isEqualTo(o.get("totalMinor").asLong());
+        assertThat(t.get("productsMinor").asLong() - t.get("discountsMinor").asLong() + t.get("shippingMinor").asLong() + t.get("feesMinor").asLong())
+                .isEqualTo(t.get("totalMinor").asLong());
+        assertThat(t.get("canceled").asLong()).isEqualTo(1);
+        assertThat(t.get("canceledMinor").asLong()).isEqualTo(second.json().get("totalMinor").asLong());
+        assertThat(t.get("customers").asLong()).isEqualTo(1);
+        assertThat(report.json().get("daily").get(0).get("units").asLong()).isEqualTo(2);
+        var cell = report.json().get("heatmap").get(0);
+        assertThat(cell.get("orders").asLong()).isEqualTo(1);
+        assertThat(cell.get("weekday").asInt()).isEqualTo(today.getDayOfWeek().getValue());
+        // A short period also comes hour by hour for each of its days; the canceled order is left out of both
+        var hourly = report.json().get("hourly");
+        assertThat(hourly.size()).isEqualTo(1);
+        assertThat(hourly.get(0).get("day").asString()).isEqualTo(today.toString());
+        assertThat(hourly.get(0).get("hour").asInt()).isEqualTo(cell.get("hour").asInt());
+        assertThat(hourly.get(0).get("orders").asLong()).isEqualTo(1);
+        assertThat(report.json().get("payments").get(0).get("key").asString()).isEqualTo("COD");
+        assertThat(report.json().get("sources").get(0).get("key").asString()).isEqualTo("STOREFRONT");
+        assertThat(report.json().get("statuses").toString()).contains("CANCELED");
+        var product = report.json().get("products").get(0);
+        assertThat(product.get("units").asLong()).isEqualTo(2);
+        assertThat(product.get("orders").asLong()).isEqualTo(1);
+        var totals = s.owner().get(base(s.tenant()) + "/analytics/sales/totals?from=" + today + "&to=" + today);
+        assertThat(totals.json().get("totalMinor").asLong()).isEqualTo(o.get("totalMinor").asLong());
+    }
+
+    @Test
+    void productStatsCountProfitStockDaysAndProductsThatDoNotSell() throws Exception {
+        Shop s = shop(10);
+        String lamp = product(s.owner(), s.tenant(), "Lampa", "LAM-1", 25000, true, 5, "PHYSICAL");
+        UUID tenant = UUID.fromString(s.tenant());
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st -> {
+            jdbc.update("update product_variants set cost_minor = 7000 where id = ?::uuid", s.tracked());
+            return jdbc.update("update product_variants set cost_minor = 15000 where id = ?::uuid", lamp);
+        }));
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 2));
+        assertThat(sf("POST", s.host(), "/checkout", cart, customer("produkty@example.com", "COD", s.shippingId())).status()).isEqualTo(201);
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(s.tenant()) + "/analytics/products?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var vase = report.json().get("products").get(0);
+        assertThat(vase.get("name").asString()).isEqualTo("Wazon");
+        assertThat(vase.get("units").asLong()).isEqualTo(2);
+        assertThat(vase.get("revenueMinor").asLong()).isEqualTo(24000);
+        assertThat(vase.get("costMinor").asLong()).isEqualTo(14000);
+        // 10 in stock, 2 reserved by the order: 8 left at 2 a day lasts 4 days
+        assertThat(vase.get("available").asLong()).isEqualTo(8);
+        assertThat(vase.get("daysOfStock").asLong()).isEqualTo(4);
+        assertThat(report.json().get("runningOut").get(0).get("name").asString()).isEqualTo("Wazon");
+        var idle = report.json().get("notSelling");
+        assertThat(idle.size()).isEqualTo(1);
+        assertThat(idle.get(0).get("name").asString()).isEqualTo("Lampa");
+        assertThat(idle.get(0).get("stockCostMinor").asLong()).isEqualTo(75000);
+        var t = report.json().get("totals");
+        assertThat(t.get("revenueWithCostMinor").asLong() - t.get("costMinor").asLong()).isEqualTo(10000);
+        assertThat(t.get("productsNotSelling").asLong()).isEqualTo(1);
+        assertThat(t.get("unitsWithoutCost").asLong()).isZero();
+
+        // the cost is kept from the day of sale: raising it later does not change the profit already made
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st ->
+                jdbc.update("update product_variants set cost_minor = 11000 where id = ?::uuid", s.tracked())));
+        var later = s.owner().get(base(s.tenant()) + "/analytics/products?from=" + today + "&to=" + today);
+        assertThat(later.json().get("products").get(0).get("costMinor").asLong()).isEqualTo(14000);
+        // ...but the stock is valued at the current cost (8 left + 2 reserved on hand)
+        assertThat(later.json().get("products").get(0).get("stockCostMinor").asLong()).isEqualTo(110000);
+    }
+
+    @Test
+    void customerStatsTellNewFromReturningCustomers() throws Exception {
+        Shop s = shop(10);
+        for (String email : List.of("Staly@example.com", "staly@example.com", "nowy@example.com")) {
+            String cart = newCart(s.host());
+            sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+            assertThat(sf("POST", s.host(), "/checkout", cart, customer(email, "COD", s.shippingId())).status()).isEqualTo(201);
+        }
+        // the regular customer's first order was placed 40 days ago (the same e-mail in another letter case is the same customer)
+        UUID tenant = UUID.fromString(s.tenant());
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st -> jdbc.update("""
+                update orders set created_at = created_at - interval '40 days' where id = (
+                  select id from orders where tenant_id = ?::uuid and lower(email) = 'staly@example.com' order by number limit 1)
+                """, s.tenant())));
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(s.tenant()) + "/analytics/customers?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var t = report.json().get("totals");
+        assertThat(t.get("customers").asLong()).isEqualTo(2);
+        assertThat(t.get("newCustomers").asLong()).isEqualTo(1);
+        assertThat(t.get("returningCustomers").asLong()).isEqualTo(1);
+        assertThat(t.get("orders").asLong()).isEqualTo(2);
+        assertThat(t.get("ordersReturning").asLong()).isEqualTo(1);
+        assertThat(t.get("revenueNewMinor").asLong() + t.get("revenueReturningMinor").asLong()).isEqualTo(t.get("revenueMinor").asLong());
+        assertThat(t.get("allCustomers").asLong()).isEqualTo(2);
+        assertThat(t.get("repeatCustomers").asLong()).isEqualTo(1);
+        assertThat(t.get("allOrders").asLong()).isEqualTo(3);
+        assertThat(t.get("medianDaysToSecond").asDouble()).isBetween(39.9, 40.1);
+        var day = report.json().get("daily").get(0);
+        assertThat(day.get("firstOrders").asLong()).isEqualTo(1);
+        assertThat(day.get("repeatOrders").asLong()).isEqualTo(1);
+        assertThat(report.json().get("frequency").get(0).get("customers").asLong()).isEqualTo(1);
+        assertThat(report.json().get("frequency").get(1).get("customers").asLong()).isEqualTo(1);
+        assertThat(report.json().get("cities").get(0).get("name").asString()).isEqualTo("Łódź");
+        assertThat(report.json().get("cities").get(0).get("customers").asLong()).isEqualTo(2);
+        assertThat(report.json().get("countries").get(0).get("key").asString()).isEqualTo("PL");
+        var top = report.json().get("top");
+        assertThat(top.size()).isEqualTo(2);
+        var regular = top.get(0).get("email").asString().equalsIgnoreCase("staly@example.com") ? top.get(0) : top.get(1);
+        assertThat(regular.get("allOrders").asLong()).isEqualTo(2);
+        assertThat(regular.get("orders").asLong()).isEqualTo(1);
+        assertThat(regular.get("firstOrder").asString()).isEqualTo(today.minusDays(40).toString());
+        // cohorts: this month's cohort holds the new customer; the regular one belongs to the month of the first order
+        var cohorts = report.json().get("cohorts");
+        assertThat(cohorts.size()).isEqualTo(12);
+        long inCohorts = 0;
+        for (var c : cohorts) inCohorts += c.get("size").asLong();
+        assertThat(inCohorts).isEqualTo(2);
+        assertThat(cohorts.get(11).get("active").size()).isEqualTo(1);
+        var totals = s.owner().get(base(s.tenant()) + "/analytics/customers/totals?from=" + today + "&to=" + today);
+        assertThat(totals.json().get("newCustomers").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void marketingStatsCountCodesPromotionsNewsletterAndRecoveredCarts() throws Exception {
+        Shop s = shop(10);
+        String t = s.tenant();
+        Map<String, Object> code = new HashMap<>(Map.of("code", "ZIMA10", "kind", "ORDER", "valueType", "PERCENT", "value", 10, "scope", "ALL",
+                "productIds", List.of(), "categoryIds", List.of(), "excludeSale", false, "oncePerCustomer", false, "active", true));
+        assertThat(s.owner().post(base(t) + "/discount-codes", code).status()).isEqualTo(201);
+        var promo = s.owner().post(base(t) + "/promotions", Map.of("name", "Zimowa", "type", "PERCENT", "value", 20, "scope", "ALL",
+                "productIds", List.of(), "categoryIds", List.of(), "endsAt", java.time.LocalDateTime.now(java.time.ZoneId.of("Europe/Warsaw")).plusDays(7).withNano(0).withSecond(0).toString()));
+        assertThat(promo.status()).as(promo.body()).isEqualTo(201);
+
+        String withCode = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", withCode, Map.of("variantId", s.tracked(), "quantity", 1));
+        assertThat(sf("POST", s.host(), "/cart/discount", withCode, Map.of("code", "zima10")).status()).isEqualTo(200);
+        Res first = sf("POST", s.host(), "/checkout", withCode, customer("kod@example.com", "COD", s.shippingId()));
+        assertThat(first.status()).as(first.body()).isEqualTo(201);
+        String plain = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", plain, Map.of("variantId", s.tracked(), "quantity", 2));
+        Res second = sf("POST", s.host(), "/checkout", plain, customer("klik@example.com", "COD", s.shippingId()));
+        assertThat(second.status()).isEqualTo(201);
+
+        UUID tenant = UUID.fromString(t);
+        UUID campaign = UUID.randomUUID(), subscriber = UUID.randomUUID();
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st -> {
+            // newsletter: one confirmed today, one who left today
+            jdbc.update("insert into newsletter_subscribers (id, tenant_id, email, status, confirmed_at) values (?, ?::uuid, 'klik@example.com', 'CONFIRMED', now())",
+                    subscriber, t);
+            jdbc.update("""
+                    insert into newsletter_subscribers (id, tenant_id, email, status, confirmed_at, unsubscribed_at)
+                    values (?, ?::uuid, 'pa@example.com', 'UNSUBSCRIBED', now() - interval '90 days', now())""", UUID.randomUUID(), t);
+            // a campaign sent an hour ago (but today in Poland, also just after midnight) whose link the second customer clicked before ordering
+            jdbc.update("""
+                    insert into newsletter_campaigns (id, tenant_id, subject, body, status, recipients_count, sent_count, sent_at)
+                    values (?, ?::uuid, 'Zimowe nowości', 'x', 'SENT', 1, 1, greatest(now() - interval '1 hour', (date_trunc('day', now() at time zone 'Europe/Warsaw') at time zone 'Europe/Warsaw')))""", campaign, t);
+            jdbc.update("insert into newsletter_deliveries (campaign_id, subscriber_id, tenant_id, email, status, sent_at) values (?, ?, ?::uuid, 'klik@example.com', 'SENT', now())",
+                    campaign, subscriber, t);
+            jdbc.update("insert into newsletter_clicks (tenant_id, campaign_id, subscriber_id, url, first_at) values (?::uuid, ?, ?, 'https://x/', greatest(now() - interval '30 minutes', (date_trunc('day', now() at time zone 'Europe/Warsaw') at time zone 'Europe/Warsaw') + interval '1 second'))",
+                    t, campaign, subscriber);
+            // the first order came from a cart restored by the reminder link
+            return jdbc.update("""
+                    update carts set recovered_from = id where tenant_id = ?::uuid
+                      and order_id = (select id from orders where tenant_id = ?::uuid and lower(email) = 'kod@example.com')""", t, t);
+        }));
+
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var report = s.owner().get(base(t) + "/analytics/marketing?from=" + today + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var tot = report.json().get("totals");
+        assertThat(tot.get("orders").asLong()).isEqualTo(2);
+        assertThat(tot.get("codeOrders").asLong()).isEqualTo(1);
+        assertThat(tot.get("codeRevenueMinor").asLong()).isEqualTo(first.json().get("totalMinor").asLong());
+        assertThat(tot.get("discountsMinor").asLong()).isPositive();
+        assertThat(tot.get("subscribers").asLong()).isEqualTo(1);
+        assertThat(tot.get("subscribed").asLong()).isEqualTo(1);
+        assertThat(tot.get("unsubscribed").asLong()).isEqualTo(1);
+        assertThat(tot.get("campaigns").asLong()).isEqualTo(1);
+        assertThat(tot.get("clickers").asLong()).isEqualTo(1);
+        assertThat(tot.get("campaignOrders").asLong()).isEqualTo(1);
+        assertThat(tot.get("campaignRevenueMinor").asLong()).isEqualTo(second.json().get("totalMinor").asLong());
+        assertThat(tot.get("recoveredOrders").asLong()).isEqualTo(1);
+        assertThat(tot.get("recoveredRevenueMinor").asLong()).isEqualTo(first.json().get("totalMinor").asLong());
+        var c = report.json().get("codes").get(0);
+        assertThat(c.get("code").asString()).isEqualTo("ZIMA10");
+        assertThat(c.get("orders").asLong()).isEqualTo(1);
+        assertThat(c.get("newCustomers").asLong()).isEqualTo(1);
+        var p = report.json().get("promotions").get(0);
+        assertThat(p.get("name").asString()).isEqualTo("Zimowa");
+        assertThat(p.get("orders").asLong()).isEqualTo(2);
+        assertThat(p.get("units").asLong()).isEqualTo(3);
+        assertThat(report.json().get("campaigns").get(0).get("subject").asString()).isEqualTo("Zimowe nowości");
+        var day = report.json().get("newsletter").get(0);
+        assertThat(day.get("subscribed").asLong()).isEqualTo(1);
+        assertThat(day.get("unsubscribed").asLong()).isEqualTo(1);
+        assertThat(s.owner().get(base(t) + "/analytics/marketing/totals?from=" + today + "&to=" + today).json().get("codeOrders").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void fulfillmentStatsJudgeShippingAgainstTheDispatchPromise() throws Exception {
+        Shop s = shop(10);
+        String t = s.tenant();
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("dispatchDays", 1);
+        prefs.put("dispatchCutoff", "14:00");
+        assertThat(s.owner().put(base(t) + "/preferences/checkout", prefs).status()).isEqualTo(200);
+        List<Long> numbers = new java.util.ArrayList<>();
+        for (String email : List.of("a@example.com", "b@example.com", "c@example.com", "d@example.com")) {
+            String cart = newCart(s.host());
+            sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+            Res r = sf("POST", s.host(), "/checkout", cart, customer(email, "COD", s.shippingId()));
+            assertThat(r.status()).as(r.body()).isEqualTo(201);
+            numbers.add(r.json().get("number").asLong());
+        }
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Warsaw"));
+        var placed = today.minusDays(29).atTime(10, 0).atZone(java.time.ZoneId.of("Europe/Warsaw")).toInstant();
+        UUID tenant = UUID.fromString(t);
+        pl.shopivo.shared.tenancy.TenantContext.callInTenant(tenant, () -> tx.execute(st -> {
+            String set = "update orders set created_at = ?, status = ?, shipped_at = ? where tenant_id = ?::uuid and number = ?";
+            // A: shipped five hours after it was placed (on time whatever the weekday); B: shipped four weeks later (late)
+            jdbc.update(set, java.sql.Timestamp.from(placed), "SHIPPED", java.sql.Timestamp.from(placed.plus(java.time.Duration.ofHours(5))), t, numbers.get(0));
+            jdbc.update(set, java.sql.Timestamp.from(placed), "SHIPPED", java.sql.Timestamp.from(placed.plus(java.time.Duration.ofDays(28))), t, numbers.get(1));
+            // C: placed 20 days ago and still waiting; D: canceled
+            jdbc.update("update orders set created_at = now() - interval '20 days' where tenant_id = ?::uuid and number = ?", t, numbers.get(2));
+            jdbc.update("update orders set status = 'CANCELED', canceled_at = now(), cancel_reason = 'Klient zrezygnował' where tenant_id = ?::uuid and number = ?",
+                    t, numbers.get(3));
+            UUID orderA = jdbc.queryForObject("select id from orders where tenant_id = ?::uuid and number = ?", UUID.class, t, numbers.get(0));
+            UUID product = jdbc.queryForObject("select product_id from order_items where order_id = ? limit 1", UUID.class, orderA);
+            jdbc.update("insert into product_reviews (id, tenant_id, product_id, order_id, author_name, rating, status) values (?, ?::uuid, ?, ?, 'Ala', 4, 'PENDING')",
+                    UUID.randomUUID(), t, product, orderA);
+            return jdbc.update("insert into return_requests (id, tenant_id, number, order_id, kind, status) values (?, ?::uuid, 1, ?, 'COMPLAINT', 'REQUESTED')",
+                    UUID.randomUUID(), t, orderA);
+        }));
+
+        var report = s.owner().get(base(t) + "/analytics/fulfillment?from=" + today.minusDays(29) + "&to=" + today);
+        assertThat(report.status()).as(report.body()).isEqualTo(200);
+        var tot = report.json().get("totals");
+        assertThat(tot.get("orders").asLong()).isEqualTo(3);
+        assertThat(tot.get("shipped").asLong()).isEqualTo(2);
+        assertThat(tot.get("dispatchDays").asInt()).isEqualTo(1);
+        assertThat(tot.get("judged").asLong()).isEqualTo(2);
+        assertThat(tot.get("onTime").asLong()).isEqualTo(1);
+        assertThat(tot.get("medianHours").asDouble()).isEqualTo((5 + 28 * 24) / 2.0);
+        assertThat(tot.get("canceled").asLong()).isEqualTo(1);
+        assertThat(tot.get("complaints").asLong()).isEqualTo(1);
+        assertThat(tot.get("reviews").asLong()).isEqualTo(1);
+        assertThat(tot.get("avgRating").asDouble()).isEqualTo(4.0);
+        assertThat(tot.get("pendingReviews").asLong()).isEqualTo(1);
+        assertThat(tot.get("waiting").asLong()).isEqualTo(1);
+        assertThat(tot.get("waitingLate").asLong()).isEqualTo(1);
+        assertThat(report.json().get("times").get(0).get("orders").asLong()).isEqualTo(1);
+        assertThat(report.json().get("times").get(4).get("orders").asLong()).isEqualTo(1);
+        assertThat(report.json().get("cancelReasons").get(0).get("reason").asString()).isEqualTo("Klient zrezygnował");
+        assertThat(report.json().get("late").get(0).get("number").asString()).endsWith(String.valueOf(numbers.get(2)));
+        assertThat(report.json().get("late").get(0).get("workingDaysLate").asLong()).isPositive();
+        assertThat(report.json().get("ratings").get(3).asLong()).isEqualTo(1);
+        assertThat(report.json().get("methods").get(0).get("shipped").asLong()).isEqualTo(2);
+    }
+
+    @Test
+    void cartSuggestionsAreOffUntilTheStoreSwitchesThemOn() throws Exception {
+        Shop s = shop(1);
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isFalse();
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("cartSuggestions", true);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("cartSuggestions").asBoolean()).isTrue();
+        assertThat(sf("GET", s.host(), "/store", null, null).json().get("preferences").get("checkout").get("cartSuggestions").asBoolean()).isTrue();
+        // a client that does not know the setting (no field) switches it off
+        prefs.remove("cartSuggestions");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("cartSuggestions").asBoolean()).isFalse();
+    }
+
+    @Test
+    void adultsOnlyStoreRecordsTheCustomersAgeStatement() throws Exception {
+        Shop s = shop(5);
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("ageGate", true);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout").get("ageGate").asBoolean()).isTrue();
+
+        String cart = newCart(s.host());
+        sf("POST", s.host(), "/cart/items", cart, Map.of("variantId", s.tracked(), "quantity", 1));
+        // without the statement: refused
+        assertThat(sf("POST", s.host(), "/checkout", cart, customer("dorosly@example.com", "COD", s.shippingId())).code())
+                .isEqualTo("AGE_CONFIRMATION_REQUIRED");
+        Map<String, Object> adult = customer("dorosly@example.com", "COD", s.shippingId());
+        adult.put("ageConfirmed", true);
+        assertThat(sf("POST", s.host(), "/checkout", cart, adult).status()).isEqualTo(201);
+        String orderId = s.owner().get(base(s.tenant()) + "/orders").json().get("items").get(0).get("id").asString();
+        assertThat(s.owner().get(base(s.tenant()) + "/orders/" + orderId).json().get("events").toString())
+                .contains("Klient oświadczył, że ma ukończone 18 lat");
+        // the merchant's own orders (phone sales) do not need it
+        assertThat(s.owner().post(base(s.tenant()) + "/orders", Map.of("lines", List.of(Map.of("variantId", s.tracked(), "quantity", 1)),
+                "customer", customer("telefon@example.com", "COD", s.shippingId()))).status()).isEqualTo(201);
+    }
+
+    @Test
+    void storeTellsCustomersWhenOrdersShip() throws Exception {
+        Shop s = shop(3);
+        Map<String, Object> prefs = pausePrefs(false, null, null);
+        prefs.put("dispatchDays", 4);
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).code()).isEqualTo("INVALID_DISPATCH_DAYS");
+        prefs.put("dispatchDays", 0);
+        prefs.put("dispatchCutoff", "25:00");
+        assertThat(s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).code()).isEqualTo("INVALID_DISPATCH_CUTOFF");
+        prefs.put("dispatchDays", 1);
+        prefs.put("dispatchCutoff", "12:30");
+        var saved = s.owner().put(base(s.tenant()) + "/preferences/checkout", prefs).json().get("checkout");
+        assertThat(saved.get("dispatchDays").asInt()).isEqualTo(1);
+        assertThat(saved.get("dispatchCutoff").asString()).isEqualTo("12:30");
+        // the storefront gets it with the rest of the store's settings
+        var store = sf("GET", s.host(), "/store", null, null).json();
+        assertThat(store.get("preferences").get("checkout").get("dispatchDays").asInt()).isEqualTo(1);
+        // not set: not shown, the hour falls back to 14:00
+        var off = s.owner().put(base(s.tenant()) + "/preferences/checkout", pausePrefs(false, null, null)).json().get("checkout");
+        assertThat(off.get("dispatchDays").isNull()).isTrue();
+        assertThat(off.get("dispatchCutoff").asString()).isEqualTo("14:00");
     }
 
     @Test
@@ -363,6 +1080,16 @@ class OrdersIT extends IntegrationTest {
         assertThat(b.owner().get(base(b.tenant()) + "/orders/" + orderId).status()).isEqualTo(404);
         assertThat(b.owner().get(base(b.tenant()) + "/orders").json().get("totalItems").asInt()).isZero();
         assertThat(b.owner().get(base(b.tenant()) + "/customers").json().get("totalItems").asInt()).isZero();
+        // Search (trigram indexes reached through order_search_ids) finds the store's own orders and nothing else
+        long number = placed.json().get("number").asLong();
+        for (String q : List.of("x@exam", "KLIENTKA", "anna k", String.valueOf(number))) {
+            JsonNode found = a.owner().get(base(a.tenant()) + "/orders?q=" + q).json();
+            assertThat(found.get("totalItems").asInt()).as(q).isEqualTo(1);
+            assertThat(found.get("items").get(0).get("id").asString()).isEqualTo(orderId);
+            assertThat(b.owner().get(base(b.tenant()) + "/orders?q=" + q).json()
+                    .get("totalItems").asInt()).as(q).isZero();
+        }
+        assertThat(a.owner().get(base(a.tenant()) + "/orders?q=nikt").json().get("totalItems").asInt()).isZero();
         // A shipping method of another store cannot be used
         assertThat(b.owner().post(base(b.tenant()) + "/orders", Map.of("lines", List.of(Map.of("variantId", b.tracked(), "quantity", 1)),
                 "customer", customer("y@example.com", "COD", a.shippingId()))).status()).isEqualTo(404);

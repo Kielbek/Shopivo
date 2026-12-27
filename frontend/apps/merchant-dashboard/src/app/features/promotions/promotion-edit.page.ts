@@ -114,7 +114,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                   <div class="inline-flex rounded-[10px] border border-line p-0.5" role="radiogroup" aria-labelledby="pr-type-l">
                     @for (t of types; track t.id) {
                       <label class="cursor-pointer rounded-[8px] px-3.5 py-1.5 text-[13px] font-medium transition-colors"
-                        [class]="type() === t.id ? 'bg-ink text-white' : 'text-ink-soft hover:text-ink'">
+                        [class]="type() === t.id ? 'bg-ink text-card' : 'text-ink-soft hover:text-ink'">
                         <input type="radio" class="sr-only" name="type" [value]="t.id" [disabled]="locked()" [ngModel]="type()" (ngModelChange)="setType($event)" />{{ t.label }}
                       </label>
                     }
@@ -133,7 +133,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                     <div class="flex flex-wrap gap-1.5 pb-1.5" role="group" aria-label="Szybki wybór rabatu">
                       @for (v of percentPicks; track v) {
                         <button type="button" class="rounded-full border px-2.5 py-1 text-[12px] font-medium tabular-nums"
-                          [class]="valueText() === '' + v ? 'border-ink bg-ink text-white' : 'border-line text-ink-soft hover:border-ink hover:text-ink'"
+                          [class]="valueText() === '' + v ? 'border-ink bg-ink text-card' : 'border-line text-ink-soft hover:border-ink hover:text-ink'"
                           (click)="valueText.set('' + v)">−{{ v }}%</button>
                       }
                     </div>

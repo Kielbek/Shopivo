@@ -52,7 +52,7 @@
           "type": "link",
           "settings": {
             "label": "FAQ",
-            "url": "/strona/faq"
+            "url": "/faq"
           }
         }
       },

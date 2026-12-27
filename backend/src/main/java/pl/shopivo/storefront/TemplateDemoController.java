@@ -128,10 +128,16 @@ class TemplateDemoController {
     // ------------------------------------------------------------------------------------------------ store & catalogue
 
     @GetMapping("/store")
-    ResponseEntity<StorefrontController.PublicStore> store(@PathVariable String code) {
+    ResponseEntity<StorefrontController.PublicStore> store(@PathVariable String code,
+            @org.springframework.web.bind.annotation.RequestHeader(value = "X-Shop-Language", required = false) String language) {
         Demo d = demo(code);
-        return ok(new StorefrontController.PublicStore(d.storeName(), StoreStatus.PUBLISHED, true, false, "pl-PL", "PLN", null, d.theme(), null,
-                d.categories(), List.of(), false, true, List.of(), null, ThemeAssets.urls(), null, false, 19_900L, null, true, null));
+        // A template's demo in another language (/en/?szablon=…): its texts translated, the example catalogue as it is
+        String lang = language != null && pl.shopivo.stores.StoreLanguages.SUPPORTED.contains(language) ? language : "pl";
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic()).varyBy("X-Shop-Language")
+                .body(new StorefrontController.PublicStore(d.storeName(), StoreStatus.PUBLISHED, true, false, "pl-PL", "PLN", null, d.theme(), null,
+                d.categories(), List.of(), false, true, List.of(), null, ThemeAssets.urls(), null, false, 19_900L, null, true, null,
+                pl.shopivo.stores.StorePreferences.DEFAULTS, null, List.of("PLN"), lang,
+                "pl".equals(lang) ? List.of("pl") : List.of("pl", lang), java.util.Map.of()));
     }
 
     @GetMapping("/categories")
@@ -139,22 +145,35 @@ class TemplateDemoController {
         return ok(demo(code).categories());
     }
 
+    /** Example products have no brands: the brand filter stays hidden in a template preview. */
+    @GetMapping("/brands")
+    ResponseEntity<List<PublicCatalog.PublicBrand>> brands(@PathVariable String code) {
+        demo(code);
+        return ok(List.of());
+    }
+
     @GetMapping("/products")
     ResponseEntity<PageResponse<PublicCatalog.ProductCard>> products(@PathVariable String code, @RequestParam(required = false) String kategoria,
             @RequestParam(required = false) String q, @RequestParam(required = false) PublicCatalog.Sort sort,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue = "false") boolean promocje,
-            @RequestParam(defaultValue = "false") boolean premiery) {
+            @RequestParam(defaultValue = "false") boolean premiery,
+            @RequestParam(name = "cena_od", required = false) Long cenaOd, @RequestParam(name = "cena_do", required = false) Long cenaDo,
+            @RequestParam(defaultValue = "false") boolean dostepne) {
         Demo d = demo(code);
         String query = q == null ? "" : q.strip().toLowerCase(Locale.ROOT);
         List<PublicCatalog.ProductCard> all = inCategory(d, kategoria).stream().map(TemplateDemoController::card)
                 .filter(c -> !premiery) // example products are on sale already: no announced drops
                 .filter(c -> !promocje || (c.compareAtMinor() != null && c.compareAtMinor() > c.priceMinor()))
                 .filter(c -> query.isEmpty() || c.name().toLowerCase(Locale.ROOT).contains(query))
+                .filter(c -> (cenaOd == null || c.priceMinor() >= cenaOd) && (cenaDo == null || c.priceMinor() <= cenaDo))
+                .filter(c -> !dostepne || c.available())
                 .sorted(switch (sort == null ? PublicCatalog.Sort.NEWEST : sort) {
-                    case NEWEST -> Comparator.comparingInt(c -> 0);
+                    case NEWEST, BESTSELLERS -> Comparator.comparingInt(c -> 0);
                     case PRICE_ASC -> Comparator.comparingLong(PublicCatalog.ProductCard::priceMinor);
                     case PRICE_DESC -> Comparator.comparingLong(PublicCatalog.ProductCard::priceMinor).reversed();
                     case NAME -> Comparator.comparing(c -> c.name().toLowerCase(Locale.ROOT));
+                    case DISCOUNT -> Comparator.comparingDouble(c -> c.compareAtMinor() == null || c.compareAtMinor() == 0 ? 1.0
+                            : (double) c.priceMinor() / c.compareAtMinor());
                 }).toList();
         int n = Math.clamp(size, 1, 48);
         int from = Math.min(Math.clamp(page, 0, 500) * n, all.size());
@@ -236,6 +255,12 @@ class TemplateDemoController {
         String cat = d.categoryOf().get(me.id());
         return ok(d.products().stream().filter(p -> !p.id().equals(me.id())).sorted(Comparator.comparing(p -> !cat.equals(d.categoryOf().get(p.id()))))
                 .map(TemplateDemoController::card).limit(Math.clamp(limit, 1, 12)).toList());
+    }
+
+    /** „Dla Ciebie” in the demo: the catalogue's order (there is no visitor to go by). */
+    @GetMapping("/recommendations/for-you")
+    ResponseEntity<List<PublicCatalog.ProductCard>> forYou(@PathVariable String code, @RequestParam(defaultValue = "8") int limit) {
+        return ok(demo(code).products().stream().map(TemplateDemoController::card).limit(Math.clamp(limit, 1, 24)).toList());
     }
 
     @GetMapping("/recommendations/cart")

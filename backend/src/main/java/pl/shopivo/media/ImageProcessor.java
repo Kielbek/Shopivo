@@ -58,8 +58,31 @@ public class ImageProcessor {
         ImageIO.setUseCache(false); // decode in memory, no temp files
     }
 
+    /**
+     * A square profile photo: the centre of the image, upright, scaled to {@code size} px (never up) and written as a
+     * JPEG without metadata. Same format and size checks as {@link #process}.
+     */
+    public byte[] squareJpeg(byte[] data, int size) {
+        return limited(() -> {
+            if (data == null || data.length == 0) throw new BusinessRuleException("EMPTY_FILE", "Plik jest pusty.");
+            if (data.length > MAX_BYTES) throw new BusinessRuleException("FILE_TOO_LARGE", "Zdjęcie może mieć najwyżej 10 MB.");
+            String format = sniff(data);
+            if (format == null) throw new BusinessRuleException("UNSUPPORTED_IMAGE", "Obsługiwane formaty: JPEG i PNG.");
+            BufferedImage image = decode(data, format);
+            int orientation = "jpeg".equals(format) ? exifOrientation(data) : 1;
+            BufferedImage upright = resize(image, orientation >= 5 ? image.getHeight() : image.getWidth(), orientation, false);
+            int side = Math.min(upright.getWidth(), upright.getHeight());
+            BufferedImage square = upright.getSubimage((upright.getWidth() - side) / 2, (upright.getHeight() - side) / 2, side, side);
+            return jpeg(resize(square, Math.min(size, side), 1, false));
+        });
+    }
+
     /** {@link #process} with the concurrency bound. */
     public Processed processLimited(byte[] data) {
+        return limited(() -> process(data));
+    }
+
+    private <T> T limited(java.util.function.Supplier<T> work) {
         try {
             if (!slots.tryAcquire(30, TimeUnit.SECONDS)) {
                 throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "IMAGE_PROCESSING_BUSY",
@@ -70,7 +93,7 @@ public class ImageProcessor {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "IMAGE_PROCESSING_BUSY", "Spróbuj ponownie za chwilę.");
         }
         try {
-            return process(data);
+            return work.get();
         } finally {
             slots.release();
         }

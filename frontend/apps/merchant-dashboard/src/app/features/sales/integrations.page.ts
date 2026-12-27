@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { PageHeaderComponent, TabOption, TabsComponent, icons, rxResource } from '@shopivo/shared-ui';
+import { EmptyStateComponent, PageHeaderComponent, TabOption, TabsComponent, icons, rxResource } from '@shopivo/shared-ui';
 import { StoreContext } from '../store/store-context';
 import { BrandLogoComponent } from './brand-logo';
 import { CATEGORY_LABELS, CATEGORY_ORDER, INTEGRATIONS, IntegrationCategory, IntegrationDef } from './integration-catalog';
@@ -14,7 +14,7 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
  */
 @Component({
   selector: 'sv-integrations-page',
-  imports: [PageHeaderComponent, TabsComponent, BrandLogoComponent, RouterLink, FormsModule, LucideDynamicIcon],
+  imports: [EmptyStateComponent, PageHeaderComponent, TabsComponent, BrandLogoComponent, RouterLink, FormsModule, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Integracje" description="Płatności, kurierzy, marketplace'y, księgowość i marketing — dane dostępowe przechowujemy zaszyfrowane." />
@@ -64,13 +64,26 @@ import { IntegrationStatus, IntegrationStatuses, STATE_PILL, TRACKING_KEYS } fro
           </ul>
         </section>
       } @empty {
-        <p class="sv-card mt-6 px-5 py-10 text-center text-[13px] text-ink-soft">Brak integracji pasujących do „{{ query() }}”.</p>
+        <sv-empty-state class="sv-card mt-6" illustration="search" title="Brak pasujących integracji"
+          description="Zmień kategorię lub wyszukiwaną frazę." />
       }
     </div>
+
+    <section class="mt-8" aria-labelledby="own-h">
+      <h2 id="own-h" class="text-[14.5px] font-semibold text-ink">Własne integracje</h2>
+      <a [routerLink]="['/sklep', ctx.tenantId(), 'integracje', 'api-i-webhooki']" data-developer-link
+        class="sv-card group mt-3 flex items-center justify-between gap-4 p-5 transition-shadow hover:shadow-[0_6px_24px_-12px_rgba(20,24,18,0.25)]">
+        <div class="min-w-0">
+          <h3 class="text-[14.5px] font-semibold text-ink">API i webhooki</h3>
+          <p class="mt-1 text-[12.5px] leading-5 text-ink-soft">Klucze do API sklepu dla własnego programu lub ERP i podpisane powiadomienia o zamówieniach na Twój serwer.</p>
+        </div>
+        <svg [lucideIcon]="icons.chevronRight" [size]="16" class="shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" />
+      </a>
+    </section>
   `,
 })
 export class IntegrationsPage {
-  private readonly ctx = inject(StoreContext);
+  protected readonly ctx = inject(StoreContext);
   private readonly loader = inject(IntegrationStatuses);
   protected readonly icons = icons;
   protected readonly labels = CATEGORY_LABELS;

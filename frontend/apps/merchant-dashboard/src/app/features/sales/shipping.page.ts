@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -11,12 +11,13 @@ import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
 import { ShowInStoreComponent } from '../storefront/show-in-store';
 import { IntegrationsSummaryComponent } from './integrations-summary';
+import { ShippingDefaultsComponent } from './shipping-defaults';
 
 interface Form { id: string | null; name: string; description: string; type: ShippingType; price: string; free: boolean; active: boolean; version: number; carrier: string; }
 
 @Component({
   selector: 'sv-shipping-page',
-  imports: [FormsModule, RouterLink, IntegrationsSummaryComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
+  imports: [ShippingDefaultsComponent, EmptyStateComponent, FormsModule, RouterLink, IntegrationsSummaryComponent, LucideDynamicIcon, PageHeaderComponent, ButtonComponent, AlertComponent,
     LoadingComponent, DialogComponent, FieldComponent, SelectComponent, MoneyPipe, ShowInStoreComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -37,10 +38,10 @@ interface Form { id: string | null; name: string; description: string; type: Shi
       } @else if (methods.error()) {
         <sv-alert tone="error">Nie udało się wczytać metod dostawy.</sv-alert>
       } @else if (!methods.value()?.length) {
-        <div class="sv-empty-box">
-          <p>Bez sposobu dostawy klienci nie zamówią produktów fizycznych. Dodaj np. kuriera, paczkomat lub odbiór osobisty.</p>
+        <sv-empty-state class="sv-card" illustration="shipping" title="Brak sposobów dostawy"
+          description="Klienci potrzebują sposobu dostawy, żeby zamówić produkty fizyczne. Może to być kurier, paczkomat lub odbiór osobisty.">
           @if (canWrite) {<button sv-button variant="tonal" size="sm" (click)="open(null)"><svg [lucideIcon]="icons.plus" />Sposób dostawy</button>}
-        </div>
+        </sv-empty-state>
       } @else {
         <ul class="sv-card overflow-hidden">
           @for (m of methods.value(); track m.id) {
@@ -101,6 +102,7 @@ interface Form { id: string | null; name: string; description: string; type: Shi
           @if (canWrite) {
             <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
               <button sv-button type="submit" [disabled]="!freeDirty()" [loading]="freeSaving()">Zapisz darmową dostawę</button>
+            @if (freeDirty()) {<button sv-button type="button" variant="secondary" (click)="discardFree()">Odrzuć zmiany</button>}
               @if (!freeDirty() && freeFrom() !== null) {<span class="text-[12.5px] text-ink-muted">Teraz: darmowa od {{ freeFrom()! | svMoney }}.</span>}
             </div>
           }
@@ -111,6 +113,9 @@ interface Form { id: string | null; name: string; description: string; type: Shi
       </section>
     }
 
+    <!-- Default parcel and automatic shipments: only once a delivery method is linked to a carrier -->
+    @if (hasCarrierMethod()) {<sv-shipping-defaults />}
+
     <sv-dialog [heading]="form()?.id ? 'Edytuj sposób dostawy' : 'Nowy sposób dostawy'" [width]="600" [open]="!!form()" (closed)="form.set(null)">
       @if (form(); as f) {
         <form id="ship-form" class="grid gap-6 pb-1" (ngSubmit)="save()">
@@ -120,10 +125,10 @@ interface Form { id: string | null; name: string; description: string; type: Shi
             <div class="mt-2 grid gap-2 sm:grid-cols-2">
               @for (t of typeOptions; track t.value) {
                 <label class="flex cursor-pointer items-start gap-3 rounded-[10px] border px-3 py-2.5 transition-colors"
-                  [class]="f.type === t.value ? 'border-[#2e59ae] bg-primary-soft shadow-[0_0_0_1px_#2e59ae]' : 'border-line hover:border-line-strong'">
+                  [class]="f.type === t.value ? 'border-primary bg-primary-soft shadow-[0_0_0_1px_#2e59ae]' : 'border-line hover:border-line-strong'">
                   <input type="radio" class="sr-only" name="type" [value]="t.value" [(ngModel)]="f.type" />
                   <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[8px] border bg-card"
-                    [class]="f.type === t.value ? 'border-[#c9d8f3] text-[#2e59ae]' : 'border-line text-ink-soft'">
+                    [class]="f.type === t.value ? 'border-primary-ring text-primary' : 'border-line text-ink-soft'">
                     <svg [lucideIcon]="icons[typeIcons[t.value]]" [size]="16" /></span>
                   <span class="min-w-0">
                     <span class="block text-[13.5px] font-medium text-ink">{{ t.label }}</span>
@@ -210,7 +215,10 @@ export class ShippingPage {
   constructor() {
     effect(() => {
       const list = this.methods.value();
-      if (list) untracked(() => this.resetFree(list));
+      if (list) untracked(() => {
+        if (!this.freeDirty()) this.resetFree(list);
+        else this.free.ids = new Set([...this.free.ids].filter((id) => list.some((m) => m.id === id)));
+      });
     });
   }
 
@@ -249,12 +257,20 @@ export class ShippingPage {
     return this.linkable(null).find((c) => c.id === id)?.name ?? this.carrierData.value()?.carriers.find((c) => c.id === id.split(':')[0])?.name ?? id;
   }
 
+  private initialForm = '';
+  private readonly parcelDefaults = viewChild(ShippingDefaultsComponent);
+  protected readonly hasCarrierMethod = computed(() => !!this.methods.value()?.some((m) => !!m.carrier));
+  hasUnsavedChanges(): boolean {
+    return this.freeDirty() || !!this.parcelDefaults()?.dirty() || (!!this.form() && this.initialForm !== JSON.stringify(this.form()));
+  }
+
   protected open(m: ShippingMethod | null): void {
     this.error.set(null);
     // a new method joins the store's free-shipping rule by default
     this.form.set(m ? { id: m.id, name: m.name, description: m.description ?? '', type: m.type, price: moneyInput(m.priceMinor),
       free: m.freeFromMinor !== null, active: m.active, version: m.version, carrier: m.carrier ?? '' }
       : { id: null, name: '', description: '', type: 'COURIER', price: '', free: true, active: true, version: 0, carrier: '' });
+    this.initialForm = JSON.stringify(this.form());
   }
 
   protected async save(): Promise<void> {
@@ -302,6 +318,8 @@ export class ShippingPage {
   protected readonly freeSaving = signal(false);
   protected readonly freeError = signal<string | null>(null);
 
+  protected discardFree(): void { this.resetFree(this.methods.value() ?? []); }
+
   private resetFree(list: ShippingMethod[]): void {
     const withRule = list.filter((m) => m.freeFromMinor !== null);
     const from = withRule.length ? Math.min(...withRule.map((m) => m.freeFromMinor!)) : null;
@@ -333,6 +351,7 @@ export class ShippingPage {
     try {
       await firstValueFrom(this.api.setFreeShipping(this.ctx.tenantId(), { fromMinor: from ?? null, methodIds: this.free.on ? [...this.free.ids] : [] }));
       this.toast.success(from ? 'Zapisano darmową dostawę.' : 'Wyłączono darmową dostawę.');
+      this.freeDirty.set(false);
       if (from) this.offerBar.set(true);
       this.methods.reload();
     } catch (e) {

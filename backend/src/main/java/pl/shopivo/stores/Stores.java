@@ -1,5 +1,6 @@
 package pl.shopivo.stores;
 
+import pl.shopivo.shared.cache.RequestMemo;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -41,10 +42,12 @@ public class Stores {
     private final AuditLog auditLog;
     private final java.util.List<CurrencyChangeGuard> currencyGuards;
     private final java.util.List<StorePublishCheck> publishChecks;
+    private final java.util.List<StoreIcons> icons;
 
     Stores(StoreRepository stores, StoreSettingsRepository settings, StoreDomains domains,
             TenantMemberships memberships, AuditLog auditLog, java.util.List<CurrencyChangeGuard> currencyGuards,
-            java.util.List<StorePublishCheck> publishChecks) {
+            java.util.List<StorePublishCheck> publishChecks, java.util.List<StoreIcons> icons) {
+        this.icons = icons;
         this.currencyGuards = currencyGuards;
         this.publishChecks = publishChecks;
         this.stores = stores;
@@ -63,8 +66,23 @@ public class Stores {
     public java.util.List<String> publishReadiness() {
         java.util.List<String> missing = new java.util.ArrayList<>();
         StoreSettingsView s = currentSettings();
-        if (s.legalCompanyName() == null || s.taxId() == null || s.addressLine1() == null || s.postalCode() == null || s.city() == null) {
-            missing.add("Uzupełnij dane firmy (nazwa, NIP, adres) — sklep musi wskazywać sprzedawcę");
+        boolean noAddress = s.addressLine1() == null || s.postalCode() == null || s.city() == null;
+        switch (s.sellerType()) {
+            case PRIVATE -> {
+                if (s.legalCompanyName() == null || noAddress) {
+                    missing.add("Uzupełnij dane sprzedawcy (imię i nazwisko, adres) — sklep musi wskazywać, kto sprzedaje");
+                }
+            }
+            case BUSINESS_PL -> {
+                if (s.legalCompanyName() == null || s.taxId() == null || noAddress) {
+                    missing.add("Uzupełnij dane firmy (nazwa, NIP, adres) — sklep musi wskazywać sprzedawcę");
+                }
+            }
+            case BUSINESS_FOREIGN -> {
+                if (s.legalCompanyName() == null || s.taxId() == null || noAddress) {
+                    missing.add("Uzupełnij dane firmy (nazwa, numer podatkowy, adres) — sklep musi wskazywać sprzedawcę");
+                }
+            }
         }
         StoreView store = current();
         if (store.contactEmail() == null && s.orderEmail() == null) {
@@ -85,6 +103,7 @@ public class Stores {
         store.publish();
         auditLog.record(AuditEntry.tenant("store.published", store.getTenantId(), "store", store.getId()));
         stores.flush();
+        RequestMemo.clear();
         return store.toView(primaryHostname(store));
     }
 
@@ -94,13 +113,17 @@ public class Stores {
         store.unpublish();
         auditLog.record(AuditEntry.tenant("store.unpublished", store.getTenantId(), "store", store.getId()));
         stores.flush();
+        RequestMemo.clear();
         return store.toView(primaryHostname(store));
     }
 
     @Transactional(readOnly = true)
     public StoreView current() {
-        StoreEntity store = loadCurrent();
-        return store.toView(primaryHostname(store));
+        // read 3+ times by a cart or checkout request; see RequestMemo for why this is never stale
+        return RequestMemo.get("store", () -> {
+            StoreEntity store = loadCurrent();
+            return store.toView(primaryHostname(store));
+        });
     }
 
     public StoreView update(StoreUpdate update) {
@@ -127,6 +150,7 @@ public class Stores {
         memberships.renameCurrentTenant(name);
         auditLog.record(AuditEntry.tenant("store.updated", store.getTenantId(), "store", store.getId()));
         stores.flush();
+        RequestMemo.clear();
         return store.toView(primaryHostname(store));
     }
 
@@ -137,12 +161,13 @@ public class Stores {
         auditLog.record(AuditEntry.tenant("store.industry.updated", store.getTenantId(), "store", store.getId())
                 .with(java.util.Map.of("industries", String.join(",", industries.stream().map(Enum::name).toList()))));
         stores.flush();
+        RequestMemo.clear();
         return store.toView(primaryHostname(store));
     }
 
     @Transactional(readOnly = true)
     public StoreSettingsView currentSettings() {
-        return settings.findFirstBy().map(StoreSettingsEntity::toView).orElseThrow(NotFoundException::new);
+        return RequestMemo.get("store-settings", () -> settings.findFirstBy().map(StoreSettingsEntity::toView).orElseThrow(NotFoundException::new));
     }
 
     public StoreSettingsView updateSettings(StoreSettingsView update) {
@@ -151,23 +176,42 @@ public class Stores {
             throw new ConflictException("CONCURRENT_MODIFICATION",
                     "Ustawienia zostały w międzyczasie zmienione. Odśwież stronę i spróbuj ponownie.");
         }
-        String nip = blankToNull(update.taxId());
-        if (nip != null) {
-            if ("PL".equals(update.countryCode()) && !TaxIds.isValidNip(nip)) {
-                throw new BusinessRuleException("INVALID_TAX_ID", "Nieprawidłowy numer NIP.");
-            }
-            nip = "PL".equals(update.countryCode()) ? TaxIds.normalizeNip(nip) : nip.trim();
+        // Forms that do not send the type (older clients) keep the stored one
+        SellerType type = update.sellerType() == null ? entity.toView().sellerType() : update.sellerType();
+        // A private person and a Polish business are in Poland; a foreign business names its country
+        String country = type == SellerType.BUSINESS_FOREIGN ? update.countryCode() : "PL";
+        if (type == SellerType.BUSINESS_FOREIGN && (country == null || "PL".equals(country))) {
+            throw new BusinessRuleException("INVALID_COUNTRY", "Wybierz kraj, w którym zarejestrowana jest firma.");
         }
+        String taxId = switch (type) {
+            // no NIP: a private seller does not show one
+            case PRIVATE -> null;
+            case BUSINESS_PL -> {
+                String nip = blankToNull(update.taxId());
+                if (nip != null && !TaxIds.isValidNip(nip)) {
+                    throw new BusinessRuleException("INVALID_TAX_ID", "Nieprawidłowy numer NIP — sprawdź cyfry.");
+                }
+                yield nip == null ? null : TaxIds.normalizeNip(nip);
+            }
+            case BUSINESS_FOREIGN -> {
+                String n = TaxIds.normalizeForeign(country, update.taxId());
+                if (n != null && !n.matches("[A-Z0-9]{2,20}")) {
+                    throw new BusinessRuleException("INVALID_TAX_ID", "Numer podatkowy może zawierać tylko litery i cyfry.");
+                }
+                yield n;
+            }
+        };
         String postal = blankToNull(update.postalCode());
-        if (postal != null && "PL".equals(update.countryCode()) && !postal.matches("\\d{2}-\\d{3}")) {
+        if (postal != null && "PL".equals(country) && !postal.matches("\\d{2}-\\d{3}")) {
             throw new BusinessRuleException("INVALID_POSTAL_CODE", "Kod pocztowy musi mieć format 00-000.");
         }
-        entity.update(new StoreSettingsView(blankToNull(update.legalCompanyName()), nip,
+        entity.update(new StoreSettingsView(type, blankToNull(update.legalCompanyName()), taxId,
                 blankToNull(update.addressLine1()), blankToNull(update.addressLine2()), postal,
-                blankToNull(update.city()), update.countryCode(), blankToNull(update.phone()),
-                blankToNull(update.orderEmail()), update.pricesIncludeTax(), update.version()));
+                blankToNull(update.city()), country, blankToNull(update.phone()),
+                blankToNull(update.orderEmail()), update.pricesIncludeTax(), null, update.version()));
         auditLog.record(AuditEntry.tenant("store.settings.updated", TenantContext.requireTenantId(), "store_settings", null));
         settings.flush();
+        RequestMemo.clear();
         return entity.toView();
     }
 
@@ -178,12 +222,14 @@ public class Stores {
         List<UUID> ids = tenants.stream().map(UserTenantView::tenantId).toList();
         Map<UUID, StoreEntity> byTenant = loadByTenantIds(ids);
         Map<UUID, String> hosts = domains.primaryHostnames(ids);
+        Map<UUID, String> icons = new java.util.HashMap<>();
+        this.icons.forEach(source -> icons.putAll(source.iconsOf(ids)));
         return tenants.stream()
                 .filter(t -> byTenant.containsKey(t.tenantId()))
                 .map(t -> {
                     StoreEntity s = byTenant.get(t.tenantId());
                     return new MyStoreView(t.tenantId(), s.getName(), s.getSlug(), s.getStatus(), t.tenantStatus(),
-                            hosts.get(t.tenantId()), t.role(), t.role().permissions());
+                            hosts.get(t.tenantId()), t.role(), t.role().permissions(), icons.get(t.tenantId()));
                 })
                 .toList();
     }

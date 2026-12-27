@@ -27,6 +27,8 @@ public final class FakeGoogle {
     public final List<Map<String, String>> calls = new CopyOnWriteArrayList<>();
     /** Claims (JSON object text) of the next ID token; null = Google answers invalid_grant. */
     public volatile String next;
+    /** Paths of profile-photo downloads ({@code /photo...}); the photo is a 300 × 200 orange PNG. */
+    public final List<String> photoRequests = new CopyOnWriteArrayList<>();
     private final HttpServer server;
     private final KeyPair keys;
 
@@ -41,12 +43,39 @@ public final class FakeGoogle {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/token", this::handle);
         server.createContext("/jwks", ex -> respond(ex, 200, jwks()));
+        server.createContext("/photo", ex -> {
+            photoRequests.add(ex.getRequestURI().getPath());
+            byte[] png = photo();
+            ex.getResponseHeaders().add("Content-Type", "image/png");
+            ex.sendResponseHeaders(200, png.length);
+            ex.getResponseBody().write(png);
+            ex.close();
+        });
         server.createContext("/userinfo", ex -> respond(ex, next == null ? 401 : 200, next == null ? "{}" : next));
         server.start();
     }
 
     private String base() {
         return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
+    /** A profile-photo URL in Google's form (size suffix "=s96-c"). */
+    public String photoUrl(String name) {
+        return base() + "/photo/" + name + "=s96-c";
+    }
+
+    private static byte[] photo() {
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(300, 200, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = image.createGraphics();
+        g.setColor(new java.awt.Color(0xF0, 0x80, 0x10));
+        g.fillRect(0, 0, 300, 200);
+        g.dispose();
+        try (java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            javax.imageio.ImageIO.write(image, "png", out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public String tokenUrl() {

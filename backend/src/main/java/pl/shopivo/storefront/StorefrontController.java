@@ -72,6 +72,10 @@ class StorefrontController {
     private final pl.shopivo.content.Faq faq;
     private final pl.shopivo.content.ContactPage contactPage;
     private final pl.shopivo.content.SeoSettings seoSettings;
+    private final pl.shopivo.stores.StorePreferences preferences;
+    private final pl.shopivo.themes.StoreFavicon storeFavicon;
+    private final pl.shopivo.stores.StoreCurrencies storeCurrencies;
+    private final pl.shopivo.stores.StoreLanguages storeLanguages;
 
     StorefrontController(StorefrontTenants storefront, Stores stores, Themes themes, PublicCatalog catalog, PublicContent content, Redirects redirects, Navigation navigation, Reviews reviews,
             RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha, TransactionTemplate tx,
@@ -80,7 +84,13 @@ class StorefrontController {
             pl.shopivo.shared.config.ShopivoProperties properties, pl.shopivo.accounts.GoogleSignIn googleSignIn,
             pl.shopivo.orders.ShippingMethods shippingMethods, PlanFeatures planFeatures, StoreTracking tracking,
             pl.shopivo.content.Faq faq, pl.shopivo.content.SeoSettings seoSettings,
-            pl.shopivo.content.ContactPage contactPage) {
+            pl.shopivo.content.ContactPage contactPage, pl.shopivo.stores.StorePreferences preferences,
+            pl.shopivo.themes.StoreFavicon storeFavicon, pl.shopivo.stores.StoreCurrencies storeCurrencies,
+            pl.shopivo.stores.StoreLanguages storeLanguages) {
+        this.storeLanguages = storeLanguages;
+        this.storeCurrencies = storeCurrencies;
+        this.preferences = preferences;
+        this.storeFavicon = storeFavicon;
         this.contactPage = contactPage;
         this.faq = faq;
         this.seoSettings = seoSettings;
@@ -113,7 +123,9 @@ class StorefrontController {
             String hostname, Themes.ThemeConfig theme, Seller seller, List<PublicCatalog.PublicCategory> categories,
             List<PublicContent.Link> footerLinks, boolean blog, boolean blogEnabled, List<Navigation.Item> menu, String captchaSiteKey,
             Map<String, Map<String, String>> themeImages, String panelOrigin, boolean googleSignIn, Long freeShippingFromMinor,
-            StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification) {
+            StoreTracking.Tracking tracking, boolean faq, pl.shopivo.content.SeoSettings.Verification verification,
+            pl.shopivo.stores.StorePreferences.View preferences, Map<String, String> favicon, List<String> currencies,
+            String language, List<String> languages, Map<String, String> phrases) {
     }
 
     /**
@@ -142,7 +154,7 @@ class StorefrontController {
             // Seller data (often a sole trader's home address and phone) becomes public only once the merchant publishes.
             Seller seller = !open ? null : new Seller(st.legalCompanyName(), st.taxId(), address,
                     st.orderEmail() != null ? st.orderEmail() : s.contactEmail(), st.phone());
-            return new PublicStore(s.name(), s.status(), open, preview, s.defaultLocale(), s.defaultCurrency(), s.primaryHostname(),
+            return new PublicStore(s.name(), s.status(), open, preview, s.defaultLocale(), storeCurrencies.current(), s.primaryHostname(),
                     themes.storefront(preview), seller, open ? catalog.categories() : List.of(),
                     open ? content.footerLinks() : List.of(), open && content.hasPosts(), open && content.blogEnabled(), open ? navigation.menu() : List.of(),
                     captcha.siteKey(), themeImages.urls(), preview ? panelOrigin : null, open && googleSignIn.enabled(),
@@ -151,9 +163,25 @@ class StorefrontController {
                     open && !preview && tracking.current().any() ? tracking.current() : null,
                     open && faq.published().isPresent(),
                     // Ownership proof for Google / Bing only on the live store; previews are not indexed
-                    open && !preview && seoSettings.verification().any() ? seoSettings.verification() : null);
+                    open && !preview && seoSettings.verification().any() ? seoSettings.verification() : null,
+                    // How the store sells (lists, checkout fields, returns, reviews): templates and the engine follow it
+                    preferences.current(),
+                    // The browser icon (Ustawienia → Ogólne): image variant URLs (w400…) and/or "svg" (data URI), null when none
+                    faviconLinks(storeFavicon.current()),
+                    // Currencies the customer can switch to (main first); "currency" above is the one of this request
+                    open ? storeCurrencies.offered() : List.of(s.defaultCurrency()),
+                    // The customer's language (/en/…) and the store's languages; the merchant's phrase translations of it
+                    storeLanguages.current(), open ? storeLanguages.offered(preview) : List.of("pl"), open ? storeLanguages.currentPhrases() : Map.of());
         });
         return cached(body, preview);
+    }
+
+    private static Map<String, String> faviconLinks(pl.shopivo.themes.StoreFavicon.View icon) {
+        if (icon == null) return null;
+        Map<String, String> links = new java.util.LinkedHashMap<>();
+        if (icon.urls() != null) links.putAll(icon.urls());
+        if (icon.svg() != null) links.put("svg", pl.shopivo.themes.SvgIcon.dataUri(icon.svg()));
+        return links;
     }
 
     @GetMapping("/categories")
@@ -162,14 +190,28 @@ class StorefrontController {
         return cached(inTenant(tenant, catalog::categories), storefront.isPreview(request, tenant));
     }
 
+    /** Brands for the filter of product lists (only those with products on sale). */
+    @GetMapping("/brands")
+    ResponseEntity<List<PublicCatalog.PublicBrand>> brands(HttpServletRequest request) {
+        UUID tenant = storefront.resolvePublished(request);
+        return cached(inTenant(tenant, catalog::brands), storefront.isPreview(request, tenant));
+    }
+
     @GetMapping("/products")
     ResponseEntity<PageResponse<PublicCatalog.ProductCard>> products(HttpServletRequest request,
             @RequestParam(required = false) String kategoria, @RequestParam(required = false) String q,
             @RequestParam(required = false) PublicCatalog.Sort sort, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size, @RequestParam(defaultValue = "false") boolean promocje,
-            @RequestParam(required = false) UUID promocja, @RequestParam(defaultValue = "false") boolean premiery) {
+            @RequestParam(required = false) UUID promocja, @RequestParam(defaultValue = "false") boolean premiery,
+            @RequestParam(name = "cena_od", required = false) Long cenaOd, @RequestParam(name = "cena_do", required = false) Long cenaDo,
+            @RequestParam(defaultValue = "false") boolean dostepne, @RequestParam(required = false) String marka) {
         UUID tenant = storefront.resolvePublished(request);
-        var result = inTenant(tenant, () -> PageResponse.of(catalog.products(kategoria, q, sort, promocje, promocja, premiery,
+        if ((cenaOd != null && (cenaOd < 0 || cenaOd > 100_000_000_00L)) || (cenaDo != null && (cenaDo < 0 || cenaDo > 100_000_000_00L))) {
+            throw new pl.shopivo.shared.error.BusinessRuleException("INVALID_PRICE", "Nieprawidłowy zakres cen.");
+        }
+        if (marka != null && marka.length() > 140) throw new pl.shopivo.shared.error.BusinessRuleException("INVALID_BRAND", "Nieprawidłowa marka.");
+        var filters = new PublicCatalog.Filters(cenaOd, cenaDo, dostepne, marka);
+        var result = inTenant(tenant, () -> PageResponse.of(catalog.products(kategoria, q, sort, promocje, promocja, premiery, filters,
                 PageRequest.of(Math.clamp(page, 0, 500), Math.clamp(size, 1, 48))), c -> c));
         return cached(result, storefront.isPreview(request, tenant));
     }

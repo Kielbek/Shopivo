@@ -1,4 +1,14 @@
 shopivo:
+  # No calls to the NBP API in tests: rates are inserted by the tests themselves.
+  exchange-rates:
+    nbp-url: ""
+  # Webhooks to local receivers (http://localhost…) — never in production.
+  webhooks:
+    allow-internal-targets: true
+  # Tests write and then read the storefront at once; the cache (moved on asynchronously after commit) is covered by
+  # StorefrontResponseCacheIT, which turns it on.
+  storefront-cache:
+    enabled: false
   platform-domain: shopivo.test
   app-url: https://app.shopivo.test
   admin-url: https://admin.shopivo.test

@@ -1,0 +1,35 @@
+{%- comment -%}
+„Powiadom mnie, gdy wróci” (Sklep i zakupy → Katalog). Put it right after the add-to-cart form (not inside: forms cannot
+nest). Shown when a variant is sold out and the product is not an upcoming drop: the whole form when nothing can be
+bought, a folded link when only some variants are gone. One e-mail goes out when the variant is back. Param: product
+{%- endcomment -%}
+{%- if shop.back_in_stock and product.release == blank -%}
+{%- assign out_count = 0 -%}{%- assign out_id = '' -%}
+{%- for v in product.variants -%}{%- unless v.available -%}{%- assign out_count = out_count | plus: 1 -%}{%- if out_id == '' or v.selected -%}{%- assign out_id = v.id -%}{%- endif -%}{%- endunless -%}{%- endfor -%}
+{%- if out_count > 0 %}
+<div class="shop-notify{% if product.available %} is-partial{% endif %}">
+{%- if product.available %}<details class="shop-notify__more"><summary>Nie ma Twojego wariantu? Powiadom mnie, gdy wróci</summary>{% endif %}
+<form class="shop-notify__form" data-shop-form="notify" novalidate>
+{%- unless product.available %}
+<p class="shop-notify__title">Powiadom mnie, gdy wróci</p>
+<p class="shop-notify__text">Wyślemy jedną wiadomość, gdy produkt znowu będzie dostępny.</p>
+{%- endunless %}
+{%- if out_count > 1 %}
+<label class="shop-notify__label">Wariant<select name="variantId" class="shop-notify__select {% render 'shop-field-class' %}">{% for v in product.variants %}{% unless v.available %}<option value="{{ v.id }}"{% if v.id == out_id %} selected{% endif %}>{{ v.title }}</option>{% endunless %}{% endfor %}</select></label>
+{%- else %}
+<input type="hidden" name="variantId" value="{{ out_id }}">
+{%- endif %}
+<div class="shop-notify__row">
+<input class="shop-notify__input {% render 'shop-field-class' %}" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="Twój adres e-mail" aria-label="Twój adres e-mail">
+<button type="submit" class="shop-notify__submit {% render 'shop-button-class' %}" data-busy-label="Zapisywanie…">Powiadom mnie</button>
+</div>
+<div class="shop-sr" aria-hidden="true"><label>Nie wypełniaj tego pola<input name="website" tabindex="-1" autocomplete="off"></label></div>
+{%- if shop.captcha_site_key %}<div class="shop-notify__captcha" data-shop-captcha="{{ shop.captcha_site_key }}"></div>{% endif %}
+<p class="shop-notify__error" role="alert" data-shop-error></p>
+<p class="shop-notify__legal">Adres posłuży tylko do tej jednej wiadomości. <a href="{{ 'legal:PRIVACY' | link }}" target="_blank" rel="noopener">Polityka prywatności</a></p>
+</form>
+<div class="shop-notify__done" role="status" tabindex="-1" hidden data-shop-done><strong>Zapisane.</strong> Napiszemy na <span data-shop-done-email></span>, gdy produkt wróci.</div>
+{%- if product.available %}</details>{% endif %}
+</div>
+{%- endif -%}
+{%- endif -%}

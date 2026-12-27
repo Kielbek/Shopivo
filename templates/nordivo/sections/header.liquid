@@ -15,7 +15,7 @@
 <button class="iconbtn" type="button" aria-label="Szukaj" aria-controls="searchbar" aria-expanded="false" data-search-toggle>{% render 'icon', name: 'search' %}</button>
 <a class="iconbtn" href="/ulubione" aria-label="Ulubione" data-shop-fav-label="Ulubione ({count})">{% render 'icon', name: 'heart' %}<span class="count" data-shop-fav-count data-count="0">0</span></a>
 <a class="iconbtn" href="/koszyk" aria-label="Koszyk ({{ cart.item_count }})" data-shop-cart-label="Koszyk ({count})">{% render 'icon', name: 'cart' %}<span class="count" data-shop-cart-count data-count="{{ cart.item_count }}">{{ cart.item_count }}</span></a>
-<a class="iconbtn" href="/konto" aria-label="Konto">{% render 'icon', name: 'user' %}</a>
+{% if shop.accounts_enabled %}<a class="iconbtn" href="/konto" aria-label="Konto">{% render 'icon', name: 'user' %}</a>{% endif %}
 <button class="iconbtn menuBtn" type="button" aria-label="Menu" aria-controls="mobileNav" aria-expanded="false" data-menu>{% render 'icon', name: 'menu' %}</button>
 </div>
 </div>

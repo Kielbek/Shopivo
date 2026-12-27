@@ -72,7 +72,9 @@ public class TenantAccessFilter extends OncePerRequestFilter {
                     "Subskrypcja sklepu wygasła — sklep działa w trybie tylko do odczytu. Opłać subskrypcję, aby wprowadzać zmiany.");
             return;
         }
-        request.setAttribute(TenantAccess.MEMBERSHIP_ATTRIBUTE, membership.get());
+        @SuppressWarnings("unchecked")
+        java.util.Set<StorePermission> apiScopes = (java.util.Set<StorePermission>) request.getAttribute(ApiKeyAuthenticationFilter.SCOPES_ATTRIBUTE);
+        request.setAttribute(TenantAccess.MEMBERSHIP_ATTRIBUTE, apiScopes == null ? membership.get() : membership.get().withApiScopes(apiScopes));
         TenantContext.bindTenant(tenantId);
         MDC.put("tenantId", tenantId.toString());
         try {

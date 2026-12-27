@@ -15,7 +15,7 @@
 {%- endfor %}
 </div>
 <div class="footer-bottom">
-<span>© {{ shop.name }} {{ 'now' | date: '%Y' }}</span>
+<span>© {{ shop.name }} {{ 'now' | date: '%Y' }}</span>{% render 'shop-currency-switcher' %}
 <span{{ section | edit: 'note' }}>{{ section.settings.note }}</span>
 </div>
 </div>

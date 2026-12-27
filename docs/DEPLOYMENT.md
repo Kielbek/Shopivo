@@ -18,6 +18,10 @@ włączana tylko profilem `dev`).
 Baza lokalna: skrypt `docker/postgres/init/01-roles.sql` tworzy role `shopivo_owner` (Flyway) i `shopivo_app`
 (aplikacja, podlega RLS).
 
+Rozszerzenia Postgresa tworzone przez migracje: `citext` i `pg_trgm` (indeksy trigramowe do wyszukiwania zamówień w panelu).
+Oba są „trusted” od PostgreSQL 13, więc tworzy je właściciel bazy (`shopivo_owner`) bez uprawnień superużytkownika.
+Muszą jednak być dostępne na serwerze. Cloud SQL, RDS i Azure Flexible Server mają je w standardzie; w Azure trzeba je dopisać do parametru `azure.extensions`.
+
 ## 2. Zmienne środowiskowe backendu
 
 | Zmienna | Wymagana | Opis |
@@ -37,6 +41,10 @@ Baza lokalna: skrypt `docker/postgres/init/01-roles.sql` tworzy role `shopivo_ow
 | `SHOPIVO_MAIL_FROM` | tak | `Shopivo <no-reply@shopivo.pl>` (SPF/DKIM/DMARC skonfigurowane!) |
 | `SHOPIVO_TRUSTED_PROXIES` | tak | regex adresów zaufanych proxy (load balancer, serwer SSR storefrontu) — tylko od nich honorowane są `X-Forwarded-For/Proto/Host`. **Uwaga:** LB/Cloudflare musi nadpisywać (nie przepuszczać) `X-Forwarded-Host` od klienta |
 | `SHOPIVO_FLYWAY_ENABLED` | tak | `false` w podach aplikacji, `true` tylko w jobie migracji (patrz §5) |
+| `SHOPIVO_STOREFRONT_CACHE_ENABLED` | nie | domyślnie `true` — cache publicznych odpowiedzi API sklepu (30 s, unieważniany wersją sklepu) i raportów Przeglądu w panelu (unieważniany wersją sprzedaży) w Redisie. Każda instancja trzyma 1 dodatkowe połączenie z bazą poza pulą (`LISTEN store_changed` i `sales_changed`, dane logowania aplikacji). Wymaga bezpośredniego połączenia z Postgresem albo PgBouncera w trybie sesji — w trybie transakcji `LISTEN` nie działa |
+| `SHOPIVO_DB_POOL_SIZE` | nie | domyślnie `20` — pula połączeń z bazą na instancję (suma instancji < `max_connections`) |
+| `SHOPIVO_ASYNC_WORKERS` | nie | domyślnie `8` — ile zadań w tle (e-maile, faktury, integracje) działa naraz; wyraźnie mniej niż pula połączeń |
+| `SHOPIVO_EVENTS_STALE_AFTER` | nie | domyślnie `PT1H` — po tym czasie zdarzenie „w trakcie” (np. przerwane wdrożeniem) wraca do ponowień |
 | `SHOPIVO_REQUIRE_STAFF_MFA` | nie | domyślnie `true` — administratorzy platformy muszą mieć MFA |
 | `SHOPIVO_LOG_FORMAT` | nie | `ecs` / `logstash` — logi JSON z `traceId`, `userId`, `tenantId` (MDC) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | nie | logowanie Google do panelu z profilem `google`; zwykle zamiast tego klucze wpisuje się w panelu admina (Logowanie przez Google), które mają pierwszeństwo |
@@ -57,6 +65,12 @@ Baza lokalna: skrypt `docker/postgres/init/01-roles.sql` tworzy role `shopivo_ow
 | `SHOPIVO_DOMAINS_CHECK_CRON` | nie | jak często backend pyta Cloudflare o domeny czekające na DNS/certyfikat (domyślnie co 2 min; aktywne co ~6 h) |
 | `SHOPIVO_NEWSLETTER_BATCH_SIZE`, `SHOPIVO_NEWSLETTER_SEND_INTERVAL` | nie | wysyłka kampanii e-mail partiami: liczba wiadomości na przebieg (domyślnie 200) i odstęp (domyślnie `PT30S`). Dobierz do limitu dostawcy SMTP; nadawca musi mieć SPF, DKIM i DMARC |
 | `SHOPIVO_CART_RECOVERY_CRON` | nie | jak często szukamy porzuconych koszyków do przypomnienia (domyślnie co 10 min; przypomnienia włącza każdy sklep osobno) |
+| `SHOPIVO_PUSH_VAPID_PUBLIC_KEY`, `SHOPIVO_PUSH_VAPID_PRIVATE_KEY` | do powiadomień push | para kluczy VAPID (base64url), wygenerowana raz, np. `npx web-push generate-vapid-keys`; klucz prywatny trzymaj w menedżerze sekretów, nigdy w repozytorium. Zmiana pary unieważnia włączone powiadomienia (użytkownicy włączają je ponownie). Bez kluczy panel pokazuje, że powiadomienia push nie są uruchomione |
+| `SHOPIVO_PUSH_SUBJECT` | nie | kontakt dla usług push (`mailto:…` albo `https://…`), domyślnie `SHOPIVO_APP_URL` |
+| `SHOPIVO_PUSH_ALLOWED_HOSTS` | nie | usługi push, do których backend może wysyłać (domyślnie FCM, Mozilla, Apple, Windows; `*.domena` dopuszcza subdomeny). Inne adresy subskrypcji są odrzucane |
+| `shopivo.webhooks.allow-internal-targets` | nie (tylko `dev`/testy) | webhooki sprzedawców na adresy lokalne i `http://`. Domyślnie `false`: tylko publiczne adresy HTTPS (ochrona przed SSRF). **Nigdy nie włączać w produkcji** |
+| `shopivo.exchange-rates.nbp-url` | nie | adres API NBP do pobierania kursów walut (domyślnie `https://api.nbp.pl/api`). Pusty wyłącza pobieranie. Serwer musi mieć dostęp do `api.nbp.pl` |
+| `shopivo.exchange-rates.cron` | nie | kiedy pobierać kursy NBP (domyślnie `0 20 12,16 * * MON-FRI`, czas warszawski) |
 | `SHOPIVO_PUBLIC_API_URL` | tak (Faza 2) | publiczny adres API widziany przez operatorów płatności (adres powiadomień `…/api/v1/webhooks/billing/<operator>`); domyślnie `SHOPIVO_APP_URL` |
 | `SHOPIVO_OPERATOR_NAME`, `SHOPIVO_OPERATOR_ADDRESS`, `SHOPIVO_OPERATOR_TAX_ID`, `SHOPIVO_OPERATOR_REGISTRY`, `SHOPIVO_OPERATOR_EMAIL` | tak (prod) | dane firmy prowadzącej platformę w Regulaminie, Polityce prywatności, Polityce cookies i Umowie powierzenia (`/regulamin`, `/polityka-prywatnosci`, `/cookies`, `/umowa-powierzenia`; publicznie `GET /api/v1/legal/operator`). `REGISTRY` np. `KRS 0000000000, REGON 000000000`. Brakująca wartość jest na stronie wyróżniona jako „Uzupełnij: …”, a dokument oznaczony jako wersja robocza — nic nie jest zmyślane |
 | `SHOPIVO_OPERATOR_HOSTING_PROVIDER`, `SHOPIVO_OPERATOR_MAIL_PROVIDER` | tak (prod) | dalsi podmioci przetwarzający wymienieni w Polityce prywatności i Umowie powierzenia: nazwa dostawcy infrastruktury i poczty e-mail z lokalizacją danych, np. `Google Cloud EMEA Ltd. — region europe-central2 (Warszawa)` |
@@ -124,8 +138,8 @@ ponieważ wdrożenie rolling uruchamia obie wersje jednocześnie.
 ## 6. Kopie zapasowe i odtwarzanie
 - PITR bazy (retencja 7–35 dni) + codzienny snapshot; kopie w innym regionie UE.
 - Bucket plików: wersjonowanie obiektów + reguły cyklu życia.
-- Redis: dane odtwarzalne (cache/limity) — bez kopii.
-- Test odtworzenia: kwartalnie, procedura w `docs/runbooks/restore.md` (Faza 8).
+- Redis: dane odtwarzalne (cache/limity, wersje sklepów `sf:ver:*`, `sf:sales:*`) — bez kopii. Po utracie Redisa cache startuje od zera, a wersje od 0 — nie da się dostać starej odpowiedzi, bo jej klucz też zniknął.
+- Test odtworzenia: kwartalnie, procedura w `docs/runbooks/restore.md`.
 
 ## 6a. Opisy produktów z AI (opcjonalnie)
 - `ANTHROPIC_API_KEY` — klucz Claude API (konto platformy w Claude Console). Puste = funkcja wyłączona, przycisk w panelu się nie pokazuje.
@@ -141,9 +155,13 @@ ponieważ wdrożenie rolling uruchamia obie wersje jednocześnie.
 - Przed startem: sprawdzić na koncie testowym, czy wystawiona faktura ma poprawne dane i stawkę VAT (domyślnie 23 %).
 
 ## 7. Monitoring
-Actuator + Prometheus (`/actuator/prometheus` na porcie zarządzania), dashboardy: RPS, p95, błędy 5xx, pula
-połączeń, opóźnienie kolejki zdarzeń, nieudane webhooki. Alerty: dostępność, 5xx > 1%, zaległe publikacje
-zdarzeń, nieudane weryfikacje domen, wygasające certyfikaty.
+Actuator + Prometheus (`/actuator/prometheus` na porcie zarządzania, niedostępnym z internetu), dashboardy: RPS,
+odsetek wolnych żądań, błędy 5xx, pula połączeń, kolejka zdarzeń, nieudane webhooki.
+
+**Alerty:** reguły, testy i przykładowa konfiguracja w `monitoring/` (opis w `monitoring/README.md`): dostępność
+backendu i stron z zewnątrz (blackbox), 5xx > 1%, wolne żądania, brak połączeń z bazą, zaległe e-maile i zadania
+w tle, webhooki abonamentów, domeny własne, certyfikaty, tryb serwisowy pozostawiony na dłużej. Każdy alert
+wskazuje runbook w `docs/runbooks/`. Trasowanie w Alertmanagerze (dyżur / kanał zespołu) ustawia się przy wdrożeniu.
 
 **Raportowanie błędów (Sentry lub zgodny GlitchTip, opcjonalnie):** backend ma SDK Sentry, nieaktywne bez DSN.
 - `SENTRY_DSN` — adres projektu; puste = nic nie jest wysyłane.
@@ -151,3 +169,8 @@ zdarzeń, nieudane weryfikacje domen, wygasające certyfikaty.
 - Wysyłane są błędy z logów na poziomie ERROR (np. nieobsłużone wyjątki = odpowiedzi 500); błędy biznesowe 4xx nie.
 - Bez danych osobowych: `send-default-pii: false`, a `SentryConfiguration` dodatkowo usuwa z raportu nagłówki, ciasteczka, treść żądania, parametry zapytania (tokeny), użytkownika i nazwę serwera — zostaje metoda i ścieżka.
 - Panel i witryna nie wysyłają błędów przeglądarki (wymagałoby to zmian CSP i zgody); w razie potrzeby osobny projekt.
+
+## 8. Runbooki i testy obciążeniowe
+- Procedury awaryjne: `docs/runbooks/README.md` (pierwsze 10 minut, przeciążenie, odtwarzanie, płatności, e-maile, domeny, sekrety, Redis, tryb serwisowy).
+- Testy obciążeniowe: `loadtest/README.md` (k6). Tylko na stagingu, nigdy na produkcji.
+- Przy przeciążeniu puli połączeń backend zwraca 503 `SERVICE_BUSY` z `Retry-After`; rozmiar puli: `SHOPIVO_DB_POOL_SIZE` (domyślnie 20) — zwiększać razem z `max_connections` bazy.

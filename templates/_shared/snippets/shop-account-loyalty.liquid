@@ -1,0 +1,33 @@
+{%- comment -%}
+  „Punkty” tab of the customer account (only when the store runs a loyalty programme): balance, points still waiting,
+  exchange for a one-off discount code, codes bought with points and the history. Param: loyalty (account.loyalty).
+{%- endcomment -%}
+<div class="shop-loyalty" data-shop-loyalty>
+<div class="shop-loyalty__summary">
+<div><p class="shop-loyalty__label">Do wykorzystania</p><p class="shop-loyalty__balance" data-shop-loyalty-balance>{{ loyalty.balance }} pkt</p></div>
+{%- if loyalty.pending > 0 %}<div><p class="shop-loyalty__label">Oczekujące</p><p class="shop-loyalty__pending">{{ loyalty.pending }} pkt</p></div>{% endif %}
+</div>
+<p class="shop-loyalty__rules">Za każde wydane 1 zł na produkty dostajesz {{ loyalty.points_per_zloty }} pkt{% if loyalty.pending_days > 0 %}. Punkty są do wykorzystania {{ loyalty.pending_days }} dni po opłaceniu zamówienia{% endif %}. {{ loyalty.points_per_reward }} pkt to {{ loyalty.reward | money: loyalty.currency }} rabatu na kolejne zamówienie.</p>
+{%- if loyalty.options.size > 0 %}
+<form class="shop-loyalty__redeem" data-shop-form="loyalty-redeem">
+<label class="shop-loyalty__label" for="shop-loyalty-units">Wymień punkty na kod rabatowy</label>
+<div class="shop-loyalty__row">
+<select id="shop-loyalty-units" name="units" class="{% render 'shop-field-class' %}">{% for o in loyalty.options %}<option value="{{ o.units }}">{{ o.points }} pkt → {{ o.value | money: loyalty.currency }}</option>{% endfor %}</select>
+<button type="submit" class="{% render 'shop-button-class' %}" data-busy-label="Wymieniam…">Wymień</button>
+</div>
+<p class="shop-loyalty__error" role="alert" data-shop-error></p>
+</form>
+{%- else %}
+<p class="shop-loyalty__muted">Do pierwszej nagrody brakuje {{ loyalty.missing }} pkt.</p>
+{%- endif %}
+{%- if loyalty.codes.size > 0 %}
+<h3 class="shop-loyalty__heading">Twoje kody</h3>
+<ul class="shop-loyalty__codes">{% for c in loyalty.codes %}<li{% if c.used %} class="is-used"{% endif %}><code data-shop-loyalty-code>{{ c.code }}</code><span>{{ c.amount | money: loyalty.currency }}</span><span class="shop-loyalty__muted">{% if c.used %}wykorzystany{% else %}wpisz go w polu kodu rabatowego w zamówieniu{% endif %}</span></li>{% endfor %}</ul>
+{%- endif %}
+<h3 class="shop-loyalty__heading">Historia</h3>
+{%- if loyalty.history.size > 0 %}
+<ul class="shop-loyalty__history">{% for h in loyalty.history %}<li><div><p>{% if h.order_url %}{{ h.label }} <a href="{{ h.order_url }}">{{ h.order_name }}</a>{% else %}{{ h.label }}{% endif %}</p><p class="shop-loyalty__muted">{{ h.date }}{% if h.pending %} · do wykorzystania od {{ h.available_date }}{% endif %}</p></div><span class="shop-loyalty__points{% if h.points < 0 %} is-minus{% endif %}">{% if h.points > 0 %}+{{ h.points }}{% else %}−{{ h.points | abs }}{% endif %}</span></li>{% endfor %}</ul>
+{%- else %}
+<p class="shop-loyalty__muted">Punkty pojawią się tu po pierwszym opłaconym zamówieniu.</p>
+{%- endif %}
+</div>

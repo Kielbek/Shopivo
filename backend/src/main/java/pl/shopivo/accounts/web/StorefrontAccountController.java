@@ -55,9 +55,12 @@ class StorefrontAccountController {
     private final pl.shopivo.shared.captcha.Captcha captcha;
     private final List<pl.shopivo.orders.OnlinePayments> online;
     private final boolean secureCookie;
+    private final pl.shopivo.stores.StorePreferences preferences;
 
     StorefrontAccountController(StorefrontTenants storefront, CustomerAccounts accounts, RateLimiter rateLimiter, pl.shopivo.shared.captcha.Captcha captcha,
-            ShopivoProperties properties, List<pl.shopivo.orders.OnlinePayments> online, pl.shopivo.accounts.GoogleSignIn google) {
+            ShopivoProperties properties, List<pl.shopivo.orders.OnlinePayments> online, pl.shopivo.accounts.GoogleSignIn google,
+            pl.shopivo.stores.StorePreferences preferences) {
+        this.preferences = preferences;
         this.google = google;
         this.online = online;
         this.storefront = storefront;
@@ -78,6 +81,7 @@ class StorefrontAccountController {
             @org.springframework.web.bind.annotation.RequestParam(name = "powrot", required = false) String returnPath) {
         UUID tenant = storefront.resolvePublished(request);
         rateLimiter.consume("acc-google:" + request.getRemoteAddr(), 30, Duration.ofMinutes(10));
+        if (accountsOff(tenant)) return redirect("/");
         try {
             var start = run(tenant, () -> google.start(origin(request) + pl.shopivo.accounts.GoogleSignIn.CALLBACK_PATH, returnPath));
             response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(OAUTH_COOKIE, start.state()).httpOnly(true)
@@ -97,6 +101,7 @@ class StorefrontAccountController {
             @org.springframework.web.bind.annotation.RequestParam(required = false) String error) {
         UUID tenant = storefront.resolvePublished(request);
         rateLimiter.consume("acc-google:" + request.getRemoteAddr(), 30, Duration.ofMinutes(10));
+        if (accountsOff(tenant)) return redirect("/");
         String expected = cookie(request, OAUTH_COOKIE);
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(OAUTH_COOKIE, "").httpOnly(true).secure(secureCookie || request.isSecure())
                 .sameSite("Lax").path("/api/v1/storefront/account/google").maxAge(0).build().toString());
@@ -140,6 +145,7 @@ class StorefrontAccountController {
     @PostMapping("/register")
     ResponseEntity<Void> register(HttpServletRequest request, @RequestBody RegisterRequest body) {
         UUID tenant = guard(request);
+        requireAccounts(tenant);
         rateLimiter.consume("acc-register:" + request.getRemoteAddr(), 10, Duration.ofMinutes(10));
         captcha.verify(request.getHeader("X-Captcha-Token"), request.getRemoteAddr());
         if (body.email() != null) rateLimiter.consume("acc-register-email:" + tenant + ":" + emailHash(body.email()), 3, Duration.ofHours(1));
@@ -157,6 +163,7 @@ class StorefrontAccountController {
     @PostMapping("/verify")
     ResponseEntity<CustomerAccounts.Account> verify(HttpServletRequest request, HttpServletResponse response, @RequestBody VerifyRequest body) {
         UUID tenant = guard(request);
+        requireAccounts(tenant);
         rateLimiter.consume("acc-verify:" + request.getRemoteAddr(), 20, Duration.ofMinutes(10));
         String session = run(tenant, () -> accounts.verify(body.token(), body.password()));
         writeCookie(request, response, session);
@@ -169,6 +176,7 @@ class StorefrontAccountController {
     @PostMapping("/login")
     ResponseEntity<CustomerAccounts.Account> login(HttpServletRequest request, HttpServletResponse response, @RequestBody LoginRequest body) {
         UUID tenant = guard(request);
+        requireAccounts(tenant);
         rateLimiter.consume("acc-login:" + request.getRemoteAddr(), 30, Duration.ofMinutes(10));
         // Per address (hashed): slows down guessing one customer's password from many IPs. Unknown addresses get the
         // same limit, so a 429 says nothing about whether an account exists.
@@ -198,6 +206,7 @@ class StorefrontAccountController {
     @PostMapping("/password-reset")
     ResponseEntity<Void> requestReset(HttpServletRequest request, @RequestBody EmailRequest body) {
         UUID tenant = guard(request);
+        requireAccounts(tenant);
         rateLimiter.consume("acc-reset:" + request.getRemoteAddr(), 5, Duration.ofMinutes(10));
         captcha.verify(request.getHeader("X-Captcha-Token"), request.getRemoteAddr());
         if (body.email() != null) rateLimiter.consume("acc-reset-email:" + tenant + ":" + emailHash(body.email()), 3, Duration.ofHours(1));
@@ -214,6 +223,7 @@ class StorefrontAccountController {
     @PostMapping("/password-reset/confirm")
     ResponseEntity<Void> confirmReset(HttpServletRequest request, HttpServletResponse response, @RequestBody ResetRequest body) {
         UUID tenant = guard(request);
+        requireAccounts(tenant);
         rateLimiter.consume("acc-reset-confirm:" + request.getRemoteAddr(), 20, Duration.ofMinutes(10));
         run(tenant, () -> {
             accounts.confirmReset(body.token(), body.password());
@@ -304,7 +314,7 @@ class StorefrontAccountController {
     /** What the customer sees about an order (no internal notes or events). */
     record CustomerOrder(long number, Instant createdAt, String status, String paymentStatus, String paymentMethod, long totalMinor,
             String currency, String shippingMethodName, String trackingNumber, Object shippingAddress, long subtotalMinor, long shippingMinor,
-            long paymentFeeMinor, List<Line> items) {
+            long paymentFeeMinor, List<Line> items, long giftFeeMinor, boolean giftWrap, long giftWrapFeeMinor, long giftCardMinor) {
         /** {@code imageUrl}: the product's current main photo (null when it has none or was deleted). */
         record Line(UUID id, UUID productId, String name, String variantTitle, int quantity, long lineTotalMinor, String imageUrl) {
         }
@@ -313,7 +323,8 @@ class StorefrontAccountController {
             return new CustomerOrder(o.number(), o.createdAt(), o.status().name(), o.paymentStatus().name(), o.paymentMethod().name(),
                     o.totalMinor(), o.currency(), o.shippingMethodName(), o.trackingNumber(), o.shippingAddress(), o.subtotalMinor(),
                     o.shippingMinor(), o.paymentFeeMinor(), o.items().stream().map(i -> new Line(i.id(), i.productId(), i.name(), i.variantTitle(),
-                            i.quantity(), i.lineTotalMinor(), i.imageUrl())).toList());
+                            i.quantity(), i.lineTotalMinor(), i.imageUrl())).toList(), o.giftFeeMinor(),
+                    o.giftWrap(), o.giftWrapFeeMinor(), o.giftCardMinor());
         }
     }
 
@@ -392,7 +403,7 @@ class StorefrontAccountController {
     record CustomerReturn(long number, long orderNumber, String kind, String status, String reason, String merchantNote,
             long valueMinor, String currency, List<pl.shopivo.orders.Returns.Item> items, Instant createdAt, Instant decidedAt, Instant completedAt) {
         static CustomerReturn of(pl.shopivo.orders.Returns.ReturnView r) {
-            return new CustomerReturn(r.number(), r.orderNumber(), r.kind().name(), r.status().name(), r.reason(), r.merchantNote(),
+            return new CustomerReturn(r.number(), r.orderNumber(), r.kind().name(), r.status().name(), r.reason(), r.closingNote() != null ? r.closingNote() : r.merchantNote(),
                     r.valueMinor(), r.currency(), r.items(), r.createdAt(), r.decidedAt(), r.completedAt());
         }
     }
@@ -454,6 +465,17 @@ class StorefrontAccountController {
     /** Rate-limit keys never contain the e-mail address itself (no personal data in Redis). */
     private static String emailHash(String email) {
         return pl.shopivo.shared.crypto.Tokens.sha256(email == null ? "" : email.strip().toLowerCase(Locale.ROOT));
+    }
+
+    /** Sklep i zakupy → Koszyk i zamówienie → Konta klientów: „Wyłączone” — no sign-in or registration in this store. */
+    private boolean accountsOff(UUID tenant) {
+        return run(tenant, () -> preferences.current().checkout().accounts()) == pl.shopivo.stores.StorePreferences.AccountMode.DISABLED;
+    }
+
+    private void requireAccounts(UUID tenant) {
+        if (accountsOff(tenant)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNTS_OFF", "Ten sklep nie prowadzi kont klientów — zamówienia składasz bez logowania.");
+        }
     }
 
     private UUID guard(HttpServletRequest request) {

@@ -50,13 +50,16 @@ public class ProductImport {
             List<RowError> errors, List<String> ignoredColumns, boolean applied, int created, int updated) {
     }
 
+    private final org.springframework.transaction.support.TransactionTemplate tx;
     private final Products products;
     private final Categories categories;
     private final Inventory inventory;
     private final JdbcTemplate jdbc;
     private final AuditLog auditLog;
 
-    ProductImport(Products products, Categories categories, Inventory inventory, JdbcTemplate jdbc, AuditLog auditLog) {
+    ProductImport(Products products, Categories categories, Inventory inventory, JdbcTemplate jdbc, AuditLog auditLog,
+            org.springframework.transaction.support.TransactionTemplate tx) {
+        this.tx = tx;
         this.products = products;
         this.categories = categories;
         this.inventory = inventory;
@@ -102,14 +105,15 @@ public class ProductImport {
         int updated = 0;
         for (Group g : p.groups()) {
             try {
-                List<UUID> cats = resolveCategories(g, categoryIds);
-                if (g.existingId() == null) {
-                    products.create(createInput(g, cats));
-                    created++;
-                } else {
-                    update(g, cats);
-                    updated++;
-                }
+                Map<String, UUID> pending = new HashMap<>();
+                tx.executeWithoutResult(status -> {
+                    List<UUID> cats = resolveCategories(g, categoryIds, pending);
+                    if (g.existingId() == null) products.create(createInput(g, cats));
+                    else update(g, cats);
+                });
+                categoryIds.putAll(pending);
+                if (g.existingId() == null) created++;
+                else updated++;
             } catch (ApiException e) {
                 errors.add(new RowError(g.first().number(), label(g) + ": " + e.getMessage()));
             } catch (org.springframework.dao.DataAccessException e) {
@@ -132,7 +136,7 @@ public class ProductImport {
                 g.rows().size(), g.rows().stream().map(Row::number).toList())).toList();
         int toCreate = (int) p.groups().stream().filter(g -> g.existingId() == null).count();
         return new Report(p.rows(), toCreate, p.groups().size() - toCreate, List.copyOf(p.newCategories()), planned,
-                errors.stream().limit(500).toList(), p.ignored(), applied, created, updated);
+                List.copyOf(errors), p.ignored(), applied, created, updated);
     }
 
     // ------------------------------------------------------------------------------------------------ parsing
@@ -402,13 +406,14 @@ public class ProductImport {
         return ids;
     }
 
-    private List<UUID> resolveCategories(Group g, Map<String, UUID> known) {
+    private List<UUID> resolveCategories(Group g, Map<String, UUID> known, Map<String, UUID> pending) {
         List<UUID> ids = new ArrayList<>();
         for (String name : g.first().categories()) {
-            UUID id = known.get(name.toLowerCase(Locale.ROOT));
+            String key = name.toLowerCase(Locale.ROOT);
+            UUID id = known.getOrDefault(key, pending.get(key));
             if (id == null) {
                 id = categories.create(new Categories.CategoryInput(name, null, null, null, null, true, null, null, 0)).id();
-                known.put(name.toLowerCase(Locale.ROOT), id);
+                pending.put(key, id);
             }
             ids.add(id);
         }

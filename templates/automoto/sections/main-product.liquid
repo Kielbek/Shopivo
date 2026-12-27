@@ -17,6 +17,7 @@
 {% render 'shop-variant-picker', product: product %}
 {%- for v in product.variants %}<template data-shop-variant-price="{{ v.id }}">{% render 'price', product: v %}</template><template data-shop-variant-omnibus="{{ v.id }}">{% render 'omnibus', product: v, classes: 'tiny' %}</template>{% endfor %}
 <label class="vm-label vm-qty">Ilość<input class="field" type="number" name="quantity" value="1" min="1" max="99" required></label>
+{% render 'shop-stock-note', product: product %}
 <div class="flex flex-wrap gap-3 mt-6">
 {%- if product.available %}<button class="pill" type="submit">Dodaj do koszyka {% render 'icon', name: 'bag', px: 17 %}</button>{% else %}<button class="pill" type="button" disabled>Chwilowo niedostępny</button>{% endif %}
 <button class="pill vm-light" type="button" data-shop-fav="{{ product.id }}" aria-pressed="false" data-on="♥ Usuń z ulubionych" data-off="♡ Do ulubionych">♡ Do ulubionych</button>
@@ -24,16 +25,21 @@
 {% if product.available %}<div class="studio-buy-mobile" data-studio-mobile-buy hidden><button type="button" class="pill">Dodaj do koszyka</button></div>{% endif %}
 <p class="vm-status" role="status" aria-live="polite" data-shop-status></p>
 </form>
+{% render 'shop-notify-me', product: product %}
+{% render 'shop-bundle-items', product: product %}
 {% render 'shop-release-close', product: product %}
+{% render 'shop-bought-together', product: product %}
+{% render 'shop-share', product: product %}
 {% if shop.free_shipping_from and shop.free_shipping_from > 0 %}<div class="studio-delivery">{% render 'icon', name: 'truck', px: 20 %}<span>Darmowa dostawa od <strong>{{ shop.free_shipping_from | money: shop.currency }}</strong> dla kwalifikujących się metod.</span></div>{% endif %}
 <div class="vm-details">
 {% if product.description != blank %}<details open><summary>Opis produktu</summary><div class="vm-description shop-rich">{{ product.description | rich }}</div></details>{% endif %}
 <details><summary>Szczegóły produktu</summary><p>{% if product.category_name %}Kategoria: {{ product.category_name }}.{% endif %}{% if product.brand %} Marka: {{ product.brand }}.{% endif %}{% if product.variants.first.sku %} Kod: {{ product.variants.first.sku }}.{% endif %}</p></details>
 {%- if section.settings.shipping_text != blank %}<details><summary>Dostawa i zwroty</summary><p>{{ section.settings.shipping_text }} <a href="{{ 'legal:SHIPPING' | link }}">Szczegóły</a></p></details>{% endif %}
-<details><summary>Opinie klientów</summary><p>Po zakupie możesz ocenić produkt w swoim koncie lub skorzystać z zaproszenia e-mail, jeśli sklep je wysłał.</p><p><a href="/konto">Przejdź do konta klienta →</a></p></details>
+
 </div>
 </div>
 </div>
+{% render 'shop-product-reviews', product: product %}
 {%- if related.size > 0 %}
 <section class="home-section">
 <div class="section-intro"><h2>{{ section.settings.related_title }}</h2></div>

@@ -1,4 +1,4 @@
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { Type, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SessionStore, StoresApi } from '@shopivo/api-client';
@@ -6,7 +6,8 @@ import { IncomingInvitation } from '@shopivo/shared-models';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationsBell } from './notifications-bell';
-import { expiresIn, timeAgo } from './invitation-inbox';
+import { NotificationFeed } from './notifications.page';
+import { InvitationInbox, expiresIn, timeAgo } from './invitation-inbox';
 
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 
@@ -46,8 +47,10 @@ describe('NotificationsBell', () => {
     });
   });
 
-  async function render() {
-    const fixture = TestBed.createComponent(NotificationsBell);
+  async function render<T>(component: Type<T>) {
+    // The bell and the notifications page load the invitations; the feed on its own only shows them
+    if (component !== (NotificationsBell as Type<unknown>)) await TestBed.inject(InvitationInbox).refresh();
+    const fixture = TestBed.createComponent(component);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const text = () => el.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -55,12 +58,28 @@ describe('NotificationsBell', () => {
     return { fixture, el, text, button };
   }
 
-  it('shows the number of pending invitations and lists them', async () => {
-    const { fixture, el, text } = await render();
-    const trigger = el.querySelector('button[aria-haspopup]') as HTMLButtonElement;
+  it('links to the notifications page and shows the number of pending invitations', async () => {
+    const { fixture, el, text } = await render(NotificationsBell);
+    const trigger = el.querySelector('a[aria-expanded]') as HTMLAnchorElement;
     expect(trigger.getAttribute('aria-label')).toBe('Powiadomienia (2)');
-    trigger.click();
+    expect(trigger.getAttribute('href')).toBe('/powiadomienia');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    // The preview opens on hover or, from the keyboard, with the down arrow
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(text()).toContain('Zaproszenia do zespołu (2)');
+    expect(text()).toContain('Wszystkie powiadomienia');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(text()).not.toContain('Wszystkie powiadomienia');
+  });
+
+  it('lists the invitations on the notifications page', async () => {
+    const { text } = await render(NotificationFeed);
     expect(text()).toContain('Anna Kowalska zaprasza Cię do zespołu sklepu Kwiaciarnia Róża');
     expect(text()).toContain('Rola: Menedżer · 2 godz. temu · ważne jeszcze 6 dni');
     expect(text()).toContain('Sklep Rowerowy');
@@ -68,21 +87,17 @@ describe('NotificationsBell', () => {
 
   it('accepts an invitation and opens the store', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const { fixture, el, text, button } = await render();
-    (el.querySelector('button[aria-haspopup]') as HTMLButtonElement).click();
-    await fixture.whenStable();
+    const { fixture, text, button } = await render(NotificationFeed);
     button('Dołącz do zespołu').click();
     await fixture.whenStable();
     expect(api.acceptInvitationById).toHaveBeenCalledWith('a');
     expect(navigate).toHaveBeenCalledWith(['/sklep', 't-a']);
     expect(text()).not.toContain('Kwiaciarnia Róża');
-    expect(el.querySelector('button[aria-haspopup]')!.getAttribute('aria-label')).toBe('Powiadomienia (1)');
+    expect(text()).toContain('Sklep Rowerowy');
   });
 
   it('asks before declining', async () => {
-    const { fixture, el, text, button } = await render();
-    (el.querySelector('button[aria-haspopup]') as HTMLButtonElement).click();
-    await fixture.whenStable();
+    const { fixture, text, button } = await render(NotificationFeed);
     button('Odrzuć').click();
     await fixture.whenStable();
     expect(api.declineInvitation).not.toHaveBeenCalled();

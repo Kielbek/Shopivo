@@ -152,9 +152,27 @@ public class Campaigns {
     // ------------------------------------------------------------------------------------------------ panel
 
     @Transactional(readOnly = true)
-    public List<Campaign> list() {
+    public Map<String, Long> counts() {
+        return jdbc.queryForObject("""
+                select count(*), count(*) filter (where status = 'DRAFT'), count(*) filter (where status = 'SCHEDULED'),
+                       count(*) filter (where status in ('SENDING', 'SENT', 'CANCELED'))
+                from newsletter_campaigns where tenant_id = ?
+                """, (rs, i) -> Map.of("all", rs.getLong(1), "drafts", rs.getLong(2), "scheduled", rs.getLong(3),
+                "sent", rs.getLong(4)), TenantContext.requireTenantId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<Campaign> list(String tab, int page) {
         UUID tenant = TenantContext.requireTenantId();
-        List<Campaign> list = jdbc.query(SELECT + " where c.tenant_id = ? order by c.created_at desc limit 200", ROW, tenant);
+        String filter = switch (tab) {
+            case "drafts" -> " and c.status = 'DRAFT'";
+            case "scheduled" -> " and c.status = 'SCHEDULED'";
+            case "sent" -> " and c.status in ('SENDING', 'SENT', 'CANCELED')";
+            default -> "";
+        };
+        String sort = "scheduled".equals(tab) ? "c.scheduled_at, c.id" : "c.created_at desc, c.id";
+        List<Campaign> list = jdbc.query(SELECT + " where c.tenant_id = ?" + filter + " order by " + sort + " limit 25 offset ?",
+                ROW, tenant, Math.max(page, 0) * 25L);
         Map<UUID, Stats> stats = summaries(list.stream().filter(c -> c.sendingAt() != null).map(Campaign::id).toList());
         return list.stream().map(c -> stats.containsKey(c.id()) ? c.withStats(stats.get(c.id())) : c).toList();
     }
@@ -189,7 +207,7 @@ public class Campaigns {
                     select k.campaign_id, d.email, min(k.first_at) as at from newsletter_clicks k
                     join newsletter_deliveries d on d.campaign_id = k.campaign_id and d.subscriber_id = k.subscriber_id
                     where k.tenant_id = ? and k.campaign_id = any(?) group by k.campaign_id, d.email)
-                select f.campaign_id, count(distinct o.id), coalesce(sum(o.total_minor), 0) from firsts f
+                select f.campaign_id, count(distinct o.id), coalesce(sum(round((o.total_minor) * coalesce(o.main_rate, 0))), 0) from firsts f
                 join orders o on o.tenant_id = ? and lower(o.email) = lower(f.email) and o.status <> 'CANCELED'
                     and o.created_at >= f.at and o.created_at < f.at + make_interval(days => ?)
                 group by f.campaign_id

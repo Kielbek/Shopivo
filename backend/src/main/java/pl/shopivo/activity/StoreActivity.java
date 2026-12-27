@@ -52,7 +52,7 @@ public class StoreActivity {
             items.addAll(jdbc.query("""
                     select id, number, first_name, last_name, total_minor, currency, created_at, item_count from (
                       select o.id, o.number, o.first_name, o.last_name, o.total_minor, o.currency, o.created_at,
-                             (select coalesce(sum(quantity), 0) from order_items i where i.order_id = o.id) as item_count
+                             (select coalesce(sum(quantity), 0) from order_items i where i.tenant_id = o.tenant_id and i.order_id = o.id) as item_count
                       from orders o where o.tenant_id = ? and o.status = 'NEW' and o.created_at > now() - make_interval(days => ?)
                       order by o.created_at desc limit ?) x
                     """, (rs, i) -> new Item("order:" + rs.getString("id"), Kind.ORDER, rs.getTimestamp("created_at").toInstant(),
@@ -94,7 +94,7 @@ public class StoreActivity {
             items.addAll(jdbc.query("""
                     select i.variant_id, p.id as product_id, p.name, v.option_values_json, i.on_hand - i.reserved as available, i.updated_at
                     from inventory_items i join product_variants v on v.id = i.variant_id join products p on p.id = v.product_id
-                    where i.tenant_id = ? and i.on_hand - i.reserved <= i.low_stock_threshold and p.status = 'ACTIVE'
+                    where i.tenant_id = ? and not i.derived and i.on_hand - i.reserved <= i.low_stock_threshold and p.status = 'ACTIVE'
                       and v.track_inventory and not v.allow_backorder
                     order by i.updated_at desc limit ?
                     """, (rs, i) -> {

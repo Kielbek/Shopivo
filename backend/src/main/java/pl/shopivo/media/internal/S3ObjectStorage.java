@@ -1,5 +1,7 @@
 package pl.shopivo.media.internal;
 
+import java.io.InputStream;
+import java.nio.file.Path;
 import java.util.Optional;
 import pl.shopivo.media.ObjectStorage;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -37,5 +39,19 @@ class S3ObjectStorage implements ObjectStorage {
     @Override
     public void delete(String key) {
         client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
+    }
+
+    @Override
+    public void putFile(String key, Path file, String contentType) {
+        client.putObject(PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).build(), RequestBody.fromFile(file));
+    }
+
+    @Override
+    public Optional<InputStream> open(String key) {
+        try {
+            return Optional.of(client.getObject(GetObjectRequest.builder().bucket(bucket).key(key).build()));
+        } catch (NoSuchKeyException e) {
+            return Optional.empty();
+        }
     }
 }

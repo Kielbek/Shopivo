@@ -1,9 +1,9 @@
 import { SectionTabsComponent } from '../store/section-tabs';
-import { ChangeDetectionStrategy, Component, effect, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, CatalogApi, type SoldOutDisplay } from '@shopivo/api-client';
+import { ApiError, CatalogApi } from '@shopivo/api-client';
 import { InventoryRow, MOVEMENT_REASON_LABELS, MovementReason } from '@shopivo/shared-models';
 import {
   PagerComponent, TooltipDirective, plural,
@@ -11,42 +11,25 @@ import {
   LoadingComponent, PageHeaderComponent, IconName, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { StockAlertsCardComponent } from './stock-alerts-card';
 
 type Mode = 'ADD' | 'REMOVE' | 'SET';
 const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'ADJUSTMENT'], REMOVE: ['DAMAGE', 'ADJUSTMENT'], SET: ['CORRECTION'] };
 
 @Component({
   selector: 'sv-inventory-page',
-  imports: [TooltipDirective, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [StockAlertsCardComponent, TooltipDirective, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Magazyn" description="Stany wariantów z historią każdej zmiany." />
+    <sv-page-header title="Magazyn" description="Stany wariantów z historią każdej zmiany.">
+      <a sv-button variant="secondary" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'sklep-i-zakupy', 'katalog']">
+        <svg [lucideIcon]="icons.settings" [size]="15" />Wyprzedane w sklepie</a>
+    </sv-page-header>
     <sv-section-tabs section="produkty" />
+    <sv-stock-alerts-card (find)="query.set($event); lowOnly.set(false); page.set(0)" />
 
-    <sv-card class="mt-6">
-      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div class="max-w-md">
-          <h2 class="text-[15px] font-semibold text-ink">Wyprzedane produkty w sklepie</h2>
-          <p class="mt-1 text-[13px] text-ink-muted">Produkt jest wyprzedany, gdy żaden wariant nie ma stanu (i nie przyjmujesz zamówień na brak). Na karcie dostaje etykietę „Wyprzedane”, a jego strona zawsze się otwiera.</p>
-        </div>
-        <div class="grid gap-2 sm:grid-cols-3 lg:w-[560px]" role="radiogroup" aria-label="Wyprzedane produkty w sklepie">
-          @for (o of soldOutOptions; track o.id) {
-            <label class="flex cursor-pointer flex-col gap-1 rounded-[10px] border px-3.5 py-3 text-[13px] transition-colors"
-              [class.border-primary]="soldOut() === o.id" [class.bg-primary-soft]="soldOut() === o.id" [class.border-line]="soldOut() !== o.id"
-              [class.opacity-60]="!canWrite">
-              <span class="flex items-center gap-2 font-medium text-ink">
-                <input type="radio" name="soldOut" class="accent-primary" [value]="o.id" [checked]="soldOut() === o.id" [disabled]="!canWrite || savingDisplay()"
-                  (change)="saveSoldOut(o.id)" />{{ o.label }}
-              </span>
-              <span class="text-[12px] text-ink-muted">{{ o.hint }}</span>
-            </label>
-          }
-        </div>
-      </div>
-    </sv-card>
-
-    <sv-card class="mt-4" [flush]="true">
+    <sv-card class="mt-6" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-center">
         <div class="relative sm:w-80">
           <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
@@ -135,7 +118,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
             <div class="grid grid-cols-3 gap-2">
               @for (m of modeCards; track m.id) {
                 <label class="flex cursor-pointer flex-col items-start gap-1 rounded-[12px] border px-3 py-2.5 transition-colors"
-                  [class]="mode() === m.id ? 'border-ink bg-[#FAFBF9]' : 'border-line hover:border-ink/30'">
+                  [class]="mode() === m.id ? 'border-ink bg-canvas' : 'border-line hover:border-ink/30'">
                   <input type="radio" class="sr-only" name="mode" [value]="m.id" [checked]="mode() === m.id" (change)="setMode(m.id)" />
                   <span class="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><svg [lucideIcon]="icons[m.icon]" [size]="15" />{{ m.label }}</span>
                   <span class="text-[11.5px] leading-4 text-ink-muted">{{ m.hint }}</span>
@@ -165,7 +148,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
               <div class="flex flex-wrap gap-1.5">
                 @for (o of reasonsFor(); track o) {
                   <label class="cursor-pointer rounded-full border px-3 py-1.5 text-[12.5px] transition-colors"
-                    [class]="reason === o ? 'border-ink bg-ink text-white' : 'border-line text-ink-soft hover:border-ink/30'">
+                    [class]="reason === o ? 'border-ink bg-ink text-card' : 'border-line text-ink-soft hover:border-ink/30'">
                     <input type="radio" class="sr-only" name="reason" [value]="o" [(ngModel)]="reason" />{{ reasons[o] }}</label>
                 }
               </div>
@@ -239,6 +222,7 @@ export class InventoryPage implements OnInit {
     { id: 'SET', label: 'Ustaw stan', hint: 'Po policzeniu', icon: 'check' },
   ];
 
+  private readonly alerts = viewChild(StockAlertsCardComponent);
   protected readonly query = signal('');
   protected readonly lowOnly = signal(false);
   protected readonly page = signal(0);
@@ -252,34 +236,6 @@ export class InventoryPage implements OnInit {
   protected reason: MovementReason = 'RECEIPT';
   protected note = '';
   protected threshold = 3;
-
-  protected readonly soldOutOptions: { id: SoldOutDisplay; label: string; hint: string }[] = [
-    { id: 'SHOW', label: 'Pokazuj normalnie', hint: 'Na swoim miejscu, z etykietą „Wyprzedane”.' },
-    { id: 'LAST', label: 'Na końcu listy', hint: 'Najpierw dostępne, wyprzedane pod nimi.' },
-    { id: 'HIDE', label: 'Ukryj', hint: 'Nie ma ich w kategoriach, wyszukiwarce ani sekcjach.' },
-  ];
-  protected readonly soldOut = signal<SoldOutDisplay>('SHOW');
-  protected readonly savingDisplay = signal(false);
-  private readonly display = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.catalogDisplay(params) });
-  private readonly syncDisplay = effect(() => {
-    const v = this.display.value();
-    if (v) this.soldOut.set(v.soldOut);
-  });
-
-  protected async saveSoldOut(value: SoldOutDisplay): Promise<void> {
-    const before = this.soldOut();
-    this.soldOut.set(value);
-    this.savingDisplay.set(true);
-    try {
-      await firstValueFrom(this.api.saveCatalogDisplay(this.ctx.tenantId(), value));
-      this.toast.success('Zapisano ustawienie wyprzedanych produktów.');
-    } catch (e) {
-      this.soldOut.set(before);
-      this.toast.error(e instanceof ApiError ? e.message : 'Nie udało się zapisać ustawienia.');
-    } finally {
-      this.savingDisplay.set(false);
-    }
-  }
 
   protected readonly rows = rxResource({
     params: () => ({ t: this.ctx.tenantId(), q: this.query(), low: this.lowOnly(), page: this.page() }),
@@ -331,7 +287,11 @@ export class InventoryPage implements OnInit {
 
   protected async adjust(): Promise<void> {
     const r = this.adjusting();
-    if (!r) return;
+    if (!r || this.busy()) return;
+    if (!Number.isInteger(this.threshold) || this.threshold < 0 || this.threshold > 1_000_000) {
+      this.adjustError.set('Próg musi być liczbą całkowitą od 0 do 1 000 000.');
+      return;
+    }
     const q = Number(this.quantity);
     const thresholdChanged = Number(this.threshold) !== r.lowStockThreshold;
     if ((this.quantity === null || String(this.quantity) === '') && !thresholdChanged) {
@@ -352,14 +312,17 @@ export class InventoryPage implements OnInit {
           this.adjustError.set(`Na stanie jest ${r.onHand} szt. — nie możesz wydać więcej.`);
           return;
         }
-        await firstValueFrom(this.api.adjust(t, r.variantId, this.mode() === 'SET' ? 'SET' : 'DELTA', delta, this.mode() === 'SET' ? 'CORRECTION' : this.reason, this.note.trim() || null));
-      }
-      if (thresholdChanged) await firstValueFrom(this.api.setThreshold(t, r.variantId, Number(this.threshold)));
+        await firstValueFrom(this.api.adjust(t, r.variantId, this.mode() === 'SET' ? 'SET' : 'DELTA', delta, this.mode() === 'SET' ? 'CORRECTION' : this.reason,
+          this.note.trim() || null, thresholdChanged ? this.threshold : undefined, r.onHand));
+      } else if (thresholdChanged) await firstValueFrom(this.api.setThreshold(t, r.variantId, Number(this.threshold)));
       this.toast.success('Zapisano stan magazynowy.');
       this.adjusting.set(null);
       this.rows.reload();
+      this.alerts()?.reload();
     } catch (e) {
-      this.adjustError.set(ApiError.from(e).message);
+      const error = ApiError.from(e);
+      if (error.code === 'STOCK_CHANGED') this.rows.reload();
+      this.adjustError.set(error.message);
     } finally {
       this.busy.set(false);
     }

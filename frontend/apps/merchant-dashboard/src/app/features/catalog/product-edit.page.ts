@@ -1,23 +1,29 @@
+import { ProductCurrencyPricesComponent } from './product-currency-prices';
+import { ProductRecommendationsComponent } from './product-recommendations';
 import { AiDescriptionComponent } from './ai-description';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ProductReleaseComponent, ReleaseDraft, fromWarsaw, toWarsaw } from './product-release';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, CatalogApi, ProductInput, Promotion, PromotionsApi, VariantInput } from '@shopivo/api-client';
+import { ApiError, BundleView, CatalogApi, ProductInput, Promotion, PromotionsApi, VariantInput } from '@shopivo/api-client';
 import { of } from 'rxjs';
 import { PRODUCT_STATUS_LABELS, plainText, Product, ProductImage, ProductStatus, ProductType, VAT_RATES } from '@shopivo/shared-models';
 import { PendingImage, ProductImagesComponent } from './product-images';
 import { CategoryTreeSelectComponent } from './category-tree';
 import { OptionRow, VariantOptionsComponent, optionColors, optionType } from './variant-options';
-import { SeoPanelComponent } from './seo-panel';
+import { SeoPanelComponent, clip, suggestDescription, suggestTitle } from './seo-panel';
 import { ParcelFieldsComponent } from './parcel-fields';
+import { ProductFilesComponent } from './product-files';
+import { ProductBundleComponent } from './product-bundle';
+import { ProductGiftCardComponent } from './product-gift-card';
 import { industryOf, storeIndustries } from './industries';
 import { StoresApi, StorefrontAdminApi } from '@shopivo/api-client';
 import { RichTextEditorComponent } from './rich-text-editor';
+import { ProductTranslationsComponent } from './product-translations';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges, LoadingComponent,
-  MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource } from '@shopivo/shared-ui';
+  MenuComponent, MenuItemComponent, MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource, slugify } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -51,73 +57,153 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [ProductCurrencyPricesComponent, ProductTranslationsComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
-    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent],
+    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent, ProductGiftCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [`
+    :host { display:block; min-width:0 }
+    .create-header, .actions, .back, .jump, .thumb { display:flex; align-items:center; gap:8px }
+    .create-header { position:sticky; top:0; z-index:12; justify-content:space-between; flex-wrap:wrap; background:var(--color-page); padding:12px 0 16px; margin-top:-12px }
+    h1 { font-size:clamp(21px,2vw,26px); font-weight:620; letter-spacing:-.035em }
+    .variant-table.basic :is(td, th):nth-child(n+4) { display:none }
+    .variant-table.basic td:first-child { white-space:normal; overflow-wrap:anywhere; width:100% }
+    .variant-table.basic td:nth-child(2) input { min-width:100px }
+    @media(max-width:540px) {
+      .variant-table.basic thead { display:none }
+      .variant-table.basic tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px 0; border-top:1px solid var(--color-line) }
+      .variant-table.basic td { display:block; padding:0; border:none }
+      .variant-table.basic td:first-child { grid-column:1/-1 }
+      .variant-table.basic td:nth-child(2)::before, .variant-table.basic td:nth-child(3)::before { display:block; font-size:12px; color:var(--color-ink-muted); margin-bottom:4px }
+      .variant-table.basic td:nth-child(2)::before { content:'Cena brutto' }
+      .variant-table.basic td:nth-child(3)::before { content:'Stan' }
+      .variant-table.basic td > div { width:100% }
+    }
+    .back,.thumb { justify-content:center; border:1px solid var(--color-line); background:var(--color-card); border-radius:50%; width:32px; height:32px }
+    .thumb { width:76px; height:76px; flex:none; background:var(--color-canvas); color:var(--color-ink-muted); border-radius:12px; overflow:hidden }
+    .thumb img { width:100%;height:100%;object-fit:cover }
+    .back:hover,.thumb:hover { border-color:var(--color-ink-muted) }
+    .jump { width:100%; padding:6px 0; font-size:13px }
+    .jump span { margin-left:auto; color:var(--color-ink-muted) }
+    .jump:hover,.jump:hover span { color:var(--color-primary) }
+    .editor-grid { display:grid; min-width:0; gap:18px; margin-top:20px }
+    .creating .editor-grid { margin-top:0 }
+    [tabindex="-1"],input { scroll-margin-block:130px }
+    @media(min-width: 840px) and (max-width:1023px), (min-width:1150px) {
+      .editor-grid { grid-template-columns:minmax(0,1fr) clamp(285px,23vw,340px) }
+    }
+    @media(max-width:839px), (min-width:1024px) and (max-width:1149px) {
+      .preview { display:none }
+    }
+    @media(max-width:640px) {
+      .actions { width:100% }
+      .actions button { flex:1 0 auto }
+      .create-header { gap:12px; padding-block:10px 12px }
+    }
+  `],
   template: `
     @if (loading()) {
       <sv-loading class="mt-2" variant="detail" [rows]="6" label="Wczytywanie produktu…" />
     } @else if (loadError(); as e) {
       <sv-alert tone="error" class="mt-6">{{ e }}</sv-alert>
     } @else {
-      <form (ngSubmit)="save()" (input)="changes.touch()" (change)="changes.touch()" (click)="changes.touch()" novalidate>
+      <form [class.creating]="isNew()" (ngSubmit)="isNew() ? saveAs('DRAFT') : save()" (input)="changes.touch()" (change)="changes.touch()" (click)="changes.touch()" novalidate>
         @if (!isNew()) {
           <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" label="Niezapisane zmiany" saveLabel="Zapisz" (save)="save()" (discard)="discard()" />
         }
-        <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'produkty']" parent="Produkty" icon="products" [title]="isNew() ? 'Nowy produkt' : (name || 'Produkt')">
-          @if (!isNew()) {<sv-badge edit-badge [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>}
-          @if (canWrite && isNew()) {
-            <ng-container edit-actions>
-              <a sv-button variant="ghost" size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'produkty']">Anuluj</a>
-              <button sv-button type="button" variant="secondary" size="sm" [disabled]="saving()" (click)="saveAs('DRAFT')">Zapisz jako szkic</button>
-              <button sv-button type="button" size="sm" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
-            </ng-container>
-          }
-          @if (canWrite && !isNew()) {
-            <ng-container edit-actions>
-              @if (productUrl(); as u) {<a sv-button variant="secondary" size="sm" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
-              <button sv-button type="button" variant="secondary" size="sm" (click)="duplicate()" [loading]="duplicating()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
-              <button sv-button type="button" variant="secondary" size="sm" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
-              @if (saved?.status === 'DRAFT' && !changes.dirty()) {
-                <button sv-button type="button" size="sm" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
+        @if (isNew()) {
+          <header class="create-header">
+            <div class="flex items-center gap-3">
+              <a class="back" [routerLink]="['/sklep', ctx.tenantId(), 'produkty']" aria-label="Wróć do produktów"><svg [lucideIcon]="icons.arrowLeft" [size]="17" /></a>
+              <h1>Nowy produkt</h1>
+            </div>
+            <sv-menu floating class="ml-auto" label="Przejdź do sekcji" triggerClass="h-9 gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-soft hover:bg-hover hover:text-ink">
+              <span menu-trigger class="inline-flex items-center gap-1.5">Sekcje <svg [lucideIcon]="icons.chevronDown" [size]="14" /></span>
+              <button sv-menu-item type="button" (click)="goTo('p-name')">Dane produktu</button>
+              <button sv-menu-item type="button" (click)="goTo('photos-panel')">Zdjęcia</button>
+              <button sv-menu-item type="button" (click)="goTo('description-panel')">Opis</button>
+              @if (!hasOptions()) {
+                <button sv-menu-item type="button" (click)="goTo('v0-compare')">Promocja i koszt zakupu</button>
+                <button sv-menu-item type="button" (click)="goTo('v0-sku')">Magazyn</button>
               }
-            </ng-container>
-          }
-        </sv-edit-header>
+              <button sv-menu-item type="button" (click)="goTo('options-panel')">Warianty</button>
+              @if (type === 'PHYSICAL') {<button sv-menu-item type="button" (click)="goTo('parcel-panel')">Paczka</button>}
+              @if (type === 'DIGITAL') {<button sv-menu-item type="button" (click)="goTo('files-panel')">Pliki do pobrania</button>}
+              <button sv-menu-item type="button" (click)="goTo('seo-panel')">Google i SEO</button>
+              <button sv-menu-item type="button" (click)="goTo('settings-panel')">Ustawienia produktu</button>
+              <button sv-menu-item type="button" (click)="goTo('categories-panel')">Kategorie</button>
+              <button sv-menu-item type="button" (click)="goTo('release-panel')">Premiera</button>
+            </sv-menu>
+            @if (canWrite) {
+              <div class="actions">
+                <button sv-button type="button" variant="secondary" [loading]="saving() && status === 'DRAFT'" [disabled]="saving()" (click)="saveAs('DRAFT')">Zapisz jako szkic</button>
+                <button sv-button type="button" [disabled]="saving()" [loading]="saving() && status === 'ACTIVE'" (click)="saveAs('ACTIVE')">Opublikuj</button>
+              </div>
+            }
+          </header>
+        } @else {
+          <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'produkty']" parent="Produkty" icon="products" [title]="name || 'Produkt'">
+            <sv-badge edit-badge [tone]="status === 'ACTIVE' ? 'success' : status === 'ARCHIVED' ? 'warning' : 'neutral'">{{ statusLabels[status] }}</sv-badge>
+            @if (canWrite) {
+              <ng-container edit-actions>
+                @if (productUrl(); as u) {<a sv-button variant="secondary" size="sm" [href]="u" target="_blank" rel="noopener"><svg [lucideIcon]="icons.eye" />Podgląd</a>}
+                <button sv-button type="button" variant="secondary" size="sm" (click)="duplicate()" [loading]="duplicating()"><svg [lucideIcon]="icons.copy" />Duplikuj</button>
+                <button sv-button type="button" variant="secondary" size="sm" (click)="confirmDelete.set(true)"><svg [lucideIcon]="icons.trash" />Usuń</button>
+                @if (saved?.status === 'DRAFT' && !changes.dirty()) {
+                  <button sv-button type="button" size="sm" [loading]="saving()" (click)="saveAs('ACTIVE')"><svg [lucideIcon]="icons.check" />Opublikuj</button>
+                }
+              </ng-container>
+            }
+          </sv-edit-header>
+        }
 
-        @if (error(); as e) {<sv-alert tone="error" class="mt-5">{{ e }}</sv-alert>}
+        @if (error(); as e) {<sv-alert id="product-error" tabindex="-1" tone="error" class="mt-5">{{ e }}</sv-alert>}
 
-        <fieldset class="mt-5 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]" [disabled]="!canWrite">
+        <fieldset class="editor-grid" [disabled]="!canWrite">
           <div class="min-w-0 space-y-4">
-            <sv-card heading="Podstawowe informacje">
+            <sv-card heading="Dane produktu">
               <div class="space-y-4">
-                <sv-field label="Nazwa produktu" for="p-name" info="Krótko i konkretnie: co to jest + najważniejsza cecha. Tak klienci szukają w Google, np. „Kubek ceramiczny 350 ml oliwkowy”.">
-                  <input id="p-name" name="name" class="sv-input" maxlength="200" required [(ngModel)]="name" placeholder="np. Koszulka z bawełny organicznej" />
+                <sv-field label="Nazwa produktu" for="p-name" [error]="attempted() && !name.trim() ? 'Podaj nazwę produktu.' : null">
+                  <input id="p-name" name="name" class="sv-input" maxlength="200" required [attr.aria-invalid]="attempted() && !name.trim()" aria-describedby="p-name-error" [(ngModel)]="name" placeholder="np. Koszula lniana" />
                 </sv-field>
+                @if (!hasOptions()) {
+                  @let v = variants()[0];
+                  <div class="grid gap-3" [class.grid-cols-2]="v.trackInventory && !isBundle()">
+                    <sv-field label="Cena (brutto)" for="v0-price" [error]="attempted() && amount(v.price) == null ? 'Podaj cenę, np. 79,90.' : null">
+                      <div class="relative"><input id="v0-price" name="v0-price" class="sv-input pr-9" inputmode="decimal" required aria-describedby="v0-price-error" [attr.aria-invalid]="attempted() && amount(v.price) == null" placeholder="0,00" [(ngModel)]="v.price" />
+                        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
+                    </sv-field>
+                    @if (v.trackInventory && !isBundle()) {
+                      <sv-field [label]="v.id ? 'Stan magazynowy' : 'Stan początkowy'" for="v0-stock" [error]="attempted() && invalidStock(v.stock) ? 'Podaj od 0 do 1 000 000 sztuk.' : null"
+                        [hint]="v.id ? 'Zmiana zapisze się w historii magazynu jako korekta.' : undefined">
+                        <div class="relative"><input id="v0-stock" name="v0-stock" [attr.aria-invalid]="attempted() && invalidStock(v.stock)" aria-describedby="v0-stock-error" class="sv-input pr-11" type="number" min="0" max="1000000" step="1" inputmode="numeric" [(ngModel)]="v.stock" />
+                          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">szt.</span></div></sv-field>
+                    }
+                  </div>
+                } @else {
+                  <button type="button" class="sv-link text-[13px]" (click)="goTo('options-panel')">Ustaw ceny i stany wariantów ({{ variants().length }}) →</button>
+                }
+              </div>
+            </sv-card>
+
+            <sv-product-images class="block" id="photos-panel" tabindex="-1" [tenantId]="ctx.tenantId()" [productId]="productId() ?? null" [canWrite]="canWrite" [(images)]="images" [(pending)]="pendingImages" />
+
+            <sv-card id="description-panel" tabindex="-1">
                 <div>
-                  <div class="mb-1.5 flex items-center justify-between gap-2">
-                    <p class="sv-label">Opis <span class="font-normal text-ink-muted">(opcjonalnie)</span></p>
+                  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-[15px] font-semibold text-ink">Opis produktu</h2>
                     <sv-ai-description [name]="name" [category]="firstCategoryName()" [brand]="brandName()" [knownFacts]="optionFacts()"
                       [hasText]="!!plain(description).trim()" [disabled]="!canWrite" (generated)="description = $event; changes.touch()" />
                   </div>
                   <sv-rich-text-editor label="Opis produktu" placeholder="Materiał, wymiary, zastosowanie, pielęgnacja…" [value]="description" [disabled]="!canWrite"
                     (valueChange)="description = $event; changes.touch()" />
-                  <p class="mt-1.5 text-[12px] text-ink-muted">Nagłówki i listy pomagają klientom szybko znaleźć ważne informacje. Pierwsze zdania pokażą się też w Google.</p>
                 </div>
-              </div>
             </sv-card>
-
-            <sv-product-images [tenantId]="ctx.tenantId()" [productId]="productId() ?? null" [canWrite]="canWrite" [(images)]="images" [(pending)]="pendingImages" />
 
             @if (!hasOptions()) {
               @let v = variants()[0];
-              <sv-card heading="Cena">
-                <div class="grid gap-4 sm:grid-cols-3">
-                  <sv-field label="Cena (brutto)" for="v0-price">
-                    <div class="relative"><input id="v0-price" name="v0-price" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.price" />
-                      <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
-                  </sv-field>
+              <sv-card heading="Promocja i koszt zakupu">
+                <div class="grid gap-4 sm:grid-cols-2">
                   <sv-field label="Cena przed obniżką" for="v0-compare" [optional]="true"
                     info="Wpisz, gdy produkt jest w promocji — klient zobaczy przekreśloną starą cenę. Zgodnie z dyrektywą Omnibus sklep pokaże też najniższą cenę z 30 dni przed obniżką (liczymy ją sami).">
                     <div class="relative"><input id="v0-compare" name="v0-compare" class="sv-input pr-9" inputmode="decimal" placeholder="0,00" [(ngModel)]="v.compareAt" />
@@ -148,35 +234,42 @@ function emptyVariant(): VariantRow {
                   <sv-field label="Kod kreskowy (EAN / GTIN)" for="v0-ean" [optional]="true" info="Kod kreskowy z opakowania producenta (8–14 cyfr). Pomaga w Google Shopping i porównywarkach. Nie masz — zostaw puste."><input id="v0-ean" name="v0-ean" class="sv-input" inputmode="numeric" maxlength="14" placeholder="8–14 cyfr z opakowania" [(ngModel)]="v.ean" /></sv-field>
                 </div>
                 <div class="-mx-5 mt-5 border-t border-line px-5 pt-4">
+                  @if (isBundle()) {
+                    <p class="text-[13px] text-ink-soft" data-bundle-stock>Stan zestawu wynika ze stanów składników: {{ bundleSets() === null ? 'bez limitu' : bundleSets() + ' szt.' }}
+                      Zmieniasz go, zmieniając stany składników.</p>
+                  } @else {
                   <label class="flex items-start gap-3">
                     <input type="checkbox" role="switch" class="sv-switch mt-0.5" name="v0-track" [(ngModel)]="v.trackInventory" />
                     <span><span class="block text-[13px] font-medium text-ink">Śledź stan magazynowy</span>
                       <span class="block text-[12px] text-ink-muted">Stan zmniejsza się przy każdym zamówieniu, a przy braku produkt jest niedostępny.</span></span>
                   </label>
                   @if (v.trackInventory) {
-                    <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
-                      <sv-field [label]="v.id ? 'Stan magazynowy' : 'Ilość na start'" for="v0-stock"
-                        [hint]="v.id ? 'Zmiana zapisze się w historii magazynu jako korekta.' : undefined">
-                        <div class="relative"><input id="v0-stock" name="v0-stock" class="sv-input pr-11" type="number" min="0" step="1" inputmode="numeric" [(ngModel)]="v.stock" />
-                          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">szt.</span></div></sv-field>
-                      <label class="flex items-start gap-3 sm:pt-6">
+                    <div class="mt-4">
+                      <label class="flex items-start gap-3">
                         <input type="checkbox" role="switch" class="sv-switch mt-0.5" name="v0-back" [(ngModel)]="v.allowBackorder" />
                         <span><span class="block text-[13px] font-medium text-ink">Sprzedawaj, gdy brak</span>
                           <span class="block text-[12px] text-ink-muted">Przyjmuj zamówienia mimo zerowego stanu.</span></span>
                       </label>
                     </div>
                   }
+                  }
                 </div>
               </sv-card>
             }
 
-            <sv-card heading="Warianty" [subheading]="options().length ? 'Z opcji powstają wszystkie kombinacje (maks. 100) — cenę i stan ustawisz dla każdej.' : 'Masz kilka rozmiarów, kolorów lub pojemności? Dodaj opcje — każda kombinacja dostanie własną cenę i stan.'">
-              <sv-variant-options [options]="options()" (optionsChange)="options.set($event); rebuild()" [industry]="industries()" [disabled]="!canWrite" />
+            <sv-card id="options-panel" tabindex="-1" heading="Warianty">
+              <sv-variant-options [limit]="variantLimit" [options]="options()" (optionsChange)="options.set($event); rebuild()" [industry]="industries()" [disabled]="!canWrite" />
               @if (options().length) {
                 @if (tooMany()) {
                   <sv-alert tone="warning" class="mt-4">Za dużo kombinacji ({{ combinations() }}). Produkt może mieć najwyżej 100 wariantów.</sv-alert>
                 } @else if (variants().length && hasOptions()) {
-                  <div class="mt-5 flex flex-wrap items-end gap-2 rounded-[10px] bg-canvas p-3">
+                  <div class="mt-5 mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                    <strong class="font-semibold">Warianty ({{ variants().length }})</strong>
+                    <button class="sv-link" type="button" [attr.aria-expanded]="showCodes()" (click)="showCodes.set(!showCodes())">
+                      {{ showCodes() ? 'Ukryj dodatkowe pola' : 'SKU, EAN i cena przed obniżką' }}
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap items-end gap-2 rounded-[10px] bg-canvas p-3">
                     <p class="w-full text-[12px] font-medium text-ink-soft">Ustaw dla {{ bulkScopeLabel() }}:</p>
                     @if (bulkGroups().length > 1) {
                       <select class="sv-input !h-9 w-auto !text-[13px]" aria-label="Których wariantów dotyczy zmiana" [value]="bulkScope()" (change)="bulkScope.set($any($event.target).value)">
@@ -186,13 +279,13 @@ function emptyVariant(): VariantRow {
                     }
                     <input class="sv-input !h-9 w-28" inputmode="decimal" placeholder="Cena" aria-label="Cena dla zaznaczonych wariantów" [value]="bulkPrice()" (input)="bulkPrice.set($any($event.target).value)" />
                     @if (allTracked()) {
-                      <input class="sv-input !h-9 w-24" type="number" min="0" placeholder="Stan (szt.)" aria-label="Stan dla zaznaczonych wariantów" [value]="bulkStock()" (input)="bulkStock.set($any($event.target).value)" />
+                      <input class="sv-input !h-9 w-28" type="number" min="0" placeholder="Stan (szt.)" aria-label="Stan dla zaznaczonych wariantów" [value]="bulkStock()" (input)="bulkStock.set($any($event.target).value)" />
                     }
                     <button sv-button type="button" size="sm" variant="secondary" [disabled]="!bulkPrice().trim() && !bulkStock().trim()" (click)="applyBulk(bulkPrice(), bulkStock())">Zastosuj</button>
                   </div>
                   <div class="-mx-5 mt-4 overflow-x-auto border-t border-line px-5 pt-3">
-                    <table class="sv-table min-w-[640px]">
-                      <thead><tr><th scope="col">Wariant</th><th scope="col">Cena (brutto)</th><th scope="col">Stan</th><th scope="col">Przed obniżką</th><th scope="col">SKU</th><th scope="col">EAN</th></tr></thead>
+                    <table class="sv-table variant-table" [class.basic]="!showCodes()">
+                      <thead><tr><th scope="col">Wariant</th><th scope="col">Cena brutto</th><th scope="col">Stan</th><th scope="col">Przed obniżką</th><th scope="col">SKU</th><th scope="col">EAN</th></tr></thead>
                       <tbody>
                         @for (v of variants(); track v.key; let i = $index) {
                           <tr>
@@ -223,29 +316,67 @@ function emptyVariant(): VariantRow {
               }
             </sv-card>
 
+            @if (productId(); as pid) {
+              <sv-product-currency-prices class="block" [productId]="pid" [canWrite]="canWrite" />
+              <sv-product-translations class="block" [productId]="pid" [polishName]="name" [canWrite]="canWrite" />
+            }
+
+            @if (type === 'DIGITAL') {
+              <sv-product-gift-card class="block" [productId]="productId() ?? null" [canWrite]="canWrite" (changed)="giftCard.set($event)" />
+              @if (!giftCard()) {
+                <sv-product-files id="files-panel" tabindex="-1" class="block" [productId]="productId() ?? null" [canWrite]="canWrite" />
+              }
+            }
+
+            @if (type === 'PHYSICAL' && (!hasOptions() || isBundle())) {
+              <sv-product-bundle id="bundle-panel" tabindex="-1" class="block" [productId]="productId() ?? null" [canWrite]="canWrite"
+                [priceMinor]="amount(variants()[0].price) ?? null" [hasOptions]="hasOptions()" (changed)="bundle.set($event)" />
+            }
+
             @if (type === 'PHYSICAL') {
-              <sv-parcel-fields class="block" [(weight)]="weight" [(length)]="length" [(width)]="width" [(height)]="height" [industry]="industry()"
+              <sv-parcel-fields id="parcel-panel" tabindex="-1" class="block" [(weight)]="weight" [(length)]="length" [(width)]="width" [(height)]="height" [industry]="industry()"
                 [disabled]="!canWrite" [variantsNote]="hasOptions()" />
             }
 
-            <sv-seo-panel [name]="name" [text]="plain(description)" [brand]="brandName()" [storeName]="ctx.store()?.name ?? ''" [host]="ctx.store()?.primaryHostname ?? ''"
-              [(slug)]="slug" [(title)]="seoTitle" [(description)]="seoDescription" [disabled]="!canWrite" />
+            <sv-seo-panel id="seo-panel" tabindex="-1" class="block" [name]="name" [text]="plain(description)" [brand]="brandName()" [storeName]="ctx.store()?.name ?? ''" [host]="ctx.store()?.primaryHostname ?? ''"
+              [defaults]="seoDefaults()" [allowSlugReset]="isNew()" [(slug)]="slug" [(title)]="seoTitle" [(description)]="seoDescription" [disabled]="!canWrite" />
           </div>
 
           <div class="min-w-0 space-y-4">
-            <sv-card heading="Status">
-              <sv-select inputId="p-status" name="status" [options]="statusOptions" [(ngModel)]="status" ariaLabel="Status produktu" />
-              <p class="mt-3 flex items-start gap-2 text-[12.5px] leading-snug text-ink-soft">
-                <span class="mt-1 size-2 shrink-0 rounded-full" [class]="status === 'ACTIVE' ? 'bg-success' : status === 'ARCHIVED' ? 'bg-warning' : 'bg-ink-muted'"></span>
-                {{ status === 'ACTIVE' ? 'Widoczny w sklepie internetowym i dostępny do kupienia.' : status === 'ARCHIVED' ? 'Ukryty w sklepie; zostaje w historii zamówień.' : 'Szkic — klienci go nie widzą, dopóki nie ustawisz „Aktywny”.' }}
-              </p>
-              @if (productUrl(); as u) {
-                <a [href]="u" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary-strong hover:underline">
-                  <svg [lucideIcon]="icons.external" [size]="13" />Zobacz w sklepie</a>
-              }
-            </sv-card>
+            @if (isNew()) {
+              <sv-card heading="Podgląd produktu" class="preview">
+                @let photo = pendingImages().at(0);
+                @let price = previewPrice();
+                <div class="flex min-w-0 items-center gap-3.5">
+                  <button class="thumb" type="button" (click)="goTo('photos-panel')" aria-label="Przejdź do zdjęć">
+                    @if (photo) {<img [src]="photo.url" alt="" />} @else {<svg [lucideIcon]="icons.image" [size]="24" [strokeWidth]="1.5" />}
+                  </button>
+                  <div class="min-w-0 text-[13px]">
+                    @if (brandName(); as brand) {<p class="truncate text-xs text-ink-muted">{{ brand }}</p>}
+                    <p class="line-clamp-2 font-medium [overflow-wrap:anywhere]" [title]="name">{{ name.trim() || 'Nazwa produktu' }}</p>
+                    <p class="mt-1 font-semibold tabular-nums">@if (price !== null) { {{ hasOptions() ? 'od ' : '' }}{{ price | svMoney }} } @else {<span class="font-normal text-ink-muted">Brak ceny</span>}</p>
+                  </div>
+                </div>
+                <div class="mt-4 border-t border-line pt-3">
+                  <button type="button" class="jump" (click)="goTo('photos-panel')">Zdjęcia <span>{{ pendingImages().length }}</span><svg [lucideIcon]="icons.chevronRight" [size]="14" /></button>
+                  <button type="button" class="jump" (click)="goTo('options-panel')">Warianty <span>{{ hasOptions() ? variants().length : 'Dodaj' }}</span><svg [lucideIcon]="icons.chevronRight" [size]="14" /></button>
+                </div>
+              </sv-card>
+            } @else {
+              <sv-card heading="Status">
+                <sv-select inputId="p-status" name="status" [options]="statusOptions" [(ngModel)]="status" ariaLabel="Status produktu" />
+                <p class="mt-3 flex items-start gap-2 text-[12.5px] leading-snug text-ink-soft">
+                  <span class="mt-1 size-2 shrink-0 rounded-full" [class]="status === 'ACTIVE' ? 'bg-success' : status === 'ARCHIVED' ? 'bg-warning' : 'bg-ink-muted'"></span>
+                  {{ status === 'ACTIVE' ? 'Widoczny w sklepie internetowym i dostępny do kupienia.' : status === 'ARCHIVED' ? 'Ukryty w sklepie; zostaje w historii zamówień.' : 'Szkic — klienci go nie widzą, dopóki nie ustawisz „Aktywny”.' }}
+                </p>
+                @if (productUrl(); as u) {
+                  <a [href]="u" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary-strong hover:underline">
+                    <svg [lucideIcon]="icons.external" [size]="13" />Zobacz w sklepie</a>
+                }
+              </sv-card>
+            }
 
-            <sv-card heading="Organizacja">
+            <sv-card id="settings-panel" tabindex="-1" heading="Ustawienia produktu">
               <div class="space-y-4">
                 <sv-field label="Typ produktu" for="p-type">
                   <sv-select inputId="p-type" name="type" [options]="typeOptions" [(ngModel)]="type" ariaLabel="Typ produktu" />
@@ -271,7 +402,7 @@ function emptyVariant(): VariantRow {
               </div>
             </sv-card>
 
-            <sv-card heading="Kategorie" [flush]="true">
+            <sv-card id="categories-panel" tabindex="-1" heading="Kategorie" [flush]="true">
               <div card-actions><a class="sv-link text-[12px]" [routerLink]="['/sklep', ctx.tenantId(), 'kategorie']">Zarządzaj</a></div>
               @if (!categories.value()?.length) {
                 <p class="px-5 pb-5 text-[13px] text-ink-muted">Nie masz jeszcze kategorii — pomagają klientom znaleźć produkt.
@@ -283,7 +414,7 @@ function emptyVariant(): VariantRow {
               }
             </sv-card>
 
-            <sv-card heading="Premiera (drop)">
+            <sv-card id="release-panel" tabindex="-1" heading="Premiera produktu">
               <sv-product-release [(value)]="release" [status]="status" [disabled]="!canWrite" [saved]="savedRelease"
                 [promotions]="promotions.value() ?? []" [productId]="productId() ?? null" [productCategoryIds]="categoryIds()"
                 (promotionChosen)="joinPromotion = $event" />
@@ -291,6 +422,7 @@ function emptyVariant(): VariantRow {
             </sv-card>
 
             @if (productId(); as pid) {
+              <sv-card id="recommendations-panel" tabindex="-1" heading="Polecane produkty"><sv-product-recommendations [productId]="pid" /></sv-card>
               <sv-card heading="Allegro"><sv-product-allegro [productId]="pid" /></sv-card>
             }
           </div>
@@ -371,6 +503,25 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   protected readonly loading = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
+  protected readonly attempted = signal(false);
+  protected readonly amount = parseMoney;
+
+  protected invalidStock(value: string | number | null): boolean {
+    const quantity = Number(value ?? 0);
+    return !Number.isInteger(quantity) || quantity < 0 || quantity > 1_000_000;
+  }
+
+  protected previewPrice(): number | null {
+    const prices = this.variants().map(v => parseMoney(v.price)).filter((p): p is number => p != null);
+    return prices.length ? Math.min(...prices) : null;
+  }
+
+  protected goTo(id: string): void {
+    const section = document.getElementById(id);
+    section?.focus({ preventScroll: true });
+    if (section) section.scrollIntoView({ block: section.offsetHeight > window.innerHeight - 160 ? 'start' : 'center' });
+  }
+
   protected readonly saving = signal(false);
   protected readonly duplicating = signal(false);
   protected readonly confirmDelete = signal(false);
@@ -398,6 +549,11 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
 
   protected readonly options = signal<OptionRow[]>([]);
   protected readonly variants = signal<VariantRow[]>([emptyVariant()]);
+  /** The saved bundle (Zestaw card); a bundle's stock comes from its parts, so the stock fields are hidden. */
+  protected readonly bundle = signal<BundleView | null>(null);
+  protected readonly giftCard = signal(false);
+  protected readonly isBundle = computed(() => (this.bundle()?.components.length ?? 0) > 0);
+  protected readonly bundleSets = computed(() => this.bundle()?.available ?? null);
   protected readonly categoryIds = signal<string[]>([]);
   protected readonly pendingImages = signal<PendingImage[]>([]);
   protected readonly industry = computed(() => this.ctx.store()?.industry ?? null);
@@ -410,6 +566,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
 
   protected readonly isNew = computed(() => !this.productId());
   protected readonly hasOptions = computed(() => this.parsedOptions().length > 0);
+  protected readonly variantLimit = MAX_VARIANTS;
   protected readonly tooMany = computed(() => this.combinations() > MAX_VARIANTS);
   protected readonly allTracked = computed(() => this.variants().every((v) => v.trackInventory));
   protected readonly allBackorder = computed(() => this.variants().every((v) => v.allowBackorder));
@@ -435,6 +592,16 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   /** Variant options as facts for the AI assistant, e.g. "Rozmiar: S, M, L". */
   protected optionFacts(): string[] {
     return this.options().filter((o) => o.name.trim() && o.values.length).map((o) => `${o.name.trim()}: ${o.values.join(', ')}`);
+  }
+
+  protected seoDefaults() {
+    const name = this.name.trim();
+    const text = this.plain(this.description).replace(/\s+/g, ' ').trim();
+    return {
+      title: name ? suggestTitle(name, this.brandName()) : '',
+      description: text ? clip(text, 160) : name ? suggestDescription(name, '', this.ctx.store()?.name ?? '', 'product') : '',
+      slug: slugify(name),
+    };
   }
 
   protected brandName(): string | null {
@@ -551,6 +718,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   /** Regenerates the variant rows from the options, keeping what was typed for combinations that still exist. */
   protected rebuild(): void {
     const opts = this.parsedOptions();
+    if (!opts[0]?.values.includes(this.bulkScope())) this.bulkScope.set('');
     const total = opts.reduce((n, o) => n * o.values.length, 1);
     this.combinations.set(total);
     if (total > MAX_VARIANTS) return;
@@ -563,18 +731,24 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       this.variants.set([{ ...template, key: '', optionValues: {}, title: 'Domyślny' }]);
       return;
     }
-    const single = previous.size === 1 && previous.has('') ? previous.get('')! : null;
-    this.variants.set(combos.map((values, i) => {
+    // When adding a dimension, carry each row into its first matching combination only.
+    // Other combinations inherit prices, never identifiers or stock.
+    const last = opts[opts.length - 1];
+    this.variants.set(combos.map((values) => {
       const key = keyOf(values);
-      const existing = previous.get(key) ?? (i === 0 && single ? single : undefined);
+      const parentValues = Object.fromEntries(Object.entries(values).filter(([name]) => name !== last.name));
+      const parent = previous.get(keyOf(parentValues));
+      const existing = previous.get(key) ?? (values[last.name] === last.values[0] ? parent : undefined);
+      const source = parent ?? template;
       return existing
         ? { ...existing, key, optionValues: values, title: Object.values(values).join(' / ') }
-        : { ...emptyVariant(), key, optionValues: values, title: Object.values(values).join(' / '), price: template.price,
-            trackInventory: template.trackInventory, allowBackorder: template.allowBackorder };
+        : { ...emptyVariant(), key, optionValues: values, title: Object.values(values).join(' / '), price: source.price, compareAt: source.compareAt, cost: source.cost,
+            trackInventory: source.trackInventory, allowBackorder: source.allowBackorder };
     }));
   }
 
   /** Bulk edit scope: all variants or those with one value of the first option (e.g. only size M). */
+  protected readonly showCodes = signal(false);
   protected readonly bulkScope = signal('');
   protected readonly bulkPrice = signal('');
   protected readonly bulkStock = signal('');
@@ -598,11 +772,15 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       this.toast.error('Podaj prawidłową cenę, np. 79,90.');
       return;
     }
-    const stock = stockText.trim();
+    const stock = this.allTracked() ? stockText.trim() : '';
+    if (stock && this.invalidStock(stock)) {
+      this.toast.error('Podaj pełną liczbę sztuk od 0 do 1 000 000.');
+      return;
+    }
     this.variants.update((vs) => vs.map((v) => {
       if (scope && first && v.optionValues[first] !== scope) return v;
       return { ...v, price: price !== null && price !== undefined ? priceText.trim() : v.price,
-        stock: stock ? String(Math.max(0, Math.floor(Number(stock) || 0))) : v.stock };
+        stock: stock ? String(Number(stock)) : v.stock };
     }));
     this.bulkPrice.set('');
     this.bulkStock.set('');
@@ -633,6 +811,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     if (this.tooMany()) return 'Za dużo wariantów — ogranicz liczbę wartości opcji.';
     const opts = this.parsedOptions();
     if (this.options().length !== opts.length) return 'Każda opcja musi mieć nazwę i co najmniej jedną wartość.';
+    if (new Set(opts.map(o => o.name.toLowerCase())).size !== opts.length) return 'Każda opcja musi mieć inną nazwę.';
     const variants: VariantInput[] = [];
     for (const v of this.variants()) {
       const label = v.title && opts.length ? ` (${v.title})` : '';
@@ -642,7 +821,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       const cost = parseMoney(v.cost);
       if (compareAt === undefined || cost === undefined) return `Nieprawidłowa kwota${label}.`;
       const wanted = Number(v.stock || 0);
-      if (v.trackInventory && (!Number.isInteger(wanted) || wanted < 0 || wanted > 1_000_000)) return `Stan musi być liczbą całkowitą od 0${label}.`;
+      if (v.trackInventory && this.invalidStock(v.stock)) return `Stan musi być liczbą całkowitą od 0${label}.`;
       // new variants get it at creation; saved ones are corrected in the inventory after saving
       const stock = v.trackInventory && v.id === null ? wanted : null;
       variants.push({
@@ -653,11 +832,12 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       });
     }
     if (this.release.on && !fromWarsaw(this.release.date, this.release.time)) return 'Wybierz dzień i godzinę premiery albo ją wyłącz.';
+    const seo = this.seoDefaults();
     return {
       release: { at: this.release.on ? `${this.release.date}T${this.release.time}` : null, preview: this.release.preview },
-      name: this.name.trim(), slug: this.slug.trim() || null, description: this.description.trim() || null, status: this.status,
+      name: this.name.trim(), slug: this.slug.trim() || seo.slug || null, description: this.description.trim() || null, status: this.status,
       type: this.type, brandId: this.brandId || null, vatRateBps: Number(this.vat), categoryIds: [...this.categoryIds()],
-      seoTitle: this.seoTitle.trim() || null, seoDescription: this.seoDescription.trim() || null, options: opts, variants,
+      seoTitle: this.seoTitle.trim() || seo.title || null, seoDescription: this.seoDescription.trim() || seo.description || null, options: opts, variants,
       version: this.version,
     };
   }
@@ -683,6 +863,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
 
   /** Header buttons: save with this status (publishing goes through the missing-data check). */
   protected saveAs(status: ProductStatus): void {
+    if (!this.canWrite || this.saving()) return;
     this.status = status;
     this.changes.touch();
     void this.save();
@@ -699,9 +880,19 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   }
 
   protected async save(force = false): Promise<void> {
+    if (!this.canWrite || this.saving()) return;
+    this.attempted.set(true);
     const input = this.buildInput();
     if (typeof input === 'string') {
-      this.error.set(input);
+      const single = !this.options().length ? this.variants()[0] : null;
+      let field: string | null = null;
+      if (!this.name.trim()) field = 'p-name';
+      else if (single && parseMoney(single.price) == null) field = 'v0-price';
+      else if (single?.trackInventory && this.invalidStock(single.stock) &&
+               parseMoney(single.cost) !== undefined && parseMoney(single.compareAt) !== undefined) field = 'v0-stock';
+      this.error.set(field ? null : input);
+      if (field) this.goTo(field);
+      else requestAnimationFrame(() => this.goTo('product-error'));
       return;
     }
     // Going live (new, or from draft/archive): say what is missing first
@@ -717,9 +908,26 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     try {
       const tenant = this.ctx.tenantId();
       const id = this.productId();
-      const stockBefore = this.variants().filter((v) => v.id && v.trackInventory).map((v) => ({ id: v.id!, wanted: Number(v.stock || 0), loaded: v.onHand }));
+      const stockBefore = this.isBundle() ? [] : this.variants().filter((v) => v.id && v.trackInventory).map((v) => ({ id: v.id!, wanted: Number(v.stock || 0), loaded: v.onHand }));
+      const staged = !id && input.status === 'ACTIVE' && this.pendingImages().length > 0;
       let saved = id ? await firstValueFrom(this.api.updateProduct(tenant, id, input))
-        : await firstValueFrom(this.api.createProduct(tenant, input));
+        : await firstValueFrom(this.api.createProduct(tenant, staged ? { ...input, status: 'DRAFT' } : input));
+      if (!id) {
+        const ready = await this.uploadPending(tenant, saved.id);
+        if (!ready) {
+          await this.leave(['/sklep', tenant, 'produkty', saved.id], true);
+          return;
+        }
+        if (staged) {
+          try {
+            await firstValueFrom(this.api.bulk(tenant, [saved.id], 'ACTIVATE'));
+          } catch (e) {
+            this.toast.error('Zapisano produkt. Sprawdź stan publikacji. ' + ApiError.from(e).message);
+            await this.leave(['/sklep', tenant, 'produkty', saved.id], true);
+            return;
+          }
+        }
+      }
       if (await this.correctStock(tenant, saved, stockBefore)) saved = await firstValueFrom(this.api.product(tenant, saved.id));
       this.toast.success(id ? (input.status === 'ACTIVE' && this.saved?.status !== 'ACTIVE' ? 'Produkt opublikowany.' : 'Zapisano zmiany.')
         : input.status === 'ACTIVE' ? 'Produkt dodany i opublikowany.' : 'Produkt zapisany jako szkic.');
@@ -727,13 +935,13 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       if (id) {
         this.fill(saved);
       } else {
-        await this.uploadPending(tenant, saved.id);
         // A new drop opens with the question whether to count down to it on the home page
         await this.leave(['/sklep', tenant, 'produkty', saved.id], true, saved.release ? { pokaz: '1' } : undefined);
       }
     } catch (e) {
       const err = ApiError.from(e);
       this.error.set(err.message);
+      requestAnimationFrame(() => this.goTo('product-error'));
       if (err.code === 'VERSION_CONFLICT') this.toast.error(err.message);
     } finally {
       this.saving.set(false);
@@ -781,7 +989,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   }
 
   /** Photos chosen before the product existed: uploaded in order once it is created; failures are reported, not fatal. */
-  private async uploadPending(tenant: string, productId: string): Promise<void> {
+  private async uploadPending(tenant: string, productId: string): Promise<boolean> {
     const pending = this.pendingImages();
     let failed = 0;
     for (const p of pending) {
@@ -794,7 +1002,8 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       }
     }
     this.pendingImages.set([]);
-    if (failed) this.toast.error(`Nie udało się wysłać ${failed} zdj. — dodaj je ponownie w produkcie.`);
+    if (failed) this.toast.error(`Zapisano szkic. Dodaj ponownie brakujące zdjęcia (${failed}) przed publikacją.`);
+    return failed === 0;
   }
 
   protected async duplicate(): Promise<void> {

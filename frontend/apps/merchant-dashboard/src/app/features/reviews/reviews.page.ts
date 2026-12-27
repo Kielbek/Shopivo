@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { ApiError, ReviewsApi } from '@shopivo/api-client';
 import { Review, ReviewStatus } from '@shopivo/shared-models';
 import {
-  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent,
+  AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent, PagerComponent, PageHeaderComponent,
   TabOption, TabsComponent, ToastService, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -16,7 +16,7 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', AP
 /** Moderation of product reviews written by verified buyers. */
 @Component({
   selector: 'sv-reviews-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [PagerComponent, SectionTabsComponent, FormsModule, RouterLink, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, TabsComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -71,6 +71,7 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: 'Do moderacji', AP
           </ul>
         }
       </div>
+      <sv-pager [(page)]="page" [totalPages]="reviews.value()?.totalPages ?? 1">Liczba opinii: {{ reviews.value()?.totalItems ?? 0 }}</sv-pager>
     </sv-card>
   `,
 })
@@ -93,12 +94,14 @@ export class ReviewsPage {
   protected readonly busy = signal<string | null>(null);
   protected readonly replying = signal<string | null>(null);
   protected replyText = '';
+  protected readonly page = signal(0);
   protected readonly reviews = rxResource({
-    params: () => ({ t: this.ctx.tenantId(), status: this.tab() === 'ALL' ? null : (this.tab() as ReviewStatus) }),
-    stream: ({ params }) => this.api.list(params.t, params.status, 0),
+    params: () => ({ t: this.ctx.tenantId(), page: this.page(), status: this.tab() === 'ALL' ? null : (this.tab() as ReviewStatus) }),
+    stream: ({ params }) => this.api.list(params.t, params.status, params.page),
   });
 
   protected setTab(tab: ReviewStatus | 'ALL'): void {
+    this.page.set(0);
     this.tab.set(tab);
     this.replying.set(null);
   }
@@ -108,7 +111,8 @@ export class ReviewsPage {
     try {
       await firstValueFrom(this.api.moderate(this.ctx.tenantId(), r.id, status));
       this.toast.success(status === 'APPROVED' ? 'Opinia jest widoczna w sklepie.' : 'Opinia została odrzucona.');
-      this.reviews.reload();
+      if (this.tab() !== 'ALL' && this.page() > 0 && this.reviews.value()?.items.length === 1) this.page.update((p) => p - 1);
+      else this.reviews.reload();
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
     } finally {

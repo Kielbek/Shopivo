@@ -14,13 +14,2074 @@ Ostatnia aktualizacja: 2026-12-13 · Ukończone: **Faza 0**, **Faza 1**, **Faza 
 | `npm audit --omit=dev --audit-level=high` | | 0 podatności |
 | Ręczny przepływ E2E w Chromium (Playwright, skrypt poza repo) na pełnym stosie lokalnym | rejestracja → e-mail (Mailpit) → weryfikacja → logowanie → sklep → dane firmy (walidacja NIP) → zaproszenie → MFA (QR) → panel admina → blokada sprzedawcy w panelu admina | ✔ |
 
-Testy E2E w repozytorium (Playwright) — **jeszcze nie ma** (Faza 8).
+Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w CI (job `e2e`) — zob. wpis „E2E pełnego zakupu i uruchamianie w CI”.
 
 | Ręczny przepływ E2E Fazy 2 (Playwright, poza repo) | admin konfiguruje i aktywuje operatora (symulator) → sprzedawca na okresie próbnym wybiera Starter → przekierowanie → podpisane powiadomienie → plan aktywny, płatność „Opłacona”; widok mobilny bez poziomego przewijania; strony admina (subskrypcje, plany, kupony, zużycie, MRR) | ✔ |
 
 | Ręczny przepływ E2E Fazy 3 (Playwright, poza repo) | kategorie i marka → produkt z 3 wariantami w edytorze → obniżka z Omnibusem → korekta magazynu i historia → wysyłka i płatności w ustawieniach → zamówienie przez API storefrontu → opłacenie, wysyłka z numerem, notatka → zamówienie ręczne → karta klienta; widoki mobilne bez poziomego przewijania, 0 błędów konsoli | ✔ |
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
+
+## Dołączenie gałęzi `codex/interactive-homepage` (2026-12-25)
+
+Do gałęzi dołączone 34 commity z Codexa (merge, bez przepisywania historii):
+- **Strona Sklepo:** nowa strona główna z interaktywnym podglądem sprzedaży, cennik z trzema ofertami i rocznym rabatem, 14 stron funkcji,
+  strony dla rękodzieła, butików i sprzedawców z Instagrama, katalogi szablonów, integracji i kontaktu z poradnikami krok po kroku,
+  centrum pomocy (36 poradników ze zrzutami), blog z nowym czytnikiem artykułów i udostępnianiem.
+- **Panel:** prostsza rejestracja i zakładanie sklepu (branża ze zdjęciami, szablon, dane), ilustracje pustych powiadomień,
+  pakowanie zamówień (`/sprzedaz/pakowanie`), plan paczek z szacunkiem wymiarów z produktów, realizacja zbiorcza z listą kompletacji
+  i wydrukiem, reguły automatyzacji sklepu (opcjonalne: przyjmowanie opłaconych, wysyłka po skanie, przypomnienie o przelewie,
+  ostrzeżenie o przesyłce bez zmian, oznaczanie VIP), zdjęcia produktów na listach zamówień, zwrotów, raportów i w wyborze produktów.
+- **Backend:** `Fulfilment`, `PaymentReminders`, scalanie etykiet w jeden PDF (PDFBox), testy w `OrdersIT`.
+
+**Uzgodnienia przy łączeniu.**
+- Migracja Codexa `V20261224_01__order_fulfilment.sql` ma numer `V116__order_fulfilment.sql`, zgodnie z numeracją repozytorium.
+- Formularz paczki w zamówieniu bierze szacunek z produktów (Codex); gdy produkty go nie dają, bierze domyślną paczkę sklepu
+  z Ustawień → Wysyłka (nasze). Zachowane: filtr metody dostawy i masowe nadawanie na liście zamówień, edycja zamówienia i adresu,
+  zapisane widoki, ceny w walutach i tłumaczenia w edytorze produktu, kolory motywu panelu.
+- Karta Codexa „Wysyłka pliku po płatności” (jeden PDF w załączniku) nie jest pokazywana w edytorze produktu: sklep ma już
+  „Pliki do pobrania” z linkami w e-mailu po opłaceniu, a dwa mechanizmy wysłałyby klientowi dwie wiadomości. Kod backendu
+  (`DigitalDelivery`) zostaje, ale bez ustawionego pliku nic nie wysyła.
+
+**Testy po połączeniu.**
+
+| Zestaw | Wynik |
+|---|---|
+| Pełny backend `./mvnw verify` | 208 IT + 89 jednostkowych ✔ (1 pominięty: S3) |
+| Panel (Vitest) | 203/203 ✔ |
+| Witryna i strona Sklepo (Vitest) | 140/140 ✔ |
+| Pełne E2E (Playwright) | 34/34 ✔ (test rejestracji uzupełniony o nowy krok „Wybierz wygląd sklepu”) |
+
+## Tłumaczenia stron, bloga i FAQ; e-maile zamówień w języku klienta (2026-12-25)
+
+Dalszy ciąg języków sklepu: poza produktami i kategoriami sprzedawca tłumaczy teraz treści, a klient dostaje e-maile w swoim języku.
+
+**Treści w innych językach.** Strony (także regulamin, polityka prywatności, zwroty i dostawa), wpisy na blogu, pytania FAQ i kategorie bloga
+mają tłumaczenia pod tym samym adresem: `/de/strona/regulamin` pokazuje tekst niemiecki, `/strona/regulamin` — polski. Stronę lub wpis
+przełącza przetłumaczony tytuł; bez niego klient widzi wersję polską (nie ma stron w połowie przetłumaczonych). Brak tłumaczenia zajawki lub
+opisu SEO przy przetłumaczonej treści daje opis z przetłumaczonego tekstu, a nie polski. Pytanie FAQ bez tłumaczenia zostaje po polsku.
+Krótkie teksty, które nie są osobną treścią (pozycje menu, tytuł i wstęp strony kontaktu i FAQ, etykiety kanałów kontaktu), tłumaczy się
+jak dotąd we „Własnych tekstach”.
+
+**Panel.**
+- Edytor strony i wpisu: karta „Tłumaczenia” (zakładki języków; tytuł, zajawka we wpisie, treść w tym samym edytorze co po polsku,
+  tytuł i opis dla wyszukiwarek). Przycisk „Wstaw tekst po polsku do przetłumaczenia”. Zapis bez tytułu przy wypełnionych polach jest
+  zatrzymany z komunikatem.
+- Strona języka: licznik „Strony i blog”, nowe zakładki „Strony i blog” (dokumenty prawne na początku, potem strony i wpisy, nieprzetłumaczone
+  wyżej; „Tłumacz” otwiera edytor na tym języku, `?jezyk=de#tlumaczenia`; pod listą nazwy kategorii bloga) i „FAQ” (temat, pytanie i odpowiedź
+  przy każdym pytaniu; pytanie trzeba przetłumaczyć razem z odpowiedzią).
+- „Własne teksty”: lista tekstów z menu, strony kontaktu i FAQ, które nie mają jeszcze tłumaczenia sprzedawcy — kliknięcie dodaje wiersz,
+  „Dodaj wszystkie do listy” dodaje wszystkie. Popularne zwroty (np. „Nowości”) tłumaczy słownik szablonu, o czym informuje podpis.
+
+**E-maile.** Zamówienie zapamiętuje język, w którym klient je złożył (`orders.language`). Potwierdzenie, wysyłka, zmiana i anulowanie zamówienia
+oraz wiadomości o zwrocie i reklamacji idą do klienta po polsku, angielsku, niemiecku, czesku, słowacku lub ukraińsku
+(`email/i18n/orders.<język>.json`): treść, nagłówki tabeli, podsumowanie, dane do przelewu, stopka „Wiadomość od sklepu…” i `lang` dokumentu.
+Kwoty są w walucie zamówienia (wcześniej e-mail zawsze dopisywał „zł”) i w zapisie danego języka. Powiadomienia dla sprzedawcy zostają po polsku.
+
+**Słownik sklepu.** Tłumacz sklepu tłumaczy też linki ze strzałką („Napisz do nas →” → „Schreiben Sie uns →”), a liczniki pytań FAQ
+(„2 pytania”) mają odpowiedniki we wszystkich pięciu językach.
+
+**Backend.** Migracja V115: `content_translations`, `faq_item_translations`, `blog_category_translations` (RLS, wyzwalacze zmian sklepu),
+widoki `shop_content_entries`, `shop_faq_items`, `shop_blog_categories` (tłumaczenie według `app_language()`, jak przy produktach),
+kolumna `orders.language`. Sklep czyta treści przez widoki. Nowe endpointy: `GET/PUT /content/{id}/translations`,
+`GET /languages/{język}/content`, `/content-progress`, `GET/PUT /languages/{język}/faq`, `GET/PUT /languages/{język}/blog-categories`,
+`GET /languages/{język}/phrase-suggestions` (odczyt `STORE_READ`, zapis `CONTENT_WRITE`, wpisy w dzienniku zdarzeń).
+
+**Ograniczenia.** Zaakceptowana przez klienta wersja regulaminu (rewizja przy zamówieniu) to nadal wersja polska. Kasa wysyła kraj dostawy `PL`
+i sprawdza polski kod pocztowy — wysyłka za granicę z wyborem kraju w kasie to osobny temat. E-maile z kampanii, serii powitalnej i powiadomień
+o dostępności są po polsku.
+
+**Testy.**
+
+| Zestaw | Wynik |
+|---|---|
+| `ContentTranslationsIT`: postęp i lista braków, podpowiedzi tekstów, wymagany tytuł, nieobsługiwany język, regulamin/wpis/FAQ/kategoria bloga/stopka po niemiecku pod tym samym adresem i polski bez nagłówka, zamówienie po niemiecku → e-mail po niemiecku (przelew, podsumowanie, stopka, `lang="de"`), kopia dla sprzedawcy po polsku, zamówienie po polsku po polsku, brak dostępu z innego sklepu | ✔ |
+| Pełny backend `./mvnw verify` | 207 IT + 89 jednostkowych ✔ (1 pominięty: S3) |
+| Pełne E2E (Playwright) | 34/34 ✔ |
+| Panel (Vitest): normalizacja tłumaczenia treści, wymagany tytuł | 198/198 ✔ |
+| Witryna (Vitest): link ze strzałką, licznik pytań po niemiecku | 131/131 ✔ |
+| E2E `languages.spec.ts`: nowy test „regulamin po niemiecku pod tym samym adresem” (zakładka Strony i blog → edytor → zapis → sklep `/de/strona/regulamin` i polski bez zmian) | 2/2 ✔ |
+
+## Języki w ustawieniach: dodawanie, publikacja, strona tłumaczeń; niemiecki, czeski, słowacki i ukraiński (2026-12-25)
+
+Dokończenie pozycji 16 z `ANALIZA_BRAKOW.md`. Ustawienia → Sklep i zakupy → „Języki” działa teraz jak w dużych platformach sklepowych:
+język dodaje się jako ukryty, tłumaczy, sprawdza w podglądzie i dopiero wtedy publikuje.
+
+**Panel.**
+- Lista „Języki sklepu”: polski (domyślny) i dodane języki z nazwą rodzimą, adresem (`/de/`), postępem tłumaczenia
+  („przetłumaczono 40% (Produkty 4 z 10 · Kategorie 3 z 3)”), statusem Opublikowany/Ukryty, przyciskiem „Tłumacz” i menu ⋯
+  (Opublikuj / Ukryj przed klientami, Podgląd, Otwórz w sklepie, Usuń język). Okno „Dodaj język” z listą dostępnych języków.
+- Strona języka (`ustawienia/jezyki/:język`): Podgląd i Opublikuj/Ukryj w nagłówku, liczniki, zakładki Produkty (wyszukiwarka,
+  „Tylko bez tłumaczenia”, stronicowanie, link do karty „Tłumaczenia” w edytorze produktu z wybranym językiem), Kategorie i Własne teksty.
+- Usunięcie języka zdejmuje go ze sklepu, ale zostawia tłumaczenia — po ponownym dodaniu wracają.
+
+**Backend.** Migracja V114 (`store_languages.published`; istniejące języki zostają opublikowane). Nowe endpointy: `POST /languages`,
+`PUT /languages/{język}/published`, `DELETE /languages/{język}` (`STORE_SETTINGS_WRITE`, wpisy w dzienniku zdarzeń),
+`GET /languages/{język}/progress` i `GET /languages/{język}/products` (`PRODUCTS_READ`). Sklep obsługuje tylko opublikowane języki;
+ukryty język działa wyłącznie w podglądzie z tokenem z panelu (nagłówek `X-Store-Preview`), bez przełącznika dla klientów.
+
+**Sklep.** Słowniki szablonów `de.json`, `cs.json`, `sk.json`, `uk.json` (po 1102 teksty szablonów + 129 komunikatów skryptu, te same klucze
+co `en.json`, sprawdzone placeholdery). Kwoty w formacie kraju języka (`de-DE`, `cs-CZ`, `sk-SK`, `uk-UA`), daty z nazwami miesięcy
+(„12. März 2026”, „12 березня 2026”), kasa podpowiada kierunkowy telefonu według języka (DE, CZ, SK, UA).
+
+**Ograniczenia.** Jak przy angielskim: strony, blog, FAQ, dokumenty prawne i e-maile są po polsku; format kodu pocztowego w kasie to nadal polski
+`00-000`. Tłumaczenia słowników są maszynowo-redakcyjne — warto, by native speaker przejrzał je przed sprzedażą na dany rynek.
+
+**Testy.**
+
+| Zestaw | Wynik |
+|---|---|
+| `LanguagesIT`: dodanie ukrytego, duplikat, podgląd z tokenem, publikacja, 404, postęp, filtr i wyszukiwarka produktów, ukrycie, usunięcie i ponowne dodanie z zachowanymi tłumaczeniami | ✔ |
+| Pełny backend `./mvnw verify` | 206 IT + 89 jednostkowych ✔ (1 pominięty: S3) |
+| Witryna (Vitest): kompletność 4 słowników, daty po niemiecku i ukraińsku | 130/130 ✔ |
+| Panel (Vitest): etykiety, adres podglądu, postęp | 196/196 ✔ |
+| E2E `languages.spec.ts`: dodanie EN i DE, własny tekst, publikacja z nagłówka i z menu ⋯, sklep po angielsku i po niemiecku | ✔ |
+| Pełne E2E (Playwright) | 33/33 ✔ |
+
+## Sklep po angielsku: język w adresie /en, słownik szablonów, tłumaczenia produktów i kategorii (2026-12-25)
+
+Trzecia część pozycji 16 z `ANALIZA_BRAKOW.md`, na razie tylko angielski (wybrane też: niemiecki, czeski, słowacki, ukraiński — do zrobienia).
+Strona w panelu: Ustawienia → Sklep i zakupy → „Języki” (`ustawienia/jezyki`, zapis języków: `STORE_SETTINGS_WRITE`, kategorie: `PRODUCTS_WRITE`,
+własne teksty: `CONTENT_WRITE`). W edytorze produktu karta „Tłumaczenia” (widoczna, gdy sklep ma drugi język).
+
+**Jak działa.**
+- Język główny to polski. Angielski ma adresy `/en/…` (np. `/en/produkt/lampa`, `/en/koszyk`); polskie adresy się nie zmieniają.
+  Klient zmienia język w stopce (snippet `shop-language-switcher`, wyświetlany przez `shop-currency-switcher` we wszystkich 6 szablonach).
+- Teksty szablonów (przyciski, koszyk, zamówienie, konto, cookies, komunikaty skryptu sklepu i najczęstsze błędy API) są w słowniku
+  `templates/_shared/locales/en.json` (ok. 1100 tekstów szablonów + 130 komunikatów skryptu). Serwer witryny tłumaczy gotowy HTML: teksty,
+  atrybuty czytane przez klienta (placeholder, aria-label, title, alt i etykiety przycisków), daty i wzory z liczbami („Strona {} z {}”).
+  Skrypt sklepu tłumaczy to, co sam dopisuje do strony, i prowadzi do adresów z `/en`.
+- Nazwy i opisy produktów (z SEO) oraz kategorii wpisuje sprzedawca. Bez tłumaczenia klient widzi tekst po polsku. Własne teksty sprzedawcy
+  z szablonu (nagłówki, banery, menu) dodaje się jako pary „tekst po polsku → tłumaczenie”; mają pierwszeństwo przed słownikiem.
+- Backend: migracja V113 (`store_languages`, `product_translations`, `category_translations`, `store_text_translations`, wszystkie z RLS),
+  widoki `shop_products` i `shop_categories` podstawiają tłumaczenie według języka żądania (nagłówek `X-Shop-Language`, sprawdzany względem
+  języków sklepu). Koszyk pokazuje nazwy w języku klienta, zamówienie zapisuje polskie. Pamięć podręczna odpowiedzi rozróżnia język.
+- SEO: `<html lang="en">`, `hreflang` dla obu języków i `x-default`, canonical z `/en`. `/en/…` w sklepie bez angielskiego przekierowuje na polski adres.
+- Kwoty po angielsku w formacie `en-GB` (np. „PLN 100.00”).
+
+**Poprawione przy okazji.** Galeria szablonów (`?szablon=`) pokazuje przykładowy sklep także po angielsku.
+
+**Ograniczenia (stan na dziś).**
+- Strony, blog, FAQ, dokumenty prawne i e-maile do klientów są po polsku (można podmienić pojedyncze teksty jako własne teksty).
+- Po powrocie od operatora płatności klient trafia na polską stronę potwierdzenia.
+- Błędy z backendu są po angielsku tylko, gdy są w słowniku; pozostałe po polsku.
+- Podgląd w edytorze szablonu jest po polsku.
+- Nazwy przykładowych produktów w galerii szablonów zostają po polsku.
+
+**Testy.**
+
+| Zestaw | Wynik |
+|---|---|
+| `LanguagesIT` (ustawienia, tłumaczenia, własne teksty, katalog, wyszukiwarka, kategorie, koszyk po angielsku, wyłączenie języka) | ✔ |
+| Pełny backend `./mvnw verify` | 206 IT + 75 jednostkowych ✔ (1 pominięty: S3) |
+| Witryna (Vitest): `i18n.spec.ts` — tłumaczenie HTML, wzory, daty, linki, nagłówki w dwóch liniach, pominięte fragmenty | 128/128 ✔ |
+| Panel (Vitest): `languages.spec.ts` | 194/194 ✔ |
+| E2E `languages.spec.ts`: włączenie angielskiego, tłumaczenie produktu, zmiana języka w stopce, koszyk po angielsku, powrót do polskiego | ✔ |
+| Pełne E2E (Playwright) | 33/33 ✔ |
+| Przegląd 6 szablonów po angielsku (12 stron każdy): po polsku zostają tylko dane katalogu przykładowego sklepu | ✔ |
+
+## VAT OSS: VAT kraju klienta w UE, licznik progu 42 000 zł, raport kwartalny (2026-12-25)
+
+Druga część pozycji 16 z `ANALIZA_BRAKOW.md`. Strona w panelu: Ustawienia → Sklep i zakupy → „VAT OSS” (`ustawienia/vat-oss`,
+zapis: `STORE_SETTINGS_WRITE`, raport: `ANALYTICS_READ`).
+
+**Jak działa.**
+- Domyślnie procedura jest wyłączona i każde zamówienie ma polski VAT, tak jak dotąd.
+- Po włączeniu zamówienie konsumenta z dostawą do innego kraju UE dostaje VAT tego kraju. Dla zamówień cyfrowych bez dostawy liczy się kraj z adresu do faktury.
+  Cena brutto w sklepie się nie zmienia (wybrana opcja „stała cena brutto”); zmienia się tylko VAT w niej zawarty.
+- Stawki: produkty z polską stawką 23% dostają stawkę podstawową kraju. Produkty z 5% lub 8% dostają stawkę obniżoną wpisaną przez sprzedawcę,
+  a bez niej stawkę podstawową. 0% zostaje 0%. Dostawa i opłaty mają stawkę podstawową kraju.
+- Wbudowane są stawki podstawowe 26 krajów UE według Komisji Europejskiej (2025). Sprzedawca może je zmienić. Stawek obniżonych nie wpisujemy za sprzedawcę:
+  zależą od rodzaju towaru.
+- Zamówienie zapisuje kraj (`vat_country`), znacznik `oss`, stawki pozycji i stawkę dostawy (`service_vat_bps`). Edycja zamówienia OSS liczy VAT stawkami tego kraju.
+- Zamówienia z NIP firmy zostają z polskim VAT. Wewnątrzwspólnotowa dostawa do firm jest poza OSS i nie jest tu obsługiwana.
+
+**Licznik progu.** Sprzedaż netto do konsumentów w innych krajach UE w bieżącym i poprzednim roku, wobec progu 42 000 zł (art. 22a ustawy o VAT).
+Liczy wszystkie takie zamówienia, także sprzed włączenia OSS, bez anulowanych, według daty złożenia. Zamówienia w walucie obcej przeliczamy
+kursem NBP zapisanym w zamówieniu. Gdy próg jest przekroczony, a OSS wyłączone, strona pokazuje ostrzeżenie.
+
+**Raport kwartalny.** Zamówienia rozliczone w OSS, według kraju, stawki i waluty: brutto, netto, VAT, kwoty w złotych z kursu NBP zamówienia.
+Deklarację VIU-DO składa się w euro. Zamówienia w euro wchodzą bez przeliczania. Pozostałe przeliczamy kursem EBC z ostatniego dnia kwartału, który sprzedawca wpisuje
+(nie pobieramy kursów EBC). Raport ma sumy według kraju, sumę VAT w euro i eksport CSV (średniki, przecinki dziesiętne).
+
+**Ograniczenia (stan na dziś).**
+- Zwroty i korekty nie są odejmowane w raporcie ani w liczniku.
+- Datą sprzedaży jest data złożenia zamówienia.
+- Faktury w Fakturowni dostają stawkę kraju klienta w pozycjach, ale bez osobnego oznaczenia procedury OSS. Nie sprawdziliśmy tego na koncie Fakturowni.
+- Stawek nie aktualizujemy automatycznie. Sprzedawca sprawdza je przed włączeniem.
+
+**Testy.**
+- Backend: `OssVatIT` ✔, razem z `ModularityTests`, `OrderEditsIT`, `StorefrontResponseCacheIT`, `CurrenciesIT`, `InvoicingIT` (10/10 ✔). `OssVatIT` sprawdza:
+  - polski VAT przy wyłączonym OSS;
+  - walidację kraju i stawki;
+  - VAT niemiecki 19%, obniżoną stawkę 7% i stawkę dostawy przy tej samej kwocie brutto;
+  - zamówienie do Polski z polskim VAT;
+  - licznik progu i raport kwartalny z kursem EBC;
+  - polski VAT po wyłączeniu OSS.
+- Panel: 191/191 ✔ (nowy `oss.spec.ts`: stawki w procentach, CSV), `ng build` ✔.
+- E2E: `e2e/oss.spec.ts` ✔. Przebieg: włączenie OSS w panelu → zamówienie do Berlina z VAT 19% → raport z kursem EBC → pobranie CSV.
+
+## Waluty: sprzedaż w euro i innych walutach, ceny ręczne, kurs NBP przy zamówieniu (2026-12-25)
+
+Pierwsza część pozycji 16 z `ANALIZA_BRAKOW.md` (kolejne: OSS VAT i języki sklepu). Sklep może sprzedawać w maksymalnie 5 walutach
+dodatkowych (EUR, USD, GBP, CZK, CHF, SEK, DKK, NOK, HUF, RON). Strona w panelu: Ustawienia → Sklep i zakupy → „Waluty”
+(`ustawienia/waluty`, zapis: `STORE_SETTINGS_WRITE`).
+
+**Ceny.**
+- Cenę w każdej walucie ustala sprzedawca. Wpisuje ją w karcie „Ceny w innych walutach” w edytorze produktu albo uzupełnia hurtem
+  z najnowszego kursu NBP („Uzupełnij z kursu”, zaokrąglenie do ,99, do pełnych albo bez zaokrąglania, opcjonalnie nadpisanie już ustawionych).
+- Wariant bez ceny w danej walucie nie jest w niej sprzedawany (w koszyku jest niedostępny). Historia cen dla Omnibusa jest prowadzona osobno dla każdej waluty.
+- Dostawa: cena każdej metody w walutach w tej samej stronie. Metoda bez ceny jest ukryta dla klienta płacącego w tej walucie.
+  Próg darmowej dostawy i minimalna wartość zamówienia są przeliczane po kursie NBP i zaokrąglane w górę do pełnej jednostki.
+
+**Sklep.** Gdy sklep ma więcej niż jedną walutę, w stopce wszystkich 6 szablonów pojawia się wybór „Waluta” (`shop-currency-switcher`).
+Wybór zapisuje ciasteczko `shopivo_currency`; serwer witryny przekazuje je do API nagłówkiem `X-Shop-Currency`. Backend przyjmuje
+tylko waluty, które sklep oferuje; każda inna wartość oznacza walutę główną. Pamięć podręczna odpowiedzi rozróżnia waluty.
+
+**Zasady w walucie innej niż główna.**
+- Promocje i kody procentowe działają. Kody i promocje kwotowe działają tylko w walucie głównej. Karta podarunkowa działa w swojej walucie.
+- Za pobraniem: tylko waluta główna. Płatność online: tylko operatorzy obsługujący walutę (Stripe). Przelew: tak.
+- Zamówienie zapisuje kurs średni NBP (tabela A) z ostatniego dnia roboczego przed dniem sprzedaży: kurs, datę i numer tabeli, do rozliczenia VAT.
+  Statystyki, wydatki klienta i punkty lojalnościowe są przeliczane na walutę główną.
+- Kursy pobiera zadanie w dni robocze o 12:20 i 16:20 (`shopivo.exchange-rates.cron`) z `https://api.nbp.pl/api`. Zamówienia, które
+  w chwili złożenia nie miały kursu, dostają go przy następnym pobraniu.
+
+**Ograniczenia (stan na dziś).**
+- Pobierania z NBP nie sprawdziliśmy na żywo: `api.nbp.pl` nie jest dostępne z tego środowiska. Testy wpisują kursy bezpośrednio do bazy.
+- Przelewy24, PayU i Tpay są podłączone tylko dla PLN.
+- Zwroty pieniędzy w statystykach sprzedaży nie są przeliczane na walutę główną. E-maile o porzuconym koszyku pokazują ceny w walucie głównej.
+
+**Poprawka przy okazji:** linki na stronie „Sklep i zakupy” prowadzące do adresów z ukośnikiem (np. „Kody rabatowe”) kodowały `/` jako `%2F`
+i otwierały Przegląd. Teraz prowadzą na właściwą stronę.
+
+**Testy.**
+- Backend: `CurrenciesIT` (cały przepływ: waluty, ceny, koszyk w EUR, zasady płatności, kurs w zamówieniu, statystyki) i `CurrencyPricesTest` (zaokrąglenia) ✔.
+  Pełny zestaw backendu: 278/279. Jedyny błąd (format kwoty „od 100 zł” w `DiscountCodesIT`) poprawiony; `DiscountCodesIT` i `CurrenciesIT` uruchomione ponownie ✔.
+- Panel: 189/189 ✔ (nowy `currencies.spec.ts`), witryna: 117/117 ✔, `ng build` panelu i witryny ✔.
+- E2E: `e2e/currencies.spec.ts` (EUR w panelu → ceny z kursu → dostawa w EUR → klient przełącza walutę w stopce i widzi 24,99 €) ✔.
+  Pełny zestaw E2E: 31/31 ✔ (`bundles.spec.ts` za pierwszym razem padł na weryfikacji e-maila przy zakładaniu konta, przy ponownym uruchomieniu ✔).
+
+## API i webhooki dla sprzedawców: klucze API z uprawnieniami, podpisane webhooki zamówień (2026-12-24)
+
+Pozycja 17 z `ANALIZA_BRAKOW.md`. Sprzedawca łączy sklep z własnym programem (ERP, magazyn, hurtownia). Program korzysta z API sklepu
+kluczem i dostaje powiadomienia o zamówieniach na swój serwer. Strona w panelu: Integracje → „Własne integracje” → API i webhooki
+(`integracje/api-i-webhooki`). Ustawiają ją właściciel i administrator (uprawnienie `INTEGRATIONS_MANAGE`). Tworzenie kluczy i adresów
+wymaga funkcji planu „integracje zewnętrzne”.
+
+**Klucze API.**
+- Token `shpk_…` jest pokazywany raz, przy utworzeniu. W bazie trzymamy tylko SHA-256 i początek do rozpoznania na liście.
+- Żądania: `Authorization: Bearer shpk_…` na adresy `/api/v1/tenants/{id}/…`, takie same jak w panelu. Bez ciasteczka i bez CSRF.
+- Klucz działa w imieniu osoby, która go utworzyła. Ma część jej uprawnień: wybrane spośród produktów, zamówień, klientów, treści, marketingu
+  i statystyk (plus podstawowy odczyt sklepu). Nie da się nadać uprawnienia, którego twórca nie ma (`API_KEY_SCOPE_NOT_HELD`).
+- Gdy twórca straci dostęp do sklepu, klucz przestaje działać. Gdy zmieni mu się rola, klucz traci uprawnienia, których rola już nie daje.
+- Klucz nie ma dostępu do zespołu, zaproszeń, subskrypcji, dziennika zdarzeń, kluczy ani webhooków (`API_KEY_PANEL_ONLY`).
+  Nie działa poza adresami sklepu (`API_KEY_PATH`). Zły klucz daje 401 i nie przechodzi na sesję z ciasteczka.
+- Limit: 20 aktywnych kluczy. Odwołanie działa od razu. „Ostatnie użycie” zapisujemy najwyżej raz na minutę.
+- Dziennik zdarzeń zapisuje identyfikator klucza przy zmianach zrobionych kluczem (`apiKeyId`).
+
+**Webhooki.**
+- Do 10 adresów na sklep. Zdarzenia: `order.created`, `order.paid`, `order.shipped`, `order.completed`, `order.canceled`, `order.edited` oraz `ping` (test z panelu).
+- Treść: `{id, type, createdAt, storeId, data: {orderId, number}}`. Bez danych klienta; szczegóły program pobiera kluczem API.
+- Nagłówki: `Shopivo-Event`, `Shopivo-Delivery`, `Shopivo-Signature: t=<unix>,v1=<hex HMAC-SHA256(sekret, "t.treść")>`.
+  Sekret `whsec_…` jest szyfrowany (`SecretEncryptor`). Pokazujemy go raz, przy dodaniu i przy wygenerowaniu nowego.
+- Wysyłka w tle co 15 s (ShedLock, `for update skip locked`, poza transakcją). Limity czasu: 5 s na połączenie, 10 s na odpowiedź. Bez przekierowań.
+- Każda odpowiedź inna niż 2xx to błąd. Ponowienia po 1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h i 24 h; po 8 próbach status „nie dostarczono”.
+  Z panelu można wysłać ponownie. Dziennik wysyłek (50 ostatnich na adres, z treścią, kodem HTTP i czasem) przechowujemy 30 dni.
+- Ochrona przed SSRF: tylko `https`. Nazwa hosta jest rozwiązywana przy zapisie i przed każdą wysyłką. Odrzucamy adresy loopback,
+  prywatne, link-local (metadane chmury), CGNAT 100.64/10, `fc00::/7`, multicast i zarezerwowane.
+  Profil `dev` i testy dopuszczają adresy lokalne (`shopivo.webhooks.allow-internal-targets: true`) — nigdy w produkcji.
+
+**Backend.** Migracje `V109__api_keys.sql` (`tenant_api_keys`) i `V110__webhooks.sql` (`webhook_endpoints`, `webhook_deliveries`), wszystkie z RLS.
+- Klucze: `ApiKeys`, `ApiKeyAuthenticationFilter` (po filtrze sesji), API `/tenants/{id}/api-keys`.
+  `MembershipView.has()` łączy rolę z uprawnieniami klucza w `TenantAccess`, zwrotach i zmianach zespołu.
+- Webhooki: moduł `webhooks` (`Webhooks`, `WebhookTargets`, `WebhookSender`, nasłuch `OrderWebhooks`, `WebhookJobs`), API `/tenants/{id}/webhooks`
+  (lista, zdarzenia, dodanie, zmiana, usunięcie, nowy sekret, test, wysyłki, ponowienie). Audyt kluczy i adresów; w audycie zapisujemy tylko host adresu.
+
+**Panel.** Strona `integracje/api-i-webhooki`. Klucze: lista z uprawnieniami i ostatnim użyciem, tworzenie z wyborem uprawnień
+(niedostępne dla roli są wyłączone), token raz do skopiowania, odwołanie. Webhooki: lista z wynikiem ostatniej wysyłki, okno adresu
+(zdarzenia, opis, wł./wył., test, nowy sekret, usunięcie, ostatnie wysyłki z treścią i ponowieniem). Krótka instrukcja: adres API,
+nagłówek, przykład treści i sprawdzenie podpisu w Node.js. Link z katalogu Integracji.
+
+**Testy.**
+- `ApiKeysIT`: walidacja, odczyt kluczem i 403 bez uprawnienia, adresy tylko z panelu, inny sklep, zły klucz bez przejścia na ciasteczko,
+  ostatnie użycie, `apiKeyId` w audycie, odwołanie, zawężenie przy zmianie roli, utrata dostępu przy usunięciu z zespołu.
+- `WebhooksIT`: sekret raz, podpis testu, `order.created` i `order.paid` dla opłaconego zamówienia bez danych klientki,
+  ponowienie po błędzie 500, 8 prób → `FAILED`, wyłączony adres, izolacja sklepów, 403 dla klucza, nowy sekret, usunięcie.
+  `WebhookTargetsTest`: odrzucanie adresów wewnętrznych i HMAC.
+- Panel: `developer.spec.ts`. E2E `e2e/developer.spec.ts`: klucz tylko do zamówień (200 / 403 / 401 po odwołaniu),
+  adres z lokalnym serwerem, test z panelu ze sprawdzeniem podpisu, `order.paid` po opłaceniu zamówienia.
+- Wyniki: backend 277/277 (surefire + failsafe), panel 187/187, sklep 117/117, E2E 30/30, build panelu ✔.
+
+## Program lojalnościowy: punkty za zamówienia i wymiana na kod rabatowy (2026-12-24)
+
+Pozycja 6 z `ANALIZA_BRAKOW.md`. Klient z kontem w sklepie dostaje punkty za opłacone zamówienia. W koncie, w zakładce „Punkty”,
+wymienia je na jednorazowy kod rabatowy.
+
+**Zasady (ustawia sprzedawca: Promocje → Program lojalnościowy).**
+- Punkty za 1 zł (1–100), ile punktów to jedna nagroda (10–100 000), wartość nagrody (1–1000 zł), po ilu dniach punkty są do wykorzystania (0–60, np. na czas zwrotu).
+- Panel pokazuje przykład dla wpisanych liczb („Zakupy za 100,00 zł dają 100 pkt, czyli 5,00 zł rabatu”) i jaki procent wartości produktów wraca do klienta.
+- Włączenie wymaga funkcji planu „narzędzia marketingowe” i kont klientów w sklepie (gdy konta są wyłączone: `LOYALTY_NEEDS_ACCOUNTS`).
+- Punkty nie wygasają.
+
+**Naliczanie.**
+- Tylko zamówienia klienta z potwierdzonym kontem (dopasowanie po adresie e-mail zamówienia). Gość nie dostaje punktów.
+- Podstawa: produkty po rabatach, bez dostawy i bez kart podarunkowych. Punkty = pełne złote × stawka.
+- Opłacenie, edycja i anulowanie zamówienia przeliczają punkty zamówienia (zdarzenia asynchroniczne, idempotentnie). Anulowanie odbiera punkty; saldo może zejść poniżej zera, jeśli punkty były już wymienione.
+- Zwrot towaru nie odbiera punktów automatycznie. Sprzedawca robi korektę w panelu (z powodem, który widzi klient).
+
+**Wymiana.**
+- Klient wybiera liczbę nagród (1–10 albo wszystkie naraz, maks. 50). Powstaje osobisty kod `PKT-…`: rabat kwotowy na zamówienie, jednorazowy, tylko dla adresu e-mail klienta, bez terminu ważności. Kod nie trafia na listę kodów sprzedawcy.
+- W koszyku działa jeden kod, więc kodu za punkty nie łączy się z innym kodem rabatowym.
+- Limit: 10 wymian na godzinę na klienta.
+
+**Backend.** Migracja `V108__loyalty.sql` (`loyalty_settings`, `loyalty_transactions` z RLS, nowe źródło kodu `LOYALTY` w `discount_codes`).
+Moduł `loyalty`: `Loyalty`, nasłuch `PointsForOrders`, API panelu `/tenants/{id}/loyalty` (ustawienia, klienci, historia, korekta,
+wyszukiwanie po e-mailu) i sklepu `/storefront/account/loyalty` (stan, wymiana). `DiscountCodes.issuePersonalAmount` wydaje kod kwotowy. Audyt zmian ustawień, wymian i korekt.
+
+**Sklep.** Zakładka „Punkty” w koncie we wszystkich 6 szablonach (tylko gdy program jest włączony), wspólny snippet `shop-account-loyalty`
+ze stylem w `_shared/shared.css`: saldo, punkty oczekujące z datą, zasady, wymiana (formularz `loyalty-redeem` w runtime), kody i historia.
+Wpis `account-loyalty` w kontrakcie szablonów.
+
+**Panel.** Strona `promocje/punkty`: ustawienia z przełącznikiem i przykładem, lista klientów z punktami (wyszukiwanie), okno klienta z historią
+(linki do zamówień) i korektą punktów (uprawnienie „klienci — zmiana”).
+
+**Testy.**
+- `LoyaltyIT`: walidacja, naliczanie po opłaceniu, gość bez punktów, okres oczekiwania, korekta, wymiana, kod tylko dla właściciela, anulowanie, izolacja sklepów.
+- Silnik: `toLoyalty` i render zakładki w 6 szablonach; panel: `loyalty.spec.ts`.
+- E2E `e2e/loyalty.spec.ts`: włączenie w panelu → konto klientki → opłacone zamówienie 2 × 40 zł = 80 pkt → wymiana 50 pkt na kod 5 zł → korekta +20 w panelu.
+- Wyniki: backend 273/273 (surefire + failsafe), panel 184/184, sklep 117/117, E2E 29/29, build panelu ✔.
+
+## Karty podarunkowe: wydanie w panelu, płatność w kasie, sprzedaż jako produkt (2026-12-24)
+
+Pozycja 2 z `ANALIZA_BRAKOW.md`. Karta to kod z saldem. Klient wpisuje go w kasie w to samo pole co kod rabatowy.
+Jeśli zamówienie jest tańsze niż saldo, reszta zostaje na karcie.
+
+**Jak działa.**
+- Kod ma 16 znaków w formacie `XXXX-XXXX-XXXX-XXXX`, bez znaków łatwych do pomylenia (0/O, 1/I). Wielkość liter nie ma znaczenia.
+- W bazie jest skrót kodu (do wyszukiwania) i kod zaszyfrowany (do ponownej wysyłki). W panelu po wydaniu widać tylko 4 ostatnie znaki. Pełny kod sprzedawca widzi raz, zaraz po wydaniu.
+- Wartość karty: od 1 zł do 20 000 zł. Termin ważności jest opcjonalny. Bez daty karta nie wygasa; termin ustala sprzedawca zgodnie ze swoim regulaminem.
+- Status: aktywna, wykorzystana (saldo 0), wygasła, wyłączona.
+- Każda zmiana salda to wpis w historii: wydanie, płatność za zamówienie, zwrot z anulowanego zamówienia, korekta (z powodem i autorem).
+
+**Kasa.**
+- Karta pokrywa całe zamówienie: płatność `GIFT_CARD`, wybór płatności znika, nie ma opłaty za pobranie, zamówienie od razu jest opłacone.
+- Karta pokrywa część: reszta jest płatna wybraną metodą (przelew, pobranie, płatność online). Kwota przelewu, pobrania, płatności online, Furgonetki i e-maili to „Do zapłaty”, nie „Razem”.
+- Saldo jest blokowane w bazie przy składaniu zamówienia. Jeśli kwota karty zmieniła się od pokazania kasy, zamówienie nie przechodzi (`PRICES_CHANGED`).
+- Kody kart idą przez ten sam endpoint co kody rabatowe, z tym samym limitem prób.
+- Anulowanie zamówienia oddaje kwotę na kartę. Zamówienie opłacone w całości kartą dostaje status płatności „zwrócone”.
+- Pozycji zamówienia opłaconego kartą nie można edytować. Zwrot towaru nie oddaje automatycznie pieniędzy na kartę: sprzedawca robi korektę salda.
+
+**Sprzedaż karty jako produktu.**
+- Produkt cyfrowy można oznaczyć jako kartę podarunkową (przełącznik w edytorze produktu). Warianty to nominały, np. 50, 100 i 200 zł.
+- Po opłaceniu zamówienia każda sztuka staje się kartą o wartości ceny wariantu. Kod idzie e-mailem do kupującego, z informacją, że może go przekazać dalej.
+- Wydanie działa raz na pozycję zamówienia. Kolejne zdarzenie „opłacone” nic nie dodaje.
+- Kody rabatowe nie obniżają ceny karty. Karty nie można kupić inną kartą.
+- Anulowanie zamówienia wyłącza kupione w nim karty.
+- Oznaczyć można tylko produkt cyfrowy, z ceną każdego wariantu w zakresie 1–20 000 zł.
+
+**Backend.**
+- `V107__gift_cards.sql`:
+  - tabele `gift_cards` i `gift_card_transactions` z RLS;
+  - `carts.gift_card_id`, `orders.gift_card_id` i `orders.gift_card_minor`;
+  - metoda płatności `GIFT_CARD`;
+  - `products.gift_card`.
+- `orders.GiftCards`: wydanie, lista, szczegóły, korekta, wyłączenie, termin, wysyłka, użycie w kasie, zwrot, wydanie po opłaceniu.
+- `catalog.GiftCardProducts` i `GET/PUT /products/{id}/gift-card` (zapis wymaga planu z narzędziami marketingowymi).
+- `IssueGiftCardsAfterPayment`: po zdarzeniu `OrderPaid`, po zatwierdzeniu transakcji. W logu nie ma danych klienta.
+- `GiftCardsController`: `/api/v1/tenants/{id}/gift-cards`: lista, szczegóły, `by-order`, wydanie, `adjust`, `disable`/`enable`, `expiry`, `send`.
+- Sklep: `DELETE /cart/gift-card`.
+- Zmiany kart są zapisywane w dzienniku zdarzeń.
+
+**Sklep.**
+- Snippet `shop-discount-code` obsługuje kod i kartę w jednym polu. Wiersz karty pokazuje 4 ostatnie znaki i saldo albo powód, dla którego karty nie da się użyć.
+- `shop-discount-row` pokazuje w podsumowaniu kasy kwotę karty. Gdy karta pokrywa całość, kasa chowa wybór płatności i pisze dlaczego.
+- Nowy snippet `shop-order-gift-card` na stronie zamówienia i w koncie klienta, we wszystkich 6 szablonach: „Karta podarunkowa −X” i „Do zapłaty Y”.
+- Wpis `order-gift-card` w kontrakcie silnika; `docs/TEMPLATE_CONTRACT.md` wygenerowany ponownie.
+
+**Panel.**
+- Promocje → **Karty podarunkowe**:
+  - lista z wyszukiwaniem (4 ostatnie znaki, e-mail, imię) i filtrem statusu;
+  - „Wydaj kartę”: wartość, odbiorca, wiadomość, termin; z e-mailem kod idzie od razu do odbiorcy;
+  - okno z pełnym kodem (jeden raz) i kopiowaniem;
+  - szczegóły karty: saldo, historia z linkami do zamówień, korekta salda, termin, ponowna wysyłka, wyłączenie.
+- Edytor produktu cyfrowego: karta **Karta podarunkowa** z przełącznikiem. Gdy jest włączony, karta plików do pobrania się chowa.
+- Szczegóły zamówienia: wiersze „Karta podarunkowa” i „Do zapłaty”.
+
+**Testy.**
+- `GiftCardsIT` 2/2. Sprawdza:
+  - wydanie, kod pokazany raz, walidację, korektę, wyłączenie, termin;
+  - pełną i częściową płatność kartą, blokadę zmiany kwoty, zwrot przy anulowaniu, blokadę edycji pozycji;
+  - sprzedaż karty jako produktu: wydanie po opłaceniu, e-mail, brak rabatu na kartę, zakaz kupna karty kartą, jednorazowe wydanie i wyłączenie po anulowaniu.
+- E2E `gift-cards.spec.ts`: wydanie w panelu → kod w kasie → zamówienie opłacone kartą → saldo 25,10 zł i historia w panelu → przełącznik w edytorze produktu.
+- Wyniki:
+  - backend 272/272;
+  - panel 181/181;
+  - sklep 116/116;
+  - E2E: 28/28 (w tym nowy `gift-cards.spec.ts`).
+
+## Zestawy produktów: stan ze składników, skład w edytorze, „W zestawie” w sklepie (2026-12-24)
+
+Pozycja 4 z `ANALIZA_BRAKOW.md`. Produkt może być zestawem innych produktów, np. 3 × kubek + 1 × spodek w jednej cenie.
+Skład ustawia się w edytorze produktu, w karcie **Zestaw** (uprawnienie `PRODUCTS_WRITE`).
+
+**Jak działa.**
+- Składnik to wariant innego produktu z ilością 1–100. Zestaw ma do 20 składników.
+- Zestaw ma jeden wariant i śledzi stan. Nie może być produktem cyfrowym ani składnikiem innego zestawu.
+- Stan zestawu to liczba pełnych zestawów, które dają wolne stany składników: min(dostępne / ilość). Składniki bez śledzenia stanu nie ograniczają zestawu.
+- Stan liczy trigger w bazie przy każdej zmianie stanu składnika. Zapisuje go w zwykłym wierszu magazynu oznaczonym `derived`. Dzięki temu sklep, kasa, feedy, BaseLinker, Allegro i polecenia widzą poprawną dostępność bez zmian w kodzie.
+- Zamówienie zdejmuje składniki: rezerwacja, wysyłka, anulowanie i zwrot działają na stanach składników. Każdy składnik zachowuje własne ustawienie „sprzedawaj, gdy brak”.
+- Zamówienie, na które brakuje któregoś składnika, jest odrzucane w całości. Nic nie zostaje częściowo zarezerwowane.
+
+**Ochrona danych.**
+- Składu nie można zmienić, gdy zestaw ma otwarte zamówienia z rezerwacją (409 `BUNDLE_HAS_OPEN_ORDERS`). Dzięki temu zwolnienie rezerwacji trafia w te same składniki.
+- Nie można usunąć produktu ani wariantu, który jest składnikiem zestawu (409 `PRODUCT_IN_BUNDLE` / `VARIANT_IN_BUNDLE`, z nazwami zestawów).
+- Stanu zestawu nie zmienia się ręcznie (422 `BUNDLE_STOCK`).
+- Zestaw nie pojawia się na liście magazynu, w alertach niskiego stanu ani w wartości magazynu. Liczą się tylko składniki.
+- Usunięcie wszystkich składników robi z zestawu zwykły produkt ze stanem 0.
+
+**Backend.**
+- `V106__product_bundles.sql`:
+  - tabela `bundle_components` z RLS i triggerami odświeżania cache sklepu;
+  - kolumna `inventory_items.derived`;
+  - funkcja `bundle_available` i trigger `inventory_items_bundles`.
+- `catalog.Bundles`: odczyt, zapis z walidacją, lista składników dla sklepu, blokada usuwania składnika.
+- `Inventory`: rezerwacja, zwolnienie, wysyłka, zwrot i zmiana stanu rozkładane na składniki.
+- `BundleController`: `GET/PUT /api/v1/tenants/{id}/products/{productId}/bundle`.
+- Publiczne API produktu ma pole `bundle`: nazwa, slug (tylko gdy składnik jest w sprzedaży), wariant, ilość.
+- Zmiana składu jest zapisywana w dzienniku zdarzeń (`catalog.bundle.updated`).
+
+**Panel.**
+- Karta **Zestaw** w edytorze produktu (produkt fizyczny z jednym wariantem):
+  - wyszukiwanie składnika, a przy produkcie z wariantami wybór wariantu;
+  - ilości i usuwanie składników, „Zapisz skład” / „Cofnij”;
+  - suma cen składników, cena zestawu i różnica („taniej o …”), liczba dostępnych zestawów;
+  - informacja o składnikach, które nie są w sprzedaży osobno.
+- Dla zestawu edytor nie pokazuje pola stanu ani przełącznika śledzenia. Zamiast nich jest zdanie, że stan wynika ze składników, z aktualną liczbą.
+
+**Sklep.**
+- Snippet `shop-bundle-items` w `templates/_shared`, wstawiony we wszystkich 6 szablonach za formularzem koszyka.
+- Pokazuje „W zestawie”: ilość × nazwa, wariant i link do składnika, jeśli jest w sprzedaży osobno.
+- Wpis `bundle-items` w kontrakcie silnika; `docs/TEMPLATE_CONTRACT.md` wygenerowany ponownie.
+
+**Pakowanie.**
+- Szczegóły zamówienia pokazują pod pozycją zestawu, co włożyć do paczki. Ilości są policzone dla całej pozycji, np. 2 zestawy × 3 kubki = „6 × Kubek”, z SKU składnika.
+- Lista pakowania (Drukuj) ma pod zestawem osobny wiersz z polem do odhaczenia dla każdego składnika.
+- API: `OrderItemView.parts` (nazwa, wariant, SKU, ilość na jeden zestaw), z `Bundles.packParts`. To aktualny skład zestawu. Nie zmieni się, dopóki zamówienie trzyma rezerwację, więc przy pakowaniu jest zawsze zgodny z tym, co zarezerwowano.
+
+**Testy.**
+- `BundlesIT` 1/1. Sprawdza:
+  - walidację składu;
+  - stan min(10/3, 4) = 3, z pominięciem składnika bez śledzenia;
+  - blokadę ręcznej korekty i ukrycie zestawu w magazynie;
+  - pole `bundle` w API sklepu;
+  - rezerwację składników przy zamówieniu i odrzucenie zamówienia bez częściowej rezerwacji;
+  - blokadę zmiany składu i usuwania składnika;
+  - wysyłkę (ruch SALE na składniku), anulowanie i rozwiązanie zestawu;
+  - skład zestawu w pozycji zamówienia (`items[].parts`).
+- `OrdersIT` 22/22 i `ModularityTests` ✔ po dodaniu składu do pozycji zamówienia.
+- Cały backend: 270/270 ✔.
+- Panel: 178/178 ✔ (nowy `product-bundle.spec.ts`); build ✔.
+- Witryna: 115/115 ✔ (nowy test: skład zestawu we wszystkich 6 szablonach).
+- E2E `e2e/bundles.spec.ts`: skład w edytorze, liczba zestawów, lista w sklepie, zamówienie zmniejsza stan zestawu i składnika, szczegóły zamówienia rozpisują składniki. Cały E2E: 27/27 ✔.
+
+## E-maile automatyczne: kod na pierwsze zakupy i „Dawno Cię nie było” (2026-12-24)
+
+Pozycja 5 z `ANALIZA_BRAKOW.md`. Sklep sam wysyła dwie wiadomości, które przynoszą sprzedaż bez pracy sprzedawcy.
+Ustawienia: **Klienci → E-maile automatyczne** (uprawnienie `MARKETING_WRITE`, plan z narzędziami marketingowymi).
+
+**Kod na pierwsze zakupy.**
+- Po potwierdzeniu zapisu na newsletter wiadomość powitalna zawiera osobisty kod: `WITAJ-XXXXXXXX`, 5–20% na zamówienie (API przyjmuje 1–50), ważny 7/14/30 dni.
+- Kod działa raz i tylko z adresem, na który przyszedł. Inny adres w kasie dostaje komunikat „przypisany do innego adresu e-mail”.
+- Kodu nie dostaje adres, z którego już złożono zamówienie, ani ktoś, kto wypisał się i zapisał ponownie (jeden kod na adres).
+- Przypomnienie (opcjonalne) idzie 3 dni przed wygaśnięciem. Warunki: kod nieużyty, brak zamówienia od wysłania kodu, adres nadal zapisany. Zadanie działa co godzinę.
+
+**„Dawno Cię nie było”.**
+- Jedna wiadomość na każdą przerwę w zakupach. Dostaje ją klient, którego ostatnie niezanulowane zamówienie było N dni temu (60–365, domyślnie 90).
+- Okno ma 30 dni, więc po włączeniu sklep nie pisze do klientów sprzed lat.
+- Opcjonalny osobisty kod `WRACAJ-XXXXXXXX` (0 = bez kodu).
+- Zadanie działa codziennie o 9:30 czasu polskiego, maksymalnie 300 wiadomości na sklep na przebieg.
+
+**Zgody.**
+- Wiadomości idą tylko do adresów, które mogą dostawać marketing (`MarketingConsents.mayEmail`): potwierdzony newsletter albo zgoda z kasy lub panelu, niewycofana.
+- Każda wiadomość ma link „Wypisz się” i nagłówki `List-Unsubscribe` (one-click).
+- Adres bez zgody jest zapisywany jako pominięty (`skipped`). Nie wraca w kolejnych przebiegach i nie liczy się do wysłanych.
+
+**Backend.**
+- `V105__retention_emails.sql`:
+  - `discount_codes.issued_by` / `issued_to` (kody osobiste, ukryte na liście rabatów);
+  - tabele `retention_settings` i `retention_emails`, obie z RLS.
+- `DiscountCodes.issuePersonal`: kod jednorazowy, przypisany do adresu; `evaluate` sprawdza adres w kasie.
+- Nowy moduł `pl.shopivo.retention`:
+  - `RetentionEmails`: ustawienia, statystyki z 30 dni, wydanie kodu powitalnego, przypomnienia, „dawno Cię nie było”;
+  - `RetentionJobs`: zadania z ShedLock;
+  - `RetentionController`: `GET/PUT /api/v1/tenants/{id}/marketing/retention`.
+- Moduł newslettera nie zależy od nowego modułu: `NewsletterMailer` pyta o kod przez interfejs `newsletter.WelcomeOffer`.
+- Szablon `order-notice.html` dostał blok z kodem (etykieta, kod, warunki).
+- Statystyki marketingu zbierają kody osobiste w dwóch wierszach: „Kody powitalne (automatyczne)” i „Kody powrotne (automatyczne)”.
+- Zmiana kodu, ustawień i wysyłki jest zapisywana w dzienniku zdarzeń (audit).
+
+**Panel.** Dwie karty z przełącznikiem, ustawieniami i wynikami z ostatnich 30 dni: wysłane e-maile, zamówienia z kodem, ich wartość (z prawdziwych zamówień). Pod nimi informacja, kto dostaje wiadomości.
+
+**Testy.**
+- `RetentionEmailsIT` 3/3. Sprawdza:
+  - kod tylko dla nowego adresu, odrzucony dla innego adresu, jednorazowy i ukryty na liście;
+  - statystyki;
+  - przypomnienie tylko dla zapisanych i tylko raz;
+  - „dawno Cię nie było” tylko ze zgodą, w oknie i raz na przerwę, z kodem użytym w zamówieniu.
+- `StorefrontResponseCacheIT`: nowe tabele dopisane do tabel bez wpływu na witrynę.
+- Pełny backend: 269 testów. Jedyna porażka to właśnie ten strażnik nowych tabel; po poprawce przechodzi.
+- Panel: 174/174 (nowe: `retention-emails.page.spec.ts`), build produkcyjny ✔.
+- E2E `retention-emails.spec.ts`:
+  - sprzedawca włącza kod w panelu, a ustawienia zostają po przeładowaniu;
+  - klient zapisuje się formularzem w sklepie i potwierdza link;
+  - e-mail powitalny (Mailpit) zawiera kod;
+  - licznik w panelu pokazuje 1.
+- Cały zestaw E2E: 26/26.
+
+## Wydajność backendu: pomiar na dużym sklepie, indeksy kluczy obcych, raport klientów (2026-12-24)
+
+Pomiar: jeden sklep wypełniony danymi dużego sprzedawcy (20 001 produktów z wariantami, stanami i historią cen, 30 tys. klientów, 100 tys. zamówień, 200 tys. pozycji; lokalnie, PostgreSQL w Dockerze). Zalogowany sprzedawca przeszedł przez 22 widoki panelu i 6 stron sklepu, zapisano czas każdego wywołania API.
+- Listy i wyszukiwanie (zamówienia, produkty, klienci, magazyn), szczegóły i strony sklepu: 60–210 ms. Bez zmian.
+- Statystyki przy pierwszym odczycie (wyniki trzyma cache w Redisie do następnej zmiany sprzedaży): Klienci 1,66 s, Sprzedaż ok. 0,65 s, Produkty 0,53 s, Przegląd (summary, top-products) ok. 0,45 s.
+
+Poprawione:
+- **V104: indeksy na kluczach obcych**, których rekordy nadrzędne aplikacja usuwa (warianty i produkty przy usuwaniu produktu, marki, kategorie, metody wysyłki, kody rabatowe, pliki cyfrowe, pozycje zamówienia przy edycji, płatności przy zwrotach). Bez indeksu każde takie usunięcie przeszukuje całą tabelę podrzędną wszystkich sklepów (kontrola klucza nie filtruje po sklepie) i trzyma przy tym blokadę. Zmierzone na 620 tys. pozycji zamówień: usunięcie 20 wariantów trwało 1,9 s bez indeksu i 9 ms z indeksem. `if not exists`: na dużej bazie produkcyjnej indeks można zbudować wcześniej przez `CREATE INDEX CONCURRENTLY` pod tą samą nazwą, a migracja go pominie (opis w pliku migracji). Pozostałe klucze bez indeksu pominięte: wskazują na wiersze, których aplikacja nie usuwa (konta użytkowników są anonimizowane, nie usuwane; zamówień, sklepów, planów i subskrypcji nic nie usuwa), a `tenant_id` pokrywają istniejące indeksy złożone.
+- **Raport Statystyki → Klienci**: jedno zapytanie zamiast dziewięciu. Każde z dziewięciu od nowa przechodziło przez wszystkie zamówienia sklepu i grupowało je po e-mailu. Teraz zamówienia, podsumowanie klientów i zamówienia okresu liczą się raz (`MATERIALIZED`), a sumy, dni, częstotliwość, kohorty, kraje, miasta i najlepsi klienci powstają z nich jako JSON. Adres dostawy jest czytany tylko dla zamówień z okresu. 1,66 s → 0,65 s. Na dużych danych wyniki są identyczne ze starymi zapytaniami (sumy, mediana 104,2 dnia, dni, najlepsi klienci). Test `OrdersIT` 22/22, cały backend 268/268. Same definicje liczb się nie zmieniły.
+- Sprzedaż i Produkty zostały bez zmian: liczą się tylko z zamówień okresu (indeks po dacie), nie z całej historii.
+
+## Wydajność sklepu: pomiar i ukryte slajdy bez priorytetu (2026-12-24)
+
+Pomiar opublikowanego sklepu (Velmira, Playwright, lokalnie):
+- Lista produktów: odpowiedź serwera 28–51 ms, 6 plików, ok. 80 kB (runtime 30 kB, style 39 kB, szablon 5 kB). Strona główna: LCP 136 ms (telefon) / 332 ms (komputer), CLS 0,000 na obu.
+- Pliki statyczne: Brotli, `Cache-Control: public, max-age=31536000, immutable`, obrazy WebP. Obrazy nie mają `width`/`height`, ale szablon rezerwuje im miejsce w CSS (CLS 0), więc to nie przeszkadza.
+
+Poprawione:
+- Silnik (`eagerFirstImages` w `renderer.ts`) zmieniał 6 pierwszych obrazów pierwszej sekcji z leniwych na natychmiastowe, żeby przyspieszyć LCP — także ukryte (`hidden`) slajdy karuzeli. Na stronie głównej Velmiry oznaczało to ok. 88 kB obrazów niewidocznych slajdów pobieranych razem z obrazem głównym. Teraz ukryte obrazy zostają leniwe i nie zajmują miejsca w szóstce; doładują się, gdy slajd się pokaże. Dotyczy wszystkich szablonów.
+- Testy: `engine.spec.ts` (ukryty slajd zostaje leniwy, atrybut `data-hidden` nie jest mylony z `hidden`), witryna 114/114.
+
+## Przegląd bezpieczeństwa starszych modułów (2026-12-24)
+
+Sprawdzone automatycznie i ręcznie, bez zmian:
+- **Uprawnienia:** każdy endpoint `/api/v1/tenants/{t}/…` ma `@PreAuthorize` (skrypt po wszystkich kontrolerach); jedyny wyjątek to `GET /api/v1/admin/tenants/{id}`, chroniony regułą `/api/v1/admin/**` (administrator lub wsparcie platformy).
+- **SQL:** każdy fragment doklejany do zapytań (kolumny, tabele, `order by`) pochodzi ze stałych w kodzie albo ze `switch` po enumie; dane użytkownika idą zawsze jako parametry `?`.
+- **Publiczne formularze sklepu:** limity na koszyk, checkout, rejestrację i logowanie klienta, reset hasła, opinie, kontakt, newsletter, powiadomienia o dostępności i wizyty; pozostałe przechodzą przez limit 600/min na IP przy ustalaniu sklepu i mają górne granice danych (10 adresów, 100 pozycji × 999 szt., 200 ulubionych).
+- **Pliki:** obrazy sprawdzane po zawartości (magic bytes + dekoder, ochrona przed bombą dekompresyjną), `nosniff`; SVG ikon przez białą listę elementów, parser bez DOCTYPE i encji zewnętrznych, usuwane `on*`, linki zewnętrzne, `javascript:`/`data:`, `@import`.
+
+Poprawione:
+- **Żądania z innej strony do API sklepu** (`apps/storefront/src/cross-site.ts`). Sesja klienta to ciasteczko `SameSite=Lax`, a przeglądarki uznają sklepy na subdomenach jednej domeny platformy za tę samą witrynę. Skrypt jednego sklepu (np. dodany przez GTM) mógłby więc wysłać z ciasteczkiem klienta żądanie do innego sklepu. Żądania z treścią JSON blokował już brak CORS, ale żądania bez treści (np. `POST …/account/orders/{nr}/pay`, `…/logout`) by przeszły. Teraz proxy witryny odrzuca zmieniające dane żądania oznaczone przez przeglądarkę `Sec-Fetch-Site: same-site` lub `cross-site` (403 `CROSS_SITE_REQUEST`). Wyjątek: wypisanie z newslettera jednym kliknięciem (RFC 8058), wysyłane przez dostawców poczty. Strony sklepu wołają API pod własnym adresem, więc zwykłe zakupy przechodzą bez zmian.
+- Testy: `cross-site.spec.ts` 3/3, witryna 114/114, sprawdzone `curl` (same-site → 403), pełny Playwright 25/25 (zakupy, konto klienta, pliki cyfrowe przez proxy).
+
+## Przegląd bezpieczeństwa: powiadomienia push i automatyzacje (2026-12-24)
+
+Przegląd najnowszego kodu (push, automatyzacje, motyw na koncie). Poprawione w push:
+
+- **Port adresu subskrypcji.** Host był sprawdzany z listą, ale port nie, więc subskrypcja z adresem `https://fcm.googleapis.com:22/…` zostałaby przyjęta, a backend łączyłby się z dowolnym portem usługi. Teraz tylko port domyślny (443).
+- **Przejęcie urządzenia.** Ten sam adres subskrypcji przechodził na nowe konto bez sprawdzenia, więc ktoś, kto znałby cudzy adres, mógł podpiąć go pod swoje konto z innymi kluczami i wyciszyć powiadomienia właściciela. Teraz urządzenie innego konta przechodzi tylko z tej samej przeglądarki (te same klucze); inaczej `INVALID_PUSH_KEYS`.
+- **Limity.** Zapisywanie urządzeń: 20 na godzinę na konto; próbne powiadomienie: 10 na 10 minut (dalej 429). Nie da się już zasypywać usług push przez nasz serwer.
+- **Kliknięcie w powiadomienie** (`sw.js`): ścieżka jest rozwiązywana do pełnego adresu i musi mieć pochodzenie panelu. Wcześniej `/\inna-strona` przechodziło sprawdzenie „zaczyna się od /”, a przeglądarka czyta to jako inną domenę.
+
+Sprawdzone bez zmian: e-mail automatyzacji escapuje treść sprzedawcy (`th:text`), wszystkie endpointy automatyzacji mają `@PreAuthorize` (`ORDERS_READ` / `STORE_SETTINGS_WRITE`), `tenant_id` zawsze z kontekstu serwera; `PUT /account/theme` przyjmuje tylko wartości enuma.
+
+Testy: nowy `PushSenderTest` (dozwolone i odrzucane adresy: port, userinfo, http, podobna domena, adres metadanych chmury), `PushNotificationsIT` 2/2 (doszło: obcy z cudzym adresem i swoimi kluczami → odrzucony, urządzenie zostaje; 11. próbne → 429), `sw.js` sprawdzony w Node na adresach `/\evil.com`, `//evil.com`, `https://evil.com`. Cały backend 266/266 (BUILD SUCCESS), E2E `push-notifications.spec.ts` 1/1.
+
+## Mniejsza paczka startowa panelu: koniec ostrzeżenia budżetu (2026-12-24)
+
+- Analiza `browser-stats.json` pokazała, że do paczki startowej trafiały wszystkie klienty API z `@shopivo/api-client`, także `admin-api` (panel platformy), którego panel sprzedawcy nie używa. Biblioteka nie miała własnego `package.json`, więc esbuild uznawał każdy jej plik za taki, który może mieć efekty uboczne, i nie usuwał nieużywanych.
+- Nowy `libs/api-client/package.json` z `"sideEffects": false` (biblioteka nic nie wykonuje na poziomie modułu, sprawdzone). Nieużywane klienty wypadają z paczki startowej; strony ładowane leniwie dostają swoje jak wcześniej.
+- Wynik: `main` 377,6 → 336,2 kB, paczka startowa 514,0 → 472,6 kB (budżet 500 kB, ostrzeżenie zniknęło; po kompresji ok. 110 kB). Panel platformy: 421 kB; witryna bez zmian.
+- Testy: panel 171/171, witryna 111/111, buildy panelu, panelu platformy i witryny bez ostrzeżeń, pełny Playwright 25/25.
+
+## E2E: rejestracja przez formularz czeka na limit zamiast padać (2026-12-24)
+
+- `merchant-onboarding.spec.ts` w pełnym przebiegu trafiał na limit rejestracji (5 na minutę z jednego IP, jak na produkcji), bo wcześniejsze testy zakładają konta z tego samego adresu. Test zakłada konto przez formularz, więc pomocnik `PanelApi.send`, który już czekał na limit, go nie obejmował.
+- Teraz test obserwuje odpowiedź `POST /auth/register`: przy 429 czeka tyle, ile podał serwer (`retryAfterSeconds`, najwyżej 70 s), i wysyła formularz drugi raz, jak zrobiłby to człowiek. Limit w backendzie bez zmian.
+- Wynik: pełny Playwright 25/25 (onboarding 45 s, w tym odczekanie limitu).
+
+## Panel jako aplikacja na telefonie i powiadomienia push o nowych zamówieniach (2026-12-24)
+
+Pozycja 15 z `ANALIZA_BRAKOW.md`. Panel można zainstalować jako aplikację, a nowe zamówienie od klienta przychodzi jako powiadomienie, także gdy panel jest zamknięty.
+
+- Aplikacja (PWA): manifest ma `id`, `scope`, `start_url: /start`, `display: standalone`, opis i ikony. `public/sw.js` to service worker tylko do powiadomień: pokazuje powiadomienie z treści push i po kliknięciu otwiera wskazaną stronę panelu (tylko ścieżki tego panelu, inne → `/start`). Nie przechowuje panelu offline. Rejestruje go `InstallPrompt` przy starcie aplikacji; ta sama usługa zapamiętuje propozycję instalacji z Chrome/Edge, więc karta może pokazać przycisk „Zainstaluj aplikację”. Usunięty zdublowany `theme-color` w `index.html`. nginx podaje `sw.js` i `manifest.webmanifest` z `Cache-Control: no-cache` (reszta JS ma roczny cache; `nginx -t` OK).
+- Panel → Powiadomienia → karta **„Powiadomienia o nowych zamówieniach”** (należy do konta, nie do sklepu): „Włącz na tym urządzeniu” (zgoda przeglądarki → subskrypcja z kluczem serwera → zapis), „Wyślij próbne”, „Wyłącz na tym urządzeniu” i lista innych urządzeń użytkownika („Safari · iPhone”, kiedy włączone, ostatnie powiadomienie) z „Wyślij próbne” i „Usuń”. Uczciwe stany: serwer bez kluczy („nie są jeszcze uruchomione…”), zablokowana zgoda (jak odblokować), przeglądarka bez push, iPhone/iPad poza aplikacją (najpierw „Do ekranu początkowego”).
+- Backend: moduł `push`. V103 `push_subscriptions` (użytkownik, endpoint, klucze przeglądarki, nazwa urządzenia z User-Agent, daty; bez RLS, bo należy do konta). API `/api/v1/account/push`: `GET /config`, `GET/POST /devices`, `DELETE /devices/{id}`, `POST /devices/{id}/test`. Ta sama przeglądarka ponownie → ten sam wiersz (przejmuje go aktualny użytkownik), do 20 urządzeń na konto. Endpoint i klucze nigdy nie wracają do panelu.
+- Wysyłka bez zewnętrznej biblioteki: `WebPushCrypto` szyfruje treść wg RFC 8291 (`aes128gcm`, ECDH P-256 + HKDF) i podpisuje VAPID (RFC 8292, ES256). Zgodność sprawdzona wektorem z referencyjnej biblioteki Pythona `http_ece` (wynik bajt w bajt). `PushSender`: tylko HTTPS do usług push z listy (`SHOPIVO_PUSH_ALLOWED_HOSTS`: FCM, Mozilla, Apple, Windows) — inny adres jest odrzucany już przy zapisie (ochrona przed SSRF), bez przekierowań, TTL 24 h, `Urgency: high`. 404/410 od usługi usuwa urządzenie. W logach tylko host usługi.
+- Nowe zamówienie: `NewOrderPush` po zatwierdzeniu `OrderPlaced` (asynchronicznie), tylko zamówienia złożone przez klienta w sklepie (nie wpisane w panelu). Trafia na urządzenia aktywnych członków zespołu z dostępem do zamówień: „Nowe zamówienie nr 1042” / „Nazwa sklepu · 135,00 zł”, kliknięcie otwiera zamówienie. Bez danych klienta w treści.
+- Klucze: para VAPID przez zmienne środowiskowe (`SHOPIVO_PUSH_VAPID_PUBLIC_KEY`, `SHOPIVO_PUSH_VAPID_PRIVATE_KEY`; wygenerować raz, np. `npx web-push generate-vapid-keys`, prywatny w menedżerze sekretów, nigdy w repozytorium — opis w `DEPLOYMENT.md` i `.env.example`). Bez kluczy push jest wyłączony, a karta to mówi. Profil dev tworzy klucze tymczasowe (do restartu).
+- Testy: `WebPushCryptoTest` 3/3 (wektor referencyjny, podpis VAPID, walidacja kluczy); `PushNotificationsIT` 1/1 z lokalną usługą push — test działa jak przeglądarka (własna para kluczy, odszyfrowanie treści, weryfikacja podpisu VAPID): obcy host i adres metadanych chmury odrzucone, złe klucze odrzucone, bez sesji 401/403, próbne powiadomienie dochodzi zaszyfrowane, cudze urządzenie → 404, zamówienie z panelu nie wysyła nic, zamówienie klienta dochodzi z numerem i kwotą, 410 usuwa urządzenie. Panel: `push-card.spec.ts` 4/4, cały panel 171/171, witryna 111/111. E2E `push-notifications.spec.ts`: manifest i `sw.js` podawane, service worker zarejestrowany, włączenie (klucz serwera 65 B) → urządzenie „to urządzenie” na koncie → wyłączenie usuwa je. Headless Chromium nie ma usługi push ani okna zgody, więc w E2E są one zastąpione; dostarczenie i szyfrowanie sprawdza `PushNotificationsIT`. Cały backend 264/264 (BUILD SUCCESS). Pełny Playwright 24/25: `merchant-onboarding.spec.ts` znów trafił na limit rejestracji („Zbyt wiele prób…”), uruchomiony osobno 2/2.
+- Build panelu: paczka początkowa 514 kB (ostrzeżenie budżetu 500 kB było już wcześniej; `InstallPrompt` dodaje ok. 1 kB, bez importu `shared-ui`).
+
+## Motyw panelu zapisany na koncie (2026-12-24)
+
+Pozycja 14 z `ANALIZA_BRAKOW.md`. Jasny / ciemny / systemowy motyw panelu jest teraz częścią konta, nie przeglądarki.
+
+- Backend: V102 dodaje `users.panel_theme` (`LIGHT`/`DARK`/`SYSTEM`, null dopóki użytkownik nie wybierze). `GET /api/v1/auth/me` zwraca `panelTheme`, `PUT /api/v1/account/theme` zapisuje wybór (zła wartość lub brak pola → 400, bez sesji → 401/403).
+- Panel (`ThemePreference`): po zalogowaniu motyw z konta wygrywa z kopią w przeglądarce. Jeżeli konto nie ma jeszcze motywu, a przeglądarka ma zapamiętany jasny lub ciemny, panel jednorazowo przenosi go na konto, więc wcześniejszy wybór nie przepada. Kopia w `localStorage` zostaje, żeby `theme-init.js` ustawił motyw przed pierwszym renderem (bez białego mignięcia).
+- Zmiana motywu (Konto → Wygląd panelu i przełącznik w menu) działa od razu i zapisuje się na koncie. Gdy zapis się nie uda, motyw zostaje na tym urządzeniu, a panel pokazuje komunikat. Opis na stronie: „Wybór zapisujemy na Twoim koncie, więc panel wygląda tak samo na każdym komputerze i telefonie.”
+- `ThemePreference` ładuje się przy starcie, więc nie importuje `@shopivo/shared-ui` (import `ToastService` podnosił paczkę początkową z 513 kB do 1,03 MB, ponad próg błędu). Komunikat pokazują wywołujące strony.
+- Testy: `PanelThemeIT` 1/1 (dwie sesje jak dwa urządzenia, walidacja, brak sesji), cały backend 260/260 (BUILD SUCCESS); `theme-preference.spec.ts` 6/6 (konto wygrywa z przeglądarką, jednorazowe przeniesienie, zapis po zmianie), panel 167/167, witryna 111/111. E2E `panel-theme.spec.ts`: ciemny wybrany na jednym urządzeniu → nowa przeglądarka z jasnym systemem po zalogowaniu pokazuje ciemny panel. Pełny Playwright 24/24.
+
+## Automatyzacje: proste reguły „jeśli → to” (2026-12-24)
+
+Pozycja 9 z `ANALIZA_BRAKOW.md`. Sprzedawca układa regułę z gotowych klocków, bez programowania.
+
+- Panel: Zamówienia → **Automatyzacje** (`/sklep/{id}/automatyzacje`). Lista reguł z opisem w jednym zdaniu („Gdy zamówienie zostanie złożone, jeśli kwota od 500,00 zł → tag klienta „VIP”, e-mail do zespołu”), licznikiem uruchomień i przełącznikiem włącz/wyłącz. Pusta strona ma cztery przykłady (duże zamówienie, stały klient, opłacone do realizacji, pierwsze zamówienie); przykład tylko wypełnia edytor i nic nie zapisuje.
+- Edytor: Kiedy (zamówienie złożone / opłacone) → Jeśli (do 5 warunków, wszystkie muszą być spełnione: kwota od / poniżej, co najmniej N. zamówienie klienta, pierwsze zamówienie, sposób płatności, zawiera produkt z wyszukiwarką) → To (1–5 akcji: tag klienta, notatka w zamówieniu, e-mail do zespołu, przyjęcie do realizacji). Przy istniejącej regule widać 20 ostatnich uruchomień z linkami do zamówień. Usuwanie wymaga drugiego kliknięcia.
+- Backend: moduł `automations` (V101: `automation_rules`, `automation_runs` z RLS). Reguły uruchamia `AutomationRunner` asynchronicznie po zatwierdzeniu transakcji (`OrderPlaced`, `OrderPaid`). Każda reguła działa najwyżej raz na zamówienie (unikalny `rule_id, order_id`). Warunki sprawdzane na świeżo pobranym zamówieniu; liczba zamówień klienta pomija anulowane i liczy po `customer_id` albo e-mailu. Każda akcja wykonuje się osobno: błąd jednej nie blokuje pozostałych i trafia do historii jako „nie udało się …”.
+- Ślad: wpis „Automatyzacja „nazwa”: …” w historii zamówienia (pomarańczowa kropka), wiersz w `automation_runs`, licznik i data ostatniego uruchomienia przy regule. E-mail do zespołu idzie do aktywnych członków z dostępem do zamówień (szablon `order-notice`), z linkiem do zamówienia.
+- „Przyjęcie do realizacji” zmienia status tylko zamówienia „Nowe”; w innym przypadku w historii jest „pominięte”.
+- Uprawnienia: lista i historia uruchomień — `ORDERS_READ`; tworzenie, edycja, włączanie, usuwanie — `STORE_SETTINGS_WRITE`. Limity: 25 reguł na sklep, nazwa do 80 znaków, tag do 40, notatka i wiadomość do 500. Zmiana reguły sprawdza wersję (`VERSION_CONFLICT`).
+- Testy: cały backend 259/259 (BUILD SUCCESS), w tym `AutomationRulesIT` 1/1 (walidacja, 404 dla cudzego sklepu, tag VIP + e-mail + notatka, tag przy 3. zamówieniu, ORDER_PAID + produkt → w realizacji, wyłączona reguła nie działa, jedno uruchomienie na zamówienie, konflikt wersji, usuwanie). Panel: `automations.page.spec.ts` (opis reguły) 3/3, cały panel 164/164, witryna 111/111. E2E `automations.spec.ts`: reguła z przykładu z dodatkowym warunkiem płatności, zamówienie 499 zł + dostawa → e-mail do zespołu w Mailpit, wpis w historii zamówienia, tag VIP u klienta, licznik, historia uruchomień, wyłączenie.
+- Pełny Playwright: 22/23. `merchant-onboarding.spec.ts` w pełnym przebiegu trafia na limit rejestracji („Zbyt wiele prób. Spróbuj ponownie za chwilę.” w zrzucie strony), bo wcześniejsze testy zakładają konta z tego samego adresu IP; uruchomiony osobno przechodzi 2/2. Do poprawy osobno (np. wyższy limit w profilu dev E2E).
+- Build panelu: ostrzeżenie budżetu paczki początkowej (515 kB przy progu 500 kB) było już wcześniej (20.12: 501,5 kB). Strona automatyzacji ładuje się leniwie i nie jest jego przyczyną.
+
+## Podsumowanie sklepu e-mailem: codziennie lub co tydzień (2026-12-24)
+
+Pozycja 10 z `docs/ANALIZA_BRAKOW.md`. Sprzedawca widzi najważniejsze liczby bez logowania się do panelu.
+
+**Panel (Powiadomienia).**
+- Nad listą powiadomień jest karta „Podsumowanie e-mailem” z wyborem: Wyłączone, Codziennie, Co tydzień. Zmiana zapisuje się od razu.
+- Każdy członek zespołu ustawia podsumowanie sam dla siebie, osobno w każdym sklepie. Nikt nie włącza go komuś innemu. Domyślnie jest wyłączone.
+- Karta pokazuje adres, na który idą wiadomości, i co zawierają (zależnie od roli).
+- „Wyślij próbne teraz” wysyła od razu wiadomość na własny adres. Próbne podsumowanie obejmuje dzisiejszy dzień do bieżącej godziny i ma w temacie „Próbne podsumowanie”.
+
+**Wysyłka (backend, moduł `digests`).**
+- Codzienne podsumowanie wychodzi o 7:00 czasu sklepu i dotyczy poprzedniego dnia. Tygodniowe wychodzi w poniedziałek o 7:00 i dotyczy ostatnich 7 dni.
+- Zadanie działa co godzinę (ShedLock, `shopivo.digests.cron`). Wysyłka jest najpierw rezerwowana w bazie (`last_sent_at`), więc ta sama wiadomość nie wyjdzie dwa razy. Podsumowanie spóźnione o ponad 12 godzin (np. po awarii) czeka na następny termin.
+- Po włączeniu nic nie wychodzi od razu: pierwsze przychodzi w najbliższym terminie.
+- Gdy w danym okresie nie ma zamówień, nic nie czeka na obsługę i nie ma niskich stanów, wiadomość nie jest wysyłana.
+- Pomijani są: członkowie wyłączeni z zespołu, konta nieaktywne i zawieszone sklepy.
+
+**Treść (tylko prawdziwe dane, zależnie od roli).**
+- Sprzedaż (uprawnienie do statystyk): przychód i liczba zamówień z porównaniem do poprzedniego okresu (tylko gdy jest z czym porównać), średnia wartość, nowi klienci, 3 najlepiej sprzedające się produkty.
+- Do zrobienia (uprawnienie do zamówień): nowe do przyjęcia, w realizacji, czekające na wpłatę, do zwrotu pieniędzy, zwroty do rozpatrzenia. Każdy wiersz linkuje do przefiltrowanej listy w panelu.
+- Niski stan (uprawnienie do produktów): do 5 wariantów z liczbą sztuk i link do magazynu z filtrem „niski stan”.
+- Rola bez żadnego z tych uprawnień nie może włączyć podsumowania (`DIGEST_NOT_AVAILABLE`).
+
+**API.** `GET/PUT /api/v1/tenants/{t}/digest` oraz `POST /api/v1/tenants/{t}/digest/test`. Dotyczą zawsze zalogowanej osoby. Sklep i rola są brane z członkostwa, nie z żądania.
+
+**Baza.** `V100__store_digests.sql`: tabela `store_digests` (sklep × osoba, częstotliwość, czas ostatniej wysyłki) z RLS.
+
+**Testy.**
+- `StoreDigestsIT` (3 testy): treść według roli (właściciel, obsługa klienta bez sprzedaży), jedna wysyłka na dzień, próbne podsumowanie, wyłączenie, brak dostępu z innego sklepu, cichy sklep bez wiadomości, terminy dzienne i tygodniowe.
+- E2E `digest.spec.ts`: włączenie w Powiadomieniach, próbne podsumowanie w Mailpit, zapamiętanie po odświeżeniu, wyłączenie.
+
+## Edycja zamówienia po złożeniu (2026-12-23)
+
+Pozycja 12 z `docs/ANALIZA_BRAKOW.md`. Wcześniej, żeby zmienić zamówienie, trzeba było je anulować i złożyć nowe.
+
+**Panel (szczegóły zamówienia).**
+- Przycisk „Edytuj” w karcie produktów otwiera okno edycji:
+  - zmiana ilości, usunięcie pozycji (z możliwością przywrócenia przed zapisem), dodanie produktu z wyszukiwarki (z wyborem wariantu);
+  - sumy liczy serwer przy każdej zmianie, tym samym kodem co zapis: produkty, rabat, dostawa i opłaty, razem (stara kwota przekreślona), „Klient dopłaci” lub „Zwrócisz klientowi” przy opłaconym zamówieniu;
+  - braki na stanie są pokazane przy pozycji i blokują zapis;
+  - opcja „Wyślij klientowi e-mail z nowym podsumowaniem” (domyślnie włączona).
+- Gdy edycja jest niemożliwa, przycisk jest wyłączony, a powód jest w podpowiedzi: zamówienie wysłane, utworzona przesyłka, wystawiona faktura.
+- W karcie „Adres dostawy” jest „Zmień” (do wysyłki i utworzenia przesyłki). Zmiana trafia do historii.
+- W karcie płatności jest „Wpłacono”, a przy różnicy: „Do dopłaty przez klienta” lub „Do zwrotu klientowi” z podpowiedzią, co zrobić, i przyciskiem „Oznacz jako rozliczone”. Przy płatności online zwrot robi się istniejącym „Zwróć pieniądze”.
+
+**Zasady (backend, `OrderEdits`).**
+- Edycja jest możliwa tylko w stanie „Nowe” lub „W realizacji”, bez aktywnej przesyłki (etykiety) i bez zwróconej płatności. Zmiana produktów jest też zablokowana po wystawieniu faktury, bo zamówienie rozjechałoby się z fakturą.
+- Pozycje z zamówienia zostają w cenie sprzedaży, a ich część rabatu skaluje się z ilością. Dodane produkty mają aktualną cenę z katalogu, bez rabatu. Ten sam produkt dodany ponownie trafia do istniejącej pozycji w jej cenie.
+- Dostawa, opłata za pobranie i opłaty prezentowe się nie zmieniają. VAT jest liczony od nowa.
+- Rezerwacje stanów idą za nowymi ilościami: zwiększenie rezerwuje (brak towaru odrzuca zapis), zmniejszenie i usunięcie zwalnia.
+- Produkt fizyczny nie może trafić do zamówienia bez dostawy.
+- Zamówienie musi mieć co najmniej jedną pozycję. Wersja zamówienia chroni przed nadpisaniem cudzej zmiany (`VERSION_CONFLICT`).
+- Zapis aktualizuje sumę wydatków klienta, dodaje wpis w historii („Zmieniono produkty: …, Razem: X → Y”) i w dzienniku audytu.
+- Produkt cyfrowy dodany do opłaconego zamówienia dostaje link do pobrania tak jak po płatności (raz na zamówienie).
+- E-mail do klienta „Zmiana w zamówieniu nr …” zawiera nowe podsumowanie. Przy opłaconym zamówieniu podaje różnicę, przy przelewie aktualną kwotę do zapłaty, przy pobraniu kwotę przy odbiorze.
+- Migracja V99 dodaje `orders.paid_minor`, czyli ile klient faktycznie zapłacił. Dla opłaconych zamówień uzupełnia się ją kwotą zamówienia.
+  - Ręczne „Oznacz jako opłacone” zapisuje kwotę zamówienia.
+  - Płatność online zapisuje kwotę u operatora, bo płatność rozpoczęta przed edycją ma starą kwotę.
+  - Różnica to kwota zamówienia minus wpłata. „Oznacz jako rozliczone” wyrównuje ją i zapisuje w historii dopłatę albo zwrot.
+- Endpointy pod `/orders/{id}`:
+  - `GET /edit` (stan i różnica);
+  - `POST /edit/preview`;
+  - `POST /edit`;
+  - `PUT /shipping-address`;
+  - `POST /balance/settled`.
+  Odczyt wymaga `ORDERS_READ`, zmiany `ORDERS_WRITE`.
+
+**Testy.**
+- `OrderEditsIT` (2 testy):
+  - podgląd bez zapisu i stany bez zmian;
+  - brak towaru w podglądzie i przy zapisie;
+  - brak zmian, puste zamówienie, nieaktualna wersja;
+  - zapis z rezerwacjami i e-mailem;
+  - różnica po opłaceniu i jej rozliczenie;
+  - zwolnienie rezerwacji usuniętej pozycji;
+  - adres (błędny kod odrzucony);
+  - blokada po wysyłce, izolacja sklepów;
+  - zamówienie bez dostawy i ten sam produkt dodany ponownie.
+- Przy pisaniu testu wyszedł błąd: nowo dodana pozycja była od razu usuwana jako „usunięta”. Poprawione przed commitem.
+- E2E `e2e/order-edit.spec.ts`: opłacone zamówienie, 2 kubki i dodany talerz, kwota 243,80 zł i dopłata 178,90 zł w oknie, zapis, rozliczenie dopłaty, zmiana adresu.
+- Wyniki: backend 255/255, E2E 21/21 (pełny przebieg), panel 161/161, sklep 111/111.
+
+## Zapisane widoki list zamówień i produktów (2026-12-23)
+
+Pozycja 13 z `docs/ANALIZA_BRAKOW.md`.
+
+**Panel.**
+- Nad listą zamówień i listą produktów jest pasek „Zapisane widoki”. Pojawia się dopiero, gdy sklep ma widoki albo gdy na liście ustawiono filtr.
+- Przy ustawionych filtrach jest przycisk „Zapisz widok” z nazwą, np. „Pobranie do wysłania”. Widok zobaczy cały zespół sklepu.
+- Kliknięcie widoku ustawia jego filtry, a ponowne kliknięcie je czyści. Widok, którego filtry są ustawione, jest zaznaczony.
+- Po zmianie filtrów otwartego widoku pojawia się link „Zapisz zmiany w widoku …”. W menu widoku są „Zmień nazwę” i „Usuń widok”.
+- Zamówienia dostały filtr metody płatności (przelew, za pobraniem, online, inna), żeby dało się zapisać widok „Pobranie”.
+
+**Backend.**
+- Migracja V98, tabela `saved_views`. Widoki należą do sklepu. Nazwa jest unikalna w liście bez względu na wielkość liter. Do 20 widoków na listę.
+- Moduł `savedviews`, endpointy `/orders/views` i `/products/views` (GET, POST, PUT, DELETE). Uprawnienia: `ORDERS_READ` dla widoków zamówień, `PRODUCTS_READ` dla widoków produktów.
+- Zapisywane są tylko znane filtry ze znanymi wartościami:
+  - zamówienia: status, płatność, metoda, kolejka, szukaj;
+  - produkty: status, kategoria, niski stan, sortowanie, szukaj.
+- `GET /orders` przyjmuje `paymentMethod`.
+- Poprawka bezpieczeństwa z poprzedniej zmiany: tabele `product_files`, `order_downloads` i `order_download_counts` (V97) nie miały polityk RLS, które mają pozostałe tabele sklepów. V98 je dodaje. `DigitalFilesIT` przechodzi z włączonym RLS.
+
+**E2E.**
+- Pełny przebieg zakłada więcej kont niż 5 na minutę, na ile pozwala limit rejestracji z jednego IP. To była przyczyna wcześniejszych losowych błędów 429 w testach zakupu i domeny.
+- `PanelApi.send` po 429 przy rejestracji czeka tyle, ile podaje `retryAfterSeconds`, i próbuje jeszcze raz. Limit czasu testu podniesiony do 150 s. Limit w backendzie bez zmian.
+
+**Testy.**
+- `SavedViewsIT`: zapis, nazwa zajęta, nieznany filtr lub wartość, brak filtrów, osobne widoki produktów, zmiana nazwy i filtrów, izolacja sklepów, usuwanie, filtr metody płatności.
+- E2E `e2e/saved-views.spec.ts`: zapis z filtrów, otwarcie po przeładowaniu, zapis zmian, zmiana nazwy, usunięcie.
+- Wyniki: backend 253/253, E2E 20/20 (pełny przebieg), panel 161/161, sklep 111/111.
+
+## Zbiorcza zmiana cen i stanów z podglądem (2026-12-23)
+
+Pozycja 11 z `docs/ANALIZA_BRAKOW.md`. Wcześniej na liście produktów zbiorczo dało się zmienić tylko status.
+
+**Panel.**
+- Pasek zaznaczonych produktów ma dwa nowe przyciski: „Zmień ceny” i „Zmień stany”. Otwierają okno, które przed zapisem pokazuje tabelę „Teraz → Po zmianie” dla każdego wariantu.
+- Ceny:
+  - obniżka lub podwyżka o procent albo o kwotę, albo jedna cena dla wszystkich;
+  - zaokrąglenie do końcówki ,99 zł albo do pełnych złotych;
+  - opcja „Pokaż dotychczasową cenę jako przekreśloną”, tylko przy obniżce.
+- Stany: dodanie sztuk (przyjęcie), odjęcie sztuk albo ustawienie stanu. Warianty bez śledzenia stanu są pomijane, a podgląd to pokazuje.
+- Jeśli zmiana jest niemożliwa (cena ≤ 0, stan poniżej zera albo poniżej sztuk zarezerwowanych w zamówieniach), podgląd pokazuje, którego produktu to dotyczy, a zapis jest zablokowany.
+
+**Backend.**
+- `BulkEdits` i `POST /products/bulk/prices` oraz `/products/bulk/stock`. Z `apply=false` zwraca podgląd, z `apply=true` zapisuje. Wynik liczy jedna i ta sama funkcja, więc podgląd zgadza się z zapisem.
+- Jednorazowo do 200 produktów. Produkty są blokowane w bazie na czas zapisu, a zapis odbywa się w jednej transakcji: albo wszystko, albo nic.
+- Ceny:
+  - trafiają do historii cen, więc najniższa cena z 30 dni (Omnibus) liczy się dalej poprawnie;
+  - „cena przed obniżką”, która nie byłaby wyższa od nowej ceny, jest usuwana;
+  - wersja produktu rośnie, więc otwarty edytor nie nadpisze zmiany.
+- Stany zapisują się przez `Inventory.adjust` jako ruchy magazynowe (przyjęcie, korekta albo „ustaw”) z notatką „Zmiana zbiorcza”. Dzięki temu działają też powiadomienia „gdy wróci” i synchronizacje.
+- Wpisy w dzienniku zdarzeń: `catalog.product.bulk_price` i `catalog.product.bulk_stock`.
+- Uprawnienie `PRODUCTS_WRITE`. Produkty innego sklepu są pomijane.
+
+**Czego nie ma.** Edycji cen bezpośrednio w tabeli produktów.
+
+**Testy.**
+- `BulkEditsIT`: podgląd bez zapisu, -20% z końcówką ,99 i ceną przekreśloną, historia cen, wersja produktu, usuwanie zbędnej ceny przekreślonej, odrzucenie ceny ≤ 0 z nazwą produktu, +5 sztuk z ruchem magazynowym, pominięcie produktu bez stanu, odrzucenie stanu poniżej zera, ustawienie stanu, inny sklep.
+- E2E `e2e/bulk-edit.spec.ts`: ceny z podglądem i zapisem, stany, blokada przy zbyt dużym odjęciu.
+- Wyniki:
+  - backend 251/251;
+  - panel 161/161, sklep 111/111;
+  - E2E: 17 z 19 w pełnym przebiegu. Testy zakupu i domeny w subskrypcji padły po ~0,2 s, ale uruchomione ponownie osobno przeszły.
+
+## Produkty cyfrowe: pliki do pobrania po opłaceniu zamówienia (2026-12-23)
+
+Pozycja 3 z `docs/ANALIZA_BRAKOW.md`. Wcześniej produkt typu „Cyfrowy” dało się sprzedać, ale klient nie dostawał nic do pobrania.
+
+**Panel.**
+- Edytor produktu cyfrowego ma kartę „Pliki do pobrania”: do 10 plików, każdy do 500 MB, z paskiem postępu, anulowaniem i usuwaniem. Bez pliku pokazuje się ostrzeżenie.
+- Zamówienie ma kartę „Pliki do pobrania”: kiedy wysłano link, do kiedy działa i ile razy pobrano każdy plik (np. 1/5).
+- Przycisk „Wyślij nowy link” wysyła nowy link: stary przestaje działać, liczniki pobrań zaczynają się od zera, a link znów działa 30 dni.
+
+**Backend.**
+- Migracja V97: tabele `product_files`, `order_downloads` (przechowywany jest tylko SHA-256 tokenu) i `order_download_counts`.
+- Moduł `downloads`. Plik wysyłany jest jako surowa treść żądania, nie multipart, więc nie dotyczy go limit 10 MB dla zdjęć. Jest strumieniowany do pliku tymczasowego i do magazynu plików (`ObjectStorage.putFile`/`open`, lokalnie i S3).
+- Pliki wliczają się do limitu miejsca w planie (`StorageUsage` w module media).
+- Po `OrderPaid` klient dostaje jeden e-mail „Pliki z zamówienia nr … są gotowe do pobrania” z przyciskiem „Pobierz” przy każdym pliku. Link działa 30 dni i pozwala pobrać każdy plik 5 razy. W historii zamówienia pojawia się wpis. Reply-To wskazuje e-mail kontaktowy sklepu.
+- `GET /api/v1/storefront/downloads/{token}/{plik}` wymaga sklepu pasującego do adresu, nie wymaga opublikowanego sklepu.
+  - Odrzuca link wygasły, po limicie, z anulowanego lub zwróconego zamówienia albo zastąpiony nowym.
+  - Plik idzie jako załącznik (`application/octet-stream`, `nosniff`). W razie błędu pokazuje się krótka strona z wyjaśnieniem.
+- Produktu, którego pliki klienci mogą jeszcze pobierać, nie da się usunąć (komunikat: „Zarchiwizuj go zamiast usuwać”). Przy usunięciu innego produktu jego pliki są sprzątane z magazynu plików (`ProductRemoval` w katalogu).
+
+**Sklep (SSR).** Adres `/pobierz/{token}/{plik}` na domenie sklepu przekazuje plik strumieniowo. Limit czasu dotyczy tylko nagłówków, więc duże pliki też się pobierają.
+
+**Testy.**
+- `DigitalFilesIT`: przesyłanie i walidacja, izolacja sklepów, e-mail po opłaceniu, 5 pobrań i limit, zły token, inny sklep, nowy link, blokada usunięcia produktu, anulowane zamówienie.
+- E2E `e2e/digital-downloads.spec.ts`: plik dodany w edytorze, opłacone zamówienie, link z Mailpita, pobranie przez serwer sklepu, licznik w zamówieniu, nowy link unieważnia stary.
+- Wyniki: backend 250/250 (pełne `verify` na czystym katalogu raportów; wcześniejsze 251 liczyło stary raport, który został w katalogu), E2E 18/18 (test domeny w subskrypcji raz padł w pełnym przebiegu, a uruchomiony osobno przeszedł), panel 161/161, sklep 111/111.
+
+**Uwaga (bez zmian):** zamówienie z samym produktem cyfrowym nadal ma w panelu nagłówek „Do wysłania · Bez dostawy”.
+
+## „Powiadom mnie, gdy wróci”: zapis przy wyprzedanym produkcie, e-mail po uzupełnieniu stanu (2026-12-23)
+
+Pozycja 1 z `docs/ANALIZA_BRAKOW.md`.
+
+**Sklep (wszystkie 6 szablonów).** Wspólny fragment `templates/_shared/snippets/shop-notify-me.liquid` (część kontraktu `notify-me`) jest wstawiony pod formularzem „Do koszyka” w `main-product.liquid` każdego szablonu.
+- Gdy wyprzedany jest cały produkt, pojawia się karta „Powiadom mnie, gdy wróci” z polem e-mail.
+- Gdy wyprzedana jest tylko część wariantów, pojawia się zwinięty link „Nie ma Twojego wariantu?” z listą tylko tych niedostępnych wariantów.
+- Formularz nie pojawia się przy nadchodzącej premierze ani gdy sprzedawca wyłączył tę funkcję.
+- Zabezpieczenia: honeypot, captcha, limity żądań (adres IP i adres e-mail) oraz ograniczenie do 20 otwartych próśb na jeden adres.
+- Pod formularzem jest informacja „Adres posłuży tylko do tej jednej wiadomości” z linkiem do polityki prywatności.
+
+**Backend.**
+- Migracja V96: tabela `stock_alerts` i kolumna `store_preferences.back_in_stock`, domyślnie włączona.
+- Moduł `stockalerts`:
+  - `POST /api/v1/storefront/stock-alerts` zapisuje prośbę;
+  - `GET /api/v1/tenants/{id}/stock-alerts` zwraca listę dla panelu (uprawnienie `PRODUCTS_READ`).
+- Zadanie co 5 minut (ShedLock) wysyła jedną wiadomość, gdy wariant znów jest w sprzedaży. Działa przy każdym sposobie zmiany stanu: ręcznie, przez zwrot, import czy integrację.
+- Prośba jest oznaczana jako obsłużona przed wysyłką, więc nikt nie dostanie wiadomości dwa razy. Reply-To wskazuje e-mail kontaktowy sklepu.
+- Retencja: 30 dni po wysyłce, 180 dni dla próśb niewysłanych.
+- Prośby klienta są ujęte w eksporcie danych i usuwane przy żądaniu usunięcia danych (RODO).
+
+**Panel.**
+- Ustawienia → Sklep i zakupy → Katalog: przełącznik „Formularz przy wyprzedanych produktach”, plus wiersz w podsumowaniu.
+- Magazyn: karta „Klienci czekają na powrót” z listą wariantów (liczba oczekujących, od kiedy, status) i podsumowaniem 30 dni (wysłane wiadomości, zamówienia po nich). Przycisk „Uzupełnij stan” wyszukuje wariant w tabeli stanów. Karta jest ukryta, gdy nie ma nic do pokazania.
+
+**Testy.**
+- `StockAlertsIT`: zapis, walidacja, izolacja sklepów, brak e-maila przy braku towaru, dokładnie jeden e-mail po przyjęciu towaru, wyłączona funkcja.
+- Test silnika `back in stock` dla 6 szablonów.
+- E2E `e2e/back-in-stock.spec.ts`: wyprzedany produkt w sklepie SSR, błędny i poprawny adres, potwierdzenie zapisu, karta w Magazynie.
+- Wyniki: backend 251/251 (pełne `verify`), E2E 17/17, panel 161/161, sklep 111/111.
+
+## Wysyłka: przesyłki dla wielu zamówień, etykiety w jednym PDF, przesyłka tworzona automatycznie (2026-12-23)
+
+- **Lista zamówień → zaznaczone → „Utwórz przesyłki”.** Okno pokazuje domyślną paczkę: gabaryt dla paczkomatów, wagę i wymiary dla kuriera, sposób nadania. Zmiany w oknie dotyczą tylko tej partii. Wynik: ile przesyłek utworzono, a przy każdym pominiętym lub odrzuconym zamówieniu powód (anulowane, już wysłane, dostawa bez przewoźnika, ma już przesyłkę, komunikat przewoźnika). Potem „Pobierz etykiety (N)”.
+- **„Pobierz etykiety”** (też bez tworzenia): etykiety zaznaczonych zamówień w jednym pliku `etykiety.pdf`, w kolejności zaznaczenia. Zamówienia bez gotowej etykiety są pomijane, a ich numery panel pokazuje w komunikacie. Do 50 zamówień naraz. Każde zamówienie przechodzi przez te same reguły co pojedyncza przesyłka (blokada podwójnej przesyłki, konto przewoźnika włączone).
+- **Ustawienia → Wysyłka → „Paczki i etykiety”** (widoczne, gdy któryś sposób dostawy jest powiązany z przewoźnikiem): domyślna paczka i przełącznik „Twórz przesyłkę automatycznie”. Po włączeniu przesyłka powstaje sama po opłaceniu zamówienia, a przy płatności za pobraniem od razu po złożeniu. Odrzucenie przez przewoźnika zostaje w zamówieniu jako nieudana przesyłka z powodem, a sprzedawca tworzy ją ręcznie. Domyślna paczka wypełnia też formularz przesyłki w zamówieniu.
+- **Backend:** tabela `shipping_defaults` (V95; bez wyzwalaczy pamięci podręcznej sklepu, bo to nie są dane publiczne). Nowe endpointy:
+  - `GET/PUT /shipping-defaults`: zapis wymaga uprawnienia `STORE_SETTINGS_WRITE`, odczyt `ORDERS_READ`; zapis trafia do dziennika zdarzeń;
+  - `POST /shipments/bulk`: wymaga `ORDERS_WRITE`, limit 10 wywołań na minutę na sklep;
+  - `POST /shipments/labels`: wymaga `ORDERS_READ`; PDF i nagłówki `X-Labels-Count` / `X-Labels-Missing`.
+
+  Nasłuch `AutoShipments` działa po zatwierdzeniu transakcji zamówienia, w tle (jak automatyczne faktury), a w logach nie zapisuje danych osobowych. Etykiety łączy Apache PDFBox 3.0.8 (licencja Apache 2.0).
+- **Testy:**
+  - `ShippingAutomationIT` (2): walidacja domyślnej paczki; zbiorcze tworzenie z pominięciami; brak drugiej przesyłki; limit 50; PDF z 2 stronami i listą brakujących; izolacja sklepów (cudze zamówienia pominięte bez numeru, cudze etykiety niedostępne, cudze ustawienia → 404); automatyczna przesyłka dla pobrania, dla przelewu dopiero po opłaceniu i bez dubla przy ręcznej przesyłce.
+  - E2E `bulk-shipping.spec.ts`: zaznaczenie → utworzenie → pobranie PDF z 2 etykietami → włączenie automatu → nowe zamówienie ma etykietę bez klikania.
+  - Wyniki: backend 250/250 (cały zestaw), E2E 16/16, unit panelu 161/161, build OK.
+
+## Przełącznik motywu w menu użytkownika: jeden wiersz z ikonami (2026-12-23)
+
+- W menu (szerokość ok. 185 px) trzy przyciski z ikoną i napisem miały po 56 px, więc napisy wchodziły na ikony. Teraz jeden wiersz: „Motyw” i obok przełącznik z samymi ikonami (28 × 28 px), nazwa w podpowiedzi i w `aria-label` („Jasny”, „Ciemny”, „Systemowy”).
+- Trzy ikony z jednej rodziny konturowej (ta sama grubość linii i wielkość optyczna): słońce, księżyc, monitor. Wcześniej pochodziły z różnych zestawów.
+- Wyniki: unit 161/161, build OK, E2E 15/15.
+
+## Panel sklepu: motyw jasny, ciemny lub systemowy (2026-12-23)
+
+- **Wybór motywu:** Konto → „Wygląd panelu” (trzy kafelki z rysowanym podglądem: Jasny, Ciemny, Systemowy) oraz szybki przełącznik „Motyw panelu” w menu użytkownika (Jasny / Ciemny / Auto). Domyślnie „Systemowy”: panel idzie za ustawieniem komputera lub telefonu i przełącza się na żywo, gdy system zmieni tryb.
+- **Zapamiętanie:** w tej przeglądarce (`localStorage`, klucz `sv-theme`), bez zmian w backendzie. Strona mówi wprost, że na innym urządzeniu ustawia się osobno. Sklep klientów się nie zmienia.
+- **Bez błysku przy starcie:** `public/theme-init.js` ustawia `data-theme` na `<html>` przed renderem (plik, nie skrypt inline, bo CSP panelu nie pozwala na inline). Szkielet ładowania w `index.html` też ma ciemny wariant.
+- **Jak to działa:** ciemny motyw to wyłącznie inne wartości tokenów kolorów (`:root[data-theme="dark"]` w `styles.css` panelu). Czarna nawigacja zostaje, powierzchnia robocza jest grafitowa. Kontrast na karcie #1C1E1D: tekst 14:1, tekst pomocniczy 5,3:1, linki 8:1. Główne przyciski w ciemnym są jasne (czarne by zniknęły).
+- **Porządki pod motyw:** nowe tokeny w `theme.css` (pola formularzy, chipy, nagłówek tabeli, wiersze, szkielety, przyciski wyłączone, ramki alertów) z tymi samymi wartościami co wcześniej, więc jasny panel i panel administratora wyglądają tak samo. Około 260 kolorów wpisanych na sztywno w szablonach i stylach komponentów (szarości, tła kart, kolory statusów) przepiętych na tokeny. Zostały: ilustracje, logo, kody QR, podglądy sklepu i e-maili (w rzeczywistości są białe), kolory serii na wykresach.
+- **Sprawdzone na zrzutach w obu motywach:** Przegląd, zamówienia (lista, nowe), produkty (lista, edytor), klienci, promocje, statystyki, ustawienia (ogólne, zespół, plan, integracje, wysyłka, domeny), powiadomienia, blog, szablony, edytor wyglądu, zwroty, konto, logowanie.
+- **Test zakupu E2E (`purchase.spec.ts`):** znaleziona przyczyna niestabilności. Test czekał na ciasteczko koszyka, które powstaje przy zakładaniu koszyka, zanim pozycja zostanie dopisana, więc czasem wchodził na pusty koszyk. Teraz czeka na odpowiedź `POST /cart/items`. 5/5 powtórzeń przeszło.
+- Wyniki: unit panelu 161/161 (3 nowe dla `ThemePreference`), platform-admin 3/3, build obu paneli OK, E2E 15/15.
+
+## Domeny: nowy układ strony (2026-12-22)
+
+- **Adres główny** w osobnej karcie u góry, z opisem, gdzie jest używany (linki w e-mailach, powrót po płatności online, dokumenty sklepu), i przyciskiem „Zmień” z listą aktywnych domen.
+- **Wszystkie domeny** w jednej liście: nazwa, typ („Adres platformy” / „Domena własna”), czas ostatniego sprawdzenia, status i znacznik „Główna”. Akcje domeny własnej (ustaw jako główną, sprawdź teraz, usuń) w menu ⋯, jak na innych listach panelu. Licznik „Domeny własne: 1 z 3” i informacja, gdy limit planu jest wykorzystany.
+- **Podłączanie w oknie** („Podłącz domenę” w nagłówku, widoczne tylko gdy plan, platforma i limit na to pozwalają). Gdy ktoś wpisze samą domenę (np. `twojsklep.pl`), okno proponuje `www.twojsklep.pl` jednym kliknięciem, bo wielu operatorów nie pozwala na CNAME dla samej domeny.
+- **Instrukcja DNS w 3 krokach** przy domenie czekającej na DNS: (1) ustawienia DNS u operatora, z nazwą zarejestrowanej domeny wyliczoną z adresu (także `.com.pl` itp.), (2) rekord CNAME z kopiowaniem i podpowiedzią, co wpisać w polu nazwy u operatorów, którzy sami dopisują domenę (np. tylko `www`), (3) czas propagacji i „Sprawdź teraz”. Rekord TXT przeniesiony do zwijanej sekcji „Potwierdzenie własności przed przełączeniem ruchu (opcjonalnie)”. Komunikat Cloudflare zostaje pod instrukcją.
+- Test E2E `subscription-domain.spec.ts` przechodzi nowym układem: okno dodawania, menu ⋯, ustawienie domeny jako głównej i sprawdzenie karty „Adres główny”.
+- Wyniki: unit panelu 158/158 (2 nowe testy: podpowiedź pola nazwy i domena bez „www”), build OK, E2E domeny 1/1. Pełny zestaw E2E: 15/15 w kolejnych przebiegach. Raz nie przeszedł `purchase.spec.ts`, jak wcześniej. Przyczyny nie ustaliłem, a przy pełnych przebiegach puszczonych jeden po drugim backend dev zwraca 429 na rejestracji.
+
+## E2E: subskrypcja → domena własna (2026-12-22)
+
+Ostatnia otwarta pozycja testów E2E z `IMPLEMENTATION_ROADMAP.md` (Faza 8).
+
+- **`e2e/subscription-domain.spec.ts`:** opublikowany sklep w okresie próbnym (plan Business) → Plan i rozliczenia → „Wybierz Business” → „Przejdź do płatności” → symulowany operator (profil dev) → powrót z `?platnosc=` → „Płatność zaksięgowana”, „Subskrypcja odnowi się…”, bez „Okres próbny” → Domeny → `www.<sklep>.test` → wiersz z rekordami CNAME (`sklepy.shopivo.localhost`) i TXT → atrapa Cloudflare zgłasza gotowy DNS i certyfikat → „Sprawdź teraz” (ponowienie po 10 s, bo częstsze sprawdzenia oddają ostatni stan) → „Aktywna”, „Ustaw jako główną” → sklep otwiera się pod `http://www.<sklep>.test:4000/produkty` z produktem.
+- **Atrapa Cloudflare for SaaS:** `e2e/support/fake-cloudflare.mjs` (port 8788), te same odpowiedzi co `FakeCloudflare` z testów integracyjnych, plus `POST /__e2e/activate`. Uruchamia ją Playwright (`webServer`, ponownie używa działającej). Chromium kieruje `*.test` na 127.0.0.1 (`--host-resolver-rules`).
+- **CI i README:** backend w jobie `e2e` startuje z tokenem i strefą atrapy, celem CNAME i `--shopivo.domains.cloudflare.api-url`. README opisuje to samo do uruchomienia lokalnie. Bez tych zmiennych dodawanie domen jest wyłączone i ten test nie przejdzie.
+- Wyniki: nowy test 1/1, cały zestaw E2E 15/15. W pierwszym pełnym przebiegu raz nie przeszedł `purchase.spec.ts`. Osobno i w kolejnym pełnym przebiegu przechodzi, a przyczyny tamtego błędu nie ustaliłem (zrzut został nadpisany).
+
+## Przegląd: zera przy starym zakresie dat (2026-12-22)
+
+Zgłoszenie „Przegląd zawsze pokazuje zera” odtworzone. Przegląd zapamiętuje wybrany okres w przeglądarce. Gotowe okresy („ostatnie 30 dni”) przesuwają się z kalendarzem, ale zakres własnych dat zostaje na stałe. Wybrany kiedyś 1–2 grudnia dalej pokazuje 1–2 grudnia, więc nowych zamówień nie widać i wszystkie wskaźniki są zerowe. Liczenie po stronie serwera jest poprawne: zapytania i cache raportów sprawdzone, dane otwartego okresu najwyżej 1 minutę stare.
+
+- Gdy w wybranym okresie nie ma zamówień, a sklep ma zamówienia poza nim, pod wskaźnikami pojawia się wiersz: „W tym okresie nie ma zamówień. Ostatnie: 21 gru 2026.” z przyciskiem „Pokaż ostatnie 7 dni” (albo 30 lub 90 dni, a przy starszym zamówieniu okres od jego dnia do dziś). Nie pojawia się, gdy taki okres wykraczałby poza historię dostępną w planie.
+- Sprawdzone w przeglądarce: zakres 1–2 gru → zera i wiersz z podpowiedzią. Po kliknięciu: 4 zamówienia, 396,00 zł. Panel: testy jednostkowe 156/156, build OK.
+
+## Okres przechowywania dziennika zdarzeń (2026-12-22)
+
+Pozycja z `IMPLEMENTATION_ROADMAP.md` (Faza 8, Retencja): dziennik zdarzeń rósł bez końca.
+
+- **V94:** tabela `platform_audit_retention` (jeden wiersz, `months` null = bez limitu, CHECK 12–120 miesięcy w bazie) i funkcja `purge_audit_logs(limit)` (SECURITY DEFINER). Aplikacja nadal nie ma prawa DELETE na `audit_logs`. Jedyna droga usuwania to ta funkcja, która sama czyta okres i usuwa najstarsze wpisy starsze niż on, maks. 10 tys. na wywołanie.
+- **`AuditRetention`:** zadanie co noc (03:53, ShedLock) usuwa partiami po 5 tys. i zapisuje w dzienniku `platform.audit.purged` z liczbą usuniętych. Zmiana okresu → `platform.audit.retention.changed`.
+- **API:** `GET/PUT /api/v1/admin/audit-retention`. Odczyt: administrator i wsparcie. Zmiana: tylko `PLATFORM_ADMIN`. Dozwolone 12, 24, 36, 60, 120 miesięcy albo bez limitu.
+- **Panel administratora → Dziennik zdarzeń:** karta „Okres przechowywania” z wyborem okresu, datą najstarszego wpisu i liczbą wpisów do usunięcia przy najbliższym czyszczeniu. Przed skróceniem okresu pojawia się potwierdzenie. Wsparcie widzi kartę bez możliwości zmiany.
+- Domyślnie dalej **bez limitu**. Jaki okres wybrać (wymogi księgowe, RODO, umowy), decyduje właściciel platformy, nie kod.
+
+Testy: `AuditRetentionIT` 1/1 (bez okresu nic nie znika, 24 mies. usuwa tylko starsze wpisy, 12 mies. kolejne, odmowa 6 mies. w API i w bazie, sprzedawca 403, aplikacja nadal nie może sama usuwać wpisów), `MaintenanceIT` 1/1, `ModularityTests` OK, panel administratora: testy jednostkowe i build OK. Zrzut: karta na stronie Dziennika, zapis 2 lat i powrót do bez limitu.
+
+## Logowanie przez Google: łączenie kont (2026-12-22)
+
+Zgłoszenie: konto założone adresem e-mail i hasłem nie połączyło się po logowaniu przez Google „tym samym mailem”. Łączenie po identycznym adresie działało (od Fazy 1, test przechodził), ale wymagało zgodności co do znaku. Gmail ignoruje kropki i dopisek „+…” w adresie, a googlemail.com to ta sama skrzynka. Google podaje adres w swojej pisowni, więc `jan.kowalski@gmail.com` i `jankowalski@gmail.com` były dla Sklepo różnymi osobami i powstawało drugie konto.
+
+- **Ta sama skrzynka Gmail:** brak konta o identycznym adresie, a adres jest na gmail.com/googlemail.com → szukamy konta na tej samej skrzynce (bez kropek i „+…”). Łączymy tylko przy dokładnie jednym trafieniu. Google potwierdza skrzynkę, więc to ta sama osoba.
+- **„Połącz z Google” w Konto → Bezpieczeństwo:** działa niezależnie od adresu. `POST /api/v1/account/sign-in-methods/google` (zalogowany, z CSRF) ustawia na 10 minut ciasteczko HttpOnly z id bieżącej sesji (`OAuthLinkIntent`, ścieżka `/api/v1/auth/oauth2`). Callback Google łączy konto z użytkownikiem tej sesji tylko wtedy, gdy wraca z nim ten sam, ważny (po MFA) cookie sesji. Ciasteczko samo nic nie daje, a parametr `state` wiąże przebieg z przeglądarką. Konto Google należące do innego konta Sklepo → `?google=zajete` i komunikat, jak to rozwiązać (zalogować się tamtym kontem, usunąć je w Prywatności, połączyć ponownie). Sesja zostaje bez zmian.
+- **„Odłącz”:** `DELETE /api/v1/account/sign-in-methods/google`, tylko gdy konto ma hasło (inaczej `LAST_SIGN_IN_METHOD`). Audyt `auth.oauth.linked` / `auth.oauth.unlinked`.
+
+Testy: `PlatformGoogleLoginIT` 4/4 (nowy: pisownia Gmail, połączenie z konta na inny adres, kolejne logowanie Google trafia na to konto, „zajęte”, samo ciasteczko bez sesji nic nie łączy, odłączanie z hasłem i odmowa bez hasła), `AuthenticationFlowIT` 13/13, `ModularityTests` OK. Panel: testy jednostkowe 156/156, E2E 2/2, build OK.
+
+## Ustawienia konta: jeden układ na wszystkich podstronach, metody logowania (2026-12-22)
+
+- Wspólne komponenty `sv-acc-page` (tytuł, opis, akcje strony) i `sv-acc-card` (karta z tytułem, opisem i akcjami, wersja z listą od krawędzi do krawędzi, wariant „niebezpieczny”). Profil, Bezpieczeństwo, Urządzenia, Sklepy i Prywatność są z nich zbudowane, więc wyglądają tak samo.
+- **Bezpieczeństwo:** nowa karta **Metody logowania** z danymi z nowego `GET /api/v1/account/sign-in-methods` (czy jest hasło + połączone konto Google z adresem i datą). Konto tylko z Google nie widzi już „Zmień hasło”, które zawsze kończyło się błędem. Zamiast tego jest „Ustaw hasło”, które wysyła istniejący link do ustawienia hasła na adres konta. Jeśli Google jest włączone, a konto niepołączone, karta mówi, jak je połączyć. **Weryfikacja dwuetapowa** ma status przy tytule i przycisk „Włącz”/„Wyłącz”. Kody zapasowe pokazują „Pozostało N z 10”. Bez hasła wyłączenie wyjaśnia, że najpierw trzeba ustawić hasło. Pomarańczowy baner usunięty.
+- **Urządzenia:** osobne karty „To urządzenie” i „Inne urządzenia (N sesji)”. Pierwsze 5 sesji jest widocznych, reszta pod „Pokaż wszystkie”. Wiersz pokazuje datę logowania. „Wyloguj wszystkie” pyta o potwierdzenie, a wylogowanie kończy się komunikatem.
+- **Prywatność:** „Pobierz swoje dane” i „Usuń konto” w osobnych kartach.
+
+Testy: `PlatformGoogleLoginIT` 3/3 (sprawdza metody logowania dla konta z hasłem i Google oraz konta tylko z Google), `AuthenticationFlowIT` 13/13, `AccountPrivacyIT` 3/3, `ModularityTests` OK. Panel: testy jednostkowe 156/156, E2E 2/2, build OK. Sprawdzone na zrzutach z komputera i telefonu.
+
+## Konto → Profil: kadrowanie zdjęcia i nowy układ (2026-12-22)
+
+- Profil ma trzy karty: **Zdjęcie profilu**, **Dane osobowe** (imię, nazwisko, pasek niezapisanych zmian) i **Adres e-mail**.
+- Zdjęcie: duży podgląd (80 px). Kliknięcie w zdjęcie albo w „Prześlij zdjęcie / Prześlij nowe” wybiera plik; plik można też przeciągnąć na kartę. Karta mówi, skąd jest zdjęcie: własne („Logowanie przez Google go nie zmieni”), z Google („zaktualizujemy je przy następnym logowaniu”) albo brak (inicjały).
+- **Dopasuj zdjęcie:** po wybraniu pliku otwiera się okno kadrowania z okrągłą ramką. Zdjęcie przesuwa się myszą, palcem albo strzałkami (Shift = większy krok), a powiększa suwakiem, kółkiem myszy albo +/−. Zapisujemy dokładnie widoczny kwadrat (512 px JPEG, zmniejszany na serwerze do 256 px). Zdjęcie zawsze wypełnia ramkę, więc nie ma pustych brzegów. Na telefonie okno wysuwa się od dołu.
+- `/api/v1/auth/me` zwraca `avatarSource` (`UPLOAD` / `GOOGLE`). `UserAvatars.info()` zastępuje `version()`.
+
+Testy: `PlatformGoogleLoginIT` 3/3 (sprawdza też `avatarSource`), `AccountPrivacyIT` 3/3. Panel: testy jednostkowe 156/156 (za pierwszym razem padł jeden znany niestabilny test, przy ponownym uruchomieniu wszystkie przeszły), E2E 2/2, build OK. Na zrzutach sprawdzone: brak zdjęcia, kadrowanie z powiększeniem i przesunięciem, zapis, widok na telefonie.
+
+## Zdjęcia w Zespole, autor zdarzeń w dzienniku, polskie opisy zdarzeń (2026-12-22)
+
+- **Zespół:** przy członkach zespołu widać ich zdjęcia profilu, także w oknie zmiany roli. Lista członków zwraca `avatarVersion`. Nowy `GET /api/v1/tenants/{id}/members/{userId}/avatar` wymaga `TEAM_READ` i zwraca zdjęcie tylko osoby z zespołu tego sklepu. Dla innych osób zwraca 404, także przy próbie pobrania przez własny sklep.
+- **Dziennik zdarzeń:** nowa kolumna „Osoba” ze zdjęciem i imieniem i nazwiskiem. Pokazujemy też osoby już usunięte z zespołu, ale bez zdjęcia. Działania pracowników platformy są opisane jako „Pomoc techniczna Sklepo” (bez nazwiska), automatyczne jako „Automatycznie”, a bez logowania jako „Bez logowania”. Kontroler dziennika sklepu przeniesiony z `audit` do `tenants`, bo tylko ten moduł zna i zdarzenia, i zespół. Odpowiedź ma dodatkowe pola `actorName` i `actorAvatarVersion`.
+- Dziennik wyświetlał większość zdarzeń jako surowe kody (np. `store.favicon.changed`). Opisy miało tylko 10 akcji, teraz ma je każda akcja zapisywana w sklepie (~140).
+- `UserAvatars` przeniesiony z `authentication` do `users` (moduł `tenants` nie może zależeć od `authentication`). Dodano odczyt wersji zdjęć wielu osób jednym zapytaniem.
+
+Testy: `TeamManagementIT` 4/4 (nowy: zdjęcia w zespole, brak dostępu dla osoby spoza zespołu, autor i zdjęcie w dzienniku), `TenantIsolationIT` 7/7, `PlatformAdminIT` 2/2, `PlatformGoogleLoginIT` 3/3, `AccountPrivacyIT` 3/3, `ModularityTests` 2/2. Panel: testy jednostkowe 156/156, E2E 2/2, build OK.
+
+## Zdjęcie profilu (także z Google) i zawieszanie się backendu na Javie 21 (2026-12-22)
+
+**Zdjęcie profilu.** Konto → Profil ma teraz zdjęcie: „Dodaj/Zmień zdjęcie” (JPEG lub PNG do 10 MB) i „Usuń”. Zdjęcie widać w nagłówku konta, na górnym pasku i w menu użytkownika w panelu sklepu (bez zdjęcia nadal są inicjały).
+- Serwer przycina zdjęcie do kwadratu ze środka, zmniejsza do 256 px, zapisuje jako JPEG bez metadanych (EXIF, w tym GPS, nie zostaje) i trzyma w bazie (V93 `user_avatars`, do 256 KB). Orientacja z EXIF jest uwzględniana.
+- `GET/POST/DELETE /api/v1/account/avatar`. Zdjęcie widzi tylko zalogowany właściciel. Adres ma wersję (`?v=` z `/auth/me` → `avatarVersion`), więc przeglądarka może je cache'ować bez ryzyka nieaktualnego obrazu.
+- Logowanie przez Google: jeśli konto nie ma własnego zdjęcia, kopiujemy zdjęcie z Google (256 px, tylko z `googleusercontent.com`, bez przekierowań, limit 2 MB i 5 s). Ponownie pobieramy tylko po zmianie adresu zdjęcia. Własne zdjęcie nigdy nie jest nadpisywane. Kopia zamiast linku do Google, żeby panel nie wysyłał Google adresów IP osób go oglądających. Błąd pobrania nie blokuje logowania.
+- Zdjęcie jest w eksporcie danych (RODO) i jest usuwane razem z kontem. Zmiany trafiają do dziennika zdarzeń (`account.avatar.updated/removed`).
+
+**Zawieszanie się backendu.** Lokalny backend dwa razy przestał odpowiadać tuż po starcie przy kilku równoległych żądaniach. Zrzut wątków pokazał, że wszystkie obsługi żądań czekały w `SerializerCache` Jacksona 2. Jackson 2 jest w projekcie tylko jako zależność SDK Anthropic, ale Spring MVC rejestrował też konwerter JSON Jacksona 2 i pytał go przy każdej odpowiedzi. Na Javie 21 jego `synchronized` przypina wątki wirtualne, więc przy 4 wątkach nośnych cały serwer stawał. `JsonConverters` usuwa ten konwerter (API i tak odpowiadało przez Jacksona 3). Produkcja i CI też działają na Javie 21. Po poprawce E2E przeszło dwa razy z rzędu, a 60 równoległych żądań dostało odpowiedź.
+
+Testy: `PlatformGoogleLoginIT` (nowy test zdjęcia z Google, własnego zdjęcia, odrzucenia nie-obrazu, 401 bez logowania, usunięcia) 3/3, `AccountPrivacyIT` 3/3, `OrdersIT` 22/22, `CatalogIT` 3/3, `ModularityTests` 2/2, `ImageProcessorTest` 6/6. Panel: testy jednostkowe 156/156, E2E 2/2, build OK (ostrzeżenie o budżecie paczki początkowej było już wcześniej).
+
+## Konto podzielone na podstrony, logo sklepów na liście (2026-12-22)
+
+Ustawienia konta zamiast jednej długiej strony z przewijaniem mają osobne widoki pod wspólnym nagłówkiem (awatar, imię i nazwisko, e-mail) i menu po lewej (na telefonie zakładki u góry):
+
+- `/konto/profil` — imię, nazwisko, adres e-mail (pasek niezapisanych zmian i ostrzeżenie przy wyjściu działają jak wcześniej),
+- `/konto/bezpieczenstwo` — hasło, weryfikacja dwuetapowa, kody zapasowe,
+- `/konto/urzadzenia` — sesje i wylogowanie innych urządzeń,
+- `/konto/sklepy` — sklepy z logo (ikona sklepu ustawiona w panelu; bez niej inicjały), adresem, rolą i statusem,
+- `/konto/dane` (Prywatność) — kopia danych i usunięcie konta.
+
+`/konto` przekierowuje na profil, „Wyloguj” jest na dole menu. Zadanie „Włącz weryfikację dwuetapową” w Przeglądzie prowadzi teraz prosto do `/konto/bezpieczenstwo`. Test E2E rejestracji przechodzi do Prywatności przez menu.
+
+Testy: panel 156/156, E2E `merchant-onboarding` 2/2, build OK; zrzuty desktop i telefon sprawdzone.
+
+## „Kiedy klienci kupują” jako wykres zależny od okresu (2026-12-22)
+
+Siatka kwadracików zamieniona na wykres słupkowy liczby zamówień; szerokość słupka rośnie z długością okresu, więc słupków jest zawsze rozsądnie dużo (najwyżej ok. 60):
+
+- jeden dzień — co godzinę (24 słupki),
+- do 7 dni — co 3 godziny (podpis osi przy każdym dniu),
+- do 35 dni — dzień po dniu,
+- dłużej — co kilka dni (np. 90 dni co 2 dni, rok co 7 dni).
+
+Dymek nad słupkiem podaje pełny opis („poniedziałek, 21 gru, 9:00–12:00” albo zakres dni), obok tytułu „Najwięcej zamówień” wskazuje najwyższy słupek. Godziny backend wysyła teraz tylko dla okresów do 7 dni (`Sales.HOURLY_DAYS = 7`), dłuższe korzystają z danych dziennych, które już przychodziły.
+
+`sv-line-chart` dostał dwie opcjonalne właściwości: `integer` (oś liczbowa w krokach całkowitych — bez „1,3 zamówienia”) i `titles` (dłuższe opisy do dymka przy krótkich podpisach osi); puste podpisy osi są traktowane jako przerzedzone przez wywołującego.
+
+Testy: OrdersIT 22/22, panel 156/156, build OK; zrzuty dla „Wczoraj”, 7, 30 i 90 dni sprawdzone.
+
+## „Kiedy klienci kupują” według wybranego okresu (2026-12-21)
+
+- **Okres:** dla okresów do 31 dni każdy wiersz to konkretny dzień okresu („niedz., 20.12”), kolumny to godziny. Wcześniej zawsze było 7 wierszy dni tygodnia zsumowanych z całego okresu, więc „Nd” wyglądało na jedną niedzielę. Dłuższe okresy dalej pokazują dni tygodnia, a podtytuł mówi wprost „łącznie według dnia tygodnia” (90 wierszy by się nie zmieściło).
+- **Backend:** `analytics/sales` zwraca nowe pole `hourly` (dzień + godzina, czas sklepu) dla okresów ≤ 31 dni (`Sales.HOURLY_DAYS`). Dla dłuższych okresów pole jest puste, a `heatmap` według dnia tygodnia zostaje bez zmian.
+- **Kolory:** zamiast płynnej skali od 18% krycia są trzy odcienie, takie same jak w legendzie: komórka dostaje odcień według tercyla względem najbardziej obłożonej godziny. Przy kilku zamówieniach 1, 2 i 3 zamówienia mają teraz różne kolory. Wcześniej legenda pokazywała stopnie, których komórki nie używały.
+- **„Najwięcej zamówień”** wskazuje teraz najbardziej obłożoną komórkę (dzień i godzinę). Wcześniej osobno sumował dni i godziny, więc mógł wskazać parę, która na siatce była jasna (np. „niedziela 10:00” przy najciemniejszym „poniedziałek 10:00”).
+- **Przegląd pokazujący zera (zgłoszenie):** nie odtworzone. Na dwóch lokalnych sklepach (32 tys. zamówień i 23 zamówienia, ostatnie wczoraj) Przegląd pokazuje poprawne liczby. Po nowym zamówieniu podsumowanie dnia rośnie od razu (2 → 3), tak samo jak w Analityce. Oba widoki liczą te same zamówienia: bez anulowanych, w czasie sklepu.
+- **Testy:** `OrdersIT` sprawdza `hourly` (dzień, godzina, anulowane pominięte); `OrdersIT` i `StorefrontResponseCacheIT` 25/25. Panel: build OK, testy jednostkowe 156/156. Zrzuty dla 7, 30 i 90 dni obejrzane.
+
+## Szybsze wyszukiwanie zamówień w panelu (2026-12-21)
+
+- **Problem:** wyszukiwanie szuka fragmentu w e-mailu i nazwisku (`lower(...) like '%q%'`), a takiego warunku zwykły indeks nie obsłuży. Każde wyszukiwanie przeglądało więc wszystkie zamówienia sklepu: ~105 ms przy 32 tys. zamówień, a czas rósł liniowo z liczbą zamówień.
+- **Indeksy:** migracja `V92` dodaje rozszerzenie `pg_trgm` i dwa indeksy trigramowe GIN (e-mail oraz imię i nazwisko).
+- **RLS:** sam indeks nie wystarczył. Przy row-level security Postgres nie użyje indeksu dla `LIKE`, bo ten operator nie jest „leakproof” i musi poczekać na warunek polityki (sprawdzone planem zapytania jako `shopivo_app`).
+- **Funkcja `order_search_ids`:** wyszukuje dopasowania jako właściciel tabel (`SECURITY DEFINER`, stały `search_path`), więc korzysta z indeksów. Zwraca tylko identyfikatory zamówień bieżącego sklepu: ten sam `app.tenant_id` co polityka RLS, a bez niego nic. Lista nadal czyta zamówienia przez RLS, więc identyfikatory nie mogą odsłonić danych innego sklepu. Uprawnienie do wykonania ma tylko rola aplikacji.
+- **Szerokie frazy:** funkcja zwraca najwyżej 2001 identyfikatorów. Gdy fraza pasuje do większości zamówień (np. domena e-maila), lista wraca do zwykłego przejrzenia tabeli, które jest wtedy najszybsze.
+- **Numer zamówienia:** warunek `number::text = ?` zastąpiony porównaniem liczbowym, które korzysta z istniejącego indeksu `(tenant_id, number)`. Numer z zerami na początku („0012”) też znajduje zamówienie 12.
+- **Wyniki** (sklep obciążeniowy, mediana z 5 wywołań):
+
+  | Wyszukiwanie | Przed | Po |
+  | --- | --- | --- |
+  | fragment e-maila albo numer zamówienia | ~105 ms | 20–28 ms |
+  | fraza pasująca do prawie wszystkich zamówień | ~105 ms | 60–100 ms |
+
+  Zapytanie w bazie dla rzadkiego fragmentu trwa < 1 ms zamiast ~36 ms i nie rośnie z liczbą zamówień.
+- **Zgodność wyników:** 12 fraz (numer, numer z `#`, fragmenty e-maili, nazwisko z polskimi znakami, frazy bez wyników i z `_`) porównane z poprzednim zapytaniem. Te same liczby i ta sama kolejność 100 pierwszych zamówień, także w ścieżce zapasowej.
+- **Test:** `OrdersIT.ordersAndCartsAreIsolatedBetweenStores` sprawdza wyszukiwanie po fragmencie e-maila, nazwisku (wielkie litery), imieniu z nazwiskiem i numerze. Sklep A znajduje swoje zamówienie, a sklep B przy tych samych frazach nie znajduje nic.
+- **Wdrożenie:** `docs/DEPLOYMENT.md` opisuje, że `pg_trgm` musi być dostępne na serwerze (w Azure trzeba je dopisać do `azure.extensions`).
+- Testy: pełne `mvn verify` — 82 jednostkowe (1 pominięty) i 174 integracyjne bez błędów.
+
+## Przegląd szybkości list panelu i sklepu (2026-12-21)
+
+- **Zmierzone** na sklepie obciążeniowym (32 tys. zamówień, 5 tys. produktów, 2,7 tys. klientów), drugie wywołanie po rozgrzaniu:
+  - wszystkie ~100 endpointów GET panelu i sklepu z domyślnymi parametrami: poniżej 80 ms;
+  - listy z wyszukiwaniem, filtrami, sortowaniem i dalekimi stronami (zamówienia, klienci, produkty, magazyn, zwroty, opinie, wiadomości, rabaty, aktywność): poniżej 40 ms. Wyjątki to wyszukiwanie zamówień (~105 ms, przeszukuje e-mail i nazwisko we wszystkich zamówieniach) i strona 1290 zamówień (~200 ms). Oba czasy są akceptowalne, bez zmian;
+  - sklep: wyszukiwarka 34–44 ms, sortowania i filtry 20–85 ms, poza sortowaniem „Bestsellery” (~170 ms).
+- **Poprawka:** „Bestsellery” liczyły sprzedaż z 90 dni osobno dla każdego produktu. Teraz liczą ją jednym zgrupowanym przebiegiem po zamówieniach z tego okresu: 170 → ~97 ms w API (zapytanie 100 → 30 ms). Kolejność 500 pierwszych produktów jest identyczna z poprzednią wersją (porównane na bazie).
+- **Test:** `StorefrontResponseCacheIT` sprawdza teraz także sortowanie „Bestsellery”: bez sprzedaży pierwszy jest nowszy produkt, po zamówieniu sprzedany. Wcześniej to sortowanie nie miało testu.
+- Testy: pełne `mvn verify` — 82 jednostkowe (1 pominięty) i 174 integracyjne bez błędów.
+
+## Analityka: dwa wolne zapytania i cache raportów (2026-12-20)
+
+- **Pomiar** (sklep obciążeniowy, 32 tys. zamówień, okres 30 dni): wszystkie zapytania strony Analityka razem **~13 s**. Główni winowajcy:
+  - `/analytics/sales` **10,4 s**. Podzapytanie o liczbę sztuk (`order_items` po samym `order_id`) nie trafiało w indeks `(tenant_id, order_id, …)`, więc dla każdego zamówienia skanowało całą tabelę;
+  - `/analytics/customers/totals` od 0,3 do 6 s, zależnie od planu. Mediana czasu do drugiego zamówienia łączyła CTE samo ze sobą, a planer przy parametrach czasem wybierał pętlę zagnieżdżoną.
+- **Poprawki zapytań:**
+  - dopisany `i.tenant_id = o.tenant_id` w tym samym podzapytaniu w trzech miejscach: Analityka sprzedaży, **lista zamówień w panelu** i aktywność sklepu;
+  - mediana liczona funkcją okna `lead()` bez złączenia, z tym samym wynikiem (sprawdzone na bazie);
+  - po poprawkach: sprzedaż 10,4 s → 0,4 s, podsumowanie klientów stabilnie ~0,3 s, cała strona ~2,4 s bez cache.
+- **Cache:** wszystkie raporty Analityki przez `TenantReports` (Redis, wersja sklepu i sprzedaży; sprawdzane po uprawnieniach i limicie historii z planu). Wizyty, newsletter i konta klientów nie mają wersji, dlatego czas życia wynosi 1 min dla okresów z dzisiejszym dniem i 10 min dla zamkniętych. Realizacja zamówień („czekają teraz”) zawsze 1 min. Panel pokazuje ostatnie wyniki od razu (`RecentFigures`), tak jak na Przeglądzie.
+- **Wynik:** strona Analityka z cache ~0,3 s (było ~13 s). Odpowiedzi z cache porównane z policzonymi dla wszystkich 10 raportów i dwóch okresów: identyczne.
+- Testy: panel 156/156; pełne `mvn verify`: 82 jednostkowe (1 pominięty) i 174 integracyjne bez błędów.
+
+## Cache Przeglądu w panelu (2026-12-20)
+
+- **Pomiar przed zmianą** (sklep obciążeniowy, 32 tys. zamówień): Przegląd wysyła ~20 zapytań. Najdroższe to podsumowanie sprzedaży (~250 ms, wysyłane dwa razy: bieżący i poprzedni okres), top produkty (~90 ms), statystyki zamówień (~70 ms) i wykres dzienny (~60 ms). Pozostałe to proste odczyty po 20–30 ms.
+- **Cache raportów w Redisie (`TenantReports`):** podsumowanie, wykres dzienny, top produkty (`/reports/*`) i statystyki zamówień (`/orders/stats`). Klucz zawiera wersję sklepu i nową **wersję sprzedaży**:
+  - migracja V91 dodaje wyzwalacze `pg_notify('sales_changed')` na `orders`, `order_items`, `order_payments`, `order_refunds`, `return_requests`; `StoreChangeListener` podbija `sf:sales:{sklep}`. Nowe lub zmienione zamówienie, płatność, zwrot pieniędzy czy zwrot towaru od razu daje świeże liczby;
+  - czego wyzwalacze nie widzą (koszyki, upływ czasu), ogranicza czas życia: 1 min dla okresów obejmujących dziś, 1 h dla zamkniętych okresów;
+  - cache sprawdzany jest w metodzie kontrolera, czyli dopiero po sprawdzeniu uprawnień (`ORDERS_READ`) i zakresu historii z planu.
+- **Panel:** `RecentFigures` trzyma w pamięci karty ostatnie wyniki tych zapytań (maks. 10 min, osobno dla każdego zalogowanego użytkownika). Po powrocie na Przegląd liczby pokazują się od razu, a świeże podmieniają je, gdy przyjdą.
+- **Po zmianie:** podsumowanie 250 → 30 ms, top produkty 90 → 32 ms, statystyki 70 → 34 ms, wykres 60 → 36 ms (pozostałe ~30 ms to stały koszt sesji i uprawnień). Suma zapytań Przeglądu 1068 → 467 ms. Sprawdzone też ręcznie: zamówienie złożone w sklepie od razu zmienia statystyki.
+- **Testy:**
+  - `StorefrontResponseCacheIT` 3/3, w tym nowy: liczby z Redisa, nowe zamówienie widoczne od razu, obcy użytkownik dostaje 404;
+  - OrdersIT 22/22, ModularityTests 2/2;
+  - panel 156/156, w tym nowy `recent-figures.spec.ts`: wynik od razu, potem świeży; brak przecieku między kontami;
+  - pełne `mvn verify`: 82 testy jednostkowe (1 pominięty) i 174 integracyjne bez błędów; build panelu sprzedawcy i administratora bez błędów.
+- **Poprawka testu:** `OrdersIT.marketingStats…` padał w pierwszej godzinie po północy (kampania wysłana „godzinę temu” wypadała we wczorajszym dniu). Czasy w teście nie cofają się teraz przed początek dzisiejszego dnia w Polsce.
+
+## Cache ustawień i odpowiedzi API sklepu w Redisie (2026-12-20)
+
+- **Cache na czas żądania (`RequestMemo`):** sklep, ustawienia sklepu, preferencje sprzedaży i ustawienia płatności czytane są raz na żądanie zamiast przy każdym wywołaniu. Pamięć jest czyszczona po zapisie tych ustawień i po każdej transakcji zapisującej, więc po zmianie zawsze czyta się świeże dane.
+  - dodanie do koszyka: bez powtórzeń zapytań o ustawienia (wcześniej preferencje ×4–5, ustawienia ×3);
+  - checkout: preferencje 6 → 3 (pozostałe odczyty są w osobnych transakcjach zapisu).
+- **Cache odpowiedzi w Redisie (`StorefrontResponseCache`):** publiczne GET-y API sklepu (szablon, ustawienia sklepu, kategorie, marki, listy i karty produktów, opinie, strony, blog, FAQ, kontakt, kolekcje, promocje) trzymane 30 s pod kluczem `sf:r:{sklep}:{wersja}:{hash adresu}`. Zapisywane są tylko odpowiedzi 200 z `Cache-Control: public`. Pomijane: wyszukiwanie (`q`), podgląd edytora (`X-Store-Preview`), wszystko poza GET. Gdy Redis nie działa, żądania idą prosto do aplikacji.
+- **Wersja sklepu:** migracja V90 dodaje wyzwalacze (na poziomie instrukcji) na wszystkich tabelach z `tenant_id` poza danymi klientów, zamówień, koszyków, statystyk i logów. Zmiana wysyła `pg_notify('store_changed', sklep)`, a `StoreChangeListener` podbija `sf:ver:{sklep}` w Redisie. Działa także dla zadań w tle i zmian robionych bezpośrednio w SQL. Po starcie i po zerwaniu połączenia podbijana jest wersja wszystkich sklepów naraz. Test pilnuje, żeby każda nowa tabela z `tenant_id` miała wyzwalacze albo była świadomie na liście wyjątków.
+- **Sprawdzone lokalnie:** migracja na bazie z dużym sklepem; `/products` MISS → HIT (41 → 11 ms); zmiana produktu i stanu magazynu bezpośrednio w bazie → MISS w następnym żądaniu.
+- **k6, profil `load` z zamówieniami (przed → po):** API p95 53 → 43 ms, strony p95 208 → 133 ms, 0 błędów.
+- Testy: nowy `StorefrontResponseCacheIT` 2/2 (wyzwalacze na wszystkich tabelach, HIT, unieważnienie po nowym produkcie i zmianie ustawień, podgląd, 404, wyszukiwanie), StorefrontIT 4/4, OrdersIT 22/22, ModularityTests 2/2, CatalogIT 3/3, PromotionsIT 2/2, BackorderIT 1/1, DiscountCodesIT 1/1, RecommendationsIT 5/5, ReviewsIT 3/3, CustomersIT 2/2, StorefrontProtectionIT 2/2, MaintenanceIT 1/1.
+- Konfiguracja: `SHOPIVO_STOREFRONT_CACHE_ENABLED` (domyślnie włączone; w testach wyłączone, bo unieważnienie jest asynchroniczne) — opis w `docs/DEPLOYMENT.md`.
+
+## Core Web Vitals sklepu (2026-12-20)
+
+- **Pomiar:** 6 szablonów × 3 strony (główna, lista, produkt), Chromium na profilu Pixel 5, CPU 4× wolniej, 1,6 Mb/s, 150 ms opóźnienia. Mediana z 3 pomiarów. Skrypt pomiarowy poza repozytorium.
+- **Znalezione przyczyny:**
+  - zdjęcia na pierwszym ekranie ładowane jako `lazy`;
+  - hero Bawiloo 1 MB bez mniejszych wersji;
+  - nieskompresowany CSS (110–166 kB) blokujący render;
+  - `runtime.js` z cache 5 min;
+  - zdjęcia z dołu strony (slider promocji Bawiloo) bez `lazy`, pobierane razem z hero;
+  - fonty Bawiloo przychodzące po CSS (CLS 0,053 na liście);
+  - filtry Velmiry/District chowane na telefonie dopiero przez `template.js` (CLS 0,22, gdy skrypt przyszedł po pierwszym renderze).
+- **Zmiany:**
+  - `templates/_tools/image-variants.py` tworzy kopie WebP dużych grafik (400/800/1200/1600 px). Silnik dołącza je do oryginału w `srcset` (np. hero Bawiloo 1043 kB → 111 kB na telefonie);
+  - silnik zmienia `lazy` na `eager` w pierwszych 6 zdjęciach pierwszej sekcji ze zdjęciami, a pierwszemu daje `fetchpriority="high"`;
+  - kompresja gzip w serwerze witryny (`compression` 1.8.2);
+  - `runtime.js?v=<hash>` z cache 1 rok;
+  - Bawiloo: `preload` dwóch podstawowych fontów (`asset_url` obsługuje teraz `fonts/…`) i `lazy` w sliderze promocji;
+  - Velmira 3.7.1, District 2.6.1, AutoMoto 1.1.1: filtry schowane od pierwszego renderu w `@media (scripting: enabled)`. Bez JS zostają widoczne.
+- **Wyniki (LCP; CLS 0 wszędzie, wcześniej 0,053 na liście Bawiloo):**
+
+| Szablon | Główna przed → po | Lista przed → po | Produkt przed → po |
+|---|---|---|---|
+| Velmira | 2,1 → 1,2 s | 2,5 → 1,1 s | 2,1 → 1,4 s |
+| Lullora | 3,1 → 1,4 s | 1,8 → 0,8 s | 1,5 → 1,0 s |
+| Nordivo | 3,8 → 1,2 s | 2,0 → 0,9 s | 1,6 → 1,4 s |
+| Bawiloo | 8,5 → 2,5 s | 2,0 → 1,1 s | 2,5 → 1,1 s |
+| District | 2,5 → 1,1 s | 2,5 → 1,0 s | 2,1 → 1,1 s |
+| AutoMoto | 1,9 → 1,0 s | 2,4 → 1,0 s | 1,9 → 1,0 s |
+
+- TBT 40–140 ms. Najwięcej ma strona główna Bawiloo (hero 111 kB i 4 fonty przy 1,6 Mb/s), która jest na granicy progu 2,5 s.
+- Filtry sprawdzone po zmianie: na telefonie schowane i otwierane przyciskiem, na desktopie bez zmian, bez JS widoczne. Zdjęcia hero Bawiloo i Nordivo w kopiach (jakość 80) obejrzane na zrzucie, bez widocznych artefaktów.
+- Testy: witryna (Vitest) 110/110, w tym nowe: kopie zdjęć w pakiecie, `srcset` i `fetchpriority` hero, `eagerFirstImages`; `npm run template:check` bez błędów.
+- **Nadal otwarte:** pomiar na stagingu za Cloudflare (dane terenowe z CrUX po wdrożeniu).
+
+## Kontrola N+1 i szybsza lista katalogu (2026-12-20)
+
+- **Jak sprawdzone N+1:**
+  - na sklepie z 5052 produktami i 30 tys. zamówień wywołany każdy endpoint GET panelu i sklepu (133 endpointy, plus listy po 50 wierszy i raporty z zakresem dat), po jednym razie, z licznikiem zapytań z `pg_stat_statements` dla każdego;
+  - koszyk i zamówienie porównane przy 1 i 10 pozycjach;
+  - kod przejrzany pod kątem pętli z zapytaniami w zadaniach w tle, importach i zapisach.
+- **Wynik, odczyty bez N+1:**
+  - listy w panelu (zamówienia, produkty, klienci, magazyn) wykonują 5–6 zapytań niezależnie od liczby wierszy;
+  - listy i karty produktów w sklepie: 12;
+  - feed Google z 5052 produktami: 10 zapytań; sitemap: 11;
+  - koszyk i opcje dostawy: tyle samo zapytań przy 1 i 10 pozycjach;
+  - zamówienie zapisuje pozycje jednym `batchUpdate`; rezerwacja stanu to jedna warunkowa aktualizacja na pozycję i tak zostaje, bo zapewnia atomowość;
+  - ustawienia sklepu i preferencje czytane są 3–6 razy na żądanie (odczyt po kluczu, około 0,1 ms, liczba stała). Zostawione: cache w obrębie żądania groziłby nieaktualnymi danymi po zapisie.
+- **Poprawione N+1:**
+  - rabaty automatyczne: wszystkie wczytywane jednym zapytaniem, a nie osobnym zapytaniem po każdy rabat przy każdym widoku koszyka. Kolejne zapytania tylko dla rabatów, które przejdą tanie warunki;
+  - zapis promocji i rabatu: produkty i kategorie jednym batchem, a nie zapytaniem na każdy produkt (promocja na tysiące produktów);
+  - import klientów (do 10 tys. wierszy): dwa batche, nowi i aktualizowani, a nie jedno zapytanie na klienta.
+- **Szybsza lista katalogu:**
+  - gdy filtry i sortowanie nie używają stanów, najpierw wybierana jest strona wyników, a ceny i stany liczone tylko dla jej produktów;
+  - przy sortowaniu lub filtrze ceny strona wybierana jest po cenach policzonych jednym grupowaniem (14 ms zamiast 55 ms dla 5 tys. produktów);
+  - filtr „tylko dostępne”, ukrywanie wyprzedanych na końcu listy i sortowanie po rabacie dalej liczą wszystko;
+  - średnio 53,8 ms → 7,5 ms w teście obciążeniowym; strona „najnowsze” 65 ms → 6,4 ms;
+  - poprawność: 15 wariantów listy (sortowania, strony, wyszukiwanie, filtry ceny i dostępności, promocje, premiery) identycznych bajt w bajt przed i po; dwa dodatkowe porównane z niezależnym SQL.
+- **Podobne produkty:** najpierw kandydaci (wspólna kategoria albo marka), ceny tylko dla nich. Bez wspólnych cech 37 ms → prawie 0; przy wielu wspólnych 53 ms → 19 ms. Zgodność sprawdzona na 60 produktach z tymczasowo przypisanymi markami i kategoriami (transakcja wycofana): wyniki identyczne.
+- **Test obciążeniowy po zmianach:** API p95 53 ms, strony p95 208 ms, 0 błędów na 3594 żądania. Łączny czas zapytań w teście 23,7 s, a wcześniej sama lista katalogu zajmowała 20 s. Czasy HTTP prawie się nie zmieniły, bo przy tym obciążeniu dominuje SSR.
+- **Testy:** `CatalogIT`, `PromotionsIT`, `BackorderIT`, `CustomersIT` (import), `DiscountCodesIT` (rabaty automatyczne), `OrdersIT`, `RecommendationsIT`, `ReviewsIT`, `ReviewRegressionIT`, `StorefrontIT`, `ModularityTests`: 50/50.
+- **Nie zrobione:** import produktów z CSV dalej tworzy produkty po jednym, przez pełną logikę edytora (walidacja, slugi, warianty), do 5000 wierszy. Przepisanie na batch byłoby ryzykowne przy jednorazowej operacji.
+
+## Optymalizacja zapytań przy dużym sklepie (2026-12-20)
+
+- **Jak mierzone:** test obciążeniowy `PROFILE=load` z zamówieniami na lokalnym sklepie powiększonym do 5052 produktów i 30 422 zamówień (dane testowe tylko w lokalnej bazie), z `pg_stat_statements`.
+- **Przed zmianami** sklep tej wielkości się nie bronił: API p95 7,52 s, strony p95 13,8 s, 9,7% żądań z błędem. Najdroższe były:
+  - podobne produkty: 3,5 s;
+  - lista katalogu: 3,6 s, jej licznik 3,3 s;
+  - wyszukiwanie po SKU: 2,6–2,8 s;
+  - bestsellery: 1,1 s, liczone od nowa po każdym zamówieniu.
+- **Zmiany:**
+  - migracja `V89`: indeks `product_variants (product_id)`, bo podzapytania szukają wariantów tylko po produkcie, a istniejący indeks zaczyna się od `tenant_id`;
+  - licznik listy katalogu nie liczy cen i dostępności, gdy żaden filtr ich nie używa (filtr ceny, „tylko dostępne”, ukrywanie wyprzedanych dalej je liczy);
+  - ranking bestsellerów liczony w `float8` zamiast `numeric`: ta sama kolejność top 100, 90 ms zamiast 397 ms na 30 tys. zamówień;
+  - zamówienie odświeża ranking bestsellerów najwyżej raz na 30 s na sklep, a nie przy każdym zamówieniu. Anulowanie i zmiany w sklepie dalej odświeżają go od razu;
+  - sortowanie po bestsellerach łączy pozycje zamówień także po `tenant_id`, więc korzysta z indeksu.
+- **Po zmianach** (ten sam test): API p95 54 ms, strony p95 214 ms, 0 błędów na 3635 żądań. Licznik listy spadł z 40 ms do 5 ms, a bestsellery wypadły z najdroższych zapytań. Najdroższa jest teraz lista katalogu: 54 ms średnio.
+- **Testy:** `CatalogIT` 3/3, `StorefrontIT` 4/4 (w tym licznik z ukrytymi wyprzedanymi i z wyszukiwaniem), `RecommendationsIT` 5/5, `ModularityTests` 2/2, `GlobalExceptionHandlerTest` 2/2. Licznik z filtrem ceny sprawdzony ręcznie na dużym sklepie: 421 produktów, tyle samo co w SQL.
+- **Nie zrobione:**
+  - lista katalogu wciąż liczy ceny wszystkich pasujących produktów przed stronicowaniem (54 ms przy 5 tys. produktów); warto wrócić przy sklepach z dziesiątkami tysięcy produktów;
+  - pomiar na stagingu.
+
+## Alerty i metryki platformy (2026-12-20)
+
+- **Nowe metryki w backendzie (`OperationalMetrics`):**
+  - liczone co minutę w tle dla całej platformy, Prometheus przy pobieraniu nie dotyka bazy;
+  - tylko liczby, bez identyfikatorów sklepów i danych osobowych;
+  - kolejka e-maili i zadań w tle: oczekujące, porzucone po 10 próbach, wiek najstarszego;
+  - webhooki abonamentów: z błędem i zawieszone;
+  - domeny własne z błędem (tabela z RLS, liczone w trybie systemowym), tryb serwisowy i czas ostatniego odświeżenia.
+- **Kubełki czasu odpowiedzi** 300 ms / 800 ms / 2 s dla `http.server.requests`: trzy kubełki zamiast pełnego histogramu, wystarczą do alertu „odsetek wolnych żądań”.
+- **`monitoring/`:**
+  - 16 reguł alertów (`critical`: backend nie odpowiada, strona niedostępna z zewnątrz, > 1% błędów 5xx; reszta `warning`), każda z odnośnikiem do runbooka;
+  - testy reguł, także przypadki, w których alert nie może się włączyć (503 z trybu serwisowego, mały ruch, stara błędna domena);
+  - przykładowa konfiguracja Prometheusa i blackbox exportera, README z tabelą alertów;
+  - nowy job CI `monitoring`: `promtool check config` i `promtool test rules`.
+- **Weryfikacja:**
+  - `promtool test rules`: SUCCESS;
+  - prawdziwy Prometheus 3.5 na lokalnym backendzie: wszystkie 16 reguł ma stan `ok`;
+  - po zatrzymaniu backendu `ShopivoBackendDown` przeszedł z `pending` w `firing` po 2 min i zgasł po ponownym starcie;
+  - metryki na żywo: SMTP wyłączony i 25 zamówień → `shopivo_events_pending` 50; domena ustawiona na FAILED → `shopivo_domains_failed` 1;
+  - `OperationalMetricsIT` 1/1, `ModularityTests` 2/2, `MaintenanceIT` 1/1.
+- **Nie zrobione:**
+  - Alertmanager (odbiorcy i trasowanie zależą od narzędzi zespołu) i dashboardy — do ustawienia przy wdrożeniu;
+  - tracing;
+  - metryki witryny SSR (jej dostępność sprawdza blackbox);
+  - job CI `monitoring` nie był jeszcze uruchomiony na GitHub Actions (te same polecenia przeszły lokalnie).
+
+## E-maile przy awarii SMTP: ponowienia bez duplikatów i bez blokowania bazy (2026-12-20)
+
+- **Sprostowanie poprzedniego wpisu:** e-maile zamówień **nie przepadały** przy awarii SMTP. Listenery zdarzeń są objęte outboxem Spring Modulith (`event_publication`), a `EventRedelivery` ponawia je z rosnącą przerwą (do 10 prób). Sprawdzone: przy wyłączonym Mailpit 25 zamówień zostawiło 25 niezakończonych wpisów, a po jego włączeniu i restarcie przyszło 25 potwierdzeń. Runbook i plan poprawione.
+- **Znalezione i naprawione przy tym teście:**
+  - **Duplikaty:** potwierdzenie dla klienta i powiadomienie dla sprzedawcy wysyłał jeden listener. Gdy padła druga wiadomość, ponowienie wysyłało klientowi potwierdzenie drugi raz. Teraz to osobne listenery (`OrderMailer.notifyMerchant`), tak samo powiadomienie o nowym zwrocie lub reklamacji.
+  - **Połykane błędy:** odpowiedź sprzedawcy na wiadomość klienta i powiadomienie o nowej wiadomości miały `catch` z samym logiem. Przy awarii SMTP odpowiedź nie docierała do klienta i nie była ponawiana. `catch` usunięty, teraz idą przez ponowienia.
+  - **Wyczerpanie puli połączeń:** po restarcie 50 zaległych wysyłek ruszyło naraz na wirtualnych wątkach. Zajęły wszystkie 20 połączeń (41 czekających), 12 wysyłek się nie udało, a sklep w tym czasie też nie miałby połączeń. Teraz `@Async` działa na stałej puli `SHOPIVO_ASYNC_WORKERS` (domyślnie 8) z kolejką 10 000 (`AsyncConfiguration`).
+  - **Wpisy zawieszone na zawsze:** wpis, którego stanu nie udało się zapisać (tu: brak połączenia), zostawał w stanie `RESUBMITTED`. Taki sam los czekałby wpis przerwany wdrożeniem w trakcie wysyłki. Spring Modulith 2.1 domyślnie nie wraca do takich wpisów. Teraz po `SHOPIVO_EVENTS_STALE_AFTER` (1 h) są oznaczane jako nieudane i wracają do ponowień.
+- **Weryfikacja na żywym stosie (SMTP wyłączony, 25 zamówień = 50 wpisów, włączenie SMTP, restart):**
+  - przyszło 50 e-maili (25 potwierdzeń i 25 powiadomień), 0 duplikatów, 0 błędów puli;
+  - pracowało 8 wątków `async-`;
+  - 9 zawieszonych wpisów z wcześniejszego testu (z progiem skróconym do 1 min) zostało ponowionych i dostarczonych po ok. 7 min.
+- **Testy:** jednostkowe 7/7 (EventRedelivery, EmailTemplates, GlobalExceptionHandler), integracyjne 27/27 (OrdersIT, StoreMessagesIT, StoreActivityIT, ModularityTests, MaintenanceIT). Testu E2E zakupu po tej zmianie nie uruchamiałem.
+- Bez kolejki zostają: opóźnione zaproszenia do opinii (zadanie cykliczne) i formularz kontaktowy platformy (wiadomość jest w panelu admina).
+
+## Testy obciążeniowe, 503 przy przeciążeniu bazy i runbooki (2026-12-20)
+
+- **Testy obciążeniowe (k6) w `loadtest/`:**
+  - `storefront.js`: scenariusz `browse` (strony SSR: główna, katalog, kategoria, produkt, wyszukiwarka) i `cart` (API: produkt, koszyk, opcje dostawy; z `PLACE_ORDERS=1` także złożenie zamówienia za pobraniem/przelewem);
+  - profile `smoke`, `load`, `stress`; progi: błędy < 1%, p95 stron < 800 ms, p95 API < 300 ms, checki > 99%;
+  - losowy `X-Forwarded-For`, żeby limity per IP nie zaniżały wyniku (wymaga zaufanego proxy w `server.forward-headers`);
+  - `seed-store.mjs`: zakłada konto przez Mailpit, 12 produktów bez śledzenia stanów i publikuje sklep (wypisuje `STORE_HOST`);
+  - README z ostrzeżeniem: nigdy na produkcji; zamówienia tylko na stagingu z SMTP do Mailpit.
+- **Wyniki (maszyna deweloperska 4 vCPU / 15 GB, baza, Redis, backend, SSR i k6 na jednej maszynie):**
+  - `smoke` z zamówieniami: 100% checków, 302 zamówienia;
+  - `load`: wszystkie progi spełnione — p95 API 36,6 ms, p95 stron 122 ms, 0 błędów (3314 żądań);
+  - `stress` (~150 VU + 15 koszyków/s): progi niespełnione — 3,86% błędów, p95 stron 7,35 s, p95 API 227 ms. Wąskie gardło: pula połączeń Hikari (20 aktywnych, ok. 240 czekających), potem limit czasu SSR → API (8 s). Na produkcji z osobnymi maszynami wynik będzie inny — trzeba powtórzyć na stagingu.
+- **Poprawka znaleziona testem:** brak wolnego połączenia z bazą dawał 500 „Unhandled exception” z pełnym stosem w logu (576 razy w jednym teście). Teraz `GlobalExceptionHandler` zwraca **503 `SERVICE_BUSY`** z `Retry-After: 5` i loguje jedno ostrzeżenie co 10 s z liczbą takich odpowiedzi. Test `GlobalExceptionHandlerTest` (2/2).
+- **Runbooki w `docs/runbooks/`:** pierwsze 10 minut incydentu, tryb serwisowy, przeciążenie (z wynikami powyżej), odtwarzanie bazy, płatności i webhooki, e-maile, domeny własne, rotacja sekretów i kluczy szyfrowania, awaria Redisa.
+- ~~Znalezione przy pisaniu runbooków: e-maile zamówień przy awarii SMTP przepadają~~ — błędne, sprostowane w kolejnym wpisie.
+- Testy: backend (jednostkowe) — 82 testy, 0 błędów; k6 jak wyżej.
+- **Nadal otwarte:** alerty, tracing, powtórzenie testów na stagingu, Core Web Vitals.
+
+## E2E pełnego zakupu i uruchamianie w CI (2026-12-20)
+
+- **Nowy test `frontend/e2e/purchase.spec.ts`** (prawdziwy stos, bez atrap):
+  - sprzedawca przez API: konto potwierdzone e-mailem z Mailpit, dane sprzedawcy, regulamin i polityka prywatności z wzorów, produkt (10 szt.), kurier, przelew i pobranie, publikacja sklepu;
+  - klient w sklepie SSR: katalog → strona produktu → koszyk → formularz zamówienia (bez zgody na regulamin zamówienie nie przechodzi) → potwierdzenie z numerem 1001, kwotą 74,90 zł i numerem konta;
+  - e-maile: potwierdzenie do klienta, powiadomienie do sprzedawcy;
+  - panel: zamówienie na liście i jego strona, stan magazynu 10 → 9;
+  - pomocnicze: `e2e/support/store-api.ts` (API przez proxy panelu z tokenem CSRF), `emailTo` w `mailpit.ts`.
+- **Naprawione 2 starsze testy** (nieaktualne względem edytora produktu): „Dodaj produkt” → „Opublikuj” + „Opublikuj mimo to”; „Przejdź do sekcji” to menu, nie lista wyboru.
+- **CI:**
+  - nowy job `e2e` w `.github/workflows/ci.yml` (po backendzie i froncie): Postgres/Redis/Mailpit z docker compose, backend z profilem dev (symulowane płatności i przewoźnicy), sklep SSR na :4000, panel na :4200, Chromium, `playwright test`; przy błędzie artefakt `e2e-results` (zrzuty, logi);
+  - poprawiony błąd składni YAML w istniejącym `ci.yml` (dwukropek w nazwie kroku bez cudzysłowu) — wcześniej plik nie był poprawnym YAML-em;
+  - job nie był jeszcze uruchomiony na GitHub Actions (tylko lokalnie te same kroki: `docker compose up --wait`, testy).
+- **Wynik lokalnie:** 14/14 testów E2E (35 s).
+
+## Tryb serwisowy platformy (2026-12-20)
+
+- **Po co:** na czas prac (np. migracji bazy) administrator wstrzymuje zmiany w całej platformie, a sklepy i panele dalej się otwierają.
+- **Backend:**
+  - V88 `platform_maintenance` (jeden wiersz, bez RLS): włączony, komunikat (≤300 znaków), planowany koniec, kto i kiedy zmienił;
+  - moduł `maintenance`: stan czytany z bazy co najwyżej co 5 s, więc zmiana działa na wszystkich instancjach;
+  - filtr odrzuca zapisy (POST/PUT/PATCH/DELETE) pod `/api/` kodem 503 `MAINTENANCE` z polskim komunikatem i nagłówkiem `Retry-After`;
+  - wyjątki: panel administratora, logowanie, webhooki operatorów płatności i przewoźników (żadna płatność nie przepadnie) oraz licznik odwiedzin;
+  - planowany koniec musi być w przyszłości i najwyżej 30 dni naprzód (`INVALID_UNTIL`);
+  - `GET /api/v1/maintenance` (publiczny, bez danych o autorze), `GET/PUT /api/v1/admin/maintenance` (zapis: tylko administrator platformy);
+  - włączenie i wyłączenie trafia do dziennika zdarzeń.
+- **Panel administratora:** zakładka „Tryb serwisowy” (przełącznik, komunikat, planowany koniec, opis tego, co działa w trakcie prac) i pasek przypominający na każdej stronie, gdy tryb jest włączony.
+- **Panel sprzedawcy:** pasek „Trwają prace serwisowe” nad każdą stroną sklepu, odświeżany co minutę; zapis kończy się komunikatem z API z godziną ponownej próby.
+- **Sklep:** silnik pokazuje komunikat w pasku przerwy w zamówieniach (ten sam we wszystkich szablonach, przyciski „Do kasy” nieaktywne); stan czytany co najwyżej co 15 s.
+- **Testy:**
+  - MaintenanceIT 1/1 (403 dla nie-admina, walidacja daty, 503 z Retry-After dla panelu i sklepu, GET działa, webhook przechodzi, dziennik, wyłączenie przywraca zapis), ModularityTests 2/2;
+  - witryna 108/108, panel 154/154, admin 3/3;
+  - E2E (Playwright): włączenie w adminie → pasek w adminie, panelu i sklepie → `POST /api/v1/storefront/cart` = 503 z godziną → wyłączenie.
+
+## Aktualizacja planu implementacji (2026-12-20)
+
+- `docs/IMPLEMENTATION_ROADMAP.md` zgadza się teraz z PROGRESS i kodem.
+- **Oznaczone jako zrobione:**
+  - import CSV, domeny własne;
+  - kampanie e-mail i porzucone koszyki, GA4/GTM/Piksel Meta;
+  - polecanie produktów z CTR, statystyki (6 zakładek);
+  - ustawienia „Sklep i zakupy”, szablony DISTRICT i AutoMoto, silnik v3, moduły Kontakt/FAQ/premiery, filtry list;
+  - RODO dla sprzedawcy i klientów sklepu.
+- **Oznaczone jako częściowe:**
+  - faktury abonamentu z Fakturowni;
+  - zwroty przez API (tylko Stripe);
+  - AI (tylko opisy produktów);
+  - E2E (2 scenariusze, poza CI);
+  - monitoring (Sentry, Prometheus);
+  - retencja, zgłoszenia, ustawienia platformy.
+- **Nadal otwarte:**
+  - testy na sandboxach i prawdziwych kontach operatorów;
+  - CDN i WebP;
+  - Terraform i konfiguracja produkcyjna;
+  - alerty i runbooki;
+  - testy obciążeniowe;
+  - pentest.
+- Kod się nie zmienił.
+
+## „Dla Ciebie” i „Ostatnio oglądane” w CTR i sprzedaży z poleceń (2026-12-20)
+
+- **Backend:** V87 dopuszcza źródła `FOR_YOU` i `RECENT` w `cart_items`, `order_items` i `store_rec_stats`. Kontroler koszyka i beacon też je przyjmują.
+- **Silnik:**
+  - sekcja, w której wszystkie listy produktów mają źródło „Dla Ciebie” albo „Ostatnio oglądane” (bez produktów wybranych ręcznie), dostaje `data-shop-rec="FOR_YOU"` lub `"RECENT"`;
+  - w edytorze sekcja nie jest oznaczana.
+- **`shop.js`:**
+  - wyświetlenia takich sekcji są liczone po kartach produktów, bo wrapper ma `display: contents`;
+  - kliknięcie w produkt i „Dodaj” liczą się tak jak przy innych poleceniach, a produkt dodany do koszyka ma to źródło.
+- **Panel:** w tabeli „Sprzedaż z poleceń” są nowe rodzaje „Dla Ciebie” i „Ostatnio oglądane”.
+- **Testy:**
+  - RecommendationsIT 5/5: beacony RECENT i FOR_YOU są liczone, pozycje koszyka z FOR_YOU i RECENT przyjęte;
+  - ModularityTests 2/2;
+  - storefront 107/107 (nowy test oznaczania sekcji), panel 152/152;
+  - kontrakt szablonów bez zmian.
+- **E2E na sklepie testowym:** sekcja „Polecane” była chwilowo ustawiona na „Ostatnio oglądane”.
+  - Wyświetlenie i kliknięcie zostały policzone jako RECENT.
+  - Produkt dodany po kliknięciu ma w koszyku źródło RECENT.
+  - Panel pokazał wiersz „Ostatnio oglądane” z CTR 100%.
+  - Szablon i liczniki zostały potem przywrócone, brak błędów w konsoli.
+
+## CTR poleceń: wyświetlenia i kliknięcia (2026-12-20)
+
+- **Backend:**
+  - V86 dodaje tabelę `store_rec_stats` (sklep, dzień, rodzaj polecenia, wyświetlenia, kliknięcia) z RLS. Czyszczenie po 25 miesiącach.
+  - Beacon `/storefront/visits` przyjmuje zdarzenia `rec_view` i `rec_click` z polem `rec` (`SIMILAR|TOGETHER|CART`). Boty, podgląd i nieznane rodzaje są pomijane.
+  - `GET /analytics/products` → `recommended` ma `views` i `clicks`, łącznie i dla każdego rodzaju.
+- **`shop.js`:**
+  - wyświetlenie = co najmniej połowa bloku na ekranie, raz na rodzaj i stronę (`IntersectionObserver`; bloki dodane później wyłapuje `MutationObserver`);
+  - kliknięcie = przejście do polecanego produktu albo „Dodaj”;
+  - nic nie jest wysyłane z edytora, podglądu ani demo.
+- **Panel (Statystyki → Produkty → Sprzedaż z poleceń):** nowy kafelek „CTR poleceń” (np. „1 kliknięcie z 2 wyświetleń”) oraz kolumny Wyświetlenia, Kliknięcia i CTR w tabeli.
+- **Testy:**
+  - RecommendationsIT 5/5: 4 wyświetlenia i 1 kliknięcie „Podobnych” oraz 1 wyświetlenie „Razem” są liczone, a bot i nieznany rodzaj pominięte;
+  - OrdersIT 22/22, ModularityTests 2/2;
+  - panel 152/152, storefront 106/106.
+- **E2E na sklepie testowym:**
+  - na stronie produktu wyświetlenie „Podobnych” jest liczone dopiero po przewinięciu do nich, a kliknięcie w polecany produkt to 1 kliknięcie;
+  - po dodaniu do koszyka wysuwany koszyk z „Pasuje do Twojego koszyka” daje wyświetlenie CART;
+  - panel pokazał CTR 50% („1 kliknięcie z 2 wyświetleń”);
+  - testowe liczniki zostały potem usunięte;
+  - headless Chrome jest traktowany jako bot, więc test używał zwykłego User-Agenta.
+
+## Sekcja „Ostatnio oglądane” (2026-12-20)
+
+- **Silnik:** nowe źródło listy produktów `recently_viewed`.
+  - Pokazuje produkty z cookie `shopivo_seen`, od najnowszego. Pobiera je przez `/product-cards?ids=…`.
+  - Na stronie produktu bieżący produkt jest pomijany.
+  - Sekcja, w której wszystkie listy mają to źródło i są puste, nie jest renderowana. Nowy klient jej nie widzi.
+  - W edytorze bez historii pokazuje najnowsze produkty.
+- **Backend:** `TemplateDocValidator` przyjmuje źródło `recently_viewed`.
+- **Panel:** w edytorze szablonu nowa opcja źródła „Ostatnio oglądane (sekcja ukryta, gdy klient nic nie oglądał)”.
+- **Dokumentacja:** `docs/RECOMMENDATIONS.md` ma nową sekcję „Ostatnio oglądane”.
+- **Testy:**
+  - storefront 106/106: 2 nowe testy (strona produktu bez bieżącego produktu; brak historii → pusta sekcja bez zapytania, w edytorze najnowsze);
+  - TemplateDocsIT 5/5, ModularityTests 2/2, panel 152/152;
+  - build sklepu przechodzi.
+- **E2E na sklepie testowym:** sekcja „Polecane” była chwilowo ustawiona na „Ostatnio oglądane” i potem przywrócona.
+  - Nowy klient: sekcji nie ma na stronie głównej.
+  - Po obejrzeniu „Kostka Odkrywca”, „Piramidka Misio” i „Słonik Trąbuś” sekcja pokazuje je w kolejności Słonik, Piramidka, Kostka (1280 i 390 px).
+  - Brak błędów w konsoli.
+
+## „Dla Ciebie” z ostatnio oglądanymi produktami (2026-12-20)
+
+- **Backend:** `Recommendations.forYou(signals, viewed, limit)` liczy wynik z wagami.
+  - Koszyk i ulubione ważą 1, a ostatnio oglądane 0,6 × 0,85^pozycja.
+  - Punkty dają: kupowanie razem (× 2), wspólna kategoria (× 0,5) i ta sama marka (× 0,3).
+  - Na początku są produkty powiązane ręcznie z koszykiem, ulubionymi i ostatnio oglądanym; brakujące miejsca uzupełniają bestsellery.
+  - Produkty z koszyka i ulubionych są pomijane, a oglądane trafiają dopiero na koniec.
+  - `GET /storefront/recommendations/for-you` przyjmuje nowy parametr `viewed` (najwyżej 20, więcej → 422).
+- **Silnik:**
+  - nowe cookie `shopivo_seen` (id produktów, od najnowszego, najwyżej 20, 90 dni);
+  - `shop.js` dopisuje do niego produkt ze strony produktu (nie w edytorze, podglądzie ani demo);
+  - SSR przekazuje te id jako `viewed`, a na stronie produktu ten produkt jest pierwszy.
+- **Baner cookies:** opis niezbędnych to teraz „Koszyk, ulubione i ostatnio oglądane produkty, logowanie, bezpieczeństwo”.
+- **Panel:** w edytorze szablonu źródło listy nazywa się „Dla Ciebie (wg koszyka, ulubionych i ostatnio oglądanych)”.
+- **Dokumentacja:** `docs/RECOMMENDATIONS.md` ma nową sekcję „Dla Ciebie”.
+- **Testy:**
+  - RecommendationsIT 5/5, w tym: produkty tylko z oglądania są z kategorii obejrzanego produktu, bez niego; koszyk i ulubione ważą więcej niż oglądanie; 21 oglądanych → 422;
+  - storefront 104/104, panel 152/152.
+- **E2E na sklepie testowym:** sekcja „Polecane” była chwilowo ustawiona na „Dla Ciebie” i potem przywrócona.
+  - Przed oglądaniem lista pokazywała bestsellery.
+  - Po obejrzeniu dwóch produktów z „Puzzle” lista się nie zmieniła, bo w tej kategorii nie ma innych produktów (oglądane nie są pokazywane, gdy są inne).
+  - Po obejrzeniu „Słonik Trąbuś” pierwszy był „Piesek Tuptuś” z tej samej kategorii.
+  - Brak błędów w konsoli.
+
+## Filtry listy produktów w szablonach: cena, marka, dostępność (2026-12-20)
+
+- **Backend**: `GET /storefront/brands` zwraca marki, które mają aktywny, widoczny produkt (`slug`, `name`, alfabetycznie, maks. 200). Pusta marka się nie pokazuje, a filtr nigdy nie daje pustej listy przez samą markę. W podglądzie szablonu (`/demo/{code}/brands`) lista jest pusta, bo przykładowe produkty nie mają marek.
+- **Silnik**: lista produktów pobiera marki równolegle z produktami. `catalog.filters` zawiera teraz też `active` (liczbę ustawionych filtrów) i `clear_url` (lista bez filtrów, z zachowaniem wyszukiwania, kategorii, sortowania i promocji). `catalog.brands` to `[{slug, name, selected}]`.
+- **Wspólny snippet `shop-catalog-filters`**: wstawiony do formularza `data-shop-filter` we wszystkich 6 szablonach. Ma rząd przycisków:
+  - **Cena** otwiera panel z polami „Od” / „Do” w zł i przyciskiem „Zastosuj” w stylu przycisku szablonu;
+  - **Marka** to lista wyboru i pokazuje się tylko, gdy sklep ma marki;
+  - **Tylko dostępne** to przełącznik.
+
+  Pod rzędem są aktywne filtry jako chipy z × i link „Wyczyść wszystko”. Wygląd bierze kolory i zaokrąglenia z tokenów szablonu (`--shop-*`, `--c-page`), bez kolorowych odznak i ozdobników. Na telefonie panel rozwija się na całą szerokość.
+- **Runtime (`shop.js`)**:
+  - wybór marki i przełącznik dostępności filtrują od razu, cena na „Zastosuj” lub Enter;
+  - wyniki odświeżają się bez przeładowania strony, a adres podąża za filtrami;
+  - chipy i stan przycisków aktualizują się po stronie klienta;
+  - pojedynczy chip usuwa swój filtr, „Wyczyść wszystko” usuwa wszystkie;
+  - panel zamyka się kliknięciem obok lub Esc.
+- **Szablony**: Velmira, gdy w formularzu są filtry, ma zaokrąglony panel zamiast „pigułki”. Kontrakt szablonu ma nową część `catalog-filters` (wspólna, etap 3), a `docs/TEMPLATE_CONTRACT.md` jest wygenerowany na nowo.
+- **Testy**:
+  - RecommendationsIT 5/5 (endpoint marek pomija pustą markę), StorefrontIT 4/4, CatalogIT 3/3, TemplateDocsIT 5/5, ModularityTests 2/2;
+  - storefront 104/104 (w każdym szablonie: pola, zaznaczona marka, 3 chipy, brak filtra marki bez marek).
+- **E2E na sklepie testowym** (dwie dodane marki), 1280 i 390 px: marka 16 → 3 produkty, potem dostępność, cena od 30 zł, chipy „od 30 zł”, „Pluszaki Mila”, „Tylko dostępne”; usunięcie chipa i „Wyczyść wszystko” wracają do 16; wejście z adresu z filtrami pokazuje chipy z serwera; brak błędów w konsoli. Zrzuty sprawdzone we wszystkich 6 szablonach.
+
+## Strony: tylko wbudowane Kontakt, FAQ i Blog, bez zdublowanych stron informacyjnych (2026-12-20)
+
+- `V85__built_in_pages_only.sql` porządkuje strony „kontakt” i „faq”:
+  - tekst opublikowanej strony „kontakt” trafia do „Wstępu” strony Kontakt, jeśli wstęp był pusty (zwykły tekst, bez znaczników);
+  - potem strony „kontakt” i „faq” (z rewizjami) są usuwane.
+- `Content`: adresy `kontakt`, `faq` i `blog` są zarezerwowane dla stron wbudowanych.
+  - Jawny adres zwraca 422 `SLUG_BUILT_IN`; adres z tytułu dostaje końcówkę „-informacje”. Wpisy bloga bez zmian.
+- Silnik:
+  - `/kontakt` korzysta tylko z ustawień zakładki Kontakt;
+  - stare linki `/strona/kontakt` i `/strona/faq` (z menu i szablonów) prowadzą do `/kontakt` i `/faq`. Gdy FAQ jest wyłączone, link znika.
+- Szablony AutoMoto, District i Velmira linkują bezpośrednio do `/kontakt` i `/faq`.
+- Panel: bez dopisków o stronach „kontakt”/„faq” na liście stron; w Menu sklepu Kontakt i FAQ są tylko jako strony wbudowane.
+- Testy: ContentIT 2/2 (nowe asercje), FaqIT 2/2, ContactIT 3/3, StorefrontIT 4/4, ModularityTests 2/2; sklep 104/104, panel 152/152, `ng build` OK.
+- Sprawdzone na lokalnej bazie: migracja usunęła 4 szkice „kontakt”, `/strona/kontakt` → `/kontakt`, `/strona/faq` → `/faq`, lista „Strony informacyjne” bez duplikatów.
+
+## Listy produktów w sklepie: filtry, „Największa obniżka”, „Dla Ciebie”, /promocje (2026-12-20)
+
+- `GET /storefront/products` ma nowe filtry:
+  - `cena_od` i `cena_do` (grosze, cena widoczna na karcie, brutto gdy sklep pokazuje brutto; zły zakres → 422);
+  - `dostepne` i `marka` (slug marki).
+  - Sortowanie `DISCOUNT` (największy procent obniżki). Wyszukiwanie obejmuje też markę i SKU wariantów.
+  - Podgląd szablonów (demo) obsługuje cenę, dostępność i `DISCOUNT`.
+- `GET /storefront/recommendations/for-you?ids=…`: „Dla Ciebie”.
+  - Bierze ulubione i koszyk z przeglądarki (same id, max 30), korzysta z tej samej logiki co podpowiedzi koszyka i uzupełnia listę bestsellerami.
+  - Bez id zwraca bestsellery.
+- Silnik:
+  - strona `/promocje` (domyślnie największa obniżka; listy promocji domyślnie też tak);
+  - filtry `?cena_od`, `?cena_do` (zł), `?dostepne=tak`, `?marka`, przekazywane w `catalog.filters`;
+  - nowe źródła list sekcji: `for_you` (z ulubionych i koszyka) i `upcoming` (premiery), również w edytorze szablonu i walidatorze dokumentu.
+- Szablony (6): opcja „Największa obniżka” w sortowaniu na listach promocji.
+- Testy:
+  - RecommendationsIT 5/5 (nowy test filtrów, sortowania, wyszukiwania i „Dla Ciebie”), CatalogIT 3/3, StorefrontIT 4/4, TemplateDocsIT 5/5, ProductFeedsIT 1/1, ModularityTests 2/2;
+  - sklep 104/104, panel 152/152.
+  - Na sklepie testowym: `/promocje` z „Największa obniżka”, filtr ceny i dostępności, `for-you` zwraca bestsellery.
+
+## Sprzedaż z poleceń: zamówienia z poleceń w Statystykach (2026-12-20)
+
+- V84 dodaje `source` do `cart_items` i `order_items`. Dozwolone wartości: SIMILAR, TOGETHER, CART (CHECK).
+  - `Carts.add(..., source)` zachowuje pierwsze źródło pozycji, a `markConverted` przepisuje je do pozycji zamówienia.
+  - `CartRecovery` kopiuje źródło do odzyskanego koszyka. Storefront `POST /cart/items` przyjmuje opcjonalne `source` (walidacja → 400).
+- Silnik sklepu:
+  - mapa `recs` w `shop-config` na stronie produktu;
+  - `data-shop-rec` w snippecie podpowiedzi koszyka i „Często kupowane razem”.
+- `shop.js` wysyła źródło przy „Dodaj” z polecenia i przy „Dodaj do koszyka” po wejściu w polecany produkt (sessionStorage, ta sama wizyta).
+- Raport Statystyki → Produkty (`recommended`) i karta „Sprzedaż z poleceń” w panelu:
+  - przychód, zamówienia, sztuki i udział w przychodzie;
+  - porównanie z poprzednim okresem;
+  - tabela źródeł z paskiem udziału.
+- Testy:
+  - IT: RecommendationsIT 4/4 (nowy test atrybucji), OrdersIT 22/22, CartRecoveryIT 1/1, StorefrontIT 4/4, TenantIsolationIT 7/7, ModularityTests 2/2;
+  - panel 152/152 i `ng build` OK; sklep 104/104.
+- E2E (Playwright, sklep testowy):
+  - wejście z „Podobne produkty” → dodanie na stronie produktu wysłało `source: SIMILAR`; „Dodaj” w podpowiedziach koszyka wysłało `CART`;
+  - zamówienie #1023 ma te źródła w `order_items`; karta w panelu pokazuje 85,96 zł / 1 zamówienie / 73% (desktop i 390 px).
+- W sklepie testowym (dev) włączono „Pasuje do Twojego koszyka” i „Często kupowane razem”, żeby to sprawdzić.
+
+## Polecane produkty: ręczny wybór i wykluczanie z poleceń (2026-12-20)
+
+- **Backend** — `V83__recommendation_controls.sql`: `product_related` (ręcznie wybrane powiązane produkty, kolejność) i `recommendation_exclusions`, obie z RLS. `RecommendationControls` + `GET/PUT /products/{id}/recommendations` (PRODUCTS_READ / PRODUCTS_WRITE, do 8 produktów, obcy lub nieistniejący produkt → 404, audyt `product.recommendations.updated`). `Recommendations`: ręczne wybory jako pierwsze w „podobnych” i w koszyku; wykluczone produkty znikają ze wszystkich automatycznych list; zmiana od razu czyści pamięć podręczną sklepu. „Kupowane razem” bez zmian — tylko z zamówień.
+- **Panel** — edytor produktu: karta „Polecane produkty” (wyszukiwarka z pominięciem edytowanego produktu, limit 8, informacja o nieaktywnych, przełącznik „Nie polecaj tego produktu”), zapis od razu po zmianie. `sv-product-picker` dostał `exclude` i `max`.
+- **Testy** — `RecommendationsIT` 3/3 (nowy test: ręczny wybór z innej kategorii na pierwszym miejscu w podobnych i koszyku, wykluczenie z bestsellerów, nowości, podobnych i koszyka, limity i izolacja sklepów), `ModularityTests` 2/2, panel 152/152, `ng build` OK. Playwright na sklepie testowym: dodanie i usunięcie „Robot Bolek” jako polecanego, zapis potwierdzony przez API.
+- Docs: `RECOMMENDATIONS.md` — nowa sekcja „Wpływ sprzedawcy”.
+
+## Kto sprzedaje: osoba prywatna, firma w Polsce, firma z zagranicy + sprawdzanie NIP/VAT (2026-12-20)
+
+- **Backend** — `V82__seller_type.sql`: `store_settings.seller_type` (`PRIVATE` / `BUSINESS_PL` / `BUSINESS_FOREIGN`, domyślnie firma w Polsce; sklepy z krajem ≠ PL dostają firmę zagraniczną) i tabela `store_tax_checks` (ostatnie sprawdzenie numeru sklepu, RLS). Zapis ustawień: osoba prywatna — bez NIP-u, kraj PL; firma w Polsce — NIP z sumą kontrolną; firma zagraniczna — kraj ≠ PL (`INVALID_COUNTRY`), numer VAT normalizowany (bez prefiksu kraju), kod pocztowy bez polskiego formatu. Klient, który nie wysyła typu, zachowuje zapisany. Gotowość do publikacji wymaga NIP-u tylko od firm.
+- **Sprawdzanie numeru** — `POST /store/settings/tax-check` (uprawnienie STORE_SETTINGS_WRITE, 10 sprawdzeń na godzinę na sklep): NIP → wykaz podatników VAT MF (Biała lista, `wl-api.mf.gov.pl`), numer z UE → VIES (`ec.europa.eu`), inne kraje → `TAX_REGISTRY_NOT_AVAILABLE`. Wynik (nazwa, adres, status VAT, data) zapisywany i zwracany w ustawieniach, dopóki numer się zgadza; adres z MF rozbity na ulicę, kod i miasto. Brak NIP-u w wykazie VAT nie blokuje zapisu (np. zwolnieni z VAT). Audyt `store.tax_id.checked`.
+- **Teksty prawne i wysyłka** — regulamin i polityka prywatności bez „NIP” u osoby prywatnej, „numer podatkowy DE…” i kraj w adresie u firmy zagranicznej; nadawca przesyłki bez nazwy firmy u osoby prywatnej.
+- **Panel** — Ustawienia → Dane firmy: karty „Kto sprzedaje?”, pola zależne od typu, wybór kraju (UE i częste kraje spoza UE), przycisk „Sprawdź w wykazie VAT” / „Sprawdź w VIES” z wynikiem i „Uzupełnij nazwę i adres z rejestru”. Kreator nowego sklepu: wybór typu (firma zagraniczna uzupełnia dane w Ustawieniach), pola formularza zaokrąglone jak przyciski wyboru. Dane w dokumentach prawnych i lista kroków na Przeglądzie uwzględniają typ.
+- **Testy** — nowy `SellerTypeIT` (3) z lokalnym `FakeTaxRegistry` (formaty MF i VIES); `SellerTypeIT`, `TenantIsolationIT`, `LegalSettingsIT`, `ContentIT`, `StorefrontIT`, `CourierAggregatorsIT`, `SubscriptionInvoicesIT`, `ModularityTests`: 22/22. Panel: 152/152, `ng build` bez błędów. Na żywo (Playwright): VIES potwierdził numer IE6388047V z nazwą i adresem. Wykaz MF z tego środowiska chmurowego odpowiada 502 (host dopuszczony, serwer MF nie odpowiada) — nie sprawdzony na żywo; panel pokazuje wtedy komunikat „chwilowo nie odpowiada”.
+
+## Spójne przyciski: zakres dat, CSV u klientów, „Sekcje” w nowym produkcie (2026-12-20)
+
+- Wybór okresu w statystykach (`sv-period-picker`) wygląda jak pozostałe przyciski: zaokrąglony („pigułka”), z ramką, wysokość 36 px. Wcześniej miał zaokrąglenie 10 px i cień.
+- Klienci: zamiast dwóch przycisków „Eksportuj CSV” i „Importuj CSV” jest jeden przycisk **CSV ▾** z menu, tak jak w Produktach. Import widzą tylko osoby z prawem edycji. Przycisk CSV w Produktach ma teraz ten sam wygląd.
+- Nowy produkt: „Sekcje” to menu panelu (`sv-menu`) z listą sekcji zamiast domyślnego selecta przeglądarki. Pozycje są te same, łącznie z warunkowymi (Promocja i Magazyn bez wariantów, Paczka dla produktów fizycznych).
+- Testy: panel 152/152, tsc OK. Na żywo: zrzuty wszystkich trzech miejsc, kliknięcie „Google i SEO” przewija do sekcji, brak błędów w konsoli.
+
+## Generator ikony sklepu „Utwórz ikonę” (2026-12-20)
+
+- Ustawienia → Ogólne → Ikona sklepu: nowy przycisk **Utwórz ikonę** obok „Wgraj ikonę” i „Wklej kod SVG”. Na komputerze otwiera okno, a na telefonie panel wysuwany od dołu (nowe wejście `sheet` w `sv-dialog`).
+- **6 propozycji** na start, z nazwy sklepu (inicjały, np. „Dom i Ogród” → „DO”) i branży (symbol i kolor branży, np. Ogród → kwiat, zieleń).
+- Ustawienia:
+  - **Znak**: 1–2 litery/cyfry (polskie znaki działają) w jednym z 3 krojów — Prosty (Inter 700), Szeryfowy (DM Serif Display), Zaokrąglony (Nunito 800) — albo jeden z 42 symboli;
+  - **Kształt**: zaokrąglony kwadrat, koło albo kwadrat;
+  - **Tło**: 12 gotowych kolorów, własny kolor, opcjonalny gradient z drugim kolorem;
+  - **Kolor znaku**: automatyczny (biały albo prawie czarny według kontrastu WCAG), biały, czarny albo własny. Przy słabym kontraście pojawia się ostrzeżenie.
+- Podgląd na żywo: duża ikona, karta przeglądarki, ekran telefonu i przełącznik sklepów w panelu.
+- Jak to działa:
+  - `features/store/icon-maker.ts` buduje samodzielny SVG (viewBox 512). Litery są zamieniane na kontury przez opentype.js, więc ikona nie potrzebuje fontu i wszędzie wygląda tak samo. Znaki spoza podstawowej łaciny biorą kształt z pliku latin-ext.
+  - Symbole to ścieżki Hugeicons z cienkim obrysem w tym samym kolorze, żeby były czytelne w 16 px.
+  - Zapis idzie tą samą drogą co wklejony kod: serwer czyści SVG (`SvgIcon`), panel dokłada PNG 512 px i odświeża listę sklepów.
+- Fonty i biblioteka:
+  - Fonty z paczek `@fontsource/*` (licencja SIL OFL 1.1) są kopiowane przy budowaniu do `fonts/icon/`.
+  - `opentype.js` (MIT) jest ładowany dopiero po otwarciu generatora, w osobnym chunku ~41 kB gzip.
+- Przy okazji poprawiony układ karty „Ikona sklepu” na telefonie: kolumna tekstu była ściśnięta obok podglądu, a przyciski poszerzały stronę do 438 px. Teraz kolumna przechodzi pod podgląd.
+- Testy:
+  - `icon-maker.spec.ts`, 5 testów: inicjały, kontrast wszystkich gotowych kolorów ≥ 3, litery „ŁS” jako ścieżki na kole, gradient i symbol, 6 propozycji dla branży;
+  - panel 152/152, tsc OK, build bez ostrzeżeń.
+- Na żywo (Playwright):
+  - komputer 1440 px: propozycje, „ŻB” szeryfowym z gradientem, symbol kwiatu na zieleni, zapis z SVG i PNG, toast, ikona w przełączniku sklepów, brak błędów w konsoli;
+  - iPhone 13: panel od dołu, strona bez poziomego przewijania (390 px).
+
+## Poprawka: ikona sklepu w karcie przeglądarki także przed publikacją (2026-12-20)
+
+- Problem: nieopublikowany sklep pokazuje stronę „Sklep jest w przygotowaniu” (sama nazwa w tytule karty). Ta strona powstawała poza szablonem i nie miała `<link rel="icon">`, więc przeglądarka pokazywała swoją domyślną ikonę (globus), mimo że ikona była zapisana.
+- Silnik sklepu: wspólna funkcja `engine/favicon.ts` (`faviconLinks`: PNG + apple-touch-icon, potem SVG tylko jako `data:image/svg+xml;base64`) używana w nagłówku stron szablonu i na stronie „w przygotowaniu” (`statusPage(kind, name, favicon)`; `StoreClosed` niesie ikonę ze `/store`, która i tak ją zwraca dla nieopublikowanego sklepu).
+- `/favicon.ico` w domenie sklepu: przekierowanie 302 na PNG ikony sklepu (zakładki, wyszukiwarki i przeglądarki pytające o ten adres), 404 gdy sklep nie ma ikony.
+- Testy: nowy test w `engine.spec.ts` (kolejność PNG → SVG, apple-touch-icon, odrzucony adres inny niż data URI SVG); storefront 104/104. Na żywo: sklep testowy chwilowo ustawiony jako DRAFT — strona „w przygotowaniu” ma trzy linki ikony, `/favicon.ico` → 302 na `w400.png` (200); potem przywrócony PUBLISHED.
+
+## Ikona sklepu w SVG (plik albo wklejony kod) i ikona na liście sklepów oraz w przełączniku (2026-12-20)
+
+- **Ustawienia → Ogólne → Ikona sklepu**: oprócz PNG/JPEG można wgrać plik `.svg` albo kliknąć „Wklej kod SVG”. W oknie jest pole na kod i podgląd ikony w 16, 32 i 64 px. Przy ikonie SVG widać znaczek „SVG” i przycisk „Edytuj kod SVG”.
+- **Bezpieczeństwo** (`themes/SvgIcon`):
+  - kod SVG jest czyszczony na serwerze: zostają tylko elementy rysunku (kształty, tekst, gradienty, filtry);
+  - usuwamy skrypty, atrybuty zdarzeń (`on…`), `foreignObject`, odnośniki poza `#…`, `url()` do innych stron i style z `@import`;
+  - DOCTYPE jest odrzucany (blokuje ataki przez encje XML);
+  - limit to 200 kB kodu na wejściu i 60 kB po oczyszczeniu; brak `viewBox` uzupełniamy z `width`/`height`;
+  - ikona zawsze trafia do strony jako obrazek (data URI), więc nic w niej się nie uruchamia.
+- **PNG jako zapas**: po zapisaniu SVG panel rysuje z oczyszczonego kodu PNG 512 × 512 i zapisuje go razem z SVG. Służy na ekran iPhone'a i dla przeglądarek bez ikon SVG. Gdy PNG się nie uda, zostaje sam SVG.
+- **Sklep**: w `<head>` jest najpierw `<link rel="icon" type="image/png">` i `apple-touch-icon`, a na końcu `<link rel="icon" type="image/svg+xml">`.
+- **Panel**: ikona sklepu jest na liście „Moje sklepy”, w przełączniku sklepów (zamiast inicjałów) i przy każdym sklepie na liście „Twoje sklepy”. Po zmianie ikony przełącznik odświeża się od razu. `GET /api/v1/stores` zwraca nowe pole `icon`.
+- **Backend**:
+  - migracja `V81__store_favicon_svg.sql` dodaje kolumnę `svg`; `image_id` może być puste (sama ikona SVG);
+  - `PUT …/theme/favicon` przyjmuje `{ imageId, svg }`;
+  - lista sklepów bierze ikony przez interfejs `stores.StoreIcons`, który implementuje `themes.StoreFavicon` (bez cyklu modułów).
+- **Testy**: `SvgIconTest` 3/3 (czyszczenie, uzupełnienie `viewBox`, odrzucanie DOCTYPE, HTML i pustej grafiki); ThemeIT 5/5 (nowy test: SVG, SVG z PNG, API sklepu, lista sklepów); ModularityTests 2/2; panel 147/147; sklep 103/103.
+- Sprawdzone na żywo: wklejenie kodu ze `<script>` (usunięty), podgląd, zapis, ikona w przełączniku i na liście „Moje sklepy”, `<head>` sklepu z PNG i SVG; bez błędów JS.
+
+## Statystyki: koszt zakupu z dnia sprzedaży (2026-12-20)
+
+- Do tej pory zysk i marża w Statystyki → Produkty liczyły się z obecnego kosztu wariantu, więc zmiana kosztu przekłamywała historię. Teraz każda pozycja zamówienia zapisuje koszt z chwili złożenia zamówienia (`V80__order_item_cost.sql`, kolumna `order_items.unit_cost_minor`, uzupełniana w `OrderPlacement`).
+- Stare pozycje dostały w migracji koszt, jaki wariant ma teraz, czyli dokładnie to, co statystyki pokazywały do tej pory.
+- Wartość magazynu dalej liczymy z obecnego kosztu. Opis „Jak liczymy” w panelu poprawiony.
+- Testy: OrdersIT 22/22 (nowa asercja: podniesienie kosztu po sprzedaży nie zmienia kosztu sprzedanych sztuk, a zmienia wartość magazynu), ModularityTests 2/2.
+
+## RODO dla klientów sklepu: kopia danych i usunięcie + poprawka audytu eksportów (2026-12-20)
+
+Sprzedawca może obsłużyć żądanie klienta (art. 15 i 17 RODO) z karty klienta w panelu.
+
+- **Backend** (`privacy/CustomerDataRequests`, `CustomerDataRequestsController`, uprawnienie `CUSTOMERS_WRITE`, audyt):
+  - `GET /api/v1/tenants/{t}/customers/{id}/privacy/export` zwraca plik JSON ze wszystkim, co sklep ma o kliencie: profil, konto w sklepie (bez hasła; zamiast identyfikatora Google tylko informacja „loguje się przez Google”), adresy, ulubione, zamówienia z pozycjami, zwroty, opinie, newsletter z historią wysyłek, rezygnację z marketingu, wiadomości z formularza i e-maile z porzuconych koszyków.
+  - `POST …/privacy/erase` z `{ email }` jako potwierdzeniem (bez rozróżniania wielkości liter, inaczej `CONFIRMATION_MISMATCH`). Usuwa konto w sklepie (razem z sesjami, adresami i ulubionymi), subskrypcję newslettera z wysyłkami i kliknięciami, wiadomości i zaproszenia do opinii. Czyści kontakt z porzuconych koszyków, a podpis opinii zmienia na „Klient sklepu”. Na końcu usuwa kartę klienta.
+  - Zamówienia zostają bez powiązania z klientem, bo to dokumenty sprzedaży. Wpis o rezygnacji z marketingu też zostaje, żeby klient nie dostawał e-maili. W audycie zapisujemy tylko liczby, bez adresu e-mail.
+- **Panel** (karta klienta): karta „Dane osobowe (RODO)” z przyciskami „Pobierz dane klienta” i „Usuń dane klienta”. Okno potwierdzenia wyjaśnia, co zostanie usunięte, a co zostaje; przycisk działa dopiero po wpisaniu e-maila klienta.
+- **Poprawka**: eksport klientów do CSV, eksport zgód marketingowych i eksport newslettera działały w transakcji tylko do odczytu, więc wpis audytu nigdy się nie zapisywał (Hibernate nie robi wtedy flush). Wykrył to nowy test. Te metody działają teraz w zwykłej transakcji, a testy CustomersIT i NewsletterIT sprawdzają, że wpis audytu jest.
+- **Testy**: nowy `CustomerDataRequestsIT` (eksport, błędne potwierdzenie, izolacja sklepów, usunięcie, zamówienie zostaje, audyt); CustomersIT 2/2, NewsletterIT 2/2, ModularityTests 2/2; panel 147/147; tsc OK. Sprawdzone na żywo: pobrany plik JSON, potwierdzenie e-mailem, usunięcie, komunikat i powrót do listy.
+
+## Pełne testy całości + poprawka eksportu klientów (2026-12-20)
+
+Uruchomione wszystkie testy projektu:
+
+- Backend: testy jednostkowe 77 (1 pominięty, jak wcześniej), integracyjne 161 w 61 klasach — 160 przeszło, 1 nie: `CustomersIT.createEditConsentAndTags`.
+- Przyczyna: `POST /customers/export.csv` z treścią bez pola `all` (np. `{"ids": []}`) kończył się ogólnym błędem 400 zamiast czytelnego `EXPORT_SCOPE` („Zaznacz klientów albo wybierz eksport wszystkich.”) — Jackson 3 odrzuca brakujące pola typu prostego (`boolean`). Panel zawsze wysyła `all`, więc użytkownicy tego nie widzieli. Pole jest teraz opcjonalne (brak = eksport zaznaczonych). Po poprawce CustomersIT 2/2, ModularityTests 2/2.
+- Przejrzane pozostałe żądania z polami `boolean`: to wymagane przełączniki (400 przy braku jest właściwe) albo pola, które witryna zawsze wysyła (zgoda marketingowa, regulamin przy rejestracji) — bez zmian.
+- Frontend: panel 147/147, panel administratora 3/3, sklep 103/103, `template:check` bez błędów, build produkcyjny wszystkich trzech aplikacji bez błędów i ostrzeżeń.
+
+## Testy dzwonka powiadomień (2026-12-20)
+
+3 testy w `notifications-bell.spec.ts` nie przechodziły od zmiany dzwonka (przycisk z menu → link do strony powiadomień z podglądem po najechaniu / strzałce w dół). Działanie aplikacji było poprawne — testy opisywały stary wygląd. Przepisane na obecne zachowanie:
+
+- dzwonek: licznik zaproszeń w etykiecie, link do `/powiadomienia`, podgląd otwierany strzałką w dół z odnośnikiem „Zaproszenia do zespołu (2)”, zamykanie Escape;
+- lista na stronie powiadomień (`NotificationFeed`): karty zaproszeń z rolą, wiekiem i ważnością, „Dołącz do zespołu” (otwiera sklep, zaproszenie znika), „Odrzuć” z potwierdzeniem.
+- Panel: 147/147 testów (wcześniej 143/146).
+
+## Statystyki: przegląd wszystkich zakładek (2026-12-20)
+
+Przegląd 6 zakładek statystyk (komputer i telefon, okresy 90 i 7 dni) i poprawki:
+
+- Wykres liniowy (`LineChartComponent`, wspólny dla panelu sprzedawcy i administratora): ostatni podpis osi X był ucinany na prawej krawędzi karty — teraz jest wyrównany do końca wykresu.
+- Ruch i konwersja → „Ścieżka zakupu”: nazwa kroku była sklejona z liczbą („Odwiedzili sklep2”) przez brakującą klasę `st-step`; teraz nazwa po lewej, liczba i procent po prawej.
+- Klienci → „Kohorty”: kolumny miesięcy miały różne szerokości i nagłówki nie trafiały nad komórki; teraz kolumny są równe, a na telefonie tabela przewija się w karcie.
+- Sprzedaż → „Najlepiej sprzedające się produkty”: podtytuł „25 produktów…” wprowadzał w błąd przy mniejszej liczbie produktów; teraz „Według przychodu”.
+- Sprawdzone bez zmian: puste stany przy okresie bez zamówień, wykresy dzienne (7 dni) i tygodniowe (90 dni), brak poziomego przewijania strony na telefonie we wszystkich zakładkach, brak błędów w konsoli.
+- Testy: tsc panelu sprzedawcy i administratora OK, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+
+## Statystyki, etap 6: „Realizacja” (2026-12-19)
+
+Nowa zakładka **Statystyki → Realizacja** (po „Marketingu”) — ostatni etap szczegółowych statystyk.
+
+- Backend: `FulfillmentStats` + `GET /api/v1/tenants/{tenant}/analytics/fulfillment?from&to` (ORDERS_READ, historia jak w pozostałych raportach). Anulowane zamówienia pomijamy, poza osobnym licznikiem anulowań.
+- Czas do wysyłki: od złożenia zamówienia (przy przelewie i płatności online — od opłacenia) do `shipped_at`; mediana, średnia, rozkład (do 24 h, 1–2, 2–3, 3–5, ponad 5 dni) i podział na sposoby dostawy.
+- „Wysłane na czas”: porównanie z dniem obiecanym przez ustawienie „Czas wysyłki” (dni robocze, godzina graniczna, polskie święta — ta sama reguła co `dispatchDay` w witrynie, przeniesiona do Javy i sprawdzona testem `FulfillmentStatsTest` na tych samych przypadkach). Bez ustawienia panel pokazuje ostrzeżenie z linkiem do ustawień.
+- Stan na dziś: zamówienia czekające na wysyłkę (bez nieopłaconych przelewów, które pokazujemy osobno), ile po terminie, oraz tabela 20 najstarszych zaległych z terminem, liczbą dni roboczych opóźnienia i linkiem do zamówienia.
+- Anulowania (liczba, odsetek, wartość, powody), zwroty i reklamacje złożone w okresie (statusy, średni czas decyzji), opinie z okresu (średnia, rozkład gwiazdek, bez odrzuconych) i opinie czekające na moderację.
+- Wykres złożonych i wysłanych zamówień (tygodniowo przy okresach > 62 dni), porównanie KPI z poprzednim okresem, eksport CSV, „Jak liczymy?”.
+- Testy: `FulfillmentStatsTest` 2/2, OrdersIT 22/22 (nowy `fulfillmentStatsJudgeShippingAgainstTheDispatchPromise`), ModularityTests 2/2, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`), tsc OK.
+- Sprawdzone na żywo (90 dni, sklep testowy): bez ustawionego czasu wysyłki — ostrzeżenie i puste stany; po chwilowym ustawieniu 2 dni roboczych — 22 zamówienia po terminie z poprawnie wyliczonymi terminami (np. zamówienie z niedzieli 11 paź → termin śr 14 paź). Widok mobilny bez poziomego przewijania strony (tabela przewija się w karcie).
+
+## Statystyki, etap 5: „Marketing” (2026-12-19)
+
+Nowa zakładka **Statystyki → Marketing** (po „Klientach”).
+
+- Backend: `MarketingStats` + `GET /api/v1/tenants/{tenant}/analytics/marketing?from&to` i `/marketing/totals` (porównanie). Wymaga ORDERS_READ i MARKETING_WRITE (tym uprawnieniem zarządza się kodami, kampaniami i przypomnieniami). Anulowane zamówienia pomijamy.
+- Kody rabatowe: zamówienia okresu z kodem, ich wartość, udzielony rabat i ile było pierwszym zakupem klienta; kody usunięte pokazujemy po nazwie zapisanej w zamówieniu.
+- Promocje czasowe trwające w okresie: sprzedaż objętych produktów w czasie promocji (`promotion_covers`, także podkategorie). Zamówienie nie zapisuje promocji, więc w panelu jasno opisujemy, że to sprzedaż w czasie promocji, nie przypisanie.
+- Kampanie wysłane w okresie: odbiorcy, kliknięcia, zamówienia i przychód według tej samej reguły co w wynikach kampanii (zamówienia klikającego adresu do 7 dni od pierwszego kliknięcia).
+- Newsletter: subskrybenci teraz, zapisy (potwierdzenia) i wypisy w okresie z wykresem dziennym/tygodniowym.
+- Porzucone koszyki: wysłane przypomnienia, zamówienia i przychód z koszyków odtworzonych linkiem z przypomnienia, skuteczność, stan włączenia z linkiem do ustawień.
+- KPI z porównaniem do poprzedniego okresu, eksport CSV, „Jak liczymy?”.
+- Testy: OrdersIT 21/21 (nowy `marketingStatsCountCodesPromotionsNewsletterAndRecoveredCarts`: kod ZIMA10, promocja −20% na wszystko, zapis i wypis, kampania z kliknięciem przed zamówieniem, odzyskany koszyk), ModularityTests 2/2, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`), tsc OK.
+- Sprawdzone na żywo (90 dni, sklep testowy): brak użyć kodów i kampanii (puste stany), 6 promocji „Black Week” z wcześniejszych testów, przypomnienia wyłączone z linkiem do włączenia. Widok mobilny bez poziomego przewijania strony.
+
+## Statystyki, etap 4: „Klienci” (2026-12-19)
+
+Nowa zakładka **Statystyki → Klienci** (po „Produktach”).
+
+- Backend: `CustomerStats` + `GET /api/v1/tenants/{tenant}/analytics/customers?from&to` i `/customers/totals` (do porównania). Wymaga ORDERS_READ i CUSTOMERS_READ; historia jak w pozostałych raportach. Kohorty sięgają roku wstecz, więc zwracamy je tylko w planie z zaawansowaną analityką (inaczej `cohorts = null`, a panel pokazuje blokadę planu w tej karcie).
+- Klient = adres e-mail z zamówienia (bez względu na wielkość liter, gość i konto to ten sam klient); anulowane zamówienia pomijamy. Nowy = pierwsze zamówienie w sklepie w okresie, powracający = kupował wcześniej.
+- Wskaźniki: kupujący, nowi, powracający (z porównaniem), „Kupują ponownie” (odsetek klientów z 2+ zamówieniami), „Wartość klienta” (suma zamówień ÷ klienci, od otwarcia sklepu do końca okresu), przychód od nowych i powracających, mediana dni do drugiego zakupu, kupujący z kontem klienta.
+- Wykres pierwszych i kolejnych zamówień (tygodniowo przy okresach > 62 dni), tabela nowi/powracający (klienci, zamówienia, przychód, średnie zamówienie), „Ile razy kupują” (1, 2, 3, 4+), kohorty miesięczne (12 miesięcy: odsetek klientów kupujących w kolejnych miesiącach + wartość klienta kohorty), kraje i miasta z adresu dostawy, 20 najlepszych klientów z linkiem do karty klienta, eksport CSV, „Jak liczymy?”.
+- Testy: OrdersIT 20/20 (nowy `customerStatsTellNewFromReturningCustomers`: klient powracający z pierwszym zamówieniem sprzed 40 dni, nowy klient, mediana 40 dni, kohorty, miasta, najlepsi klienci), ModularityTests 2/2, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`), tsc OK.
+- Sprawdzone na żywo (90 dni, sklep testowy): 6 kupujących, wszyscy nowi; 22 zamówienia za 1308,09 zł; „Kupują ponownie” 100%; wartość klienta 218,02 zł (śr. 3,7 zamówienia); mediana 12 dni do drugiego zakupu; kohorta paź 2026 w 100% wróciła w listopadzie. Widok mobilny bez poziomego przewijania strony.
+
+## Statystyki, etap 3: „Produkty” (2026-12-19)
+
+Nowa zakładka **Statystyki → Produkty** (między „Sprzedaż” a „Ruch i konwersja”).
+
+- Backend: `ProductStats` + `GET /api/v1/stores/{tenant}/analytics/products?from&to` (wymaga ORDERS_READ i PRODUCTS_READ, plan z zaawansowaną analityką; historia jak w pozostałych raportach). Jedno zapytanie (CTE): sprzedaż z zamówień w okresie (bez anulowanych), zwroty (zgłoszenia inne niż REJECTED utworzone w okresie), zapas (`on_hand − reserved` dla wariantów ze śledzonym stanem), wyświetlenia kart produktów.
+- Zysk i marża: koszt = obecny „Koszt zakupu” wariantu (zamówienia nie zapisują kosztu), liczony tak jak w edytorze produktu (cena brutto − koszt). Zysk i marżę liczymy tylko dla sprzedanych sztuk z uzupełnionym kosztem; panel ostrzega, ilu sztukom brakuje kosztu.
+- Zapas w dniach = dostępne sztuki ÷ dzienne tempo sprzedaży (liczone z dni okresu, które już minęły). „Kończą się” = zapas na ≤ 14 dni (20 pozycji); „Nie sprzedają się” = aktywne produkty ze stanem i bez sprzedaży w okresie, posortowane po wartości zapasu (30 pozycji, z liczbą wyświetleń).
+- KPI: przychód z produktów, zysk, marża, sprzedane i zwrócone sztuki (z porównaniem do poprzedniego okresu), wartość zapasu po koszcie i po cenie, produkty bez sprzedaży „X z Y”. Tabela sprzedanych produktów z sortowaniem (sztuki, przychód, zysk, marża, zwroty, wystarczy na), zwroty według produktu, eksport CSV, „Jak liczymy?”.
+- Testy: OrdersIT 19/19 (nowy `productStatsCountProfitStockDaysAndProductsThatDoNotSell`), ModularityTests 2/2, panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`), tsc OK.
+- Sprawdzone na żywo (90 dni, sklep testowy): przychód 912,31 zł, zysk 56,94 zł przy marży 52,8% (koszt uzupełniony tylko w jednym produkcie, ostrzeżenie o 43 sztukach bez kosztu), 49 sprzedanych sztuk, 111 sztuk na stanie, „Kończą się”: Piesek Bosman (10 dni), 8 z 16 produktów bez sprzedaży. Widok mobilny bez poziomego przewijania strony (tabele przewijają się w kartach).
+
+## Statystyki, etap 2: „Sprzedaż” (2026-12-19)
+
+Statystyki mają teraz zakładki: **Sprzedaż** (domyślna, `statystyki/sprzedaz`) i **Ruch i konwersja** (`statystyki/ruch`). Okres jest wspólny dla obu zakładek (`stats-shared.ts`: zakładki, style, zapamiętany okres, porównanie).
+
+**Backend.** Nowy `analytics/Sales.java`; `TrafficController` zmienił nazwę na `AnalyticsController`. Endpointy:
+- `GET /api/v1/tenants/{id}/analytics/sales?from&to`;
+- `GET /analytics/sales/totals?from&to`.
+
+Uprawnienie ORDERS_READ i limit 60 dni bez planu „zaawansowane statystyki”. Zamówienia liczymy według dnia złożenia w strefie czasowej sklepu, bez anulowanych. Raport zawiera:
+- rozbicie kwot: wartość produktów, rabaty, dostawa, opłaty dodatkowe (płatność, prezent, pakowanie), wartość zamówień, VAT;
+- zwroty pieniędzy w okresie (potwierdzone `order_refunds` i zwroty rozliczone poza operatorem);
+- anulowane zamówienia (liczba i wartość) oraz liczbę kupujących;
+- dane dzienne (zamówienia, sztuki, wartość) i siatkę dzień tygodnia × godzina;
+- kategorie i marki (sztuki, przychód po rabatach na pozycji), metody płatności, sposoby dostawy, źródła, statusy;
+- 25 produktów z największym przychodem (zamówienia, sztuki, przychód).
+
+**Panel** (`features/analytics/sales.page.ts`):
+- 5 wskaźników z porównaniem: wartość zamówień, zamówienia, średnia wartość, sztuki, kupujący;
+- wykres z linią poprzedniego okresu;
+- tabela „Z czego składa się sprzedaż” (ten okres i poprzedni);
+- zamówienia według statusu z udziałem anulowanych;
+- mapa „Kiedy klienci kupują” z najlepszym dniem i godziną;
+- kategorie, marki, płatności, dostawa i źródło;
+- ranking produktów z udziałem;
+- eksport CSV, wyjaśnienia „?” i „Jak liczymy sprzedaż?”.
+
+**Testy:**
+- `OrdersIT.salesReportSplitsTheMoneyAndLeavesCanceledOrdersOut` (OrdersIT 18/18), ModularityTests 2/2;
+- panel 143/146 (te same 3 znane błędy w `notifications-bell.spec.ts`).
+
+Na sklepie testowym sprawdzone na desktopie i w szerokości 390 px (bez poziomego przewijania strony; mapa godzin przewija się w swojej karcie).
+
+## Statystyki, etap 1: „Ruch i konwersja” — własne liczenie odwiedzin (2026-12-19)
+
+Nowa pozycja **Statystyki** w menu panelu (uprawnienie ORDERS_READ). Pierwszy etap z planu: ruch i konwersja, bo dane zbierają się dopiero od wdrożenia.
+
+**Jak liczymy (bez cookies).** Sklep (runtime `shop.js`) wysyła `POST /api/v1/storefront/visits` (sendBeacon) przy wyświetleniu strony i dodaniu do koszyka. Odwiedzający = pierwsze 16 bajtów SHA-256(sól dnia + sklep + IP + User-Agent). Sól jest losowa na każdy dzień (`visit_salts`) i usuwana po 2 dniach, więc identyfikatora nie da się później odtworzyć ani połączyć między dniami. Nie zapisujemy IP ani User-Agenta. Pomijamy roboty, podgląd sklepu (`X-Store-Preview`), edytor i tryb demo. Limit: 120 zapytań na minutę z jednego IP. Dane wizyt są przechowywane 25 miesięcy (zadanie `analytics.cleanup`). **Do potwierdzenia przez prawnika:** czy taki pomiar bez cookies i bez zapisu IP może działać bez zgody na cookies (my nic nie zapisujemy na urządzeniu klienta).
+
+**Backend.** `V79__store_traffic.sql` tworzy `store_visitors`, `store_product_views`, `store_searches`, `store_visit_orders` (RLS) i `visit_salts`. Moduł `analytics`:
+- `TrafficSource` rozpoznaje źródło wizyty: UTM, gclid → Google Ads, wyszukiwarki, serwisy społecznościowe, poczta, inne strony, wejście bezpośrednie. Rozpoznaje też urządzenie i roboty.
+- `Traffic` zapisuje wizyty i przypisuje zamówienie ze sklepu (z ostatnich 3 godzin) do źródła wizyty. Raport: sumy, dni, źródła i ich szczegóły, kampanie, urządzenia, strony wejścia, 20 najczęściej oglądanych produktów (ze sprzedanymi sztukami) oraz frazy wyszukiwania, także te bez wyników.
+- API: `GET /api/v1/tenants/{id}/analytics/traffic` i `/traffic/totals`. Bez planu „zaawansowane statystyki” dostępne jest 60 dni.
+
+**Panel** (`features/analytics/traffic.page.ts`):
+- okres z porównaniem;
+- 5 wskaźników i wykres;
+- ścieżka zakupu: odwiedziny → produkt → koszyk → zamówienie rozpoczęte → złożone;
+- urządzenia i źródła ruchu (z Google/Instagram itd.), z konwersją, zamówieniami i przychodem;
+- kampanie (utm_campaign) i strony wejścia;
+- produkty z oznaczeniem „Oglądany, nie kupowany” (≥ 20 wyświetleń, brak sprzedaży);
+- wyszukiwania oraz frazy „szukane, ale nieznalezione”;
+- eksport CSV, wyjaśnienia „?” i „Jak liczymy odwiedziny?”;
+- blokada planu oraz informacja, od kiedy liczymy (bez fałszywego „nowe” przy porównaniu z okresem sprzed startu).
+
+**Testy:**
+- `TrafficSourceTest` 3/3;
+- `OrdersIT.storeCountsVisitsWithoutCookiesAndAttributesOrdersToTheirSource` (OrdersIT 17/17), ModularityTests 2/2;
+- sklep 103/103 (nowy test `visitInfo`), template:check OK;
+- panel 143/146 (te same 3 znane błędy w `notifications-bell.spec.ts`).
+
+**Sprawdzone na żywo (Bawiloo):** wejście z Instagrama z kampanią „zima” i Google z telefonu; fraza „hulajnoga” bez wyników; wyświetlenia produktu i dodanie do koszyka są widoczne w panelu (desktop i 390 px bez poziomego przewijania).
+
+Następne etapy: Sprzedaż, Produkty (marża, zapas w dniach), Klienci, Marketing, Realizacja.
+
+## „Sklep i zakupy”: „Często kupowane razem” na stronie produktu (2026-12-19)
+
+- Migracja `V78__bought_together.sql`: `store_preferences.bought_together` (domyślnie wyłączone).
+- Backend: pole `boughtTogether` w ustawieniach „Katalog” (odczyt, zapis, dziennik zdarzeń).
+  - Endpoint `/storefront/products/{slug}/bought-together` istniał już wcześniej, ale sklep go nie używał.
+  - Bierze pod uwagę tylko pary z prawdziwych zamówień sklepu z 365 dni, bez anulowanych, i tylko dostępne produkty. Lista niczym się nie uzupełnia.
+- Silnik: na stronie produktu pobiera do 3 produktów (`product.bought_together`), tylko gdy sklep ma to włączone. Robi to równolegle z podobnymi produktami i opiniami.
+- Szablony (6 szablonów, snippet `shop-bought-together`):
+  - sekcja „Często kupowane razem” pod przyciskiem „Do koszyka”, z przyciskami „Dodaj”;
+  - wygląd i działanie są takie same jak w podpowiedziach w koszyku (`shop-cart-suggestions` dostał parametry `title` i `key`);
+  - przy produkcie bez par sekcja się nie pokazuje.
+- Panel:
+  - karta „Często kupowane razem” w Katalogu z przełącznikiem i wyjaśnieniem;
+  - wiersz na stronie głównej „Sklep i zakupy”.
+- Testy:
+  - `OrdersIT.boughtTogetherIsOffUntilTheStoreSwitchesItOn`; OrdersIT 16/16, RecommendationsIT 2/2;
+  - storefront 102/102 (render w 6 szablonach, brak sekcji bez produktów), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+- Sprawdzone na żywo (Bawiloo, komputer i telefon):
+  - Miś Morelek pokazuje Robota Bolka, z którym naprawdę był kupiony;
+  - Króliczek Miętus, którego nikt nie kupił z innymi produktami, nie ma tej sekcji.
+  - Potem ustawienie przywrócono do wyłączonego.
+
+## „Sklep i zakupy”: podpowiedzi w koszyku „Pasuje do Twojego koszyka” (2026-12-19)
+
+- Migracja `V77__cart_suggestions.sql`: `store_preferences.cart_suggestions` (domyślnie wyłączone).
+- Backend: pole `cartSuggestions` w ustawieniach „Koszyk i zamówienie” (odczyt, zapis, dziennik zdarzeń).
+  - Endpoint `/storefront/recommendations/cart` istniał już wcześniej, ale sklep go nie używał.
+  - Ranking: najpierw produkty kupowane razem w prawdziwych zamówieniach sklepu, potem te z tych samych kategorii, na końcu bestsellery. Pokazuje tylko produkty dostępne i nie te, które już są w koszyku.
+- Silnik:
+  - przy koszyku (strona `/koszyk` i wysuwany koszyk) pobiera do 3 podpowiedzi, tylko gdy sklep ma je włączone i koszyk nie jest pusty;
+  - przekazuje, ile brakuje do darmowej dostawy, więc produkty domykające tę kwotę są pierwsze (`cartSuggestionsQuery`).
+- Szablony (6 + wspólny wysuwany koszyk, snippet `shop-cart-suggestions`):
+  - sekcja „Pasuje do Twojego koszyka” pod produktami: miniatura, nazwa, cena (z przekreśloną przy promocji) i przycisk „Dodaj”;
+  - produkt z jednym wariantem trafia od razu do koszyka, a przy wyborze wariantu klient przechodzi na stronę produktu; premiera ma „Zobacz”;
+  - po dodaniu lista sama się odświeża;
+  - style we wspólnym `shared.css` korzystają z kolorów szablonu.
+- Panel:
+  - przełącznik „Podpowiedzi w koszyku” w karcie „Koszyk”;
+  - wiersz na stronie głównej „Sklep i zakupy”.
+- Testy:
+  - `OrdersIT.cartSuggestionsAreOffUntilTheStoreSwitchesThemOn`; OrdersIT 15/15, RecommendationsIT 2/2, InvoicingIT 1/1;
+  - storefront 101/101 (render w szufladzie i na stronie koszyka w 6 szablonach; budowa zapytania z kwotą do darmowej dostawy), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+- Sprawdzone na żywo w sklepie testowym (Bawiloo): szuflada i strona koszyka pokazują 3 produkty, a „Dodaj” dodaje produkt i odświeża listę. Potem ustawienie przywrócono do wyłączonego.
+
+## „Sklep i zakupy”: pakowanie na prezent z ceną sprzedawcy (2026-12-19)
+
+- Migracja `V76__gift_wrap.sql`:
+  - `store_preferences.gift_wrap` i `gift_wrap_fee_minor` (0–10 000 zł, 0 = za darmo);
+  - `orders.gift_wrap` (wybór klienta) i `orders.gift_wrap_fee_minor` (ile zapłacił).
+- Panel → Koszyk i zamówienie:
+  - przełącznik „Pakowanie na prezent” z ceną: „Za darmo” albo „Płatny” z dowolną kwotą brutto, jak przy liściku;
+  - strona główna „Sklep i zakupy” pokazuje „Za darmo”, „Płatne · 9,90 zł” albo „Wyłączone”.
+- Sklep (wszystkie 6 szablonów, wspólny snippet `shop-gift-note`):
+  - zwinięta sekcja „To prezent?” zawiera to, co sklep oferuje: pole „Zapakuj na prezent” i/lub liścik, każde ze swoją ceną albo „bezpłatnie”;
+  - nagłówek sekcji to „To prezent? Zapakujemy go i dołączymy liścik”, „…Zapakujemy go” albo „…Dodaj liścik”;
+  - po zaznaczeniu pakowania w podsumowaniu pojawia się wiersz „Pakowanie na prezent”, a suma rośnie;
+  - strona potwierdzenia i konto klienta pokazują opłatę.
+- Backend:
+  - pakowanie jest liczone tylko, gdy sklep je oferuje i klient je zaznaczył;
+  - opłata wchodzi do sumy (płatność online, pobranie) i do VAT 23%;
+  - na fakturze jest pozycja „Pakowanie na prezent”, w mailu wiersz (także „bezpłatnie”).
+- Panel → zamówienie:
+  - karta „To prezent” z wyraźnym „Zapakuj na prezent” i przypomnieniem, żeby nie wkładać do paczki dokumentu z cenami (razem z liścikiem, jeśli jest);
+  - wiersz z opłatą w podsumowaniu kwot;
+  - lista pakowania: ramka „🎁 ZAPAKUJ NA PREZENT”, a przy zamówieniach-prezentach (pakowanie albo liścik) nie drukuje się kwota „Razem”.
+- Testy:
+  - `OrdersIT.giftWrappingIsChargedAtTheStoresPriceOnlyWhenChosen`; OrdersIT 14/14;
+  - InvoicingIT i AccountsIT przechodzą;
+  - storefront 99/99 (test rozszerzony o pakowanie: samo i razem z liścikiem, w 6 szablonach), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+- Sprawdzone na żywo (Bawiloo):
+  - checkout: 32,98 zł → 42,88 zł po zaznaczeniu pakowania (9,90 zł) → 49,38 zł z liścikiem (6,50 zł);
+  - karta w panelu z cenami;
+  - karta „To prezent” w zamówieniu: zamówienie #1001 dostało na chwilę `gift_wrap` do zrzutu, potem przywrócone;
+  - wydruku listy pakowania nie oglądałem;
+  - ustawienia sklepu testowego przywrócone (wyłączone, ceny 0).
+
+## „Sklep i zakupy”: płatny liścik do prezentu — cenę ustawia sprzedawca (2026-12-19)
+
+- Migracja `V75__gift_note_fee.sql`:
+  - `store_preferences.gift_note_fee_minor`: od 0 do 10 000 zł, 0 = za darmo;
+  - `orders.gift_fee_minor`: ile klient zapłacił za liścik.
+- Panel → Koszyk i zamówienie → „Liścik do prezentu”:
+  - pod przełącznikiem jest wybór ceny: „Za darmo” albo „Płatny”;
+  - przy „Płatny” sprzedawca wpisuje dowolną kwotę brutto, z groszami;
+  - pod spodem krótki opis, co zobaczy klient;
+  - strona główna „Sklep i zakupy” pokazuje „Za darmo”, „Płatny · 6,50 zł” albo „Wyłączony”.
+- Backend:
+  - opłata jest doliczana do zamówienia ze sklepu tylko wtedy, gdy klient wpisze treść liściku;
+  - wchodzi do sumy, a więc i do płatności online oraz kwoty pobrania, oraz do VAT (23%, jak dostawa i pobranie);
+  - zapisuje się w `orders.gift_fee_minor`;
+  - na fakturze (Fakturownia) jest osobna pozycja „Liścik do prezentu”, a w mailu z zamówieniem osobny wiersz;
+  - zamówienia dodane w panelu nie mają opłaty.
+- Sklep (wszystkie 6 szablonów):
+  - przy „To prezent? Dodaj liścik” widać cenę („+6,50 zł”) albo „bezpłatnie”, a pod polem informację o opłacie;
+  - w podsumowaniu checkoutu pojawia się wiersz „Liścik do prezentu”, a „Do zapłaty” rośnie, gdy klient zacznie pisać (`runtime/shop.js`);
+  - po usunięciu treści suma wraca do poprzedniej;
+  - strona potwierdzenia i zamówienie w koncie klienta pokazują opłatę.
+- Panel → zamówienie (szczegóły i podgląd na liście): wiersz „Liścik do prezentu” w podsumowaniu kwot.
+- Testy:
+  - `OrdersIT.giftMessageReachesTheOrderOnlyWhenTheStoreOffersIt` rozszerzony: walidacja ceny, opłata w sumie i VAT, brak opłaty bez treści; OrdersIT 13/13;
+  - InvoicingIT i AccountsIT przechodzą;
+  - storefront 99/99 (nowy test ceny i wiersza w 6 szablonach), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`).
+- Sprawdzone na żywo (Bawiloo):
+  - checkout z ceną 6,50 zł: suma 32,98 zł → 39,48 zł po wpisaniu liściku, z powrotem 32,98 zł po wyczyszczeniu;
+  - karta w panelu z ceną;
+  - po sprawdzeniu ustawienie sklepu testowego przywrócone (liścik wyłączony, cena 0).
+
+## „Sklep i zakupy”: udostępnianie produktu i zdjęcie przy udostępnieniu (2026-12-19)
+
+- Migracja `V74__store_share_buttons.sql`: `store_preferences.share_buttons` (domyślnie wyłączone, więc strona produktu istniejących sklepów sama się nie zmienia).
+- Panel → Katalog:
+  - nowa karta „Udostępnianie produktu” z przełącznikiem „Przyciski „Udostępnij” na stronie produktu”;
+  - strona główna „Sklep i zakupy” pokazuje „Przyciski na stronie produktu” albo „Wyłączone”.
+- Silnik (`shareLinks` w `store-data.ts`):
+  - buduje na serwerze linki do publicznych adresów udostępniania: Facebook, Pinterest, WhatsApp, X i e-mail;
+  - nic nie jest wysyłane do tych serwisów, dopóki klient nie kliknie;
+  - Pinterest pokazuje się tylko przy produkcie ze zdjęciem (bez zdjęcia nie ma czego przypiąć);
+  - produkt dostaje pole `share` (`null`, gdy sklep tego nie włączył).
+- Strona produktu ma teraz `og:image` z głównym zdjęciem. Wcześniej go brakowało, więc Facebook i komunikatory nie pokazywały zdjęcia przy udostępnionym linku.
+- Szablony:
+  - nowy wspólny snippet `shop-share` pod formularzem „Dodaj do koszyka” we wszystkich 6 szablonach;
+  - okrągłe przyciski z ikonami w kolorze tekstu szablonu;
+  - „Kopiuj link” obsługuje `runtime/shop.js`: kopiuje link do schowka, pokazuje „Link skopiowany” i wysyła zdarzenie `share`.
+- Testy:
+  - `OrdersIT.shareButtonsAreOffUntilTheStoreSwitchesThemOn`; OrdersIT 13/13;
+  - storefront 98/98 (nowy test linków i renderowania w 6 szablonach), `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`, niezwiązane).
+- Sprawdzone na żywo (Bawiloo, 1440 i 390 px):
+  - przyciski wyglądają spójnie z szablonem;
+  - „Kopiuj link” kopiuje adres produktu;
+  - `og:image` jest w kodzie strony;
+  - karta w panelu działa;
+  - po sprawdzeniu ustawienie sklepu testowego wyłączone z powrotem.
+- Przy okazji: kontener sesji się zrestartował, więc Docker, baza, backend, SSR i `ng serve` zostały uruchomione ponownie (obraz MinIO jest niedostępny, ale do tych testów nie był potrzebny).
+
+## „Sklep i zakupy”: liścik do prezentu w zamówieniu i na liście pakowania (2026-12-19)
+
+- Migracja `V73__gift_message.sql`:
+  - `store_preferences.gift_note` (domyślnie wyłączone);
+  - `orders.gift_message` (tekst, maks. 300 znaków, sprawdzane też w bazie).
+- Panel → Zamówienie i checkout → karta „Formularz zamówienia”: przełącznik „Liścik do prezentu”; strona główna „Sklep i zakupy” pokazuje „W formularzu” albo „Wyłączony”.
+- Sklep:
+  - wspólny snippet `shop-gift-note` w checkoucie wszystkich 6 szablonów, zaraz pod uwagami do zamówienia;
+  - zwinięte pole „To prezent? Dodaj liścik” (`<details>`) z ikoną prezentu; po rozwinięciu pole tekstowe do 300 znaków i podpowiedź „Dołączymy liścik do paczki.”;
+  - `runtime/shop.js` wysyła `giftMessage`.
+- Backend (`OrderPlacement.checkout`):
+  - liścik jest zapisywany tylko, gdy sklep go oferuje; inaczej jest ignorowany;
+  - tekst jest przycinany, puste pole = brak liściku;
+  - powyżej 300 znaków błąd `GIFT_MESSAGE_TOO_LONG`;
+  - zapis w `orders.gift_message`, pole `giftMessage` w widoku zamówienia.
+- Panel → szczegóły zamówienia:
+  - karta „Liścik do prezentu” z treścią (z zachowaniem nowych linii);
+  - lista pakowania („Drukuj”) ma kartkę do wycięcia „✂ Liścik do prezentu — wytnij i włóż do paczki”.
+- Testy:
+  - `OrdersIT.giftMessageReachesTheOrderOnlyWhenTheStoreOffersIt`; OrdersIT 12/12;
+  - storefront 97/97, `template:check` OK;
+  - panel 143/146 (3 znane błędy w `notifications-bell.spec.ts`, niezwiązane).
+- Sprawdzone na żywo: pole liściku w checkoucie (zwinięte i rozwinięte) oraz karta w zamówieniu w panelu. Do zrzutu zamówienie #1001 dostało na chwilę liścik; potem przywrócono stan (brak liściku, ustawienie wyłączone).
+
+## „Sklep i zakupy”: popularność produktu — „Zamówiono N razy w ostatnich 30 dniach” (2026-12-19)
+
+- Migracja `V72__store_sold_count.sql`: `store_preferences.sold_count_min` (0 = wyłączone, 3, 5, 10, 25).
+- Panel → Katalog: nowa karta „Popularność produktu”:
+  - przełącznik „„Zamówiono N razy w ostatnich 30 dniach””;
+  - próg „Pokazuj od” 3, 5, 10 lub 25 zamówień;
+  - strona główna „Sklep i zakupy” pokazuje „Od N zamówień w 30 dni” albo „Ukryta”.
+- Backend (`PublicCatalog.product`):
+  - nowe pole `soldRecently` — liczba zamówień (nie sztuk) z produktem z ostatnich 30 dni, bez anulowanych, z prawdziwych danych;
+  - `null` poniżej progu, przy wyłączonym ustawieniu i przy produktach przed premierą;
+  - zapytanie korzysta z istniejącego indeksu `order_items_product_idx`.
+- Sklep:
+  - wspólny snippet `shop-stock-note` (wszystkie 6 szablonów) pokazuje przy dostępnych produktach linię z ikoną wzrostu, np. „Zamówiono 12 razy w ostatnich 30 dniach”;
+  - w szablonach dostępne są `product.sold_recently` i `product.sold_recently_text`.
+- Testy:
+  - Backend:
+    - `OrdersIT` 11/11 — nowy test `productPageShowsRecentOrdersFromTheStoresThreshold`: niedozwolony próg daje 422, 2 zamówienia to nic, 3 zamówienia po 2 szt. dają 3, wyłączenie ukrywa;
+    - `StorefrontIT` 4/4, `ReviewsIT` 3/3.
+  - Silnik: 97/97 (tekst i brak tekstu); `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo:
+    - w sklepie testowym produkty mają po 1 zamówieniu, więc przy progu 3 API zwraca `null` i linii nie ma — zgodnie z założeniem;
+    - wygląd linii sprawdzony zrzutem z przykładową liczbą wstawioną w przeglądarce (nie w danych);
+    - zrzut karty w panelu;
+    - ustawienie w sklepie testowym przywrócone na wyłączone.
+
+## „Sklep i zakupy”: weryfikacja wieku — sklep tylko dla pełnoletnich (2026-12-19)
+
+- Migracja `V71__store_age_gate.sql`: `store_preferences.age_gate` (domyślnie wyłączone) i `orders.age_confirmed_at`.
+- Panel → Koszyk i zamówienie: nowa karta „Weryfikacja wieku” (alkohol, tytoń, e-papierosy, produkty dla dorosłych):
+  - przełącznik „Sklep tylko dla osób pełnoletnich”;
+  - uczciwa uwaga: to oświadczenie klienta, a nie sprawdzenie dokumentu, a przepisy sprzedaży na odległość trzeba sprawdzić samemu;
+  - strona główna „Sklep i zakupy” pokazuje „Tylko 18+” albo „Wyłączona”.
+- Sklep — silnik rysuje planszę „Masz ukończone 18 lat?” na każdej stronie (jak baner cookies, bez zmian w szablonach):
+  - nazwa sklepu, przyciski „Tak, mam 18 lat” i „Nie”, rozmyte tło i zablokowane przewijanie;
+  - „Tak” zapisuje ciasteczko `shopivo_age` na rok (niezbędne do działania, bez zgody marketingowej) i zamyka planszę;
+  - „Nie” pokazuje „Przepraszamy, ten sklep jest dostępny tylko dla osób pełnoletnich.”;
+  - plansza nie pokazuje się w podglądzie szablonu ani w edytorze;
+  - wygląd w `shared.css` z kolorów palety szablonu.
+- Zamówienie: we wszystkich 6 szablonach wymagane pole „Oświadczam, że mam ukończone 18 lat.” (zmienna `shop.age_gate`); skrypt sklepu wysyła `ageConfirmed`.
+- Backend (`OrderPlacement.checkout`):
+  - bez oświadczenia odrzuca zamówienie ze sklepu kodem `AGE_CONFIRMATION_REQUIRED`, więc obejście strony nic nie da;
+  - z oświadczeniem zapisuje `age_confirmed_at` i dodaje do historii zamówienia „Klient oświadczył, że ma ukończone 18 lat”;
+  - zamówienia ręczne z panelu działają bez oświadczenia.
+- Testy:
+  - Backend: `OrdersIT` 10/10 — nowy test `adultsOnlyStoreRecordsTheCustomersAgeStatement`: bez oświadczenia odmowa, z oświadczeniem 201 i wpis w historii, zamówienie ręczne 201.
+  - Silnik: 97/97; `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo (Bawiloo, Playwright):
+    - plansza przy 1440 i 390 px oraz odpowiedź „Nie”;
+    - po „Tak” ciasteczko `18`, a po odświeżeniu planszy nie ma;
+    - w zamówieniu wymagane pole oświadczenia;
+    - zrzut karty w panelu;
+    - sklep testowy przywrócony (weryfikacja wyłączona).
+
+## „Sklep i zakupy”: czas wysyłki na stronie produktu (2026-12-19)
+
+- Migracja `V70__store_dispatch_time.sql`:
+  - `store_preferences.dispatch_days` — dni robocze do wysyłki: 0 (tego samego dnia), 1, 2, 3, 5, 7, 10, 14; `null` = nie pokazywać;
+  - `dispatch_cutoff` — godzina graniczna `GG:MM`, domyślnie 14:00.
+- Panel → Koszyk i zamówienie: nowa karta „Czas wysyłki”:
+  - przełącznik „Pokazuj termin wysyłki przy produkcie”, lista „Wysyłamy” i godzina „Zamówienia złożone do godziny”;
+  - podgląd na żywo „Gdyby klient zamawiał teraz, zobaczyłby: …” liczony tą samą funkcją co sklep;
+  - strona główna „Sklep i zakupy” pokazuje ustawienie w podsumowaniu.
+- Sklep: przy przycisku „Dodaj do koszyka” (wspólny snippet `shop-stock-note`, więc działa we wszystkich 6 szablonach) pojawia się linia z ikoną ciężarówki, np.:
+  - „Zamów do 14:00, a wyślemy dziś.” (na zielono);
+  - „Wyślemy w poniedziałek, 21 grudnia.” albo „Wyślemy najpóźniej jutro, 12 stycznia.”
+  - Tylko przy dostępnych produktach; ukryta w czasie przerwy w zamówieniach.
+- Liczenie (`libs/shared-models/src/dispatch.ts`, używane przez silnik i panel):
+  - dni robocze według czasu polskiego (Europe/Warsaw);
+  - bez weekendów i polskich świąt — stałych, Poniedziałku Wielkanocnego i Bożego Ciała (od daty Wielkanocy) oraz Wigilii od 2025 r.;
+  - zamówienia po godzinie granicznej albo w dzień wolny liczą się od następnego dnia roboczego.
+- Zmienna `shop.dispatch` (`text`, `today`, `date`, `cutoff`) jest dostępna w szablonach.
+- Testy:
+  - Backend: `OrdersIT` 9/9 — nowy test `storeTellsCustomersWhenOrdersShip`: zły czas daje `INVALID_DISPATCH_DAYS`, zła godzina daje `INVALID_DISPATCH_CUTOFF`, zapis trafia do API sklepu, wyłączenie przywraca 14:00.
+  - Silnik: 97/97 — nowy test: dziś przed godziną, po godzinie z 6 stycznia, Wielkanoc, Boże Ciało, „najpóźniej”, wyłączone i przerwa; `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo w sobotę 19 grudnia (Bawiloo): przy wysyłce tego samego dnia strona produktu pokazała „Wyślemy w poniedziałek, 21 grudnia.”; zrzuty przy 1440 i 390 px oraz zrzut karty w panelu.
+  - Sklep testowy przywrócony do ustawień domyślnych.
+
+## „Sklep i zakupy”: przerwa w przyjmowaniu zamówień — tryb urlopowy (2026-12-19)
+
+- Migracja `V69__store_orders_pause.sql`: kolumny `store_preferences.orders_paused` (domyślnie `false`), `pause_message` (do 200 znaków) i `orders_resume_on` (data).
+- Panel → Koszyk i zamówienie: nowa pierwsza karta „Przerwa w zamówieniach” (na urlop, inwentaryzację, przeprowadzkę):
+  - przełącznik „Wstrzymaj przyjmowanie zamówień”;
+  - własna wiadomość dla klientów (licznik znaków, do 200);
+  - opcjonalna data „Wznów automatycznie od” (najwcześniej jutro, czas polski).
+  - Strona główna „Sklep i zakupy” pokazuje „Przerwa, wznowienie dd.mm.rrrr”, „Przerwa” albo „Włączone”.
+- Sklep w czasie przerwy:
+  - zostaje otwarty — klienci przeglądają ofertę, koszyk i ulubione;
+  - na górze każdej strony jest ciemny pasek z wiadomością sklepu i, jeśli ustawiono, „Zamówienia przyjmujemy znów od 26 grudnia.”;
+  - przyciski prowadzące do `/zamowienie` są wyszarzone i nieklikalne, a samo `/zamowienie` przekierowuje do `/koszyk` (podgląd szablonu działa jak zwykle);
+  - zmienna `shop.orders_pause` jest dostępna w szablonach.
+- Backend: `OrderPlacement.checkout` odrzuca zamówienie ze sklepu kodem `ORDERS_PAUSED` z wiadomością sklepu, więc obejście strony nic nie da. Zamówienia ręczne z panelu nadal działają.
+- Wznowienie jest automatyczne: od podanego dnia (kalendarz polski, Europe/Warsaw) pasek znika i zamówienia znów są przyjmowane, bez żadnego zadania w tle. Wyłączenie przerwy czyści datę.
+- Walidacja: data musi być późniejsza niż dziś (`INVALID_RESUME_DATE`), wiadomość ma najwyżej 200 znaków (`INVALID_PAUSE_MESSAGE`).
+- Testy:
+  - Backend:
+    - `OrdersIT` 8/8 — nowy test `storeCanPauseTakingOrders`: data z przeszłości daje 422, w przerwie zamówienie ze sklepu daje `ORDERS_PAUSED` z wiadomością sklepu, zamówienie ręczne daje 201, po wyłączeniu data jest czyszczona i zamówienie przechodzi;
+    - `AccountsIT` 6/6.
+  - Silnik: 96/96 — nowy test przerwy do dnia wznowienia według kalendarza polskiego; `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo:
+    - pasek przy 1440 i 390 px w szablonie Bawiloo, `/zamowienie` daje 302 do `/koszyk`;
+    - sklep testowy przywrócony do stanu bez przerwy.
+
+## „Sklep i zakupy”: automatyczna realizacja wysłanych zamówień (2026-12-19)
+
+- Migracja `V68__store_auto_complete.sql`:
+  - kolumna `store_preferences.auto_complete_days` (0 = wyłączona, 3, 7, 14, 21, 30);
+  - indeks częściowy `orders_shipped_open_idx` dla wysłanych zamówień.
+- Panel → Zwroty i opinie: nowa karta „Realizacja zamówień” z wyborem „Automatyczna realizacja”. Podpowiedź mówi, co się stanie. Strona główna „Sklep i zakupy” pokazuje to ustawienie w podsumowaniu.
+- Zadanie `OrderJobs.completeShipped` (co godzinę, ShedLock):
+  - zamyka wysłane zamówienia, od których wysyłki minęło tyle dni, ile ustawił sklep;
+  - korzysta z `Orders.autoComplete`, które dopisuje w historii zamówienia „Status: zrealizowane (automatycznie, N dni po wysyłce)” i publikuje `OrderCompleted`.
+- Dzięki temu od tego dnia liczy się termin zwrotu, a klient dostaje zaproszenie do opinii. Wcześniej działo się to tylko po ręcznym zakończeniu albo po doręczeniu zgłoszonym przez przewoźnika.
+- Domyślnie wyłączone, więc dotychczasowe sklepy działają bez zmian.
+- Testy:
+  - Backend:
+    - `OrdersIT` 7/7 — nowy test `shippedOrdersCompleteByThemselvesWhenTheStoreWantsIt`: wyłączone nic nie zmienia, niedozwolona wartość daje 422, przy 7 dniach zamówienie wysłane 8 dni temu się zamyka, a wysłane 2 dni temu nie;
+    - `ReviewsIT` 3/3.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo: migracja V68 zastosowana; zrzut nowej karty przy 1440 px.
+
+## „Sklep i zakupy”: konta klientów — opcjonalne, wymagane albo wyłączone (2026-12-19)
+
+- Migracja `V67__store_customer_accounts.sql`: kolumna `store_preferences.customer_accounts` (`OPTIONAL` domyślnie, `REQUIRED`, `DISABLED`).
+- Panel → Koszyk i zamówienie: nowa karta „Konta klientów” z listą „Konta w sklepie” i podpowiedzią dla każdej opcji. Strona główna „Sklep i zakupy” pokazuje wybraną opcję w podsumowaniu.
+- **Wymagane**:
+  - `/zamowienie` przekierowuje niezalogowanego klienta do logowania z powrotem do zamówienia (oprócz podglądu szablonu).
+  - Backend (`OrderPlacement.checkout`) przyjmuje zamówienie ze sklepu tylko z ważną sesją klienta, i tylko na e-mail tego konta. W przeciwnym razie zwraca `ACCOUNT_REQUIRED` albo `ACCOUNT_EMAIL_MISMATCH`.
+  - Sesję czyta nowa metoda SPI `CustomerAccountLookup.signedInEmail`.
+  - Serwer sklepu przekazuje ciasteczko sesji klienta także do `/checkout`.
+- **Wyłączone**:
+  - Logowanie, rejestracja, potwierdzenie konta i reset hasła zwracają `403 ACCOUNTS_OFF`. Logowanie przez Google wraca na stronę główną.
+  - Strony `/konto…` dają 404.
+  - Linki do `/konto` z ustawień sekcji, stopek i menu (np. „Moje konto” w stopce) znikają przez `isOffUrl`, tak jak linki do wyłączonego bloga.
+  - Szablony ukrywają ikonę konta w nagłówku, „Masz konto? Zaloguj się” w formularzu zamówienia i linki do konta w pomocy DISTRICT/AutoMoto (wszystkie 6 szablonów, globalne `shop.accounts_enabled` i `shop.accounts`).
+  - Istniejące konta, adresy i zamówienia zostają w bazie. Po powrocie do „Opcjonalne” klienci logują się normalnie.
+- Testy:
+  - Backend:
+    - `AccountsIT` 6/6 — nowy test `storeCanRequireOrSwitchOffCustomerAccounts`;
+    - `OrdersIT` 6/6;
+    - `StorefrontProtectionIT` 2/2.
+  - Storefront: tsc OK, 95/95 (rozszerzony test `isOffUrl`), `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+  - Na żywo (Bawiloo):
+    - „Opcjonalne”: 2 linki do konta, `/zamowienie` 200.
+    - „Wymagane”: `/zamowienie` przekierowuje 302 na `/konto/logowanie?powrot=%2Fzamowienie`.
+    - „Wyłączone”: 0 linków do konta, `/konto` i `/konto/logowanie` 404, zamówienie jako gość działa.
+
+## „Sklep i zakupy”: więcej ustawień i opinie na stronie produktu (2026-12-19)
+
+- Migracja `V66__store_preferences_more.sql` dodaje do `store_preferences` pięć kolumn z domyślnymi wartościami: `card_ratings`, `discount_field`, `marketing_consent`, `review_invite_days` (0/3/7/14/30) i `reviews_sort` (NEWEST/HIGHEST/LOWEST).
+- Nowe ustawienia w panelu:
+  - Katalog: „Gwiazdki z ocen” na kartach produktów.
+  - Koszyk i zamówienie: „Kody rabatowe” i „Zgoda na newsletter”.
+  - Zwroty i opinie: „Zaproszenie do opinii” (od razu albo po 3/7/14/30 dniach od zakończenia zamówienia) i „Kolejność opinii”.
+  - Strona główna „Sklep i zakupy” pokazuje je w podsumowaniu.
+- Opinie na stronie produktu. Wcześniej API opinii istniało, ale sklep ich nie wyświetlał. Teraz wszystkie 6 szablonów ma sekcję `#opinie` (snippet `_shared/snippets/shop-product-reviews.liquid`). Zawiera:
+  - średnią i rozkład gwiazdek;
+  - listę opinii z „Zakup potwierdzony” i odpowiedzią sklepu;
+  - stronicowanie `?opinie=N`;
+  - pusty stan.
+- JSON-LD produktu dostaje `aggregateRating`, gdy są opinie. Usunięto stare zaślepki „Opinie klientów” w automoto, district i velmira.
+- Gwiazdki na kartach: `PublicCatalog` dolicza średnią i liczbę zatwierdzonych opinii (`rating`, `reviewCount`). Robi to tylko przy włączonych opiniach i włączonym ustawieniu. Wyświetla je snippet `shop-card-rating` we wszystkich `product-card.liquid`.
+- Kody rabatowe wyłączone:
+  - pole kodu znika z koszyka i checkoutu;
+  - `applyCode` zwraca `DISCOUNT_CODES_OFF`;
+  - wcześniej dodany kod (także z odzyskiwania koszyka) przestaje się liczyć.
+- Zgoda na newsletter wyłączona: checkbox znika z checkoutu, a zamówienie ze sklepu nie zapisuje zgody.
+- Opóźnione zaproszenia:
+  - przy opóźnieniu > 0 zdarzenie `OrderCompleted` nie wysyła maila;
+  - zadanie `ReviewMailer.inviteDue` (co godzinę, ShedLock) wysyła zaproszenia do zamówień zakończonych od N do N+7 dni temu, jeszcze nie zaproszonych.
+- Kontrakt szablonów: nowe wpisy `card-rating` i `product-reviews`; zregenerowano `TEMPLATE_CONTRACT.md` i `TEMPLATE_REPORT.md`.
+- Testy:
+  - Backend:
+    - `ReviewsIT` 3/3 — nowy test opóźnienia, sortowania i gwiazdek;
+    - `DiscountCodesIT` 1/1 — kody wyłączone;
+    - `OrdersIT` 6/6;
+    - `StorefrontIT` 4/4.
+  - Storefront: tsc OK, 95/95 (nowy test `toReviews` i gwiazdek na karcie), `template:check` OK.
+  - Panel: tsc OK, 143/146; 3 znane błędy w `notifications-bell.spec.ts`.
+
+## „Sklep i zakupy”: jednolity wygląd podstron (2026-12-19)
+
+- Katalog, Koszyk i zamówienie oraz Zwroty i opinie mają teraz ten sam układ co strona główna „Sklep i zakupy”: jedna kolumna (`max-w-3xl`), karta na grupę (tytuł i opis w nagłówku karty), w każdym wierszu opis po lewej i kontrolka po prawej (na telefonie pod spodem).
+- Wybory jednokrotne są zwykłą listą `sv-select` z opisami opcji: sortowanie, liczba produktów na stronie, wyprzedane produkty, etykieta promocji, czas „Nowości”, pole telefonu, termin zwrotu (z „Własnym terminem…” 14–365 dni) i publikowanie opinii. Usunięto kafelki, przełączniki segmentowe, boczne podglądy (karta produktu, pola formularza) i pomarańczową ramkę ostrzeżenia. Ostrzeżenie o ukrytym telefonie jest teraz podpowiedzią w wierszu.
+- Nowe wspólne komponenty w `commerce-ui.ts`: `sv-settings-card` i `sv-field-row`. Usunięto `sv-segmented`, `COMMERCE_STYLES` i nieużywany `catalog/sold-out-setting.ts`.
+- `sv-switch-row` bez dodatkowych opcji nie zostawia już pustego odstępu.
+- Logika zapisu bez zmian.
+- Testy:
+  - tsc OK.
+  - Panel 143/146; 3 znane błędy w `notifications-bell.spec.ts`, niezwiązane z tą zmianą.
+  - Na żywo: wybór z listy włącza pasek zapisu; „Własny termin…” pokazuje pole liczby; brak podwójnego przewijania (870/870); zrzuty przy 1440 i 390 px.
+
+## Ikona sklepu (favicon) i poprawki „Sklep i zakupy” (2026-12-19)
+
+- **Ikona sklepu:** nowa sekcja w Ustawienia → Ogólne. Wgrywasz kwadratowy PNG lub JPEG (najlepiej 512 × 512 px), widzisz podgląd karty przeglądarki z nazwą sklepu, możesz zmienić albo usunąć ikonę. Zapis jest od razu. Obraz trafia do biblioteki obrazów sklepu. Panel ostrzega, gdy obraz nie jest kwadratowy.
+  - Backend: V65 `store_favicons` (z RLS), serwis `StoreFavicon`, `GET/PUT /api/v1/tenants/{t}/theme/favicon` (`THEMES_WRITE`). Działa tylko obraz z biblioteki tego sklepu (`IMAGE_NOT_FOUND`). Gdy obraz zostanie usunięty z biblioteki, ikona po prostu znika.
+  - `PublicStore.favicon` (adresy wariantów). Silnik dodaje `<link rel="icon">` i `apple-touch-icon` w `<head>` każdego szablonu.
+  - Test: `ThemeIT.theStoreSetsItsBrowserIconFromItsOwnImages`.
+- **Sklep i zakupy — strona główna:** zamiast trzech kolumn kart jest prosty układ jedna pod drugą: tytuł grupy, opis, przycisk „Edytuj” i wiersze z aktualnymi ustawieniami.
+- **Pasek „Niezapisane zmiany”:** większy odstęp od góry; pasek i jego przyciski są w pełni zaokrąglone, jak przyciski panelu.
+- **Podwójny pasek przewijania** na stronach Katalog i Zwroty i opinie: ukryte pola wyboru w kafelkach nie miały pozycjonowanego rodzica i wydłużały całą stronę. Poprawione (`relative` na kafelkach).
+
+Testy: ThemeIT 4/4, sklep 94/94, panel 143/146 (3 znane, wcześniejsze błędy w `notifications-bell.spec.ts`). Sprawdzone na żywo: wgranie ikony w panelu, `<link rel="icon">` w sklepie, plik ikony serwowany jako PNG, strony „Sklep i zakupy” bez drugiego paska przewijania.
+
+## Sklep i zakupy — etap 3: sklep (2026-12-19)
+
+Ustawienia z panelu (Ustawienia → Sklep i zakupy) działają teraz w sklepie, we wszystkich 6 szablonach.
+
+- **Lista produktów:** domyślna kolejność i liczba produktów na stronie (12/24/36/48) brane z ustawień. Lista „Sortuj” pokazuje faktyczną kolejność; usunięto zdublowaną opcję „Polecane” i dodano „Najnowsze” i „Najpopularniejsze”. Chip „Sortowanie aktywne” pokazuje się tylko po wyborze klienta (`catalog.sort`, nowe `catalog.default_sort`).
+- **Etykiety na kartach:** nowy wspólny fragment `shop-card-badges` (Nowość, promocja, Ostatnie sztuki). Silnik wstawia go do karty każdego szablonu, tak jak „Wyprzedane”. Promocja wg ustawienia: −X%, −X zł, „Promocja” albo brak (`shop-sale-label`, użyte też w kartach Velmiry, District i AutoMoto). District celowo ukrywa etykietę promocji na liście, więc stos etykiet zajmuje tam jej miejsce.
+- **Strona produktu:** nowy fragment `shop-stock-note` w formularzu „Do koszyka” we wszystkich szablonach. Pokazuje „Ostatnie sztuki” (z liczbą sztuk, gdy sklep ją pokazuje) dla produktów bez wariantów, z przyciskami wariantów i z listą wariantów (District, AutoMoto). Skrypt sklepu śledzi wybrany wariant.
+- **Koszyk:** gdy brakuje do minimalnej wartości zamówienia, koszyk i panel koszyka podają kwotę („Do minimalnej wartości zamówienia brakuje 32,01 zł…”). Pole ilości ma limit sztuk sklepu.
+- **Checkout:** telefon wymagany, opcjonalny albo ukryty. Faktura na firmę i uwagi można wyłączyć (cała sekcja znika, gdy obie są wyłączone).
+- **Numery zamówień:** prefiks sklepu (np. BW-1023) na koncie klienta, w szczegółach zamówienia, w zwrotach, w opiniach i na stronie potwierdzenia.
+- **Zwroty i opinie:** okres zwrotu z ustawień na koncie klienta. Gdy opinie są wyłączone, zakładka „Do oceny” znika, także pod bezpośrednim adresem `?zakladka=opinie`.
+- Kontrakt silnika: nowe części „Etykiety na karcie” i „Ostatnie sztuki na stronie produktu”, plus pola `shop.*` (sale_badge, show_stock_count, min_order, max_quantity, phone_field, company_field, note_field, order_prefix, return_days, reviews_enabled).
+
+Testy: storefront 94/94, `template:check` bez braków, `tsc` OK. Sprawdzone na żywym sklepie testowym (Bawiloo, Velmira, District, Nordivo, Lullora, AutoMoto): etykiety na liście, „Ostatnie sztuki” na produkcie, kwota brakująca do minimum w koszyku, ukryty telefon w checkout, sortowanie zgodne z ustawieniem.
+
+## Sklep i zakupy — etap 2: panel (2026-12-19)
+- Nowa pozycja w Ustawieniach: **Sklep i zakupy** — strona główna z trzema kartami (Katalog, Koszyk i zamówienie, Zwroty i opinie), każda z podsumowaniem aktualnych ustawień, oraz „Powiązane ustawienia” (Płatności, Wysyłka, Kody rabatowe, Magazyn).
+- Podstrony z paskiem „Niezapisane zmiany” i ochroną przed wyjściem bez zapisu:
+  - **Katalog**: domyślne sortowanie (5 opcji), produktów na stronie, wyprzedane (karty z podglądem — przeniesione z „Ogólne”), etykiety „Nowość” / „Ostatnie sztuki” / styl promocji z podglądem karty produktu na żywo.
+  - **Koszyk i zamówienie**: minimalna wartość zamówienia, limit sztuk, telefon (wymagany/opcjonalny/ukryty, z ostrzeżeniem o SMS-ach przewoźników), pola firmy i uwag, podgląd pól formularza, prefiks i następny numer zamówienia z podglądem tematu e-maila.
+  - **Zwroty i opinie**: termin zwrotu (14/30/60/100 dni lub własny 14–365), opinie wł./wył., zasady publikacji (ręcznie / od 4★ / tylko 5★ / wszystkie), link do moderacji.
+- Przycisk „Wyprzedane w sklepie” w Magazynie prowadzi do podstrony Katalog; sekcja zniknęła z „Ogólne”.
+- api-client: `PreferencesApi` (preferencje i numeracja); usunięte `catalogDisplay`.
+- Sprawdzone: build, zrzuty 1440/390, zapis z podstron (komunikaty „Zapisano…”). Testy panelu: 143/146 — 3 znane wcześniej błędy `notifications-bell.spec.ts`.
+
+## Sklep i zakupy — etap 1: backend ustawień sprzedaży (2026-12-19)
+- Migracja V64: tabela `store_preferences` (RLS) zastępuje `catalog_display_settings` (wartość „wyprzedane” przeniesiona).
+- `StorePreferences` + API `/preferences` (GET, PUT `/catalog`, `/checkout`, `/aftersale`) z walidacją i wpisem w historii zmian.
+- Lista produktów: domyślne sortowanie sklepu (w tym „Najpopularniejsze” — sprzedaż z 90 dni), liczba produktów na stronie (12/24/36/48), etykieta „Nowość” (N dni od publikacji), próg „Ostatnie sztuki”, opcjonalnie dokładna liczba sztuk, styl etykiety promocji.
+- Koszyk i zamówienie: minimalna wartość zamówienia (koszyk podaje brakującą kwotę, checkout odrzuca `MIN_ORDER`), limit sztuk jednego produktu (`QUANTITY_LIMIT`), telefon wymagany/opcjonalny/ukryty, pola firmy i uwag wł./wył., prefiks numeru zamówienia (w e-mailach, np. „SK-5000”).
+- Numeracja: `/order-numbering` — ustawienie następnego numeru (tylko w górę, `NUMBER_TOO_LOW`).
+- Zwroty i opinie: termin zwrotu 14–365 dni (nigdy poniżej ustawowych 14), opinie wł./wył. (`REVIEWS_OFF`), automatyczna publikacja od N gwiazdek.
+- Testy: zaktualizowany `StorefrontIT`, nowe `OrdersIT.storeShoppingPreferencesShapeCartCheckoutAndNumbering`, `ReviewsIT.storeCanAutoPublishHighRatingsOrSwitchReviewsOff` — przechodzą. Pełne `verify`: jedyny błąd to znany wcześniej `CustomersIT.createEditConsentAndTags`.
+- Panel i szablony sklepu: w kolejnych etapach.
+
+## Ustawienie „Wyprzedane produkty” przeniesione do Ustawień sklepu
+
+- Magazyn zaczyna się od razu od listy stanów (na telefonie wcześniej najpierw były trzy duże karty ustawienia). W nagłówku Magazynu jest przycisk „Wyprzedane w sklepie”, który prowadzi do ustawienia.
+- Karty z podglądem wydzielone do `features/catalog/sold-out-setting.ts` (`sv-sold-out-setting`) i wstawione w Ustawienia → Ogólne jako sekcja „Wyprzedane produkty” (`#s-soldout`). Zapis jak wcześniej: od razu po wyborze, z uprawnieniem PRODUCTS_WRITE.
+- `settings.page.ts` przewija do sekcji wskazanej w adresie (`#…`), bo router nie ma włączonego przewijania do kotwic.
+
+## Magazyn: nowy wygląd wyboru „Wyprzedane produkty w sklepie”
+
+- `inventory.page.ts`: trzy opcje (Pokazuj normalnie / Na końcu listy / Ukryj) to teraz karty z miniaturą siatki produktów. Pokazuje ona, gdzie trafia wyprzedany produkt: na swoim miejscu z etykietą, na końcu albo puste miejsce.
+- Własny wskaźnik wyboru (kółko z ptaszkiem), wyróżnienie zaznaczonej karty, pierścień fokusu z klawiatury (radio jest ukryte wizualnie, ale dostępne), napis „Zapisywanie…” w trakcie zapisu.
+- Na telefonie karty są jedna pod drugą z niższymi miniaturami. Zachowanie i API bez zmian.
+- Testy panelu: 143/146. Trzy niezaliczone to wcześniejsze, nieaktualne testy `notifications-bell.spec.ts` (dzwonek jest teraz linkiem) — niezwiązane z tą zmianą.
 
 ## Baner zgody na cookies w stylu każdego szablonu (silnik v3, etap 5) (2026-12-15)
 

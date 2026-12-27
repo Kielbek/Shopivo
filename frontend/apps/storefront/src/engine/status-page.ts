@@ -1,4 +1,5 @@
 import { escapeHtml } from './renderer';
+import { faviconLinks } from './favicon';
 
 /**
  * Pages outside any template: the store is still being prepared, there is no store at this address, or the store
@@ -13,12 +14,13 @@ const TEXTS: Record<StatusKind, { status: number; title: string; text: string }>
   unavailable: { status: 503, title: 'Sklep jest chwilowo niedostępny', text: 'Spróbuj ponownie za kilka minut.' },
 };
 
-export function statusPage(kind: StatusKind, storeName?: string): { status: number; html: string } {
+/** `favicon`: the store's own browser icon on the "being prepared" page (the store exists, so it has its icon). */
+export function statusPage(kind: StatusKind, storeName?: string, favicon?: Record<string, string> | null): { status: number; html: string } {
   const t = TEXTS[kind];
   const title = kind === 'closed' && storeName ? storeName : t.title;
   const html = `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>
+<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${faviconLinks(favicon)}
 <style>
 :root{color-scheme:light dark;--bg:#f6f5f2;--ink:#1d1d1b;--muted:#6b6b66}
 @media(prefers-color-scheme:dark){:root{--bg:#141413;--ink:#f3f2ee;--muted:#a3a39c}}
