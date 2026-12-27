@@ -368,21 +368,26 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell sv-toast-outlet { bottom: calc(var(--dock-height) + 10px); }
   sv-store-shell aside.fixed {
     width: min(354px, 90vw); max-width: none; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
-    border-radius: 0 22px 22px 0;
+    border-radius: 0;
   }
-  sv-store-shell aside nav > div:first-child { overscroll-behavior: contain; }
+  sv-store-shell #sv-navigation [shell-sidebar-top] [role="menu"] {
+    width: 100%; min-width: 0; max-height: 48dvh; overflow-y: auto;
+  }
+  sv-store-shell :is(#sv-navigation, #sv-navigation nav > div:first-child, #sv-navigation [role="menu"]) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-nav-muted) transparent;
+    overscroll-behavior: contain;
+  }
+  sv-store-shell #sv-navigation :is(nav > div:first-child, [role="menu"])::-webkit-scrollbar,
+  sv-store-shell #sv-navigation::-webkit-scrollbar { width: 5px; }
+  sv-store-shell #sv-navigation :is(nav > div:first-child, [role="menu"])::-webkit-scrollbar-thumb,
+  sv-store-shell #sv-navigation::-webkit-scrollbar-thumb {
+    background: var(--color-nav-muted); border-radius: 5px;
+  }
   sv-store-shell aside nav a { min-height: 46px; font-size: 14px; }
   sv-store-shell aside button[aria-label="Zamknij menu"] { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
   sv-store-shell #sv-nav-search { height: 44px; font-size: 16px; border-radius: 13px; }
   sv-store-shell #sv-nav-results { top: 50px; width: calc(100% - 24px); }
-  .mobile-store { display: flex; gap: 8px; align-items: center; margin: 0 2px 14px; }
-  .mobile-store a { display: flex; align-items: center; justify-content: center; min-width: 44px; }
-  .mobile-store a:first-child {
-    flex: 1; min-width: 0; gap: 10px; padding: 8px 12px 8px 8px; border: 1px solid var(--color-nav-line);
-    background: var(--color-nav-field); border-radius: 13px; color: var(--color-nav-strong);
-  }
-  .mobile-store strong { flex: 1; font-weight: 550; }
-  .mobile-store span { display: grid; place-items: center; width: 32px; height: 32px; background: #315db5; color: white; font-size: 12px; border-radius: 9px; }
   sv-store-shell #sv-main :is(input.sv-input, select.sv-input, textarea.sv-input, input[type="search"]) {
     min-height: 44px; font-size: 16px;
   }
@@ -523,12 +528,14 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell sv-empty-state [sv-button] {
     min-height: 44px; max-width: 100%; white-space: normal; height: auto; line-height: 1.35; padding: 9px 14px;
   }
-  sv-store-shell sv-dialog dialog[open] {
+  /* Keep the sheet anchored during the native dialog's exit transition. */
+  sv-store-shell sv-dialog dialog {
+    animation: none !important;
     width: 100%; max-width: none !important; margin: auto 0 0; border: 0; border-radius: 22px 22px 0 0;
     max-height: 93dvh; padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain;
   }
-  sv-store-shell sv-dialog dialog[open] > div { max-height: calc(93dvh - env(safe-area-inset-bottom)); }
-  sv-store-shell sv-dialog dialog[open] > div > div:first-child {
+  sv-store-shell sv-dialog dialog > div { max-height: calc(93dvh - env(safe-area-inset-bottom)); }
+  sv-store-shell sv-dialog dialog > div > div:first-child {
     align-items: center; padding: 10px 16px; gap: 8px; border-bottom: 1px solid var(--color-line);
   }
   sv-store-shell sv-dialog h2 { font-size: 17px; line-height: 1.35; letter-spacing: -.02em; overflow-wrap: anywhere; }
@@ -656,4 +663,24 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell sv-theme-details-page [aria-label="Urządzenie"] { width: 100%; }
   sv-store-shell sv-theme-details-page [aria-label="Urządzenie"] button { flex: 1; justify-content: center; min-height: 40px; }
   sv-store-shell sv-brand-logo span { overflow-wrap: anywhere; }
+}
+
+@media (width < 40rem) and (prefers-reduced-motion: no-preference) {
+  sv-store-shell sv-dialog dialog {
+    translate: 0 100%;
+    transition: translate 220ms ease-in, display 220ms allow-discrete, overlay 220ms allow-discrete;
+  }
+  sv-store-shell sv-dialog dialog[open] {
+    translate: 0 0;
+    transition-timing-function: cubic-bezier(.2, .9, .25, 1);
+  }
+  sv-store-shell sv-dialog dialog::backdrop {
+    opacity: 0;
+    transition: opacity 220ms, display 220ms allow-discrete, overlay 220ms allow-discrete;
+  }
+  sv-store-shell sv-dialog dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    sv-store-shell sv-dialog dialog[open] { translate: 0 100%; }
+    sv-store-shell sv-dialog dialog[open]::backdrop { opacity: 0; }
+  }
 }

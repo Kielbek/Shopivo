@@ -71,7 +71,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
         [class.pointer-events-none]="!drawerOpen()" [class.opacity-0]="!drawerOpen()" [class.!transition-none]="drawerDrag() !== null"
         [style.opacity]="drawerDrag() !== null ? overlayOpacity() : null" (click)="closeDrawer()" aria-hidden="true"></div>
       <!-- One sidebar element: off-canvas drawer below lg, sticky column (full or icon rail) from lg. -->
-      <aside #drawer id="sv-navigation" [attr.role]="!isDesktop() && drawerOpen() ? 'dialog' : null" [attr.aria-modal]="!isDesktop() && drawerOpen() ? 'true' : null" class="fixed inset-y-0 left-0 z-50 flex touch-pan-y w-[280px] max-w-[85vw] shrink-0 flex-col [background:var(--nav-bg)] text-nav-text transition-[transform,width] duration-300 ease-[cubic-bezier(0.2,0.9,0.25,1)] motion-reduce:transition-none lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:max-w-none lg:translate-x-0"
+      <aside #drawer id="sv-navigation" [attr.role]="!isDesktop() && drawerOpen() ? 'dialog' : null" [attr.aria-modal]="!isDesktop() && drawerOpen() ? 'true' : null" class="fixed inset-y-0 left-0 z-50 flex touch-pan-y w-[280px] max-w-[85vw] shrink-0 flex-col [background:var(--nav-bg)] text-nav-text transition-[translate,transform,width] duration-300 ease-[cubic-bezier(0.2,0.9,0.25,1)] motion-reduce:transition-none lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:max-w-none lg:translate-x-0"
         [class.lg:w-[252px]]="!rail()" [class.lg:w-[68px]]="rail()"
         [class.-translate-x-full]="!drawerOpen()" [class.!transition-none]="drawerDrag() !== null"
         [style.transform]="drawerDrag() !== null ? 'translateX(' + -drawerDrag()! + 'px)' : null" [attr.aria-label]="navLabel()"
