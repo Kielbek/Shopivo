@@ -2,6 +2,17 @@
  "language": "sk",
  "name": "Slovenčina",
  "texts": {
+  "Katalog części": "Katalóg dielov",
+  "Wszystkie promocje": "Všetky akcie",
+  "Twoje punkty": "Vaše body",
+  "Kod QR karty klienta": "QR kód zákazníckej karty",
+  "Pokaż przy kasie, aby zebrać punkty": "Ukážte pri pokladni a získajte body",
+  "Postęp do nagrody": "Cesta k odmene",
+  "Możesz już odebrać rabat.": "Teraz si môžete uplatniť zľavu.",
+  "{} pkt = {} rabatu": "{0} bodov = zľava {1}",
+  "Pomoc w doborze części": "Pomoc s výberom dielov",
+  "Cały katalog": "Celý katalóg",
+  "Zakup stacjonarny": "Nákup v predajni",
   "(do 300 znaków)": "(do 300 znakov)",
   "(jeśli dotyczy)": "(ak je relevantné)",
   "(już zgłoszony)": "(už nahlásené)",
@@ -1110,6 +1121,7 @@
   "Sklep nie wysyła do wybranego kraju.": "Obchod do vybranej krajiny neodosiela."
  },
  "runtime": {
+  "Wybrano: {} · {}": "Vybrané: {0} · {1}",
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Adresa musí obsahovať ulicu s číslom, PSČ a mesto.",
   "Akceptuję wszystkie": "Prijať všetky",
   "Analityczne": "Analytické",

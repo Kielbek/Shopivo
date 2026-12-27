@@ -2,6 +2,17 @@
  "language": "cs",
  "name": "Čeština",
  "texts": {
+  "Katalog części": "Katalog dílů",
+  "Wszystkie promocje": "Všechny akce",
+  "Twoje punkty": "Vaše body",
+  "Kod QR karty klienta": "QR kód zákaznické karty",
+  "Pokaż przy kasie, aby zebrać punkty": "Ukažte u pokladny a získejte body",
+  "Postęp do nagrody": "Cesta k odměně",
+  "Możesz już odebrać rabat.": "Nyní můžete získat slevu.",
+  "{} pkt = {} rabatu": "{0} bodů = sleva {1}",
+  "Pomoc w doborze części": "Pomoc s výběrem dílů",
+  "Cały katalog": "Celý katalog",
+  "Zakup stacjonarny": "Nákup na prodejně",
   "(do 300 znaków)": "(až 300 znaků)",
   "(jeśli dotyczy)": "(je-li relevantní)",
   "(już zgłoszony)": "(již nahlášeno)",
@@ -1110,6 +1121,7 @@
   "Sklep nie wysyła do wybranego kraju.": "Obchod do vybrané země neodesílá."
  },
  "runtime": {
+  "Wybrano: {} · {}": "Vybráno: {0} · {1}",
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Adresa musí obsahovat ulici s číslem, PSČ a město.",
   "Akceptuję wszystkie": "Přijmout vše",
   "Analityczne": "Analytické",

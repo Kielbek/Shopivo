@@ -2,6 +2,17 @@
  "language": "uk",
  "name": "Українська",
  "texts": {
+  "Katalog części": "Каталог запчастин",
+  "Wszystkie promocje": "Усі акції",
+  "Twoje punkty": "Ваші бали",
+  "Kod QR karty klienta": "QR-код картки клієнта",
+  "Pokaż przy kasie, aby zebrać punkty": "Покажіть на касі, щоб отримати бали",
+  "Postęp do nagrody": "Прогрес до винагороди",
+  "Możesz już odebrać rabat.": "Уже можна отримати знижку.",
+  "{} pkt = {} rabatu": "{0} балів = знижка {1}",
+  "Pomoc w doborze części": "Допомога з вибором запчастин",
+  "Cały katalog": "Весь каталог",
+  "Zakup stacjonarny": "Покупка в магазині",
   "(do 300 znaków)": "(до 300 символів)",
   "(jeśli dotyczy)": "(якщо стосується)",
   "(już zgłoszony)": "(уже повідомлено)",
@@ -1110,6 +1121,7 @@
   "Sklep nie wysyła do wybranego kraju.": "Магазин не доставляє до вибраної країни."
  },
  "runtime": {
+  "Wybrano: {} · {}": "Вибрано: {0} · {1}",
   "Adres musi mieć ulicę z numerem, kod pocztowy i miejscowość.": "Адреса має містити вулицю з номером, поштовий індекс і місто.",
   "Akceptuję wszystkie": "Прийняти всі",
   "Analityczne": "Аналітичні",

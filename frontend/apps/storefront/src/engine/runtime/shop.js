@@ -962,7 +962,9 @@
       b.append(x, sr);
       chips.insertBefore(b, clear);
     };
-    if (from || to) chip(from && to ? `${from}–${to} zł` : from ? `od ${from} zł` : `do ${to} zł`, 'cena_od,cena_do');
+    const unit = box.dataset.priceUnit || (config.currency === 'PLN' ? 'zł' : config.currency);
+    const pricePrefix = (field, fallback) => LANGUAGE && valueOf(form, field)?.closest('label')?.firstElementChild?.textContent || fallback;
+    if (from || to) chip(from && to ? `${from}–${to} ${unit}` : from ? `${pricePrefix('cena_od', 'od')} ${from} ${unit}` : `${pricePrefix('cena_do', 'do')} ${to} ${unit}`, 'cena_od,cena_do');
     if (brand) chip(brand.closest('label')?.textContent.trim() || brand.value, 'marka');
     if (available) chip('Tylko dostępne', 'dostepne');
     chips.hidden = !(from || to || brand || available);
@@ -1525,7 +1527,7 @@
         const input = box.querySelector('[data-shop-pickup-code]');
         input.value = choice.dataset.code;
         input.dispatchEvent(new Event('input', { bubbles: true }));
-        box.querySelector('[data-shop-pickup-status]').textContent = 'Wybrano: ' + choice.dataset.code + ' · ' + choice.querySelector('[data-shop-pickup-result-address]').textContent;
+        box.querySelector('[data-shop-pickup-status]').textContent = tr('Wybrano: ' + choice.dataset.code + ' · ' + choice.querySelector('[data-shop-pickup-result-address]').textContent);
       }
     });
     form.addEventListener('keydown', (e) => {

@@ -5,14 +5,16 @@
   Param: catalog
 {%- endcomment -%}
 {%- assign f = catalog.filters -%}
-<div class="shop-facets" data-shop-facets>
+{%- assign unit = shop.currency | default: 'PLN' -%}
+{%- if unit == 'PLN' -%}{%- assign unit = 'zł' -%}{%- endif -%}
+<div class="shop-facets" data-shop-facets data-price-unit="{{ unit }}">
 <div class="shop-facets__bar">
 <details class="shop-facet" data-shop-facet>
 <summary class="shop-facet__button{% if f.price_from or f.price_to %} is-active{% endif %}">Cena</summary>
 <div class="shop-facet__panel">
 <div class="shop-facet__price">
-<label><span>Od</span><span class="shop-facet__money"><input class="{% render 'shop-field-class' %}" type="number" name="cena_od" min="0" max="9999999" step="any" inputmode="decimal" value="{{ f.price_from }}"><span aria-hidden="true">zł</span></span></label>
-<label><span>Do</span><span class="shop-facet__money"><input class="{% render 'shop-field-class' %}" type="number" name="cena_do" min="0" max="9999999" step="any" inputmode="decimal" value="{{ f.price_to }}"><span aria-hidden="true">zł</span></span></label>
+<label><span>Od</span><span class="shop-facet__money"><input class="{% render 'shop-field-class' %}" type="number" name="cena_od" min="0" max="9999999" step="any" inputmode="decimal" value="{{ f.price_from }}"><span aria-hidden="true">{{ unit }}</span></span></label>
+<label><span>Do</span><span class="shop-facet__money"><input class="{% render 'shop-field-class' %}" type="number" name="cena_do" min="0" max="9999999" step="any" inputmode="decimal" value="{{ f.price_to }}"><span aria-hidden="true">{{ unit }}</span></span></label>
 </div>
 <button type="submit" class="shop-facet__apply {% render 'shop-button-class' %}">Zastosuj</button>
 </div>
@@ -32,7 +34,7 @@
 </div>
 <div class="shop-facets__active" data-shop-filter-chips{% unless f.active > 0 %} hidden{% endunless %}>
 {%- if f.price_from or f.price_to %}
-<button type="button" class="shop-chip" data-shop-filter-remove="cena_od,cena_do">{% if f.price_from and f.price_to %}{{ f.price_from }}–{{ f.price_to }} zł{% elsif f.price_from %}od {{ f.price_from }} zł{% else %}do {{ f.price_to }} zł{% endif %}<span aria-hidden="true">×</span><span class="shop-chip__sr">Usuń filtr</span></button>
+<button type="button" class="shop-chip" data-shop-filter-remove="cena_od,cena_do">{% if f.price_from and f.price_to %}{{ f.price_from }}–{{ f.price_to }} {{ unit }}{% elsif f.price_from %}{% if shop.language and shop.language != 'pl' %}<span>Od</span>{% else %}od{% endif %} {{ f.price_from }} {{ unit }}{% else %}{% if shop.language and shop.language != 'pl' %}<span>Do</span>{% else %}do{% endif %} {{ f.price_to }} {{ unit }}{% endif %}<span aria-hidden="true">×</span><span class="shop-chip__sr">Usuń filtr</span></button>
 {%- endif %}
 {%- for b in catalog.brands %}{% if b.selected %}
 <button type="button" class="shop-chip" data-shop-filter-remove="marka">{{ b.name }}<span aria-hidden="true">×</span><span class="shop-chip__sr">Usuń filtr</span></button>
