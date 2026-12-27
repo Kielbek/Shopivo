@@ -488,6 +488,12 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           const s = u.toString();
           return t.path + (s ? '?' + s : '');
         };
+        // Keep the window bounded even when the catalogue spans thousands of pages.
+        const firstPage = Math.max(1, Math.min(page - 2, result.totalPages - 4));
+        const pagination = Array.from({ length: Math.min(5, result.totalPages) }, (_, i) => {
+          const number = firstPage + i;
+          return { number, url: urlFor(number), current: number === page };
+        });
         const clearUrl = (() => {
           const u = new URLSearchParams();
           if (q) u.set('q', q);
@@ -505,6 +511,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
             catalog: {
               items: result.items.map(toProduct), total: result.totalItems, page, total_pages: result.totalPages, q,
               // sort: the customer's choice ('' = none); default_sort: the store's order shown without one (Sklep i zakupy → Katalog)
+              pagination, promotion_id: promotion || null,
               sort, default_sort: sale ? 'DISCOUNT' : prefsOf(store).catalog.defaultSort, sale, drops: !!route.drops,
               // active filters (prices in złote, as typed): templates can show them in their filter form
               // active: how many are set (the filter panel opens and shows the count); clear_url: the list without them

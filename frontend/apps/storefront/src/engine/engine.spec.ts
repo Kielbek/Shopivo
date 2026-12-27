@@ -632,6 +632,13 @@ describe('sold out products and upcoming drops', () => {
       expect(html, p.code).not.toContain('class="shop-sold-out"');
       const drops = await render({ catalog: { ...catalog(true, []).catalog, category_name: 'Premiery' } });
       expect(drops, p.code).toContain('Premiery');
+      if (p.code === 'AUTOMOTO') {
+        expect(drops).toContain('<form action="/premiery"');
+        const promo = await render({ catalog: { ...catalog(false, [sold]).catalog, sale: true, promotion_id: 'test-id' } });
+        expect(promo).toContain('name="promocja" value="test-id"');
+        expect(promo).not.toContain('name="promocje"');
+        expect(promo).toContain('data-shop-region="catalog-heading"');
+      }
       // price, brand and availability filters inside the template's filter form, the active ones as removable chips
       const filtered = await render({ catalog: { ...catalog(false, []).catalog,
         filters: { price_from: 20, price_to: null, available: true, brand: 'mila', active: 3, clear_url: '/produkty' },
