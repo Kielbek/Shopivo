@@ -49,6 +49,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Lojalność: ustawienia bez pola `inStore` znów walidowane (422 zamiast 400)
+
+- `Loyalty.Settings.inStore` było typu `boolean`. Żądanie bez tego pola (klient sprzed dodania sprzedaży stacjonarnej, zewnętrzne API) Jackson odrzucał przed walidacją jako 400 „nieczytelne żądanie”.
+- Teraz brak pola oznacza „sprzedaż stacjonarna wyłączona” (`Boolean` normalizowane w konstruktorze rekordu do `true`/`false`), a błędne wartości dostają zwykłe komunikaty walidacji (422).
+- Testy: `LoyaltyIT` 1/1 (wcześniej czerwony), `DiscountCodesIT` 2/2.
 ## Rabaty: kody jednorazowe w partii (do kart z różnymi kodami)
 
 - **Backend:**
