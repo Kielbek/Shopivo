@@ -693,6 +693,7 @@ export interface TemplateSectionDoc {
 }
 export interface TemplatePageDoc { sections: Record<string, TemplateSectionDoc>; order: string[]; }
 export interface TemplateStoreDoc {
+  design?: { font?: 'system' | 'serif' | 'sans' | 'mono'; radius?: number };
   pages?: Record<string, TemplatePageDoc>; groups?: { header?: TemplatePageDoc; footer?: TemplatePageDoc };
   /** The store's palette: colours chosen for the template's roles (role id → #rrggbb); missing = the template's. */
   colors?: Record<string, string>;

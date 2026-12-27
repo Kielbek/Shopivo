@@ -4,7 +4,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, CatalogApi, ContentApi, OrdersApi, PromotionsApi, StorefrontAdminApi } from '@shopivo/api-client';
-import { ProductImage, TemplatePageDoc, TemplateRequirement, TemplateResponse, TemplateSectionSchema } from '@shopivo/shared-models';
+import { ProductImage, TemplatePageDoc, TemplateRequirement, TemplateStoreDoc, TemplateResponse, TemplateSectionSchema } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DialogComponent, IconName, MenuComponent, MenuItemComponent, ToastOutletComponent, ToastService, icons,
 } from '@shopivo/shared-ui';
@@ -20,6 +20,7 @@ import {
   ownKeys, remove, removeBlock, setSetting, step, stepBlock, storeDoc, toggleBlockHidden, toggleHidden,
 } from './template-doc';
 
+type Design = NonNullable<TemplateStoreDoc['design']>;
 type Device = 'desktop' | 'tablet' | 'phone';
 const DEVICES: { id: Device; label: string; width: number; icon: IconName }[] = [
   { id: 'desktop', label: 'Komputer', width: 1280, icon: 'monitor' },
@@ -74,14 +75,44 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
     <header class="te-top">
       <div class="flex min-w-0 items-center gap-2">
         <button type="button" class="group te-btn te-exit" title="Wróć do panelu (Wygląd sklepu)" aria-label="Wyjdź z edytora" (click)="exit()">
-          <svg [lucideIcon]="icons.arrowLeft" [size]="16" class="transition-transform group-hover:-translate-x-0.5" aria-hidden="true" /><span>Wyjdź</span></button>
+          <svg [lucideIcon]="icons.arrowLeft" [size]="16" class="transition-transform group-hover:-translate-x-0.5" aria-hidden="true" /><span class="studio-brand">Shopivo Studio</span></button>
         <span class="te-sep hidden md:block"></span>
-        <div class="hidden min-w-0 md:block">
+        <div class="hidden min-w-0 xl:block">
           <p class="truncate text-[13.5px] font-semibold leading-[1.2] text-ink">{{ tpl()?.name }}</p>
           <p class="flex items-center gap-1.5 whitespace-nowrap text-[11.5px] leading-[1.3] text-ink-muted" role="status" aria-live="polite">
             <span class="te-dot" [attr.data-state]="dotState()" aria-hidden="true"></span>{{ statusText() }}</p>
         </div>
       </div>
+        <div class="te-seg studio-devices" role="radiogroup" aria-label="Widok urządzenia">
+          @for (d of devices; track d.id) {
+            <button type="button" role="radio" [attr.aria-checked]="device() === d.id" [attr.aria-label]="d.label" [title]="d.label" (click)="widthOverride.set(null); device.set(d.id); pane.set('preview')"><svg [lucideIcon]="icons[d.icon]" [size]="15" />{{ d.label }}</button>
+          }
+        </div>
+      <div class="flex items-center justify-end gap-1.5">
+        <div class="hidden items-center sm:flex">
+          <button type="button" class="te-icon" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" [disabled]="!canUndo()" (click)="undo()"><svg [lucideIcon]="icons.undo" [size]="16" /></button>
+          <button type="button" class="te-icon" title="Ponów (Ctrl+Shift+Z)" aria-label="Ponów" [disabled]="!canRedo()" (click)="redo()"><svg [lucideIcon]="icons.redo" [size]="16" /></button>
+        </div>
+        <span class="te-sep hidden md:block"></span>
+        <button type="button" class="te-icon" title="Historia publikacji" aria-label="Historia publikacji" (click)="historyOpen.set(true)" [disabled]="!tpl()?.versions?.length"><svg [lucideIcon]="icons.history" [size]="16" /></button>
+        @if (previewHref(); as href) {
+          <a class="te-btn studio-preview" aria-label="Podgląd w nowej karcie" [href]="href" target="_blank" rel="noopener" title="Szkic w nowej karcie, tak jak zobaczą go klienci"><span>Podgląd</span><svg [lucideIcon]="icons.external" [size]="13" /></a>
+        }
+        @if (canWrite) {
+          <button sv-button size="sm" class="te-publish" [loading]="publishing()" [disabled]="status() === 'saving' || (!unpublished() && status() === 'saved')" (click)="reviewing.set(true)">Sprawdź zmiany</button>
+        }
+      </div>
+    </header>
+
+    @if (res.error(); as e) {
+      <div class="p-6"><sv-alert tone="error">{{ errorText(e) }}</sv-alert></div>
+    } @else if (!tpl()) {
+      <div class="flex flex-1 gap-3 p-3"><span class="sv-shimmer w-72 rounded-[12px]"></span><span class="sv-shimmer flex-1 rounded-[12px]"></span></div>
+    } @else {
+      @if (conflict()) {<div class="border-b border-line bg-card px-4 py-2"><sv-alert tone="warning">Wygląd sklepu zmieniono w innym oknie. <button type="button" class="font-semibold underline" (click)="reload()">Wczytaj najnowszą wersję</button> (zmiany z tego okna od ostatniego zapisu zostaną utracone).</sv-alert></div>}
+      <div class="te-body flex min-h-0 flex-1" [attr.data-pane]="pane()" [class.studio-focus]="focusMode()">
+        <!-- Left: sections of the page -->
+        <aside class="te-side" aria-label="Sekcje strony">
       <div class="te-pagemenu hidden lg:block"><sv-menu label="Edytowana strona" align="start" floating triggerClass="te-page">
         <span menu-trigger class="contents">
           <svg [lucideIcon]="icons[currentPage().icon]" [size]="15" class="shrink-0 text-ink-muted" aria-hidden="true" />
@@ -101,54 +132,18 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
           }
         </div>
       </sv-menu></div>
-      <div class="flex items-center justify-end gap-1.5">
-        <div class="hidden items-center sm:flex">
-          <button type="button" class="te-icon" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" [disabled]="!canUndo()" (click)="undo()"><svg [lucideIcon]="icons.undo" [size]="16" /></button>
-          <button type="button" class="te-icon" title="Ponów (Ctrl+Shift+Z)" aria-label="Ponów" [disabled]="!canRedo()" (click)="redo()"><svg [lucideIcon]="icons.redo" [size]="16" /></button>
-        </div>
-        <div class="te-seg hidden md:inline-flex" role="radiogroup" aria-label="Widok urządzenia">
-          @for (d of devices; track d.id) {
-            <button type="button" role="radio" [attr.aria-checked]="device() === d.id" [attr.aria-label]="d.label" [title]="d.label" (click)="device.set(d.id)"><svg [lucideIcon]="icons[d.icon]" [size]="15" /></button>
-          }
-        </div>
-        <span class="te-sep hidden md:block"></span>
-        <button type="button" class="te-icon" title="Historia publikacji" aria-label="Historia publikacji" (click)="historyOpen.set(true)" [disabled]="!tpl()?.versions?.length"><svg [lucideIcon]="icons.history" [size]="16" /></button>
-        @if (previewHref(); as href) {
-          <a class="te-btn hidden xl:inline-flex" [href]="href" target="_blank" rel="noopener" title="Szkic w nowej karcie, tak jak zobaczą go klienci">Podgląd<svg [lucideIcon]="icons.external" [size]="13" /></a>
-        }
-        @if (canWrite) {
-          <button sv-button size="sm" class="te-publish" [loading]="publishing()" [disabled]="status() === 'saving' || (!unpublished() && status() === 'saved')" (click)="publish()">Opublikuj</button>
-        }
-      </div>
-    </header>
-
-    @if (res.error(); as e) {
-      <div class="p-6"><sv-alert tone="error">{{ errorText(e) }}</sv-alert></div>
-    } @else if (!tpl()) {
-      <div class="flex flex-1 gap-3 p-3"><span class="sv-shimmer w-72 rounded-[12px]"></span><span class="sv-shimmer flex-1 rounded-[12px]"></span></div>
-    } @else {
-      @if (conflict()) {<div class="border-b border-line bg-card px-4 py-2"><sv-alert tone="warning">Wygląd sklepu zmieniono w innym oknie. <button type="button" class="font-semibold underline" (click)="reload()">Wczytaj najnowszą wersję</button> (zmiany z tego okna od ostatniego zapisu zostaną utracone).</sv-alert></div>}
-      <div class="te-body flex min-h-0 flex-1" [attr.data-pane]="pane()">
-        <!-- Left: sections of the page -->
-        <aside class="te-side" aria-label="Sekcje strony">
+          <div class="studio-tools">
+            <div class="flex items-center justify-between"><strong>Warstwy</strong>
+              @if (canWrite) {<button class="te-link" (click)="addTo.set('page'); adding.set(true)">+ Dodaj element</button>}
+            </div>
+            <input type="search" class="sv-input" placeholder="Szukaj warstwy" aria-label="Szukaj warstwy" [value]="layers()" (input)="layers.set($any($event.target).value)" />
+          </div>
           <div class="border-b border-line p-3 lg:hidden">
             <select class="sv-input" [value]="page()" (change)="openPage($any($event.target).value)" aria-label="Edytowana strona">
               @for (g of pageGroups; track g.name) {<optgroup [label]="g.name">@for (p of g.pages; track p.id) {<option [value]="p.id">{{ p.label }}</option>}</optgroup>}
             </select>
           </div>
           <div class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4 pt-2.5">
-            @if (tpl()?.colors?.length) {
-              <button type="button" class="te-colors" [class.is-sel]="colorsOpen()" [attr.aria-pressed]="colorsOpen()" (click)="openColors()">
-                <span class="flex -space-x-1.5" aria-hidden="true">
-                  @for (c of tpl()!.colors.slice(0, 4); track c.id) {
-                    <span class="size-[18px] rounded-full ring-2 ring-card shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]" [style.background]="paletteValue(c.id) || c.defaultValue"></span>
-                  }
-                </span>
-                <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-ink">Kolory szablonu</span>
-                  <span class="block text-[11.5px] text-ink-muted">{{ paletteCount() ? paletteCount() + ' zmienione' : 'Cały sklep' }}</span></span>
-                <svg class="text-ink-muted" [lucideIcon]="icons.chevronRight" [size]="15" aria-hidden="true" />
-              </button>
-            }
             @for (g of groupsInOrder; track g) {
               @let doc = docs()[g === 'page' ? page() : g];
               <div class="te-group">
@@ -158,7 +153,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
                     @let s = doc.sections[id];
                     @let schema = schemas()[s.type];
                     @let isSel = sel()?.group === g && sel()?.section === id && !sel()?.block;
-                    <li [class.opacity-50]="s.disabled">
+                    <li [class.opacity-50]="s.disabled" [hidden]="!(schema?.name ?? s.type).toLowerCase().includes(layers().trim().toLowerCase())">
                       <div class="te-row group" [class.is-sel]="isSel" [class.is-drop]="dropAt() === g + ':' + i" [attr.draggable]="!isFixed(s.type) && canWrite"
                         (dragstart)="drag = { group: g, id }" (dragover)="dragOver($event, g, i)" (drop)="dropSection($event, g, i)" (dragend)="drag = null; dropAt.set(null)">
                         <span class="te-grip" [class.invisible]="isFixed(s.type) || !canWrite" aria-hidden="true"><svg [lucideIcon]="icons.grip" [size]="13" /></span>
@@ -206,6 +201,11 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
 
         <!-- Middle: the storefront -->
         <main class="te-stage" #stage>
+          <div class="studio-bar">
+            <span class="truncate">{{ currentPage().label }}</span>
+            <label><input type="number" min="320" max="2560" aria-label="Szerokość podglądu" [value]="deviceWidth()" (change)="setWidth($any($event.target))" /> px</label>
+            <button type="button" class="te-btn" [attr.aria-pressed]="focusMode()" (click)="focusMode.set(!focusMode())">{{ focusMode() ? 'Pokaż panele' : 'Ukryj panele' }}</button>
+          </div>
           @if (frameUrl(); as url) {
             <div class="te-frame" [style.width.px]="deviceWidth()" [style.height.px]="frameHeight()" [style.transform]="'scale(' + scale() + ')'">
               <iframe #frame [src]="url" title="Podgląd sklepu — kliknij element, aby go edytować" class="size-full" (load)="frameLoaded()"></iframe>
@@ -222,12 +222,31 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
 
         <!-- Right: settings of the selection -->
         <aside class="te-panel" aria-label="Ustawienia">
+          <div class="studio-tabs">
+            <button type="button" [attr.aria-pressed]="!colorsOpen()" (click)="colorsOpen.set(false)">Element</button>
+            <button type="button" [attr.aria-pressed]="colorsOpen()" (click)="colorsOpen.set(true)">Styl sklepu</button>
+          </div>
           @if (colorsOpen()) {
             <div class="te-panel-head">
-              <div class="min-w-0"><p class="te-eyebrow">Cały sklep</p><h2 class="te-title">Kolory szablonu</h2></div>
-              <button type="button" class="te-icon" aria-label="Zamknij kolory" (click)="colorsOpen.set(false)"><svg [lucideIcon]="icons.close" [size]="16" /></button>
+              <div class="min-w-0"><p class="te-eyebrow">Cały sklep</p><h2 class="te-title">Styl sklepu</h2></div>
+              <button type="button" class="te-icon" aria-label="Zamknij styl sklepu" (click)="colorsOpen.set(false)"><svg [lucideIcon]="icons.close" [size]="16" /></button>
             </div>
             <div class="te-panel-body">
+              <label class="te-label">Krój pisma
+                <select class="sv-input mt-2" [disabled]="!canWrite" [value]="design().font ?? ''" (change)="setDesign('font', $any($event.target).value)">
+                  <option value="">Z szablonu</option><option value="system">Systemowy</option><option value="sans">Arial</option>
+                  <option value="serif">Georgia</option><option value="mono">Monospace</option>
+                </select>
+              </label>
+              <div class="my-5">
+                <label class="te-label">Zaokrąglenia · {{ design().radius === undefined ? 'Z szablonu' : design().radius + ' px' }}
+                  <input class="block w-full my-2" type="range" min="0" max="32" [value]="design().radius ?? 0" [disabled]="!canWrite" (input)="setDesign('radius', $any($event.target).value)" />
+                </label>
+                <p class="te-note">Przyciski, pola formularzy i karty produktów</p>
+                @if (canWrite && design().radius !== undefined) {<button class="te-link mt-2" (click)="setDesign('radius', '')">Przywróć kształt z szablonu</button>}
+              </div>
+              @if (tpl()?.colors?.length) {
+              <h3 class="te-title">Kolory szablonu</h3>
               <p class="te-note">Kolor zmienia się na całej stronie: w nagłówku, sekcjach, kartach produktów, przyciskach i w koszyku. Pojedynczej sekcji nadasz inne kolory w jej ustawieniach.</p>
               <div class="mt-4 space-y-3.5">
                 @for (c of tpl()?.colors ?? []; track c.id) {
@@ -237,6 +256,7 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
                   </div>
                 }
               </div>
+              }
               @if (canWrite && paletteCount()) {
                 <button type="button" class="te-link mt-5" (click)="resetPalette()">Przywróć kolory szablonu</button>
               }
@@ -328,7 +348,11 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
       <!-- Narrow screens: one pane at a time -->
       <nav class="te-panes" aria-label="Widok edytora">
         @for (v of paneTabs; track v.id) {
-          <button type="button" [attr.aria-pressed]="pane() === v.id" (click)="pane.set(v.id)">
+          @if (v.id === 'settings') {
+            @if (canWrite) {<button type="button" class="studio-plus" (click)="addTo.set('page'); adding.set(true)"><svg [lucideIcon]="icons.plus" [size]="18" />Dodaj</button>}
+            <button type="button" [attr.aria-pressed]="pane() === 'settings' && colorsOpen()" (click)="colorsOpen.set(true); pane.set('settings')"><svg [lucideIcon]="icons.appearance" [size]="18" />Styl</button>
+          }
+          <button type="button" [attr.aria-pressed]="pane() === v.id && (v.id !== 'settings' || !colorsOpen())" (click)="pane.set(v.id); colorsOpen.set(false)">
             <svg [lucideIcon]="icons[v.icon]" [size]="18" />{{ v.label }}
             @if (v.id === 'settings' && selected()) {<span class="te-panes-dot" aria-hidden="true"></span>}
           </button>
@@ -336,6 +360,17 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
       </nav>
     }
 
+    <sv-dialog [open]="reviewing()" heading="Sprawdź zmiany" (closed)="reviewing.set(false)">
+      <p class="text-sm text-ink-soft">Po publikacji klienci zobaczą nowy wygląd sklepu.</p>
+      <ul class="my-4 divide-y divide-line">
+        @for (area of changedAreas(); track area) {<li class="py-2 text-sm">{{ area }}</li>}
+        @empty {<li class="py-2 text-sm">Aktualny szkic szablonu {{ tpl()?.name }}</li>}
+      </ul>
+      <div dialog-actions>
+        <button sv-button variant="secondary" (click)="reviewing.set(false)">Wróć</button>
+        <button sv-button [disabled]="publishing() || conflict()" (click)="reviewing.set(false); publish()">Opublikuj</button>
+      </div>
+    </sv-dialog>
     <sv-dialog [open]="adding()" [width]="1040" [heading]="addTo() === 'header' ? 'Dodaj do nagłówka' : addTo() === 'footer' ? 'Dodaj do stopki' : 'Dodaj sekcję'" (closed)="adding.set(false)">
       @if (adding()) {
         <div class="-mt-1 flex flex-wrap items-center justify-between gap-3">
@@ -509,6 +544,54 @@ const RELEASE_LABEL = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsa
       .te-panes button[aria-pressed='true'] { color: var(--color-ink); box-shadow: inset 0 2px 0 var(--color-ink); }
       .te-panes-dot { position: absolute; top: 7px; left: calc(50% + 10px); width: 7px; height: 7px; border-radius: 50%; background: var(--color-primary); }
     }
+    .te-top { height:64px; padding:0 16px; }
+    .studio-brand { font-size:15px; font-weight:650; color:var(--color-ink); letter-spacing:-.04em; }
+    .studio-devices { display:flex; background:var(--color-canvas); padding:4px; border-radius:12px; }
+    .studio-devices button { display:flex; justify-content:center; width:auto; padding:0 13px; gap:7px; height:32px; font-size:12px; }
+    .studio-devices button[aria-checked=true] { color:var(--te-brand); font-weight:600; }
+    .te-top .te-publish:not(:disabled) { background:#141519!important; border-radius:24px; }
+    .te-pagemenu { margin:16px 14px 0; }
+    :host ::ng-deep .te-pagemenu sv-menu { display:block; width:100%; }
+    :host ::ng-deep .te-pagemenu .te-page { width:100%; height:42px; background:var(--color-canvas); }
+    .studio-tools { padding:16px 14px 4px; font-size:13px; }
+    .studio-tools input { margin-top:12px; height:36px; font-size:13px; }
+    .te-group-label { text-transform:none; letter-spacing:0; font-size:12px; }
+    .te-stage { background:var(--color-canvas); padding:48px 16px 40px; }
+    .te-frame { box-shadow:0 0 0 1px var(--color-line),0 4px 16px #17243c08; }
+    .studio-bar { position:absolute; inset:6px 16px auto; display:flex; gap:8px; align-items:center; font-size:12px; font-weight:550; }
+    .studio-bar span { margin-right:auto; }
+    .studio-bar label { white-space:nowrap; color:var(--color-ink-soft); }
+    .studio-bar input { background:var(--color-card); width:68px; border:1px solid var(--color-line); border-radius:8px; padding:6px; }
+    .te-meta { bottom:7px; color:var(--color-ink-soft); background:var(--color-card); box-shadow:none; }
+    .studio-tabs { display:flex; border-bottom:1px solid var(--color-line); gap:18px; padding:0 16px; }
+    .studio-tabs button { font-size:13px; min-height:50px; font-weight:550; color:var(--color-ink-soft); }
+    .studio-tabs button[aria-pressed=true] { color:var(--color-ink); box-shadow:inset 0 -2px currentColor; }
+    @media (min-width:1024px) { .studio-focus > aside { display:none; } }
+    @media (max-width:1199px) { .studio-devices button { padding:0 8px; } }
+    @media (max-width:1023.98px) {
+      .te-top { grid-template-columns:1fr auto; height:auto; gap:8px; padding:8px 10px; }
+      .studio-devices { grid-column:1/-1; grid-row:2; }
+      .studio-devices button { flex:1; height:36px; padding:0 3px; gap:4px; }
+      .te-stage { padding:48px 8px 36px; }
+      .studio-bar { inset:5px 10px auto; }
+      .studio-bar button { display:none; }
+      .te-panes { grid-template-columns:none; grid-auto-columns:1fr; grid-auto-flow:column; }
+      .te-panes button { padding-inline:0; font-size:11px; }
+      .te-panes button[aria-pressed=true] { color:var(--te-brand); box-shadow:inset 0 2px var(--te-brand); }
+      .te-panes .studio-plus { color:var(--te-brand); }
+      .studio-tools input { font-size:16px; }
+    }
+    @media (max-width:1199px) {
+      .studio-preview span { display:none; }
+      .studio-preview { padding:0; justify-content:center; width:32px; }
+      .studio-preview svg { height:16px; width:16px; }
+    }
+    @media (max-width:560px) {
+      .studio-brand { font-size:0; }
+      .studio-brand::after { content:"Studio"; font-size:15px; }
+      .te-exit { padding:0 4px; }
+      .te-publish { padding-inline:11px!important; }
+    }
     @media (prefers-reduced-motion: reduce) { .te-dot, .te-spin { animation: none; } }
   `,
 })
@@ -584,11 +667,11 @@ export class TemplateEditorPage {
   protected readonly device = signal<Device>(typeof window !== 'undefined' && window.innerWidth < 1024 ? 'phone' : 'desktop');
   protected readonly pane = signal<'sections' | 'preview' | 'settings'>('preview');
   protected readonly paneTabs: { id: 'sections' | 'preview' | 'settings'; label: string; icon: IconName }[] = [
-    { id: 'sections', label: 'Sekcje', icon: 'list' }, { id: 'preview', label: 'Podgląd', icon: 'eye' }, { id: 'settings', label: 'Ustawienia', icon: 'settings' },
+    { id: 'sections', label: 'Warstwy', icon: 'list' }, { id: 'preview', label: 'Podgląd', icon: 'eye' }, { id: 'settings', label: 'Edycja', icon: 'settings' },
   ];
   protected readonly dropAt = signal<string | null>(null);
   protected drag: { group: string; id: string; block?: string } | null = null;
-  private readonly history = new History<{ docs: Docs; own: string[]; palette: Record<string, string> }>();
+  private readonly history = new History<{ docs: Docs; own: string[]; palette: Record<string, string>; design: Design }>();
   protected readonly canUndo = signal(false);
   protected readonly canRedo = signal(false);
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -637,8 +720,8 @@ export class TemplateEditorPage {
   }
   protected readonly hasShared = computed(() => Object.values(this.schemas()).some((s) => s.shared));
   protected readonly scheduleState = scheduleState;
-  protected readonly deviceWidth = computed(() => DEVICES.find((d) => d.id === this.device())!.width);
-  protected readonly scale = computed(() => Math.min(1, this.stageSize().width / this.deviceWidth()));
+  protected readonly deviceWidth = computed(() => this.widthOverride() ?? DEVICES.find((d) => d.id === this.device())!.width);
+  protected readonly scale = computed(() => Math.min(1, Math.max(1, this.stageSize().width) / this.deviceWidth()));
   protected readonly frameHeight = computed(() => this.stageSize().height / this.scale());
   protected readonly deviceLabel = computed(() => DEVICES.find((d) => d.id === this.device())!.label);
   protected readonly zoomLabel = computed(() => `${Math.round(this.scale() * 100)}%`);
@@ -809,6 +892,7 @@ export class TemplateEditorPage {
   private load(t: TemplateResponse): void {
     this.tpl.set(t);
     this.docs.set(fullDocs(t.defaults, t.state.draft));
+    this.design.set(t.state.draft.design ?? {});
     this.own = ownKeys(t.state.draft);
     this.palette.set({ ...(t.state.draft.colors ?? {}) });
     this.version = t.state.version;
@@ -843,19 +927,54 @@ export class TemplateEditorPage {
     return group === 'page' ? this.page() : group;
   }
 
-  private snapshot(): { docs: Docs; own: string[]; palette: Record<string, string> } {
-    return { docs: this.docs(), own: [...this.own], palette: this.palette() };
+  private snapshot(): { docs: Docs; own: string[]; palette: Record<string, string>; design: Design } {
+    return { docs: this.docs(), own: [...this.own], palette: this.palette(), design: this.design() };
+  }
+
+  protected readonly design = signal<Design>({});
+  protected readonly layers = signal('');
+  protected readonly focusMode = signal(false);
+  protected readonly reviewing = signal(false);
+  protected readonly widthOverride = signal<number | null>(null);
+  protected readonly changedAreas = computed(() => {
+    const t = this.tpl();
+    if (!t) return [];
+    const live = t.state.published ?? {};
+    const before = fullDocs(t.defaults, live);
+    const areas = [...PAGES, { id: 'header', label: 'Nagłówek' }, { id: 'footer', label: 'Stopka' }]
+      .filter(p => JSON.stringify(before[p.id]) !== JSON.stringify(this.docs()[p.id])).map(p => p.label);
+    if (JSON.stringify(this.palette()) !== JSON.stringify(live.colors ?? {})) areas.push('Kolory sklepu');
+    if (this.design().font !== live.design?.font) areas.push('Krój pisma');
+    if (this.design().radius !== live.design?.radius) areas.push('Zaokrąglenia');
+    return areas;
+  });
+
+  private draftDoc(): TemplateStoreDoc {
+    const doc = storeDoc(this.docs(), this.own, this.palette());
+    return Object.keys(this.design()).length ? { ...doc, design: this.design() } : doc;
+  }
+
+  protected setDesign(key: keyof Design, value: string): void {
+    if (!this.canWrite) return;
+    const next = { ...this.design() };
+    if (!value) delete next[key];
+    else if (key === 'radius') next.radius = Number(value);
+    else next.font = value as Design['font'];
+    this.history.push(this.snapshot(), 'style:' + key);
+    this.design.set(next);
+    this.afterChange(true);
+  }
+
+  protected setWidth(input: HTMLInputElement): void {
+    const width = Math.min(2560, Math.max(320, Math.round(input.valueAsNumber || this.deviceWidth())));
+    this.widthOverride.set(width);
+    input.value = String(width);
   }
 
   protected readonly paletteCount = computed(() => Object.keys(this.palette()).length);
 
   protected sectionColorCount(c: Record<string, string>): number {
     return Object.keys(c ?? {}).length;
-  }
-
-  protected openColors(): void {
-    this.select(null);
-    this.colorsOpen.set(!this.colorsOpen());
   }
 
   /** The store's colour for a role (the template's when not chosen). */
@@ -921,6 +1040,7 @@ export class TemplateEditorPage {
     this.docs.set(prev.docs);
     this.own = new Set(prev.own);
     this.palette.set(prev.palette);
+    this.design.set(prev.design);
     this.afterChange(true);
   }
 
@@ -930,6 +1050,7 @@ export class TemplateEditorPage {
     this.docs.set(next.docs);
     this.own = new Set(next.own);
     this.palette.set(next.palette);
+    this.design.set(next.design);
     this.afterChange(true);
   }
 
@@ -941,7 +1062,7 @@ export class TemplateEditorPage {
     }
     this.status.set('saving');
     try {
-      const state = await firstValueFrom(this.api.saveTemplateDraft(this.ctx.tenantId(), storeDoc(this.docs(), this.own, this.palette()), this.version));
+      const state = await firstValueFrom(this.api.saveTemplateDraft(this.ctx.tenantId(), this.draftDoc(), this.version));
       this.version = state.version;
       this.unpublished.set(state.unpublishedChanges);
       if (this.status() === 'saving') this.status.set('saved');
@@ -1069,13 +1190,19 @@ export class TemplateEditorPage {
   // ---- selection, pages ----------------------------------------------------------------------------------------------
 
   protected select(s: Selection): void {
-    if (s) this.colorsOpen.set(false);
+    if (s) {
+      this.colorsOpen.set(false);
+      this.focusMode.set(false);
+    }
     this.sel.set(s);
     this.post({ type: 'shop:selected', section: s?.section ?? null, block: s?.block ?? null });
   }
 
   protected openPage(id: string): void {
     if (!PAGES.some((p) => p.id === id)) return;
+    this.layers.set('');
+    this.pane.set('preview');
+    if (this.page() === id) return;
     this.page.set(id);
     this.sel.set(null);
     this.frameReady.set(false);
@@ -1093,7 +1220,7 @@ export class TemplateEditorPage {
     clearTimeout(this.renderTimer);
     this.renderTimer = setTimeout(() => {
       const d = this.docs();
-      this.post({ type: 'shop:render', doc: { pages: { [this.page()]: d[this.page()] }, groups: { header: d['header'], footer: d['footer'] }, colors: this.palette() } });
+      this.post({ type: 'shop:render', doc: { pages: { [this.page()]: d[this.page()] }, groups: { header: d['header'], footer: d['footer'] }, colors: this.palette(), design: this.design() } });
     }, 120);
   }
 
@@ -1113,14 +1240,14 @@ export class TemplateEditorPage {
       case 'shop:ready':
         this.frameReady.set(true);
         this.post({ type: 'shop:names', sections: Object.fromEntries(Object.values(this.schemas()).map((s) => [s.type, s.name])) });
-        if (this.own.size || Object.keys(this.palette()).length || this.status() !== 'saved') this.renderPreview();
+        if (Object.keys(this.design()).length || this.own.size || Object.keys(this.palette()).length || this.status() !== 'saved') this.renderPreview();
         if (this.sel()) this.select(this.sel());
         break;
       case 'shop:render-error':
         this.toast.error('Nie udało się odświeżyć podglądu. Zapis szkicu działa niezależnie — spróbuj ponownie lub przeładuj podgląd.');
         break;
       case 'shop:select':
-        if (typeof m.section === 'string') this.sel.set({ group: group(m.section), section: m.section, ...(typeof m.block === 'string' ? { block: m.block } : {}) });
+        if (typeof m.section === 'string') this.select({ group: group(m.section), section: m.section, ...(typeof m.block === 'string' ? { block: m.block } : {}) });
         break;
       case 'shop:text': {
         if (typeof m.section !== 'string' || typeof m.setting !== 'string' || typeof m.value !== 'string') return;
@@ -1149,7 +1276,7 @@ export class TemplateEditorPage {
         break;
       case 'shop:image':
         if (typeof m.section === 'string' && typeof m.setting === 'string') {
-          this.sel.set({ group: group(m.section), section: m.section, ...(typeof m.block === 'string' ? { block: m.block } : {}) });
+          this.select({ group: group(m.section), section: m.section, ...(typeof m.block === 'string' ? { block: m.block } : {}) });
           if (this.canWrite) this.picking.set(m.setting);
         }
         break;
@@ -1167,6 +1294,7 @@ export class TemplateEditorPage {
       const state = await firstValueFrom(this.api.publishTemplate(this.ctx.tenantId()));
       this.version = state.version;
       this.unpublished.set(false);
+      this.tpl.update(x => x ? { ...x, state } : x);
       this.toast.success('Opublikowano — klienci widzą nowy wygląd.');
       const t = await firstValueFrom(this.api.template(this.ctx.tenantId()));
       this.tpl.update((x) => (x ? { ...x, versions: t.versions } : x));
@@ -1195,6 +1323,8 @@ export class TemplateEditorPage {
   protected keys(e: KeyboardEvent): void {
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    if (this.reviewing() || target?.tagName === 'SELECT') return;
+    if (e.key === 'Escape' && this.focusMode() && !this.adding()) { this.focusMode.set(false); return; }
     if (e.key === 'Escape' && !this.adding() && !this.historyOpen() && !this.picking()) {
       if (this.colorsOpen()) this.colorsOpen.set(false); else if (this.sel()) this.select(null);
       return;

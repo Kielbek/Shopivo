@@ -320,7 +320,7 @@
         style.id = 'shop-colors';
         document.head.append(style);
       }
-      style.textContent = groups.colors ? `:root{${groups.colors}}` : '';
+      style.textContent = (groups.colors ? `:root{${groups.colors}}` : '') + (groups.designCss || '');
     }
       drawSelection();
       send('shop:rendered');

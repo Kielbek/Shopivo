@@ -55,7 +55,7 @@ export const cookie = readCookie;
 interface Route { type: PageType; slug?: string; post?: boolean; view?: string; number?: number; drops?: boolean; sale?: boolean; }
 
 /** The store's template document (validated by the backend on save): pages and groups it changed. */
-interface StoreDoc { pages?: Partial<Record<PageType, PageDoc>>; groups?: { header?: PageDoc; footer?: PageDoc }; colors?: Record<string, string>; }
+interface StoreDoc { design?: unknown; pages?: Partial<Record<PageType, PageDoc>>; groups?: { header?: PageDoc; footer?: PageDoc }; colors?: Record<string, string>; }
 
 /** A new section as the template's own pages use it (texts, pictures, elements), or bare defaults if no page has one. */
 export function sectionPreset(pkg: TemplatePackage, type: string): SectionDoc {
@@ -71,7 +71,7 @@ function docsOf(doc: StoreDoc | null | undefined): RenderContext['docs'] {
   const pages: Partial<Record<PageType, PageDoc>> = {};
   for (const [k, v] of Object.entries(doc?.pages ?? {})) if (ok(v)) pages[k as PageType] = v;
   const colors = doc?.colors && typeof doc.colors === 'object' ? doc.colors : undefined;
-  return { pages, header: ok(doc?.groups?.header) ? doc.groups.header : undefined, footer: ok(doc?.groups?.footer) ? doc.groups.footer : undefined, colors };
+  return { design: doc?.design, pages, header: ok(doc?.groups?.header) ? doc.groups.header : undefined, footer: ok(doc?.groups?.footer) ? doc.groups.footer : undefined, colors };
 }
 
 /** Account pages: path → view of the "auth" page (sign-in forms; signed-in customers go to /konto). */
@@ -835,7 +835,7 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
         }
         const empty = { sections: {}, order: [] };
         ctx.docs = { pages: { index: { sections: { preview: sectionPreset(renderer.pkg, type) }, order: ['preview'] } }, header: empty, footer: empty,
-          colors: ctx.docs?.colors };
+          colors: ctx.docs?.colors, design: ctx.docs?.design };
         // As in the editor: a section waiting for its content (a countdown without a date…) shows a placeholder, not nothing
         ctx.editing = true;
         allowPreviewFrame(req, res, ctx.store);

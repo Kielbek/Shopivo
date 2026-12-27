@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseRichText, swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
-import { TemplateRenderer, eagerFirstImages, formatMoney, resolveLink } from './renderer';
+import { designCss, TemplateRenderer, eagerFirstImages, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
 import { visitInfo } from './tracking';
 import { pageNumber, readCookie, validPreviewToken } from './request-utils';
@@ -1593,6 +1593,19 @@ describe('checkout shipping contract', () => {
       const notReady = await render(digital, { ...cart, checkout_ready: false });
       expect(notReady, p.code).toContain('Nie wszystkie produkty są dostępne.');
       expect(notReady, p.code).not.toContain('data-shop-checkout');
+    }
+  });
+});
+
+describe('Studio — globalny styl sklepu', () => {
+  it('zachowuje szablon bez ustawień i obsługuje zerowe zaokrąglenie', () => {
+    expect(designCss(undefined)).toBe('');
+    expect(designCss({ font: 'serif', radius: 0 })).toContain('Georgia,serif');
+    expect(designCss({ radius: 0 })).toContain('border-radius:0px');
+  });
+  it('odrzuca nieznane wartości z podglądu', () => {
+    for (const radius of [-1, 33, 1.5, '4', null]) {
+      expect(designCss({ font: '</style>', radius })).toBe('');
     }
   });
 });

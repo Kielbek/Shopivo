@@ -69,8 +69,30 @@ final class TemplateDocValidator {
             ObjectNode c = colors(colors);
             if (!c.isEmpty()) out.set("colors", c);
         }
+        JsonNode design = doc.path("design");
+        if (!design.isMissingNode()) {
+            if (!design.isObject()) throw new IllegalArgumentException("Nieprawidłowy styl sklepu.");
+            ObjectNode style = json.createObjectNode();
+            for (var entry : design.properties()) {
+                JsonNode v = entry.getValue();
+                switch (entry.getKey()) {
+                    case "font" -> {
+                        if (!v.isString() || !java.util.Set.of("system", "serif", "sans", "mono").contains(v.asString()))
+                            throw new IllegalArgumentException("Nieznany krój pisma.");
+                        style.put("font", v.asString());
+                    }
+                    case "radius" -> {
+                        if (!v.isIntegralNumber() || !v.canConvertToInt() || v.asInt() < 0 || v.asInt() > 32)
+                            throw new IllegalArgumentException("Zaokrąglenie musi mieć od 0 do 32 px.");
+                        style.put("radius", v.asInt());
+                    }
+                    default -> throw new IllegalArgumentException("Nieznane ustawienie stylu.");
+                }
+            }
+            if (!style.isEmpty()) out.set("design", style);
+        }
         for (String k : doc.propertyNames()) {
-            if (!k.equals("pages") && !k.equals("groups") && !k.equals("colors")) throw new IllegalArgumentException("Nieznane pole: " + k);
+            if (!k.equals("pages") && !k.equals("groups") && !k.equals("colors") && !k.equals("design")) throw new IllegalArgumentException("Nieznane pole: " + k);
         }
         return out;
     }

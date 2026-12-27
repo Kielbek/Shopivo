@@ -52,6 +52,19 @@ const COLLECTION: Record<string, string> = {
   back_in_stock: 'wracaja', newest: 'nowosci',
 };
 
+// Preview documents may arrive before backend validation. Never interpolate arbitrary CSS.
+export function designCss(design: unknown): string {
+  if (!design || typeof design !== 'object') return '';
+  const { font, radius } = design as { font?: unknown; radius?: unknown };
+  const family = font === 'serif' ? 'Georgia,serif' : font === 'sans' ? 'Arial,Helvetica,sans-serif'
+    : font === 'system' ? 'system-ui,sans-serif' : font === 'mono' ? 'ui-monospace,monospace' : '';
+  let css = family ? `body,body :is(h1,h2,h3,h4,h5,h6,p,li,a,label,button,input,textarea,select,summary,[data-shop-section]){font-family:${family}!important}` : '';
+  if (typeof radius === 'number' && Number.isInteger(radius) && radius >= 0 && radius <= 32) {
+    css += `body :is(button:not([aria-label]),input:not([type=checkbox],[type=radio],[type=range]),select,textarea,.btn,.button,[class*="product-card"],[class*="product-card"] img){border-radius:${radius}px!important}`;
+  }
+  return css;
+}
+
 export interface RenderContext {
   pkg: TemplatePackage;
   api: StoreApi;
@@ -65,7 +78,7 @@ export interface RenderContext {
   /** Recently viewed product ids, newest first (weaker signals of „Dla Ciebie”). */
   viewed?: string[];
   /** Draft documents from the editor; template defaults otherwise. */
-  docs?: { pages?: Partial<Record<PageType, PageDoc>>; header?: PageDoc; footer?: PageDoc; colors?: Record<string, string> };
+  docs?: { design?: unknown; pages?: Partial<Record<PageType, PageDoc>>; header?: PageDoc; footer?: PageDoc; colors?: Record<string, string> };
   editing?: boolean;
   head: string;
   footer: string;
@@ -423,13 +436,13 @@ export class TemplateRenderer {
   /** The store's palette as a style element (after the template's stylesheet), or nothing when no colour was chosen. */
   colorStyle(ctx: RenderContext): string {
     const vars = colorVars(this.pkg.colors, { ...this.pkg.base_colors, ...ctx.docs?.colors }, this.pkg.shades);
-    return `<style id="shop-colors">${vars ? `:root{${vars}}` : ''}</style>`;
+    return `<style id="shop-colors">${vars ? `:root{${vars}}` : ''}${designCss(ctx.docs?.design)}</style>`;
   }
 
   /** Every section of the page, by group (the editor rebuilds the page from it after a change). */
-  async renderGroups(ctx: RenderContext): Promise<Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string }> {
+  async renderGroups(ctx: RenderContext): Promise<Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string; designCss: string }> {
     const d = this.docsOf(ctx);
-    const out = { colors: colorVars(this.pkg.colors, { ...this.pkg.base_colors, ...ctx.docs?.colors }, this.pkg.shades) } as Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string };
+    const out = { designCss: designCss(ctx.docs?.design), colors: colorVars(this.pkg.colors, { ...this.pkg.base_colors, ...ctx.docs?.colors }, this.pkg.shades) } as Record<'page' | 'header' | 'footer', { order: string[]; html: Record<string, string> }> & { colors: string; designCss: string };
     await Promise.all((['page', 'header', 'footer'] as const).map(async (g) => {
       const html = await this.renderDoc(ctx, d[g]);
       out[g] = { order: d[g].order.filter((id) => html.has(id)), html: Object.fromEntries(html) };

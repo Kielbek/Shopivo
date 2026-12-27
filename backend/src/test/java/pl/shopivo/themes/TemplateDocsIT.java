@@ -77,6 +77,11 @@ class TemplateDocsIT extends IntegrationTest {
         // Rejected: unknown sections, a page losing its own section, unsafe links, foreign images, malformed setting keys…
         // (a well-formed setting the template no longer has is dropped instead — see the banner below)
         for (Object bad : List.of(
+                Map.of("design", Map.of("font", "custom")),
+                Map.of("design", Map.of("radius", 33)),
+                Map.of("design", Map.of("radius", -1)),
+                Map.of("design", Map.of("radius", 1.25)),
+                Map.of("design", Map.of("css", "body{}")),
                 Map.of("pages", Map.of("index", Map.of("sections", Map.of("x", Map.of("type", "nie-ma")), "order", List.of("x")))),
                 Map.of("pages", Map.of("product", Map.of("sections", Map.of(), "order", List.of()))),
                 Map.of("pages", Map.of("index", Map.of("sections", Map.of("h", Map.of("type", "header")), "order", List.of("h")))),
@@ -151,7 +156,7 @@ class TemplateDocsIT extends IntegrationTest {
         var invalid = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("primary", "#445566")), "version", version));
         assertThat(invalid.status()).as(invalid.body()).isEqualTo(422);
         assertThat(invalid.code()).isEqualTo("INVALID_TEMPLATE_DOC");
-        var saved = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("accent", "#445566")), "version", version));
+        var saved = owner.put(base(t) + "/template/draft", Map.of("doc", Map.of("colors", Map.of("accent", "#445566"), "design", Map.of("font", "serif", "radius", 0)), "version", version));
         assertThat(saved.status()).as(saved.body()).isEqualTo(200);
         assertThat(saved.json().path("published").isObject()).isFalse();
         assertThat(body(sf(host, "/template", null))).isEqualTo(liveBefore);
@@ -159,6 +164,8 @@ class TemplateDocsIT extends IntegrationTest {
         JsonNode draft = body(sf(host, "/template", token));
         assertThat(draft.get("code").asString()).isEqualTo("NORDIVO");
         assertThat(draft.get("doc").get("colors").get("accent").asString()).isEqualTo("#445566");
+        assertThat(draft.get("doc").get("design").get("font").asString()).isEqualTo("serif");
+        assertThat(draft.get("doc").get("design").get("radius").asInt()).isZero();
 
         // A quick change on the unpublished theme also leaves the old live customization untouched.
         var quick = owner.post(base(t) + "/template/quick-sections", Map.of("kind", "FREE_SHIPPING", "show", true));
@@ -170,6 +177,8 @@ class TemplateDocsIT extends IntegrationTest {
         JsonNode liveAfter = body(sf(host, "/template", null));
         assertThat(liveAfter.get("code").asString()).isEqualTo("NORDIVO");
         assertThat(liveAfter.get("doc").get("colors").get("accent").asString()).isEqualTo("#445566");
+        assertThat(liveAfter.get("doc").get("design").get("font").asString()).isEqualTo("serif");
+        assertThat(liveAfter.get("doc").get("design").get("radius").asInt()).isZero();
     }
 
     /** Fixed pages ignore stale schedules so a checkout cannot disappear. */
