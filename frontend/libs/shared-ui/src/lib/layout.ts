@@ -146,8 +146,10 @@ export class AvatarComponent {
     ({ sm: 'size-7 text-[11px]', md: 'size-9 text-[13px]', lg: 'size-12 text-[16px]', xl: 'size-20 text-[24px]' })[this.size()]);
   protected readonly palette = computed(() => {
     const options = [
-      { bg: '#EDF3FC', fg: '#24478C' }, { bg: '#EEF1F6', fg: '#44536B' },
-      { bg: '#EAF1FE', fg: '#2155C0' }, { bg: '#FFF4E5', fg: '#9A560A' }, { bg: '#FDEEEE', fg: '#BB2F35' },
+      // Theme tokens, so the initials keep their contrast in the dark panel too
+      { bg: 'var(--color-primary-soft)', fg: 'var(--color-primary-strong)' }, { bg: 'var(--color-violet-soft)', fg: 'var(--color-violet-ink)' },
+      { bg: 'var(--color-info-soft)', fg: 'var(--color-info-ink)' }, { bg: 'var(--color-warning-soft)', fg: 'var(--color-warning-ink)' },
+      { bg: 'var(--color-danger-soft)', fg: 'var(--color-danger-ink)' },
     ];
     let hash = 0;
     for (const ch of this.name()) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;

@@ -148,19 +148,19 @@ import { StoreContext } from './store-context';
     .language { display:grid; grid-template-columns: minmax(155px,1fr) minmax(220px,1.35fr) 120px auto;
       grid-template-areas:"name progress status actions"; align-items:center; gap:18px; border-top:1px solid var(--color-line); }
     .identity { grid-area:name; }
-    .code { display:grid; place-items:center; width:39px; height:39px; border-radius:12px; background:#edf3ff; color:#245ab8; font-size:13px; font-weight:600; }
-    .main .code { color:var(--color-ink); background:#f0f1f3; }
+    .code { display:grid; place-items:center; width:39px; height:39px; border-radius:12px; background:var(--color-primary-soft); color:var(--color-primary); font-size:13px; font-weight:600; }
+    .main .code { color:var(--color-ink); background:var(--color-chip); }
     .state { grid-area:status; display:inline-flex; justify-self:start; align-items:center; gap:6px; border-radius:20px; padding:4px 9px;
-      background:#f0f1f3; font-size:12px; font-weight:500; color:#505662; }
+      background:var(--color-chip); font-size:12px; font-weight:500; color:var(--color-ink-soft); }
     .state:before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
-    .live { color:#147353; background:#e9f7f0; }
+    .live { color:var(--color-success-ink); background:var(--color-success-soft); }
     .actions { grid-area:actions; gap:4px; }
     .progress { grid-area:progress; }
     .summary { justify-content:space-between; gap:6px; }
     .summary b { font-weight:550; color:var(--color-ink); }
     progress { display:block; width:100%; height:6px; margin-top:8px; border-radius:5px; overflow:hidden; accent-color:#3063c6; }
-    progress::-webkit-progress-bar { background:#ebedf1; }
-    progress::-webkit-progress-value { background:#3063c6; border-radius:5px; }
+    progress::-webkit-progress-bar { background:var(--color-chip); }
+    progress::-webkit-progress-value { background:var(--color-primary); border-radius:5px; }
     .help { align-items:start; }
     .help svg { flex:none; margin-top:2px; }
     .help p { margin-top:6px; font-size:13px; line-height:1.55; }

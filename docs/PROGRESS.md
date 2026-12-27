@@ -40,6 +40,17 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Ciemny motyw w Ustawieniach: bez jasnych wysp
+
+- Sonda w przeglądarce (17 zakładek Ustawień w trybie ciemnym, elementy z jasnym tłem) wskazała elementy z kolorami
+  wpisanymi na sztywno: przełącznik i nagłówek tabeli w Zespole, wyszukiwarka, filtry i nagłówek dnia w Dzienniku,
+  zakładki w Koszyku i zamówieniu, ikony kart (Sklep i zakupy, Plan, Domeny, Dziennik), kod języka i statusy,
+  notka okresu próbnego, podgląd karty przeglądarki przy ikonie sklepu, awatary z inicjałami.
+- Kolory zamienione na tokeny motywu (primary-soft, chip, table-head, card, success/warning/danger), więc jasny wygląd
+  zostaje, a ciemny dostaje swoje odcienie. Białe tła zostały tylko pod logami operatorów (loga tego wymagają).
+
+Testy: panel 214/214, tsc panelu i platform-admin OK; ponowna sonda bez jasnych elementów poza logami.
 ## FAQ i Blog: puste nie są włączone i nie da się ich włączyć
 
 - FAQ: bez widocznego pytania przełącznik jest wyłączony i nieaktywny, a backend odrzuca włączenie (`FAQ_EMPTY`).

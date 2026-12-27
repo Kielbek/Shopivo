@@ -118,17 +118,17 @@ function area(action: string) {
     h1 {font-size:24px;letter-spacing:-.03em;font-weight:600}
     .filters {padding:16px 19px}
     .info {padding:0 20px 14px;font-size:12px;color:var(--color-ink-soft)}
-    .search,select {min-width:0;height:36px;border:1px solid var(--color-line);border-radius:11px;padding:0 11px;background:white}
+    .search,select {min-width:0;height:36px;border:1px solid var(--color-line);border-radius:11px;padding:0 11px;background:var(--color-card)}
     .search {flex:1;color:var(--color-ink-muted)}
     input {flex:1;min-width:0;color:var(--color-ink);outline:none}
     .search:focus-within,select:focus-visible,summary:focus-visible {outline:2px solid var(--color-primary);outline-offset:-2px}
-    h2 {padding:9px 20px;background:#f7f8fa;font-size:12px;font-weight:550;color:var(--color-ink-soft);border-block:1px solid var(--color-line)}
+    h2 {padding:9px 20px;background:var(--color-table-head);font-size:12px;font-weight:550;color:var(--color-ink-soft);border-block:1px solid var(--color-line)}
     h2::first-letter {text-transform:uppercase}
     details + details {border-top:1px solid var(--color-line)}
     summary {display:grid;grid-template-columns:34px minmax(0,1fr) 26% 50px 16px;align-items:center;gap:14px;padding:13px 20px;cursor:pointer;list-style:none}
     summary::-webkit-details-marker {display:none}
-    summary:hover,details[open] {background:#fafbfc}
-    .symbol {width:34px;height:34px;border-radius:12px;background:#f1f5ff;color:#215ac6;justify-content:center}
+    summary:hover,details[open] {background:var(--color-table-head)}
+    .symbol {width:34px;height:34px;border-radius:12px;background:var(--color-primary-soft);color:var(--color-primary);justify-content:center}
     .event {font-weight:500}
     .actor,time,.arrow,dt {color:var(--color-ink-soft)}
     .actor {gap:8px}

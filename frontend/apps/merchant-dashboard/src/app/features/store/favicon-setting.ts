@@ -24,10 +24,10 @@ const PNG_SIZE = 512;
     <div class="sv-card p-5">
       <h2 class="text-base font-semibold text-ink">Ikona sklepu</h2>
       <p class="mt-1 text-[13px] text-ink-soft">Podgląd karty przeglądarki</p>
-      <div class="my-4 overflow-hidden rounded-xl border border-line bg-[#e8ecf1]" aria-hidden="true">
+      <div class="my-4 overflow-hidden rounded-xl border border-line bg-chip" aria-hidden="true">
         <div class="flex items-center gap-3 px-3 pt-3">
           <span class="flex gap-1">
-            @for (i of [1,2,3]; track i) { <span class="size-1.5 rounded-full bg-[#a3adba]"></span> }
+            @for (i of [1,2,3]; track i) { <span class="size-1.5 rounded-full bg-line-strong"></span> }
           </span>
           <div class="flex min-w-0 flex-1 items-center gap-2 rounded-t-lg bg-card px-3 py-2 text-xs">
             @if (icon(); as f) {
@@ -39,7 +39,7 @@ const PNG_SIZE = 512;
           </div>
         </div>
         <div class="bg-card p-2">
-          <div class="truncate rounded-full bg-[#f3f5f7] px-3 py-1 text-[11px] text-ink-soft">{{ ctx.store()?.primaryHostname || ctx.store()?.slug }}</div>
+          <div class="truncate rounded-full bg-chip px-3 py-1 text-[11px] text-ink-soft">{{ ctx.store()?.primaryHostname || ctx.store()?.slug }}</div>
         </div>
       </div>
       @if (canEdit) {

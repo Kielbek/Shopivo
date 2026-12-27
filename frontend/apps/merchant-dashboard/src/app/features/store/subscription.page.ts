@@ -398,7 +398,7 @@ type Dialog =
     .row,.symbol {display:flex;align-items:center}
     .row {justify-content:space-between;flex-wrap:wrap;gap:14px}
     .pad {padding:19px 21px}
-    .symbol {width:44px;height:44px;justify-content:center;border-radius:14px;background:#edf4ff;color:#185adb}
+    .symbol {width:44px;height:44px;justify-content:center;border-radius:14px;background:var(--color-primary-soft);color:var(--color-primary)}
     h2 {font-size:16px;font-weight:600;letter-spacing:-.02em}
     .facts,.charge,.note {border-top:1px solid var(--color-line)}
     .facts {display:flex;flex-wrap:wrap;gap:18px}
@@ -406,7 +406,7 @@ type Dialog =
     .facts div {flex:1 1 135px}
     .facts dt,small,.note {color:var(--color-ink-soft)}
     .facts dd {font-size:16px;font-weight:550;letter-spacing:-.02em;margin-top:4px}
-    .note {padding:13px 21px;background:#fafafa;border-radius:0 0 16px 16px}
+    .note {padding:13px 21px;background:var(--color-table-head);border-radius:0 0 16px 16px}
     .offers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px}
     .charge {display:grid;grid-template-columns:2fr 1fr 1fr 1.2fr;align-items:center;gap:12px}
     .charge div:last-child {text-align:right}

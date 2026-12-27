@@ -358,7 +358,7 @@ const TIMEZONES: SelectOption[] = [
     .seller-card:has(input:disabled) { cursor: default; opacity: .7; }
     .seller-ico { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 999px;
       background: var(--color-canvas); color: var(--color-ink-soft); transition: background .15s, color .15s; }
-    .seller-card.is-on .seller-ico { background: var(--color-ink); color: #fff; }
+    .seller-card.is-on .seller-ico { background: var(--color-ink); color: var(--color-card); }
     .seller-radio { box-sizing: border-box; width: 18px; height: 18px; flex: none; border-radius: 999px; border: 1.5px solid var(--color-line-strong); background: var(--color-card); }
     .seller-card.is-on .seller-radio { border: 5px solid var(--color-ink); }
     .tax-result { display: flex; gap: 0.6rem; border-radius: 10px; padding: 0.7rem 0.85rem; background: var(--color-canvas); color: var(--color-ink-muted); }

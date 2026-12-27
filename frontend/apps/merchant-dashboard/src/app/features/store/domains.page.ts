@@ -239,8 +239,8 @@ const POLL_MS = 30_000;
     .others { margin:25px 0 12px; }
     article + article { margin-top:12px; }
     .address { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:14px; padding:19px 21px; }
-    .symbol { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:#f2f3f5; color:#52565d; }
-    .main .symbol { width:46px; height:46px; color:#245ab8; background:#edf3ff; border-radius:14px; }
+    .symbol { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:var(--color-chip); color:var(--color-ink-soft); }
+    .main .symbol { width:46px; height:46px; color:var(--color-primary); background:var(--color-primary-soft); border-radius:14px; }
     h3 { font-weight:550; font-size:14px; }
     .main h3 { font-size:17px; letter-spacing:-.02em; }
     h3 svg { display:inline; margin-left:3px; color:var(--color-ink-soft); }
@@ -249,20 +249,20 @@ const POLL_MS = 30_000;
     .name p, small, .limit { font-size:12.5px; color:var(--color-ink-soft); }
     .name p { margin-top:3px; }
     .secure { display:inline-flex; gap:4px; align-items:center; margin-left:9px; vertical-align:middle; }
-    .state { border-radius:30px; background:#f2f3f5; font-size:12px; font-weight:500; gap:6px; padding:4px 10px; }
+    .state { border-radius:30px; background:var(--color-chip); font-size:12px; font-weight:500; gap:6px; padding:4px 10px; }
     .state:before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
-    [data-tone=success] { color:#146446; background:#e8f7ef; }
-    [data-tone=warning] { color:#865006; background:#fff3d6; }
-    [data-tone=info], .note { color:#245ab8; background:#edf3ff; }
-    [data-tone=danger], .problem { color:#a4352a; background:#fff0eb; }
+    [data-tone=success] { color:var(--color-success-ink); background:var(--color-success-soft); }
+    [data-tone=warning] { color:var(--color-warning-ink); background:var(--color-warning-soft); }
+    [data-tone=info], .note { color:var(--color-primary); background:var(--color-primary-soft); }
+    [data-tone=danger], .problem { color:var(--color-danger-ink); background:var(--color-danger-soft); }
     .tools { gap:3px; }
     .copy { flex:none; width:32px; height:32px; border-radius:50%; justify-content:center; cursor:pointer; color:var(--color-ink-soft); }
-    .copy:hover { background:#ebeff5; color:#204fa6; }
+    .copy:hover { background:var(--color-chip); color:var(--color-primary); }
     .footnote { padding:0 21px 19px; color:var(--color-ink-soft); font-size:13px; }
     .setup { border-top:1px solid var(--color-line); padding:19px 21px 16px; font-size:13px; color:var(--color-ink-soft); }
     h4 { font-size:14px; font-weight:550; margin-bottom:4px; color:var(--color-ink); }
     .record { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr); gap:18px; margin:15px 0 9px;
-      border-radius:12px; padding:12px 15px; background:#f6f7f9; }
+      border-radius:12px; padding:12px 15px; background:var(--color-table-head); }
     dt { font-size:12px; margin-bottom:2px; }
     dd { min-height:32px; font-weight:500; justify-content:space-between; color:var(--color-ink); }
     code { font-size:12.5px; user-select:all; }
@@ -276,7 +276,7 @@ const POLL_MS = 30_000;
     .limit { margin:14px 0; }
     .note, .problem { padding:12px; border-radius:10px; margin-top:12px; }
     .choice { padding:12px; margin-top:10px; border:1px solid var(--color-line); border-radius:11px; cursor:pointer; color:var(--color-ink); }
-    .choice:has(:checked) { border-color:#346ad1; background:#f3f7ff; }
+    .choice:has(:checked) { border-color:var(--color-primary); background:var(--color-primary-soft); }
     .choice input { accent-color:#245ab8; }
     ol { list-style:decimal; padding-left:19px; color:var(--color-ink-soft); font-size:13px; }
     li { padding-left:4px; margin-top:10px; }

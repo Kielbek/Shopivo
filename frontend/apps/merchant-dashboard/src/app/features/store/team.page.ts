@@ -214,14 +214,14 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     .toolbar { padding:16px 19px; flex-wrap:wrap; gap:15px; }
     .tabs { gap:3px; }
     .tabs button { border-radius:10px; padding:9px 12px; font-size:13px; font-weight:500; color:var(--color-ink-soft); }
-    .tabs button:hover, .tabs [aria-pressed=true] { background:#f0f1f3; color:var(--color-ink); }
+    .tabs button:hover, .tabs [aria-pressed=true] { background:var(--color-chip); color:var(--color-ink); }
     .tabs span { font-size:12px; color:var(--color-ink-soft); font-variant-numeric:tabular-nums; }
     .search { width:240px; padding:0 12px; border:1px solid var(--color-line-strong); border-radius:11px; color:var(--color-ink-soft); }
     .search input { min-width:0; flex:1; height:36px; outline:none; color:var(--color-ink); font-size:13px; }
     .search:focus-within, .options label:has(:focus-visible) { outline:2px solid #3265ce; outline-offset:2px; }
     .line { display:grid; grid-template-columns:minmax(0,1fr) 25% 19% 34px; align-items:center; gap:14px;
       padding:17px 24px; border-top:1px solid var(--color-line); font-size:13px; }
-    .columns { background:#f8f9fa; color:var(--color-ink-soft); padding-block:10px; font-size:12px; font-weight:500; }
+    .columns { background:var(--color-table-head); color:var(--color-ink-soft); padding-block:10px; font-size:12px; font-weight:500; }
     .identity { gap:12px; min-width:0; }
     .identity > sv-avatar { flex:none; }
     .identity > div, .identity strong { min-width:0; overflow-wrap:anywhere; }
@@ -232,15 +232,15 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     .role { width:fit-content; font-weight:500; text-align:left; font-size:13px; gap:7px; }
     button.role { min-height:36px; border-radius:10px; padding:4px 8px; margin-left:-8px; }
     button.role svg { color:var(--color-ink-muted); flex:none; }
-    button.role:hover { background:#edf3ff; color:#245ab8; }
-    .owner { color:#245ab8; }
+    button.role:hover { background:var(--color-primary-soft); color:var(--color-primary); }
+    .owner { color:var(--color-primary); }
     .remove, .mail { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:var(--color-ink-muted); flex:none; }
-    .mail { background:#edf3ff; color:#245ab8; border-radius:50%; }
-    .remove:hover, .disabled { background:#fff1f1; color:#a42921; }
+    .mail { background:var(--color-primary-soft); color:var(--color-primary); border-radius:50%; }
+    .remove:hover, .disabled { background:var(--color-danger-soft); color:var(--color-danger-ink); }
     .date span { display:none; }
     .roster:has(.invitation) .line { grid-template-columns:minmax(0,1fr) 21% 15% 200px; }
     .actions { justify-content:end; gap:4px; }
-    .person { flex-wrap:wrap; padding:14px; background:#f6f7f9; border-radius:14px; margin-top:7px; }
+    .person { flex-wrap:wrap; padding:14px; background:var(--color-table-head); border-radius:14px; margin-top:7px; }
     .person div { flex:1 1 155px; }
     .person > span { font-size:12px; font-weight:500; }
     fieldset { margin-top:20px; min-width:0; }
@@ -248,17 +248,17 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
     .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     .options label { padding:10px 12px; min-height:44px; border:1px solid var(--color-line); border-radius:11px; color:var(--color-ink); font-weight:500; }
     .options label:hover { border-color:#adb6c4; }
-    .options label:has(:checked) { border-color:#356acc; color:#204fa6; background:#f2f6ff; }
+    .options label:has(:checked) { border-color:var(--color-primary); color:var(--color-primary); background:var(--color-primary-soft); }
     .options input { accent-color:#245ab8; width:15px; height:15px; flex:none; }
     .compare { margin:20px 0 8px; flex-wrap:wrap; }
-    .compare button, summary { color:#245ab8; font-size:12.5px; font-weight:500; }
+    .compare button, summary { color:var(--color-primary); font-size:12.5px; font-weight:500; }
     .diff { padding:8px 0; border-top:1px solid var(--color-line); font-size:13px; }
     .diff > span { color:var(--color-ink); }
     .diff div { font-size:12px; gap:7px; flex:none; }
     .diff b { font-size:12px; font-weight:500; }
     .up, .down { border-radius:7px; padding:1px 8px; }
-    .up { background:#e2f5ee; color:#116044; }
-    .down { background:#ffefeb; color:#993c22; }
+    .up { background:var(--color-success-soft); color:var(--color-success-ink); }
+    .down { background:var(--color-danger-soft); color:var(--color-danger-ink); }
     @container team (max-width:710px) {
       .columns { display:none; }
       .line, .roster:has(.invitation) .line { grid-template-columns:minmax(0,1fr) auto; gap:5px 8px; padding:16px; }
