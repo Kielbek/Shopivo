@@ -61,3 +61,12 @@ Przejrzano publiczne karty Prestige, Impact, Dawn, Pipeline, Warehouse i Impulse
 - [x] jsQR odczytał zgodny numer karty ze zrzutów SVG w Chromium przy 13 szerokościach, dla konta przed i po osiągnięciu progu nagrody (26/26). Bez fizycznego skanera.
 - [x] Galeria robocza AutoMoto w katalogu /workspace obejmuje 44 widoki i stany, 172 zrzuty po zmianach, 136 przed oraz 5 dodatkowych z testu zakupu i Studio. Menu i filtry mobilne pokazano tylko na telefonach. Formularz opinii i potwierdzenia newslettera przetestowano z lokalnymi odpowiedziami API. Przykładowe dane nie są częścią szablonu.
 - [ ] Dalsza praca przed zatwierdzeniem AutoMoto obejmuje m.in. pozostałe warianty zakupu i konta, fizyczny skan, zewnętrzne integracje, duży katalog, wersje językowe, waluty i komplet materiałów graficznych. Pozostałe pięć motywów oczekuje w kolejności z tabeli.
+
+### AutoMoto — katalog, płatności i waluty
+
+- [x] e101250, 343c8fb — 1253 produkty w testowym API, długie nazwy, sortowanie, zmiana stron i kategorii, zachowanie identyfikatora kampanii i ścieżki premier. Paginacja respektuje dotychczasowy limit 500 stron silnika.
+- [x] 1f82a0f — licznik premiery, rabat, zgłoszenie powrotu produktu częściowo i całkowicie niedostępnego. Chromium 320 px wysłał prawidłowe identyfikatory wariantów. Test odpowiedzi API był symulowany.
+- [x] 7fecb7b — wyszukiwanie i wybór punktu, ręczna zmiana kodu, faktura firmowa, karta podarunkowa z rabatem. Na danych testowych 69,98 zł − 7 zł + 11,99 zł − 20 zł = 54,97 zł. Sprawdzono szerokość checkoutu fizycznego i cyfrowego w 13 rozmiarach oraz złożenie zamówień z lokalną atrapą API.
+- [x] 44a593c, cecc893 — filtry cenowe, zmiana PLN na EUR, języki angielski i niemiecki, poprawne wyświetlanie waluty bazowej nagród. Trzy warianty konta × 13 szerokości, 39/39 odczytów QR przez jsQR.
+- [x] Storefront 155/155, runtime 2/2, audyt kontraktów i 6 scenariuszy Playwright. Galeria robocza /workspace/AutoMoto-widoki.zip zawiera 55 widoków i stanów, 216 zrzutów po zmianach, 136 przed i 5 z testu lokalnego stosu. W katalogu /workspace/AutoMoto/qa znajdują się skrypty i logi.
+- [ ] Do dalszej weryfikacji pozostają m.in. kompletność tłumaczeń, konfiguracje sprzedawców, brakujące materiały graficzne, dotyk z klawiaturą ekranową, zewnętrzne płatności i odbiory oraz operacje zwrotu i reklamacji. AutoMoto w toku.
