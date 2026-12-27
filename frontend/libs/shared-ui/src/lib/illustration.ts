@@ -3,13 +3,13 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { IconName, icons } from './icons';
 
-export type IllustrationName = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'gift-cards' | 'loyalty' | 'team'
+export type IllustrationName = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'gift-cards' | 'loyalty' | 'automations' | 'team'
   | 'orders-new' | 'orders-processing' | 'orders-shipped' | 'orders-completed' | 'orders-canceled'
   | 'returns-open' | 'returns-accepted' | 'returns-completed' | 'returns-rejected'
   | 'search' | 'products-active' | 'products-draft' | 'products-archived' | 'stock-ok' | 'reviews-pending' | 'reviews-approved' | 'reviews-rejected' | 'newsletter-confirmed' | 'newsletter-pending' | 'newsletter-unsubscribed' | 'page-published' | 'page-draft' | 'receipts' | 'audit'
   | 'redirects' | 'history' | 'messages' | 'messages-unread' | 'messages-answered' | 'messages-archived';
 
-type Scene = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'gift-cards' | 'loyalty' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
+type Scene = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'gift-cards' | 'loyalty' | 'automations' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
 type Badge = 'check' | 'done' | 'clock' | 'cross' | 'truck' | 'pencil' | 'spark' | 'archive';
 
 /** Each illustration is a scene; state variants (shipped, draft, rejected…) add a status badge to the same scene. */
@@ -21,7 +21,7 @@ const MAP: Record<IllustrationName, { scene: Scene; badge?: Badge; muted?: boole
   returns: { scene: 'returns' }, reviews: { scene: 'reviews' }, newsletter: { scene: 'newsletter' }, pages: { scene: 'pages' },
   categories: { scene: 'categories' }, inventory: { scene: 'inventory' }, store: { scene: 'store' }, promotions: { scene: 'promotions' },
   discounts: { scene: 'discounts' }, 'gift-cards': { scene: 'gift-cards' }, loyalty: { scene: 'loyalty' },
-  team: { scene: 'team' }, search: { scene: 'search' }, receipts: { scene: 'receipts' },
+  automations: { scene: 'automations' }, team: { scene: 'team' }, search: { scene: 'search' }, receipts: { scene: 'receipts' },
   audit: { scene: 'audit' }, redirects: { scene: 'redirects' }, history: { scene: 'audit' },
   'orders-new': { scene: 'orders', badge: 'spark' },
   'orders-processing': { scene: 'orders', badge: 'clock' },
@@ -118,6 +118,17 @@ const loyaltyPoints = backdrop +
   at('rotate(12 171 105)', shadow(dot(171, 108, 28, rust)) + dot(171, 105, 28, amber) +
     dot(171, 105, 22, white) + at('translate(171 105) scale(1.48)', star));
 
+// One trigger branches into two order actions.
+const automationFlow = backdrop +
+  line('M94 76H117V46Q117 40 123 40H152M117 76V106Q117 112 123 112H152', sky, 5) +
+  dot(117, 76, 8, navy) + dot(117, 76, 3, white) +
+  at('rotate(-8 68 76)', shadow(rect(36, 44, 64, 64, blue, 12)) +
+    path('M76 51L48 81H65L59 101L88 69H71Z', amber)) +
+  at('rotate(6 169 40)', shadow(rect(143, 17, 52, 46, white, 8)) +
+    rect(153, 29, 32, 22, sky, 3) + line('M154 31L169 42L184 31', white, 3)) +
+  at('rotate(-6 169 112)', shadow(rect(143, 89, 52, 46, white, 8)) +
+    dot(169, 112, 15, teal) + line('M161 112L167 118L177 106', white));
+
 const customerCard = (color: string, light: string) => shadow(rect(0, 0, 107, 68, white, 5)) +
   rect(0, 0, 107, 12, color, 3) + rect(0, 7, 107, 5, color) +
   dot(25, 39, 17, light) + avatar(25, 39, color) + rect(51, 26, 29, 5, ink, 2) + textRows(51, 38, 45);
@@ -195,6 +206,7 @@ const SCENES: Record<Scene, string> = {
   discounts: discountCoupon,
   'gift-cards': giftCards,
   loyalty: loyaltyPoints,
+  automations: automationFlow,
   newsletter: newsletterLetter,
   brands: backdrop +
     at('rotate(-10 76 63)', paper(39, 29, 74, 65) +
