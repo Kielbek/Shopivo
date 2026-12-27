@@ -22,6 +22,11 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Dołączenie gałęzi `fix/mobile-store-navigation` (2026-12-27)
+
+Scalony commit „Uprość mobilny wybór sklepu i animuj menu oraz dolne panele” (style panelu i `app-shell`), bez konfliktów.
+Sprawdzone po scaleniu: `tsc` panelu bez błędów, testy panelu 211/211 ✔, build panelu ✔.
+
 ## Zmiany Codexa z 26–27.12 i Shopivo Studio jako jedyny edytor wyglądu (2026-12-27)
 
 Na gałęzi są wszystkie gałęzie Codexa z ostatnich dni, scalone przez właściciela repozytorium: `codex/shopivo-engine-stability`,
