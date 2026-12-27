@@ -27,6 +27,11 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Listy funkcji na stronie Sklepo: bez kreski nad pierwszym rzędem (2026-12-27)
+
+- W siatkach `.tour-grid` (/funkcje oraz sekcje narzędzi na podstronach funkcji) pierwszy rząd nie ma już linii nad sobą. Na telefonie, gdzie lista ma jedną kolumnę, linii nie ma tylko nad pierwszą pozycją.
+- Testy witryny: 151/151 ✔. Zrzuty 1440 px i 390 px sprawdzone.
 ## Strony /funkcje/wyniki-sprzedazy i /funkcje/newsletter: nowe treści (2026-12-27)
 
 - Obie strony mają przepisane nagłówki, kroki i przykład. Teksty są krótsze, konkretne i opisują tylko to, co jest w panelu.

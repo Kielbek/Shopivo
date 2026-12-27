@@ -1106,11 +1106,11 @@ html:has(.guide-dialog[open]){overflow:hidden}
 
 .tour-section .tour-lead{max-width:62ch;margin:-8px 0 28px;color:#58606c;font-size:17px;line-height:1.55}
 .tour-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
-.tour-grid li{border-top:1px solid var(--tpl-line);padding:22px 0 24px}
+.tour-grid li{border-top:1px solid var(--tpl-line);padding:22px 0 24px}.tour-grid li:nth-child(-n+2){border-top:0;padding-top:0}
 .tour-grid h3{margin:0 0 8px;font-size:17px;font-weight:560;letter-spacing:-.02em}
 .tour-grid p{margin:0;color:#58606c;font-size:15px;line-height:1.6;max-width:48ch}
 .tour-section .variant-example,.tour-section>.v-variant{margin-bottom:28px}
-@media(max-width:800px){.tour-grid{grid-template-columns:1fr}.tour-section .tour-lead{font-size:16px}}
+@media(max-width:800px){.tour-grid{grid-template-columns:1fr}.tour-grid li:nth-child(2){border-top:1px solid var(--tpl-line);padding-top:22px}.tour-section .tour-lead{font-size:16px}}
 .tour-art{display:flex;justify-content:center;border-radius:20px;background:#f3f6fa;padding:28px 5%;margin:0 0 28px}
 .tour-art img{display:block;width:100%;max-width:460px;height:auto}
 @media(max-width:700px){.tour-art{padding:18px;border-radius:14px}}
