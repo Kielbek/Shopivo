@@ -28,6 +28,32 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+## Koniec subskrypcji: sprzedaż wstrzymana, obsługa posprzedażowa
+
+Zasada: brak płatności → 7 dni karencji (bez zmian) → **60 dni obsługi posprzedażowej** → sklep nieczynny (tylko dane kontaktowe).
+
+**Backend.** `V119__subscription_access_ended.sql`: `subscriptions.access_ended_at` (ustawiane przy wygaśnięciu i natychmiastowym
+anulowaniu, czyszczone przy aktywacji; uzupełnione dla istniejących EXPIRED/CANCELED). `billing.after-sales-period` (domyślnie 60d).
+`StorefrontAvailabilityPolicy.Mode` = OPEN / AFTER_SALES / CLOSED (`Entitlements.storefrontMode`). W AFTER_SALES katalog, koszyk, kasa,
+zapis do newslettera, powiadomienia o dostępności, rekomendacje i odzyskiwanie koszyka zwracają 409 `STORE_SALES_PAUSED`
+(`StorefrontTenants.resolveForSale`); konto klienta, status i opłacenie złożonego zamówienia, zwroty, pliki, kontakt, strony i FAQ działają.
+`/storefront/store` zwraca pole `sales`; w CLOSED dalej odpowiada (dane sprzedawcy), reszta API 404. Odpowiedzi poza OPEN nie są cache'owane.
+Panel: poza `/subscription` dozwolone są zapisy obsługi posprzedażowej (status/opłacenie/zwrot pieniędzy/notatki/pakowanie/faktura/wysyłki
+zamówień, etykiety, decyzja i zakończenie zwrotu, wiadomości, usunięcie danych klienta). Funkcje marketingu (seria powitalna, porzucone koszyki,
+lojalność, kampanie) i powiadomienia o dostępności są wstrzymane. Widok subskrypcji ma `afterSalesUntil`.
+
+**Witryna (SSR).** W AFTER_SALES strony sprzedażowe pokazują stronę „Sklep nie przyjmuje teraz zamówień” (503, noindex) z e-mailem/telefonem
+sprzedawcy, linkiem „Moje konto” i linkami stopki; konto, zamówienie, strony, FAQ i opinie działają. W CLOSED każda strona pokazuje
+„Sklep jest nieczynny” (410) z danymi kontaktowymi.
+
+**Panel.** Baner, ekran oferty i okno anulowania mówią o wstrzymaniu sprzedaży i terminie obsługi posprzedażowej zamiast „tylko do odczytu”.
+
+**Regulamin i umowa powierzenia** (`libs/landing/src/legal.ts`): § 5 ust. 3, § 8 ust. 2–4 i pkt 9 ust. 2 opisują nowe zasady.
+Do weryfikacji przez prawnika.
+
+**Testy.** `BillingIT` 10/10 (nowy test całego przebiegu AFTER_SALES → CLOSED), `ReviewRegressionIT`, `StorefrontIT`, `StoreTrackingIT` ✔;
+witryna 153/153, panel 213/213, tsc 0.
+
 ## Listy funkcji na stronie Sklepo: bez kreski nad pierwszym rzędem (2026-12-27)
 
 - W siatkach `.tour-grid` (/funkcje oraz sekcje narzędzi na podstronach funkcji) pierwszy rząd nie ma już linii nad sobą. Na telefonie, gdzie lista ma jedną kolumnę, linii nie ma tylko nad pierwszą pozycją.

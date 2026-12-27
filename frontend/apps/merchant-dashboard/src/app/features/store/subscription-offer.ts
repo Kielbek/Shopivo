@@ -48,8 +48,9 @@ export function offerReason(s: Subscription): { badge: string; title: string } {
         </span>
         <h1 id="sv-offer-title" class="mt-4 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[34px]">{{ reason.title }}</h1>
         <p class="mt-3 text-[15px] leading-6 text-ink-soft">
-          Sklep <strong class="font-medium text-ink">{{ storeName() }}</strong> jest teraz niedostępny dla klientów, a panel działa w trybie tylko do odczytu.
-          Produkty, zamówienia i klienci są zachowani — po opłaceniu planu sklep wraca do działania od razu.
+          Sklep <strong class="font-medium text-ink">{{ storeName() }}</strong> nie przyjmuje teraz nowych zamówień. Klienci nadal mają dostęp
+          do złożonych zamówień i zwrotów, a Ty obsłużysz je w panelu. Produkty, zamówienia i klienci są zachowani — po opłaceniu planu sklep
+          wraca do sprzedaży od razu.
         </p>
       </header>
 
@@ -125,7 +126,7 @@ export function offerReason(s: Subscription): { badge: string; title: string } {
 
       <div class="mt-8 text-center">
         <button type="button" class="text-[13px] font-medium text-ink-soft underline underline-offset-4 hover:text-ink" (click)="closed.emit()">
-          Przeglądaj panel w trybie tylko do odczytu
+          Przejdź do panelu i obsłuż zamówienia
         </button>
       </div>
     </div>

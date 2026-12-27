@@ -36,7 +36,7 @@ describe('SubscriptionBanner', () => {
   });
 
   it('warns about read-only mode and past-due payments', async () => {
-    expect(await render(sub({ status: 'EXPIRED', access: 'READ_ONLY' }))).toContain('trybie tylko do odczytu');
+    expect(await render(sub({ status: 'EXPIRED', access: 'READ_ONLY' }))).toContain('nie przyjmuje nowych zamówień');
     expect(await render(sub({ status: 'PAST_DUE', graceUntil: new Date(Date.now() + 3 * DAY).toISOString() })))
       .toContain('Brak płatności');
   });

@@ -783,6 +783,9 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
     const api = new StoreApi(apiOrigin, info);
     const { store, renderer } = await storeFor(api);
     if (!store.open && !store.preview) throw new StoreClosed(store.name, store.favicon ?? null);
+    // The subscription ended: only the after-sales pages (account, order status, returns, legal pages, contact, FAQ)
+    if (!store.preview && store.sales === 'CLOSED') throw new SalesStopped('ended', store);
+    if (!store.preview && store.sales === 'AFTER_SALES' && !AFTER_SALES_PAGES.has(route.type)) throw new SalesStopped('paused', store);
     const cartPromise = api.cart();
     const [page, cart, template] = await Promise.all([pageData(api, store, route, req, t, cartPromise), cartPromise,
       api.expected<{ code: string; doc: StoreDoc }>('/template', { code: '', doc: {} })]);
@@ -1089,9 +1092,14 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   // Pages without a template: the store is being prepared, no store at this host, the store cannot be reached
   router.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (res.headersSent) return next(err);
-    const kind: StatusKind = err instanceof StoreClosed ? 'closed' : err instanceof ApiError && err.status === 404 ? 'no_store' : 'unavailable';
+    const kind: StatusKind = err instanceof SalesStopped ? err.kind : err instanceof StoreClosed ? 'closed'
+      : err instanceof ApiError && err.status === 404 ? 'no_store' : 'unavailable';
     if (kind === 'unavailable') console.error('Strona sklepu:', req.method, req.path, err instanceof Error ? err.message : err);
-    const page = statusPage(kind, err instanceof StoreClosed ? err.storeName : undefined, err instanceof StoreClosed ? err.favicon : null);
+    const page = err instanceof SalesStopped ? statusPage(kind, err.store.name, err.store.favicon ?? null, {
+      email: err.store.seller?.email, phone: err.store.seller?.phone, companyName: err.store.seller?.companyName,
+      // While customers of past orders are served: their account and the store's own pages (terms, returns, contact)
+      links: kind === 'paused' ? [{ title: 'Moje konto', path: '/konto' }, ...err.store.footerLinks] : [],
+    }) : statusPage(kind, err instanceof StoreClosed ? err.storeName : undefined, err instanceof StoreClosed ? err.favicon : null);
     // The store refused the preview (ended with `?podglad=`, expired or not this store's token): it is not kept any longer
     if (kind === 'closed' && cookie(req.headers.cookie, PREVIEW_COOKIE)) res.clearCookie(PREVIEW_COOKIE, { path: '/' });
     res.status(page.status).setHeader('Cache-Control', 'private, no-store');
@@ -1101,6 +1109,16 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
   });
 
   return { router, packages };
+}
+
+/** Pages still served after the subscription ended: what customers of past orders need. */
+const AFTER_SALES_PAGES = new Set<PageType>(['account', 'account_order', 'auth', 'order', 'page', 'faq', 'review', 'not_found']);
+
+/** The subscription ended: the store takes no orders ("paused") or, later, is closed ("ended"). */
+class SalesStopped extends Error {
+  constructor(readonly kind: 'paused' | 'ended', readonly store: ApiStore) {
+    super('Sklep nie przyjmuje zamówień');
+  }
 }
 
 /** The store exists but is not published (and this is not a preview). */

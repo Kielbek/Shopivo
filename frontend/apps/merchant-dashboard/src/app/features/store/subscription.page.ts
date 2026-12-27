@@ -370,12 +370,12 @@ type Dialog =
       } @else if (d?.kind === 'cancel') {
         <div class="space-y-3">
           @if (subscription()?.status === 'TRIALING') {
-            <p>Po zakończeniu okresu próbnego ({{ subscription()?.trialEndsAt | svDate: 'date' }}) sklep przejdzie w tryb tylko do odczytu.</p>
+            <p>Po zakończeniu okresu próbnego ({{ subscription()?.trialEndsAt | svDate: 'date' }}) sklep przestanie przyjmować nowe zamówienia.</p>
           } @else if (subscription()?.status === 'PAST_DUE') {
-            <p>Subskrypcja zakończy się od razu, a sklep przejdzie w tryb tylko do odczytu.</p>
+            <p>Subskrypcja zakończy się od razu, a sklep przestanie przyjmować nowe zamówienia.</p>
           } @else {
-            <p>Subskrypcja pozostanie aktywna do {{ subscription()?.currentPeriodEnd | svDate: 'date' }}. Potem sklep przejdzie w tryb
-              tylko do odczytu i będzie niedostępny dla klientów. Dane zachowamy — możesz wrócić w każdej chwili.</p>
+            <p>Subskrypcja pozostanie aktywna do {{ subscription()?.currentPeriodEnd | svDate: 'date' }}. Potem sklep przestanie przyjmować
+              nowe zamówienia. Dane zachowamy — możesz wrócić w każdej chwili.</p>
           }
           @if (dialogError(); as e) {<sv-alert tone="error">{{ e }}</sv-alert>}
         </div>
@@ -502,9 +502,9 @@ export class SubscriptionPage implements OnInit {
       case 'PAST_DUE':
         return `Płatność za bieżący okres nie wpłynęła. Sklep działa do ${date(s.graceUntil)} — opłać subskrypcję, aby uniknąć przerwy.`;
       case 'CANCELED':
-        return 'Subskrypcja została zakończona. Sklep jest w trybie tylko do odczytu — wybierz plan, aby wrócić.';
+        return 'Subskrypcja została zakończona. Sklep nie przyjmuje nowych zamówień — wybierz plan, aby wrócić do sprzedaży.';
       case 'EXPIRED':
-        return 'Subskrypcja wygasła. Sklep jest w trybie tylko do odczytu i jest niedostępny dla klientów. Twoje dane są bezpieczne.';
+        return 'Subskrypcja wygasła. Sklep nie przyjmuje nowych zamówień. Twoje dane są bezpieczne — po opłaceniu planu sklep wraca do sprzedaży.';
     }
   });
 

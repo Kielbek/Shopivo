@@ -122,7 +122,7 @@ function terms(o: PlatformOperator | null | undefined): string {
 
 1. Po założeniu Sklepu Sprzedawca może bezpłatnie korzystać z Platformy w Okresie próbnym, w zakresie Planu wskazanego w Cenniku jako dostępny w Okresie próbnym.
 2. Przed końcem Okresu próbnego Platforma przypomina o jego zakończeniu wiadomością e-mail. Okres próbny nie przechodzi automatycznie w płatną Subskrypcję — aby korzystać z Platformy dalej, Sprzedawca wybiera Plan i opłaca go w Panelu.
-3. Jeżeli Sprzedawca nie opłaci Planu do końca Okresu próbnego, Panel przechodzi w tryb tylko do odczytu, a Sklep staje się niedostępny dla Klientów. Dane Sklepu pozostają zachowane, a po opłaceniu Subskrypcji Sklep wraca do działania.
+3. Jeżeli Sprzedawca nie opłaci Planu do końca Okresu próbnego, Sklep przestaje przyjmować nowe zamówienia, a Panel służy wyłącznie do obsługi złożonych zamówień, zwrotów, wysyłek, faktur i wiadomości od Klientów, na zasadach z § 8 ust. 3–4. Dane Sklepu pozostają zachowane, a po opłaceniu Subskrypcji Sklep wraca do sprzedaży.
 
 ## 6. Plany, opłaty i płatności
 
@@ -144,7 +144,9 @@ function terms(o: PlatformOperator | null | undefined): string {
 ## 8. Brak płatności
 
 1. Jeżeli płatność za kolejny okres nie wpłynie w terminie, Sklep działa nadal przez 7 dni (okres karencji). W tym czasie Platforma przypomina o płatności.
-2. Po upływie okresu karencji bez płatności Subskrypcja wygasa: Panel przechodzi w tryb tylko do odczytu, a Sklep staje się niedostępny dla Klientów. Dane Sklepu pozostają zachowane, a po opłaceniu Subskrypcji Sklep wraca do działania od razu.
+2. Po upływie okresu karencji bez płatności Subskrypcja wygasa i Sklep przestaje przyjmować nowe zamówienia. Dane Sklepu pozostają zachowane, a po opłaceniu Subskrypcji Sklep wraca do sprzedaży od razu.
+3. Przez 60 dni od wygaśnięcia albo zakończenia Subskrypcji Klienci, którzy złożyli zamówienia wcześniej, mogą korzystać z konta w Sklepie, sprawdzić status zamówienia, opłacić złożone zamówienie, pobrać zakupione pliki, zgłosić zwrot lub reklamację i skontaktować się ze Sprzedawcą, a w Sklepie pozostają dostępne regulamin i inne strony informacyjne. Sprzedawca może w tym czasie w Panelu realizować i wysyłać zamówienia, rozpatrywać zwroty, wystawiać faktury, odpowiadać na wiadomości i realizować żądania dotyczące danych osobowych. Funkcje marketingowe są wstrzymane.
+4. Po upływie 60 dni Sklep pokazuje Klientom wyłącznie informację, że jest nieczynny, wraz z danymi kontaktowymi Sprzedawcy. Obsługa złożonych zamówień, zwrotów i reklamacji pozostaje obowiązkiem Sprzedawcy wobec Klientów niezależnie od stanu Subskrypcji.
 
 ## 9. Obowiązki Sprzedawcy
 
@@ -426,7 +428,7 @@ Sklepo stosuje w szczególności następujące środki:
 ## 9. Zakończenie przetwarzania
 
 1. Po zakończeniu umowy o świadczenie usług Sklepo usuwa powierzone dane, chyba że przepisy prawa nakazują ich dalsze przechowywanie. Przed zakończeniem umowy Sprzedawca może pobrać dane za pomocą eksportów dostępnych w Panelu albo zwrócić się o ich przekazanie na adres ${w.mail}.
-2. Po wygaśnięciu Subskrypcji, a przed rozwiązaniem umowy, dane Sklepu pozostają zachowane i chronione, a Sklep jest niedostępny dla Klientów.
+2. Po wygaśnięciu Subskrypcji, a przed rozwiązaniem umowy, dane Sklepu pozostają zachowane i chronione. Sklep nie przyjmuje nowych zamówień, a dane Klientów są przetwarzane wyłącznie w zakresie potrzebnym do obsługi złożonych zamówień, zwrotów, reklamacji i wiadomości, zgodnie z Regulaminem.
 
 ## 10. Odpowiedzialność i postanowienia końcowe
 

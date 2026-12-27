@@ -310,6 +310,8 @@ export interface Charge {
 }
 export interface Subscription {
   id: string; status: SubscriptionStatus; access: 'FULL' | 'READ_ONLY'; plan: PlanSummary | null; price: PlanPrice | null;
+  /** After the subscription ended: until when customers of past orders can still use the store (account, returns). */
+  afterSalesUntil?: string | null;
   interval: BillingInterval | null; trialEndsAt: string | null; currentPeriodStart: string | null; currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean; graceUntil: string | null; pendingPlan: PlanSummary | null; pendingInterval: BillingInterval | null;
   coupon: CouponSummary | null; unpaidCharges: Charge[]; entitlements: EntitlementValue[]; usage: UsageValue[];

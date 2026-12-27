@@ -100,6 +100,13 @@ export class StoreApi {
 export interface ApiCategory { id: string; parentId: string | null; name: string; slug: string; depth: number; image: Record<string, string> | null; }
 export interface ApiStore {
   name: string; status: string; open: boolean; preview: boolean; currency: string; hostname: string;
+  /**
+   * OPEN; AFTER_SALES: the subscription ended, no new orders, customers of past orders are still served (account,
+   * order status, returns, contact, legal pages); CLOSED: only the seller's contact details. Older APIs leave it out.
+   */
+  sales?: 'OPEN' | 'AFTER_SALES' | 'CLOSED';
+  /** Seller data required by law (published stores only). */
+  seller?: { companyName: string | null; taxId: string | null; address: string | null; email: string | null; phone: string | null } | null;
   /** Currencies the customer can choose (main first); `currency` is the one of this request. */
   currencies?: string[];
   /** The language of this request ("pl" when the store does not offer the one asked for) and the store's languages, Polish first. */

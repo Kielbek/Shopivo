@@ -32,10 +32,12 @@ export class SubscriptionBanner {
     if (s.access === 'READ_ONLY') {
       return {
         tone: 'error',
-        heading: 'Sklep działa w trybie tylko do odczytu',
-        text: s.status === 'CANCELED'
-          ? 'Subskrypcja została zakończona, a sklep jest niedostępny dla klientów. Dane są bezpieczne.'
-          : 'Subskrypcja wygasła, a sklep jest niedostępny dla klientów. Dane są bezpieczne — po opłaceniu wszystko wróci od razu.',
+        heading: 'Sklep nie przyjmuje nowych zamówień',
+        text: s.afterSalesUntil && new Date(s.afterSalesUntil).getTime() > Date.now()
+          ? `Do ${fmt(s.afterSalesUntil)} klienci mogą sprawdzić i opłacić złożone zamówienia, zgłosić zwrot i napisać do Ciebie. `
+            + 'Zamówienia, zwroty, wysyłki i wiadomości obsłużysz w panelu. Po opłaceniu planu sklep od razu wraca do sprzedaży.'
+          : 'Klienci widzą tylko Twoje dane kontaktowe. Zamówienia, zwroty i wiadomości nadal obsłużysz w panelu. '
+            + 'Po opłaceniu planu sklep od razu wraca do sprzedaży.',
         action: 'Wybierz plan',
       };
     }
@@ -43,7 +45,7 @@ export class SubscriptionBanner {
       return {
         tone: 'warning',
         heading: 'Brak płatności za subskrypcję',
-        text: `Sklep działa normalnie do ${fmt(s.graceUntil)}. Później przejdzie w tryb tylko do odczytu.`,
+        text: `Sklep działa normalnie do ${fmt(s.graceUntil)}. Później przestanie przyjmować nowe zamówienia.`,
         action: 'Opłać subskrypcję',
       };
     }

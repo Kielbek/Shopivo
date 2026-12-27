@@ -57,7 +57,7 @@ describe('SubscriptionOffer', () => {
   it('shows the real plans with links to their checkout and can be closed', async () => {
     const { fixture, el, text } = await render(sub({}));
     expect(text).toContain('Pracownia Ola');
-    expect(text).toContain('trybie tylko do odczytu');
+    expect(text).toContain('nie przyjmuje teraz nowych zamówień');
     expect(el.querySelectorAll('section[aria-label^="Plan "]').length).toBe(3);
     expect(text).toContain('Twój dotychczasowy plan');
     const links = [...el.querySelectorAll<HTMLAnchorElement>('a')].map((a) => a.getAttribute('href'));

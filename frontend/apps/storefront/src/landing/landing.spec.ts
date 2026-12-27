@@ -658,7 +658,7 @@ describe('platform landing page', () => {
     expect(terms).toContain('<title>Regulamin platformy | Sklepo</title>');
     // Facts of the platform: 7 days of grace, read-only panel and closed store after that, version accepted at sign-up
     expect(terms).toContain('Sklep działa nadal przez 7 dni');
-    expect(terms).toContain('Panel przechodzi w tryb tylko do odczytu');
+    expect(terms).toContain('Sklep przestaje przyjmować nowe zamówienia');
     expect(terms).toContain('2026-11');
     // Only the cookies the platform really sets; no consent banner is claimed and no tracking
     const cookies = renderLanding({ page: 'cookies', plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'x', operator: op });

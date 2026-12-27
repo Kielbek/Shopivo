@@ -1277,6 +1277,32 @@ describe('pages without a template', () => {
   });
 });
 
+describe('store whose subscription ended', () => {
+  it('takes no orders but points customers of past orders to their account, the store pages and the seller', async () => {
+    const { statusPage } = await import('./status-page');
+    const page = statusPage('paused', 'Pracownia', null, { email: 'sklep@example.com', phone: '+48 600 100 200', companyName: 'Pracownia Sp. z o.o.',
+      links: [{ title: 'Moje konto', path: '/konto' }, { title: 'Zwroty', path: '/strona/zwroty' }, { title: 'Zły', path: '//evil.example' }] });
+    expect(page.status).toBe(503);
+    expect(page.html).toContain('<h1>Pracownia</h1>');
+    expect(page.html).toContain('Sklep nie przyjmuje teraz zamówień');
+    expect(page.html).toContain('href="mailto:sklep@example.com"');
+    expect(page.html).toContain('href="tel:+48600100200"');
+    expect(page.html).toContain('<a href="/konto">Moje konto</a>');
+    expect(page.html).toContain('<a href="/strona/zwroty">Zwroty</a>');
+    expect(page.html).not.toContain('evil.example');
+    expect(page.html).toContain('<meta name="robots" content="noindex">');
+  });
+
+  it('later shows only that it is closed and how to reach the seller', async () => {
+    const { statusPage } = await import('./status-page');
+    const page = statusPage('ended', 'Pracownia', null, { email: 'sklep@example.com' });
+    expect(page.status).toBe(410);
+    expect(page.html).toContain('Sklep jest nieczynny');
+    expect(page.html).toContain('sklep@example.com');
+    expect(page.html).not.toContain('<nav>');
+  });
+});
+
 describe('variant links (product feeds)', () => {
   it('preselect the linked variant and show its price; unknown ids change nothing', () => {
     const api = { id: 'p1', slug: 'koszulka', name: 'Koszulka', description: null, brand: null, currency: 'PLN', images: [], breadcrumbs: [],
