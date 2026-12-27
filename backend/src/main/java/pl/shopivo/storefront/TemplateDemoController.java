@@ -74,14 +74,16 @@ class TemplateDemoController {
     private static Demo build(ThemeRegistry.Preset preset) {
         String code = preset.code();
         Map<String, PublicCatalog.PublicCategory> cats = new LinkedHashMap<>();
+        var samples = ThemeSamples.productsFor(code);
+        var populated = samples.stream().map(ThemeSamples.Sample::category).collect(java.util.stream.Collectors.toSet());
         for (ThemeSamples.SampleCategory c : ThemeSamples.categoriesFor(code)) {
             cats.put(c.name(), new PublicCatalog.PublicCategory(id(code, "cat", c.name()), null, c.name(), slug(c.name()), null, 0, null, null,
-                    ThemeAssets.find(c.image()).map(ThemeAssets.Asset::urls).orElse(null)));
+                    ThemeAssets.find(c.image()).map(ThemeAssets.Asset::urls).orElse(null), populated.contains(c.name())));
         }
         List<PublicCatalog.PublicProduct> products = new ArrayList<>();
         Map<UUID, String> categoryOf = new LinkedHashMap<>();
-        for (ThemeSamples.Sample s : ThemeSamples.productsFor(code)) {
-            cats.computeIfAbsent(s.category(), n -> new PublicCatalog.PublicCategory(id(code, "cat", n), null, n, slug(n), null, 0, null, null, null));
+        for (ThemeSamples.Sample s : samples) {
+            cats.computeIfAbsent(s.category(), n -> new PublicCatalog.PublicCategory(id(code, "cat", n), null, n, slug(n), null, 0, null, null, null, true));
             UUID pid = id(code, "product", s.name());
             List<PublicCatalog.PublicVariant> variants = new ArrayList<>();
             List<String> sizes = s.sizes().isEmpty() ? List.of("") : s.sizes();

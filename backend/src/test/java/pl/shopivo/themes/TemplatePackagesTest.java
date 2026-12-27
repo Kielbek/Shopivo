@@ -10,12 +10,14 @@ class TemplatePackagesTest {
     private final TemplatePackages packages = new TemplatePackages(JsonMapper.builder().build());
 
     @Test
-    void aHeaderWithOwnLinkBlocksGetsTheStoreMenuSettingWhileTemplatesThatHaveItKeepTheirs() {
-        var district = packages.get("DISTRICTSTUDIO").orElseThrow().sections().get("header");
-        assertThat(district.settings().getFirst().id()).isEqualTo("menu_source");
-        assertThat(district.settings().getFirst().defaultValue().asString()).isEqualTo("links");
-        var velmira = packages.get("VELMIRA").orElseThrow().sections().get("header");
-        assertThat(velmira.settings().stream().filter(s -> s.id().equals("menu_source")).count()).isEqualTo(1);
+    void everyHeaderUsesTheStoreMenuByDefaultAndOffersOwnLinks() {
+        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "AUTOMOTO")) {
+            var header = packages.get(code).orElseThrow().sections().get("header");
+            var menus = header.settings().stream().filter(s -> s.id().equals("menu_source")).toList();
+            assertThat(menus).as(code).hasSize(1);
+            assertThat(menus.getFirst().defaultValue().asString()).as(code).isEqualTo("store");
+            assertThat(menus.getFirst().options()).as(code).extracting(o -> o.get("value")).contains("links", "store");
+        }
     }
 
     @Test
