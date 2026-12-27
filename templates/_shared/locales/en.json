@@ -2,6 +2,11 @@
  "language": "en",
  "name": "English",
  "texts": {
+  "Za każde wydane {} otrzymujesz 1 pkt.": "Earn 1 point for every {0} spent.",
+  "{} pkt → {}": "{0} pts → {1}",
+  "Wymiana na kod {}": "Redeemed for code {0}",
+  "Za każde wydane {} otrzymujesz {} pkt.": "Earn {1} pts for every {0} spent.",
+  "Punkty możesz wykorzystać po {} dniach od opłacenia zamówienia.": "Points are available {0} days after payment.",
   "Katalog części": "Parts catalogue",
   "Wszystkie promocje": "All offers",
   "Twoje punkty": "Your points",

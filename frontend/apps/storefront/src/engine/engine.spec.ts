@@ -391,6 +391,7 @@ describe('loyalty points in the account', () => {
         tabs: [{ id: 'punkty', label: 'Punkty', url: '/konto?zakladka=punkty', current: true }], loyalty };
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
       expect(html, p.code).toContain('1250 pkt');
+      expect(html, p.code).toMatch(/Za każde wydane 1,00\s?zł otrzymujesz/);
       expect(html, p.code).toContain('0123 4567 89AB CDEF');
       expect(html, p.code).toContain('aria-label="Kod QR karty klienta"');
       expect(html, p.code).toContain('data-shop-form="loyalty-redeem"');

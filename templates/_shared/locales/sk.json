@@ -2,6 +2,10 @@
  "language": "sk",
  "name": "Slovenčina",
  "texts": {
+  "{} pkt → {}": "{0} b. → {1}",
+  "Wymiana na kod {}": "Výmena za kód {0}",
+  "Za każde wydane {} otrzymujesz {} pkt.": "Za každých minutých {0} získate {1} bodov.",
+  "Punkty możesz wykorzystać po {} dniach od opłacenia zamówienia.": "Body môžete využiť po uplynutí {0} dní od zaplatenia objednávky.",
   "Katalog części": "Katalóg dielov",
   "Wszystkie promocje": "Všetky akcie",
   "Twoje punkty": "Vaše body",

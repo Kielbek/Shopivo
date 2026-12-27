@@ -23,7 +23,10 @@
 </div>
 {% endif %}
 </section>
-<p class="shop-loyalty__rules">Za każde wydane 1 zł na produkty dostajesz {{ loyalty.points_per_zloty }} pkt{% if loyalty.pending_days > 0 %}. Punkty są do wykorzystania {{ loyalty.pending_days }} dni po opłaceniu zamówienia{% endif %}. {{ loyalty.points_per_reward }} pkt to {{ loyalty.reward | money: loyalty.currency }} rabatu na kolejne zamówienie.</p>
+<div class="shop-loyalty__rules">
+<p>Za każde wydane {{ 100 | money: loyalty.currency }} otrzymujesz {{ loyalty.points_per_zloty }} pkt.</p>
+{% if loyalty.pending_days > 0 %}<p>Punkty możesz wykorzystać po {{ loyalty.pending_days }} dniach od opłacenia zamówienia.</p>{% endif %}
+</div>
 {%- if loyalty.options.size > 0 %}
 <form class="shop-loyalty__redeem" data-shop-form="loyalty-redeem">
 <label class="shop-loyalty__label" for="shop-loyalty-units">Wymień punkty na kod rabatowy</label>

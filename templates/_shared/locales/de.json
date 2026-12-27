@@ -2,6 +2,10 @@
  "language": "de",
  "name": "Deutsch",
  "texts": {
+  "{} pkt → {}": "{0} Pkt. → {1}",
+  "Wymiana na kod {}": "Eingelöst für Code {0}",
+  "Za każde wydane {} otrzymujesz {} pkt.": "Für je {0} Einkaufswert erhältst du {1} Punkte.",
+  "Punkty możesz wykorzystać po {} dniach od opłacenia zamówienia.": "Die Punkte sind {0} Tage nach Zahlung verfügbar.",
   "Katalog części": "Teilekatalog",
   "Wszystkie promocje": "Alle Angebote",
   "Twoje punkty": "Deine Punkte",

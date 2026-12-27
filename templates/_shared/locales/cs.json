@@ -2,6 +2,10 @@
  "language": "cs",
  "name": "Čeština",
  "texts": {
+  "{} pkt → {}": "{0} b. → {1}",
+  "Wymiana na kod {}": "Výměna za kód {0}",
+  "Za każde wydane {} otrzymujesz {} pkt.": "Za každých utracených {0} získáte {1} bodů.",
+  "Punkty możesz wykorzystać po {} dniach od opłacenia zamówienia.": "Body lze využít po uplynutí {0} dní od zaplacení objednávky.",
   "Katalog części": "Katalog dílů",
   "Wszystkie promocje": "Všechny akce",
   "Twoje punkty": "Vaše body",

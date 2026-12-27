@@ -2,6 +2,10 @@
  "language": "uk",
  "name": "Українська",
  "texts": {
+  "{} pkt → {}": "{0} б. → {1}",
+  "Wymiana na kod {}": "Обмін на код {0}",
+  "Za każde wydane {} otrzymujesz {} pkt.": "За кожні витрачені {0} ви отримуєте {1} балів.",
+  "Punkty możesz wykorzystać po {} dniach od opłacenia zamówienia.": "Бали доступні через {0} днів після оплати замовлення.",
   "Katalog części": "Каталог запчастин",
   "Wszystkie promocje": "Усі акції",
   "Twoje punkty": "Ваші бали",

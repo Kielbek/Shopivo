@@ -409,7 +409,8 @@ export function templateEngine(apiOrigin: string, options: { demoHost?: string; 
           api.optional<ApiLoyalty | null>('/account/loyalty', null),
         ]);
         return accountPage(account, tab, orders, reviews, returns, addresses, prefsOf(store).checkout.orderPrefix, prefsOf(store).aftersale.reviewsEnabled,
-          loyalty, store.currency || 'PLN');
+          // Loyalty thresholds and personal codes use the main currency, even when browsing in another one.
+          loyalty, store.currencies?.[0] || store.currency || 'PLN');
       }
       case 'account_order': {
         if (sampleAccount(store, t)) {
