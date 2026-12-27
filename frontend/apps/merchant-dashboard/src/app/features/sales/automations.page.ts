@@ -20,9 +20,9 @@ const TRIGGERS: Record<AutomationTrigger, string> = {
   ORDER_PAID: 'Zamówienie zostało opłacone',
 };
 const CONDITIONS: Record<AutomationConditionType, string> = {
-  ORDER_TOTAL_AT_LEAST: 'Kwota zamówienia co najmniej',
+  ORDER_TOTAL_AT_LEAST: 'Kwota zamówienia od',
   ORDER_TOTAL_BELOW: 'Kwota zamówienia poniżej',
-  CUSTOMER_ORDER_COUNT_AT_LEAST: 'Klient ma co najmniej … zamówień (z tym)',
+  CUSTOMER_ORDER_COUNT_AT_LEAST: 'Liczba zamówień klienta od',
   CUSTOMER_FIRST_ORDER: 'To pierwsze zamówienie klienta',
   PAYMENT_METHOD: 'Sposób płatności',
   CONTAINS_PRODUCT: 'Zamówienie zawiera produkt',
@@ -152,32 +152,38 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
       }
     </sv-card>
 
-    <sv-dialog [heading]="form()?.id ? (canWrite ? 'Edytuj regułę' : 'Reguła') : 'Nowa reguła'" [open]="!!form()" [width]="640" (closed)="close()">
+    <sv-dialog [heading]="form()?.id ? (canWrite ? 'Edytuj regułę' : 'Reguła') : 'Nowa reguła'" [open]="!!form()" [width]="736" (closed)="close()">
       @if (form(); as f) {
         <form id="rule-form" class="space-y-5" (ngSubmit)="save()">
-          <fieldset class="space-y-5" [disabled]="!canWrite || saving()">
-            <sv-field label="Nazwa" for="rule-name"><input id="rule-name" name="name" class="sv-input" maxlength="80" required [(ngModel)]="f.name" /></sv-field>
+          <fieldset class="flow" [disabled]="!canWrite || saving()">
+            <sv-field label="Nazwa reguły" for="rule-name"><input id="rule-name" placeholder="Np. Oznacz duże zamówienia" name="name" class="sv-input" maxlength="80" required [(ngModel)]="f.name" /></sv-field>
 
             <section aria-labelledby="when-h">
-              <h3 id="when-h" class="step">Kiedy</h3>
+              <div class="stage">
+                <h3 id="when-h"><span aria-hidden="true"><svg [lucideIcon]="icons.automation" [size]="17" /></span>Zdarzenie</h3>
+              </div>
               <select class="sv-input" name="trigger" aria-label="Kiedy reguła działa" [(ngModel)]="f.trigger">
                 @for (t of triggerOptions; track t[0]) {<option [value]="t[0]">{{ t[1] }}</option>}
               </select>
             </section>
 
             <section aria-labelledby="if-h">
-              <h3 id="if-h" class="step">Jeśli <span class="font-normal text-ink-muted">· wszystkie warunki muszą być spełnione</span></h3>
-              @if (!f.conditions.length) {<p class="text-ink-muted">Bez warunków reguła działa przy każdym zamówieniu.</p>}
+              <div class="stage">
+                <h3 id="if-h"><span aria-hidden="true"><svg [lucideIcon]="icons.settings" [size]="17" /></span>Warunki</h3>
+                @if (canWrite && f.conditions.length < 5) {<button type="button" sv-button variant="ghost" size="sm" class="add" (click)="f.conditions.push(condition('ORDER_TOTAL_AT_LEAST'))"><svg [lucideIcon]="icons.plus" />Dodaj warunek</button>}
+              </div>
+              @if (!f.conditions.length) {<p class="text-ink-muted">Reguła obejmie wszystkie zamówienia dla tego zdarzenia.</p>}
+              @else {<p class="hint">Wszystkie warunki muszą być spełnione.</p>}
               <ul class="space-y-2">
                 @for (c of f.conditions; track $index; let i = $index) {
                   <li class="row">
-                    <select class="sv-input sm:max-w-[260px]" [name]="'ct' + i" [attr.aria-label]="'Warunek ' + (i + 1)" [ngModel]="c.type" (ngModelChange)="f.conditions[i] = condition($event)">
+                    <select class="sv-input" [name]="'ct' + i" [attr.aria-label]="'Warunek ' + (i + 1)" [ngModel]="c.type" (ngModelChange)="f.conditions[i] = condition($event)">
                       @for (o of conditionOptions; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}
                     </select>
                     @switch (c.type) {
                       @case ('ORDER_TOTAL_AT_LEAST') {<span class="money"><input class="sv-input" inputmode="decimal" [name]="'ca' + i" aria-label="Kwota w zł" [(ngModel)]="c.amount" /><span>zł</span></span>}
                       @case ('ORDER_TOTAL_BELOW') {<span class="money"><input class="sv-input" inputmode="decimal" [name]="'ca' + i" aria-label="Kwota w zł" [(ngModel)]="c.amount" /><span>zł</span></span>}
-                      @case ('CUSTOMER_ORDER_COUNT_AT_LEAST') {<input class="sv-input w-24" type="number" min="2" max="1000" [name]="'cc' + i" aria-label="Liczba zamówień" [(ngModel)]="c.count" />}
+                      @case ('CUSTOMER_ORDER_COUNT_AT_LEAST') {<input class="sv-input" title="Łącznie z bieżącym zamówieniem" type="number" min="2" max="1000" [name]="'cc' + i" aria-label="Liczba zamówień" [(ngModel)]="c.count" />}
                       @case ('PAYMENT_METHOD') {
                         <select class="sv-input" [name]="'cp' + i" aria-label="Sposób płatności" [(ngModel)]="c.paymentMethod">
                           @for (p of payments; track p[0]) {<option [value]="p[0]">{{ p[1] }}</option>}
@@ -206,28 +212,29 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
                   </li>
                 }
               </ul>
-              @if (f.conditions.length < 5) {<button type="button" sv-button variant="ghost" size="sm" class="mt-2" (click)="f.conditions.push(condition('ORDER_TOTAL_AT_LEAST'))"><svg [lucideIcon]="icons.plus" />Dodaj warunek</button>}
             </section>
 
             <section aria-labelledby="then-h">
-              <h3 id="then-h" class="step">To</h3>
+              <div class="stage">
+                <h3 id="then-h"><span aria-hidden="true"><svg [lucideIcon]="icons.arrowRight" [size]="17" /></span>Działania</h3>
+                @if (canWrite && f.actions.length < 5) {<button type="button" sv-button variant="ghost" size="sm" class="add" (click)="f.actions.push(action('TAG_CUSTOMER'))"><svg [lucideIcon]="icons.plus" />Dodaj akcję</button>}
+              </div>
               <ul class="space-y-2">
                 @for (a of f.actions; track $index; let i = $index) {
                   <li class="row">
-                    <select class="sv-input sm:max-w-[260px]" [name]="'at' + i" [attr.aria-label]="'Akcja ' + (i + 1)" [ngModel]="a.type" (ngModelChange)="f.actions[i] = action($event)">
+                    <select class="sv-input" [name]="'at' + i" [attr.aria-label]="'Akcja ' + (i + 1)" [ngModel]="a.type" (ngModelChange)="f.actions[i] = action($event)">
                       @for (o of actionOptions; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}
                     </select>
                     @switch (a.type) {
                       @case ('TAG_CUSTOMER') {<input class="sv-input min-w-0 flex-1" maxlength="40" [name]="'ag' + i" placeholder="np. VIP" aria-label="Tag" [(ngModel)]="a.tag" />}
-                      @case ('ORDER_NOTE') {<input class="sv-input min-w-0 flex-1" maxlength="500" [name]="'an' + i" placeholder="Treść notatki" aria-label="Treść notatki" [(ngModel)]="a.text" />}
-                      @case ('NOTIFY_TEAM') {<input class="sv-input min-w-0 flex-1" maxlength="500" [name]="'am' + i" placeholder="Wiadomość (opcjonalnie)" aria-label="Wiadomość dla zespołu" [(ngModel)]="a.text" />}
+                      @case ('ORDER_NOTE') {<textarea rows="2" class="sv-input" maxlength="500" [name]="'an' + i" placeholder="Treść notatki" aria-label="Treść notatki" [(ngModel)]="a.text"></textarea>}
+                      @case ('NOTIFY_TEAM') {<textarea rows="2" class="sv-input" maxlength="500" [name]="'am' + i" placeholder="Wiadomość (opcjonalnie)" aria-label="Wiadomość dla zespołu" [(ngModel)]="a.text"></textarea>}
                       @case ('MARK_PROCESSING') {<span class="flex-1 text-ink-muted">Tylko gdy zamówienie ma status „Nowe”</span>}
                     }
                     @if (f.actions.length > 1) {<button type="button" class="remove" [attr.aria-label]="'Usuń akcję ' + (i + 1)" (click)="f.actions.splice(i, 1)"><svg [lucideIcon]="icons.close" [size]="16" /></button>}
                   </li>
                 }
               </ul>
-              @if (f.actions.length < 5) {<button type="button" sv-button variant="ghost" size="sm" class="mt-2" (click)="f.actions.push(action('TAG_CUSTOMER'))"><svg [lucideIcon]="icons.plus" />Dodaj akcję</button>}
               @if (hasNotify(f)) {<p class="mt-2 text-[12.5px] text-ink-muted">E-mail dostają osoby z zespołu, które mają dostęp do zamówień.</p>}
             </section>
           </fieldset>
@@ -259,12 +266,49 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
   `,
   styles: [`
     .step { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--color-ink); }
-    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .row > select:first-child { flex: 1 1 220px; }
-    .money { display: flex; align-items: center; gap: 6px; color: var(--color-ink-muted); }
-    .money input { width: 120px; }
-    .remove { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--color-ink-muted); }
-    .remove:hover { background: var(--color-hover); color: var(--color-ink); }
+    .flow { min-width: 0; padding-top: 6px; }
+    .flow section { position: relative; margin-top: 18px; padding-left: 46px; }
+    .flow section:not(:last-child)::before {
+      content: ''; position: absolute; left: 16px; top: 38px; bottom: -14px;
+      border-left: 1px solid var(--color-line-strong);
+    }
+    .stage, .stage h3 { display: flex; align-items: center; gap: 8px; }
+    .stage { justify-content: space-between; min-height: 34px; margin-bottom: 8px; }
+    .stage h3 { font-size: 14px; font-weight: 600; color: var(--color-ink); }
+    .stage h3 span {
+      position: absolute; left: 0; display: grid; place-items: center; width: 34px; height: 34px;
+      border-radius: 11px; color: #2456aa; background: #eaf1ff;
+    }
+    #if-h span { color: #965409; background: #fff3df; }
+    #then-h span { color: #147361; background: #e3f6ef; }
+    .stage .add { color: var(--color-primary-strong); padding-inline: 8px; }
+    .hint { margin: -4px 0 10px; color: var(--color-ink-muted); }
+    .row {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      align-items: start; gap: 8px; padding: 10px; border: 1px solid var(--color-line);
+      background: var(--color-hover); border-radius: 14px;
+    }
+    .row > * { min-width: 0; }
+    .row > span { align-self: center; }
+    .row > select:first-child:nth-last-child(2):has(+ .remove) { grid-column: 1 / 3; }
+    .row textarea { min-height: 66px; resize: vertical; line-height: 1.45; }
+    .money { position: relative; }
+    .money span { position: absolute; top: 50%; right: 14px; translate: 0 -50%; pointer-events: none; }
+    .money input { padding-right: 40px; }
+    .remove { grid-area: 1 / 3; display: grid; place-items: center; width: 36px; height: 40px; border-radius: 10px; color: var(--color-ink-muted); }
+    .remove:hover { background: var(--color-card); color: var(--color-danger-ink); }
+    @media (max-width: 700px) {
+      .flow section { padding-left: 0; }
+      .flow section::before { display: none; }
+      .stage h3 span { position: static; width: 30px; height: 30px; }
+      .stage { flex-wrap: wrap; gap: 2px; }
+      .stage .add { min-height: 44px; padding-inline: 4px; }
+      .row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 0; padding: 8px; }
+      .row > select:first-child:nth-last-child(2):has(+ .remove) { grid-column: 1; }
+      .row > :nth-child(2):not(.remove) { grid-column: 1 / -1; }
+      .remove { grid-area: 1 / 2; width: 44px; height: 44px; }
+      .flow .sv-input { min-height: 44px; font-size: 16px; }
+    }
     .results { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 4px); max-height: 240px; overflow-y: auto; border: 1px solid var(--color-line-strong);
       border-radius: var(--radius-control); background: var(--color-card); box-shadow: var(--shadow-card); padding: 4px; }
     .results button { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 6px; color: var(--color-ink); }
