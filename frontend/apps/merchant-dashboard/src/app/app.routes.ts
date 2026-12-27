@@ -130,5 +130,5 @@ export const routes: Routes = [
       { path: 'dziennik', title: 'Dziennik zdarzeń', loadComponent: () => import('./features/store/audit.page').then((m) => m.AuditPage) },
     ],
   },
-  { path: '**', redirectTo: '' },
+  { path: '**', title: 'Nie znaleziono strony', loadComponent: () => import('./features/home/not-found.page').then(m => m.NotFoundPage) },
 ];

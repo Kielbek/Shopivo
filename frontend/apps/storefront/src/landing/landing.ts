@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import express from 'express';
 import {
   Article, ArticleSummary, ContactPageData, LANDING_DESCRIPTION, LANDING_TITLE, LandingData, LandingPage, PAGE_META, PlansResponse,
-  articleBody, articleJsonLd, blogPageCount, blogPageOf, BLOG_CATEGORIES, articleMissingBody, blogBody, contactBody, faqBody, faqJsonLd, landingBody, pricingBody, templatesBody,
-  audiences, Audience, audienceBody, capabilities, Capability, capabilityBody, helpPage, helpPaths, SERVICES, TEMPLATES, directoryMissingBody, featuresBody, integrationBody, integrationsBody, templateBody,
+  articleBody, articleJsonLd, blogPageCount, blogPageOf, BLOG_CATEGORIES, missingBody, blogBody, contactBody, faqBody, faqJsonLd, landingBody, pricingBody, templatesBody,
+  audiences, Audience, audienceBody, capabilities, Capability, capabilityBody, helpPage, helpPaths, SERVICES, TEMPLATES, featuresBody, integrationBody, integrationsBody, templateBody,
   LEGAL_PAGES, PlatformOperator, isLegalPage, legalBody,
 } from '@shopivo/landing';
 import { loadAll } from '../engine/template-package';
@@ -210,6 +210,17 @@ export function platformLanding(options: LandingOptions) {
       }
     })();
   });
+  // Keep store hosts, API requests and asset paths available to the following routers.
+  router.get(/.*/, (req, res, next) => {
+    if (!isPlatformHost(req.hostname, options.platformDomain) || !req.accepts('html')
+      || /^\/(?:api|_sklepo|_shop|_t|\.well-known)(?:\/|$)/.test(req.path)
+      || /\.(?:js|css|map|json|ico|webp|svg|png|jpe?g|woff2?|xml|txt)$/i.test(req.path)) return next();
+    const host = req.get('host') ?? req.hostname;
+    res.status(404).set('Cache-Control', 'private, no-cache').type('html').send(renderLanding({
+      notFound: true, plans: null, templates, cssVersion, signedIn: hasPanelSession(req.headers.cookie),
+      origin: `${req.protocol}://${host}`, panelUrl: hostOf(options.panelUrl) === host.toLowerCase() ? '' : options.panelUrl,
+    }));
+  });
   return router;
 }
 
@@ -246,6 +257,7 @@ function esc(s: string): string {
 
 export type RenderInput = LandingData & {
   page?: LandingPage;
+  notFound?: boolean;
   audience?: Audience;
   feature?: Capability | null;
   help?: ReturnType<typeof helpPage>;
@@ -298,7 +310,7 @@ export function renderLanding(d: RenderInput): string {
   const help = page === 'pomoc' ? d.help ?? helpPage(d) : undefined;
   const audience = page === 'funkcje' ? d.audience : undefined;
   const feature = page === 'funkcje' ? d.feature : undefined;
-  const missing = feature === null || help?.missing || template === null || service === null;
+  const missing = d.notFound || feature === null || help?.missing || template === null || service === null;
   const meta = missing ? { title: 'Nie znaleziono strony | Sklepoo', description: '' }
     : audience ? { title: `${audience.title} | Sklepoo`, description: audience.intro }
     : feature ? { title: `${feature.seoTitle} | Sklepoo`, description: feature.summary }
@@ -318,15 +330,15 @@ export function renderLanding(d: RenderInput): string {
     : help ? '/_sklepo/studio/help.webp'
     : page === 'funkcje' ? '/_sklepo/studio/features.webp' : page === 'kontakt' ? '/_sklepo/studio/contact.webp'
     : a?.cover ? `/_sklepo/blog/${a.cover}.webp` : '/_sklepo/hero.webp';
-  const body = audience ? audienceBody(d, audience) : help ? help.body : page === 'cennik' ? pricingBody(d)
+  const body = missing ? missingBody(d, page) : audience ? audienceBody(d, audience) : help ? help.body : page === 'cennik' ? pricingBody(d)
     : page === 'kontakt' ? contactBody(d as ContactPageData)
-      : page === 'szablony' ? (missing ? directoryMissingBody(d, page) : template ? templateBody(d, template) : templatesBody(d))
-      : page === 'integracje' ? (missing ? directoryMissingBody(d, page) : service ? integrationBody(d, service.icon) : integrationsBody(d))
-      : page === 'funkcje' ? (missing ? directoryMissingBody(d, page) : feature ? capabilityBody(d, feature) : featuresBody(d))
+      : page === 'szablony' ? (template ? templateBody(d, template) : templatesBody(d))
+      : page === 'integracje' ? (service ? integrationBody(d, service.icon) : integrationsBody(d))
+      : page === 'funkcje' ? (feature ? capabilityBody(d, feature) : featuresBody(d))
         : page === 'faq' ? faqBody(d)
         : isLegalPage(page) ? legalBody(d, page)
         : page === 'blog' ? blogBody({ ...d, articles: d.articles ?? null, page: d.pageNo })
-          : page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: d.others ?? [] }) : articleMissingBody(d))
+          : page === 'artykul' ? (a ? articleBody({ ...d, article: a, others: d.others ?? [] }) : missingBody(d, page))
             : landingBody(d);
   return `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

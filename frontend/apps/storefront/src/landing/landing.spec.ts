@@ -19,6 +19,17 @@ const PLANS = {
 const TPL = [{ code: 'velmira', name: 'Velmira', description: 'Spokojny sklep z kosmetykami.' }];
 
 describe('platform landing page', () => {
+  it('renders an illustrated, non-indexable 404 with a way home', () => {
+    const html = renderLanding({ notFound: true, plans: null, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepoo.pl' });
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
+    expect(doc.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(doc.querySelector('main h1')?.textContent).toBe('Nie tędy droga.');
+    expect(doc.querySelector('main a[href="/"]')).not.toBeNull();
+    expect(existsSync(join(ASSETS, 'art/404.webp'))).toBe(true);
+    expect(doc.querySelector('main img')?.getAttribute('src')).toBe('/_sklepo/art/404.webp');
+  });
+
   it('exposes each audience page from home and the footer (not the header) with canonical URLs and assets', () => {
     const d = { plans: PLANS, templates: TPL, panelUrl: '', cssVersion: 'x', origin: 'https://sklepo.pl' };
     const dom = (html: string) => new DOMParser().parseFromString(html, 'text/html');
