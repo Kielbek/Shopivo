@@ -51,6 +51,16 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## E2E: kody jednorazowe w kasie sklepu
+
+- Nowy test `frontend/e2e/discount-unique.spec.ts` sprawdza cały przepływ w przeglądarce:
+  - panel: rabat KARTA10, partia 5 kodów „PACZKA-…” w oknie „Utwórz kody jednorazowe”, wyłączenie kodu głównego;
+  - sklep: dwóch klientów wpisuje ten sam kod (małymi literami też działa), trzeci wpisuje KARTA10 i dostaje odmowę;
+  - pierwsze zamówienie przechodzi z rabatem 10% (68,91 zł), drugie z tym samym kodem zostaje odrzucone komunikatem „został już wykorzystany”;
+  - panel: 1 z 5 kodów wykorzystany, wiersz kodu ma link do zamówienia.
+- Wynik: 1/1 przeszedł (lokalny stos: backend dev, panel :4200, SSR :4000).
+- E-maile sklepów: sprawdzone, że nagłówek już używa ikony i nazwy sklepu (`StoreEmailBranding`); szablony mają tylko logo tekstowe, więc innego logo do pokazania nie ma.
 ## Landing: /funkcje/sprzedaz-mobilna z ilustrowaną sekcją
 
 - `capabilities.ts`: blok `reports` „Sklep, który da się obsłużyć kciukiem” z 6 opisami, każdy sprawdzony w kodzie:
