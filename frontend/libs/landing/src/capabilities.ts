@@ -346,6 +346,18 @@ export const capabilities: Capability[] = [
       ['Sprawdź wybór wariantu', 'Dodaj do oferty kilka opcji. Na telefonie wybierz kolor, zmień rozmiar i sprawdź, czy w koszyku widnieje właściwa kombinacja.'],
       ['Przejdź do płatności', 'Wypróbuj zakup gościnny i wybierz punkt odbioru. Sprawdź metody płatności obsługiwane przez urządzenie i operatora. Zatrzymaj się przed zatwierdzeniem zakupu.'],
     ],
+    reports: {
+      title: 'Sklep, który da się obsłużyć kciukiem',
+      intro: 'Każdy szablon Sklepoo układa się na telefonie sam. Poniżej to, co klient i Ty możecie zrobić na małym ekranie.',
+      items: [
+        { id: 'mobilna/menu', title: 'Menu i katalog', text: 'Na telefonie menu chowa się pod przyciskiem i wysuwa z boku. Filtry w katalogu odświeżają listę bez przeładowania strony.', points: ['Menu wysuwane jedną ręką', 'Filtry i sortowanie bez przeładowania', 'Adres z filtrami można wysłać dalej'] },
+        { id: 'mobilna/produkt', title: 'Wybór wariantu', text: 'Klient wybiera kolor i rozmiar na karcie produktu. Przy każdym wariancie widać, czy jest dostępny, a zdjęcia mają rozmiar dobrany do ekranu.', points: ['Dostępność przy wybranym wariancie', 'Zapis na powiadomienie, gdy wariantu brakuje', 'Zdjęcia w rozmiarze dla telefonu'] },
+        { id: 'mobilna/koszyk', title: 'Koszyk obok produktu', text: 'Koszyk i ulubione wysuwają się z boku, więc klient zmienia ilość bez opuszczania strony. Pasek pokazuje, ile brakuje do darmowej dostawy.', points: ['Wysuwany koszyk i ulubione', 'Zmiana ilości bez przeładowania', 'Pasek do progu darmowej dostawy'] },
+        { id: 'mobilna/kasa', title: 'Kasa na małym ekranie', text: 'Zamówienie można złożyć bez zakładania konta. Paczkomat klient wyszukuje po mieście lub kodzie, a numer telefonu wpisuje z wyborem kraju.', points: ['Zakup bez konta lub logowanie przez Google', 'Wyszukiwanie paczkomatu w kasie', 'Telefon z flagą kraju i wybór kraju dostawy'] },
+        { id: 'mobilna/link', title: 'Prosto z relacji i paczki', text: 'Link z relacji prowadzi od razu do produktu lub kategorii. Link z kodem rabatowym albo kod QR z karty w paczce wpisuje kod sam przy kasie.', points: ['Linki do produktów i kategorii', 'Link z kodem rabatowym', 'Kod QR na karcie rabatowej do druku'] },
+        { id: 'mobilna/panel', title: 'Sklep w Twojej kieszeni', text: 'Panel Sklepoo działa w przeglądarce telefonu. Możesz dodać go do ekranu głównego i włączyć powiadomienia o nowych zamówieniach.', points: ['Zamówienia, produkty i stany z telefonu', 'Powiadomienie push o nowym zamówieniu', 'Panel na ekranie głównym jak aplikacja'] },
+      ],
+    },
     scenario: {
       title: 'Od relacji w social mediach do zakupu',
       intro: 'Klient otwiera link z relacji o konkretnych butach. Przechodzi do sklepu w przeglądarce wbudowanej w aplikację. Przetestuj taką samą ścieżkę na własnym telefonie.',

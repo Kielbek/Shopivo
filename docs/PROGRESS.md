@@ -50,6 +50,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Landing: /funkcje/sprzedaz-mobilna z ilustrowaną sekcją
+
+- `capabilities.ts`: blok `reports` „Sklep, który da się obsłużyć kciukiem” z 6 opisami, każdy sprawdzony w kodzie:
+  - menu i katalog: wysuwane menu szablonów, filtry bez przeładowania z adresem do udostępnienia;
+  - wybór wariantu: dostępność wariantu, „Powiadom, gdy wróci”, zdjęcia w rozmiarze dla ekranu;
+  - koszyk: wysuwany koszyk i ulubione, pasek do darmowej dostawy;
+  - kasa: zakup bez konta lub przez Google, wyszukiwanie paczkomatu, telefon z flagą kraju, wybór kraju;
+  - linki: do produktów i kategorii, link z kodem rabatowym, QR z karty do druku;
+  - panel na telefonie: instalacja na ekranie głównym i powiadomienia push o zamówieniu.
+- 6 nowych ilustracji `assets/mobilna/*.svg` w tym samym ziarnistym stylu co pozostałe strony funkcji.
+- Sprawdzone: build storefront OK, strona zwraca 200, zrzuty na desktopie i telefonie 390 px.
 ## Lojalność: ustawienia bez pola `inStore` znów walidowane (422 zamiast 400)
 
 - `Loyalty.Settings.inStore` było typu `boolean`. Żądanie bez tego pola (klient sprzed dodania sprzedaży stacjonarnej, zewnętrzne API) Jackson odrzucał przed walidacją jako 400 „nieczytelne żądanie”.
