@@ -1,4 +1,7 @@
 <section class="home-news" id="newsletter">
+{% if section.settings.show_illustration %}
+<img class="shop-letter" src="{{ 'letter.webp' | asset_url }}" alt="" width="500" height="400" loading="lazy" decoding="async">
+{% endif %}
 <div>
 <p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
@@ -24,10 +27,11 @@
 {
   "name": "Newsletter",
   "settings": [
+    { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
     { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Listy od nas", "max": 40 },
-    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Listy z AutoMoto.\nProsto do skrzynki.", "max": 80 },
+    { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Porady na każdy sezon.", "max": 80 },
     { "id": "text", "type": "textarea", "label": "Opis", "default": "Nowości, promocje i porady serwisowe — bez spamu.", "max": 240 },
-    { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Dołącz do nas ↗", "max": 30 }
+    { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Zapisz się", "max": 30 }
   ]
 }
 {% endschema %}

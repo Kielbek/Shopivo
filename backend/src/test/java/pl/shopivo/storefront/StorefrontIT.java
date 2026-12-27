@@ -92,6 +92,7 @@ public class StorefrontIT extends IntegrationTest {
         assertThat(owner.post(base(t) + "/store/publish", Map.of()).code()).isEqualTo("PUBLISH_NOT_READY");
 
         // Catalogue
+        owner.post(base(t) + "/categories", Map.of("name", "Pusta", "visible", true, "version", 0));
         String root = owner.post(base(t) + "/categories", Map.of("name", "Ceramika", "visible", true, "version", 0)).json().get("id").asString();
         String mugs = owner.post(base(t) + "/categories", Map.of("name", "Kubki", "parentId", root, "visible", true, "version", 0)).json().get("id").asString();
         String hidden = owner.post(base(t) + "/categories", Map.of("name", "Ukryta", "visible", false, "version", 0)).json().get("id").asString();
@@ -126,7 +127,10 @@ public class StorefrontIT extends IntegrationTest {
         assertThat(store.get("open").asBoolean()).isTrue();
         assertThat(store.get("theme").get("code").asString()).isEqualTo("VELMIRA");
         assertThat(store.get("seller").get("taxId").asString()).isEqualTo("5260001246");
-        assertThat(store.get("categories").toString()).contains("Kubki").doesNotContain("Ukryta");
+        assertThat(store.get("categories").toString()).contains("Kubki", "Pusta").doesNotContain("Ukryta");
+        for (var category : store.get("categories")) {
+            assertThat(category.get("hasProducts").asBoolean()).isEqualTo(!"Pusta".equals(category.get("name").asString()));
+        }
 
         JsonNode list = json(sf(host, "/products?kategoria=ceramika&sort=PRICE_ASC", null));
         assertThat(list.get("totalItems").asInt()).isEqualTo(2); // subcategory included, draft excluded

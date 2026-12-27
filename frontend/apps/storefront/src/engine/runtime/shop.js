@@ -2412,3 +2412,65 @@
   // the name used before v3 (editor, older template scripts)
   window.Shopivo = Shop;
 })();
+
+// The server renders every link for crawlers and visitors without JS. Keep the
+// original nodes (including editor IDs) when moving overflow into the top layer.
+(() => {
+  if (!('showPopover' in HTMLElement.prototype)) return;
+  let current;
+  function mountMenu() {
+    const nav = document.querySelector('[data-shop-nav]');
+    if (current?.nav === nav) return;
+    current?.observer.disconnect();
+    current = null;
+    if (!nav) return;
+    const links = Array.from(nav.children).filter(el => el.tagName === 'A');
+    if (!links.length) return;
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'shop-menu-more';
+    more.setAttribute('popovertarget', 'shop-menu-extra');
+    const panel = document.createElement('div');
+    panel.id = 'shop-menu-extra';
+    panel.setAttribute('popover', 'auto');
+    panel.setAttribute('role', 'navigation');
+    panel.setAttribute('aria-label', 'Pozostałe linki');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Menu';
+    close.setAttribute('aria-label', 'Zamknij menu');
+    close.addEventListener('click', () => panel.hidePopover());
+    panel.addEventListener('click', e => {
+      if (e.target.closest('a')) panel.hidePopover();
+    });
+    panel.append(close);
+    nav.append(more, panel);
+    const header = nav.closest('header');
+    for (const link of links) {
+      if (!link.title) link.title = link.textContent.trim();
+    }
+    function fit() {
+      if (!nav.isConnected || !nav.clientWidth) return;
+      if (panel.matches(':popover-open')) panel.hidePopover();
+      more.hidden = true;
+      for (const link of links) nav.insertBefore(link, more);
+      let count = links.length;
+      const compact = nav.id === 'headerNav' && nav.clientWidth < 180;
+      const limit = compact ? 0 : Number(nav.dataset.shopNav) || 5;
+      const overflows = () => nav.scrollWidth > nav.clientWidth + 1 ||
+        (header && header.scrollWidth > header.clientWidth + 1);
+      while (count && (count > limit || overflows())) {
+        more.hidden = false;
+        panel.insertBefore(links[--count], close.nextSibling);
+        more.textContent = count ? 'Więcej' : 'Menu';
+      }
+    }
+    const observer = new ResizeObserver(fit);
+    observer.observe(header || nav);
+    current = { nav, observer };
+    fit();
+    document.fonts?.ready.then(fit);
+  }
+  mountMenu();
+  document.addEventListener('shop:section-load', mountMenu);
+})();

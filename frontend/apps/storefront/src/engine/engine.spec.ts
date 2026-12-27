@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseRichText, swatchFor } from '@shopivo/shared-models';
 import { imageSize } from './image-size';
-import { designCss, TemplateRenderer, eagerFirstImages, formatMoney, resolveLink } from './renderer';
+import { designCss, orderedSections, TemplateRenderer, eagerFirstImages, formatMoney, resolveLink } from './renderer';
 import { routeOf } from './routes';
 import { visitInfo } from './tracking';
 import { pageNumber, readCookie, validPreviewToken } from './request-utils';
@@ -513,6 +513,15 @@ describe('header menu', () => {
   const cats = [{ id: 'c1', parentId: null, name: 'Kubki', slug: 'kubki', depth: 0, image: null },
     { id: 'c2', parentId: 'c1', name: 'Duże', slug: 'duze', depth: 1, image: null }];
 
+  it('keeps content before newsletter and footer, even for an old saved layout', () => {
+    const doc = { order: ['f', 'n', 'b', 'a'], sections: {
+      f: { type: 'footer', settings: {} }, n: { type: 'newsletter', settings: {} },
+      b: { type: 'products', settings: {} }, a: { type: 'hero', settings: {} },
+    } };
+    expect(orderedSections(doc).order).toEqual(['b', 'a', 'n', 'f']);
+    expect(doc.order).toEqual(['f', 'n', 'b', 'a']);
+  });
+
   it('shows the store menu from the panel in every template, top categories without one, template links on request', async () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
@@ -537,6 +546,15 @@ describe('header menu', () => {
       // No template has a "Kategorie" drop-down any more: only top categories, no subcategories
       expect(fallback, p.code).not.toContain('href="/kategoria/duze"');
       expect(fallback, p.code).not.toContain('studio-mega');
+      const empty = { ...cats[0], id: 'empty', name: 'Pusta', slug: 'pusta', hasProducts: false };
+      const categories = [...cats, empty];
+      const automatic = await html({ ...base, store: { ...store, categories, menu: [] } });
+      expect(automatic, p.code).not.toContain('/kategoria/pusta');
+      const custom = await html({ ...base, store: { ...store, categories, menu: [
+        { label: 'Pusta', path: '/kategoria/pusta' }, { label: 'Kontakt', path: '/kontakt' },
+      ] } });
+      expect(custom, p.code).not.toContain('/kategoria/pusta');
+      expect(custom, p.code).toContain('/kontakt');
       const links = await html({ ...base, docs: { header: { ...header, sections: { header: { ...header.sections.header, settings: { menu_source: 'links' } } } } },
         store: { ...store, categories: cats, menu: [{ label: 'Pracownia', path: '/strona/o-nas' }] } });
       expect(links, p.code).toContain('LINK SZABLONU');

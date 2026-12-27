@@ -117,8 +117,16 @@
     }
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (nav) nav.hidden = true;
-      if (bar) bar.hidden = true;
+      if (nav && !nav.hidden) {
+        nav.hidden = true;
+        menu?.setAttribute('aria-expanded', 'false');
+        menu?.focus();
+      }
+      if (bar && !bar.hidden) {
+        bar.hidden = true;
+        search?.setAttribute('aria-expanded', 'false');
+        search?.focus();
+      }
     });
   }
 

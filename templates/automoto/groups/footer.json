@@ -3,7 +3,7 @@
     "newsletter": {
       "type": "newsletter",
       "settings": {
-        "kicker": "Listy z AutoMoto"
+        "kicker": "Newsletter kierowcy"
       }
     },
     "footer": {
@@ -81,7 +81,7 @@
         "text-3": {
           "type": "text",
           "settings": {
-            "title": "Klub AutoMoto",
+            "title": "Newsletter",
             "text": "Informacje o nowościach i promocjach.",
             "link_label": "Dołącz do newslettera ↗",
             "link_url": "/#newsletter"

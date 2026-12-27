@@ -1,8 +1,8 @@
 <header id="storeHeader" class="sticky top-0 z-30 flex w-full flex-nowrap items-center justify-between gap-2 bg-gradient-to-r from-[#eba32b] via-[#f9c04d] to-[#f8bd57] px-3 py-3 text-[#382319] sm:gap-4 sm:px-8 lg:px-[5%]">
 <a class="shrink-0 font-['Fredoka',sans-serif] text-3xl font-semibold tracking-[-0.055em] lg:text-[46px]" href="/"{{ section | edit: 'logo_text' }}>{{ section.settings.logo_text | default: shop.name }}</a>
 <div id="headerNavSlot" class="flex min-w-0 flex-1 justify-center overflow-hidden">
-<nav aria-label="Menu główne" id="headerNav" class="flex w-max shrink-0 flex-nowrap items-center gap-x-5 whitespace-nowrap text-[11px] font-extrabold" style="visibility:hidden">
-{%- if section.settings.menu_source == 'links' or shop.menu.size == 0 %}{%- for block in section.blocks %}
+<nav aria-label="Menu główne" id="headerNav" class="flex w-max shrink-0 flex-nowrap items-center gap-x-5 whitespace-nowrap text-[11px] font-extrabold" data-shop-nav="{{ section.settings.menu_limit }}">
+{%- if section.settings.menu_source == 'links' %}{%- for block in section.blocks %}
 {%- if block.settings.style == 'pill' %}
 <a class="rounded-full border border-[#382319] bg-[#382319] px-4 py-2 text-white hover:bg-white hover:text-black" href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
 {%- else %}
@@ -12,6 +12,7 @@
 {%- else %}
 {%- for item in shop.menu %}
 <a class="hover:opacity-70" href="{{ item.url | link }}">{{ item.label }}</a>
+{%- else %}<a href="/produkty">Wszystkie produkty</a>
 {%- endfor %}
 {%- endif %}
 </nav>
@@ -44,9 +45,12 @@
 {
   "name": "Nagłówek",
   "settings": [
+    { "id": "menu_limit", "type": "select", "label": "Linki widoczne w nagłówku", "default": "5",
+      "options": [ { "value": "3", "label": "Do 3" }, { "value": "4", "label": "Do 4" }, { "value": "5", "label": "Do 5" } ],
+      "info": "Pozostałe linki znajdziesz pod przyciskiem „Więcej”. Na wąskim ekranie lista skróci się automatycznie." },
     { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
       "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
-      "info": "Menu sklepu ustawiasz w panelu: Strony i blog → Menu sklepu (bez niego: główne kategorie). Linki poniżej działają po wybraniu „Własne linki”." },
+      "info": "Ustaw kolejność w panelu w sekcji Menu sklepu. Bez własnego menu pokazujemy główne kategorie z produktami, również w podkategoriach." },
     { "id": "logo_text", "type": "text", "label": "Nazwa w logo", "default": "", "info": "Puste pole: nazwa sklepu." }
   ],
   "blocks": [

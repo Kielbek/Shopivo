@@ -48,7 +48,7 @@ public class PublicCatalog {
     }
 
     public record PublicCategory(UUID id, UUID parentId, String name, String slug, String description, int depth,
-            String seoTitle, String seoDescription, Map<String, String> image) {
+            String seoTitle, String seoDescription, Map<String, String> image, boolean hasProducts) {
     }
 
     public record Crumb(String name, String slug) {
@@ -160,17 +160,27 @@ public class PublicCatalog {
     public List<PublicCategory> categories() {
         // A hidden category hides its whole subtree.
         List<PublicCategory> list = jdbc.query("""
-                select c.* from shop_categories c where c.tenant_id = ?
+                with populated as (
+                    select distinct child.path
+                    from shop_products p
+                    join product_categories pc on pc.product_id = p.id
+                    join categories child on child.id = pc.category_id and child.tenant_id = p.tenant_id
+                    where p.tenant_id = ? and p.status = 'ACTIVE' and """ + VISIBLE + """
+                      and not exists (select 1 from categories h where h.tenant_id = p.tenant_id
+                                      and not h.visible and child.path like h.path || '%')
+                )
+                select c.*, exists (select 1 from populated d where d.path like c.path || '%') as has_products
+                from shop_categories c where c.tenant_id = ?
                   and not exists (select 1 from categories h where h.tenant_id = c.tenant_id and not h.visible and c.path like h.path || '%')
                 order by c.depth, c.position, lower(c.name)
                 """, (rs, i) -> new PublicCategory(rs.getObject("id", UUID.class), rs.getObject("parent_id", UUID.class),
                 rs.getString("name"), rs.getString("slug"), rs.getString("description"), rs.getInt("depth"), rs.getString("seo_title"),
-                rs.getString("seo_description"), null), TenantContext.requireTenantId());
+                rs.getString("seo_description"), null, rs.getBoolean("has_products")), TenantContext.requireTenantId(), TenantContext.requireTenantId());
         Map<UUID, List<Media.ImageView>> images = media.list(Media.CATEGORY_OWNER, list.stream().map(PublicCategory::id).toList());
         return list.stream().map(c -> {
             List<Media.ImageView> img = images.get(c.id());
             return img == null || img.isEmpty() ? c : new PublicCategory(c.id(), c.parentId(), c.name(), c.slug(), c.description(), c.depth(),
-                    c.seoTitle(), c.seoDescription(), img.getFirst().urls());
+                    c.seoTitle(), c.seoDescription(), img.getFirst().urls(), c.hasProducts());
         }).toList();
     }
 
