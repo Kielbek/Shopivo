@@ -45,6 +45,19 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Landing: „Strony i blog sklepu” z ilustrowanymi sekcjami
+
+- `/funkcje/strony-i-blog` dostała blok „Treści, które prowadzą do zakupu” (6 sekcji): strony z wzorów (galeria, podgląd
+  urządzeń, własny adres), dokumenty prawne (regulamin, prywatność, zwroty, dostawa; status braków; uwaga o prawniku),
+  wpisy na blogu (okładka, zdjęcia z opisem, cytaty, karty produktów, kategorie, tagi, autor), publikacja teraz/później/
+  szkic i blog widoczny dopiero z pierwszym wpisem, FAQ w tematach i kontakt z formularzem, menu do 12 pozycji,
+  przekierowania 301, weryfikacja Google i Bing.
+- Fakty z `features/content/*` (starter-pages, legal-documents, content-edit, post-edit, faq-manager, contact-editor,
+  navigation-editor, content.page, seo-google).
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/strony/`).
+
+Testy: storefront tsc, build i testy 154/154; zrzut sekcji bez uszkodzonych obrazów.
 ## Landing: „Faktury” z ilustrowanymi sekcjami
 
 - `/funkcje/faktury` dostała blok „Faktura do zamówienia bez przepisywania” (6 sekcji): połączenie z Fakturownią

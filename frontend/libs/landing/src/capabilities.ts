@@ -128,6 +128,18 @@ export const capabilities: Capability[] = [
       ['Połącz wpis z ofertą', 'W zakładce Blog utwórz wpis z przykładami. Dodaj linki do pasujących modeli i sprawdź tytuły oraz opisy produktów w podglądzie Google.'],
       ['Zadbaj o stare odnośniki', 'Jeżeli zmieniasz adres popularnego poradnika, przekieruj poprzednią ścieżkę na aktualną. Sprawdź wejście z linku w starszym newsletterze.'],
     ],
+    reports: {
+      title: 'Treści, które prowadzą do zakupu',
+      intro: 'Strony informacyjne, dokumenty prawne, blog, FAQ i kontakt edytujesz w jednym miejscu. Wszystko wyświetla się w stylu wybranego szablonu.',
+      items: [
+        { id: 'strony/wzory', title: 'Strony z gotowych wzorów', text: 'Zacznij od wzoru, na przykład O nas, Jak złożyć zamówienie albo Tabela rozmiarów. Pola do uzupełnienia są wyraźnie oznaczone.', points: ['Galeria wzorów stron informacyjnych', 'Podgląd na telefonie i komputerze', 'Własny adres strony w sklepie'] },
+        { id: 'strony/prawne', title: 'Dokumenty prawne', text: 'Regulamin, polityka prywatności, zwroty i reklamacje oraz dostawa powstają ze wzorów uzupełnianych danymi Twojej firmy. Lista pokazuje, czego jeszcze brakuje.', points: ['Wzory czterech podstawowych dokumentów', 'Status i brakujące dane przy każdym dokumencie', 'Przypomnienie o przeglądzie przez prawnika'] },
+        { id: 'strony/blog', title: 'Wpisy na blogu', text: 'Wpis ma okładkę, nagłówki, zdjęcia, cytaty i karty produktów wstawiane w treść. Czytelnik przechodzi z poradnika prosto do oferty.', points: ['Karty produktów w treści i polecane produkty', 'Kategorie, tagi i autor wpisu', 'Opis zdjęcia dla czytników ekranu i Google Grafika'] },
+        { id: 'strony/planowanie', title: 'Publikacja w swoim czasie', text: 'Wpis publikujesz od razu, planujesz na wybrany dzień albo zostawiasz jako szkic. Blog pojawia się w sklepie razem z pierwszym wpisem.', points: ['Publikacja teraz, później albo szkic', 'Podgląd szkicu przed publikacją', 'Bez pustej strony bloga w sklepie'] },
+        { id: 'strony/faq-kontakt', title: 'FAQ i kontakt', text: 'Pytania grupujesz w tematy, takie jak Dostawa czy Zwroty. Na stronie kontaktu podajesz e-maile, telefony i godziny obsługi.', points: ['Pytania w tematach, z kolejnością', 'Kilka adresów e-mail i telefonów, godziny obsługi', 'Formularz kontaktowy z odpowiedziami w panelu'] },
+        { id: 'strony/menu-seo', title: 'Menu, przekierowania i SEO', text: 'Ustaw menu w nagłówku sklepu i przekieruj stare adresy pod nowe. Sklep zweryfikujesz w Google Search Console i Bing.', points: ['Menu nagłówka do 12 pozycji z podglądem', 'Przekierowania 301 ze starych adresów', 'Weryfikacja w Google Search Console i Bing Webmaster Tools'] },
+      ],
+    },
     scenario: {
       title: 'Poradnik, który pomaga wybrać rozmiar',
       intro: 'Sklep z plakatami często słyszy pytanie, jaki format pasuje nad biurko. Odpowiedź może prowadzić do kilku produktów bez zamieniania całego wpisu w reklamę.',
