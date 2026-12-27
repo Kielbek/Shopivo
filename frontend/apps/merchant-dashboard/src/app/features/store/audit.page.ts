@@ -4,8 +4,7 @@ import { TenantApi } from '@shopivo/api-client';
 import { AuditLogEntry } from '@shopivo/shared-models';
 import {
   AlertComponent, AvatarComponent, ButtonComponent, EmptyStateComponent, LoadingComponent,
-  PagerComponent, ToastService, icons, rxResource,
-} from '@shopivo/shared-ui';
+  PagerComponent, ToastService, icons, rxResource, PageHeaderComponent } from '@shopivo/shared-ui';
 import { auditIcon } from './audit-icons';
 import { StoreContext } from './store-context';
 import { auditActionLabel } from '../../shared/audit-labels';
@@ -29,15 +28,14 @@ function area(action: string) {
 
 @Component({
   selector: 'sv-audit-page',
-  imports: [AvatarComponent, PagerComponent, LucideDynamicIcon, ButtonComponent, LoadingComponent, AlertComponent, EmptyStateComponent],
+  imports: [PageHeaderComponent, AvatarComponent, PagerComponent, LucideDynamicIcon, ButtonComponent, LoadingComponent, AlertComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header>
-      <h1>Dziennik zdarzeń</h1>
+    <sv-page-header title="Dziennik zdarzeń" description="Kto i kiedy zmienił coś w sklepie." class="mb-6">
       <button sv-button variant="secondary" size="sm" [disabled]="logs.isLoading()" (click)="refresh()">
         <svg [lucideIcon]="icons.refresh" [size]="15" />Odśwież
       </button>
-    </header>
+    </sv-page-header>
     <section class="sv-card" aria-label="Zdarzenia w sklepie" [attr.aria-busy]="logs.isLoading()">
       @if (logs.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać dziennika.

@@ -70,10 +70,12 @@ export class MenuComponent implements OnDestroy {
     const r = ((this.host.nativeElement as HTMLElement).querySelector('button') as HTMLElement).getBoundingClientRect();
     // a menu of a few items is about 200 px high
     const up = window.innerHeight - r.bottom < 220 && r.top > window.innerHeight - r.bottom;
+    // keep the whole panel (at least 220 px wide) inside the window on both sides
+    const W = window.innerWidth, width = 220;
     this.place.set({
       top: up ? null : r.bottom + GAP, bottom: up ? window.innerHeight - r.top + GAP : null,
-      left: this.align() === 'start' ? Math.max(GAP, r.left) : null,
-      right: this.align() === 'end' ? Math.max(GAP, window.innerWidth - r.right) : null,
+      left: this.align() === 'start' ? Math.max(GAP, Math.min(r.left, W - width - GAP)) : null,
+      right: this.align() === 'end' ? Math.max(GAP, Math.min(W - r.right, W - width - GAP)) : null,
     });
   }
 

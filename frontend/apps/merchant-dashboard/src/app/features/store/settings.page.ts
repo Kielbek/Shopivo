@@ -9,7 +9,7 @@ import { SellerType, StoreIndustry, StoreSettings, TaxCheck, TaxCheckResult } fr
 import {
   AlertComponent, ButtonComponent, FieldComponent, LoadingComponent, SelectComponent, SelectOption, ToastService,
   controlError, icons,
-  HasUnsavedChanges, UnsavedBarComponent, rxResource } from '@shopivo/shared-ui';
+  HasUnsavedChanges, UnsavedBarComponent, rxResource, PageHeaderComponent } from '@shopivo/shared-ui';
 import { firstValueFrom, map } from 'rxjs';
 import { StoreContext } from './store-context';
 import { IndustryPickerComponent } from './industry-picker';
@@ -55,18 +55,17 @@ const TIMEZONES: SelectOption[] = [
 
 @Component({
   selector: 'sv-settings-page',
-  imports: [DatePipe, RouterLink, IndustryPickerComponent, FaviconSettingComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
+  imports: [PageHeaderComponent, DatePipe, RouterLink, IndustryPickerComponent, FaviconSettingComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
-      <h1 class="text-[24px] font-semibold tracking-[-0.03em] text-ink">{{ tab() === 'company' ? 'Dane firmy' : 'Ustawienia sklepu' }}</h1>
+    <sv-page-header [title]="tab() === 'company' ? 'Dane firmy' : 'Ustawienia sklepu'" description="{{ tab() === 'company' ? 'Kto sprzedaje: forma działalności, numer podatkowy i adres firmy.' : 'Nazwa, kontakt, język, waluta i adres sklepu.' }}" class="mb-6">
       @if (tab() === 'general' && shopUrl() && ctx.store()?.status === 'PUBLISHED') {
         <a sv-button size="sm" [href]="shopUrl()" target="_blank" rel="noopener">
           Otwórz sklep <svg [lucideIcon]="icons.external" [size]="15" />
         </a>
       }
-      @if (!canEdit) {<sv-alert>Twoja rola pozwala tylko na podgląd ustawień.</sv-alert>}
-    </header>
+    </sv-page-header>
+    @if (!canEdit) {<sv-alert>Twoja rola pozwala tylko na podgląd ustawień.</sv-alert>}
 
     @if (tab() === 'general') {
       <div class="layout">

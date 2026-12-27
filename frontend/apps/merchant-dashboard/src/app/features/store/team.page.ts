@@ -6,7 +6,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import {
   AlertComponent, AvatarComponent, ButtonComponent, DatePipe, DialogComponent,
   EmptyStateComponent, FieldComponent, LoadingComponent, ToastService,
-  controlError, icons, rxResource } from '@shopivo/shared-ui';
+  controlError, icons, rxResource, PageHeaderComponent } from '@shopivo/shared-ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';
@@ -16,16 +16,15 @@ const INVITABLE: InvitableRole[] = ['ADMIN', 'MANAGER', 'PRODUCT_MANAGER', 'ORDE
 
 @Component({
   selector: 'sv-team-page',
-  imports: [ReactiveFormsModule, LucideDynamicIcon, ButtonComponent, AlertComponent,
+  imports: [PageHeaderComponent, ReactiveFormsModule, LucideDynamicIcon, ButtonComponent, AlertComponent,
     DatePipe, DialogComponent, EmptyStateComponent, FieldComponent, LoadingComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header>
-      <h1 class="text-[24px] font-semibold tracking-[-0.03em]">Zespół</h1>
+    <sv-page-header title="Zespół" description="Osoby z dostępem do sklepu, ich role i zaproszenia." class="mb-6">
       @if (canManage) {
         <button sv-button (click)="inviteOpen.set(true)"><svg [lucideIcon]="icons.userPlus" [size]="17" />Zaproś osobę</button>
       }
-    </header>
+    </sv-page-header>
 
     <section class="sv-card roster" aria-label="Dostęp do sklepu">
       <div class="toolbar">

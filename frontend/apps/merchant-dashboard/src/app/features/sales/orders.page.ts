@@ -37,7 +37,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Zamówienia" class="max-sm:!flex-row max-sm:items-center max-sm:justify-between">
+    <sv-page-header title="Zamówienia" description="Zamówienia ze sklepu i dodane ręcznie — od płatności po wysyłkę.">
       @if (canWrite) {<a sv-button routerLink="nowe" aria-label="Dodaj zamówienie"><svg [lucideIcon]="icons.plus" /><span class="sm:hidden">Dodaj</span><span class="max-sm:hidden">Dodaj zamówienie</span></a>}
     </sv-page-header>
     <sv-section-tabs section="zamowienia" />

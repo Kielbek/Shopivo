@@ -54,7 +54,7 @@ sv-store-shell #sv-main:has(> div > :is(sv-products-page, sv-orders-page, sv-cus
 sv-store-shell sv-section-tabs { display: none; }
 
 /* Floating panels anchored to the dark navigation. */
-sv-store-shell :is([shell-subnav], [shell-subnav-bottom]) sv-menu > [role="menu"],
+sv-store-shell :is([shell-subnav], [shell-subnav-bottom], [shell-sidebar-top], [shell-sidebar-bottom]) sv-menu > [role="menu"],
 sv-notifications-bell .sv-bell-panel {
   --color-card: #202322;
   --color-ink: #fafafa;
@@ -72,7 +72,7 @@ sv-notifications-bell .sv-bell-panel {
 }
 
 /* Keep the settings menus within the available width, including when a scrollbar takes space. */
-sv-store-shell :is([shell-subnav], [shell-subnav-bottom]) sv-menu > [role="menu"] {
+sv-store-shell :is([shell-subnav], [shell-subnav-bottom], [shell-sidebar-top], [shell-sidebar-bottom]) sv-menu > [role="menu"] {
   width: 100%;
   min-width: 0;
   max-height: calc(100dvh - 13rem);
@@ -536,8 +536,9 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   }
   sv-store-shell sv-dialog dialog > div { max-height: calc(93dvh - env(safe-area-inset-bottom)); }
   sv-store-shell sv-dialog dialog > div > div:first-child {
-    align-items: center; padding: 10px 16px; gap: 8px; border-bottom: 1px solid var(--color-line);
+    align-items: center; padding: 18px 16px 8px; gap: 8px; border-bottom: 1px solid var(--color-line);
   }
+  sv-store-shell sv-dialog .sv-sheet-handle { display: flex !important; }
   sv-store-shell sv-dialog h2 { font-size: 17px; line-height: 1.35; letter-spacing: -.02em; overflow-wrap: anywhere; }
   sv-store-shell sv-dialog button[aria-label="Zamknij"] {
     width: 44px; height: 44px; margin-block: 0; flex: none; display: grid; place-items: center;

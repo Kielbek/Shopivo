@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, DomainStatus, DomainsApi, StoreDomain, StoresApi, TenantApi } from '@shopivo/api-client';
 import {
-  AlertComponent, BadgeTone, ButtonComponent, DialogComponent, MenuComponent, MenuItemComponent, LoadingComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
+  AlertComponent, BadgeTone, ButtonComponent, DialogComponent, MenuComponent, MenuItemComponent, LoadingComponent, ToastService, icons, rxResource, PageHeaderComponent } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { normalizeDomain } from './domain-name';
 import { PlanLock } from './plan-lock';
@@ -27,16 +27,15 @@ const POLL_MS = 30_000;
  */
 @Component({
   selector: 'sv-domains-page',
-  imports: [FormsModule, LucideDynamicIcon, AlertComponent, ButtonComponent, DialogComponent,
+  imports: [PageHeaderComponent, FormsModule, LucideDynamicIcon, AlertComponent, ButtonComponent, DialogComponent,
     LoadingComponent, PlanLock, MenuComponent, MenuItemComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header>
-      <h1 class="text-[24px] font-semibold tracking-[-0.03em]">Domeny</h1>
+    <sv-page-header title="Domeny" description="Adres sklepu w platformie i podłączone domeny własne." class="mb-6">
       @if (canAdd()) {
         <button sv-button type="button" (click)="openAdd()"><svg [lucideIcon]="icons.plus" [size]="17" />Podłącz domenę</button>
       }
-    </header>
+    </sv-page-header>
     <sv-plan-lock feature="domains.custom" text="Sklep działa pod adresem platformy. Własne domeny możesz sprawdzić lub usunąć." />
     @if (overview.isLoading() && !overview.hasValue()) {
       <sv-loading variant="table" [rows]="3" />

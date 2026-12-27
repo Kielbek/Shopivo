@@ -249,17 +249,18 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 
         <div shell-drawer-links class="lg:hidden">
           @if (inSettings()) {
-            <p class="mb-1 px-3 text-xs font-medium text-nav-muted">Ustawienia</p>
-            <ul class="mb-3 border-b border-nav-line pb-3">
+            <a [routerLink]="base()" class="group mb-2 flex min-h-11 items-center rounded-control px-2 text-[15px] font-semibold text-nav-strong hover:bg-nav-hover" aria-label="Wróć do panelu sklepu">
+              <sv-back-icon icon="settings" label="Ustawienia" hoverLabel="Wróć" /></a>
+            <ul class="space-y-0.5">
               @for (it of settingsNav(); track it.label) {
                 @if (it.link) {
                   <li><a [routerLink]="it.link" routerLinkActive #rlm="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
                     [attr.aria-current]="rlm.isActive ? 'page' : null"
-                    class="flex min-h-11 items-center gap-3 rounded-control px-3 text-sm hover:bg-nav-hover"
-                    [class]="rlm.isActive ? 'bg-nav-active text-nav-strong' : 'text-nav-text'"><sv-nav-icon [name]="it.icon" [size]="19" />{{ it.label }}</a></li>
+                    class="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[14px] transition-colors"
+                    [class]="rlm.isActive ? 'bg-nav-active font-medium text-nav-active-text' : 'text-nav-text hover:bg-nav-hover hover:text-nav-strong'">
+                    <sv-nav-icon [name]="it.icon" [active]="rlm.isActive" [size]="19" [class]="rlm.isActive ? 'text-nav-active-text' : 'text-nav-muted'" />{{ it.label }}</a></li>
                 }
               }
-              <li><button type="button" class="min-h-11 px-3 text-sm" (click)="logout()">Wyloguj</button></li>
             </ul>
           }
         </div>

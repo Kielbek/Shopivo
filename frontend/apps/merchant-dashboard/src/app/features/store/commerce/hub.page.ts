@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { LucideDynamicIcon } from '@lucide/angular';
 import { RouterLink } from '@angular/router';
 import { PreferencesApi, type StorePreferences } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, LoadingComponent, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
+import { AlertComponent, ButtonComponent, LoadingComponent, formatMoney, icons, rxResource, PageHeaderComponent } from '@shopivo/shared-ui';
 import { StoreContext } from '../store-context';
 import { ACCOUNT_LABELS, PHONE_LABELS, SOLD_OUT_LABELS, SORT_LABELS } from './commerce-ui';
 
@@ -17,17 +17,16 @@ type Row = { label: string; value: string; muted?: boolean; paused?: boolean; se
 /** Ustawienia → Sklep i zakupy: what is set today, grouped, with the way into each group. */
 @Component({
   selector: 'sv-commerce-hub-page',
-  imports: [LucideDynamicIcon, RouterLink, AlertComponent, ButtonComponent, LoadingComponent],
+  imports: [PageHeaderComponent, LucideDynamicIcon, RouterLink, AlertComponent, ButtonComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header>
-      <h1 class="text-[24px] font-semibold tracking-[-0.03em]">Sklep i zakupy</h1>
+    <sv-page-header title="Sklep i zakupy" description="Jak klienci przeglądają produkty, kupują i zwracają towar." class="mb-6">
       <label class="search">
         <svg [lucideIcon]="icons.search" [size]="17" />
         <input type="search" aria-label="Szukaj w ustawieniach zakupów" placeholder="Szukaj w ustawieniach" #search
           [value]="query()" (input)="query.set(search.value)" />
       </label>
-    </header>
+    </sv-page-header>
     @if (prefs.isLoading() && !prefs.hasValue()) {
       <sv-loading variant="form" />
     } @else if (prefs.error()) {

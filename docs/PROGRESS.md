@@ -22,6 +22,22 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+
+## Poprawki wyglądu panelu: menu, listy, okna, nagłówki (2026-12-27)
+
+- **Listy rozwijane** (`<select>`, 38 miejsc w panelu, m.in. filtr „Przewoźnik” w Zamówieniach, reguły automatyzacji): w Chromium 135+ mają wygląd panelu (`appearance: base-select` w `theme.css`): zaokrąglony panel, podświetlenie, znacznik wybranej opcji, ciemny motyw. Inne przeglądarki pokazują listę systemową.
+- **Okna (`sv-dialog`)**: kliknięcie obok okna je zamyka. Na telefonie arkusz od dołu ma uchwyt: przeciągnięcie w dół o ćwierć wysokości (maks. 120 px) zamyka okno, krótsze wraca na miejsce.
+- **Menu w bocznym pasku** (wybór sklepu, menu konta) w szufladzie na telefonie są ciemne jak pasek i mają jego pełną szerokość.
+- **Menu pływające** (CSV itp.) nie wychodzą poza ekran z żadnej strony.
+- **Ustawienia na telefonie**: szuflada pokazuje tylko menu ustawień z przyciskiem „Wróć”, tak jak kolumna na komputerze; główne menu wraca po wyjściu z ustawień.
+- **Nagłówki stron**: każdy widok ma tytuł z opisem we wspólnym `sv-page-header` — dopisane Produkty, Zamówienia; Zespół, Domeny, Ustawienia sklepu/Dane firmy, Sklep i zakupy, Plan i rozliczenia, Dziennik zdarzeń przeszły z własnych nagłówków na wspólny.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| Testy panelu | 211/211 ✔ |
+| tsc panelu | 0 błędów |
+| Zamknięcie okna kliknięciem obok (Playwright, prawdziwy panel) | zamyka; klik w środku nie zamyka ✔ |
+| Zrzuty: lista w oknie reguły, arkusz z uchwytem, szuflada ustawień, menu sklepu (telefon) | sprawdzone |
 ## Wybór kraju w kasie: wysyłka do krajów UE (2026-12-27)
 
 **Panel — Wysyłka → sposób dostawy.** Kurier i Poczta mają przełącznik „Wysyłka za granicę” i listę krajów dostawy: Polska

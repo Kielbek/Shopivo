@@ -10,7 +10,7 @@ import {
 import {
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DatePipe, DialogComponent, EmptyStateComponent,
   FieldComponent, LoadingComponent, MoneyPipe, TabOption, TabsComponent, ToastService, formatMoney, isSafeRedirectUrl,
-  formatNumber, icons, rxResource } from '@shopivo/shared-ui';
+  formatNumber, icons, rxResource, PageHeaderComponent } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from './store-context';
 
@@ -30,12 +30,12 @@ type Dialog =
 
 @Component({
   selector: 'sv-subscription-page',
-  imports: [FormsModule, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [PageHeaderComponent, FormsModule, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, TabsComponent, DialogComponent, FieldComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
 
-    <h1 class="mb-5 text-[24px] font-semibold tracking-[-0.03em]">Plan i rozliczenia</h1>
+    <sv-page-header title="Plan i rozliczenia" description="Twój plan, limity i historia płatności za Sklepo." class="mb-6" />
     @if (confirming()) {
       <sv-alert tone="info" heading="Czekamy na potwierdzenie płatności" class="mt-6">
         Operator płatności przekazuje nam potwierdzenie zwykle w ciągu kilku sekund. Ta strona odświeży się sama.

@@ -201,6 +201,42 @@
     background-position: right 0.75rem center;
   }
 
+  /* Native lists in the panel's own style where the browser can do it (customisable select: Chromium 135+);
+     other browsers keep their system list, which is still usable. */
+  @supports (appearance: base-select) {
+    select, select.sv-input { appearance: base-select; }
+    select.sv-input { display: flex; align-items: center; padding-block: 0; }
+    select.sv-input:not(.h-auto) > button, select selectedcontent { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    select::picker-icon { display: none; }
+    select::picker(select) {
+      appearance: base-select;
+      margin-block: 6px;
+      padding: 6px;
+      border: 1px solid var(--color-line);
+      border-radius: 12px;
+      background: var(--color-card);
+      color: var(--color-ink);
+      box-shadow: var(--shadow-pop);
+      max-height: min(320px, 60dvh);
+    }
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: var(--color-ink-soft);
+      cursor: pointer;
+    }
+    select option::checkmark { order: 1; margin-left: auto; color: var(--color-ink); }
+    select option:hover, select option:focus-visible { background: var(--color-hover); color: var(--color-ink); outline: none; }
+    select option:checked { background: var(--color-primary-soft); color: var(--color-ink); font-weight: 550; }
+    select option:disabled { color: var(--color-disabled-text); cursor: default; }
+    select optgroup { font-size: 12px; font-weight: 500; color: var(--color-ink-muted); padding: 6px 10px 2px; }
+  }
+
   .sv-input[aria-invalid="true"] {
     @apply border-danger bg-card focus:border-danger focus:ring-danger-soft;
   }

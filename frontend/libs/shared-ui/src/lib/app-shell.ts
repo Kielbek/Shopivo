@@ -224,7 +224,9 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
       <nav class="relative flex min-h-0 flex-1 flex-col" [attr.aria-label]="navLabel()">
         <div class="min-h-0 flex-1 overflow-y-auto pb-3 pt-2 [scrollbar-width:thin]" [class]="rail() ? 'px-3 lg:px-2.5' : 'px-3'">
           <ng-content select="[shell-drawer-links]" />
+          <!-- Phones: a section navigation (settings) replaces the main menu in the drawer, as the column does on desktop. -->
           @for (section of visibleSections(); track $index) {
+            <div [class.max-lg:hidden]="hasSubnav()">
             @if (section.title) {
               <p class="mb-1 mt-5 px-3 text-[11.5px] font-medium uppercase tracking-[0.06em] text-nav-muted" [class.lg:hidden]="rail()">{{ section.title }}</p>
               @if (rail()) {<div class="mx-2 my-3 hidden h-px bg-nav-line lg:block" aria-hidden="true"></div>}
@@ -236,12 +238,13 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
                 }
               }
             </ul>
+            </div>
           }
         </div>
         <!-- Pinned items (settings, help) at the foot, where the green has faded into black. -->
         <div class="shrink-0 border-t border-nav-line pb-3 pt-3" [class]="rail() ? 'px-3 lg:px-2.5' : 'px-3'">
           @for (section of visibleBottomSections(); track $index) {
-            <ul class="space-y-0.5">
+            <ul class="space-y-0.5" [class.max-lg:hidden]="hasSubnav()">
               @for (item of section.items; track item.label) {
                 @if (!(rail() && item.soon)) {
                   <li><ng-container *ngTemplateOutlet="navItem; context: { $implicit: item }" /></li>
