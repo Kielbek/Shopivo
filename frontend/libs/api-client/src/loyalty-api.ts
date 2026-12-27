@@ -4,10 +4,10 @@ import { Observable } from 'rxjs';
 
 /** pointsPerZloty for each full złoty of products; pointsPerReward points = rewardMinor off; points wait pendingDays. */
 export interface LoyaltySettings {
-  enabled: boolean; pointsPerZloty: number; pointsPerReward: number; rewardMinor: number; pendingDays: number;
+  enabled: boolean; inStore?: boolean; pointsPerZloty: number; pointsPerReward: number; rewardMinor: number; pendingDays: number;
 }
 
-export type LoyaltyKind = 'EARNED' | 'REVOKED' | 'REDEEMED' | 'ADJUSTED';
+export type LoyaltyKind = 'IN_STORE' | 'EARNED' | 'REVOKED' | 'REDEEMED' | 'ADJUSTED';
 
 export interface LoyaltyTransaction {
   points: number; kind: LoyaltyKind; orderNumber: number | null; orderId: string | null; code: string | null; note: string | null;
@@ -44,6 +44,14 @@ export class LoyaltyApi {
 
   member(t: string, accountId: string): Observable<LoyaltyMemberDetail> {
     return this.http.get<LoyaltyMemberDetail>(`${this.base(t)}/members/${encodeURIComponent(accountId)}`);
+  }
+
+  card(t: string, card: string): Observable<LoyaltyMemberDetail> {
+    return this.http.post<LoyaltyMemberDetail>(`${this.base(t)}/card`, { card });
+  }
+
+  sale(t: string, accountId: string, amountMinor: number, receipt: string, expectedPoints: number): Observable<LoyaltyMemberDetail> {
+    return this.http.post<LoyaltyMemberDetail>(`${this.base(t)}/members/${encodeURIComponent(accountId)}/sales`, { amountMinor, receipt, expectedPoints });
   }
 
   adjust(t: string, accountId: string, points: number, note: string): Observable<LoyaltyMemberDetail> {

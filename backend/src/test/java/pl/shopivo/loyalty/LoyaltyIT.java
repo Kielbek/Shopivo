@@ -112,7 +112,7 @@ class LoyaltyIT extends IntegrationTest {
         assertThat(owner.put(base(t) + "/loyalty/settings", Map.of("enabled", true, "pointsPerZloty", 0, "pointsPerReward", 100, "rewardMinor", 500,
                 "pendingDays", 14)).status()).isEqualTo(422);
         assertThat(owner.put(base(t) + "/loyalty/settings", Map.of("enabled", true, "pointsPerZloty", 1, "pointsPerReward", 100, "rewardMinor", 500,
-                "pendingDays", 14)).json().get("enabled").asBoolean()).isTrue();
+                "pendingDays", 14, "inStore", true)).json().get("enabled").asBoolean()).isTrue();
 
         // A customer with a verified account
         String email = uniqueEmail("klientka-pkt");
@@ -178,6 +178,17 @@ class LoyaltyIT extends IntegrationTest {
         assertThat(sf(HttpMethod.GET, "/account/loyalty", session, Map.of(), null).json().get("transactions").get(0).get("kind").asString()).isEqualTo("REVOKED");
         // running it again changes nothing
         TenantContext.runInTenant(UUID.fromString(t), () -> assertThat(loyalty.syncOrder(UUID.fromString(first.get("id").asString()))).isZero());
+
+        String card = view.get("cardNumber").asString();
+        assertThat(card).matches("[A-F0-9]{16}");
+        assertThat(owner.post(base(t) + "/loyalty/card", Map.of("card", card)).json()
+                .get("member").get("accountId").asString()).isEqualTo(accountId);
+        String sales = base(t) + "/loyalty/members/" + accountId + "/sales";
+        Map<String, Object> sale = Map.of("amountMinor", 2399, "receipt", "K1/124", "expectedPoints", 23);
+        int before = sf(HttpMethod.GET, "/account/loyalty", session, Map.of(), null).json().get("pending").asInt();
+        assertThat(owner.post(sales, sale).json().get("member").get("pending").asInt()).isEqualTo(before + 23);
+        assertThat(owner.post(sales, sale).status()).isEqualTo(422);
+        assertThat(sf(HttpMethod.GET, "/account/loyalty", session, Map.of(), null).json().get("pending").asInt()).isEqualTo(before + 23);
 
         // Another store sees nothing
         ApiClient other = registeredUser(uniqueEmail("punkty-inny"));

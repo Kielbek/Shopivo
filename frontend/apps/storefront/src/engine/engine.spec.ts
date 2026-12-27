@@ -368,7 +368,7 @@ describe('gift cards at checkout and on the order', () => {
 describe('loyalty points in the account', () => {
   it('shows the balance, the exchange, codes and the history in every template', async () => {
     const now = Date.parse('2026-12-24T12:00:00Z');
-    const api = { enabled: true, settings: { enabled: true, pointsPerZloty: 1, pointsPerReward: 100, rewardMinor: 500, pendingDays: 14 },
+    const api = { enabled: true, cardNumber: '0123456789ABCDEF', settings: { enabled: true, pointsPerZloty: 1, pointsPerReward: 100, rewardMinor: 500, pendingDays: 14 },
       balance: 1250, pending: 80, redeemableUnits: 12,
       transactions: [
         { points: 80, kind: 'EARNED', orderNumber: 1003, code: null, note: null, availableAt: '2027-01-07T12:00:00Z', createdAt: '2026-12-24T12:00:00Z' },
@@ -391,6 +391,8 @@ describe('loyalty points in the account', () => {
         tabs: [{ id: 'punkty', label: 'Punkty', url: '/konto?zakladka=punkty', current: true }], loyalty };
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account', page: { account }, cart: toCart(null), head: '', footer: '' });
       expect(html, p.code).toContain('1250 pkt');
+      expect(html, p.code).toContain('0123 4567 89AB CDEF');
+      expect(html, p.code).toContain('aria-label="Kod QR karty klienta"');
       expect(html, p.code).toContain('data-shop-form="loyalty-redeem"');
       expect(html, p.code).toMatch(/1200 pkt → 60,00\s?zł/);
       expect(html, p.code).toContain('PKT-AB12CD34');

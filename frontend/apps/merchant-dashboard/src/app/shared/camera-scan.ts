@@ -109,10 +109,11 @@ export class CameraScan implements OnDestroy {
   private session = 0;
 
   protected placeholder() {
-    return { product: 'EAN lub SKU', ean: 'EAN lub GTIN', order: 'Numer zamówienia', return: 'Numer zgłoszenia' }[this.kind()];
+    return { loyalty: 'Numer karty klienta', product: 'EAN lub SKU', ean: 'EAN lub GTIN', order: 'Numer zamówienia', return: 'Numer zgłoszenia' }[this.kind()];
   }
   protected hint() {
     return {
+      loyalty: 'Pokaż kod QR z zakładki Punkty na koncie klienta lub wpisz numer karty.',
       product: 'Ustaw kod kreskowy lub QR z EAN albo SKU na środku kadru.',
       ean: 'Pokaż kod produktu z opakowania. Sprawdź odczyt przed zapisaniem.',
       order: 'Pokaż QR z wydruku lub kod z numerem zamówienia.',

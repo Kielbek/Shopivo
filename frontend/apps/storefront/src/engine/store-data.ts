@@ -1,3 +1,4 @@
+import { create as createQR } from 'qrcode';
 /**
  * Server-side access to the storefront API for one request (the visitor's host identifies the store) and the shapes
  * templates see. Templates never get raw API objects: everything goes through the `to*` functions below, so the
@@ -733,13 +734,25 @@ export function toReviews(r: ApiProductReviews, url: string): TplReviews {
 
 // ---------------------------------------------------------------- loyalty points (customer account)
 
+// Render locally, with a four-module quiet zone. No customer information goes to a QR service.
+function loyaltyCard(number?: string | null) {
+  if (!number || !/^[A-F0-9]{16}$/.test(number)) return null;
+  const { size, data } = createQR('SKLEPOO:CARD:' + number, { errorCorrectionLevel: 'M' }).modules;
+  let path = '';
+  data.forEach((dark, i) => {
+    if (dark) path += `M${4 + i % size} ${4 + Math.floor(i / size)}h1v1h-1z`;
+  });
+  return { size: size + 8, path, number: number.match(/.{4}/g)?.join(' ') };
+}
+
 export interface ApiLoyalty {
+  cardNumber?: string | null;
   enabled: boolean;
   settings: { enabled: boolean; pointsPerZloty: number; pointsPerReward: number; rewardMinor: number; pendingDays: number };
   balance: number;
   pending: number;
   redeemableUnits: number;
-  transactions: { points: number; kind: 'EARNED' | 'REVOKED' | 'REDEEMED' | 'ADJUSTED'; orderNumber: number | null; code: string | null;
+  transactions: { points: number; kind: 'IN_STORE' | 'EARNED' | 'REVOKED' | 'REDEEMED' | 'ADJUSTED'; orderNumber: number | null; code: string | null;
     note: string | null; availableAt: string; createdAt: string }[];
   codes: { code: string; amountMinor: number; used: boolean; createdAt: string }[];
 }
@@ -754,6 +767,7 @@ export function toLoyalty(l: ApiLoyalty, currency: string, prefix = '', now = Da
   if (l.redeemableUnits > 0) units.add(l.redeemableUnits);
   const label = (t: ApiLoyalty['transactions'][number]) => {
     switch (t.kind) {
+      case 'IN_STORE': return 'Zakup stacjonarny';
       case 'EARNED': return t.points > 0 ? 'Za zamówienie' : 'Korekta zamówienia';
       case 'REVOKED': return 'Zmiana lub anulowanie zamówienia';
       case 'REDEEMED': return t.code ? `Wymiana na kod ${t.code}` : 'Wymiana na kod rabatowy';
@@ -761,6 +775,7 @@ export function toLoyalty(l: ApiLoyalty, currency: string, prefix = '', now = Da
     }
   };
   return {
+    card: loyaltyCard(l.cardNumber), progress: Math.max(0, Math.min(l.balance, s.pointsPerReward)),
     balance: l.balance, pending: l.pending, currency, points_per_zloty: s.pointsPerZloty, points_per_reward: s.pointsPerReward,
     reward: s.rewardMinor, pending_days: s.pendingDays, missing: Math.max(0, s.pointsPerReward - l.balance),
     options: [...units].map((u) => ({ units: u, points: u * s.pointsPerReward, value: u * s.rewardMinor })),

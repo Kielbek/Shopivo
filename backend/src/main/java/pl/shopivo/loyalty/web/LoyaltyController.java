@@ -64,6 +64,21 @@ class LoyaltyController {
         return d;
     }
 
+    record CardRequest(String card) {}
+    record SaleRequest(long amountMinor, String receipt, int expectedPoints) {}
+
+    @PostMapping("/card")
+    @PreAuthorize("@tenantAccess.can('CUSTOMERS_READ')")
+    Loyalty.MemberDetail card(@PathVariable UUID tenantId, @RequestBody CardRequest body) {
+        return loyalty.byCard(body.card());
+    }
+
+    @PostMapping("/members/{accountId}/sales")
+    @PreAuthorize("@tenantAccess.can('CUSTOMERS_WRITE') and @tenantAccess.can('CUSTOMERS_READ')")
+    Loyalty.MemberDetail sale(@PathVariable UUID tenantId, @PathVariable UUID accountId, @RequestBody SaleRequest body) {
+        return loyalty.sale(accountId, body.amountMinor(), body.receipt(), body.expectedPoints(), SecurityUtils.requireUser().id());
+    }
+
     @PostMapping("/members/{accountId}/adjust")
     @PreAuthorize("@tenantAccess.can('CUSTOMERS_WRITE')")
     Loyalty.MemberDetail adjust(@PathVariable UUID tenantId, @PathVariable UUID accountId, @RequestBody AdjustRequest body) {
