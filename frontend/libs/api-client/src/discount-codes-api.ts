@@ -29,6 +29,17 @@ export interface DiscountCode {
   /** What the customer reads, e.g. "−10% na zamówienie". */
   label: string;
   version: number;
+  /** Only single-use codes are accepted (the discount's own code is not). */
+  uniqueOnly: boolean; uniqueTotal: number; uniqueUsed: number;
+}
+
+/** A single-use code of a discount; usedAt/orderId once an order took it. */
+export interface DiscountUniqueCode {
+  id: string; code: string; createdAt: string; usedAt: string | null; orderId: string | null; orderNumber: number | null;
+}
+
+export interface DiscountUniqueCodes {
+  uniqueOnly: boolean; total: number; used: number; codes: DiscountUniqueCode[];
 }
 
 /** startsAt/endsAt: Polish local time "YYYY-MM-DDTHH:mm" or null (no limit). */
@@ -63,6 +74,20 @@ export class DiscountCodesApi {
 
   update(t: string, id: string, input: DiscountCodeInput): Observable<DiscountCode> {
     return this.http.put<DiscountCode>(`${this.base(t)}/${encodeURIComponent(id)}`, input);
+  }
+
+  uniqueCodes(t: string, id: string): Observable<DiscountUniqueCodes> {
+    return this.http.get<DiscountUniqueCodes>(`${this.base(t)}/${encodeURIComponent(id)}/unique-codes`);
+  }
+
+  /** count (1–1000) new codes "PREFIX-XXXXXXXX"; uniqueOnly switches the discount's own code off or back on. */
+  generateUnique(t: string, id: string, body: { count?: number; prefix?: string | null; uniqueOnly?: boolean }): Observable<DiscountUniqueCodes> {
+    return this.http.post<DiscountUniqueCodes>(`${this.base(t)}/${encodeURIComponent(id)}/unique-codes`, body);
+  }
+
+  /** Deletes the codes nobody used yet. */
+  deleteUnusedUnique(t: string, id: string): Observable<DiscountUniqueCodes> {
+    return this.http.delete<DiscountUniqueCodes>(`${this.base(t)}/${encodeURIComponent(id)}/unique-codes`);
   }
 
   remove(t: string, id: string): Observable<void> {

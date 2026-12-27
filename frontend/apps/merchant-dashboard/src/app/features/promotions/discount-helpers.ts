@@ -1,6 +1,7 @@
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { DiscountCodeStatus, DiscountKind, DiscountMethod, DiscountScope, DiscountValueType } from '@shopivo/api-client';
+import { DiscountCode, DiscountCodeInput, DiscountCodeStatus, DiscountKind, DiscountMethod, DiscountScope, DiscountValueType } from '@shopivo/api-client';
+import { toWarsaw } from '../catalog/product-release';
 import { BadgeTone, IconName, formatMoney, plural } from '@shopivo/shared-ui';
 
 /** The four kinds of discount, as the merchant picks them ("Wybierz typ rabatu"). */
@@ -78,6 +79,47 @@ export function generateCode(prefix = 'RABAT'): string {
 /** Normalised as the server stores it: upper case, spaces → hyphens. */
 export function normalizeCode(v: string): string {
   return v.trim().toUpperCase().replace(/\s+/g, '-');
+}
+
+/** The saved discount as the form sends it (duplicate, switch on/off from the list). */
+export function toInput(c: DiscountCode): DiscountCodeInput {
+  const local = (iso: string | null) => (iso ? `${toWarsaw(iso).date}T${toWarsaw(iso).time}` : null);
+  return {
+    method: c.method, code: c.code, title: c.title, kind: c.kind, valueType: c.valueType, value: c.value,
+    scope: c.scope, productIds: c.products.map((p) => p.id), categoryIds: c.categories.map((x) => x.id),
+    buyQuantity: c.buyQuantity, buyAmountMinor: c.buyAmountMinor, getQuantity: c.getQuantity,
+    getScope: c.getScope, getProductIds: c.getProducts.map((p) => p.id), getCategoryIds: c.getCategories.map((x) => x.id), maxPerOrder: c.maxPerOrder,
+    excludeSale: c.excludeSale, minSubtotalMinor: c.minSubtotalMinor, minQuantity: c.minQuantity, freeShippingMaxMinor: c.freeShippingMaxMinor,
+    startsAt: local(c.startsAt), endsAt: local(c.endsAt), usageLimit: c.usageLimit, oncePerCustomer: c.oncePerCustomer, active: c.active,
+    version: c.version,
+  };
+}
+
+/** The big words of a printed card: "−10%" + "na całe zamówienie", "Darmowa dostawa", "2 + 1 gratis"… */
+export function cardValue(c: DiscountCode): { value: string; caption: string } {
+  const v = c.valueType === 'PERCENT' ? `−${c.value}%` : `−${zl(c.value)}`;
+  switch (c.kind) {
+    case 'ORDER': return { value: v, caption: 'na całe zamówienie' };
+    case 'PRODUCTS': return { value: v, caption: c.scope === 'ALL' ? (c.valueType === 'AMOUNT' ? 'na każdy produkt' : 'na produkty w sklepie') : 'na wybrane produkty' };
+    case 'FREE_SHIPPING': return { value: 'Darmowa', caption: 'dostawa zamówienia' };
+    case 'BUY_X_GET_Y': return { value: c.label, caption: '' };
+  }
+}
+
+const LONG_DAY = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** The conditions a customer must know, short enough for a printed card (only what the discount really sets). */
+export function cardConditions(c: DiscountCode, now = Date.now()): string[] {
+  const out: string[] = [];
+  if (c.minSubtotalMinor) out.push(`Przy zakupie od ${zl(c.minSubtotalMinor)}`);
+  else if (c.minQuantity) out.push(`Przy zakupie min. ${c.minQuantity} szt.`);
+  if (c.kind === 'PRODUCTS' && c.scope !== 'ALL') out.push('Dotyczy wybranych produktów');
+  if (c.kind === 'FREE_SHIPPING' && c.freeShippingMaxMinor) out.push(`Dostawa do ${zl(c.freeShippingMaxMinor)}`);
+  if (c.excludeSale && c.kind !== 'FREE_SHIPPING') out.push('Nie łączy się z przecenami');
+  if (c.oncePerCustomer) out.push('Jeden raz na klienta');
+  if (c.startsAt && new Date(c.startsAt).getTime() > now) out.push(`Ważny od ${LONG_DAY.format(new Date(c.startsAt))}`);
+  if (c.endsAt) out.push(`Ważny do ${LONG_DAY.format(new Date(c.endsAt))}`);
+  return out;
 }
 
 export const CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,39}$/;

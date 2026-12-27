@@ -128,6 +128,18 @@ export const capabilities: Capability[] = [
       ['Połącz wpis z ofertą', 'W zakładce Blog utwórz wpis z przykładami. Dodaj linki do pasujących modeli i sprawdź tytuły oraz opisy produktów w podglądzie Google.'],
       ['Zadbaj o stare odnośniki', 'Jeżeli zmieniasz adres popularnego poradnika, przekieruj poprzednią ścieżkę na aktualną. Sprawdź wejście z linku w starszym newsletterze.'],
     ],
+    reports: {
+      title: 'Treści, które prowadzą do zakupu',
+      intro: 'Strony informacyjne, dokumenty prawne, blog, FAQ i kontakt edytujesz w jednym miejscu. Wszystko wyświetla się w stylu wybranego szablonu.',
+      items: [
+        { id: 'strony/wzory', title: 'Strony z gotowych wzorów', text: 'Zacznij od wzoru, na przykład O nas, Jak złożyć zamówienie albo Tabela rozmiarów. Pola do uzupełnienia są wyraźnie oznaczone.', points: ['Galeria wzorów stron informacyjnych', 'Podgląd na telefonie i komputerze', 'Własny adres strony w sklepie'] },
+        { id: 'strony/prawne', title: 'Dokumenty prawne', text: 'Regulamin, polityka prywatności, zwroty i reklamacje oraz dostawa powstają ze wzorów uzupełnianych danymi Twojej firmy. Lista pokazuje, czego jeszcze brakuje.', points: ['Wzory czterech podstawowych dokumentów', 'Status i brakujące dane przy każdym dokumencie', 'Przypomnienie o przeglądzie przez prawnika'] },
+        { id: 'strony/blog', title: 'Wpisy na blogu', text: 'Wpis ma okładkę, nagłówki, zdjęcia, cytaty i karty produktów wstawiane w treść. Czytelnik przechodzi z poradnika prosto do oferty.', points: ['Karty produktów w treści i polecane produkty', 'Kategorie, tagi i autor wpisu', 'Opis zdjęcia dla czytników ekranu i Google Grafika'] },
+        { id: 'strony/planowanie', title: 'Publikacja w swoim czasie', text: 'Wpis publikujesz od razu, planujesz na wybrany dzień albo zostawiasz jako szkic. Blog pojawia się w sklepie razem z pierwszym wpisem.', points: ['Publikacja teraz, później albo szkic', 'Podgląd szkicu przed publikacją', 'Bez pustej strony bloga w sklepie'] },
+        { id: 'strony/faq-kontakt', title: 'FAQ i kontakt', text: 'Pytania grupujesz w tematy, takie jak Dostawa czy Zwroty. Na stronie kontaktu podajesz e-maile, telefony i godziny obsługi.', points: ['Pytania w tematach, z kolejnością', 'Kilka adresów e-mail i telefonów, godziny obsługi', 'Formularz kontaktowy z odpowiedziami w panelu'] },
+        { id: 'strony/menu-seo', title: 'Menu, przekierowania i SEO', text: 'Ustaw menu w nagłówku sklepu i przekieruj stare adresy pod nowe. Sklep zweryfikujesz w Google Search Console i Bing.', points: ['Menu nagłówka do 12 pozycji z podglądem', 'Przekierowania 301 ze starych adresów', 'Weryfikacja w Google Search Console i Bing Webmaster Tools'] },
+      ],
+    },
     scenario: {
       title: 'Poradnik, który pomaga wybrać rozmiar',
       intro: 'Sklep z plakatami często słyszy pytanie, jaki format pasuje nad biurko. Odpowiedź może prowadzić do kilku produktów bez zamieniania całego wpisu w reklamę.',
@@ -158,6 +170,18 @@ export const capabilities: Capability[] = [
       ['Odpowiedz w wątku', 'W Wiadomościach wyszukaj numer zamówienia lub temat. Przed podaniem szczegółów zakupu zweryfikuj nadawcę.'],
       ['Obsłuż zgłoszenie', 'Zalogowany klient zgłasza zwrot lub reklamację ze swojego konta. W panelu porównaj zgłoszenie z zamówieniem i poinformuj klienta o kolejnych krokach.'],
     ],
+    reports: {
+      title: 'Od pierwszego zakupu do stałego klienta',
+      intro: 'Klient kupuje jako gość albo z kontem. Na koncie widzi swoje zamówienia i zwroty, a Ty w panelu masz pełną kartotekę klienta.',
+      items: [
+        { id: 'konta/goscie', title: 'Gość albo konto', text: 'Sam decydujesz, czy konto jest opcjonalne, wymagane do zamówienia czy wyłączone. Zakupy jako gość działają zawsze, gdy konto nie jest wymagane.', points: ['Trzy tryby w ustawieniach koszyka', 'Wcześniejsze zakupy na ten sam adres e-mail widoczne na koncie', 'Wyłączenie kont nie usuwa danych ani zamówień'] },
+        { id: 'konta/logowanie', title: 'Rejestracja i logowanie', text: 'Konto działa po potwierdzeniu adresu e-mail. Klient może też zalogować się przez Google, jeśli podłączysz własne klucze.', points: ['Potwierdzenie adresu przed pierwszym logowaniem', 'Reset hasła linkiem wysłanym e-mailem', 'Logowanie przez Google na Twoim kliencie OAuth'] },
+        { id: 'konta/zamowienia', title: 'Zamówienia i adresy', text: 'Na koncie klient sprawdza status każdego zamówienia i jego pozycje. Nieopłacone zamówienie może opłacić ponownie.', points: ['Historia zamówień ze statusem płatności i wysyłki', 'Ponowna płatność za nieopłacone zamówienie', 'Zapisane adresy do szybszych zakupów'] },
+        { id: 'konta/zwroty', title: 'Zwroty i reklamacje', text: 'Klient zgłasza odstąpienie od umowy albo reklamację prosto z zamówienia. Wybiera tylko te sztuki, których dotyczy zgłoszenie.', points: ['Odstąpienie od umowy i reklamacja', 'Wybór pozycji i liczby sztuk', 'Status zgłoszenia na koncie i w panelu'] },
+        { id: 'konta/ulubione', title: 'Ulubione, opinie i punkty', text: 'Klient zapisuje produkty na później i ocenia to, co kupił. Przy włączonym programie lojalnościowym widzi swoje punkty.', points: ['Lista ulubionych produktów', 'Produkty z zamówień czekające na opinię', 'Saldo punktów i wymiana na kod rabatowy'] },
+        { id: 'konta/kartoteka', title: 'Kartoteka klienta w panelu', text: 'Każdy klient ma swoją kartę z zamówieniami, wiadomościami i notatką. Tagi pomagają szybko znaleźć grupę klientów.', points: ['Aktywność: zamówienia i wiadomości w jednym miejscu', 'Tagi, notatki, import i eksport CSV', 'Kopia albo usunięcie danych na prośbę klienta (RODO)'] },
+      ],
+    },
     scenario: {
       title: 'Klient chce zwrócić jedną rzecz z zestawu zakupów',
       intro: 'W jednej paczce były dwie koszulki w różnych rozmiarach. Kupujący chce oddać tylko większą. Zacznij od potwierdzenia pozycji, żeby nie objąć zwrotem całego zamówienia.',
@@ -280,6 +304,18 @@ export const capabilities: Capability[] = [
       ['Zweryfikuj dane nabywcy', 'Przy ręcznym zamówieniu dla firmy wybierz fakturę na firmę. Sprawdź NIP, nazwę oraz adres nabywcy, zanim zatwierdzisz zakup.'],
       ['Sprawdź kwotę dokumentu', 'Porównaj produkty, rabaty i dostawę z podsumowaniem zamówienia. Jeśli masz włączone wystawianie automatyczne, przed ręczną operacją sprawdź, czy dokument już istnieje.'],
     ],
+    reports: {
+      title: 'Faktura do zamówienia bez przepisywania',
+      intro: 'Sklepoo przekazuje zamówienie do Twojego konta w Fakturowni. Faktura powstaje tam, a link do niej widzisz przy zamówieniu.',
+      items: [
+        { id: 'faktury/polaczenie', title: 'Połączenie z Fakturownią', text: 'Wpisz adres swojego konta i kod autoryzacyjny API z ustawień Fakturowni. Kod zapisujemy zaszyfrowany i nie pokazujemy go ponownie.', points: ['Adres konta i token API', 'Licznik wystawionych faktur w ustawieniach', 'Po odłączeniu wystawione faktury zostają'] },
+        { id: 'faktury/kiedy', title: 'Kiedy wystawiać', text: 'Faktura może powstać sama po opłaceniu zamówienia. Jeśli wolisz kontrolę, wystawiasz ją przyciskiem w zamówieniu.', points: ['Automatycznie po opłaceniu', 'Przy pobraniu po zrealizowaniu zamówienia', 'Albo tylko ręcznie, przyciskiem „Wystaw fakturę teraz”'] },
+        { id: 'faktury/dla-kogo', title: 'Dla kogo', text: 'Wystawiaj faktury do wszystkich zamówień albo tylko wtedy, gdy klient o nią poprosi. Dane firmy klient wpisuje przy składaniu zamówienia.', points: ['Każde zamówienie', 'Tylko na prośbę klienta: firma i NIP', 'Pole danych do faktury w formularzu zamówienia'] },
+        { id: 'faktury/pozycje', title: 'Kwoty jak w zamówieniu', text: 'Na fakturze są kwoty, które klient zapłacił. Rabat rozkłada się na pozycje, a każda ma stawkę VAT produktu.', points: ['Kwoty brutto po rabatach', 'Stawka VAT z karty produktu', 'Dostawa i opłata za pobranie jako osobne pozycje'] },
+        { id: 'faktury/jedna', title: 'Jedna faktura na zamówienie', text: 'Numer zamówienia trafia do Fakturowni jako identyfikator. Druga faktura do tego samego zamówienia nie powstanie.', points: ['Ochrona przed podwójnym wystawieniem', 'Ponowna próba po nieudanym wystawieniu', 'Podgląd faktury prosto z zamówienia'] },
+        { id: 'faktury/wysylka', title: 'Faktura u klienta', text: 'Po wystawieniu Fakturownia może wysłać fakturę na adres e-mail z zamówienia. Wysyłkę włączasz w ustawieniach.', points: ['Wysyłka e-mailem z Fakturowni', 'Adres kupującego z zamówienia', 'Waluta faktury zgodna z zamówieniem'] },
+      ],
+    },
     scenario: {
       title: 'Jak sprawdzić fakturę po rabacie?',
       intro: 'Klient kupił dwa zestawy po 120 zł, wykorzystał kod na 30 zł i zapłacił 15 zł za dostawę. Porównaj kwoty brutto z zamówienia z dokumentem w Fakturowni.',
@@ -310,6 +346,18 @@ export const capabilities: Capability[] = [
       ['Sprawdź wybór wariantu', 'Dodaj do oferty kilka opcji. Na telefonie wybierz kolor, zmień rozmiar i sprawdź, czy w koszyku widnieje właściwa kombinacja.'],
       ['Przejdź do płatności', 'Wypróbuj zakup gościnny i wybierz punkt odbioru. Sprawdź metody płatności obsługiwane przez urządzenie i operatora. Zatrzymaj się przed zatwierdzeniem zakupu.'],
     ],
+    reports: {
+      title: 'Sklep, który da się obsłużyć kciukiem',
+      intro: 'Każdy szablon Sklepoo układa się na telefonie sam. Poniżej to, co klient i Ty możecie zrobić na małym ekranie.',
+      items: [
+        { id: 'mobilna/menu', title: 'Menu i katalog', text: 'Na telefonie menu chowa się pod przyciskiem i wysuwa z boku. Filtry w katalogu odświeżają listę bez przeładowania strony.', points: ['Menu wysuwane jedną ręką', 'Filtry i sortowanie bez przeładowania', 'Adres z filtrami można wysłać dalej'] },
+        { id: 'mobilna/produkt', title: 'Wybór wariantu', text: 'Klient wybiera kolor i rozmiar na karcie produktu. Przy każdym wariancie widać, czy jest dostępny, a zdjęcia mają rozmiar dobrany do ekranu.', points: ['Dostępność przy wybranym wariancie', 'Zapis na powiadomienie, gdy wariantu brakuje', 'Zdjęcia w rozmiarze dla telefonu'] },
+        { id: 'mobilna/koszyk', title: 'Koszyk obok produktu', text: 'Koszyk i ulubione wysuwają się z boku, więc klient zmienia ilość bez opuszczania strony. Pasek pokazuje, ile brakuje do darmowej dostawy.', points: ['Wysuwany koszyk i ulubione', 'Zmiana ilości bez przeładowania', 'Pasek do progu darmowej dostawy'] },
+        { id: 'mobilna/kasa', title: 'Kasa na małym ekranie', text: 'Zamówienie można złożyć bez zakładania konta. Paczkomat klient wyszukuje po mieście lub kodzie, a numer telefonu wpisuje z wyborem kraju.', points: ['Zakup bez konta lub logowanie przez Google', 'Wyszukiwanie paczkomatu w kasie', 'Telefon z flagą kraju i wybór kraju dostawy'] },
+        { id: 'mobilna/link', title: 'Prosto z relacji i paczki', text: 'Link z relacji prowadzi od razu do produktu lub kategorii. Link z kodem rabatowym albo kod QR z karty w paczce wpisuje kod sam przy kasie.', points: ['Linki do produktów i kategorii', 'Link z kodem rabatowym', 'Kod QR na karcie rabatowej do druku'] },
+        { id: 'mobilna/panel', title: 'Sklep w Twojej kieszeni', text: 'Panel Sklepoo działa w przeglądarce telefonu. Możesz dodać go do ekranu głównego i włączyć powiadomienia o nowych zamówieniach.', points: ['Zamówienia, produkty i stany z telefonu', 'Powiadomienie push o nowym zamówieniu', 'Panel na ekranie głównym jak aplikacja'] },
+      ],
+    },
     scenario: {
       title: 'Od relacji w social mediach do zakupu',
       intro: 'Klient otwiera link z relacji o konkretnych butach. Przechodzi do sklepu w przeglądarce wbudowanej w aplikację. Przetestuj taką samą ścieżkę na własnym telefonie.',
@@ -340,6 +388,18 @@ export const capabilities: Capability[] = [
       ['Dodaj sposoby dostawy', 'Wybierz metody dostępne za darmo po przekroczeniu progu. Sprawdź koszyk tuż poniżej i dokładnie na granicy progu.'],
       ['Wybierz płatności', 'Podłącz operatora lub podaj dane do przelewu. Jeśli oferujesz pobranie, sprawdź jego koszt oraz zgodność z wybranymi metodami dostawy.'],
     ],
+    reports: {
+      title: 'Od koszyka do opłaconego zamówienia',
+      intro: 'Zasady koszyka, pola formularza i sposoby płatności ustawiasz w panelu. Klient widzi je w koszyku i przy składaniu zamówienia.',
+      items: [
+        { id: 'koszyk/zasady', title: 'Zasady koszyka', text: 'Ustal minimalną wartość zamówienia i limit sztuk jednego produktu. Pole kodu rabatowego włączysz albo ukryjesz jednym przełącznikiem.', points: ['Minimum liczone od produktów po rabatach, bez dostawy', 'Limit sztuk jednego produktu w zamówieniu', 'Do trzech podpowiedzi produktów w koszyku, także do progu darmowej dostawy'] },
+        { id: 'koszyk/formularz', title: 'Formularz zamówienia', text: 'Decydujesz, o co pytasz klienta. Każde pole możesz dopasować do tego, co sprzedajesz.', points: ['Telefon wymagany, opcjonalny albo ukryty', 'Dane do faktury: firma i NIP', 'Uwagi do zamówienia i zgoda na newsletter'] },
+        { id: 'koszyk/prezent', title: 'Zakup na prezent', text: 'Klient zaznacza pakowanie na prezent i dopisuje liścik. Każdą z tych opcji oferujesz za darmo albo za opłatą.', points: ['Pakowanie na prezent z własną ceną', 'Liścik do prezentu', 'Karta podarunkowa jako częściowa lub pełna zapłata'] },
+        { id: 'koszyk/platnosci', title: 'Sposoby płatności', text: 'Płatności online działają przez podłączonego operatora. Obok możesz przyjmować przelew tradycyjny i pobranie.', points: ['Płatności online przez Stripe, Przelewy24, PayU albo Tpay', 'Przelew z terminem, po którym nieopłacone zamówienie się anuluje', 'Pobranie z opłatą doliczaną do zamówienia'] },
+        { id: 'koszyk/porzucone', title: 'Porzucone koszyki', text: 'Sklep może przypomnieć o produktach zostawionych w koszyku. Wiadomość trafia tylko do osób, które zgodziły się na informacje handlowe.', points: ['Jedno przypomnienie na koszyk, po wybranym czasie', 'Lista produktów i przycisk powrotu do koszyka', 'Liczba przypomnień i zamówień z 30 dni'] },
+        { id: 'koszyk/przerwa', title: 'Przerwa i weryfikacja wieku', text: 'Na urlop wstrzymasz przyjmowanie zamówień z komunikatem dla klientów. Sklep z towarem dla dorosłych zapyta o wiek.', points: ['Przerwa w zamówieniach z opisem i datą wznowienia', 'Pytanie o ukończone 18 lat przy pierwszym wejściu', 'Oświadczenie o wieku zapisane w historii zamówienia'] },
+      ],
+    },
     scenario: {
       title: 'Skąd bierze się kwota do zapłaty?',
       intro: 'Kupujący wrzuca do koszyka lampę za 180 zł i żarówkę za 20 zł. Ma kod na 10% zniżki wyłącznie na lampę. Zobacz, jak zmienia się suma przy wyborze dostawy.',
@@ -371,6 +431,18 @@ export const capabilities: Capability[] = [
       ['Połącz konto', 'Wybierz instrukcję swojego operatora. Przykładowo w Przelewy24 sprawdzisz identyfikator sprzedawcy, punktu płatności oraz klucze CRC i API.'],
       ['Zweryfikuj rozliczenie', 'Przy testach odróżnij środowisko próbne od produkcyjnego. Sprawdź zgodność kwoty i statusu w obu panelach przed realizacją zamówienia.'],
     ],
+    reports: {
+      title: 'Płatności online od podłączenia do zwrotu',
+      intro: 'Sklep ma jednego operatora płatności online. Pieniądze trafiają prosto na Twoje konto u operatora, Sklepoo ich nie przechowuje.',
+      items: [
+        { id: 'operatorzy/wybor', title: 'Jeden operator na sklep', text: 'Wybierasz Stripe, Przelewy24, PayU albo Tpay. Wybór innego operatora zastępuje poprzedniego, więc klient nie trafi na dwie różne bramki.', points: ['Cztery operatorzy do wyboru', 'Wypłaty według umowy z operatorem', 'Włączanie i wyłączanie płatności online w panelu'] },
+        { id: 'operatorzy/stripe', title: 'Stripe bez przepisywania kluczy', text: 'Konto Stripe zakładasz w jego kreatorze, uruchamianym z panelu. Gdy Stripe zweryfikuje dane, włączasz płatności w sklepie.', points: ['Kreator Stripe z danymi firmy i rachunkiem do wypłat', 'Status weryfikacji konta w panelu', 'Karty, BLIK, Przelewy24, Apple Pay i Google Pay'] },
+        { id: 'operatorzy/klucze', title: 'Przelewy24, PayU i Tpay', text: 'Wpisujesz dane ze swojego konta u operatora. Po zapisaniu panel nie pokazuje ich ponownie, tylko informację, które pola są uzupełnione.', points: ['Klucze tylko do zapisu', 'Przycisk „Sprawdź połączenie” przed włączeniem', 'Zmiana zapisanych danych w dowolnej chwili'] },
+        { id: 'operatorzy/test', title: 'Tryb testowy', text: 'Przed startem przejdź zakup w środowisku testowym operatora. Płatności testowe nie są prawdziwe, a panel oznacza ten tryb.', points: ['Przełącznik trybu testowego (sandbox)', 'Oznaczenie „Tryb testowy” w ustawieniach', 'Wyłączenie trybu testowego przed startem sprzedaży'] },
+        { id: 'operatorzy/statusy', title: 'Potwierdzenie płatności', text: 'Zamówienie zmienia status po powiadomieniu od operatora. Sklep przyjmuje tylko powiadomienia podpisane Twoimi danymi.', points: ['Kwota i waluta muszą zgadzać się z zamówieniem', 'Automatyczne sprawdzanie niedokończonych płatności', 'Płatność za anulowane zamówienie oznaczona do zwrotu'] },
+        { id: 'operatorzy/zwroty', title: 'Zwroty z panelu', text: 'Zwrot płatności online zlecasz w zamówieniu, w całości albo w częściach. Panel pokazuje, ile pieniędzy można jeszcze zwrócić.', points: ['Zwroty częściowe, które się sumują', 'Nigdy więcej, niż klient zapłacił', 'Dziś dostępne dla płatności przez Stripe'] },
+      ],
+    },
     scenario: {
       title: 'Która oferta płatności kosztuje mniej?',
       intro: 'Porównaj dwie przykładowe oferty dla 100 transakcji po 80 zł. To symulacja bez abonamentu i opłat za zwroty. Do własnego porównania użyj stawek z umowy.',

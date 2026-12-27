@@ -82,11 +82,12 @@ public class Carts {
             throw new BusinessRuleException("DISCOUNT_CODES_OFF", "Ten sklep nie przyjmuje kodów rabatowych.");
         }
         // After a plan downgrade the store's codes stop working; the customer sees the same message as for a wrong code.
-        UUID id = codes.inPlan() ? codes.find(typed) : null;
-        if (id == null) throw new BusinessRuleException("DISCOUNT_CODE_NOT_FOUND", "Nie ma takiego kodu rabatowego. Sprawdź pisownię.");
-        DiscountCodes.Result r = codes.evaluate(id, discountLines(cart.id()), null);
+        DiscountCodes.Found found = codes.inPlan() ? codes.find(typed) : null;
+        if (found == null) throw new BusinessRuleException("DISCOUNT_CODE_NOT_FOUND", "Nie ma takiego kodu rabatowego. Sprawdź pisownię.");
+        DiscountCodes.Result r = codes.evaluate(found.codeId(), found.uniqueId(), discountLines(cart.id()), null);
         if (!r.ok()) throw new BusinessRuleException("DISCOUNT_CODE_NOT_APPLICABLE", r.problem());
-        jdbc.update("update carts set discount_code_id = ?, updated_at = now() where id = ? and tenant_id = ?", id, cart.id(), TenantContext.requireTenantId());
+        jdbc.update("update carts set discount_code_id = ?, discount_unique_code_id = ?, updated_at = now() where id = ? and tenant_id = ?",
+                found.codeId(), found.uniqueId(), cart.id(), TenantContext.requireTenantId());
         return view(cart.id());
     }
 
@@ -106,7 +107,8 @@ public class Carts {
     @Transactional
     public CartView removeCode(String token) {
         CartRow cart = open(token);
-        jdbc.update("update carts set discount_code_id = null, updated_at = now() where id = ? and tenant_id = ?", cart.id(), TenantContext.requireTenantId());
+        jdbc.update("update carts set discount_code_id = null, discount_unique_code_id = null, updated_at = now() where id = ? and tenant_id = ?", cart.id(),
+                TenantContext.requireTenantId());
         return view(cart.id());
     }
 
@@ -114,6 +116,13 @@ public class Carts {
     UUID codeOf(UUID cartId) {
         if (!preferences.current().checkout().discountCodes()) return null;
         List<UUID> ids = jdbc.queryForList("select discount_code_id from carts where id = ? and tenant_id = ?", UUID.class,
+                cartId, TenantContext.requireTenantId());
+        return ids.isEmpty() ? null : ids.getFirst();
+    }
+
+    /** The single-use code typed into the cart (null = none, or the discount's own code). */
+    UUID uniqueCodeOf(UUID cartId) {
+        List<UUID> ids = jdbc.queryForList("select discount_unique_code_id from carts where id = ? and tenant_id = ?", UUID.class,
                 cartId, TenantContext.requireTenantId());
         return ids.isEmpty() ? null : ids.getFirst();
     }
@@ -313,7 +322,7 @@ public class Carts {
         }
         OrderModel.CartDiscount discount = null;
         // The typed code, or else the automatic discount that gives the most
-        DiscountCodes.Result r = codes.best(codeOf(cartId), discountLines(cartId), null);
+        DiscountCodes.Result r = codes.best(codeOf(cartId), uniqueCodeOf(cartId), discountLines(cartId), null);
         if (r != null && r.name() != null) {
             discount = new OrderModel.CartDiscount(r.code(), r.label(), r.discountMinor(), r.freeShipping(), r.problem(), r.automatic(), r.name(),
                     r.freeShippingMaxMinor());

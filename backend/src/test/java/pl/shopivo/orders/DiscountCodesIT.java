@@ -285,4 +285,86 @@ class DiscountCodesIT extends IntegrationTest {
         // Another account cannot see the store's codes
         assertThat(registeredUser(uniqueEmail("obcy")).get(base(t) + "/discount-codes").status()).isIn(403, 404);
     }
+
+    @Test
+    void singleUseCodesWorkOnceEach() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("jednorazowe"));
+        String slug = uniqueSlug("jednorazowe");
+        String t = createStore(owner, "Sklep z kartami", slug);
+        host = slug + ".shopivo.test";
+        String socks = owner.post(base(t) + "/products", product("Skarpety", "S-1", 3_000, List.of())).json().get("variants").get(0).get("id").asString();
+        owner.post(base(t) + "/shipping-methods", Map.of("name", "Kurier", "type", "COURIER", "priceMinor", 1000, "active", true, "version", 0));
+        owner.put(base(t) + "/payment-settings", Map.of("bankTransferEnabled", false, "codEnabled", true, "codFeeMinor", 0, "unpaidCancelDays", 7, "version", -1));
+        publishStore(owner, t);
+        shipping = sf("GET", host, "/checkout/options", Map.of(), null).json().get("shippingMethods").get(0).get("id").asString();
+        String id = owner.post(base(t) + "/discount-codes", code("KARTA10", "ORDER", "PERCENT", 10)).json().get("id").asString();
+        Map<String, Object> free = code(null, "FREE_SHIPPING", null, 0);
+        free.put("method", "AUTOMATIC");
+        free.put("title", "Darmowa dostawa");
+        free.put("minSubtotalMinor", 100_000);
+        String auto = owner.post(base(t) + "/discount-codes", free).json().get("id").asString();
+
+        // Validation: count, prefix, only for a code discount
+        assertThat(owner.post(base(t) + "/discount-codes/" + id + "/unique-codes", Map.of("count", 1001)).code()).isEqualTo("DISCOUNT_UNIQUE_COUNT");
+        assertThat(owner.post(base(t) + "/discount-codes/" + id + "/unique-codes", Map.of("count", 2, "prefix", "ŻÓŁW")).code())
+                .isEqualTo("DISCOUNT_UNIQUE_PREFIX");
+        Map<String, Object> autoCodes = new HashMap<>(Map.of("count", 2));
+        assertThat(owner.post(base(t) + "/discount-codes/" + auto + "/unique-codes", autoCodes).code()).isEqualTo("DISCOUNT_UNIQUE_AUTOMATIC");
+
+        var made = owner.post(base(t) + "/discount-codes/" + id + "/unique-codes", Map.of("count", 50, "prefix", "kwiecien", "uniqueOnly", true));
+        assertThat(made.status()).isEqualTo(200);
+        assertThat(made.json().get("total").asInt()).isEqualTo(50);
+        assertThat(made.json().get("uniqueOnly").asBoolean()).isTrue();
+        java.util.Set<String> all = new java.util.HashSet<>();
+        made.json().get("codes").forEach(c -> all.add(c.get("code").asString()));
+        assertThat(all).hasSize(50).allMatch(c -> c.matches("KWIECIEN-[A-Z2-9]{8}"));
+        String one = made.json().get("codes").get(0).get("code").asString();
+        String two = made.json().get("codes").get(1).get("code").asString();
+        var view = owner.get(base(t) + "/discount-codes/" + id).json();
+        assertThat(view.get("uniqueTotal").asInt()).isEqualTo(50);
+        assertThat(view.get("uniqueOnly").asBoolean()).isTrue();
+
+        // The shared code is off; a single-use code works and is shown to the customer as typed
+        String c1 = cart(Map.of(socks, 1));
+        assertThat(apply(c1, "KARTA10").code()).isEqualTo("DISCOUNT_CODE_NOT_FOUND");
+        Res applied = apply(c1, one.toLowerCase());
+        assertThat(applied.status()).isEqualTo(200);
+        assertThat(applied.json().get("discount").get("code").asString()).isEqualTo(one);
+        assertThat(applied.json().get("discount").get("amountMinor").asLong()).isEqualTo(300);
+        String c2 = cart(Map.of(socks, 1));
+        assertThat(apply(c2, one).status()).isEqualTo(200);
+        Res placed = checkout(c1, "ola@example.com");
+        assertThat(placed.status()).isEqualTo(201);
+        Map<String, Object> o1 = order(t, placed.json().get("number").asLong());
+        assertThat(o1.get("discount_code")).isEqualTo(one);
+        assertThat(o1.get("discount_minor")).isEqualTo(300L);
+
+        // The other cart that held it meanwhile cannot order with it; a new cart cannot apply it
+        Res late = checkout(c2, "jan@example.com");
+        assertThat(late.status()).isEqualTo(409);
+        assertThat(late.detail()).contains("wykorzystany");
+        assertThat(apply(cart(Map.of(socks, 1)), one).detail()).contains("wykorzystany");
+        assertThat(apply(cart(Map.of(socks, 1)), two).status()).isEqualTo(200);
+        var list = owner.get(base(t) + "/discount-codes/" + id + "/unique-codes").json();
+        assertThat(list.get("used").asInt()).isEqualTo(1);
+        assertThat(list.get("codes").get(0).get("orderNumber").asLong()).isEqualTo(placed.json().get("number").asLong());
+
+        // A discount's own code cannot repeat a single-use code
+        assertThat(owner.post(base(t) + "/discount-codes", code(two, "ORDER", "PERCENT", 5)).code()).isEqualTo("DISCOUNT_CODE_EXISTS");
+
+        // A canceled order gives the code back
+        assertThat(owner.post(base(t) + "/orders/" + o1.get("id") + "/status", Map.of("status", "CANCELED", "reason", "test",
+                "version", o1.get("version"))).status()).isEqualTo(200);
+        assertThat(apply(cart(Map.of(socks, 1)), one).status()).isEqualTo(200);
+
+        // The shared code back on; deleting unused codes keeps nothing used (none now)
+        owner.post(base(t) + "/discount-codes/" + id + "/unique-codes", Map.of("uniqueOnly", false));
+        assertThat(apply(cart(Map.of(socks, 1)), "KARTA10").status()).isEqualTo(200);
+        var left = owner.delete(base(t) + "/discount-codes/" + id + "/unique-codes");
+        assertThat(left.json().get("total").asInt()).isZero();
+        assertThat(apply(cart(Map.of(socks, 1)), two).code()).isEqualTo("DISCOUNT_CODE_NOT_FOUND");
+
+        // Another account cannot read them
+        assertThat(registeredUser(uniqueEmail("obcy")).get(base(t) + "/discount-codes/" + id + "/unique-codes").status()).isIn(403, 404);
+    }
 }

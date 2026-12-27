@@ -1498,6 +1498,16 @@
       codeBox.querySelector('[data-shop-discount-input]')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); discountCode(form, codeBox, false); }
       });
+      const pending = local(PENDING_CODE);
+      if (pending) {
+        local(PENDING_CODE, null);
+        const input = codeBox.querySelector('[data-shop-discount-input]');
+        // Only when no code is on the cart yet; a wrong or unmet code shows its message under the field
+        if (input && !codeBox.querySelector('[data-shop-discount-remove]')) {
+          input.value = pending;
+          void discountCode(form, codeBox, false);
+        }
+      }
     }
     form.addEventListener('input', (e) => {
       if (e.target.matches?.('[data-shop-pickup-code]')) {
@@ -1541,6 +1551,20 @@
       void submitCheckout(form);
     });
   }
+  // A link with ?kod=… (e.g. the QR code on a printed discount card): the code is kept and typed in at checkout
+  const PENDING_CODE = 'shopivo.pendingCode';
+  try {
+    const url = new URL(location.href);
+    const linked = (url.searchParams.get('kod') || '').trim().toUpperCase();
+    if (url.searchParams.has('kod')) {
+      url.searchParams.delete('kod');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }
+    if (/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(linked) && !document.getElementById('shop-editor-config')) {
+      local(PENDING_CODE, linked);
+      if (!document.querySelector('form[data-shop-checkout]')) toast(`Kod ${linked} dodamy przy kasie.`);
+    }
+  } catch { /* an unusual URL: nothing to keep */ }
   document.querySelectorAll('form[data-shop-checkout]').forEach(initCheckout);
   document.addEventListener('shop:section-load', (e) => {
     const root = e.target;

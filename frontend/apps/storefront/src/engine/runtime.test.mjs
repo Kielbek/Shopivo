@@ -92,3 +92,32 @@ test('native variant selects update both price and Omnibus and keep unavailable 
   assert.equal(omnibus.innerHTML, 'Najniższa 9 zł');
   assert.equal(button.disabled, false);
 });
+
+test('a link with ?kod= keeps the code for checkout and removes it from the address', () => {
+  const storage = new Map(), replaced = [];
+  const doc = {
+    body: {}, cookie: '', getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; },
+    addEventListener() {}, dispatchEvent() { return true; },
+  };
+  const ls = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) };
+  const location = new URL('https://shop.example/produkty?kod=lato10&strona=2');
+  const history = { state: null, replaceState(_s, _t, url) { replaced.push(url); } };
+  const context = { document: doc, localStorage: ls, sessionStorage: ls, location, history, URL, URLSearchParams, Intl, Date, JSON, Math,
+    Element: class {}, HTMLElement: class {}, HTMLInputElement: class {}, MutationObserver: class { observe() {} }, CSS: { escape: (x) => x },
+    setTimeout, clearTimeout, console };
+  context.window = context; vm.createContext(context); vm.runInContext(script, context);
+  assert.equal(storage.get('shopivo.pendingCode'), 'LATO10');
+  assert.deepEqual(replaced, ['/produkty?strona=2']);
+});
+
+test('a malformed ?kod= is dropped from the address and not kept', () => {
+  const storage = new Map(), replaced = [];
+  const doc = { body: {}, cookie: '', getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {}, dispatchEvent() { return true; } };
+  const ls = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) };
+  const context = { document: doc, localStorage: ls, sessionStorage: ls, location: new URL('https://shop.example/?kod=%3Cb%3E'),
+    history: { state: null, replaceState(_s, _t, url) { replaced.push(url); } }, URL, URLSearchParams, Intl, Date, JSON, Math,
+    Element: class {}, HTMLElement: class {}, HTMLInputElement: class {}, MutationObserver: class { observe() {} }, CSS: { escape: (x) => x }, setTimeout, clearTimeout, console };
+  context.window = context; vm.createContext(context); vm.runInContext(script, context);
+  assert.equal(storage.has('shopivo.pendingCode'), false);
+  assert.deepEqual(replaced, ['/']);
+});

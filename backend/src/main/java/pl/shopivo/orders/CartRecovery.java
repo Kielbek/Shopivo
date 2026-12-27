@@ -96,11 +96,11 @@ public class CartRecovery {
     @Transactional
     public Carts.NewCart recover(String token) {
         UUID tenant = TenantContext.requireTenantId();
-        record Row(UUID id, String status, UUID code) {
+        record Row(UUID id, String status, UUID code, UUID unique) {
         }
         Row row = jdbc.query("""
-                select id, status, discount_code_id from carts where recovery_token_hash = ? and tenant_id = ? and reminder_sent_at > ?
-                """, (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class)),
+                select id, status, discount_code_id, discount_unique_code_id from carts where recovery_token_hash = ? and tenant_id = ? and reminder_sent_at > ?
+                """, (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getObject(4, UUID.class)),
                 Tokens.sha256(token == null ? "" : token), tenant, java.sql.Timestamp.from(Instant.now().minus(LINK_TTL)))
                 .stream().findFirst().orElseThrow(() -> new NotFoundException("Ten link do koszyka wygasł."));
         if (!"OPEN".equals(row.status())) {
@@ -113,7 +113,8 @@ public class CartRecovery {
                 insert into cart_items (cart_id, tenant_id, variant_id, quantity, added_at, source)
                 select ?, tenant_id, variant_id, quantity, added_at, source from cart_items where cart_id = ? and tenant_id = ?
                 """, newId, row.id(), tenant);
-        jdbc.update("update carts set discount_code_id = ?, recovered_from = ? where id = ? and tenant_id = ?", row.code(), row.id(), newId, tenant);
+        jdbc.update("update carts set discount_code_id = ?, discount_unique_code_id = ?, recovered_from = ? where id = ? and tenant_id = ?", row.code(),
+                row.unique(), row.id(), newId, tenant);
         return new Carts.NewCart(fresh.token(), carts.view(fresh.token()));
     }
 

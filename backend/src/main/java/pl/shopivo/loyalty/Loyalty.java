@@ -31,7 +31,11 @@ public class Loyalty {
 
     public static final int MAX_UNITS = 50;
 
-    public record Settings(boolean enabled, int pointsPerZloty, int pointsPerReward, long rewardMinor, int pendingDays, boolean inStore) {
+    /** {@code inStore}: in-store sales by card; left out (clients from before it existed) = off. */
+    public record Settings(boolean enabled, int pointsPerZloty, int pointsPerReward, long rewardMinor, int pendingDays, Boolean inStore) {
+        public Settings {
+            inStore = Boolean.TRUE.equals(inStore);
+        }
     }
 
     public enum Kind { EARNED, REVOKED, REDEEMED, ADJUSTED, IN_STORE }

@@ -524,6 +524,7 @@ public class Orders {
         // The discount code's use comes back (a usage limit counts orders that were not canceled)
         jdbc.update("update discount_codes set used_count = greatest(used_count - 1, 0) where tenant_id = ? and id = "
                 + "(select discount_code_id from orders where id = ? and tenant_id = ?)", tenant, o.id(), tenant);
+        jdbc.update("update discount_unique_codes set used_at = null, order_id = null where tenant_id = ? and order_id = ?", tenant, o.id());
         String r = reason == null || reason.isBlank() ? null : reason.strip();
         if (r != null && r.length() > 300) r = r.substring(0, 300);
         jdbc.update("update orders set status = 'CANCELED', canceled_at = now(), cancel_reason = ?, updated_at = now(), version = version + 1 where id = ?",

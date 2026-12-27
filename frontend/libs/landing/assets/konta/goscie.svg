@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400"><defs><filter id="g" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="1" seed="9" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 2.4 -1.25" result="dots"/><feComposite in="dots" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="d"/><feMergeNode in="grain"/></feMerge></filter></defs><g filter="url(#g)" fill="none" stroke="#141414" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M70 150h150l16 190H54z" fill="#1d3fd6"/><path d="M110 150v-28a35 35 0 0 1 70 0v28" stroke-width="9"/>
+<path d="M96 210h98" stroke="#ffffff" stroke-width="8"/>
+<rect x="250" y="90" width="150" height="100" rx="10" fill="#ffffff"/><path d="M256 98l69.0 48.0 69.0 -48.0" stroke="#f07a3a" stroke-width="9"/>
+<path d="M300 250l60 0" stroke="#a9aeb6" stroke-width="8" stroke-dasharray="2 18"/>
+<circle cx="420" cy="270" r="48" fill="#f07a3a"/><circle cx="420" cy="270" r="16" fill="#ffffff"/>
+<path d="M455 300l60 60M490 335l-18 18M505 350l-14 14" stroke-width="10"/></g></svg>

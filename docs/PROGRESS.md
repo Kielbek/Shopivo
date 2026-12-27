@@ -41,6 +41,155 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+## E2E: kody jednorazowe w kasie sklepu
+
+- Nowy test `frontend/e2e/discount-unique.spec.ts` sprawdza cały przepływ w przeglądarce:
+  - panel: rabat KARTA10, partia 5 kodów „PACZKA-…” w oknie „Utwórz kody jednorazowe”, wyłączenie kodu głównego;
+  - sklep: dwóch klientów wpisuje ten sam kod (małymi literami też działa), trzeci wpisuje KARTA10 i dostaje odmowę;
+  - pierwsze zamówienie przechodzi z rabatem 10% (68,91 zł), drugie z tym samym kodem zostaje odrzucone komunikatem „został już wykorzystany”;
+  - panel: 1 z 5 kodów wykorzystany, wiersz kodu ma link do zamówienia.
+- Wynik: 1/1 przeszedł (lokalny stos: backend dev, panel :4200, SSR :4000).
+- E-maile sklepów: sprawdzone, że nagłówek już używa ikony i nazwy sklepu (`StoreEmailBranding`); szablony mają tylko logo tekstowe, więc innego logo do pokazania nie ma.
+## Landing: /funkcje/sprzedaz-mobilna z ilustrowaną sekcją
+
+- `capabilities.ts`: blok `reports` „Sklep, który da się obsłużyć kciukiem” z 6 opisami, każdy sprawdzony w kodzie:
+  - menu i katalog: wysuwane menu szablonów, filtry bez przeładowania z adresem do udostępnienia;
+  - wybór wariantu: dostępność wariantu, „Powiadom, gdy wróci”, zdjęcia w rozmiarze dla ekranu;
+  - koszyk: wysuwany koszyk i ulubione, pasek do darmowej dostawy;
+  - kasa: zakup bez konta lub przez Google, wyszukiwanie paczkomatu, telefon z flagą kraju, wybór kraju;
+  - linki: do produktów i kategorii, link z kodem rabatowym, QR z karty do druku;
+  - panel na telefonie: instalacja na ekranie głównym i powiadomienia push o zamówieniu.
+- 6 nowych ilustracji `assets/mobilna/*.svg` w tym samym ziarnistym stylu co pozostałe strony funkcji.
+- Sprawdzone: build storefront OK, strona zwraca 200, zrzuty na desktopie i telefonie 390 px.
+## Lojalność: ustawienia bez pola `inStore` znów walidowane (422 zamiast 400)
+
+- `Loyalty.Settings.inStore` było typu `boolean`. Żądanie bez tego pola (klient sprzed dodania sprzedaży stacjonarnej, zewnętrzne API) Jackson odrzucał przed walidacją jako 400 „nieczytelne żądanie”.
+- Teraz brak pola oznacza „sprzedaż stacjonarna wyłączona” (`Boolean` normalizowane w konstruktorze rekordu do `true`/`false`), a błędne wartości dostają zwykłe komunikaty walidacji (422).
+- Testy: `LoyaltyIT` 1/1 (wcześniej czerwony), `DiscountCodesIT` 2/2.
+## Rabaty: kody jednorazowe w partii (do kart z różnymi kodami)
+
+- **Backend:**
+  - V122 dodaje `discount_unique_codes` (RLS, kod unikalny w sklepie, `used_at` i `order_id`), `discount_codes.unique_only` oraz `carts.discount_unique_code_id`.
+  - Partia: 1–1000 kodów naraz, do 10 000 na rabat, format `PREFIKS-XXXXXXXX` z alfabetu bez znaków, które łatwo pomylić; losowanie przez `SecureRandom`.
+  - Kod jednorazowy nie może powtórzyć kodu rabatu ani innego kodu jednorazowego; kod rabatu też nie może powtórzyć kodu jednorazowego.
+  - API: `GET/POST/DELETE /discount-codes/{id}/unique-codes`. POST tworzy kody i/lub przełącza „działa też kod główny”, DELETE usuwa tylko wolne kody. Dostęp `PRODUCTS_READ`/`PRODUCTS_WRITE`, plan `MARKETING_TOOLS`, wpisy w audycie.
+  - Kasa: wpisany kod jednorazowy działa na warunkach swojego rabatu, a klient i zamówienie widzą ten konkretny kod.
+  - Użycie jest oznaczane w tej samej transakcji, co zamówienie, warunkowym `update … where used_at is null`. Drugi koszyk z tym samym kodem dostaje 409 „został już wykorzystany”, więc kod nie zadziała dwa razy nawet przy dwóch kasach naraz.
+  - Anulowanie zamówienia zwalnia kod; licznik i limit rabatu liczą też kody jednorazowe. Przy `unique_only` kod główny nie jest przyjmowany.
+  - Przypomnienie o porzuconym koszyku przenosi kod jednorazowy do nowego koszyka.
+- **Panel:**
+  - Edycja rabatu ma sekcję „Kody jednorazowe” z oknem: liczniki (utworzone, wykorzystane, wolne), tworzenie partii z początkiem kodu i przykładem, przełącznik „Kod X też działa”, lista z numerem zamówienia (link), pobranie CSV (BOM, średniki), usuwanie wolnych z potwierdzeniem oraz „Drukuj karty”.
+  - Karta do druku ma wybór „Ten sam kod na każdej karcie” albo „Kody jednorazowe — każda karta z innym kodem”, z zakresem „od kodu nr” i liczbą kart. Każda karta dostaje własny QR `?kod=`, a ostatni arkusz A4 zachowuje siatkę z pustymi polami.
+  - Na liście rabatów obok opisu widać liczbę kodów jednorazowych.
+- **Testy:**
+  - `DiscountCodesIT.singleUseCodesWorkOnceEach`: walidacja, 50 unikalnych kodów, wyłączony kod główny, jedno użycie, drugi koszyk 409, numer zamówienia na liście, konflikt z kodem rabatu, zwolnienie po anulowaniu, ponowne włączenie kodu głównego, usuwanie wolnych, dostęp z obcego konta.
+  - `DiscountCodesIT` 2/2. Powiązane IT (`OrdersIT`, `GiftCardsIT`, `RetentionEmailsIT`, `CurrenciesIT`, `PlanFeaturesIT`, `LoyaltyIT`): 34 testy, 1 błąd w `LoyaltyIT`. Asercja oczekuje 422 przy złych ustawieniach lojalności, a dostaje 400 (brak pola `inStore`). To kod lojalności, nie zmieniany tutaj, i jest do sprawdzenia osobno.
+  - Panel 223/223 (nowe: wydruk z różnymi kodami, CSV); build OK.
+  - Na żywo: 40 kodów `KARTA-…`, wydruk 4 na A4 dał 40 kart z 40 różnymi kodami.
+- Nie sprawdzono na żywo w sklepie: wpisania kodu jednorazowego w kasie przez przeglądarkę (sprawdzone testem integracyjnym przez API sklepu).
+## Rabaty i kody: nowa lista, karta rabatowa do druku, link z kodem
+
+- **Lista** (`promotions/discount-codes.page.ts`):
+  - podsumowanie z prawdziwych danych: aktywne, zaplanowane, kody do wpisania, wykorzystania łącznie;
+  - filtr statusu (Wszystkie / Aktywne / Zaplanowane / Zakończone, z licznikami) i wyszukiwarka po kodzie, nazwie i opisie;
+  - kolumny: Ważność (od–do, bez daty końca, zakończony) i Wykorzystanie z paskiem, gdy jest limit;
+  - kod pisany czcionką o stałej szerokości, z przyciskiem kopiowania; rabaty automatyczne mają etykietę „Automatyczny”;
+  - menu wiersza: Kopiuj kod, Kopiuj link z kodem, Karta do druku, Duplikuj, Włącz/Wyłącz, Usuń. Duplikat dostaje nowy losowy kod, startuje wyłączony i otwiera się w edytorze. Do duplikowania i przełączania służy wspólne `toInput()`.
+- **Karta do druku** (`discount-card.ts` + `discount-print.ts`, dostępna z listy i z bocznego panelu edytora w sekcji „Udostępnij”):
+  - wzory: Klasyczny, Kupon (z linią perforacji), Kolor i Ciemny; 6 kolorów albo własny, tekst zawsze czytelny na kolorze;
+  - logo: ikona sklepu (favicon), obraz z biblioteki Wyglądu sklepu, inicjał sklepu albo tylko nazwa;
+  - wartość i dopisek z rabatu (np. „−15%” / „na całe zamówienie”), z możliwością zmiany; własna wiadomość;
+  - warunki rabatu pokazują tylko to, co rabat naprawdę ustawia (minimalny zakup, wybrane produkty, bez przecen, raz na klienta, ważność);
+  - kod QR do sklepu z linkiem `?kod=`;
+  - formaty: ulotka A6, 4 × A6 na arkuszu A4 i karta 85 × 55 mm (10 na A4), oba arkusze z liniami cięcia; liczba kart lub arkuszy;
+  - podgląd jest tym samym dokumentem, który idzie do druku; tekst wpisany przez sprzedawcę jest zabezpieczony przed wstrzyknięciem HTML, a obrazy przyjmowane są tylko z adresów http(s) i data:image;
+  - ostrzega, gdy kod jest wyłączony, po terminie albo wykorzystany, oraz gdy sklep nie jest opublikowany;
+  - wybory zapamiętują się dla każdego sklepu w przeglądarce.
+- **Sklep** (`runtime/shop.js`): link z `?kod=KOD` zapamiętuje kod, usuwa go z adresu i pokazuje komunikat. Przy kasie kod wpisuje się sam, jeśli w koszyku nie ma jeszcze kodu; niespełnione warunki pokazują zwykły komunikat pod polem. Nieprawidłowy parametr jest pomijany.
+- **Testy:**
+  - panel 221/221, w tym nowe `discount-card.spec.ts`: ucieczka znaków, formaty, bezpieczne obrazy, słowa i warunki na karcie, `toInput`;
+  - runtime 4/4, w tym 2 nowe testy `?kod=`;
+  - storefront 154/154; build panelu OK.
+- Zrzuty: lista, menu, 4 wzory, karta 85 × 55 i wydruk A4.
+- Nie sprawdzono na żywo w sklepie: przejścia od zeskanowania QR do kasy z produktem (sprawdzone tylko testami skryptu).
+## Plansza wyboru planu po końcu okresu próbnego / subskrypcji (ciemny motyw, nowy układ)
+
+- `subscription-offer.ts`: tło z tokenu `--color-canvas` zamiast jasnego `rgb(246 247 249)` na sztywno, więc w ciemnym motywie plansza jest ciemna.
+- Nowy układ: logo Sklepoo i przycisk zamknięcia w górnym pasku. Spokojna etykieta powodu (obramowana, z czerwoną kropką). Tekst w dwóch akapitach: co się dzieje i co jest zachowane.
+- Komunikat o braku płatności lub uprawnień jest teraz `sv-alert` nad planami, a nie dopiskiem pod nimi.
+- Karty: wyróżniony plan ma obwódkę i etykietę w kolorze tekstu (bez niebieskiego), przycisk „Wybierz …” stoi pod ceną, a niedostępne funkcje mają kreskę zamiast krzyżyka.
+- Zakładka „Rocznie” pokazuje prawdziwą największą oszczędność wyliczoną z cen planów (np. „taniej do 16%”).
+- „Przejdź do panelu i obsłuż zamówienia” jest teraz przyciskiem `ghost`.
+- Testy panelu 214/214, tsc OK. Sprawdzone zrzutami: ciemny, jasny i telefon (sklep z wygasłym okresem próbnym).
+## Landing: „Strony i blog sklepu” z ilustrowanymi sekcjami
+
+- `/funkcje/strony-i-blog` dostała blok „Treści, które prowadzą do zakupu” (6 sekcji): strony z wzorów (galeria, podgląd
+  urządzeń, własny adres), dokumenty prawne (regulamin, prywatność, zwroty, dostawa; status braków; uwaga o prawniku),
+  wpisy na blogu (okładka, zdjęcia z opisem, cytaty, karty produktów, kategorie, tagi, autor), publikacja teraz/później/
+  szkic i blog widoczny dopiero z pierwszym wpisem, FAQ w tematach i kontakt z formularzem, menu do 12 pozycji,
+  przekierowania 301, weryfikacja Google i Bing.
+- Fakty z `features/content/*` (starter-pages, legal-documents, content-edit, post-edit, faq-manager, contact-editor,
+  navigation-editor, content.page, seo-google).
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/strony/`).
+
+Testy: storefront tsc, build i testy 154/154; zrzut sekcji bez uszkodzonych obrazów.
+## Landing: „Faktury” z ilustrowanymi sekcjami
+
+- `/funkcje/faktury` dostała blok „Faktura do zamówienia bez przepisywania” (6 sekcji): połączenie z Fakturownią
+  (adres konta, token zaszyfrowany, licznik, odłączenie), kiedy wystawiać (po opłaceniu, pobranie po realizacji,
+  albo ręcznie), dla kogo (każde zamówienie albo firma i NIP), kwoty jak w zamówieniu (brutto po rabatach, VAT z
+  produktu, dostawa i pobranie osobno), jedna faktura na zamówienie (`oid_unique`, ponowna próba, podgląd), wysyłka
+  e-mailem z Fakturowni.
+- Fakty z `invoicing/Invoicing.java`, `InvoiceListener`, `sales/invoicing.ts`, `sales/order-invoice.ts`.
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/faktury/`).
+
+Testy: storefront tsc, build i testy 154/154; zrzut sekcji bez uszkodzonych obrazów.
+## Landing: „Operatorzy płatności” z ilustrowanymi sekcjami
+
+- `/funkcje/operatorzy-platnosci` dostała blok „Płatności online od podłączenia do zwrotu” (6 sekcji): jeden operator na
+  sklep (Stripe, Przelewy24, PayU, Tpay), Stripe przez kreator Connect z weryfikacją i metodami, klucze Przelewy24/PayU/Tpay
+  tylko do zapisu ze sprawdzeniem połączenia, tryb testowy, potwierdzenie płatności (podpis, zgodność kwoty i waluty,
+  okresowe sprawdzanie, płatność za anulowane zamówienie do zwrotu), zwroty częściowe z panelu (dziś Stripe).
+- Fakty z `sales/online-payments.ts`, `online-payments-api.ts`, `StorePaymentNotifications`, `StoreRefunds`.
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/operatorzy/`).
+
+Testy: storefront tsc, build i testy OK; zrzut sekcji bez uszkodzonych obrazów.
+## Landing: „Koszyk i płatności” z ilustrowanymi sekcjami
+
+- `/funkcje/koszyk-i-platnosci` dostała blok „Od koszyka do opłaconego zamówienia” (6 sekcji): zasady koszyka (minimum,
+  limit sztuk, kody, podpowiedzi), formularz zamówienia (telefon, dane do faktury, uwagi, zgoda), zakup na prezent
+  (pakowanie, liścik, karta podarunkowa), sposoby płatności (Stripe, Przelewy24, PayU, Tpay, przelew z terminem
+  i anulowaniem, pobranie), porzucone koszyki (tylko za zgodą, jedno przypomnienie, wyniki z 30 dni), przerwa
+  w zamówieniach i weryfikacja wieku.
+- Fakty sprawdzone w `store/commerce/checkout.page.ts`, `sales/payments.page.ts`, `sales/online-payments.ts`,
+  `sales/cart-recovery.page.ts` i bramkach płatności w backendzie.
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/koszyk/`).
+
+Testy: storefront tsc, build i testy OK; zrzut sekcji bez uszkodzonych obrazów.
+## Landing: „Konta klientów” z ilustrowanymi sekcjami
+
+- `/funkcje/konta-klientow` dostała blok sekcji „Od pierwszego zakupu do stałego klienta” (6 sekcji): gość albo konto
+  (tryby Opcjonalne / Wymagane / Wyłączone), rejestracja z potwierdzeniem e-maila, reset hasła i Google, zamówienia z
+  ponowną płatnością i zapisane adresy, zwroty i reklamacje z wyborem sztuk, ulubione, opinie i punkty, kartoteka w panelu
+  (aktywność, tagi, notatki, CSV, RODO).
+- Fakty sprawdzone w kodzie: `StorefrontAccountController` (rejestracja, weryfikacja, reset, adresy, zamówienia, `/pay`
+  tylko dla nieopłaconych online, zwroty, ulubione, opinie), `CustomerAccounts.orders` (zamówienia po potwierdzonym
+  adresie e-mail, więc także wcześniejsze zakupy gościa), `StorePreferences.AccountMode`, `StorefrontLoyaltyController`,
+  `customer-edit.page.ts`, `customers.page.ts`.
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/konta/`).
+
+Testy: storefront tsc i build OK, testy witryny przechodzą; zrzut sekcji bez uszkodzonych obrazów.
 ## Ciemny motyw w Ustawieniach: bez jasnych wysp
 
 - Sonda w przeglądarce (17 zakładek Ustawień w trybie ciemnym, elementy z jasnym tłem) wskazała elementy z kolorami
