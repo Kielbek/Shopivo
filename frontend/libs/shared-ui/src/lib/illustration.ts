@@ -3,13 +3,13 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { IconName, icons } from './icons';
 
-export type IllustrationName = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team'
+export type IllustrationName = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'gift-cards' | 'loyalty' | 'team'
   | 'orders-new' | 'orders-processing' | 'orders-shipped' | 'orders-completed' | 'orders-canceled'
   | 'returns-open' | 'returns-accepted' | 'returns-completed' | 'returns-rejected'
   | 'search' | 'products-active' | 'products-draft' | 'products-archived' | 'stock-ok' | 'reviews-pending' | 'reviews-approved' | 'reviews-rejected' | 'newsletter-confirmed' | 'newsletter-pending' | 'newsletter-unsubscribed' | 'page-published' | 'page-draft' | 'receipts' | 'audit'
   | 'redirects' | 'history' | 'messages' | 'messages-unread' | 'messages-answered' | 'messages-archived';
 
-type Scene = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
+type Scene = 'notifications' | 'notifications-read' | 'shipping' | 'brands' | 'customers' | 'products' | 'orders' | 'returns' | 'reviews' | 'newsletter' | 'pages' | 'categories' | 'inventory' | 'store' | 'promotions' | 'discounts' | 'gift-cards' | 'loyalty' | 'team' | 'search' | 'receipts' | 'audit' | 'redirects' | 'messages';
 type Badge = 'check' | 'done' | 'clock' | 'cross' | 'truck' | 'pencil' | 'spark' | 'archive';
 
 /** Each illustration is a scene; state variants (shipped, draft, rejected…) add a status badge to the same scene. */
@@ -20,7 +20,8 @@ const MAP: Record<IllustrationName, { scene: Scene; badge?: Badge; muted?: boole
   brands: { scene: 'brands' }, customers: { scene: 'customers' }, products: { scene: 'products' }, orders: { scene: 'orders' },
   returns: { scene: 'returns' }, reviews: { scene: 'reviews' }, newsletter: { scene: 'newsletter' }, pages: { scene: 'pages' },
   categories: { scene: 'categories' }, inventory: { scene: 'inventory' }, store: { scene: 'store' }, promotions: { scene: 'promotions' },
-  discounts: { scene: 'discounts' }, team: { scene: 'team' }, search: { scene: 'search' }, receipts: { scene: 'receipts' },
+  discounts: { scene: 'discounts' }, 'gift-cards': { scene: 'gift-cards' }, loyalty: { scene: 'loyalty' },
+  team: { scene: 'team' }, search: { scene: 'search' }, receipts: { scene: 'receipts' },
   audit: { scene: 'audit' }, redirects: { scene: 'redirects' }, history: { scene: 'audit' },
   'orders-new': { scene: 'orders', badge: 'spark' },
   'orders-processing': { scene: 'orders', badge: 'clock' },
@@ -98,6 +99,25 @@ const discountCoupon = backdrop +
     [155, 159, 165, 168, 173, 177].map((x, i) => rect(x, 58, [2, 4, 1, 3, 2, 1][i], 39, ink)).join('') +
     rect(155, 102, 23, 4, grey, 2));
 
+// A ribbon around a prepaid card, with the magnetic stripe of a second card behind it.
+const giftCards = backdrop +
+  at('rotate(10 125 71)', shadow(rect(62, 29, 131, 79, white, 8)) + rect(62, 41, 131, 14, navy)) +
+  at('rotate(-9 115 83)', shadow(rect(47, 43, 136, 81, blue, 8)) +
+    rect(47, 70, 136, 12, amber) + rect(80, 43, 13, 81, amber) +
+    line('M87 75C46 72 64 34 87 75C106 34 130 72 87 75Z', amber, 6) +
+    path('M87 76L65 95 76 94 78 103 87 80 101 101 102 92 112 92Z', rust) +
+    dot(87, 76, 8, amber) + rect(132, 98, 36, 5, white, 2) + rect(146, 108, 22, 4, pale, 2));
+
+// A partially stamped rewards card and a point token.
+const loyaltyPoints = backdrop +
+  at('rotate(-8 111 75)', shadow(rect(44, 34, 135, 85, white, 8)) +
+    path('M44 59V42Q44 34 52 34H171Q179 34 179 42V59Z', blue) +
+    rect(56, 44, 50, 5, white, 2) + rect(144, 44, 23, 5, pale, 2) +
+    [65, 95, 125, 155].map((x, i) => dot(x, 76, 12, pale) + at(`translate(${x} 76) scale(.74)`, star) +
+      dot(x, 103, 12, i ? mist : pale) + (i ? '' : at(`translate(${x} 103) scale(.74)`, star))).join('')) +
+  at('rotate(12 171 105)', shadow(dot(171, 108, 28, rust)) + dot(171, 105, 28, amber) +
+    dot(171, 105, 22, white) + at('translate(171 105) scale(1.48)', star));
+
 const customerCard = (color: string, light: string) => shadow(rect(0, 0, 107, 68, white, 5)) +
   rect(0, 0, 107, 12, color, 3) + rect(0, 7, 107, 5, color) +
   dot(25, 39, 17, light) + avatar(25, 39, color) + rect(51, 26, 29, 5, ink, 2) + textRows(51, 38, 45);
@@ -173,6 +193,8 @@ const SCENES: Record<Scene, string> = {
   orders: backdrop + at('translate(117 12) rotate(10)', paper(0,0,66,95) + rect(10,12,24,5,blue,2) + textRows(10,26,44) + textRows(10,44,36)) + parcel(48,39,1.35),
   customers: contacts,
   discounts: discountCoupon,
+  'gift-cards': giftCards,
+  loyalty: loyaltyPoints,
   newsletter: newsletterLetter,
   brands: backdrop +
     at('rotate(-10 76 63)', paper(39, 29, 74, 65) +
