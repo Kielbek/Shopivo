@@ -21,7 +21,7 @@ export interface Capability {
   calculator?: 'delivery' | 'discount' | 'average';
   /** Optional overview of every tool of this area, shown after the steps. */
   tools?: { title: string; intro: string; items: [string, string][] };
-  /** Optional illustrated tour of the reports (image from /_sklepo/raporty/<id>.svg), shown after the steps. */
+  /** Optional illustrated tour (image from /_sklepo/<id>.svg, e.g. raporty/sprzedaz), shown after the steps. */
   reports?: { title: string; intro: string; items: { id: string; title: string; text: string; points: string[] }[] };
 }
 
@@ -377,17 +377,17 @@ export const capabilities: Capability[] = [
       title: 'Sześć raportów, które odpowiadają na konkretne pytania',
       intro: 'Statystyki znajdziesz w panelu sklepu. Każdy raport liczy dane z Twoich zamówień, produktów i odwiedzin, bez dodatkowych narzędzi.',
       items: [
-        { id: 'sprzedaz', title: 'Sprzedaż', text: 'Ile sprzedajesz i skąd pochodzą zamówienia. Wykres pokazuje wybrany okres na tle poprzedniego, a raport wskazuje dzień z największą liczbą zamówień.',
+        { id: 'raporty/sprzedaz', title: 'Sprzedaż', text: 'Ile sprzedajesz i skąd pochodzą zamówienia. Wykres pokazuje wybrany okres na tle poprzedniego, a raport wskazuje dzień z największą liczbą zamówień.',
           points: ['Wartość i liczba zamówień, średnia wartość zamówienia, sprzedane sztuki, kupujący', 'Sprzedaż według kategorii i marek', 'Metody płatności, sposoby dostawy i źródło zamówień', 'Anulowane zamówienia pokazane osobno, poza sprzedażą'] },
-        { id: 'produkty', title: 'Produkty', text: 'Które produkty zarabiają, a które tylko zajmują miejsce w magazynie. Na podstawie tempa sprzedaży raport podpowiada, kiedy skończy się zapas.',
+        { id: 'raporty/produkty', title: 'Produkty', text: 'Które produkty zarabiają, a które tylko zajmują miejsce w magazynie. Na podstawie tempa sprzedaży raport podpowiada, kiedy skończy się zapas.',
           points: ['Przychód, zysk i marża, gdy podasz koszt zakupu', 'Sprzedane i zwrócone sztuki, odsetek zwrotów', 'Produkty bez sprzedaży w wybranym okresie', 'Wartość zapasu oraz liczba dni, na które wystarczy towaru'] },
-        { id: 'klienci', title: 'Klienci', text: 'Kto kupuje pierwszy raz, a kto wraca. Zobaczysz, ile zarabiasz na stałych klientach i po jakim czasie składają kolejne zamówienie.',
+        { id: 'raporty/klienci', title: 'Klienci', text: 'Kto kupuje pierwszy raz, a kto wraca. Zobaczysz, ile zarabiasz na stałych klientach i po jakim czasie składają kolejne zamówienie.',
           points: ['Nowi i powracający klienci oraz przychód od każdej grupy', 'Odsetek kupujących ponownie i czas do drugiego zakupu', 'Wartość klienta i lista najlepszych kupujących', 'Kraje i miasta z adresów dostawy'] },
-        { id: 'marketing', title: 'Marketing', text: 'Czy rabaty i e-maile przynoszą zamówienia. Każdy kod, promocja czasowa i kampania ma własny wiersz z przychodem.',
+        { id: 'raporty/marketing', title: 'Marketing', text: 'Czy rabaty i e-maile przynoszą zamówienia. Każdy kod, promocja czasowa i kampania ma własny wiersz z przychodem.',
           points: ['Zamówienia z kodem rabatowym i suma udzielonych rabatów', 'Wyniki promocji czasowych', 'Kampanie e-mail: odbiorcy, kliknięcia i przychód', 'Odzyskane koszyki oraz zapisy i wypisy z newslettera'] },
-        { id: 'realizacja', title: 'Realizacja', text: 'Jak szybko wysyłasz paczki i ile zamówień czeka. Najstarsze zamówienia są na górze listy, więc od razu wiesz, co spakować najpierw.',
+        { id: 'raporty/realizacja', title: 'Realizacja', text: 'Jak szybko wysyłasz paczki i ile zamówień czeka. Najstarsze zamówienia są na górze listy, więc od razu wiesz, co spakować najpierw.',
           points: ['Czas do wysyłki i odsetek zamówień wysłanych na czas', 'Zamówienia czekające na wysyłkę i anulowane', 'Zwroty, reklamacje i czas decyzji o zwrocie', 'Nowe opinie i średnia ocena produktów'] },
-        { id: 'ruch', title: 'Ruch i konwersja', text: 'Ile osób odwiedza sklep i na którym etapie rezygnuje z zakupu. Odwiedziny liczymy bez robotów wyszukiwarek i bez Twojego podglądu sklepu.',
+        { id: 'raporty/ruch', title: 'Ruch i konwersja', text: 'Ile osób odwiedza sklep i na którym etapie rezygnuje z zakupu. Odwiedziny liczymy bez robotów wyszukiwarek i bez Twojego podglądu sklepu.',
           points: ['Ścieżka zakupu: wizyta, produkt, koszyk, zamówienie', 'Źródła wizyt, strony wejścia i kampanie z oznaczeniem UTM', 'Produkty często oglądane, ale rzadko kupowane', 'Frazy z wyszukiwarki sklepu, także te bez wyników'] },
       ],
     },
@@ -431,20 +431,22 @@ export const capabilities: Capability[] = [
       ['Przygotuj kampanię', 'Wybierz odbiorców, wpisz temat i treść, dodaj zdjęcie oraz jeden przycisk do kolekcji lub promocji. Wyślij test na własny adres.'],
       ['Wyślij i sprawdź wyniki', 'Wyślij od razu albo zaplanuj termin. Po wysyłce zobaczysz kliknięcia i przychód z zamówień złożonych po kampanii.'],
     ],
-    tools: {
-      title: 'Wszystkie narzędzia newslettera w jednym panelu',
-      intro: 'Od zapisu w sklepie, przez kampanie, po wiadomości, które wysyłają się same.',
+    reports: {
+      title: 'Wszystko, czego potrzebujesz do e-mail marketingu',
+      intro: 'Lista subskrybentów, kampanie i wiadomości automatyczne działają w panelu sklepu. Nie musisz łączyć zewnętrznego programu do mailingu.',
       items: [
-        ['Zapisy z potwierdzeniem', 'Klient potwierdza adres linkiem z e-maila. Na liście są tylko osoby, które naprawdę chcą wiadomości.'],
-        ['Formularz w szablonie', 'Sekcja newslettera w edytorze wyglądu, w stylu Twojego szablonu.'],
-        ['Kampanie z panelu', 'Temat, treść ze zdjęciem i przycisk do kolekcji, promocji albo strony głównej.'],
-        ['Grupy odbiorców', 'Wyślij kampanię do wszystkich subskrybentów albo do wybranej grupy.'],
-        ['Test przed wysyłką', 'Wyślij próbną wiadomość na swój adres i sprawdź, jak wygląda w skrzynce.'],
-        ['Planowanie wysyłki', 'Wyślij od razu albo wybierz dzień i godzinę. Gotową kampanię możesz zduplikować.'],
-        ['Wyniki kampanii', 'Kliknięcia i przychód z zamówień po kampanii. Linki dostają znaczniki UTM.'],
-        ['E-maile automatyczne', 'Rabat na pierwsze zakupy dla nowych subskrybentów i zaproszenie do powrotu dla tych, którzy dawno nie kupowali.'],
-        ['Porzucone koszyki', 'Przypomnienie o produktach zostawionych w koszyku.'],
-        ['Wypis i eksport', 'Wypis jednym kliknięciem w każdej wiadomości. Listę potwierdzonych adresów wyeksportujesz do CSV.'],
+        { id: 'newsletter/zapis', title: 'Zapis z potwierdzeniem', text: 'Formularz zapisu dodasz jako sekcję w edytorze wyglądu, w stylu swojego szablonu. Zapis liczy się dopiero po kliknięciu linku z e-maila.',
+          points: ['Sekcja newslettera w edytorze wyglądu sklepu', 'Potwierdzenie zapisu linkiem z wiadomości (double opt-in)', 'Status i data potwierdzenia przy każdym adresie', 'Eksport potwierdzonych adresów do CSV'] },
+        { id: 'newsletter/kampania', title: 'Kampania w kilka minut', text: 'Zacznij od pustej wiadomości albo gotowego wzoru i uzupełnij własny tekst. Podgląd pokazuje wiadomość na komputerze, na telefonie i na liście w skrzynce.',
+          points: ['Wzory: Nowości, Promocja i Poradnik', 'Zdjęcie główne, nagłówek, tekst z pogrubieniem i linkami', 'Produkty ze sklepu wstawione do treści', 'Przycisk do strony głównej, wszystkich produktów, promocji, kategorii lub własnego adresu'] },
+        { id: 'newsletter/odbiorcy', title: 'Właściwi odbiorcy', text: 'Nie każda wiadomość jest dla wszystkich. Wybierz grupę, a panel pokaże, ile osób dostanie kampanię.',
+          points: ['Wszyscy subskrybenci', 'Klienci, którzy złożyli co najmniej jedno zamówienie', 'Zapisani, którzy jeszcze nic nie kupili', 'Osoby, które kupiły produkt z wybranej kategorii'] },
+        { id: 'newsletter/wysylka', title: 'Test i zaplanowana wysyłka', text: 'Zanim wyślesz kampanię, sprawdź ją we własnej skrzynce. Wysyłka idzie partiami w tle, więc możesz zamknąć stronę.',
+          points: ['Test na wybrane adresy', 'Wysyłka od razu albo w wybranym dniu i godzinie', 'Zaplanowaną kampanię cofniesz do szkicu', 'Duplikowanie gotowej kampanii'] },
+        { id: 'newsletter/wyniki', title: 'Wyniki każdej kampanii', text: 'Po wysyłce widzisz, kto kliknął i ile zamówień przyniosła wiadomość. Zamówienia łączymy z subskrybentem po adresie e-mail, anulowanych nie liczymy.',
+          points: ['Wysłane wiadomości i te, które nie dotarły do serwera poczty', 'Kliknięcia, także według linku', 'Zamówienia i ich wartość po kampanii', 'Linki ze znacznikami UTM do własnej analityki'] },
+        { id: 'newsletter/automaty', title: 'Wiadomości, które wysyłają się same', text: 'Ustawiasz je raz, a sklep wysyła je w odpowiednim momencie. Trafiają tylko do osób, które zgodziły się na informacje handlowe.',
+          points: ['Powitanie z osobistym kodem na pierwsze zakupy i przypomnieniem przed jego wygaśnięciem', 'Zaproszenie do powrotu dla klientów, którzy przestali zamawiać', 'Przypomnienie o porzuconym koszyku z listą produktów', 'Wypis jednym kliknięciem w każdej wiadomości'] },
       ],
     },
     scenario: {

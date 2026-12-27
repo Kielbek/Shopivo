@@ -35,6 +35,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Strona /funkcje/newsletter: sześć ilustrowanych sekcji
+
+- Zamiast listy narzędzi: zapis z potwierdzeniem, kampania (wzory, treść, przycisk), grupy odbiorców, test i planowanie,
+  wyniki kampanii oraz wiadomości automatyczne (powitanie z kodem, powrót, porzucony koszyk) — opisy zgodne z panelem.
+- Ilustracje `libs/landing/assets/newsletter/*.svg`; `Capability.reports[].id` to teraz ścieżka pod `/_sklepo/` (np. `raporty/sprzedaz`).
+
+Testy: storefront 154/154, tsc bez błędów; obie strony sprawdzone zrzutem z lokalnie zbudowanej witryny.
 ## Strona /funkcje/wyniki-sprzedazy: opis wszystkich raportów z ilustracjami
 
 - Nowa sekcja „Sześć raportów…”: Sprzedaż, Produkty, Klienci, Marketing, Realizacja, Ruch i konwersja — każdy z własną
