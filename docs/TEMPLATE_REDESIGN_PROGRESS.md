@@ -32,3 +32,24 @@ Przejrzano publiczne karty Prestige, Impact, Dawn, Pipeline, Warehouse i Impulse
 - [x] Poprawiono zgodność konstruktora PublicCategory dla danych demo po eeb7a77. Kategorie bez produktów są oznaczane również w danych przykładowych.
 - [ ] Sprawdzić nowy układ na produkcyjnym dokumencie sklepu, w szczególności zakładki kolekcji, brak zdjęć i menu.
 - [ ] Zweryfikować operacje na danych w lokalnym stosie. Nie zaliczać testów na atrapach jako zakupów.
+
+### Etap roboczy AutoMoto 1.2
+
+- [x] 46694f8 — zgodność danych demo, test ustawień menu i obsługa qrcode w audycie.
+- [x] abfc537 — projekt AutoMoto, zdjęcie warsztatu WebP w trzech rozmiarach, opcje Studio, nawigacja, kolekcje, katalog, galeria, wybór wariantów, mobilny przycisk zakupu i style podstron. To etap prac, nie akceptacja motywu.
+- [x] Storefront Angular 155/155 po wydłużeniu limitu do 60 s w lokalnej konfiguracji Vitest, jeden worker. Testy runtime 2/2. Audyt npm run template:check.
+- [x] Backend uruchomiony na JDK 21. W przebiegu Maven 90 testów przeszło, 1 pominięto, 1 miał nieaktualne oczekiwanie dla menu. Po poprawce cały TemplatePackagesTest przeszedł 4/4. Pozostałe klasy nie były ponownie uruchamiane.
+- [x] Chromium z testowym API i rzeczywistym silnikiem Liquid — menu mobilne, wyszukiwanie, kolekcje, rozwijane Więcej, filtry i sortowanie, galeria, powiększenie, warianty, przypięty przycisk, FAQ i walidacja logowania.
+- [ ] Sprawdzić pozostałe interakcje, zwłaszcza odbiór w punkcie, płatności, formularze z otwartą klawiaturą, warianty konta i obsługę błędów.
+- [x] Lokalny zakup w Chromium przez opublikowany sklep, API Spring, PostgreSQL, Redis i Mailpit. Produkt za 59,90 zł, koszyk, kurier, przelew tradycyjny, zamówienie 1001 za 74,90 zł, dwa e-maile, widok sprzedawcy i stan magazynowy 10 → 9. To test przelewu tradycyjnego, bez zewnętrznego operatora.
+- [x] Studio — zmiana tytułu banera w interfejsie, zapis szkicu, akceptacja publikacji i odczyt nowego tytułu przez klienta.
+- [x] 06fff50 — utrwalony test Playwright automoto-studio.spec.ts przeszedł na lokalnym stosie. Klient widzi pierwotny tytuł po zapisaniu szkicu i nowy po publikacji.
+- [x] Chromium, 34 trasy i stany × 13 szerokości. Sprawdzone szerokość dokumentu i wczytanie obrazów, pełne zrzuty 1440, 820, 390 i 320 px. Testowe API, bez potwierdzania zachowania operatorów płatności ani fizycznej klawiatury ekranowej.
+
+| Grupa | Widoki w galerii AutoMoto |
+|---|---|
+| Sklep | Strona główna, katalog, kategoria, wyszukiwanie, brak wyników, produkt, niedostępny produkt |
+| Zakupy | Koszyk, pusty koszyk, puste ulubione, checkout, brak danych zamówienia, status |
+| Dostęp | Logowanie, rejestracja, reset, nowe hasło, potwierdzenie konta |
+| Konto | Historia, szczegóły zamówienia, profil, adresy, zwroty, punkty, opinie |
+| Treści | Kontakt, FAQ, o nas, regulamin, blog, artykuł, nieprawidłowy link newslettera, brak zaproszenia do opinii, 404 |
