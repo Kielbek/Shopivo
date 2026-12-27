@@ -1,9 +1,9 @@
 import { ACCESS_AREAS, ROLE_ACCESS, accessChanges, accessOf } from './role-access';
 
 describe('role access table', () => {
-  it('has a level for every area and every invitable role', () => {
+  it('has a level for every area and every store role', () => {
     for (const levels of Object.values(ROLE_ACCESS)) expect(levels).toHaveLength(ACCESS_AREAS.length);
-    expect(Object.keys(ROLE_ACCESS).sort()).toEqual(['ADMIN', 'CUSTOMER_SUPPORT', 'MANAGER', 'ORDER_MANAGER', 'PRODUCT_MANAGER']);
+    expect(Object.keys(ROLE_ACCESS).sort()).toEqual(['ADMIN', 'CUSTOMER_SUPPORT', 'MANAGER', 'ORDER_MANAGER', 'OWNER', 'PRODUCT_MANAGER']);
   });
 
   it('mirrors the backend permission sets for key areas', () => {
@@ -21,7 +21,8 @@ describe('role access table', () => {
     expect(row('Produkty, magazyn i promocje')).toMatchObject({ before: 'edit', after: 'view', change: 'down' });
     expect(row('Zamówienia')).toMatchObject({ before: 'none', after: 'edit', change: 'up' });
     expect(row('Wygląd sklepu').change).toBe('same');
-    expect(accessOf('OWNER').every((l) => l === 'edit')).toBe(true);
-    expect(accessChanges('OWNER', 'ADMIN').filter((r) => r.change === 'down').map((r) => r.area)).toEqual(['Dziennik zdarzeń']);
+    // the owner reaches every area (statistics and the event log are read-only for everyone)
+    expect(accessOf('OWNER').includes('none')).toBe(false);
+    expect(accessChanges('OWNER', 'ADMIN').filter((r) => r.change === 'down').map((r) => r.area)).toEqual(['Rozliczenia i usunięcie sklepu']);
   });
 });

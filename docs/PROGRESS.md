@@ -22,6 +22,29 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
+## Zmiany Codexa z 26–27.12 i Shopivo Studio jako jedyny edytor wyglądu (2026-12-27)
+
+Na gałęzi są wszystkie gałęzie Codexa z ostatnich dni, scalone przez właściciela repozytorium: `codex/shopivo-engine-stability`,
+`store-audit`, `store-billing`, `store-domains`, `template-languages` i dalsze commity `interactive-homepage`. Każda z nich jest w całości
+w tej gałęzi (`git rev-list HEAD..origin/codex/<gałąź>` = 0).
+
+**Edytor wyglądu.** `Wygląd sklepu → Edytuj` (`/sklep/:id/edytor-wygladu`) to Shopivo Studio: warstwy z wyszukiwarką, wybór urządzenia
+w górnym pasku, „Styl sklepu” (paleta, globalna typografia i zaokrąglenia zapisywane w dokumencie sklepu), przegląd zmian przed publikacją,
+szkic i historia publikacji. Poprzedni interfejs edytora nie jest już nigdzie używany; usunięta ostatnia nieużywana metoda po nim
+(`roleDefault`). Projekt docelowego silnika i samodzielny prototyp są w `docs/shopivo-studio/` — prototyp zapisuje tylko w przeglądarce
+i nie jest podłączony do sklepu (opis kolejnych etapów w README).
+
+**Poprawki po scaleniu.** Testy panelu dla nowej strony domen (rekord DNS w liście `dl`, komunikat o niedostępności, podpowiedź www)
+i dla tabeli uprawnień (rola właściciela w tabeli, statystyki i dziennik tylko do podglądu) opisywały poprzedni wygląd — dopasowane.
+
+**Testy.**
+
+| Zestaw | Wynik |
+|---|---|
+| Panel (Vitest) | 211/211 ✔ |
+| Witryna (Vitest) | 150/150 ✔ |
+| Pełny backend `./mvnw verify` | 212 IT + 90 jednostkowych ✔ (1 pominięty: S3) |
+
 ## Dołączenie gałęzi `codex/interactive-homepage` (2026-12-25)
 
 Do gałęzi dołączone 34 commity z Codexa (merge, bez przepisywania historii):

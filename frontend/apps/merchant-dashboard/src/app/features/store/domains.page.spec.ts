@@ -46,12 +46,12 @@ describe('DomainsPage', () => {
 
   it('shows the DNS record to set for a domain that is not live yet', async () => {
     const { text, el } = await render();
-    const cells = [...el.querySelectorAll('tbody tr')[0].querySelectorAll('td')].map((td) => td.textContent?.trim());
+    const cells = [...el.querySelectorAll('dl.record')[0].querySelectorAll('dd')].map((dd) => dd.textContent?.trim());
     expect(text).toContain('Adres platformy');
     expect(text).toContain('Czeka na DNS');
     expect(cells.slice(0, 3)).toEqual(['CNAME', 'www.mojsklep.pl', 'customers.shopivo.pl']);
     expect(text).toContain('_cf-custom-hostname.www.mojsklep.pl');
-    expect(text).toContain('Ostatni komunikat Cloudflare: custom hostname does not CNAME to this zone.');
+    expect(el.querySelector('.problem[role="alert"]')?.textContent).toContain('custom hostname does not CNAME to this zone.');
   });
 
   it('adds a domain with what the merchant typed', async () => {
@@ -71,7 +71,7 @@ describe('DomainsPage', () => {
   it('says honestly when the platform has custom domains switched off', async () => {
     overview = { ...overview, available: false, domains: [domain({})] };
     const { text, el } = await render();
-    expect(text).toContain('Podłączanie własnych domen nie jest jeszcze włączone na tej platformie');
+    expect(text).toContain('Podłączanie własnych domen jest obecnie niedostępne.');
     expect(el.querySelector('#hostname')).toBeNull();
     expect([...el.querySelectorAll('sv-page-header button')].some((b) => b.textContent?.includes('Podłącz domenę'))).toBe(false);
   });
@@ -79,8 +79,8 @@ describe('DomainsPage', () => {
   it('tells which part goes into the name field and suggests www for a bare domain', async () => {
     overview = { ...overview, domains: [domain({}), domain({ id: 'd3', hostname: 'mojsklep.pl', type: 'CUSTOM', status: 'PENDING_VERIFICATION', primary: false })] };
     const { text } = await render();
-    expect(text).toContain('otwórz ustawienia DNS domeny mojsklep.pl');
-    expect(text).toContain('To domena bez „www”');
+    expect(text).toContain('Skonfiguruj DNS u operatora domeny');
+    expect(text).toContain('Jeśli operator nie obsługuje CNAME dla domeny głównej, podłącz www.mojsklep.pl');
     expect(text).not.toContain('w polu nazwy wpisz tylko');
   });
 

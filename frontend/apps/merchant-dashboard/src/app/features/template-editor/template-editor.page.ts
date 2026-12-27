@@ -982,10 +982,6 @@ export class TemplateEditorPage {
     return this.palette()[id] ?? '';
   }
 
-  protected roleDefault(id: string): string {
-    return this.tpl()?.colors?.find((c) => c.id === id)?.defaultValue ?? '';
-  }
-
   /** A colour of the whole store's palette ("" = back to the template's). */
   protected changePalette(id: string, value: string): void {
     if (!this.canWrite) return;
