@@ -26,6 +26,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Strony /funkcje/wyniki-sprzedazy i /funkcje/newsletter: nowe treści (2026-12-27)
+
+- Obie strony mają przepisane nagłówki, kroki i przykład. Teksty są krótsze, konkretne i opisują tylko to, co jest w panelu.
+- Wyniki sprzedaży: sekcja „Wszystkie raporty sklepu w jednym miejscu” z 9 raportami (Przegląd, Sprzedaż, Produkty, Klienci, Ruch w sklepie, Marketing, Realizacja, porównanie z poprzednim okresem, eksport CSV). Wskaźniki pochodzą z etykiet raportów w panelu.
+- Newsletter: sekcja „Wszystkie narzędzia newslettera w jednym panelu” z 10 pozycjami (zapis z potwierdzeniem, formularz w szablonie, kampanie, grupy odbiorców, test, planowanie i duplikat, wyniki z UTM, e-maile automatyczne, porzucone koszyki, wypis i eksport CSV).
+- Kalkulatory średniego koszyka i darmowej dostawy pokazują wynik w tej samej karcie co kalkulator rabatu: duża kwota i opis pod nią.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| Testy witryny | 151/151 ✔ |
+| Zrzuty 1440 px | sprawdzone |
 ## Strona /funkcje/rabaty-i-promocje: wszystkie narzędzia promocji, kalkulator (2026-12-27)
 
 - Nowa sekcja „Wszystkie narzędzia promocji w jednym panelu” z 9 narzędziami: promocje czasowe, kody rabatowe, najniższa cena z 30 dni (Omnibus), premiery z odliczaniem, baner kampanii, darmowa dostawa od progu, karty podarunkowe, punkty lojalnościowe i porzucone koszyki. Wcześniej strona opisywała tylko kod i obniżkę. Pole `tools` w `Capability` można dodać także innym podstronom funkcji.

@@ -1119,7 +1119,7 @@ html:has(.guide-dialog[open]){overflow:hidden}
 .cap-tools{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:6%;padding:62px 0;border-top:1px solid var(--tpl-line)}
 .cap .cap-tools h2{margin:12px 0 16px;text-wrap:balance}
 .cap-tools>div>p:last-child{color:#58606c;font-size:16px;line-height:1.6;margin:0}
-.cap-math[data-math=discount] output{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:20px 22px;border-radius:16px;background:#fff;border:1px solid #dbe3ef;color:#101114}
+.cap-math output{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:20px 22px;border-radius:16px;background:#fff;border:1px solid #dbe3ef;color:#101114}
 .cap-math output .was{font-size:17px;color:#8a919c;text-decoration:line-through}
 .cap-math output .now{font-size:30px;font-weight:600;letter-spacing:-.03em}
 .cap-math output .save{flex-basis:100%;font-size:15px;font-weight:550;color:#1247bb}

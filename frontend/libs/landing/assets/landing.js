@@ -735,17 +735,21 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
     }
     const cents = Math.round(a.valueAsNumber*100);
     const value = b.valueAsNumber;
+    result.replaceChildren();
+    const line = (cls, text) => { const el = document.createElement('span'); el.className = cls; el.textContent = text; result.append(el); };
     if (calculator.dataset.math === 'delivery') {
       const remaining = Math.round(value*100)-cents;
-      result.textContent = remaining>0 ? 'Do darmowej dostawy brakuje '+show(remaining) : 'Próg osiągnięty. Dostawa za 0 zł.';
+      line('now', show(Math.max(remaining, 0)));
+      line('save', remaining>0 ? 'Tyle brakuje do darmowej dostawy' : 'Próg osiągnięty, dostawa za 0 zł');
     } else if (calculator.dataset.math === 'discount') {
       const saving = Math.round(cents*Math.round(value*100)/10000);
-      result.replaceChildren();
-      const line = (cls, text) => { const el = document.createElement('span'); el.className = cls; el.textContent = text; result.append(el); };
       if (saving > 0) line('was', show(cents));
       line('now', show(cents-saving));
       line('save', saving > 0 ? 'Klient oszczędza '+show(saving) : 'Bez rabatu');
-    } else result.textContent = 'Średni koszyk '+show(Math.round(cents/value));
+    } else {
+      line('now', show(Math.round(cents/value)));
+      line('save', 'Średnia wartość zamówienia');
+    }
   }
   calculator.hidden = false;
   calculator.addEventListener('input',compute);
