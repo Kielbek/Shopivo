@@ -171,8 +171,38 @@ sv-orders-page .order-details { grid-column: 1 / -1; padding: 12px 18px 0; color
 :is(sv-orders-page, sv-products-page) .list-search input { font-size: 13px; height: 32px; min-width: 0; width: 155px; color: var(--color-ink); }
 :is(sv-orders-page, sv-products-page) .list-search input::placeholder { color: var(--color-ink-muted); }
 :is(sv-orders-page, sv-products-page) .list-tools button { height: 32px; font-size: 12px; padding-inline: 12px; }
-sv-orders-page #order-filters { padding: 6px 14px 0; }
-sv-orders-page #order-filters button[aria-pressed="true"] { border-color: var(--color-ink); }
+:is(sv-orders-page, sv-products-page) .list-tools button[aria-expanded="true"] {
+  background: var(--color-chip); color: var(--color-ink); box-shadow: none;
+}
+.list-filters {
+  padding: 14px 16px 16px; border-block: 1px solid var(--color-line); background: var(--color-hover);
+}
+.filter-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.filter-field { min-width: 0; }
+.filter-field > span { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--color-ink-soft); }
+.filter-field > label { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 13px; cursor: pointer; }
+.filter-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-inline: 16px;
+  font-size: 13px; color: var(--color-ink-soft);
+}
+.filter-actions:has(> button, sv-saved-views > [role="group"]) { padding-block: 8px; }
+.list-filters[hidden] + .filter-actions:has(> button, sv-saved-views > [role="group"]) { border-top: 1px solid var(--color-line); }
+.filter-actions sv-saved-views { min-width: 0; }
+.filter-actions sv-saved-views > [role="group"] { padding: 0; }
+.filter-actions .clear-list { margin-left: auto; min-height: 34px; }
+.filter-actions .filter-tag {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 9px 5px 12px;
+  background: var(--color-chip); border-radius: 999px; font-size: 12px; font-weight: 500;
+}
+@media (width >= 40rem) { .filter-actions .mobile-status { display: none; } }
+.filter-actions .filter-tag:hover { color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+@media (width < 40rem) {
+  .list-filters { padding: 12px; }
+  .filter-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .filter-actions { margin-inline: 12px; }
+  .filter-actions .filter-tag { min-height: 38px; }
+  .filter-actions .clear-list, .filter-field > label, .filter-field [role="combobox"] { min-height: 44px; }
+}
 :is(sv-orders-page, sv-products-page) .sv-table th { border-radius: 0; border-block: 1px solid var(--color-line); }
 sv-orders-page .sv-table td[data-card="number"] a { font-weight: 620; }
 sv-orders-page .order-date { color: var(--color-ink-soft); white-space: nowrap; }
@@ -433,7 +463,6 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-orders-page .order-queues [sv-button] {
     min-height: 40px; flex: 1 1 auto; padding: 0 10px; font-size: 13px;
   }
-  sv-orders-page .order-queues select { flex: 1; }
   sv-store-shell sv-orders-page .order-metrics {
     background: var(--color-card); border-radius: 15px; box-shadow: var(--shadow-card); margin-bottom: 14px;
   }
@@ -447,7 +476,6 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-orders-page .order-shortcuts strong { background: #eaf1ff; padding: 3px 9px; border-radius: 30px; color: #204e9d; }
   sv-orders-page .order-details { padding-top: 12px; }
   sv-store-shell sv-orders-page .list-toolbar { padding: 14px 12px; }
-  sv-orders-page .list-tools [aria-expanded="true"] { background: #eaf1ff; color: #204e9d; }
   sv-orders-page .order-filter-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; }
   sv-orders-page #order-filters :is(button, .sv-link) { min-height: 42px; display: flex; align-items: center; }
   sv-orders-page .order-bulk { margin: 0 10px 10px; padding: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

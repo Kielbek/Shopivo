@@ -45,12 +45,6 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
       @for(group of queues.slice(3);track group.id){
         <button sv-button size="sm" [attr.aria-pressed]="queue()===group.id" [variant]="queue()===group.id?'primary':'secondary'" (click)="setQueue(queue()===group.id?'':group.id)">{{group.short}}</button>
       }
-      @if (carriers.value()?.carriers?.length){
-        <select class="sv-input !h-9 !w-auto max-w-full" aria-label="Przewoźnik" [value]="queue().startsWith('CARRIER:')?queue():''" (change)="setQueue($any($event.target).value)">
-          <option value="">Przewoźnik</option>
-          @for(c of carriers.value()?.carriers;track c.id){<option [value]="'CARRIER:'+c.id">{{c.name}}</option>}
-        </select>
-      }
       @if (ctx.can('STORE_SETTINGS_WRITE')){
         <a class="sv-link ml-auto max-sm:hidden" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','automatyzacje']">Automatyzacje</a>
       }
@@ -94,7 +88,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
         <div class="list-tools">
           <label class="list-search">
             <svg [lucideIcon]="icons.search" [size]="17" />
-            <input type="search" placeholder="Szukaj zamówień" title="Numer, nazwisko lub e-mail" aria-label="Szukaj zamówień"
+            <input type="search" placeholder="Szukaj" title="Numer, nazwisko lub e-mail" aria-label="Szukaj zamówień"
               [ngModel]="query()" (ngModelChange)="query.set($event); resetList()" />
           </label>
           <sv-camera-scan kind="order" title="Skanuj zamówienie" (scanned)="scanOrder($event)" />
@@ -104,37 +98,54 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
           </button>
         </div>
       </div>
-      <div id="order-filters" [hidden]="!filtersOpen()">
+      <div id="order-filters" class="list-filters" [hidden]="!filtersOpen()">
         <div class="order-filter-heading sm:hidden">
           <strong>Filtry zamówień</strong>
           @if (ctx.can('STORE_SETTINGS_WRITE')) {
             <a class="sv-link" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','automatyzacje']">Automatyzacje</a>
           }
         </div>
-        <div class="flex flex-wrap items-center gap-3 pb-4">
-          <sv-select class="w-full sm:hidden" [options]="statusOptions" [value]="tab()" (valueChange)="tab.set($event || ''); resetList()" ariaLabel="Status zamówienia" />
-          <sv-select class="w-full sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); resetList()" ariaLabel="Płatność" />
-          <sv-select class="w-full sm:w-56" [options]="methodOptions" [value]="method()" (valueChange)="method.set($event || ''); resetList()" ariaLabel="Metoda płatności" />
-          <div class="flex flex-wrap gap-2" role="group" aria-label="Kolejki zamówień">
-            @for (q of queues.slice(0,3); track q.id) {
-              <button type="button" sv-button variant="secondary" [attr.aria-pressed]="queue() === q.id" (click)="setQueue(q.id)">
-                {{ q.label }}
-                @if (q.id && stats.value(); as st) { · {{ q.id === 'PREPAYMENT' ? st.unpaid : st.refundDue ?? 0 }} }
-              </button>
-            }
+        <div class="filter-fields">
+          <div class="filter-field sm:hidden"><span>Status zamówienia</span>
+            <sv-select [options]="statusOptions" [value]="tab()" (valueChange)="tab.set($event || ''); resetList()" ariaLabel="Status zamówienia" />
+          </div>
+          <div class="filter-field"><span>Status płatności</span>
+            <sv-select [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); resetList()" ariaLabel="Płatność" />
+          </div>
+          <div class="filter-field"><span>Metoda płatności</span>
+            <sv-select [options]="methodOptions" [value]="method()" (valueChange)="method.set($event || ''); resetList()" ariaLabel="Metoda płatności" />
+          </div>
+          <div class="filter-field"><span>Kolejka lub przewoźnik</span>
+            <sv-select [options]="queueOptions()" [value]="queue()" (valueChange)="queue.set($event || ''); resetList()" ariaLabel="Kolejka lub przewoźnik" />
           </div>
         </div>
       </div>
-      <sv-saved-views list="orders" [current]="viewFilters()" (apply)="applyView($event)" />
-      @if (filtered() || queue()) {
-        <div class="mx-4 mb-2 flex flex-wrap items-center gap-x-4 text-sm">
-          @if (tab()) {<span class="sm:hidden">{{ activeStatus() }}</span>}
-          @if (payment()) {<span>{{ activePayment() }}</span>}
-          @if (method()) {<span>{{ activeMethod() }}</span>}
-          @if (queue()) {<span>{{ activeQueue() }}</span>}
-          <button type="button" class="sv-link min-h-9" (click)="setQueue('')">Wyczyść wszystkie filtry</button>
-        </div>
-      }
+      <div class="filter-actions">
+        @if (!filtersOpen()) {
+          @if (payment()) {
+            <button type="button" class="filter-tag" (click)="payment.set(''); resetList()"><span class="sr-only">Usuń filtr </span>
+              <span class="truncate">{{ activePayment() }}</span><svg [lucideIcon]="icons.close" [size]="14" aria-hidden="true" />
+            </button>
+          }
+          @if (method()) {
+            <button type="button" class="filter-tag" (click)="method.set(''); resetList()"><span class="sr-only">Usuń filtr </span>
+              <span class="truncate">{{ activeMethod() }}</span><svg [lucideIcon]="icons.close" [size]="14" aria-hidden="true" />
+            </button>
+          }
+          @if (queue()) {
+            <button type="button" class="filter-tag" (click)="queue.set(''); resetList()"><span class="sr-only">Usuń filtr </span>
+              <span class="truncate">{{ activeQueue() }}</span><svg [lucideIcon]="icons.close" [size]="14" aria-hidden="true" />
+            </button>
+          }
+          @if (tab()) {
+            <button type="button" class="filter-tag mobile-status" (click)="tab.set(''); resetList()"><span class="sr-only">Usuń filtr </span>{{ activeStatus() }}<svg [lucideIcon]="icons.close" [size]="14" /></button>
+          }
+        }
+        <sv-saved-views list="orders" [current]="viewFilters()" (apply)="applyView($event)" />
+        @if (filtered() || queue()) {
+          <button type="button" class="sv-link clear-list" (click)="setQueue('')">Wyczyść wszystkie filtry</button>
+        }
+      </div>
       @if (progress(); as batch) {
         <div class="mx-5 mt-3 rounded-control bg-primary-soft p-3 text-sm text-primary-strong" role="status">
           {{ actions[batch.action] }} · Sprawdzono {{ batch.checked }} z {{ batch.total }}. Pozostań na stronie do zakończenia.
@@ -409,6 +420,16 @@ export class OrdersPage {
     ...(['BANK_TRANSFER', 'COD', 'ONLINE', 'MANUAL'] as const).map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] }))];
   protected readonly page = signal(0);
 
+  protected readonly queueOptions = computed<SelectOption[]>(() => {
+    const stats = this.stats.value();
+    return [
+      ...this.queues.map(({ id, label }) => {
+        const count = id === 'PREPAYMENT' ? stats?.unpaid : id === 'REFUND_DUE' ? stats?.refundDue : null;
+        return { value: id, label: count == null ? label : label + ' · ' + count };
+      }),
+      ...(this.carriers.value()?.carriers ?? []).map(c => ({ value: 'CARRIER:' + c.id, label: 'Przewoźnik · ' + c.name })),
+    ];
+  });
   protected readonly filtersOpen = signal(false);
   protected readonly activeStatus = computed(() => this.tabs.find(item => item.id === this.tab())?.label);
   protected readonly activePayment = computed(() => this.paymentOptions.find(item => item.value === this.payment())?.label);

@@ -66,22 +66,46 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
           </button>
         </div>
       </div>
-      <div id="catalog-filters" [hidden]="!filtersOpen()">
-        <div class="flex flex-wrap items-center gap-3 px-3 pb-3">
-          <sv-select class="w-full sm:w-60" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event || ''); resetList()"
+      <div id="catalog-filters" class="list-filters" [hidden]="!filtersOpen()">
+        <div class="filter-fields">
+          <div class="filter-field"><span>Kategoria</span>
+            <sv-select [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event || ''); resetList()"
             ariaLabel="Kategoria" leadingIcon="categories" />
-          <sv-select class="w-full sm:w-52" [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'UPDATED'); resetList()" ariaLabel="Sortowanie" />
-          <label class="flex items-center gap-2.5 text-[13px] text-ink">
-            <input type="checkbox" role="switch" class="sv-switch" [ngModel]="lowStock()" (ngModelChange)="lowStock.set($event); resetList()" />
-            Tylko niski stan
-          </label>
+          </div>
+          <div class="filter-field"><span>Sortowanie</span>
+            <sv-select [options]="sortOptions" [value]="sort()" (valueChange)="sort.set($event || 'UPDATED'); resetList()" ariaLabel="Sortowanie" />
+          </div>
+          <div class="filter-field"><span>Stan magazynowy</span>
+            <label>
+              <input type="checkbox" role="switch" class="sv-switch" [ngModel]="lowStock()" (ngModelChange)="lowStock.set($event); resetList()" />
+              Tylko niski stan
+            </label>
+          </div>
         </div>
       </div>
-
-      <sv-saved-views list="products" [current]="viewFilters()" (apply)="applyView($event)" />
-      @if (filtersActive() || sort() !== 'UPDATED') {
-        <button type="button" class="sv-link mx-4 mb-2 min-h-9 text-sm" (click)="resetFilters()">Wyczyść filtry i sortowanie</button>
-      }
+      <div class="filter-actions">
+        @if (!filtersOpen()) {
+          @if (categoryId()) {
+            <button type="button" class="filter-tag" (click)="categoryId.set(''); resetList()"><span class="sr-only">Usuń filtr </span>
+              <span class="truncate">{{ activeCategory() }}</span><svg [lucideIcon]="icons.close" [size]="14" aria-hidden="true" />
+            </button>
+          }
+          @if (sort() !== 'UPDATED') {
+            <button type="button" class="filter-tag" (click)="sort.set('UPDATED'); resetList()"><span class="sr-only">Usuń filtr </span>
+              <span class="truncate">{{ activeSort() }}</span><svg [lucideIcon]="icons.close" [size]="14" aria-hidden="true" />
+            </button>
+          }
+          @if (lowStock()) {
+            <button type="button" class="filter-tag" (click)="lowStock.set(false); resetList()"><span class="sr-only">Usuń filtr </span>
+              <span class="truncate">Tylko niski stan</span><svg [lucideIcon]="icons.close" [size]="14" aria-hidden="true" />
+            </button>
+          }
+        }
+        <sv-saved-views list="products" [current]="viewFilters()" (apply)="applyView($event)" />
+        @if (filtersActive() || sort() !== 'UPDATED') {
+          <button type="button" class="sv-link clear-list" (click)="resetFilters()">Wyczyść filtry i sortowanie</button>
+        }
+      </div>
       @if (selected().size > 0 && canWrite) {
         <div role="region" aria-label="Akcje na zaznaczonych" class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]">
           <span class="font-medium text-primary-strong">Na tej stronie zaznaczono: {{ selected().size }}</span>
@@ -228,8 +252,10 @@ export class ProductsPage implements OnInit {
   protected readonly statusTab = signal('ALL');
   protected readonly query = signal('');
   protected readonly categoryId = signal('');
+  protected readonly activeCategory = computed(() => this.categoryOptions().find(c => c.value === this.categoryId())?.label.trim());
+  protected readonly activeSort = computed(() => this.sortOptions.find(o => o.value === this.sort())?.label);
   protected readonly filtersOpen = signal(false);
-  protected readonly filterCount = computed(() => Number(!!this.categoryId()) + Number(this.lowStock()) + Number(this.sort() !== 'UPDATED'));
+  protected readonly filterCount = computed(() => Number(this.statusTab() !== 'ALL') + Number(!!this.categoryId()) + Number(this.lowStock()) + Number(this.sort() !== 'UPDATED'));
   protected readonly sort = signal('UPDATED');
   protected readonly lowStock = signal(false);
   protected readonly page = signal(0);
