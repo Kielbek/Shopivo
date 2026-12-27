@@ -23,6 +23,24 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 | Ręczny przepływ E2E Fazy 4a (Playwright, poza repo) | sprzedawca: produkty, kategorie, dostawa, przelew → 2 zdjęcia przez edytor produktu → „Wygląd sklepu”: preset Home, teksty, zapis szkicu → podgląd w nowej karcie (baner podglądu, szkic widoczny) → publikacja motywu → publikacja sklepu z karty na Przeglądzie; klient na `http://<sklep>.shopivo.localhost:4000`: strona główna → kategoria (Omnibus) → produkt (wariant niedostępny, wybór wariantu, galeria) → koszyk → checkout (walidacja, regulamin) → potwierdzenie z danymi do przelewu; SSR: tytuł, opis, canonical, OG, JSON-LD Product/BreadcrumbList, 404 dla nieznanego produktu/kategorii/sklepu, sitemap, robots; iPhone 13 bez poziomego przewijania; 0 błędów konsoli | ✔ |
 
 
+
+## Panel oddzielony od strony Sklepo; nagłówek strony (2026-12-27)
+
+- **Panel bez stron publicznych.** Panel (`:4200`, na produkcji `panel.<domena>`) miał własną kopię strony głównej, cennika, kontaktu, szablonów, FAQ, bloga i dokumentów prawnych (`features/home/home.page.ts`). Usunięta: strona Sklepo działa tylko na serwerze witryny (SSR, `:4000` / `<domena>`), który już serwował wszystkie te adresy, w tym `/regulamin`, `/polityka-prywatnosci`, `/cookies`, `/umowa-powierzenia`.
+- `/` w panelu: zalogowany → `/start` (lub druga weryfikacja), gość → `/logowanie`. Stare adresy (`/cennik`, `/regulamin`, `/blog/…`) przekierowują na tę samą stronę witryny.
+- Adres witryny (`shared/site-url.ts`): `panel.X` → `X`, lokalnie `localhost:4000`. Gdy nie da się go ustalić, panel nigdy nie linkuje do samego siebie.
+- Logo i stopka logowania (Pomoc, Kontakt) oraz linki „Regulamin”/„Umowa powierzenia” przy rejestracji prowadzą na witrynę.
+- **Nagłówek strony Sklepo:**
+  - Po przewinięciu strony głównej nagłówek robi się czarny. Wcześniej zostawał przezroczysty nad treścią, bo skrypt robiła to tylko kopia w panelu; teraz robi to `landing.js` serwera.
+  - Logo i przyciski stoją w kolumnie treści (1360 px, margines 5vw) zamiast przy krawędziach ekranu.
+  - Usunięta 1-pikselowa linia przecinająca zdjęcie pod nagłówkiem: przezroczysta ramka powtarzała ciemny początek gradientu tła.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| Testy panelu | 213/213 ✔ (nowe: przekierowania `/`, adres witryny dla `panel.X`, localhost i nieznanej domeny) |
+| Testy witryny | 151/151 ✔ |
+| tsc panelu | 0 błędów |
+| Zrzuty nagłówka (1440 px na górze i po przewinięciu, podstrona funkcji, telefon) | sprawdzone |
 ## Poprawki wyglądu panelu: menu, listy, okna, nagłówki (2026-12-27)
 
 - **Listy rozwijane** (`<select>`, 38 miejsc w panelu, m.in. filtr „Przewoźnik” w Zamówieniach, reguły automatyzacji): w Chromium 135+ mają wygląd panelu (`appearance: base-select` w `theme.css`): zaokrąglony panel, podświetlenie, znacznik wybranej opcji, ciemny motyw. Inne przeglądarki pokazują listę systemową.

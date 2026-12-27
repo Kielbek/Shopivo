@@ -798,3 +798,14 @@ const searchText = (s) => s.toLocaleLowerCase('pl').replace(/ł/g, 'l').normaliz
     });
   }
 })();
+
+// Header over the home page photo: transparent at the top, solid black once the page scrolls (otherwise the menu would
+// sit on top of the content below and become unreadable).
+{
+  const header = document.querySelector('.v-site-nav');
+  if (header && header.nextElementSibling?.classList.contains('studio')) {
+    const update = () => header.classList.toggle('v-solid', window.scrollY > 24);
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  }
+}

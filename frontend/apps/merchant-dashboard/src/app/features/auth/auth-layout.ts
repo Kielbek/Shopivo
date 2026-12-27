@@ -1,20 +1,21 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { LogoComponent } from '@shopivo/shared-ui';
+import { siteUrl } from '../../shared/site-url';
 
 /** One focused column for account access, registration and verification. */
 @Component({
   selector: 'sv-auth-layout',
-  imports: [RouterOutlet, RouterLink, LogoComponent],
+  imports: [RouterOutlet, LogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
     <main class="sv-auth">
       <div class="sv-auth-inner">
-        <a routerLink="/" class="sv-auth-brand" aria-label="Sklepo — strona główna"><sv-logo tone="light" /></a>
+        <a [href]="site('/')" class="sv-auth-brand" aria-label="Sklepo — strona główna"><sv-logo tone="light" /></a>
         <router-outlet />
       </div>
-      <footer class="sv-auth-legal"><span>© {{ year }} Sklepo</span><a routerLink="/faq">Pomoc</a><a routerLink="/kontakt">Kontakt</a></footer>
+      <footer class="sv-auth-legal"><span>© {{ year }} Sklepo</span><a [href]="site('/pomoc')">Pomoc</a><a [href]="site('/kontakt')">Kontakt</a></footer>
     </main>
   `,
   styles: `
@@ -90,5 +91,7 @@ import { LogoComponent } from '@shopivo/shared-ui';
   `,
 })
 export class AuthLayout {
+  /** Pages of Sklepo's website (served by the storefront SSR server, not by the panel). */
+  protected readonly site = siteUrl;
   protected readonly year = new Date().getFullYear();
 }

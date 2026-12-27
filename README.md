@@ -29,7 +29,7 @@ Sklep (witryna SSR — potrzebna do podglądu sklepu i szablonów oraz edytora s
 cd frontend && npx ng build storefront && SHOPIVO_PANEL_ORIGIN=http://localhost:4200 node dist/storefront/server/server.mjs
 ```
 
-Sklepy działają wtedy pod `http://<sklep>.shopivo.localhost:4000`. Po zmianach w kodzie witryny zbuduj ją ponownie.
+Sklepy działają wtedy pod `http://<sklep>.shopivo.localhost:4000`, a strona Sklepo (strona główna, cennik, funkcje, pomoc, dokumenty prawne) pod `http://localhost:4000`. Panel nie ma własnej kopii tych stron: jego linki i stare adresy (`/cennik`, `/regulamin`…) prowadzą na serwer witryny. Po zmianach w kodzie witryny zbuduj ją ponownie.
 
 Panel sprzedawcy: http://localhost:4200 · panel admina (`npm run start:admin`): http://localhost:4300 ·
 e-maile: http://localhost:8025 · API docs (dev): http://localhost:8080/api/swagger-ui

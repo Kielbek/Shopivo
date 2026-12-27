@@ -32,7 +32,7 @@
 
 /* Homepage: the shared navigation is transparent over the opening photograph. */
 .v15 .v-site-nav:has(+ .studio){margin-bottom:-84px}
-.v15 .v-site-nav:has(+ .studio):not(.v-solid):not(:has(details[open])){background:linear-gradient(#0009,transparent);border-color:transparent}
+.v15 .v-site-nav:has(+ .studio):not(.v-solid):not(:has(details[open])){background:linear-gradient(#0009,transparent) padding-box;border-color:transparent}
 .studio{--pad:max(5vw,(100vw - 1360px)/2);--blue:#1254ed;--ink:#08090b;font:400 16px/1.45 Inter,Arial,sans-serif;letter-spacing:-.02em;color:white;background:var(--ink)}
 .studio p{color:inherit;font-size:inherit}
 .studio .v-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

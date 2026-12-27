@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestOnly, mfaPendingGuard } from '@shopivo/api-client';
-import { homeGuard } from './features/home/home-guard';
+import { homeGuard, toWebsite } from './features/home/home-guard';
 import { startRedirect } from './features/onboarding/start';
 import { unsavedChangesGuard } from './shared/unsaved-guard';
 
@@ -9,19 +9,11 @@ import { unsavedChangesGuard } from './shared/unsaved-guard';
 const guestToPanel = guestOnly('/start');
 
 export const routes: Routes = [
-  // "/" is Sklepo's home page for visitors; a signed-in merchant goes on to /start, which decides where the user
-  // starts (onboarding, single store or store picker).
-  { path: '', pathMatch: 'full', canActivate: [homeGuard], loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'cennik', data: { page: 'cennik' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'kontakt', data: { page: 'kontakt' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'szablony', data: { page: 'szablony' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'faq', data: { page: 'faq' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'blog', data: { page: 'blog' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'blog/:slug', data: { page: 'artykul' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'regulamin', data: { page: 'regulamin' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'polityka-prywatnosci', data: { page: 'polityka-prywatnosci' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'cookies', data: { page: 'cookies' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
-  { path: 'umowa-powierzenia', data: { page: 'umowa-powierzenia' }, loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+  // The panel carries no website pages: "/" leads into the panel or to signing in, and old website addresses
+  // (/cennik, /regulamin…) go to the same page on Sklepo's website (storefront SSR server).
+  { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
+  ...['cennik', 'kontakt', 'szablony', 'faq', 'blog', 'blog/:slug', 'regulamin', 'polityka-prywatnosci', 'cookies', 'umowa-powierzenia']
+    .map((path) => ({ path, canActivate: [toWebsite], children: [] })),
   { path: 'start', canActivate: [authGuard, startRedirect], children: [] },
   {
     path: '',
