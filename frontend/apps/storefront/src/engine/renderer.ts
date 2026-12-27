@@ -278,9 +278,11 @@ export class TemplateRenderer {
 
   private async section(ctx: RenderContext, id: string, doc: SectionDoc): Promise<Section | null> {
     const def = this.pkg.sections.get(doc.type);
-    if (!def || doc.disabled) return null;
-    // Outside its "show from–to" window a section is not rendered; while editing it stays visible, marked as scheduled
-    const shown = isShown(doc.schedule);
+    if (!def) return null;
+    // A fixed main view is the page itself. Ignore stale hidden/scheduled flags from older documents.
+    const fixed = doc.type.startsWith('main-');
+    if (!fixed && doc.disabled) return null;
+    const shown = fixed || isShown(doc.schedule);
     if (!shown && !ctx.editing) return null;
     const settings = settingsOf(def.schema.settings, doc.settings);
     const jobs = [this.resolve(ctx, def.schema.settings, settings)];
@@ -321,7 +323,7 @@ export class TemplateRenderer {
     const recOf = (source: string): 'FOR_YOU' | 'RECENT' | undefined =>
       saved.length && saved.every((l) => l?.source === source && !l.items?.length) ? (source === 'for_you' ? 'FOR_YOU' : 'RECENT') : undefined;
     const rec = ctx.editing ? undefined : recOf('for_you') ?? recOf('recently_viewed');
-    return { id, type: doc.type, settings, blocks, ...(rec ? { rec } : {}), ...(nPosts ? { posts: posts ?? [] } : {}), ...(doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
+    return { id, type: doc.type, settings, blocks, ...(rec ? { rec } : {}), ...(nPosts ? { posts: posts ?? [] } : {}), ...(!fixed && doc.schedule && ctx.editing ? { scheduled: (shown ? 'Widoczna ' : 'Teraz ukryta · widoczna ') + scheduleLabel(doc.schedule) } : {}) };
   }
 
   private globals(ctx: RenderContext): Record<string, unknown> {
@@ -439,14 +441,17 @@ export class TemplateRenderer {
     const { page, header, footer } = this.docsOf(ctx);
     const [main, head, foot] = await Promise.all([this.renderDoc(ctx, page), this.renderDoc(ctx, header), this.renderDoc(ctx, footer)]);
     const e = !!ctx.editing;
+    const globals = this.globals(ctx);
+    const runtimeSource = this.pkg.snippets['platform-runtime'];
+    const runtimeMarkup = runtimeSource ? await this.liquid.render(this.template('platform-runtime', runtimeSource), {}, { globals }) : '';
     const scope = {
       content_for_layout: this.joined(page, e ? main : eagerFirstSection(page.order, main), 'page', e), header_group: this.joined(header, head, 'header', e),
       footer_group: this.joined(footer, foot, 'footer', e),
-      content_for_header: ctx.head, content_for_footer: ctx.footer,
+      content_for_header: ctx.head, content_for_footer: runtimeMarkup + ctx.footer,
     };
     // Section output and the head are already escaped HTML: the layout prints them raw.
     const layout = this.pkg.layout.replace(/\{\{\s*(content_for_layout|header_group|footer_group|content_for_header|content_for_footer)\s*\}\}/g, '{{ $1 | raw }}');
-    const html = await this.liquid.render(this.template('layout', layout), scope, { globals: this.globals(ctx) });
+    const html = await this.liquid.render(this.template('layout', layout), scope, { globals });
     return ctx.pageType === 'product' ? withoutSamePrice(html, ctx.page['product']) : html;
   }
 

@@ -35,7 +35,7 @@ Strony, sekcje, karty produktów, nagłówek i stopka, **panel koszyka i ulubion
   (`shop:cart:updated`, `shop:favorites:updated`, `shop:drawer:open`…).
 
 ### B. Zakup — wspólny, dopracowany raz, w barwach sklepu
-**Checkout, potwierdzenie zamówienia i (do decyzji) konto klienta** robimy jako jeden ekran platformy, tak jak checkout
+**Checkout, potwierdzenie zamówienia i konto klienta** mają wspólne widoki platformy, tak jak checkout
 Shopify. Wygląda spójnie z szablonem dzięki tokenom z szablonu: logo, kolory, fonty, zaokrąglenia, styl przycisków.
 
 - Jeden ekran można dopracować do poziomu premium: walidacja na żywo, paczkomaty, telefon z krajem, płatności, telefon
@@ -91,5 +91,27 @@ do kontraktu, a test od razu pokazuje, którym szablonom brakuje własnej wersji
 ## 6. Do decyzji
 
 1. Akceptacja kierunku (warstwy A / B / C).
-2. **Konto klienta**: zostaje w szablonie (warstwa A) czy przechodzi do platformy razem z checkoutem (warstwa B, jak nowe konta Shopify)?
+2. **Konto klienta**: przyjęto warstwę B razem z checkoutem, z zachowaniem istniejących tras i danych.
 3. Kto robi wygląd elementów w szablonach autorskich (DISTRICT, AutoMoto): ja w ich stylu, czy autor według kontraktu?
+
+
+## 7. Implementacja etapów 3–4
+
+- Warstwa A: sześć pakietów ma własne pliki wszystkich 21 elementów kontraktu. Motywy dostarczają własne style komponentów (`component-base.css`, `components.css`), a wspólne atrybuty danych zachowują zachowanie silnika. AutoMoto i District zachowują swój wybór wariantu oraz dotychczasowe FAQ.
+- Warstwa B: `templates/_shared/sections/main-checkout.liquid`, `main-order.liquid`, `main-account.liquid`, `main-account-order.liquid` są sekcjami zastrzeżonymi dla platformy. Import pakietu i walidacja panelu używają tej samej definicji, niezależnie od motywu. Nie istnieje sześć alternatywnych formularzy.
+- Tokeny: widoki czytają aktywną paletę `--c-*`, typografię `--shop-font` / `--shop-heading-font`, kontrast akcentu `--shop-accent` / `--shop-on-accent` i zaokrąglenie `--shop-platform-radius` z pakietu. Logo pozostaje w nagłówku sklepu. Własny wygląd witryny nie zmienia formularza platformy.
+- Kontrakt ustawiono na etap 4: brak elementu warstwy A lub wspólnego ekranu B blokuje CI. Testy zakupowe Playwright renderują rzeczywisty wspólny Liquid w sześciu motywach przy 390, 768 i 1440 px, z izolowanym API testowym (bez realnych zamówień).
+- Testy automatyczne i makieta API nie zastępują odrębnych pomiarów Lighthouse, wizualnej akceptacji ekranów i rzeczywistej integracji płatności na środowisku testowym. Pozostawiono wspólny runtime zgód i telefonu/punktów odbioru oraz zapasowe komponenty dla starszych pakietów.
+
+## 8. Kontrola jakości checkoutu i sprzątanie runtime
+
+- `npm run audit:storefront` mierzy przez Lighthouse mobilny checkout każdego z sześciu motywów. Uruchamia właściwy router SSR, silnik Liquid, wersjonowane style, zasoby i skrypty; serwer na loopback dostarcza tylko fikcyjne dane i odrzuca modyfikacje API. W CI używa Chromium z Playwright, zapisuje raporty JSON i podsumowanie jako artefakt `storefront-lighthouse`.
+- Pierwsza linia bazowa wszystkich 6 motywów osiągnęła cele: wydajność 97–99, dostępność 96–97 i CLS 0–0,004. Od tej pory progi wydajności 90, dostępności 95 i CLS < 0,1 oraz błąd audytu lub niepoprawne renderowanie blokują CI. To nie jest pomiar realnej sieci, sklepu produkcyjnego ani płatności.
+- Wynik wyszukiwania punktów odbioru jest wzorcem HTML w wspólnym snippecie checkoutu. Runtime kopiuje go i uzupełnia wyłącznie tekstem, zachowując możliwość ręcznego wpisania kodu. Test przeglądarkowy weryfikuje odpowiedzi poza kolejnością, nieinterpretowanie danych jako HTML i wybór punktu.
+- Audyt zależności produkcyjnych blokuje od teraz podatności od poziomu moderate. Wspólne nakładki telefonu i zgód mają teraz jawny wzorzec w `platform-runtime.liquid`, renderowany raz na stronę. Runtime klonuje go, obsługuje dane, stan i zdarzenia; nie składa już HTML interfejsu. Zapisy preferencji i pełny numer telefonu są testowane w Playwright. Pozostawiono tworzenie skryptów integracji oraz bezpieczną podmianę HTML zwracanego przez renderer.
+
+- Raporty pierwszej linii bazowej wykazały niewystarczający kontrast w stopkach Bawiloo/District/Nordivo, nagłówku newslettera AutoMoto, przycisku Lullora i tekście pomocniczym Velmira. Wszystkie poprawiono w lokalnych stylach motywów. Dodano neutralną ikonę sklepu obsługiwaną przez prawdziwy router, aby przeglądarka nie zgłaszała 404 brakującej ikony.
+
+- Ponowny audyt po korektach: 6/6 checkoutów — dostępność i dobre praktyki 100/100, wydajność 97–98, CLS 0–0,004, kontrast i konsola bez zgłoszonych błędów. CI blokuje przyszłe regresje kontrastu i błędy konsoli.
+- Podniesiono wersje wszystkich sześciu pakietów, a adres runtime zawiera hash treści. Nowy HTML nie powinien pobierać starej wersji skryptu ani CSS. Zgoda wyłącznie marketingowa nie uruchamia samodzielnego GA4; ponowne włączenie zgody działa niezależnie od innych integracji. Testy blokują połączenia z prawdziwymi dostawcami.
+- Bootstrap Mavena jest ponawiany do trzech razy (wyłącznie pobranie/wersja, nie niezaliczone testy), dystrybucja wrappera jest cache'owana w CI.

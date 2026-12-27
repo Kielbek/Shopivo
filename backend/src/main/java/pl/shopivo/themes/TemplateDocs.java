@@ -24,7 +24,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * The store's customisation of its template package (engine v2): draft edited in the editor, published version shown
  * to visitors, and every earlier publication for going back. The active template is the theme's code (gallery choice);
- * a document saved for another template is ignored (its defaults apply) until that template is chosen again.
+ * draft and published documents carry independent template codes: saving a different draft cannot change the live look.
  */
 @Service
 public class TemplateDocs {
@@ -58,13 +58,13 @@ public class TemplateDocs {
     public record Storefront(String code, JsonNode doc) {
     }
 
-    private record Row(String code, String draft, String published, Instant publishedAt, long version) {
+    private record Row(String code, String draft, String publishedCode, String published, Instant publishedAt, long version) {
     }
 
     private Row row() {
-        return jdbc.query("select template_code, draft_json, published_json, published_at, version from store_templates where tenant_id = ?",
-                (rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant(), rs.getLong(5)),
+        return jdbc.query("select template_code, draft_json, published_template_code, published_json, published_at, version from store_templates where tenant_id = ?",
+                (rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getTimestamp(5) == null ? null : rs.getTimestamp(5).toInstant(), rs.getLong(6)),
                 TenantContext.requireTenantId()).stream().findFirst().orElse(null);
     }
 
@@ -83,10 +83,23 @@ public class TemplateDocs {
     public State state() {
         TemplatePackages.Package pkg = active();
         Row r = row();
-        if (r == null || !r.code().equals(pkg.code())) return new State(pkg.code(), empty(), null, null, true, r == null ? -1 : r.version());
-        JsonNode draft = json.readTree(r.draft());
-        JsonNode published = r.published() == null ? null : json.readTree(r.published());
-        return new State(pkg.code(), draft, published, r.publishedAt(), published == null || !published.equals(draft), r.version());
+        JsonNode published = publishedFor(r, pkg.code());
+        JsonNode draft = draftFor(r, pkg.code());
+        boolean current = themes.storefront(false).code().equals(pkg.code());
+        return new State(pkg.code(), draft, published, published == null ? null : r.publishedAt(),
+                !current || published == null || !published.equals(draft), r == null ? -1 : r.version());
+    }
+
+    /** Published JSON is only compatible with the package it was published for. */
+    private JsonNode publishedFor(Row r, String code) {
+        return r != null && code.equalsIgnoreCase(r.publishedCode()) && r.published() != null ? json.readTree(r.published()) : null;
+    }
+
+    /** Returning to the live template starts from its published customization, not empty defaults. */
+    private JsonNode draftFor(Row r, String code) {
+        if (r != null && code.equalsIgnoreCase(r.code())) return json.readTree(r.draft());
+        JsonNode published = publishedFor(r, code);
+        return published == null ? empty() : published;
     }
 
     private TemplateDocValidator validator(TemplatePackages.Package pkg) {
@@ -122,9 +135,9 @@ public class TemplateDocs {
         UUID tenant = TenantContext.requireTenantId();
         Row r = row();
         if (r == null || !r.code().equals(pkg.code())) {
-            saveDraft(empty(), r == null ? -1 : r.version());
+            saveDraft(draftFor(r, pkg.code()), r == null ? -1 : r.version());
         }
-        jdbc.update("update store_templates set published_json = draft_json, published_at = now(), version = version + 1 where tenant_id = ?", tenant);
+        jdbc.update("update store_templates set published_template_code = template_code, published_json = draft_json, published_at = now(), version = version + 1 where tenant_id = ?", tenant);
         jdbc.update("insert into store_template_versions (id, tenant_id, template_code, doc_json, created_by) "
                 + "select ?, tenant_id, template_code, draft_json, ? from store_templates where tenant_id = ?", UuidV7.generate(), userId, tenant);
         jdbc.update("""
@@ -158,9 +171,8 @@ public class TemplateDocs {
         String code = themes.storefront(preview).code();
         if (!packages.has(code)) return new Storefront(code, empty());
         Row r = row();
-        if (r == null || !r.code().equalsIgnoreCase(code)) return new Storefront(code, empty());
-        String doc = preview ? r.draft() : r.published();
-        return new Storefront(code, doc == null ? empty() : json.readTree(doc));
+        JsonNode doc = preview ? draftFor(r, code) : publishedFor(r, code);
+        return new Storefront(code, doc == null ? empty() : doc);
     }
 
     // ---- "Show it in the store?": sections switched on and off from the panel's other screens -------------------------
@@ -212,9 +224,8 @@ public class TemplateDocs {
         Row r = row();
         boolean live = isLive(pkg);
         // Customers' view when the template is live (nothing published yet = the template's defaults), else the draft
-        JsonNode doc = r == null || !r.code().equals(pkg.code()) ? empty()
-                : live ? (r.published() == null ? empty() : json.readTree(r.published())) : json.readTree(r.draft());
-        return new QuickState(contains(placeOf(pkg, doc, q.place()), q.sectionId()), live);
+        JsonNode doc = live ? publishedFor(r, pkg.code()) : draftFor(r, pkg.code());
+        return new QuickState(contains(placeOf(pkg, doc == null ? empty() : doc, q.place()), q.sectionId()), live);
     }
 
     /**
@@ -228,19 +239,22 @@ public class TemplateDocs {
         if (!pkg.sections().containsKey(q.type())) throw new BusinessRuleException("SECTION_NOT_AVAILABLE", "Ten szablon nie ma tej sekcji.");
         UUID tenant = TenantContext.requireTenantId();
         Row r = row();
-        boolean own = r != null && r.code().equals(pkg.code());
         boolean live = isLive(pkg);
         TemplateDocValidator validator = validator(pkg);
-        String draft = write(validator, apply(pkg, own ? json.readTree(r.draft()) : empty(), q, show));
+        String draft = write(validator, apply(pkg, draftFor(r, pkg.code()), q, show));
+        JsonNode liveDoc = publishedFor(r, pkg.code());
         String published = !live ? (r == null ? null : r.published())
-                : write(validator, apply(pkg, own && r.published() != null ? json.readTree(r.published()) : empty(), q, show));
+                : write(validator, apply(pkg, liveDoc == null ? empty() : liveDoc, q, show));
+        String publishedCode = live ? pkg.code() : r == null ? null : r.publishedCode();
         if (r == null) {
-            jdbc.update("insert into store_templates (tenant_id, template_code, draft_json, published_json, published_at) values (?, ?, ?, ?, "
-                    + (published == null ? "null" : "now()") + ")", tenant, pkg.code(), draft, published);
+            int changed = jdbc.update("insert into store_templates (tenant_id, template_code, draft_json, published_template_code, published_json, published_at) values (?, ?, ?, ?, ?, "
+                    + (published == null ? "null" : "now()") + ") on conflict (tenant_id) do nothing", tenant, pkg.code(), draft, publishedCode, published);
+            if (changed == 0) throw new ConflictException("VERSION_CONFLICT", "Wygląd sklepu został w międzyczasie zmieniony w innym oknie. Odśwież stronę.");
         } else {
-            // Bumping the version makes an open editor reload instead of overwriting this change
-            jdbc.update("update store_templates set template_code = ?, draft_json = ?, published_json = ?, published_at = case when ? then now() else published_at end, "
-                    + "updated_at = now(), version = version + 1 where tenant_id = ?", pkg.code(), draft, published, live, tenant);
+            // Bumping the version makes an open editor reload instead of overwriting this change.
+            int changed = jdbc.update("update store_templates set template_code = ?, draft_json = ?, published_template_code = ?, published_json = ?, published_at = case when ? then now() else published_at end, "
+                    + "updated_at = now(), version = version + 1 where tenant_id = ? and version = ?", pkg.code(), draft, publishedCode, published, live, tenant, r.version());
+            if (changed == 0) throw new ConflictException("VERSION_CONFLICT", "Wygląd sklepu został w międzyczasie zmieniony w innym oknie. Odśwież stronę.");
         }
         auditLog.record(AuditEntry.tenant(show ? "template.section_shown" : "template.section_hidden", tenant, "template", null)
                 .with(Map.of("section", q.type())));

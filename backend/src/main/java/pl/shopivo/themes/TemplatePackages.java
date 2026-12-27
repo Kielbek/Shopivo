@@ -38,6 +38,8 @@ public class TemplatePackages {
     public static final List<String> GROUPS = List.of("header", "footer");
     /** Parts of the layout the storefront engine renders itself (the cart panel): never in a document, not offered in the editor. */
     static final Set<String> LAYOUT_SECTIONS = Set.of("cart-drawer");
+    /** Fixed layer B screens are supplied by Shopivo, not by a template. */
+    static final Set<String> PLATFORM_SECTIONS = Set.of("main-checkout", "main-order", "main-account", "main-account-order");
 
     public record Setting(String id, String type, String label, JsonNode defaultValue, String info, Integer max, Integer min,
             List<Map<String, String>> options) {
@@ -114,8 +116,14 @@ public class TemplatePackages {
         JsonNode manifest = json.readTree(manifestText);
         String code = manifest.get("code").asString();
         Map<String, Section> sections = new LinkedHashMap<>(sections(json, resolver, base, false));
-        // A template may restyle a shared section by shipping one of the same name
-        shared.forEach(sections::putIfAbsent);
+        // The platform page schemas always take precedence; other shared sections are only fallbacks.
+        for (String type : PLATFORM_SECTIONS) {
+            if (!shared.containsKey(type)) throw new IllegalStateException("Missing platform section: " + type);
+        }
+        shared.forEach((type, def) -> {
+            if (PLATFORM_SECTIONS.contains(type)) sections.put(type, def);
+            else sections.putIfAbsent(type, def);
+        });
         Map<String, JsonNode> defaults = new LinkedHashMap<>();
         for (String page : PAGES) {
             String path = manifest.path("pages").path(page).asString("");

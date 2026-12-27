@@ -3,6 +3,7 @@ import compression from 'compression';
 import express from 'express';
 import { join } from 'node:path';
 import { PREVIEW_COOKIE, templateEngine } from './engine/routes';
+import { readCookie, validPreviewToken } from './engine/request-utils';
 import { demoHost, isPlatformHost, platformLanding } from './landing/landing';
 import { statusPage } from './engine/status-page';
 import { refusedCrossSite } from './cross-site';
@@ -38,8 +39,8 @@ async function proxy(req: express.Request, res: express.Response, next: express.
     }
     // Inside a draft preview the page links carry no token: the runtime's API calls use the one the page remembered
     if (!headers['x-store-preview']) {
-      const kept = cookieValue(req.headers.cookie, PREVIEW_COOKIE);
-      if (kept && /^[A-Za-z0-9._-]{10,600}$/.test(kept)) headers['x-store-preview'] = kept;
+      const kept = readCookie(req.headers.cookie, PREVIEW_COOKIE);
+      if (validPreviewToken(kept)) headers['x-store-preview'] = kept;
     }
     // The visitor's currency for the store's own script calls (cart, checkout) — the same cookie the pages use
     const currency = cookieValue(req.headers.cookie, 'shopivo_currency');
@@ -222,10 +223,10 @@ function previewFramers(hostname: string): string[] {
  * Who may frame a response: draft previews (`?podglad=`) only the panel; a template demo (`?szablon=`) also Sklepo's own
  * website, whose template catalogue shows the demo store in a preview dialog. Everything else only this origin.
  */
-function frameAncestors(req: express.Request): string {
+function frameAncestors(req: express.Request, verifiedPreview = false): string {
   // On the demo host every page is a template demo, also the ones clicked to inside the panel's or the catalogue's frame
   const demo = 'szablon' in req.query || req.hostname.toLowerCase() === demoHost(PLATFORM_DOMAIN);
-  const framers = 'podglad' in req.query || demo ? [...previewFramers(req.hostname)] : [];
+  const framers = verifiedPreview || demo ? [...previewFramers(req.hostname)] : [];
   if (demo) framers.push(`${req.protocol}://${PLATFORM_DOMAIN}${/:\d+$/.exec(req.headers.host ?? '')?.[0] ?? ''}`);
   return `frame-ancestors 'self'${framers.length ? ' ' + framers.join(' ') : ''}`;
 }
@@ -301,7 +302,7 @@ function demoFromReferer(req: express.Request): string | null {
 }
 
 // Every store page is rendered by the template engine from the store's template package (templates/<name>/).
-app.use(templateEngine(apiOrigin, { demoHost: demoHost(PLATFORM_DOMAIN) }).router);
+app.use(templateEngine(apiOrigin, { demoHost: demoHost(PLATFORM_DOMAIN), previewFrameAncestors: (req) => frameAncestors(req, true) }).router);
 
 // Static files of the storefront (fonts shared by templates).
 app.use(express.static(browserDistFolder, { maxAge: '1y', index: false, redirect: false }));

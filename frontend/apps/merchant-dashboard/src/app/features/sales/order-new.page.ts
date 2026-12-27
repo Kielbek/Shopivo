@@ -1,3 +1,4 @@
+import { CameraScan } from '../../shared/camera-scan';
 import { ProductPhoto } from '../../shared/product-photo';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ interface Line { photo: string | null; variantId: string; name: string; title: s
 /** Order taken by phone/e-mail. Prices, stock and totals are computed by the server, exactly as for the storefront. */
 @Component({
   selector: 'sv-order-new-page',
-  imports: [ProductPhoto, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, FieldComponent, LoadingComponent,
+  imports: [CameraScan, ProductPhoto, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, ButtonComponent, AlertComponent, FieldComponent, LoadingComponent,
     SelectComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -29,11 +30,14 @@ interface Line { photo: string | null; variantId: string; name: string; title: s
       <div class="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div class="min-w-0 space-y-4">
           <sv-card heading="Produkty">
-            <div class="relative">
+            <div class="flex min-w-0 items-center gap-2">
+          <div class="relative min-w-0 flex-1">
               <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-              <input class="sv-input pl-9" name="search" type="search" placeholder="Szukaj produktu po nazwie lub SKU…" aria-label="Szukaj produktu"
+              <input class="sv-input pl-9" name="search" type="search" placeholder="Nazwa produktu lub SKU" aria-label="Szukaj produktu"
                 [ngModel]="query()" (ngModelChange)="query.set($event)" autocomplete="off" />
             </div>
+          <sv-camera-scan (scanned)="query.set($event.value)" />
+        </div>
             @if (query().trim().length >= 2) {
               @if (results.isLoading()) {
                 <sv-loading />
@@ -55,16 +59,26 @@ interface Line { photo: string | null; variantId: string; name: string; title: s
             }
             @if (lines().length) {
               <div class="-mx-5 mt-4 overflow-x-auto border-t border-line px-5 pt-2">
-                <table class="sv-table min-w-[520px]">
+                <table class="sv-table order-lines min-w-[520px]">
                   <thead><tr><th scope="col">Produkt</th><th scope="col" class="text-right">Cena</th><th scope="col">Ilość</th><th scope="col" class="text-right">Razem</th><th scope="col"><span class="sr-only">Usuń</span></th></tr></thead>
                   <tbody>
                     @for (l of lines(); track l.variantId; let i = $index) {
                       <tr>
                         <td><sv-product-photo class="float-left mr-3" [src]="l.photo" /><p class="font-medium text-ink">{{ l.name }}</p>@if (l.title) {<p class="text-[12px] text-ink-muted">{{ l.title }}</p>}
                           @if (l.available !== null) {<p class="text-[11px] text-ink-muted">dostępne: {{ l.available }}</p>}</td>
-                        <td class="text-right tabular-nums">{{ l.unitMinor | svMoney }}</td>
-                        <td><input class="sv-input !h-9 w-20" type="number" min="1" max="999" [name]="'q' + i" [attr.aria-label]="'Ilość ' + l.name"
-                          [ngModel]="l.quantity" (ngModelChange)="setQty(i, $event)" /></td>
+                        <td class="text-right tabular-nums">{{ l.unitMinor | svMoney }}<span class="sm:hidden"> / szt.</span></td>
+                        <td>
+                          <div class="order-qty">
+                            <button type="button" class="sm:hidden" [disabled]="l.quantity <= 1" [attr.aria-label]="'Zmniejsz ilość: ' + l.name" (click)="setQty(i, l.quantity - 1)">
+                              <svg [lucideIcon]="icons.minus" [size]="16" />
+                            </button>
+                            <input class="sv-input !h-9 w-20" inputmode="numeric" type="number" min="1" max="999" [name]="'q' + i" [attr.aria-label]="'Ilość ' + l.name"
+                              [ngModel]="l.quantity" (ngModelChange)="setQty(i, $event)" (blur)="qty.value = '' + l.quantity" #qty />
+                            <button type="button" class="sm:hidden" [disabled]="l.quantity >= 999" [attr.aria-label]="'Zwiększ ilość: ' + l.name" (click)="setQty(i, l.quantity + 1)">
+                              <svg [lucideIcon]="icons.plus" [size]="16" />
+                            </button>
+                          </div>
+                        </td>
                         <td class="text-right font-medium tabular-nums">{{ l.unitMinor * l.quantity | svMoney }}</td>
                         <td class="text-right"><button sv-button type="button" variant="ghost" size="icon" [attr.aria-label]="'Usuń ' + l.name" (click)="remove(i)"><svg [lucideIcon]="icons.trash" /></button></td>
                       </tr>
@@ -89,20 +103,20 @@ interface Line { photo: string | null; variantId: string; name: string; title: s
 
           <sv-card heading="Klient i adres dostawy">
             <div class="grid gap-4 sm:grid-cols-2">
-              <sv-field label="Imię" for="fn"><input id="fn" name="fn" class="sv-input" maxlength="100" [(ngModel)]="c.firstName" /></sv-field>
-              <sv-field label="Nazwisko" for="ln"><input id="ln" name="ln" class="sv-input" maxlength="100" [(ngModel)]="c.lastName" /></sv-field>
-              <sv-field label="E-mail" for="em"><input id="em" name="em" type="email" class="sv-input" maxlength="320" [(ngModel)]="c.email" /></sv-field>
-              <sv-field label="Telefon" for="ph" [optional]="true"><input id="ph" name="ph" type="tel" class="sv-input" maxlength="30" [(ngModel)]="c.phone" /></sv-field>
-              <sv-field label="Ulica i numer" for="l1" class="sm:col-span-2"><input id="l1" name="l1" class="sv-input" maxlength="200" [(ngModel)]="c.line1" /></sv-field>
-              <sv-field label="Kod pocztowy" for="pc"><input id="pc" name="pc" class="sv-input" maxlength="6" placeholder="00-000" [(ngModel)]="c.postalCode" /></sv-field>
-              <sv-field label="Miejscowość" for="ci"><input id="ci" name="ci" class="sv-input" maxlength="100" [(ngModel)]="c.city" /></sv-field>
+              <sv-field label="Imię" for="fn"><input autocomplete="shipping given-name" id="fn" name="fn" class="sv-input" maxlength="100" [(ngModel)]="c.firstName" /></sv-field>
+              <sv-field label="Nazwisko" for="ln"><input autocomplete="shipping family-name" id="ln" name="ln" class="sv-input" maxlength="100" [(ngModel)]="c.lastName" /></sv-field>
+              <sv-field label="E-mail" for="em"><input autocomplete="shipping email" id="em" name="em" type="email" class="sv-input" maxlength="320" [(ngModel)]="c.email" /></sv-field>
+              <sv-field label="Telefon" for="ph" [optional]="true"><input autocomplete="shipping tel" id="ph" name="ph" type="tel" class="sv-input" maxlength="30" [(ngModel)]="c.phone" /></sv-field>
+              <sv-field label="Ulica i numer" for="l1" class="sm:col-span-2"><input autocomplete="shipping address-line1" id="l1" name="l1" class="sv-input" maxlength="200" [(ngModel)]="c.line1" /></sv-field>
+              <sv-field label="Kod pocztowy" for="pc"><input autocomplete="shipping postal-code" id="pc" name="pc" class="sv-input" maxlength="6" placeholder="00-000" [(ngModel)]="c.postalCode" /></sv-field>
+              <sv-field label="Miejscowość" for="ci"><input autocomplete="shipping address-level2" id="ci" name="ci" class="sv-input" maxlength="100" [(ngModel)]="c.city" /></sv-field>
               <sv-field label="Uwagi" for="nt" [optional]="true" class="sm:col-span-2"><input id="nt" name="nt" class="sv-input" maxlength="1000" [(ngModel)]="c.note" /></sv-field>
             </div>
             <label class="mt-4 flex items-center gap-2.5 text-[13px] text-ink"><input type="checkbox" role="switch" class="sv-switch" name="inv" [(ngModel)]="c.invoice" />Faktura na firmę</label>
             @if (c.invoice) {
               <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                <sv-field label="Nazwa firmy" for="co"><input id="co" name="co" class="sv-input" maxlength="200" [(ngModel)]="c.company" /></sv-field>
-                <sv-field label="NIP" for="nip"><input id="nip" name="nip" class="sv-input" maxlength="20" [(ngModel)]="c.nip" /></sv-field>
+                <sv-field label="Nazwa firmy" for="co"><input autocomplete="shipping organization" id="co" name="co" class="sv-input" maxlength="200" [(ngModel)]="c.company" /></sv-field>
+                <sv-field label="NIP" for="nip"><input id="nip" inputmode="numeric" name="nip" class="sv-input" maxlength="20" [(ngModel)]="c.nip" /></sv-field>
               </div>
             }
           </sv-card>

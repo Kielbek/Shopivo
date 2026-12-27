@@ -1,3 +1,5 @@
+import { addDocumentQr } from '../../shared/document-qr';
+import { CameraScan } from '../../shared/camera-scan';
 import { ProductPhoto } from '../../shared/product-photo';
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { SectionTabsComponent } from '../store/section-tabs';
@@ -38,11 +40,13 @@ const EMPTY: Record<string, { title: string; text: string; ill: IllustrationName
 
 @Component({
   selector: 'sv-returns-page',
-  imports: [ProductPhoto, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [CameraScan, ProductPhoto, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     LoadingComponent, EmptyStateComponent, DialogComponent, TabsComponent, DatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Zwroty i reklamacje" description="Zgłoszenia klientów — przy każdej zmianie statusu klient dostaje e-mail." />
+    <sv-page-header title="Zwroty i reklamacje" description="Zgłoszenia klientów — przy każdej zmianie statusu klient dostaje e-mail.">
+      <sv-camera-scan kind="return" title="Skanuj kartę zgłoszenia" label="Skanuj kartę" (scanned)="scanReturn($event)" />
+    </sv-page-header>
     <sv-section-tabs section="zamowienia" />
 
     <sv-card class="mt-6" [flush]="true">
@@ -227,7 +231,22 @@ export class ReturnsPage {
     });
   }
 
-  protected printCard(r: ReturnRequest): void {
+  protected async scanReturn(scan: import('../../shared/scan-code').ScanResult): Promise<void> {
+    if (!scan.document) {
+      const match = this.items().find(item => String(item.number) === scan.value);
+      if (match) this.open(match);
+      else this.toast.error('Nie ma takiego numeru na tej stronie. Sprawdź filtr lub zeskanuj QR z karty.');
+      return;
+    }
+    const tenant = this.ctx.tenantId();
+    try {
+      const item = await firstValueFrom(this.api.get(tenant, scan.value));
+      if (item.id === scan.value && tenant === this.ctx.tenantId()) this.open(item);
+      else this.toast.error('Nie znaleziono zgłoszenia w tym sklepie.');
+    } catch { this.toast.error('Nie udało się otworzyć zgłoszenia w tym sklepie.'); }
+  }
+
+  protected async printCard(r: ReturnRequest): Promise<void> {
     const win = window.open('', '_blank', 'width=800,height=850');
     if (!win) { this.toast.error('Zezwól na otwieranie okna wydruku.'); return; }
     win.opener = null;
@@ -254,8 +273,8 @@ export class ReturnsPage {
     line('p', 'Stan towaru i uwagi  __________________________________________________');
     line('p', '_____________________________________________________________________');
     line('small', 'Karta do identyfikacji zgłoszenia. Etykietę przewozową przygotuj osobno.');
-    win.focus();
-    win.print();
+    await addDocumentQr(doc, 'RETURN', r.id);
+    if (!win.closed) { win.focus(); win.print(); }
   }
 
   protected readonly rows = rxResource({

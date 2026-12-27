@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 /**
  * Official logos of payment operators and carriers (files in /brands, sources and licences in docs/BRAND_ASSETS.md).
@@ -21,8 +21,8 @@ const NAMES: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-line bg-white' },
   template: `
-    @if (file(); as f) {
-      <img [src]="'/brands/' + f" [alt]="label()" class="max-h-[60%] max-w-[78%] object-contain" loading="lazy" />
+    @if (availableFile(); as f) {
+      <img [src]="'/brands/' + f" [alt]="label()" (error)="unavailable.set(f)" class="max-h-[60%] max-w-[78%] object-contain" loading="lazy" />
     } @else {
       <span class="px-1.5 text-center text-[11px] font-semibold leading-tight tracking-tight text-ink-soft">{{ label() }}</span>
     }
@@ -34,7 +34,9 @@ export class BrandLogoComponent {
   /** Name shown when there is no logo file (defaults to a known name or the id). */
   readonly name = input<string | null>(null);
 
+  protected readonly unavailable = signal<string | null>(null);
   protected readonly file = computed(() => LOGOS[(this.brand() ?? '').toLowerCase()] ?? null);
+  protected readonly availableFile = computed(() => this.file() === this.unavailable() ? null : this.file());
   protected readonly label = computed(() => this.name() ?? NAMES[(this.brand() ?? '').toLowerCase()] ?? (this.brand() ?? ''));
 }
 

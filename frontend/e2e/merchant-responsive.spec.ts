@@ -21,7 +21,7 @@ async function mockShop(page: Page, restock = true) {
     '/subscription': { status: 'ACTIVE', access: 'FULL', plan: { code: 'PRO' }, entitlements: [], usage: [], unpaidCharges: [] },
     '/activity': [], '/invitations/mine': [], '/returns/open-count': { count: 2 },
     '/orders/stats': { newOrders: 2, processing: 0, unpaid: 0, orders30d: 2, revenue30dMinor: 123456789, currency: 'PLN' },
-    '/orders/1084': { ...orders[0], subtotalMinor: 18500, shippingMinor: 1300, items: [{ id: 'item', name: 'Koszula lniana', quantity: 1, lineTotalMinor: 19800 }] },
+    '/orders/1084/packing': { lines: [], parcels: 1 }, '/orders/1084': { ...orders[0], events: [], source: 'STOREFRONT', discountMinor: 0, taxMinor: 0, paymentFeeMinor: 0, subtotalMinor: 18500, shippingMinor: 1300, items: [{ id: 'item', name: 'Koszula lniana', quantity: 1, unitPriceMinor: 19800, lineTotalMinor: 19800 }] },
     '/orders': { items: orders, totalItems: 2, totalPages: 1 }, '/returns': { items: cases, totalItems: 2, totalPages: 1 },
   };
   await page.route('**/api/v1/**', route => {
@@ -196,7 +196,7 @@ test('panel: wyszukiwanie i podmenu działają bez górnej nawigacji', async ({ 
   await search.press('Escape');
   await expect(menu).toBeFocused();
   await menu.click();
-  await expect(page.getByRole('link', { name: /^Zamówienia/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('dialog').getByRole('link', { name: /^Zamówienia/ })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('link', { name: 'Ustawienia', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/zamowienia$/);
   await page.getByRole('link', { name: /Zwroty i reklamacje/ }).click();
@@ -307,4 +307,57 @@ test('powiadomienia: podgląd zachowuje licznik, pełna lista zapamiętuje odczy
   await page.getByRole('button', { name: 'Oznacz wszystkie jako przeczytane' }).click();
   await expect(page.getByRole('button', { name: 'Nieprzeczytane (0)' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('panel mobilny: skróty respektują uprawnienia i nie zasłaniają treści', async ({ page }) => {
+  await mockShop(page, false);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/sklep/demo/zamowienia');
+  const dock = page.getByRole('navigation', { name: 'Skróty panelu' });
+  await expect(dock.getByRole('link', { name: 'Zamówienia' })).toHaveAttribute('aria-current', 'location');
+  await expect(dock.getByRole('link', { name: /Produkty|Klienci/ })).toHaveCount(0);
+  await expect(dock.getByRole('button')).toHaveText('Więcej');
+  await expect(dock).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  expect(await dock.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(740);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(dock).toBeHidden();
+});
+
+test('zamówienie: płatność, pozycje i następna akcja na wąskim ekranie', async ({ page }) => {
+  await mockShop(page);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/sklep/demo/zamowienia/1084');
+  const next = page.getByRole('button', { name: 'Przyjmij do realizacji', exact: true });
+  await expect(next).toBeInViewport();
+  await expect(page.locator('.item-units')).toBeVisible();
+  const dock = page.getByRole('navigation', { name: 'Skróty panelu' });
+  await expect(dock.getByRole('link', { name: 'Zamówienia' })).toHaveAttribute('aria-current', 'location');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const box = await next.boundingBox();
+  const nav = await dock.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(nav!.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('nowe zamówienie: dodanie produktu, ilość i usuwanie bez przewijania w bok', async ({ page }) => {
+  await mockShop(page);
+  const product = { id: 'p1', name: 'Koszula lniana', minPriceMinor: 9900, maxPriceMinor: 9900,
+    currency: 'PLN', variantCount: 1, variants: [{ id: 'v1', priceMinor: 9900, available: 4, trackInventory: true }] };
+  await page.route('**/api/v1/tenants/demo/products**', route =>
+    route.fulfill({ json: route.request().url().endsWith('/p1') ? product : { items: [product], totalItems: 1 } }));
+  await page.setViewportSize({ width: 320, height: 690 });
+  await page.goto('/sklep/demo/zamowienia/nowe');
+  await page.getByLabel('Szukaj produktu', { exact: true }).fill('koszula');
+  await page.getByRole('button', { name: /Koszula lniana/ }).first().click();
+  const lines = page.locator('.order-lines');
+  await lines.getByRole('button', { name: /Zwiększ ilość/ }).click();
+  await expect(lines.getByRole('spinbutton')).toHaveValue('2');
+  await expect(lines).toContainText('198,00');
+  expect(await lines.evaluate(el => el.parentElement!.scrollWidth <= el.parentElement!.clientWidth)).toBe(true);
+  await lines.getByRole('button', { name: /Zmniejsz ilość/ }).click();
+  await expect(lines.getByRole('spinbutton')).toHaveValue('1');
+  await lines.getByRole('button', { name: /Usuń Koszula/ }).click();
+  await expect(lines).toHaveCount(0);
 });

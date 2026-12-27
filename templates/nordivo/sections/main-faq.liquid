@@ -1,0 +1,59 @@
+{%- comment -%} NORDIVO — własny widok centrum pomocy. {%- endcomment -%}
+{%- comment -%}
+  The store's FAQ (/faq): questions from the panel (Strony i blog → FAQ) grouped by topic, with search, a topic list with
+  counts, „Rozwiń wszystkie” and a way to the contact form. Takes the template's look from --shop-* (shared.css) and its
+  own page title and rich-text snippets; a template may ship its own main-faq.liquid. Data: faq (title, intro, count,
+  topics[id, number, title, count, questions[id, question, blocks]]).
+{%- endcomment -%}
+<section class="shop-faq" data-shop-faq aria-labelledby="shop-faq-title">
+<header class="shop-faq__hero">
+{%- if section.settings.kicker != blank %}<p class="shop-faq__kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
+<div class="shop-faq__title" id="shop-faq-title">{% render 'page-title', text: faq.title %}</div>
+{%- if faq.intro != blank %}<p class="shop-faq__intro">{{ faq.intro }}</p>{% endif %}
+<label class="shop-faq__search" data-shop-faq-controls hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><input type="search" data-shop-faq-search maxlength="120" placeholder="{{ section.settings.search_placeholder | default: 'Szukaj w pytaniach i odpowiedziach' }}" aria-label="Szukaj w pytaniach i odpowiedziach"><button type="button" data-shop-faq-clear hidden aria-label="Wyczyść wyszukiwanie">×</button></label>
+</header>
+<div class="shop-faq__layout{% if faq.topics.size < 2 %} shop-faq__layout--single{% endif %}">
+{%- if faq.topics.size > 1 %}
+<aside class="shop-faq__aside">
+<p class="shop-faq__label">Tematy</p>
+<nav class="shop-faq__topics" aria-label="Tematy pytań">
+<a href="#shop-faq-title" data-shop-faq-topic="all" aria-current="true">Wszystkie <span>{{ faq.count }}</span></a>
+{%- for topic in faq.topics %}<a href="#{{ topic.id }}" data-shop-faq-topic="{{ topic.id }}">{{ topic.title }} <span>{{ topic.count }}</span></a>{% endfor %}
+</nav>
+<div class="shop-faq__aside-contact"><p>{{ section.settings.contact_heading | default: 'Nie znalazłeś odpowiedzi?' }}</p><a href="/kontakt">{{ section.settings.contact_button | default: 'Napisz do nas' }} →</a></div>
+</aside>
+{%- endif %}
+<div class="shop-faq__main">
+<div class="shop-faq__bar" data-shop-faq-controls hidden><span data-shop-faq-count role="status" aria-live="polite">{{ faq.count }}</span><button type="button" data-shop-faq-expand aria-expanded="false">Rozwiń wszystkie</button></div>
+{%- for topic in faq.topics %}
+<section class="shop-faq__group" id="{{ topic.id }}" data-shop-faq-group="{{ topic.id }}" aria-labelledby="{{ topic.id }}-title">
+{%- if topic.title != blank %}<h2 class="shop-faq__group-title" id="{{ topic.id }}-title"><span>{{ topic.number }}</span>{{ topic.title }}</h2>{% endif %}
+{%- for q in topic.questions %}
+<details class="shop-faq__item" id="{{ q.id }}">
+<summary><span>{{ q.question }}</span><i class="shop-faq__icon" aria-hidden="true"></i></summary>
+<div class="shop-faq__answer">{% render 'rich-text', blocks: q.blocks %}</div>
+</details>
+{%- endfor %}
+</section>
+{%- endfor %}
+<div class="shop-faq__empty" data-shop-faq-empty hidden><p><strong>Brak pasujących pytań.</strong> Wpisz inne słowo albo napisz do nas.</p><button type="button" data-shop-faq-reset>Pokaż wszystkie pytania</button></div>
+</div>
+</div>
+<div class="shop-faq__contact">
+<div><h2{{ section | edit: 'contact_heading' }}>{{ section.settings.contact_heading | default: 'Nie znalazłeś odpowiedzi?' }}</h2><p{{ section | edit: 'contact_text' }}>{{ section.settings.contact_text }}</p></div>
+<a class="{% render 'shop-button-class' %}" href="/kontakt"{{ section | edit: 'contact_button' }}>{{ section.settings.contact_button | default: 'Napisz do nas' }}</a>
+</div>
+</section>
+
+{% schema %}
+{
+  "name": "Najczęstsze pytania (FAQ)",
+  "settings": [
+    { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Pomoc", "max": 40 },
+    { "id": "search_placeholder", "type": "text", "label": "Podpowiedź w wyszukiwarce", "default": "Szukaj, np. zwrot, dostawa, faktura…", "max": 60 },
+    { "id": "contact_heading", "type": "text", "label": "Kontakt — nagłówek", "default": "Nie znalazłeś odpowiedzi?", "max": 60 },
+    { "id": "contact_text", "type": "textarea", "label": "Kontakt — opis", "default": "Napisz do nas — odpowiemy najszybciej, jak to możliwe. Przy pytaniu o zamówienie podaj jego numer.", "max": 240 },
+    { "id": "contact_button", "type": "text", "label": "Kontakt — przycisk", "default": "Napisz do nas", "max": 30 }
+  ]
+}
+{% endschema %}

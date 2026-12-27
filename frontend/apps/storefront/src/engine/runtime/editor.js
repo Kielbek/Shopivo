@@ -301,14 +301,17 @@
   let rendering = 0;
   async function render(doc) {
     const ticket = ++rendering;
-    const res = await fetch('/_shop/editor/render', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ path: location.pathname + location.search, doc }),
-    });
-    if (!res.ok || ticket !== rendering) return;
-    const groups = await res.json();
-    for (const g of ['header', 'page', 'footer']) if (groups[g]) replaceGroup(g, groups[g]);
+    try {
+      const res = await fetch('/_shop/editor/render', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ path: location.pathname + location.search, doc }),
+      });
+      if (ticket !== rendering) return;
+      if (!res.ok) throw new Error('render ' + res.status);
+      const groups = await res.json();
+      if (ticket !== rendering) return;
+      for (const g of ['header', 'page', 'footer']) if (groups[g]) replaceGroup(g, groups[g]);
     // The store's palette (custom properties only, built and checked by the server)
     if (typeof groups.colors === 'string') {
       let style = document.getElementById('shop-colors');
@@ -319,8 +322,11 @@
       }
       style.textContent = groups.colors ? `:root{${groups.colors}}` : '';
     }
-    drawSelection();
-    send('shop:rendered');
+      drawSelection();
+      send('shop:rendered');
+    } catch {
+      if (ticket === rendering) send('shop:render-error');
+    }
   }
 
   window.addEventListener('message', (e) => {

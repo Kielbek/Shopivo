@@ -1,4 +1,5 @@
 import { ProductCurrencyPricesComponent } from './product-currency-prices';
+import { CameraScan } from '../../shared/camera-scan';
 import { ProductRecommendationsComponent } from './product-recommendations';
 import { AiDescriptionComponent } from './ai-description';
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, input, signal } from '@angular/core';
@@ -57,7 +58,7 @@ function emptyVariant(): VariantRow {
 /** Create / edit a product. Variants are generated from the options (all combinations, max. 100). */
 @Component({
   selector: 'sv-product-edit-page',
-  imports: [ProductCurrencyPricesComponent, ProductTranslationsComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
+  imports: [CameraScan, ProductCurrencyPricesComponent, ProductTranslationsComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
     VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent, ProductGiftCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -231,7 +232,7 @@ function emptyVariant(): VariantRow {
               <sv-card heading="Magazyn">
                 <div class="grid gap-4 sm:grid-cols-2">
                   <sv-field label="SKU" for="v0-sku" [optional]="true" info="Twój wewnętrzny kod produktu, np. KUB-350-OLI. Ułatwia magazyn i zamówienia. Widzisz go tylko Ty."><input id="v0-sku" name="v0-sku" class="sv-input" maxlength="64" placeholder="np. KUB-350-OLI" [(ngModel)]="v.sku" /></sv-field>
-                  <sv-field label="Kod kreskowy (EAN / GTIN)" for="v0-ean" [optional]="true" info="Kod kreskowy z opakowania producenta (8–14 cyfr). Pomaga w Google Shopping i porównywarkach. Nie masz — zostaw puste."><input id="v0-ean" name="v0-ean" class="sv-input" inputmode="numeric" maxlength="14" placeholder="8–14 cyfr z opakowania" [(ngModel)]="v.ean" /></sv-field>
+                  <sv-field label="Kod kreskowy (EAN / GTIN)" for="v0-ean" [optional]="true" info="Kod kreskowy z opakowania producenta (8–14 cyfr). Pomaga w Google Shopping i porównywarkach. Nie masz — zostaw puste."><div class="flex items-center gap-2"><input id="v0-ean" name="v0-ean" class="sv-input" inputmode="numeric" maxlength="14" placeholder="8–14 cyfr z opakowania" [(ngModel)]="v.ean" /><sv-camera-scan kind="ean" title="Skanuj kod EAN" (scanned)="v.ean = $event.value" /></div></sv-field>
                 </div>
                 <div class="-mx-5 mt-5 border-t border-line px-5 pt-4">
                   @if (isBundle()) {
@@ -300,7 +301,7 @@ function emptyVariant(): VariantRow {
                             <td><input class="sv-input !h-9 w-24" inputmode="decimal" [name]="'vc-' + i" [attr.aria-label]="'Cena przed obniżką ' + v.title" [(ngModel)]="v.compareAt" />
                               @if (v.compareAt && v.lowest !== null) {<span class="mt-1 block text-[11px] text-ink-muted">min. 30 dni: {{ v.lowest | svMoney }}</span>}</td>
                             <td><input class="sv-input !h-9 w-28" maxlength="64" [name]="'vs-' + i" [attr.aria-label]="'SKU ' + v.title" [(ngModel)]="v.sku" /></td>
-                            <td><input class="sv-input !h-9 w-32" inputmode="numeric" maxlength="14" [name]="'ve-' + i" [attr.aria-label]="'EAN ' + v.title" [(ngModel)]="v.ean" /></td>
+                            <td><div class="flex items-center gap-1"><input class="sv-input !h-9 w-32" inputmode="numeric" maxlength="14" [name]="'ve-' + i" [attr.aria-label]="'EAN ' + v.title" [(ngModel)]="v.ean" /><sv-camera-scan kind="ean" [title]="'Skanuj EAN: ' + v.title" (scanned)="v.ean = $event.value" /></div></td>
                           </tr>
                         }
                       </tbody>

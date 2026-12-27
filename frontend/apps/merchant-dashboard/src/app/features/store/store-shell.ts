@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -103,7 +104,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 
 @Component({
   selector: 'sv-store-shell',
-  imports: [BackIconComponent, MaintenanceBarComponent, NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
+  imports: [NgTemplateOutlet, BackIconComponent, MaintenanceBarComponent, NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
     MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner, SubscriptionOffer, NotificationsBell],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -119,17 +120,9 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
         </div>
       </div>
     } @else if (ctx.store(); as store) {
-      <sv-app-shell [sidebarOnly]="true" [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords" [unavailableSources]="unavailableSources()"
+      <sv-app-shell [sidebarOnly]="true" [mobileLinks]="mobileLinks()" [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords" [searchSections]="[{ title: 'Ustawienia', items: settingsNav() }]" [unavailableSources]="unavailableSources()"
         [rail]="inSettings()" [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
-        <sv-notifications-bell shell-brand-end tone="light" />
-        @if (inSettings()) {
-          <div shell-subnav>
-            <div class="flex h-16 items-center gap-2 px-3">
-              <a [routerLink]="base()" class="group flex items-center rounded-[8px] px-2 py-1.5 text-[14px] font-semibold text-nav-strong hover:bg-nav-hover" aria-label="Wróć do panelu sklepu">
-                <sv-back-icon icon="settings" label="Ustawienia" hoverLabel="Wróć" /></a>
-            </div>
-            <!-- Store switcher (with the store's status). -->
-            <div class="mx-3 mb-4">
+        <ng-template #storeMenu>
           <sv-menu class="block w-full" align="start" label="Wybierz sklep"
             triggerClass="w-full gap-2.5 rounded-[12px] border border-nav-line bg-nav-field px-2.5 py-2 text-left hover:bg-nav-hover">
             <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
@@ -178,30 +171,9 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             <a sv-menu-item routerLink="/nowy-sklep"><svg [lucideIcon]="icons.plus" />Nowy sklep</a>
             <a sv-menu-item routerLink="/sklepy"><svg [lucideIcon]="icons.bag" />Wszystkie sklepy</a>
           </sv-menu>
-        </div>
-            <ul class="space-y-0.5 px-3">
-              @for (it of settingsNav(); track it.label) {
-                <li>
-                  @if (it.link) {
-                    <a [routerLink]="it.link" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
-                      [attr.aria-current]="rla.isActive ? 'page' : null"
-                      class="flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] transition-colors"
-                      [class]="rla.isActive ? 'bg-nav-active font-medium text-nav-active-text shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_1px_2px_rgba(0,0,0,0.4)]' : 'text-nav-text hover:bg-nav-hover hover:text-nav-strong'">
-                      <sv-nav-icon [name]="it.icon" [active]="rla.isActive" [size]="18" [class]="rla.isActive ? 'text-nav-active-text' : 'text-nav-muted'" />{{ it.label }}</a>
-                  } @else {
-                    <span class="flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] text-nav-muted/60" aria-disabled="true">
-                      <sv-nav-icon [name]="it.icon" [size]="18" class="text-nav-muted/50" />
-                      <span class="flex-1">{{ it.label }}<span class="sr-only"> (wkrótce)</span></span>
-                      <span class="rounded-full border border-nav-line px-1.5 text-[10px] text-nav-muted" aria-hidden="true">wkrótce</span></span>
-                  }
-                </li>
-              }
-            </ul>
-          </div>
-        }
-        @if (inSettings()) {
-          <!-- Account (opens upwards). -->
-          <div shell-subnav-bottom class="border-t border-nav-line px-3 py-3">
+        </ng-template>
+        <div shell-sidebar-top [class.lg:hidden]="inSettings()"><ng-container [ngTemplateOutlet]="storeMenu" /></div>
+        <ng-template #userMenu>
           <sv-menu class="block w-full" align="start" side="top" label="Menu użytkownika"
             triggerClass="w-full gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left hover:bg-nav-hover">
             <span menu-trigger class="flex w-full min-w-0 items-center gap-2.5">
@@ -234,11 +206,58 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             </div>
             <button sv-menu-item type="button" class="hover:!bg-[#492c2a] hover:!text-[#ffb4ad] hover:[&_svg]:!text-[#ffb4ad]" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
           </sv-menu>
+        </ng-template>
+        <div shell-sidebar-bottom [class.lg:hidden]="inSettings()"><ng-container [ngTemplateOutlet]="userMenu" /></div>
+        <sv-notifications-bell shell-brand-end tone="light" />
+        @if (inSettings()) {
+          <div shell-subnav>
+            <div class="flex h-16 items-center gap-2 px-3">
+              <a [routerLink]="base()" class="group flex items-center rounded-[8px] px-2 py-1.5 text-[14px] font-semibold text-nav-strong hover:bg-nav-hover" aria-label="Wróć do panelu sklepu">
+                <sv-back-icon icon="settings" label="Ustawienia" hoverLabel="Wróć" /></a>
+            </div>
+            <!-- Store switcher (with the store's status). -->
+            <div class="mx-3 mb-4">
+          <ng-container [ngTemplateOutlet]="storeMenu" />
+        </div>
+            <ul class="space-y-0.5 px-3">
+              @for (it of settingsNav(); track it.label) {
+                <li>
+                  @if (it.link) {
+                    <a [routerLink]="it.link" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
+                      [attr.aria-current]="rla.isActive ? 'page' : null"
+                      class="flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] transition-colors"
+                      [class]="rla.isActive ? 'bg-nav-active font-medium text-nav-active-text shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_1px_2px_rgba(0,0,0,0.4)]' : 'text-nav-text hover:bg-nav-hover hover:text-nav-strong'">
+                      <sv-nav-icon [name]="it.icon" [active]="rla.isActive" [size]="18" [class]="rla.isActive ? 'text-nav-active-text' : 'text-nav-muted'" />{{ it.label }}</a>
+                  } @else {
+                    <span class="flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] text-nav-muted/60" aria-disabled="true">
+                      <sv-nav-icon [name]="it.icon" [size]="18" class="text-nav-muted/50" />
+                      <span class="flex-1">{{ it.label }}<span class="sr-only"> (wkrótce)</span></span>
+                      <span class="rounded-full border border-nav-line px-1.5 text-[10px] text-nav-muted" aria-hidden="true">wkrótce</span></span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (inSettings()) {
+          <!-- Account (opens upwards). -->
+          <div shell-subnav-bottom class="border-t border-nav-line px-3 py-3">
+          <ng-container [ngTemplateOutlet]="userMenu" />
         </div>
         }
 
 
         <div shell-drawer-links class="lg:hidden">
+          <div class="mobile-store">
+            <a routerLink="/sklepy" aria-label="Zmień sklep">
+              <span>{{ initials() }}</span>
+              <strong class="truncate">{{ store.name }}</strong>
+              <svg [lucideIcon]="icons.chevronsUpDown" [size]="16" />
+            </a>
+            <a routerLink="/konto" aria-label="Ustawienia konta">
+              <sv-avatar [name]="fullName()" size="sm" />
+            </a>
+          </div>
           @if (inSettings()) {
             <p class="mb-1 px-3 text-xs font-medium text-nav-muted">Ustawienia</p>
             <ul class="mb-3 border-b border-nav-line pb-3">
@@ -246,12 +265,10 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
                 @if (it.link) {
                   <li><a [routerLink]="it.link" routerLinkActive #rlm="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
                     [attr.aria-current]="rlm.isActive ? 'page' : null"
-                    class="flex min-h-11 items-center rounded-control px-3 text-sm hover:bg-nav-hover"
-                    [class]="rlm.isActive ? 'bg-nav-active text-nav-strong' : 'text-nav-text'">{{ it.label }}</a></li>
+                    class="flex min-h-11 items-center gap-3 rounded-control px-3 text-sm hover:bg-nav-hover"
+                    [class]="rlm.isActive ? 'bg-nav-active text-nav-strong' : 'text-nav-text'"><sv-nav-icon [name]="it.icon" [size]="19" />{{ it.label }}</a></li>
                 }
               }
-              <li><a routerLink="/sklepy" class="flex min-h-11 items-center px-3 text-sm">Moje sklepy</a></li>
-              <li><a routerLink="/konto" class="flex min-h-11 items-center px-3 text-sm">Konto</a></li>
               <li><button type="button" class="min-h-11 px-3 text-sm" (click)="logout()">Wyloguj</button></li>
             </ul>
           }
@@ -318,6 +335,11 @@ export class StoreShell {
   /** Settings area: any of its sections (and sub-pages, e.g. ustawienia/firma). */
   protected readonly inSettings = computed(() => SETTINGS_PATHS.some((p) => this.path() === p || this.path().startsWith(p + '/')));
   protected readonly sections = computed<NavSection[]>(() => this.buildNav(NAV));
+  // Use the same permission checks and child routes as the main navigation.
+  protected readonly mobileLinks = computed(() =>
+    this.buildNav([{ items: NAV.flatMap(section => section.items)
+      .filter(item => item.path !== undefined && ['', 'zamowienia', 'produkty', 'klienci'].includes(item.path))
+      .map(item => item.path === '' ? { ...item, label: 'Start' } : item) }])[0]?.items ?? []);
   protected readonly bottomSections = computed<NavSection[]>(() => {
     const sections = this.buildNav(NAV_BOTTOM);
     for (const section of sections) {

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.shopivo.catalog.CatalogLookup;
 import pl.shopivo.catalog.CatalogLookup.VariantSnapshot;
 import pl.shopivo.catalog.ProductStatus;
+import pl.shopivo.catalog.ProductType;
 import pl.shopivo.orders.OrderModel.CartLine;
 import pl.shopivo.orders.OrderModel.CartView;
 import pl.shopivo.shared.crypto.Tokens;
@@ -275,6 +276,7 @@ public class Carts {
         long subtotal = 0;
         int count = 0;
         boolean ready = !items.isEmpty();
+        boolean requiresShipping = false;
         String currency = currencies.current();
         Map<UUID, String[]> unpriced = unpriced(items.stream().map(Item::variantId).filter(id -> !variants.containsKey(id)).toList());
         Map<UUID, pl.shopivo.catalog.PublicCatalog.ProductCard> shown = new java.util.HashMap<>();
@@ -282,14 +284,15 @@ public class Carts {
         for (Item item : items) {
             VariantSnapshot v = variants.get(item.variantId());
             if (v == null) {
+                ready = false;
                 // No price in the customer's currency: shown as unavailable, never sold at a guessed price
                 String[] u = unpriced.get(item.variantId());
                 if (u != null) {
                     lines.add(new CartLine(item.variantId(), UUID.fromString(u[0]), u[1], u[2], u[3], item.quantity(), 0, null, 0, false, null, u[4], null, null));
-                    ready = false;
                 }
                 continue;
             }
+            requiresShipping |= v.type() == ProductType.PHYSICAL;
             boolean available = v.status() == ProductStatus.ACTIVE && v.released() && v.canSell(item.quantity());
             long unit = OrderPlacement.grossUnitPrice(v, grossPrices);
             long line = unit * item.quantity();
@@ -322,7 +325,7 @@ public class Carts {
         GiftCards.CartCard card = giftCards.forCart(giftCardOf(cartId));
         OrderModel.CartGiftCard giftCard = card == null ? null : new OrderModel.CartGiftCard(card.last4(), card.balanceMinor(), card.problem());
         return new CartView(currency, lines, count, subtotal, ready, discount, missing, checkout.maxQuantity(), giftCard,
-                card != null || (!currencies.foreign() && giftCards.anyActive()));
+                card != null || (!currencies.foreign() && giftCards.anyActive()), requiresShipping);
     }
 
     /** Variants of the cart without a price in the customer's currency: product id, name, variant title, sku, slug. */

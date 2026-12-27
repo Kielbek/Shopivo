@@ -1,3 +1,4 @@
+import { CameraScan } from '../../shared/camera-scan';
 import { ProductPhoto } from '../../shared/product-photo';
 import { ShippingApi } from '@shopivo/api-client';
 import type { IllustrationName } from '@shopivo/shared-ui';
@@ -32,7 +33,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
 
 @Component({
   selector: 'sv-orders-page',
-  imports: [ProductPhoto, SavedViewsComponent, OrdersShippingBulkComponent, DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
+  imports: [CameraScan, ProductPhoto, SavedViewsComponent, OrdersShippingBulkComponent, DialogComponent, PagerComponent, MenuComponent, MenuItemComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DatePipe, MoneyPipe, ListKeysDirective, ListKeysHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -40,9 +41,9 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
       @if (canWrite) {<a sv-button routerLink="nowe" aria-label="Dodaj zamówienie"><svg [lucideIcon]="icons.plus" /><span class="sm:hidden">Dodaj</span><span class="max-sm:hidden">Dodaj zamówienie</span></a>}
     </sv-page-header>
     <sv-section-tabs section="zamowienia" />
-    <div class="my-4 flex flex-wrap items-center gap-2 text-[13px]">
+    <div class="order-queues my-4 flex flex-wrap items-center gap-2 text-[13px]">
       @for(group of queues.slice(3);track group.id){
-        <button sv-button size="sm" [variant]="queue()===group.id?'primary':'secondary'" (click)="setQueue(queue()===group.id?'':group.id)">{{group.short}}</button>
+        <button sv-button size="sm" [attr.aria-pressed]="queue()===group.id" [variant]="queue()===group.id?'primary':'secondary'" (click)="setQueue(queue()===group.id?'':group.id)">{{group.short}}</button>
       }
       @if (carriers.value()?.carriers?.length){
         <select class="sv-input !h-9 !w-auto max-w-full" aria-label="Przewoźnik" [value]="queue().startsWith('CARRIER:')?queue():''" (change)="setQueue($any($event.target).value)">
@@ -51,7 +52,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
         </select>
       }
       @if (ctx.can('STORE_SETTINGS_WRITE')){
-        <a class="sv-link ml-auto" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','automatyzacje']">Automatyzacje</a>
+        <a class="sv-link ml-auto max-sm:hidden" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','automatyzacje']">Automatyzacje</a>
       }
     </div>
 
@@ -96,6 +97,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
             <input type="search" placeholder="Szukaj zamówień" title="Numer, nazwisko lub e-mail" aria-label="Szukaj zamówień"
               [ngModel]="query()" (ngModelChange)="query.set($event); resetList()" />
           </label>
+          <sv-camera-scan kind="order" title="Skanuj zamówienie" (scanned)="scanOrder($event)" />
           <button type="button" sv-button variant="secondary" aria-controls="order-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
             Filtry @if (filterCount()) { ({{ filterCount() }}) }
             <svg [lucideIcon]="icons.chevronDown" [size]="15" [class.rotate-180]="filtersOpen()" />
@@ -103,6 +105,12 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
         </div>
       </div>
       <div id="order-filters" [hidden]="!filtersOpen()">
+        <div class="order-filter-heading sm:hidden">
+          <strong>Filtry zamówień</strong>
+          @if (ctx.can('STORE_SETTINGS_WRITE')) {
+            <a class="sv-link" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','automatyzacje']">Automatyzacje</a>
+          }
+        </div>
         <div class="flex flex-wrap items-center gap-3 pb-4">
           <sv-select class="w-full sm:hidden" [options]="statusOptions" [value]="tab()" (valueChange)="tab.set($event || ''); resetList()" ariaLabel="Status zamówienia" />
           <sv-select class="w-full sm:w-56" [options]="paymentOptions" [value]="payment()" (valueChange)="payment.set($event || ''); resetList()" ariaLabel="Płatność" />
@@ -141,7 +149,7 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
         <sv-empty-state icon="orders" [illustration]="empty().ill" [title]="empty().title" [description]="empty().text" />
       } @else {
         @if (selected().size > 0 && canWrite) {
-          <div class="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
+          <div class="order-bulk mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-primary-soft px-4 py-2.5 text-[13px]" role="region" aria-label="Akcje na zaznaczonych">
             <span class="font-medium text-primary-strong">Zaznaczono łącznie: {{ selected().size }}</span>
             <button type="button" class="text-[12.5px] text-ink-soft underline-offset-2 hover:underline" [disabled]="!!bulkBusy()" (click)="clearSelected()">Odznacz</button>
             <button type="button" sv-button size="sm" [disabled]="!!bulkBusy()" (click)="openBatch()">Kompletacja i dokumenty</button>
@@ -171,14 +179,14 @@ const ORDERS_EMPTY: Record<string, { title: string; text: string; ill: Illustrat
                     <a class="font-medium text-ink hover:text-primary-strong" [routerLink]="[o.id]" (click)="$event.stopPropagation()" (focus)="hover(o, $event)" (blur)="unhover()">#{{ o.number }}</a>
                   </td>
                   <td class="order-date">{{ o.createdAt | svDate: 'datetime': zone() }}</td>
-                  <td class="order-customer" [attr.title]="o.email">{{ o.customerName }}</td>
+                  <td class="order-customer" [attr.title]="o.email">{{ o.customerName || o.email }}</td>
                   <td data-card="amount" class="whitespace-nowrap text-right tabular-nums">{{ o.totalMinor | svMoney: o.currency }}</td>
                   <td class="order-billing"><span class="order-payment" [attr.data-payment]="o.paymentStatus" [attr.title]="methodLabels[o.paymentMethod]" [class.unpaid]="o.paymentStatus === 'UNPAID' || queue() === 'REFUND_DUE'">{{ queue() === 'REFUND_DUE' ? 'Do rozliczenia' : paymentLabels[o.paymentStatus] }}</span></td>
                   <td class="order-progress"><span class="order-state" [attr.data-state]="o.status">{{ statusLabels[o.status] }}</span></td>
                   <td class="order-items">
                     <button type="button" title="Podgląd zamówienia" [attr.aria-label]="'Podgląd zamówienia #' + o.number"
                       (keydown)="$event.stopPropagation()" (click)="$event.stopPropagation(); showSummary(o)">
-                      {{ o.itemCount }} szt. <svg [lucideIcon]="icons.eye" [size]="14" />
+                      <svg [lucideIcon]="icons.eye" [size]="16" />{{ o.itemCount }} szt.
                     </button>
                   </td>
                   <td class="text-right" data-card="actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
@@ -357,6 +365,15 @@ export class OrdersPage {
     const value = this.kolejka();
     if (value && this.queues.some((q) => q.id === value)) untracked(() => this.setQueue(value));
   });
+
+  protected scanOrder(scan: import('../../shared/scan-code').ScanResult): void {
+    if (scan.document) {
+      void this.router.navigate(['/sklep', this.ctx.tenantId(), 'zamowienia', scan.value]);
+      return;
+    }
+    this.setQueue('');
+    this.query.set(scan.value);
+  }
 
   protected setQueue(value: string): void {
     this.queue.set(value);

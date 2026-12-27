@@ -1,0 +1,26 @@
+{%- comment -%} LULLORA — własny komponent warstwy A; styl w components.css / styles.css. {%- endcomment -%}
+{%- comment -%}
+Variant choice: one group per option — buttons with the value (sizes, capacities…) or colour swatches (colours).
+The shop script finds the variant of the chosen values, puts it in the form's `variant` field and swaps the price
+(from `template[data-shop-variant-price]` in the product section). Param: product
+{%- endcomment -%}
+<div class="shop-variants" data-shop-variants>
+{%- for o in product.options %}
+<fieldset class="shop-option shop-option--{{ o.type }}" data-shop-option="{{ o.index }}" data-name="{{ o.name }}">
+<legend class="shop-option__legend">{{ o.name }}{% if o.type == 'color' %}<span class="shop-option__current" data-shop-option-current>{% if o.current != blank %}: {{ o.current }}{% endif %}</span>{% endif %}</legend>
+<div class="shop-option__values">
+{%- for v in o.values %}
+{%- if o.type == 'color' and v.color %}
+<label class="shop-option__value shop-option__value--swatch{% unless v.available %} is-unavailable{% endunless %}" title="{{ v.value }}{% unless v.available %} (niedostępny){% endunless %}"><input type="radio" name="option-{{ o.index }}" value="{{ v.value }}"{% if v.selected %} checked{% endif %}><span class="shop-option__swatch" style="background: {{ v.color }}" aria-hidden="true"></span><span class="shop-option__sr">{{ v.value }}</span></label>
+{%- else %}
+<label class="shop-option__value{% unless v.available %} is-unavailable{% endunless %}"><input type="radio" name="option-{{ o.index }}" value="{{ v.value }}"{% if v.selected %} checked{% endif %}><span class="shop-option__text">{{ v.value }}</span></label>
+{%- endif %}
+{%- endfor %}
+</div>
+</fieldset>
+{%- endfor %}
+<input type="hidden" name="variant" value="{{ product.selected_variant_id }}">
+{%- for v in product.variants %}
+<template data-shop-variant="{{ v.id }}" data-options="{{ v.options_key }}" data-available="{{ v.available }}"></template>
+{%- endfor %}
+</div>

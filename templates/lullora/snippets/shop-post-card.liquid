@@ -1,0 +1,12 @@
+{%- comment -%} LULLORA — własny komponent warstwy A; styl w components.css / styles.css. {%- endcomment -%}
+{%- comment -%} A blog post on the list and under articles: cover, category, title, excerpt, date and reading time. Params: post, heading ('h2' default, or 'h3') {%- endcomment -%}
+{%- assign tag = heading | default: 'h2' -%}
+<article class="shop-post">
+<a class="shop-post__cover" href="{{ post.url }}" tabindex="-1" aria-hidden="true">{% if post.cover %}<img src="{{ post.cover.w400 }}" srcset="{{ post.cover.w400 }} 400w, {{ post.cover.w1200 }} 1200w" sizes="(max-width: 640px) 100vw, 33vw" alt="" loading="lazy" decoding="async"{% if post.cover.width > 0 %} width="{{ post.cover.width }}" height="{{ post.cover.height }}"{% endif %}>{% else %}<span class="shop-post__placeholder">{{ post.title | slice: 0 }}</span>{% endif %}</a>
+<div class="shop-post__body">
+{%- if post.category %}<a class="shop-post__category" href="{{ post.category.url }}">{{ post.category.name }}</a>{% endif %}
+<{{ tag }} class="shop-post__title"><a href="{{ post.url }}">{{ post.title }}</a></{{ tag }}>
+{%- if post.excerpt != blank %}<p class="shop-post__excerpt">{{ post.excerpt }}</p>{% endif %}
+<p class="shop-post__meta"><time datetime="{{ post.published_at }}">{{ post.published_at | date: '%d.%m.%Y' }}</time>{% if post.reading_minutes %}<span aria-hidden="true">·</span><span>{{ post.reading_minutes }} min czytania</span>{% endif %}</p>
+</div>
+</article>

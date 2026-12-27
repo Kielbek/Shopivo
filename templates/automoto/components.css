@@ -1,0 +1,29 @@
+/* AUTOMOTO — independent storefront components. Data attributes are the Shop runtime contract. */
+.shop-faq,.shop-contact-page{--shop-ink:var(--c-text,#172437);--shop-accent:var(--c-primary,#bf4b0d);--shop-on-accent:#fff;--shop-bg:var(--c-surface,#f4f6f8);--shop-radius:4px;width:min(100%,var(--shop-max,1200px));padding-inline:clamp(16px,3vw,32px);overflow-wrap:anywhere}
+.shop-contact-page--bare{padding-inline:0}
+.shop-faq__hero,.shop-faq__contact,.shop-contact-page__form{min-width:0}
+.shop-faq__search,.shop-faq__topics a,.shop-faq__contact,.shop-blog-filters a,.shop-article__tags a,.shop-google{border-radius:4px}
+.shop-faq__item summary{font-weight:700}
+.shop-faq__icon{border-radius:4px}
+.shop-posts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shop-post__cover{aspect-ratio:16/9;border-radius:4px;background:var(--c-surface,#f4f6f8)}
+.shop-blog-filters a[aria-current],.shop-option__value input:checked+.shop-option__text{background:var(--c-primary,#bf4b0d);border-color:var(--c-primary,#bf4b0d);color:#fff}
+.shop-blog-empty,.shop-article__cover img{border-radius:4px}
+.shop-post__category,.shop-article__category{color:var(--c-text,#172437)}
+.shop-post__title{font-weight:700}
+.shop-option__text,.shop-discount__input,.shop-discount__apply,.shop-discount__applied{border-radius:4px}
+.shop-google{border-color:var(--c-line,#ddd);font-weight:700}
+.shop-release-badge{border-radius:4px;background:var(--c-primary,#bf4b0d);color:#fff;white-space:normal}
+.shop-discount__row{min-width:0}
+.shop-discount__label,.shop-discount__tag,.shop-post__title,.shop-faq__group-title{overflow-wrap:anywhere}
+.shop-faq [hidden],.shop-promo-note [hidden],.shop-release [hidden]{display:none!important}
+.shop-post{border:1px solid var(--c-line,#dce1e7);background:var(--c-page,#fff)}.shop-post__body{padding:10px 18px 20px}.shop-contact-page__info{background:var(--c-surface,#f4f6f8);padding:24px;border-left:4px solid var(--c-primary,#bf4b0d)}.shop-release .shop-release__box{border-radius:4px;border-top:4px solid var(--c-primary,#bf4b0d);justify-items:start;padding:20px}.shop-release .shop-release__unit{background:var(--c-page,#fff);border:1px solid var(--c-line,#dce1e7);border-radius:4px}.shop-release .shop-release__unit b{font-weight:750}.shop-promo-note .shop-promo-note__name{border-radius:4px;letter-spacing:.08em;background:var(--c-primary,#bf4b0d);color:#fff}.shop-discount .shop-discount__applied{border-radius:4px}
+@media(max-width:960px){.shop-posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.shop-contact-page__layout{grid-template-columns:minmax(0,1fr)}.shop-faq__topics{max-width:100%}}
+@media(max-width:640px){.shop-posts,.shop-posts--lead>.shop-post:first-child{grid-template-columns:minmax(0,1fr)}.shop-faq,.shop-contact-page{padding-inline:12px}.shop-faq__hero,.shop-contact-page__info,.shop-contact-page__form{padding-inline:16px}.shop-discount__row{flex-wrap:wrap!important}.shop-discount__input{min-width:0!important}.shop-discount__apply{flex:1 0 auto!important}.shop-release__timer{gap:6px}.shop-release__unit{min-width:48px}}
+@media(prefers-reduced-motion:reduce){.shop-post__cover img,.shop-faq__icon,.shop-option__text,.shop-google{transition:none!important;transform:none!important}}
+
+:root{--shop-platform-radius:4px}
+
+/* Accessible newsletter eyebrow on the tinted panel. */
+#newsletter .kicker{color:color-mix(in srgb,var(--c-primary,#bf4b0d) 78%,var(--c-text,#172437))}

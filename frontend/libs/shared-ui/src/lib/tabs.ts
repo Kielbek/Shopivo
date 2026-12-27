@@ -8,7 +8,7 @@ export interface TabOption {
 }
 
 /**
- * Pill tabs (Shopify-like filter views) (WAI-ARIA tabs pattern: roving focus with arrow keys).
+ * Compact filter tabs (WAI-ARIA tabs pattern: roving focus with arrow keys).
  * Panels should use `role="tabpanel"` with `id="panel-<id>"` and `aria-labelledby="tab-<id>"`. Tabs that only filter one list
  * (no separate panels) set `[panels]="false"`, so they don't point `aria-controls` at elements that don't exist.
  */
@@ -42,7 +42,9 @@ export class TabsComponent {
   protected onKey(event: KeyboardEvent): void {
     const ids = this.tabs().map((t) => t.id);
     const i = ids.indexOf(this.active());
-    const next = event.key === 'ArrowRight' ? ids[(i + 1) % ids.length]
+    if (!ids.length) return;
+    const next = event.key === 'Home' ? ids[0] : event.key === 'End' ? ids[ids.length - 1]
+      : event.key === 'ArrowRight' ? ids[(i + 1) % ids.length]
       : event.key === 'ArrowLeft' ? ids[(i - 1 + ids.length) % ids.length] : null;
     if (next) {
       event.preventDefault();

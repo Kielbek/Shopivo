@@ -34,4 +34,17 @@ class TemplatePackagesTest {
             assertThat(packages.get(code).orElseThrow().sections()).as(code).doesNotContainKey("cart-drawer");
         }
     }
+    @Test
+    void allPackagesUseTheSamePlatformPageSchemas() {
+        var canonical = packages.get("VELMIRA").orElseThrow();
+        for (String code : java.util.List.of("VELMIRA", "BAWILOO", "LULLORA", "NORDIVO", "DISTRICTSTUDIO", "AUTOMOTO")) {
+            var pkg = packages.get(code).orElseThrow();
+            for (String type : TemplatePackages.PLATFORM_SECTIONS) {
+                assertThat(pkg.sections().get(type)).as(code + " / " + type).isNotNull().isSameAs(canonical.sections().get(type));
+            }
+            var page = pkg.defaults().get("checkout");
+            String first = page.get("order").get(0).asString();
+            assertThat(page.get("sections").get(first).get("type").asString()).isEqualTo("main-checkout");
+        }
+    }
 }

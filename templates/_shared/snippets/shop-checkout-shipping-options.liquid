@@ -1,0 +1,16 @@
+{%- comment -%} Shared platform checkout controls. Theme passes its existing style classes; server supplies allowed methods. {%- endcomment -%}
+{%- for m in checkout.shipping_methods %}
+<label class="checkout-choice"><input type="radio" name="shippingMethodId" value="{{ m.id }}" required data-price="{{ m.price }}" data-free-from="{{ m.free_from }}"{% if m.pickup_point %} data-pickup{% endif %}{% if forloop.first %} checked{% endif %}>{% render 'shop-brand-logo', brand: m.brand, icon: m.kind %}<span class="checkout-choice-text"><strong>{{ m.name }}</strong>{% if m.description != blank %}<span class="checkout-muted">{{ m.description }}</span>{% endif %}</span><span class="checkout-price" data-shop-shipping-price>{{ m.price | money: cart.currency }}</span></label>
+{%- if m.pickup_point %}
+<div class="checkout-pickup" data-shop-pickup="{{ m.id }}" hidden>
+<p class="{{ pickup_title_class }}">Wybierz paczkomat</p>
+<div class="checkout-pickup-search"><label class="sr-only" for="pp-q-{{ m.id }}">Kod pocztowy lub miasto</label><input id="pp-q-{{ m.id }}" type="search" placeholder="Kod pocztowy lub miasto, np. 30-001" maxlength="60" class="{{ field }}" data-shop-pickup-query><button type="button" class="{{ gold }}" data-shop-pickup-search>Szukaj</button></div>
+<ul class="checkout-pickup-list" aria-label="Paczkomaty" data-shop-pickup-results></ul>
+<template data-shop-pickup-result><li><button type="button"><strong data-shop-pickup-result-code></strong> · <span data-shop-pickup-result-address></span><span class="checkout-muted" data-shop-pickup-result-description hidden></span></button></li></template>
+<label class="{{ pickup_label_class }}">…albo wpisz kod paczkomatu<input type="text" maxlength="12" placeholder="np. KRA010" class="{{ field }} checkout-upper" data-shop-pickup-code></label>
+<p class="{{ pickup_status_class }}" role="status" aria-live="polite" data-shop-pickup-status></p>
+</div>
+{%- endif %}
+{%- else %}
+<p role="alert" class="checkout-error">Sklep nie ma obecnie dostępnej metody dostawy.</p>
+{%- endfor %}

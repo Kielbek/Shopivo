@@ -1,3 +1,4 @@
+import { addDocumentQr } from '../../shared/document-qr';
 import { ProductPhoto } from '../../shared/product-photo';
 import { FulfilmentApi, physical } from './fulfilment';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
@@ -39,7 +40,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
         <sv-badge edit-badge [tone]="orderTone[o.status]">{{ statusLabels[o.status] }}</sv-badge>
         <sv-badge edit-badge [tone]="paymentTone[o.paymentStatus]">{{ paymentLabels[o.paymentStatus] }}</sv-badge>
         <div edit-actions class="flex flex-wrap items-center gap-2">
-          <button sv-button variant="secondary" (click)="print()"><svg [lucideIcon]="icons.printer" />Drukuj</button>
+          <button sv-button class="order-print" variant="secondary" (click)="print()"><svg [lucideIcon]="icons.printer" />Drukuj</button>
           @if (canWrite && (o.status !== 'COMPLETED' || o.paymentStatus === 'UNPAID')) {
             <sv-menu label="Więcej akcji" triggerClass="h-10 gap-1.5 rounded-full border border-line-strong bg-card px-4 text-[13.5px] font-medium text-ink hover:bg-hover">
               <span menu-trigger class="flex items-center gap-1.5">Więcej<svg [lucideIcon]="icons.chevronDown" [size]="15" /></span>
@@ -59,12 +60,12 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
           }
           @if (canWrite) {
             @switch (o.status) {
-              @case ('NEW') {<button sv-button [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'PROCESSING', o.version), 'Przyjęto do realizacji.')"><svg [lucideIcon]="icons.check" />Przyjmij do realizacji</button>}
+              @case ('NEW') {<button sv-button class="order-next" [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'PROCESSING', o.version), 'Przyjęto do realizacji.')"><svg [lucideIcon]="icons.check" />Przyjmij do realizacji</button>}
               @case ('PROCESSING') {
                 @if (canPack()) {
-                  <a sv-button [routerLink]="['/sklep',t(),'zamowienia',o.id,'pakowanie']"><svg [lucideIcon]="icons.box"/>Rozpocznij pakowanie</a>
-                } @else {<button sv-button (click)="pending.set({ kind: 'ship' })"><svg [lucideIcon]="icons.shipping" />Oznacz jako wysłane</button>}}
-              @case ('SHIPPED') {<button sv-button [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'COMPLETED', o.version), 'Zamówienie zrealizowane.')"><svg [lucideIcon]="icons.check" />Oznacz jako zrealizowane</button>}
+                  <a sv-button class="order-next" [routerLink]="['/sklep',t(),'zamowienia',o.id,'pakowanie']"><svg [lucideIcon]="icons.box"/>Rozpocznij pakowanie</a>
+                } @else {<button sv-button class="order-next" (click)="pending.set({ kind: 'ship' })"><svg [lucideIcon]="icons.shipping" />Oznacz jako wysłane</button>}}
+              @case ('SHIPPED') {<button sv-button class="order-next" [loading]="busy()" (click)="run(api.changeStatus(t(), o.id, 'COMPLETED', o.version), 'Zamówienie zrealizowane.')"><svg [lucideIcon]="icons.check" />Oznacz jako zrealizowane</button>}
             }
           }
         </div>
@@ -122,7 +123,7 @@ type Pending = { kind: 'ship' } | { kind: 'cancel' } | null;
                       </ul>
                     }
                   </div>
-                  <span class="hidden whitespace-nowrap text-[13px] tabular-nums text-ink-soft sm:block">{{ i.unitPriceMinor | svMoney: o.currency }} ×
+                  <span class="item-units hidden whitespace-nowrap text-[13px] tabular-nums text-ink-soft sm:block">{{ i.unitPriceMinor | svMoney: o.currency }} ×
                     <span [class]="i.quantity > 1 ? 'rounded-[6px] bg-warning-soft px-1.5 py-0.5 font-semibold text-warning-ink' : 'text-ink'">{{ i.quantity }}</span></span>
                   <span class="w-24 text-right text-[13.5px] font-medium tabular-nums text-ink">{{ i.lineTotalMinor | svMoney: o.currency }}</span>
                 </li>
@@ -567,7 +568,10 @@ export class OrderDetailPage {
       <style>body{font-family:Inter,system-ui,sans-serif;color:var(--color-ink);margin:24px}@page{margin:14mm}</style></head><body>${slip.innerHTML}</body></html>`);
     win.document.close();
     win.focus();
-    void Promise.allSettled(Array.from(win.document.images, image => image.decode())).then(() => {
+    void Promise.allSettled([
+      addDocumentQr(win.document, 'ORDER', this.order.value()!.id),
+      ...Array.from(win.document.images, image => image.decode()),
+    ]).then(() => {
       if (!win.closed) win.print();
     });
   }

@@ -72,7 +72,13 @@ public final class OrderModel {
      * has cards that can be spent, so the checkout's code field also says "karta podarunkowa".
      */
     public record CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
-            CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards) {
+            CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards,
+            boolean requiresShipping) {
+
+        public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
+                CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity, CartGiftCard giftCard, boolean giftCards) {
+            this(currency, lines, itemCount, subtotalMinor, checkoutReady, discount, minimumMissingMinor, maxQuantity, giftCard, giftCards, !lines.isEmpty());
+        }
 
         public CartView(String currency, List<CartLine> lines, int itemCount, long subtotalMinor, boolean checkoutReady,
                 CartDiscount discount, Long minimumMissingMinor, Integer maxQuantity) {
