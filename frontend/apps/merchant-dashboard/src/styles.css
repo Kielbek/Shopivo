@@ -28,28 +28,6 @@ sv-store-shell {
 
 sv-store-shell .sv-workspace { background: var(--color-page); }
 
-/* Let empty lists use the space left by the header, banners and filters.
-   Keep the content's natural height when the viewport is short. */
-sv-store-shell #sv-main:has(> div > :is(sv-products-page, sv-orders-page, sv-customers-page, sv-returns-page) sv-empty-state) {
-  display: flex;
-  flex-direction: column;
-
-  & > div,
-  & > div > :is(sv-products-page, sv-orders-page, sv-customers-page, sv-returns-page),
-  & :is(sv-card, .orders-list, sv-card > div):has(> sv-empty-state),
-  & sv-card:has(> div > sv-empty-state) {
-    display: flex;
-    flex-direction: column;
-    flex: 1 0 auto;
-    min-width: 0;
-  }
-
-  & sv-empty-state {
-    flex: 1 0 auto;
-    justify-content: center;
-  }
-}
-
 /* Section links already live under their parent in the sidebar. Keep list filters visible. */
 sv-store-shell sv-section-tabs { display: none; }
 
