@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 440" fill="none" stroke="#111" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+<rect x="215" y="55" width="190" height="330" rx="30" fill="#fff"/><path d="M285 80h50"/>
+<rect x="240" y="110" width="140" height="150" rx="14" fill="#f6f1e6"/><circle cx="310" cy="175" r="42" fill="#1d3fd6" stroke="none"/><path d="M290 176l14 14 28-30" stroke="#fff" stroke-width="10"/>
+<path d="M255 235h110" stroke-width="6"/><rect x="240" y="285" width="140" height="44" rx="22" fill="#111"/><path d="M285 307h50" stroke="#fff" stroke-width="6"/>
+<g transform="rotate(-14 470 270)"><rect x="390" y="215" width="190" height="120" rx="16" fill="#1d3fd6"/><path d="M390 250h190" stroke-width="16" stroke="#111"/><rect x="415" y="275" width="40" height="28" rx="5" fill="#f07a3a" stroke="none"/><path d="M480 300h70" stroke="#fff" stroke-width="6"/></g>
+<g stroke-width="7"><path d="M150 160l-30-10M150 200h-36M150 240l-30 10"/></g>
+<circle cx="150" cy="330" r="34" fill="#f07a3a"/><text x="150" y="342" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="28" fill="#111" stroke="none">zł</text></svg>

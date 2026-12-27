@@ -1823,12 +1823,14 @@ interface TourSection {
   icon: typeof Store01Icon;
   title: string;
   lead: string;
+  art?: string;
   items: [string, string][];
   link: [string, string];
 }
 
 const TOUR: TourSection[] = [
   { id: 'wyglad', label: 'Wygląd i treści', icon: PaintBoardIcon, title: 'Sklep w stylu Twojej marki',
+    art: 'Ilustracja: okno sklepu z układem strony, paletą kolorów i pędzlem',
     lead: 'Gotowe szablony, edytor sekcji i strony z treścią. Zmiany sprawdzisz na podglądzie, zanim zobaczą je klienci.',
     items: [
       ['Szablony z podglądem', 'Wybierz szablon i obejrzyj go na komputerze i telefonie przed włączeniem. Szablon zmienisz w każdej chwili.'],
@@ -1853,6 +1855,7 @@ const TOUR: TourSection[] = [
       ['Opinie', 'Klienci oceniają kupione produkty. Opinie przeglądasz i publikujesz w panelu.'],
     ], link: ['/faq#produkty', 'Pytania o katalog'] },
   { id: 'platnosci', label: 'Kasa i płatności', icon: CreditCardIcon, title: 'Prosta kasa i wybór płatności',
+    art: 'Ilustracja: telefon z potwierdzeniem płatności i karta płatnicza',
     lead: 'Klient płaci tak, jak lubi. Ty decydujesz, jakie metody płatności i dostawy pokazać w kasie.',
     items: [
       ['Płatności online', 'Połącz konto Przelewy24, PayU, Tpay lub Stripe. Dostępność BLIKA, kart i portfeli zależy od umowy z operatorem.'],
@@ -1863,6 +1866,7 @@ const TOUR: TourSection[] = [
       ['Logowanie przez Google', 'Klienci logują się w sklepie kontem Google, bez zakładania nowego hasła.'],
     ], link: ['/integracje#platnosci', 'Porównaj dostępne metody'] },
   { id: 'zamowienia', label: 'Zamówienia i wysyłka', icon: DeliveryTruck01Icon, title: 'Od zamówienia do paczki u klienta',
+    art: 'Ilustracja: paczki z etykietą i skaner kodów',
     lead: 'Wszystkie zamówienia w jednej liście, z historią zmian, etykietami i zwrotami.',
     items: [
       ['Obsługa zamówień', 'Płatność, warianty, adres i oś czasu zamówienia. Zmieniasz status z komputera albo telefonu.'],
@@ -1875,6 +1879,7 @@ const TOUR: TourSection[] = [
       ['Powiadomienia na telefon', 'Zainstaluj panel jako aplikację i dostawaj powiadomienie o każdym nowym zamówieniu.'],
     ], link: ['/integracje#dostawa', 'Zobacz usługi dostawy'] },
   { id: 'klienci', label: 'Klienci', icon: UserGroupIcon, title: 'Klienci, którzy wracają',
+    art: 'Ilustracja: karta podarunkowa i punkty lojalnościowe',
     lead: 'Konto w sklepie, historia zakupów i nagrody za kolejne zamówienia.',
     items: [
       ['Konta klientów', 'Klient zapisuje adresy, widzi swoje zamówienia, ulubione i ostatnio oglądane produkty.'],
@@ -1883,6 +1888,7 @@ const TOUR: TourSection[] = [
       ['Karty podarunkowe', 'Sprzedawaj karty jako produkt w sklepie albo wydawaj je w panelu. Każda ma saldo i historię użycia.'],
     ], link: ['/faq#marketing', 'Pytania o klientów i promocje'] },
   { id: 'marketing', label: 'Marketing', icon: Megaphone01Icon, title: 'Promocje, e-maile i widoczność w sieci',
+    art: 'Ilustracja: megafon, koperta i metka z ceną',
     lead: 'Narzędzia, które przyciągają nowych klientów i przypominają o sklepie stałym. Część z nich zależy od planu.',
     items: [
       ['Promocje czasowe', 'Zaplanuj obniżkę na wybrane dni. Przy przecenie sklep pokazuje najniższą cenę z 30 dni przed obniżką.'],
@@ -1895,6 +1901,7 @@ const TOUR: TourSection[] = [
       ['Analityka i zgody', 'Podłącz Google Analytics 4, Google Tag Managera i Meta Pixel. Baner zgody na cookies jest w sklepie.'],
     ], link: ['/faq#marketing', 'Więcej o promocji sklepu'] },
   { id: 'zagranica', label: 'Sprzedaż za granicą', icon: Globe02Icon, title: 'Sprzedawaj w innych krajach UE',
+    art: 'Ilustracja: globus z trasą przesyłki do paczki',
     lead: 'Języki, waluty, wysyłka i VAT, gdy zaczynasz sprzedawać poza Polską.',
     items: [
       ['Języki sklepu', 'Angielski, niemiecki, czeski, słowacki i ukraiński. Tłumaczysz produkty, strony i wpisy, a e-maile do klienta idą w jego języku.'],
@@ -1903,6 +1910,7 @@ const TOUR: TourSection[] = [
       ['VAT OSS', 'Stawki VAT krajów UE według miejsca dostawy, licznik progu sprzedaży i raport kwartalny do deklaracji.'],
     ], link: ['/pomoc', 'Centrum pomocy'] },
   { id: 'kanaly', label: 'Kanały i integracje', icon: Plug01Icon, title: 'Sklep połączony z innymi narzędziami',
+    art: 'Ilustracja: dwie połączone wtyczki',
     lead: 'Sprzedawaj w wielu miejscach z jednym stanem magazynowym. Dostępność integracji zależy od planu.',
     items: [
       ['Allegro', 'Połącz konto Allegro: zamówienia z aukcji trafiają do panelu i zmniejszają stan w sklepie.'],
@@ -1911,6 +1919,7 @@ const TOUR: TourSection[] = [
       ['Webhooki', 'Twój system dostaje powiadomienie o nowym zamówieniu, płatności czy zmianie statusu.'],
     ], link: ['/integracje#sprzedaz', 'Poznaj integracje'] },
   { id: 'wyniki', label: 'Statystyki', icon: Analytics01Icon, title: 'Sprawdź, jak idzie sprzedaż',
+    art: 'Ilustracja: wykres sprzedaży na podkładce',
     lead: 'Przegląd na start dnia i raporty, kiedy chcesz wiedzieć więcej.',
     items: [
       ['Przegląd sklepu', 'Przychód, liczba zamówień i zadania na dziś, np. zamówienia czekające na wysyłkę.'],
@@ -1919,6 +1928,7 @@ const TOUR: TourSection[] = [
       ['Marketing i realizacja', 'Zamówienia z kodem, przychód z kampanii, odzyskane koszyki i czas do wysyłki.'],
     ], link: ['/cennik#porownanie', 'Porównaj plany'] },
   { id: 'zespol', label: 'Zespół i bezpieczeństwo', icon: Shield01Icon, title: 'Pracuj w zespole, bezpiecznie',
+    art: 'Ilustracja: tarcza z kłódką i karty członków zespołu',
     lead: 'Dostęp dla współpracowników z rolami i pełny zapis zmian.',
     items: [
       ['Role i zaproszenia', 'Zaproś osoby do sklepu i nadaj im rolę. Przed zmianą roli widzisz, do czego da ona dostęp.'],
@@ -1938,7 +1948,7 @@ export function featuresBody(d: LandingData): string {
     <img src="/_sklepo/studio/features.webp" alt="Właściciel marki odzieży rowerowej przygotowuje koszulkę do wysyłki" width="1080" height="720"></section>
     <div class="services-layout tour"><nav aria-label="Funkcje sklepu">${TOUR.map(t=>`<a href="#${t.id}">${roundedIcon(t.icon)}${t.label}</a>`).join('')}</nav>
     <div>${TOUR.map(t=>`<section class="tour-section" id="${t.id}"><p class="directory-label">${t.label}</p><h2>${t.title}</h2><p class="tour-lead">${t.lead}</p>
-      ${t.id === 'produkty' ? variantExample() : ""}
+      ${t.id === 'produkty' ? variantExample() : t.art ? `<div class="tour-art"><img src="/_sklepo/tour/${t.id}.svg" width="660" height="440" loading="lazy" decoding="async" alt="${t.art}"></div>` : ""}
       <ul class="tour-grid">${t.items.map(([label,body])=>`<li><h3>${label}</h3><p>${body}</p></li>`).join('')}</ul>
       <a href="${t.link[0]}">${t.link[1]} ${roundedIcon(ArrowRight02Icon)}</a></section>`).join('')}</div></div>
     <section class="directory-band"><div><h2>Wybierz plan dla sklepu</h2><p>Porównaj limity produktów, liczbę kont zespołu i dostępne integracje.</p></div><a href="/cennik#porownanie">Porównaj plany ${roundedIcon(ArrowRight02Icon)}</a></section>

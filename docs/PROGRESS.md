@@ -37,6 +37,7 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
   - integracje i zespół: Allegro, BaseLinker, API i webhooki, role, dziennik zmian, weryfikacja dwuetapowa, urządzenia.
 - Każdy opis sprawdzony z kodem panelu i backendu. Przy funkcjach zależnych od planu (marketing, integracje, domena, faktury) jest dopisek.
 - Stare kotwice (`#wyglad`, `#produkty`, `#platnosci`, `#zamowienia`, `#marketing`, `#wyniki`) działają jak wcześniej.
+- Każdy dział ma ilustrację: 9 nowych rysunków SVG (`libs/landing/assets/tour/`) w stylu ilustracji z podstron funkcji, czyli niebieski, czarny kontur, kremowe tło i pomarańczowe akcenty. Dział Produkty zostaje z interaktywnym przykładem koszulki. Zdjęcia z innych podstron nie są powtarzane.
 
 | Sprawdzenie | Wynik |
 |---|---|
