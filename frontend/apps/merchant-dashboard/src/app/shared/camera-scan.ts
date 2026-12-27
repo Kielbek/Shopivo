@@ -10,25 +10,54 @@ import { parseScan, ScanKind, ScanResult } from './scan-code';
     .trigger,.close { min-width:44px; display:inline-flex; align-items:center; justify-content:center; gap:7px; color:#204fa7; background:#edf3ff; border-radius:14px; font-size:13px }
     .trigger:has(span) { padding-inline:15px; border-radius:24px }
     .trigger:hover { background:#e2edff }
-    dialog { box-sizing:border-box; width:min(440px,100%); max-width:none; max-height:94dvh; margin:auto; padding:0; border:0; background:white; color:#17191e; border-radius:22px; overscroll-behavior:contain; text-align:left; font:14px/1.45 'Inter Variable',sans-serif; white-space:normal }
-    dialog::backdrop { background:#080f1c99; backdrop-filter:blur(3px) }
-    header { display:flex; align-items:center; justify-content:space-between; padding:13px 15px 13px 20px; border-bottom:1px solid #e8eaf0 }
-    h2 { font-size:18px; font-weight:620; letter-spacing:-.03em }
-    .close { background:#f4f5f7; border-radius:50%; color:#20242a }
-    .body { padding:18px 20px calc(22px + env(safe-area-inset-bottom)) }
-    .frame { position:relative; overflow:hidden; background:#13171c; border-radius:16px; height:clamp(170px,35dvh,310px) }
-    video { width:100%; height:100%; object-fit:cover }
-    .guide { position:absolute; inset:12% 9%; border:2px solid #fff; border-radius:15px; box-shadow:0 0 0 200px #0f172a55; pointer-events:none }
-    .guide:after { content:''; position:absolute; top:50%; inset-inline:5%; height:2px; background:#70baff; box-shadow:0 0 7px #3e94ff }
-    p { margin:12px 0 0; color:#555c68; overflow-wrap:anywhere }
-    .error { margin:0; padding:14px; border-radius:14px; background:#f2f5fa }
-    .retry { color:#2357b3; display:block; margin-top:4px }
-    .manual { display:flex; gap:8px; align-items:center }
-    label { display:block; margin:18px 0 7px; font-size:13px; font-weight:550 }
-    .manual input { min-width:0; flex:1; height:46px; padding:0 12px; border:1px solid #ced3dc; border-radius:12px; font-size:16px }
-    .manual button { padding:0 17px; border-radius:24px; background:#111315; color:white }
-    .issue { color:#ac3629 }
-    @media(max-width:600px){ dialog { margin:auto 0 0; border-radius:22px 22px 0 0 } }
+    dialog {
+      position:fixed; inset:0; width:100%; height:100dvh; max-width:none; max-height:none;
+      margin:0; padding:0; border:0; border-radius:0; overflow:auto; overscroll-behavior:contain;
+      color:white; background:#0b1220; text-align:left; font:14px/1.45 'Inter Variable',sans-serif; white-space:normal;
+    }
+    dialog[open] { display:grid; grid-template-rows:auto minmax(100px,1fr) auto; isolation:isolate }
+    dialog::backdrop { background:#0b1220 }
+    video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1 }
+    header, .body {
+      padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right));
+      background:linear-gradient(to bottom,#050b16df,#07122655);
+    }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block:calc(12px + env(safe-area-inset-top)) 12px }
+    h2 { margin:0; font-size:18px; font-weight:620; letter-spacing:-.03em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .close { background:#101a2b99; border:1px solid #ffffff50; border-radius:50%; color:white }
+    .frame { display:grid; place-items:center; overflow:hidden; pointer-events:none; container-type:size }
+    .guide {
+      position:relative; width:min(82cqw,500px,165cqh); aspect-ratio:1.75;
+      border:1px solid #ffffff70; border-radius:20px; box-shadow:0 0 0 100vmax #07122655;
+    }
+    .guide::before {
+      content:''; position:absolute; inset:-2px; border:4px solid white; border-radius:inherit;
+      mask:linear-gradient(to right,black 30px,transparent 30px calc(100% - 30px),black 0),
+        linear-gradient(black 30px,transparent 30px calc(100% - 30px),black 0); mask-composite:intersect;
+    }
+    .beam {
+      position:absolute; inset:6% 4%; background:linear-gradient(90deg,transparent,#80ebff 12% 88%,transparent) center/100% 3px no-repeat;
+      filter:drop-shadow(0 0 5px #009aff);
+    }
+    @media(prefers-reduced-motion:no-preference) {
+      .beam { animation:sweep 1.65s ease-in-out infinite alternate }
+    }
+    @keyframes sweep { from { transform:translateY(-48%) } to { transform:translateY(48%) } }
+    .body { background:linear-gradient(#07122655,#050b16ec 48%); padding-block:18px calc(22px + env(safe-area-inset-bottom)); text-align:center }
+    p { margin:0 auto; max-width:440px; text-shadow:0 1px 5px #000; overflow-wrap:anywhere }
+    .retry { color:#a5dbff; display:block; margin:4px auto }
+    .manual { display:flex; gap:8px; align-items:center; max-width:440px; margin:auto }
+    label { display:block; margin:16px 0 7px; font-size:13px; font-weight:550 }
+    .manual input { min-width:0; flex:1; height:46px; padding:0 12px; border:1px solid #ffffff70; border-radius:12px; font-size:16px; background:#111827ad; color:white }
+    .manual input::placeholder { color:#d5dce8 }
+    .manual button { padding:0 20px; border-radius:24px; background:white; color:#111827 }
+    .issue { color:#ffbcb4; margin-top:6px }
+    @media(max-height:480px) {
+      header { padding-block:4px }
+      .body { padding-block:6px max(6px,env(safe-area-inset-bottom)) }
+      label { display:none }
+      .manual { margin-top:6px }
+    }
   `,
   template: `
     <button class="trigger" type="button" aria-haspopup="dialog" [attr.aria-label]="title()" [title]="title()" (click)="open()">
@@ -43,10 +72,11 @@ import { parseScan, ScanKind, ScanResult } from './scan-code';
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </header>
+      <video #video muted playsinline aria-label="Podgląd aparatu" [hidden]="!!error()"></video>
+      <div class="frame" aria-hidden="true">
+        @if (ready()) { <div class="guide"><span class="beam"></span></div> }
+      </div>
       <div class="body">
-        <div class="frame" [hidden]="!!error()">
-          <video #video muted playsinline aria-label="Podgląd aparatu"></video><div class="guide"></div>
-        </div>
         @if (error()) {
           <p role="status" class="error">{{ error() }}<button type="button" class="retry" (click)="start()">Spróbuj ponownie</button></p>
         } @else {
