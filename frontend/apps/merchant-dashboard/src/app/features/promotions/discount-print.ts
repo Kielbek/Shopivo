@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { DiscountCode, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
+import { DiscountCode, DiscountCodesApi, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
 import { AlertComponent, ButtonComponent, DialogComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { toDataURL } from 'qrcode';
 import { catchError, of } from 'rxjs';
 import { StoreContext } from '../store/store-context';
-import { ACCENTS, CardContent, CardDesign, CardFormat, DESIGNS, FORMATS, cardDocument, cardSizeMm } from './discount-card';
+import { ACCENTS, CardContent, CardDesign, CardFormat, DESIGNS, FORMATS, cardDocument, cardSizeMm, perSheet, uniqueCardsDocument } from './discount-card';
 import { cardConditions, cardValue } from './discount-helpers';
 
 type LogoChoice = 'icon' | 'initial' | 'none' | `img:${string}`;
@@ -116,6 +116,20 @@ const DEFAULT_MESSAGE = 'Dziękujemy za zakupy! Wpisz kod w koszyku przy kolejny
               @else if (ctx.store()?.status !== 'PUBLISHED') {<p class="pl-7 text-[12px] text-ink-muted">Sklep nie jest jeszcze opublikowany — opublikuj go, zanim rozdasz karty.</p>}
             </div>
 
+            @if (unused().length || d.uniqueOnly) {
+              <div class="grp">
+                <span class="lbl">Kody na kartach</span>
+                <div class="-mx-2.5">
+                  <label class="fmt" [class.opacity-60]="d.uniqueOnly"><input type="radio" name="dp-mode" value="shared" [disabled]="d.uniqueOnly" [ngModel]="mode()" (ngModelChange)="mode.set($event)" />
+                    <span><span class="block font-medium text-ink">Ten sam kod {{ d.code }} na każdej karcie</span>
+                      <span class="block text-[12px] text-ink-muted">{{ d.uniqueOnly ? 'Wyłączony — rabat przyjmuje tylko kody jednorazowe.' : 'Kod działa tyle razy, ile pozwala limit rabatu.' }}</span></span></label>
+                  <label class="fmt" [class.opacity-60]="!unused().length"><input type="radio" name="dp-mode" value="unique" [disabled]="!unused().length" [ngModel]="mode()" (ngModelChange)="mode.set($event)" />
+                    <span><span class="block font-medium text-ink">Kody jednorazowe — każda karta z innym kodem</span>
+                      <span class="block text-[12px] text-ink-muted">{{ unused().length ? unused().length + ' niewykorzystanych kodów.' : 'Brak niewykorzystanych kodów — utwórz je w edycji rabatu.' }} Każdy działa raz.</span></span></label>
+                </div>
+              </div>
+            }
+
             <div class="grp">
               <span class="lbl">Format</span>
               <div class="-mx-2.5">
@@ -124,11 +138,21 @@ const DEFAULT_MESSAGE = 'Dziękujemy za zakupy! Wpisz kod w koszyku przy kolejny
                     <span><span class="block font-medium text-ink">{{ f.label }}</span><span class="block text-[12px] text-ink-muted">{{ f.hint }}</span></span></label>
                 }
               </div>
-              <div class="mt-2 flex items-center gap-2">
-                <label class="text-ink-soft" for="dp-copies">{{ format() === 'A6' ? 'Liczba kart' : 'Liczba arkuszy' }}</label>
-                <input id="dp-copies" type="number" min="1" max="50" class="sv-input h-[32px] w-20 text-[13px] tabular-nums" [ngModel]="copies()" (ngModelChange)="copies.set(clampCopies($event))" />
-                <span class="text-[12px] text-ink-muted">= {{ total() }} {{ total() === 1 ? 'karta' : total() < 5 ? 'karty' : 'kart' }}</span>
-              </div>
+              @if (mode() === 'unique') {
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  <label class="text-ink-soft" for="dp-from">Od kodu nr</label>
+                  <input id="dp-from" type="number" min="1" [max]="unused().length" class="sv-input h-[32px] w-20 text-[13px] tabular-nums" [ngModel]="from()" (ngModelChange)="from.set(clamp($event, 1, unused().length))" />
+                  <label class="text-ink-soft" for="dp-count">liczba kart</label>
+                  <input id="dp-count" type="number" min="1" [max]="unused().length" class="sv-input h-[32px] w-20 text-[13px] tabular-nums" [ngModel]="count()" (ngModelChange)="count.set(clamp($event, 1, unused().length))" />
+                </div>
+                <p class="mt-1.5 text-[12px] text-ink-muted">{{ picked().length }} {{ plural(picked().length) }}: {{ picked()[0]?.code }}{{ picked().length > 1 ? ' … ' + picked()[picked().length - 1].code : '' }}{{ format() !== 'A6' ? ' · ' + sheets() + ' ' + (sheets() === 1 ? 'arkusz' : sheets() < 5 ? 'arkusze' : 'arkuszy') : '' }}. Kolejność jak na liście kodów w edycji rabatu.</p>
+              } @else {
+                <div class="mt-2 flex items-center gap-2">
+                  <label class="text-ink-soft" for="dp-copies">{{ format() === 'A6' ? 'Liczba kart' : 'Liczba arkuszy' }}</label>
+                  <input id="dp-copies" type="number" min="1" max="50" class="sv-input h-[32px] w-20 text-[13px] tabular-nums" [ngModel]="copies()" (ngModelChange)="copies.set(clampCopies($event))" />
+                  <span class="text-[12px] text-ink-muted">= {{ total() }} {{ plural(total()) }}</span>
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -136,7 +160,7 @@ const DEFAULT_MESSAGE = 'Dziękujemy za zakupy! Wpisz kod w koszyku przy kolejny
       <ng-container dialog-actions>
         <p class="mr-auto hidden text-[12px] text-ink-muted sm:block">W oknie drukowania wybierz skalę 100% i brak marginesów. Możesz też zapisać PDF.</p>
         <button sv-button variant="secondary" type="button" (click)="closed.emit()">Anuluj</button>
-        <button sv-button type="button" (click)="print()"><svg [lucideIcon]="icons.printer" />Drukuj</button>
+        <button sv-button type="button" [disabled]="busy()" (click)="print()"><svg [lucideIcon]="icons.printer" />{{ busy() ? 'Przygotowuję…' : 'Drukuj' }}</button>
       </ng-container>
     </sv-dialog>
   `,
@@ -145,6 +169,7 @@ export class DiscountPrintDialog {
   protected readonly ctx = inject(StoreContext);
   private readonly admin = inject(StorefrontAdminApi);
   private readonly stores = inject(StoresApi);
+  private readonly codesApi = inject(DiscountCodesApi);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toast = inject(ToastService);
   protected readonly icons = icons;
@@ -167,6 +192,21 @@ export class DiscountPrintDialog {
   protected readonly showQr = signal(true);
   protected readonly copies = signal(1);
   private readonly qr = signal<string | null>(null);
+  protected readonly mode = signal<'shared' | 'unique'>('shared');
+  protected readonly from = signal(1);
+  protected readonly count = signal(1);
+  protected readonly busy = signal(false);
+
+  private readonly uniqueList = rxResource({
+    params: () => {
+      const d = this.discount();
+      return this.open() && d && d.uniqueTotal > 0 ? { t: this.ctx.tenantId(), id: d.id, n: d.uniqueUsed } : undefined;
+    },
+    stream: ({ params }) => this.codesApi.uniqueCodes(params.t, params.id).pipe(catchError(() => of(null))),
+  });
+  protected readonly unused = computed(() => (this.uniqueList.value()?.codes ?? []).filter((c) => !c.usedAt));
+  protected readonly picked = computed(() => this.unused().slice(this.from() - 1, this.from() - 1 + this.count()));
+  protected readonly sheets = computed(() => Math.ceil(this.picked().length / perSheet(this.format())));
 
   private readonly favicon = rxResource({
     params: () => (this.open() ? this.ctx.tenantId() : undefined),
@@ -191,7 +231,7 @@ export class DiscountPrintDialog {
     return (this.config.value()?.storefrontUrlTemplate ?? 'https://{host}').replace('{host}', host).replace(/\/+$/, '');
   });
   protected readonly formatInfo = computed(() => FORMATS.find((f) => f.id === this.format())!);
-  protected readonly total = computed(() => this.copies() * (this.format() === 'A6' ? 1 : this.format() === 'A4x4' ? 4 : 10));
+  protected readonly total = computed(() => this.copies() * perSheet(this.format()));
 
   private readonly logoSrc = computed(() => {
     const l = this.logo();
@@ -206,8 +246,8 @@ export class DiscountPrintDialog {
     return {
       design: this.design(), format: this.format(), accent: this.accent(), store: this.storeName(),
       logo: this.logoSrc(), showLogo: this.logo() !== 'none', value: this.value().trim() || cardValue(d).value, caption: this.caption().trim(),
-      message: this.message().trim(), code: d.code, conditions: this.showConditions() ? this.conditions() : [],
-      host: this.ctx.store()?.primaryHostname ?? null, qr: this.showQr() ? this.qr() : null,
+      message: this.message().trim(), code: this.mode() === 'unique' ? this.picked()[0]?.code ?? d.code : d.code, conditions: this.showConditions() ? this.conditions() : [],
+      host: this.ctx.store()?.primaryHostname ?? null, qr: this.showQr() ? (this.mode() === 'unique' ? this.firstQr() : this.qr()) : null,
     };
   });
 
@@ -215,6 +255,8 @@ export class DiscountPrintDialog {
     const c = this.content();
     return c ? this.sanitizer.bypassSecurityTrustHtml(cardDocument(c, true)) : null;
   });
+
+  private readonly firstQr = signal<string | null>(null);
 
   /** Card size in CSS px and the scale that fits the preview area. */
   protected readonly frame = computed(() => {
@@ -232,6 +274,8 @@ export class DiscountPrintDialog {
       this.value.set(v.value);
       this.caption.set(v.caption);
       this.copies.set(1);
+      this.from.set(1);
+      this.mode.set(d.uniqueOnly ? 'unique' : 'shared');
       const saved = this.restore();
       if (saved) {
         this.design.set(saved.design); this.format.set(saved.format); this.accent.set(saved.accent); this.logo.set(saved.logo);
@@ -241,6 +285,17 @@ export class DiscountPrintDialog {
     // The store icon is the natural logo once it is known (unless the merchant chose otherwise before)
     effect(() => {
       if (this.iconSrc() && !this.restore()) this.logo.set('icon');
+    });
+    // Kody jednorazowe: all unused ones by default; the shared code when there are none
+    effect(() => {
+      const n = this.unused().length;
+      this.count.set(Math.max(1, n));
+      if (!n && this.mode() === 'unique' && !this.discount()?.uniqueOnly) this.mode.set('shared');
+    });
+    effect(() => {
+      const url = this.storeUrl(), code = this.picked()[0]?.code;
+      if (!url || !code || this.mode() !== 'unique') { this.firstQr.set(null); return; }
+      this.qrOf(url, code).then((data) => this.firstQr.set(data));
     });
     effect(() => {
       const url = this.storeUrl(), code = this.discount()?.code;
@@ -259,22 +314,48 @@ export class DiscountPrintDialog {
     return d === 'dark' ? '#141414' : d === 'color' ? a : d === 'ticket' ? `linear-gradient(${a} 0 55%, #fff 55%)` : '#fff';
   }
 
+  protected clamp(v: unknown, min: number, max: number): number {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? Math.min(Math.max(min, max), Math.max(min, n)) : min;
+  }
+
+  protected plural(n: number): string {
+    return n === 1 ? 'karta' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'karty' : 'kart';
+  }
+
+  private qrOf(url: string, code: string): Promise<string | null> {
+    return toDataURL(`${url}/?kod=${encodeURIComponent(code)}`, { margin: 0, width: 360, errorCorrectionLevel: 'M' }).catch(() => null);
+  }
+
   protected clampCopies(v: unknown): number {
     const n = Math.round(Number(v));
     return Number.isFinite(n) ? Math.min(50, Math.max(1, n)) : 1;
   }
 
-  protected print(): void {
+  protected async print(): Promise<void> {
     const c = this.content();
-    if (!c) return;
+    if (!c || this.busy()) return;
     this.remember();
+    // opened right away (inside the click), filled once the QR codes are ready
     const win = window.open('', '_blank', 'width=900,height=1000');
     if (!win) {
       this.toast.error('Przeglądarka zablokowała okno drukowania. Zezwól na wyskakujące okna dla panelu.');
       return;
     }
+    let html: string;
+    if (this.mode() === 'unique') {
+      this.busy.set(true);
+      const url = this.storeUrl();
+      const items = await Promise.all(this.picked().map(async (u) => ({
+        code: u.code, qr: c.qr && url ? await this.qrOf(url, u.code) : null,
+      })));
+      this.busy.set(false);
+      html = uniqueCardsDocument(c, items);
+    } else {
+      html = cardDocument(c, false, this.copies());
+    }
     win.document.open();
-    win.document.write(cardDocument(c, false, this.copies()));
+    win.document.write(html);
     win.document.close();
     const go = () => { win.focus(); win.print(); };
     const imgs = [...win.document.images].filter((i) => !i.complete);

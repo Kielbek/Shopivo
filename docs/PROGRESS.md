@@ -48,6 +48,28 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Rabaty: kody jednorazowe w partii (do kart z różnymi kodami)
+
+- **Backend:**
+  - V122 dodaje `discount_unique_codes` (RLS, kod unikalny w sklepie, `used_at` i `order_id`), `discount_codes.unique_only` oraz `carts.discount_unique_code_id`.
+  - Partia: 1–1000 kodów naraz, do 10 000 na rabat, format `PREFIKS-XXXXXXXX` z alfabetu bez znaków, które łatwo pomylić; losowanie przez `SecureRandom`.
+  - Kod jednorazowy nie może powtórzyć kodu rabatu ani innego kodu jednorazowego; kod rabatu też nie może powtórzyć kodu jednorazowego.
+  - API: `GET/POST/DELETE /discount-codes/{id}/unique-codes`. POST tworzy kody i/lub przełącza „działa też kod główny”, DELETE usuwa tylko wolne kody. Dostęp `PRODUCTS_READ`/`PRODUCTS_WRITE`, plan `MARKETING_TOOLS`, wpisy w audycie.
+  - Kasa: wpisany kod jednorazowy działa na warunkach swojego rabatu, a klient i zamówienie widzą ten konkretny kod.
+  - Użycie jest oznaczane w tej samej transakcji, co zamówienie, warunkowym `update … where used_at is null`. Drugi koszyk z tym samym kodem dostaje 409 „został już wykorzystany”, więc kod nie zadziała dwa razy nawet przy dwóch kasach naraz.
+  - Anulowanie zamówienia zwalnia kod; licznik i limit rabatu liczą też kody jednorazowe. Przy `unique_only` kod główny nie jest przyjmowany.
+  - Przypomnienie o porzuconym koszyku przenosi kod jednorazowy do nowego koszyka.
+- **Panel:**
+  - Edycja rabatu ma sekcję „Kody jednorazowe” z oknem: liczniki (utworzone, wykorzystane, wolne), tworzenie partii z początkiem kodu i przykładem, przełącznik „Kod X też działa”, lista z numerem zamówienia (link), pobranie CSV (BOM, średniki), usuwanie wolnych z potwierdzeniem oraz „Drukuj karty”.
+  - Karta do druku ma wybór „Ten sam kod na każdej karcie” albo „Kody jednorazowe — każda karta z innym kodem”, z zakresem „od kodu nr” i liczbą kart. Każda karta dostaje własny QR `?kod=`, a ostatni arkusz A4 zachowuje siatkę z pustymi polami.
+  - Na liście rabatów obok opisu widać liczbę kodów jednorazowych.
+- **Testy:**
+  - `DiscountCodesIT.singleUseCodesWorkOnceEach`: walidacja, 50 unikalnych kodów, wyłączony kod główny, jedno użycie, drugi koszyk 409, numer zamówienia na liście, konflikt z kodem rabatu, zwolnienie po anulowaniu, ponowne włączenie kodu głównego, usuwanie wolnych, dostęp z obcego konta.
+  - `DiscountCodesIT` 2/2. Powiązane IT (`OrdersIT`, `GiftCardsIT`, `RetentionEmailsIT`, `CurrenciesIT`, `PlanFeaturesIT`, `LoyaltyIT`): 34 testy, 1 błąd w `LoyaltyIT`. Asercja oczekuje 422 przy złych ustawieniach lojalności, a dostaje 400 (brak pola `inStore`). To kod lojalności, nie zmieniany tutaj, i jest do sprawdzenia osobno.
+  - Panel 223/223 (nowe: wydruk z różnymi kodami, CSV); build OK.
+  - Na żywo: 40 kodów `KARTA-…`, wydruk 4 na A4 dał 40 kart z 40 różnymi kodami.
+- Nie sprawdzono na żywo w sklepie: wpisania kodu jednorazowego w kasie przez przeglądarkę (sprawdzone testem integracyjnym przez API sklepu).
 ## Rabaty i kody: nowa lista, karta rabatowa do druku, link z kodem
 
 - **Lista** (`promotions/discount-codes.page.ts`):

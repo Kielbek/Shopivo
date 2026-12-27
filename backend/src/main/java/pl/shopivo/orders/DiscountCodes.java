@@ -77,7 +77,7 @@ public class DiscountCodes {
             List<Ref> products, List<Ref> categories, Integer buyQuantity, Long buyAmountMinor, Integer getQuantity, Scope getScope,
             List<Ref> getProducts, List<Ref> getCategories, Integer maxPerOrder, boolean excludeSale, Long minSubtotalMinor, Integer minQuantity,
             Long freeShippingMaxMinor, Instant startsAt, Instant endsAt, Integer usageLimit, boolean oncePerCustomer, int usedCount,
-            boolean active, Status status, String label, long version) {
+            boolean active, Status status, String label, long version, boolean uniqueOnly, int uniqueTotal, int uniqueUsed) {
     }
 
     /** A cart line as the discount sees it: gross prices, and whether the product is already reduced. */
@@ -111,7 +111,14 @@ public class DiscountCodes {
     private record Row(UUID id, Method method, String code, String title, Kind kind, ValueType valueType, long value, Scope scope,
             Integer buy, Long buyAmount, Integer get, Scope getScope, Integer maxPerOrder, boolean excludeSale, Long minSubtotal,
             Integer minQuantity, Long freeShippingMax, Instant startsAt, Instant endsAt, Integer usageLimit, boolean oncePerCustomer,
-            int usedCount, boolean active, Instant now, long version, String issuedTo) {
+            int usedCount, boolean active, Instant now, long version, String issuedTo, boolean uniqueOnly) {
+
+        /** The same discount as one of its single-use codes (the customer sees and uses that code). */
+        Row withCode(String c) {
+            return new Row(id, method, c, title, kind, valueType, value, scope, buy, buyAmount, get, getScope, maxPerOrder, excludeSale,
+                    minSubtotal, minQuantity, freeShippingMax, startsAt, endsAt, usageLimit, oncePerCustomer, usedCount, active, now, version,
+                    issuedTo, uniqueOnly);
+        }
 
         Status status() {
             if (!active) return Status.DISABLED;
@@ -161,6 +168,7 @@ public class DiscountCodes {
     public DiscountCodeView create(DiscountCodeInput in) {
         UUID tenant = TenantContext.requireTenantId();
         Valid v = validate(in);
+        requireFreeCode(v.code);
         UUID id = UuidV7.generate();
         try {
             jdbc.update("""
@@ -187,6 +195,7 @@ public class DiscountCodes {
             throw new ConflictException("VERSION_CONFLICT", "Rabat został w międzyczasie zmieniony. Odśwież stronę.");
         }
         Valid v = validate(in);
+        requireFreeCode(v.code);
         try {
             jdbc.update("""
                     update discount_codes set method = ?, code = ?, title = ?, kind = ?, value_type = ?, value = ?, scope = ?, buy_quantity = ?,
@@ -215,6 +224,111 @@ public class DiscountCodes {
         require(id, true);
         jdbc.update("delete from discount_codes where tenant_id = ? and id = ?", tenant, id);
         auditLog.record(AuditEntry.tenant("orders.discount_code.deleted", tenant, "discount_code", id));
+    }
+
+    /** A discount's code must not be one of the store's single-use codes. */
+    private void requireFreeCode(String code) {
+        if (code == null) return;
+        if (Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from discount_unique_codes where tenant_id = ? and code = ?)",
+                Boolean.class, TenantContext.requireTenantId(), code))) {
+            throw new ConflictException("DISCOUNT_CODE_EXISTS", "Kod " + code + " już istnieje w sklepie.");
+        }
+    }
+
+    // ---------------------------------------------------------------- single-use codes
+
+    /** A single-use code of a discount: when and by which order it was used (null = not yet). */
+    public record UniqueCode(UUID id, String code, Instant createdAt, Instant usedAt, UUID orderId, Long orderNumber) {
+    }
+
+    /** {@code uniqueOnly}: the discount's own code is not accepted, only these codes. */
+    public record UniqueCodes(boolean uniqueOnly, int total, int used, List<UniqueCode> codes) {
+    }
+
+    /** {@code count} new codes "PREFIX-XXXXXXXX" (prefix optional); {@code uniqueOnly} switches the shared code off/on. */
+    public record GenerateUniqueInput(Integer count, String prefix, Boolean uniqueOnly) {
+    }
+
+    static final int MAX_BATCH = 1000;
+    static final int MAX_UNIQUE = 10_000;
+    private static final Pattern PREFIX = Pattern.compile("^[A-Z0-9][A-Z0-9_-]{0,19}$");
+
+    @Transactional(readOnly = true)
+    public UniqueCodes uniqueCodes(UUID id) {
+        UUID tenant = TenantContext.requireTenantId();
+        Row d = require(id, false);
+        List<UniqueCode> list = jdbc.query("""
+                select u.id, u.code, u.created_at, u.used_at, u.order_id, o.number from discount_unique_codes u
+                left join orders o on o.id = u.order_id and o.tenant_id = u.tenant_id
+                where u.tenant_id = ? and u.discount_code_id = ? order by u.created_at, u.code
+                """, (rs, i) -> {
+            Timestamp used = rs.getTimestamp(4);
+            return new UniqueCode(rs.getObject(1, UUID.class), rs.getString(2), rs.getTimestamp(3).toInstant(), used == null ? null : used.toInstant(),
+                    rs.getObject(5, UUID.class), rs.getObject(6) == null ? null : rs.getLong(6));
+        }, tenant, id);
+        return new UniqueCodes(d.uniqueOnly(), list.size(), (int) list.stream().filter(u -> u.usedAt() != null).count(), list);
+    }
+
+    @Transactional
+    public UniqueCodes generateUnique(UUID id, GenerateUniqueInput in) {
+        UUID tenant = TenantContext.requireTenantId();
+        Row d = require(id, true);
+        if (d.method() != Method.CODE) {
+            throw new BusinessRuleException("DISCOUNT_UNIQUE_AUTOMATIC", "Kody jednorazowe można dodać tylko do rabatu z kodem.");
+        }
+        int count = in == null || in.count() == null ? 0 : in.count();
+        if (in != null && in.uniqueOnly() != null) {
+            jdbc.update("update discount_codes set unique_only = ?, updated_at = now(), version = version + 1 where tenant_id = ? and id = ?",
+                    in.uniqueOnly(), tenant, id);
+        }
+        if (count != 0) {
+            if (count < 1 || count > MAX_BATCH) {
+                throw new BusinessRuleException("DISCOUNT_UNIQUE_COUNT", "Jednorazowo można utworzyć od 1 do " + MAX_BATCH + " kodów.");
+            }
+            String prefix = in.prefix() == null || in.prefix().isBlank() ? null : in.prefix().strip().toUpperCase(Locale.ROOT).replace(' ', '-');
+            if (prefix != null && !PREFIX.matcher(prefix).matches()) {
+                throw new BusinessRuleException("DISCOUNT_UNIQUE_PREFIX", "Początek kodu: do 20 liter i cyfr (bez polskich znaków), może zawierać - i _.");
+            }
+            int existing = jdbc.queryForObject("select count(*) from discount_unique_codes where tenant_id = ? and discount_code_id = ?", Integer.class,
+                    tenant, id);
+            if (existing + count > MAX_UNIQUE) {
+                throw new BusinessRuleException("DISCOUNT_UNIQUE_LIMIT", "Rabat może mieć do " + MAX_UNIQUE + " kodów jednorazowych (ma już " + existing + ").");
+            }
+            int made = 0;
+            for (int round = 0; made < count && round < 5; round++) {
+                Set<String> batch = new LinkedHashSet<>();
+                while (batch.size() < count - made) {
+                    StringBuilder c = new StringBuilder(prefix == null ? "" : prefix + "-");
+                    for (int i = 0; i < 8; i++) c.append(CODE_ALPHABET.charAt(RANDOM.nextInt(CODE_ALPHABET.length())));
+                    batch.add(c.toString());
+                }
+                // not a discount's code of the store either
+                batch.removeAll(jdbc.queryForList("select code from discount_codes where tenant_id = ? and code = any(?)", String.class, tenant,
+                        batch.toArray(String[]::new)));
+                int[][] rows = jdbc.batchUpdate("""
+                        insert into discount_unique_codes (id, tenant_id, discount_code_id, code) values (?, ?, ?, ?)
+                        on conflict (tenant_id, code) do nothing
+                        """, batch.stream().map(c -> new Object[] {UuidV7.generate(), tenant, id, c}).toList(), 500, (ps, args) -> {
+                    for (int i = 0; i < args.length; i++) ps.setObject(i + 1, args[i]);
+                });
+                for (int[] chunk : rows) for (int n : chunk) made += Math.max(n, 0);
+            }
+            auditLog.record(AuditEntry.tenant("orders.discount_code.unique_generated", tenant, "discount_code", id));
+        }
+        return uniqueCodes(id);
+    }
+
+    /** Removes the codes nobody used yet (used ones stay with their orders). */
+    @Transactional
+    public UniqueCodes deleteUnusedUnique(UUID id) {
+        UUID tenant = TenantContext.requireTenantId();
+        require(id, true);
+        jdbc.update("delete from discount_unique_codes where tenant_id = ? and discount_code_id = ? and used_at is null", tenant, id);
+        if (jdbc.queryForObject("select count(*) from discount_unique_codes where tenant_id = ? and discount_code_id = ?", Integer.class, tenant, id) == 0) {
+            jdbc.update("update discount_codes set unique_only = false where tenant_id = ? and id = ?", tenant, id);
+        }
+        auditLog.record(AuditEntry.tenant("orders.discount_code.unique_deleted", tenant, "discount_code", id));
+        return uniqueCodes(id);
     }
 
     // ---------------------------------------------------------------- personal codes
@@ -270,21 +384,34 @@ public class DiscountCodes {
 
     // ---------------------------------------------------------------- checkout
 
-    /** The code's id for what the customer typed (case and spaces do not matter); null when there is none. */
-    UUID find(String typed) {
+    /** What the customer typed: a discount's code, or one of its single-use codes ({@code uniqueId}, else null). */
+    record Found(UUID codeId, UUID uniqueId) {
+    }
+
+    /**
+     * The discount for what the customer typed (case and spaces do not matter); null when there is none. A discount that
+     * takes only single-use codes does not accept its own code.
+     */
+    Found find(String typed) {
         String code = normalize(typed);
         if (code == null) return null;
-        return jdbc.query("select id from discount_codes where tenant_id = ? and method = 'CODE' and code = ?", (rs, i) -> rs.getObject(1, UUID.class),
-                TenantContext.requireTenantId(), code).stream().findFirst().orElse(null);
+        UUID tenant = TenantContext.requireTenantId();
+        List<Found> shared = jdbc.query("select id, unique_only from discount_codes where tenant_id = ? and method = 'CODE' and code = ?",
+                (rs, i) -> new Found(rs.getBoolean(2) ? null : rs.getObject(1, UUID.class), null), tenant, code);
+        if (!shared.isEmpty()) return shared.getFirst().codeId() == null ? null : shared.getFirst();
+        return jdbc.query("""
+                select u.discount_code_id, u.id from discount_unique_codes u join discount_codes d on d.id = u.discount_code_id and d.method = 'CODE'
+                where u.tenant_id = ? and u.code = ?
+                """, (rs, i) -> new Found(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)), tenant, code).stream().findFirst().orElse(null);
     }
 
     /**
      * The discount a cart gets: the typed code (also when it does not apply now — the result says why), or else the
      * automatic discount that gives the most; null when there is neither.
      */
-    Result best(UUID typedCode, List<Line> lines, String email) {
+    Result best(UUID typedCode, UUID uniqueId, List<Line> lines, String email) {
         if (!inPlan()) return null;
-        if (typedCode != null) return evaluate(typedCode, lines, email);
+        if (typedCode != null) return evaluate(typedCode, uniqueId, lines, email);
         Result best = null;
         // All automatic discounts in one query; the checks after it query only for the ones that pass the cheap conditions.
         for (Row row : jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.method = 'AUTOMATIC' and d.active",
@@ -299,10 +426,25 @@ public class DiscountCodes {
     }
 
     /** {@code email}: checks "once per customer" when known (at checkout). */
-    Result evaluate(UUID codeId, List<Line> lines, String email) {
+    Result evaluate(UUID codeId, UUID uniqueId, List<Line> lines, String email) {
+        UUID tenant = TenantContext.requireTenantId();
         Row c = jdbc.query("select d.*, now() as db_now from discount_codes d where d.tenant_id = ? and d.id = ?", DiscountCodes::row,
-                TenantContext.requireTenantId(), codeId).stream().findFirst().orElse(null);
-        if (c == null) return new Result(codeId, null, null, 0, false, null, Map.of(), null, "Ten kod nie jest już dostępny.");
+                tenant, codeId).stream().findFirst().orElse(null);
+        Result gone = new Result(codeId, null, null, 0, false, null, Map.of(), null, "Ten kod nie jest już dostępny.");
+        if (c == null) return gone;
+        if (uniqueId != null) {
+            record Unique(String code, boolean used) {
+            }
+            Unique u = jdbc.query("select code, used_at is not null from discount_unique_codes where tenant_id = ? and id = ? and discount_code_id = ?",
+                    (rs, i) -> new Unique(rs.getString(1), rs.getBoolean(2)), tenant, uniqueId, codeId).stream().findFirst().orElse(null);
+            if (u == null) return gone;
+            c = c.withCode(u.code());
+            if (u.used()) {
+                return new Result(c.id(), c.code(), c.name(), 0, false, null, Map.of(), label(c), "Kod " + u.code() + " został już wykorzystany.");
+            }
+        } else if (c.uniqueOnly() && c.method() == Method.CODE) {
+            return gone;
+        }
         return evaluate(c, lines, email);
     }
 
@@ -454,6 +596,13 @@ public class DiscountCodes {
                 where tenant_id = ? and id = ? and (usage_limit is null or used_count < usage_limit)
                 """, TenantContext.requireTenantId(), codeId);
         if (n == 0) throw new ConflictException("DISCOUNT_CODE_INVALID", "Rabat został już wykorzystany. Złóż zamówienie ponownie.");
+    }
+
+    /** Marks a single-use code as used by {@code orderId}; refuses when another order took it meanwhile. */
+    void useUnique(UUID uniqueId, UUID orderId) {
+        int n = jdbc.update("update discount_unique_codes set used_at = now(), order_id = ? where tenant_id = ? and id = ? and used_at is null",
+                orderId, TenantContext.requireTenantId(), uniqueId);
+        if (n == 0) throw new ConflictException("DISCOUNT_CODE_INVALID", "Ten kod został już wykorzystany. Usuń kod i złóż zamówienie ponownie.");
     }
 
     /** Spreads an order discount over lines in proportion to their value (VAT is then computed per line). */
@@ -654,7 +803,7 @@ public class DiscountCodes {
                 rs.getObject("free_shipping_max_minor") == null ? null : rs.getLong("free_shipping_max_minor"),
                 s == null ? null : s.toInstant(), e == null ? null : e.toInstant(), (Integer) rs.getObject("usage_limit"),
                 rs.getBoolean("once_per_customer"), rs.getInt("used_count"), rs.getBoolean("active"), rs.getTimestamp("db_now").toInstant(),
-                rs.getLong("version"), rs.getString("issued_to"));
+                rs.getLong("version"), rs.getString("issued_to"), rs.getBoolean("unique_only"));
     }
 
     private Map<UUID, List<Ref>> refs(String table, String column, String joinTable, String order, UUID tenant, UUID[] ids) {
@@ -674,10 +823,16 @@ public class DiscountCodes {
         var categories = refs("discount_code_categories", "category_id", "categories", "t.path", tenant, ids);
         var getProducts = refs("discount_code_get_products", "product_id", "products", "lower(t.name)", tenant, ids);
         var getCategories = refs("discount_code_get_categories", "category_id", "categories", "t.path", tenant, ids);
+        Map<UUID, int[]> unique = new HashMap<>();
+        jdbc.query("select discount_code_id, count(*), count(used_at) from discount_unique_codes where tenant_id = ? and discount_code_id = any(?) "
+                + "group by discount_code_id", rs -> {
+                    unique.put(rs.getObject(1, UUID.class), new int[] {rs.getInt(2), rs.getInt(3)});
+                }, tenant, ids);
         return rows.stream().map(r -> new DiscountCodeView(r.id(), r.method(), r.code(), r.title(), r.kind(), r.valueType(), r.value(), r.scope(),
                 products.getOrDefault(r.id(), List.of()), categories.getOrDefault(r.id(), List.of()), r.buy(), r.buyAmount(), r.get(), r.getScope(),
                 getProducts.getOrDefault(r.id(), List.of()), getCategories.getOrDefault(r.id(), List.of()), r.maxPerOrder(), r.excludeSale(),
                 r.minSubtotal(), r.minQuantity(), r.freeShippingMax(), r.startsAt(), r.endsAt(), r.usageLimit(), r.oncePerCustomer(), r.usedCount(),
-                r.active(), r.status(), label(r), r.version())).toList();
+                r.active(), r.status(), label(r), r.version(), r.uniqueOnly(), unique.getOrDefault(r.id(), new int[2])[0],
+                unique.getOrDefault(r.id(), new int[2])[1])).toList();
     }
 }

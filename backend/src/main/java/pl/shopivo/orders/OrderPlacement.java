@@ -198,7 +198,7 @@ public class OrderPlacement {
         // the store's price of the note (0 = free), charged only when the customer writes one
         // gift wrapping: only when the store offers it, at the store's price (0 = free)
         boolean wrap = checkoutPrefs.giftWrapping() && Boolean.TRUE.equals(customer.giftWrap());
-        Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()), gift, gift == null ? 0 : checkoutPrefs.giftFee(),
+        Placed placed = place(Source.STOREFRONT, lines, customer, null, true, carts.codeOf(cart.id()), carts.uniqueCodeOf(cart.id()), gift, gift == null ? 0 : checkoutPrefs.giftFee(),
                 wrap, wrap ? checkoutPrefs.wrapFee() : 0, carts.giftCardOf(cart.id()));
         if (adultsOnly) {
             // The statement the store may need to show (alcohol, tobacco): when and that the customer made it
@@ -213,10 +213,10 @@ public class OrderPlacement {
     /** Order entered by the merchant (phone/e-mail sale). */
     @Transactional
     public Placed manual(List<LineInput> lines, CustomerInput customer, UUID actor) {
-        return place(Source.PANEL, lines, customer, actor, false, null, null, 0, false, 0, null);
+        return place(Source.PANEL, lines, customer, actor, false, null, null, null, 0, false, 0, null);
     }
 
-    private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront, UUID codeId,
+    private Placed place(Source source, List<LineInput> rawLines, CustomerInput c, UUID actor, boolean storefront, UUID codeId, UUID uniqueCodeId,
             String gift, long giftFee, boolean wrap, long wrapFee, UUID giftCardId) {
         UUID tenant = TenantContext.requireTenantId();
         Map<UUID, Integer> lines = new LinkedHashMap<>();
@@ -310,7 +310,7 @@ public class OrderPlacement {
         if (storefront) {
             List<DiscountCodes.Line> dl = lines.entrySet().stream().filter(e -> !variants.get(e.getKey()).giftCard())
                     .map(e -> Carts.line(variants.get(e.getKey()), e.getValue(), grossPrices)).toList();
-            discount = codes.best(codeId, dl, email);
+            discount = codes.best(codeId, uniqueCodeId, dl, email);
             if (discount != null && !discount.ok()) {
                 throw new ConflictException("DISCOUNT_CODE_INVALID", discount.problem() + " Usuń kod albo zmień koszyk i złóż zamówienie ponownie.");
             }
@@ -412,6 +412,8 @@ public class OrderPlacement {
                 storefront ? legal.currentRevision(pl.shopivo.content.LegalKey.TERMS).orElse(null) : null, Timestamp.from(now), Timestamp.from(now),
                 pickupPoint == null ? null : json.writeValueAsString(pickupPoint), method == null ? null : method.carrier(), discountTotal,
                 discount == null ? null : discount.name(), discount == null ? null : discount.codeId());
+        // A single-use code is taken by this order (another order that took it meanwhile wins: this one is refused)
+        if (discount != null && uniqueCodeId != null && discount.codeId().equals(codeId)) codes.useUnique(uniqueCodeId, orderId);
         jdbc.batchUpdate("""
                 insert into order_items (id, tenant_id, order_id, product_id, variant_id, name, variant_title, sku, quantity,
                     unit_price_minor, vat_rate_bps, line_total_minor, reserved_qty, position, discount_minor)

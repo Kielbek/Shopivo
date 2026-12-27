@@ -14,6 +14,7 @@ import { CODE_PATTERN, CODE_STATUS, KINDS, details, discountLabel, generateCode,
 import { PickedProduct, ProductPickerComponent } from './product-picker';
 import { PlanLock } from '../store/plan-lock';
 import { DiscountPrintDialog } from './discount-print';
+import { DiscountUniqueDialog } from './discount-unique';
 import { StoresApi } from '@shopivo/api-client';
 import { catchError, of } from 'rxjs';
 
@@ -29,7 +30,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
 @Component({
   selector: 'sv-discount-code-edit-page',
   imports: [PlanLock, FormsModule, RouterLink, LucideDynamicIcon, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent, DialogComponent,
-    CategoryTreeSelectComponent, ProductPickerComponent, UnsavedBarComponent, DiscountPrintDialog],
+    CategoryTreeSelectComponent, ProductPickerComponent, UnsavedBarComponent, DiscountPrintDialog, DiscountUniqueDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .sec { margin-top: 28px; }
@@ -302,6 +303,16 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
                   }
                 </div>
               </section>
+              <section>
+                <h3>Kody jednorazowe</h3>
+                @if (s.uniqueTotal) {
+                  <p class="text-ink-soft">{{ s.uniqueTotal }} kodów · {{ s.uniqueUsed }} wykorzystanych</p>
+                  <p class="mb-2.5 mt-0.5 text-[12px] text-ink-muted">{{ s.uniqueOnly ? 'Działają tylko kody jednorazowe — ' + s.code + ' jest wyłączony.' : 'Działa też kod ' + s.code + '.' }}</p>
+                } @else {
+                  <p class="mb-2.5 text-[12px] text-ink-muted">Partia różnych kodów, każdy na jedno zamówienie — np. osobny kod na każdej karcie w paczce.</p>
+                }
+                <button sv-button size="sm" variant="secondary" type="button" [block]="true" (click)="uniqueOpen.set(true)">{{ s.uniqueTotal ? 'Zarządzaj kodami' : 'Utwórz kody jednorazowe' }}</button>
+              </section>
             }
             <section>
               <h3>Wykorzystanie</h3>
@@ -319,6 +330,8 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
     }
 
     <sv-discount-print [discount]="saved()" [open]="printing()" (closed)="printing.set(false)" />
+    <sv-discount-unique [discount]="saved()" [open]="uniqueOpen()" (closed)="uniqueOpen.set(false)" (changed)="refreshSaved()"
+      (print)="uniqueOpen.set(false); printing.set(true)" />
 
     <sv-dialog heading="Usunąć rabat?" [open]="confirmDelete()" (closed)="confirmDelete.set(false)">
       Rabat przestanie działać. Złożone zamówienia zachowają swój rabat i jego nazwę.
@@ -355,6 +368,17 @@ export class DiscountCodeEditPage implements OnInit, HasUnsavedChanges {
   protected readonly busy = signal(false);
   protected readonly confirmDelete = signal(false);
   protected readonly printing = signal(false);
+  protected readonly uniqueOpen = signal(false);
+
+  /** Counts and "only single-use codes" after a change in the dialog (the form keeps the merchant's edits). */
+  protected async refreshSaved(): Promise<void> {
+    const s = this.saved();
+    if (!s) return;
+    try {
+      const fresh = await firstValueFrom(this.api.get(this.ctx.tenantId(), s.id));
+      this.saved.set(fresh);
+    } catch { /* counts stay until the next load */ }
+  }
   private readonly stores = inject(StoresApi);
   private readonly storeConfig = rxResource({ stream: () => this.stores.config().pipe(catchError(() => of(null))) });
   protected readonly storeUrl = computed(() => {

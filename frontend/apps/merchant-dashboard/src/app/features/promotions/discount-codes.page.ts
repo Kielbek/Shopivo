@@ -86,7 +86,7 @@ const DAY = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: '
                         <svg [lucideIcon]="icons.copy" [size]="13" /></button>
                     } @else {<span class="shrink-0 rounded-full bg-chip px-2 py-px text-[11.5px] text-ink-soft">Automatyczny</span>}
                   </div>
-                  <p class="mt-0.5 truncate text-[12px] text-ink-muted">{{ c.label }}</p>
+                  <p class="mt-0.5 truncate text-[12px] text-ink-muted">{{ c.label }}{{ c.uniqueTotal ? ' · ' + c.uniqueTotal + ' kodów jednorazowych' : '' }}</p>
                 </td>
                 <td class="px-4 py-3"><sv-badge [tone]="status[c.status].tone">{{ status[c.status].label }}</sv-badge></td>
                 <td class="px-4 py-3 text-ink-soft"><span class="inline-flex items-center gap-1.5"><svg [lucideIcon]="icon(c.kind)" [size]="14" class="text-ink-muted" />{{ kindTitles[c.kind] }}</span></td>

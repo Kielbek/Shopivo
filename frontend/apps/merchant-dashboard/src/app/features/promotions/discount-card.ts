@@ -166,27 +166,50 @@ body{font-family:Inter,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#14141
 .preview html{background:transparent}
 `;
 
-/** The full document: `preview` = one card for the panel; otherwise the pages to print in the chosen format. */
-export function cardDocument(c: CardContent, preview: boolean, copies = 1): string {
+/** Cards per printed sheet in a format. */
+export function perSheet(format: CardFormat): number {
+  return format === 'A6' ? 1 : format === 'A4x4' ? 4 : 10;
+}
+
+function documentOf(c: CardContent, cards: string[], preview: boolean): string {
   const accent = safeColor(c.accent);
   const size = SIZE[c.format];
   const vars = `--accent:${accent};--accent-ink:${inkOn(accent)};--w:${size.w}mm;--h:${size.h}mm`;
-  const card = one({ ...c, accent });
   let body: string;
   let page: string;
   if (preview) {
-    body = card;
+    body = cards[0] ?? '';
     page = '';
   } else if (c.format === 'A6') {
-    body = Array.from({ length: Math.max(1, copies) }, () => `<div class="sheet">${card}</div>`).join('');
+    body = cards.map((card) => `<div class="sheet">${card}</div>`).join('');
     page = '@page{size:105mm 148mm;margin:0}';
   } else {
-    const per = c.format === 'A4x4' ? 4 : 10;
+    const per = perSheet(c.format);
     const cls = c.format === 'A4x4' ? 'sheet-a4x4' : 'sheet-card';
-    body = Array.from({ length: Math.max(1, copies) }, () => `<div class="sheet ${cls}">${`<div class="cell">${card}</div>`.repeat(per)}</div>`).join('');
+    const sheets: string[] = [];
+    for (let i = 0; i < cards.length; i += per) {
+      // the last sheet keeps its grid: empty cells stay blank (no cut lines)
+      const cells = Array.from({ length: per }, (_, k) => (cards[i + k] ? `<div class="cell">${cards[i + k]}</div>` : '<div class="cell blank"></div>'));
+      sheets.push(`<div class="sheet ${cls}">${cells.join('')}</div>`);
+    }
+    body = sheets.join('');
     page = '@page{size:A4;margin:0}';
   }
   return `<!doctype html><html lang="pl"${preview ? ' class="preview"' : ''}><head><meta charset="utf-8"><title>Karta rabatowa ${escapeHtml(c.code)}</title>
-<style>${page}:root{${vars}}${CSS}${preview ? 'html,body{background:transparent}body{display:flex;align-items:center;justify-content:center;min-height:100vh}' : ''}</style></head>
+<style>${page}:root{${vars}}${CSS}.cell.blank{outline:none}${preview ? 'html,body{background:transparent}body{display:flex;align-items:center;justify-content:center;min-height:100vh}' : ''}</style></head>
 <body>${body}</body></html>`;
+}
+
+/** The full document: `preview` = one card for the panel; otherwise `copies` cards (A6) or sheets (A4) with the same code. */
+export function cardDocument(c: CardContent, preview: boolean, copies = 1): string {
+  const accent = safeColor(c.accent);
+  const card = one({ ...c, accent });
+  const n = preview ? 1 : Math.max(1, copies) * perSheet(c.format);
+  return documentOf(c, Array.from({ length: n }, () => card), preview);
+}
+
+/** One card per single-use code (each with its own QR link), laid out in the chosen format. */
+export function uniqueCardsDocument(c: CardContent, items: { code: string; qr: string | null }[]): string {
+  const accent = safeColor(c.accent);
+  return documentOf(c, items.map((it) => one({ ...c, accent, code: it.code, qr: it.qr })), false);
 }

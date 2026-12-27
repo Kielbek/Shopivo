@@ -8,7 +8,8 @@ function code(o: Partial<DiscountCode> = {}): DiscountCode {
     id: 'd1', method: 'CODE', code: 'LATO10', title: null, kind: 'ORDER', valueType: 'PERCENT', value: 10, scope: 'ALL', products: [], categories: [],
     buyQuantity: null, buyAmountMinor: null, getQuantity: null, getScope: 'ALL', getProducts: [], getCategories: [], maxPerOrder: null,
     excludeSale: false, minSubtotalMinor: null, minQuantity: null, freeShippingMaxMinor: null, startsAt: null, endsAt: null, usageLimit: null,
-    oncePerCustomer: false, usedCount: 0, active: true, status: 'ACTIVE', label: '−10% na zamówienie', version: 3, ...o,
+    oncePerCustomer: false, usedCount: 0, active: true, status: 'ACTIVE', label: '−10% na zamówienie', version: 3,
+    uniqueOnly: false, uniqueTotal: 0, uniqueUsed: 0, ...o,
   };
 }
 
@@ -69,5 +70,33 @@ describe('card words', () => {
     expect(i.endsAt).toBe('2026-07-31T23:59');
     expect(i.productIds).toEqual(['p1']);
     expect(i.version).toBe(3);
+  });
+});
+
+describe('karty z kodami jednorazowymi', () => {
+  it('każda karta dostaje własny kod, ostatni arkusz zostaje w siatce', async () => {
+    const { uniqueCardsDocument } = await import('./discount-card');
+    const base = {
+      design: 'classic' as const, format: 'A4x4' as const, accent: '#1d4ed8', store: 'Sklep', logo: null, showLogo: true, value: '−10%', caption: '',
+      message: '', code: 'X', conditions: [], host: null, qr: null,
+    };
+    const html = uniqueCardsDocument(base, [{ code: 'KOD-AAAA2222', qr: null }, { code: 'KOD-BBBB3333', qr: null }, { code: 'KOD-<b>', qr: null },
+      { code: 'KOD-CCCC4444', qr: null }, { code: 'KOD-DDDD5555', qr: null }]);
+    expect(html.match(/class="sheet /g)?.length).toBe(2);
+    expect(html.match(/class="cell blank"/g)?.length).toBe(3);
+    expect(html).toContain('KOD-AAAA2222');
+    expect(html).toContain('KOD-DDDD5555');
+    expect(html).not.toContain('KOD-<b>');
+  });
+
+  it('CSV z kodami ma nagłówek i BOM dla Excela', async () => {
+    const { uniqueCsv } = await import('./discount-unique');
+    const csv = uniqueCsv({ uniqueOnly: true, total: 2, used: 1, codes: [
+      { id: '1', code: 'A-1', createdAt: '', usedAt: '2026-12-01T10:00:00Z', orderId: 'o', orderNumber: 1042 },
+      { id: '2', code: 'A-2', createdAt: '', usedAt: null, orderId: null, orderNumber: null },
+    ] });
+    expect(csv.startsWith('\uFEFFkod;status')).toBe(true);
+    expect(csv).toContain('A-1;wykorzystany;2026-12-01T10:00:00Z;1042');
+    expect(csv).toContain('A-2;wolny;;');
   });
 });

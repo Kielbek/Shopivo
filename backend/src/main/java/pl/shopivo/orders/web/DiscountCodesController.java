@@ -59,6 +59,25 @@ class DiscountCodesController {
         return codes.update(id, input);
     }
 
+    @GetMapping("/{id}/unique-codes")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_READ')")
+    DiscountCodes.UniqueCodes uniqueCodes(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return codes.uniqueCodes(id);
+    }
+
+    /** New single-use codes and/or whether the discount's own code still works. */
+    @PostMapping("/{id}/unique-codes")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
+    DiscountCodes.UniqueCodes generateUnique(@PathVariable UUID tenantId, @PathVariable UUID id, @RequestBody DiscountCodes.GenerateUniqueInput input) {
+        return codes.generateUnique(id, input);
+    }
+
+    @DeleteMapping("/{id}/unique-codes")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
+    DiscountCodes.UniqueCodes deleteUnusedUnique(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return codes.deleteUnusedUnique(id);
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
