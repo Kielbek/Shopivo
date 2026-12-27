@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M70 170l90-40 90 40v110l-90 40-90-40z" fill="#f6f1e6"/><path d="M70 170l90 40 90-40M160 210v110"/>
+<rect x="120" y="70" width="80" height="60" rx="10" fill="#1d3fd6"/>
+<path d="M300 80h120l50 50v190H300z" fill="#fff"/><path d="M420 80v50h50"/><path d="M385 180v80M355 230l30 30 30-30" stroke="#1d3fd6" stroke-width="9"/>
+<rect x="320" y="290" width="180" height="70" rx="14" fill="#f07a3a" transform="rotate(-8 410 325)"/>
+</svg>

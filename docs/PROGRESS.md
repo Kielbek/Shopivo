@@ -37,6 +37,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Strona /funkcje/zamowienia-i-produkty: sześć ilustrowanych sekcji
+
+- Karta produktu, warianty, rodzaje produktów (zestawy, pliki, karty podarunkowe, premiery), magazyn i zmiany zbiorcze,
+  zamówienia (kolejki, zamówienie ręczne, edycja, zwroty, faktury) oraz realizacja i pakowanie (skaner EAN/SKU, etykiety) —
+  opisy zgodne z panelem. Opis z AI pominięty, bo bez klucza platformy funkcja jest ukryta.
+- Ilustracje `libs/landing/assets/katalog/*.svg`.
+
+Testy: storefront 154/154, tsc bez błędów; strona sprawdzona zrzutem z lokalnie zbudowanej witryny.
 ## Strona /funkcje/rabaty-i-promocje: sześć ilustrowanych sekcji
 
 - Promocje czasowe, cztery rodzaje rabatów, warunki rabatu, kalendarz okazji i grafiki (z banerem i premierami),
