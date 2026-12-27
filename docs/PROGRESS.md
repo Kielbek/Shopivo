@@ -46,6 +46,16 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Plansza wyboru planu po końcu okresu próbnego / subskrypcji (ciemny motyw, nowy układ)
+
+- `subscription-offer.ts`: tło z tokenu `--color-canvas` zamiast jasnego `rgb(246 247 249)` na sztywno, więc w ciemnym motywie plansza jest ciemna.
+- Nowy układ: logo Sklepoo i przycisk zamknięcia w górnym pasku. Spokojna etykieta powodu (obramowana, z czerwoną kropką). Tekst w dwóch akapitach: co się dzieje i co jest zachowane.
+- Komunikat o braku płatności lub uprawnień jest teraz `sv-alert` nad planami, a nie dopiskiem pod nimi.
+- Karty: wyróżniony plan ma obwódkę i etykietę w kolorze tekstu (bez niebieskiego), przycisk „Wybierz …” stoi pod ceną, a niedostępne funkcje mają kreskę zamiast krzyżyka.
+- Zakładka „Rocznie” pokazuje prawdziwą największą oszczędność wyliczoną z cen planów (np. „taniej do 16%”).
+- „Przejdź do panelu i obsłuż zamówienia” jest teraz przyciskiem `ghost`.
+- Testy panelu 214/214, tsc OK. Sprawdzone zrzutami: ciemny, jasny i telefon (sklep z wygasłym okresem próbnym).
 ## Landing: „Strony i blog sklepu” z ilustrowanymi sekcjami
 
 - `/funkcje/strony-i-blog` dostała blok „Treści, które prowadzą do zakupu” (6 sekcji): strony z wzorów (galeria, podgląd
