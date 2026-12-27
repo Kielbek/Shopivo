@@ -2180,6 +2180,9 @@ export function capabilityBody(d: LandingData, feature: Capability): string {
       </div>
       <dl>${scenario.rows.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
     </section>
+    ${feature.reports ? `<section class="cap-reports" aria-labelledby="reports-title"><div class="cap-reports-head"><p class="directory-label">W panelu Sklepoo</p><h2 id="reports-title">${esc(feature.reports.title)}</h2><p>${esc(feature.reports.intro)}</p></div>
+      ${feature.reports.items.map(r=>`<article><div class="cap-reports-art"><img src="/_sklepo/raporty/${r.id}.svg" width="560" height="400" loading="lazy" decoding="async" alt=""></div>
+        <div><h3>${esc(r.title)}</h3><p>${esc(r.text)}</p><ul>${r.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></article>`).join('')}</section>` : ''}
     ${feature.tools ? `<section class="cap-tools" aria-labelledby="tools-title"><div><p class="directory-label">W Sklepoo</p><h2 id="tools-title">${esc(feature.tools.title)}</h2><p>${esc(feature.tools.intro)}</p></div>
       <ul class="tour-grid">${feature.tools.items.map(([t,x])=>`<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ul></section>` : ''}
     ${calculator ? capabilityCalculator(calculator) : ''}

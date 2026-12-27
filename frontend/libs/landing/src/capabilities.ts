@@ -21,6 +21,8 @@ export interface Capability {
   calculator?: 'delivery' | 'discount' | 'average';
   /** Optional overview of every tool of this area, shown after the steps. */
   tools?: { title: string; intro: string; items: [string, string][] };
+  /** Optional illustrated tour of the reports (image from /_sklepo/raporty/<id>.svg), shown after the steps. */
+  reports?: { title: string; intro: string; items: { id: string; title: string; text: string; points: string[] }[] };
 }
 
 export const capabilities: Capability[] = [
@@ -363,7 +365,7 @@ export const capabilities: Capability[] = [
     slug: 'wyniki-sprzedazy', label: 'Wyniki sprzedaży',
     seoTitle: 'Średnia wartość koszyka i analiza sprzedaży sklepu',
     headline: 'Statystyki sprzedaży sklepu',
-    summary: 'Przychód, zamówienia, średni koszyk i marża w jednym miejscu. Porównuj okresy, sprawdzaj efekty promocji i podejmuj decyzje na podstawie danych z własnego sklepu.',
+    summary: 'Sprzedaż, produkty, klienci, marketing, realizacja zamówień i ruch w sklepie w sześciu raportach. Porównuj okresy, sprawdzaj efekty promocji i decyduj na podstawie danych z własnego sklepu.',
     workflow: 'Jak ocenić wynik promocji',
     examples: [
       ['Porównaj dwa okresy', 'Zestaw tydzień promocji z poprzednim. Raport pokaże, czy przychód wzrósł dzięki większej liczbie zamówień, czy wyższym koszykom.'],
@@ -371,18 +373,31 @@ export const capabilities: Capability[] = [
       ['Sprawdź marżę', 'W raporcie produktów zobaczysz zysk i marżę. Rabat, który podniósł sprzedaż, nie zawsze podnosi zysk.'],
     ],
     calculator: 'average',
-    tools: {
-      title: 'Wszystkie raporty sklepu w jednym miejscu',
-      intro: 'Każdy raport pokazuje wybrany okres i porównuje go z poprzednim. Dane wyeksportujesz do pliku CSV.',
+    reports: {
+      title: 'Sześć raportów, które odpowiadają na konkretne pytania',
+      intro: 'Statystyki znajdziesz w panelu sklepu. Każdy raport liczy dane z Twoich zamówień, produktów i odwiedzin, bez dodatkowych narzędzi.',
       items: [
-        ['Przegląd', 'Przychód, liczba zamówień i zadania na dziś, np. zamówienia czekające na wysyłkę.'],
-        ['Sprzedaż', 'Wartość i liczba zamówień, średnia wartość zamówienia, sprzedane sztuki i liczba kupujących.'],
-        ['Produkty', 'Przychód z produktów, zysk i marża, sprzedane oraz zwrócone sztuki.'],
-        ['Klienci', 'Nowi i powracający klienci, odsetek osób kupujących ponownie i wartość klienta.'],
-        ['Ruch w sklepie', 'Odwiedzający, wyświetlenia stron, konwersja i zamówienia z wizyt.'],
-        ['Marketing', 'Zamówienia z kodem, udzielone rabaty, przychód z kampanii, odzyskane koszyki i subskrybenci.'],
-        ['Realizacja', 'Czas do wysyłki, zamówienia wysłane na czas, czekające na wysyłkę i anulowane.'],
-        ['Porównanie okresów', 'Każdy wskaźnik zestawiony z poprzednim okresem, żeby od razu widzieć wzrost lub spadek.'],
+        { id: 'sprzedaz', title: 'Sprzedaż', text: 'Ile sprzedajesz i skąd pochodzą zamówienia. Wykres pokazuje wybrany okres na tle poprzedniego, a raport wskazuje dzień z największą liczbą zamówień.',
+          points: ['Wartość i liczba zamówień, średnia wartość zamówienia, sprzedane sztuki, kupujący', 'Sprzedaż według kategorii i marek', 'Metody płatności, sposoby dostawy i źródło zamówień', 'Anulowane zamówienia pokazane osobno, poza sprzedażą'] },
+        { id: 'produkty', title: 'Produkty', text: 'Które produkty zarabiają, a które tylko zajmują miejsce w magazynie. Na podstawie tempa sprzedaży raport podpowiada, kiedy skończy się zapas.',
+          points: ['Przychód, zysk i marża, gdy podasz koszt zakupu', 'Sprzedane i zwrócone sztuki, odsetek zwrotów', 'Produkty bez sprzedaży w wybranym okresie', 'Wartość zapasu oraz liczba dni, na które wystarczy towaru'] },
+        { id: 'klienci', title: 'Klienci', text: 'Kto kupuje pierwszy raz, a kto wraca. Zobaczysz, ile zarabiasz na stałych klientach i po jakim czasie składają kolejne zamówienie.',
+          points: ['Nowi i powracający klienci oraz przychód od każdej grupy', 'Odsetek kupujących ponownie i czas do drugiego zakupu', 'Wartość klienta i lista najlepszych kupujących', 'Kraje i miasta z adresów dostawy'] },
+        { id: 'marketing', title: 'Marketing', text: 'Czy rabaty i e-maile przynoszą zamówienia. Każdy kod, promocja czasowa i kampania ma własny wiersz z przychodem.',
+          points: ['Zamówienia z kodem rabatowym i suma udzielonych rabatów', 'Wyniki promocji czasowych', 'Kampanie e-mail: odbiorcy, kliknięcia i przychód', 'Odzyskane koszyki oraz zapisy i wypisy z newslettera'] },
+        { id: 'realizacja', title: 'Realizacja', text: 'Jak szybko wysyłasz paczki i ile zamówień czeka. Najstarsze zamówienia są na górze listy, więc od razu wiesz, co spakować najpierw.',
+          points: ['Czas do wysyłki i odsetek zamówień wysłanych na czas', 'Zamówienia czekające na wysyłkę i anulowane', 'Zwroty, reklamacje i czas decyzji o zwrocie', 'Nowe opinie i średnia ocena produktów'] },
+        { id: 'ruch', title: 'Ruch i konwersja', text: 'Ile osób odwiedza sklep i na którym etapie rezygnuje z zakupu. Odwiedziny liczymy bez robotów wyszukiwarek i bez Twojego podglądu sklepu.',
+          points: ['Ścieżka zakupu: wizyta, produkt, koszyk, zamówienie', 'Źródła wizyt, strony wejścia i kampanie z oznaczeniem UTM', 'Produkty często oglądane, ale rzadko kupowane', 'Frazy z wyszukiwarki sklepu, także te bez wyników'] },
+      ],
+    },
+    tools: {
+      title: 'Wspólne dla wszystkich raportów',
+      intro: 'Te same ustawienia działają w każdej zakładce Statystyk, więc łatwo zestawić ze sobą różne raporty.',
+      items: [
+        ['Dowolny okres', 'Dziś, ostatnie 7, 30 lub 90 dni, bieżący i poprzedni miesiąc, rok albo własny zakres dat.'],
+        ['Porównanie', 'Z poprzednim okresem tej samej długości albo z tym samym okresem rok wcześniej.'],
+        ['Jak liczymy?', 'Przy każdym raporcie wyjaśnienie, które zamówienia i zdarzenia biorą udział w obliczeniach.'],
         ['Eksport do CSV', 'Pobierz dane raportu i przelicz je w arkuszu albo prześlij księgowej.'],
       ],
     },

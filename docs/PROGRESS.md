@@ -34,6 +34,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Strona /funkcje/wyniki-sprzedazy: opis wszystkich raportów z ilustracjami
+
+- Nowa sekcja „Sześć raportów…”: Sprzedaż, Produkty, Klienci, Marketing, Realizacja, Ruch i konwersja — każdy z własną
+  ilustracją (`libs/landing/assets/raporty/*.svg`, styl ilustracji z /funkcje) i listą tego, co faktycznie liczą Statystyki w panelu.
+- Sekcja wspólnych ustawień: okresy, porównanie z poprzednim okresem lub rokiem wcześniej, „Jak liczymy?”, eksport CSV.
+- `Capability.reports` (opcjonalne) i styl `.cap-reports` (naprzemienny układ, na telefonie jedna kolumna).
+
+Testy: storefront 154/154, tsc bez błędów; strona sprawdzona zrzutem (desktop i telefon) z lokalnie zbudowanej witryny.
 ## Dane firmy: karty „Kto sprzedaje?”
 
 - Karty wyboru formy sprzedaży bez niebieskiego tła: okrągła ikona, znacznik wyboru (radio) w rogu, wybrana karta z ciemną ramką.
