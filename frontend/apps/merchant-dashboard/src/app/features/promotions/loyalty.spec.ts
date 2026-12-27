@@ -1,3 +1,4 @@
+import { parseScan } from '../../shared/scan-code';
 import { LOYALTY_KIND, parsePoints, returnRate } from './loyalty.page';
 
 describe('loyalty page helpers', () => {
@@ -19,6 +20,13 @@ describe('loyalty page helpers', () => {
   });
 
   it('names every kind of change', () => {
-    expect(Object.keys(LOYALTY_KIND).sort()).toEqual(['ADJUSTED', 'EARNED', 'REDEEMED', 'REVOKED']);
+    expect(Object.keys(LOYALTY_KIND).sort()).toEqual(['ADJUSTED', 'EARNED', 'IN_STORE', 'REDEEMED', 'REVOKED']);
   });
+});
+
+it('accepts a loyalty QR or typed card but rejects other documents', () => {
+  expect(parseScan('SKLEPOO:CARD:0123456789ABCDEF', 'loyalty')?.value).toBe('0123456789ABCDEF');
+  expect(parseScan('0123 4567 89ab cdef', 'loyalty')?.value).toBe('0123456789ABCDEF');
+  expect(parseScan('SHOPIVO:ORDER:123', 'loyalty')).toBeNull();
+  expect(parseScan('SKLEPOO:CARD:0123456789ABCDEF', 'product')).toBeNull();
 });

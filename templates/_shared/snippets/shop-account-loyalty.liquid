@@ -3,10 +3,26 @@
   exchange for a one-off discount code, codes bought with points and the history. Param: loyalty (account.loyalty).
 {%- endcomment -%}
 <div class="shop-loyalty" data-shop-loyalty>
+<section class="shop-points-card">
+<div>
+<h3>Twoje punkty</h3>
 <div class="shop-loyalty__summary">
 <div><p class="shop-loyalty__label">Do wykorzystania</p><p class="shop-loyalty__balance" data-shop-loyalty-balance>{{ loyalty.balance }} pkt</p></div>
 {%- if loyalty.pending > 0 %}<div><p class="shop-loyalty__label">Oczekujące</p><p class="shop-loyalty__pending">{{ loyalty.pending }} pkt</p></div>{% endif %}
 </div>
+<progress aria-label="Postęp do nagrody" value="{{ loyalty.progress }}" max="{{ loyalty.points_per_reward }}"></progress>
+{% if loyalty.missing > 0 %}<p>Do pierwszej nagrody brakuje {{ loyalty.missing }} pkt.</p>{% else %}<p>Możesz już odebrać rabat.</p>{% endif %}
+<strong>{{ loyalty.points_per_reward }} pkt = {{ loyalty.reward | money: loyalty.currency }} rabatu</strong>
+</div>
+{% if loyalty.card %}
+<div class="shop-points-qr">
+<svg role="img" aria-label="Kod QR karty klienta" viewBox="0 0 {{ loyalty.card.size }} {{ loyalty.card.size }}" shape-rendering="crispEdges">
+<rect width="100%" height="100%" fill="white"/><path fill="black" d="{{ loyalty.card.path }}"/></svg>
+<code>{{ loyalty.card.number }}</code>
+<span>Pokaż przy kasie, aby zebrać punkty</span>
+</div>
+{% endif %}
+</section>
 <p class="shop-loyalty__rules">Za każde wydane 1 zł na produkty dostajesz {{ loyalty.points_per_zloty }} pkt{% if loyalty.pending_days > 0 %}. Punkty są do wykorzystania {{ loyalty.pending_days }} dni po opłaceniu zamówienia{% endif %}. {{ loyalty.points_per_reward }} pkt to {{ loyalty.reward | money: loyalty.currency }} rabatu na kolejne zamówienie.</p>
 {%- if loyalty.options.size > 0 %}
 <form class="shop-loyalty__redeem" data-shop-form="loyalty-redeem">
@@ -17,8 +33,7 @@
 </div>
 <p class="shop-loyalty__error" role="alert" data-shop-error></p>
 </form>
-{%- else %}
-<p class="shop-loyalty__muted">Do pierwszej nagrody brakuje {{ loyalty.missing }} pkt.</p>
+
 {%- endif %}
 {%- if loyalty.codes.size > 0 %}
 <h3 class="shop-loyalty__heading">Twoje kody</h3>

@@ -31,10 +31,10 @@ public class Loyalty {
 
     public static final int MAX_UNITS = 50;
 
-    public record Settings(boolean enabled, int pointsPerZloty, int pointsPerReward, long rewardMinor, int pendingDays) {
+    public record Settings(boolean enabled, int pointsPerZloty, int pointsPerReward, long rewardMinor, int pendingDays, boolean inStore) {
     }
 
-    public enum Kind { EARNED, REVOKED, REDEEMED, ADJUSTED }
+    public enum Kind { EARNED, REVOKED, REDEEMED, ADJUSTED, IN_STORE }
 
     public record Transaction(int points, Kind kind, Long orderNumber, UUID orderId, String code, String note, String actorName,
             Instant availableAt, Instant createdAt) {
@@ -55,7 +55,7 @@ public class Loyalty {
 
     /** What a signed-in customer sees in their account. */
     public record AccountView(boolean enabled, Settings settings, int balance, int pending, int redeemableUnits, List<Transaction> transactions,
-            List<RewardCode> codes) {
+            List<RewardCode> codes, String cardNumber) {
     }
 
     private final JdbcTemplate jdbc;
@@ -77,8 +77,8 @@ public class Loyalty {
     @Transactional(readOnly = true)
     public Settings settings() {
         return jdbc.query("select * from loyalty_settings where tenant_id = ?", (rs, i) -> new Settings(rs.getBoolean("enabled"),
-                rs.getInt("points_per_zloty"), rs.getInt("points_per_reward"), rs.getLong("reward_minor"), rs.getInt("pending_days")),
-                TenantContext.requireTenantId()).stream().findFirst().orElse(new Settings(false, 1, 100, 500, 14));
+                rs.getInt("points_per_zloty"), rs.getInt("points_per_reward"), rs.getLong("reward_minor"), rs.getInt("pending_days"), rs.getBoolean("in_store")),
+                TenantContext.requireTenantId()).stream().findFirst().orElse(new Settings(false, 1, 100, 500, 14, false));
     }
 
     /** On only with the plan feature and customer accounts in the store. */
@@ -104,12 +104,13 @@ public class Loyalty {
             }
         }
         jdbc.update("""
-                insert into loyalty_settings (tenant_id, enabled, points_per_zloty, points_per_reward, reward_minor, pending_days)
-                values (?, ?, ?, ?, ?, ?)
+                insert into loyalty_settings (tenant_id, enabled, points_per_zloty, points_per_reward, reward_minor, pending_days, in_store)
+                values (?, ?, ?, ?, ?, ?, ?)
                 on conflict (tenant_id) do update set enabled = excluded.enabled, points_per_zloty = excluded.points_per_zloty,
                     points_per_reward = excluded.points_per_reward, reward_minor = excluded.reward_minor, pending_days = excluded.pending_days,
-                    updated_at = now()""", tenant, in.enabled(), in.pointsPerZloty(), in.pointsPerReward(), in.rewardMinor(), in.pendingDays());
+                    in_store = excluded.in_store, updated_at = now()""", tenant, in.enabled(), in.pointsPerZloty(), in.pointsPerReward(), in.rewardMinor(), in.pendingDays(), in.inStore());
         Map<String, Object> details = new LinkedHashMap<>();
+        details.put("inStore", in.inStore());
         details.put("enabled", in.enabled());
         details.put("pointsPerZloty", in.pointsPerZloty());
         details.put("pointsPerReward", in.pointsPerReward());
@@ -178,7 +179,10 @@ public class Loyalty {
                 where t.tenant_id = ? and t.account_id = ? and t.kind = 'REDEEMED' order by t.created_at desc limit 20""",
                 (rs, i) -> new RewardCode(rs.getString("code"), rs.getLong("value"), rs.getBoolean("used"), rs.getTimestamp("created_at").toInstant()),
                 TenantContext.requireTenantId(), accountId);
-        return new AccountView(on, s, sum.balance(), sum.pending(), units, transactions(accountId, 30), rewardCodes);
+        String card = on && s.inStore() ? jdbc.queryForObject(
+                "select loyalty_card from customer_accounts where tenant_id = ? and id = ?",
+                String.class, TenantContext.requireTenantId(), accountId) : null;
+        return new AccountView(on, s, sum.balance(), sum.pending(), units, transactions(accountId, 30), rewardCodes, card);
     }
 
     /** {@code units} rewards for {@code units × pointsPerReward} points: one personal code worth {@code units × rewardMinor}. */
@@ -224,6 +228,37 @@ public class Loyalty {
     @Transactional(readOnly = true)
     public MemberDetail member(UUID accountId) {
         return new MemberDetail(memberRow(accountId), transactions(accountId, 100));
+    }
+
+    @Transactional(readOnly = true)
+    public MemberDetail byCard(String card) {
+        if (!active() || !settings().inStore()) throw rule("Obsługa kart jest wyłączona.");
+        UUID id = jdbc.query("select id from customer_accounts where tenant_id = ? and loyalty_card = ?",
+                (rs, i) -> rs.getObject(1, UUID.class), TenantContext.requireTenantId(), card)
+                .stream().findFirst().orElseThrow(() -> new NotFoundException("Nie znaleziono tej karty w sklepie."));
+        return member(id);
+    }
+
+    @Transactional
+    public MemberDetail sale(UUID accountId, long amountMinor, String receipt, int expectedPoints, UUID actor) {
+        UUID tenant = TenantContext.requireTenantId();
+        Settings s = settings();
+        if (!s.inStore() || !active()) throw rule("Sprzedaż stacjonarna jest wyłączona.");
+        String ref = receipt == null ? "" : receipt.strip().toUpperCase(java.util.Locale.ROOT);
+        if (!ref.matches("[A-Z0-9][A-Z0-9./_-]{0,63}")) throw rule("Podaj poprawny numer paragonu.");
+        if (amountMinor < 100 || amountMinor > 100_000_000) throw rule("Podaj kwotę od 1 do 1 000 000 zł.");
+        int points = (int) (amountMinor / 100) * s.pointsPerZloty();
+        if (points != expectedPoints) throw rule("Przelicznik się zmienił. Odśwież stronę przed naliczeniem punktów.");
+        memberRow(accountId);
+        int added = jdbc.update("""
+                insert into loyalty_transactions (id, tenant_id, account_id, points, kind, receipt, purchase_minor, actor_user_id, available_at)
+                values (?, ?, ?, ?, 'IN_STORE', ?, ?, ?, now() + ? * interval '1 day')
+                on conflict (tenant_id, receipt) do nothing""",
+                UuidV7.generate(), tenant, accountId, points, ref, amountMinor, actor, s.pendingDays());
+        if (added == 0) throw rule("Za ten paragon przyznano już punkty.");
+        auditLog.record(AuditEntry.tenant("loyalty.sale", tenant, "customer_account", accountId)
+                .with(Map.of("points", points, "receipt", ref, "amountMinor", amountMinor)));
+        return member(accountId);
     }
 
     /** Merchant's correction ({@code points} ± with a reason), e.g. after a return or as a gesture. Available at once. */
@@ -280,7 +315,9 @@ public class Loyalty {
 
     private List<Transaction> transactions(UUID accountId, int limit) {
         return jdbc.query("""
-                select t.points, t.kind, o.number, t.order_id, d.code, t.note, nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), '') as actor, t.available_at, t.created_at
+                select t.points, t.kind, o.number, t.order_id, d.code,
+                       case when t.kind = 'IN_STORE' then 'Paragon ' || t.receipt else t.note end as note,
+                       nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), '') as actor, t.available_at, t.created_at
                 from loyalty_transactions t
                 left join orders o on o.id = t.order_id
                 left join discount_codes d on d.id = t.discount_code_id

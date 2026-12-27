@@ -841,3 +841,19 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 [data-shop-pickup-result-description]:not([hidden]){display:block}
 
 [data-shop-phone-flag]{display:inline-flex;flex:none}
+
+.shop-points-card{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:22px;padding:clamp(16px,4vw,28px);border-radius:20px;background:linear-gradient(130deg,#142139,#244579);color:white;box-shadow:0 6px 20px #13294a12}
+.shop-points-card>div:first-child{flex:1 1 235px;min-width:0}
+.shop-points-card h3,.shop-points-card p,.shop-points-card strong{color:inherit;margin:0}
+.shop-points-card h3{font-size:17px;font-weight:600;margin-bottom:22px}
+.shop-points-card .shop-loyalty__summary{gap:12px 24px;align-items:baseline}
+.shop-points-card progress{display:block;width:100%;height:7px;appearance:none;background:#ffffff36;border:none;border-radius:8px;overflow:hidden;margin:20px 0 12px}
+.shop-points-card progress::-webkit-progress-bar{background:transparent}
+.shop-points-card progress::-webkit-progress-value{background:#a6e3ff}
+.shop-points-card progress::-moz-progress-bar{background:#a6e3ff}
+.shop-points-card strong{display:block;margin-top:6px}
+.shop-points-qr{display:grid;justify-items:center;gap:6px;margin:auto;text-align:center;font-size:12px;max-width:100%}
+.shop-points-qr svg{display:block;width:180px;max-width:100%;height:auto;border-radius:12px}
+.shop-points-qr code{font:600 13px monospace;color:inherit;background:none}
+.shop-loyalty__redeem{border:1px solid #80808040;border-radius:14px;padding:16px;gap:12px}
+@media(max-width:500px){.shop-loyalty__row{flex-direction:column}.shop-points-card>div:first-child{flex-basis:100%}}

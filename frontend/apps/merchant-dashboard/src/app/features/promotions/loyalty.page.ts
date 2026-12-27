@@ -1,3 +1,4 @@
+import { CameraScan } from '../../shared/camera-scan';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,7 +12,7 @@ import { DiscountTabsComponent } from './discount-helpers';
 import { PlanLock } from '../store/plan-lock';
 
 export const LOYALTY_KIND: Record<LoyaltyKind, string> = {
-  EARNED: 'Za zamówienie', REVOKED: 'Zmiana lub anulowanie zamówienia', REDEEMED: 'Wymiana na kod rabatowy', ADJUSTED: 'Korekta sklepu',
+  IN_STORE: 'Zakup stacjonarny', EARNED: 'Za zamówienie', REVOKED: 'Zmiana lub anulowanie zamówienia', REDEEMED: 'Wymiana na kod rabatowy', ADJUSTED: 'Korekta sklepu',
 };
 
 /** What comes back to the customer as a share of what they spend on products: 1 pt/zł, 100 pts = 5 zł → 5%. */
@@ -32,7 +33,7 @@ export function parsePoints(text: string): number | null {
 /** Loyalty programme: the rule in one card (with what it means for the customer) and the customers who have points. */
 @Component({
   selector: 'sv-loyalty-page',
-  imports: [FormsModule, RouterLink, PlanLock, PageHeaderComponent, ButtonComponent, AlertComponent, LoadingComponent, EmptyStateComponent,
+  imports: [CameraScan, FormsModule, RouterLink, PlanLock, PageHeaderComponent, ButtonComponent, AlertComponent, LoadingComponent, EmptyStateComponent,
     DialogComponent, FieldComponent, DiscountTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -75,6 +76,13 @@ export function parsePoints(text: string): number | null {
           </sv-field>
         </div>
 
+        <label class="mt-5 flex items-center justify-between gap-4 rounded-xl border border-line p-4">
+          <span><strong class="block text-sm">Sprzedaż stacjonarna</strong>
+            <span class="text-[13px] text-ink-soft">Pokaż kartę QR na koncie klienta. Zakupy przy kasie i online mają wspólne saldo i zasady naliczania.</span>
+          </span>
+          <input type="checkbox" class="sv-switch shrink-0" role="switch" name="inStore" [disabled]="!canEdit"
+            [ngModel]="inStore()" (ngModelChange)="inStore.set($event)" />
+        </label>
         @if (example(); as e) {
           <p class="mt-4 text-[13px] text-ink-soft" data-loyalty-example>Zakupy za {{ e.spend }} dają {{ e.points }} pkt, czyli {{ e.reward }} rabatu.
             Do klienta wraca {{ e.rate }} wartości produktów.</p>
@@ -88,7 +96,12 @@ export function parsePoints(text: string): number | null {
       </form>
     }
 
-    <h2 class="mt-8 text-[14.5px] font-semibold text-ink">Klienci z punktami</h2>
+    <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-[15px] font-semibold text-ink">Klienci z punktami</h2>
+      @if (atRegister()) {
+        <sv-camera-scan kind="loyalty" title="Skanuj kartę klienta" label="Skanuj kartę klienta" (scanned)="scan($event.value)" />
+      }
+    </div>
     <input class="sv-input mt-3 w-full max-w-xs" type="search" placeholder="Szukaj: e-mail, imię i nazwisko" aria-label="Szukaj klientów"
       [ngModel]="query()" (ngModelChange)="query.set($event)" />
     @if (members.isLoading() && !members.value()) {
@@ -100,7 +113,7 @@ export function parsePoints(text: string): number | null {
         @if (query()) {
           <p class="px-4 py-10 text-center text-[13px] text-ink-muted">Brak klientów pasujących do wyszukiwania.</p>
         } @else {
-          <sv-empty-state icon="star" illustration="loyalty" title="Nikt jeszcze nie ma punktów" description="Klient pojawi się tu po pierwszym opłaconym zamówieniu złożonym z konta w sklepie." />
+          <sv-empty-state icon="star" illustration="loyalty" title="Nikt jeszcze nie ma punktów" description="Klient pojawi się na liście po pierwszym naliczeniu punktów." />
         }
       </div>
     } @else {
@@ -128,13 +141,45 @@ export function parsePoints(text: string): number | null {
     <sv-dialog [heading]="detail()?.member?.name || detail()?.member?.email || 'Klient'" [width]="580" [open]="!!detail()" (closed)="detail.set(null)">
       @if (detail(); as d) {
         <p class="text-ink-muted">{{ d.member.email }}</p>
-        <div class="mt-3 flex gap-8">
+        <div class="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-canvas p-4">
           <div><p class="text-[12px] text-ink-muted">Do wykorzystania</p><p class="text-[22px] font-semibold tabular-nums text-ink" data-loyalty-balance>{{ d.member.balance }} pkt</p></div>
-          @if (d.member.pending) {<div><p class="text-[12px] text-ink-muted">Oczekujące</p><p class="text-[22px] font-semibold tabular-nums text-ink-soft">{{ d.member.pending }} pkt</p></div>}
+          <div><p class="text-[12px] text-ink-muted">Oczekujące</p><p class="text-[22px] font-semibold tabular-nums text-ink-soft">{{ d.member.pending }} pkt</p></div>
         </div>
+        @if (atRegister() && canAdjust) {
+          <div class="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1 text-[13px] font-medium">
+            <button type="button" class="rounded-lg py-2" [class.bg-card]="selling()" [attr.aria-pressed]="selling()" (click)="selling.set(true)">Zakup przy kasie</button>
+            <button type="button" class="rounded-lg py-2" [class.bg-card]="!selling()" [attr.aria-pressed]="!selling()" (click)="selling.set(false)">Korekta punktów</button>
+          </div>
+        }
+        @if (selling() && atRegister() && canAdjust) {
+          <form class="mt-4 grid gap-4 text-[13px]" (ngSubmit)="recordSale()">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label>Wartość produktów (zł)<input class="sv-input mt-1 w-full" name="amount" inputmode="decimal" placeholder="0,00"
+                [ngModel]="amount()" (ngModelChange)="amount.set($event)" /></label>
+              <label>Numer paragonu<input class="sv-input mt-1 w-full" name="receipt" maxlength="64" placeholder="np. K1/2026/154"
+                [ngModel]="receipt()" (ngModelChange)="receipt.set($event)" /></label>
+            </div>
+            <p class="text-ink-muted">Wpisz kwotę po rabatach, bez kart podarunkowych. Numer musi być unikalny w sklepie. Uwzględnij kasę i datę, jeśli numeracja się powtarza.</p>
+            <div aria-live="polite" class="flex items-center justify-between rounded-xl bg-canvas p-4">
+              <span>{{ settings.value()?.pendingDays ? 'Dostępne po ' + settings.value()?.pendingDays + ' dniach' : 'Dostępne od razu' }}</span>
+              <strong class="text-lg text-primary-strong">+{{ salePoints() }} pkt</strong>
+            </div>
+            <button sv-button type="submit" [loading]="busy()" [disabled]="!salePoints() || !receipt().trim()">Potwierdź naliczenie</button>
+          </form>
+        } @else {
+        @if (canAdjust) {
+          <h3 class="mt-6 text-[13px] font-semibold text-ink">Korekta punktów</h3>
+          <form class="mt-3 grid gap-3" (ngSubmit)="adjust()">
+            <label>Zmiana punktów<input class="sv-input mt-1 w-full tabular-nums" name="delta" inputmode="text" placeholder="np. -50" aria-label="Zmiana punktów" [ngModel]="delta()" (ngModelChange)="delta.set($event)" /></label>
+            <label>Powód widoczny dla klienta<input class="sv-input mt-1 w-full" name="note" maxlength="300" placeholder="Powód (widzi go klient)" aria-label="Powód korekty" [ngModel]="note()" (ngModelChange)="note.set($event)" /></label>
+            <button sv-button variant="secondary" type="submit" [loading]="busy()">Zapisz</button>
+          </form>
+          <p class="mt-1.5 text-[12px] text-ink-muted">Liczba ze znakiem minus odejmuje punkty, bez znaku — dodaje. Korekta jest dostępna od razu.</p>
+        }
+        }
         <h3 class="mt-6 text-[13px] font-semibold text-ink">Historia</h3>
         @if (d.transactions.length) {
-          <ul class="mt-2 divide-y divide-line rounded-[10px] border border-line" data-loyalty-history>
+          <ul class="mt-2 max-h-64 overflow-y-auto divide-y divide-line rounded-[10px] border border-line" data-loyalty-history>
             @for (t of d.transactions; track $index) {
               <li class="flex items-start justify-between gap-3 px-3 py-2.5">
                 <div class="min-w-0">
@@ -147,15 +192,6 @@ export function parsePoints(text: string): number | null {
           </ul>
         } @else {
           <p class="mt-2 text-ink-muted">Brak zmian.</p>
-        }
-        @if (canAdjust) {
-          <h3 class="mt-6 text-[13px] font-semibold text-ink">Korekta punktów</h3>
-          <form class="mt-2 flex flex-wrap items-start gap-2" (ngSubmit)="adjust()">
-            <input class="sv-input w-28 tabular-nums" name="delta" inputmode="numeric" placeholder="np. -50" aria-label="Zmiana punktów" [ngModel]="delta()" (ngModelChange)="delta.set($event)" />
-            <input class="sv-input min-w-0 flex-1" name="note" maxlength="300" placeholder="Powód (widzi go klient)" aria-label="Powód korekty" [ngModel]="note()" (ngModelChange)="note.set($event)" />
-            <button sv-button variant="secondary" type="submit" [loading]="busy()">Zapisz</button>
-          </form>
-          <p class="mt-1.5 text-[12px] text-ink-muted">Liczba ze znakiem minus odejmuje punkty, bez znaku — dodaje. Korekta jest dostępna od razu.</p>
         }
       }
       <ng-container dialog-actions>
@@ -174,6 +210,15 @@ export class LoyaltyPage {
   protected readonly abs = Math.abs;
 
   protected readonly settings = rxResource({ params: () => this.ctx.tenantId(), stream: ({ params }) => this.api.settings(params) });
+  protected readonly inStore = signal(false);
+  protected readonly atRegister = computed(() => this.settings.value()?.enabled && this.settings.value()?.inStore);
+  protected readonly selling = signal(false);
+  protected readonly amount = signal('');
+  protected readonly receipt = signal('');
+  protected readonly salePoints = computed(() => {
+    const minor = parseMoney(this.amount()) ?? 0;
+    return minor >= 100 && minor <= 100_000_000 ? Math.floor(minor / 100) * (this.settings.value()?.pointsPerZloty ?? 0) : 0;
+  });
   protected readonly enabled = signal(false);
   protected readonly perZloty = signal(1);
   protected readonly perReward = signal(100);
@@ -203,6 +248,7 @@ export class LoyaltyPage {
       const s = this.settings.value();
       if (!s) return;
       this.enabled.set(s.enabled);
+      this.inStore.set(!!s.inStore);
       this.perZloty.set(s.pointsPerZloty);
       this.perReward.set(s.pointsPerReward);
       this.reward.set(formatMoney(s.rewardMinor).replace(/\s?zł$/, ''));
@@ -227,7 +273,7 @@ export class LoyaltyPage {
     this.busy.set(true);
     this.error.set(null);
     try {
-      const saved = await firstValueFrom(this.api.saveSettings(this.ctx.tenantId(), { enabled: this.enabled(), pointsPerZloty: this.perZloty(),
+      const saved = await firstValueFrom(this.api.saveSettings(this.ctx.tenantId(), { enabled: this.enabled(), inStore: this.inStore(), pointsPerZloty: this.perZloty(),
         pointsPerReward: this.perReward(), rewardMinor, pendingDays: this.pendingDays() }));
       this.settings.set(saved);
       this.toast.success(saved.enabled ? 'Program lojalnościowy jest włączony.' : 'Zapisano ustawienia programu.');
@@ -238,13 +284,49 @@ export class LoyaltyPage {
     }
   }
 
-  protected async open(m: LoyaltyMember): Promise<void> {
+  protected async recordSale(): Promise<void> {
+    const d = this.detail();
+    const minor = parseMoney(this.amount());
+    if (!d || !minor || !this.salePoints() || this.busy() || !this.atRegister() || !this.canAdjust) return;
+    this.busy.set(true);
     try {
-      this.detail.set(await firstValueFrom(this.api.member(this.ctx.tenantId(), m.accountId)));
+      const updated = await firstValueFrom(this.api.sale(this.ctx.tenantId(), d.member.accountId, minor, this.receipt().trim(), this.salePoints()));
+      if (this.detail() === d) {
+        this.detail.set(updated);
+        this.amount.set('');
+        this.receipt.set('');
+      }
+      this.members.reload();
+      this.toast.success('Przyznano punkty za zakup stacjonarny.');
+    } catch (e) {
+      this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected scan(card: string) {
+    return this.showMember(this.api.card(this.ctx.tenantId(), card), this.canAdjust);
+  }
+
+  protected open(m: LoyaltyMember) {
+    return this.showMember(this.api.member(this.ctx.tenantId(), m.accountId), false);
+  }
+
+  private async showMember(request: ReturnType<LoyaltyApi['member']>, selling: boolean): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      this.detail.set(await firstValueFrom(request));
+      this.selling.set(selling);
+      this.amount.set('');
+      this.receipt.set('');
       this.delta.set('');
       this.note.set('');
     } catch (e) {
       this.toast.error(ApiError.from(e).message);
+    } finally {
+      this.busy.set(false);
     }
   }
 
