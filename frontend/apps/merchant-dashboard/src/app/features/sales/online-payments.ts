@@ -9,7 +9,7 @@ import { StoreContext } from '../store/store-context';
 import { BrandLogoComponent } from './brand-logo';
 
 /**
- * Online payments: one operator per store. Stripe connects through Sklepo's Stripe Connect platform (hosted onboarding,
+ * Online payments: one operator per store. Stripe connects through Sklepoo's Stripe Connect platform (hosted onboarding,
  * no keys); Przelewy24 / PayU / Tpay use the merchant's own account keys (write-only — the API only says which are set).
  */
 @Component({
@@ -21,7 +21,7 @@ import { BrandLogoComponent } from './brand-logo';
       @if (!only()) {
       <h2 id="online-pay-h" class="text-[14.5px] font-semibold text-ink">Płatności online</h2>
       <p class="mt-0.5 max-w-2xl text-[13px] text-ink-soft">BLIK, karty i szybkie przelewy. Pieniądze trafiają prosto na Twoje konto u operatora —
-        Sklepo ich nie przechowuje. Sklep ma jednego operatora; wybór innego zastępuje poprzedniego.</p>
+        Sklepoo ich nie przechowuje. Sklep ma jednego operatora; wybór innego zastępuje poprzedniego.</p>
       }
 
       @if (overview.isLoading() && !overview.value()) {
@@ -83,7 +83,7 @@ import { BrandLogoComponent } from './brand-logo';
               <div class="flex flex-wrap items-center gap-2" [class]="only() ? 'mt-4' : 'mt-4 border-t border-line pt-4'">
                 @if (op.connect) {
                   @if (!op.available) {
-                    <p class="text-[12.5px] text-ink-muted">Wymaga włączenia Stripe Connect na platformie Sklepo (klucz platformy po stronie serwera).</p>
+                    <p class="text-[12.5px] text-ink-muted">Wymaga włączenia Stripe Connect na platformie Sklepoo (klucz platformy po stronie serwera).</p>
                   } @else if (canWrite) {
                     <button sv-button size="sm" [variant]="current ? 'secondary' : 'primary'" [loading]="busy() === 'stripe'" (click)="connectStripe()">
                       {{ current ? (stripe()?.chargesEnabled ? 'Ustawienia konta w Stripe' : 'Dokończ zakładanie konta') : 'Połącz ze Stripe' }}

@@ -12,10 +12,10 @@ import { siteUrl } from '../../shared/site-url';
   template: `
     <main class="sv-auth">
       <div class="sv-auth-inner">
-        <a [href]="site('/')" class="sv-auth-brand" aria-label="Sklepo — strona główna"><sv-logo tone="light" /></a>
+        <a [href]="site('/')" class="sv-auth-brand" aria-label="Sklepoo — strona główna"><sv-logo tone="light" /></a>
         <router-outlet />
       </div>
-      <footer class="sv-auth-legal"><span>© {{ year }} Sklepo</span><a [href]="site('/pomoc')">Pomoc</a><a [href]="site('/kontakt')">Kontakt</a></footer>
+      <footer class="sv-auth-legal"><span>© {{ year }} Sklepoo</span><a [href]="site('/pomoc')">Pomoc</a><a [href]="site('/kontakt')">Kontakt</a></footer>
     </main>
   `,
   styles: `
@@ -91,7 +91,7 @@ import { siteUrl } from '../../shared/site-url';
   `,
 })
 export class AuthLayout {
-  /** Pages of Sklepo's website (served by the storefront SSR server, not by the panel). */
+  /** Pages of Sklepoo's website (served by the storefront SSR server, not by the panel). */
   protected readonly site = siteUrl;
   protected readonly year = new Date().getFullYear();
 }

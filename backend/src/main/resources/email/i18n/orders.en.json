@@ -57,6 +57,6 @@
  "col.value": "Amount",
  "qty": "× {n}",
  "footer.storeBefore": "Message from",
- "footer.storeAfter": ", sent via the Sklepo platform.",
+ "footer.storeAfter": ", sent via the Sklepoo platform.",
  "button.fallback": "If the button does not work, copy this address into your browser:"
 }

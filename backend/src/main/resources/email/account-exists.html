@@ -3,9 +3,9 @@
 <head><title>Próba rejestracji na Twój adres e-mail</title></head>
 <body>
 <section>
-  <h1 th:replace="~{_parts :: heading('Masz już konto w Sklepo')}"></h1>
+  <h1 th:replace="~{_parts :: heading('Masz już konto w Sklepoo')}"></h1>
   <p style="margin:0 0 14px 0;">Cześć <span th:text="${firstName}">Jan</span>,</p>
-  <p style="margin:0 0 14px 0;">ktoś (być może Ty) próbował założyć konto w Sklepo na ten adres e-mail. Konto już istnieje, więc wystarczy się zalogować.</p>
+  <p style="margin:0 0 14px 0;">ktoś (być może Ty) próbował założyć konto w Sklepoo na ten adres e-mail. Konto już istnieje, więc wystarczy się zalogować.</p>
   <div th:replace="~{_parts :: button(${appUrl + '/logowanie'}, 'Zaloguj się')}"></div>
   <p style="margin:16px 0 0 0;font-size:14px;">Nie pamiętasz hasła? <a th:href="${appUrl + '/przypomnij-haslo'}" style="color:#24478C;">Ustaw nowe hasło</a>.</p>
   <div th:replace="~{_parts :: note('Jeśli to nie Ty, nie musisz nic robić — Twoje konto jest bezpieczne.')}"></div>

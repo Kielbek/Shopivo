@@ -58,5 +58,5 @@ const DEFAULT_TEXT: Record<string, string> = {
   'marketing.tools': 'Zapisane promocje i kody możesz przeglądać i usuwać. Nowe i zmienione wymagają wyższego planu, a kody rabatowe nie działają w kasie sklepu.',
   'integrations.external': 'Ustawienia integracji zostają zapisane i możesz je odłączyć, ale synchronizacja, faktury i pliki produktów są wstrzymane do zmiany planu.',
   'analytics.advanced': 'W Twoim planie statystyki obejmują ostatnie 60 dni. Dłuższe okresy i pełna historia sprzedaży są w wyższym planie.',
-  'domains.custom': 'Sklep działa pod adresem w domenie Sklepo. Podłączenie własnej domeny wymaga wyższego planu.',
+  'domains.custom': 'Sklep działa pod adresem w domenie Sklepoo. Podłączenie własnej domeny wymaga wyższego planu.',
 };

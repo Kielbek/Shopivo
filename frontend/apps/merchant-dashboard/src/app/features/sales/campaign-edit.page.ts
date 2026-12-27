@@ -491,7 +491,7 @@ export function testAddresses(text: string): string[] {
                   </div>
                 </div>
                 <p class="mt-5 px-2 text-center text-[11.5px] leading-relaxed text-ink-muted">Wiadomość od sklepu <strong class="text-ink-soft">{{ storeName() }}</strong>,
-                  wysłana za pośrednictwem platformy Sklepo.<br />Otrzymujesz tę wiadomość, bo zgodziłeś(-aś) się na informacje handlowe od tego sklepu.
+                  wysłana za pośrednictwem platformy Sklepoo.<br />Otrzymujesz tę wiadomość, bo zgodziłeś(-aś) się na informacje handlowe od tego sklepu.
                   <span class="underline">Wypisz się</span></p>
               </div>
             </div>

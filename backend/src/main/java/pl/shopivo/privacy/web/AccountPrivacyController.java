@@ -32,7 +32,7 @@ class AccountPrivacyController {
 
     @GetMapping("/export")
     ResponseEntity<Map<String, Object>> export() {
-        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"sklepo-moje-dane.json\"")
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"sklepoo-moje-dane.json\"")
                 .header(HttpHeaders.CACHE_CONTROL, "no-store").contentType(MediaType.APPLICATION_JSON)
                 .body(privacy.export(SecurityUtils.requireUser().id()));
     }

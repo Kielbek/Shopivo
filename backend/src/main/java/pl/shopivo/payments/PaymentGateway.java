@@ -66,6 +66,6 @@ public interface PaymentGateway {
 
     /** Refunds (part of) a paid payment. Throws {@link GatewayException} with a readable reason. */
     default RefundResult refund(GatewayContext context, RefundRequest request) {
-        throw new GatewayException("Ten operator nie obsługuje zwrotów przez Sklepo — zwróć pieniądze w jego panelu.");
+        throw new GatewayException("Ten operator nie obsługuje zwrotów przez Sklepoo — zwróć pieniądze w jego panelu.");
     }
 }

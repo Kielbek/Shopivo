@@ -168,8 +168,8 @@ shopivo:
     allowed-hosts: ${SHOPIVO_PUSH_ALLOWED_HOSTS:fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com,*.notify.windows.com}
   admin-url: ${SHOPIVO_ADMIN_URL:http://localhost:4300}
   mail:
-    from: ${SHOPIVO_MAIL_FROM:Sklepo <no-reply@shopivo.localhost>}
-  # Where messages from the contact form on Sklepo's website are forwarded (empty: only the admin panel shows them).
+    from: ${SHOPIVO_MAIL_FROM:Sklepoo <no-reply@shopivo.localhost>}
+  # Where messages from the contact form on Sklepoo's website are forwarded (empty: only the admin panel shows them).
   contact:
     recipient: ${SHOPIVO_CONTACT_EMAIL:}
   # The company running the platform, shown in its terms, privacy and cookie policies (empty: the pages mark it as missing).

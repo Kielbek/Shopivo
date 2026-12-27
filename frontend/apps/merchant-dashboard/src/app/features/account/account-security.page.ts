@@ -17,7 +17,7 @@ type Msg = { tone: 'success' | 'error'; text: string } | null;
   imports: [ReactiveFormsModule, LucideDynamicIcon, FieldComponent, AlertComponent, BadgeComponent, ButtonComponent, DatePipe, AccountPageComponent, AccountCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-acc-page heading="Bezpieczeństwo" description="Jak logujesz się do Sklepo i co dodatkowo chroni Twoje konto.">
+    <sv-acc-page heading="Bezpieczeństwo" description="Jak logujesz się do Sklepoo i co dodatkowo chroni Twoje konto.">
 
       <!-- Sign-in methods -->
       <sv-acc-card heading="Metody logowania" description="Możesz mieć kilka — każda prowadzi do tego samego konta." [flush]="true">
@@ -196,7 +196,7 @@ export class AccountSecurityPage {
     const result = this.route.snapshot.queryParamMap.get('google');
     if (result === 'polaczono') this.toast.success('Połączono konto Google. Możesz się nim logować.');
     if (result === 'zajete') {
-      this.toast.error('To konto Google jest już połączone z innym kontem Sklepo. Zaloguj się nim, usuń tamto konto w Prywatności i połącz ponownie.');
+      this.toast.error('To konto Google jest już połączone z innym kontem Sklepoo. Zaloguj się nim, usuń tamto konto w Prywatności i połącz ponownie.');
     }
     if (result) void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }

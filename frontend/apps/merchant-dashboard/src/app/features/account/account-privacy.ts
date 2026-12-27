@@ -85,7 +85,7 @@ export class AccountPrivacyComponent {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'sklepo-moje-dane.json';
+      a.download = 'sklepoo-moje-dane.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {

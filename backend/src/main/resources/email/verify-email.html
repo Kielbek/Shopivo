@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{_layout :: layout(~{::title}, ~{::section})}" lang="pl">
-<head><title>Potwierdź adres e-mail w Sklepo</title></head>
+<head><title>Potwierdź adres e-mail w Sklepoo</title></head>
 <body>
 <section>
   <h1 th:replace="~{_parts :: heading('Potwierdź adres e-mail')}"></h1>
   <p style="margin:0 0 14px 0;">Cześć <span th:text="${firstName}">Jan</span>,</p>
-  <p style="margin:0 0 14px 0;">dziękujemy za założenie konta w Sklepo. Kliknij przycisk poniżej, aby potwierdzić adres e-mail i dokończyć rejestrację.</p>
+  <p style="margin:0 0 14px 0;">dziękujemy za założenie konta w Sklepoo. Kliknij przycisk poniżej, aby potwierdzić adres e-mail i dokończyć rejestrację.</p>
   <div th:replace="~{_parts :: button(${link}, 'Potwierdź adres e-mail')}"></div>
   <div th:replace="~{_parts :: fallback(${link})}"></div>
   <div th:replace="~{_parts :: note('Link jest ważny przez 24 godziny. Jeśli to nie Ty zakładałeś(-aś) konto, zignoruj tę wiadomość — konto nie zostanie aktywowane.')}"></div>

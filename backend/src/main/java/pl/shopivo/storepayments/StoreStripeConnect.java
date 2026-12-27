@@ -74,7 +74,7 @@ public class StoreStripeConnect {
      */
     public OnboardingLink start() {
         if (!stripe.configured()) {
-            throw new BusinessRuleException("STRIPE_NOT_CONFIGURED", "Płatności Stripe nie są jeszcze włączone na platformie Sklepo.");
+            throw new BusinessRuleException("STRIPE_NOT_CONFIGURED", "Płatności Stripe nie są jeszcze włączone na platformie Sklepoo.");
         }
         UUID tenant = TenantContext.requireTenantId();
         String accountId = tx.execute(s -> accountId()).orElse(null);

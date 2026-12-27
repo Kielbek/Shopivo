@@ -60,7 +60,7 @@ public class AccountPrivacy {
         return TenantContext.callAsSystem(() -> tx.execute(st -> {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("generatedAt", Instant.now().toString());
-            out.put("scope", "Dane osobowe konta w Sklepo. Dane sklepów (produkty, zamówienia, klienci sklepu) eksportujesz w panelu sklepu.");
+            out.put("scope", "Dane osobowe konta w Sklepoo. Dane sklepów (produkty, zamówienia, klienci sklepu) eksportujesz w panelu sklepu.");
             out.put("account", jdbc.queryForMap("""
                     select email::text as email, first_name as "firstName", last_name as "lastName", locale, status,
                            created_at as "createdAt", email_verified_at as "emailVerifiedAt", last_login_at as "lastLoginAt",

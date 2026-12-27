@@ -11,7 +11,7 @@ import {
 import { loadAll } from '../engine/template-package';
 
 /**
- * Sklepo's own home page (content: @shopivo/landing), on the platform's main domain (`<platform-domain>`, `www.<platform-domain>`; `localhost` in
+ * Sklepoo's own home page (content: @shopivo/landing), on the platform's main domain (`<platform-domain>`, `www.<platform-domain>`; `localhost` in
  * development) — store hosts never reach it. Everything on it is real: the plans and prices come from the plan
  * catalogue (`/api/v1/plans`), the templates from the template packages, the integrations are the ones the panel
  * offers, and every call to action opens the merchant panel (sign-up, sign-in).
@@ -299,14 +299,14 @@ export function renderLanding(d: RenderInput): string {
   const audience = page === 'funkcje' ? d.audience : undefined;
   const feature = page === 'funkcje' ? d.feature : undefined;
   const missing = feature === null || help?.missing || template === null || service === null;
-  const meta = missing ? { title: 'Nie znaleziono strony | Sklepo', description: '' }
-    : audience ? { title: `${audience.title} | Sklepo`, description: audience.intro }
-    : feature ? { title: `${feature.seoTitle} | Sklepo`, description: feature.summary }
-    : template ? { title: `${template.name} — szablon sklepu | Sklepo`, description: template.description }
-    : service ? { title: `${service.name} — ${service.group.title} | Sklepo`, description: service.description }
+  const meta = missing ? { title: 'Nie znaleziono strony | Sklepoo', description: '' }
+    : audience ? { title: `${audience.title} | Sklepoo`, description: audience.intro }
+    : feature ? { title: `${feature.seoTitle} | Sklepoo`, description: feature.summary }
+    : template ? { title: `${template.name} — szablon sklepu | Sklepoo`, description: template.description }
+    : service ? { title: `${service.name} — ${service.group.title} | Sklepoo`, description: service.description }
     : help ? help.meta
     : page === 'home' ? { title: LANDING_TITLE, description: LANDING_DESCRIPTION }
-    : page === 'artykul' ? (a ? { title: `${a.seoTitle || a.title} | Sklepo`, description: a.seoDescription || a.excerpt } : { title: 'Nie znaleziono artykułu | Sklepo', description: '' })
+    : page === 'artykul' ? (a ? { title: `${a.seoTitle || a.title} | Sklepoo`, description: a.seoDescription || a.excerpt } : { title: 'Nie znaleziono artykułu | Sklepoo', description: '' })
       : PAGE_META[page];
   // A later page of the blog list is its own address (title and canonical name the page)
   const cat = page === 'blog' ? BLOG_CATEGORIES.find((c) => c.slug === d.category)?.slug ?? null : null;
@@ -330,7 +330,7 @@ export function renderLanding(d: RenderInput): string {
             : landingBody(d);
   return `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(blogPage > 1 ? meta.title.replace(' | Sklepo', ` — strona ${blogPage} | Sklepo`) : meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
+<title>${esc(blogPage > 1 ? meta.title.replace(' | Sklepoo', ` — strona ${blogPage} | Sklepoo`) : meta.title)}</title>${meta.description ? `<meta name="description" content="${esc(meta.description)}">` : ''}
 ${!missing && !help?.search && (a || page !== 'artykul') ? `<link rel="canonical" href="${esc(d.origin)}${esc(path)}">` : '<meta name="robots" content="noindex">'}<meta property="og:type" content="${a ? 'article' : 'website'}"><meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}"><meta property="og:image" content="${esc(d.origin)}${image}">${a ? `${a.publishedAt ? `<meta property="article:published_time" content="${esc(a.publishedAt)}">` : ''}${a.updatedAt ? `<meta property="article:modified_time" content="${esc(a.updatedAt)}">` : ''}${articleJsonLd(a, d.origin)}` : ''}${page === 'faq' ? faqJsonLd(d) : ''}${feature ? featureBreadcrumbs(feature, d.origin) : ''}
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/_sklepo/favicon.svg" type="image/svg+xml">

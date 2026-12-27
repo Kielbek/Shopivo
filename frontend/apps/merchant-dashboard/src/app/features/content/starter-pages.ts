@@ -158,7 +158,7 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
       @if (picked().legal) {
         <sv-alert tone="warning" class="mt-4">Ta strona opisuje zasady, na które klient może się powołać. Po uzupełnieniu daj ją do sprawdzenia prawnikowi.</sv-alert>
       } @else {
-        <p class="mt-4 text-[12.5px] text-ink-muted">Wzór to punkt wyjścia: zawiera tylko zdania prawdziwe dla każdego sklepu w Sklepo. Resztę uzupełnisz w edytorze — dopóki zostaną
+        <p class="mt-4 text-[12.5px] text-ink-muted">Wzór to punkt wyjścia: zawiera tylko zdania prawdziwe dla każdego sklepu w Sklepoo. Resztę uzupełnisz w edytorze — dopóki zostaną
           pola [Uzupełnij…], strona będzie szkicem.</p>
       }
       <ng-container dialog-actions>

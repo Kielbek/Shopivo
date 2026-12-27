@@ -57,7 +57,7 @@ export const audiences: Audience[] = [
     path: '/sprzedaz-na-instagramie', photo: 'relacja', alt: 'Twórczyni nagrywa telefonem relację o pomarańczowej torbie',
     label: 'Sprzedaż na Instagramie', title: 'Jak sprzedawać na Instagramie przez własny sklep?',
     headline: 'Zamień obserwujących w klientów.',
-    intro: 'Pokaż produkt na Instagramie i dodaj link do sklepu. Klient wybierze dostawę i zapłaci na telefonie, a Ty znajdziesz zamówienie w Sklepo.',
+    intro: 'Pokaż produkt na Instagramie i dodaj link do sklepu. Klient wybierze dostawę i zapłaci na telefonie, a Ty znajdziesz zamówienie w Sklepoo.',
     action: 'Wypróbuj zakup na telefonie', guide: 'Od relacji do zamówienia',
     steps: [
       ['Pokaż produkt w użyciu', 'Nagraj, co mieści się w torbie. Przy ubraniach pokaż krój z dwóch stron, a przy rękodziele zbliżenie materiału. Na końcu podaj cenę.', 'Zobacz przykład butiku', '/butik-internetowy'],
@@ -65,7 +65,7 @@ export const audiences: Audience[] = [
       ['Sprawdź zamówienie', 'W wiadomościach odpowiadaj na pytania o szczegóły. Adres dostawy i wybór płatności zostaw w koszyku. Przed wysyłką sprawdź status płatności w panelu.', 'Zobacz koszyk i płatności', 'koszyk-i-platnosci'],
     ],
     questions: [
-      ['Czy potrzebuję sklepu na Instagramie?', 'Do pokazanej ścieżki wystarczy publiczny link do oferty Sklepo. Zakup odbywa się w przeglądarce. Nie wymaga to synchronizacji katalogu z Meta ani oznaczania produktów w postach.'],
+      ['Czy potrzebuję sklepu na Instagramie?', 'Do pokazanej ścieżki wystarczy publiczny link do oferty Sklepoo. Zakup odbywa się w przeglądarce. Nie wymaga to synchronizacji katalogu z Meta ani oznaczania produktów w postach.'],
       ['Jak sprzedawać rękodzieło na Instagramie?', 'Pokaż kolejne etapy pracy i zapowiedz datę premiery. W dniu sprzedaży udostępnij link do gotowej serii i sprawdź, czy liczba dostępnych sztuk odpowiada temu, co masz w pracowni.'],
       ['Jak sprzedawać ubrania na Instagramie?', 'Połącz relację z kartą konkretnego fasonu. Zamieść tam zdjęcia, tabelę wymiarów i warianty, aby kupujący mógł wybrać rozmiar bez wymiany wiadomości.'],
       ['Jak wrócić do klientów po zakończeniu relacji?', 'Dodaj do sklepu formularz newslettera. Opisz, jak często piszesz i co wysyłasz. Informacje o kolejnych premierach kieruj do osób, które potwierdziły zapis.'],

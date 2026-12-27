@@ -13,7 +13,7 @@ shopivo:
   app-url: https://app.shopivo.test
   admin-url: https://admin.shopivo.test
   mail:
-    from: "Sklepo <no-reply@shopivo.test>"
+    from: "Sklepoo <no-reply@shopivo.test>"
   contact:
     recipient: kontakt@shopivo.test
   operator:

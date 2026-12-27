@@ -30,7 +30,7 @@ class EmailTemplatesTest {
     void invitationShowsDetailsButtonFallbackAndPreheader() throws IOException {
         EmailMessage m = render("invitation", Map.of("storeName", "Kwiaciarnia Róża", "inviterName", "Anna Kowalska",
                 "roleLabel", "Menedżer", "link", "https://app.sklepo.test/zaproszenie?token=abc",
-                "preheader", "Anna Kowalska zaprasza Cię do zespołu sklepu Kwiaciarnia Róża w Sklepo.",
+                "preheader", "Anna Kowalska zaprasza Cię do zespołu sklepu Kwiaciarnia Róża w Sklepoo.",
                 "details", List.of(Map.of("label", "Sklep", "value", "Kwiaciarnia Róża"), Map.of("label", "Rola", "value", "Menedżer"),
                         Map.of("label", "Zaprasza", "value", "Anna Kowalska"), Map.of("label", "Ważne do", "value", "17 grudnia 2026, 14:05"))));
         assertThat(m.subject()).isEqualTo("Zaproszenie do zespołu sklepu Kwiaciarnia Róża");
@@ -38,7 +38,7 @@ class EmailTemplatesTest {
                 "https://app.sklepo.test/regulamin", "Polityka prywatności");
         // Plain-text part: link visible, hidden preheader left out.
         assertThat(m.textBody()).contains("Przyjmij zaproszenie: https://app.sklepo.test/zaproszenie?token=abc")
-                .doesNotContain("zaprasza Cię do zespołu sklepu Kwiaciarnia Róża w Sklepo.");
+                .doesNotContain("zaprasza Cię do zespołu sklepu Kwiaciarnia Róża w Sklepoo.");
     }
 
     @Test

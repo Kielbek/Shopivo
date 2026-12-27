@@ -1,4 +1,4 @@
-// Service worker of the Sklepo panel: shows push notifications (new orders) and opens the panel page they point to.
+// Service worker of the Sklepoo panel: shows push notifications (new orders) and opens the panel page they point to.
 // No offline caching: the panel always loads fresh from the server. Served with Cache-Control: no-cache (nginx).
 'use strict';
 
@@ -23,7 +23,7 @@ self.addEventListener('push', (event) => {
   } catch (e) {
     data = { body: event.data ? event.data.text() : '' };
   }
-  event.waitUntil(self.registration.showNotification(data.title || 'Sklepo', {
+  event.waitUntil(self.registration.showNotification(data.title || 'Sklepoo', {
     body: data.body || '',
     tag: data.tag || undefined,
     icon: '/icon-192.png',

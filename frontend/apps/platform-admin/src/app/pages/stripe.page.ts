@@ -8,7 +8,7 @@ import {
 import { Observable, firstValueFrom } from 'rxjs';
 
 /**
- * Stripe Connect of the platform: the admin pastes the secret key, Sklepo checks it with Stripe, stores it encrypted and
+ * Stripe Connect of the platform: the admin pastes the secret key, Sklepoo checks it with Stripe, stores it encrypted and
  * registers the Connect webhook itself through the Stripe API. Without a public API address payments are confirmed by
  * asking Stripe for the Checkout Session status instead.
  */
@@ -45,7 +45,7 @@ import { Observable, firstValueFrom } from 'rxjs';
             }
             <form class="space-y-4" (ngSubmit)="save()">
               <sv-field label="Klucz tajny (Secret key)" for="stripe-key"
-                [hint]="s.source === 'panel' ? 'Zostaw puste, aby zachować zapisany klucz i zmienić tylko prowizję.' : 'Sklepo sprawdzi klucz w Stripe przed zapisaniem.'">
+                [hint]="s.source === 'panel' ? 'Zostaw puste, aby zachować zapisany klucz i zmienić tylko prowizję.' : 'Sklepoo sprawdzi klucz w Stripe przed zapisaniem.'">
                 <input class="sv-input" id="stripe-key" name="secretKey" type="password" autocomplete="new-password" spellcheck="false"
                   [disabled]="!isAdmin" [(ngModel)]="secretKey"
                   [placeholder]="s.source === 'panel' && s.keyHint ? s.keyHint + ' — wpisz, aby zmienić' : 'sk_test_…'" />
@@ -71,7 +71,7 @@ import { Observable, firstValueFrom } from 'rxjs';
             </form>
           </sv-card>
 
-          <sv-card heading="Webhook" subheading="Stripe powiadamia Sklepo o płatnościach i zmianach kont sklepów.">
+          <sv-card heading="Webhook" subheading="Stripe powiadamia Sklepoo o płatnościach i zmianach kont sklepów.">
             <div card-actions>
               @switch (s.webhook) {
                 @case ('AUTO') { <sv-badge tone="success">Założony automatycznie</sv-badge> }
@@ -80,15 +80,15 @@ import { Observable, firstValueFrom } from 'rxjs';
               }
             </div>
             @if (s.webhook === 'AUTO') {
-              <p class="text-[13px] text-ink">Sklepo założyło w Stripe webhook typu Connect i zapisało jego sekret. Nic nie trzeba kopiować.</p>
+              <p class="text-[13px] text-ink">Sklepoo założyło w Stripe webhook typu Connect i zapisało jego sekret. Nic nie trzeba kopiować.</p>
             } @else if (!s.apiPublic) {
               <p class="text-[13px] leading-relaxed text-ink">
                 Adres API nie jest dostępny z internetu (np. środowisko lokalne), więc Stripe nie może wysyłać powiadomień.
-                Płatności i tak działają: po powrocie klienta ze Stripe i co 2 minuty Sklepo samo pyta Stripe o status płatności,
+                Płatności i tak działają: po powrocie klienta ze Stripe i co 2 minuty Sklepoo samo pyta Stripe o status płatności,
                 a status konta sklepu odświeża się po powrocie z weryfikacji.
               </p>
             } @else {
-              <p class="text-[13px] text-ink">Webhooka jeszcze nie ma. Załóż go jednym kliknięciem — Sklepo zrobi to przez API Stripe.</p>
+              <p class="text-[13px] text-ink">Webhooka jeszcze nie ma. Załóż go jednym kliknięciem — Sklepoo zrobi to przez API Stripe.</p>
             }
             <div class="mt-4">
               <p class="text-[12px] font-medium text-ink-muted">Adres webhooka</p>
@@ -189,7 +189,7 @@ export class StripePage {
   }
 
   protected async remove(): Promise<void> {
-    if (!confirm('Usunąć klucz Stripe z panelu? Webhook założony przez Sklepo zostanie usunięty. Jeśli serwer ma klucze w zmiennych środowiskowych, zaczną działać one.')) return;
+    if (!confirm('Usunąć klucz Stripe z panelu? Webhook założony przez Sklepoo zostanie usunięty. Jeśli serwer ma klucze w zmiennych środowiskowych, zaczną działać one.')) return;
     await this.run(() => this.api.remove());
   }
 

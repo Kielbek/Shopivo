@@ -406,9 +406,9 @@ export const helpArticles: HelpArticle[] = [
     prepare:'Potrzebujesz dostępu do DNS u operatora domeny. Funkcja musi być włączona na platformie i dostępna w Twoim planie. Zachowaj kopię obecnych rekordów.',
     steps:[
       ['Dodaj adres','W **Ustawienia → Domeny** wpisz nazwę bez https:// i ścieżki, np. www.twojsklep.pl. Kliknij **Dodaj domenę**.'],
-      ['Skopiuj wartości','W panelu DNS operatora użyj nazwy i wartości **CNAME** wyświetlonych w Sklepo. Rekord **TXT** jest opcjonalny. Jeśli chcesz potwierdzić własność domeny przed przełączeniem ruchu, użyj nazwy i wartości TXT podanych w panelu. Nie usuwaj rekordów pocztowych.', 'help-domains'],
+      ['Skopiuj wartości','W panelu DNS operatora użyj nazwy i wartości **CNAME** wyświetlonych w Sklepoo. Rekord **TXT** jest opcjonalny. Jeśli chcesz potwierdzić własność domeny przed przełączeniem ruchu, użyj nazwy i wartości TXT podanych w panelu. Nie usuwaj rekordów pocztowych.', 'help-domains'],
       ['Sprawdź nazwę','Jeśli operator dopisuje nazwę domeny, dla www.twojsklep.pl wpisz w polu nazwy tylko www. Nie twórz drugiego rekordu CNAME o tej samej nazwie. Zapisz zmiany.'],
-      ['Poczekaj na aktywację','W Sklepo kliknij **Sprawdź teraz**. Aktualizacja DNS i wydanie certyfikatu mogą potrwać. Po aktywacji otwórz adres przez HTTPS. Gdy działa, możesz wybrać **Ustaw jako główną**.'],
+      ['Poczekaj na aktywację','W Sklepoo kliknij **Sprawdź teraz**. Aktualizacja DNS i wydanie certyfikatu mogą potrwać. Po aktywacji otwórz adres przez HTTPS. Gdy działa, możesz wybrać **Ustaw jako główną**.'],
     ],
     check:'W oknie prywatnym sprawdź stronę główną, produkt i koszyk pod nowym adresem. Przeglądarka nie powinna zgłaszać błędu certyfikatu.',
     help:'Jeśli operator nie pozwala dodać CNAME dla domeny głównej, użyj adresu z www. Przy braku aktywacji porównaj wartości z tabelą i sprawdź ostatni komunikat w panelu.',

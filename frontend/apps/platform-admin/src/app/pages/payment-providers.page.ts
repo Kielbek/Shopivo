@@ -25,7 +25,7 @@ interface Draft {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-page-header title="Operatorzy płatności"
-      description="Operator, przez którego sklepy płacą za subskrypcje Sklepo. Dane dostępowe są szyfrowane; sekrety nie są nigdy wyświetlane." />
+      description="Operator, przez którego sklepy płacą za subskrypcje Sklepoo. Dane dostępowe są szyfrowane; sekrety nie są nigdy wyświetlane." />
 
     @if (!isAdmin) {
       <sv-alert tone="info" class="mt-6">Zmiany może wprowadzać tylko administrator platformy.</sv-alert>
