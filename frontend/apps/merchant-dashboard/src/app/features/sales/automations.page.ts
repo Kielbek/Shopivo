@@ -115,7 +115,7 @@ export function describeRule(r: Pick<AutomationRule, 'trigger' | 'conditions' | 
       } @else if (rules.error()) {
         <div class="p-5"><sv-alert tone="error">Nie udało się wczytać reguł. <button type="button" class="sv-link ml-2" (click)="rules.reload()">Spróbuj ponownie</button></sv-alert></div>
       } @else if (!rules.value()?.length) {
-        <sv-empty-state icon="automation" title="Brak reguł"
+        <sv-empty-state icon="automation" illustration="automations" title="Brak reguł"
           description="Reguła działa sama przy każdym zamówieniu: sprawdza warunki i wykonuje akcje. Każde uruchomienie zobaczysz w historii zamówienia." />
         @if (canWrite) {
           <div class="border-t border-line px-5 py-4">

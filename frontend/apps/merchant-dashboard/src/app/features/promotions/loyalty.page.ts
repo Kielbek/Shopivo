@@ -100,7 +100,7 @@ export function parsePoints(text: string): number | null {
         @if (query()) {
           <p class="px-4 py-10 text-center text-[13px] text-ink-muted">Brak klientów pasujących do wyszukiwania.</p>
         } @else {
-          <sv-empty-state icon="star" title="Nikt jeszcze nie ma punktów" description="Klient pojawi się tu po pierwszym opłaconym zamówieniu złożonym z konta w sklepie." />
+          <sv-empty-state icon="star" illustration="loyalty" title="Nikt jeszcze nie ma punktów" description="Klient pojawi się tu po pierwszym opłaconym zamówieniu złożonym z konta w sklepie." />
         }
       </div>
     } @else {

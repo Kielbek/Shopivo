@@ -64,7 +64,7 @@ export function parseDelta(text: string): number | null {
         @if (query() || statusFilter()) {
           <p class="px-4 py-10 text-center text-[13px] text-ink-muted">Brak kart pasujących do wyszukiwania.</p>
         } @else {
-          <sv-empty-state icon="gift" title="Nie masz jeszcze kart podarunkowych"
+          <sv-empty-state icon="gift" illustration="gift-cards" title="Nie masz jeszcze kart podarunkowych"
             description="Karta to kod z saldem. Klient wpisuje go w kasie zamiast kodu rabatowego; jeśli zamówienie jest tańsze, reszta zostaje na karcie.">
             @if (canWrite) {<button sv-button type="button" class="mt-4" (click)="startIssue()">Wydaj kartę</button>}
           </sv-empty-state>
