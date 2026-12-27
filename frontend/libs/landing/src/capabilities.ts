@@ -292,6 +292,18 @@ export const capabilities: Capability[] = [
       ['Zweryfikuj dane nabywcy', 'Przy ręcznym zamówieniu dla firmy wybierz fakturę na firmę. Sprawdź NIP, nazwę oraz adres nabywcy, zanim zatwierdzisz zakup.'],
       ['Sprawdź kwotę dokumentu', 'Porównaj produkty, rabaty i dostawę z podsumowaniem zamówienia. Jeśli masz włączone wystawianie automatyczne, przed ręczną operacją sprawdź, czy dokument już istnieje.'],
     ],
+    reports: {
+      title: 'Faktura do zamówienia bez przepisywania',
+      intro: 'Sklepoo przekazuje zamówienie do Twojego konta w Fakturowni. Faktura powstaje tam, a link do niej widzisz przy zamówieniu.',
+      items: [
+        { id: 'faktury/polaczenie', title: 'Połączenie z Fakturownią', text: 'Wpisz adres swojego konta i kod autoryzacyjny API z ustawień Fakturowni. Kod zapisujemy zaszyfrowany i nie pokazujemy go ponownie.', points: ['Adres konta i token API', 'Licznik wystawionych faktur w ustawieniach', 'Po odłączeniu wystawione faktury zostają'] },
+        { id: 'faktury/kiedy', title: 'Kiedy wystawiać', text: 'Faktura może powstać sama po opłaceniu zamówienia. Jeśli wolisz kontrolę, wystawiasz ją przyciskiem w zamówieniu.', points: ['Automatycznie po opłaceniu', 'Przy pobraniu po zrealizowaniu zamówienia', 'Albo tylko ręcznie, przyciskiem „Wystaw fakturę teraz”'] },
+        { id: 'faktury/dla-kogo', title: 'Dla kogo', text: 'Wystawiaj faktury do wszystkich zamówień albo tylko wtedy, gdy klient o nią poprosi. Dane firmy klient wpisuje przy składaniu zamówienia.', points: ['Każde zamówienie', 'Tylko na prośbę klienta: firma i NIP', 'Pole danych do faktury w formularzu zamówienia'] },
+        { id: 'faktury/pozycje', title: 'Kwoty jak w zamówieniu', text: 'Na fakturze są kwoty, które klient zapłacił. Rabat rozkłada się na pozycje, a każda ma stawkę VAT produktu.', points: ['Kwoty brutto po rabatach', 'Stawka VAT z karty produktu', 'Dostawa i opłata za pobranie jako osobne pozycje'] },
+        { id: 'faktury/jedna', title: 'Jedna faktura na zamówienie', text: 'Numer zamówienia trafia do Fakturowni jako identyfikator. Druga faktura do tego samego zamówienia nie powstanie.', points: ['Ochrona przed podwójnym wystawieniem', 'Ponowna próba po nieudanym wystawieniu', 'Podgląd faktury prosto z zamówienia'] },
+        { id: 'faktury/wysylka', title: 'Faktura u klienta', text: 'Po wystawieniu Fakturownia może wysłać fakturę na adres e-mail z zamówienia. Wysyłkę włączasz w ustawieniach.', points: ['Wysyłka e-mailem z Fakturowni', 'Adres kupującego z zamówienia', 'Waluta faktury zgodna z zamówieniem'] },
+      ],
+    },
     scenario: {
       title: 'Jak sprawdzić fakturę po rabacie?',
       intro: 'Klient kupił dwa zestawy po 120 zł, wykorzystał kod na 30 zł i zapłacił 15 zł za dostawę. Porównaj kwoty brutto z zamówienia z dokumentem w Fakturowni.',

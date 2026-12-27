@@ -44,6 +44,18 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Landing: „Faktury” z ilustrowanymi sekcjami
+
+- `/funkcje/faktury` dostała blok „Faktura do zamówienia bez przepisywania” (6 sekcji): połączenie z Fakturownią
+  (adres konta, token zaszyfrowany, licznik, odłączenie), kiedy wystawiać (po opłaceniu, pobranie po realizacji,
+  albo ręcznie), dla kogo (każde zamówienie albo firma i NIP), kwoty jak w zamówieniu (brutto po rabatach, VAT z
+  produktu, dostawa i pobranie osobno), jedna faktura na zamówienie (`oid_unique`, ponowna próba, podgląd), wysyłka
+  e-mailem z Fakturowni.
+- Fakty z `invoicing/Invoicing.java`, `InvoiceListener`, `sales/invoicing.ts`, `sales/order-invoice.ts`.
+- 6 nowych ilustracji w stylu działów (`libs/landing/assets/faktury/`).
+
+Testy: storefront tsc, build i testy 154/154; zrzut sekcji bez uszkodzonych obrazów.
 ## Landing: „Operatorzy płatności” z ilustrowanymi sekcjami
 
 - `/funkcje/operatorzy-platnosci` dostała blok „Płatności online od podłączenia do zwrotu” (6 sekcji): jeden operator na
