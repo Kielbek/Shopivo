@@ -34,6 +34,13 @@ describe('Translator', () => {
     expect(tr.html('<h2>Nowości</h2>')).toBe('<h2>New in</h2>');
   });
 
+  it('leaves protected line breaks intact and translates headings only once', () => {
+    const t = new Translator(locale, { 'Kup teraz': 'Koszyk', 'Koszyk': 'Bag' }, '/en');
+    const keep = '<script>"<i>Kup<br>teraz</i>"</script><!--notranslate--><b>Kup<br>teraz</b><!--/notranslate-->';
+    expect(t.html(keep + '<h1>Kup<br>teraz</h1>')).toBe(keep + '<h1>Koszyk</h1>');
+    expect(t.url('/en#faq')).toBe('/en#faq');
+  });
+
   it('translates Polish dates', () => {
     expect(tr.t('25 grudnia 2026')).toBe('25 December 2026');
   });

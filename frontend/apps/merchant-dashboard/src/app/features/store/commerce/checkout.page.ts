@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiError, PreferencesApi, type CheckoutPreferences, type CustomerAccounts, type PhoneField } from '@shopivo/api-client';
 import {
   AlertComponent, HasUnsavedChanges, LoadingComponent, SelectComponent, type SelectOption, ToastService, UnsavedBarComponent, rxResource,
@@ -19,195 +19,210 @@ interface Draft extends CheckoutPreferences {
   imports: [RouterLink, CommerceHeaderComponent, SettingsCardComponent, FieldRowComponent, SwitchRowComponent, SelectComponent, UnsavedBarComponent,
     AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host { display:block; container: checkout / inline-size; }
+    .sections { display:flex; flex-wrap:wrap; gap:4px; background:#ebecea; border-radius:14px; padding:4px; margin:18px 0; width:fit-content; }
+    .sections button { padding:9px 17px; font-size:13px; font-weight:500; color:var(--color-ink-soft); border-radius:10px; cursor:pointer; }
+    .sections button:hover { color:var(--color-ink); }
+    .sections [aria-pressed=true] { color:var(--color-ink); background:white; box-shadow:0 1px 3px #0002; }
+    @container checkout (max-width:500px) {
+      .sections { display:grid; grid-template-columns:repeat(2,1fr); width:100%; }
+      .sections button { padding:10px 4px; }
+    }
+  `,
   template: `
-    <sv-commerce-header title="Koszyk i zamówienie"
-      description="Warunki koszyka, pola formularza zamówienia i wygląd numerów zamówień." />
-    @if (!canEdit) {<sv-alert class="mt-4 block max-w-3xl">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
+    <sv-commerce-header title="Koszyk i zamówienie" />
+    @if (!canEdit) {<sv-alert class="mt-4 block">Twoja rola pozwala tylko na podgląd tych ustawień.</sv-alert>}
 
     @if ((prefs.isLoading() || numbering.isLoading()) && !draft()) {
-      <div class="mt-6 max-w-3xl"><sv-loading variant="form" /></div>
+      <div class="mt-6"><sv-loading variant="form" /></div>
     } @else if ((prefs.error() || numbering.error()) && !draft()) {
-      <sv-alert tone="error" class="mt-6 block max-w-3xl">Nie udało się wczytać ustawień zamówień.</sv-alert>
+      <sv-alert tone="error" class="mt-6 block">Nie udało się wczytać ustawień zamówień.</sv-alert>
     } @else if (draft(); as d) {
-      <div class="mt-6 grid max-w-3xl gap-5">
-        <sv-settings-card id="k-pause" title="Przerwa w zamówieniach"
-          description="Na urlop, inwentaryzację lub przeprowadzkę. Sklep zostaje otwarty, ale nie da się złożyć zamówienia.">
-          <sv-switch-row label="Wstrzymaj przyjmowanie zamówień" [disabled]="!canEdit" [checked]="d.ordersPaused"
-            (checkedChange)="patch({ ordersPaused: $event, ordersResumeOn: $event ? d.ordersResumeOn : null })"
-            hint="Na górze każdej strony pojawi się komunikat, a przycisk przejścia do zamówienia będzie nieaktywny.">
-            <div class="grid gap-3">
-              <label class="block">
-                <span class="mb-1 block text-[12.5px] font-medium text-ink">Komunikat dla klientów</span>
-                <textarea class="sv-input !h-auto min-h-[72px] w-full py-2 !text-[13px]" maxlength="200" rows="2" [disabled]="!canEdit"
-                  placeholder="Sklep chwilowo nie przyjmuje zamówień. Możesz przeglądać ofertę i dodawać produkty do ulubionych."
-                  [value]="d.pauseMessage ?? ''" (input)="patch({ pauseMessage: $any($event.target).value || null })"></textarea>
-                <span class="mt-1 block text-right text-[11.5px] text-ink-muted">{{ (d.pauseMessage ?? '').length }}/200</span>
-              </label>
-              <label class="flex flex-wrap items-center gap-2">
-                <span class="text-[13px] text-ink-soft">Wznów automatycznie od</span>
-                <input type="date" class="sv-input !h-8 !w-40 !text-[13px]" [min]="tomorrow" [disabled]="!canEdit"
-                  [value]="d.ordersResumeOn ?? ''" (change)="patch({ ordersResumeOn: $any($event.target).value || null })" />
-                <span class="text-[12.5px] text-ink-muted">opcjonalnie — bez daty przerwa trwa do wyłączenia</span>
-              </label>
-            </div>
-          </sv-switch-row>
-        </sv-settings-card>
-
-        <sv-settings-card id="k-cart" title="Koszyk" description="Co klient widzi w koszyku i kiedy może złożyć zamówienie.">
-          <sv-switch-row label="Minimalna wartość zamówienia" [disabled]="!canEdit"
-            hint="Liczona z wartości produktów po rabatach, bez dostawy. Koszyk pokazuje, ile brakuje do minimum."
-            [checked]="d.minOrderMinor !== null" (checkedChange)="patch({ minOrderMinor: $event ? 5000 : null })">
-            <div class="flex items-center gap-2">
-              <input id="minOrder" type="number" min="1" step="1" inputmode="decimal" class="sv-input !h-8 !w-28 !text-[13px]"
-                aria-label="Minimalna wartość zamówienia" [disabled]="!canEdit" [value]="(d.minOrderMinor ?? 0) / 100"
-                (input)="setMinOrder($any($event.target).valueAsNumber)" />
-              <span class="text-[13px] text-ink-soft">{{ currency() }}</span>
-            </div>
-          </sv-switch-row>
-          <sv-switch-row label="Limit sztuk jednego produktu" [disabled]="!canEdit"
-            hint="Przy premierach i produktach limitowanych — jeden klient nie wykupi całego zapasu."
-            [checked]="d.maxQuantity !== null" (checkedChange)="patch({ maxQuantity: $event ? 5 : null })">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[13px] text-ink-soft">Najwyżej</span>
-              <input type="number" min="1" max="999" class="sv-input !h-8 !w-20 !text-[13px]" aria-label="Najwięcej sztuk jednego produktu"
-                [disabled]="!canEdit" [value]="d.maxQuantity" (input)="patch({ maxQuantity: clamp($any($event.target).valueAsNumber, 1, 999) })" />
-              <span class="text-[13px] text-ink-soft">szt. w jednym zamówieniu</span>
-            </div>
-          </sv-switch-row>
-          <sv-switch-row label="Kody rabatowe" [disabled]="!canEdit" [checked]="d.discountField" (checkedChange)="patch({ discountField: $event })"
-            hint="Pole „Masz kod rabatowy?” w koszyku i w zamówieniu. Po wyłączeniu wpisane kody przestają działać; rabaty automatyczne zostają." />
-          <sv-switch-row label="Podpowiedzi w koszyku" [disabled]="!canEdit" [checked]="d.cartSuggestions"
-            (checkedChange)="patch({ cartSuggestions: $event })"
-            hint="Sekcja „Pasuje do Twojego koszyka” z 3 produktami: najpierw kupowane razem w Twoim sklepie, potem z tych samych kategorii. Gdy do darmowej dostawy brakuje niewiele, pierwsze są produkty, które ją domykają." />
-        </sv-settings-card>
-
-        <sv-settings-card id="k-dispatch" title="Czas wysyłki"
-          description="Klient widzi na stronie produktu, kiedy wyślesz zamówienie. Liczymy dni robocze bez polskich świąt.">
-          <sv-switch-row label="Pokazuj termin wysyłki przy produkcie" [disabled]="!canEdit"
-            hint="Konkretna data przy przycisku „Dodaj do koszyka” zwiększa zaufanie i liczbę zamówień. Ustaw termin, który dotrzymasz w najgorszym tygodniu."
-            [checked]="d.dispatchDays !== null" (checkedChange)="patch({ dispatchDays: $event ? 1 : null })">
-            <div class="grid gap-3 sm:grid-cols-2">
-              <label class="grid gap-1.5 text-[13px] text-ink-soft">Wysyłamy
-                <sv-select inputId="dispatchDays" [options]="dispatchOptions" [disabled]="!canEdit"
-                  [value]="'' + (d.dispatchDays ?? 1)" (valueChange)="patch({ dispatchDays: +($event ?? 1) })" />
-              </label>
-              <label class="grid gap-1.5 text-[13px] text-ink-soft" for="dispatchCutoff">Zamówienia złożone do godziny
-                <input id="dispatchCutoff" type="time" step="900" class="sv-input !h-9 !w-32 !text-[13px]" [disabled]="!canEdit"
-                  [value]="d.dispatchCutoff" (change)="patch({ dispatchCutoff: $any($event.target).value || '14:00' })" />
-              </label>
-            </div>
-            <p class="mt-3 rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
-              Gdyby klient zamawiał teraz, zobaczyłby: <strong class="font-medium text-ink">{{ dispatchExample(d) }}</strong><br />
-              Po {{ d.dispatchCutoff }}, w weekendy i święta liczymy od następnego dnia roboczego. W czasie przerwy w zamówieniach termin się nie wyświetla.
+      <div class="sections" role="group" aria-label="Ustawienia zamówień">
+        @for (label of sections; track label) {
+          <button type="button" [attr.aria-pressed]="section() === label" (click)="section.set(label)">
+            {{ label }}
+            @if (label === 'Zamówienia' && (prefixError() || numberError())) {
+              <span class="text-danger-ink"> • Błąd</span>
+            }
+          </button>
+        }
+      </div>
+      <div class="grid gap-4">
+        @if (section() === 'Koszyk') {
+          <sv-settings-card id="k-cart" icon="cart" title="Koszyk">
+            <sv-switch-row label="Minimalna wartość zamówienia" [disabled]="!canEdit"
+              hint="Liczona z wartości produktów po rabatach, bez dostawy. Koszyk pokazuje, ile brakuje do minimum."
+              [checked]="d.minOrderMinor !== null" (checkedChange)="patch({ minOrderMinor: $event ? 5000 : null })">
+              <div class="flex items-center gap-2">
+                <input id="minOrder" type="number" min="1" step="1" inputmode="decimal" class="sv-input !h-8 !w-28 !text-[13px]"
+                  aria-label="Minimalna wartość zamówienia" [disabled]="!canEdit" [value]="(d.minOrderMinor ?? 0) / 100"
+                  (input)="setMinOrder($any($event.target).valueAsNumber)" />
+                <span class="text-[13px] text-ink-soft">{{ currency() }}</span>
+              </div>
+            </sv-switch-row>
+            <sv-switch-row label="Limit sztuk jednego produktu" [disabled]="!canEdit"
+              hint="Ogranicz liczbę sztuk tego samego produktu w jednym zamówieniu."
+              [checked]="d.maxQuantity !== null" (checkedChange)="patch({ maxQuantity: $event ? 5 : null })">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[13px] text-ink-soft">Najwyżej</span>
+                <input type="number" min="1" max="999" class="sv-input !h-8 !w-20 !text-[13px]" aria-label="Najwięcej sztuk jednego produktu"
+                  [disabled]="!canEdit" [value]="d.maxQuantity" (input)="patch({ maxQuantity: clamp($any($event.target).valueAsNumber, 1, 999) })" />
+                <span class="text-[13px] text-ink-soft">szt. w jednym zamówieniu</span>
+              </div>
+            </sv-switch-row>
+            <sv-switch-row label="Kody rabatowe" [disabled]="!canEdit" [checked]="d.discountField" (checkedChange)="patch({ discountField: $event })"
+              hint="Po wyłączeniu kody przestaną działać. Rabaty automatyczne pozostaną aktywne." />
+            <sv-switch-row label="Podpowiedzi w koszyku" [disabled]="!canEdit" [checked]="d.cartSuggestions"
+              (checkedChange)="patch({ cartSuggestions: $event })"
+              hint="Pokaż do trzech pasujących produktów, w tym takie, które pozwolą uzyskać darmową dostawę." />
+          </sv-settings-card>
+          <sv-settings-card id="k-dispatch" icon="shipping" title="Czas wysyłki">
+            <sv-switch-row label="Pokazuj termin wysyłki przy produkcie" [disabled]="!canEdit"
+              hint="Termin uwzględnia dni robocze i polskie święta."
+              [checked]="d.dispatchDays !== null" (checkedChange)="patch({ dispatchDays: $event ? 1 : null })">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="grid gap-1.5 text-[13px] text-ink-soft">Wysyłamy
+                  <sv-select inputId="dispatchDays" [options]="dispatchOptions" [disabled]="!canEdit"
+                    [value]="'' + (d.dispatchDays ?? 1)" (valueChange)="patch({ dispatchDays: +($event ?? 1) })" />
+                </label>
+                <label class="grid gap-1.5 text-[13px] text-ink-soft" for="dispatchCutoff">Zamówienia złożone do godziny
+                  <input id="dispatchCutoff" type="time" step="900" class="sv-input !h-9 !w-32 !text-[13px]" [disabled]="!canEdit"
+                    [value]="d.dispatchCutoff" (change)="patch({ dispatchCutoff: $any($event.target).value || '14:00' })" />
+                </label>
+              </div>
+              <p class="mt-3 rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
+                Gdyby klient zamawiał teraz, zobaczyłby: <strong class="font-medium text-ink">{{ dispatchExample(d) }}</strong><br />
+                Po {{ d.dispatchCutoff }}, w weekendy i święta liczymy od następnego dnia roboczego. W czasie przerwy w zamówieniach termin się nie wyświetla.
+              </p>
+            </sv-switch-row>
+          </sv-settings-card>
+        }
+        @if (section() === 'Formularz') {
+          <sv-settings-card id="k-form" icon="list" title="Formularz zamówienia">
+            <sv-field-row label="Telefon" for="phone" [hint]="d.phoneField === 'HIDDEN'
+              ? 'Bez telefonu część przewoźników nie wyśle SMS-a o paczce.'
+              : 'Przewoźnicy wysyłają na niego powiadomienia o paczce.'">
+              <sv-select inputId="phone" [options]="phoneOptions" [disabled]="!canEdit"
+                [value]="d.phoneField" (valueChange)="patch({ phoneField: $any($event) })" />
+            </sv-field-row>
+            <sv-switch-row label="Dane do faktury (firma i NIP)" [disabled]="!canEdit"
+              hint="Klient zaznacza „Chcę fakturę na firmę” i podaje nazwę firmy oraz NIP." [checked]="d.companyField"
+              (checkedChange)="patch({ companyField: $event })" />
+            <sv-switch-row label="Uwagi do zamówienia" [disabled]="!canEdit"
+              hint="Pole na dodatkową wiadomość, np. o godzinach dostawy." [checked]="d.noteField"
+              (checkedChange)="patch({ noteField: $event })" />
+            <sv-switch-row label="Liścik do prezentu" [disabled]="!canEdit" [checked]="d.giftNote" (checkedChange)="patch({ giftNote: $event })"
+              hint="Wiadomość do 300 znaków. Liścik wydrukujesz razem z listą pakowania.">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[13px] text-ink-soft">Cena</span>
+                <div class="w-36"><sv-select inputId="giftPrice" [options]="giftPriceOptions" [disabled]="!canEdit"
+                  [value]="d.giftNoteFeeMinor > 0 ? 'PAID' : 'FREE'"
+                  (valueChange)="patch({ giftNoteFeeMinor: $event === 'PAID' ? (d.giftNoteFeeMinor || 500) : 0 })" /></div>
+                @if (d.giftNoteFeeMinor > 0) {
+                  <input id="giftFee" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" class="sv-input !h-8 !w-24 !text-[13px]"
+                    aria-label="Cena liściku" [disabled]="!canEdit" [value]="d.giftNoteFeeMinor / 100"
+                    (input)="setGiftFee($any($event.target).valueAsNumber)" />
+                  <span class="text-[13px] text-ink-soft">{{ currency() }} brutto</span>
+                }
+              </div>
+              <p class="mt-2 text-[12px] text-ink-soft">
+                @if (d.giftNoteFeeMinor > 0) {
+                  Klient widzi cenę przy liściku. Opłata dolicza się do zamówienia tylko wtedy, gdy wpisze treść — jest też na fakturze (VAT 23%).
+                } @else {
+                  Klient widzi „bezpłatnie” przy liściku.
+                }
+              </p>
+            </sv-switch-row>
+            <sv-switch-row label="Pakowanie na prezent" [disabled]="!canEdit" [checked]="d.giftWrap" (checkedChange)="patch({ giftWrap: $event })"
+              hint="Na liście pakowania pojawi się prośba o zapakowanie prezentu. Ceny zostaną ukryte.">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[13px] text-ink-soft">Cena</span>
+                <div class="w-36"><sv-select inputId="wrapPrice" [options]="giftPriceOptions" [disabled]="!canEdit"
+                  [value]="d.giftWrapFeeMinor > 0 ? 'PAID' : 'FREE'"
+                  (valueChange)="patch({ giftWrapFeeMinor: $event === 'PAID' ? (d.giftWrapFeeMinor || 990) : 0 })" /></div>
+                @if (d.giftWrapFeeMinor > 0) {
+                  <input id="wrapFee" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" class="sv-input !h-8 !w-24 !text-[13px]"
+                    aria-label="Cena pakowania na prezent" [disabled]="!canEdit" [value]="d.giftWrapFeeMinor / 100"
+                    (input)="setWrapFee($any($event.target).valueAsNumber)" />
+                  <span class="text-[13px] text-ink-soft">{{ currency() }} brutto</span>
+                }
+              </div>
+              <p class="mt-2 text-[12px] text-ink-soft">
+                @if (d.giftWrapFeeMinor > 0) {
+                  Klient widzi cenę przy pakowaniu. Opłata dolicza się, gdy je zaznaczy — jest też na fakturze (VAT 23%).
+                } @else {
+                  Klient widzi „bezpłatnie” przy pakowaniu.
+                }
+              </p>
+            </sv-switch-row>
+            <sv-switch-row label="Zgoda na newsletter" [disabled]="!canEdit" [checked]="d.marketingConsent"
+              (checkedChange)="patch({ marketingConsent: $event })"
+              hint="Niezaznaczone pole „Chcę otrzymywać informacje o nowościach i promocjach”. Zgoda zapisuje się przy kliencie." />
+          </sv-settings-card>
+        }
+        @if (section() === 'Klienci') {
+          <sv-settings-card id="k-accounts" icon="user" title="Konta klientów">
+            <sv-field-row label="Konta w sklepie" for="accounts" [hint]="accountHints[d.customerAccounts]">
+              <sv-select inputId="accounts" [options]="accountOptions" [disabled]="!canEdit"
+                [value]="d.customerAccounts" (valueChange)="patch({ customerAccounts: $any($event) })" />
+            </sv-field-row>
+          </sv-settings-card>
+          <sv-settings-card id="k-age" icon="settings" title="Weryfikacja wieku">
+            <sv-switch-row label="Sklep tylko dla osób pełnoletnich" [disabled]="!canEdit" [checked]="d.ageGate"
+              (checkedChange)="patch({ ageGate: $event })"
+              hint="Przy pierwszym wejściu klient odpowiada, czy ma ukończone 18 lat. W zamówieniu zaznacza oświadczenie o wieku — zapisujemy je w historii zamówienia.">
+              <p class="rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
+                To oświadczenie klienta, a nie sprawdzenie dokumentu. Jeśli przepisy wymagają więcej (np. sprawdzenia dowodu przy odbiorze),
+                zadbaj o to sam. Zanim zaczniesz sprzedawać na odległość, sprawdź, czy przepisy na to pozwalają dla Twoich produktów.
+              </p>
+            </sv-switch-row>
+          </sv-settings-card>
+        }
+        @if (section() === 'Zamówienia') {
+          <sv-settings-card id="k-pause" icon="store" title="Przerwa w zamówieniach">
+            <sv-switch-row label="Wstrzymaj przyjmowanie zamówień" [disabled]="!canEdit" [checked]="d.ordersPaused"
+              (checkedChange)="patch({ ordersPaused: $event, ordersResumeOn: $event ? d.ordersResumeOn : null })"
+              hint="Sklep będzie dostępny, ale klienci zobaczą komunikat i nie będą mogli złożyć zamówienia.">
+              <div class="grid gap-3">
+                <label class="block">
+                  <span class="mb-1 block text-[12.5px] font-medium text-ink">Komunikat dla klientów</span>
+                  <textarea class="sv-input !h-auto min-h-[72px] w-full py-2 !text-[13px]" maxlength="200" rows="2" [disabled]="!canEdit"
+                    placeholder="Sklep chwilowo nie przyjmuje zamówień. Możesz przeglądać ofertę i dodawać produkty do ulubionych."
+                    [value]="d.pauseMessage ?? ''" (input)="patch({ pauseMessage: $any($event.target).value || null })"></textarea>
+                  <span class="mt-1 block text-right text-[11.5px] text-ink-muted">{{ (d.pauseMessage ?? '').length }}/200</span>
+                </label>
+                <label class="flex flex-wrap items-center gap-2">
+                  <span class="text-[13px] text-ink-soft">Wznów automatycznie od</span>
+                  <input type="date" class="sv-input !h-8 !w-40 !text-[13px]" [min]="tomorrow" [disabled]="!canEdit"
+                    [value]="d.ordersResumeOn ?? ''" (change)="patch({ ordersResumeOn: $any($event.target).value || null })" />
+                  <span class="text-[12.5px] text-ink-muted">opcjonalnie — bez daty przerwa trwa do wyłączenia</span>
+                </label>
+              </div>
+            </sv-switch-row>
+          </sv-settings-card>
+          <sv-settings-card id="k-number" icon="orders" title="Numery zamówień">
+            <sv-field-row label="Prefiks" for="prefix" hint="Opcjonalnie. Do 6 liter lub cyfr, na końcu może być myślnik.">
+              <input id="prefix" class="sv-input uppercase" maxlength="7" placeholder="np. SK-" autocomplete="off" [disabled]="!canEdit"
+                [value]="d.orderPrefix" (input)="setPrefix($any($event.target))" [attr.aria-invalid]="prefixError() ? true : null" />
+              @if (prefixError(); as e) {<p class="sv-error-text mt-1.5 text-[12px]">{{ e }}</p>}
+            </sv-field-row>
+            <sv-field-row label="Następny numer" for="nextNumber" hint="Możesz zacząć od wyższego, np. 10001. Nie da się cofnąć do niższego.">
+              <input id="nextNumber" type="number" class="sv-input" [min]="lowest()" [disabled]="!canEdit"
+                [value]="d.nextNumber" (input)="patch({ nextNumber: Math.round($any($event.target).valueAsNumber || 0) })"
+                [attr.aria-invalid]="numberError() ? true : null" />
+              @if (numberError(); as e) {<p class="sv-error-text mt-1.5 text-[12px]">{{ e }}</p>}
+            </sv-field-row>
+            <p class="border-t border-line py-3 text-[13px] text-ink-soft">
+              Następne zamówienie: <b class="font-semibold tabular-nums text-ink">{{ orderName() }}</b>
             </p>
-          </sv-switch-row>
-        </sv-settings-card>
-
-        <sv-settings-card id="k-accounts" title="Konta klientów"
-          description="Konto pozwala klientowi śledzić zamówienia, zapisać adresy i zgłaszać zwroty bez szukania maili.">
-          <sv-field-row label="Konta w sklepie" for="accounts" [hint]="accountHints[d.customerAccounts]">
-            <sv-select inputId="accounts" [options]="accountOptions" [disabled]="!canEdit"
-              [value]="d.customerAccounts" (valueChange)="patch({ customerAccounts: $any($event) })" />
-          </sv-field-row>
-        </sv-settings-card>
-
-        <sv-settings-card id="k-age" title="Weryfikacja wieku"
-          description="Dla sklepów z alkoholem, wyrobami tytoniowymi, e-papierosami i innymi produktami tylko dla dorosłych.">
-          <sv-switch-row label="Sklep tylko dla osób pełnoletnich" [disabled]="!canEdit" [checked]="d.ageGate"
-            (checkedChange)="patch({ ageGate: $event })"
-            hint="Przy pierwszym wejściu klient odpowiada, czy ma ukończone 18 lat. W zamówieniu zaznacza oświadczenie o wieku — zapisujemy je w historii zamówienia.">
-            <p class="rounded-lg border border-line bg-canvas/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft">
-              To oświadczenie klienta, a nie sprawdzenie dokumentu. Jeśli przepisy wymagają więcej (np. sprawdzenia dowodu przy odbiorze),
-              zadbaj o to sam. Zanim zaczniesz sprzedawać na odległość, sprawdź, czy przepisy na to pozwalają dla Twoich produktów.
-            </p>
-          </sv-switch-row>
-        </sv-settings-card>
-
-        <sv-settings-card id="k-form" title="Formularz zamówienia"
-          description="Imię, nazwisko, e-mail i adres dostawy są zawsze wymagane. Mniej pól to szybsze zakupy.">
-          <sv-field-row label="Telefon" for="phone" [hint]="d.phoneField === 'HIDDEN'
-            ? 'Bez telefonu część przewoźników nie wyśle SMS-a o paczce.'
-            : 'Przewoźnicy wysyłają na niego powiadomienia o paczce.'">
-            <sv-select inputId="phone" [options]="phoneOptions" [disabled]="!canEdit"
-              [value]="d.phoneField" (valueChange)="patch({ phoneField: $any($event) })" />
-          </sv-field-row>
-          <sv-switch-row label="Dane do faktury (firma i NIP)" [disabled]="!canEdit"
-            hint="Klient zaznacza „Chcę fakturę na firmę” i podaje nazwę firmy oraz NIP." [checked]="d.companyField"
-            (checkedChange)="patch({ companyField: $event })" />
-          <sv-switch-row label="Uwagi do zamówienia" [disabled]="!canEdit"
-            hint="Pole na dodatkową wiadomość, np. o godzinach dostawy." [checked]="d.noteField"
-            (checkedChange)="patch({ noteField: $event })" />
-          <sv-switch-row label="Liścik do prezentu" [disabled]="!canEdit" [checked]="d.giftNote" (checkedChange)="patch({ giftNote: $event })"
-            hint="Zwinięte pole „To prezent? Dodaj liścik” (do 300 znaków). Liścik widzisz w zamówieniu i drukujesz razem z listą pakowania — do wycięcia i włożenia do paczki.">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[13px] text-ink-soft">Cena</span>
-              <div class="w-36"><sv-select inputId="giftPrice" [options]="giftPriceOptions" [disabled]="!canEdit"
-                [value]="d.giftNoteFeeMinor > 0 ? 'PAID' : 'FREE'"
-                (valueChange)="patch({ giftNoteFeeMinor: $event === 'PAID' ? (d.giftNoteFeeMinor || 500) : 0 })" /></div>
-              @if (d.giftNoteFeeMinor > 0) {
-                <input id="giftFee" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" class="sv-input !h-8 !w-24 !text-[13px]"
-                  aria-label="Cena liściku" [disabled]="!canEdit" [value]="d.giftNoteFeeMinor / 100"
-                  (input)="setGiftFee($any($event.target).valueAsNumber)" />
-                <span class="text-[13px] text-ink-soft">{{ currency() }} brutto</span>
-              }
-            </div>
-            <p class="mt-2 text-[12px] text-ink-soft">
-              @if (d.giftNoteFeeMinor > 0) {
-                Klient widzi cenę przy liściku. Opłata dolicza się do zamówienia tylko wtedy, gdy wpisze treść — jest też na fakturze (VAT 23%).
-              } @else {
-                Klient widzi „bezpłatnie” przy liściku.
-              }
-            </p>
-          </sv-switch-row>
-          <sv-switch-row label="Pakowanie na prezent" [disabled]="!canEdit" [checked]="d.giftWrap" (checkedChange)="patch({ giftWrap: $event })"
-            hint="Pole „Zapakuj na prezent” w tej samej, zwiniętej sekcji „To prezent?”. W zamówieniu i na liście pakowania zobaczysz wyraźne „Zapakuj na prezent”, a lista pakowania nie pokaże cen.">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[13px] text-ink-soft">Cena</span>
-              <div class="w-36"><sv-select inputId="wrapPrice" [options]="giftPriceOptions" [disabled]="!canEdit"
-                [value]="d.giftWrapFeeMinor > 0 ? 'PAID' : 'FREE'"
-                (valueChange)="patch({ giftWrapFeeMinor: $event === 'PAID' ? (d.giftWrapFeeMinor || 990) : 0 })" /></div>
-              @if (d.giftWrapFeeMinor > 0) {
-                <input id="wrapFee" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" class="sv-input !h-8 !w-24 !text-[13px]"
-                  aria-label="Cena pakowania na prezent" [disabled]="!canEdit" [value]="d.giftWrapFeeMinor / 100"
-                  (input)="setWrapFee($any($event.target).valueAsNumber)" />
-                <span class="text-[13px] text-ink-soft">{{ currency() }} brutto</span>
-              }
-            </div>
-            <p class="mt-2 text-[12px] text-ink-soft">
-              @if (d.giftWrapFeeMinor > 0) {
-                Klient widzi cenę przy pakowaniu. Opłata dolicza się, gdy je zaznaczy — jest też na fakturze (VAT 23%).
-              } @else {
-                Klient widzi „bezpłatnie” przy pakowaniu.
-              }
-            </p>
-          </sv-switch-row>
-          <sv-switch-row label="Zgoda na newsletter" [disabled]="!canEdit" [checked]="d.marketingConsent"
-            (checkedChange)="patch({ marketingConsent: $event })"
-            hint="Niezaznaczone pole „Chcę otrzymywać informacje o nowościach i promocjach”. Zgoda zapisuje się przy kliencie." />
-        </sv-settings-card>
-
-        <sv-settings-card id="k-number" title="Numery zamówień"
-          description="Numer widzi klient w e-mailach i na koncie. Numery zawsze rosną i nigdy się nie powtarzają.">
-          <sv-field-row label="Prefiks" for="prefix" hint="Opcjonalnie. Do 6 liter lub cyfr, na końcu może być myślnik.">
-            <input id="prefix" class="sv-input uppercase" maxlength="7" placeholder="np. SK-" autocomplete="off" [disabled]="!canEdit"
-              [value]="d.orderPrefix" (input)="setPrefix($any($event.target))" [attr.aria-invalid]="prefixError() ? true : null" />
-            @if (prefixError(); as e) {<p class="sv-error-text mt-1.5 text-[12px]">{{ e }}</p>}
-          </sv-field-row>
-          <sv-field-row label="Następny numer" for="nextNumber" hint="Możesz zacząć od wyższego, np. 10001. Nie da się cofnąć do niższego.">
-            <input id="nextNumber" type="number" class="sv-input" [min]="lowest()" [disabled]="!canEdit"
-              [value]="d.nextNumber" (input)="patch({ nextNumber: Math.round($any($event.target).valueAsNumber || 0) })"
-              [attr.aria-invalid]="numberError() ? true : null" />
-            @if (numberError(); as e) {<p class="sv-error-text mt-1.5 text-[12px]">{{ e }}</p>}
-          </sv-field-row>
-          <p class="border-t border-line bg-canvas/60 px-5 py-3 text-[13px] text-ink-soft">
-            Następne zamówienie: <b class="font-semibold tabular-nums text-ink">{{ orderName() }}</b>
+          </sv-settings-card>
+          <p class="text-[12.5px] text-ink-muted">
+            Nieopłacone zamówienia anuluje się automatycznie według ustawień w
+            <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'platnosci']">Płatnościach</a>.
           </p>
-        </sv-settings-card>
-
-        <p class="text-[12.5px] text-ink-muted">
-          Nieopłacone zamówienia anuluje się automatycznie według ustawień w
-          <a class="sv-link" [routerLink]="['/sklep', ctx.tenantId(), 'platnosci']">Płatnościach</a>.
-        </p>
+        }
       </div>
 
       <sv-unsaved-bar [dirty]="dirty()" [saving]="saving()" [canSave]="!prefixError() && !numberError()" (save)="save()" (discard)="reset()" />
@@ -254,6 +269,12 @@ export class CommerceCheckoutPage implements HasUnsavedChanges {
     return `„${dispatchDay(d.dispatchDays ?? 1, d.dispatchCutoff).text}”`;
   }
   /** Tomorrow in Poland (YYYY-MM-DD): the earliest day orders can resume by themselves. */
+  protected readonly sections = ['Koszyk', 'Formularz', 'Klienci', 'Zamówienia'];
+  private readonly initialSection = inject(ActivatedRoute).snapshot.queryParamMap.get('sekcja');
+  protected readonly section = signal(
+    this.initialSection === 'formularz' ? 'Formularz' : this.initialSection === 'klienci' ? 'Klienci' :
+      this.initialSection === 'zamowienia' ? 'Zamówienia' : 'Koszyk',
+  );
   protected readonly tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' })
     .format(new Date(Date.now() + 86_400_000));
   protected readonly currency = computed(() => this.ctx.store()?.defaultCurrency ?? 'PLN');

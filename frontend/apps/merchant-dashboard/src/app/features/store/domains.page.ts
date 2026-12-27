@@ -1,10 +1,12 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { ApiError, DomainStatus, DomainsApi, StoreDomain, TenantApi } from '@shopivo/api-client';
+import { ApiError, DomainStatus, DomainsApi, StoreDomain, StoresApi, TenantApi } from '@shopivo/api-client';
 import {
-  AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, CardComponent, DialogComponent, MenuComponent, MenuItemComponent, LoadingComponent, PageHeaderComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
+  AlertComponent, BadgeTone, ButtonComponent, DialogComponent, MenuComponent, MenuItemComponent, LoadingComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { normalizeDomain } from './domain-name';
 import { PlanLock } from './plan-lock';
 import { StoreContext } from './store-context';
 
@@ -25,208 +27,272 @@ const POLL_MS = 30_000;
  */
 @Component({
   selector: 'sv-domains-page',
-  imports: [FormsModule, LucideDynamicIcon, PageHeaderComponent, AlertComponent, BadgeComponent, ButtonComponent, DialogComponent,
-    LoadingComponent, PlanLock, MenuComponent, MenuItemComponent, CardComponent],
+  imports: [FormsModule, LucideDynamicIcon, AlertComponent, ButtonComponent, DialogComponent,
+    LoadingComponent, PlanLock, MenuComponent, MenuItemComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-page-header title="Domeny" description="Adresy, pod którymi klienci otwierają Twój sklep.">
+    <header>
+      <h1 class="text-[24px] font-semibold tracking-[-0.03em]">Domeny</h1>
       @if (canAdd()) {
-        <button sv-button type="button" (click)="openAdd()"><svg [lucideIcon]="icons.plus" />Podłącz domenę</button>
+        <button sv-button type="button" (click)="openAdd()"><svg [lucideIcon]="icons.plus" [size]="17" />Podłącz domenę</button>
       }
-    </sv-page-header>
-    <sv-plan-lock feature="domains.custom" text="Sklep działa pod adresem w domenie platformy. Podłączone domeny przestają działać, ale możesz je sprawdzić i usunąć." />
-
+    </header>
+    <sv-plan-lock feature="domains.custom" text="Sklep działa pod adresem platformy. Własne domeny możesz sprawdzić lub usunąć." />
     @if (overview.isLoading() && !overview.hasValue()) {
-      <sv-loading class="mt-6" variant="table" [rows]="3" />
+      <sv-loading variant="table" [rows]="3" />
     } @else if (overview.error()) {
-      <sv-alert tone="error" class="mt-6">Nie udało się wczytać domen.
-        <button type="button" class="font-medium underline underline-offset-2" (click)="overview.reload()">Spróbuj ponownie</button></sv-alert>
+      <sv-alert tone="error">Nie udało się wczytać domen.
+        <button class="underline" (click)="overview.reload()">Spróbuj ponownie</button>
+      </sv-alert>
     } @else if (overview.value(); as o) {
       @if (!o.available) {
-        <sv-alert class="mt-6">Podłączanie własnych domen nie jest jeszcze włączone na tej platformie. Sklep działa pod adresem
-          {{ platform()?.hostname }}.</sv-alert>
+        <sv-alert class="block mb-4">Podłączanie własnych domen jest obecnie niedostępne.</sv-alert>
       }
-
-      <!-- Primary address -->
-      @if (primary(); as p) {
-        <sv-card class="mt-6" heading="Adres główny"
-          subheading="Tym adresem sklep przedstawia się klientom: w linkach w e-mailach, po płatności online i w dokumentach sklepu.">
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <span class="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-canvas text-ink-soft" aria-hidden="true">
-              <svg [lucideIcon]="icons.domains" [size]="17" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <a [href]="'https://' + p.hostname" target="_blank" rel="noopener"
-                class="inline-flex max-w-full items-center gap-1.5 break-all text-[15px] font-semibold text-ink hover:underline">
-                {{ p.hostname }}<svg [lucideIcon]="icons.external" [size]="14" class="shrink-0 text-ink-muted" aria-hidden="true" />
-                <span class="sr-only">(otwiera się w nowej karcie)</span>
-              </a>
-              <p class="mt-0.5 text-[12.5px] text-ink-muted">{{ p.type === 'PLATFORM_SUBDOMAIN' ? 'Adres platformy, zawsze aktywny' : 'Domena własna' }}</p>
+      @for (d of ordered(); track d.id) {
+        @let main = primary()?.id === d.id;
+        @let custom = d.type === 'CUSTOM';
+        @let active = d.status === 'ACTIVE';
+        @let locked = custom && !planAllows();
+        @if (!main && $index === (primary() ? 1 : 0)) {
+          <h2 class="others">Pozostałe adresy</h2>
+        }
+        <article class="sv-card" [class.main]="main" [attr.aria-label]="d.hostname">
+          @if (main) {
+            <div class="top">
+              <h2>Adres główny</h2>
+              @if (canManage && primaryChoices().length) {
+                <button sv-button variant="secondary" size="sm" (click)="selectPrimary(primaryChoices()[0])">Zmień adres główny</button>
+              }
             </div>
-            @if (canManage && primaryChoices().length) {
-              <sv-menu floating label="Zmień adres główny" triggerClass="h-9 gap-1.5 rounded-full border border-line bg-card px-4 text-[13px] font-medium text-ink hover:bg-hover">
-                <span menu-trigger class="inline-flex items-center gap-1.5">Zmień <svg [lucideIcon]="icons.chevronDown" [size]="14" /></span>
-                @for (d of primaryChoices(); track d.id) {
-                  <button sv-menu-item type="button" (click)="makePrimary(d)"><svg [lucideIcon]="icons.domains" />{{ d.hostname }}</button>
+          }
+          <div class="address">
+            <span class="symbol"><svg [lucideIcon]="main ? icons.domains : custom ? icons.link : icons.store" [size]="main ? 23 : 19" /></span>
+            <div class="name">
+              <h3>
+                @if (active && !locked) {
+                  <a [href]="url(d)" target="_blank" rel="noopener">{{ d.hostname }} <svg [lucideIcon]="icons.external" [size]="14" /></a>
+                } @else { {{ d.hostname }} }
+              </h3>
+              <p>{{ custom ? 'Domena własna' : 'Adres platformy' }}
+                @if (active && !locked && (d.sslStatus === 'active' || !custom) && url(d).startsWith('https://')) {
+                  <span class="secure"><svg [lucideIcon]="icons.lock" [size]="13" /> HTTPS</span>
                 }
-              </sv-menu>
-            }
+              </p>
+            </div>
+            <span class="state" [attr.data-tone]="locked ? 'neutral' : status[d.status].tone">
+              {{ locked ? 'Poza planem' : status[d.status].label }}
+            </span>
+            <div class="tools">
+              @if (active && !locked) {
+                <button class="copy" [attr.aria-label]="'Kopiuj adres ' + d.hostname" title="Kopiuj adres sklepu" (click)="copy(url(d))">
+                  <svg [lucideIcon]="icons.copy" [size]="16" />
+                </button>
+              }
+              @if (canManage && (custom || !main)) {
+                <sv-menu floating [label]="'Akcje: ' + d.hostname" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover">
+                  <svg menu-trigger [lucideIcon]="icons.more" [size]="18" />
+                  @if (!main && active && !locked) {
+                    <button sv-menu-item (click)="selectPrimary(d)"><svg [lucideIcon]="icons.star" />Ustaw jako główną</button>
+                  }
+                  @if (custom && o.available) {
+                    <button sv-menu-item (click)="check(d)"><svg [lucideIcon]="icons.refresh" />Sprawdź teraz</button>
+                  }
+                  @if (custom) {
+                    <button sv-menu-item class="!text-danger-ink" (click)="removing.set(d)"><svg [lucideIcon]="icons.trash" />Usuń domenę</button>
+                  }
+                </sv-menu>
+              }
+            </div>
           </div>
-        </sv-card>
-      }
-
-      <!-- All addresses -->
-      <sv-card class="mt-4" heading="Wszystkie domeny" [flush]="true"
-        [subheading]="o.available ? 'Domeny własne: ' + customCount() + ' z ' + o.limit : undefined">
-        <ul class="border-t border-line" aria-label="Domeny sklepu">
-          @for (d of o.domains; track d.id) {
-            <li class="border-b border-line last:border-0">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5">
-                <div class="min-w-0 flex-1">
-                  <h3 class="break-all text-[13.5px] font-medium text-ink">
-                    @if (d.status === 'ACTIVE') {
-                      <a [href]="'https://' + d.hostname" target="_blank" rel="noopener" class="hover:underline">{{ d.hostname }}</a>
-                    } @else {{{ d.hostname }}}
-                  </h3>
-                  <p class="mt-0.5 text-[12px] text-ink-muted">
-                    {{ d.type === 'PLATFORM_SUBDOMAIN' ? 'Adres platformy' : 'Domena własna' }}@if (d.type === 'CUSTOM' && d.lastCheckedAt) { · sprawdzono {{ checkedAt(d.lastCheckedAt) }}}
-                  </p>
+          @if (main) {
+            <p class="footnote">Ten adres pojawia się w wiadomościach do klientów i w linkach po płatności.</p>
+          }
+          @if (custom && !active && !locked && o.available) {
+            <div class="setup">
+              @if (d.status === 'VERIFIED') {
+                <h4>Trwa wystawianie certyfikatu SSL</h4>
+                <p>Domena jest zweryfikowana. Certyfikat włączy się automatycznie.</p>
+              } @else {
+                <h4>{{ d.status === 'FAILED' ? 'Sprawdź konfigurację DNS' : 'Skonfiguruj DNS u operatora domeny' }}</h4>
+                <p>W strefie DNS dodaj poniższy rekord i zapisz zmiany. Pozostaw domyślną wartość TTL.</p>
+                @for (record of records(d, o.cnameTarget); track record.type) {
+                  @if (record.type === 'CNAME') {
+                    <ng-container [ngTemplateOutlet]="dns" />
+                    @if (hostPart(d.hostname); as short) {
+                      <p class="hint">Jeśli panel dopisuje <code>.{{ registered(d.hostname) }}</code>, w polu nazwy wpisz tylko <b>{{ short }}</b>.</p>
+                    } @else {
+                      <p class="hint">Jeśli operator nie obsługuje CNAME dla domeny głównej, podłącz <b>www.{{ d.hostname }}</b> i ustaw przekierowanie u operatora.</p>
+                    }
+                  } @else {
+                    <details>
+                      <summary>Potwierdź własność przez TXT <span>Opcjonalnie</span></summary>
+                      <p>Gdy domena kieruje do innego sklepu, możesz najpierw potwierdzić własność przez TXT. Ruch przełączysz później rekordem CNAME.</p>
+                      <ng-container [ngTemplateOutlet]="dns" />
+                    </details>
+                  }
+                  <ng-template #dns>
+                    <dl class="record">
+                      <div><dt>Typ</dt><dd>{{ record.type }}</dd></div>
+                      @for (field of record.fields; track field.label) {
+                        <div>
+                          <dt>{{ field.label }}</dt>
+                          <dd><code>{{ field.value }}</code>
+                            <button class="copy" [attr.aria-label]="'Kopiuj ' + field.copy + ' ' + record.type" (click)="copy(field.value)">
+                              <svg [lucideIcon]="icons.copy" [size]="15" />
+                            </button>
+                          </dd>
+                        </div>
+                      }
+                    </dl>
+                  </ng-template>
+                }
+              }
+              @if (d.lastError) { <p class="problem" role="alert">{{ d.lastError }}</p> }
+              <div class="verify">
+                <div>
+                  <p>{{ d.lastCheckedAt ? 'Ostatnie sprawdzenie · ' + checkedAt(d.lastCheckedAt) : 'Oczekiwanie na pierwsze sprawdzenie' }}</p>
+                  <small>Zmiany DNS mogą potrwać kilka godzin.</small>
                 </div>
-                @if (d.primary) {<sv-badge tone="brand">Główna</sv-badge>}
-                <sv-badge [tone]="status[d.status].tone">{{ status[d.status].label }}</sv-badge>
-                @if (canManage && d.type === 'CUSTOM') {
-                  <sv-menu floating [label]="'Akcje: ' + d.hostname" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
-                    <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
-                    @if (!d.primary && d.status === 'ACTIVE') {
-                      <button sv-menu-item type="button" (click)="makePrimary(d)"><svg [lucideIcon]="icons.star" />Ustaw jako główną</button>
-                    }
-                    @if (o.available) {
-                      <button sv-menu-item type="button" (click)="check(d)"><svg [lucideIcon]="icons.refresh" />Sprawdź teraz</button>
-                    }
-                    <button sv-menu-item type="button" class="text-danger-ink" (click)="removing.set(d)"><svg [lucideIcon]="icons.trash" />Usuń domenę</button>
-                  </sv-menu>
+                @if (canManage) {
+                  <button sv-button size="sm" variant="secondary" [loading]="busy() === d.id + ':check'" [disabled]="!!busy()" (click)="check(d)">
+                    <svg [lucideIcon]="icons.refresh" [size]="15" />Sprawdź teraz
+                  </button>
                 }
               </div>
-
-              @if (d.type === 'CUSTOM' && d.status !== 'ACTIVE') {
-                <div class="mx-5 mb-4 rounded-[10px] border border-line bg-canvas/60 p-4 text-[13px]">
-                  @if (d.status === 'VERIFIED') {
-                    <p class="font-medium text-ink">Domena wskazuje na sklep — wystawiamy certyfikat SSL.</p>
-                    <p class="mt-1 text-ink-soft">To trwa zwykle kilka minut. Domena włączy się sama, nic więcej nie musisz robić.</p>
-                  } @else {
-                    <p class="font-medium text-ink">Dokończ podłączanie domeny</p>
-                    <ol class="mt-3 space-y-4">
-                      <li class="flex gap-3">
-                        <span class="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-line bg-card text-[11.5px] font-semibold text-ink" aria-hidden="true">1</span>
-                        <p class="pt-0.5 text-ink-soft">Zaloguj się u operatora, u którego kupiłeś(-aś) domenę (np. home.pl, OVH, nazwa.pl, cyber_Folks), i otwórz ustawienia DNS domeny {{ registered(d.hostname) }}.</p>
-                      </li>
-                      <li class="flex gap-3">
-                        <span class="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-line bg-card text-[11.5px] font-semibold text-ink" aria-hidden="true">2</span>
-                        <div class="min-w-0 flex-1">
-                          <p class="pt-0.5 text-ink-soft">Dodaj rekord:</p>
-                          <div class="mt-2 overflow-x-auto rounded-[8px] border border-line bg-card">
-                            <table class="w-full min-w-[480px] text-left text-[12.5px]">
-                              <thead class="border-b border-line text-ink-muted"><tr>
-                                <th scope="col" class="px-3 py-2 font-medium">Typ</th><th scope="col" class="px-3 py-2 font-medium">Nazwa (host)</th>
-                                <th scope="col" class="px-3 py-2 font-medium">Wartość</th><th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Kopiuj</span></th>
-                              </tr></thead>
-                              <tbody class="font-mono text-ink">
-                                <tr>
-                                  <td class="px-3 py-2">CNAME</td>
-                                  <td class="break-all px-3 py-2">{{ d.hostname }}</td>
-                                  <td class="break-all px-3 py-2">{{ o.cnameTarget }}</td>
-                                  <td class="px-2 py-1 text-right"><button sv-button variant="ghost" size="sm" type="button" (click)="copy(o.cnameTarget)"
-                                    aria-label="Kopiuj wartość CNAME"><svg [lucideIcon]="icons.copy" [size]="14" /></button></td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </div>
-                          @if (hostPart(d.hostname); as h) {
-                            <p class="mt-2 text-[12px] text-ink-muted">Jeśli operator dopisuje domenę sam, w polu nazwy wpisz tylko <span class="font-mono text-ink">{{ h }}</span>.</p>
-                          }
-                          @if (isApex(d.hostname)) {
-                            <p class="mt-2 text-[12px] text-ink-muted"><strong class="font-medium text-ink-soft">To domena bez „www”.</strong> Wielu operatorów
-                              nie pozwala ustawić CNAME dla samej domeny — podłącz wtedy www.{{ d.hostname }}, a domenę bez „www” przekieruj na nią u operatora.</p>
-                          }
-                        </div>
-                      </li>
-                      <li class="flex gap-3">
-                        <span class="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-line bg-card text-[11.5px] font-semibold text-ink" aria-hidden="true">3</span>
-                        <div class="min-w-0 flex-1">
-                          <p class="pt-0.5 text-ink-soft">Poczekaj na zmiany DNS — zwykle od kilku minut do kilku godzin. Sprawdzamy je automatycznie
-                            i sami wystawiamy certyfikat SSL.</p>
-                          @if (canManage && o.available) {
-                            <button sv-button variant="secondary" size="sm" type="button" class="mt-2.5" [loading]="busy() === d.id + ':check'" (click)="check(d)">
-                              <svg [lucideIcon]="icons.refresh" [size]="14" />Sprawdź teraz</button>
-                          }
-                        </div>
-                      </li>
-                    </ol>
-                    @if (d.ownershipTxtName && d.ownershipTxtValue) {
-                      <details class="mt-4 border-t border-line pt-3">
-                        <summary class="cursor-pointer text-[12.5px] font-medium text-ink-soft">Potwierdzenie własności przed przełączeniem ruchu (opcjonalnie)</summary>
-                        <p class="mt-2 text-[12px] text-ink-muted">Jeśli domena działa teraz w innym sklepie, dodaj najpierw ten rekord TXT. Domena zostanie
-                          potwierdzona, a CNAME możesz zmienić później, bez przerwy w działaniu.</p>
-                        <div class="mt-2 overflow-x-auto rounded-[8px] border border-line bg-card">
-                          <table class="w-full min-w-[480px] text-left font-mono text-[12.5px] text-ink">
-                            <tbody>
-                              <tr>
-                                <td class="px-3 py-2">TXT</td><td class="break-all px-3 py-2">{{ d.ownershipTxtName }}</td>
-                                <td class="break-all px-3 py-2">{{ d.ownershipTxtValue }}</td>
-                                <td class="w-10 px-2 py-1 text-right"><button sv-button variant="ghost" size="sm" type="button" (click)="copy(d.ownershipTxtValue)"
-                                  aria-label="Kopiuj wartość TXT"><svg [lucideIcon]="icons.copy" [size]="14" /></button></td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      </details>
-                    }
-                  }
-                  @if (d.lastError) {<p class="sv-error-text mt-3">Ostatni komunikat Cloudflare: {{ d.lastError }}</p>}
-                </div>
-              }
-            </li>
+            </div>
           }
-        </ul>
-        @if (o.available && planAllows() && customCount() >= o.limit) {
-          <p class="border-t border-line px-5 py-3 text-[12.5px] text-ink-muted">Sklep ma już {{ o.limit }} domeny własne — usuń którąś, aby dodać kolejną.</p>
+        </article>
+      }
+      @if (o.available && planAllows()) {
+        <div class="limit">
+          <span>Domeny własne · {{ customCount() }} z {{ o.limit }}</span>
+          @if (customCount() >= o.limit) { <span>Limit osiągnięty. Aby podłączyć kolejny adres, usuń jeden z obecnych.</span> }
+        </div>
+        @if (!customCount() && canManage) {
+          <section class="sv-card guide">
+            <h2>Jak podłączyć własną domenę?</h2>
+            <ol>
+              <li>Wybierz „Podłącz domenę” i wpisz adres, który masz u operatora.</li>
+              <li>Skopiuj pokazany rekord CNAME do ustawień DNS u operatora.</li>
+              <li>Po weryfikacji DNS i aktywacji SSL możesz ustawić nowy adres jako główny.</li>
+            </ol>
+          </section>
         }
-      </sv-card>
+      }
     }
 
-    <sv-dialog heading="Podłącz domenę" [open]="adding()" (closed)="adding.set(false)" [width]="480">
+    <sv-dialog heading="Podłącz domenę" [open]="adding()" (closed)="adding.set(false)" [width]="490" [sheet]="true">
       @if (adding()) {
-      <form (ngSubmit)="add()">
-        <label for="hostname" class="sv-label">Domena</label>
-        <input id="hostname" name="hostname" class="sv-input" placeholder="www.twojsklep.pl" autocomplete="off" spellcheck="false"
-          [ngModel]="hostname()" (ngModelChange)="hostname.set($event); addError.set(null)" maxlength="253" />
-        <p class="mt-1.5 text-[12px] text-ink-muted">Domenę kupujesz u dowolnego operatora. Najprościej podłączyć adres z „www” albo subdomenę,
-          np. www.twojsklep.pl lub sklep.twojafirma.pl.</p>
-        @if (apexTyped(); as apex) {
-          <div class="mt-3 rounded-[8px] border border-line bg-canvas/60 p-3 text-[12.5px] text-ink-soft">
-            Do samej domeny wielu operatorów nie pozwala dodać rekordu CNAME.
-            <button type="button" class="font-medium text-ink underline underline-offset-2" (click)="hostname.set('www.' + apex)">Użyj www.{{ apex }}</button>
-          </div>
-        }
-        @if (addError(); as e) {<sv-alert tone="error" class="mt-3">{{ e }}</sv-alert>}
-        <div class="mt-5 flex justify-end gap-2">
-          <button sv-button variant="ghost" type="button" (click)="adding.set(false)">Anuluj</button>
-          <button sv-button type="submit" [loading]="busy() === 'add'" [disabled]="!hostname().trim()">Dalej</button>
-        </div>
-      </form>
+        <form id="domain-form" (ngSubmit)="add()" class="mt-2">
+          <label for="hostname" class="sv-label">Adres domeny</label>
+          <input id="hostname" name="hostname" class="sv-input" placeholder="www.twojsklep.pl" inputmode="url"
+            autocomplete="off" autocapitalize="none" spellcheck="false" [disabled]="!!busy()"
+            [ngModel]="hostname()" (ngModelChange)="hostname.set($event); addError.set(null)" />
+          @if (normalized() && normalized() !== hostname().trim()) {
+            <p class="mt-2">Podłączymy <b>{{ normalized() }}</b></p>
+          }
+          @if (apexTyped(); as apex) {
+            <div class="note">Nie każdy operator obsługuje CNAME dla domeny bez „www”.
+              <button type="button" class="block font-medium text-primary" (click)="hostname.set('www.' + apex); addError.set(null)">Użyj www.{{ apex }}</button>
+            </div>
+          }
+          <p class="mt-3">Po dodaniu adresu pokażemy rekord DNS do skopiowania. Adres główny sklepu pozostanie bez zmian.</p>
+          @if (addError(); as e) { <sv-alert tone="error" class="block mt-3">{{ e }}</sv-alert> }
+        </form>
       }
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" (click)="adding.set(false)">Anuluj</button>
+        <button sv-button type="submit" form="domain-form" [loading]="busy() === 'add'" [disabled]="!hostname().trim() || !canAdd()">Dodaj domenę</button>
+      </ng-container>
     </sv-dialog>
 
-    <sv-dialog heading="Usunąć domenę?" [open]="!!removing()" (closed)="removing.set(null)">
-      @if (removing(); as d) {
-        <p class="text-[13.5px] text-ink-soft"><strong class="text-ink">{{ d.hostname }}</strong> przestanie otwierać sklep.
-          {{ d.primary ? 'Adresem głównym znowu będzie adres platformy.' : '' }} Rekord DNS u operatora domeny możesz potem usunąć.</p>
-        <div class="mt-5 flex justify-end gap-2">
-          <button sv-button variant="ghost" type="button" (click)="removing.set(null)">Anuluj</button>
-          <button sv-button variant="danger" type="button" [loading]="busy() === d.id + ':remove'" (click)="remove(d)">Usuń domenę</button>
-        </div>
+    <sv-dialog heading="Zmień adres główny" [open]="!!selected()" (closed)="selected.set(null)" [sheet]="true">
+      <p>Wybierz aktywną domenę dla nowych linków w sklepie i wiadomościach do klientów.</p>
+      @for (d of primaryChoices(); track d.id) {
+        <label class="choice"><input type="radio" name="primary" [checked]="selected() === d.id" (change)="selected.set(d.id)" />{{ d.hostname }}</label>
       }
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" (click)="selected.set(null)">Anuluj</button>
+        <button sv-button [disabled]="!chosen()" [loading]="!!busy()" (click)="makePrimary()">Zapisz zmianę</button>
+      </ng-container>
     </sv-dialog>
+
+    <sv-dialog heading="Usunąć domenę?" [open]="!!removing()" (closed)="removing.set(null)" [sheet]="true">
+      @if (removing(); as d) {
+        <p><strong>{{ d.hostname }}</strong> przestanie otwierać sklep.
+          @if (d.primary) { Adresem głównym będzie <strong>{{ platform()?.hostname }}</strong>. }
+          Rekordy DNS u operatora pozostaną bez zmian.</p>
+      }
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" (click)="removing.set(null)">Anuluj</button>
+        <button sv-button variant="danger" [loading]="!!busy()" (click)="remove()">Usuń domenę</button>
+      </ng-container>
+    </sv-dialog>
+  `,
+  styles: `
+    :host { display:block; container: domains / inline-size; color:var(--color-ink); }
+    header, .top, .verify, .limit, .tools, .state, .copy, .choice, dd, summary { display:flex; align-items:center; gap:10px; }
+    header, .top, .verify, .limit { flex-wrap:wrap; justify-content:space-between; }
+    header { margin-bottom:21px; }
+    h2 { font-size:16px; font-weight:600; letter-spacing:-.02em; }
+    .top, .guide { padding:18px 21px; }
+    .top { border-bottom:1px solid var(--color-line); }
+    .others { margin:25px 0 12px; }
+    article + article { margin-top:12px; }
+    .address { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:14px; padding:19px 21px; }
+    .symbol { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:#f2f3f5; color:#52565d; }
+    .main .symbol { width:46px; height:46px; color:#245ab8; background:#edf3ff; border-radius:14px; }
+    h3 { font-weight:550; font-size:14px; }
+    .main h3 { font-size:17px; letter-spacing:-.02em; }
+    h3 svg { display:inline; margin-left:3px; color:var(--color-ink-soft); }
+    h3 a:hover { text-decoration:underline; }
+    p, h3, code, .choice, .note { overflow-wrap:anywhere; }
+    .name p, small, .limit { font-size:12.5px; color:var(--color-ink-soft); }
+    .name p { margin-top:3px; }
+    .secure { display:inline-flex; gap:4px; align-items:center; margin-left:9px; vertical-align:middle; }
+    .state { border-radius:30px; background:#f2f3f5; font-size:12px; font-weight:500; gap:6px; padding:4px 10px; }
+    .state:before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    [data-tone=success] { color:#146446; background:#e8f7ef; }
+    [data-tone=warning] { color:#865006; background:#fff3d6; }
+    [data-tone=info], .note { color:#245ab8; background:#edf3ff; }
+    [data-tone=danger], .problem { color:#a4352a; background:#fff0eb; }
+    .tools { gap:3px; }
+    .copy { flex:none; width:32px; height:32px; border-radius:50%; justify-content:center; cursor:pointer; color:var(--color-ink-soft); }
+    .copy:hover { background:#ebeff5; color:#204fa6; }
+    .footnote { padding:0 21px 19px; color:var(--color-ink-soft); font-size:13px; }
+    .setup { border-top:1px solid var(--color-line); padding:19px 21px 16px; font-size:13px; color:var(--color-ink-soft); }
+    h4 { font-size:14px; font-weight:550; margin-bottom:4px; color:var(--color-ink); }
+    .record { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr); gap:18px; margin:15px 0 9px;
+      border-radius:12px; padding:12px 15px; background:#f6f7f9; }
+    dt { font-size:12px; margin-bottom:2px; }
+    dd { min-height:32px; font-weight:500; justify-content:space-between; color:var(--color-ink); }
+    code { font-size:12.5px; user-select:all; }
+    .hint { font-size:12.5px; }
+    summary { cursor:pointer; font-weight:500; color:var(--color-ink); margin:16px 0 6px; }
+    summary:before { content:''; width:7px; height:7px; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(-45deg); }
+    details[open] summary:before { transform:rotate(45deg); }
+    summary span { color:var(--color-ink-muted); font-weight:400; font-size:12px; }
+    .verify { margin-top:17px; padding-top:16px; border-top:1px solid var(--color-line); }
+    .verify p { color:var(--color-ink); font-size:12.5px; }
+    .limit { margin:14px 0; }
+    .note, .problem { padding:12px; border-radius:10px; margin-top:12px; }
+    .choice { padding:12px; margin-top:10px; border:1px solid var(--color-line); border-radius:11px; cursor:pointer; color:var(--color-ink); }
+    .choice:has(:checked) { border-color:#346ad1; background:#f3f7ff; }
+    .choice input { accent-color:#245ab8; }
+    ol { list-style:decimal; padding-left:19px; color:var(--color-ink-soft); font-size:13px; }
+    li { padding-left:4px; margin-top:10px; }
+    @container domains (max-width:580px) {
+      .address { grid-template-columns:auto minmax(0,1fr) auto; gap:10px; padding:16px; }
+      .tools { grid-column:3; grid-row:1; }
+      .state { grid-column:2/-1; justify-self:start; }
+      .main .symbol { width:36px; height:36px; }
+      .main h3 { font-size:15px; }
+      .top,.guide,.setup { padding:16px; }
+      .footnote { padding:0 16px 16px; }
+      .record { grid-template-columns:minmax(0,1fr); gap:8px; }
+      .record > div:first-child { display:flex; align-items:center; gap:14px; }
+      summary { flex-wrap:wrap; }
+    }
   `,
 })
 export class DomainsPage {
@@ -245,22 +311,52 @@ export class DomainsPage {
   protected readonly removing = signal<StoreDomain | null>(null);
   protected readonly adding = signal(false);
 
-  protected readonly platform = computed(() => this.overview.value()?.domains.find((d) => d.type === 'PLATFORM_SUBDOMAIN') ?? null);
-  protected readonly customCount = computed(() => this.overview.value()?.domains.filter((d) => d.type === 'CUSTOM').length ?? 0);
+  private readonly configApi = inject(StoresApi);
+  private readonly config = rxResource({ stream: () => this.configApi.config() });
+  private readonly data = computed(() => this.overview.hasValue() ? this.overview.value() : null);
+  private readonly domains = computed(() => this.data()?.domains.filter(d => d.status !== 'REMOVED') ?? []);
+  protected readonly platform = computed(() => this.domains().find(d => d.type === 'PLATFORM_SUBDOMAIN'));
+  protected readonly customCount = computed(() => this.domains().filter(d => d.type === 'CUSTOM').length);
   protected readonly planAllows = computed(() => this.ctx.hasFeature('domains.custom'));
-  protected readonly primary = computed(() => this.overview.value()?.domains.find((d) => d.primary) ?? this.platform());
-  /** Active addresses that could become the main one. */
-  protected readonly primaryChoices = computed(() => this.overview.value()?.domains.filter((d) => !d.primary && d.status === 'ACTIVE') ?? []);
+  protected readonly primary = computed(() => (this.planAllows() && this.domains().find(d => d.primary)) || this.platform());
+  protected readonly ordered = computed(() => {
+    const main = this.primary();
+    return main ? [main, ...this.domains().filter(d => d.id !== main.id)] : this.domains();
+  });
+  protected readonly primaryChoices = computed(() => this.domains().filter(d =>
+    d.id !== this.primary()?.id && d.status === 'ACTIVE' && (d.type !== 'CUSTOM' || this.planAllows())));
+  protected readonly selected = signal<string | null>(null);
+  protected readonly chosen = computed(() => this.primaryChoices().find(d => d.id === this.selected()));
   protected readonly canAdd = computed(() => {
-    const o = this.overview.value();
+    const o = this.data();
     return this.canManage && !!o?.available && this.planAllows() && this.customCount() < o.limit;
   });
-  /** The merchant typed a bare domain: suggest the "www" address instead. */
+  protected readonly normalized = computed(() => normalizeDomain(this.hostname()));
   protected readonly apexTyped = computed(() => {
-    const h = this.hostname().trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    const h = this.normalized();
     return h && this.isApex(h) ? h : null;
   });
-  private readonly waiting = computed(() => this.overview.value()?.domains.some((d) => d.type === 'CUSTOM' && d.status !== 'ACTIVE') ?? false);
+  private readonly waiting = computed(() => this.data()?.available && this.planAllows() &&
+    this.domains().some(d => d.type === 'CUSTOM' && d.status !== 'ACTIVE'));
+
+  protected url(d: StoreDomain): string {
+    const template = d.type === 'PLATFORM_SUBDOMAIN' && this.config.hasValue() ? this.config.value().storefrontUrlTemplate : null;
+    return (template || 'https://{host}').replace('{host}', d.hostname);
+  }
+
+  protected records(d: StoreDomain, target: string) {
+    const record = (type: string, name: string, value: string) => ({ type, fields: [
+      { label: 'Nazwa / host', copy: 'nazwę', value: name },
+      { label: 'Wartość', copy: 'wartość', value },
+    ] });
+    const rows = [record('CNAME', d.hostname, target)];
+    if (d.ownershipTxtName && d.ownershipTxtValue) rows.push(record('TXT', d.ownershipTxtName, d.ownershipTxtValue));
+    return rows;
+  }
+
+  protected selectPrimary(d: StoreDomain): void {
+    this.selected.set(d.id);
+  }
 
   constructor() {
     const timer = setInterval(() => {
@@ -301,14 +397,26 @@ export class DomainsPage {
     return new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
   }
 
-  protected copy(text: string | null): void {
-    if (!text) return;
-    void navigator.clipboard?.writeText(text).then(() => this.toast.success('Skopiowano do schowka.'));
+  protected async copy(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast.success('Skopiowano do schowka.');
+    } catch {
+      this.toast.error('Nie udało się skopiować. Zaznacz tekst i skopiuj go ręcznie.');
+    }
   }
 
   protected async add(): Promise<void> {
-    const host = this.hostname().trim();
-    if (!host || this.busy()) return;
+    if (!this.canAdd() || this.busy()) return;
+    const host = this.normalized();
+    if (!host) {
+      this.addError.set('Wpisz poprawną domenę, np. www.twojsklep.pl, bez portu i danych logowania.');
+      return;
+    }
+    if (this.domains().some(d => d.hostname.toLowerCase() === host)) {
+      this.addError.set('Ten adres jest już na liście domen sklepu.');
+      return;
+    }
     this.busy.set('add');
     this.addError.set(null);
     try {
@@ -325,27 +433,42 @@ export class DomainsPage {
   }
 
   protected async check(d: StoreDomain): Promise<void> {
+    if (!this.canManage || !this.data()?.available) return;
     await this.run(d.id + ':check', async () => {
       const fresh = await firstValueFrom(this.api.check(this.ctx.tenantId(), d.id));
-      this.toast.success(fresh.status === 'ACTIVE' ? 'Domena działa.' : 'Sprawdzono — domena jeszcze nie jest gotowa.');
+      if (fresh.status === 'FAILED') this.toast.error(fresh.lastError || 'Sprawdź konfigurację DNS.');
+      else this.toast.success(this.status[fresh.status].label + ' · ' + fresh.hostname);
     });
   }
 
-  protected async makePrimary(d: StoreDomain): Promise<void> {
+  protected async makePrimary(): Promise<void> {
+    const d = this.chosen();
+    if (!d || !this.canManage) return;
     await this.run(d.id + ':primary', async () => {
       await firstValueFrom(this.api.makePrimary(this.ctx.tenantId(), d.id));
-      this.ctx.updateStore(await firstValueFrom(this.tenantApi.store(this.ctx.tenantId())));
+      this.selected.set(null);
+      await this.refreshStore();
       this.toast.success(`${d.hostname} jest teraz głównym adresem sklepu.`);
     });
   }
 
-  protected async remove(d: StoreDomain): Promise<void> {
+  protected async remove(): Promise<void> {
+    const d = this.domains().find(item => item.id === this.removing()?.id);
+    if (!d || d.type !== 'CUSTOM' || !this.canManage) return;
     await this.run(d.id + ':remove', async () => {
       await firstValueFrom(this.api.remove(this.ctx.tenantId(), d.id));
       this.removing.set(null);
-      if (d.primary) this.ctx.updateStore(await firstValueFrom(this.tenantApi.store(this.ctx.tenantId())));
+      if (d.primary) await this.refreshStore();
       this.toast.success('Usunięto domenę.');
     });
+  }
+
+  private async refreshStore(): Promise<void> {
+    try {
+      this.ctx.updateStore(await firstValueFrom(this.tenantApi.store(this.ctx.tenantId())));
+    } catch {
+      this.toast.error('Zapisano zmianę, ale nie udało się odświeżyć danych sklepu.');
+    }
   }
 
   private async run(key: string, action: () => Promise<void>): Promise<void> {

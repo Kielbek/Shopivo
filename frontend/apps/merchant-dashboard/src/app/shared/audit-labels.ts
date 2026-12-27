@@ -1,4 +1,4 @@
-const LABELS: Record<string, string> = {
+const LABELS = {
   'store.created': 'Utworzono sklep',
   'store.updated': 'Zmieniono ustawienia sklepu',
   'store.settings.updated': 'Zmieniono dane firmy',
@@ -145,6 +145,8 @@ const LABELS: Record<string, string> = {
   'admin.entitlement.override.removed': 'Administrator platformy przywrócił limity planu',
 };
 
+export type AuditAction = keyof typeof LABELS;
+
 export function auditActionLabel(action: string): string {
-  return LABELS[action] ?? action;
+  return Object.hasOwn(LABELS, action) ? LABELS[action as AuditAction] : action;
 }

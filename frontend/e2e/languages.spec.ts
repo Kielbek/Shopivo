@@ -34,6 +34,14 @@ test('Języki: sklep po angielsku z przetłumaczonym produktem', async ({ page, 
   await page.getByRole('button', { name: 'Dodaj tekst' }).click();
   await page.getByRole('textbox', { name: 'Tekst po polsku, wiersz 1' }).fill('Twój koszyk');
   await page.getByRole('textbox', { name: 'Tłumaczenie, wiersz 1' }).fill('Your basket');
+  await page.getByRole('tab', { name: /Produkty/ }).click();
+  await page.getByRole('tab', { name: 'Własne teksty' }).click();
+  await expect(page.getByRole('textbox', { name: 'Tłumaczenie, wiersz 1' })).toHaveValue('Your basket');
+  await page.getByRole('button', { name: 'Dodaj tekst' }).click();
+  await page.getByRole('textbox', { name: 'Tekst po polsku, wiersz 2' }).fill('Twój  koszyk');
+  await expect(page.getByText('Ten tekst jest już w wierszu 1.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zapisz teksty' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Usuń wiersz 2' }).click();
   await page.getByRole('button', { name: 'Zapisz teksty' }).click();
   await expect(page.getByText('Zapisano własne teksty.')).toBeVisible();
   await page.getByRole('button', { name: 'Opublikuj' }).click();

@@ -5,7 +5,7 @@ import { ApiError, LanguagesApi, StorefrontAdminApi, type StoreLanguage, type Tr
 import {
   AlertComponent, ButtonComponent, DialogComponent, EditHeaderComponent, LoadingComponent, MenuComponent, MenuItemComponent, ToastService, icons, rxResource,
 } from '@shopivo/shared-ui';
-import { firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { LANGUAGE_LABELS, NATIVE_NAMES, languagePreviewUrl, languageTitle, languageUrl, progressPercent, progressText } from './languages';
 import { StoreContext } from './store-context';
 
@@ -19,47 +19,36 @@ import { StoreContext } from './store-context';
     MenuComponent, MenuItemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'ustawienia', 'sklep-i-zakupy']" parent="Sklep i zakupy" icon="domains" title="Języki">
+    <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'ustawienia', 'sklep-i-zakupy']" parent="Sklep i zakupy" icon="domains" title="Języki sklepu">
       @if (canWrite && available().length) {
         <button edit-actions sv-button size="sm" type="button" (click)="openAdd()"><svg [lucideIcon]="icons.plus" />Dodaj język</button>
       }
     </sv-edit-header>
-    <p class="mt-2 max-w-2xl text-[13.5px] text-ink-soft">Pokaż sklep klientom z zagranicy w ich języku. Przyciski, koszyk, kasa i konto klienta
-      są już przetłumaczone w szablonie. Nazwy i opisy produktów, kategorie i własne teksty tłumaczysz sam; bez tłumaczenia pokazujemy tekst po polsku.</p>
+    <p class="mt-2 text-[13px] text-ink-soft">Każdy język ma własny adres. Klienci wybierają język w stopce sklepu.</p>
 
     @if (settings.isLoading() && !settings.hasValue()) {
       <div class="mt-6"><sv-loading variant="list" /></div>
     } @else if (settings.error()) {
       <sv-alert tone="error" class="mt-6">Nie udało się wczytać języków sklepu.</sv-alert>
     } @else if (settings.value(); as s) {
-      <div class="mt-6 grid max-w-3xl gap-5">
-        <section class="sv-card overflow-hidden" aria-labelledby="h-languages">
-          <div class="px-5 pb-3 pt-5">
-            <h2 id="h-languages" class="text-[15px] font-semibold text-ink">Języki sklepu</h2>
-            <p class="mt-0.5 text-[13px] text-ink-muted">Klient zmienia język w stopce sklepu. Każdy język ma własny adres, więc wyszukiwarki pokazują go osobno.</p>
-          </div>
-          <ul class="divide-y divide-line border-t border-line" aria-label="Lista języków">
-            <li class="flex items-center gap-4 px-5 py-3.5">
-              <div class="min-w-0 flex-1">
-                <p class="text-[13.5px] font-medium text-ink">Polski</p>
-                <p class="text-[12.5px] text-ink-muted">Język główny sklepu</p>
-              </div>
-              <span class="text-[12.5px] text-ink-muted">Domyślny</span>
+      <div class="mt-5 grid gap-4">
+        <section class="sv-card" aria-label="Języki sklepu">
+          <ul aria-label="Lista języków">
+            <li class="main">
+              <span class="code">PL</span>
+              <div><h2>Polski</h2><small>Język podstawowy</small></div>
+              <span class="state live">Domyślny</span>
             </li>
             @for (l of s.languages; track l.code) {
-              <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                <div class="min-w-0 flex-1">
-                  <p class="text-[13.5px] font-medium text-ink">
-                    <a class="hover:text-primary-strong" [routerLink]="[l.code]">{{ title(l.code) }}</a>
-                    <span class="font-normal text-ink-muted"> · {{ l.name }}</span>
-                  </p>
-                  <p class="text-[12.5px] text-ink-muted">/{{ l.code }}/ · {{ progressLine(l.code) }}</p>
+              <li class="language">
+                <div class="identity">
+                  <span class="code">{{ l.code.toUpperCase() }}</span>
+                  <div><h2><a [routerLink]="[l.code]">{{ title(l.code) }}</a></h2>
+                    <small>{{ l.name }} · /{{ l.code }}/</small></div>
                 </div>
-                <span class="inline-flex items-center gap-1.5 text-[12.5px]" [class.text-ink]="l.published" [class.text-ink-muted]="!l.published">
-                  <span class="size-1.5 rounded-full" [class.bg-success]="l.published" [class.bg-line-strong]="!l.published" aria-hidden="true"></span>
-                  {{ l.published ? 'Opublikowany' : 'Ukryty' }}
-                </span>
-                <a sv-button variant="secondary" size="sm" [routerLink]="[l.code]">Tłumacz</a>
+                <span class="state" [class.live]="l.published">{{ l.published ? 'Opublikowany' : 'Ukryty' }}</span>
+                <div class="actions">
+                  <a sv-button variant="secondary" size="sm" [routerLink]="[l.code]">Tłumacz</a>
                 <sv-menu floating [label]="'Akcje: ' + title(l.code)" triggerClass="size-8 justify-center rounded-full text-ink-soft hover:bg-hover hover:text-ink">
                   <svg menu-trigger [lucideIcon]="icons.more" [size]="16" />
                   @if (canWrite) {
@@ -77,6 +66,18 @@ import { StoreContext } from './store-context';
                     <button sv-menu-item type="button" class="!text-danger-ink" (click)="removing.set(l)"><svg [lucideIcon]="icons.trash" />Usuń język</button>
                   }
                 </sv-menu>
+                </div>
+                <div class="progress">
+                  @if (progressResource.value()?.[l.code]; as p) {
+                    <div class="summary"><span>{{ progressText(p) }}</span>
+                      @if (percent(p) !== null) {<b>{{ percent(p) }}%</b>}
+                    </div>
+                    @if (percent(p) !== null) {
+                      <progress max="100" [value]="percent(p) ?? 0" [attr.aria-label]="'Tłumaczenie katalogu: ' + title(l.code)"></progress>
+                    }
+                  } @else if (progressResource.isLoading()) { Wczytywanie postępu… }
+                  @else { Postęp niedostępny. <button class="underline" (click)="progressResource.reload()">Spróbuj ponownie</button> }
+                </div>
               </li>
             }
           </ul>
@@ -93,24 +94,20 @@ import { StoreContext } from './store-context';
 
         @if (error()) { <sv-alert tone="error">{{ error() }}</sv-alert> }
 
-        <section class="sv-card p-5" aria-labelledby="h-how">
-          <h2 id="h-how" class="text-[15px] font-semibold text-ink">Co jest tłumaczone</h2>
-          <dl class="mt-3 grid gap-x-6 gap-y-3 text-[13px] sm:grid-cols-2">
-            <div><dt class="font-medium text-ink">Szablon sklepu</dt>
-              <dd class="text-ink-muted">Przyciski, koszyk, kasa, konto klienta i komunikaty. Gotowe od razu.</dd></div>
-            <div><dt class="font-medium text-ink">Produkty i kategorie</dt>
-              <dd class="text-ink-muted">Nazwy, opisy i opisy dla wyszukiwarek. Tłumaczysz je na stronie języka albo w edytorze produktu.</dd></div>
-            <div><dt class="font-medium text-ink">Własne teksty</dt>
-              <dd class="text-ink-muted">Nagłówki, banery, menu i stopka, które wpisałeś w szablonie po polsku.</dd></div>
-            <div><dt class="font-medium text-ink">Zostaje po polsku</dt>
-              <dd class="text-ink-muted">Strony, blog, dokumenty prawne i e-maile do klientów. Zamówienia i faktury mają polskie nazwy produktów.</dd></div>
-          </dl>
+        <section class="sv-card help">
+          <svg [lucideIcon]="icons.domains" [size]="20" />
+          <div>
+            <h2>Jak działają tłumaczenia?</h2>
+            <p>Szablon zawiera tłumaczenia przycisków, koszyka i konta. E-maile o zamówieniu korzystają z języka klienta.</p>
+            <p>Uzupełnij katalog, strony, blog i FAQ. W zakładce „Własne teksty” możesz zmienić też treść szablonu. Brakujące tłumaczenia zastąpi tekst po polsku.</p>
+          </div>
         </section>
       </div>
     }
 
-    <sv-dialog heading="Dodaj język" [open]="adding()" (closed)="adding.set(false)">
+    <sv-dialog [sheet]="true" heading="Dodaj język" [open]="adding()" (closed)="adding.set(false)">
       <fieldset>
+        @if (error()) {<sv-alert tone="error">{{ error() }}</sv-alert>}
         <legend class="mb-3 text-[13px] text-ink-soft">Język dodamy jako ukryty: klienci zobaczą go dopiero, gdy go opublikujesz.</legend>
         <div class="grid gap-2">
           @for (code of available(); track code) {
@@ -140,6 +137,41 @@ import { StoreContext } from './store-context';
       </ng-container>
     </sv-dialog>
   `,
+  styles: `
+    :host { display:block; container: languages / inline-size; }
+    .main, .identity, .actions, .summary, .help { display:flex; align-items:center; gap:12px; }
+    .main, .language, .help { padding:20px; }
+    .main .state { margin-left:auto; }
+    h2 { font-size:15px; font-weight:600; }
+    h2 a:hover { text-decoration:underline; }
+    small, .progress, .help p { color:var(--color-ink-soft); font-size:12.5px; }
+    .language { display:grid; grid-template-columns: minmax(155px,1fr) minmax(220px,1.35fr) 120px auto;
+      grid-template-areas:"name progress status actions"; align-items:center; gap:18px; border-top:1px solid var(--color-line); }
+    .identity { grid-area:name; }
+    .code { display:grid; place-items:center; width:39px; height:39px; border-radius:12px; background:#edf3ff; color:#245ab8; font-size:13px; font-weight:600; }
+    .main .code { color:var(--color-ink); background:#f0f1f3; }
+    .state { grid-area:status; display:inline-flex; justify-self:start; align-items:center; gap:6px; border-radius:20px; padding:4px 9px;
+      background:#f0f1f3; font-size:12px; font-weight:500; color:#505662; }
+    .state:before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .live { color:#147353; background:#e9f7f0; }
+    .actions { grid-area:actions; gap:4px; }
+    .progress { grid-area:progress; }
+    .summary { justify-content:space-between; gap:6px; }
+    .summary b { font-weight:550; color:var(--color-ink); }
+    progress { display:block; width:100%; height:6px; margin-top:8px; border-radius:5px; overflow:hidden; accent-color:#3063c6; }
+    progress::-webkit-progress-bar { background:#ebedf1; }
+    progress::-webkit-progress-value { background:#3063c6; border-radius:5px; }
+    .help { align-items:start; }
+    .help svg { flex:none; margin-top:2px; }
+    .help p { margin-top:6px; font-size:13px; line-height:1.55; }
+    @container languages (max-width:760px) {
+      .language { grid-template-columns:1fr auto; grid-template-areas:"name status" "progress progress" "actions actions"; gap:13px; }
+      .main,.language,.help { padding:15px; }
+      .main,.identity { gap:8px; }
+      .actions { justify-content:space-between; }
+    }
+    @container languages (max-width:330px) { .code { display:none; } }
+  `,
 })
 export class LanguagesPage {
   protected readonly ctx = inject(StoreContext);
@@ -156,19 +188,19 @@ export class LanguagesPage {
     params: () => ({ t: this.ctx.tenantId(), n: this.reload() }),
     stream: ({ params }) => this.api.settings(params.t),
   });
-  private readonly progressResource = rxResource({
+  protected readonly progressResource = rxResource({
     params: () => {
-      const codes = this.settings.value()?.extra;
+      const codes = this.settings.hasValue() ? this.settings.value().extra : undefined;
       return codes ? { t: this.ctx.tenantId(), codes } : undefined;
     },
     stream: ({ params }) => (params.codes.length
-      ? forkJoin(Object.fromEntries(params.codes.map((c) => [c, this.api.progress(params.t, c)])))
+      ? forkJoin(Object.fromEntries(params.codes.map((c) => [c, this.api.progress(params.t, c).pipe(catchError(() => of(null)))])))
       : of({} as Record<string, TranslationProgress>)),
   });
 
   /** Languages the store may still add. */
   protected readonly available = computed(() => {
-    const s = this.settings.value();
+    const s = this.settings.hasValue() ? this.settings.value() : null;
     return s ? s.supported.filter((c) => !s.extra.includes(c)) : [];
   });
 
@@ -190,14 +222,11 @@ export class LanguagesPage {
     return languageUrl(this.ctx.store()?.primaryHostname, code);
   }
 
-  protected progressLine(code: string): string {
-    const p = this.progressResource.value()?.[code];
-    if (!p) return this.progressResource.error() ? 'postęp niedostępny' : '…';
-    const percent = progressPercent(p);
-    return percent === null ? progressText(p) : `przetłumaczono ${percent}% (${progressText(p)})`;
-  }
+  protected readonly percent = progressPercent;
+  protected readonly progressText = progressText;
 
   protected openAdd(): void {
+    this.error.set(null);
     this.addCode.set(this.available()[0] ?? null);
     this.adding.set(true);
   }
@@ -237,6 +266,7 @@ export class LanguagesPage {
   }
 
   private async run(action: () => Promise<void>): Promise<void> {
+    if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
     try {

@@ -30,6 +30,9 @@ class LanguagesController {
     record Publish(boolean published) {
     }
 
+    record ReplacePhrases(List<StoreLanguages.Phrase> phrases, List<StoreLanguages.Phrase> original) {
+    }
+
     record Phrases(List<StoreLanguages.Phrase> phrases) {
     }
 
@@ -65,7 +68,7 @@ class LanguagesController {
 
     @PutMapping("/{language}/phrases")
     @PreAuthorize("@tenantAccess.can('CONTENT_WRITE')")
-    Phrases savePhrases(@PathVariable UUID tenantId, @PathVariable String language, @RequestBody Phrases body) {
-        return new Phrases(languages.savePhrases(language, body.phrases()));
+    Phrases savePhrases(@PathVariable UUID tenantId, @PathVariable String language, @RequestBody ReplacePhrases body) {
+        return new Phrases(languages.savePhrases(language, body.phrases(), body.original()));
     }
 }

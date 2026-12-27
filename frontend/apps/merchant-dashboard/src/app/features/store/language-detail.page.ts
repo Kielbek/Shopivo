@@ -1,3 +1,4 @@
+import { ProductPhoto } from '../../shared/product-photo';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,12 +8,12 @@ import {
   type StorePhrase,
 } from '@shopivo/api-client';
 import {
-  AlertComponent, ButtonComponent, EditHeaderComponent, LoadingComponent, PagerComponent, TabsComponent, ToastService, icons, plural, rxResource,
+  AlertComponent, ButtonComponent, DialogComponent, EditHeaderComponent, LoadingComponent, PagerComponent, TabsComponent, ToastService, icons, plural, rxResource,
   type TabOption,
 } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { openLanguagePreview } from './languages.page';
-import { LANGUAGE_LABELS, NATIVE_NAMES, cleanPhrases, languageTitle, progressPercent } from './languages';
+import { LANGUAGE_LABELS, NATIVE_NAMES, cleanPhrases, phraseIssues, phraseKey, languageTitle, progressPercent } from './languages';
 import { StoreContext } from './store-context';
 
 type View = 'produkty' | 'kategorie' | 'tresci' | 'faq' | 'teksty';
@@ -26,7 +27,8 @@ type FaqEdit = { topic: string; question: string; answer: string };
  */
 @Component({
   selector: 'sv-language-detail-page',
-  imports: [FormsModule, RouterLink, LucideDynamicIcon, EditHeaderComponent, ButtonComponent, AlertComponent, LoadingComponent, PagerComponent, TabsComponent],
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
+  imports: [DialogComponent, ProductPhoto, FormsModule, RouterLink, LucideDynamicIcon, EditHeaderComponent, ButtonComponent, AlertComponent, LoadingComponent, PagerComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-edit-header [back]="['/sklep', ctx.tenantId(), 'ustawienia', 'jezyki']" parent="Języki" icon="domains" [title]="title()">
@@ -51,16 +53,12 @@ type FaqEdit = { topic: string; question: string; answer: string };
     } @else if (!entry()) {
       <sv-alert tone="info" class="mt-6">Sklep nie ma tego języka. <a class="font-medium underline" [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'jezyki']">Wróć do języków</a>, żeby go dodać.</sv-alert>
     } @else {
-      <p class="mt-2 max-w-2xl text-[13.5px] text-ink-soft">
-        @if (entry()!.published) {
-          Klienci widzą sklep w tym języku pod adresem /{{ language() }}/ ({{ nativeName() }}). Zmiany w tłumaczeniach są widoczne od razu.
-        } @else {
-          Ten język jest ukryty: klienci go nie widzą. Przetłumacz produkty, kategorie, strony i własne teksty, sprawdź sklep w podglądzie i opublikuj.
-        }
+      <p class="mt-2 text-[13px] text-ink-soft">
+        {{ nativeName() }} · /{{ language() }}/ · {{ entry()!.published ? 'Widoczny dla klientów' : 'Ukryty do czasu publikacji' }}
       </p>
 
       <div class="mt-6 grid max-w-4xl gap-5">
-        @if (progress.value(); as p) {
+        @if (progress.hasValue() && progress.value(); as p) {
           <dl class="sv-card grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
             <div class="px-5 py-4"><dt class="text-[12.5px] text-ink-muted">Produkty</dt>
               <dd class="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">{{ p.productsTranslated }}<span class="text-[13px] font-normal text-ink-muted"> z {{ p.products }}</span></dd></div>
@@ -73,7 +71,7 @@ type FaqEdit = { topic: string; question: string; answer: string };
           </dl>
         }
 
-        <sv-tabs label="Co tłumaczysz" [tabs]="tabs()" [(active)]="view" />
+        <sv-tabs class="views" label="Co tłumaczysz" [tabs]="tabs()" [(active)]="view" />
 
         @switch (view()) {
           @case ('produkty') {
@@ -99,9 +97,11 @@ type FaqEdit = { topic: string; question: string; answer: string };
                     <tbody>
                       @for (r of page.items; track r.id) {
                         <tr>
-                          <td class="font-medium text-ink">{{ r.name }}</td>
+                          <td class="font-medium text-ink"><div class="flex items-center gap-3">
+                            <sv-product-photo [size]="38" [src]="r.thumbnailUrl" />{{ r.name }}
+                          </div></td>
                           <td>@if (r.translatedName) { <span class="text-ink">{{ r.translatedName }}</span> } @else { <span class="text-ink-muted">Bez tłumaczenia</span> }</td>
-                          <td class="text-ink-soft">{{ r.translatedDescription ? 'Przetłumaczony' : '—' }}</td>
+                          <td class="text-ink-soft">{{ r.translatedDescription ? 'Opis gotowy' : 'Brak tłumaczenia opisu' }}</td>
                           <td class="w-px whitespace-nowrap text-right">
                             <a sv-button variant="ghost" size="sm" [routerLink]="['/sklep', ctx.tenantId(), 'produkty', r.id]" [queryParams]="{ jezyk: language() }"
                               fragment="tlumaczenia" [attr.aria-label]="'Tłumacz: ' + r.name">Tłumacz</a>
@@ -126,6 +126,8 @@ type FaqEdit = { topic: string; question: string; answer: string };
               <p class="text-[13px] text-ink-muted">Nazwy kategorii w menu, filtrach i na stronach kategorii. Puste pole: nazwa po polsku.</p>
               @if (categories.isLoading() && !categories.hasValue()) {
                 <div class="mt-4"><sv-loading variant="list" /></div>
+              } @else if (categories.error()) {
+                <sv-alert tone="error">Nie udało się wczytać kategorii. <button class="underline" (click)="categories.reload()">Ponów</button></sv-alert>
               } @else {
                 <ul class="mt-4 divide-y divide-line rounded-[10px] border border-line">
                   @for (c of categories.value() ?? []; track c.id) {
@@ -177,7 +179,9 @@ type FaqEdit = { topic: string; question: string; answer: string };
                   </div>
                 }
               </div>
-              @if ((blogCategories.value()?.length ?? 0) > 0) {
+              @if (blogCategories.error()) {
+                <sv-alert tone="error">Nie udało się wczytać kategorii bloga.</sv-alert>
+              } @else if ((blogCategories.value()?.length ?? 0) > 0) {
                 <div class="sv-card p-5">
                   <h2 class="text-[14.5px] font-semibold text-ink">Kategorie bloga</h2>
                   <p class="mt-0.5 text-[13px] text-ink-muted">Nazwy kategorii na liście wpisów i w artykułach. Puste pole: nazwa po polsku.</p>
@@ -206,6 +210,8 @@ type FaqEdit = { topic: string; question: string; answer: string };
                 Tytuł i wstęp strony FAQ przetłumaczysz we własnych tekstach.</p>
               @if (faq.isLoading() && !faq.hasValue()) {
                 <div class="mt-4"><sv-loading variant="list" /></div>
+              } @else if (faq.error()) {
+                <sv-alert tone="error">Nie udało się wczytać FAQ. <button class="underline" (click)="faq.reload()">Ponów</button></sv-alert>
               } @else {
                 <ol class="mt-4 grid gap-4">
                   @for (q of faq.value() ?? []; track q.id; let i = $index) {
@@ -235,52 +241,86 @@ type FaqEdit = { topic: string; question: string; answer: string };
           }
           @case ('teksty') {
             <section id="panel-teksty" role="tabpanel" aria-labelledby="tab-teksty" class="sv-card p-5">
-              <p class="text-[13px] text-ink-muted">Teksty, które wpisałeś w szablonie po polsku (nagłówki, banery, menu, stopka), i ich tłumaczenie.
-                Wpisz tekst dokładnie tak, jak jest w sklepie. Możesz tu też zmienić tłumaczenie tekstu szablonu.</p>
-              @if (phrasesResource.isLoading() && !phrasesResource.hasValue()) {
-                <div class="mt-4"><sv-loading variant="list" /></div>
+              <div class="editorHeading">
+                <div>
+                  <h2 class="text-base font-semibold">Teksty szablonu</h2>
+                  <p class="mt-1 text-[13px] text-ink-soft">Własny tekst zastąpi tłumaczenie z szablonu. Usuń wiersz, aby je przywrócić.</p>
+                </div>
+                @if (canWriteContent && phrasesResource.hasValue()) {
+                  <button sv-button variant="secondary" size="sm" type="button" [disabled]="busy() || rows().length >= 2000" (click)="addRow()">
+                    <svg [lucideIcon]="icons.plus" />Dodaj tekst
+                  </button>
+                }
+              </div>
+              @if (phrasesResource.error()) {
+                <sv-alert class="mt-4 block" tone="error">Nie udało się wczytać tekstów.
+                  <button class="underline" (click)="phrasesResource.reload()">Ponów</button>
+                </sv-alert>
+              } @else if (!phrasesResource.hasValue()) {
+                <sv-loading variant="list" />
               } @else {
-                @if (canWriteContent && missingSuggestions().length) {
-                  <div class="mt-4 rounded-[10px] border border-line p-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p class="text-[13px] text-ink-soft">Teksty z menu, strony kontaktu i FAQ bez Twojego tłumaczenia ({{ missingSuggestions().length }}).</p>
-                        <p class="text-[12.5px] text-ink-muted">Popularne zwroty, np. „Nowości”, szablon tłumaczy sam — sprawdź je w podglądzie.</p>
-                      </div>
-                      <button sv-button variant="secondary" size="sm" type="button" (click)="addSuggestions()">Dodaj wszystkie do listy</button>
-                    </div>
-                    <ul class="mt-2 flex flex-wrap gap-1.5">
-                      @for (s of missingSuggestions(); track s) {
-                        <li><button type="button" class="max-w-[320px] truncate rounded-full border border-line px-2.5 py-1 text-[12.5px] text-ink hover:border-ink-muted"
-                          [attr.aria-label]="'Dodaj do listy: ' + s" (click)="addSuggestion(s)">{{ s }}</button></li>
+                @if (canWriteContent) {
+                  <div class="suggestions">
+                    <p class="text-[13px] font-medium">Szybkie dodawanie</p>
+                    <div class="chips">
+                      @for (t of shortcuts(); track t) {
+                        <button type="button" [disabled]="busy() || rows().length >= 2000" (click)="addSuggestion(t)">
+                          <svg [lucideIcon]="icons.plus" [size]="14" />{{ t }}
+                        </button>
                       }
-                    </ul>
+                    </div>
+                    @if (missingSuggestions().length) {
+                      <details>
+                        <summary>Teksty z menu, kontaktu i FAQ ({{ missingSuggestions().length }})</summary>
+                        <div class="chips">
+                          @for (t of missingSuggestions(); track t) {
+                            <button type="button" [disabled]="busy() || rows().length >= 2000" (click)="addSuggestion(t)">{{ t }}</button>
+                          }
+                        </div>
+                        <button type="button" class="mt-3 text-sm underline" [disabled]="busy() || rows().length + missingSuggestions().length > 2000"
+                          (click)="addSuggestions()">Dodaj wszystkie do listy</button>
+                      </details>
+                    }
                   </div>
                 }
                 @if (rows().length) {
-                  <div class="mt-4 hidden grid-cols-[1fr_1fr_auto] gap-2 text-[12.5px] font-medium text-ink-muted sm:grid">
-                    <span>Po polsku</span><span>{{ titleCase() }}</span><span class="w-[52px]"></span>
+                  <div class="filter">
+                    <input type="search" class="sv-input" placeholder="Szukaj w obu językach" aria-label="Szukaj w tekstach"
+                      [value]="phraseQuery()" (input)="filterRows($any($event.target).value)" />
+                    <span>{{ visibleRows().length }} z {{ rows().length }}</span>
                   </div>
-                }
-                <div class="mt-2 grid gap-2">
-                  @for (r of rows(); track $index; let i = $index) {
-                    <div class="grid items-center gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                      <input class="sv-input h-9" [disabled]="!canWriteContent" placeholder="Tekst po polsku" maxlength="500"
-                        [attr.aria-label]="'Tekst po polsku, wiersz ' + (i + 1)" [ngModel]="r.source" (ngModelChange)="editRow(i, 'source', $event)" />
-                      <input class="sv-input h-9" [disabled]="!canWriteContent" [placeholder]="'Tłumaczenie (' + label() + ')'" maxlength="500"
-                        [attr.aria-label]="'Tłumaczenie, wiersz ' + (i + 1)" [ngModel]="r.target" (ngModelChange)="editRow(i, 'target', $event)" />
+                  <div class="phrase labels"><span>Polski</span><span>{{ titleCase() }}</span></div>
+                  @for (i of visibleRows(); track i) {
+                    <div class="phrase">
+                      <input class="sv-input" [disabled]="!canWriteContent || busy()" placeholder="Tekst po polsku" maxlength="500"
+                        [attr.aria-label]="'Tekst po polsku, wiersz ' + (i + 1)" [ngModel]="rows()[i].source" (ngModelChange)="editRow(i, 'source', $event)" />
+                      <input class="sv-input" [disabled]="!canWriteContent || busy()" [placeholder]="'Tłumaczenie (' + label() + ')'" maxlength="1000"
+                        [attr.aria-label]="'Tłumaczenie, wiersz ' + (i + 1)" [ngModel]="rows()[i].target" (ngModelChange)="editRow(i, 'target', $event)" />
                       @if (canWriteContent) {
-                        <button sv-button variant="ghost" size="sm" type="button" [attr.aria-label]="'Usuń wiersz ' + (i + 1)" (click)="removeRow(i)">Usuń</button>
+                        <button type="button" class="delete" [disabled]="busy()" [attr.aria-label]="'Usuń wiersz ' + (i + 1)" (click)="removeRow(i)">
+                          <svg [lucideIcon]="icons.trash" [size]="17" />
+                        </button>
                       }
+                      @if (issues().get(i); as issue) {<p class="sv-error-text">{{ issue }}</p>}
                     </div>
-                  } @empty {
-                    <p class="text-[13.5px] text-ink-muted">Brak własnych tekstów.</p>
-                  }
-                </div>
+                  } @empty {<p class="py-3 text-sm">Brak wyników.</p>}
+                } @else {<p class="mt-4 text-sm text-ink-soft">Obecnie sklep korzysta z tłumaczeń szablonu.</p>}
                 @if (canWriteContent) {
-                  <div class="mt-4 flex flex-wrap justify-between gap-2">
-                    <button sv-button variant="secondary" size="sm" type="button" (click)="addRow()"><svg [lucideIcon]="icons.plus" />Dodaj tekst</button>
-                    <button sv-button size="sm" type="button" [disabled]="!phrasesDirty() || busy()" (click)="savePhrases()">Zapisz teksty</button>
+                  @if (rows().length >= 2000) {<p class="mt-2 text-sm">Limit to 2000 tekstów na język.</p>}
+                  @if (conflict()) {
+                    <sv-alert class="block mt-4" tone="warning">
+                      Inna osoba zapisała zmiany w słowniku. Twój szkic jest nadal dostępny.
+                      <button class="block mt-1 underline" type="button" (click)="downloadDraft()">Pobierz szkic JSON</button>
+                    </sv-alert>
+                  }
+                  <div class="save">
+                    @if (issues().size) {
+                      <button class="underline" (click)="filterRows('')">Do poprawy · {{ issues().size }}</button>
+                    } @else if (phrasesDirty()) {<span>Niezapisane zmiany</span>}
+                    @if (phrasesDirty()) {
+                      <button sv-button variant="secondary" size="sm" type="button" [disabled]="busy()" (click)="discarding.set(true)">Odrzuć zmiany</button>
+                    }
+                    <button sv-button size="sm" type="button" [disabled]="conflict() || !phrasesDirty() || !!issues().size || busy()" (click)="savePhrases()">Zapisz teksty</button>
                   </div>
                 }
               }
@@ -289,6 +329,58 @@ type FaqEdit = { topic: string; question: string; answer: string };
         }
         @if (error()) { <sv-alert tone="error">{{ error() }}</sv-alert> }
       </div>
+    }
+    <sv-dialog heading="Odrzucić zmiany tekstów?" [open]="discarding()" (closed)="discarding.set(false)">
+      Wczytamy ostatnio zapisaną wersję słownika. Pozostałe zakładki zachowają swoje zmiany.
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" (click)="discarding.set(false)">Anuluj</button>
+        <button sv-button variant="danger" [loading]="busy()" (click)="discardPhrases()">Odrzuć i wczytaj</button>
+      </ng-container>
+    </sv-dialog>
+    <sv-dialog heading="Opuścić tłumaczenia?" [open]="leaving()" (closed)="leave(false)">
+      Niezapisane zmiany we wszystkich zakładkach tego języka zostaną utracone.
+      <ng-container dialog-actions>
+        <button sv-button variant="secondary" (click)="leave(false)">Zostań</button>
+        <button sv-button variant="danger" (click)="leave(true)">Odrzuć i wyjdź</button>
+      </ng-container>
+    </sv-dialog>
+  `,
+  styles: `
+    :host { display:block; container: translations / inline-size; }
+    @container translations (max-width:640px) {
+      .sv-table { min-width:0; width:100%; display:block; }
+      .sv-table thead { display:none; }
+      .sv-table tbody { display:block; }
+      .sv-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:12px 15px; }
+      .sv-table td { min-width:0; width:auto; padding:4px 0; border:0; white-space:normal; overflow-wrap:anywhere; grid-column:1; }
+      .sv-table td:last-child:not(:only-child) { grid-column:2; grid-row:1/4; }
+      .sv-table td:nth-child(3) { font-size:12px; }
+    }
+    .views { display:flex; flex-wrap:wrap; }
+    .editorHeading,.filter,.save,.chips,.chips button { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .editorHeading,.filter { justify-content:space-between; }
+    .editorHeading > div { flex:1 1 270px; }
+    .suggestions { margin:18px 0; padding:16px; background:#f5f7fb; border-radius:13px; }
+    .chips { margin-top:10px; gap:7px; }
+    .chips button { font-size:12.5px; background:white; border:1px solid var(--color-line); border-radius:18px;
+      padding:6px 11px; gap:5px; cursor:pointer; overflow-wrap:anywhere; text-align:left; }
+    .chips button:hover { border-color:#346ad1; }
+    .chips svg, summary { color:#245ab8; }
+    summary { margin-top:14px; cursor:pointer; font-size:13px; }
+    .filter,.save,.labels { font-size:13px; color:var(--color-ink-soft); }
+    .filter { margin:16px 0; }
+    .filter input { max-width:295px; }
+    .phrase { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) 32px; align-items:center; gap:10px; margin-top:10px; }
+    .phrase p { grid-column:1/-1; }
+    .delete { display:grid; place-items:center; height:34px; border-radius:9px; color:var(--color-ink-soft); cursor:pointer; }
+    .delete:hover { background:#fff1f1; color:#a42626; }
+    .save { justify-content:end; border-top:1px solid var(--color-line); margin-top:18px; padding-top:16px; }
+    @container translations (max-width:680px) {
+      .phrase { grid-template-columns:minmax(0,1fr) 32px; border-top:1px solid var(--color-line); padding-top:12px; }
+      .labels { display:none; }
+      .phrase input { grid-column:1; }
+      .delete { grid-row:1/3; grid-column:2; }
+      #panel-teksty { padding:15px; }
     }
   `,
 })
@@ -316,7 +408,8 @@ export class LanguageDetailPage {
     params: () => ({ t: this.ctx.tenantId(), n: this.reload() }),
     stream: ({ params }) => this.api.settings(params.t),
   });
-  protected readonly entry = computed(() => this.settings.value()?.languages.find((l) => l.code === this.language()) ?? null);
+  protected readonly entry = computed(() => this.settings.hasValue()
+    ? this.settings.value().languages.find((l) => l.code === this.language()) ?? null : null);
 
   protected readonly progress = rxResource({
     params: () => (this.entry() ? { t: this.ctx.tenantId(), l: this.language(), n: this.reload() } : undefined),
@@ -329,17 +422,17 @@ export class LanguageDetailPage {
     stream: ({ params }) => this.api.contentProgress(params.t, params.l),
   });
   protected readonly contentAll = computed(() => {
-    const c = this.contentProgress.value();
+    const c = this.contentProgress.hasValue() ? this.contentProgress.value() : null;
     return c ? c.pages + c.posts : 0;
   });
   protected readonly contentDone = computed(() => {
-    const c = this.contentProgress.value();
+    const c = this.contentProgress.hasValue() ? this.contentProgress.value() : null;
     return c ? c.pagesTranslated + c.postsTranslated : 0;
   });
 
   protected readonly tabs = computed<TabOption[]>(() => {
-    const p = this.progress.value();
-    const c = this.contentProgress.value();
+    const p = this.progress.hasValue() ? this.progress.value() : null;
+    const c = this.contentProgress.hasValue() ? this.contentProgress.value() : null;
     return [
       { id: 'produkty', label: 'Produkty', count: p ? p.products - p.productsTranslated || undefined : undefined },
       { id: 'kategorie', label: 'Kategorie', count: p ? p.categories - p.categoriesTranslated || undefined : undefined },
@@ -372,6 +465,71 @@ export class LanguageDetailPage {
   });
   protected readonly rows = signal<StorePhrase[]>([]);
   protected readonly phrasesDirty = signal(false);
+  protected readonly discarding = signal(false);
+  protected readonly conflict = signal(false);
+
+  protected downloadDraft(): void {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify({ phrases: this.rows() }, null, 2)], { type: 'application/json' }));
+    link.download = 'teksty-' + this.language() + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  protected async discardPhrases(): Promise<void> {
+    await this.run(async () => {
+      const current = await firstValueFrom(this.api.phrases(this.ctx.tenantId(), this.language()));
+      this.phrasesResource.set(current);
+      this.conflict.set(false);
+      this.phrasesDirty.set(false);
+      this.progress.reload();
+    });
+    this.discarding.set(false);
+  }
+
+  private original: StorePhrase[] = [];
+  private draftKey = '';
+  protected readonly issues = computed(() => phraseIssues(this.rows()));
+  protected readonly phraseQuery = signal('');
+  private readonly matches = signal<number[] | null>(null);
+  protected readonly visibleRows = computed(() => this.matches() ?? this.rows().map((_, i) => i));
+  protected readonly shortcuts = computed(() => {
+    const used = new Set(this.rows().map(row => phraseKey(row.source)));
+    return ['Dodaj do koszyka', 'Twój koszyk', 'Szukaj produktów', 'Moje konto', 'Nowości', 'Wyprzedaż', 'Dostawa', 'Kontakt']
+      .filter(text => !used.has(text)).slice(0, 5);
+  });
+
+  // Keep the result set stable while typing inside a filtered row.
+  protected filterRows(value: string): void {
+    this.phraseQuery.set(value);
+    const query = value.trim().toLowerCase();
+    this.matches.set(query ? this.rows().flatMap((r, i) =>
+      [r.source, r.target].some(text => text.toLowerCase().includes(query)) ? [i] : []) : null);
+  }
+
+  protected readonly leaving = signal(false);
+  private resolveLeave?: (answer: boolean) => void;
+
+  private dirty(): boolean {
+    return this.phrasesDirty() || this.categoriesDirty() || this.blogCategoriesDirty() || this.faqDirty();
+  }
+
+  beforeUnload(event: Event): void {
+    if (this.dirty()) event.preventDefault();
+  }
+
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.dirty()) return true;
+    if (this.busy() || this.leaving()) return false;
+    this.leaving.set(true);
+    return new Promise(resolve => this.resolveLeave = resolve);
+  }
+
+  protected leave(answer: boolean): void {
+    this.leaving.set(false);
+    this.resolveLeave?.(answer);
+    this.resolveLeave = undefined;
+  }
 
   protected readonly contentRows = rxResource({
     params: () => (this.entry() && this.view() === 'tresci' ? { t: this.ctx.tenantId(), l: this.language(), n: this.reload() } : undefined),
@@ -397,8 +555,9 @@ export class LanguageDetailPage {
   });
   /** Suggested texts not yet on the list being edited. */
   protected readonly missingSuggestions = computed(() => {
-    const listed = new Set(this.rows().map((r) => r.source.trim()));
-    return (this.suggestions.value() ?? []).filter((s) => !listed.has(s));
+    const listed = new Set(this.rows().map((r) => phraseKey(r.source)));
+    const suggestions = this.suggestions.hasValue() ? this.suggestions.value() : [];
+    return [...new Set(suggestions.map(phraseKey))].filter(text => text.length > 0 && text.length <= 500 && !listed.has(text));
   });
 
   protected readonly busy = signal(false);
@@ -406,8 +565,18 @@ export class LanguageDetailPage {
 
   constructor() {
     effect(() => {
-      const saved = this.phrasesResource.value();
-      if (saved) {
+      const key = this.ctx.tenantId() + '/' + this.language();
+      if (key !== this.draftKey) {
+        this.draftKey = key;
+        this.conflict.set(false);
+        this.phrasesDirty.set(false);
+        this.rows.set([]);
+        this.original = [];
+      }
+      if (this.phrasesResource.hasValue() && !this.phrasesDirty()) {
+        const saved = this.phrasesResource.value();
+        this.original = saved;
+        this.filterRows('');
         this.rows.set(saved.map((p) => ({ ...p })));
         this.phrasesDirty.set(false);
       }
@@ -528,21 +697,25 @@ export class LanguageDetailPage {
   }
 
   protected addSuggestion(text: string): void {
+    this.filterRows('');
     this.rows.update((r) => [...r.filter((row) => row.source.trim() || row.target.trim()), { source: text, target: '' }]);
     this.phrasesDirty.set(true);
   }
 
   protected addSuggestions(): void {
     const add = this.missingSuggestions().map((source) => ({ source, target: '' }));
+    this.filterRows('');
     this.rows.update((r) => [...r.filter((row) => row.source.trim() || row.target.trim()), ...add]);
     this.phrasesDirty.set(true);
   }
 
   protected addRow(): void {
+    this.filterRows('');
     this.rows.update((r) => [...r, { source: '', target: '' }]);
   }
 
   protected removeRow(i: number): void {
+    this.filterRows('');
     this.rows.update((r) => r.filter((_, j) => j !== i));
     this.phrasesDirty.set(true);
   }
@@ -553,13 +726,11 @@ export class LanguageDetailPage {
   }
 
   protected async savePhrases(): Promise<void> {
-    const half = this.rows().find((r) => !!r.source.trim() !== !!r.target.trim());
-    if (half) {
-      this.error.set('Każdy tekst potrzebuje tłumaczenia (albo usuń wiersz).');
-      return;
-    }
+    if (this.conflict() || !this.canWriteContent || !this.phrasesDirty() || this.issues().size || !this.phrasesResource.hasValue()) return;
     await this.run(async () => {
-      const saved = await firstValueFrom(this.api.savePhrases(this.ctx.tenantId(), this.language(), cleanPhrases(this.rows())));
+      const saved = await firstValueFrom(this.api.savePhrases(this.ctx.tenantId(), this.language(), cleanPhrases(this.rows()), this.original));
+      this.original = saved;
+      this.phrasesResource.set(saved);
       this.rows.set(saved.map((p) => ({ ...p })));
       this.phrasesDirty.set(false);
       this.reload.update((n) => n + 1);
@@ -568,12 +739,15 @@ export class LanguageDetailPage {
   }
 
   private async run(action: () => Promise<void>): Promise<void> {
+    if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
     try {
       await action();
     } catch (e) {
-      this.error.set(ApiError.from(e).message);
+      const error = ApiError.from(e);
+      if (error.code === 'PHRASES_CHANGED') this.conflict.set(true);
+      else this.error.set(error.message);
     } finally {
       this.busy.set(false);
     }

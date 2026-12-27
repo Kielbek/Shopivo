@@ -42,6 +42,23 @@ class LanguagesIT extends IntegrationTest {
     }
 
     @Test
+    void phraseValidationAndStaleWritesPreserveTheCurrentDictionary() throws Exception {
+        ApiClient owner = registeredUser(uniqueEmail("phrases"));
+        String t = createStore(owner, "Teksty", uniqueSlug("phrases"));
+        String path = base(t) + "/languages/en/phrases";
+        assertThat(owner.post(base(t) + "/languages", Map.of("language", "en")).status()).isEqualTo(200);
+        var original = List.of(Map.of("source", "Twój koszyk", "target", "Your basket"));
+        assertThat(owner.put(path, Map.of("phrases", original, "original", List.of())).status()).isEqualTo(200);
+        assertThat(owner.put(path, Map.of("phrases", List.of(original.getFirst(),
+                Map.of("source", "Twój  koszyk", "target", "Cart")))).code()).isEqualTo("PHRASE_DUPLICATE");
+        assertThat(owner.put(path, Map.of()).code()).isEqualTo("PHRASES_REQUIRED");
+        assertThat(owner.put(path, Map.of("phrases", List.of(), "original", List.of())).code()).isEqualTo("PHRASES_CHANGED");
+        assertThat(owner.get(path).json().get("phrases").get(0).get("target").asString()).isEqualTo("Your basket");
+        assertThat(owner.put(path, Map.of("phrases", List.of(), "original", original)).status()).isEqualTo(200);
+        assertThat(owner.get(path).json().get("phrases").size()).isZero();
+    }
+
+    @Test
     void englishCustomerSeesTranslatedCatalogueAndPolishFallback() throws Exception {
         ApiClient owner = registeredUser(uniqueEmail("jezyki"));
         String slug = uniqueSlug("jezyki");

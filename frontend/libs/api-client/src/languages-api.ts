@@ -11,7 +11,7 @@ export interface LanguageSettings { main: string; languages: StoreLanguage[]; ex
 /** How much of the catalogue is translated (a product counts once it has a translated name). */
 export interface TranslationProgress { language: string; products: number; productsTranslated: number; categories: number; categoriesTranslated: number; phrases: number; }
 
-export interface TranslationProductRow { id: string; name: string; status: string; translatedName: string | null; translatedDescription: boolean; }
+export interface TranslationProductRow { thumbnailUrl?: string | null; id: string; name: string; status: string; translatedName: string | null; translatedDescription: boolean; }
 
 export interface TranslationProductPage { items: TranslationProductRow[]; page: number; totalPages: number; total: number; }
 
@@ -78,8 +78,8 @@ export class LanguagesApi {
     return this.http.get<{ phrases: StorePhrase[] }>(`${this.base(t)}/languages/${encodeURIComponent(language)}/phrases`).pipe(map((r) => r.phrases));
   }
 
-  savePhrases(t: string, language: string, phrases: StorePhrase[]): Observable<StorePhrase[]> {
-    return this.http.put<{ phrases: StorePhrase[] }>(`${this.base(t)}/languages/${encodeURIComponent(language)}/phrases`, { phrases }).pipe(map((r) => r.phrases));
+  savePhrases(t: string, language: string, phrases: StorePhrase[], original?: StorePhrase[]): Observable<StorePhrase[]> {
+    return this.http.put<{ phrases: StorePhrase[] }>(`${this.base(t)}/languages/${encodeURIComponent(language)}/phrases`, { phrases, original }).pipe(map((r) => r.phrases));
   }
 
   categories(t: string, language: string): Observable<CategoryTranslation[]> {

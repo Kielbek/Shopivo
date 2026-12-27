@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { RouterLink } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ApiError, TenantApi } from '@shopivo/api-client';
+import { ApiError, StoresApi, TenantApi } from '@shopivo/api-client';
 import { SellerType, StoreIndustry, StoreSettings, TaxCheck, TaxCheckResult } from '@shopivo/shared-models';
 import {
   AlertComponent, ButtonComponent, FieldComponent, LoadingComponent, SelectComponent, SelectOption, ToastService,
@@ -58,100 +58,101 @@ const TIMEZONES: SelectOption[] = [
   imports: [DatePipe, RouterLink, IndustryPickerComponent, FaviconSettingComponent, ReactiveFormsModule, UnsavedBarComponent, LucideDynamicIcon, FieldComponent, SelectComponent, ButtonComponent, AlertComponent, LoadingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="text-[24px] font-semibold tracking-[-0.02em] text-ink">{{ tab() === 'company' ? 'Dane firmy' : 'Ogólne' }}</h1>
-        <p class="mt-1 max-w-2xl text-[13.5px] text-ink-soft">{{ tab() === 'company'
-          ? 'Dane sprzedawcy wymagane przy sprzedaży na odległość. Pokazujemy je w stopce sklepu, w regulaminie i w e-mailach do klientów.'
-          : 'Podstawowe informacje o sklepie, region i branża.' }}</p>
-      </div>
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <h1 class="text-[24px] font-semibold tracking-[-0.03em] text-ink">{{ tab() === 'company' ? 'Dane firmy' : 'Ustawienia sklepu' }}</h1>
+      @if (tab() === 'general' && shopUrl() && ctx.store()?.status === 'PUBLISHED') {
+        <a sv-button size="sm" [href]="shopUrl()" target="_blank" rel="noopener">
+          Otwórz sklep <svg [lucideIcon]="icons.external" [size]="15" />
+        </a>
+      }
       @if (!canEdit) {<sv-alert>Twoja rola pozwala tylko na podgląd ustawień.</sv-alert>}
     </header>
 
     @if (tab() === 'general') {
-      <form id="settings-general" [formGroup]="general" (ngSubmit)="saveGeneral()" novalidate class="mt-6">
-        @if (generalError(); as e) {<sv-alert tone="error" class="mb-5">{{ e }}</sv-alert>}
+      <div class="layout">
+        <div class="min-w-0">
+          <form id="settings-general" [formGroup]="general" (ngSubmit)="saveGeneral()" novalidate>
+            @if (generalError(); as e) {<sv-alert tone="error" class="mb-5">{{ e }}</sv-alert>}
 
-        <section class="settings-row" aria-labelledby="s-store">
-          <div>
-            <h2 id="s-store" class="settings-h">Sklep</h2>
-            <p class="settings-p">Nazwa i e-mail widoczne dla klientów w sklepie i w wiadomościach o zamówieniach.</p>
-          </div>
-          <div class="sv-card p-5">
-            <div class="grid gap-4 md:grid-cols-2">
-              <sv-field label="Nazwa sklepu" for="name" [error]="err(general.controls.name)">
-                <input id="name" class="sv-input" formControlName="name" maxlength="150" [attr.aria-invalid]="!!err(general.controls.name)" />
-              </sv-field>
-              <sv-field label="E-mail kontaktowy" for="contactEmail" [error]="err(general.controls.contactEmail)">
-                <input id="contactEmail" type="email" class="sv-input" formControlName="contactEmail" placeholder="kontakt@twojsklep.pl" />
-              </sv-field>
-            </div>
-            @if (ctx.store(); as st) {
-              <div class="-mx-5 -mb-5 mt-5 border-t border-line">
-                <a class="settings-item" [routerLink]="['/sklep', ctx.tenantId(), 'domeny']">
-                  <svg [lucideIcon]="icons.domains" [size]="17" class="text-ink-soft" />
-                  <span class="min-w-0 flex-1"><span class="block text-left">Adres sklepu</span>
-                    <span class="block truncate text-[12.5px] text-ink-muted">{{ st.primaryHostname || st.slug }}</span></span>
-                  <span class="settings-pill">Domeny</span>
-                  <svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted" />
-                </a>
+            <section class="settings-row" aria-labelledby="s-store">
+              <div>
+                <h2 id="s-store" class="settings-h">Profil sklepu</h2>
+                <p class="settings-p">Te dane zobaczą klienci sklepu.</p>
               </div>
-            }
-          </div>
-        </section>
+              <div class="sv-card p-5">
+                <div class="grid gap-4 md:grid-cols-2">
+                  <sv-field label="Nazwa sklepu" for="name" [error]="err(general.controls.name)">
+                    <input id="name" class="sv-input" formControlName="name" maxlength="150" [attr.aria-invalid]="!!err(general.controls.name)" />
+                  </sv-field>
+                  <sv-field label="E-mail kontaktowy" for="contactEmail" [error]="err(general.controls.contactEmail)">
+                    <input id="contactEmail" type="email" class="sv-input" formControlName="contactEmail" placeholder="kontakt@twojsklep.pl" />
+                  </sv-field>
+                </div>
+                @if (ctx.store(); as st) {
+                  <div class="mt-5 border-t border-line pt-4">
+                    <a class="flex items-center gap-3 text-sm text-ink hover:text-blue-700" [routerLink]="['/sklep', ctx.tenantId(), 'domeny']">
+                      <svg [lucideIcon]="icons.domains" [size]="17" class="text-ink-soft" />
+                      <span class="min-w-0 flex-1"><span class="block text-left">Adres sklepu</span>
+                        <span class="block truncate text-[12.5px] text-ink-muted">{{ st.primaryHostname || st.slug }}</span></span>
+                      <span class="text-[13px] font-medium">Domeny</span>
+                      <svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted" />
+                    </a>
+                  </div>
+                }
+              </div>
+            </section>
 
-        <section class="settings-row" aria-labelledby="s-favicon">
-          <div>
-            <h2 id="s-favicon" class="settings-h">Ikona sklepu</h2>
-            <p class="settings-p">Mały obrazek na karcie przeglądarki, w zakładkach i na ekranie telefonu. Zapisuje się od razu i działa w każdym szablonie.</p>
-          </div>
-          <sv-favicon-setting />
-        </section>
+            <section class="settings-row" aria-labelledby="s-region">
+              <div>
+                <h2 id="s-region" class="settings-h">Region i waluta</h2>
+              </div>
+              <div class="sv-card region grid gap-4">
+                <sv-field label="Język" for="defaultLocale">
+                  <sv-select inputId="defaultLocale" formControlName="defaultLocale" [options]="locales" ariaLabel="Język sklepu" />
+                </sv-field>
+                <sv-field label="Waluta" for="defaultCurrency">
+                  <sv-select inputId="defaultCurrency" formControlName="defaultCurrency" [options]="currencies" ariaLabel="Waluta" />
+                </sv-field>
+                <sv-field label="Strefa czasowa" for="timezone">
+                  <sv-select inputId="timezone" formControlName="timezone" [options]="timezones" ariaLabel="Strefa czasowa" />
+                </sv-field>
+              </div>
+              <p class="settings-p mt-4">Po dodaniu pierwszego produktu lub zamówienia nie zmienisz już waluty.</p>
+            </section>
+          </form>
 
-        <section class="settings-row" aria-labelledby="s-region">
-          <div>
-            <h2 id="s-region" class="settings-h">Region i waluta</h2>
-            <p class="settings-p">Język treści systemowych, waluta cen i strefa czasowa raportów oraz godzin zamówień.
-              Waluty nie zmienisz po dodaniu pierwszego produktu lub zamówienia.</p>
-          </div>
-          <div class="sv-card grid gap-4 p-5 md:grid-cols-3">
-            <sv-field label="Język" for="defaultLocale">
-              <sv-select inputId="defaultLocale" formControlName="defaultLocale" [options]="locales" ariaLabel="Język sklepu" />
-            </sv-field>
-            <sv-field label="Waluta" for="defaultCurrency">
-              <sv-select inputId="defaultCurrency" formControlName="defaultCurrency" [options]="currencies" ariaLabel="Waluta" />
-            </sv-field>
-            <sv-field label="Strefa czasowa" for="timezone">
-              <sv-select inputId="timezone" formControlName="timezone" [options]="timezones" ariaLabel="Strefa czasowa" />
-            </sv-field>
-          </div>
-        </section>
-      </form>
-
-      <section class="settings-row" aria-labelledby="s-industry">
-        <div>
-          <h2 id="s-industry" class="settings-h">Branża</h2>
-          <p class="settings-p">Na tej podstawie podpowiadamy rozmiary i kolory wariantów, kategorie startowe i typowe paczki.
-            Nie ogranicza tego, co sprzedajesz, i nie jest widoczna dla klientów.</p>
-        </div>
-        <div class="sv-card overflow-hidden">
-          @if (!editIndustry()) {
-            <button type="button" class="settings-item" [disabled]="!canEdit" (click)="startIndustry()">
-              <svg [lucideIcon]="icons.tag" [size]="17" class="text-ink-soft" />
-              <span class="flex-1 text-left">Branża sklepu</span>
-              <span class="settings-pill">{{ industryLabel() ?? 'Nie wybrano' }}</span>
-              @if (canEdit) {<svg [lucideIcon]="icons.chevronRight" [size]="16" class="text-ink-muted" />}
-            </button>
-          } @else {
-            <div class="p-5"><sv-industry-picker [wide]="true" [(value)]="industry" /></div>
-            <div class="sv-card-footer">
-              <button sv-button variant="ghost" type="button" (click)="editIndustry.set(false)">Anuluj</button>
-              <button sv-button type="button" [loading]="savingIndustry()" (click)="saveIndustry()">Zapisz</button>
+          <section class="settings-row" aria-labelledby="s-industry">
+            <div>
+              <h2 id="s-industry" class="settings-h">Branża</h2>
+              <p class="settings-p">Dopasowuje podpowiedzi kategorii, wariantów i paczek.</p>
             </div>
-          }
+            @if (!editIndustry()) {
+              <div class="flex items-center gap-3 text-sm">
+                <svg [lucideIcon]="icons.tag" [size]="18" class="shrink-0 text-ink-soft" />
+                <span class="flex-1 font-medium">{{ industryLabel() ?? 'Nie wybrano' }}</span>
+                @if (canEdit) {
+                  <button sv-button variant="secondary" size="sm" type="button" (click)="startIndustry()">Zmień</button>
+                }
+              </div>
+            } @else {
+                <sv-industry-picker [(value)]="industry" />
+                <div class="flex justify-end gap-2 mt-4">
+                  <button sv-button variant="ghost" type="button" [disabled]="savingIndustry()" (click)="editIndustry.set(false)">Anuluj</button>
+                  <button sv-button type="button" [loading]="savingIndustry()" (click)="saveIndustry()">Zapisz branżę</button>
+                </div>
+              }
+          </section>
         </div>
-      </section>
-
+        <aside class="min-w-0">
+          <sv-favicon-setting [storeName]="previewName()" />
+          <a class="settings-row shortcut" [routerLink]="['/sklep',ctx.tenantId(),'ustawienia','firma']">
+            <svg [lucideIcon]="icons.company" [size]="20" />
+            <span class="flex-1"><strong class="block text-sm font-medium">Dane firmy</strong>
+              <span class="settings-p">Sprzedawca, adres i podatki</span></span>
+            <svg [lucideIcon]="icons.chevronRight" [size]="16" />
+          </a>
+        </aside>
+      </div>
       <sv-unsaved-bar [dirty]="canEdit && general.dirty" [saving]="savingGeneral()" (save)="saveGeneral()" (discard)="resetGeneral()" />
     } @else {
       @if (settings.isLoading() && !settings.hasValue()) {
@@ -159,10 +160,10 @@ const TIMEZONES: SelectOption[] = [
       } @else if (settings.error()) {
         <sv-alert tone="error" class="mt-6">Nie udało się wczytać danych firmy.</sv-alert>
       } @else {
-        <form id="settings-company" [formGroup]="company" (ngSubmit)="saveCompany()" novalidate class="mt-6">
+        <form id="settings-company" [formGroup]="company" (ngSubmit)="saveCompany()" novalidate>
           @if (companyError(); as e) {<sv-alert tone="error" class="mb-5">{{ e }}</sv-alert>}
           @if (missing().length) {
-            <sv-alert tone="warning" class="mb-5">Do publikacji sklepu brakuje: {{ missing().join(', ') }}.</sv-alert>
+            <sv-alert tone="warning" class="mb-5">{{ ctx.store()?.status === 'PUBLISHED' ? 'Uzupełnij dane sprzedawcy' : 'Do publikacji sklepu brakuje' }}: {{ missing().join(', ') }}.</sv-alert>
           }
 
           <section class="settings-row" aria-labelledby="c-seller">
@@ -327,14 +328,33 @@ const TIMEZONES: SelectOption[] = [
 
   `,
   styles: `
-    .settings-row { display: block; margin-top: 1.75rem; }
-    .settings-row > :first-child { margin-bottom: 0.75rem; }
-    .settings-h { font-size: 14.5px; font-weight: 600; color: var(--color-ink); }
-    .settings-p { margin-top: 0.15rem; font-size: 13px; line-height: 1.55; color: var(--color-ink-soft); }
+    :host { display:block; container: settings / inline-size; }
+    .layout { display:grid; gap:18px; grid-template-columns:minmax(0,1fr) 308px; }
+    .settings-row { background:var(--color-card); border:1px solid var(--color-line); border-radius:17px;
+      padding:21px; box-shadow:0 1px 2px rgb(0 0 0 / 4%); }
+    .settings-row + .settings-row, form + .settings-row, .shortcut { margin-top:18px; }
+    .shortcut { display:flex; gap:12px; align-items:center; }
+    .shortcut:hover { border-color:var(--color-line-strong); }
+    .settings-row > div:first-child { margin-bottom:17px; }
+    .settings-row > .sv-card { padding:0; border:none; box-shadow:none; background:none; }
+    .settings-h { font-size:16px; font-weight:600; letter-spacing:-.02em; color:var(--color-ink); }
+    .settings-p { font-size:13px; line-height:1.55; color:var(--color-ink-soft); }
+    h2 + .settings-p { margin-top:3px; }
+    .region { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .region > :last-child { grid-column:1/-1; }
+    @container settings (max-width:780px) {
+      .layout { grid-template-columns:minmax(0,1fr); }
+    }
+    @container settings (max-width:590px) {
+      .settings-row { padding:16px; }
+      .settings-row .grid { grid-template-columns:minmax(0,1fr); }
+      .settings-row .grid > * { grid-column:1/-1; }
+    }
     .seller-card { display: block; cursor: pointer; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-card);
       padding: 0.9rem 1rem; transition: border-color .15s, box-shadow .15s; }
     .seller-card:hover { border-color: var(--color-line-strong); }
-    .seller-card.is-on { border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
+    .seller-card.is-on { border-color:#326ce5; background:#f6f9ff; }
+    .seller-card.is-on .seller-ico { background:#245ecd; color:white; }
     .seller-card:has(input:focus-visible) { outline: 2px solid var(--color-primary-ring); outline-offset: 2px; }
     .seller-card:has(input:disabled) { cursor: default; opacity: .7; }
     .seller-ico { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--color-canvas); color: var(--color-ink); }
@@ -345,7 +365,8 @@ const TIMEZONES: SelectOption[] = [
 })
 export class SettingsPage implements HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
-    return this.canEdit && (this.tab() === 'company' ? this.company.dirty : this.general.dirty);
+    return this.canEdit && (this.tab() === 'company' ? this.company.dirty :
+      this.general.dirty || (this.editIndustry() && this.industry().join() !== storeIndustries(this.ctx.store()).join()));
   }
 
   protected readonly ctx = inject(StoreContext);
@@ -354,6 +375,13 @@ export class SettingsPage implements HasUnsavedChanges {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly toast = inject(ToastService);
 
+  private readonly storesApi = inject(StoresApi);
+  private readonly config = rxResource({ stream: () => this.storesApi.config() });
+  protected readonly shopUrl = computed(() => {
+    const host = this.ctx.store()?.primaryHostname;
+    return host ? (this.config.value()?.storefrontUrlTemplate ?? 'https://{host}').replace('{host}', host) : null;
+  });
+  private generalTenant = '';
   protected readonly locales = LOCALES;
   protected readonly currencies = CURRENCIES;
   protected readonly timezones = TIMEZONES;
@@ -373,6 +401,7 @@ export class SettingsPage implements HasUnsavedChanges {
   }
 
   protected async saveIndustry(): Promise<void> {
+    if (!this.canEdit || this.savingIndustry()) return;
     this.savingIndustry.set(true);
     try {
       this.ctx.updateStore(await firstValueFrom(this.api.setIndustries(this.ctx.tenantId(), this.industry())));
@@ -410,6 +439,7 @@ export class SettingsPage implements HasUnsavedChanges {
     { value: 'BUSINESS_FOREIGN' as SellerType, label: 'Firma z zagranicy', icon: icons.domains,
       hint: 'Firma zarejestrowana poza Polską. Podajesz numer VAT.' },
   ];
+  protected readonly previewName = toSignal(this.general.controls.name.valueChanges, { initialValue: '' });
   protected readonly countries = COUNTRIES;
 
   protected readonly company = this.fb.group({
@@ -522,7 +552,10 @@ export class SettingsPage implements HasUnsavedChanges {
   constructor() {
     effect(() => {
       const store = this.ctx.store();
-      if (store) this.applyStore(store);
+      if (store && (this.generalTenant !== store.tenantId || !this.general.dirty)) {
+        this.generalTenant = store.tenantId;
+        this.applyStore(store);
+      }
     });
     effect(() => {
       const s = this.settings.value();
@@ -592,6 +625,7 @@ export class SettingsPage implements HasUnsavedChanges {
         ...v, name: v.name.trim(), contactEmail: v.contactEmail.trim() || null, version: store.version,
       }));
       this.ctx.updateStore(updated);
+      this.applyStore(updated);
       this.toast.success('Zapisano informacje o sklepie.');
     } catch (e) {
       this.generalError.set(ApiError.from(e).message);

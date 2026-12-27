@@ -3,7 +3,6 @@ package pl.shopivo.stores;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -11,9 +10,12 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import pl.shopivo.audit.AuditEntry;
 import pl.shopivo.audit.AuditLog;
 import pl.shopivo.shared.error.BusinessRuleException;
+import pl.shopivo.shared.error.NotFoundException;
 import pl.shopivo.shared.tenancy.LanguageContext;
 import pl.shopivo.shared.tenancy.TenantContext;
 
@@ -92,9 +94,10 @@ public class StoreLanguages {
         UUID tenant = TenantContext.requireTenantId();
         String code = normalize(language);
         requireSupported(code);
-        if (extra().contains(code)) throw new BusinessRuleException("LANGUAGE_EXISTS", "Ten język jest już dodany.");
         Integer next = jdbc.queryForObject("select coalesce(max(position) + 1, 0) from store_languages where tenant_id = ?", Integer.class, tenant);
-        jdbc.update("insert into store_languages (tenant_id, language, position, published) values (?, ?, ?, false)", tenant, code, next);
+        int inserted = jdbc.update("insert into store_languages (tenant_id, language, position, published) values (?, ?, ?, false)"
+                + " on conflict (tenant_id, language) do nothing", tenant, code, next);
+        if (inserted == 0) throw new BusinessRuleException("LANGUAGE_EXISTS", "Ten język jest już dodany.");
         auditLog.record(AuditEntry.tenant("store.language_added", tenant, "store", tenant).with(Map.of("language", code)));
         return settings();
     }
@@ -106,8 +109,8 @@ public class StoreLanguages {
         String code = normalize(language);
         int n = jdbc.update("update store_languages set published = ? where tenant_id = ? and language = ? and published <> ?",
                 published, tenant, code, published);
-        if (n == 0 && !extra().contains(code)) throw new pl.shopivo.shared.error.NotFoundException("Sklep nie ma tego języka.");
-        offered.invalidate(tenant);
+        if (n == 0 && !extra().contains(code)) throw new NotFoundException("Sklep nie ma tego języka.");
+        invalidateAfterCommit(tenant);
         if (n > 0) {
             auditLog.record(AuditEntry.tenant(published ? "store.language_published" : "store.language_hidden", tenant, "store", tenant)
                     .with(Map.of("language", code)));
@@ -123,11 +126,21 @@ public class StoreLanguages {
         UUID tenant = TenantContext.requireTenantId();
         String code = normalize(language);
         if (jdbc.update("delete from store_languages where tenant_id = ? and language = ?", tenant, code) == 0) {
-            throw new pl.shopivo.shared.error.NotFoundException("Sklep nie ma tego języka.");
+            throw new NotFoundException("Sklep nie ma tego języka.");
         }
-        offered.invalidate(tenant);
+        invalidateAfterCommit(tenant);
         auditLog.record(AuditEntry.tenant("store.language_removed", tenant, "store", tenant).with(Map.of("language", code)));
         return settings();
+    }
+
+    // A concurrent storefront request must not repopulate the cache with pre-commit visibility.
+    private void invalidateAfterCommit(UUID tenant) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                offered.invalidate(tenant);
+            }
+        });
     }
 
     private static String normalize(String language) {
@@ -147,7 +160,7 @@ public class StoreLanguages {
 
     public List<Phrase> phrases(String language) {
         requireSupported(language);
-        return jdbc.query("select source, target from store_text_translations where tenant_id = ? and language = ? order by lower(source)",
+        return jdbc.query("select source, target from store_text_translations where tenant_id = ? and language = ? order by lower(source), source",
                 (rs, i) -> new Phrase(rs.getString(1), rs.getString(2)), TenantContext.requireTenantId(), language);
     }
 
@@ -165,24 +178,49 @@ public class StoreLanguages {
 
     /** Replaces all phrases of a language. */
     @Transactional
-    public List<Phrase> savePhrases(String language, List<Phrase> phrases) {
+    public List<Phrase> savePhrases(String language, List<Phrase> phrases, List<Phrase> original) {
         requireSupported(language);
         UUID tenant = TenantContext.requireTenantId();
         Map<String, String> clean = new LinkedHashMap<>();
-        for (Phrase p : phrases == null ? List.<Phrase>of() : phrases) {
-            String source = p == null || p.source() == null ? "" : p.source().strip().replaceAll("\\s+", " ");
-            String target = p == null || p.target() == null ? "" : p.target().strip();
+        if (phrases == null) throw new BusinessRuleException("PHRASES_REQUIRED", "Prześlij listę tłumaczeń.");
+        if (phrases.size() > MAX_PHRASES) throw new BusinessRuleException("TOO_MANY_PHRASES", "Najwyżej " + MAX_PHRASES + " tłumaczeń tekstów na język.");
+        for (Phrase p : phrases) {
+            if (p == null) throw new BusinessRuleException("PHRASE_INCOMPLETE", "Brak tekstu w wierszu.");
+            String source = p.source() == null ? "" : p.source().replaceAll("(?U)\\s+", " ").strip();
+            String target = p.target() == null ? "" : p.target().strip();
             if (source.isEmpty() && target.isEmpty()) continue;
             if (source.isEmpty() || target.isEmpty()) throw new BusinessRuleException("PHRASE_INCOMPLETE", "Uzupełnij tekst i jego tłumaczenie albo usuń wiersz.");
             if (source.length() > 500 || target.length() > 1000) throw new BusinessRuleException("PHRASE_TOO_LONG", "Tekst może mieć najwyżej 500 znaków, tłumaczenie 1000.");
-            clean.put(source, target);
+            if (clean.putIfAbsent(source, target) != null) {
+                throw new BusinessRuleException("PHRASE_DUPLICATE", "Ten sam polski tekst występuje w kilku wierszach.");
+            }
         }
-        if (clean.size() > MAX_PHRASES) throw new BusinessRuleException("TOO_MANY_PHRASES", "Najwyżej " + MAX_PHRASES + " tłumaczeń tekstów na język.");
-        jdbc.update("delete from store_text_translations where tenant_id = ? and language = ?", tenant, language);
-        clean.forEach((s, t) -> jdbc.update("insert into store_text_translations (tenant_id, language, source, target) values (?, ?, ?, ?)",
-                tenant, language, s, t));
-        auditLog.record(AuditEntry.tenant("store.phrases_updated", tenant, "store", tenant).with(Map.of("language", language, "count", clean.size())));
-        return phrases(language);
+        // Serialize replacements per tenant and language, including the first save of an empty dictionary.
+        if (jdbc.queryForList("select language from store_languages where tenant_id = ? and language = ? for update",
+                String.class, tenant, language).isEmpty()) {
+            throw new NotFoundException("Sklep nie ma tego języka.");
+        }
+        List<Phrase> current = phrases(language);
+        if (original != null && !original.equals(current)) {
+            throw new BusinessRuleException("PHRASES_CHANGED", "Teksty zmieniono w innej sesji. Skopiuj swoje zmiany i wczytaj aktualną wersję.");
+        }
+        List<Object[]> removed = new ArrayList<>();
+        for (Phrase old : current) {
+            if (!clean.containsKey(old.source())) removed.add(new Object[]{tenant, language, old.source()});
+            else if (old.target().equals(clean.get(old.source()))) clean.remove(old.source());
+        }
+        if (!removed.isEmpty()) {
+            jdbc.batchUpdate("delete from store_text_translations where tenant_id = ? and language = ? and source = ?", removed);
+        }
+        if (!clean.isEmpty()) {
+            List<Object[]> changed = new ArrayList<>();
+            clean.forEach((source, target) -> changed.add(new Object[]{tenant, language, source, target}));
+            jdbc.batchUpdate("insert into store_text_translations (tenant_id, language, source, target) values (?, ?, ?, ?)"
+                    + " on conflict (tenant_id, language, source) do update set target = excluded.target, updated_at = now()", changed);
+        }
+        List<Phrase> result = phrases(language);
+        auditLog.record(AuditEntry.tenant("store.phrases_updated", tenant, "store", tenant).with(Map.of("language", language, "count", result.size())));
+        return result;
     }
 
     private static void requireSupported(String language) {

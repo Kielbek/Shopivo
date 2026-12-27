@@ -21,7 +21,7 @@ export function cleanPhrases(rows: StorePhrase[]): StorePhrase[] {
   const seen = new Set<string>();
   const out: StorePhrase[] = [];
   for (const r of rows) {
-    const source = r.source.trim();
+    const source = phraseKey(r.source);
     const target = r.target.trim();
     if (!source || !target || seen.has(source)) continue;
     seen.add(source);
@@ -48,7 +48,8 @@ export function progressPercent(p: TranslationProgress | null | undefined): numb
   if (!p) return null;
   const total = p.products + p.categories;
   if (!total) return null;
-  return Math.round(((p.productsTranslated + p.categoriesTranslated) / total) * 100);
+  const done = p.productsTranslated + p.categoriesTranslated;
+  return done >= total ? 100 : Math.min(99, Math.round((done / total) * 100));
 }
 
 /** "Produkty 3 z 10 · Kategorie 2 z 4". */
@@ -57,4 +58,25 @@ export function progressText(p: TranslationProgress): string {
   if (p.products) parts.push(`Produkty ${p.productsTranslated} z ${p.products}`);
   if (p.categories) parts.push(`Kategorie ${p.categoriesTranslated} z ${p.categories}`);
   return parts.length ? parts.join(' · ') : 'Brak produktów i kategorii do tłumaczenia';
+}
+
+export function phraseKey(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+export function phraseIssues(rows: StorePhrase[]): Map<number, string> {
+  const issues = new Map<number, string>();
+  const first = new Map<string, number>();
+  rows.forEach((row, i) => {
+    const source = phraseKey(row.source);
+    const target = row.target.trim();
+    if (!source && !target) return;
+    if (!source || !target) issues.set(i, source ? 'Dodaj tłumaczenie.' : 'Dodaj polski tekst.');
+    if (source.length > 500 || target.length > 1000) issues.set(i, 'Limit to 500 znaków źródła i 1000 tłumaczenia.');
+    if (!source) return;
+    const previous = first.get(source);
+    if (previous !== undefined) issues.set(i, `Ten tekst jest już w wierszu ${previous + 1}.`);
+    else first.set(source, i);
+  });
+  return issues;
 }

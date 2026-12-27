@@ -3,158 +3,123 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '@shopivo/api-client';
-import { ButtonComponent, ToastService } from '@shopivo/shared-ui';
+import { LoadingComponent, ToastService, UnsavedBarComponent } from '@shopivo/shared-ui';
+import { CommerceHeaderComponent, FieldRowComponent, SettingsCardComponent, SwitchRowComponent } from '../store/commerce/commerce-ui';
 import { FulfilmentApi, Rules } from './fulfilment';
 import { StoreContext } from '../store/store-context';
 
 @Component({
   selector: 'sv-rules-page',
-  imports: [FormsModule, RouterLink, ButtonComponent],
-  styles: `
-    label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 20px;
-      font-size: 14px;
-      font-weight: 550;
-    }
-    small {
-      display: block;
-      max-width: 52ch;
-      margin-top: 5px;
-      line-height: 1.55;
-      font-size: 13px;
-      font-weight: 400;
-      color: var(--color-ink-soft);
-    }
-    input[type='number'] {
-      width: 104px;
-      flex-shrink: 0;
-    }
-    input[type='checkbox'] {
-      appearance: none;
-      flex: none;
-      width: 38px;
-      height: 22px;
-      border-radius: 20px;
-      background: #d2d5da;
-      cursor: pointer;
-    }
-    input:checked {
-      background: #121314;
-    }
-    input[type='checkbox']:before {
-      content: '';
-      display: block;
-      width: 16px;
-      height: 16px;
-      margin: 3px;
-      border-radius: 50%;
-      background: white;
-    }
-    input:checked:before {
-      transform: translateX(16px);
-    }
-    @media (max-width: 500px) {
-      label {
-        padding: 16px;
-        flex-wrap: wrap;
-      }
-      label:has(input[type='checkbox']) {
-        flex-wrap: nowrap;
-      }
+  imports: [FormsModule, RouterLink, LoadingComponent, UnsavedBarComponent, CommerceHeaderComponent,
+    FieldRowComponent, SettingsCardComponent, SwitchRowComponent],
+  template: `
+    <sv-commerce-header title="Automatyzacje zamówień" />
+    @if (!ctx.can('STORE_SETTINGS_WRITE')) {
+      <p class="mt-4 text-sm">Nie masz uprawnień do zarządzania regułami.</p>
+    } @else if (rules(); as r) {
+      <form class="mt-5 grid gap-4" #form="ngForm" (ngSubmit)="form.valid && save(r)">
+        <sv-settings-card id="rules-flow" icon="orders" title="Status zamówienia">
+          <sv-switch-row label="Przyjmuj opłacone zamówienia" [(checked)]="r.acceptPaid" [disabled]="busy()"
+            hint="Po wpłacie zmień status z „Nowe” na „W realizacji”." />
+          <sv-switch-row label="Potwierdzaj wysyłkę po odbiorze paczek" [(checked)]="r.shipOnScan" [disabled]="busy()"
+            hint="Gdy przewoźnik odbierze wszystkie paczki, rozlicz zapas i oznacz zamówienie jako wysłane. Sam wydruk etykiety nie zmienia statusu." />
+        </sv-settings-card>
+
+        <sv-settings-card id="rules-alert" icon="shipping" title="Przypomnienia i alerty" description="Wpisz 0, aby wyłączyć wybraną regułę.">
+          <sv-field-row label="Przypomnienie o przelewie" for="hours"
+            hint="Wyślij klientowi jeden e-mail przed anulowaniem nieopłaconego zamówienia z przelewem tradycyjnym.">
+            <div class="unit">
+              <input id="hours" name="hours" type="number" class="sv-input" required min="0" max="168" pattern="[0-9]+"
+                [(ngModel)]="r.reminderHours" #hours="ngModel" [readonly]="busy()" aria-describedby="hours-help" />
+              <span>godz.</span>
+            </div>
+            <small id="hours-help" [class.invalid]="hours.invalid">{{ hours.invalid ? 'Wpisz pełne godziny od 0 do 168.' : 'Od złożenia zamówienia' }}</small>
+          </sv-field-row>
+          <sv-field-row label="Brak zmiany statusu przesyłki" for="days"
+            hint="Dodaj przesyłkę do „Wymagają uwagi”. Na adres do powiadomień o zamówieniach wyślemy jeden alert na status.">
+            <div class="unit">
+              <input id="days" name="days" type="number" class="sv-input" required min="0" max="30" pattern="[0-9]+"
+                [(ngModel)]="r.staleDays" #days="ngModel" [readonly]="busy()" aria-describedby="days-help" />
+              <span>dni</span>
+            </div>
+            <small id="days-help" [class.invalid]="days.invalid">{{ days.invalid ? 'Wpisz pełne dni od 0 do 30.' : 'Od ostatniej zmiany statusu' }}</small>
+          </sv-field-row>
+        </sv-settings-card>
+
+        <sv-settings-card id="rules-vip" icon="tag" title="Oznaczanie zamówień">
+          <sv-field-row label="Próg dla tagu VIP" for="vip"
+            hint="Dodaj tag VIP, gdy wartość zamówienia z dostawą osiągnie tę kwotę. Wpisz 0, aby wyłączyć.">
+            <div class="unit">
+              <input id="vip" name="vip" type="number" class="sv-input" required min="0" max="10000000" step="0.01"
+                pattern="[0-9]+([.][0-9]{1,2})?" [(ngModel)]="amount" #vip="ngModel" [readonly]="busy()" aria-describedby="vip-help" />
+              <span>{{ ctx.store()?.defaultCurrency }}</span>
+            </div>
+            <small id="vip-help" [class.invalid]="vip.invalid">{{ vip.invalid ? 'Wpisz kwotę od 0 do 10 000 000 z maksymalnie dwoma miejscami po przecinku.' : '' }}</small>
+          </sv-field-row>
+        </sv-settings-card>
+        <a class="sv-link text-sm justify-self-start" [routerLink]="['/sklep', ctx.tenantId(), 'integracje', 'fakturownia']">Automatyczne faktury w Fakturowni</a>
+        <sv-unsaved-bar [dirty]="hasUnsavedChanges()" [canSave]="!!form.valid" [saving]="busy()" (save)="form.valid && save(r)" (discard)="reset()" />
+      </form>
+    } @else if (error()) {
+      <p class="my-4 text-danger-ink" role="alert">{{ error() }} <button class="underline" (click)="load()">Wczytaj ponownie</button></p>
+    } @else {
+      <sv-loading variant="form" />
     }
   `,
-  template: ` <main class="mx-auto max-w-[780px] pb-8">
-    <a [routerLink]="['/sklep', ctx.tenantId(), 'ustawienia', 'sklep-i-zakupy']" class="sv-link text-sm">Sklep i zakupy</a>
-    <h1 class="mt-4 text-2xl font-semibold tracking-tight">Automatyzacje zamówień</h1>
-    <p class="mt-2 text-sm text-ink-soft">Wybierz czynności, które sklep wykona w tle. Wpisz 0, żeby wyłączyć regułę liczbową.</p>
-    @if (error()) {
-      <p class="my-4 text-danger-ink" role="alert">{{ error() }} <button (click)="load()">Wczytaj ponownie</button></p>
-    }
-    @if (rules(); as r) {
-      <form #form="ngForm" (ngSubmit)="save(r)">
-        <section class="sv-card mt-6 divide-y divide-line">
-          <label
-            ><span>Przyjmuj opłacone zamówienia<small>Po nowej wpłacie zmień status z „Nowe” na „W realizacji”.</small></span
-            ><input type="checkbox" name="accept" [(ngModel)]="r.acceptPaid"
-          /></label>
-          <label
-            ><span
-              >Potwierdzaj wysyłkę po odbiorze<small
-                >Gdy przewoźnik odbierze wszystkie paczki zamówienia w realizacji, rozlicz zapas i oznacz zamówienie jako wysłane.
-                Sam wydruk etykiety nie zmienia statusu.</small
-              ></span
-            ><input type="checkbox" name="scan" [(ngModel)]="r.shipOnScan"
-          /></label>
-          <label
-            ><span
-              >Przypomnij o przelewie po ilu godzinach?<small
-                >Jeden e-mail dla nowych zakupów w sklepie z tradycyjnym przelewem, przed terminem anulowania. Maksymalnie 168
-                godzin.</small
-              ></span
-            ><input class="sv-input" type="number" required min="0" max="168" name="hours" [(ngModel)]="r.reminderHours"
-          /></label>
-          <label
-            ><span
-              >Brak zmiany statusu przesyłki przez ile dni?<small
-                >Dodaj do kolejki „Wymagają uwagi”. Jeśli sklep ma e-mail do zamówień, wyślij jedno ostrzeżenie na status. Maksymalnie 30 dni.</small
-              ></span
-            ><input class="sv-input" type="number" required min="0" max="30" name="stale" [(ngModel)]="r.staleDays"
-          /></label>
-          <label
-            ><span
-              >Tag VIP od kwoty w {{ ctx.store()?.defaultCurrency
-              }}<small>Oznacz nowe zamówienia o tej lub wyższej wartości, razem z dostawą.</small></span
-            ><input class="sv-input" type="number" min="0" max="10000000" step="0.01" required name="amount" [(ngModel)]="amount"
-          /></label>
-        </section>
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
-          <a class="sv-link text-sm" [routerLink]="['/sklep', ctx.tenantId(), 'integracje', 'fakturownia']"
-            >Automatyczne faktury w Fakturowni</a
-          >
-          <button sv-button type="submit" [loading]="busy()" [disabled]="!!form.invalid">Zapisz reguły</button>
-        </div>
-      </form>
-    }
-  </main>`,
+  styles: `
+    .unit { position:relative; }
+    .unit span { position:absolute; right:14px; top:50%; transform:translateY(-50%); pointer-events:none; font-size:13px; color:var(--color-ink-soft); }
+    .unit input { padding-right:64px; }
+    small:not(:empty) { display:block; font-size:12px; color:var(--color-ink-soft); margin-top:5px; }
+    small.invalid:not(:empty) { color:var(--color-danger-ink); }
+  `,
 })
 export class RulesPage {
   readonly ctx = inject(StoreContext);
-  private api = inject(FulfilmentApi);
-  private toast = inject(ToastService);
-  rules = signal<Rules | null>(null);
-  error = signal('');
-  busy = signal(false);
+  private readonly api = inject(FulfilmentApi);
+  private readonly toast = inject(ToastService);
+  private saved?: Rules;
+  readonly rules = signal<Rules | null>(null);
+  readonly error = signal('');
+  readonly busy = signal(false);
   amount = 0;
+
   constructor() {
-    void this.load();
+    if (this.ctx.can('STORE_SETTINGS_WRITE')) void this.load();
   }
+
+  hasUnsavedChanges(): boolean {
+    const r = this.rules();
+    const s = this.saved;
+    return !!s && !!r && (s.acceptPaid !== r.acceptPaid || s.shipOnScan !== r.shipOnScan ||
+      s.reminderHours !== r.reminderHours || s.staleDays !== r.staleDays || s.vipMinor / 100 !== this.amount);
+  }
+
+  reset(): void {
+    if (!this.saved) return;
+    this.amount = this.saved.vipMinor / 100;
+    this.rules.set({ ...this.saved });
+  }
+
   async load() {
     this.error.set('');
     try {
-      const r = await firstValueFrom(this.api.rules(this.ctx.tenantId()));
-      this.amount = r.vipMinor / 100;
-      this.rules.set(r);
+      this.saved = await firstValueFrom(this.api.rules(this.ctx.tenantId()));
+      this.reset();
     } catch (e) {
       this.error.set(ApiError.from(e).message);
     }
   }
+
   async save(r: Rules) {
-    if (this.busy()) return;
-    if (!Number.isInteger(r.staleDays) || !Number.isInteger(r.reminderHours)) {
-      this.error.set('Podaj pełne godziny i dni.');
-      return;
-    }
+    if (this.busy() || !this.hasUnsavedChanges()) return;
     this.busy.set(true);
-    this.error.set('');
     try {
-      this.rules.set(await firstValueFrom(this.api.save(this.ctx.tenantId(), { ...r, vipMinor: Math.round(this.amount * 100) })));
+      this.saved = await firstValueFrom(this.api.save(this.ctx.tenantId(), { ...r, vipMinor: Math.round(this.amount * 100) }));
+      this.reset();
       this.toast.success('Zapisano reguły.');
     } catch (e) {
-      this.error.set(ApiError.from(e).message);
+      this.toast.error(ApiError.from(e).message);
     } finally {
       this.busy.set(false);
     }

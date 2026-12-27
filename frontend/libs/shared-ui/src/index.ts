@@ -1,3 +1,4 @@
+export { roundedIcon } from './lib/nav-icon-paths';
 export * from './lib/icons';
 export * from './lib/button';
 export * from './lib/spinner';

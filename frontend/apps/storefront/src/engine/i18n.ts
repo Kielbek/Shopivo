@@ -114,35 +114,36 @@ export class Translator {
 
   /** An internal page path with the language prefix ("/koszyk" → "/en/koszyk"); anything else as it is. */
   url(path: string): string {
-    if (!/^\/(?!\/)/.test(path) || NOT_PAGES.test(path) || path === this.prefix || path.startsWith(this.prefix + '/') || path.startsWith(this.prefix + '?')) return path;
+    if (!/^\/(?!\/)/.test(path) || NOT_PAGES.test(path) || path === this.prefix || path.startsWith(this.prefix + '/') || path.startsWith(this.prefix + '?') || path.startsWith(this.prefix + '#')) return path;
     return path === '/' ? this.prefix : this.prefix + path;
   }
 
   /** The whole page: texts and readable attributes translated, internal links prefixed, <html lang> set. */
   html(html: string): string {
-    return this.tokens(this.breaks(html));
+    return this.tokens(html);
   }
 
   /**
    * A heading written on two lines ("Piękno w prostocie.<br/>Pielęgnacja w Twoim rytmie.") is one text: translated as a
    * whole, the line break kept after the same share of words.
    */
-  private breaks(html: string): string {
-    return html.replace(/>([^<>]*[A-Za-zÀ-ž][^<>]*)<br\s*\/?>([^<>]*[A-Za-zÀ-ž][^<>]*)</g, (all: string, a: string, b: string) => {
-      const whole = this.lookup(decode(a + ' ' + b));
-      if (whole === null) return all;
-      const words = whole.split(' ');
-      const share = decode(a).trim().split(/\s+/).length / decode(a + ' ' + b).trim().split(/\s+/).length;
-      const at = Math.min(words.length - 1, Math.max(1, Math.round(words.length * share)));
-      return '>' + encode(words.slice(0, at).join(' ')) + '<br/>' + encode(words.slice(at).join(' ')) + '<';
-    });
+  private heading(a: string, br: string, b: string): string {
+    const source = decode(a + ' ' + b);
+    const whole = this.lookup(source);
+    if (whole === null) return this.text(a) + br + this.text(b);
+    const words = whole.split(' ');
+    if (words.length < 2) return encode(whole);
+    const share = decode(a).trim().split(/\s+/).length / source.trim().split(/\s+/).length;
+    const at = Math.min(words.length - 1, Math.max(1, Math.round(words.length * share)));
+    return encode(words.slice(0, at).join(' ')) + br + encode(words.slice(at).join(' '));
   }
 
   private tokens(html: string): string {
-    return html.replace(TOKENS, (token: string, keep: string | undefined, tag: string | undefined) => {
+    return html.replace(TOKENS, (token: string, keep: string | undefined, tag: string | undefined, first?: string, br?: string, last?: string) => {
       // a textarea: its attributes (placeholder) translated, the customer's own text kept
       if (keep !== undefined) return token.startsWith('<textarea') ? token.replace(/^<textarea\b[^>]*>/, (open) => this.tag(open)) : token;
       if (tag !== undefined) return this.tag(tag);
+      if (first && br && last) return this.heading(first, br, last);
       return this.text(token);
     });
   }
@@ -169,7 +170,7 @@ export class Translator {
 }
 
 /** Kept as they are: marked parts (the language switch), scripts, styles, comments, a textarea's own text. */
-const TOKENS = /(<!--notranslate-->[\s\S]*?<!--\/notranslate-->|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->|<textarea\b[^>]*>[\s\S]*?<\/textarea>)|(<[^>]+>)|[^<]+/g;
+const TOKENS = /(<!--notranslate-->[\s\S]*?<!--\/notranslate-->|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->|<textarea\b[^>]*>[\s\S]*?<\/textarea>)|(<[^>]+>)|([^<]+)(<br\s*\/?>)([^<]+)|[^<]+/g;
 const ATTRS = /\s(placeholder|aria-label|title|alt|data-busy-label|data-on|data-off|data-done|data-aria-on|data-aria-off|data-label|data-default-label|data-submit-label|data-shop-cart-label|data-shop-fav-label)="([^"]*)"/g;
 const LINKS = /\s(href|action|data-then)="([^"]*)"/g;
 /** Not store pages: files, the API, the engine's own endpoints. */
