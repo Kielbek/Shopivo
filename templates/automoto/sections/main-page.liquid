@@ -4,12 +4,10 @@
 {% render 'page-title', text: entry.title %}</div>
 {% render 'shop-article', entry: entry %}
 </article>
-{%- elsif entry.slug == 'faq' or entry.title == 'FAQ' or entry.title == 'Najczęstsze pytania' %}
-<div class="district-faq-page">{% render 'district-help' %}</div>
 {%- elsif contact %}
 {% render 'shop-contact-page', entry: entry, contact: contact %}
 {%- elsif entry.slug == 'o-marce' %}
-<article class="vm-article"><h1>O sklepie</h1>{% render 'rich-text', blocks: entry.blocks %}<a class="pill" href="/produkty">Przejdź do katalogu</a></article>
+<article class="vm-article"><h1>{{ entry.title }}</h1>{% render 'rich-text', blocks: entry.blocks %}<a class="pill" href="/produkty">Przejdź do katalogu</a></article>
 {%- else %}
 <article class="vm-article">
 {% render 'page-title', text: entry.title %}

@@ -2,13 +2,13 @@
 {%- elsif catalog.category_name -%}{%- assign heading = catalog.category_name -%}
 {%- elsif catalog.q != blank -%}{%- assign heading = 'Wyniki wyszukiwania' -%}
 {%- else -%}{%- assign heading = section.settings.title -%}{%- endif -%}
-<nav class="district-category-rail" aria-label="Kategorie produktów"><a href="/produkty">WSZYSTKIE</a>{% for c in shop.categories %}<a href="/kategoria/{{ c.slug }}"{% if c.slug == catalog.category %} aria-current="page"{% endif %}>{{ c.name | upcase }}</a>{% endfor %}<a href="/produkty?promocje=tak">WYPRZEDAŻ</a></nav><div class="studio-catalog-hero">{% for c in shop.all_categories %}{% if c.slug == catalog.category and c.image %}<img src="{{ c.image | image_url: 'w1200' }}" alt="" loading="eager">{% endif %}{% endfor %}<div>{% render 'page-title', text: heading %}{% if catalog.q != blank %}<p>Wyniki dla: „{{ catalog.q }}”</p>{% endif %}</div></div>
-<button type="button" class="pill vm-light studio-filter-button" data-studio-filter aria-controls="studioFilters" aria-expanded="false">FILTRUJ</button>
+<div class="studio-catalog-hero">{% for c in shop.all_categories %}{% if c.slug == catalog.category and c.image %}<img src="{{ c.image | image_url: 'w1200' }}" alt="" loading="eager">{% endif %}{% endfor %}<div>{% render 'page-title', text: heading %}{% if catalog.q != blank %}<p>Wyniki dla: „{{ catalog.q }}”</p>{% endif %}</div></div>
+<button type="button" class="pill vm-light studio-filter-button" data-studio-filter aria-controls="studioFilters" aria-expanded="false">Filtry i sortowanie</button>
 <form action="/produkty" method="get" id="studioFilters" class="catalog-filters" role="search" data-shop-filter>
 <label class="studio-sale-filter"><input type="checkbox" name="promocje" value="tak"{% if catalog.sale %} checked{% endif %}> Tylko promocje</label>
 <input class="field" name="q" type="search" value="{{ catalog.q }}" placeholder="{{ section.settings.search_placeholder }}" aria-label="{{ section.settings.search_placeholder }}" maxlength="100">
 {%- assign shown_sort = catalog.sort | default: catalog.default_sort -%}
-<select class="field" name="kategoria" aria-label="Kategoria"><option value="">Wszystkie</option>{% for c in shop.categories %}<option value="{{ c.slug }}"{% if c.slug == catalog.category %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+<select class="field" name="kategoria" aria-label="Kategoria"><option value="">Wszystkie</option>{% for c in shop.all_categories %}<option value="{{ c.slug }}"{% if c.slug == catalog.category %} selected{% endif %}>{% if c.depth > 0 %}— {% endif %}{{ c.name }}</option>{% endfor %}</select>
 <select class="field" name="sort" aria-label="Sortowanie"><option value="NEWEST"{% if shown_sort == 'NEWEST' %} selected{% endif %}>Najnowsze</option><option value="BESTSELLERS"{% if shown_sort == 'BESTSELLERS' %} selected{% endif %}>Najpopularniejsze</option><option value="PRICE_ASC"{% if shown_sort == 'PRICE_ASC' %} selected{% endif %}>Cena rosnąco</option><option value="PRICE_DESC"{% if shown_sort == 'PRICE_DESC' %} selected{% endif %}>Cena malejąco</option><option value="NAME"{% if shown_sort == 'NAME' %} selected{% endif %}>Nazwa A–Z</option>{% if catalog.sale %}<option value="DISCOUNT"{% if shown_sort == 'DISCOUNT' %} selected{% endif %}>Największa obniżka</option>{% endif %}</select>
 <button type="submit" class="pill">Pokaż</button>
 {% render 'shop-catalog-filters', catalog: catalog %}
@@ -33,7 +33,7 @@
 {
   "name": "Lista produktów",
   "settings": [
-    { "id": "title", "type": "text", "label": "Tytuł listy wszystkich produktów", "default": "Zobacz produkty", "max": 60 },
+    { "id": "title", "type": "text", "label": "Tytuł listy wszystkich produktów", "default": "Katalog części", "max": 60 },
     { "id": "sale_title", "type": "text", "label": "Tytuł listy promocji", "default": "Promocje", "max": 60 },
     { "id": "search_placeholder", "type": "text", "label": "Podpowiedź w wyszukiwarce", "default": "Szukaj części…", "max": 40 },
     { "id": "empty_text", "type": "text", "label": "Tekst, gdy nic nie znaleziono", "default": "Zmień wyszukiwaną frazę albo filtry — lub przejrzyj wszystkie produkty.", "max": 120 }

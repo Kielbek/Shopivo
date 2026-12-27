@@ -3,6 +3,7 @@
 {%- assign gold = 'pill' -%}
 {%- assign card = 'district-auth-form' -%}
 <section class="studio-auth-layout"><div class="vm-narrow-md studio-auth-content">
+<a href="/" class="am-back">← {{ shop.name }}</a>
 {%- case auth.view %}
 {%- when 'login' %}
 {% render 'page-title', text: section.settings.login_title %}

@@ -1,5 +1,5 @@
 <nav class="studio-crumb" aria-label="Ścieżka nawigacji"><a href="/">Strona główna</a><span aria-hidden="true">/</span><a href="/produkty">{{ section.settings.back_label }}</a>{% for crumb in product.breadcrumbs %}{% if crumb.url and crumb.name %}<span aria-hidden="true">/</span><a href="{{ crumb.url }}">{{ crumb.name }}</a>{% endif %}{% endfor %}<span aria-hidden="true">/</span><span aria-current="page">{{ product.name }}</span></nav>
-<div class="detail mt-6">
+<div class="detail mt-6 am-detail">
 <div class="vm-gallery studio-gallery">
 {% if product.image %}<button type="button" class="studio-gallery-main" data-studio-zoom aria-label="Powiększ zdjęcie produktu"><img data-studio-main src="{{ product.image | image_url: 'w1200' }}" alt="{{ product.image.alt | default: product.name }}" width="{{ product.image.width }}" height="{{ product.image.height }}" fetchpriority="high"><span class="studio-zoom-label" aria-hidden="true">＋ Powiększ</span></button>{% else %}<span class="vm-placeholder">Zdjęcie wkrótce</span>{% endif %}
 {% if product.images.size > 1 %}<div class="vm-thumbs" aria-label="Zdjęcia produktu">{% for img in product.images %}<button type="button" data-studio-thumb data-src="{{ img | image_url: 'w1200' }}" data-alt="{{ img.alt | default: product.name }}" aria-label="Pokaż zdjęcie {{ forloop.index }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"><img src="{{ img | image_url: 'w400' }}" alt="" loading="lazy"></button>{% endfor %}</div>{% endif %}
@@ -52,7 +52,7 @@
   "name": "Strona produktu",
   "settings": [
     { "id": "back_label", "type": "text", "label": "Link powrotu", "default": "Wróć do katalogu", "max": 40 },
-    { "id": "kicker", "type": "text", "label": "Nadtytuł (gdy produkt nie ma kategorii)", "default": "Moda", "max": 40 },
+    { "id": "kicker", "type": "text", "label": "Nadtytuł (gdy produkt nie ma kategorii)", "default": "Części i akcesoria", "max": 40 },
     { "id": "shipping_text", "type": "textarea", "label": "Tekst „Dostawa i zwroty”", "default": "Sprawdź dostępne metody dostawy oraz zasady zwrotów w informacjach sklepu.", "max": 400 },
     { "id": "related_title", "type": "text", "label": "Tytuł podobnych produktów", "default": "Podobne produkty", "max": 60 }
   ]

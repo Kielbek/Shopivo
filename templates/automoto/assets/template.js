@@ -1,5 +1,5 @@
 /*
- * DISTRICT — behaviour from the design, reading the server-rendered markup instead of building it from a product
+ * AutoMoto — behaviour from the design, reading the server-rendered markup instead of building it from a product
  * array: the hero slider (dots, optional autoplay), the product carousel with tabs (arrows, progress dots, swipe) and
  * the mobile menu. Cart, favourites, newsletter and filters are handled by the platform runtime (data-shop-*).
  */
@@ -91,41 +91,29 @@
     move(0);
   }
 
-  // Mobile menu: the button toggles the link list; Escape, a link or a wide window closes it.
-  function setupMenu(root) {
-    const button = root.querySelector('[data-menu]');
-    const links = document.getElementById('mobileLinks');
-    if (!button || !links) return;
-    if (button.dataset.districtReady) return;
-    button.dataset.districtReady = '1';
-    const mobileMenu = matchMedia('(max-width: 760px)');
-    const scrim = document.querySelector('.district-drawer-scrim');
-    const setOpen = (open, focus = false) => {
-      links.hidden = !open; button.setAttribute('aria-expanded', String(open));
-      const modal = open && mobileMenu.matches;
-      if (scrim) scrim.hidden = !modal;
-      document.body.classList.toggle('district-drawer-open', modal);
-      if (modal) { links.setAttribute('role','dialog'); links.setAttribute('aria-modal','true'); }
-      else { links.removeAttribute('role'); links.removeAttribute('aria-modal'); }
-      const main = document.querySelector('#studio-main'); if(main) main.inert = modal;
-      if (focus) (modal ? links.querySelector('[data-district-close]') : button)?.focus();
-    };
-    button.addEventListener('click', () => setOpen(links.hidden, true));
-    document.querySelectorAll('[data-district-close]').forEach(x=>x.addEventListener('click',()=>setOpen(false,true)));
-    document.querySelector('[data-district-search]')?.addEventListener('click',()=>{setOpen(true);links.querySelector('input')?.focus()});
-    links.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
-    document.addEventListener('keydown', e => {
-      if(links.hidden) return;
-      if(e.key==='Escape')setOpen(false,true);
-      if(e.key==='Tab'&&mobileMenu.matches){const els=[...links.querySelectorAll('a,button,input')].filter(x=>x.getClientRects().length);if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1)?.focus()}else if(!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0]?.focus()}}
-    });
-    mobileMenu.addEventListener('change',()=>setOpen(false));
+  function setupRange(range) {
+    const controls = range.querySelector('.am-controls');
+    const buttons = [...controls.querySelectorAll('button')];
+    if (buttons.length < 2) return;
+    const lists = range.querySelectorAll('[data-am-list]');
+    function choose(button) {
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      lists.forEach(list => list.hidden = list.id !== button.getAttribute('aria-controls'));
+    }
+    buttons.forEach(b => b.addEventListener('click', () => choose(b)));
+    choose(buttons[0]);
+    controls.hidden = false;
   }
 
+  document.addEventListener('click', e => {
+    document.querySelectorAll('.am-shop-menu[open]').forEach(menu => {
+      if (!menu.contains(e.target) || e.target.closest('a')) menu.open = false;
+    });
+  });
   function init(root) {
     root.querySelectorAll('[data-hero-slider]').forEach(setupHero);
     root.querySelectorAll('[data-product-tabs]').forEach(setupTabs);
-    setupMenu(root);
+    root.querySelectorAll('[data-am-range]').forEach(setupRange);
   }
   init(document);
   // A section re-rendered in the editor: set up its behaviour again
@@ -161,7 +149,23 @@
         main.src = thumb.dataset.src; main.alt = thumb.dataset.alt || '';
         gallery.querySelectorAll('[data-studio-thumb]').forEach(t => t.setAttribute('aria-pressed', String(t === thumb)));
       }));
-      zoom?.addEventListener('click', () => {
+      const thumbs = [...gallery.querySelectorAll('[data-studio-thumb]')];
+      let start;
+      zoom?.addEventListener('pointerdown', e => {
+        start = e.isPrimary && e.pointerType === 'touch' ? [e.clientX, e.clientY] : null;
+      });
+      zoom?.addEventListener('pointercancel', () => { start = null; });
+      zoom?.addEventListener('click', e => {
+        const origin = start;
+        start = null;
+        if (origin && e.detail && thumbs.length > 1) {
+          const dx = e.clientX - origin[0], dy = e.clientY - origin[1];
+          if (Math.abs(dx) > Math.max(36, Math.abs(dy))) {
+            const index = Math.max(0, thumbs.findIndex(t => t.getAttribute('aria-pressed') === 'true'));
+            thumbs[(index + (dx < 0 ? 1 : -1) + thumbs.length) % thumbs.length].click();
+            return;
+          }
+        }
         large.src = main.currentSrc || main.src; large.alt = main.alt;
         if (typeof dialog.showModal === 'function') dialog.showModal();
       });
@@ -173,6 +177,7 @@
       if (select.dataset.studioReady) return;
       select.dataset.studioReady = '1';
       const options = [...select.options];
+      if (options.length > 8) return;
       const group = document.createElement('div'); group.className = 'studio-variants'; group.setAttribute('role','group'); group.setAttribute('aria-label','Szybki wybór wariantu');
       const buttons = options.map(option => {
         const button = document.createElement('button'); button.type = 'button'; button.textContent = option.textContent; button.disabled = option.disabled;
@@ -180,7 +185,9 @@
         group.append(button); return button;
       });
       function sync(){ buttons.forEach((b,i) => { b.setAttribute('aria-pressed',String(options[i].selected)); b.disabled=options[i].disabled; }); }
-      select.addEventListener('change', sync); select.closest('label')?.after(group); sync();
+      select.addEventListener('change', sync); const label = select.closest('label');
+      if (label) { label.after(group); label.hidden = true; }
+      sync();
     });
     root.querySelectorAll('[data-studio-filter]').forEach(button => {
       if (button.dataset.studioReady) return;
@@ -194,21 +201,25 @@
       if (bar.dataset.studioReady) return;
       const form = bar.closest('form'); const original = form?.querySelector('button[type="submit"]'); const button = bar.querySelector('button'); if (!original || !button) return;
       bar.dataset.studioReady = '1'; button.type = 'button';
-      const update = () => { const r = original.getBoundingClientRect(); const visible = r.bottom > 0 && r.top < innerHeight; bar.hidden = !(mobile.matches && original.getClientRects().length && !visible && !original.disabled); };
+      const update = () => {
+        const pastBuyButton = original.getBoundingClientRect().bottom <= 0;
+        bar.hidden = !(mobile.matches && original.getClientRects().length && pastBuyButton && !original.disabled);
+      };
       button.addEventListener('click', () => { if (!original.disabled) original.click(); });
       if ('IntersectionObserver' in window) { const observer = new IntersectionObserver(() => { if (!bar.isConnected) {observer.disconnect();return;} update(); }); observer.observe(original); }
+      new MutationObserver(update).observe(original, { attributes: true, attributeFilter: ['disabled'] });
       mobile.addEventListener('change',update); window.addEventListener('resize',update); update();
     });
   }
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls')); if(form){closeSearch(button,form);button.focus();}});
-    document.querySelectorAll('.studio-mega[open]').forEach(el => {el.open=false;el.querySelector('summary')?.focus();});
+    document.querySelectorAll('.am-shop-menu[open],.studio-mega[open]').forEach(el => {el.open=false;el.querySelector('summary')?.focus();});
     document.querySelectorAll('[data-studio-filter][aria-expanded=true]').forEach(el => {el.setAttribute('aria-expanded','false');el.focus();});
   });
   document.addEventListener('click', e => {
     if (!(e.target instanceof Element)) return;
-    document.querySelectorAll('.studio-mega[open]').forEach(el => {if(!el.contains(e.target))el.open=false;});
+    document.querySelectorAll('.am-shop-menu[open],.studio-mega[open]').forEach(el => {if(!el.contains(e.target))el.open=false;});
     document.querySelectorAll('[data-studio-search][aria-expanded=true]').forEach(button => {const form=document.getElementById(button.getAttribute('aria-controls'));if(form&&!form.contains(e.target)&&!button.contains(e.target))closeSearch(button,form);});
   });
   const header = document.querySelector('.studio-header-wrap');
