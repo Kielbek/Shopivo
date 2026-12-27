@@ -172,7 +172,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             <a sv-menu-item routerLink="/sklepy"><svg [lucideIcon]="icons.bag" />Wszystkie sklepy</a>
           </sv-menu>
         </ng-template>
-        <div shell-sidebar-top [class.lg:hidden]="inSettings()"><ng-container [ngTemplateOutlet]="storeMenu" /></div>
+        <div shell-sidebar-top class="lg:hidden"><ng-container [ngTemplateOutlet]="storeMenu" /></div>
         <ng-template #userMenu>
           <sv-menu class="block w-full" align="start" side="top" label="Menu użytkownika"
             triggerClass="w-full gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left hover:bg-nav-hover">
@@ -207,7 +207,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
             <button sv-menu-item type="button" class="hover:!bg-[#492c2a] hover:!text-[#ffb4ad] hover:[&_svg]:!text-[#ffb4ad]" (click)="logout()"><svg [lucideIcon]="icons.logout" />Wyloguj</button>
           </sv-menu>
         </ng-template>
-        <div shell-sidebar-bottom [class.lg:hidden]="inSettings()"><ng-container [ngTemplateOutlet]="userMenu" /></div>
+        <div shell-sidebar-bottom class="lg:hidden"><ng-container [ngTemplateOutlet]="userMenu" /></div>
         <sv-notifications-bell shell-brand-end tone="light" />
         @if (inSettings()) {
           <div shell-subnav>
