@@ -381,16 +381,12 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
   sv-store-shell #sv-navigation [shell-sidebar-top] [role="menu"] {
     width: 100%; min-width: 0; max-height: 48dvh; overflow-y: auto;
   }
-  sv-store-shell :is(#sv-navigation, #sv-navigation nav > div:first-child, #sv-navigation [role="menu"]) {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-nav-muted) transparent;
-    overscroll-behavior: contain;
-  }
-  sv-store-shell #sv-navigation :is(nav > div:first-child, [role="menu"])::-webkit-scrollbar,
-  sv-store-shell #sv-navigation::-webkit-scrollbar { width: 5px; }
-  sv-store-shell #sv-navigation :is(nav > div:first-child, [role="menu"])::-webkit-scrollbar-thumb,
-  sv-store-shell #sv-navigation::-webkit-scrollbar-thumb {
-    background: var(--color-nav-muted); border-radius: 5px;
+  /* The menu list itself uses .sv-nav-scroll (theme.css); here the drawer and the store switcher list. */
+  sv-store-shell :is(#sv-navigation, #sv-navigation [role="menu"]) { overscroll-behavior: contain; }
+  sv-store-shell :is(#sv-navigation, #sv-navigation [role="menu"])::-webkit-scrollbar { width: 6px; }
+  sv-store-shell :is(#sv-navigation, #sv-navigation [role="menu"])::-webkit-scrollbar-button { display: none; height: 0; }
+  sv-store-shell :is(#sv-navigation, #sv-navigation [role="menu"])::-webkit-scrollbar-thumb {
+    background: rgb(255 255 255 / 0.16); border-radius: 6px;
   }
   sv-store-shell aside nav a { min-height: 46px; font-size: 14px; }
   sv-store-shell aside button[aria-label="Zamknij menu"] { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }

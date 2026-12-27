@@ -32,6 +32,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Pasek przewijania w menu panelu
+
+- Menu boczne i menu sekcji (panel sklepu i panel administratora) mają cienki, ciemny pasek przewijania bez szarego toru i strzałek
+  (`.sv-nav-scroll` w `shared-ui/styles/theme.css`); jaśniejszy po najechaniu. Standardowe `scrollbar-width/color` tylko dla Firefoksa,
+  bo Chrome po ich ustawieniu ignoruje `::-webkit-scrollbar` (stąd wcześniej strzałki).
+
+Testy: panel 214/214, tsc panelu i panelu administratora bez błędów; wygląd sprawdzony zrzutem w Chromium.
 ## Logo Sklepoo bez starej kopii w przeglądarce; znak sklepu w każdym e-mailu
 
 - Ikony Sklepoo (`favicon.svg/.ico`, `apple-touch-icon`, `icon-192/512`) mają w adresach `?v=2`: pliki statyczne idą z pamięcią

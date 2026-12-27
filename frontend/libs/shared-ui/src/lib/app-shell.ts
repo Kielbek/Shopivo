@@ -82,7 +82,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
       @if (hasSubnav()) {
         <!-- Section navigation (settings…) next to the icon rail; on phones the page shows it inline instead. -->
         <aside class="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-l border-nav-line [background:var(--nav-bg)] text-nav-text lg:flex" [attr.aria-label]="subnavLabel()">
-          <div class="min-h-0 flex-1 overflow-y-auto pr-2"><ng-content select="[shell-subnav]" /></div>
+          <div class="sv-nav-scroll min-h-0 flex-1 overflow-y-auto pr-2"><ng-content select="[shell-subnav]" /></div>
           <div class="relative shrink-0 pr-2"><ng-content select="[shell-subnav-bottom]" /></div>
         </aside>
       }
@@ -222,7 +222,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
       <div class="relative px-3 pt-3" [class.lg:hidden]="rail()"><ng-content select="[shell-sidebar-top]" /></div>
 
       <nav class="relative flex min-h-0 flex-1 flex-col" [attr.aria-label]="navLabel()">
-        <div class="min-h-0 flex-1 overflow-y-auto pb-3 pt-2 [scrollbar-width:thin]" [class]="rail() ? 'px-3 lg:px-2.5' : 'px-3'">
+        <div class="sv-nav-scroll min-h-0 flex-1 overflow-y-auto pb-3 pt-2" [class]="rail() ? 'px-3 lg:px-2.5' : 'px-3'">
           <ng-content select="[shell-drawer-links]" />
           <!-- Phones: a section navigation (settings) replaces the main menu in the drawer, as the column does on desktop. -->
           @for (section of visibleSections(); track $index) {
