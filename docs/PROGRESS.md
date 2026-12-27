@@ -28,11 +28,23 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Nowy znak Sklepoo wszędzie
+
+Panel, panel administratora i landing korzystały już ze wspólnego znaku (torba, `favicon.svg`, `sv-logo`). Uzupełnione:
+- **E-maile platformy** (`email/_layout.html`): zamiast niebieskiego kwadratu znak z torbą jako PNG (`${appUrl}/icon-192.png`, 24×24 —
+  klienci poczty nie wyświetlają SVG).
+- **Landing** (`libs/landing/assets`): `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` takie jak w panelu; w `<head>`
+  dodane `favicon.ico` i `apple-touch-icon`; logo w danych strukturalnych Organization to `icon-512.png` (PNG zamiast SVG).
+- Migracja `V119__subscription_access_ended.sql` przeniesiona na `V120` (konflikt numeru z `V119__sklepoo_starter_description.sql`),
+  odporna na ponowne uruchomienie (`add column if not exists`, uzupełnianie tylko pustych wartości).
+
+Testy: `EmailTemplatesTest` 4/4, `BillingIT` 10/10, `RetentionEmailsIT` 3/3, `ReviewRegressionIT` 5/5, `StorefrontIT` 4/4; witryna 153/153.
 ## Koniec subskrypcji: sprzedaż wstrzymana, obsługa posprzedażowa
 
 Zasada: brak płatności → 7 dni karencji (bez zmian) → **60 dni obsługi posprzedażowej** → sklep nieczynny (tylko dane kontaktowe).
 
-**Backend.** `V119__subscription_access_ended.sql`: `subscriptions.access_ended_at` (ustawiane przy wygaśnięciu i natychmiastowym
+**Backend.** `V120__subscription_access_ended.sql` (V119 zajęła równoległa zmiana marki): `subscriptions.access_ended_at` (ustawiane przy wygaśnięciu i natychmiastowym
 anulowaniu, czyszczone przy aktywacji; uzupełnione dla istniejących EXPIRED/CANCELED). `billing.after-sales-period` (domyślnie 60d).
 `StorefrontAvailabilityPolicy.Mode` = OPEN / AFTER_SALES / CLOSED (`Entitlements.storefrontMode`). W AFTER_SALES katalog, koszyk, kasa,
 zapis do newslettera, powiadomienia o dostępności, rekomendacje i odzyskiwanie koszyka zwracają 409 `STORE_SALES_PAUSED`

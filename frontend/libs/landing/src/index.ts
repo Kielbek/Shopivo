@@ -1381,7 +1381,7 @@ export function articleHtml(body: string): { html: string; toc: { id: string; te
 export function articleJsonLd(a: Article, origin: string): string {
   const url = `${origin}/blog/${a.slug}`;
   const cat = categoryOf(a.category);
-  const org = { '@type': 'Organization', name: 'Sklepoo', url: `${origin}/`, logo: { '@type': 'ImageObject', url: `${origin}/_sklepo/favicon.svg` } };
+  const org = { '@type': 'Organization', name: 'Sklepoo', url: `${origin}/`, logo: { '@type': 'ImageObject', url: `${origin}/_sklepo/icon-512.png` } };
   const data = [{
     '@context': 'https://schema.org', '@type': 'BlogPosting', headline: a.title, description: a.seoDescription || a.excerpt,
     url, mainEntityOfPage: url, inLanguage: 'pl-PL', articleSection: cat?.label, wordCount: wordCount(a.body),
