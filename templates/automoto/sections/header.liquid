@@ -6,7 +6,7 @@
 </div>
 </div>
 <div class="am-shop-main">
-<a class="am-shop-logo" href="/"{{ section | edit: 'logo_text' }}>{% if section.settings.logo %}
+<a class="am-shop-logo{% if logo_name.size > 24 %} am-shop-logo-long{% endif %}" href="/"{{ section | edit: 'logo_text' }}>{% if section.settings.logo %}
 <img src="{{ section.settings.logo | image_url: 'w400' }}" alt="{{ logo_name }}"{{ section | edit: 'logo' }}>
 {% else %}
 <svg aria-hidden="true" width="36" height="32" viewBox="0 0 36 32">

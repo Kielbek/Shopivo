@@ -492,8 +492,9 @@ button:disabled,[aria-disabled=true]{opacity:.56;cursor:not-allowed}
 .am-shop-top a{margin-left:20px}
 .am-shop-main{position:relative;max-width:var(--am-max);margin:auto;padding:20px var(--am-pad);display:grid;grid-template-columns:minmax(180px,23%) minmax(0,1fr) auto;gap:4%;align-items:center}
 .am-shop-logo{display:flex;align-items:center;gap:10px;font-size:clamp(20px,2.1vw,29px);font-weight:900;letter-spacing:-.05em;line-height:1.05;font-style:italic;min-width:0}
+.am-shop-logo-long{font-size:clamp(15px,1.3vw,20px);line-height:1.13;letter-spacing:-.025em}
 .am-shop-logo svg{flex:none}
-.am-shop-logo span{min-width:0}
+.am-shop-logo span{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
 .am-shop-logo img{max-width:100%;max-height:60px;object-fit:contain}
 .am-shop-search{display:flex;min-width:0;background:var(--c-surface);border-radius:var(--am-radius)}
 .am-search-field{display:flex;align-items:center;gap:12px;padding:0 15px;flex:1;min-width:0}
@@ -508,6 +509,23 @@ button:disabled,[aria-disabled=true]{opacity:.56;cursor:not-allowed}
 .am-shop-nav>div{max-width:var(--am-max);margin:auto;padding:0 var(--am-pad);display:flex;gap:clamp(14px,2.6vw,42px)}
 .am-shop-nav a{padding:14px 0;flex:none;font-size:14px;font-weight:650;white-space:nowrap}
 .am-shop-nav a:hover,.am-shop-tools a:hover,.am-heading a:hover,.am-support a:hover{color:var(--c-primary)}
+/* Menu rozszerzone, także dla sklepów z rozbudowanym katalogiem */
+.am-shop-header #shop-menu-extra{border-radius:var(--am-radius);border:1px solid var(--c-line);scrollbar-width:thin;scrollbar-color:var(--c-muted) var(--c-surface)}
+.am-shop-header #shop-menu-extra>a{border-radius:var(--am-radius);height:100%;border-bottom:1px solid var(--c-line)}
+.am-shop-header #shop-menu-extra>a::after{color:var(--c-primary)}
+.am-shop-header #shop-menu-extra>button{grid-column:1/-1;background:var(--c-page);border-bottom:1px solid var(--c-line)}
+@media(min-width:801px){
+  .am-shop-header #shop-menu-extra:popover-open{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;width:min(760px,92vw)}
+  .am-shop-header #shop-menu-extra:not(:has(a:nth-of-type(6))){grid-template-columns:minmax(0,1fr);width:min(390px,92vw)}
+}
+@media(min-width:801px) and (min-height:580px){
+  @supports (top:anchor(bottom)){
+    .am-shop-nav{anchor-name:--am-menu}
+    .am-shop-header #shop-menu-extra:popover-open{position-anchor:--am-menu;inset:auto;top:anchor(bottom);left:50%;translate:-50% 0;margin:0;height:fit-content;max-height:min(65dvh,calc(100dvh - var(--studio-header-height) - 16px))}
+    .am-shop-header #shop-menu-extra::backdrop{background:transparent}
+  }
+}
+
 .am-shop-menu,.am-shop-mobile{display:none}
 
 /* Okładka, działy, poradnik */
@@ -634,9 +652,9 @@ button:disabled,[aria-disabled=true]{opacity:.56;cursor:not-allowed}
   .am-shop-menu{display:block;grid-column:2;grid-row:1}
   .am-shop-menu summary{cursor:pointer;list-style:none;padding:10px}
   .am-shop-menu nav{position:absolute;top:100%;right:var(--am-pad);left:var(--am-pad);z-index:50;background:var(--c-page);border:1px solid var(--c-line);padding:8px 18px;display:grid}
-  .am-shop-menu nav a{padding:13px 0;border-bottom:1px solid var(--c-line)}
+  .am-shop-menu nav a{min-width:0;overflow-wrap:anywhere;padding:13px 0;border-bottom:1px solid var(--c-line)}
   .am-shop-mobile{position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--c-page);border-top:1px solid var(--c-line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:8px}
-  .am-shop-menu nav{max-height:55dvh;overflow-y:auto;overscroll-behavior:contain}
+  .am-shop-header .am-shop-menu nav{max-height:clamp(120px,calc(100dvh - var(--studio-header-height) - 74px),55dvh);overflow-y:auto;overscroll-behavior:contain}
   .am-shop-mobile a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;min-height:44px}
   body:not(.district-view-auth):not(:has(.shop-points-qr)){padding-bottom:calc(65px + env(safe-area-inset-bottom))}
   body:has(.shop-points-qr,.sp-return[open],.studio-buy-mobile:not([hidden]),input:focus,textarea:focus,form:focus-within,form:active) .am-shop-mobile,.district-view-checkout .am-shop-mobile{display:none}
