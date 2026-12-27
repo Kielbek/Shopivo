@@ -64,7 +64,7 @@ type Device = 'desktop' | 'phone';
         </div>
         <div #stage class="flex justify-center overflow-hidden p-4" [style.height.px]="stageHeight()">
           @if (demoUrl(); as src) {
-            <div class="origin-top overflow-hidden bg-white shadow-[0_10px_40px_rgba(15,18,16,0.16)]"
+            <div class="shrink-0 origin-top overflow-hidden bg-white shadow-[0_10px_40px_rgba(15,18,16,0.16)]"
               [class]="device() === 'phone' ? 'rounded-[28px] ring-[10px] ring-night' : 'rounded-[10px]'"
               [style.width.px]="frameWidth()" [style.height.px]="frameHeight()" [style.transform]="'scale(' + scale() + ')'">
               <iframe [src]="src" [title]="'Podgląd szablonu ' + p.name" class="block size-full border-0 bg-white" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
@@ -133,7 +133,7 @@ export class ThemeDetailsPage {
   protected readonly isCurrent = computed(() => this.data.hasValue() && this.data.value().state.version >= 0 && this.data.value().state.draft.code === this.code());
   protected readonly recommended = computed(() => storeIndustries(this.ctx.store()).some((i) => metaOf(this.code() ?? '').industries.includes(i)));
   protected readonly choosing = signal(false);
-  protected readonly device = signal<Device>('desktop');
+  protected readonly device = signal<Device>(typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches ? 'phone' : 'desktop');
 
   protected readonly demoHref = computed(() => {
     const c = this.config.hasValue() ? this.config.value() : null;
@@ -150,7 +150,7 @@ export class ThemeDetailsPage {
   private readonly stageWidth = signal(1000);
   protected readonly frameWidth = computed(() => (this.device() === 'phone' ? 390 : 1280));
   protected readonly frameHeight = computed(() => (this.device() === 'phone' ? 780 : 800));
-  protected readonly scale = computed(() => Math.min(1, (this.stageWidth() - 32) / this.frameWidth()));
+  protected readonly scale = computed(() => Math.max(0, Math.min(1, (this.stageWidth() - 32) / this.frameWidth())));
   protected readonly stageHeight = computed(() => Math.round(this.frameHeight() * this.scale()) + 32);
 
   constructor() {
@@ -162,6 +162,7 @@ export class ThemeDetailsPage {
       });
       const watch = () => {
         const el = this.stage()?.nativeElement;
+        if (destroy.destroyed) return;
         if (el) ro.observe(el); else setTimeout(watch, 200);
       };
       watch();

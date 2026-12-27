@@ -1,3 +1,4 @@
+import { CameraScan } from '../../shared/camera-scan';
 import { SectionTabsComponent } from '../store/section-tabs';
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
 
 @Component({
   selector: 'sv-inventory-page',
-  imports: [StockAlertsCardComponent, TooltipDirective, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [CameraScan, StockAlertsCardComponent, TooltipDirective, PagerComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -31,10 +32,13 @@ const REASONS: Record<Mode, MovementReason[]> = { ADD: ['RECEIPT', 'RETURN', 'AD
 
     <sv-card class="mt-6" [flush]="true">
       <div class="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-center">
-        <div class="relative sm:w-80">
+        <div class="flex min-w-0 items-center gap-2 sm:w-80">
+          <div class="relative min-w-0 flex-1">
           <svg [lucideIcon]="icons.search" [size]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input class="sv-input pl-9" type="search" placeholder="Produkt lub SKU…" aria-label="Szukaj w magazynie"
             [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0)" />
+        </div>
+          <sv-camera-scan (scanned)="query.set($event.value); lowOnly.set(false); page.set(0)" />
         </div>
         <label class="flex items-center gap-2.5 text-[13px] text-ink sm:ml-auto">
           <input type="checkbox" role="switch" class="sv-switch" [ngModel]="lowOnly()" (ngModelChange)="lowOnly.set($event); page.set(0)" />

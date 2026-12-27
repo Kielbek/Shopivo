@@ -1,3 +1,4 @@
+import { CameraScan } from '../../shared/camera-scan';
 import { ProductPhoto } from '../../shared/product-photo';
 import type { IllustrationName } from '@shopivo/shared-ui';
 import { ListKeysDirective, ListKeysHintComponent } from '../../shared/list-keys';
@@ -22,7 +23,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
 
 @Component({
   selector: 'sv-products-page',
-  imports: [SavedViewsComponent, BulkEditComponent, ProductPhoto, MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [CameraScan, SavedViewsComponent, BulkEditComponent, ProductPhoto, MenuComponent, MenuItemComponent, PagerComponent, ListKeysDirective, ListKeysHintComponent, SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, TabsComponent, SelectComponent, DialogComponent,
     DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +59,7 @@ type BulkAction = 'ACTIVATE' | 'DRAFT' | 'ARCHIVE' | 'DELETE';
             <input type="search" placeholder="Szukaj" title="Nazwa, SKU lub EAN" aria-label="Szukaj produktów"
               [ngModel]="query()" (ngModelChange)="query.set($event); resetList()" />
           </label>
+          <sv-camera-scan  (scanned)="resetFilters(); query.set($event.value)" />
           <button type="button" sv-button variant="secondary" aria-controls="catalog-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
             <span>Filtry<span class="max-sm:hidden"> i sortowanie</span></span> @if (filterCount()) { ({{ filterCount() }}) }
             <svg [lucideIcon]="icons.chevronDown" [size]="14" [class.rotate-180]="filtersOpen()" />

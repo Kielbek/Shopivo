@@ -88,7 +88,23 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
       }
 
       <div #panel [attr.inert]="!isDesktop() && drawerOpen() ? '' : null" [class.sv-workspace]="sidebarOnly()" class="flex min-w-0 flex-1 flex-col bg-card lg:my-2.5 lg:mr-2.5 lg:overflow-y-auto lg:rounded-[18px]">
-        @if (sidebarOnly()) {
+        @if (mobileLinks(); as links) {
+          <nav class="merchant-dock lg:hidden" aria-label="Skróty panelu">
+            @for (it of links; track it.link) {
+              @let active = isActive(it) || hasActiveChild(it);
+              <a [routerLink]="it.link" [attr.aria-current]="active ? 'location' : null">
+                <sv-nav-icon [name]="it.icon" [active]="active" [size]="22" />
+                <span>{{ it.label }}</span>
+                @if (it.badge) {<small [attr.aria-label]="it.badge + ' do obsłużenia'">{{ it.badge > 99 ? '99+' : it.badge }}</small>}
+              </a>
+            }
+            <button #drawerTrigger aria-controls="sv-navigation" type="button" aria-label="Otwórz menu" [attr.aria-expanded]="drawerOpen()"
+              [class.more-active]="moreActive()" (click)="openDrawer()">
+              <sv-nav-icon name="more" [active]="moreActive()" [size]="22" />
+              <span>Więcej</span>
+            </button>
+          </nav>
+        } @else if (sidebarOnly()) {
           <button #drawerTrigger type="button" class="ml-4 mt-3 inline-flex h-11 items-center gap-2 self-start rounded-control border border-line bg-card px-3 text-sm font-medium text-ink sm:ml-6 lg:hidden"
             (click)="openDrawer()" aria-controls="sv-navigation" aria-label="Otwórz menu" [attr.aria-expanded]="drawerOpen()">
             <svg [lucideIcon]="icons.menu" [size]="18" /> Menu
@@ -311,6 +327,9 @@ export class AppShellComponent {
   /** Narrower reading column (forms, settings). */
   readonly narrow = input(false);
   readonly sidebarOnly = input(false);
+  readonly mobileLinks = input<NavItem[] | null>(null);
+  protected readonly moreActive = computed(() =>
+    !(this.mobileLinks() ?? []).some(item => this.isActive(item) || this.hasActiveChild(item)));
 
   protected readonly drawerOpen = signal(false);
   /** Current swipe offset of the mobile drawer (null when not dragging). */
@@ -424,7 +443,10 @@ export class AppShellComponent {
         // Only a different page starts at the top; filters and tabs (query parameters) keep the position.
         const path = this.router.url.split(/[?#]/)[0];
         const panel = this.panelEl()?.nativeElement;
-        if (panel && path !== this.lastPath) panel.scrollTop = 0;
+        if (panel && path !== this.lastPath) {
+          panel.scrollTop = 0;
+          if (typeof window !== 'undefined' && this.mobileLinks() && !this.isDesktop()) window.scrollTo(0, 0);
+        }
         if (wasOpen) requestAnimationFrame(() => this.mainEl()?.nativeElement.focus());
         this.lastPath = path;
       });

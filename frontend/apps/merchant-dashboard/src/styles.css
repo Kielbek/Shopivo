@@ -328,3 +328,332 @@ sv-products-page .catalog-overview div:first-child { border: 0; }
 :root[data-theme="dark"] select.sv-input {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23949A94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
+
+/* Store dashboard. On phones the primary destinations stay within thumb reach. */
+@media (width < 64rem) {
+  sv-store-shell {
+    --dock-height: calc(66px + env(safe-area-inset-bottom, 0px));
+    --color-page: #f5f6f8;
+    --color-canvas: #f7f8fa;
+    --color-line: #e6e8ed;
+    --color-line-strong: #d6dae1;
+    --radius-card: 17px;
+    --shadow-card: 0 1px 3px #16244306, 0 0 0 1px #1624430c;
+  }
+  sv-store-shell #sv-main {
+    padding: calc(22px + env(safe-area-inset-top, 0px)) clamp(14px, 4vw, 32px) calc(var(--dock-height) + 24px);
+  }
+  sv-store-shell #sv-main :is(a, button, input, select, textarea, [tabindex], [id]) {
+    scroll-margin-bottom: calc(var(--dock-height) + 12px);
+  }
+  sv-store-shell .merchant-dock {
+    position: fixed; inset: auto 0 0; z-index: 28;
+    display: flex; justify-content: center; height: var(--dock-height);
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+    background: var(--color-card); border-top: 1px solid var(--color-line); box-shadow: 0 -3px 16px #13274b06;
+  }
+  .merchant-dock :is(a, button) {
+    position: relative; flex: 1; min-width: 0; max-width: 145px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: var(--color-ink-soft); font-size: clamp(10px, 2.82vw, 12px); letter-spacing: -.025em; font-weight: 500;
+    border-radius: 12px; -webkit-tap-highlight-color: transparent;
+  }
+  .merchant-dock sv-nav-icon { display: grid; place-items: center; width: 46px; height: 30px; border-radius: 20px; }
+  .merchant-dock :is([aria-current], .more-active) { color: var(--color-primary-strong); font-weight: 650; }
+  .merchant-dock :is([aria-current], .more-active, :active) sv-nav-icon { background: #eaf1ff; color: #2154b2; }
+  .merchant-dock small {
+    position: absolute; left: calc(50% + 6px); top: 0; background: #2559ba; color: white; font-size: 10px;
+    font-weight: 650; border-radius: 12px; padding: 0 4px; min-width: 16px; line-height: 16px; box-shadow: 0 0 0 2px white;
+  }
+  sv-store-shell sv-toast-outlet { bottom: calc(var(--dock-height) + 10px); }
+  sv-store-shell aside.fixed {
+    width: min(354px, 90vw); max-width: none; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    border-radius: 0 22px 22px 0;
+  }
+  sv-store-shell aside nav > div:first-child { overscroll-behavior: contain; }
+  sv-store-shell aside nav a { min-height: 46px; font-size: 14px; }
+  sv-store-shell aside button[aria-label="Zamknij menu"] { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
+  sv-store-shell #sv-nav-search { height: 44px; font-size: 16px; border-radius: 13px; }
+  sv-store-shell #sv-nav-results { top: 50px; width: calc(100% - 24px); }
+  .mobile-store { display: flex; gap: 8px; align-items: center; margin: 0 2px 14px; }
+  .mobile-store a { display: flex; align-items: center; justify-content: center; min-width: 44px; }
+  .mobile-store a:first-child {
+    flex: 1; min-width: 0; gap: 10px; padding: 8px 12px 8px 8px; border: 1px solid var(--color-nav-line);
+    background: var(--color-nav-field); border-radius: 13px; color: var(--color-nav-strong);
+  }
+  .mobile-store strong { flex: 1; font-weight: 550; }
+  .mobile-store span { display: grid; place-items: center; width: 32px; height: 32px; background: #315db5; color: white; font-size: 12px; border-radius: 9px; }
+  sv-store-shell #sv-main :is(input.sv-input, select.sv-input, textarea.sv-input, input[type="search"]) {
+    min-height: 44px; font-size: 16px;
+  }
+  sv-store-shell #sv-main [sv-button]:is(.h-9, .h-10), sv-store-shell sv-page-header [sv-button] { min-height: 44px; }
+  sv-store-shell sv-page-header h1 { font-size: clamp(22px, 6.2vw, 26px); letter-spacing: -.04em; }
+  sv-store-shell sv-page-header > div:last-child:empty { display: none; }
+  sv-store-shell sv-unsaved-bar [role="region"] { top: auto; bottom: calc(var(--dock-height) + 8px); padding-inline: 8px; }
+  sv-store-shell sv-unsaved-bar [role="status"] button { min-height: 40px; }
+  sv-store-shell #sv-main:has(sv-unsaved-bar [role="region"]) { padding-bottom: calc(var(--dock-height) + 88px); }
+}
+@media (width < 40rem) {
+  sv-overview-page > header { row-gap: 16px; }
+  sv-overview-page > header h1 { font-size: clamp(23px, 6.3vw, 27px); letter-spacing: -.04em; }
+  sv-overview-page > header > div:last-child { width: 100%; }
+  sv-overview-page > header a[sv-button] { flex: 1 1 auto; padding-inline: 10px; min-height: 44px; }
+  sv-store-shell sv-store-publication .shop { padding: 14px; gap: 12px; margin-top: 16px; }
+  sv-store-shell sv-store-publication .actions [sv-button] { min-height: 42px; }
+  sv-store-shell :is(sv-orders-page, sv-products-page) .list-toolbar { padding: 12px; gap: 12px; }
+  sv-store-shell :is(sv-orders-page, sv-products-page) .list-tools :is(button,input) { height: 44px; }
+  sv-store-shell :is(sv-orders-page, sv-products-page) .list-search { border-radius: 13px; }
+  sv-store-shell :is(sv-orders-page, sv-products-page) .list-search input { font-size: 16px; }
+  sv-store-shell .list-status-tabs button { min-height: 39px; }
+  sv-store-shell .list-status-tabs button[aria-selected="true"] { background: #eaf1ff; color: #204e9d; }
+  sv-store-shell sv-orders-page .orders-list { margin-top: 8px; }
+  sv-store-shell .create-header .actions [sv-button] { min-height: 44px; }
+}
+@media (width < 30rem) {
+  sv-order-detail-page [aria-labelledby="pay-h"] > header > button { width: 100%; min-height: 44px; }
+  sv-order-detail-page [edit-actions] > button[sv-button] { min-height: 44px; }
+  sv-order-detail-page [edit-actions] > button:first-child { padding-inline: 14px; white-space: nowrap; }
+  sv-order-detail-page [edit-actions] > button:last-child:not(:first-child) { flex: 1 0 auto; }
+  sv-order-detail-page [edit-actions] sv-menu > button { min-height: 44px; }
+  sv-store-shell .sv-input::placeholder, sv-store-shell .list-search input::placeholder { font-size: 14px; }
+}
+@media (width < 64rem) and (height < 32rem) {
+  sv-store-shell aside.fixed { overflow-y: auto; overscroll-behavior: contain; }
+  sv-store-shell aside.fixed nav { flex: none; }
+}
+
+/* Order management on phones */
+@media (width < 40rem) {
+  sv-orders-page .order-queues { gap: 6px; margin: 14px 0 12px; }
+  sv-orders-page .order-queues [sv-button] {
+    min-height: 40px; flex: 1 1 auto; padding: 0 10px; font-size: 13px;
+  }
+  sv-orders-page .order-queues select { flex: 1; }
+  sv-store-shell sv-orders-page .order-metrics {
+    background: var(--color-card); border-radius: 15px; box-shadow: var(--shadow-card); margin-bottom: 14px;
+  }
+  sv-store-shell sv-orders-page .order-metrics .order-summary {
+    min-height: 56px; padding: 10px 40px 10px 15px; gap: 4px 8px; font-size: 13px;
+  }
+  sv-store-shell sv-orders-page .order-summary strong { font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: -.03em; overflow-wrap: anywhere; }
+  sv-store-shell sv-orders-page .order-summary svg { right: 14px; }
+  sv-orders-page .order-shortcuts.expanded { display: block; border-block: 1px solid var(--color-line); }
+  sv-orders-page .order-shortcuts button { font-size: 14px; color: var(--color-ink); }
+  sv-orders-page .order-shortcuts strong { background: #eaf1ff; padding: 3px 9px; border-radius: 30px; color: #204e9d; }
+  sv-orders-page .order-details { padding-top: 12px; }
+  sv-store-shell sv-orders-page .list-toolbar { padding: 14px 12px; }
+  sv-orders-page .list-tools [aria-expanded="true"] { background: #eaf1ff; color: #204e9d; }
+  sv-orders-page .order-filter-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; }
+  sv-orders-page #order-filters :is(button, .sv-link) { min-height: 42px; display: flex; align-items: center; }
+  sv-orders-page .order-bulk { margin: 0 10px 10px; padding: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  sv-orders-page .order-bulk > span:first-child { grid-column: 1/-1; }
+  sv-orders-page .order-bulk > span.flex-1 { display: none; }
+  sv-orders-page .order-bulk > button { font-size: 12px; min-height: 44px; height: auto; line-height: 1.3; white-space: normal; padding: 6px 8px; }
+  sv-orders-page .sv-table--cards th[data-card="all"] label { min-height: 44px; }
+  sv-orders-page .sv-table--cards tbody tr[data-row] { padding-block: 16px 10px; gap: 6px 8px; }
+  sv-orders-page .sv-table--cards tbody tr[data-row]:has([data-card="actions"]) { padding-right: 14px; }
+  sv-orders-page .sv-table--cards tbody tr[data-row] td[data-card="actions"] { top: 5px; right: 3px; }
+  sv-orders-page td[data-card="actions"] sv-menu > button { width: 44px; height: 44px; }
+  sv-orders-page .sv-table--cards td[data-card="number"] { font-size: 16px; }
+  sv-orders-page .sv-table--cards tbody td[data-card="amount"] { margin-right: 33px; font-size: 16px; letter-spacing: -.02em; }
+  sv-orders-page .sv-table--cards tbody tr td.order-customer { font-size: 14px; overflow-wrap: anywhere; font-weight: 500; margin-bottom: 3px; }
+  sv-orders-page .sv-table--cards :is(.order-state,.order-payment) { padding: 4px 9px; font-size: 12px; font-weight: 500; }
+  sv-orders-page .sv-table--cards [data-state="NEW"] { color: #224e9b; background: #eaf1ff; }
+  sv-orders-page .sv-table--cards [data-state="NEW"]::before { border: none; background: #3d70d2; }
+  sv-orders-page .sv-table--cards [data-payment="PAID"]:not(.unpaid) { padding-left: 9px; color: #226246; background: #e6f5ed; }
+  sv-orders-page .sv-table--cards td.order-date { flex: 1 1 calc(100% - 92px); color: #676b73; }
+  sv-orders-page .order-items button { min-height: 40px; color: #204e9d; font-weight: 500; padding-inline: 8px; }
+  sv-orders-page .order-items button svg { color: inherit; }
+  sv-order-detail-page sv-edit-header nav a:first-child { width: 40px; height: 40px; }
+  sv-order-detail-page sv-edit-header nav span, sv-order-detail-page sv-edit-header nav > svg { display: none; }
+  sv-order-detail-page sv-edit-header nav a { min-height: 40px; display: flex; align-items: center; }
+  sv-order-detail-page sv-edit-header { position: relative; }
+  sv-order-detail-page sv-edit-header > div { gap: 0; margin-top: 14px; }
+  sv-order-detail-page sv-edit-header h1 { width: 100%; font-size: 24px; letter-spacing: -.04em; }
+  sv-order-detail-page [edit-actions] { gap: 6px; width: 100%; }
+  sv-order-detail-page [edit-actions] .order-print, sv-order-detail-page [edit-actions] sv-menu { position: absolute; top: 0; right: 0; }
+  sv-order-detail-page [edit-actions] .order-print { font-size: 0; width: 44px; padding: 0; gap: 0; }
+  sv-order-detail-page [edit-actions]:has(sv-menu) .order-print { right: 103px; }
+  sv-order-detail-page [edit-actions] .order-next { width: 100%; height: 46px; margin-top: 12px; }
+  sv-order-detail-page [aria-labelledby="ful-h"] li:has(.item-units) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px 12px; padding: 15px;
+  }
+  sv-order-detail-page [aria-labelledby="ful-h"] li > sv-product-photo { grid-row: span 2; }
+  sv-order-detail-page [aria-labelledby="ful-h"] li > div { grid-column: 2/-1; overflow-wrap: anywhere; }
+  sv-order-detail-page .item-units { display: block; white-space: normal; }
+  sv-order-detail-page .item-units + span { width: auto; font-size: 14px; }
+}
+@media (width < 40rem) and (height >= 42rem) {
+  sv-order-detail-page [edit-actions]:has(.order-next)::before {
+    content: ""; position: fixed; z-index: 25; inset: auto 0 var(--dock-height); height: 72px;
+    pointer-events: none; background: linear-gradient(transparent, var(--color-page) 22%);
+  }
+  sv-store-shell #sv-main:has(.order-next) { padding-bottom: calc(var(--dock-height) + 92px); }
+  sv-order-detail-page [edit-actions] .order-next {
+    position: fixed; z-index: 26; bottom: calc(var(--dock-height) + 10px);
+    left: 4%; width: 92%; box-shadow: 0 3px 8px #1112 !important;
+  }
+  sv-store-shell #sv-main sv-order-detail-page :is(a,button,input,textarea) { scroll-margin-bottom: calc(var(--dock-height) + 72px); }
+}
+@media (width < 23rem) {
+  sv-orders-page .order-queues [sv-button] { font-size: 12px; padding-inline: 6px; }
+  sv-orders-page .sv-table--cards :is(.order-state,.order-payment) { padding-inline: 6px; }
+}
+
+/* Compact navigation and forms across merchant pages. */
+@media (width < 40rem) {
+  sv-store-shell sv-edit-header nav {
+    gap: 7px; min-height: 40px; font-size: 14px;
+  }
+  sv-store-shell sv-edit-header nav > a:first-child { width: 40px; height: 40px; }
+  sv-store-shell sv-edit-header nav > a { display: flex; align-items: center; min-height: 40px; }
+  sv-store-shell sv-edit-header nav > :is(span,svg) { display:none; }
+  sv-store-shell sv-edit-header > div { margin-top: 12px; }
+  sv-store-shell sv-edit-header h1 { font-size: 23px; letter-spacing: -.035em; }
+  sv-store-shell sv-edit-header > div > div:empty { display: none; }
+  sv-store-shell sv-page-header > div:has([sv-button]) { max-width: 100%; }
+  sv-store-shell sv-page-header [sv-button] { max-width: 100%; white-space: normal; line-height: 1.3; height: auto; padding-block: 9px; }
+  sv-store-shell sv-card > .px-5, sv-store-shell sv-card > .p-5 { padding-inline: 16px; }
+  sv-store-shell sv-card > div > .-mx-5 { margin-inline: -16px; padding-inline: 16px; }
+  sv-store-shell sv-field, sv-store-shell .sv-label { min-width: 0; }
+  sv-store-shell sv-select button[role="combobox"], sv-store-shell sv-select button[aria-haspopup="listbox"] {
+    min-height: 44px; font-size: 14px;
+  }
+  sv-store-shell :is(input,textarea,select).sv-input { min-width: 0; max-width: 100%; }
+  sv-store-shell sv-empty-state [sv-button] {
+    min-height: 44px; max-width: 100%; white-space: normal; height: auto; line-height: 1.35; padding: 9px 14px;
+  }
+  sv-store-shell sv-dialog dialog[open] {
+    width: 100%; max-width: none !important; margin: auto 0 0; border: 0; border-radius: 22px 22px 0 0;
+    max-height: 93dvh; padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain;
+  }
+  sv-store-shell sv-dialog dialog[open] > div { max-height: calc(93dvh - env(safe-area-inset-bottom)); }
+  sv-store-shell sv-dialog dialog[open] > div > div:first-child {
+    align-items: center; padding: 10px 16px; gap: 8px; border-bottom: 1px solid var(--color-line);
+  }
+  sv-store-shell sv-dialog h2 { font-size: 17px; line-height: 1.35; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  sv-store-shell sv-dialog button[aria-label="Zamknij"] {
+    width: 44px; height: 44px; margin-block: 0; flex: none; display: grid; place-items: center;
+  }
+  sv-store-shell sv-dialog dialog > div > div:nth-child(2) { padding-block: 16px; overflow-wrap: anywhere; }
+  sv-store-shell sv-dialog dialog > div > div:last-child { padding: 12px 16px; }
+  sv-store-shell sv-dialog dialog > div > div:last-child > :is(button,a) {
+    flex: 1 1 auto; height: auto; min-height: 44px; white-space: normal; line-height: 1.25;
+  }
+  sv-store-shell sv-unsaved-bar [role="status"] { flex-wrap: wrap; border-radius: 18px; padding: 7px 10px; gap: 5px; }
+  sv-store-shell sv-unsaved-bar [role="status"] span { flex-basis: calc(100% - 32px); }
+  sv-store-shell sv-unsaved-bar [role="status"] button { flex: 1 auto; }
+  sv-store-shell #sv-main:has(sv-unsaved-bar [role="region"]) { padding-bottom: calc(var(--dock-height) + 115px); }
+  sv-store-shell #sv-main:has(sv-unsaved-bar [role="region"]) :is(input,textarea,select,button) {
+    scroll-margin-bottom: calc(var(--dock-height) + 108px);
+  }
+  sv-store-shell #sv-main .sticky.bottom-0 { bottom: var(--dock-height); }
+  sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type ul,
+  sv-store-shell sv-stats-tabs nav,
+  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs,
+  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"], sv-campaigns-page [role="tablist"] {
+    display: flex; flex-wrap: wrap; gap: 4px; width: 100%; border: 0; overflow: visible;
+  }
+  sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type { margin: 18px 0 0; padding: 0; border: 0; }
+  sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type li { flex: 1 1 auto; }
+  sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type a,
+  sv-store-shell sv-stats-tabs nav a,
+  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs button,
+  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button, sv-campaigns-page [role="tablist"] button {
+    display: flex; flex: 1 1 auto; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; text-align: center;
+    margin: 0; min-height: 40px; height: auto; padding: 7px 9px; white-space: normal;
+    border: 0; border-radius: 11px; background: #eceff4; color: #464d58;
+  }
+  sv-account-shell nav[aria-label="Sekcje konta"]:first-of-type a[aria-current],
+  sv-store-shell sv-stats-tabs nav a.is-active,
+  sv-store-shell :is(sv-reviews-page,sv-content-page,sv-messages-page,sv-integrations-page) sv-tabs button[aria-selected="true"],
+  sv-theme-gallery-page [role="toolbar"][aria-label="Styl"] button[aria-pressed="true"], sv-campaigns-page [role="tablist"] button[aria-selected="true"] {
+    background: #dfeaff; color: #204e9d !important; font-weight: 600;
+  }
+  sv-store-shell sv-messages-page sv-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  sv-store-shell sv-messages-page sv-tabs button { padding-inline: 4px; }
+  sv-store-shell sv-newsletter-page > .grid:has(> button.sv-card) {
+    grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 16px;
+  }
+  sv-store-shell sv-newsletter-page > .grid > button.sv-card { min-width: 0; padding: 12px 8px; border-radius: 13px; }
+  sv-store-shell sv-newsletter-page button.sv-card p:first-child { font-size: clamp(11px,3vw,13px); overflow-wrap: anywhere; }
+  sv-store-shell sv-newsletter-page button.sv-card p:last-child { font-size: 21px; }
+  sv-store-shell sv-faq-manager sv-card [sv-button] { max-width: 100%; white-space: normal; height: auto; min-height: 44px; }
+  sv-store-shell sv-promotion-edit-page .grid:has(> label > input[type=date]),
+  sv-store-shell sv-discount-code-edit-page div:has(> input[type=date]) {
+    width: 100%; display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 8px;
+  }
+  sv-store-shell sv-discount-code-edit-page div:has(> input[type=date]) > span { grid-column: 1/-1; }
+  sv-store-shell :is(sv-promotion-edit-page,sv-discount-code-edit-page) input:is([type=date],[type=time]) {
+    box-sizing: border-box; width: 100%; min-width: 0; padding-inline: 8px;
+  }
+}
+@media (width < 24rem) {
+  sv-store-shell sv-promotion-edit-page .grid:has(> label > input[type=date]),
+  sv-store-shell sv-discount-code-edit-page div:has(> input[type=date]) { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Each mobile row keeps its controls and values together. */
+@media (width < 40rem) {
+  sv-order-new-page .order-lines, sv-order-new-page .order-lines tbody,
+  :is(sv-campaigns-page,sv-discount-codes-page) :is(table,tbody) { display: block; min-width: 0; width: 100%; }
+  sv-order-new-page .order-lines thead, :is(sv-campaigns-page,sv-discount-codes-page) thead {
+    position: absolute; clip-path: inset(50%); overflow: hidden; width: 1px; height: 1px;
+  }
+  sv-order-new-page .order-lines tr {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid var(--color-line);
+  }
+  sv-order-new-page .order-lines td { padding: 0; min-width: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  sv-order-new-page .order-lines td:nth-child(2) { grid-column: 1/-1; text-align: left; color: var(--color-ink-muted); }
+  sv-order-new-page .order-lines td:last-child { grid-area: 1/2; }
+  sv-order-new-page .order-lines td:last-child button { height: 44px; width: 44px; }
+  sv-order-new-page .order-lines td:nth-child(4) { font-size: 15px; font-weight: 600; max-width: 31vw; }
+  sv-order-new-page .order-qty {
+    display: inline-flex; align-items: center; border: 1px solid #d6dae1; border-radius: 12px;
+  }
+  sv-order-new-page .order-qty button { display: grid; place-items: center; height: 44px; width: 42px; }
+  sv-order-new-page .order-qty button:disabled { opacity: .35; }
+  sv-order-new-page .order-qty input { width: 46px; text-align: center; padding: 0; border: none; box-shadow: none; appearance: textfield; }
+  sv-order-new-page .order-qty input::-webkit-inner-spin-button { appearance: none; }
+  :is(sv-campaigns-page,sv-discount-codes-page) tbody tr {
+    display: grid; align-items: center; grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 10px 6px; position: relative; padding: 16px;
+  }
+  :is(sv-campaigns-page,sv-discount-codes-page) tbody td {
+    min-width: 0; padding: 0; white-space: normal; text-align: left; overflow-wrap: anywhere;
+  }
+  :is(sv-campaigns-page,sv-discount-codes-page) tbody td:first-child {
+    grid-column: 1/-1; max-width: 100%; padding-right: 36px; font-size: 15px;
+  }
+  :is(sv-campaigns-page,sv-discount-codes-page) tbody td:first-child a { white-space: normal; overflow-wrap: anywhere; }
+  :is(sv-campaigns-page,sv-discount-codes-page) tbody td:nth-child(2) { grid-column: 1/-1; }
+  :is(sv-campaigns-page,sv-discount-codes-page) tbody td:last-child { position: absolute; top: 5px; right: 6px; }
+  :is(sv-campaigns-page,sv-discount-codes-page) tbody sv-menu > button { width: 44px; height: 44px; }
+  :is(sv-campaigns-page,sv-discount-codes-page) tbody td:nth-child(n+3)::before {
+    display: block; font-size: 11px; color: var(--color-ink-muted); margin-bottom: 4px;
+  }
+  sv-campaigns-page tbody td:nth-child(3)::before { content: 'Wysłano'; }
+  sv-campaigns-page tbody td:nth-child(4)::before { content: 'Kliknęli'; }
+  sv-campaigns-page tbody td:nth-child(5)::before { content: 'Zamówienia'; }
+  sv-campaigns-page tbody td:nth-child(6) { grid-column: 1/-1; }
+  sv-discount-codes-page tbody tr { grid-template-columns: minmax(0,1fr) auto; }
+  sv-discount-codes-page tbody td:nth-child(3) { grid-column: 1/-1; font-size: 12px; }
+  sv-discount-codes-page tbody td:nth-child(4)::before { content: 'Typ'; }
+  sv-discount-codes-page tbody td:nth-child(5)::before { content: 'Wykorzystano'; }
+}
+@media (width < 40rem) {
+  sv-store-shell sv-stats-tabs nav[aria-label] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  sv-store-shell sv-stats-tabs nav[aria-label] a { padding-inline: 5px; }
+  sv-store-shell sv-faq-manager sv-card:first-of-type > div > div:first-child {
+    display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
+  }
+  sv-store-shell sv-faq-manager sv-card:first-of-type > div > div:first-child > div { display: contents; }
+  sv-store-shell sv-faq-manager #faq-switch-label { line-height: 1.25; }
+  sv-store-shell sv-faq-manager [aria-labelledby="faq-switch-label"] { grid-area: 1 / 3; margin-top: 0; }
+  sv-store-shell sv-faq-manager sv-card:first-of-type :is(p,.sv-link) { grid-column: 1 / -1; }
+  sv-store-shell sv-theme-details-page [aria-label="Urządzenie"] { width: 100%; }
+  sv-store-shell sv-theme-details-page [aria-label="Urządzenie"] button { flex: 1; justify-content: center; min-height: 40px; }
+  sv-store-shell sv-brand-logo span { overflow-wrap: anywhere; }
+}

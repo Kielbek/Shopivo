@@ -1,3 +1,4 @@
+import { CameraScan } from '../../shared/camera-scan';
 import { ProductPhoto } from '../../shared/product-photo';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
@@ -13,7 +14,7 @@ import { OrderShipmentsComponent } from './order-shipments';
 
 @Component({
   selector: 'sv-packing-page',
-  imports: [ProductPhoto, RouterLink, FormsModule, ButtonComponent, LucideDynamicIcon, OrderShipmentsComponent],
+  imports: [CameraScan, ProductPhoto, RouterLink, FormsModule, ButtonComponent, LucideDynamicIcon, OrderShipmentsComponent],
   template: ` <main class="mx-auto max-w-[920px] pb-10">
     <a
       class="inline-flex items-center gap-2 text-sm text-ink-soft"
@@ -59,14 +60,16 @@ import { OrderShipmentsComponent } from './order-shipments';
               <h2 class="font-semibold" aria-live="polite">{{ packed() }} z {{ total() }} szt.</h2>
               <p class="text-sm text-ink-soft">Zeskanuj kod lub zaznacz ręcznie.</p>
             </div>
+            <div class="flex w-full items-center gap-2 sm:w-auto">
             <input
               #scanner
-              autofocus
               class="sv-input max-w-full sm:!w-72"
               aria-label="Kod produktu"
               placeholder="Skanuj EAN lub wpisz SKU"
               (keydown.enter)="scan(scanner, $event)"
             />
+            <sv-camera-scan title="Skanuj pakowany produkt" label="Skanuj" (scanned)="scanCode($event.value)" />
+            </div>
           </div>
           <div class="h-1 bg-line"><div class="h-1 bg-primary" [style.width.%]="(packed() / total()) * 100"></div></div>
           @if (warning()) {
@@ -171,6 +174,10 @@ export class PackingPage {
     if (this.busy()) return;
     const code = el.value.trim();
     el.value = '';
+    this.scanCode(code);
+  }
+  protected scanCode(code: string) {
+    if (this.busy() || !this.allowed()) return;
     const i = code && scanned(this.items(), this.data.value()!.p, code);
     if (i) this.adjust(i, 1);
     else this.warning.set('Kod nie pasuje jednoznacznie do zamówienia. Sprawdź wariant.');

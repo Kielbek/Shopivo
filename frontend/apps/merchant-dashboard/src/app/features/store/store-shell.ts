@@ -120,7 +120,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
         </div>
       </div>
     } @else if (ctx.store(); as store) {
-      <sv-app-shell [sidebarOnly]="true" [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords" [searchSections]="[{ title: 'Ustawienia', items: settingsNav() }]" [unavailableSources]="unavailableSources()"
+      <sv-app-shell [sidebarOnly]="true" [mobileLinks]="mobileLinks()" [sections]="sections()" [bottomSections]="bottomSections()" [homeLink]="base()" navLabel="Sekcje sklepu" [search]="searchRecords" [searchSections]="[{ title: 'Ustawienia', items: settingsNav() }]" [unavailableSources]="unavailableSources()"
         [rail]="inSettings()" [hasSubnav]="inSettings()" subnavLabel="Ustawienia" [narrow]="inSettings()">
         <ng-template #storeMenu>
           <sv-menu class="block w-full" align="start" label="Wybierz sklep"
@@ -248,6 +248,16 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 
 
         <div shell-drawer-links class="lg:hidden">
+          <div class="mobile-store">
+            <a routerLink="/sklepy" aria-label="Zmień sklep">
+              <span>{{ initials() }}</span>
+              <strong class="truncate">{{ store.name }}</strong>
+              <svg [lucideIcon]="icons.chevronsUpDown" [size]="16" />
+            </a>
+            <a routerLink="/konto" aria-label="Ustawienia konta">
+              <sv-avatar [name]="fullName()" size="sm" />
+            </a>
+          </div>
           @if (inSettings()) {
             <p class="mb-1 px-3 text-xs font-medium text-nav-muted">Ustawienia</p>
             <ul class="mb-3 border-b border-nav-line pb-3">
@@ -255,12 +265,10 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
                 @if (it.link) {
                   <li><a [routerLink]="it.link" routerLinkActive #rlm="routerLinkActive" [routerLinkActiveOptions]="{ exact: !!it.exact }"
                     [attr.aria-current]="rlm.isActive ? 'page' : null"
-                    class="flex min-h-11 items-center rounded-control px-3 text-sm hover:bg-nav-hover"
-                    [class]="rlm.isActive ? 'bg-nav-active text-nav-strong' : 'text-nav-text'">{{ it.label }}</a></li>
+                    class="flex min-h-11 items-center gap-3 rounded-control px-3 text-sm hover:bg-nav-hover"
+                    [class]="rlm.isActive ? 'bg-nav-active text-nav-strong' : 'text-nav-text'"><sv-nav-icon [name]="it.icon" [size]="19" />{{ it.label }}</a></li>
                 }
               }
-              <li><a routerLink="/sklepy" class="flex min-h-11 items-center px-3 text-sm">Moje sklepy</a></li>
-              <li><a routerLink="/konto" class="flex min-h-11 items-center px-3 text-sm">Konto</a></li>
               <li><button type="button" class="min-h-11 px-3 text-sm" (click)="logout()">Wyloguj</button></li>
             </ul>
           }
@@ -327,6 +335,11 @@ export class StoreShell {
   /** Settings area: any of its sections (and sub-pages, e.g. ustawienia/firma). */
   protected readonly inSettings = computed(() => SETTINGS_PATHS.some((p) => this.path() === p || this.path().startsWith(p + '/')));
   protected readonly sections = computed<NavSection[]>(() => this.buildNav(NAV));
+  // Use the same permission checks and child routes as the main navigation.
+  protected readonly mobileLinks = computed(() =>
+    this.buildNav([{ items: NAV.flatMap(section => section.items)
+      .filter(item => item.path !== undefined && ['', 'zamowienia', 'produkty', 'klienci'].includes(item.path))
+      .map(item => item.path === '' ? { ...item, label: 'Start' } : item) }])[0]?.items ?? []);
   protected readonly bottomSections = computed<NavSection[]>(() => {
     const sections = this.buildNav(NAV_BOTTOM);
     for (const section of sections) {
