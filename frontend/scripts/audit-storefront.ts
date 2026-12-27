@@ -44,6 +44,8 @@ const out = resolve('lighthouse-reports');
 mkdirSync(out, { recursive: true });
 const app = express();
 app.disable('x-powered-by');
+// The real runtime records a visit on page load. Keep audit traffic inside the isolated API.
+app.post('/api/v1/storefront/visits', (_req, res) => { res.sendStatus(204); });
 app.use('/api/v1/storefront', (req, res) => {
   if (req.method !== 'GET') { res.sendStatus(405); return; }
   switch (req.path) {
