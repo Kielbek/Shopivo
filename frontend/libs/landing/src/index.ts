@@ -8,7 +8,7 @@ export { audiences, type Audience } from './audiences';
  * at /_sklepo/ by both apps).
  */
 import { Store01Icon, PaintBoardIcon, PackageIcon, DeliveryTruck01Icon, Megaphone01Icon, SecurityCheckIcon, CreditCardIcon, Search01Icon, Clock01Icon, ArrowRight02Icon, Link01Icon, ArrowDown01Icon, ArrowUp01Icon,
-  Facebook01Icon, InstagramIcon, NewTwitterIcon, Linkedin01Icon, WhatsappIcon, Mail01Icon, Share08Icon } from '@hugeicons/core-free-icons';
+  Facebook01Icon, InstagramIcon, NewTwitterIcon, Linkedin01Icon, WhatsappIcon, Mail01Icon, Share08Icon, UserGroupIcon, Globe02Icon, Plug01Icon, Analytics01Icon, Shield01Icon } from '@hugeicons/core-free-icons';
 import { capabilities, type Capability } from './capabilities';
 export { capabilities, type Capability } from './capabilities';
 import { providerScreens } from './provider-screens';
@@ -1822,60 +1822,124 @@ interface TourSection {
   label: string;
   icon: typeof Store01Icon;
   title: string;
+  lead: string;
   items: [string, string][];
   link: [string, string];
 }
 
 const TOUR: TourSection[] = [
-  { id: 'wyglad', label: 'Wygląd sklepu', icon: PaintBoardIcon, title: 'Zacznij od własnego stylu',
+  { id: 'wyglad', label: 'Wygląd i treści', icon: PaintBoardIcon, title: 'Sklep w stylu Twojej marki',
+    lead: 'Gotowe szablony, edytor sekcji i strony z treścią. Zmiany sprawdzisz na podglądzie, zanim zobaczą je klienci.',
     items: [
-      ['Szablony i edytor', 'Wybierz układ, wstaw logo i dostosuj kolory. Przestaw sekcje strony głównej i sprawdź efekt na telefonie przed publikacją.'],
-      ['Strony i blog', 'Dodaj stronę o swojej pracowni, tabelę rozmiarów i zasady dostawy. W artykułach pokaż, jak wybrać produkt i jak o niego dbać.'],
-      ['Własna domena', 'Jeśli Twój plan obejmuje własną domenę, podepnij adres marki i ustaw rekordy DNS według instrukcji z panelu.'],
+      ['Szablony z podglądem', 'Wybierz szablon i obejrzyj go na komputerze i telefonie przed włączeniem. Szablon zmienisz w każdej chwili.'],
+      ['Edytor sekcji', 'Przestawiaj sekcje strony głównej, podmieniaj zdjęcia i teksty. Ustaw kolory całego szablonu albo pojedynczej sekcji.'],
+      ['Publikacja i historia', 'Pracuj nad zmianami w wersji roboczej i opublikuj je jednym przyciskiem. Wcześniejsze wersje zostają w historii.'],
+      ['Menu, nagłówek i stopka', 'Dodaj logo i ikonę strony. Ułóż menu z linkami do kategorii, stron i wpisów na blogu.'],
+      ['Strony i dokumenty', 'Zacznij od wzorów stron: regulamin, polityka prywatności, dostawa, zwroty. Pola do uzupełnienia są oznaczone; treść prawną warto skonsultować z prawnikiem.'],
+      ['Blog', 'Wpisy z okładką, kategoriami, tagami i polecanymi produktami. Zaplanuj publikację na wybrany dzień.'],
+      ['Kontakt i FAQ', 'Formularz kontaktowy z wiadomościami w panelu, adresy e-mail, telefony i godziny obsługi. Pytania i odpowiedzi w osobnej sekcji FAQ.'],
+      ['Własna domena', 'Podepnij adres swojej marki i ustaw rekordy DNS według instrukcji z panelu. Dostępność zależy od planu.'],
     ], link: ['/szablony', 'Przejrzyj szablony'] },
-  { id: 'produkty', label: 'Produkty', icon: PackageIcon, title: 'Jedna koszulka, wiele wariantów',
+  { id: 'produkty', label: 'Produkty i magazyn', icon: PackageIcon, title: 'Katalog, który rośnie razem ze sklepem',
+    lead: 'Warianty, stany magazynowe i kategorie w jednym miejscu. Dodawaj produkty pojedynczo albo z pliku.',
     items: [
-      ['Rozmiary i kolory', 'Dodaj rozmiary S, M i L oraz dwa kolory. Z tych opcji utworzysz sześć wariantów na jednej karcie produktu.'],
-      ['Stany magazynowe', 'Wpisz ilość dla każdego wariantu. Gdy zabraknie niebieskiej koszulki w rozmiarze M, pozostałe rozmiary nadal będą dostępne.'],
-      ['Kategorie i zdjęcia', 'Pogrupuj kolekcję w kategorie i podkategorie. Przeciągnij najlepsze zdjęcie na początek galerii, żeby wyróżnić je na liście produktów.'],
+      ['Warianty', 'Rozmiary, kolory i inne opcje z gotowych zestawów dopasowanych do branży. Każdy wariant ma własną cenę, SKU i stan.'],
+      ['Stany magazynowe', 'Ilość dla każdego wariantu. Zamówienie rezerwuje towar, a gdy wariant się skończy, pozostałe nadal są w sprzedaży.'],
+      ['Kategorie i zdjęcia', 'Drzewo kategorii i podkategorii. Zdjęcia przeciągasz do galerii i ustawiasz ich kolejność.'],
+      ['Import z CSV', 'Dodaj lub zaktualizuj wiele produktów naraz z pliku CSV, np. przy przenosinach z innej platformy.'],
+      ['Produkty cyfrowe', 'Dołącz pliki do produktu. Klient dostaje link do pobrania po opłaceniu zamówienia.'],
+      ['Powiadom, gdy wróci', 'Klient zostawia adres przy wyprzedanym wariancie i dostaje e-mail, gdy towar wróci na stan.'],
+      ['Wyprzedane produkty', 'Zdecyduj, czy wyprzedane produkty są widoczne, trafiają na koniec listy, czy znikają ze sklepu.'],
+      ['Opinie', 'Klienci oceniają kupione produkty. Opinie przeglądasz i publikujesz w panelu.'],
     ], link: ['/faq#produkty', 'Pytania o katalog'] },
-  { id: 'platnosci', label: 'Koszyk i płatności', icon: CreditCardIcon, title: 'Daj klientowi wybór przy kasie',
+  { id: 'platnosci', label: 'Kasa i płatności', icon: CreditCardIcon, title: 'Prosta kasa i wybór płatności',
+    lead: 'Klient płaci tak, jak lubi. Ty decydujesz, jakie metody płatności i dostawy pokazać w kasie.',
     items: [
-      ['Płatności online', 'Połącz konto Przelewy24, PayU, Tpay lub Stripe. Dostępność BLIKA, kart i portfeli cyfrowych zależy od umowy z operatorem.'],
-      ['Przelew i pobranie', 'Dodaj tradycyjny przelew lub płatność przy odbiorze. Sprawdź, dla których form dostawy chcesz udostępnić pobranie.'],
-      ['Punkty odbioru', 'Przy dostawie InPost klient może znaleźć na mapie automat Paczkomat® blisko domu lub pracy i wskazać go w koszyku.'],
+      ['Płatności online', 'Połącz konto Przelewy24, PayU, Tpay lub Stripe. Dostępność BLIKA, kart i portfeli zależy od umowy z operatorem.'],
+      ['Przelew i pobranie', 'Dodaj tradycyjny przelew lub płatność przy odbiorze i wybierz, przy których formach dostawy jest dostępna.'],
+      ['Punkty odbioru', 'Przy dostawie InPost klient wybiera automat Paczkomat® na mapie w kasie.'],
+      ['Formularz zamówienia', 'Ustaw, które pola są wymagane, i pokaż w koszyku, ile brakuje do darmowej dostawy.'],
+      ['Kody i karty podarunkowe', 'Klient wpisuje kod rabatowy albo numer karty podarunkowej. Saldo karty zmniejsza się po każdym zakupie.'],
+      ['Logowanie przez Google', 'Klienci logują się w sklepie kontem Google, bez zakładania nowego hasła.'],
     ], link: ['/integracje#platnosci', 'Porównaj dostępne metody'] },
-  { id: 'zamowienia', label: 'Zamówienia', icon: DeliveryTruck01Icon, title: 'Od zamówienia do wysyłki',
+  { id: 'zamowienia', label: 'Zamówienia i wysyłka', icon: DeliveryTruck01Icon, title: 'Od zamówienia do paczki u klienta',
+    lead: 'Wszystkie zamówienia w jednej liście, z historią zmian, etykietami i zwrotami.',
     items: [
-      ['Obsługa zamówień', 'Sprawdź płatność, wybrany wariant i adres dostawy. Zmień status zamówienia z komputera lub telefonu.'],
-      ['Nadawanie i śledzenie', 'Przygotuj etykietę z danych zamówienia przez InPost, Furgonetkę lub Apaczkę. Klient otrzyma numer do śledzenia przesyłki.'],
-      ['Konta klientów i zwroty', 'Klienci mogą zapisać swoje adresy i ulubione produkty. W razie pomyłki w rozmiarze zgłoszą zwrot ze swojego konta.'],
+      ['Obsługa zamówień', 'Płatność, warianty, adres i oś czasu zamówienia. Zmieniasz status z komputera albo telefonu.'],
+      ['Zamówienia ręczne i edycja', 'Dodaj zamówienie złożone przez telefon. W złożonym zamówieniu zmienisz pozycje i adres, a sumy przeliczą się same.'],
+      ['Etykiety i śledzenie', 'Nadawaj paczki przez InPost, Furgonetkę lub Apaczkę, także kilka naraz. Klient dostaje numer do śledzenia.'],
+      ['Pakowanie ze skanerem', 'Kompletuj zamówienie, skanując kody produktów aparatem telefonu, żeby nie pomylić wariantu.'],
+      ['Automatyzacje', 'Reguły same zmieniają status, oznaczają zamówienia i przypominają o tych, które czekają za długo.'],
+      ['Zwroty', 'Klient zgłasza zwrot ze swojego konta. Ty przyjmujesz go w panelu i oddajesz pieniądze.'],
+      ['Faktury', 'Wystawiaj faktury do zamówień przez Fakturownię. Dane kupującego i pozycje są już w zamówieniu. Dostępność zależy od planu.'],
+      ['Powiadomienia na telefon', 'Zainstaluj panel jako aplikację i dostawaj powiadomienie o każdym nowym zamówieniu.'],
     ], link: ['/integracje#dostawa', 'Zobacz usługi dostawy'] },
-  { id: 'marketing', label: 'Marketing', icon: Megaphone01Icon, title: 'Zaproś klientów po kolejną kolekcję',
+  { id: 'klienci', label: 'Klienci', icon: UserGroupIcon, title: 'Klienci, którzy wracają',
+    lead: 'Konto w sklepie, historia zakupów i nagrody za kolejne zamówienia.',
     items: [
-      ['Kody i promocje', 'Przygotuj kod dla stałych klientów albo zaplanuj obniżkę na koniec sezonu. Przy przecenie pokaż najniższą cenę z 30 dni przed obniżką.'],
-      ['Newsletter', 'Zbieraj zapisy z potwierdzeniem adresu e-mail. Wyeksportuj listę subskrybentów do narzędzia, w którym przygotowujesz wysyłkę.'],
-      ['SEO i katalogi produktów', 'Dopasuj tytuły i opisy do wyszukiwarki. Przygotuj plik produktowy dla Google Zakupów, Ceneo lub katalogu Meta.'],
+      ['Konta klientów', 'Klient zapisuje adresy, widzi swoje zamówienia, ulubione i ostatnio oglądane produkty.'],
+      ['Karta klienta w panelu', 'Zamówienia, wartość zakupów i historia kontaktu z klientem w jednym widoku.'],
+      ['Punkty lojalnościowe', 'Klient zbiera punkty za zakupy i wymienia je na kod rabatowy.'],
+      ['Karty podarunkowe', 'Sprzedawaj karty jako produkt w sklepie albo wydawaj je w panelu. Każda ma saldo i historię użycia.'],
+    ], link: ['/faq#marketing', 'Pytania o klientów i promocje'] },
+  { id: 'marketing', label: 'Marketing', icon: Megaphone01Icon, title: 'Promocje, e-maile i widoczność w sieci',
+    lead: 'Narzędzia, które przyciągają nowych klientów i przypominają o sklepie stałym. Część z nich zależy od planu.',
+    items: [
+      ['Promocje czasowe', 'Zaplanuj obniżkę na wybrane dni. Przy przecenie sklep pokazuje najniższą cenę z 30 dni przed obniżką.'],
+      ['Kody rabatowe', 'Kody dla stałych klientów lub na wybraną okazję, z limitem użyć i minimalną kwotą zakupu.'],
+      ['Premiery i odliczanie', 'Zapowiedz nową kolekcję na stronie premier i pokaż baner z odliczaniem w stylu szablonu.'],
+      ['Newsletter i kampanie', 'Zapisy z potwierdzeniem adresu i kampanie wysyłane z panelu: test przed wysyłką, kliknięcia i przychód z kampanii.'],
+      ['E-maile automatyczne', 'Seria powitalna dla nowych subskrybentów, przypomnienie dla klientów, którzy dawno nie kupowali, i porzucone koszyki.'],
+      ['SEO', 'Tytuły i opisy z podglądem w Google, przekierowania starych adresów i weryfikacja w Google Search Console.'],
+      ['Katalogi produktów', 'Plik produktowy dla Google Merchant Center, Ceneo i katalogu Meta, aktualizowany automatycznie.'],
+      ['Analityka i zgody', 'Podłącz Google Analytics 4, Google Tag Managera i Meta Pixel. Baner zgody na cookies jest w sklepie.'],
     ], link: ['/faq#marketing', 'Więcej o promocji sklepu'] },
-  { id: 'wyniki', label: 'Wyniki sprzedaży', icon: Store01Icon, title: 'Sprawdź, jak idzie sprzedaż',
+  { id: 'zagranica', label: 'Sprzedaż za granicą', icon: Globe02Icon, title: 'Sprzedawaj w innych krajach UE',
+    lead: 'Języki, waluty, wysyłka i VAT, gdy zaczynasz sprzedawać poza Polską.',
     items: [
-      ['Przegląd sklepu', 'Zobacz przychód i liczbę zamówień w panelu. Po premierze kolekcji sprawdź, jak zmienia się sprzedaż i które zamówienia czekają na obsługę.'],
-      ['Sprzedaż w wielu miejscach', 'Połącz Allegro, by sprzedaż na aukcji zmniejszała stan w sklepie. Przy większej liczbie kanałów skorzystaj z synchronizacji przez BaseLinker.'],
-      ['Dokumenty sprzedaży', 'Jeśli Twój plan obejmuje integrację z Fakturownią, wystawiaj faktury na podstawie zamówień. Dane kupującego i pozycje są już w sklepie.'],
-    ], link: ['/integracje#sprzedaz', 'Poznaj kanały sprzedaży'] },
+      ['Języki sklepu', 'Angielski, niemiecki, czeski, słowacki i ukraiński. Tłumaczysz produkty, strony i wpisy, a e-maile do klienta idą w jego języku.'],
+      ['Waluty', 'Pokaż ceny w dodatkowych walutach: ustaw je ręcznie albo przeliczaj po kursie NBP.'],
+      ['Wysyłka do krajów UE', 'Wybierz kraje dla każdej formy dostawy. Klient wskazuje kraj w kasie i widzi tylko pasujące opcje.'],
+      ['VAT OSS', 'Stawki VAT krajów UE według miejsca dostawy, licznik progu sprzedaży i raport kwartalny do deklaracji.'],
+    ], link: ['/pomoc', 'Centrum pomocy'] },
+  { id: 'kanaly', label: 'Kanały i integracje', icon: Plug01Icon, title: 'Sklep połączony z innymi narzędziami',
+    lead: 'Sprzedawaj w wielu miejscach z jednym stanem magazynowym. Dostępność integracji zależy od planu.',
+    items: [
+      ['Allegro', 'Połącz konto Allegro: zamówienia z aukcji trafiają do panelu i zmniejszają stan w sklepie.'],
+      ['BaseLinker', 'Synchronizuj produkty, stany i zamówienia, gdy sprzedajesz w wielu kanałach.'],
+      ['Klucze API', 'Udostępnij dane sklepu własnym narzędziom. Każdy klucz ma wybrany zakres dostępu.'],
+      ['Webhooki', 'Twój system dostaje powiadomienie o nowym zamówieniu, płatności czy zmianie statusu.'],
+    ], link: ['/integracje#sprzedaz', 'Poznaj integracje'] },
+  { id: 'wyniki', label: 'Statystyki', icon: Analytics01Icon, title: 'Sprawdź, jak idzie sprzedaż',
+    lead: 'Przegląd na start dnia i raporty, kiedy chcesz wiedzieć więcej.',
+    items: [
+      ['Przegląd sklepu', 'Przychód, liczba zamówień i zadania na dziś, np. zamówienia czekające na wysyłkę.'],
+      ['Sprzedaż i produkty', 'Wartość i liczba zamówień, średni koszyk, sprzedane sztuki oraz zysk i marża na produktach.'],
+      ['Klienci i ruch', 'Nowi i powracający klienci, wartość klienta, odwiedziny sklepu i konwersja.'],
+      ['Marketing i realizacja', 'Zamówienia z kodem, przychód z kampanii, odzyskane koszyki i czas do wysyłki.'],
+    ], link: ['/cennik#porownanie', 'Porównaj plany'] },
+  { id: 'zespol', label: 'Zespół i bezpieczeństwo', icon: Shield01Icon, title: 'Pracuj w zespole, bezpiecznie',
+    lead: 'Dostęp dla współpracowników z rolami i pełny zapis zmian.',
+    items: [
+      ['Role i zaproszenia', 'Zaproś osoby do sklepu i nadaj im rolę. Przed zmianą roli widzisz, do czego da ona dostęp.'],
+      ['Dziennik zmian', 'Kto i kiedy zmienił produkt, zamówienie albo ustawienia sklepu.'],
+      ['Weryfikacja dwuetapowa', 'Dodatkowy kod przy logowaniu chroni konto, nawet gdy ktoś pozna hasło.'],
+      ['Urządzenia', 'Lista urządzeń zalogowanych na Twoje konto. Wyloguj te, których nie używasz.'],
+    ], link: ['/cennik#porownanie', 'Liczba kont w planach'] },
 ];
 
 export function featuresBody(d: LandingData): string {
+  const total = TOUR.reduce((n, t) => n + t.items.length, 0);
   return `<div class="v15" id="top">${blackHeader(d,'funkcje')}<div class="vx"><main id="main" class="directory"><div class="directory-wrap">
     <nav class="trail" aria-label="Okruszki"><a href="/">Strona główna</a> / Funkcje platformy</nav>
     <section class="theme-overview tour-cover"><div><p class="directory-label">Funkcje platformy</p><h1>Jak działa Sklepo?</h1>
-    <p>Zobacz, jak przygotować sklep na premierę kolekcji, przyjąć płatność i nadać pierwszą paczkę.</p>
+    <p>Wszystko, czego potrzebuje sklep: od pierwszego produktu, przez płatności i wysyłkę, po sprzedaż za granicą. Poniżej ${total} funkcji w ${TOUR.length} działach.</p>
     <div class="directory-actions"><a class="solid" href="${esc(d.panelUrl)}/rejestracja">Załóż sklep ${roundedIcon(ArrowRight02Icon)}</a><a href="#wyglad">Poznaj funkcje</a></div></div>
     <img src="/_sklepo/studio/features.webp" alt="Właściciel marki odzieży rowerowej przygotowuje koszulkę do wysyłki" width="1080" height="720"></section>
     <div class="services-layout tour"><nav aria-label="Funkcje sklepu">${TOUR.map(t=>`<a href="#${t.id}">${roundedIcon(t.icon)}${t.label}</a>`).join('')}</nav>
-    <div>${TOUR.map(t=>`<section class="tour-section" id="${t.id}"><p class="directory-label">${t.label}</p><h2>${t.title}</h2>
+    <div>${TOUR.map(t=>`<section class="tour-section" id="${t.id}"><p class="directory-label">${t.label}</p><h2>${t.title}</h2><p class="tour-lead">${t.lead}</p>
       ${t.id === 'produkty' ? variantExample() : ""}
-      ${t.items.map(([label,body],i)=>`<details ${i===0?'open':''}><summary>${label}${roundedIcon(ArrowDown01Icon)}</summary><p>${body}</p></details>`).join('')}
+      <ul class="tour-grid">${t.items.map(([label,body])=>`<li><h3>${label}</h3><p>${body}</p></li>`).join('')}</ul>
       <a href="${t.link[0]}">${t.link[1]} ${roundedIcon(ArrowRight02Icon)}</a></section>`).join('')}</div></div>
     <section class="directory-band"><div><h2>Wybierz plan dla sklepu</h2><p>Porównaj limity produktów, liczbę kont zespołu i dostępne integracje.</p></div><a href="/cennik#porownanie">Porównaj plany ${roundedIcon(ArrowRight02Icon)}</a></section>
   </div></main>${blackFooter(d,'funkcje')}</div></div>`;

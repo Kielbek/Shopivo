@@ -24,6 +24,24 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Strona /funkcje: pełny katalog funkcji (2026-12-27)
+
+- `/funkcje` pokazuje 58 funkcji w 10 działach. Wcześniej było ich 18, schowanych w zwijanych listach.
+- Działy: Wygląd i treści, Produkty i magazyn, Kasa i płatności, Zamówienia i wysyłka, Klienci, Marketing, Sprzedaż za granicą, Kanały i integracje, Statystyki, Zespół i bezpieczeństwo.
+- Każdy dział ma krótki wstęp i siatkę funkcji (tytuł i opis, wszystko widoczne od razu). Boczne menu działów zostaje na ekranie przy przewijaniu.
+- Doszły m.in.:
+  - produkty i zamówienia: produkty cyfrowe, „Powiadom, gdy wróci”, opinie, import CSV, edycja zamówień, pakowanie ze skanerem, automatyzacje, powiadomienia push;
+  - klienci i marketing: punkty lojalnościowe, karty podarunkowe, kampanie e-mail, e-maile automatyczne, analityka;
+  - sprzedaż za granicą: języki, waluty, wysyłka do UE, VAT OSS;
+  - integracje i zespół: Allegro, BaseLinker, API i webhooki, role, dziennik zmian, weryfikacja dwuetapowa, urządzenia.
+- Każdy opis sprawdzony z kodem panelu i backendu. Przy funkcjach zależnych od planu (marketing, integracje, domena, faktury) jest dopisek.
+- Stare kotwice (`#wyglad`, `#produkty`, `#platnosci`, `#zamowienia`, `#marketing`, `#wyniki`) działają jak wcześniej.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| Testy witryny | 151/151 ✔ |
+| Zrzuty 1440 px i 390 px | sprawdzone |
 ## Panel oddzielony od strony Sklepo; nagłówek strony (2026-12-27)
 
 - **Panel bez stron publicznych.** Panel (`:4200`, na produkcji `panel.<domena>`) miał własną kopię strony głównej, cennika, kontaktu, szablonów, FAQ, bloga i dokumentów prawnych (`features/home/home.page.ts`). Usunięta: strona Sklepo działa tylko na serwerze witryny (SSR, `:4000` / `<domena>`), który już serwował wszystkie te adresy, w tym `/regulamin`, `/polityka-prywatnosci`, `/cookies`, `/umowa-powierzenia`.
