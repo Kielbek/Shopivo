@@ -68,6 +68,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Edytor produktu: strzałki przy cenie i stanie, powrót do listy po publikacji (28.12.2026)
+
+- Pola ceny i stanu (pojedynczy produkt i tabela wariantów) mają przyciski ▲/▼: cena o 1 zł, stan o 1 szt. W polu ceny działają też klawisze ↑/↓ (Shift: o 10). Wbudowane strzałki przeglądarki w tych polach są ukryte, żeby nie nachodziły na „szt.”.
+- Nowy komponent `sv-step-buttons` i funkcja `stepValue` w shared-ui (zachowuje wpisane miejsca po przecinku, nie schodzi poniżej 0).
+- Po opublikowaniu produktu (nowego albo szkicu) panel przechodzi do listy produktów. Premiera (drop) dalej zostaje w edytorze, żeby zapytać o odliczanie.
+- Testy: panel sklepu 227/227 (2 nowe), build OK. W przeglądarce: strzałki w tabeli wariantów, publikacja szkicu → lista produktów.
 ## Admin: moderacja sklepów (28.12.2026)
 
 - Nowa strona **Platforma → Moderacja**: kolejka aktywnych, opublikowanych sklepów do sprawdzenia i zakładka „Ostatnie decyzje”.

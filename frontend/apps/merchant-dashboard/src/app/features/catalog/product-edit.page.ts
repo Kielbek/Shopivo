@@ -24,7 +24,7 @@ import { RichTextEditorComponent } from './rich-text-editor';
 import { ProductTranslationsComponent } from './product-translations';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EditHeaderComponent, FieldComponent, HasUnsavedChanges, LoadingComponent,
-  MenuComponent, MenuItemComponent, MoneyPipe, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource, slugify } from '@shopivo/shared-ui';
+  MenuComponent, MenuItemComponent, MoneyPipe, SelectComponent, SelectOption, StepButtonsComponent, ToastService, UnsavedBarComponent, icons, moneyInput, parseMoney, rxResource, slugify, stepValue } from '@shopivo/shared-ui';
 import { FormChanges } from '../../shared/form-changes';
 import { firstValueFrom } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -60,7 +60,7 @@ function emptyVariant(): VariantRow {
   selector: 'sv-product-edit-page',
   imports: [CameraScan, ProductCurrencyPricesComponent, ProductTranslationsComponent, ProductRecommendationsComponent, MenuComponent, MenuItemComponent, AiDescriptionComponent, ProductReleaseComponent, ShowInStoreComponent, ProductAllegroComponent, RichTextEditorComponent, EditHeaderComponent, UnsavedBarComponent, FormsModule, RouterLink, LucideDynamicIcon, CardComponent, BadgeComponent, ButtonComponent, AlertComponent,
     FieldComponent, LoadingComponent, SelectComponent, DialogComponent, MoneyPipe, ProductImagesComponent, CategoryTreeSelectComponent,
-    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent, ProductGiftCardComponent],
+    VariantOptionsComponent, SeoPanelComponent, ParcelFieldsComponent, ProductFilesComponent, ProductBundleComponent, ProductGiftCardComponent, StepButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display:block; min-width:0 }
@@ -69,7 +69,9 @@ function emptyVariant(): VariantRow {
     h1 { font-size:clamp(21px,2vw,26px); font-weight:620; letter-spacing:-.035em }
     .variant-table.basic :is(td, th):nth-child(n+4) { display:none }
     .variant-table.basic td:first-child { white-space:normal; overflow-wrap:anywhere; width:100% }
-    .variant-table.basic td:nth-child(2) input { min-width:100px }
+    .variant-table.basic td:nth-child(2) > div { min-width:112px }
+    .no-spin { appearance:textfield; -moz-appearance:textfield }
+    .no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { -webkit-appearance:none; margin:0 }
     @media(max-width:540px) {
       .variant-table.basic thead { display:none }
       .variant-table.basic tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px 0; border-top:1px solid var(--color-line) }
@@ -171,14 +173,16 @@ function emptyVariant(): VariantRow {
                   @let v = variants()[0];
                   <div class="grid gap-3" [class.grid-cols-2]="v.trackInventory && !isBundle()">
                     <sv-field label="Cena (brutto)" for="v0-price" [error]="attempted() && amount(v.price) == null ? 'Podaj cenę, np. 79,90.' : null">
-                      <div class="relative"><input id="v0-price" name="v0-price" class="sv-input pr-9" inputmode="decimal" required aria-describedby="v0-price-error" [attr.aria-invalid]="attempted() && amount(v.price) == null" placeholder="0,00" [(ngModel)]="v.price" />
-                        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span></div>
+                      <div class="relative"><input id="v0-price" name="v0-price" class="sv-input pr-14" inputmode="decimal" required aria-describedby="v0-price-error" [attr.aria-invalid]="attempted() && amount(v.price) == null" placeholder="0,00" [(ngModel)]="v.price" (keydown)="stepKey($event, v, 'price')" />
+                        <span class="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">zł</span>
+                        <sv-step-buttons label="cena" [disabled]="!canWrite" (step)="bump(v, 'price', $event)" /></div>
                     </sv-field>
                     @if (v.trackInventory && !isBundle()) {
                       <sv-field [label]="v.id ? 'Stan magazynowy' : 'Stan początkowy'" for="v0-stock" [error]="attempted() && invalidStock(v.stock) ? 'Podaj od 0 do 1 000 000 sztuk.' : null"
                         [hint]="v.id ? 'Zmiana zapisze się w historii magazynu jako korekta.' : undefined">
-                        <div class="relative"><input id="v0-stock" name="v0-stock" [attr.aria-invalid]="attempted() && invalidStock(v.stock)" aria-describedby="v0-stock-error" class="sv-input pr-11" type="number" min="0" max="1000000" step="1" inputmode="numeric" [(ngModel)]="v.stock" />
-                          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">szt.</span></div></sv-field>
+                        <div class="relative"><input id="v0-stock" name="v0-stock" [attr.aria-invalid]="attempted() && invalidStock(v.stock)" aria-describedby="v0-stock-error" class="sv-input no-spin pr-16" type="number" min="0" max="1000000" step="1" inputmode="numeric" [(ngModel)]="v.stock" />
+                          <span class="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">szt.</span>
+                          <sv-step-buttons label="stan" [disabled]="!canWrite" (step)="bump(v, 'stock', $event)" /></div></sv-field>
                     }
                   </div>
                 } @else {
@@ -291,12 +295,14 @@ function emptyVariant(): VariantRow {
                         @for (v of variants(); track v.key; let i = $index) {
                           <tr>
                             <td class="whitespace-nowrap font-medium text-ink">{{ v.title }}</td>
-                            <td><input class="sv-input !h-9 w-24" inputmode="decimal" [name]="'vp-' + i" [attr.aria-label]="'Cena ' + v.title" [(ngModel)]="v.price" /></td>
+                            <td><div class="relative w-28"><input class="sv-input !h-9 w-full pr-8" inputmode="decimal" [name]="'vp-' + i" [attr.aria-label]="'Cena ' + v.title" [(ngModel)]="v.price" (keydown)="stepKey($event, v, 'price')" />
+                              <sv-step-buttons [label]="'cena ' + v.title" [disabled]="!canWrite" (step)="bump(v, 'price', $event)" /></div></td>
                             <td>
                               @if (!v.trackInventory) {<span class="whitespace-nowrap text-[12px] text-ink-muted">bez limitu</span>}
-                              @else {<div class="relative w-24"><input class="sv-input !h-9 w-full pr-9" type="number" min="0" step="1" inputmode="numeric" [name]="'vq-' + i"
+                              @else {<div class="relative w-28"><input class="sv-input no-spin !h-9 w-full pr-14" type="number" min="0" step="1" inputmode="numeric" [name]="'vq-' + i"
                                 [attr.aria-label]="'Stan ' + v.title + ' (sztuki)'" [(ngModel)]="v.stock" />
-                                <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">szt.</span></div>}
+                                <span class="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">szt.</span>
+                                <sv-step-buttons [label]="'stan ' + v.title" [disabled]="!canWrite" (step)="bump(v, 'stock', $event)" /></div>}
                             </td>
                             <td><input class="sv-input !h-9 w-24" inputmode="decimal" [name]="'vc-' + i" [attr.aria-label]="'Cena przed obniżką ' + v.title" [(ngModel)]="v.compareAt" />
                               @if (v.compareAt && v.lowest !== null) {<span class="mt-1 block text-[11px] text-ink-muted">min. 30 dni: {{ v.lowest | svMoney }}</span>}</td>
@@ -675,6 +681,20 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   }
 
   /** Profit per unit and margin (of the gross price), when both prices are typed. */
+  /** Up/down on a price or stock field: whole złoty / one piece. */
+  protected bump(v: VariantRow, field: 'price' | 'stock', delta: number): void {
+    if (!this.canWrite) return;
+    v[field] = field === 'stock' ? stepValue(v.stock, delta, 0, 1_000_000) : stepValue(v.price, delta);
+    this.changes.touch();
+  }
+
+  /** ↑/↓ in a price field (a text field, so the browser does not step it); Shift steps by 10. */
+  protected stepKey(event: KeyboardEvent, v: VariantRow, field: 'price'): void {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    this.bump(v, field, (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 10 : 1));
+  }
+
   protected profit(price: string, cost: string): { profit: number; margin: number } | null {
     const p = parseMoney(price ?? '');
     const c = parseMoney(cost ?? '');
@@ -911,6 +931,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       const id = this.productId();
       const stockBefore = this.isBundle() ? [] : this.variants().filter((v) => v.id && v.trackInventory).map((v) => ({ id: v.id!, wanted: Number(v.stock || 0), loaded: v.onHand }));
       const staged = !id && input.status === 'ACTIVE' && this.pendingImages().length > 0;
+      const published = input.status === 'ACTIVE' && this.saved?.status !== 'ACTIVE';
       let saved = id ? await firstValueFrom(this.api.updateProduct(tenant, id, input))
         : await firstValueFrom(this.api.createProduct(tenant, staged ? { ...input, status: 'DRAFT' } : input));
       if (!id) {
@@ -933,6 +954,11 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
       this.toast.success(id ? (input.status === 'ACTIVE' && this.saved?.status !== 'ACTIVE' ? 'Produkt opublikowany.' : 'Zapisano zmiany.')
         : input.status === 'ACTIVE' ? 'Produkt dodany i opublikowany.' : 'Produkt zapisany jako szkic.');
       await this.addToPromotion(tenant, saved.id, saved.release?.at ?? null);
+      // Published (new, or a draft going live): back to the list. A drop stays, to ask about the countdown.
+      if (published && !saved.release) {
+        await this.leave(['/sklep', tenant, 'produkty'], !id);
+        return;
+      }
       if (id) {
         this.fill(saved);
       } else {
