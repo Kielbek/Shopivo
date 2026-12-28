@@ -146,3 +146,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Sześć motywów SVG i osiem kontekstowych symboli. Koszyk, ulubione, brak wyników, zamówienia, adresy, opinie, zwroty, blog, checkout i dwa panele boczne.
 - [x] 66 stanów na 13 szerokościach w Chromium na testowym API. Pusty checkout zweryfikowany osobno po usunięciu z danych testowych ciasteczka pełnego koszyka. 132 zrzuty w /workspace/Ilustracje-list.html oraz /workspace/Ilustracje-list.zip, sprawdzone ładowanie w galerii.
 - [x] Testy obecności i braku ilustracji w panelach, Angular 155/155, runtime 4/4, kontrola kontraktu.
+
+## Uniwersalne ilustracje i katalog odzieżowy
+
+- [x] Sześć neutralnych motywów toreb i prezentów. Zmienione domyślne teksty wyszukiwarki, kategorii, nawigacji, koszyka, ulubionych, pomocy i stopek. Zachowano zapisane treści sprzedawców oraz edytowalne przykłady branżowe na stronach głównych.
+- [x] Newsletter w Studio obsługuje domyślną kopertę, oryginalną ilustrację branżową, obraz ze sklepu lub brak grafiki. Regresja renderera dla wszystkich sześciu motywów.
+- [x] Testowy katalog ubrań i 11 pustych stanów w każdym motywie, Chromium, 13 szerokości. 144 zrzuty w /workspace/Uniwersalne-motywy.html oraz /workspace/Uniwersalne-motywy.zip. Zweryfikowano ładowanie wszystkich obrazów. Angular 156/156, runtime 4/4 i kontrakt szablonów.

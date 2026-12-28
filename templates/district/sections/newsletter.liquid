@@ -1,7 +1,5 @@
 <section class="home-news" id="newsletter">
-{% if section.settings.show_illustration %}
-<img class="shop-letter" src="{{ 'letter.webp' | asset_url }}" alt="" width="500" height="400" loading="lazy" decoding="async">
-{% endif %}
+{% render 'newsletter-art', section: section %}
 <div>
 <p class="kicker"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</h2>
@@ -27,10 +25,12 @@
 {
   "name": "Newsletter",
   "settings": [
+    { "id": "illustration", "type": "image", "label": "Własna grafika newslettera", "info": "Zastępuje ilustrację motywu. Zalecane proporcje 5:4." },
+    { "id": "original_art", "type": "checkbox", "label": "Użyj oryginalnej ilustracji motywu zamiast koperty", "default": false },
     { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
     { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Listy od nas", "max": 40 },
     { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Premiery w Twojej skrzynce.", "max": 80 },
-    { "id": "text", "type": "textarea", "label": "Opis", "default": "Nowości, stylizacje i specjalne oferty.", "max": 240 },
+    { "id": "text", "type": "textarea", "label": "Opis", "default": "Nowości, inspiracje i specjalne oferty.", "max": 240 },
     { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Zapisz się", "max": 30 }
   ]
 }

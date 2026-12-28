@@ -1,8 +1,6 @@
 <section class="wrap newsletter" id="newsletter" aria-labelledby="newsletter-title-{{ section.id }}">
 <div class="newsletter-panel">
-{% if section.settings.show_illustration %}
-<img class="shop-letter" src="{{ 'letter.webp' | asset_url }}" alt="" width="500" height="400" loading="lazy" decoding="async">
-{% endif %}
+{% render 'newsletter-art', section: section %}
 <div class="newsletter-copy">
 <div class="newsletter-kicker">{% render 'icon', name: 'mail', px: 18 %} <span{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</span></div>
 <h2 id="newsletter-title-{{ section.id }}"><span{{ section | edit: 'heading' }}>{{ section.settings.heading }}</span><br>
@@ -30,9 +28,11 @@
 {
   "name": "Newsletter",
   "settings": [
+    { "id": "illustration", "type": "image", "label": "Własna grafika newslettera", "info": "Zastępuje ilustrację motywu. Zalecane proporcje 5:4." },
+    { "id": "original_art", "type": "checkbox", "label": "Użyj oryginalnej ilustracji motywu zamiast koperty", "default": false },
     { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
     { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "LISTY OD NAS", "max": 40 },
-    { "id": "heading", "type": "text", "label": "Nagłówek", "default": "Piękne wnętrza.", "max": 60 },
+    { "id": "heading", "type": "text", "label": "Nagłówek", "default": "Nowe kolekcje.", "max": 60 },
     { "id": "accent", "type": "text", "label": "Druga linia (kursywa)", "default": "Piękne inspiracje.", "max": 60 },
     { "id": "text", "type": "textarea", "label": "Tekst", "default": "Odkrywaj nowe kolekcje, pomysły na aranżacje i wyjątkowe oferty. Prosto do Twojej skrzynki.", "max": 300 },
     { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Dołącz do nas", "max": 30 }

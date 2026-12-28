@@ -1,7 +1,5 @@
 <section class="newsletter" id="newsletter">
-{% if section.settings.show_illustration %}
-<img class="shop-letter" src="{{ 'letter.webp' | asset_url }}" alt="" width="500" height="400" loading="lazy" decoding="async">
-{% endif %}
+{% render 'newsletter-art', section: section %}
 <div>
 <span class="eyebrow"{{ section | edit: 'eyebrow' }}>{{ section.settings.eyebrow }}</span>
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
@@ -22,6 +20,8 @@
 {
   "name": "Newsletter",
   "settings": [
+    { "id": "illustration", "type": "image", "label": "Własna grafika newslettera", "info": "Zastępuje ilustrację motywu. Zalecane proporcje 5:4." },
+    { "id": "original_art", "type": "checkbox", "label": "Użyj oryginalnej ilustracji motywu zamiast koperty", "default": false },
     { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
     { "id": "eyebrow", "type": "text", "label": "Nadtytuł", "default": "Listy od nas", "max": 30 },
     { "id": "heading", "type": "text", "label": "Nagłówek", "default": "Małe inspiracje, wielkie uśmiechy.", "max": 60 },

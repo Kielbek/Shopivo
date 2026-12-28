@@ -3,7 +3,7 @@
     "newsletter": {
       "type": "newsletter",
       "settings": {
-        "kicker": "Newsletter kierowcy"
+        "kicker": "Newsletter"
       }
     },
     "footer": {
@@ -19,7 +19,7 @@
             "url": "/produkty?promocje=tak"
           }
         ],
-        "text": "Części i akcesoria samochodowe"
+        "text": "Sklep internetowy"
       },
       "blocks": {
         "links-1": {

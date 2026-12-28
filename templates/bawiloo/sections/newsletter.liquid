@@ -3,9 +3,7 @@
 <div aria-hidden="true" class="pointer-events-none absolute -left-20 -top-20 -z-10 size-64 rounded-full border-[38px] border-white/20"></div>
 <div aria-hidden="true" class="pointer-events-none absolute -bottom-28 -right-20 -z-10 size-80 rounded-full border-[50px] border-white/20"></div>
 <div class="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1fr_1fr] lg:gap-16">
-{% if section.settings.show_illustration %}
-<img class="shop-letter" src="{{ 'letter.webp' | asset_url }}" alt="" width="500" height="400" loading="lazy" decoding="async">
-{% endif %}
+{% render 'newsletter-art', section: section %}
 <div class="text-center lg:text-left">
 {%- if section.settings.kicker != blank %}<p class="mb-4 text-xs font-extrabold uppercase tracking-[0.2em]">✦ &nbsp; <span{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</span> &nbsp; ✦</p>{% endif %}
 <h2 id="newsletter-title-{{ section.id }}" class="font-['Fredoka',sans-serif] text-[clamp(36px,5vw,64px)] font-semibold leading-[0.98] tracking-[-0.035em]"><span{{ section | edit: 'heading' }}>{{ section.settings.heading | lines }}</span>{% if section.settings.accent != blank %} <span class="text-[#78400d]"{{ section | edit: 'accent' }}>{{ section.settings.accent }}</span>{% endif %}</h2>
@@ -33,11 +31,13 @@
 {
   "name": "Newsletter",
   "settings": [
+    { "id": "illustration", "type": "image", "label": "Własna grafika newslettera", "info": "Zastępuje ilustrację motywu. Zalecane proporcje 5:4." },
+    { "id": "original_art", "type": "checkbox", "label": "Użyj oryginalnej ilustracji motywu zamiast koperty", "default": false },
     { "id": "show_illustration", "type": "checkbox", "label": "Pokaż ilustrację", "default": true },
-    { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Klub małych odkrywców", "max": 40 },
+    { "id": "kicker", "type": "text", "label": "Nadtytuł", "default": "Klub odkrywców", "max": 40 },
     { "id": "heading", "type": "textarea", "label": "Nagłówek", "default": "Radość prosto\ndo", "max": 80 },
     { "id": "accent", "type": "text", "label": "Wyróżniona końcówka nagłówka", "default": "Twojej skrzynki!", "max": 40 },
-    { "id": "text", "type": "textarea", "label": "Opis", "default": "Dołącz do naszego newslettera i odkrywaj nowości, wyjątkowe promocje oraz pomysły na wspólną zabawę.", "max": 300 },
+    { "id": "text", "type": "textarea", "label": "Opis", "default": "Dołącz do naszego newslettera i odkrywaj nowości, promocje i inspiracje.", "max": 300 },
     { "id": "button", "type": "text", "label": "Tekst przycisku", "default": "Zapisz się", "max": 30 }
   ]
 }
