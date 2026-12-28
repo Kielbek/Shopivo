@@ -2,6 +2,14 @@
  "language": "cs",
  "name": "Čeština",
  "texts": {
+  "Usunąć ten adres?": "Odstranit tuto adresu?",
+  "Usuń adres": "Odstranit adresu",
+  "Dodatkowe informacje": "Doplnění adresy",
+  "Edytuj dane": "Upravit údaje",
+  "Proszę czekać…": "Čekejte prosím…",
+  "Powiększ kod QR": "Zvětšit QR kód",
+  "Karta klienta": "Zákaznická karta",
+  "Książka adresowa jest pełna. Usuń jeden z adresów, aby dodać nowy.": "Adresář je plný. Pro přidání nové adresy jednu odstraňte.",
   "Moje zamówienia": "Moje objednávky",
   "Program lojalnościowy": "Věrnostní program",
   "Produkty do oceny": "Produkty k hodnocení",
@@ -1136,6 +1144,12 @@
   "Sklep nie wysyła do wybranego kraju.": "Obchod do vybrané země neodesílá."
  },
  "runtime": {
+  "Adres został zapisany.": "Adresa byla uložena.",
+  "Adres został usunięty.": "Adresa byla odstraněna.",
+  "Ukryj hasło": "Skrýt heslo",
+  "Ukryj": "Skrýt",
+  "Pokaż": "Zobrazit",
+  "Pokaż hasło": "Zobrazit heslo",
   "Numer rachunku powinien mieć 26 cyfr.": "Číslo účtu musí mít 26 číslic.",
   "Opisz wadę produktu (co najmniej 10 znaków).": "Popište vadu alespoň 10 znaky.",
   "Wybrano: {} · {}": "Vybráno: {0} · {1}",

@@ -792,7 +792,6 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-acc .sp-ord-tags{align-items:center}
 .shop-platform .sp-account-content .sp-acc-note{line-height:1.6}
 .shop-platform .sp-acc .sp-acc-link{min-height:44px}
-@media(max-width:1100px){.shop-platform .sp-acc .sp-acc-settings{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:860px){
   .shop-platform .sp-wide.sp-acc{grid-template-columns:minmax(0,1fr);gap:24px}
   .shop-platform .sp-identity{display:flex;justify-content:space-between;align-items:center;gap:14px;border:0;padding:0;margin:0 0 14px}
@@ -844,16 +843,11 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .sp-acc-link--danger{color:var(--sp-danger)}
 .shop-platform .sp-acc-add{display:grid;justify-items:center;align-content:center;gap:8px;min-height:150px;padding:18px;color:var(--sp-ink);border:1px dashed var(--sp-line);border-radius:var(--sp-radius);background:var(--sp-surface)}
 .shop-platform .sp-acc-add span{font-size:26px}
-.shop-platform .sp-acc-settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .shop-platform .sp-span-2{grid-column:1/-1}
 .shop-platform .sp-acc-readonly{background:var(--sp-surface);padding:12px;border-radius:8px;color:var(--sp-muted);font-weight:400;min-width:0}
 .shop-platform .sp-auth-pass{position:relative;display:block;min-width:0}
 .shop-platform .sp-auth-pass .sp-field{padding-right:84px}
 .shop-platform .sp-auth-reveal{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;border-radius:8px;background:var(--sp-surface);color:var(--sp-ink);font-size:13px;font-weight:600;padding:8px 10px}
-.shop-platform .sp-acc-danger{border:1px solid var(--sp-line);border-radius:var(--sp-radius);padding:20px;margin-top:18px}
-.shop-platform .sp-acc-danger summary{font-weight:650;color:var(--sp-danger)}
-.shop-platform .sp-acc-dangerform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:14px}
-.shop-platform .sp-acc-dangerform .sp-auth-label{flex:1;min-width:min(100%,240px)}
 .shop-platform .account-danger{min-height:44px;background:var(--sp-danger);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:650}
 .shop-platform .account-stars{display:flex;gap:8px}
 .shop-platform .account-stars input{position:absolute;width:1px;height:1px;opacity:0}
@@ -882,7 +876,7 @@ a.shop-bundle__name{text-decoration:underline;text-underline-offset:3px}
 .shop-platform .underline{text-decoration:underline}.shop-platform .self-start-x{justify-self:start}.shop-platform .leading-relaxed{line-height:1.6}
 .shop-platform .rule-y{border-block:1px solid var(--sp-line)}.shop-platform .py-pad-4{padding-block:16px}.shop-platform .sp-rule{border-top:1px solid var(--sp-line)}
 .shop-platform .mb-2{margin-bottom:8px}.shop-platform .mt-2{margin-top:8px}.shop-platform .mt-4{margin-top:16px}.shop-platform .mt-6{margin-top:24px}.shop-platform .mt-8{margin-top:32px}.shop-platform .mt-10{margin-top:40px}
-@media(max-width:900px){.shop-platform .sp-checkout,.shop-platform .sp-acc-settings{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.shop-platform .sp-checkout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){.shop-platform{padding-inline:14px}.shop-platform .checkout-grid,.shop-platform .sp-acc-grid{grid-template-columns:minmax(0,1fr)}.shop-platform .sp-co-summary{padding:16px}.shop-platform .checkout-choice{gap:8px;padding:10px}.shop-platform .checkout-choice .shop-brand{width:42px;height:30px}.shop-platform .checkout-pickup-search{flex-wrap:wrap}.shop-platform .checkout-pickup-search .sp-field{flex:1 0 100%}.shop-platform .sp-co-line,.shop-platform .sp-ord-lines li{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.shop-platform .sp-co-thumb,.shop-platform .sp-ord-thumb{width:48px;height:48px}.shop-platform .sp-ord-tags{margin-left:0}.shop-platform .sp-ord-body{padding:14px}.shop-platform .sp-ord-link{width:100%}.shop-platform .order-transfer{grid-template-columns:1fr}.shop-platform .order-transfer dd{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.shop-platform *{scroll-behavior:auto!important;transition:none!important}}
 
@@ -1061,3 +1055,68 @@ header :is(.mobile-links,.mobile-nav,.district-info-panel,.am-shop-menu nav) {
 .shop-platform .sp-acc-add:has(.shop-list-art){grid-column:1/-1}
 #newsletter svg.shop-letter{color:var(--art-ink);background:none;mix-blend-mode:normal}
 #newsletter img.shop-letter[data-shop-edit]{object-fit:contain}
+/* Customer account actions */
+html:has(.sp-account-dialog[open]){overflow:hidden}
+.shop-platform .sp-account-dialog:not([open]){display:none}
+.shop-platform .sp-account-dialog{
+  --dialog-space:clamp(18px,3vw,30px);
+  position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:var(--sp-radius);
+  background:var(--sp-page);color:var(--sp-ink);box-shadow:0 18px 70px #0003;
+  width:min(580px,94vw);max-width:100%;max-height:92dvh;overflow:hidden;
+  font:inherit;text-align:start
+}
+.shop-platform .sp-account-dialog::backdrop{background:rgba(13,14,18,.48)}
+.shop-platform .sp-account-dialog form,.shop-platform .sp-qr-dialog[open]{display:flex;flex-direction:column;min-height:0}
+.shop-platform .sp-account-dialog form{margin:0;padding:0;max-height:inherit}
+.shop-platform .sp-dialog-head,.shop-platform .sp-dialog-actions{display:flex;flex:none;align-items:center;gap:12px;padding:16px var(--dialog-space)}
+.shop-platform .sp-dialog-head{justify-content:space-between;border-bottom:1px solid var(--sp-line)}
+.shop-platform .sp-dialog-head h2{color:inherit;font-size:22px;letter-spacing:-.025em;line-height:1.2;font-weight:650;margin:0;outline:none}
+.shop-platform .sp-dialog-close{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:none;background:none;color:inherit;cursor:pointer;border-radius:50%;margin-inline-end:-9px}
+.shop-platform .sp-dialog-close:hover{background:var(--sp-surface)}
+.shop-platform .sp-dialog-content{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:18px;overflow:auto;overscroll-behavior:contain;padding:var(--dialog-space);scroll-padding:18px}
+.shop-platform .sp-dialog-content p{margin:0}
+.shop-platform .sp-dialog-content .sp-acc-grid{gap:16px}
+.shop-platform .sp-dialog-content .sp-auth-check{display:flex;align-items:center;gap:10px;font-size:14px;min-height:36px}
+.shop-platform .sp-dialog-content .sp-auth-check input{flex:none;margin:0}
+.shop-platform .sp-dialog-content input:user-invalid{border-color:var(--sp-danger)}
+.shop-platform .sp-dialog-actions{justify-content:flex-end;border-top:1px solid var(--sp-line)}
+.shop-platform .sp-dialog-actions .sp-button{margin:0}
+.shop-platform .sp-account-dialog button:disabled{opacity:.6;cursor:wait}
+.shop-platform .sp-confirm,.shop-platform .sp-qr-dialog{width:min(440px,93vw)}
+.shop-platform .sp-destructive{background:#a51e2c;border-color:#a51e2c;color:white}
+.shop-platform .sp-address-preview{background:var(--sp-surface);padding:16px;border-radius:var(--sp-radius);line-height:1.65}
+.shop-platform .sp-qr-dialog .sp-dialog-content{justify-items:center;align-content:center;gap:14px}
+.shop-platform .sp-qr-dialog svg[role=img]{width:min(100%,48dvh);height:auto;background:white}
+.shop-platform .sp-qr-dialog code{font:600 clamp(14px,4vw,20px)/1.4 monospace;text-align:center;color:inherit}
+.shop-platform .sp-settings-list{border-block:1px solid var(--sp-line);margin-bottom:20px}
+.shop-platform .sp-settings-list section{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 0}
+.shop-platform .sp-settings-list section+section{border-top:1px solid var(--sp-line)}
+.shop-platform .sp-settings-list h2{margin:0 0 8px;font-size:18px}
+.shop-platform .sp-settings-list p{font-size:14px;margin:2px 0;color:var(--sp-muted)}
+.shop-platform .sp-settings-list button{flex:none}
+.shop-platform .sp-account-feedback{padding:14px 16px;border-left:3px solid var(--sp-accent);background:var(--sp-surface);font-size:14px;margin:0 0 18px}
+.shop-platform .sp-acc-address address{line-height:1.65}
+.shop-platform .sp-acc-address .sp-acc-actions{justify-content:space-between;padding-top:4px}
+.shop-platform .sp-acc-add:hover,.shop-platform .sp-acc-add:focus-visible{border-color:var(--sp-accent);background:var(--sp-surface)}
+.shop-platform .sp-acc-box .sp-auth-form{margin-top:16px;border-top:1px solid var(--sp-line);padding-top:16px}
+.shop-platform .account-stars label{display:grid;place-items:center;min-height:44px;flex:0 1 44px}
+.shop-platform .sp-return[open] summary{border-bottom:1px solid var(--sp-line);padding-bottom:12px;margin-bottom:16px}
+@media(max-width:600px){
+  .shop-platform .sp-settings-list section{flex-direction:column;align-items:start;padding:20px 0}
+  .shop-platform .sp-account-dialog:not(.sp-confirm,.sp-qr-dialog){height:100dvh;width:100%;max-height:100dvh;border-radius:0}
+  .shop-platform .sp-account-dialog:not(.sp-confirm) form{height:100%}
+  .shop-platform .sp-dialog-head{padding-block:calc(10px + env(safe-area-inset-top,0px)) 10px}
+  .shop-platform .sp-dialog-actions{margin-top:auto;gap:8px;padding-block:12px calc(12px + env(safe-area-inset-bottom,0px))}
+  .shop-platform .sp-dialog-actions .sp-button{padding:11px 12px;font-size:14px;white-space:normal;flex:1 1 auto}
+  .shop-platform .sp-dialog-content input{font-size:16px}
+  .shop-platform .sp-dialog-content .sp-acc-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:460px){
+  .shop-platform .sp-dialog-head,.shop-platform .sp-dialog-actions{padding-block:5px}
+  .shop-platform .sp-dialog-content{padding-block:12px}
+  .shop-platform .sp-qr-dialog .sp-dialog-content{align-content:start}
+}
+@media(prefers-reduced-motion:no-preference){
+  .sp-account-dialog[open]{animation:sp-account-in .2s ease-out}
+  @keyframes sp-account-in{from{opacity:0;transform:translateY(12px)}}
+}

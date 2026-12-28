@@ -27,6 +27,7 @@
       {% when 'zwroty' %}Zwroty i reklamacje
       {% when 'ustawienia' %}Ustawienia konta
     {% endcase %}</h1>
+    <p class="sp-account-feedback" role="status" hidden data-account-feedback></p>
 {%- case account.tab %}
 {%- when 'zamowienia' %}
 {%- if account.orders.size > 0 %}
@@ -59,7 +60,7 @@
 <label class="sp-auth-label">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="sp-field sp-acc-textarea"></textarea></label>
 <p class="checkout-error sp-auth-error" role="alert" data-shop-error></p>
 <button type="submit" class="{{ gold }} sp-acc-btn">Wyślij opinię</button></form>
-<p class="sp-acc-ok" role="status" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
+<p class="sp-acc-ok" role="status" tabindex="-1" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
 {%- else %}{% render 'platform-empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'star' %}{% endif %}
 {%- when 'punkty' %}
 {% render 'shop-account-loyalty', loyalty: account.loyalty %}
@@ -70,46 +71,90 @@
 <article class="sp-acc-address{% if a.is_default %} is-default{% endif %}">
 {% if a.is_default %}<span class="sp-acc-default">Domyślny</span>{% endif %}
 <address><strong>{{ a.name }}</strong>{% if a.company %}<br>{{ a.company }}{% endif %}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.postal_code }} {{ a.city }}{% if a.phone %}<br><span class="sp-acc-muted">tel. {{ a.phone }}</span>{% endif %}</address>
-<div class="sp-acc-actions"><button type="button" class="sp-acc-link" data-shop-address-edit='{"id":{{ a.id | json }},"name":{{ a.name | json }},"company":{{ a.company | json }},"line1":{{ a.line1 | json }},"line2":{{ a.line2 | json }},"postalCode":{{ a.postal_code | json }},"city":{{ a.city | json }},"phone":{{ a.phone | json }},"isDefault":{{ a.is_default | json }}}'>Edytuj</button><form data-shop-form="address-delete"><input type="hidden" name="id" value="{{ a.id }}"><button type="submit" class="sp-acc-link sp-acc-link--danger">Usuń</button></form></div>
+<div class="sp-acc-actions"><button type="button" class="sp-acc-link" aria-haspopup="dialog" data-shop-address-edit='{"id":{{ a.id | json }},"name":{{ a.name | json }},"company":{{ a.company | default: '' | json }},"line1":{{ a.line1 | json }},"line2":{{ a.line2 | default: '' | json }},"postalCode":{{ a.postal_code | json }},"city":{{ a.city | json }},"phone":{{ a.phone | default: '' | json }},"isDefault":{{ a.is_default | json }}}'>Edytuj</button><button type="button" aria-haspopup="dialog" data-account-open="address-delete" data-address-id="{{ a.id }}" class="sp-acc-link sp-acc-link--danger">Usuń</button></div>
 </article>
 {%- endfor %}
-<button type="button" class="sp-acc-add" data-shop-address-edit="">{% if account.addresses.size == 0 %}{% render 'list-art', icon: 'pin' %}{% else %}<span aria-hidden="true">+</span>{% endif %}Dodaj adres</button>
+{% if account.addresses.size < 10 %}<button type="button" aria-haspopup="dialog" class="sp-acc-add" data-shop-address-edit="">{% if account.addresses.size == 0 %}{% render 'list-art', icon: 'pin' %}{% else %}<span aria-hidden="true">+</span>{% endif %}Dodaj adres</button>{% else %}<p class="sp-acc-note">Książka adresowa jest pełna. Usuń jeden z adresów, aby dodać nowy.</p>{% endif %}
 </div>
-<form class="sp-acc-box sp-acc-form" data-shop-form="address" hidden>
-<h2 class="sp-acc-h2" data-shop-address-title>Nowy adres</h2><input type="hidden" name="id"><input type="hidden" name="line2">
+<dialog class="sp-account-dialog" id="account-address" aria-labelledby="address-title">
+<form data-shop-form="address">
+  {% render 'account-dialog-head', id: 'address', title: 'Nowy adres' %}
+  <div class="sp-dialog-content">
+<input type="hidden" name="id">
 <div class="sp-acc-grid">
-<label class="sp-auth-label sp-span-2">Imię i nazwisko<input name="name" required autocomplete="name" class="{{ field }}"></label>
-<label class="sp-auth-label sp-span-2">Firma <span class="sp-opt">(opcjonalnie)</span><input name="company" autocomplete="organization" class="{{ field }}"></label>
-<label class="sp-auth-label sp-span-2">Ulica i numer<input name="line1" required autocomplete="address-line1" class="{{ field }}"></label>
-<label class="sp-auth-label">Kod pocztowy<input name="postalCode" required placeholder="00-000" autocomplete="postal-code" inputmode="numeric" class="{{ field }}"></label>
-<label class="sp-auth-label">Miejscowość<input name="city" required autocomplete="address-level2" class="{{ field }}"></label>
-<div class="sp-auth-label sp-span-2"><label for="account-address-phone">Telefon <span class="sp-opt">(opcjonalnie)</span></label><input id="account-address-phone" name="phone" type="tel" autocomplete="tel" class="{{ field }}"></div>
+<label class="sp-auth-label sp-span-2">Imię i nazwisko<input name="name" maxlength="120" required autocomplete="name" class="{{ field }}"></label>
+
+<label class="sp-auth-label sp-span-2">Ulica i numer<input name="line1" maxlength="200" required autocomplete="address-line1" class="{{ field }}"></label>
+<label class="sp-auth-label sp-span-2"><span>Dodatkowe informacje <span class="sp-opt">(opcjonalnie)</span></span><input name="line2" maxlength="200" autocomplete="address-line2" class="{{ field }}"></label>
+<label class="sp-auth-label">Kod pocztowy<input name="postalCode" pattern="[0-9]{2}-[0-9]{3}" maxlength="6" title="00-000" required placeholder="00-000" autocomplete="postal-code" inputmode="numeric" class="{{ field }}"></label>
+<label class="sp-auth-label">Miejscowość<input name="city" maxlength="100" required autocomplete="address-level2" class="{{ field }}"></label>
+<label class="sp-auth-label"><span>Firma <span class="sp-opt">(opcjonalnie)</span></span><input name="company" maxlength="200" autocomplete="organization" class="{{ field }}"></label>
+<div class="sp-auth-label"><label for="account-address-phone">Telefon <span class="sp-opt">(opcjonalnie)</span></label><input id="account-address-phone" name="phone" type="tel" autocomplete="tel" class="{{ field }}"></div>
 </div>
 <label class="sp-auth-check"><input type="checkbox" name="isDefault" class="sp-check"><span>Ustaw jako adres domyślny</span></label>
-<p class="checkout-error sp-auth-error" role="alert" data-shop-error></p>
-<div class="sp-acc-buttons"><button type="submit" class="{{ gold }}">Zapisz adres</button><button type="button" class="{{ outline }}" data-shop-hide-form>Anuluj</button></div>
+    <p class="checkout-error sp-auth-error" tabindex="-1" role="alert" data-shop-error></p>
+  </div>
+  {% render 'account-dialog-actions', label: 'Zapisz adres', danger: false %}
 </form>
+</dialog>
+<dialog class="sp-account-dialog sp-confirm" id="account-address-delete" aria-labelledby="address-delete-title">
+<form data-shop-form="address-delete">
+  {% render 'account-dialog-head', id: 'address-delete', title: 'Usunąć ten adres?' %}
+  <div class="sp-dialog-content">
+<input type="hidden" name="id"><div class="sp-address-preview" data-address-preview></div>
+    <p class="checkout-error sp-auth-error" tabindex="-1" role="alert" data-shop-error></p>
+  </div>
+  {% render 'account-dialog-actions', label: 'Usuń adres', danger: true %}
+</form>
+</dialog>
 {%- when 'ustawienia' %}
-<div class="sp-acc-settings">
-<form class="sp-acc-box sp-acc-form" data-shop-form="profile">
-<div><h2 class="sp-acc-h2">Dane osobowe</h2><p class="sp-acc-muted">Podstawimy je przy kolejnych zamówieniach.</p></div>
+<div class="sp-settings-list">
+  <section><div><h2>Dane osobowe</h2>
+  {% if account.first_name != blank or account.last_name != blank %}<p>{{ account.first_name }} {{ account.last_name }}</p>{% endif %}
+  <p>{{ account.email }}</p>{% if account.phone != blank %}<p>{{ account.phone }}</p>{% endif %}</div>
+  <button type="button" class="sp-button sp-secondary" data-account-open="profile" aria-haspopup="dialog">Edytuj dane</button></section>
+  <section><div><h2>Hasło</h2><p>Po zmianie wylogujemy Cię z innych urządzeń.</p></div>
+  <button type="button" class="sp-button sp-secondary" data-account-open="password" aria-haspopup="dialog">Zmień hasło</button></section>
+</div>
+<button type="button" class="sp-acc-link sp-acc-link--danger" data-account-open="delete-account" aria-haspopup="dialog">Usuń konto</button>
+<dialog class="sp-account-dialog" id="account-profile" aria-labelledby="profile-title">
+<form data-shop-form="profile">
+  {% render 'account-dialog-head', id: 'profile', title: 'Dane osobowe' %}
+  <div class="sp-dialog-content">
 <div class="sp-acc-grid">
 <label class="sp-auth-label">Imię<input name="firstName" value="{{ account.first_name }}" autocomplete="given-name" class="{{ field }}"></label>
 <label class="sp-auth-label">Nazwisko<input name="lastName" value="{{ account.last_name }}" autocomplete="family-name" class="{{ field }}"></label>
 <div class="sp-auth-label sp-span-2"><label for="account-profile-phone">Telefon <span class="sp-opt">(opcjonalnie)</span></label><input id="account-profile-phone" name="phone" type="tel" value="{{ account.phone }}" autocomplete="tel" class="{{ field }}"></div>
 <div class="sp-auth-label sp-span-2">E-mail<p class="sp-acc-readonly">{{ account.email }}</p></div>
 </div>
-<p class="checkout-error sp-auth-error" role="alert" data-shop-error></p><p class="sp-acc-ok" role="status" data-shop-status></p>
-<button type="submit" class="{{ gold }} sp-acc-btn">Zapisz zmiany</button></form>
-<form class="sp-acc-box sp-acc-form" data-shop-form="password">
-<div><h2 class="sp-acc-h2">Hasło</h2><p class="sp-acc-muted">Po zmianie wylogujemy Cię z innych urządzeń.</p></div>
+    <p class="checkout-error sp-auth-error" tabindex="-1" role="alert" data-shop-error></p>
+  </div>
+  {% render 'account-dialog-actions', label: 'Zapisz zmiany', danger: false %}
+</form>
+</dialog>
+<dialog class="sp-account-dialog" id="account-password" aria-labelledby="password-title">
+<form data-shop-form="password">
+  {% render 'account-dialog-head', id: 'password', title: 'Zmień hasło' %}
+  <div class="sp-dialog-content">
+<div><p class="sp-acc-muted">Po zmianie wylogujemy Cię z innych urządzeń.</p></div>
 <div class="sp-auth-label"><label for="sp-cur-pass">Obecne hasło</label><span class="sp-auth-pass"><input id="sp-cur-pass" name="currentPassword" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
 <div class="sp-auth-label"><label for="sp-new-pass">Nowe hasło</label><span class="sp-auth-pass"><input id="sp-new-pass" name="newPassword" type="password" required minlength="10" autocomplete="new-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span><span class="sp-auth-hint">Co najmniej 10 znaków.</span></div>
-<p class="checkout-error sp-auth-error" role="alert" data-shop-error></p><p class="sp-acc-ok" role="status" data-shop-status></p>
-<button type="submit" class="{{ gold }} sp-acc-btn">Zmień hasło</button></form>
-</div>
-<details class="sp-acc-danger"><summary>Usuń konto</summary><p class="sp-acc-muted">Usuniemy konto, zapisane adresy i sesje. Złożone zamówienia sklep przechowuje nadal — wymagają tego przepisy podatkowe.</p>
-<form class="sp-acc-dangerform" data-shop-form="delete-account"><div class="sp-auth-label"><label for="sp-del-pass">Hasło</label><span class="sp-auth-pass"><input id="sp-del-pass" name="password" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div><button type="submit" class="account-danger">Usuń konto na stałe</button><p class="checkout-error sp-auth-error" role="alert" data-shop-error></p></form></details>
+    <p class="checkout-error sp-auth-error" tabindex="-1" role="alert" data-shop-error></p>
+  </div>
+  {% render 'account-dialog-actions', label: 'Zmień hasło', danger: false %}
+</form>
+</dialog>
+<dialog class="sp-account-dialog sp-confirm" id="account-delete-account" aria-labelledby="delete-account-title">
+<form data-shop-form="delete-account">
+  {% render 'account-dialog-head', id: 'delete-account', title: 'Usuń konto' %}
+  <div class="sp-dialog-content">
+<p class="sp-acc-muted">Usuniemy konto, zapisane adresy i sesje. Złożone zamówienia sklep przechowuje nadal — wymagają tego przepisy podatkowe.</p>
+<div class="sp-auth-label"><label for="sp-del-pass">Hasło</label><span class="sp-auth-pass"><input id="sp-del-pass" name="password" type="password" required autocomplete="current-password" class="{{ field }}"><button type="button" class="sp-auth-reveal" data-shop-password-reveal aria-pressed="false" aria-label="Pokaż hasło">Pokaż</button></span></div>
+    <p class="checkout-error sp-auth-error" tabindex="-1" role="alert" data-shop-error></p>
+  </div>
+  {% render 'account-dialog-actions', label: 'Usuń konto na stałe', danger: true %}
+</form>
+</dialog>
 {%- endcase %}
   </div>
 </div>

@@ -1707,6 +1707,8 @@
   }
 
   async function submitAction(form) {
+    if (form.getAttribute('aria-busy') === 'true') return;
+    const dialog = form.closest('.sp-account-dialog');
     const name = form.dataset.shopForm;
     const action = ACTIONS[name];
     if (!action) return;
@@ -1729,7 +1731,8 @@
       return;
     }
     const req = action(d, form);
-    if (req.confirm && !window.confirm(tr(req.confirm))) return;
+    if (dialog && !dialog.open) return;
+    if (req.confirm && !dialog && !window.confirm(tr(req.confirm))) return;
     const extra = { ...(req.headers || {}) };
     if (req.captcha) {
       const token = captchaToken(form);
@@ -1741,6 +1744,8 @@
     }
     const button = form.querySelector('[type="submit"]');
     busy(button, true);
+    form.setAttribute('aria-busy', 'true');
+    dialog?.querySelectorAll('[data-account-close]').forEach(control => control.disabled = true);
     try {
       const result = await api(req.method, req.path, req.body, null, extra);
       if (req.then === 'done') {
@@ -1757,11 +1762,17 @@
           form.hidden = true;
           done.focus?.();
         }
-      } else if (req.then === 'reload') {
+      } else if (req.then === 'reload' || (dialog && name === 'profile')) {
+        if (dialog) {
+          try { sessionStorage.setItem(accountNotice, name); } catch { /* optional */ }
+        }
         location.reload();
         return;
       } else if (req.then === 'message') {
-        say(req.message, message);
+        if (dialog) {
+          dialog.close();
+          accountFeedback(name);
+        } else say(tr(req.message), message);
         if (req.reset) form.reset();
       } else if (req.then === 'payment') {
         location.assign(result.redirectUrl);
@@ -1773,7 +1784,10 @@
     } catch (e) {
       resetCaptcha(form);
       say(e.message);
+      if (dialog) error?.focus();
     }
+    form.removeAttribute('aria-busy');
+    dialog?.querySelectorAll('[data-account-close]').forEach(control => control.disabled = false);
     busy(button, false);
   }
 
@@ -1793,34 +1807,87 @@
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
     button.setAttribute('aria-pressed', String(show));
-    button.setAttribute('aria-label', show ? 'Ukryj hasło' : 'Pokaż hasło');
-    button.textContent = show ? 'Ukryj' : 'Pokaż';
+    button.setAttribute('aria-label', tr(show ? 'Ukryj hasło' : 'Pokaż hasło'));
+    button.textContent = tr(show ? 'Ukryj' : 'Pokaż');
   });
 
-  // "Edytuj" opens the address form filled in; "Dodaj adres" opens it empty
-  document.addEventListener('click', (e) => {
-    const t = e.target instanceof Element ? e.target.closest('[data-shop-address-edit]') : null;
-    if (!t) return;
-    const form = document.querySelector('form[data-shop-form="address"]');
-    if (!form) return;
-    form.reset();
-    const data = t.dataset.shopAddressEdit ? JSON.parse(t.dataset.shopAddressEdit) : {};
-    for (const [k, v] of Object.entries(data)) {
-      const el = form.elements[k];
-      if (!el) continue;
-      if (el.type === 'checkbox') el.checked = !!v;
-      else el.value = v ?? '';
+  // Account dialogs use native focus confinement and return focus to the opener.
+  const accountNotice = 'shopivo.accountNotice';
+  const accountMessages = {
+    address: 'Adres został zapisany.',
+    'address-delete': 'Adres został usunięty.',
+    profile: 'Zapisano dane.',
+    password: 'Hasło zostało zmienione.',
+  };
+  function accountFeedback(key) {
+    const feedback = document.querySelector('[data-account-feedback]');
+    if (!feedback || !Object.hasOwn(accountMessages, key)) return;
+    feedback.textContent = tr(accountMessages[key]);
+    feedback.hidden = false;
+  }
+  try {
+    const notice = sessionStorage.getItem(accountNotice);
+    if (notice) {
+      sessionStorage.removeItem(accountNotice);
+      accountFeedback(notice);
     }
-    const title = form.querySelector('[data-shop-address-title]');
-    if (title) title.textContent = data.id ? 'Edytuj adres' : 'Nowy adres';
-    form.hidden = false;
-    form.querySelector('input:not([type=hidden])')?.focus();
-  });
+  } catch { /* Storage is optional. */ }
+
   document.addEventListener('click', (e) => {
-    const t = e.target instanceof Element ? e.target.closest('[data-shop-hide-form]') : null;
-    if (t) t.closest('form').hidden = true;
+    const trigger = e.target instanceof Element && e.target.closest('[data-shop-address-edit],[data-account-open],[data-account-close]');
+    if (!trigger) return;
+    if (trigger.hasAttribute('data-account-close')) {
+      const current = trigger.closest('dialog');
+      if (current && !current.querySelector('[aria-busy="true"]')) current.close();
+      return;
+    }
+    const kind = trigger.dataset.accountOpen || 'address';
+    const dialog = document.getElementById('account-' + kind);
+    if (!dialog || dialog.open) return;
+    const form = dialog.querySelector('form');
+    if (form) {
+      form.reset();
+      form.querySelector('[data-shop-error]').textContent = '';
+      for (const phone of form.querySelectorAll('input[type="tel"]')) phone.value = phone.defaultValue;
+    }
+    if (kind === 'address') {
+      const data = JSON.parse(trigger.dataset.shopAddressEdit || '{}');
+      for (const [k, v] of Object.entries(data)) {
+        const input = form.elements.namedItem(k);
+        if (!input) continue;
+        if (input.type === 'checkbox') input.checked = !!v;
+        else input.value = v ?? '';
+      }
+      const first = !document.querySelector('.sp-acc-address');
+      const preferred = form.elements.namedItem('isDefault');
+      preferred.checked = preferred.disabled = first || !!data.isDefault;
+      form.querySelector('[data-shop-address-title]').textContent = tr(data.id ? 'Edytuj adres' : 'Nowy adres');
+    } else if (kind === 'address-delete') {
+      form.elements.namedItem('id').value = trigger.dataset.addressId;
+      form.querySelector('[data-address-preview]').replaceChildren(trigger.closest('article').querySelector('address').cloneNode(true));
+    } else if (kind === 'qr') {
+      const card = trigger.closest('.shop-points-qr');
+      dialog.querySelector('[data-account-code]').replaceChildren(card.querySelector('svg').cloneNode(true), card.querySelector('code').cloneNode(true));
+    }
+    dialog.oncancel = (event) => {
+      if (form?.getAttribute('aria-busy') === 'true') event.preventDefault();
+    };
+    dialog.onclose = () => {
+      form?.querySelectorAll('[data-shop-password-reveal][aria-pressed="true"]').forEach(button => button.click());
+      form?.reset();
+    };
+    dialog.showModal();
+    dialog.querySelector('.sp-dialog-content').scrollTop = 0;
+    dialog.querySelector('h2').focus({ preventScroll: true });
   });
 
+  document.addEventListener('input', (e) => {
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement) || input.form?.dataset.shopForm !== 'address') return;
+    if (input.name === 'postalCode' && /^\d{3,5}$/.test(input.value)) {
+      input.value = input.value.slice(0, 2) + '-' + input.value.slice(2);
+    }
+  });
 
   // Review invitation (/opinia#t=…): the order's products, one form each (cloned from the template's <template>)
   let reviewToken = null;
@@ -2216,6 +2283,11 @@
     if (!select.value) select.value = 'PL';
     setValue(raw.get());
     input.dataset.shopTelFull = '1';
+    if (input.closest('.sp-account-dialog')) {
+      input.defaultValue = raw.get();
+      const initialOption = select.selectedIndex;
+      for (const option of select.options) option.defaultSelected = option.index === initialOption;
+    }
     select.addEventListener('change', () => {
       paint();
       input.dispatchEvent(new Event('input', { bubbles: true }));

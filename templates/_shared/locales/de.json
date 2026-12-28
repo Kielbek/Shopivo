@@ -2,6 +2,14 @@
  "language": "de",
  "name": "Deutsch",
  "texts": {
+  "Usunąć ten adres?": "Diese Adresse löschen?",
+  "Usuń adres": "Adresse löschen",
+  "Dodatkowe informacje": "Adresszusatz",
+  "Edytuj dane": "Daten bearbeiten",
+  "Proszę czekać…": "Bitte warten…",
+  "Powiększ kod QR": "QR-Code vergrößern",
+  "Karta klienta": "Kundenkarte",
+  "Książka adresowa jest pełna. Usuń jeden z adresów, aby dodać nowy.": "Das Adressbuch ist voll. Lösche eine Adresse, um eine neue hinzuzufügen.",
   "Moje zamówienia": "Meine Bestellungen",
   "Program lojalnościowy": "Treueprogramm",
   "Produkty do oceny": "Produkte bewerten",
@@ -1136,6 +1144,12 @@
   "Sklep nie wysyła do wybranego kraju.": "Der Shop versendet nicht in das gewählte Land."
  },
  "runtime": {
+  "Adres został zapisany.": "Adresse gespeichert.",
+  "Adres został usunięty.": "Adresse gelöscht.",
+  "Ukryj hasło": "Passwort ausblenden",
+  "Ukryj": "Ausblenden",
+  "Pokaż": "Anzeigen",
+  "Pokaż hasło": "Passwort anzeigen",
   "Numer rachunku powinien mieć 26 cyfr.": "Die Kontonummer muss 26 Ziffern enthalten.",
   "Opisz wadę produktu (co najmniej 10 znaków).": "Beschreibe den Mangel mit mindestens 10 Zeichen.",
   "Wybrano: {} · {}": "Ausgewählt: {0} · {1}",

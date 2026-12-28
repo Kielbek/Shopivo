@@ -2,6 +2,14 @@
  "language": "uk",
  "name": "Українська",
  "texts": {
+  "Usunąć ten adres?": "Видалити цю адресу?",
+  "Usuń adres": "Видалити адресу",
+  "Dodatkowe informacje": "Доповнення до адреси",
+  "Edytuj dane": "Змінити дані",
+  "Proszę czekać…": "Зачекайте…",
+  "Powiększ kod QR": "Збільшити QR-код",
+  "Karta klienta": "Картка клієнта",
+  "Książka adresowa jest pełna. Usuń jeden z adresów, aby dodać nowy.": "Адресна книга заповнена. Щоб додати нову адресу, видаліть одну зі збережених.",
   "Moje zamówienia": "Мої замовлення",
   "Program lojalnościowy": "Програма лояльності",
   "Produkty do oceny": "Товари для оцінювання",
@@ -1136,6 +1144,12 @@
   "Sklep nie wysyła do wybranego kraju.": "Магазин не доставляє до вибраної країни."
  },
  "runtime": {
+  "Adres został zapisany.": "Адресу збережено.",
+  "Adres został usunięty.": "Адресу видалено.",
+  "Ukryj hasło": "Приховати пароль",
+  "Ukryj": "Приховати",
+  "Pokaż": "Показати",
+  "Pokaż hasło": "Показати пароль",
   "Numer rachunku powinien mieć 26 cyfr.": "Номер рахунку має містити 26 цифр.",
   "Opisz wadę produktu (co najmniej 10 znaków).": "Опишіть дефект товару (щонайменше 10 символів).",
   "Wybrano: {} · {}": "Вибрано: {0} · {1}",

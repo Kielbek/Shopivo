@@ -182,3 +182,11 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Lokalny storefront z testowym API. Siedem widoków na 13 szerokościach 320–1920 px na motyw, brak przewijania strony w poziomie. Sprawdzono otwieranie i zamykanie menu oraz formularza adresu. 112 pełnych zrzutów i 4 zrzuty porównawcze Fala Coffee.
 - [x] Kontrakt motywów, storefront 160/160 i runtime 4/4.
 - [ ] Zapis danych i zgłoszeń na rzeczywistym koncie klienta.
+
+### Konto klienta — formularze i potwierdzenia po 876fa89
+
+- [x] Osiem motywów. Osobne okna dodawania, edycji i usuwania adresu, edycji danych, zmiany hasła, usuwania konta i powiększania karty klienta. Na telefonie dłuższe formularze zajmują pełny ekran.
+- [x] Chromium z testowym API. Powrót fokusu po zamknięciu, anulowanie, Escape i układ na telefonie, tablecie i komputerze. 160 zrzutów przy 390 i 1440 px.
+- [x] Fala z symulowanymi odpowiedziami API. Błąd 422, zachowanie danych, ponowienie zapisu, edycja i usunięcie adresu, zapis profilu oraz zmiana hasła.
+- [x] Kontrakt motywów, storefront 161/161, runtime 4/4.
+- [ ] Rzeczywista sesja klienta z backendem i klawiatura ekranowa na fizycznym telefonie. Nie wykonywano trwałego usunięcia konta.

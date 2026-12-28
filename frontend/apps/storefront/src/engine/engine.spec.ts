@@ -1517,6 +1517,19 @@ describe('account pages in the template editor', () => {
     }
   }
 
+  it('keeps account forms in labelled dialogs until the customer opens them', async () => {
+    const preview = '&edycja=1&podglad=' + 't'.repeat(20);
+    const addresses = await get('/konto?zakladka=adresy' + preview, true);
+    expect(addresses.body).toContain('id="account-address" aria-labelledby="address-title"');
+    expect(addresses.body).toContain('data-address-preview');
+    expect(addresses.body).toContain('name="line2"');
+    const settings = await get('/konto?zakladka=ustawienia' + preview, true);
+    for (const action of ['profile', 'password', 'delete-account']) {
+      expect(settings.body).toContain(`data-account-open="${action}"`);
+      expect(settings.body).toContain(`id="account-${action}" aria-labelledby="${action}-title"`);
+    }
+  });
+
   it('show labelled sample data made of the store\'s products instead of the sign-in redirect, only in the editor', async () => {
     const account = await get('/konto?edycja=1&podglad=' + 't'.repeat(20), true);
     expect(account.status).toBe(200);

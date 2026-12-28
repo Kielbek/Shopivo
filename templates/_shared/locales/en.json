@@ -2,6 +2,14 @@
  "language": "en",
  "name": "English",
  "texts": {
+  "Usunąć ten adres?": "Delete this address?",
+  "Usuń adres": "Delete address",
+  "Dodatkowe informacje": "Additional address details",
+  "Edytuj dane": "Edit details",
+  "Proszę czekać…": "Please wait…",
+  "Powiększ kod QR": "Enlarge QR code",
+  "Karta klienta": "Loyalty card",
+  "Książka adresowa jest pełna. Usuń jeden z adresów, aby dodać nowy.": "Your address book is full. Remove an address to add another one.",
   "Moje zamówienia": "My orders",
   "Program lojalnościowy": "Rewards programme",
   "Produkty do oceny": "Products to review",
@@ -1137,6 +1145,12 @@
   "Sklep nie wysyła do wybranego kraju.": "The shop does not ship to the selected country."
  },
  "runtime": {
+  "Adres został zapisany.": "Address saved.",
+  "Adres został usunięty.": "Address deleted.",
+  "Ukryj hasło": "Hide password",
+  "Ukryj": "Hide",
+  "Pokaż": "Show",
+  "Pokaż hasło": "Show password",
   "Numer rachunku powinien mieć 26 cyfr.": "The account number must contain 26 digits.",
   "Opisz wadę produktu (co najmniej 10 znaków).": "Describe the fault in at least 10 characters.",
   "Wybrano: {} · {}": "Selected: {0} · {1}",

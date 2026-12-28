@@ -20,6 +20,7 @@
 <rect width="100%" height="100%" fill="white"/><path fill="black" d="{{ loyalty.card.path }}"/></svg>
 <code>{{ loyalty.card.number }}</code>
 <span>Pokaż przy kasie, aby zebrać punkty</span>
+<button type="button" class="sp-acc-link" data-account-open="qr" aria-haspopup="dialog">Powiększ kod QR</button>
 </div>
 {% endif %}
 </section>
@@ -49,3 +50,10 @@
 <p class="shop-loyalty__muted">Punkty pojawią się tu po pierwszym opłaconym zamówieniu.</p>
 {%- endif %}
 </div>
+
+{% if loyalty.card %}
+<dialog class="sp-account-dialog sp-qr-dialog" id="account-qr" aria-labelledby="qr-title">
+  {% render 'account-dialog-head', id: 'qr', title: 'Karta klienta' %}
+  <div class="sp-dialog-content" data-account-code></div>
+</dialog>
+{% endif %}
