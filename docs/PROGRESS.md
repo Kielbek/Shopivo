@@ -66,6 +66,15 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin: komunikaty do sprzedawców (28.12.2026)
+
+- Nowa sekcja **Operacje → Komunikaty** w panelu administratora: lista (odbiorcy z zasięgiem, okres, liczba zamknięć, status) i formularz z podglądem paska na żywo.
+- Komunikat ma tytuł, treść, rodzaj (Informacja / Ważne), opcjonalny przycisk z linkiem (strona panelu `/…` albo `https://`), okres od–do i opcję zamykania.
+- Odbiorcy: wszystkie sklepy, sklepy na wybranych planach albo wybrane sklepy (wyszukiwarka, maks. 500).
+- Panel sklepu pokazuje do 3 aktywnych komunikatów nad stronami, ważne jako pierwsze. Każda osoba z zespołu zamyka komunikat dla siebie.
+- Backend: migracja V125 (`platform_announcements`, `platform_announcement_dismissals`), moduł `announcements`, zmiany tylko dla PLATFORM_ADMIN, wpisy w dzienniku zdarzeń (`admin.announcement.*`). Dane sklepu bierzemy z kontekstu najemcy, nie z żądania.
+- Testy: `AnnouncementsIT` 2/2, `ModularityTests` OK, panel sklepu 225/225 (2 nowe), admin 3/3, oba buildy OK. Sprawdzone w przeglądarce na komputerze i telefonie: tworzenie, wybór sklepu, pasek w panelu, zamknięcie zostaje po odświeżeniu, brak poziomego przewijania.
 ## Panel sklepu: przegląd wszystkich widoków (28.12.2026)
 
 - Przejrzane 70 widoków panelu sklepu (63 strony sklepu + konto, lista sklepów, powiadomienia, nowy sklep) na komputerze (1440 px) i telefonie (390 px): bez błędów API, po poprawkach bez przewijania w poziomie.

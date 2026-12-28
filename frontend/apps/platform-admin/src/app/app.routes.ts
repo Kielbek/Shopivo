@@ -24,6 +24,8 @@ export const routes: Routes = [
       { path: 'operatorzy-platnosci', title: 'Operatorzy płatności · Sklepoo Admin', loadComponent: () => import('./pages/payment-providers.page').then((m) => m.PaymentProvidersPage) },
       { path: 'logowanie-google', title: 'Logowanie przez Google · Sklepoo Admin', loadComponent: () => import('./pages/google-login.page').then((m) => m.GoogleLoginPage) },
       { path: 'stripe', title: 'Stripe · Sklepoo Admin', loadComponent: () => import('./pages/stripe.page').then((m) => m.StripePage) },
+      { path: 'komunikaty', title: 'Komunikaty · Sklepoo Admin', loadComponent: () => import('./pages/announcements.page').then((m) => m.AnnouncementsPage) },
+      { path: 'komunikaty/:id', title: 'Komunikat · Sklepoo Admin', loadComponent: () => import('./pages/announcement.page').then((m) => m.AnnouncementPage) },
       { path: 'blog', title: 'Blog · Sklepoo Admin', loadComponent: () => import('./pages/blog.page').then((m) => m.BlogPage) },
       { path: 'blog/:id', title: 'Artykuł · Sklepoo Admin', loadComponent: () => import('./pages/blog.page').then((m) => m.ArticlePage) },
       { path: 'wiadomosci', title: 'Wiadomości · Sklepoo Admin', loadComponent: () => import('./pages/messages.page').then((m) => m.MessagesPage) },

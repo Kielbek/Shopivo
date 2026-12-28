@@ -21,7 +21,7 @@ const TONES: Record<AlertTone, { box: string; icon: string }> = {
   },
   template: `
     <svg [lucideIcon]="icon()" [size]="18" [class]="'mt-px shrink-0 ' + TONES[tone()].icon" />
-    <div class="min-w-0">
+    <div class="min-w-0 flex-1">
       @if (heading()) {<p class="text-[13px] font-semibold">{{ heading() }}</p>}
       <div class="text-[13px] leading-5" [class.text-ink-soft]="!!heading()"><ng-content /></div>
     </div>

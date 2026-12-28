@@ -41,3 +41,4 @@ export * from './developer-api';
 export * from './currencies-api';
 export * from './languages-api';
 export * from './oss-api';
+export * from './announcements-api';

@@ -12,6 +12,7 @@ import {
   MenuComponent, MenuItemComponent, NavIconComponent, NavItem, NavSection, SearchHit, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { BackIconComponent, MaintenanceBarComponent, ToastService } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
+import { StoreAnnouncements } from './store-announcements';
 import { SubscriptionOffer } from './subscription-offer';
 import { NotificationsBell } from '../notifications/notifications-bell';
 import { StoreContext } from './store-context';
@@ -106,7 +107,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
 @Component({
   selector: 'sv-store-shell',
   imports: [NgTemplateOutlet, BackIconComponent, MaintenanceBarComponent, NavIconComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon, AppShellComponent, LoadingComponent, AlertComponent, ButtonComponent,
-    MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner, SubscriptionOffer, NotificationsBell],
+    MenuComponent, MenuItemComponent, AvatarComponent, LogoComponent, SubscriptionBanner, SubscriptionOffer, NotificationsBell, StoreAnnouncements],
   providers: [StoreContext],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -266,6 +267,7 @@ const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
           }
         </div>
         <sv-maintenance-bar [notice]="maintenance()" fallback="Zapisywanie zmian w panelu i składanie zamówień w sklepie są chwilowo wstrzymane. Możesz przeglądać dane." />
+        <sv-store-announcements [tenantId]="ctx.tenantId()" />
         @if (!onSubscriptionPage()) {
           <sv-subscription-banner [subscription]="ctx.subscription()" [link]="[...base(), 'subskrypcja']" />
         }

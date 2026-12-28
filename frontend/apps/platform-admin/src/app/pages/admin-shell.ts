@@ -40,6 +40,7 @@ const NAV_BASE: NavSection[] = [
   {
     title: 'Operacje',
     items: [
+      { label: 'Komunikaty', icon: 'bell', link: '/komunikaty' },
       { label: 'Wiadomości', icon: 'mail', link: '/wiadomosci' },
       { label: 'Blog', icon: 'pages', link: '/blog' },
       { label: 'Zgłoszenia', icon: 'support', link: '/zgloszenia' },
