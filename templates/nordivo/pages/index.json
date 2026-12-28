@@ -2,12 +2,49 @@
   "sections": {
     "hero": {
       "type": "hero",
-      "settings": {
-        "image": "asset:salon.webp",
-        "image_alt": "Skórzany fotel, lniana sofa i kamienny stolik w świetle poranka",
-        "heading": "Miejsce na odpoczynek.",
-        "eyebrow": "Meble i wnętrza"
-      }
+      "settings": {},
+      "blocks": {
+        "hotspot-1": {
+          "type": "hotspot",
+          "settings": {
+            "product": "komoda-rustic",
+            "position": {
+              "x": 20,
+              "y": 59
+            }
+          }
+        },
+        "hotspot-2": {
+          "type": "hotspot",
+          "settings": {
+            "product": "zestaw-salonowy-nordic",
+            "prefix": "Zestaw",
+            "position": {
+              "x": 66,
+              "y": 58
+            },
+            "position_mobile": {
+              "x": 67,
+              "y": 53
+            }
+          }
+        },
+        "hotspot-3": {
+          "type": "hotspot",
+          "settings": {
+            "product": "stolik-kawowy-orbit",
+            "position": {
+              "x": 49,
+              "y": 79
+            }
+          }
+        }
+      },
+      "block_order": [
+        "hotspot-1",
+        "hotspot-2",
+        "hotspot-3"
+      ]
     },
     "new": {
       "type": "new-arrivals",

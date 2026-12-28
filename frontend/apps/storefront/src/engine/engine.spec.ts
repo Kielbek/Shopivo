@@ -166,7 +166,7 @@ describe('rendering', () => {
     const html = await r.renderPage({
       pkg: p, api: fakeApi(calls), store, pageType: 'index', page: {}, cart: toCart(null), head: '<title>T</title>', footer: '',
     });
-    expect(html).toContain('Czas na wielką<br/>zabawę!');
+    expect(html).toContain('KAŻDA ZABAWKA<br/>TO NOWA RADOŚĆ');
     expect(html).toMatch(/Sklep &(quot|#34);Mały&(quot|#34); &amp; Duży/); // store name escaped
     expect(html).not.toContain('"Mały"');
     expect(html).toContain('Zabawka &lt;1&gt;');
@@ -175,8 +175,8 @@ describe('rendering', () => {
     expect(html).not.toContain('MISIE'); // only top-level categories
     expect(html).toContain('href="/strona/polityka-prywatnosci"');
     // the hero comes in sizes for each screen; the first picture of the page is not lazy and goes first
-    const hero = html.match(/<img[^>]*play\.w960\.webp[^>]*>/)![0];
-    expect(hero).toContain('/_t/bawiloo/' + p.version + '/play.w640.webp 640w');
+    const hero = html.match(/<img[^>]*hero\.w1200\.webp[^>]*>/)![0];
+    expect(hero).toContain('/_t/bawiloo/' + p.version + '/hero.w400.webp 400w');
     expect(hero).toContain('fetchpriority="high"');
     expect(html.match(/fetchpriority="high"/g)).toHaveLength(1);
     expect(html).toContain('<link rel="preload" href="/_t/bawiloo/' + p.version + '/fonts/nunito-sans-latin-wght-normal.woff2"');

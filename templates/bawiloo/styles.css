@@ -1626,7 +1626,6 @@
 
 
 /* Shared hero gradient and responsive seamless scalloped edge. */
-.hero-scallops{position:absolute;left:0;right:0;top:calc(100% - 1px);height:calc(clamp(16px,4vw,48px) + 1px);pointer-events:none;background-color:transparent;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%2050%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M0%200%20H1200%20V1%20A50%2049%200%200%201%201100%201%20A50%2049%200%200%201%201000%201%20A50%2049%200%200%201%20900%201%20A50%2049%200%200%201%20800%201%20A50%2049%200%200%201%20700%201%20A50%2049%200%200%201%20600%201%20A50%2049%200%200%201%20500%201%20A50%2049%200%200%201%20400%201%20A50%2049%200%200%201%20300%201%20A50%2049%200%200%201%20200%201%20A50%2049%200%200%201%20100%201%20A50%2049%200%200%201%200%201%20Z%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%2050%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M0%200%20H1200%20V1%20A50%2049%200%200%201%201100%201%20A50%2049%200%200%201%201000%201%20A50%2049%200%200%201%20900%201%20A50%2049%200%200%201%20800%201%20A50%2049%200%200%201%20700%201%20A50%2049%200%200%201%20600%201%20A50%2049%200%200%201%20500%201%20A50%2049%200%200%201%20400%201%20A50%2049%200%200%201%20300%201%20A50%2049%200%200%201%20200%201%20A50%2049%200%200%201%20100%201%20A50%2049%200%200%201%200%201%20Z%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;}
 
 
 .playtime-kicker{display:flex;justify-content:center;align-items:center;gap:.8em;margin-bottom:12px;color:var(--c-primary,#f8bf73);font-size:clamp(10px,1.3vw,14px);font-weight:900;letter-spacing:.18em}
@@ -1640,9 +1639,8 @@
 /* Bawiloo light theme — shared palette for all pages */
 :root{color-scheme:light;--ink:var(--c-text,#382319);--muted:var(--c-muted,#675b50);--amber:var(--c-amber,#92520d);--gold:var(--c-primary,#f8bf73);--line:var(--c-line,#eee2d5);--cream:var(--c-surface,#fff8ee)}
 body,#store,#pageView{background:var(--c-page,#fff);color:var(--ink)}
-#home,#storeHeader{color:var(--ink)}
+#storeHeader{color:var(--ink)}
 #storeHeader{box-shadow:0 2px 12px #9f59180d}
-#home h1{text-wrap:balance}
 #categories h2{font-family:Fredoka,Arial,sans-serif;font-weight:600;letter-spacing:-.03em}
 #categories .category-link{transition:color .2s ease}
 #categories img{background:none;border:0;border-radius:0;box-shadow:none;transition:transform .28s cubic-bezier(.2,.8,.2,1);filter:none}
@@ -2001,16 +1999,7 @@ body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .toy-fast{d
 .toy-menu{display:none}
 #mobileNav{position:absolute;top:100%;inset-inline:0;padding:16px 5% 28px;background:var(--c-page,#fff);box-shadow:0 12px 20px #38231912;max-height:min(65dvh,calc(100dvh - 135px));overflow:auto;overscroll-behavior:contain}
 #mobileNav a{display:block;min-height:48px;padding:14px 0;border-bottom:1px solid var(--toy-line);font-weight:750;overflow-wrap:anywhere}
-.toy-hero{position:relative;display:grid;grid-template-columns:42fr 58fr;align-items:center;gap:4%;padding:clamp(34px,4vw,82px) 6%;background:var(--sun)}
-.toy-hero .hero-scallops{background-color:var(--sun)}
-.toy-copy{min-width:0}
-.toy-copy:only-child{grid-column:1/-1;text-align:center}
-.toy-copy p{font-size:14px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;margin-bottom:20px}
-.toy-copy h1{font:600 clamp(42px,5.8vw,100px)/.99 var(--shop-heading-font);letter-spacing:-.045em}
-.toy-scene{width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:var(--shop-radius,28px);transform:rotate(2deg);border:6px solid var(--c-page,#fff)}
 .toy-btn{align-items:center;justify-content:center;min-height:48px;padding:12px 24px;font-weight:800;border-radius:var(--shop-radius,28px);background:var(--ink);color:var(--c-page,#fff)}
-.toy-copy .toy-btn{display:inline-flex;gap:22px;margin-top:30px}
-.toy-copy .toy-btn span+span{font-size:22px;line-height:1}
 #categories{padding-top:clamp(66px,8vw,126px)}
 #categories .category-link img{border-radius:50%;aspect-ratio:1;object-fit:contain}
 #categories .category-initial{background:var(--shop-bg);border-radius:50%}
@@ -2069,11 +2058,6 @@ body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .toy-fast{d
  .toy-detail [data-shop-fav]{width:100%}
 }
 @media(max-width:760px){
- .toy-hero{grid-template-columns:minmax(0,1fr);gap:30px;text-align:center;padding:32px 5%}
- .toy-copy h1{font-size:clamp(38px,10.6vw,66px)}
- .toy-copy p{margin-bottom:12px;font-size:12px}
- .toy-copy .toy-btn{margin-top:20px}
- .toy-scene{border-width:4px}
  .product-card .product-add{width:100%;padding-inline:6px}
 }
 @media(max-width:380px){
@@ -2087,3 +2071,9 @@ body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .toy-fast{d
  @keyframes toy-open{from{transform:translateY(12px);opacity:0}}
 }
 .shop-list-art,svg.shop-letter{--art-ink:#482a1d;--art-color:var(--c-primary,#f9bc50)}
+
+/* Hero */
+body:has(#home) #storeHeader,#home,.hero-scallops{background-image:linear-gradient(to right,#eba32b 0%,var(--c-primary,#f9c04d) 50%,var(--c-primary,#f8bd57) 100%);}
+.hero-scallops{position:absolute;left:0;right:0;top:calc(100% - 1px);height:calc(clamp(16px,4vw,48px) + 1px);pointer-events:none;background-color:transparent;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%2050%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M0%200%20H1200%20V1%20A50%2049%200%200%201%201100%201%20A50%2049%200%200%201%201000%201%20A50%2049%200%200%201%20900%201%20A50%2049%200%200%201%20800%201%20A50%2049%200%200%201%20700%201%20A50%2049%200%200%201%20600%201%20A50%2049%200%200%201%20500%201%20A50%2049%200%200%201%20400%201%20A50%2049%200%200%201%20300%201%20A50%2049%200%200%201%20200%201%20A50%2049%200%200%201%20100%201%20A50%2049%200%200%201%200%201%20Z%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%2050%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M0%200%20H1200%20V1%20A50%2049%200%200%201%201100%201%20A50%2049%200%200%201%201000%201%20A50%2049%200%200%201%20900%201%20A50%2049%200%200%201%20800%201%20A50%2049%200%200%201%20700%201%20A50%2049%200%200%201%20600%201%20A50%2049%200%200%201%20500%201%20A50%2049%200%200%201%20400%201%20A50%2049%200%200%201%20300%201%20A50%2049%200%200%201%20200%201%20A50%2049%200%200%201%20100%201%20A50%2049%200%200%201%200%201%20Z%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;}
+#home{color:var(--ink)}
+#home h1{text-wrap:balance}

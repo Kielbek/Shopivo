@@ -152,3 +152,9 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Sześć neutralnych motywów toreb i prezentów. Zmienione domyślne teksty wyszukiwarki, kategorii, nawigacji, koszyka, ulubionych, pomocy i stopek. Zachowano zapisane treści sprzedawców oraz edytowalne przykłady branżowe na stronach głównych.
 - [x] Newsletter w Studio obsługuje domyślną kopertę, oryginalną ilustrację branżową, obraz ze sklepu lub brak grafiki. Regresja renderera dla wszystkich sześciu motywów.
 - [x] Testowy katalog ubrań i 11 pustych stanów w każdym motywie, Chromium, 13 szerokości. 144 zrzuty w /workspace/Uniwersalne-motywy.html oraz /workspace/Uniwersalne-motywy.zip. Zweryfikowano ładowanie wszystkich obrazów. Angular 156/156, runtime 4/4 i kontrakt szablonów.
+
+### Przywrócenie hero z 46694f8
+
+- [x] Bawiloo 2.1.3, Velmira 3.8.3 i Nordivo 2.1.3. Przywrócono domyślne banery bez migracji zapisanych ustawień. Boczny baner Velmiry prowadzi do katalogu.
+- [x] Lokalny storefront z danymi testowymi, 13 szerokości 320–1920 px bez przewijania poziomego, pełne zrzuty 320/390/820/1440, przełączanie trzech slajdów Velmiry. Kontrakt szablonów, runtime 4/4 i storefront 156/156.
+- [ ] Ponowna publikacja przez Studio na istniejącym sklepie.

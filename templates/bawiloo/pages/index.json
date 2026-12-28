@@ -2,12 +2,7 @@
   "sections": {
     "hero": {
       "type": "hero",
-      "settings": {
-        "heading": "Czas na wielką\nzabawę!",
-        "button_label": "Odkryj zabawki",
-        "image": "asset:play.webp",
-        "image_alt": "Dzieci z pluszowym dinozaurem i lisem"
-      }
+      "settings": {}
     },
     "categories": {
       "type": "categories",

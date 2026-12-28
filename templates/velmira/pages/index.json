@@ -3,21 +3,17 @@
     "hero": {
       "type": "hero-slider",
       "settings": {
-        "label": "Codzienna pielęgnacja",
-        "side_url": "/produkty",
-        "side_show": false,
-        "button2_url": "/#guide",
-        "button2_label": "Poznaj rytuał",
-        "button_label": "Zobacz kosmetyki"
+        "label": "Kolekcja Velmira",
+        "side_url": "/produkty"
       },
       "blocks": {
         "slide-1": {
           "type": "slide",
           "settings": {
-            "image": "asset:morning.webp",
-            "image_alt": "Poranna pielęgnacja twarzy",
-            "title": "Poranek dla\nTwojej skóry.",
-            "subtitle": "Od lekkiego serum po odżywczy krem. Dobierz pielęgnację na dobry początek dnia."
+            "image": "asset:hero.webp",
+            "image_alt": "Portret modelki na szałwiowym tle",
+            "title": "Piękno, któremu\nmożesz zaufać.",
+            "subtitle": "Proste rytuały. Delikatne formuły. Piękno w Twoim własnym rytmie."
           }
         },
         "slide-2": {
@@ -33,7 +29,7 @@
           "type": "slide",
           "settings": {
             "image": "asset:kampania.webp",
-            "image_alt": "Kosmetyki na jasnym kamieniu",
+            "image_alt": "Kosmetyki Velmira na jasnym kamieniu",
             "title": "Chwila tylko\ndla Ciebie.",
             "subtitle": "Odkryj prostotę codziennej pielęgnacji."
           }

@@ -10,7 +10,7 @@
 {%- if section.settings.button_label != blank %}<a class="pill" href="{{ section.settings.button_url | link }}"><span{{ section | edit: 'button_label' }}>{{ section.settings.button_label }}</span> <span aria-hidden="true">↗</span></a>{% endif %}
 </div>
 <div class="hero-visual" data-shop-pin-area data-shop-pin-media="(max-width: 540px)">
-{%- if section.settings.image %}<img src="{{ section.settings.image | image_url: 'w1200' }}" srcset="{{ section.settings.image | image_srcset }}" sizes="100vw" width="{{ section.settings.image.width | default: 1728 }}" height="{{ section.settings.image.height | default: 864 }}" alt="{{ section.settings.image_alt }}" fetchpriority="high"{{ section | edit: 'image' }}>{% endif %}
+{%- if section.settings.image %}<img src="{{ section.settings.image | image_url: 'w1200' }}" srcset="{{ section.settings.image | image_srcset }}" sizes="100vw" width="{{ section.settings.image.width | default: 1728 }}" height="{{ section.settings.image.height | default: 864 }}" alt="{{ section.settings.image_alt }}" fetchpriority="high" data-tone-source{{ section | edit: 'image' }}>{% endif %}
 {%- for block in section.blocks %}
 {%- assign p = block.settings.product -%}
 {%- assign pos = block.settings.position -%}
