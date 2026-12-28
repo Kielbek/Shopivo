@@ -111,9 +111,8 @@ function emptyVariant(): VariantRow {
       <sv-alert tone="error" class="mt-6">{{ e }}</sv-alert>
     } @else {
       <form [class.creating]="isNew()" (ngSubmit)="isNew() ? saveAs('DRAFT') : save()" (input)="changes.touch()" (change)="changes.touch()" (click)="changes.touch()" novalidate>
-        @if (!isNew()) {
-          <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" label="Niezapisane zmiany" saveLabel="Zapisz" (save)="save()" (discard)="discard()" />
-        }
+        <sv-unsaved-bar [dirty]="canWrite && changes.dirty()" [saving]="saving()" [label]="isNew() ? 'Nowy produkt nie jest zapisany' : 'Niezapisane zmiany'"
+          [saveLabel]="isNew() ? 'Zapisz jako szkic' : 'Zapisz'" (save)="isNew() ? saveAs('DRAFT') : save()" (discard)="discard()" />
         @if (isNew()) {
           <header class="create-header">
             <div class="flex items-center gap-3">
@@ -290,9 +289,13 @@ function emptyVariant(): VariantRow {
                     <table class="sv-table variant-table" [class.basic]="!showCodes()">
                       <thead><tr><th scope="col">Wariant</th>
                         <th scope="col" class="whitespace-nowrap">Cena brutto
-                          @if (activeCell()?.column === 'p' && variants().length > 1) {<button type="button" class="sv-link ml-2 !text-[12px] font-medium" (mousedown)="$event.preventDefault()" (click)="fillColumn('p')">Ustaw wszystkim: {{ cellValue('p') }}</button>}</th>
+                          @if (variants().length > 1) {<button type="button" class="sv-link ml-2 !text-[12px] font-medium" [class.invisible]="activeCell()?.column !== 'p'"
+                            [attr.aria-hidden]="activeCell()?.column !== 'p'" [attr.aria-label]="'Ustaw wszystkim wariantom: ' + cellValue('p')" [title]="cellValue('p')"
+                            (mousedown)="$event.preventDefault()" (click)="fillColumn('p')">Ustaw wszystkim</button>}</th>
                         <th scope="col" class="whitespace-nowrap">Stan
-                          @if (activeCell()?.column === 'q' && variants().length > 1) {<button type="button" class="sv-link ml-2 !text-[12px] font-medium" (mousedown)="$event.preventDefault()" (click)="fillColumn('q')">Ustaw wszystkim: {{ cellValue('q') }}</button>}</th><th scope="col">Przed obniżką</th><th scope="col">SKU</th><th scope="col">EAN</th></tr></thead>
+                          @if (variants().length > 1) {<button type="button" class="sv-link ml-2 !text-[12px] font-medium" [class.invisible]="activeCell()?.column !== 'q'"
+                            [attr.aria-hidden]="activeCell()?.column !== 'q'" [attr.aria-label]="'Ustaw wszystkim wariantom: ' + cellValue('q')" [title]="cellValue('q')"
+                            (mousedown)="$event.preventDefault()" (click)="fillColumn('q')">Ustaw wszystkim</button>}</th><th scope="col">Przed obniżką</th><th scope="col">SKU</th><th scope="col">EAN</th></tr></thead>
                       <tbody>
                         @for (v of variants(); track v.key; let i = $index) {
                           <tr>
@@ -684,17 +687,34 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   /** Profit per unit and margin (of the gross price), when both prices are typed. */
   /**
    * The variants table works like a spreadsheet: ↑/↓ and Enter (Shift+Enter: up) move to the same column in the row above or
-   * below, so prices and stock can be typed one after another without the mouse. Tab still moves across the row.
+   * below, ←/→ to the next field in the row once the caret is at the edge of the text, so prices and stock can be typed one
+   * after another without the mouse.
    */
   protected gridKey(event: KeyboardEvent, row: number, column: string): void {
-    const down = event.key === 'ArrowDown' || (event.key === 'Enter' && !event.shiftKey);
-    const up = event.key === 'ArrowUp' || (event.key === 'Enter' && event.shiftKey);
-    if (!down && !up) return;
-    event.preventDefault(); // no number stepping, no form submit
-    const table = (event.target as HTMLElement).closest('table');
-    const next = table?.querySelector<HTMLInputElement>(`[data-cell="${column}-${row + (down ? 1 : -1)}"]`);
-    next?.focus();
-    next?.select(); // typing replaces the value
+    const el = event.target as HTMLInputElement;
+    let next: HTMLInputElement | null | undefined = null;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      // Across the row, once the caret is at the edge of the text (or the whole value is selected, or it is a number field)
+      const right = event.key === 'ArrowRight';
+      let start: number | null = null;
+      let end: number | null = null;
+      try { start = el.selectionStart; end = el.selectionEnd; } catch { /* number field */ }
+      const all = start === 0 && end === el.value.length;
+      const atEdge = start === null || all || (right ? end === el.value.length : start === 0 && end === 0);
+      if (!atEdge) return;
+      const cells = Array.from(el.closest('tr')?.querySelectorAll<HTMLInputElement>('input[data-cell]') ?? []);
+      next = cells[cells.indexOf(el) + (right ? 1 : -1)];
+    } else {
+      const down = event.key === 'ArrowDown' || (event.key === 'Enter' && !event.shiftKey);
+      const up = event.key === 'ArrowUp' || (event.key === 'Enter' && event.shiftKey);
+      if (!down && !up) return;
+      next = el.closest('table')?.querySelector<HTMLInputElement>(`[data-cell="${column}-${row + (down ? 1 : -1)}"]`);
+      event.preventDefault(); // no number stepping, no form submit
+    }
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    next.select(); // typing replaces the value
   }
 
   /** The price or stock cell being typed in: its column header offers to copy the value to every variant. */

@@ -72,6 +72,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Tabela wariantów: bez skakania kolumn, ←/→ między polami, pasek zapisu przy nowym produkcie (28.12.2026)
+
+- „Ustaw wszystkim” w nagłówku kolumny ma stałe miejsce (ukryte, gdy kursor jest w innej kolumnie), więc kolumny nie przesuwają się po kliknięciu w pole. Wartość, która się skopiuje, jest w podpowiedzi i etykiecie dla czytników.
+- ←/→ przechodzą do sąsiedniego pola w wierszu, gdy kursor jest na brzegu tekstu albo cała wartość jest zaznaczona (w polu stanu zawsze), więc zwykłe poprawianie ceny strzałkami nadal działa.
+- Pasek „Nowy produkt nie jest zapisany · Odrzuć · Zapisz jako szkic” pojawia się też przy dodawaniu produktu, gdy tylko coś się zmieni (wcześniej był tylko przy edycji).
+- Testy: panel sklepu 228/228, build OK. W przeglądarce: pozycja kolumny ceny bez zmian po kliknięciu, → z ceny do stanu i ← z powrotem, po wpisaniu 25 → przechodzi dalej, pasek przy edycji i przy nowym produkcie.
 ## Blog: przeciąganie zdjęć jak w produkcie (28.12.2026)
 
 - Edytor wpisu używa `sv-drop-zone`: przeciągnięty plik pokazuje dwa pola — „Upuść okładkę tutaj” (okładka, także gdy już jest i trzeba ją zmienić) i „Upuść zdjęcie do tekstu” (wstawia w miejscu kursora, do 10 zdjęć naraz, każde z oknem opisu). Reszta strony się rozmywa.
