@@ -126,6 +126,8 @@ export const routes: Routes = [
       { path: 'wyglad', pathMatch: 'full', redirectTo: 'wyglad/szablony' },
       { path: 'wyglad/szablony', title: 'Szablony sklepu', loadComponent: () => import('./features/storefront/theme-gallery.page').then((m) => m.ThemeGalleryPage) },
       { path: 'wyglad/szablony/:code', title: 'Szablon sklepu', loadComponent: () => import('./features/storefront/theme-details.page').then((m) => m.ThemeDetailsPage) },
+      { path: 'pomoc', title: 'Zgłoszenia', loadComponent: () => import('./features/store/help.page').then((m) => m.HelpPage) },
+      { path: 'pomoc/:id', title: 'Zgłoszenie', loadComponent: () => import('./features/store/help-ticket.page').then((m) => m.HelpTicketPage) },
       { path: 'subskrypcja', title: 'Subskrypcja', loadComponent: () => import('./features/store/subscription.page').then((m) => m.SubscriptionPage) },
       { path: 'dziennik', title: 'Dziennik zdarzeń', loadComponent: () => import('./features/store/audit.page').then((m) => m.AuditPage) },
     ],

@@ -97,6 +97,7 @@ const SETTINGS_PATHS = SETTINGS_NAV.filter((i) => i.path).map((i) => i.path!);
 const NAV_BOTTOM: { title?: string; items: MerchantNavItem[] }[] = [
   {
     items: [
+      { label: 'Zgłoszenia', icon: 'support', path: 'pomoc', permission: 'STORE_READ' },
       { label: 'Ustawienia', icon: 'settings', path: 'ustawienia', permission: 'STORE_READ' },
     ],
   },

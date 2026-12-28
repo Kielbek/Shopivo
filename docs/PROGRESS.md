@@ -59,6 +59,16 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Zgłoszenia: sprzedawca ↔ zespół Sklepoo
+
+- Backend: nowy moduł `helpdesk` (V123: `support_tickets`, `support_ticket_messages` z RLS, numeracja od #1001). Statusy: `OPEN` (czeka na zespół), `ANSWERED` (czeka na sklep), `CLOSED` (nowa wiadomość otwiera ponownie). Kategorie: konto, plan i rozliczenia, sklep, płatności, wysyłka, integracje, inne.
+- API sprzedawcy (`STORE_READ`, każdy członek zespołu sklepu): `GET/POST /api/v1/tenants/{t}/support-tickets`, `GET …/{id}`, `POST …/{id}/messages`, `POST …/{id}/close`. Limity: 10 zgłoszeń i 60 odpowiedzi na godzinę na osobę.
+- API zespołu: `GET /api/v1/admin/support-tickets` (filtr stanu, szukanie po numerze, temacie, sklepie, e-mailu; liczniki), `GET …/{id}`, `POST …/{id}/messages`, `PUT …/{id}/closed`. Audyt: `admin.support.replied|closed|reopened`, `support_ticket.created|closed`.
+- E-maile (po zatwierdzeniu transakcji): wiadomość sklepu → `shopivo.support.recipient` (domyślnie adres kontaktowy) z linkiem do admina; odpowiedź zespołu → autor zgłoszenia z linkiem do panelu sklepu. Sklep widzi u pracowników tylko imię. Temat bez znaków sterujących (nagłówki e-maili).
+- Panel sprzedawcy: „Zgłoszenia” na dole menu (obok Ustawień, „Centrum pomocy” zostaje dla poradników), lista z filtrami, okno nowego zgłoszenia, rozmowa z odpowiedzią i zamykaniem.
+- Admin: „Zgłoszenia” (już nie „wkrótce”), lista z licznikami, domyślnie „Czekają na nas”, rozmowa z panelem bocznym (sklep, autor), zamykanie i ponowne otwieranie.
+- Testy: `HelpdeskIT` (walidacja, izolacja sklepów, e-maile w obie strony, statusy, audyt), `PlatformAdminIT` 6/6, `ModularityTests` 2/2, build obu paneli, testy jednostkowe admin 3/3 i panelu 223/223, przepływ E2E w Playwright na lokalnym stosie ze zrzutami.
 ## Admin platformy: stan systemu i okna potwierdzeń
 
 - Nowy `GET /api/v1/admin/system-status` (`admin/SystemStatus.java`, dla całego zespołu platformy): ping bazy i Redisa z czasem odpowiedzi oraz 6 kolejek w tle (publikacje zdarzeń Spring Modulith, powiadomienia operatorów płatności, webhooki sprzedawców, newslettery, faktury zamówień, faktury subskrypcji): liczba oczekujących, najstarsze oczekujące, błędy z 24 h. Ostrzeżenie, gdy coś czeka ponad godzinę albo były błędy. Tylko liczby i daty, bez treści ani danych osobowych.
