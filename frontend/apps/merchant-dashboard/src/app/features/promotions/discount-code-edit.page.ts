@@ -108,7 +108,7 @@ type GetValue = 'PERCENT' | 'AMOUNT' | 'FREE';
                     <option value="PERCENT">Procent</option><option value="AMOUNT">Stała kwota</option>
                   </select>
                   <div class="relative w-36">
-                    <input name="value" class="sv-input in pr-9 tabular-nums" inputmode="decimal" aria-label="Wartość rabatu" [ngModel]="valueText()" (ngModelChange)="valueText.set($event)" />
+                    <input name="value" class="sv-input in pr-9 tabular-nums" inputmode="decimal" data-decimals="2" aria-label="Wartość rabatu" [ngModel]="valueText()" (ngModelChange)="valueText.set($event)" />
                     <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">{{ valueType() === 'PERCENT' ? '%' : 'zł' }}</span>
                   </div>
                 </div>

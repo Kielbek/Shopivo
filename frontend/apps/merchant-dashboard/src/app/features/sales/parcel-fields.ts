@@ -41,15 +41,15 @@ function num(v: string): number {
           [ngModelOptions]="{ standalone: true }" [ngModel]="value().sendingMethod" (ngModelChange)="patch({ sendingMethod: $event })" />
       </sv-field>
       <sv-field label="Kurier: waga (kg)" [for]="id() + '-w'" hint="Dla zamówień z dostawą kurierem">
-        <input [id]="id() + '-w'" [name]="id() + '-w'" class="sv-input" inputmode="decimal"
+        <input [id]="id() + '-w'" [name]="id() + '-w'" class="sv-input" inputmode="decimal" data-decimals="3"
           [value]="fmt(value().weightGrams / 1000)" (change)="patch({ weightGrams: round(num($any($event.target).value) * 1000) })" />
       </sv-field>
       <div class="grid grid-cols-3 gap-2">
-        <sv-field label="Dł. (cm)" [for]="id() + '-l'"><input [id]="id() + '-l'" [name]="id() + '-l'" class="sv-input" inputmode="decimal"
+        <sv-field label="Dł. (cm)" [for]="id() + '-l'"><input [id]="id() + '-l'" [name]="id() + '-l'" class="sv-input" inputmode="decimal" data-decimals="1"
           [value]="fmt(value().lengthMm / 10)" (change)="patch({ lengthMm: round(num($any($event.target).value) * 10) })" /></sv-field>
-        <sv-field label="Szer. (cm)" [for]="id() + '-wd'"><input [id]="id() + '-wd'" [name]="id() + '-wd'" class="sv-input" inputmode="decimal"
+        <sv-field label="Szer. (cm)" [for]="id() + '-wd'"><input [id]="id() + '-wd'" [name]="id() + '-wd'" class="sv-input" inputmode="decimal" data-decimals="1"
           [value]="fmt(value().widthMm / 10)" (change)="patch({ widthMm: round(num($any($event.target).value) * 10) })" /></sv-field>
-        <sv-field label="Wys. (cm)" [for]="id() + '-h'"><input [id]="id() + '-h'" [name]="id() + '-h'" class="sv-input" inputmode="decimal"
+        <sv-field label="Wys. (cm)" [for]="id() + '-h'"><input [id]="id() + '-h'" [name]="id() + '-h'" class="sv-input" inputmode="decimal" data-decimals="1"
           [value]="fmt(value().heightMm / 10)" (change)="patch({ heightMm: round(num($any($event.target).value) * 10) })" /></sv-field>
       </div>
     </div>

@@ -95,9 +95,9 @@ const thisYear = new Date().getFullYear();
                 @for (r of s.rates; track r.country) {
                   <tr>
                     <td class="py-1.5 pr-3 text-ink">{{ r.name }} <span class="text-ink-muted">{{ r.country }}</span></td>
-                    <td class="py-1.5 pr-3"><input class="sv-input h-9 w-20 tabular-nums" inputmode="decimal" [disabled]="!canWrite"
+                    <td class="py-1.5 pr-3"><input class="sv-input h-9 w-20 tabular-nums" inputmode="decimal" data-decimals="2" [disabled]="!canWrite"
                       [attr.aria-label]="'Stawka podstawowa: ' + r.name" [ngModel]="cell(r, 'standard')" (ngModelChange)="edit(r.country, 'standard', $event)" /></td>
-                    <td class="py-1.5 pr-3"><input class="sv-input h-9 w-20 tabular-nums" inputmode="decimal" [disabled]="!canWrite" placeholder="—"
+                    <td class="py-1.5 pr-3"><input class="sv-input h-9 w-20 tabular-nums" inputmode="decimal" data-decimals="2" [disabled]="!canWrite" placeholder="—"
                       [attr.aria-label]="'Stawka obniżona: ' + r.name" [ngModel]="cell(r, 'reduced')" (ngModelChange)="edit(r.country, 'reduced', $event)" /></td>
                   </tr>
                 }
@@ -121,7 +121,7 @@ const thisYear = new Date().getFullYear();
               @for (y of years; track y) { <option [value]="y">{{ y }}</option> }</select></label>
             <label class="text-[13px] text-ink-soft">Kwartał<select class="sv-input mt-1 block h-9 w-24" [ngModel]="quarter()" (ngModelChange)="quarter.set(+$event)">
               @for (q of [1, 2, 3, 4]; track q) { <option [value]="q">{{ q }}</option> }</select></label>
-            <label class="text-[13px] text-ink-soft">Kurs EBC (zł za 1 EUR)<input class="sv-input mt-1 block h-9 w-32 tabular-nums" inputmode="decimal" placeholder="np. 4,2650"
+            <label class="text-[13px] text-ink-soft">Kurs EBC (zł za 1 EUR)<input class="sv-input mt-1 block h-9 w-32 tabular-nums" inputmode="decimal" data-decimals="4" placeholder="np. 4,2650"
               [ngModel]="ecbText()" (ngModelChange)="ecbText.set($event)" /></label>
             <button sv-button variant="secondary" size="sm" type="button" (click)="showReport()">Pokaż</button>
           </div>

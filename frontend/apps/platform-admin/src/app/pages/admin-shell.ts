@@ -4,7 +4,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminApi, AdminHelpdeskApi, SessionStore, maintenanceNotice } from '@shopivo/api-client';
 import {
-  AppShellComponent, AvatarComponent, BadgeComponent, MaintenanceBarComponent, MenuComponent, MenuItemComponent, NavSection, icons,
+  AppShellComponent, AvatarComponent, BadgeComponent, MaintenanceBarComponent, MenuComponent, MenuItemComponent, NavSection, icons, installDecimalGuard,
 } from '@shopivo/shared-ui';
 import { catchError, filter, forkJoin, map, merge, of, switchMap, timer } from 'rxjs';
 
@@ -91,6 +91,10 @@ const NAV_BOTTOM: NavSection[] = [
   `,
 })
 export class AdminShell {
+  constructor() {
+    installDecimalGuard(document); // amounts: at most 2 decimals, "279" → "279,00"
+  }
+
   protected readonly session = inject(SessionStore);
   /** Reminder that maintenance is on (easy to forget after the works). */
   protected readonly maintenance = maintenanceNotice();

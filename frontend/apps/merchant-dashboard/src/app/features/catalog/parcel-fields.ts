@@ -49,19 +49,19 @@ export function toDisplay(value: number | null, divisor: number): string {
       <fieldset class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4" [disabled]="disabled()">
         <legend class="sr-only">Waga i wymiary</legend>
         <sv-field label="Waga z opakowaniem" for="parcel-w">
-          <div class="relative"><input id="parcel-w" class="sv-input pr-9" inputmode="decimal" placeholder="np. 0,5" [value]="kgText()" (change)="setWeight($any($event.target).value)" />
+          <div class="relative"><input id="parcel-w" class="sv-input pr-9" inputmode="decimal" data-decimals="3" placeholder="np. 0,5" [value]="kgText()" (change)="setWeight($any($event.target).value)" />
             <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">kg</span></div>
         </sv-field>
         <sv-field label="Długość" for="parcel-l">
-          <div class="relative"><input id="parcel-l" class="sv-input pr-9" inputmode="decimal" placeholder="np. 30" [value]="cmText(length())" (change)="setDim(length, $any($event.target).value)" />
+          <div class="relative"><input id="parcel-l" class="sv-input pr-9" inputmode="decimal" data-decimals="1" placeholder="np. 30" [value]="cmText(length())" (change)="setDim(length, $any($event.target).value)" />
             <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">cm</span></div>
         </sv-field>
         <sv-field label="Szerokość" for="parcel-wd">
-          <div class="relative"><input id="parcel-wd" class="sv-input pr-9" inputmode="decimal" placeholder="np. 20" [value]="cmText(width())" (change)="setDim(width, $any($event.target).value)" />
+          <div class="relative"><input id="parcel-wd" class="sv-input pr-9" inputmode="decimal" data-decimals="1" placeholder="np. 20" [value]="cmText(width())" (change)="setDim(width, $any($event.target).value)" />
             <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">cm</span></div>
         </sv-field>
         <sv-field label="Wysokość" for="parcel-h">
-          <div class="relative"><input id="parcel-h" class="sv-input pr-9" inputmode="decimal" placeholder="np. 10" [value]="cmText(height())" (change)="setDim(height, $any($event.target).value)" />
+          <div class="relative"><input id="parcel-h" class="sv-input pr-9" inputmode="decimal" data-decimals="1" placeholder="np. 10" [value]="cmText(height())" (change)="setDim(height, $any($event.target).value)" />
             <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">cm</span></div>
         </sv-field>
       </fieldset>

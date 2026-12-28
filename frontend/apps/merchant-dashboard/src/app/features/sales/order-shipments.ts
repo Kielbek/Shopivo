@@ -73,7 +73,7 @@ const TONE: Record<ShipmentStatus, BadgeTone> = {
                 <sv-select inputId="sh-tpl" name="tpl" ariaLabel="Gabaryt paczki" [options]="templates" [(ngModel)]="template" />
               </sv-field>
             } @else {
-              <sv-field label="Waga (kg)" for="sh-w"><input id="sh-w" name="w" class="sv-input" inputmode="decimal" [(ngModel)]="weightKg" /></sv-field>
+              <sv-field label="Waga (kg)" for="sh-w"><input id="sh-w" name="w" class="sv-input" inputmode="decimal" data-decimals="3" [(ngModel)]="weightKg" /></sv-field>
               <div class="grid grid-cols-3 gap-2 sm:col-span-1">
                 <sv-field label="Dł. (cm)" for="sh-l"><input id="sh-l" name="l" class="sv-input" inputmode="numeric" [(ngModel)]="lengthCm" /></sv-field>
                 <sv-field label="Szer. (cm)" for="sh-wd"><input id="sh-wd" name="wd" class="sv-input" inputmode="numeric" [(ngModel)]="widthCm" /></sv-field>

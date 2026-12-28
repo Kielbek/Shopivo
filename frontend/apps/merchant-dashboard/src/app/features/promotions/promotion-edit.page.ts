@@ -124,7 +124,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                 <div class="flex flex-wrap items-end gap-3">
                   <sv-field class="w-40" [label]="(type() === 'PERCENT' ? 'Rabat (%)' : 'Rabat (zł)') + (scope() === 'PRODUCTS' ? ' domyślny' : '')" for="pr-value" [error]="valueError()">
                     <div class="relative">
-                      <input id="pr-value" name="value" class="sv-input pr-10 tabular-nums" inputmode="decimal" [disabled]="locked()"
+                      <input id="pr-value" name="value" class="sv-input pr-10 tabular-nums" inputmode="decimal" data-decimals="2" [disabled]="locked()"
                         [ngModel]="valueText()" (ngModelChange)="valueText.set($event)" [placeholder]="type() === 'PERCENT' ? '20' : '30,00'" />
                       <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted">{{ type() === 'PERCENT' ? '%' : 'zł' }}</span>
                     </div>
@@ -219,7 +219,7 @@ interface Picked { id: string; name: string; priceMinor?: number | null; thumbna
                           </span>
                           <label class="relative w-28 shrink-0">
                             <span class="sr-only">Rabat dla: {{ p.name }}</span>
-                            <input class="sv-input h-9 pr-9 text-right tabular-nums" inputmode="decimal" [name]="'v-' + p.id" [disabled]="locked()"
+                            <input class="sv-input h-9 pr-9 text-right tabular-nums" inputmode="decimal" data-decimals="2" [name]="'v-' + p.id" [disabled]="locked()"
                               [class.border-danger]="!!ownError(p)" [attr.aria-invalid]="!!ownError(p)" [title]="ownError(p) ?? ''"
                               [placeholder]="defaultPlaceholder()" [ngModel]="p.value" (ngModelChange)="setOwn(p.id, $event)" />
                             <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-muted">{{ type() === 'PERCENT' ? '%' : 'zł' }}</span>

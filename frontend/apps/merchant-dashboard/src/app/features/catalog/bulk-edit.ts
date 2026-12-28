@@ -30,7 +30,7 @@ type StockMode = 'ADD' | 'REMOVE' | 'SET';
           <div>
             <label for="bulk-price-value" class="sv-label">{{ priceMode().endsWith('PERCENT') ? 'Procent' : 'Kwota' }}</label>
             <div class="relative mt-1.5">
-              <input id="bulk-price-value" class="sv-input pr-9 tabular-nums" inputmode="decimal" autocomplete="off"
+              <input id="bulk-price-value" class="sv-input pr-9 tabular-nums" inputmode="decimal" data-decimals="2" autocomplete="off"
                 [placeholder]="priceMode().endsWith('PERCENT') ? '10' : '0,00'" [ngModel]="value()" (ngModelChange)="value.set($event)" />
               <span class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-[13px] text-ink-muted">{{ priceMode().endsWith('PERCENT') ? '%' : 'zł' }}</span>
             </div>

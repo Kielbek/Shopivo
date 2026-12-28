@@ -69,6 +69,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Kwoty w całej aplikacji: najwyżej 2 miejsca po przecinku, „,00” dopisywane automatycznie (28.12.2026)
+
+- Nowa reguła w shared-ui (`installDecimalGuard`, włączana w układzie panelu sklepu i panelu admina): we wszystkich polach kwot (`inputmode="decimal"`) nie da się wpisać trzeciej cyfry po przecinku (także przy wklejaniu), a kwota wpisana bez groszy zamienia się po wyjściu z pola na „279,00” (12,5 → 12,50).
+- Pola o innej dokładności mają `data-decimals` i nie są uzupełniane zerami: waga w kg (3), wymiary w cm (1), kurs EBC (4), stawki OSS, wartość rabatu i promocji oraz zmiana ceny w edycji zbiorczej (2, bo mogą być procentem).
+- Testy: panel sklepu 228/228 (3 nowe), admin 5/5, oba buildy OK. W przeglądarce: „79,9999” → 79,99, „279” + Tab → 279,00, waga 0,125 kg.
 ## Edytor produktu: szybkie wpisywanie w tabeli wariantów, powrót do listy (28.12.2026)
 
 - Przyciski ▲/▼ z poprzedniej zmiany usunięte (sprzedawca chciał szybkiego wpisywania, nie zmiany o 1).

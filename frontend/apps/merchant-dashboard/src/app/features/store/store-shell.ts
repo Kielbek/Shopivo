@@ -10,7 +10,7 @@ import { ORDER_STATUS_LABELS, STORE_ROLE_LABELS, StorePermission } from '@shopiv
 import {
   AlertComponent, AppShellComponent, AvatarComponent, BadgeComponent, ButtonComponent, LoadingComponent, LogoComponent,
   MenuComponent, MenuItemComponent, NavIconComponent, NavItem, NavSection, SearchHit, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
-import { BackIconComponent, MaintenanceBarComponent, ToastService } from '@shopivo/shared-ui';
+import { BackIconComponent, MaintenanceBarComponent, ToastService, installDecimalGuard } from '@shopivo/shared-ui';
 import { SubscriptionBanner } from './subscription-banner';
 import { StoreAnnouncements } from './store-announcements';
 import { SubscriptionOffer } from './subscription-offer';
@@ -388,6 +388,7 @@ export class StoreShell {
   });
 
   constructor() {
+    installDecimalGuard(document); // amounts: at most 2 decimals, "279" → "279,00"
     effect(() => {
       void this.ctx.load(this.tenantId());
     });
