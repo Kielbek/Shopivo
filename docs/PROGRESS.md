@@ -60,6 +60,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin: liczniki w menu (Zgłoszenia, Wiadomości)
+
+- `GET /api/v1/admin/support-tickets/summary` → `{open}` (zgłoszenia czekające na zespół). Wiadomości korzystają z istniejącego `/api/v1/admin/contact-messages/summary`.
+- Menu admina pokazuje licznik przy „Zgłoszeniach” i „Wiadomościach” (odświeżanie co minutę i po każdej zmianie strony, np. po odpowiedzi). Przy zerze licznika nie ma.
+- Testy: `HelpdeskIT` (podsumowanie dla zespołu, 403 dla właściciela sklepu), build admina, zrzut menu z licznikiem na lokalnym stosie.
 ## Zgłoszenia: sprzedawca ↔ zespół Sklepoo
 
 - Backend: nowy moduł `helpdesk` (V123: `support_tickets`, `support_ticket_messages` z RLS, numeracja od #1001). Statusy: `OPEN` (czeka na zespół), `ANSWERED` (czeka na sklep), `CLOSED` (nowa wiadomość otwiera ponownie). Kategorie: konto, plan i rozliczenia, sklep, płatności, wysyłka, integracje, inne.

@@ -107,6 +107,11 @@ export class AdminApi {
   setContactMessageHandled(id: string, handled: boolean): Observable<void> {
     return this.http.put<void>(`${this.base}/contact-messages/${encodeURIComponent(id)}/handled`, { handled });
   }
+  /** Contact form messages not yet handled (navigation badge). */
+  contactSummary(): Observable<{ unhandled: number }> {
+    return this.http.get<{ unhandled: number }>(`${this.base}/contact-messages/summary`);
+  }
+
 
   articles(): Observable<PlatformArticleRow[]> {
     return this.http.get<PlatformArticleRow[]>(`${this.base}/blog`);

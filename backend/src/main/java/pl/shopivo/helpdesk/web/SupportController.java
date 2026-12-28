@@ -87,6 +87,15 @@ class SupportController {
                 PageResponse.of(tickets.adminList(status, q, Math.max(page, 0), Math.clamp(size, 1, 100)), t -> t));
     }
 
+    record AdminSummary(long open) {
+    }
+
+    /** For the admin navigation badge: tickets waiting for staff. */
+    @GetMapping("/api/v1/admin/support-tickets/summary")
+    AdminSummary adminSummary() {
+        return new AdminSummary(tickets.adminCounts().get(Status.OPEN));
+    }
+
     @GetMapping("/api/v1/admin/support-tickets/{id}")
     Ticket adminGet(@PathVariable UUID id) {
         return tickets.adminGet(id);

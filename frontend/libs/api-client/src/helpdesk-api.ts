@@ -77,6 +77,11 @@ export class AdminHelpdeskApi {
     return this.http.get<AdminSupportList>(this.base, { params });
   }
 
+  /** Tickets waiting for staff (navigation badge). */
+  summary(): Observable<{ open: number }> {
+    return this.http.get<{ open: number }>(`${this.base}/summary`);
+  }
+
   get(id: string): Observable<SupportTicket> {
     return this.http.get<SupportTicket>(`${this.base}/${encodeURIComponent(id)}`);
   }

@@ -48,6 +48,8 @@ class HelpdeskIT extends IntegrationTest {
         assertThat(list.status()).as(list.body()).isEqualTo(200);
         assertThat(list.json().get("page").get("items").toString()).contains(id, "Sklep Pomoc");
         assertThat(list.json().get("counts").get("OPEN").asLong()).isPositive();
+        assertThat(admin.get("/api/v1/admin/support-tickets/summary").json().get("open").asLong()).isPositive();
+        assertThat(owner.get("/api/v1/admin/support-tickets/summary").status()).isEqualTo(403);
         var answered = admin.post("/api/v1/admin/support-tickets/" + id + "/messages", Map.of("body", "Faktura jest już w zakładce Subskrypcja."));
         assertThat(answered.status()).as(answered.body()).isEqualTo(200);
         assertThat(answered.json().get("status").asString()).isEqualTo("ANSWERED");
