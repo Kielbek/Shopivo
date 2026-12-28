@@ -26,9 +26,15 @@
 </div>
 {%- if o.address %}<h2 class="mt-8 sp-h3">Adres dostawy</h2><address class="mt-2 leading-relaxed">{{ o.address.name }}<br>{{ o.address.line1 }}{% if o.address.line2 %}<br>{{ o.address.line2 }}{% endif %}<br>{{ o.address.postal_code }} {{ o.address.city }}</address>{% endif %}
 {%- if o.can_return %}
-<details class="{{ card }} mt-8 sp-return"><summary class="cursor-pointer font-bold">Zwrot lub reklamacja</summary>
-<p class="mt-2 text-sm sp-muted">{% if o.withdrawal %}Masz {{ shop.return_days | default: 14 }} dni od otrzymania przesyłki na zwrot bez podania przyczyny.{% else %}Termin na zwrot minął — możesz zgłosić reklamację wadliwego produktu.{% endif %}</p>
-<form class="mt-4 grid gap-5" data-shop-form="return"><input type="hidden" name="orderNumber" value="{{ o.number }}">
+<section class="mt-8">
+<button type="button" class="sp-button sp-secondary" aria-haspopup="dialog" data-account-open="return">Zwrot lub reklamacja</button>
+<dialog class="sp-account-dialog sp-return" id="account-return" aria-labelledby="return-title">
+<form data-shop-form="return">
+{% render 'account-dialog-head', id: 'return', title: 'Zwrot lub reklamacja' %}
+<div class="sp-dialog-content">
+<strong>{{ heading }}</strong>
+{% unless o.withdrawal %}<p class="sp-muted">Termin na zwrot minął — możesz zgłosić reklamację wadliwego produktu.</p>{% endunless %}
+<input type="hidden" name="orderNumber" value="{{ o.number }}">
 <fieldset class="grid gap-2"><legend class="mb-2 text-sm font-bold">Czego dotyczy zgłoszenie?</legend>{% for k in o.return_kinds %}<label class="checkout-choice"><input type="radio" name="kind" value="{{ k }}"{% if forloop.first %} checked{% endif %}><span class="checkout-choice-text"><strong>{% if k == 'WITHDRAWAL' %}Zwrot (odstąpienie od umowy){% else %}Reklamacja{% endif %}</strong><span class="checkout-muted">{% if k == 'WITHDRAWAL' %}Bez podania przyczyny, w ciągu {{ shop.return_days | default: 14 }} dni od otrzymania.{% else %}Produkt jest wadliwy lub niezgodny z opisem.{% endif %}</span></span></label>{% endfor %}</fieldset>
 <fieldset class="sp-return-products">
 <legend class="text-sm font-bold">Produkty</legend>
@@ -48,12 +54,15 @@
 </div>
 {% endfor %}
 </fieldset>
-<label class="grid gap-2 text-sm">Powód (przy reklamacji opisz wadę, minimum 10 znaków)<textarea name="reason" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>
+<label class="grid gap-2 text-sm"><span data-reason-optional>Powód zwrotu (opcjonalnie)</span><span data-reason-required>Opis wady (minimum 10 znaków)</span><textarea name="reason" maxlength="2000" rows="3" class="{{ field }}"></textarea></label>
 <label class="grid gap-2 text-sm">Numer rachunku do zwrotu pieniędzy (opcjonalnie)<input name="refundAccount" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="26 cyfr" class="{{ field }}"><span class="text-xs sp-muted">Podaj, jeśli płaciłeś(-aś) przy odbiorze. Przy płatności online zwrócimy pieniądze tą samą metodą.</span></label>
 <p class="checkout-error text-sm font-bold" role="alert" tabindex="-1" data-shop-error></p>
-<button type="submit" class="{{ gold }} self-start-x" data-busy-label="Wysyłanie…">Wyślij zgłoszenie</button></form>
+</div>
+{% render 'account-dialog-actions', label: 'Wyślij zgłoszenie', danger: false %}
+</form>
+</dialog>
 <p class="mt-4" role="status" tabindex="-1" hidden data-shop-done>Dziękujemy — zgłoszenie nr <strong data-shop-done-number></strong> zostało wysłane. Potwierdzenie wysłaliśmy e-mailem. <a class="font-bold underline" href="/konto?zakladka=zwroty">Zobacz zgłoszenia</a></p>
-</details>
+</section>
 {%- endif %}
 {%- if o.status_code == 'COMPLETED' %}<a href="/konto?zakladka=opinie" class="{{ gold }} mt-8 inline-block">Oceń produkty</a>{% endif %}
 </div>

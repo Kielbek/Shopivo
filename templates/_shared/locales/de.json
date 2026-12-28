@@ -2,6 +2,9 @@
  "language": "de",
  "name": "Deutsch",
  "texts": {
+  "Oceń produkt": "Produkt bewerten",
+  "Powód zwrotu (opcjonalnie)": "Rückgabegrund (optional)",
+  "Opis wady (minimum 10 znaków)": "Fehlerbeschreibung (mindestens 10 Zeichen)",
   "Usunąć ten adres?": "Diese Adresse löschen?",
   "Usuń adres": "Adresse löschen",
   "Dodatkowe informacje": "Adresszusatz",

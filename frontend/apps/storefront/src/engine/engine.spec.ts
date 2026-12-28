@@ -1424,6 +1424,21 @@ describe('platform account orders', () => {
     expect(detail, p.code).toContain('data-shop-platform-page="account_order"');
     expect(detail).toContain('class="sp-ord-lines"');
     expect(detail).toContain(`src="${img}" alt=""`);
+    expect(detail).not.toContain('data-account-open="return"');
+    const eligible = { ...order, can_return: true, withdrawal: false, return_kinds: ['COMPLAINT'],
+      items: order.items.map((item) => ({ ...item, returnable: 1, choices: [0, 1] })) };
+    const complaint = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account_order',
+      page: { account_order: eligible }, cart: toCart(null), head: '', footer: '' });
+    expect(complaint).toContain('id="account-return" aria-labelledby="return-title"');
+    expect(complaint).toContain('name="kind" value="COMPLAINT" checked');
+    expect(complaint).not.toContain('name="kind" value="WITHDRAWAL"');
+    const reviews = [1, 2].map((id) => ({ product_id: String(id), order_number: 1042, name: 'Produkt ' + id }));
+    const pending = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'account',
+      page: { account: { ...account, tab: 'opinie', reviews } }, cart: toCart(null), head: '', footer: '' });
+    for (const id of [1, 2]) {
+      expect(pending).toContain(`data-account-open="review-${id}"`);
+      expect(pending).toContain(`id="account-review-${id}" aria-labelledby="review-${id}-title"`);
+    }
     if (process.env['SHOT_DIR'] && p.code === 'VELMIRA') {
       const { writeFileSync } = await import('node:fs');
       writeFileSync(join(process.env['SHOT_DIR'], 'acc.html'), html);

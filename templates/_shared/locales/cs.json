@@ -2,6 +2,9 @@
  "language": "cs",
  "name": "Čeština",
  "texts": {
+  "Oceń produkt": "Ohodnotit produkt",
+  "Powód zwrotu (opcjonalnie)": "Důvod vrácení (volitelné)",
+  "Opis wady (minimum 10 znaków)": "Popis vady (alespoň 10 znaků)",
   "Usunąć ten adres?": "Odstranit tuto adresu?",
   "Usuń adres": "Odstranit adresu",
   "Dodatkowe informacje": "Doplnění adresy",

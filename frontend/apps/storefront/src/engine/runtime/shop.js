@@ -1750,9 +1750,14 @@
       const result = await api(req.method, req.path, req.body, null, extra);
       if (req.then === 'done') {
         // Next to the form, or anywhere in its section (templates may wrap the form in their own boxes)
-        const done = form.parentElement.querySelector('[data-shop-done]')
+        const done = (dialog || form).parentElement.querySelector('[data-shop-done]')
           || form.closest('[id^="shop-section-"]')?.querySelector('[data-shop-done]');
         if (done) {
+          if (dialog) {
+            dialog.close();
+            const opener = dialog.parentElement.querySelector('[data-account-open]');
+            if (opener) opener.hidden = true;
+          }
           done.hidden = false;
           const n = done.querySelector('[data-shop-done-number]');
           if (n && result && result.number) n.textContent = String(result.number);
@@ -1811,6 +1816,19 @@
     button.textContent = tr(show ? 'Ukryj' : 'Pokaż');
   });
 
+  function updateReturnReason(form) {
+    const complaint = form.elements.namedItem('kind').value === 'COMPLAINT';
+    const reason = form.elements.namedItem('reason');
+    reason.required = complaint;
+    reason.minLength = complaint ? 10 : 0;
+    form.querySelector('[data-reason-required]').hidden = !complaint;
+    form.querySelector('[data-reason-optional]').hidden = complaint;
+  }
+
+  document.addEventListener('change', (event) => {
+    if (event.target.matches('#account-return input[name="kind"]')) updateReturnReason(event.target.form);
+  });
+
   // Account dialogs use native focus confinement and return focus to the opener.
   const accountNotice = 'shopivo.accountNotice';
   const accountMessages = {
@@ -1850,6 +1868,7 @@
       form.querySelector('[data-shop-error]').textContent = '';
       for (const phone of form.querySelectorAll('input[type="tel"]')) phone.value = phone.defaultValue;
     }
+    if (kind === 'return') updateReturnReason(form);
     if (kind === 'address') {
       const data = JSON.parse(trigger.dataset.shopAddressEdit || '{}');
       for (const [k, v] of Object.entries(data)) {

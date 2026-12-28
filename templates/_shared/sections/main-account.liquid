@@ -54,13 +54,28 @@
 {%- when 'opinie' %}
 <p class="sp-acc-note sp-acc-note--top">Oceniać możesz produkty z Twoich zamówień, które zostały zrealizowane i opłacone. Opinie pojawiają się w sklepie po sprawdzeniu, z oznaczeniem „Zweryfikowany zakup”.</p>
 {%- if account.reviews.size > 0 %}
-<ul class="sp-acc-list">{% for r in account.reviews %}<li class="sp-acc-box"><p class="sp-acc-boxtitle">{{ r.name }}</p><p class="sp-acc-muted">Zamówienie nr {{ r.order_name | default: r.order_number }}</p>
-<form class="sp-auth-form" data-shop-form="review"><input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
+<ul class="sp-acc-list">
+{% for r in account.reviews %}
+{% assign review_id = 'review-' | append: forloop.index %}
+<li class="sp-acc-box">
+  <div class="sp-account-task">
+    <div><p class="sp-acc-boxtitle">{{ r.name }}</p><p class="sp-acc-muted">Zamówienie nr {{ r.order_name | default: r.order_number }}</p></div>
+    <button class="sp-button sp-secondary" type="button" aria-haspopup="dialog" data-account-open="{{ review_id }}">Oceń produkt</button>
+  </div>
+  <dialog class="sp-account-dialog" id="account-{{ review_id }}" aria-labelledby="{{ review_id }}-title">
+  <form data-shop-form="review">
+  {% render 'account-dialog-head', id: review_id, title: 'Oceń produkt' %}
+  <div class="sp-dialog-content">
+  <strong>{{ r.name }}</strong>
+  <input type="hidden" name="orderNumber" value="{{ r.order_number }}"><input type="hidden" name="productId" value="{{ r.product_id }}">
 <fieldset><legend class="sp-auth-label">Ocena</legend><div class="account-stars">{% for n in (1..5) %}<label><input type="radio" name="rating" required value="{{ n }}" aria-label="{{ n }} na 5"><span aria-hidden="true">★</span></label>{% endfor %}</div></fieldset>
 <label class="sp-auth-label">Opinia (opcjonalnie)<textarea name="body" maxlength="2000" rows="3" class="sp-field sp-acc-textarea"></textarea></label>
-<p class="checkout-error sp-auth-error" role="alert" data-shop-error></p>
-<button type="submit" class="{{ gold }} sp-acc-btn">Wyślij opinię</button></form>
-<p class="sp-acc-ok" role="status" tabindex="-1" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
+<p class="checkout-error sp-auth-error" role="alert" tabindex="-1" data-shop-error></p>
+  </div>
+  {% render 'account-dialog-actions', label: 'Wyślij opinię', danger: false %}
+  </form>
+  </dialog>
+  <p class="sp-acc-ok" role="status" tabindex="-1" hidden data-shop-done>Dziękujemy — opinia została przesłana do sprawdzenia.</p></li>{% endfor %}</ul>
 {%- else %}{% render 'platform-empty', text: 'Nie masz produktów do oceny.', label: '', icon: 'star' %}{% endif %}
 {%- when 'punkty' %}
 {% render 'shop-account-loyalty', loyalty: account.loyalty %}

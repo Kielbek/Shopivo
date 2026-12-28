@@ -2,6 +2,9 @@
  "language": "uk",
  "name": "Українська",
  "texts": {
+  "Oceń produkt": "Оцінити товар",
+  "Powód zwrotu (opcjonalnie)": "Причина повернення (необов’язково)",
+  "Opis wady (minimum 10 znaków)": "Опис дефекту (щонайменше 10 символів)",
   "Usunąć ten adres?": "Видалити цю адресу?",
   "Usuń adres": "Видалити адресу",
   "Dodatkowe informacje": "Доповнення до адреси",

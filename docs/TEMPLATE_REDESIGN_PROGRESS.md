@@ -190,3 +190,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Fala z symulowanymi odpowiedziami API. Błąd 422, zachowanie danych, ponowienie zapisu, edycja i usunięcie adresu, zapis profilu oraz zmiana hasła.
 - [x] Kontrakt motywów, storefront 161/161, runtime 4/4.
 - [ ] Rzeczywista sesja klienta z backendem i klawiatura ekranowa na fizycznym telefonie. Nie wykonywano trwałego usunięcia konta.
+
+### Konto klienta — opinie, zwroty i reklamacje po 7b51daf
+
+- [x] Osobne okna z kontekstem produktu lub zamówienia, wymagany opis wady tylko przy reklamacji, potwierdzenie przy właściwej pozycji.
+- [x] Osiem motywów, Chromium na 13 szerokościach 320–1920 px, 80 zrzutów. Sprawdzono zamykanie klawiaturą, zmianę rodzaju zgłoszenia i zachowanie formularza po błędzie 422. Wysłanie opinii i reklamacji z ponowieniem na testowym API.
+- [x] Kontrakt motywów, storefront 161/161, runtime 4/4. Testy renderowania obejmują dwa produkty do oceny i zamówienie z dostępną wyłącznie reklamacją.
+- [ ] Weryfikacja z rzeczywistym backendem i dostarczeniem wiadomości e-mail.
