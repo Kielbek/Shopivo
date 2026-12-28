@@ -8,7 +8,7 @@
 <div class="dd-root" data-shop-drawer-root data-kind="{{ kind }}">
 <div class="dd-scrim" data-shop-drawer-close></div>
 <aside class="dd-dialog" data-shop-drawer role="dialog" aria-modal="true" aria-labelledby="shop-drawer-title" tabindex="-1"><div class="dd-panel">
-<div class="dd-head"><h2 id="shop-drawer-title">{% if kind == 'cart' %}Koszyk{% else %}Ulubione{% endif %} / {{ count }}</h2><button type="button" class="dd-close" data-shop-drawer-close aria-label="{% if kind == 'cart' %}Zamknij koszyk{% else %}Zamknij ulubione{% endif %}">×</button></div>
+<div class="dd-head"><h2 id="shop-drawer-title">{% if kind == 'cart' %}Koszyk{% else %}Ulubione{% endif %} / {{ count }}</h2><button type="button" class="dd-close" data-shop-drawer-close aria-label="{% if kind == 'cart' %}Zamknij koszyk{% else %}Zamknij ulubione{% endif %}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg></button></div>
 {%- if kind == 'cart' and count > 0 and shop.free_shipping_from and shop.free_shipping_from > 0 -%}
 {%- assign missing = shop.free_shipping_from | minus: cart.subtotal -%}{%- assign pct = cart.subtotal | times: 100 | divided_by: shop.free_shipping_from -%}{%- if pct > 100 %}{% assign pct = 100 %}{% endif -%}
 <div class="dd-ship"><span>{% if missing > 0 %}Do darmowej dostawy {{ missing | money: cart.currency | remove: ',00' }}{% else %}Darmowa dostawa{% endif %}</span><span class="dd-meta">wybrane metody</span><i aria-hidden="true"><b style="width:{{ pct }}%"></b></i></div>
@@ -16,7 +16,7 @@
 {%- if count == 0 -%}
 <div class="dd-empty">
 {% if kind == 'cart' %}{% render 'list-art', icon: 'cart' %}{% else %}{% render 'list-art', icon: 'heart' %}{% endif %}
-<p>{% if kind == 'cart' %}Twój koszyk jest pusty.{% else %}Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby go tu zapisać.{% endif %}</p><a class="dd-button" href="/produkty">Przejdź do sklepu <span aria-hidden="true">↗</span></a></div>
+<p>{% if kind == 'cart' %}Twój koszyk jest pusty.{% else %}Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby go tu zapisać.{% endif %}</p><a class="dd-button" href="/produkty">Przejdź do sklepu <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div>
 {%- elsif kind == 'cart' -%}
 <ul class="dd-list">
 {%- for line in cart.lines -%}
@@ -29,7 +29,7 @@
 {%- render 'shop-cart-suggestions', suggestions: suggestions -%}
 <div class="dd-foot">
 <div class="dd-sum">{%- if cart.discount and cart.discount.active -%}<span class="dd-meta">Rabat ({{ cart.discount.name }}) −{{ cart.discount.amount | money: cart.currency }}</span>{%- endif -%}<b>Razem {{ cart.total | money: cart.currency }}</b><span class="dd-meta">{{ count }} {{ noun }} · dostawę wybierzesz w następnym kroku</span></div>
-<div class="dd-buttons"><a class="dd-link" href="/koszyk">Zobacz koszyk</a>{% if cart.checkout_ready %}<a class="dd-button" href="/zamowienie">Do zamówienia <span aria-hidden="true">↗</span></a>{% else %}<span class="dd-problem">{% if cart.min_order_missing %}Do minimum brakuje {{ cart.min_order_missing | money: cart.currency }}.{% else %}Zmień ilość niedostępnych produktów.{% endif %}</span>{% endif %}</div>
+<div class="dd-buttons"><a class="dd-link" href="/koszyk">Zobacz koszyk</a>{% if cart.checkout_ready %}<a class="dd-button" href="/zamowienie">Do zamówienia <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>{% else %}<span class="dd-problem">{% if cart.min_order_missing %}Do minimum brakuje {{ cart.min_order_missing | money: cart.currency }}.{% else %}Zmień ilość niedostępnych produktów.{% endif %}</span>{% endif %}</div>
 </div>
 {%- else -%}
 <ul class="dd-list">
@@ -40,7 +40,7 @@
 <strong class="dd-price">{% if product.has_range %}od {% endif %}{{ product.price | money: product.currency }}{% if product.compare_at %}<s>{{ product.compare_at | money: product.currency }}</s>{% endif %}</strong></li>
 {%- endfor -%}
 </ul>
-<div class="dd-foot"><div class="dd-sum"><b>{{ count }} {{ noun }}</b></div><div class="dd-buttons"><a class="dd-button" href="/ulubione">Zobacz ulubione <span aria-hidden="true">↗</span></a></div></div>
+<div class="dd-foot"><div class="dd-sum"><b>{{ count }} {{ noun }}</b></div><div class="dd-buttons"><a class="dd-button" href="/ulubione">Zobacz ulubione <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div></div>
 {%- endif -%}
 </div></aside>
 </div>

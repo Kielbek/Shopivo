@@ -158,3 +158,6 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Bawiloo 2.1.3, Velmira 3.8.3 i Nordivo 2.1.3. Przywrócono domyślne banery bez migracji zapisanych ustawień. Boczny baner Velmiry prowadzi do katalogu.
 - [x] Lokalny storefront z danymi testowymi, 13 szerokości 320–1920 px bez przewijania poziomego, pełne zrzuty 320/390/820/1440, przełączanie trzech slajdów Velmiry. Kontrakt szablonów, runtime 4/4 i storefront 156/156.
 - [ ] Ponowna publikacja przez Studio na istniejącym sklepie.
+
+### District 2.7.3
+- [x] Nagłówek i panele zakupowe bez przyciemniania strony. Sprawdzono otwieranie, pozycję i zamykanie klawiszem Escape na 13 szerokościach 320–1920 px, koszyk z produktem i puste ulubione. Pusty koszyk na 390 i 1280 px. Storefront 156/156, runtime 4/4.
