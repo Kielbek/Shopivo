@@ -13,6 +13,9 @@ import tools.jackson.databind.JsonNode;
 /** Prices and stock of many products at once: preview, apply, price history, stock movements, limits, tenants. */
 class BulkEditsIT extends IntegrationTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    MarkdownEnds markdownEnds;
+
     private static JsonNode product(ApiClient owner, String t, String name, long price, boolean track, int stock) {
         Map<String, Object> v = new HashMap<>(Map.of("optionValues", Map.of(), "priceMinor", price, "trackInventory", track,
                 "allowBackorder", false, "initialStock", stock));
@@ -30,6 +33,57 @@ class BulkEditsIT extends IntegrationTest {
         change.put("rounding", rounding);
         change.put("showPrevious", previous);
         return Map.of("ids", ids, "change", change, "apply", apply);
+    }
+
+    @Test
+    void aMarkdownWithAnEndBringsThePriceBack() {
+        ApiClient owner = registeredUser(uniqueEmail("koniec"));
+        String t = createStore(owner, "Koniec", uniqueSlug("koniec"));
+        String base = "/api/v1/tenants/" + t;
+        JsonNode mug = product(owner, t, "Kubek", 10000, false, 0);
+        JsonNode plate = product(owner, t, "Talerz", 20000, false, 0);
+        String mugId = mug.get("id").asString();
+        String plateId = plate.get("id").asString();
+        String end = java.time.LocalDateTime.now(Products.WARSAW).plusDays(3).withSecond(0).withNano(0).toString();
+
+        Map<String, Object> body = new HashMap<>(prices(List.of(mugId, plateId), "PERCENT", -20, null, "NONE", true, true));
+        @SuppressWarnings("unchecked") Map<String, Object> change = (Map<String, Object>) body.get("change");
+        change.put("endsAt", end);
+        var r = owner.post(base + "/products/bulk/prices", body);
+        assertThat(r.status()).as(r.body()).isEqualTo(200);
+        var ends = owner.get(base + "/products/" + mugId + "/markdown");
+        assertThat(ends.json().size()).isEqualTo(1);
+        assertThat(ends.json().get(0).get("restorePriceMinor").asLong()).isEqualTo(10000);
+
+        // A second markdown on top still ends at the price from before the first
+        change.put("percent", -50);
+        owner.post(base + "/products/bulk/prices", Map.of("ids", List.of(mugId), "change", change, "apply", true));
+        assertThat(owner.get(base + "/products/" + mugId).json().get("variants").get(0).get("priceMinor").asLong()).isEqualTo(4000);
+
+        // The plate's price is changed by hand in the meantime: that price stays
+        owner.post(base + "/products/bulk/prices", prices(List.of(plateId), "SET", null, 15000, "NONE", false, true));
+        assertThat(owner.get(base + "/products/" + plateId + "/markdown").json().size()).isZero();
+
+        // The end passes
+        markdownEnds.runOnce(java.time.Instant.now().plus(java.time.Duration.ofDays(4)));
+        JsonNode mugNow = owner.get(base + "/products/" + mugId).json().get("variants").get(0);
+        assertThat(mugNow.get("priceMinor").asLong()).isEqualTo(10000);
+        assertThat(mugNow.get("compareAtMinor").isNull()).isTrue();
+        assertThat(owner.get(base + "/products/" + plateId).json().get("variants").get(0).get("priceMinor").asLong()).isEqualTo(15000);
+        assertThat(owner.get(base + "/products/" + mugId + "/markdown").json().size()).isZero();
+
+        // Ending by hand, and the rules: only a reduction, in the future, at most a year
+        change.put("percent", -10);
+        owner.post(base + "/products/bulk/prices", Map.of("ids", List.of(mugId), "change", change, "apply", true));
+        assertThat(owner.delete(base + "/products/" + mugId + "/markdown").json().get("variants").asInt()).isEqualTo(1);
+        assertThat(owner.get(base + "/products/" + mugId).json().get("variants").get(0).get("priceMinor").asLong()).isEqualTo(10000);
+        change.put("percent", 10);
+        assertThat(owner.post(base + "/products/bulk/prices", Map.of("ids", List.of(mugId), "change", change, "apply", false)).code()).isEqualTo("NOT_A_MARKDOWN");
+        change.put("percent", -10);
+        change.put("endsAt", "2020-01-01T10:00");
+        assertThat(owner.post(base + "/products/bulk/prices", Map.of("ids", List.of(mugId), "change", change, "apply", false)).code()).isEqualTo("INVALID_END");
+        change.put("endsAt", java.time.LocalDateTime.now(Products.WARSAW).plusYears(2).withNano(0).toString());
+        assertThat(owner.post(base + "/products/bulk/prices", Map.of("ids", List.of(mugId), "change", change, "apply", false)).code()).isEqualTo("INVALID_END");
     }
 
     @Test

@@ -142,6 +142,16 @@ export class CatalogApi {
     return this.http.post<BulkResult<BulkPriceRow>>(`${this.base(tenantId)}/products/bulk/prices`, { ids, variantIds: variantIds ?? null, change, apply });
   }
 
+  /** Markdowns with an end on the product's variants. */
+  markdown(tenantId: string, productId: string): Observable<MarkdownEnd[]> {
+    return this.http.get<MarkdownEnd[]>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/markdown`);
+  }
+
+  /** Ends the product's markdown now: the prices from before it come back. */
+  endMarkdown(tenantId: string, productId: string): Observable<{ variants: number }> {
+    return this.http.delete<{ variants: number }>(`${this.base(tenantId)}/products/${encodeURIComponent(productId)}/markdown`);
+  }
+
   /** Stock of the selected products' tracked variants: {@code apply=false} returns only the preview. */
   bulkStock(tenantId: string, ids: string[], change: BulkStockChange, apply: boolean): Observable<BulkResult<BulkStockRow>> {
     return this.http.post<BulkResult<BulkStockRow>>(`${this.base(tenantId)}/products/bulk/stock`, { ids, change, apply });
@@ -255,6 +265,15 @@ export interface BulkPriceChange {
   amountMinor: number | null;
   rounding: 'NONE' | 'END_99' | 'WHOLE';
   showPrevious: boolean;
+  /** Optional end of a markdown, Polish local "YYYY-MM-DDTHH:mm": the old price comes back by itself. */
+  endsAt?: string | null;
+}
+
+/** A variant on a markdown with an end. */
+export interface MarkdownEnd {
+  variantId: string;
+  endsAt: string;
+  restorePriceMinor: number;
 }
 
 export interface BulkStockChange {

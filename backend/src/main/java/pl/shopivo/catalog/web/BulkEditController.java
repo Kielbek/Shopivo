@@ -37,6 +37,21 @@ class BulkEditController {
         return edits.prices(request.ids(), request.variantIds(), request.change(), request.apply());
     }
 
+    @org.springframework.web.bind.annotation.GetMapping("/api/v1/tenants/{tenantId}/products/{productId}/markdown")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_READ')")
+    List<BulkEdits.MarkdownEnd> markdown(@PathVariable UUID tenantId, @PathVariable UUID productId) {
+        return edits.markdownEnds(productId);
+    }
+
+    record Ended(int variants) {
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/v1/tenants/{tenantId}/products/{productId}/markdown")
+    @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
+    Ended endMarkdown(@PathVariable UUID tenantId, @PathVariable UUID productId) {
+        return new Ended(edits.endMarkdown(productId));
+    }
+
     @PostMapping("/api/v1/tenants/{tenantId}/products/bulk/stock")
     @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
     BulkEdits.Result<BulkEdits.StockRow> stock(@PathVariable UUID tenantId, @Valid @RequestBody StockRequest request) {

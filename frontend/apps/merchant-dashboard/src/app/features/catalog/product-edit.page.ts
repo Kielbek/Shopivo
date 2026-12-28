@@ -1,4 +1,5 @@
 import { BulkEditComponent } from './bulk-edit';
+import { longDate } from '../promotions/promotion-helpers';
 import { ProductCurrencyPricesComponent } from './product-currency-prices';
 import { CameraScan } from '../../shared/camera-scan';
 import { ProductRecommendationsComponent } from './product-recommendations';
@@ -172,6 +173,10 @@ function emptyVariant(): VariantRow {
                   }
                   <button sv-button type="button" size="sm" variant="secondary" (click)="openReprice()"><svg [lucideIcon]="icons.discount" />Przeceń</button>
                 </div>
+              }
+              @if (markdownEnd(); as m) {
+                <p class="-mt-1 mb-4 flex items-center gap-2 text-[13px] text-ink-soft"><svg [lucideIcon]="icons.calendar" [size]="15" class="shrink-0 text-ink-muted" />
+                  Przecena{{ m.partial ? ' części wariantów' : '' }} kończy się: {{ m.text }}. Potem ceny wrócą same.</p>
               }
               <div class="space-y-4">
                 <sv-field label="Nazwa produktu" for="p-name" [error]="attempted() && !name.trim() ? 'Podaj nazwę produktu.' : null">
@@ -751,7 +756,35 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
   }
 
   /** Back to the price before the markdown: price = crossed-out price, no crossed-out price. Saved with "Zapisz". */
-  protected endSale(): void {
+  /** When the running markdown ends (the earliest end, if variants differ). */
+  private readonly markdown = rxResource({
+    params: () => (this.productId() ? { t: this.ctx.tenantId(), id: this.productId()!, v: this.markdownVersion() } : undefined),
+    stream: ({ params }) => this.api.markdown(params.t, params.id),
+  });
+  private readonly markdownVersion = signal(0);
+  protected readonly markdownEnd = computed(() => {
+    const list = this.markdown.value() ?? [];
+    if (!list.length) return null;
+    return { text: longDate(list[0].endsAt), partial: list.length < this.variants().length };
+  });
+
+  protected async endSale(): Promise<void> {
+    const id = this.saved?.id;
+    if (id && this.markdown.value()?.length && !this.changes.dirty()) {
+      try {
+        await firstValueFrom(this.api.endMarkdown(this.ctx.tenantId(), id));
+        this.fill(await firstValueFrom(this.api.product(this.ctx.tenantId(), id)));
+        this.markdownVersion.update(v => v + 1);
+        this.toast.success('Przecena zakończona. Wróciły ceny sprzed przeceny.');
+      } catch (e) {
+        this.toast.error(ApiError.from(e).message);
+      }
+      return;
+    }
+    this.endSaleLocally();
+  }
+
+  private endSaleLocally(): void {
     this.variants.update((vs) => vs.map((v) => {
       const was = parseMoney(v.compareAt);
       return was && was > (parseMoney(v.price) ?? 0) ? { ...v, price: moneyInput(was), compareAt: '' } : v;
@@ -772,6 +805,7 @@ export class ProductEditPage implements OnInit, HasUnsavedChanges {
     this.repricing.set(false);
     const id = this.saved?.id;
     if (id) this.fill(await firstValueFrom(this.api.product(this.ctx.tenantId(), id)));
+    this.markdownVersion.update(v => v + 1);
   }
 
   protected fillColumn(column: 'p' | 'q'): void {

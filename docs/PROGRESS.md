@@ -76,6 +76,14 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Przecena z datą końca i druk karty podarunkowej (28.12.2026)
+
+- **Koniec przeceny**: w oknie „Przeceń” (i w zbiorczej zmianie cen) przy obniżce jest „Zakończ przecenę automatycznie” z dniem i godziną (czas polski) oraz szybkim wyborem (do końca dnia, do niedzieli, 3 dni, tydzień, 2 tygodnie). O czasie wraca cena sprzed przeceny i jej dotychczasowa cena przekreślona. Jeśli ktoś w międzyczasie zmienił cenę ręcznie, zostaje ręczna. Przecena nałożona na przecenę wraca do ceny sprzed pierwszej. Koniec musi być w przyszłości, najpóźniej za rok, i tylko przy obniżce (`NOT_A_MARKDOWN`, `INVALID_END`).
+- Backend: V127 `variant_markdowns` (RLS), `PriceChange.endsAt`, zadanie co minutę (`MarkdownEnds`, ShedLock) z historią cen (Omnibus) i wpisem w dzienniku, `GET/DELETE /products/{id}/markdown`.
+- Edytor produktu: „Przecena (części wariantów) kończy się: …” w karcie Dane produktu; „Zakończ przecenę” kończy ją od razu na serwerze.
+- **Karta podarunkowa do druku**: w oknie „Karta wydana” jest „Drukuj kartę”, które otwiera to samo okno druku co przy kodach rabatowych (wzory, kolor, logo sklepu, format A6 / 4 na A4 / 85×55, QR do sklepu). Na karcie widać kwotę, „Dla: imię”, „Kod karty podarunkowej”, ważność i wiadomość. QR prowadzi do sklepu bez kodu karty. Drukować da się tylko zaraz po wydaniu, bo potem pełny kod nie jest już dostępny (zapisany jest tylko skrót).
+- Testy: `BulkEditsIT` 3/3 (koniec przeceny, przecena na przecenie, ręczna zmiana wygrywa, zakończenie ręczne, walidacja), panel 228/228, build OK. W przeglądarce: L −25% z końcem za tydzień → wpis z końcem, informacja w edytorze, „Zakończ przecenę” → 199,00 zł; karta 150 zł „Dla: Ania” w podglądzie druku. Dane testowe usunięte.
 ## Kopiuj → ptaszek „Skopiowano” (28.12.2026)
 
 - Przyciski „Kopiuj” po kliknięciu przez 2 s pokazują ptaszek i „Skopiowano” zamiast samego toastu: kod karty podarunkowej (okno „Karta wydana”), klucz/sekret w API sprzedawcy, pliki weryfikacyjne Google (SEO), adres i token feedu Furgonetki. Błąd kopiowania nadal pokazuje toast.

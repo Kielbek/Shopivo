@@ -7,6 +7,7 @@ import {
   AlertComponent, BadgeComponent, BadgeTone, ButtonComponent, DialogComponent, EmptyStateComponent, FieldComponent, LoadingComponent, PageHeaderComponent,
   ToastService, formatDate, formatMoney, icons, parseMoney, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { DiscountPrintDialog } from './discount-print';
 import { StoreContext } from '../store/store-context';
 import { DiscountTabsComponent } from './discount-helpers';
 import { PlanLock } from '../store/plan-lock';
@@ -36,7 +37,7 @@ export function parseDelta(text: string): number | null {
 /** Gift cards: a quiet table (code end, status, balance, recipient); issuing shows the full code once. */
 @Component({
   selector: 'sv-gift-cards-page',
-  imports: [FormsModule, PlanLock, RouterLink, LucideDynamicIcon, PageHeaderComponent, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent,
+  imports: [DiscountPrintDialog, FormsModule, PlanLock, RouterLink, LucideDynamicIcon, PageHeaderComponent, BadgeComponent, ButtonComponent, AlertComponent, LoadingComponent,
     EmptyStateComponent, DialogComponent, FieldComponent, DiscountTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -131,9 +132,11 @@ export function parseDelta(text: string): number | null {
         @if (i.card.sentAt) {<p class="mt-3 text-ink-muted">Wysłaliśmy kod na adres {{ i.card.recipientEmail }}.</p>}
       }
       <ng-container dialog-actions>
+        <button sv-button variant="secondary" type="button" (click)="printing.set(true)"><svg [lucideIcon]="icons.printer" />Drukuj kartę</button>
         <button sv-button type="button" (click)="closeIssued()">Gotowe</button>
       </ng-container>
     </sv-dialog>
+    <sv-discount-print [gift]="issued()" [open]="printing() && !!issued()" (closed)="printing.set(false)" />
 
     <!-- Detail -->
     <sv-dialog [heading]="detail() ? 'Karta ' + masked(detail()!.card.last4) : 'Karta podarunkowa'" [width]="600" [open]="!!detail()" (closed)="detail.set(null)">
@@ -220,6 +223,8 @@ export class GiftCardsPage {
   protected readonly expiresOn = signal('');
   protected readonly issueError = signal<string | null>(null);
   protected readonly issued = signal<IssuedGiftCard | null>(null);
+  /** The printable card of the card just issued (only now is its whole code known). */
+  protected readonly printing = signal(false);
 
   protected readonly detail = signal<GiftCardDetail | null>(null);
   protected readonly delta = signal('');

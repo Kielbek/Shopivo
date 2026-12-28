@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { DiscountCode, DiscountCodesApi, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
-import { AlertComponent, ButtonComponent, DialogComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
+import { DiscountCode, DiscountCodesApi, IssuedGiftCard, StorefrontAdminApi, StoresApi } from '@shopivo/api-client';
+import { AlertComponent, ButtonComponent, DialogComponent, ToastService, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { toDataURL } from 'qrcode';
 import { catchError, of } from 'rxjs';
 import { StoreContext } from '../store/store-context';
@@ -16,6 +16,8 @@ interface Saved { design: CardDesign; format: CardFormat; accent: string; logo: 
 const KEY = 'sv-discount-card';
 const MM = 96 / 25.4;
 const DEFAULT_MESSAGE = 'Dziękujemy za zakupy! Wpisz kod w koszyku przy kolejnym zamówieniu.';
+const GIFT_MESSAGE = 'Wybierz coś dla siebie. Wpisz kod karty w koszyku, a jej saldo pokryje zakupy.';
+const DATE = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * "Karta do druku": a ready card with the store's logo and name, the discount and its code, in four designs and three
@@ -43,19 +45,20 @@ const DEFAULT_MESSAGE = 'Dziękujemy za zakupy! Wpisz kod w koszyku przy kolejny
     .mini { width: 18px; height: 24px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--color-line-strong); }
   `,
   template: `
-    <sv-dialog heading="Karta rabatowa do druku" [width]="980" [open]="open()" (closed)="closed.emit()">
-      @if (discount(); as d) {
+    <sv-dialog [heading]="gift() ? 'Karta podarunkowa do druku' : 'Karta rabatowa do druku'" [width]="980" [open]="open()" (closed)="closed.emit()">
+      @if (discount() || gift()) {
+        @let d = discount();
         <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_360px]">
           <div class="flex min-h-[420px] flex-col items-center justify-center rounded-[12px] bg-canvas p-6">
             <div [style.width.px]="frame().w * frame().scale" [style.height.px]="frame().h * frame().scale" class="shrink-0">
-              <iframe title="Podgląd karty rabatowej" class="pointer-events-none origin-top-left rounded-[4px] border-0 bg-white shadow-[0_12px_32px_-12px_rgb(0_0_0/.35)]"
+              <iframe [title]="gift() ? 'Podgląd karty podarunkowej' : 'Podgląd karty rabatowej'" class="pointer-events-none origin-top-left rounded-[4px] border-0 bg-white shadow-[0_12px_32px_-12px_rgb(0_0_0/.35)]"
                 [style.width.px]="frame().w" [style.height.px]="frame().h" [style.transform]="'scale(' + frame().scale + ')'" [attr.srcdoc]="previewDoc()"></iframe>
             </div>
             <p class="mt-4 text-center text-[12px] text-ink-muted">{{ formatInfo().hint }}</p>
           </div>
 
           <div class="min-w-0 text-[13px]">
-            @if (d.status !== 'ACTIVE' && d.status !== 'SCHEDULED') {
+            @if (d && d.status !== 'ACTIVE' && d.status !== 'SCHEDULED') {
               <sv-alert tone="warning" class="mb-4">Ten kod jest teraz {{ d.status === 'DISABLED' ? 'wyłączony' : d.status === 'EXPIRED' ? 'po terminie' : 'wykorzystany' }} — klient z karty z niego nie skorzysta.</sv-alert>
             }
             <div class="grp">
@@ -108,15 +111,15 @@ const DEFAULT_MESSAGE = 'Dziękujemy za zakupy! Wpisz kod w koszyku przy kolejny
             }
             <div class="grp space-y-2">
               <label class="flex cursor-pointer items-center gap-2.5"><input type="checkbox" class="sv-checkbox" [ngModel]="showConditions()" (ngModelChange)="showConditions.set($event)" />
-                <span>Warunki rabatu <span class="text-ink-muted">({{ conditions().length ? conditions().join(', ').toLowerCase() : 'brak' }})</span></span></label>
+                <span>{{ gift() ? 'Ważność karty' : 'Warunki rabatu' }} <span class="text-ink-muted">({{ conditions().length ? conditions().join(', ').toLowerCase() : 'brak' }})</span></span></label>
               <label class="flex items-center gap-2.5" [class.cursor-pointer]="!!storeUrl()" [class.opacity-60]="!storeUrl()">
                 <input type="checkbox" class="sv-checkbox" [disabled]="!storeUrl()" [ngModel]="showQr() && !!storeUrl()" (ngModelChange)="showQr.set($event)" />
-                <span>Kod QR do sklepu — po zeskanowaniu kod sam wpisze się przy kasie</span></label>
+                <span>{{ gift() ? 'Kod QR do sklepu' : 'Kod QR do sklepu — po zeskanowaniu kod sam wpisze się przy kasie' }}</span></label>
               @if (!storeUrl()) {<p class="pl-7 text-[12px] text-ink-muted">Sklep nie ma jeszcze adresu — kod QR pojawi się po publikacji.</p>}
               @else if (ctx.store()?.status !== 'PUBLISHED') {<p class="pl-7 text-[12px] text-ink-muted">Sklep nie jest jeszcze opublikowany — opublikuj go, zanim rozdasz karty.</p>}
             </div>
 
-            @if (unused().length || d.uniqueOnly) {
+            @if (d && (unused().length || d.uniqueOnly)) {
               <div class="grp">
                 <span class="lbl">Kody na kartach</span>
                 <div class="-mx-2.5">
@@ -178,6 +181,8 @@ export class DiscountPrintDialog {
   protected readonly accents = ACCENTS;
 
   readonly discount = input<DiscountCode | null>(null);
+  /** A gift card just issued (its full code is known only now): printed instead of a discount. */
+  readonly gift = input<IssuedGiftCard | null>(null);
   readonly open = input(false);
   readonly closed = output<void>();
 
@@ -224,7 +229,12 @@ export class DiscountPrintDialog {
   protected readonly library = computed(() => (this.images.value() ?? []).slice(0, 10).map((i) => ({
     id: i.id, alt: i.alt, src: abs(i.urls['medium'] ?? i.urls['small'] ?? Object.values(i.urls)[0] ?? null) ?? '',
   })).filter((i) => i.src));
-  protected readonly conditions = computed(() => { const d = this.discount(); return d ? cardConditions(d) : []; });
+  protected readonly conditions = computed(() => {
+    const g = this.gift();
+    if (g) return [g.card.expiresAt ? `Ważna do ${DATE.format(new Date(g.card.expiresAt))}` : 'Bez terminu ważności', 'Do wykorzystania w sklepie internetowym'];
+    const d = this.discount();
+    return d ? cardConditions(d) : [];
+  });
   protected readonly storeUrl = computed(() => {
     const host = this.ctx.store()?.primaryHostname;
     if (!host) return null;
@@ -241,6 +251,15 @@ export class DiscountPrintDialog {
   });
 
   private readonly content = computed<CardContent | null>(() => {
+    const g = this.gift();
+    if (g) {
+      return {
+        design: this.design(), format: this.format(), accent: this.accent(), store: this.storeName(),
+        logo: this.logoSrc(), showLogo: this.logo() !== 'none', value: this.value().trim() || formatMoney(g.card.initialMinor),
+        caption: this.caption().trim(), message: this.message().trim(), code: g.code, conditions: this.showConditions() ? this.conditions() : [],
+        host: this.ctx.store()?.primaryHostname ?? null, qr: this.showQr() ? this.qr() : null, codeLabel: 'Kod karty podarunkowej',
+      };
+    }
     const d = this.discount();
     if (!d?.code) return null;
     return {
@@ -267,6 +286,20 @@ export class DiscountPrintDialog {
 
   constructor() {
     // Starting values for the discount being printed; the merchant's last design for this store
+    effect(() => {
+      const g = this.gift();
+      if (!g || !this.open()) return;
+      this.value.set(formatMoney(g.card.initialMinor));
+      this.caption.set(g.card.recipientName ? `Dla: ${g.card.recipientName}` : 'Karta podarunkowa');
+      this.message.set(g.card.message?.trim().slice(0, 160) || GIFT_MESSAGE);
+      this.copies.set(1);
+      this.mode.set('shared');
+      const saved = this.restore();
+      if (saved) {
+        this.design.set(saved.design); this.format.set(saved.format); this.accent.set(saved.accent); this.logo.set(saved.logo);
+        this.showConditions.set(saved.conditions); this.showQr.set(saved.qr);
+      }
+    });
     effect(() => {
       const d = this.discount();
       if (!d || !this.open()) return;
@@ -298,9 +331,10 @@ export class DiscountPrintDialog {
       this.qrOf(url, code).then((data) => this.firstQr.set(data));
     });
     effect(() => {
-      const url = this.storeUrl(), code = this.discount()?.code;
-      if (!url || !code) { this.qr.set(null); return; }
-      toDataURL(`${url}/?kod=${encodeURIComponent(code)}`, { margin: 0, width: 360, errorCorrectionLevel: 'M' })
+      const url = this.storeUrl(), code = this.discount()?.code, gift = !!this.gift();
+      if (!url || (!code && !gift)) { this.qr.set(null); return; }
+      // A gift card's code stays off the link: whoever scans the card only gets to the store
+      toDataURL(gift ? `${url}/` : `${url}/?kod=${encodeURIComponent(code!)}`, { margin: 0, width: 360, errorCorrectionLevel: 'M' })
         .then((data) => this.qr.set(data)).catch(() => this.qr.set(null));
     });
   }
@@ -368,7 +402,7 @@ export class DiscountPrintDialog {
   }
 
   private storageKey(): string {
-    return `${KEY}:${this.ctx.tenantId()}`;
+    return `${this.gift() ? 'sv-gift-card' : KEY}:${this.ctx.tenantId()}`;
   }
 
   private restore(): Saved | null {

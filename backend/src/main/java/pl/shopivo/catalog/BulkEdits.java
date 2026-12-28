@@ -40,8 +40,18 @@ public class BulkEdits {
      * {@code percent} for PERCENT (e.g. -20 = 20% less), {@code amountMinor} for AMOUNT (signed) and SET. With
      * {@code showPrevious} a lowered price keeps the old one as „cena przed obniżką” (crossed out in the store).
      */
-    public record PriceChange(PriceMode mode, Double percent, Long amountMinor, Rounding rounding, boolean showPrevious) {
+    /** {@code endsAt}: optional end of a markdown, Polish local time "YYYY-MM-DDTHH:mm"; then the old price comes back by itself. */
+    public record PriceChange(PriceMode mode, Double percent, Long amountMinor, Rounding rounding, boolean showPrevious, String endsAt) {
+        public PriceChange(PriceMode mode, Double percent, Long amountMinor, Rounding rounding, boolean showPrevious) {
+            this(mode, percent, amountMinor, rounding, showPrevious, null);
+        }
     }
+
+    /** A variant on a markdown with an end. */
+    public record MarkdownEnd(UUID variantId, Instant endsAt, long restorePriceMinor) {
+    }
+
+    static final java.time.Duration MAX_MARKDOWN = java.time.Duration.ofDays(366);
 
     public record StockChange(StockMode mode, int quantity) {
     }
@@ -87,6 +97,7 @@ public class BulkEdits {
     @Transactional
     public Result<PriceRow> prices(List<UUID> productIds, List<UUID> variantIds, PriceChange change, boolean apply) {
         validate(change);
+        Instant endsAt = endsAt(change);
         UUID tenant = TenantContext.requireTenantId();
         List<Variant> variants = load(tenant, productIds, apply);
         if (variantIds != null && !variantIds.isEmpty()) {
@@ -110,6 +121,9 @@ public class BulkEdits {
             rows.add(new PriceRow(v.productId(), v.productName(), v.id(), v.title(), v.sku(), v.price(), v.compareAt(), next, compareAt));
             if (next != v.price() || !java.util.Objects.equals(compareAt, v.compareAt())) changed++;
         }
+        if (endsAt != null && rows.stream().noneMatch(r -> r.newPriceMinor() < r.priceMinor())) {
+            throw new BusinessRuleException("NOT_A_MARKDOWN", "Datę końca można ustawić tylko przy obniżce ceny.");
+        }
         if (apply && changed > 0) {
             Instant now = Instant.now();
             Timestamp ts = Timestamp.from(now);
@@ -122,11 +136,91 @@ public class BulkEdits {
                 prices.record(r.variantId(), r.newPriceMinor(), now);
                 touched.add(r.productId());
             }
+            for (PriceRow r : rows) {
+                if (endsAt != null && r.newPriceMinor() < r.priceMinor()) {
+                    // A markdown on top of a running one still ends at the price from before the first.
+                    jdbc.update("""
+                            insert into variant_markdowns (variant_id, tenant_id, product_id, sale_price_minor, restore_price_minor,
+                                restore_compare_at_minor, ends_at) values (?, ?, ?, ?, ?, ?, ?)
+                            on conflict (variant_id) do update set sale_price_minor = excluded.sale_price_minor, ends_at = excluded.ends_at""",
+                            r.variantId(), tenant, r.productId(), r.newPriceMinor(), r.priceMinor(), r.compareAtMinor(), Timestamp.from(endsAt));
+                } else if (r.newPriceMinor() != r.priceMinor()) {
+                    jdbc.update("delete from variant_markdowns where variant_id = ? and tenant_id = ?", r.variantId(), tenant);
+                }
+            }
             touch(tenant, touched, ts);
             auditLog.record(AuditEntry.tenant("catalog.product.bulk_price", tenant, "product", null)
                     .with(Map.of("mode", change.mode().name(), "products", touched.size(), "variants", changed)));
         }
         return new Result<>(rows, changed, 0, apply && changed > 0);
+    }
+
+    private static Instant endsAt(PriceChange c) {
+        if (c.endsAt() == null || c.endsAt().isBlank()) return null;
+        if (c.mode() == PriceMode.PERCENT && c.percent() > 0 || c.mode() == PriceMode.AMOUNT && c.amountMinor() > 0) {
+            throw new BusinessRuleException("NOT_A_MARKDOWN", "Datę końca można ustawić tylko przy obniżce ceny.");
+        }
+        Instant at;
+        try {
+            at = java.time.LocalDateTime.parse(c.endsAt().strip()).atZone(Products.WARSAW).toInstant();
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new BusinessRuleException("INVALID_END", "Podaj dzień i godzinę końca przeceny.");
+        }
+        Instant now = Instant.now();
+        if (!at.isAfter(now)) throw new BusinessRuleException("INVALID_END", "Koniec przeceny musi być w przyszłości.");
+        if (at.isAfter(now.plus(MAX_MARKDOWN))) throw new BusinessRuleException("INVALID_END", "Przecena może trwać najwyżej rok.");
+        return at;
+    }
+
+    /** Markdowns with an end on the product's variants (the editor shows when the price comes back). */
+    public List<MarkdownEnd> markdownEnds(UUID productId) {
+        UUID tenant = TenantContext.requireTenantId();
+        // Only those still at the markdown price: a price set by hand since then ends the markdown.
+        return jdbc.query("""
+                select m.variant_id, m.ends_at, m.restore_price_minor from variant_markdowns m
+                join product_variants v on v.id = m.variant_id and v.tenant_id = m.tenant_id and v.price_minor = m.sale_price_minor
+                where m.tenant_id = ? and m.product_id = ? order by m.ends_at""",
+                (rs, n) -> new MarkdownEnd(rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant(), rs.getLong(3)), tenant, productId);
+    }
+
+    /** Ends a markdown now: the price before it comes back. */
+    @Transactional
+    public int endMarkdown(UUID productId) {
+        UUID tenant = TenantContext.requireTenantId();
+        List<UUID> ids = jdbc.queryForList("select variant_id from variant_markdowns where tenant_id = ? and product_id = ?", UUID.class, tenant, productId);
+        int n = 0;
+        for (UUID id : ids) n += restore(tenant, id, Instant.now(), false) ? 1 : 0;
+        return n;
+    }
+
+    /**
+     * Back to the price from before the markdown, only while the variant still has the markdown price (a price someone set
+     * in the meantime wins). The markdown row goes either way.
+     */
+    @Transactional
+    public boolean restore(UUID tenant, UUID variantId, Instant now, boolean scheduled) {
+        var due = jdbc.query("""
+                delete from variant_markdowns where variant_id = ? and tenant_id = ?
+                returning product_id, sale_price_minor, restore_price_minor, restore_compare_at_minor""",
+                (rs, n) -> new Object[] { rs.getObject(1, UUID.class), rs.getLong(2), rs.getLong(3), rs.getObject(4) }, variantId, tenant);
+        if (due.isEmpty()) return false;
+        Object[] d = due.getFirst();
+        UUID productId = (UUID) d[0];
+        long sale = (Long) d[1];
+        long restorePrice = (Long) d[2];
+        Long restoreCompare = d[3] == null ? null : ((Number) d[3]).longValue();
+        if (restoreCompare != null && restoreCompare <= restorePrice) restoreCompare = null;
+        Timestamp ts = Timestamp.from(now);
+        int updated = jdbc.update("""
+                update product_variants set price_minor = ?, compare_at_minor = ?, updated_at = ?, version = version + 1
+                where id = ? and tenant_id = ? and price_minor = ?""", restorePrice, restoreCompare, ts, variantId, tenant, sale);
+        if (updated == 0) return false;
+        prices.record(variantId, restorePrice, now);
+        touch(tenant, List.of(productId), ts);
+        AuditEntry entry = AuditEntry.tenant("catalog.product.markdown_ended", tenant, "product", productId)
+                .with(Map.of("variant", variantId.toString()));
+        if (scheduled) auditLog.recordSystem(entry); else auditLog.record(entry);
+        return true;
     }
 
     static long newPrice(long price, PriceChange c) {

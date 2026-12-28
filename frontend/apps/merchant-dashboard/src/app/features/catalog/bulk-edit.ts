@@ -4,6 +4,8 @@ import { ApiError, BulkPriceChange, BulkPriceRow, BulkResult, BulkStockChange, B
 import { AlertComponent, ButtonComponent, DialogComponent, SelectComponent, SelectOption, ToastService, formatMoney, parseMoney, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom, map, switchMap, timer } from 'rxjs';
 import { StoreContext } from '../store/store-context';
+import { endPicks, longDate } from '../promotions/promotion-helpers';
+import { fromWarsaw, toWarsaw } from './product-release';
 
 export type BulkEditKind = 'prices' | 'stock';
 type PriceMode = 'DOWN_PERCENT' | 'UP_PERCENT' | 'DOWN_AMOUNT' | 'UP_AMOUNT' | 'SET';
@@ -49,6 +51,29 @@ type StockMode = 'ADD' | 'REMOVE' | 'SET';
             <span>Pokaż dotychczasową cenę jako przekreśloną
               <span class="block text-[12px] text-ink-muted">Tylko przy obniżce. Najniższa cena z 30 dni (Omnibus) liczy się sama z historii cen.</span></span>
           </label>
+          <div class="mt-4 rounded-[12px] border border-line p-3.5">
+            <label class="flex items-start gap-2.5 text-[13px] text-ink">
+              <input type="checkbox" class="sv-checkbox mt-0.5" [ngModel]="hasEnd()" (ngModelChange)="setHasEnd($event)" />
+              <span>Zakończ przecenę automatycznie
+                <span class="block text-[12px] text-ink-muted">O wybranej godzinie wróci cena sprzed przeceny. Jeśli wcześniej zmienisz cenę ręcznie, zostanie Twoja.</span></span>
+            </label>
+            @if (hasEnd()) {
+              <div class="mt-3 grid max-w-sm grid-cols-[1fr_auto] gap-2 pl-7">
+                <label class="sv-label grid gap-1" for="bulk-end-date">Dzień
+                  <input id="bulk-end-date" type="date" class="sv-input" [min]="today" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" /></label>
+                <label class="sv-label grid gap-1" for="bulk-end-time">Godzina
+                  <input id="bulk-end-time" type="time" step="300" class="sv-input w-[7.5rem]" [ngModel]="endTime()" (ngModelChange)="endTime.set($event)" /></label>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-1.5 pl-7" role="group" aria-label="Szybki wybór końca przeceny">
+                @for (q of picks(); track q.label) {
+                  <button type="button" class="rounded-full border px-2.5 py-1 text-[12px] font-medium"
+                    [class]="endDate() === q.date && endTime() === q.time ? 'border-ink text-ink' : 'border-line text-ink-soft hover:border-ink hover:text-ink'"
+                    (click)="endDate.set(q.date); endTime.set(q.time)">{{ q.label }}</button>
+                }
+              </div>
+              @if (endText(); as t) {<p class="mt-2 pl-7 text-[12px] text-ink-muted">Ceny wrócą: {{ t }}.</p>}
+            }
+          </div>
         }
       } @else {
         <div class="grid gap-3 sm:grid-cols-[1fr_9rem]">
@@ -242,6 +267,33 @@ export class BulkEditComponent {
   protected readonly stockMode = signal<StockMode>('ADD');
   protected readonly rounding = signal<BulkPriceChange['rounding']>('NONE');
   protected readonly showPrevious = signal(true);
+  protected readonly today = toWarsaw(new Date()).date;
+  protected readonly hasEnd = signal(false);
+  protected readonly endDate = signal('');
+  protected readonly endTime = signal('23:59');
+  protected readonly picks = computed(() => endPicks(Date.now()));
+  /** The end as the server takes it, or a problem. */
+  private readonly end = computed<{ at: string | null; problem?: string }>(() => {
+    if (!this.hasEnd() || !this.lowering()) return { at: null };
+    const at = fromWarsaw(this.endDate(), this.endTime());
+    if (!at) return { at: null, problem: 'Wybierz dzień i godzinę końca przeceny.' };
+    if (at.getTime() <= Date.now()) return { at: null, problem: 'Koniec przeceny musi być w przyszłości.' };
+    if (at.getTime() > Date.now() + 366 * 86_400_000) return { at: null, problem: 'Przecena może trwać najwyżej rok.' };
+    return { at: `${this.endDate()}T${this.endTime()}` };
+  });
+  protected readonly endText = computed(() => {
+    const at = this.end().at;
+    return at ? longDate(fromWarsaw(this.endDate(), this.endTime())!) : null;
+  });
+  private readonly lowering = computed(() => ['DOWN_PERCENT', 'DOWN_AMOUNT', 'SET'].includes(this.priceMode()));
+
+  protected setHasEnd(on: boolean): void {
+    this.hasEnd.set(on);
+    if (on && !this.endDate()) {
+      const week = this.picks().find(p => p.label === 'Tydzień') ?? this.picks().at(-1);
+      if (week) { this.endDate.set(week.date); this.endTime.set('23:59'); }
+    }
+  }
   protected readonly value = signal('');
   protected readonly saving = signal(false);
 
@@ -258,7 +310,9 @@ export class BulkEditComponent {
     }
     const mode = this.priceMode();
     const lowering = mode === 'DOWN_PERCENT' || mode === 'DOWN_AMOUNT' || mode === 'SET';
-    const base = { rounding: this.rounding(), showPrevious: lowering && this.showPrevious() };
+    const end = this.end();
+    if (end.problem) return null;
+    const base = { rounding: this.rounding(), showPrevious: lowering && this.showPrevious(), endsAt: end.at };
     if (mode.endsWith('PERCENT')) {
       const pct = Number(raw.replace(',', '.'));
       if (!Number.isFinite(pct) || pct <= 0 || (mode === 'DOWN_PERCENT' && pct >= 100) || pct > 1000) return null;
@@ -272,6 +326,7 @@ export class BulkEditComponent {
   protected readonly invalid = computed(() => {
     const raw = this.value().trim();
     if (this.single() && this.chosenCount() === 0) return 'Zaznacz co najmniej jeden wariant.';
+    if (this.kind() === 'prices' && this.end().problem) return this.end().problem!;
     if (!raw || this.change()) return null;
     if (this.kind() === 'stock') return 'Podaj liczbę sztuk.';
     if (this.priceMode() === 'DOWN_PERCENT') return 'Podaj procent od 1 do 99.';

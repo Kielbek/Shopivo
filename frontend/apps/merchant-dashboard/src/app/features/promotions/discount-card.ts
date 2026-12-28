@@ -24,6 +24,8 @@ export interface CardContent {
   host: string | null;
   /** QR image (data URL), or null: no QR on the card. */
   qr: string | null;
+  /** Label above the code; "Twój kod rabatowy" when absent. */
+  codeLabel?: string;
 }
 
 export const DESIGNS: { id: CardDesign; label: string }[] = [
@@ -95,7 +97,7 @@ function one(c: CardContent): string {
     <div class="hero"><p class="val">${escapeHtml(c.value)}</p>${c.caption ? `<p class="cap">${escapeHtml(c.caption)}</p>` : ''}</div>
     ${c.design === 'ticket' ? '<div class="perf" aria-hidden="true"><i></i><b></b><i></i></div>' : ''}
     <div class="body">
-      <div class="codebox"><span class="lbl">Twój kod rabatowy</span><span class="code">${escapeHtml(c.code)}</span></div>
+      <div class="codebox"><span class="lbl">${escapeHtml(c.codeLabel ?? 'Twój kod rabatowy')}</span><span class="code">${escapeHtml(c.code)}</span></div>
       ${c.message ? `<p class="msg">${escapeHtml(c.message)}</p>` : ''}
       <div class="foot">${conditions}${qrBox}</div>
     </div>
