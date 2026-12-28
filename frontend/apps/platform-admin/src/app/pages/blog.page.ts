@@ -6,7 +6,7 @@ import { AdminApi, ApiError, PlatformArticleInput, PlatformArticleRow, SessionSt
 import { BLOG_CATEGORIES, BLOG_COVERS, articleHtml, readingMinutes, wordCount } from '@shopivo/landing';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, FieldComponent, LoadingComponent, PageHeaderComponent,
-  SelectComponent, ToastService, rxResource } from '@shopivo/shared-ui';
+  SelectComponent, ToastService, rxResource, ConfirmService } from '@shopivo/shared-ui';
 import { firstValueFrom, of } from 'rxjs';
 
 const CATEGORY_LABEL = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.code, c.label])) as Record<string, string>;
@@ -144,6 +144,7 @@ export class BlogPage {
 })
 export class ArticlePage {
   private readonly api = inject(AdminApi);
+  private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -203,7 +204,7 @@ export class ArticlePage {
   }
 
   protected async remove(): Promise<void> {
-    if (!confirm('Usunąć ten artykuł? Tej operacji nie można cofnąć.')) return;
+    if (!(await this.confirm.ask({ title: 'Usunąć artykuł?', message: 'Artykuł zniknie z bloga Sklepoo. Tej operacji nie można cofnąć.', confirmLabel: 'Usuń', danger: true }))) return;
     try {
       await firstValueFrom(this.api.deleteArticle(this.id()));
       this.toast.success('Usunięto artykuł.');

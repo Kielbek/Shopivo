@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, Signal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AdminUserDetails, AuditLogEntry, Page, PlatformRole, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
+import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AdminUserDetails, AuditLogEntry, Page, PlatformRole, SystemStatusReport, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -82,6 +82,11 @@ export class AdminApi {
     let params = new HttpParams().set('page', page).set('size', size);
     if (tenantId) params = params.set('tenantId', tenantId);
     return this.http.get<Page<AuditLogEntry>>(`${this.base}/audit-logs`, { params });
+  }
+
+  /** Database, Redis and background queues (read-only, for all platform staff). */
+  systemStatus(): Observable<SystemStatusReport> {
+    return this.http.get<SystemStatusReport>(`${this.base}/system-status`);
   }
 
   /** How long the audit log is kept; months null = without limit. */

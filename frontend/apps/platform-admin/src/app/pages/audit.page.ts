@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import {
   PagerComponent, AlertComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent,
-  PageHeaderComponent, SelectComponent, SelectOption, ToastService, rxResource } from '@shopivo/shared-ui';
+  PageHeaderComponent, SelectComponent, SelectOption, ToastService, rxResource, ConfirmService } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 const PERIODS: { value: number | null; label: string }[] = [
@@ -83,6 +83,7 @@ const PERIODS: { value: number | null; label: string }[] = [
 })
 export class AdminAuditPage {
   private readonly api = inject(AdminApi);
+  private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   protected readonly isAdmin = inject(SessionStore).user()?.platformRole === 'PLATFORM_ADMIN';
   protected readonly periodOptions: SelectOption[] = PERIODS.map((p) => ({ value: p.value === null ? '' : String(p.value), label: p.label }));
@@ -101,7 +102,7 @@ export class AdminAuditPage {
 
   protected async saveRetention(): Promise<void> {
     const months = this.selected();
-    if (months !== null && !confirm(`Wpisy starsze niż ${PERIODS.find((p) => p.value === months)!.label} zostaną trwale usunięte przy najbliższym czyszczeniu. Kontynuować?`)) return;
+    if (months !== null && !(await this.confirm.ask({ title: 'Skrócić okres przechowywania?', message: `Wpisy starsze niż ${PERIODS.find((p) => p.value === months)!.label} zostaną trwale usunięte przy najbliższym czyszczeniu.`, confirmLabel: 'Zapisz', danger: true }))) return;
     this.saving.set(true);
     try {
       const saved = await firstValueFrom(this.api.saveAuditRetention(months));

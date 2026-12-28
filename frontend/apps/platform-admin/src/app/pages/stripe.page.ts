@@ -4,7 +4,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminStripeApi, ApiError, SessionStore, StripePlatformSettings } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DatePipe, FieldComponent, LoadingComponent,
-  PageHeaderComponent, ToastService, icons, rxResource } from '@shopivo/shared-ui';
+  PageHeaderComponent, ToastService, icons, rxResource, ConfirmService } from '@shopivo/shared-ui';
 import { Observable, firstValueFrom } from 'rxjs';
 
 /**
@@ -152,6 +152,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 })
 export class StripePage {
   private readonly api = inject(AdminStripeApi);
+  private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   protected readonly icons = icons;
   protected readonly isAdmin = inject(SessionStore).user()?.platformRole === 'PLATFORM_ADMIN';
@@ -179,7 +180,7 @@ export class StripePage {
     const done = await this.run(() => this.api.save(key, fee, false), true);
     if (done === 'STRIPE_ACCOUNT_CHANGE') {
       const n = this.settings.value()?.connectedStores ?? 0;
-      if (!confirm(`Ten klucz należy do innego konta Stripe (albo innego trybu). ${n} połączonych sklepów zostanie odłączonych i będą musiały połączyć się ponownie. Kontynuować?`)) return;
+      if (!(await this.confirm.ask({ title: 'Zmienić konto Stripe?', message: `Ten klucz należy do innego konta Stripe (albo innego trybu). ${n} połączonych sklepów zostanie odłączonych i będą musiały połączyć się ponownie.`, confirmLabel: 'Zmień konto', danger: true }))) return;
       await this.run(() => this.api.save(key, fee, true));
     }
   }
@@ -189,7 +190,7 @@ export class StripePage {
   }
 
   protected async remove(): Promise<void> {
-    if (!confirm('Usunąć klucz Stripe z panelu? Webhook założony przez Sklepoo zostanie usunięty. Jeśli serwer ma klucze w zmiennych środowiskowych, zaczną działać one.')) return;
+    if (!(await this.confirm.ask({ title: 'Usunąć klucz Stripe?', message: 'Webhook założony przez Sklepoo zostanie usunięty. Jeśli serwer ma klucze w zmiennych środowiskowych, zaczną działać one.', confirmLabel: 'Usuń klucz', danger: true }))) return;
     await this.run(() => this.api.remove());
   }
 

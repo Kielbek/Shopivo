@@ -263,6 +263,33 @@ export interface AdminInvoiceList {
   page: Page<AdminInvoiceRow>;
 }
 
+export type SystemLevel = 'OK' | 'WARN' | 'DOWN';
+
+export interface SystemService {
+  key: string;
+  label: string;
+  level: SystemLevel;
+  latencyMs: number | null;
+  detail: string | null;
+}
+
+export interface SystemQueue {
+  key: string;
+  label: string;
+  level: SystemLevel;
+  pending: number;
+  failed24h: number;
+  oldestPending: string | null;
+}
+
+export interface SystemStatusReport {
+  checkedAt: string;
+  uptimeSeconds: number;
+  overall: SystemLevel;
+  services: SystemService[];
+  queues: SystemQueue[];
+}
+
 export interface AdminUserStore {
   tenantId: string;
   storeName: string;

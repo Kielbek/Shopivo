@@ -28,6 +28,7 @@ export const routes: Routes = [
       { path: 'blog/:id', title: 'Artykuł · Sklepoo Admin', loadComponent: () => import('./pages/blog.page').then((m) => m.ArticlePage) },
       { path: 'wiadomosci', title: 'Wiadomości · Sklepoo Admin', loadComponent: () => import('./pages/messages.page').then((m) => m.MessagesPage) },
       { path: 'tryb-serwisowy', title: 'Tryb serwisowy · Sklepoo Admin', loadComponent: () => import('./pages/maintenance.page').then((m) => m.MaintenancePage) },
+      { path: 'stan-systemu', title: 'Stan systemu · Sklepoo Admin', loadComponent: () => import('./pages/system-status.page').then((m) => m.SystemStatusPage) },
       { path: 'dziennik', title: 'Dziennik · Sklepoo Admin', loadComponent: () => import('./pages/audit.page').then((m) => m.AdminAuditPage) },
     ],
   },

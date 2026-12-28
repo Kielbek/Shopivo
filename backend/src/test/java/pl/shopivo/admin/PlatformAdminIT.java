@@ -183,4 +183,18 @@ class PlatformAdminIT extends IntegrationTest {
         int bin = ((h[o] & 0x7F) << 24) | ((h[o + 1] & 0xFF) << 16) | ((h[o + 2] & 0xFF) << 8) | (h[o + 3] & 0xFF);
         return String.format("%06d", bin % 1_000_000);
     }
+
+    @Test
+    void staffSeesSystemStatus() {
+        ApiClient owner = registeredUser(uniqueEmail("status"));
+        assertThat(owner.get("/api/v1/admin/system-status").status()).isEqualTo(403);
+
+        var status = admin().get("/api/v1/admin/system-status");
+        assertThat(status.status()).as(status.body()).isEqualTo(200);
+        var json = status.json();
+        assertThat(json.get("services").toString()).contains("\"database\"", "\"redis\"");
+        for (var s : json.get("services")) assertThat(s.get("level").asString()).isEqualTo("OK");
+        assertThat(json.get("queues").size()).isEqualTo(6);
+        assertThat(json.get("uptimeSeconds").asLong()).isPositive();
+    }
 }

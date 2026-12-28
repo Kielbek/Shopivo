@@ -5,7 +5,7 @@ import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import { UserView } from '@shopivo/shared-models';
 import {
   PagerComponent,
-  AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent, rxResource } from '@shopivo/shared-ui';
+  AlertComponent, BadgeComponent, ButtonComponent, DatePipe, EmptyStateComponent, LoadingComponent, PageHeaderComponent, rxResource, ConfirmService } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
@@ -71,6 +71,7 @@ import { firstValueFrom } from 'rxjs';
 })
 export class UsersPage {
   private readonly api = inject(AdminApi);
+  private readonly confirm = inject(ConfirmService);
   protected readonly session = inject(SessionStore);
   protected queryDraft = '';
   protected readonly query = signal('');
@@ -82,7 +83,7 @@ export class UsersPage {
   });
 
   async suspend(u: UserView): Promise<void> {
-    if (!confirm(`Zablokować konto ${u.email}? Wszystkie sesje zostaną natychmiast wylogowane.`)) return;
+    if (!(await this.confirm.ask({ title: 'Zablokować konto?', message: `Konto ${u.email} zostanie wylogowane ze wszystkich urządzeń i nie będzie można się na nie zalogować, dopóki go nie odblokujesz.`, confirmLabel: 'Zablokuj', danger: true }))) return;
     await this.run(() => firstValueFrom(this.api.suspendUser(u.id)), `Zablokowano konto ${u.email}.`);
   }
 

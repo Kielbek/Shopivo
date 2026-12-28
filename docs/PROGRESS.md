@@ -58,6 +58,13 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Admin platformy: stan systemu i okna potwierdzeń
+
+- Nowy `GET /api/v1/admin/system-status` (`admin/SystemStatus.java`, dla całego zespołu platformy): ping bazy i Redisa z czasem odpowiedzi oraz 6 kolejek w tle (publikacje zdarzeń Spring Modulith, powiadomienia operatorów płatności, webhooki sprzedawców, newslettery, faktury zamówień, faktury subskrypcji): liczba oczekujących, najstarsze oczekujące, błędy z 24 h. Ostrzeżenie, gdy coś czeka ponad godzinę albo były błędy. Tylko liczby i daty, bez treści ani danych osobowych.
+- Panel admina: strona „Stan systemu” (`/stan-systemu`), pozycja w menu nie jest już oznaczona „wkrótce”.
+- `shared-ui`: `ConfirmService` + `<sv-confirm-outlet>` (w `app-shell`), okno potwierdzenia w stylu aplikacji. Zamienione wszystkie systemowe `confirm()` w adminie: blokada konta, usunięcie artykułu bloga, klucz Stripe (zmiana konta i usunięcie), skrócenie okresu przechowywania dziennika.
+- Testy: `PlatformAdminIT` 6/6 (nowy `staffSeesSystemStatus`), `ModularityTests` 2/2, `ng build platform-admin` i `merchant-dashboard` OK, testy jednostkowe admina 3/3, zrzuty strony i okna na lokalnym stosie.
 ## Admin platformy: okres przechowywania dziennika w `sv-select`
 
 - `audit.page.ts`: natywny `<select>` okresu przechowywania wpisów zamieniony na `sv-select` (te same wartości, `null` = bez limitu, zablokowany dla wsparcia). W panelu admina nie ma już natywnych selectów.

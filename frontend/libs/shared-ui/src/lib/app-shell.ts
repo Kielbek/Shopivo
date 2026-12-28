@@ -11,6 +11,7 @@ import { LogoComponent } from './brand';
 import { attachSwipeToDismiss } from './gestures';
 import { IconName, icons } from './icons';
 import { ToastOutletComponent } from './toast';
+import { ConfirmOutletComponent } from './confirm';
 import { NavIconComponent } from './nav-icon';
 import { TooltipDirective } from './tooltip';
 
@@ -60,7 +61,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
  */
 @Component({
   selector: 'sv-app-shell',
-  imports: [NavIconComponent, TooltipDirective, NgTemplateOutlet, RouterLink, LucideDynamicIcon, LogoComponent, ToastOutletComponent],
+  imports: [NavIconComponent, TooltipDirective, NgTemplateOutlet, RouterLink, LucideDynamicIcon, LogoComponent, ToastOutletComponent, ConfirmOutletComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a href="#sv-main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[8px] focus:bg-card focus:px-4 focus:py-2 focus:shadow">Przejdź do treści</a>
@@ -161,6 +162,7 @@ const SUBSET: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', 
       </div>
     </div>
     <sv-toast-outlet />
+    <sv-confirm-outlet />
 
     <ng-template #sidebar>
       <div class="relative flex h-16 shrink-0 items-center" [class]="rail() ? 'justify-between px-5 lg:justify-center lg:px-0' : 'justify-between px-5'">
