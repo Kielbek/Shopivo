@@ -1388,9 +1388,11 @@ describe('variant links (product feeds)', () => {
   it('every template marks the selected variant in its variant list', () => {
     for (const p of packages.values()) {
       const src = readFileSync(join(p.dir, 'sections', 'main-product.liquid'), 'utf8');
-      const picker = p.snippets['shop-variant-picker'] ?? '';
-      expect(src.includes('{% if v.selected %} selected{% endif %}') ||
-        (src.includes("render 'shop-variant-picker'") && picker.includes('{% if v.selected %} selected{% endif %}')), p.code).toBe(true);
+      expect(src, p.code).toContain("render 'shop-variant-picker'");
+      expect(src, p.code).not.toMatch(/<select[^>]+name="variant"/);
+      expect(p.snippets['shop-variant-picker'], p.code).toContain("render 'shop-option-grid'");
+      expect(p.snippets['shop-option-grid'], p.code).toContain('{% if v.selected %} checked{% endif %}');
+      expect(src, p.code).toContain("render 'shop-product-info'");
     }
   });
 });
@@ -1468,21 +1470,15 @@ describe('variant choice', () => {
     for (const p of packages.values()) {
       const r = new TemplateRenderer(p, '/_t/x/1');
       const html = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product, related: [] }, cart: toCart(null), head: '', footer: '' });
-      if (AUTHOR_PACKAGES.has(p.code)) {
-        expect(html, p.code).toContain('data-shop-variant-price="v2"');
-        expect(html, p.code).toContain('data-shop-variant-omnibus="v2"');
-        expect(html, p.code).toContain('data-shop-omnibus');
-        // its own design: one list of variants with their prices, unavailable ones disabled (template.js reads it)
-        expect(html, p.code).toMatch(/<select class="field" name="variant" data-studio-variant required>/);
-        expect(html, p.code).toContain('<option value="v3" disabled>');
-        expect(html, p.code).toMatch(/<option value="v2">46 \/ Czarny — 39,00\szł<\/option>/);
-        // all variants at one price: the options (and the buttons built from them) carry no price
-        const same = { ...product, variants: product.variants.map((x) => ({ ...x, price: 3400 })) };
-        const plain = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: same, related: [] }, cart: toCart(null), head: '', footer: '' });
-        expect(plain, p.code).toContain('<option value="v2">46 / Czarny</option>');
-        expect(plain, p.code).not.toMatch(/<option[^>]*>[^<]*zł/);
-        continue;
-      }
+      expect(html, p.code).toContain('data-shop-variant-omnibus="v2"');
+      expect(html, p.code).not.toContain('id="opinie"');
+      expect(html, p.code).not.toContain('data-rating-link');
+      const flat = { ...product, options: [], reviews: { average: 4.5, count: 2, distribution: [], items: [] }, variants: product.variants.map((v) => ({ ...v, options_key: '[]' })) };
+      const fallback = await r.renderPage({ pkg: p, api: fakeApi([]), store, pageType: 'product', page: { product: flat, related: [] }, cart: toCart(null), head: '', footer: '' });
+      expect(fallback, p.code).toContain('href="#opinie" data-rating-link');
+      expect(fallback, p.code).toContain('<details id="opinie">');
+      expect(fallback, p.code).toContain('type="radio" name="option-0" value="v2"');
+      expect(fallback, p.code).not.toMatch(/<select[^>]*name="variant"/);
       expect(html, p.code).toContain('data-shop-variants');
       expect(html, p.code).not.toContain('<select class="field" name="variant"');
       expect(html, p.code).not.toMatch(/<select[^>]*name="variant"/);

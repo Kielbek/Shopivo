@@ -199,19 +199,7 @@
       dialog.addEventListener('click', e => { if (e.target === dialog) { const r = dialog.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close(); } });
       dialog.addEventListener('close', () => zoom?.focus());
     });
-    root.querySelectorAll('select[data-studio-variant]').forEach(select => {
-      if (select.dataset.studioReady) return;
-      select.dataset.studioReady = '1';
-      const options = [...select.options];
-      const group = document.createElement('div'); group.className = 'studio-variants'; group.setAttribute('role','group'); group.setAttribute('aria-label','Szybki wybór wariantu');
-      const buttons = options.map(option => {
-        const button = document.createElement('button'); button.type = 'button'; button.textContent = option.textContent; button.disabled = option.disabled;
-        button.addEventListener('click', () => { select.value = option.value; select.dispatchEvent(new Event('input',{bubbles:true})); select.dispatchEvent(new Event('change',{bubbles:true})); sync(); });
-        group.append(button); return button;
-      });
-      function sync(){ buttons.forEach((b,i) => { b.setAttribute('aria-pressed',String(options[i].selected)); b.disabled=options[i].disabled; }); }
-      select.addEventListener('change', sync); select.closest('label')?.after(group); sync();
-    });
+
     root.querySelectorAll('[data-studio-filter]').forEach(button => {
       if (button.dataset.studioReady) return;
       const form = document.getElementById(button.getAttribute('aria-controls'));
@@ -246,16 +234,6 @@
       mobile.addEventListener('change',update); window.addEventListener('resize',update); update();
     });
   }
-  // Quantity stepper on the product page (− / +), within the field's own min and max
-  document.addEventListener('click', e => {
-    const btn = e.target.closest('[data-vm-step]');
-    if (!btn) return;
-    const input = btn.parentElement.querySelector('input[type=number]');
-    if (!input) return;
-    const min = Number(input.min) || 1, max = Number(input.max) || 99;
-    input.value = String(Math.min(max, Math.max(min, (Number(input.value) || min) + Number(btn.dataset.vmStep))));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
   // "Pokaż" / "Ukryj" next to a password field
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-vm-reveal]');

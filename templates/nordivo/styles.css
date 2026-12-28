@@ -267,11 +267,7 @@
 .nd-label{display:grid;gap:6px;font-size:13px}
 .nd-buy{display:grid;gap:14px;margin-top:22px;max-width:470px}
 .nd-qty{max-width:120px}
-.nd-details{margin-top:30px;border-top:1px solid var(--line)}
-.nd-details details{border-bottom:1px solid var(--line);padding:14px 0}
-.nd-details summary{cursor:pointer;font-weight:600;font-size:14px}
-.nd-details p{margin:10px 0 0;font-size:13px}
-.nd-details a{text-decoration:underline}
+
 .nd-posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,26px)}
 .nd-post{display:flex;flex-direction:column;gap:8px;border-radius:22px;background:var(--c-surface,#f6f3ee);padding:clamp(18px,2vw,28px)}
 .nd-post h2{font-size:clamp(19px,1.8vw,24px);font-weight:400;letter-spacing:-.03em;line-height:1.2;margin:0}

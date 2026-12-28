@@ -1,0 +1,17 @@
+<div class="pdp-controls">
+  <div class="pdp-buy">
+    <div class="pdp-quantity" role="group" aria-label="Ilość">
+      <button type="button" data-quantity-step="-1" aria-label="Mniej">−</button>
+      <input type="number" name="quantity" value="1" min="1" max="{{ shop.max_quantity | default: 99 }}" required aria-label="Ilość" inputmode="numeric">
+      <button type="button" data-quantity-step="1" aria-label="Więcej">+</button>
+    </div>
+    {% if product.available %}
+    <button class="{{ button }}" type="submit">Dodaj do koszyka</button>
+    {% else %}
+    <button class="{{ button }}" type="button" disabled>Chwilowo niedostępny</button>
+    {% endif %}
+    <button class="pdp-save" type="button" data-shop-fav="{{ product.id }}" aria-pressed="false" aria-label="Dodaj do ulubionych" data-aria-off="Dodaj do ulubionych" data-aria-on="Usuń z ulubionych">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 3.6 12.6a5.8 5.8 0 0 1 8.4-8 5.8 5.8 0 0 1 8.4 8Z"/></svg>
+    </button>
+  </div>
+</div>

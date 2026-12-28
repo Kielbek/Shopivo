@@ -1,0 +1,43 @@
+{%- comment -%}
+Variant choice: one group per option — buttons with the value (sizes, capacities…) or colour swatches (colours).
+The shop script finds the variant of the chosen values, puts it in the form's `variant` field and swaps the price
+(from `template[data-shop-variant-price]` in the product section). Param: product
+{%- endcomment -%}
+{% if product.variants.size == 1 %}
+<input type="hidden" name="variant" value="{{ product.variants.first.id }}">
+{% else %}
+<div class="shop-variants" data-shop-variants>
+{% if product.options.size > 0 %}
+{%- for o in product.options %}
+<fieldset class="shop-option shop-option--{{ o.type }}" data-shop-option="{{ o.index }}" data-name="{{ o.name }}">
+<legend class="shop-option__legend">{{ o.name }}{% if o.type == 'color' %}<span class="shop-option__current" data-shop-option-current>{% if o.current != blank %}: {{ o.current }}{% endif %}</span>{% endif %}</legend>
+<div class="shop-option__values">
+{%- for v in o.values %}
+{%- if o.type == 'color' and v.color %}
+<label class="shop-option__value shop-option__value--swatch{% unless v.available %} is-unavailable{% endunless %}" title="{{ v.value }}{% unless v.available %} (niedostępny){% endunless %}"><input type="radio" name="option-{{ o.index }}" value="{{ v.value }}"{% if v.selected %} checked{% endif %}><span class="shop-option__swatch" style="background: {{ v.color }}" aria-hidden="true"></span><span class="shop-option__sr">{{ v.value }}</span></label>
+{%- else %}
+<label class="shop-option__value{% unless v.available %} is-unavailable{% endunless %}"><input type="radio" name="option-{{ o.index }}" value="{{ v.value }}"{% if v.selected %} checked{% endif %}><span class="shop-option__text">{{ v.value }}</span></label>
+{%- endif %}
+{%- endfor %}
+</div>
+</fieldset>
+{%- endfor %}
+{% else %}
+<fieldset class="shop-option shop-option--text" data-shop-option="0" data-name="Wariant">
+<legend class="shop-option__legend">Wariant</legend>
+<div class="shop-option__values">
+{% for v in product.variants %}
+<label class="shop-option__value{% unless v.available %} is-unavailable{% endunless %}">
+<input type="radio" name="option-0" value="{{ v.id }}"{% if v.selected %} checked{% endif %}>
+<span class="shop-option__text">{{ v.title | default: v.sku }}</span>
+</label>
+{% endfor %}
+</div>
+</fieldset>
+{% endif %}
+<input type="hidden" name="variant" value="{{ product.selected_variant_id }}">
+{%- for v in product.variants %}
+<template data-shop-variant="{{ v.id }}" data-options="{{ v.options_key }}" data-sku="{{ v.sku }}" data-available="{{ v.available }}" ></template>
+{%- endfor %}
+</div>
+{% endif %}

@@ -754,6 +754,28 @@
 
   // ------------------------------------------------------------------------------------------- variant choice
 
+  document.addEventListener('click', event => {
+    const button = event.target instanceof Element && event.target.closest('[data-quantity-step]');
+    if (!button) return;
+    const field = button.parentElement.querySelector('input[name="quantity"]');
+    if (!field) return;
+    field.stepUp(Number(button.dataset.quantityStep));
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  function revealReviews() {
+    const reviews = document.querySelector('details#opinie');
+    if (reviews) reviews.open = true;
+  }
+  if (location.hash === '#opinie') revealReviews();
+  window.addEventListener?.('hashchange', () => {
+    if (location.hash === '#opinie') revealReviews();
+  });
+  document.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('a[data-rating-link]')) revealReviews();
+  });
+
   /*
    * Product options as buttons / colour swatches (shop-variant-picker): the chosen values select the variant, values
    * that cannot be bought with the other choices are marked, and the price and Omnibus line follow the variant.
@@ -789,6 +811,7 @@
     const variants = [...box.querySelectorAll('template[data-shop-variant]')].map((t) => {
       let options = [];
       try { options = JSON.parse(t.dataset.options || '[]'); } catch { /* malformed: never matches */ }
+      if (!options.length && groups.length === 1) options = [t.dataset.shopVariant];
       return { id: t.dataset.shopVariant, options, available: t.dataset.available === 'true' };
     });
     const chosen = groups.map((g) => g.querySelector('input:checked')?.value ?? null);
@@ -806,6 +829,14 @@
     const match = complete ? variants.find((v) => v.options.length === chosen.length && v.options.every((o, i) => o === chosen[i])) ?? null : null;
     const field = box.querySelector('input[name="variant"]');
     if (field) field.value = match ? match.id : '';
+    const sku = form?.closest('[data-shop-section], section, main')?.querySelector('[data-product-sku]');
+    if (sku) {
+      const item = match && box.querySelector('template[data-shop-variant="' + CSS.escape(match.id) + '"]');
+      sku.textContent = item?.dataset.sku || '';
+      sku.parentElement.hidden = !sku.textContent;
+      const specs = sku.closest('[data-sku-only]');
+      if (specs) specs.hidden = !sku.textContent;
+    }
     showVariant(form, match?.id || '', complete ? !!match?.available : null);
     if (form) syncStockNote(form);
   }

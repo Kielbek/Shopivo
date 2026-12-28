@@ -197,3 +197,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 - [x] Osiem motywów, Chromium na 13 szerokościach 320–1920 px, 80 zrzutów. Sprawdzono zamykanie klawiaturą, zmianę rodzaju zgłoszenia i zachowanie formularza po błędzie 422. Wysłanie opinii i reklamacji z ponowieniem na testowym API.
 - [x] Kontrakt motywów, storefront 161/161, runtime 4/4. Testy renderowania obejmują dwa produkty do oceny i zamówienie z dostępną wyłącznie reklamacją.
 - [ ] Weryfikacja z rzeczywistym backendem i dostarczeniem wiadomości e-mail.
+
+### Karty produktów — wybór wariantów i opinie po 29fbd14
+
+- [x] Osiem motywów. Jeden wybór kafelkami również dla wariantów bez zdefiniowanych osi. Powiązanie ceny, Omnibusa, SKU i dostępności. Licznik sztuk, przycisk zakupu i ulubione.
+- [x] Ocena pod nazwą produktu, przejście do rozwijanych opinii także z linku #opinie. Szczegóły, opis i dostawa z danych sklepu.
+- [x] Chromium z testowym API na 13 szerokościach 320–1920 px, 32 zrzuty pełnych stron. Sprawdzono zmianę ceny, niedostępny wariant, wybór bez osi, ulubione, ilość i dane wysyłane do koszyka. Odpowiedź koszyka była symulowana.
+- [x] Kontrakt motywów, storefront 161/161 i runtime 4/4.

@@ -1,0 +1,20 @@
+  {% assign show_specs = false %}
+  {% if product.category_name != blank or product.brand != blank %}{% assign show_specs = true %}{% endif %}
+  {% assign sku = '' %}
+  {% for variant in product.variants %}
+    {% if variant.selected or product.variants.size == 1 %}{% assign sku = variant.sku %}{% endif %}
+  {% endfor %}
+  <details{% unless show_specs %} data-sku-only{% if sku == blank %} hidden{% endif %}{% endunless %}>
+    <summary>Szczegóły produktu</summary>
+    <dl>
+      {% if product.category_name != blank %}<div><dt>Kategoria</dt><dd>{{ product.category_name }}</dd></div>{% endif %}
+      {% if product.brand != blank %}<div><dt>Marka</dt><dd>{{ product.brand }}</dd></div>{% endif %}
+      <div{% if sku == blank %} hidden{% endif %}><dt>SKU</dt><dd data-product-sku>{{ sku }}</dd></div>
+    </dl>
+  </details>
+  {% if product.description != blank %}
+  <details>
+    <summary>Opis produktu</summary>
+    <div class="shop-rich">{{ product.description | rich }}</div>
+  </details>
+  {% endif %}

@@ -1,12 +1,8 @@
-{%- comment -%}
-Reviews on the product page (#opinie): the average with the share of each rating, then approved reviews of verified
-buyers in the store's order (Sklep i zakupy → Zwroty i opinie), 10 per page (?opinie=N). Nothing when the store
-does not collect reviews. Param: product (product.reviews from the engine)
-{%- endcomment -%}
-{%- assign r = product.reviews -%}
-{%- if r -%}
-<section class="shop-reviews" id="opinie" aria-labelledby="shop-reviews-title">
-<h2 class="shop-reviews__title" id="shop-reviews-title">Opinie klientów{% if r.count > 0 %} <span>({{ r.count }})</span>{% endif %}</h2>
+  {% assign r = product.reviews %}
+  {% if r %}
+  <details id="opinie">
+    <summary>Opinie klientów{% if r.count > 0 %}<span class="pdp-rating"><span class="shop-stars" style="--shop-rating:{{ r.average }}" aria-hidden="true"></span>{{ r.average | replace: '.', ',' }} ({{ r.count }})</span>{% endif %}</summary>
+    <div class="shop-reviews">
 {%- if r.count > 0 -%}
 <div class="shop-reviews__layout">
 <div class="shop-reviews__summary">
@@ -44,5 +40,6 @@ does not collect reviews. Param: product (product.reviews from the engine)
 {%- else -%}
 <p class="shop-reviews__empty">Ten produkt nie ma jeszcze opinii. Mogą je wystawiać klienci, którzy go kupili — zaproszenie przychodzi e-mailem po realizacji zamówienia.</p>
 {%- endif -%}
-</section>
-{%- endif -%}
+</div>
+  </details>
+  {% endif %}

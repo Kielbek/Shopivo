@@ -173,22 +173,7 @@
       dialog.addEventListener('click', e => { if (e.target === dialog) { const r = dialog.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close(); } });
       dialog.addEventListener('close', () => zoom?.focus());
     });
-    root.querySelectorAll('select[data-studio-variant]').forEach(select => {
-      if (select.dataset.studioReady) return;
-      select.dataset.studioReady = '1';
-      const options = [...select.options];
-      if (options.length > 8) return;
-      const group = document.createElement('div'); group.className = 'studio-variants'; group.setAttribute('role','group'); group.setAttribute('aria-label','Szybki wybór wariantu');
-      const buttons = options.map(option => {
-        const button = document.createElement('button'); button.type = 'button'; button.textContent = option.textContent; button.disabled = option.disabled;
-        button.addEventListener('click', () => { select.value = option.value; select.dispatchEvent(new Event('input',{bubbles:true})); select.dispatchEvent(new Event('change',{bubbles:true})); sync(); });
-        group.append(button); return button;
-      });
-      function sync(){ buttons.forEach((b,i) => { b.setAttribute('aria-pressed',String(options[i].selected)); b.disabled=options[i].disabled; }); }
-      select.addEventListener('change', sync); const label = select.closest('label');
-      if (label) { label.after(group); label.hidden = true; }
-      sync();
-    });
+
     root.querySelectorAll('[data-studio-filter]').forEach(button => {
       if (button.dataset.studioReady) return;
       const form = document.getElementById(button.getAttribute('aria-controls')); if (!form) return;

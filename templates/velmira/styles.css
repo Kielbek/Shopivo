@@ -252,16 +252,11 @@ html{scroll-padding-top:95px}body{min-width:0}img{max-width:100%}a,button,input,
 .vm-description{white-space:pre-line;line-height:1.7}
 .vm-label{display:grid;gap:6px;font-size:13px}
 .vm-buy{display:grid;gap:14px;margin-top:22px;max-width:470px}
-.vm-qty{max-width:120px}
 .vm-gallery{display:grid;gap:12px;border-radius:22px}
 .vm-gallery>img{background:color-mix(in srgb,var(--product-color,var(--c-surface,#f2f1eb)) 14%,var(--c-surface,#f2f1eb))}
 .vm-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .vm-thumbs img{border-radius:14px;aspect-ratio:1;object-fit:cover}
-.vm-details{margin-top:30px;border-top:1px solid var(--line)}
-.vm-details details{border-bottom:1px solid var(--line);padding:14px 0}
-.vm-details summary{cursor:pointer;font-weight:600;font-size:14px}
-.vm-details p{margin:10px 0 0;font-size:13px}
-.vm-details a{text-decoration:underline}
+
 .vm-posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,26px)}
 .vm-post{display:flex;flex-direction:column;gap:8px;border-radius:22px;background:var(--c-surface,#f2f1eb);padding:clamp(18px,2vw,28px)}
 .vm-post h2{font-size:clamp(19px,1.8vw,24px);font-weight:400;letter-spacing:-.03em;line-height:1.2;margin:0}
@@ -426,8 +421,8 @@ body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-seri
 .studio-gallery-main{position:relative;border-radius:var(--studio-radius);overflow:hidden;background:var(--c-surface,#f3f2ed);width:100%;display:block;padding:0;border:0}.studio-gallery-main img{width:100%;height:auto;max-height:720px;aspect-ratio:1/1;object-fit:contain;display:block}.studio-zoom-label{position:absolute;bottom:14px;right:14px;background:var(--c-page,#fff);border:1px solid var(--line);border-radius:30px;padding:8px 14px;font-size:13px}
 .studio-gallery .vm-thumbs{grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}.studio-gallery .vm-thumbs button{background:var(--c-surface,#f3f2ed);border:2px solid transparent;border-radius:14px;padding:3px;min-height:44px}.studio-gallery .vm-thumbs button[aria-pressed=true]{border-color:var(--c-primary,#28372b)}.studio-gallery .vm-thumbs img{display:block;width:100%}
 .studio-lightbox{position:fixed;inset:0;margin:auto;padding:16px;background:var(--c-page,#fff);border:0;border-radius:18px;width:min(94vw,900px);max-height:94vh;overflow:auto;box-shadow:var(--studio-shadow)}.studio-lightbox::backdrop{background:color-mix(in srgb,var(--c-text,#283129) 80%,transparent)}.studio-lightbox img{display:block;max-height:78vh;max-width:100%;object-fit:contain;margin:12px auto 0}.studio-lightbox button{margin-left:auto}
-.studio-variants{display:flex;flex-wrap:wrap;gap:8px}.studio-variants button{min-height:44px;text-align:left;background:var(--c-page,#fff);border:1px solid var(--c-muted,#6d7268);border-radius:12px;padding:10px 14px;font-size:13px}.studio-variants button[aria-pressed=true]{background:var(--c-primary,#28372b);color:var(--c-page,#fff);border-color:var(--c-primary,#28372b)}.studio-variants button:disabled{text-decoration:line-through}
-.studio-delivery{display:flex;gap:12px;align-items:center;padding:16px;margin-top:24px;background:var(--c-tint,#edf0e7);border-radius:12px;font-size:14px}.studio-delivery svg{flex:none}.vm-details summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px}.vm-details summary::after{content:'+';font-size:20px}.vm-details details[open] summary::after{content:'−'}.studio-buy-mobile{display:none}
+
+.studio-delivery{display:flex;gap:12px;align-items:center;padding:16px;margin-top:24px;background:var(--c-tint,#edf0e7);border-radius:12px;font-size:14px}.studio-delivery svg{flex:none}.studio-buy-mobile{display:none}
 .product .photo{position:relative;overflow:hidden}.product .photo .studio-card-secondary{position:absolute;inset:0;opacity:0;transition:opacity .25s ease;background:var(--c-surface,#f3f2ed)}@media(hover:hover){.product .photo:hover .studio-card-secondary{opacity:1}}.product .photo:focus-visible .studio-card-secondary{opacity:1}.studio-card-label{position:absolute;z-index:2;left:12px;top:46px;background:var(--c-primary,#28372b);color:var(--c-page,#fff);font-size:11px;padding:5px 10px;border-radius:24px}.product:has(.studio-card-label):not(:has(.tag)) .studio-card-label{top:12px}.product-info a{overflow-wrap:anywhere}.product .heart,.product .add{min-width:44px;min-height:44px}
 .studio-catalog-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;background:var(--c-tint,#edf0e7);border-radius:var(--studio-radius);min-height:160px;padding:clamp(20px,4vw,48px);margin-bottom:24px;overflow:hidden}.studio-catalog-hero:has(img){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.studio-catalog-hero img{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:14px}.studio-catalog-hero h1{margin:0}.studio-catalog-hero p{margin-top:12px}.studio-filter-button{display:none}.studio-sale-filter{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}.studio-sale-filter input{accent-color:var(--c-primary,#28372b);width:20px;height:20px}.studio-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}.studio-chips span,.studio-chips a{display:inline-flex;align-items:center;max-width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:24px;background:var(--c-surface,#f3f2ed);font-size:13px}.studio-chips a{text-decoration:underline;min-height:44px}
 .studio-steps{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px;border-bottom:1px solid var(--line);padding-bottom:14px;font-size:14px;color:var(--c-muted,#6d7268)}.studio-steps>*{padding:8px 12px;border-radius:10px}.studio-steps [aria-current=step]{background:var(--c-primary,#28372b);color:var(--c-page,#fff);font-weight:600}.studio-steps a{text-decoration:underline}
@@ -559,15 +554,7 @@ p.vm-auth-box,div.vm-auth-box[data-shop-done]{margin:0;color:var(--muted)}
 .studio-gallery-main img{aspect-ratio:4/5;object-fit:cover;max-height:none}
 .studio-gallery .vm-thumbs img{aspect-ratio:4/5;object-fit:cover;border-radius:10px}
 /* Buy row: quantity stepper next to a wide "Dodaj do koszyka", favourites below */
-.vm-buyrow{display:flex;gap:12px;align-items:stretch;margin-top:8px}
-.vm-stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:99px;background:var(--c-page,#fff);height:54px;flex:none}
-.vm-stepper button{width:44px;height:100%;border:0;background:none;font-size:20px;line-height:1;color:var(--ink);border-radius:99px}
-.vm-stepper button:hover{background:var(--cream)}
-.vm-stepper input{width:40px;border:0;background:none;text-align:center;font-size:15px;font-weight:600;color:var(--ink);-moz-appearance:textfield;appearance:textfield}
-.vm-stepper input::-webkit-inner-spin-button,.vm-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.vm-stepper input:focus{outline:none}.vm-stepper:focus-within{border-color:var(--ink)}
 .vm-add{flex:1;min-height:54px;font-size:14px;gap:10px}
-.vm-fav-wide{width:100%;min-height:50px;margin-top:10px;font-size:13px}
 .vm-buy{max-width:520px}
 /* Catalog: one tidy toolbar */
 .studio-catalog-hero{min-height:0;padding:clamp(28px,4vw,52px)}
@@ -614,7 +601,6 @@ p.vm-auth-box,div.vm-auth-box[data-shop-done]{margin:0;color:var(--muted)}
 .studio-mega-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 .studio-mega-column,.studio-mega-column a{min-width:0;overflow-wrap:anywhere}
 @media(max-width:420px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-grid .product-info{padding:11px 12px 12px;min-height:0}.product-grid .product-info a{font-size:13px}.product-grid .product-info p{display:none}.product-grid .add{width:34px;height:34px}.product-grid .heart{width:30px;height:30px;right:8px;top:8px}}
-@media(max-width:700px){.vm-buyrow{gap:8px}.vm-stepper button{width:38px}}
 /* Po rejestracji: komunikat „Sprawdź skrzynkę” zamiast formularza */
 .vm-auth-box:has(form[hidden]) .shop-oauth,.vm-auth-box:has(form[hidden]) .shop-oauth-or{display:none}
 .vm-auth-done{display:grid;gap:12px;justify-items:start;padding:clamp(22px,3vw,30px);border:1px solid var(--line);border-radius:var(--studio-radius);background:color-mix(in srgb,var(--cream) 60%,transparent);margin:0}

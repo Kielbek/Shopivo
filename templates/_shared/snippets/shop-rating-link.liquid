@@ -1,0 +1,8 @@
+{% assign r = product.reviews %}
+{% if r and r.count > 0 %}
+<a href="#opinie" data-rating-link class="pdp-rating">
+  <span class="shop-sr">Opinie klientów</span>
+  <span class="shop-stars" style="--shop-rating:{{ r.average }}" aria-hidden="true"></span>
+  <b>{{ r.average | replace: '.', ',' }}</b> <span>({{ r.count }})</span>
+</a>
+{% endif %}
