@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { icons } from './icons';
 
@@ -51,6 +51,7 @@ export class DropZoneComponent {
   protected readonly active = signal(false);
   protected readonly over = signal(false);
   private depth = 0;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private static hasFiles(e: DragEvent): boolean {
     return !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
@@ -59,7 +60,10 @@ export class DropZoneComponent {
   protected docEnter(e: DragEvent): void {
     if (!DropZoneComponent.hasFiles(e) || this.disabled()) return;
     this.depth++;
+    if (this.active()) return;
     this.active.set(true);
+    // The zone that blurs the page must be in view, or a file dragged in only shows a blurred page.
+    if (this.backdrop()) this.host.nativeElement.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   }
 
   protected docOver(e: DragEvent): void {

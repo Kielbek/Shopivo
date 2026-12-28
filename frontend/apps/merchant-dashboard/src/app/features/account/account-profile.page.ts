@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AccountApi, ApiError, SessionStore } from '@shopivo/api-client';
-import { AlertComponent, AvatarComponent, ButtonComponent, FieldComponent, HasUnsavedChanges, ToastService, UnsavedBarComponent, controlError, icons } from '@shopivo/shared-ui';
+import { AlertComponent, AvatarComponent, ButtonComponent, DropZoneComponent, FieldComponent, HasUnsavedChanges, ToastService, UnsavedBarComponent, controlError, icons } from '@shopivo/shared-ui';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AvatarCropperComponent } from './avatar-cropper';
 import { AccountCardComponent, AccountPageComponent } from './account-ui';
@@ -9,14 +9,14 @@ import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'sv-account-profile',
-  imports: [ReactiveFormsModule, LucideDynamicIcon, FieldComponent, AlertComponent, UnsavedBarComponent, AvatarComponent, ButtonComponent, AvatarCropperComponent, AccountPageComponent, AccountCardComponent],
+  imports: [ReactiveFormsModule, LucideDynamicIcon, FieldComponent, AlertComponent, UnsavedBarComponent, AvatarComponent, ButtonComponent, AvatarCropperComponent, DropZoneComponent, AccountPageComponent, AccountCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sv-acc-page heading="Profil" description="Tak widzą Cię członkowie zespołu Twoich sklepów.">
 
       <!-- Photo -->
-      <div class="sv-card p-5" [class.photo-drop]="dragging()"
-        (dragover)="dragOver($event)" (dragleave)="dragging.set(false)" (drop)="dropPhoto($event)">
+      <sv-drop-zone title="Upuść zdjęcie profilu" hint="JPEG lub PNG, do 10 MB. Potem dopasujesz kadr." [disabled]="photoBusy()" (files)="choose($event[0])">
+      <div class="sv-card p-5">
         <div class="flex items-start gap-4 sm:items-center sm:gap-5">
           <button type="button" class="photo-btn group" [disabled]="photoBusy()" (click)="photoInput.click()"
             [attr.aria-label]="session.avatarUrl() ? 'Zmień zdjęcie profilu' : 'Dodaj zdjęcie profilu'">
@@ -26,7 +26,7 @@ import { firstValueFrom } from 'rxjs';
           <div class="min-w-0 flex-1">
             <h3 class="text-[14px] font-semibold text-ink">Zdjęcie profilu</h3>
             <p class="mt-0.5 text-[13px] text-ink-soft">{{ sourceText() }}</p>
-            <p class="mt-1 text-[12px] text-ink-muted">JPEG lub PNG, do 10 MB. Możesz też przeciągnąć plik tutaj.</p>
+            <p class="mt-1 text-[12px] text-ink-muted">JPEG lub PNG, do 10 MB. Możesz też przeciągnąć plik na tę kartę.</p>
             @if (photoError(); as e) {<p class="mt-1.5 text-[12.5px] text-danger-ink" role="alert">{{ e }}</p>}
             <div class="mt-3 flex flex-wrap gap-2">
               <input #photoInput type="file" accept="image/jpeg,image/png" class="hidden" (change)="pickPhoto(photoInput)" />
@@ -40,6 +40,7 @@ import { firstValueFrom } from 'rxjs';
           </div>
         </div>
       </div>
+      </sv-drop-zone>
 
       <!-- Name -->
       <sv-acc-card heading="Dane osobowe" description="Imię i nazwisko widać w zespole sklepu i w dzienniku zdarzeń.">
@@ -73,7 +74,6 @@ import { firstValueFrom } from 'rxjs';
     .photo-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
       border-radius: 9999px; background: rgb(15 17 21 / 0.45); color: #fff; opacity: 0; transition: opacity 0.15s; }
     .photo-btn:hover .photo-overlay, .photo-btn:focus-visible .photo-overlay { opacity: 1; }
-    .photo-drop { outline: 2px dashed var(--color-primary); outline-offset: -2px; }
   `,
 })
 export class AccountProfilePage implements HasUnsavedChanges {
@@ -87,7 +87,6 @@ export class AccountProfilePage implements HasUnsavedChanges {
   protected readonly photoBusy = signal(false);
   protected readonly photoError = signal<string | null>(null);
   protected readonly cropFile = signal<File | null>(null);
-  protected readonly dragging = signal(false);
   protected readonly sourceText = computed(() => {
     const u = this.session.user();
     if (!u?.avatarVersion) return 'Nie masz zdjęcia — w panelu widać Twoje inicjały. Gdy zalogujesz się przez Google, użyjemy zdjęcia z konta Google.';
@@ -145,21 +144,8 @@ export class AccountProfilePage implements HasUnsavedChanges {
     if (file) this.choose(file);
   }
 
-  protected dragOver(e: DragEvent): void {
-    if (!e.dataTransfer?.types.includes('Files')) return;
-    e.preventDefault();
-    this.dragging.set(true);
-  }
-
-  protected dropPhoto(e: DragEvent): void {
-    e.preventDefault();
-    this.dragging.set(false);
-    const file = e.dataTransfer?.files?.[0];
-    if (file) this.choose(file);
-  }
-
   /** Checks the file, then opens "Dopasuj zdjęcie". */
-  private choose(file: File): void {
+  protected choose(file: File): void {
     this.photoError.set(null);
     if (!['image/jpeg', 'image/png'].includes(file.type)) return this.photoError.set('Wybierz zdjęcie w formacie JPEG lub PNG.');
     if (file.size > 10 * 1024 * 1024) return this.photoError.set('Zdjęcie może mieć najwyżej 10 MB.');

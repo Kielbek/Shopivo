@@ -7,7 +7,7 @@ import { ApiError, CatalogApi } from '@shopivo/api-client';
 import { Brand, Category } from '@shopivo/shared-models';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, CardComponent, DialogComponent, EmptyStateComponent, FieldComponent,
-  LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService, icons, plural, slugify, rxResource } from '@shopivo/shared-ui';
+  DropZoneComponent, LoadingComponent, PageHeaderComponent, SelectComponent, SelectOption, ToastService, icons, plural, slugify, rxResource } from '@shopivo/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ART_BACKGROUNDS, ART_MOTIFS, ArtBackground, ArtMotif, artSvg, renderArtPng, suggestBackground, suggestMotif } from './category-art';
@@ -23,7 +23,7 @@ interface CategoryForm {
 
 @Component({
   selector: 'sv-categories-page',
-  imports: [SectionTabsComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
+  imports: [SectionTabsComponent, DropZoneComponent, FormsModule, RouterLink, LucideDynamicIcon, PageHeaderComponent, CardComponent, BadgeComponent, ButtonComponent,
     AlertComponent, LoadingComponent, EmptyStateComponent, DialogComponent, FieldComponent, SelectComponent, SeoPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -174,9 +174,8 @@ interface CategoryForm {
           <div>
             <p class="sv-label">Zdjęcie kategorii <span class="font-normal text-ink-muted">(opcjonalne)</span></p>
             @if (f.id) {
-              <div class="mt-1.5 flex items-center gap-3 rounded-[10px] border-2 border-dashed p-2 transition-colors"
-                [class]="imageOver() ? 'border-primary bg-primary-soft' : 'border-line'"
-                (dragover)="$event.preventDefault(); imageOver.set(true)" (dragleave)="imageOver.set(false)" (drop)="dropImage($event, f.id)">
+              <sv-drop-zone class="mt-1.5" title="Upuść zdjęcie kategorii" [backdrop]="false" [disabled]="imageBusy()" (files)="uploadImage(f.id, $event[0])">
+              <div class="flex items-center gap-3 rounded-[10px] border border-dashed border-line-strong p-2">
                 <span class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-canvas text-ink-muted">
                   @if (imageBusy()) {<span class="sv-shimmer block size-full"></span>}
                   @else if (formImage(); as img) {<img [src]="img" alt="" class="size-full object-cover" />}
@@ -196,6 +195,7 @@ interface CategoryForm {
                 </div>
                 <input #imageFile type="file" class="sr-only" tabindex="-1" aria-hidden="true" accept="image/jpeg,image/png" (change)="pickImage($event, f.id)" />
               </div>
+              </sv-drop-zone>
               @if (artOpen()) {
                 <div class="mt-2 rounded-[12px] border border-line p-3" role="group" aria-label="Gotowe grafiki">
                   <div class="flex gap-3">
@@ -275,7 +275,6 @@ export class CategoriesPage {
   private readonly previews = new Map<string, SafeHtml>();
   protected readonly withoutImage = computed(() => (this.categories.value() ?? []).filter((c) => !c.image));
   protected readonly imageBusy = signal(false);
-  protected readonly imageOver = signal(false);
 
   protected readonly plural = plural;
   protected readonly nodes = computed(() => buildTree(this.categories.value() ?? []));
@@ -514,14 +513,7 @@ export class CategoriesPage {
     if (file) void this.uploadImage(id, file);
   }
 
-  protected dropImage(e: DragEvent, id: string): void {
-    e.preventDefault();
-    this.imageOver.set(false);
-    const file = e.dataTransfer?.files?.[0];
-    if (file) void this.uploadImage(id, file);
-  }
-
-  private async uploadImage(id: string, file: File): Promise<void> {
+  protected async uploadImage(id: string, file: File): Promise<void> {
     if (!['image/jpeg', 'image/png'].includes(file.type)) { this.toast.error('Dozwolone są pliki JPEG i PNG.'); return; }
     if (file.size > 10 * 1024 * 1024) { this.toast.error('Plik jest większy niż 10 MB.'); return; }
     this.imageBusy.set(true);

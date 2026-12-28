@@ -6,7 +6,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ApiError, Campaign, CampaignAudience, CampaignInput, CampaignsApi, CatalogApi, SessionStore } from '@shopivo/api-client';
 import {
   AlertComponent, BadgeComponent, ButtonComponent, DatePipe, DialogComponent, EditHeaderComponent, HasUnsavedChanges, LoadingComponent, MenuComponent,
-  MenuItemComponent, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
+  DropZoneComponent, MenuItemComponent, SelectComponent, SelectOption, ToastService, UnsavedBarComponent, formatMoney, icons, rxResource } from '@shopivo/shared-ui';
 import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { fromWarsaw, timeLeft, toWarsaw } from '../catalog/product-release';
 import { PickedProduct, ProductPickerComponent } from '../promotions/product-picker';
@@ -57,7 +57,7 @@ export function testAddresses(text: string): string[] {
  */
 @Component({
   selector: 'sv-campaign-edit-page',
-  imports: [PlanLock, FormsModule, RouterLink, LucideDynamicIcon, EditHeaderComponent, AlertComponent, BadgeComponent, ButtonComponent, DialogComponent,
+  imports: [PlanLock, DropZoneComponent, FormsModule, RouterLink, LucideDynamicIcon, EditHeaderComponent, AlertComponent, BadgeComponent, ButtonComponent, DialogComponent,
     LoadingComponent, UnsavedBarComponent, SelectComponent, ProductPickerComponent, DatePipe, MenuComponent, MenuItemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -271,6 +271,8 @@ export function testAddresses(text: string): string[] {
               <p class="mt-0.5 text-[13px] text-ink-soft">Zdjęcie, nagłówek, tekst i przycisk prowadzący do sklepu.</p>
             </div>
             <div class="mt-4 px-5">
+              <sv-drop-zone title="Upuść zdjęcie tutaj" hint="JPG lub PNG do 10 MB, najlepiej poziome, ok. 1200 × 675 px"
+                [disabled]="locked() || uploading()" (files)="upload($event[0])">
               @if (campaign()?.image; as img) {
                 <div class="overflow-hidden rounded-[10px] border border-line">
                   <div class="relative aspect-[16/9] bg-canvas">
@@ -290,10 +292,8 @@ export function testAddresses(text: string): string[] {
                   </div>
                 </div>
               } @else {
-                <button type="button" class="flex w-full flex-col items-center justify-center gap-1.5 rounded-[10px] border border-dashed px-6 py-8 text-center transition-colors"
-                  [class]="dragging() ? 'border-ink bg-hover' : 'border-line-strong bg-canvas/60 hover:bg-hover'"
-                  [disabled]="locked() || uploading()" (click)="photoFile.click()"
-                  (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="dropPhoto($event)">
+                <button type="button" class="flex w-full flex-col items-center justify-center gap-1.5 rounded-[10px] border border-dashed px-6 py-8 text-center transition-colors border-line-strong bg-canvas/60 hover:bg-hover"
+                  [disabled]="locked() || uploading()" (click)="photoFile.click()">
                   @if (uploading()) {
                     <span class="text-[13.5px] font-medium text-ink">Wysyłamy zdjęcie…</span>
                   } @else {
@@ -303,6 +303,7 @@ export function testAddresses(text: string): string[] {
                   }
                 </button>
               }
+              </sv-drop-zone>
             </div>
             <fieldset class="space-y-4 p-5" [disabled]="locked()">
               <div>
@@ -592,7 +593,6 @@ export class CampaignEditPage implements HasUnsavedChanges {
   protected readonly saving = signal(false);
   protected readonly busy = signal(false);
   protected readonly uploading = signal(false);
-  protected readonly dragging = signal(false);
   protected readonly confirming = signal(false);
   protected readonly deleting = signal(false);
   /** A new campaign starts with the template picker until one is chosen or something is typed. */
@@ -923,14 +923,7 @@ export class CampaignEditPage implements HasUnsavedChanges {
     if (file) void this.upload(file);
   }
 
-  protected dropPhoto(e: DragEvent): void {
-    e.preventDefault();
-    this.dragging.set(false);
-    const file = e.dataTransfer?.files?.[0];
-    if (file && !this.locked()) void this.upload(file);
-  }
-
-  private async upload(file: File): Promise<void> {
+  protected async upload(file: File): Promise<void> {
     if (!TYPES.includes(file.type)) {
       this.toast.error('Wybierz zdjęcie JPG lub PNG.');
       return;

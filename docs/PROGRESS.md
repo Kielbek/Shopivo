@@ -78,6 +78,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Przeciąganie plików: zdjęcie kampanii, zdjęcie profilu, zdjęcie kategorii (28.12.2026)
+
+- Zdjęcie główne kampanii e-mail, zdjęcie profilu (Konto → Profil) i zdjęcie kategorii (okno edycji kategorii) korzystają ze wspólnego `sv-drop-zone`, jak zdjęcia produktu, okładka wpisu i ikona sklepu. Gdy przeciągasz plik nad stronę, reszta się rozmywa, a pole dostaje przerywaną ramkę z opisem. Plik upuszczony obok pola nie otwiera się w przeglądarce. Zdjęcie profilu po upuszczeniu otwiera „Dopasuj zdjęcie”.
+- `sv-drop-zone` przewija stronę do pola, gdy jest poza ekranem (np. zdjęcie kampanii niżej na stronie). Usunięte własne obsługi `dragover/drop` w trzech widokach.
+- Testy: panel 228/228, build OK. W przeglądarce zrzuty nakładki we wszystkich trzech miejscach. Upuszczenie na profil otwiera kadrowanie, na kategorię wysyła zdjęcie. Testowa kategoria usunięta.
 ## Karta podarunkowa: wybór „Jak przekażesz kartę” (28.12.2026)
 
 - W oknie „Wydaj kartę podarunkową” wybierasz sposób przekazania: **E-mail** (pole e-mail wymagane, kod wysyłany), **Wydruk** (po wydaniu od razu otwiera się „Karta podarunkowa do druku”, wiadomość trafia na kartę) albo **Sam kod** (do skopiowania). Przycisk zmienia się na „Wydaj i wyślij” / „Wydaj i drukuj” / „Wydaj kartę”. Ostatni wybór zapamiętuje przeglądarka. Opis pola wiadomości zależy od wyboru.
