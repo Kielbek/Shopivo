@@ -1,0 +1,45 @@
+{%- if entry.kind == 'post' %}
+<article class="vm-article vm-article--post">
+<div class="shop-article-head"><a class="tiny" href="/blog">← Blog</a>
+{% render 'page-title', text: entry.title %}</div>
+{% render 'shop-article', entry: entry %}
+</article>
+{%- elsif contact %}
+{% render 'shop-contact-page', entry: entry, contact: contact %}
+{%- elsif entry.slug == 'o-marce' or entry.slug == 'o-nas' %}
+<article class="am-about">
+  <header{% if section.settings.about_image %} class="am-about-photo"{% endif %}>
+    <div>
+      <p class="am-eyebrow">{{ shop.name }}</p>
+      {% render 'page-title', text: entry.title %}
+      {% if entry.excerpt != blank %}<p>{{ entry.excerpt }}</p>{% endif %}
+    </div>
+    {% assign photo = section.settings.about_image %}
+    {% if photo %}
+      <img src="{{ photo | image_url: 'w1200' }}" alt="{{ section.settings.about_alt }}"
+        {% if photo.srcset %}srcset="{{ photo.srcset }}" sizes="(max-width: 760px) 100vw, (max-width: 1440px) 55vw, 790px"{% endif %}
+        width="1536" height="1024" fetchpriority="high"{{ section | edit: 'about_image' }}>
+    {% endif %}
+  </header>
+  <div class="vm-article">
+    {% render 'rich-text', blocks: entry.blocks %}
+    {% if section.settings.about_cta != blank and section.settings.about_url != blank %}
+      <a class="pill" href="{{ section.settings.about_url | link }}"{{ section | edit: 'about_cta' }}>{{ section.settings.about_cta }}</a>
+    {% endif %}
+  </div>
+</article>
+{%- else %}
+<article class="vm-article">
+{% render 'page-title', text: entry.title %}
+{% render 'rich-text', blocks: entry.blocks %}
+</article>
+{%- endif %}
+
+{% schema %}
+{ "name": "Strona z treścią", "settings": [
+  {"id":"about_image","label":"O nas — zdjęcie","type":"image","default":"asset:hero.webp"},
+  {"id":"about_alt","label":"O nas — opis zdjęcia","type":"text","default":"Laptop, smartfon, słuchawki, zegarek i głośnik","max":160},
+  {"id":"about_cta","label":"O nas — przycisk","type":"text","default":"Przejdź do katalogu","max":60},
+  {"id":"about_url","label":"O nas — link","type":"url","default":"/produkty"}
+] }
+{% endschema %}

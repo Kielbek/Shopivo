@@ -38,6 +38,8 @@ public final class ThemeRegistry {
                     List.of("#1F201E", "#A7683D", "#FFFFFF", "#22221F")),
             new Preset("DISTRICTSTUDIO", "DISTRICT / 02 — Grid edition", "Katalog fotograficzny streetwear. Centralne menu, siatka 4/3/2, edytowalna kampania i minimalistyczny koszyk.",
                     List.of("#111111", "#A72B25", "#FFFFFF", "#111111")),
+            new Preset("VOLTO", "Volto — elektronika", "Jasny sklep z elektroniką, zdjęciami kategorii i kolekcjami produktów.",
+                    List.of("#0855DC", "#080F1D", "#FFFFFF", "#101827")),
             new Preset("AUTOMOTO", "AutoMoto — części i akcesoria", "Klasyczny sklep motoryzacyjny, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.",
                     List.of("#BF4B0D", "#172B44", "#FFFFFF", "#172437")));
 

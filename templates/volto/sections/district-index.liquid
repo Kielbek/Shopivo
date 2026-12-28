@@ -1,0 +1,169 @@
+<section class="am-shop-home">
+  <div class="am-workshop{% unless section.settings.image %} am-workshop--text{% endunless %}">
+    <div class="am-intro">
+      {% if section.settings.kicker != blank %}<p class="am-eyebrow"{{ section | edit: 'kicker' }}>{{ section.settings.kicker }}</p>{% endif %}
+      <h1{{ section | edit: 'title' }}>{{ section.settings.title | lines }}</h1>
+      {% if section.settings.text != blank %}<p{{ section | edit: 'text' }}>{{ section.settings.text }}</p>{% endif %}
+      {% if section.settings.cta_url != blank %}<a class="pill" href="{{ section.settings.cta_url | link }}"{{ section | edit: 'cta' }}>{{ section.settings.cta }} <span aria-hidden="true">→</span></a>{% endif %}
+    </div>
+    {% assign photo = section.settings.image %}
+    {% if photo %}
+      <img src="{{ photo | image_url: 'w1200' }}" {% if photo.srcset %}srcset="{{ photo.srcset }}" sizes="(max-width: 700px) 100vw, (max-width: 1440px) 56vw, 800px"{% endif %}
+           alt="{{ section.settings.image_alt }}" width="1254" height="625" fetchpriority="high"{{ section | edit: 'image' }}>
+    {% endif %}
+  </div>
+  <div class="am-support">
+    {% if shop.free_shipping_from %}
+      <span>{% render 'icon', name: 'truck', px: 22 %} Darmowa dostawa od {{ shop.free_shipping_from | money: shop.currency }}</span>
+    {% endif %}
+    {% if shop.faq_url %}<a href="{{ shop.faq_url }}">{% render 'icon', name: 'check', px: 22 %} Pytania i odpowiedzi</a>{% endif %}
+    <a href="/kontakt">{% render 'icon', name: 'user', px: 22 %} Pomoc w wyborze</a>
+  </div>
+  {% if shop.categories.size > 0 %}
+    <div class="am-heading"><h2{{ section | edit: 'categories' }}>{{ section.settings.categories }}</h2><a href="/produkty">Cały katalog →</a></div>
+    <nav class="am-departments" aria-label="Kategorie produktów">
+      {% for c in shop.categories limit: 6 %}
+        <a href="{{ c.url }}">
+          {% if c.image %}<img src="{{ c.image.w400 }}" alt="" loading="lazy" width="56" height="56">{% endif %}
+          {{ c.name }}
+        </a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+  {% if section.settings.products.items.size > 0 or section.settings.best.items.size > 0 or section.settings.sale.items.size > 0 %}
+    <div data-am-range>
+      <div class="am-heading">
+        <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
+        <div class="am-controls" hidden role="group" aria-label="Wybierz kolekcję">
+          {% if section.settings.products.items.size > 0 %}<button type="button" aria-controls="new-{{ section.id }}"{{ section | edit: 'first' }}>{{ section.settings.first }}</button>{% endif %}
+          {% if section.settings.best.items.size > 0 %}<button type="button" aria-controls="best-{{ section.id }}"{{ section | edit: 'best_title' }}>{{ section.settings.best_title }}</button>{% endif %}
+          {% if section.settings.sale.items.size > 0 %}<button type="button" aria-controls="sale-{{ section.id }}"{{ section | edit: 'sale_title' }}>{{ section.settings.sale_title }}</button>{% endif %}
+        </div>
+      </div>
+      {% if section.settings.products.items.size > 0 %}<div id="new-{{ section.id }}" data-am-list>{% render 'product-grid', products: section.settings.products.items %}</div>{% endif %}
+      {% if section.settings.best.items.size > 0 %}<div id="best-{{ section.id }}" data-am-list>{% render 'product-grid', products: section.settings.best.items %}</div>{% endif %}
+      {% if section.settings.sale.items.size > 0 %}<div id="sale-{{ section.id }}" data-am-list>{% render 'product-grid', products: section.settings.sale.items %}</div>{% endif %}
+    </div>
+  {% endif %}
+  {% if section.posts.size > 0 %}
+    <div class="am-heading"><h2{{ section | edit: 'journal' }}>{{ section.settings.journal }}</h2><a href="/blog">Wszystkie artykuły →</a></div>
+    <div class="am-journal">{% for post in section.posts %}{% render 'shop-post-card', post: post, heading: 'h3' %}{% endfor %}</div>
+  {% endif %}
+</section>
+{% schema %}
+{
+  "name": "Volto — strona główna",
+  "settings": [
+    {
+      "id": "kicker",
+      "type": "text",
+      "label": "Nadtytuł",
+      "default": "",
+      "max": 40
+    },
+    {
+      "id": "title",
+      "type": "textarea",
+      "label": "Tytuł banera",
+      "default": "Technologia\nna co dzień",
+      "max": 80
+    },
+    {
+      "id": "text",
+      "type": "textarea",
+      "label": "Opis",
+      "default": "Odkryj smartfony, laptopy i akcesoria do pracy i rozrywki.",
+      "max": 180
+    },
+    {
+      "id": "heading",
+      "type": "text",
+      "label": "Tytuł produktów",
+      "default": "Polecane produkty",
+      "max": 60
+    },
+    {
+      "id": "products",
+      "type": "product_list",
+      "label": "Produkty",
+      "default": {
+        "source": "newest",
+        "count": 6
+      }
+    },
+    {
+      "id": "image",
+      "type": "image",
+      "label": "Zdjęcie główne",
+      "default": "asset:hero.webp"
+    },
+    {
+      "id": "image_alt",
+      "type": "text",
+      "label": "Opis zdjęcia",
+      "default": "Laptop, smartfon, słuchawki, zegarek i głośnik"
+    },
+    {
+      "id": "cta",
+      "type": "text",
+      "label": "Przycisk",
+      "default": "Zobacz ofertę"
+    },
+    {
+      "id": "cta_url",
+      "type": "url",
+      "label": "Adres przycisku",
+      "default": "/produkty"
+    },
+    {
+      "id": "categories",
+      "type": "text",
+      "label": "Nagłówek kategorii",
+      "default": "Popularne kategorie"
+    },
+    {
+      "id": "journal",
+      "type": "text",
+      "label": "Nagłówek bloga",
+      "default": "Poradniki"
+    },
+    {
+      "id": "first",
+      "type": "text",
+      "label": "Nazwa głównej kolekcji",
+      "default": "Nowości"
+    },
+    {
+      "id": "best_title",
+      "type": "text",
+      "label": "Nazwa zakładki — Bestsellery",
+      "default": "Bestsellery"
+    },
+    {
+      "id": "best",
+      "type": "product_list",
+      "label": "Bestsellery",
+      "default": {
+        "source": "bestsellers",
+        "count": 4
+      }
+    },
+    {
+      "id": "sale_title",
+      "type": "text",
+      "label": "Nazwa zakładki — Promocje",
+      "default": "Promocje"
+    },
+    {
+      "id": "sale",
+      "type": "product_list",
+      "label": "Promocje",
+      "default": {
+        "source": "sale",
+        "count": 4
+      }
+    }
+  ],
+  "blog_posts": 3
+}
+{% endschema %}

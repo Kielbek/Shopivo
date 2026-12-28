@@ -16,7 +16,7 @@ import { PAGE_TYPES, loadAll, loadShared, templatesDir, type TemplatePackage } f
 const packages = loadAll(templatesDir());
 
 /** Template packages installed 1:1 as their authors delivered them: the engine adapts to them, not the other way round. */
-const AUTHOR_PACKAGES = new Set(['DISTRICTSTUDIO', 'AUTOMOTO']);
+const AUTHOR_PACKAGES = new Set(['DISTRICTSTUDIO', 'AUTOMOTO', 'VOLTO']);
 
 function card(i: number, extra: Partial<ApiCard> = {}): ApiCard {
   return {

@@ -29,6 +29,7 @@ export interface LandingTemplate { code: string; name: string; description: stri
 
 /** The template packages (templates/<name>/template.json: code in lower case, name, description). */
 export const TEMPLATES: LandingTemplate[] = [
+  { code: 'volto', name: 'Volto — elektronika', description: 'Sklep z elektroniką, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.' },
   { code: 'automoto', name: 'AutoMoto — części i akcesoria', description: 'Klasyczny sklep motoryzacyjny, wyszukiwarka, kategorie, czytelne karty produktów, responsywny proces zakupu.' },
   { code: 'bawiloo', name: 'Bawiloo', description: 'Radosny, jasny sklep z zabawkami: złoty nagłówek, kategorie ze zdjęciami bez tła, slider promocji i ilustrowane korzyści.' },
   { code: 'districtstudio', name: 'DISTRICT / 02 — Grid edition', description: 'Katalog fotograficzny streetwear. Centralne menu, siatka 4/3/2, edytowalna kampania i minimalistyczny koszyk.' },
@@ -969,6 +970,7 @@ export const CUSTOMER_BRANDS: readonly { id: string; name: string; w: number; h:
 ];
 
 export const TEMPLATE_DETAILS: Record<string, { style: string; industries: string[]; features: string[] }> = {
+  volto: { style: 'Techniczny', industries: ['ELECTRONICS', 'COMPUTERS'], features: ['Baner produktowy', 'Kategorie ze zdjęciami', 'Nowości, bestsellery i promocje'] },
   automoto: { style: 'Techniczny', industries: ['AUTOMOTIVE'],
     features: ['Wyszukiwarka i kategorie części na stronie głównej', 'Czytelne karty produktów z ceną i dostępnością', 'Responsywny koszyk i proces zakupu'] },
   bawiloo: { style: 'Radosny', industries: ['TOYS', 'KIDS', 'GIFTS', 'HOBBY'],
@@ -987,6 +989,7 @@ const INDUSTRY_LABELS: Record<string, string> = {
   TOYS: 'Zabawki', KIDS: 'Dla dzieci', GIFTS: 'Prezenty', HOBBY: 'Hobby', COSMETICS: 'Kosmetyki', PERFUMES: 'Perfumy', MEDICAL: 'Zdrowie',
   ECO: 'Eko', FASHION: 'Moda', FOOTWEAR: 'Obuwie', FURNITURE: 'Meble', HOME: 'Dom i wnętrza', GARDEN: 'Ogród', HANDMADE: 'Rękodzieło',
   AUTOMOTIVE: 'Motoryzacja',
+  ELECTRONICS: 'Elektronika', COMPUTERS: 'Komputery',
 };
 
 /** Filters of the template catalogue: a template shows under a filter when it declares one of its industries. */
@@ -997,6 +1000,7 @@ export const TEMPLATE_FILTERS = [
   { code: 'dom', label: 'Dom i wnętrza', industries: ['FURNITURE', 'HOME', 'GARDEN'] },
   { code: 'prezenty', label: 'Prezenty i hobby', industries: ['GIFTS', 'HOBBY', 'HANDMADE'] },
   { code: 'motoryzacja', label: 'Motoryzacja', industries: ['AUTOMOTIVE'] },
+  { code: 'elektronika', label: 'Elektronika', industries: ['ELECTRONICS', 'COMPUTERS'] },
 ] as const;
 
 export interface TemplatesPageData extends LandingData {

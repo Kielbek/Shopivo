@@ -59,6 +59,15 @@ public class ThemeSamples {
             "DISTRICTSTUDIO", List.of(new SampleCategory("Kurtki", "tpl:district/p-1"), new SampleCategory("Bluzy", "tpl:district/p-5"),
                     new SampleCategory("T-shirty", "tpl:district/p-7"), new SampleCategory("Spodnie", "tpl:district/p-9"),
                     new SampleCategory("Czapki", "tpl:district/p-11"), new SampleCategory("Akcesoria", "tpl:district/p-12")),
+            "VOLTO", List.of(
+                    new SampleCategory("Smartfony", "tpl:volto/p-1"),
+                    new SampleCategory("Laptopy", "tpl:volto/p-2"),
+                    new SampleCategory("Słuchawki", "tpl:volto/p-3"),
+                    new SampleCategory("Tablety", "tpl:volto/p-4"),
+                    new SampleCategory("Gaming", "tpl:volto/p-5"),
+                    new SampleCategory("Aparaty", "tpl:volto/p-6"),
+                    new SampleCategory("Smartwatche", "tpl:volto/p-7"),
+                    new SampleCategory("Audio", "tpl:volto/p-8")),
             "AUTOMOTO", List.of(new SampleCategory("Oleje i płyny", "tpl:automoto/p-1"), new SampleCategory("Filtry", "tpl:automoto/p-2"),
                     new SampleCategory("Hamulce", "tpl:automoto/p-4"), new SampleCategory("Wycieraczki", "tpl:automoto/p-6"),
                     new SampleCategory("Elektryka", "tpl:automoto/p-7"), new SampleCategory("Warsztat", "tpl:automoto/p-9"),
@@ -72,7 +81,7 @@ public class ThemeSamples {
      * Demo catalogue used by each template: several templates can share one (e.g. all fashion templates show the same
      * clothes). The catalogue is keyed by the template that owns its pictures.
      */
-    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO", "AUTOMOTO", "AUTOMOTO");
+    public static final Map<String, String> CATALOG_OF = Map.of("BAWILOO", "BAWILOO", "VELMIRA", "VELMIRA", "LULLORA", "LULLORA", "NORDIVO", "NORDIVO", "DISTRICTSTUDIO", "DISTRICTSTUDIO", "VOLTO", "VOLTO", "AUTOMOTO", "AUTOMOTO");
 
     /** Example products shown in a template's demo (its catalogue). */
     public static List<Sample> productsFor(String template) {
@@ -145,6 +154,15 @@ public class ThemeSamples {
             baby("Miękki króliczek", "Zabawki", 6990, null, "bunny"),
             baby("Gryzak kolorowy", "Zabawki", 3590, null, "teether"),
             baby("Miseczka z łyżeczką", "Karmienie", 5990, null, "bowl")),
+            "VOLTO", List.of(
+                    new Sample("Nova Pro 256 GB", "Smartfony", 329900, null, List.of(), "tpl:volto/p-1", "Niebieska obudowa i trzy obiektywy. 256 GB pamięci na zdjęcia i aplikacje."),
+                    new Sample("AeroBook 14 • 16/512 GB", "Laptopy", 429900, null, List.of(), "tpl:volto/p-2", "Lekki laptop z 14-calowym ekranem, 16 GB RAM i dyskiem SSD 512 GB."),
+                    new Sample("Wave ANC", "Słuchawki", 69900, null, List.of(), "tpl:volto/p-3", "Nauszne słuchawki z aktywnym tłumieniem hałasu i miękkimi poduszkami."),
+                    new Sample("Tab Air 11″", "Tablety", 179900, null, List.of(), "tpl:volto/p-4", "Ekran 11 cali do czytania, szkicowania i oglądania filmów."),
+                    new Sample("Pad One Wireless", "Gaming", 24900, null, List.of(), "tpl:volto/p-5", "Bezprzewodowy kontroler z dwoma drążkami analogowymi."),
+                    new Sample("Focus M50 + 35 mm", "Aparaty", 349900, null, List.of(), "tpl:volto/p-6", "Kompaktowy bezlusterkowiec z obiektywem 35 mm."),
+                    new Sample("Pulse S 44 mm", "Smartwatche", 89900, null, List.of(), "tpl:volto/p-7", "Koperta 44 mm, czarny pasek i pomiar aktywności."),
+                    new Sample("Pods Mini", "Audio", 44900, null, List.of(), "tpl:volto/p-8", "Douszne słuchawki z kieszonkowym etui ładującym.")),
             "AUTOMOTO", List.of(
             auto("Olej silnikowy 5W-30, 5 l", "Oleje i płyny", 15990, 18990L, 1, "Przykładowy olej silnikowy. Dobierz normę i aprobatę do instrukcji pojazdu."),
             auto("Filtr oleju – wkład", "Filtry", 2490, null, 2, "Wkład filtracyjny. Wymiary i numer OE wymagają potwierdzenia."),

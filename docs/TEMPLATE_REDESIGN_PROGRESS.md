@@ -161,3 +161,10 @@ Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsz
 
 ### District 2.7.3
 - [x] Nagłówek i panele zakupowe bez przyciemniania strony. Sprawdzono otwieranie, pozycję i zamykanie klawiszem Escape na 13 szerokościach 320–1920 px, koszyk z produktem i puste ulubione. Pusty koszyk na 390 i 1280 px. Storefront 156/156, runtime 4/4.
+
+### Volto 1.0.0 — elektronika
+
+- [x] Nowy pakiet na bazie mechanizmów zakupowych AutoMoto. Odrębny baner, identyfikacja, zdjęcia, katalog demonstracyjny, rejestr i galeria z filtrem branżowym.
+- [x] Start, katalog, produkt, koszyk, ulubione i checkout w lokalnym rendererze na danych testowych. 13 szerokości 320–1920 px, 18 pełnych zrzutów. Przełączanie kolekcji, wejście na produkt i panel koszyka na 390 i 1440 px.
+- [x] Kontrakt, storefront 158/158, runtime 4/4, backend ThemeRegistryTest i TemplatePackagesTest 5/5.
+- [ ] Publikacja w Studio i transakcja z płatnością na sklepie testowym.
