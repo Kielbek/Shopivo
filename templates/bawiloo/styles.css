@@ -1888,9 +1888,7 @@ address{font-style:normal}
 /* Puste stany i strona 404 (etap ikon) */
 /* Puste stany (snippets/empty.liquid) i strona 404: złoty krąg z ikoną, Fredoka, białe karty */
 .bw-empty{display:grid;justify-items:center;gap:18px;padding:clamp(40px,6vw,64px) 20px;border:2px solid var(--line,#eee2d5);border-radius:32px;background:#fff;text-align:center}
-.bw-empty__icon{position:relative;display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:var(--gold,#f8bf73);color:var(--c-dark,#151513);transform:rotate(-6deg)}
-.bw-empty__icon svg{width:44px;height:44px}
-.bw-empty__icon::after{content:"";position:absolute;right:-4px;top:6px;width:18px;height:18px;border-radius:50%;background:var(--cream,#fff8ee);border:3px solid var(--gold,#f8bf73)}
+
 .bw-empty__body{display:grid;justify-items:center;gap:10px;max-width:420px}
 .bw-empty__title{margin:0;font:600 26px/1.15 Fredoka,sans-serif;color:var(--c-dark,#151513)}
 .bw-empty__text{margin:0;padding:0;font:600 19px/1.35 Fredoka,sans-serif;color:var(--c-dark,#151513)}
@@ -2088,3 +2086,4 @@ body:has(input:focus,textarea:focus,[data-menu][aria-expanded=true]) .toy-fast{d
  .toy-sheet[open],#mobileNav:not([hidden]){animation:toy-open .22s ease-out}
  @keyframes toy-open{from{transform:translateY(12px);opacity:0}}
 }
+.shop-list-art{--art-ink:#482a1d;--art-color:var(--c-primary,#f9bc50)}

@@ -16,7 +16,9 @@
 <div class="nd-dr__ship"><p>{% if ship_missing > 0 %}Do darmowej dostawy brakuje <strong>{{ ship_missing | money: cart.currency | remove: ',00' }}</strong>{% else %}<strong>Masz darmową dostawę</strong>{% endif %} <span>· wybrane metody</span></p><i aria-hidden="true"><b style="width:{{ ship_pct }}%"></b></i></div>
 {%- endif -%}
 {%- if count == 0 -%}
-<div class="nd-dr__empty">{% if kind == 'cart' %}<p>Twój koszyk jest pusty. Dodaj coś, co Ci się spodobało — zostanie tu do zamówienia.</p>{% else %}<p>Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby zapisać go na później.</p>{% endif %}<a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
+<div class="nd-dr__empty">
+{% if kind == 'cart' %}{% render 'list-art', icon: 'cart' %}{% else %}{% render 'list-art', icon: 'heart' %}{% endif %}
+{% if kind == 'cart' %}<p>Twój koszyk jest pusty. Dodaj coś, co Ci się spodobało — zostanie tu do zamówienia.</p>{% else %}<p>Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby zapisać go na później.</p>{% endif %}<a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
 {%- elsif kind == 'cart' -%}
 <ul class="nd-dr__list">
 {%- for line in cart.lines -%}

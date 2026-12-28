@@ -58,7 +58,7 @@
 <div class="sp-acc-actions"><button type="button" class="sp-acc-link" data-shop-address-edit='{"id":{{ a.id | json }},"name":{{ a.name | json }},"company":{{ a.company | json }},"line1":{{ a.line1 | json }},"line2":{{ a.line2 | json }},"postalCode":{{ a.postal_code | json }},"city":{{ a.city | json }},"phone":{{ a.phone | json }},"isDefault":{{ a.is_default | json }}}'>Edytuj</button><form data-shop-form="address-delete"><input type="hidden" name="id" value="{{ a.id }}"><button type="submit" class="sp-acc-link sp-acc-link--danger">Usuń</button></form></div>
 </article>
 {%- endfor %}
-<button type="button" class="sp-acc-add" data-shop-address-edit=""><span aria-hidden="true">+</span>Dodaj adres</button>
+<button type="button" class="sp-acc-add" data-shop-address-edit="">{% if account.addresses.size == 0 %}{% render 'list-art', icon: 'pin' %}{% else %}<span aria-hidden="true">+</span>{% endif %}Dodaj adres</button>
 </div>
 <form class="sp-acc-box sp-acc-form" data-shop-form="address" hidden>
 <h2 class="sp-acc-h2" data-shop-address-title>Nowy adres</h2><input type="hidden" name="id"><input type="hidden" name="line2">

@@ -1,1 +1,1 @@
-<div class="sp-empty"><p>{{ text }}</p>{% unless label == '' %}<a class="sp-button sp-secondary" href="{{ link | default: '/produkty' }}">{{ label | default: 'Przejdź do produktów' }}</a>{% endunless %}</div>
+<div class="sp-empty">{% render 'list-art', icon: icon %}<p>{{ text }}</p>{% unless label == '' %}<a class="sp-button sp-secondary" href="{{ link | default: '/produkty' }}">{{ label | default: 'Przejdź do produktów' }}</a>{% endunless %}</div>

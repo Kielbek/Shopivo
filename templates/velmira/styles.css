@@ -802,9 +802,7 @@ label:has(>.field) small,.vm-label small{font-size:12px;font-weight:400;color:va
 @media(max-width:999px){.vm-co-summary{order:2}}
 
 /* 3.6 Ilustracje pustych stanów */
-.vm-empty-art{width:104px;height:104px;color:var(--c-primary,#28372b);--vm-empty-fill:color-mix(in srgb,var(--c-accent,#68765d) 22%,var(--c-page,#fff))}
-.vm-empty-art .vm-ea-bg{fill:var(--c-page,#fff)}
-.vm-empty-art .vm-ea-fill{fill:var(--vm-empty-fill)}
+
 .vm-empty .empty{color:var(--ink)}
 .vm-co .shop-brand{width:68px;height:42px;border-radius:10px;border-color:var(--line);background:var(--c-page,#fff)}
 .vm-co .shop-brand img{max-width:78%;max-height:64%}
@@ -1048,3 +1046,4 @@ html:has(.vm-filter-sheet[open]){overflow:hidden}
   .shop-loyalty .shop-loyalty__row{flex-direction:column}
   .shop-loyalty .shop-points-card>div:first-child{flex-basis:100%}
 }
+.shop-list-art{--art-ink:#324437;--art-color:var(--c-accent,#859e78)}

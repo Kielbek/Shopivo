@@ -1009,3 +1009,8 @@ header :is(.mobile-links,.mobile-nav,.district-info-panel,.am-shop-menu nav) {
   #newsletter :is(.subscribe,.form-row,.newsletter-entry) {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;height:auto}
   #newsletter :is(input[type=email],button[type=submit]) {width:100%;box-sizing:border-box;font-size:16px}
 }
+
+/* Product silhouette and contextual symbol for empty lists. */
+.shop-list-art{display:block;width:min(152px,100%);height:auto;color:var(--art-ink,#292925);--art-paper:#fff}
+[data-shop-drawer] .shop-list-art,.sp-acc-add .shop-list-art{width:min(116px,100%)}
+.shop-platform .sp-acc-add:has(.shop-list-art){grid-column:1/-1}

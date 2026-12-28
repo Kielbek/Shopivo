@@ -849,7 +849,10 @@ describe('cart and favourites side panel', () => {
       expect(html, p.code).toContain('href="/zamowienie"');
       expect(html, p.code).toContain(formatMoney(31980, 'PLN'));
       expect(html, p.code).toContain('data-shop-drawer-close');
-      expect(await r.renderDrawer({ ...base, cart: cartOf([]) }, 'cart'), p.code).toContain('Twój koszyk jest pusty');
+      const empty = await r.renderDrawer({ ...base, cart: cartOf([]) }, 'cart');
+      expect(empty, p.code).toContain('Twój koszyk jest pusty');
+      expect(empty, p.code).toContain('class="shop-list-art"');
+      expect(html, p.code).not.toContain('class="shop-list-art"');
     }
   });
 
@@ -888,7 +891,10 @@ describe('cart and favourites side panel', () => {
       const html = await r.renderDrawer({ ...base, page: { favorites: [toProduct(card(1))] } }, 'favorites');
       expect(html, p.code).toContain('Zabawka &lt;1&gt;');
       expect(html, p.code).toContain(`data-shop-fav="${card(1).id}"`);
-      expect(await r.renderDrawer({ ...base, page: { favorites: [] } }, 'favorites'), p.code).toContain('Nie masz jeszcze ulubionych');
+      const empty = await r.renderDrawer({ ...base, page: { favorites: [] } }, 'favorites');
+      expect(empty, p.code).toContain('Nie masz jeszcze ulubionych');
+      expect(empty, p.code).toContain('class="shop-list-art"');
+      expect(html, p.code).not.toContain('class="shop-list-art"');
     }
   });
 });

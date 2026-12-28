@@ -6,6 +6,7 @@
 </div>
 {%- else %}
 <div class="shop-blog-empty">
+{% render 'list-art', icon: 'page' %}
 <p>{% if blog.filtered %}Nie ma jeszcze wpisów w tym miejscu.{% else %}{{ empty | default: 'Wkrótce pojawią się tu pierwsze wpisy.' }}{% endif %}</p>
 <a href="{% if blog.filtered %}{{ blog.all_url }}{% else %}/{% endif %}">{% if blog.filtered %}Zobacz wszystkie wpisy{% else %}Wróć do sklepu{% endif %} →</a>
 </div>

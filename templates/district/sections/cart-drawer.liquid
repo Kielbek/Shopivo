@@ -14,7 +14,9 @@
 <div class="dd-ship"><span>{% if missing > 0 %}Do darmowej dostawy {{ missing | money: cart.currency | remove: ',00' }}{% else %}Darmowa dostawa{% endif %}</span><span class="dd-meta">wybrane metody</span><i aria-hidden="true"><b style="width:{{ pct }}%"></b></i></div>
 {%- endif -%}
 {%- if count == 0 -%}
-<div class="dd-empty"><p>{% if kind == 'cart' %}Twój koszyk jest pusty.{% else %}Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby go tu zapisać.{% endif %}</p><a class="dd-button" href="/produkty">Przejdź do sklepu <span aria-hidden="true">↗</span></a></div>
+<div class="dd-empty">
+{% if kind == 'cart' %}{% render 'list-art', icon: 'cart' %}{% else %}{% render 'list-art', icon: 'heart' %}{% endif %}
+<p>{% if kind == 'cart' %}Twój koszyk jest pusty.{% else %}Nie masz jeszcze ulubionych. Kliknij serce przy produkcie, aby go tu zapisać.{% endif %}</p><a class="dd-button" href="/produkty">Przejdź do sklepu <span aria-hidden="true">↗</span></a></div>
 {%- elsif kind == 'cart' -%}
 <ul class="dd-list">
 {%- for line in cart.lines -%}

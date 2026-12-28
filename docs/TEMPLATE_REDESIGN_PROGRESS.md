@@ -140,3 +140,9 @@ Commit Lullora 9397582. Przed Bawiloo scalono zmiany z gałęzi zdalnej do dedd2
 Bawiloo 129b020. Łącznie 361 pozycji w galeriach, 1427 zrzutów po zmianach, 816 przed i 30 z lokalnego zakupu oraz Studio. Indeks plików w środowisku roboczym jest w /workspace/Widoki-sklepow.md. Archiwa i fotografie testowe sklepów są poza repozytorium.
 
 Znacznik w tabeli na początku dokumentu dotyczy zakresu lokalnego. Wcześniejsze wpisy stanowią dziennik etapów. W symulowanych stanach wykorzystywano testowe odpowiedzi API, a w testach zakupowych lokalne usługi, przelew i pocztę testową. Nie przeprowadzano transakcji produkcyjnych, zewnętrznego logowania Google ani prób na fizycznych urządzeniach. Testy rozmiarów i odczyt QR nie obejmują każdej kombinacji ustawień, tłumaczeń, klawiatur ani skanerów.
+
+## Ilustracje pustych list
+
+- [x] Sześć motywów SVG i osiem kontekstowych symboli. Koszyk, ulubione, brak wyników, zamówienia, adresy, opinie, zwroty, blog, checkout i dwa panele boczne.
+- [x] 66 stanów na 13 szerokościach w Chromium na testowym API. Pusty checkout zweryfikowany osobno po usunięciu z danych testowych ciasteczka pełnego koszyka. 132 zrzuty w /workspace/Ilustracje-list.html oraz /workspace/Ilustracje-list.zip, sprawdzone ładowanie w galerii.
+- [x] Testy obecności i braku ilustracji w panelach, Angular 155/155, runtime 4/4, kontrola kontraktu.

@@ -18,7 +18,7 @@
 <div class="shop-drawer__ship"><p>{% if missing > 0 %}Do darmowej dostawy brakuje <strong>{{ missing | money: cart.currency | remove: ',00' }}</strong>{% else %}Masz darmową dostawę{% endif %} <span>(wybrane metody)</span></p><span class="shop-drawer__ship-track" aria-hidden="true"><span style="width:{{ pct }}%"></span></span></div>
 {%- endif -%}
 {%- if cart.lines.size == 0 -%}
-<div class="shop-drawer__empty"><p>Twój koszyk jest pusty.</p><a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
+<div class="shop-drawer__empty">{% render 'list-art', icon: 'cart' %}<p>Twój koszyk jest pusty.</p><a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
 {%- else -%}
 <ul class="shop-drawer__list">
 {%- for line in cart.lines -%}
@@ -39,7 +39,7 @@
 {%- endif -%}
 {%- else -%}
 {%- if favorites.size == 0 -%}
-<div class="shop-drawer__empty"><p>Nie masz jeszcze ulubionych produktów. Kliknij serduszko przy produkcie, aby go tu zapisać.</p><a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
+<div class="shop-drawer__empty">{% render 'list-art', icon: 'heart' %}<p>Nie masz jeszcze ulubionych produktów. Kliknij serduszko przy produkcie, aby go tu zapisać.</p><a class="{% render 'shop-button-class' %}" href="/produkty">Przejdź do sklepu</a></div>
 {%- else -%}
 <ul class="shop-drawer__list">
 {%- for product in favorites -%}
