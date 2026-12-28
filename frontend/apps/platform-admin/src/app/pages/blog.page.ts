@@ -83,7 +83,7 @@ export class BlogPage {
       <div class="mt-6"><sv-alert tone="error">Nie udało się wczytać artykułu.</sv-alert></div>
     } @else if (form(); as f) {
       @if (error(); as e) {<div class="mt-6"><sv-alert tone="error">{{ e }}</sv-alert></div>}
-      <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div class="sv-card grid gap-4 p-5">
           <div class="flex items-center gap-2">
             @if (f.status === 'PUBLISHED') {<sv-badge tone="success">Opublikowany</sv-badge>} @else {<sv-badge>Szkic</sv-badge>}
@@ -93,7 +93,7 @@ export class BlogPage {
           <sv-field label="Adres" for="a-slug" hint="Puste: utworzymy go z tytułu. Małe litery bez polskich znaków, cyfry i myślniki." [optional]="true">
             <div class="flex items-center gap-1"><span class="text-[13px] text-ink-muted">/blog/</span><input id="a-slug" name="slug" class="sv-input" maxlength="120" [disabled]="!isAdmin" [(ngModel)]="f.slug" /></div>
           </sv-field>
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <sv-field label="Kategoria" for="a-cat"><sv-select inputId="a-cat" name="category" [options]="categories" [disabled]="!isAdmin" [(ngModel)]="f.category" ariaLabel="Kategoria" /></sv-field>
             <label class="mt-7 flex items-center gap-2 text-[13.5px]"><input type="checkbox" name="featured" [disabled]="!isAdmin" [(ngModel)]="f.featured" /> Wyróżniony na stronie bloga</label>
           </div>
@@ -113,7 +113,7 @@ export class BlogPage {
           <sv-field label="Treść" for="a-body" hint="## nagłówek sekcji (trafia do spisu treści), ### podtytuł, - lista, 1. lista, **pogrubienie**, *kursywa*, [tekst](/cennik lub https://…).">
             <textarea id="a-body" name="body" class="sv-input min-h-[420px] font-mono text-[13px] leading-relaxed" [disabled]="!isAdmin" [(ngModel)]="f.body" (ngModelChange)="body.set($event)"></textarea>
           </sv-field>
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <sv-field label="Tytuł w Google" for="a-seot" [optional]="true"><input id="a-seot" name="seoTitle" class="sv-input" maxlength="200" [disabled]="!isAdmin" [(ngModel)]="f.seoTitle" /></sv-field>
             <sv-field label="Opis w Google" for="a-seod" [optional]="true" hint="Puste: użyjemy zajawki."><input id="a-seod" name="seoDescription" class="sv-input" maxlength="320" [disabled]="!isAdmin" [(ngModel)]="f.seoDescription" /></sv-field>
           </div>

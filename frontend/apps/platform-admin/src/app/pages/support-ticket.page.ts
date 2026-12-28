@@ -28,7 +28,7 @@ import { STAFF_STATUS } from './support.page';
         </div>
       </div>
 
-      <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div>
           <ol class="grid gap-3">
             @for (m of t.messages; track m.id) {

@@ -55,7 +55,7 @@ const NAV_BOTTOM: NavSection[] = [
       { label: 'Logowanie przez Google', icon: 'lock', link: '/logowanie-google' },
       { label: 'Tryb serwisowy', icon: 'wrench', link: '/tryb-serwisowy' },
       { label: 'Dziennik zdarzeń', icon: 'audit', link: '/dziennik' },
-      { label: 'Ustawienia', icon: 'settings', soon: true },
+      { label: 'Ustawienia', icon: 'settings', link: '/ustawienia' },
     ],
   },
 ];

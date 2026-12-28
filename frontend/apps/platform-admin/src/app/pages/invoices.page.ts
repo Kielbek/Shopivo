@@ -24,9 +24,10 @@ const STATUS_LABELS: Record<AdminInvoiceStatus, string> = {
     @if (list.value(); as l) {
       @if (!l.enabled) {
         <sv-alert tone="warning" class="mt-6">Fakturowanie subskrypcji jest wyłączone: na serwerze nie ustawiono konta Fakturowni
-          (<code>shopivo.billing.invoices.*</code>). Płatności poniżej nie mają faktur.</sv-alert>
+          (zmienne <code>BILLING_FAKTUROWNIA_DOMAIN</code> i <code>BILLING_FAKTUROWNIA_TOKEN</code>, zobacz
+          <a routerLink="/ustawienia" class="font-medium underline">Ustawienia</a>). Płatności poniżej nie mają faktur.</sv-alert>
       }
-      <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <sv-stat-card label="Wystawione" icon="success" tone="green" [value]="num(l.counts.ISSUED)" caption="Z numerem z Fakturowni" />
         <sv-stat-card label="W trakcie" icon="refresh" tone="blue" [value]="num(l.counts.PENDING)" caption="Wysyłane do Fakturowni" />
         <sv-stat-card label="Błędy" icon="alert" tone="coral" [value]="num(l.counts.FAILED)" caption="Ponawiane automatycznie do 5 razy" />

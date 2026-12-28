@@ -4,6 +4,22 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AdminGrowth, AdminOverview, AdminTenantDetails, AdminTenantRow, AdminUserDetails, AuditLogEntry, Page, PlatformRole, SystemStatusReport, TenantStatus, TenantView, UserView } from '@shopivo/shared-models';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
 
+/** One configuration value; {@code env} names the variable that changes it. */
+export interface AdminSetting {
+  label: string;
+  value: string | null;
+  set: boolean;
+  env: string | null;
+  hint: string | null;
+}
+
+export interface AdminSettingsSection {
+  key: string;
+  title: string;
+  description: string;
+  settings: AdminSetting[];
+}
+
 /** An integration as platform staff see it: connected stores, switched on, needing attention. */
 export interface AdminIntegration {
   key: string;
@@ -120,6 +136,11 @@ export class AdminApi {
     let params = new HttpParams().set('page', page).set('size', size);
     if (tenantId) params = params.set('tenantId', tenantId);
     return this.http.get<Page<AuditLogEntry>>(`${this.base}/audit-logs`, { params });
+  }
+
+  /** Platform configuration (read-only, from environment variables; secrets only as set / not set). */
+  settings(): Observable<AdminSettingsSection[]> {
+    return this.http.get<AdminSettingsSection[]>(`${this.base}/settings`);
   }
 
   /** Integrations stores connected, with counts and problems. */

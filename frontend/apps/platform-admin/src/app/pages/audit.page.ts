@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AdminApi, ApiError, SessionStore } from '@shopivo/api-client';
 import {
   PagerComponent, AlertComponent, ButtonComponent, CardComponent, DatePipe, EmptyStateComponent, LoadingComponent,
@@ -15,9 +16,20 @@ const PERIODS: { value: number | null; label: string }[] = [
   { value: 120, label: '10 lat' },
 ];
 
+const ACTORS: Record<string, string> = {
+  USER: 'Użytkownik', PLATFORM_ADMIN: 'Zespół platformy', SYSTEM: 'System', ANONYMOUS: 'Niezalogowany',
+};
+
+/** Readable names of logged objects; unknown types are shown as recorded. */
+const TARGETS: Record<string, string> = {
+  user: 'Użytkownik', store: 'Sklep', platform: 'Platforma', plan: 'Plan', coupon: 'Kupon', stripe: 'Stripe',
+  payment_provider: 'Operator płatności', login_provider: 'Logowanie przez Google', subscription_charge: 'Płatność za subskrypcję',
+  support_ticket: 'Zgłoszenie', template: 'Motyw', api_key: 'Klucz API',
+};
+
 @Component({
   selector: 'sv-admin-audit',
-  imports: [FormsModule, SelectComponent, PagerComponent, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, DatePipe,
+  imports: [FormsModule, RouterLink, SelectComponent, PagerComponent, PageHeaderComponent, LoadingComponent, AlertComponent, EmptyStateComponent, DatePipe,
     CardComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -67,8 +79,22 @@ const PERIODS: { value: number | null; label: string }[] = [
               <tr>
                 <td class="whitespace-nowrap text-ink-soft">{{ e.createdAt | svDate }}</td>
                 <td class="font-mono text-[12px]">{{ e.action }}</td>
-                <td class="text-[12px]">{{ e.actorType }}<br /><span class="font-mono text-ink-muted">{{ e.actorUserId?.slice(0, 8) ?? '' }}</span></td>
-                <td class="text-[12px]">{{ e.targetType ?? '—' }}<br /><span class="font-mono text-ink-muted">{{ e.targetId?.slice(0, 8) ?? '' }}</span></td>
+                <td class="text-[12px]">
+                  @if (e.actorUserId) {
+                    <a class="text-ink hover:text-primary-strong hover:underline" [routerLink]="['/uzytkownicy', e.actorUserId]">{{ actorLabel(e.actorType) }}</a>
+                    <span class="block font-mono text-ink-muted">{{ e.actorUserId.slice(0, 8) }}</span>
+                  } @else {
+                    {{ actorLabel(e.actorType) }}
+                  }
+                </td>
+                <td class="text-[12px]">
+                  @if (targetLink(e.targetType, e.targetId); as link) {
+                    <a class="text-ink hover:text-primary-strong hover:underline" [routerLink]="link">{{ targetLabel(e.targetType) }}</a>
+                  } @else {
+                    {{ targetLabel(e.targetType) }}
+                  }
+                  @if (e.targetId) {<span class="block font-mono text-ink-muted">{{ e.targetId.slice(0, 8) }}</span>}
+                </td>
                 <td class="font-mono text-[12px] text-ink-muted">{{ e.ipAddress ?? '—' }}</td>
                 <td class="max-w-[260px] truncate font-mono text-[12px] text-ink-muted" [title]="e.metadata">{{ e.metadata === '{}' ? '' : e.metadata }}</td>
               </tr>
@@ -88,6 +114,23 @@ export class AdminAuditPage {
   protected readonly isAdmin = inject(SessionStore).user()?.platformRole === 'PLATFORM_ADMIN';
   protected readonly periodOptions: SelectOption[] = PERIODS.map((p) => ({ value: p.value === null ? '' : String(p.value), label: p.label }));
   protected readonly String = String;
+
+  protected actorLabel(type: string): string {
+    return ACTORS[type] ?? type;
+  }
+
+  protected targetLabel(type: string | null): string {
+    return type ? (TARGETS[type] ?? type) : '—';
+  }
+
+  /** Objects with their own page in this panel. */
+  protected targetLink(type: string | null, id: string | null): string[] | null {
+    if (!id) return null;
+    if (type === 'user') return ['/uzytkownicy', id];
+    if (type === 'store') return ['/sklepy', id];
+    if (type === 'support_ticket') return ['/zgloszenia', id];
+    return null;
+  }
   protected readonly retention = rxResource({ stream: () => this.api.auditRetention() });
   protected readonly saving = signal(false);
   protected readonly selected = signal<number | null>(null);
