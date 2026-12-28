@@ -34,6 +34,7 @@ export const routes: Routes = [
       { path: 'integracje/:key', title: 'Integracja · Sklepoo Admin', loadComponent: () => import('./pages/integration.page').then((m) => m.IntegrationPage) },
       { path: 'motywy', title: 'Motywy · Sklepoo Admin', loadComponent: () => import('./pages/templates.page').then((m) => m.TemplatesPage) },
       { path: 'stan-systemu', title: 'Stan systemu · Sklepoo Admin', loadComponent: () => import('./pages/system-status.page').then((m) => m.SystemStatusPage) },
+      { path: 'ustawienia', title: 'Ustawienia · Sklepoo Admin', loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
       { path: 'dziennik', title: 'Dziennik · Sklepoo Admin', loadComponent: () => import('./pages/audit.page').then((m) => m.AdminAuditPage) },
     ],
   },
