@@ -74,6 +74,12 @@ Testy E2E w repozytorium (Playwright): `frontend/e2e`, 14 testów, uruchamiane w
 
 
 
+
+## Przecena wybranych wariantów (28.12.2026)
+
+- Okno „Przeceń produkt” (menu ⋯ na liście produktów i przycisk w edytorze) pokazuje tabelę wariantów z polami wyboru: można przecenić np. tylko rozmiar L. Kolumny: wariant, cena teraz (z przekreśloną, jeśli jest), po zmianie (przekreślona stara cena, nowa cena, −%), „bez zmian” dla niezaznaczonych. Zaznaczanie całego wiersza lub wszystkich naraz; przycisk „Przeceń (n)”.
+- Backend: `POST /products/bulk/prices` przyjmuje opcjonalne `variantIds` (tylko warianty tych produktów; obce id → `NOTHING_SELECTED`). Historia cen i Omnibus bez zmian.
+- Testy: `BulkEditsIT` 2/2 (nowy: przecena tylko wariantu L, S i M bez zmian, obcy wariant odrzucony), panel sklepu 228/228, build OK. W przeglądarce: L −25% → 149,25 zł (199,00 zł przekreślone), S i M zostały 199,00 zł. Testowe produkty usunięte.
 ## Szybka przecena produktu (28.12.2026)
 
 - „Przeceń” w menu ⋯ każdego produktu na liście i przycisk „Przeceń” w karcie „Dane produktu” w edytorze. Otwiera to samo okno co zbiorcza zmiana cen, ale dla jednego produktu („Przeceń produkt”): obniżka o procent lub kwotę albo jedna cena, zaokrąglenie (,99 / pełne złote), dotychczasowa cena jako przekreślona i podgląd każdego wariantu przed zapisem. Omnibus liczy się sam z historii cen.

@@ -138,8 +138,8 @@ export class CatalogApi {
   }
 
   /** Prices of the selected products: {@code apply=false} returns only the preview. */
-  bulkPrices(tenantId: string, ids: string[], change: BulkPriceChange, apply: boolean): Observable<BulkResult<BulkPriceRow>> {
-    return this.http.post<BulkResult<BulkPriceRow>>(`${this.base(tenantId)}/products/bulk/prices`, { ids, change, apply });
+  bulkPrices(tenantId: string, ids: string[], change: BulkPriceChange, apply: boolean, variantIds?: string[]): Observable<BulkResult<BulkPriceRow>> {
+    return this.http.post<BulkResult<BulkPriceRow>>(`${this.base(tenantId)}/products/bulk/prices`, { ids, variantIds: variantIds ?? null, change, apply });
   }
 
   /** Stock of the selected products' tracked variants: {@code apply=false} returns only the preview. */

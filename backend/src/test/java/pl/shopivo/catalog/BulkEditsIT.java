@@ -33,6 +33,38 @@ class BulkEditsIT extends IntegrationTest {
     }
 
     @Test
+    void onlyTheChosenVariantsOfAProductAreRepriced() {
+        ApiClient owner = registeredUser(uniqueEmail("wariant"));
+        String t = createStore(owner, "Wariant", uniqueSlug("wariant"));
+        String base = "/api/v1/tenants/" + t;
+        List<Map<String, Object>> vs = List.of("S", "M", "L").stream().map(size -> {
+            Map<String, Object> v = new HashMap<>(Map.of("optionValues", Map.of("Rozmiar", size), "priceMinor", 10000, "trackInventory", false,
+                    "allowBackorder", false, "initialStock", 0));
+            return v;
+        }).toList();
+        var created = owner.post(base + "/products", Map.of("name", "Koszulka", "status", "ACTIVE",
+                "options", List.of(Map.of("name", "Rozmiar", "values", List.of("S", "M", "L"))), "variants", vs, "version", 0));
+        assertThat(created.status()).as(created.body()).isEqualTo(201);
+        String id = created.json().get("id").asString();
+        String large = created.json().get("variants").get(2).get("id").asString();
+
+        Map<String, Object> body = new HashMap<>(prices(List.of(id), "PERCENT", -30, null, "NONE", true, true));
+        body.put("variantIds", List.of(large));
+        var r = owner.post(base + "/products/bulk/prices", body);
+        assertThat(r.status()).as(r.body()).isEqualTo(200);
+        assertThat(r.json().get("rows").size()).isEqualTo(1);
+        JsonNode now = owner.get(base + "/products/" + id).json().get("variants");
+        assertThat(now.get(0).get("priceMinor").asLong()).isEqualTo(10000);
+        assertThat(now.get(1).get("priceMinor").asLong()).isEqualTo(10000);
+        assertThat(now.get(2).get("priceMinor").asLong()).isEqualTo(7000);
+        assertThat(now.get(2).get("compareAtMinor").asLong()).isEqualTo(10000);
+
+        // A variant of another product does not count as a choice
+        body.put("variantIds", List.of(java.util.UUID.randomUUID().toString()));
+        assertThat(owner.post(base + "/products/bulk/prices", body).code()).isEqualTo("NOTHING_SELECTED");
+    }
+
+    @Test
     void pricesAndStockOfSelectedProductsChangeTogether() {
         ApiClient owner = registeredUser(uniqueEmail("zbiorczo"));
         String t = createStore(owner, "Zbiorczo", uniqueSlug("zbiorczo"));

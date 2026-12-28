@@ -80,9 +80,20 @@ public class BulkEdits {
 
     @Transactional
     public Result<PriceRow> prices(List<UUID> productIds, PriceChange change, boolean apply) {
+        return prices(productIds, null, change, apply);
+    }
+
+    /** As above, limited to the given variants of those products when {@code variantIds} is not empty (repricing one size). */
+    @Transactional
+    public Result<PriceRow> prices(List<UUID> productIds, List<UUID> variantIds, PriceChange change, boolean apply) {
         validate(change);
         UUID tenant = TenantContext.requireTenantId();
         List<Variant> variants = load(tenant, productIds, apply);
+        if (variantIds != null && !variantIds.isEmpty()) {
+            java.util.Set<UUID> only = new java.util.HashSet<>(variantIds);
+            variants = variants.stream().filter(v -> only.contains(v.id())).toList();
+            if (variants.isEmpty()) throw new BusinessRuleException("NOTHING_SELECTED", "Zaznacz warianty do zmiany ceny.");
+        }
         List<PriceRow> rows = new ArrayList<>();
         int changed = 0;
         for (Variant v : variants) {

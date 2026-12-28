@@ -23,8 +23,8 @@ class BulkEditController {
         this.edits = edits;
     }
 
-    record PriceRequest(@NotNull @Size(min = 1, max = BulkEdits.MAX_PRODUCTS) List<UUID> ids, @NotNull BulkEdits.PriceChange change,
-            boolean apply) {
+    record PriceRequest(@NotNull @Size(min = 1, max = BulkEdits.MAX_PRODUCTS) List<UUID> ids, @Size(max = 1000) List<UUID> variantIds,
+            @NotNull BulkEdits.PriceChange change, boolean apply) {
     }
 
     record StockRequest(@NotNull @Size(min = 1, max = BulkEdits.MAX_PRODUCTS) List<UUID> ids, @NotNull BulkEdits.StockChange change,
@@ -34,7 +34,7 @@ class BulkEditController {
     @PostMapping("/api/v1/tenants/{tenantId}/products/bulk/prices")
     @PreAuthorize("@tenantAccess.can('PRODUCTS_WRITE')")
     BulkEdits.Result<BulkEdits.PriceRow> prices(@PathVariable UUID tenantId, @Valid @RequestBody PriceRequest request) {
-        return edits.prices(request.ids(), request.change(), request.apply());
+        return edits.prices(request.ids(), request.variantIds(), request.change(), request.apply());
     }
 
     @PostMapping("/api/v1/tenants/{tenantId}/products/bulk/stock")

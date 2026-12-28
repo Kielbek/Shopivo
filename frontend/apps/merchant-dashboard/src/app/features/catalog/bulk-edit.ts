@@ -20,7 +20,7 @@ type StockMode = 'ADD' | 'REMOVE' | 'SET';
   template: `
     <sv-dialog [heading]="kind() === 'prices' ? (productName() ? 'Przeceń produkt' : 'Zmień ceny') : 'Zmień stany magazynowe'" [open]="true" [width]="640" (closed)="closed.emit()">
       <p class="-mt-1 mb-4 text-[13px] text-ink-muted">
-        @if (productName(); as n) {{{ n }}. Zmiana dotyczy wszystkich wariantów produktu.}
+        @if (single()) {{{ productName() }}@if (variants().length > 1) {. Zaznacz warianty, które chcesz przecenić.}}
         @else {Zaznaczone produkty: {{ ids().length }}. Zmiana dotyczy wszystkich ich wariantów.}
       </p>
 
@@ -69,6 +69,55 @@ type StockMode = 'ADD' | 'REMOVE' | 'SET';
         <p class="sv-error-text mt-3">{{ msg }}</p>
       }
 
+      @if (single()) {
+        <div class="mt-5" aria-live="polite">
+          @if (preview.error(); as e) {<sv-alert tone="error" class="mb-3 block">{{ errorText(e) }}</sv-alert>}
+          <div class="mb-2 flex items-baseline justify-between text-[13px]">
+            <span class="font-medium text-ink">{{ variants().length > 1 ? 'Warianty' : 'Cena' }}</span>
+            @if (variants().length > 1) {<span class="text-ink-muted">Zaznaczone: {{ chosenCount() }} z {{ variants().length }}</span>}
+          </div>
+          <div class="max-h-80 overflow-auto rounded-[12px] border border-line">
+            <table class="w-full text-[13px]">
+              <thead class="sticky top-0 z-[1] bg-canvas text-left text-[12px] text-ink-muted">
+                <tr>
+                  @if (variants().length > 1) {
+                    <th scope="col" class="w-10 py-2 pl-3"><input type="checkbox" class="sv-checkbox" aria-label="Wszystkie warianty"
+                      [checked]="chosenCount() === variants().length" [indeterminate]="chosenCount() > 0 && chosenCount() < variants().length" (change)="toggleAll()" /></th>
+                  }
+                  <th scope="col" class="px-3 py-2 font-medium">Wariant</th>
+                  <th scope="col" class="px-3 py-2 text-right font-medium">Teraz</th>
+                  <th scope="col" class="px-3 py-2 text-right font-medium">Po zmianie</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of variants(); track v.id) {
+                  @let on = isChosen(v.id);
+                  @let r = rowFor(v.id);
+                  <tr class="border-t border-line" [class.cursor-pointer]="variants().length > 1" (click)="variants().length > 1 && toggle(v.id, $event)">
+                    @if (variants().length > 1) {
+                      <td class="py-2 pl-3"><input type="checkbox" class="sv-checkbox" [attr.aria-label]="'Przeceń ' + v.title" [checked]="on" (click)="$event.stopPropagation()" (change)="toggle(v.id)" /></td>
+                    }
+                    <td class="px-3 py-2" [class.text-ink-muted]="!on">{{ v.title || productName() }}@if (v.sku) {<span class="text-ink-muted"> · {{ v.sku }}</span>}</td>
+                    <td class="px-3 py-2 text-right tabular-nums text-ink-muted">
+                      @if (v.compareAtMinor && v.compareAtMinor > v.priceMinor) {<s class="mr-1.5">{{ money(v.compareAtMinor) }}</s>}{{ money(v.priceMinor) }}
+                    </td>
+                    <td class="px-3 py-2 text-right tabular-nums">
+                      @if (on && r) {
+                        @if (r.newCompareAtMinor && r.newCompareAtMinor > r.newPriceMinor) {<s class="mr-1.5 text-ink-muted">{{ money(r.newCompareAtMinor) }}</s>}
+                        <span [class]="r.newPriceMinor === r.priceMinor ? 'text-ink-muted' : 'font-medium text-ink'">{{ money(r.newPriceMinor) }}</span>
+                        @if (r.newPriceMinor < r.priceMinor) {<span class="ml-1.5 text-[12px] text-success-ink">−{{ off(r) }}%</span>}
+                      } @else if (on && preview.isLoading()) {<span class="text-ink-muted">…</span>}
+                      @else {<span class="text-ink-muted">{{ on ? '—' : 'bez zmian' }}</span>}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td class="px-3 py-3 text-ink-muted" colspan="4">Wczytuję warianty…</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      } @else {
       <div class="mt-5" aria-live="polite">
         @if (preview.error(); as e) {
           <sv-alert tone="error">{{ errorText(e) }}</sv-alert>
@@ -114,11 +163,12 @@ type StockMode = 'ADD' | 'REMOVE' | 'SET';
           <p class="text-[13px] text-ink-muted">Liczę podgląd…</p>
         }
       </div>
+      }
 
       <ng-container dialog-actions>
         <button sv-button variant="secondary" type="button" (click)="closed.emit()">Anuluj</button>
         <button sv-button type="button" [loading]="saving()" [disabled]="!canSave()" (click)="save()">
-          {{ canSave() ? 'Zapisz zmiany (' + preview.value()!.changed + ')' : 'Zapisz zmiany' }}</button>
+          {{ single() ? (canSave() ? 'Przeceń (' + preview.value()!.changed + ')' : 'Przeceń') : (canSave() ? 'Zapisz zmiany (' + preview.value()!.changed + ')' : 'Zapisz zmiany') }}</button>
       </ng-container>
     </sv-dialog>
   `,
@@ -132,6 +182,46 @@ export class BulkEditComponent {
   readonly ids = input.required<string[]>();
   /** One product (its row menu or its editor): its name instead of the count. */
   readonly productName = input<string | null>(null);
+
+  /** One product: its variants can be chosen one by one (only the large size, only the black colour). */
+  protected readonly single = computed(() => this.kind() === 'prices' && !!this.productName() && this.ids().length === 1);
+  private readonly product = rxResource({
+    params: () => (this.single() ? { t: this.ctx.tenantId(), id: this.ids()[0] } : undefined),
+    stream: ({ params }) => this.api.product(params.t, params.id),
+  });
+  protected readonly variants = computed(() => (this.product.value()?.variants ?? []).map(v => ({
+    id: v.id as string, title: Object.values(v.optionValues ?? {}).join(' / '), sku: v.sku, priceMinor: v.priceMinor, compareAtMinor: v.compareAtMinor ?? null,
+  })));
+  /** null = every variant. */
+  private readonly chosen = signal<ReadonlySet<string> | null>(null);
+  protected readonly chosenCount = computed(() => this.chosen()?.size ?? this.variants().length);
+  private readonly variantIds = computed(() => {
+    const c = this.chosen();
+    return this.single() && c ? [...c] : undefined;
+  });
+
+  protected isChosen(id: string): boolean {
+    return this.chosen()?.has(id) ?? true;
+  }
+
+  protected toggle(id: string, event?: Event): void {
+    if (event && (event.target as HTMLElement).closest('input')) return;
+    const next = new Set(this.chosen() ?? this.variants().map(v => v.id));
+    if (next.has(id)) next.delete(id); else next.add(id);
+    this.chosen.set(next.size === this.variants().length ? null : next);
+  }
+
+  protected toggleAll(): void {
+    this.chosen.set(this.chosenCount() === this.variants().length ? new Set() : null);
+  }
+
+  protected rowFor(id: string): BulkPriceRow | undefined {
+    return (this.preview.value()?.rows as BulkPriceRow[] | undefined)?.find(r => r.variantId === id);
+  }
+
+  protected off(r: BulkPriceRow): number {
+    return Math.round((1 - r.newPriceMinor / r.priceMinor) * 100);
+  }
   readonly closed = output<void>();
   readonly saved = output<void>();
 
@@ -181,6 +271,7 @@ export class BulkEditComponent {
 
   protected readonly invalid = computed(() => {
     const raw = this.value().trim();
+    if (this.single() && this.chosenCount() === 0) return 'Zaznacz co najmniej jeden wariant.';
     if (!raw || this.change()) return null;
     if (this.kind() === 'stock') return 'Podaj liczbę sztuk.';
     if (this.priceMode() === 'DOWN_PERCENT') return 'Podaj procent od 1 do 99.';
@@ -190,16 +281,17 @@ export class BulkEditComponent {
   protected readonly preview = rxResource({
     params: () => {
       const change = this.change();
-      return change ? { kind: this.kind(), ids: this.ids(), change } : undefined;
+      if (this.single() && this.chosenCount() === 0) return undefined;
+      return change ? { kind: this.kind(), ids: this.ids(), change, variantIds: this.variantIds() } : undefined;
     },
     stream: ({ params }) => timer(250).pipe(switchMap(() => params.kind === 'prices'
-      ? this.api.bulkPrices(this.ctx.tenantId(), params.ids, params.change as BulkPriceChange, false)
+      ? this.api.bulkPrices(this.ctx.tenantId(), params.ids, params.change as BulkPriceChange, false, params.variantIds)
       : this.api.bulkStock(this.ctx.tenantId(), params.ids, params.change as BulkStockChange, false)),
       map(r => r as BulkResult<BulkPriceRow | BulkStockRow>)),
   });
 
   protected readonly canSave = computed(() => !this.saving() && !this.preview.isLoading() && !this.preview.error()
-    && !!this.preview.value()?.changed && !!this.change());
+    && !!this.preview.value()?.changed && !!this.change() && !(this.single() && this.chosenCount() === 0));
 
   protected priceRows(p: BulkResult<BulkPriceRow | BulkStockRow>): BulkPriceRow[] {
     return p.rows as BulkPriceRow[];
@@ -229,7 +321,7 @@ export class BulkEditComponent {
     this.saving.set(true);
     try {
       const r = this.kind() === 'prices'
-        ? await firstValueFrom(this.api.bulkPrices(this.ctx.tenantId(), this.ids(), change as BulkPriceChange, true))
+        ? await firstValueFrom(this.api.bulkPrices(this.ctx.tenantId(), this.ids(), change as BulkPriceChange, true, this.variantIds()))
         : await firstValueFrom(this.api.bulkStock(this.ctx.tenantId(), this.ids(), change as BulkStockChange, true));
       this.toast.success(`${this.kind() === 'prices' ? 'Zmieniono ceny' : 'Zmieniono stany'}: ${r.changed} ${variants(r.changed)}.`);
       this.saved.emit();
