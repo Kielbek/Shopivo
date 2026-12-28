@@ -2,7 +2,12 @@
   "sections": {
     "hero": {
       "type": "hero",
-      "settings": {}
+      "settings": {
+        "heading": "Czas na wielką\nzabawę!",
+        "button_label": "Odkryj zabawki",
+        "image": "asset:play.webp",
+        "image_alt": "Dzieci z pluszowym dinozaurem i lisem"
+      }
     },
     "categories": {
       "type": "categories",
@@ -10,7 +15,7 @@
     },
     "featured": {
       "type": "featured-products",
-      "settings": {}
+      "settings": {"heading": "MALI BOHATEROWIE,"}
     },
     "benefits": {
       "type": "benefits",
@@ -59,10 +64,9 @@
     "promo": {
       "type": "promo-slider",
       "settings": {
-        "kicker": "WYJĄTKOWE OFERTY BAWILOO",
+        "kicker": "WYJĄTKOWE OFERTY",
         "products": {
           "source": "sale",
-          "category": "pluszaki",
           "count": 5
         }
       }
@@ -71,6 +75,7 @@
       "type": "about",
       "settings": {}
     },
+    "stories": {"type": "toy-stories", "settings": {}},
     "newsletter": {
       "type": "newsletter",
       "settings": {}
@@ -83,6 +88,7 @@
     "benefits",
     "promo",
     "about",
+    "stories",
     "newsletter"
   ]
 }

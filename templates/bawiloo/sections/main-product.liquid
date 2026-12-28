@@ -3,8 +3,28 @@
 {%- assign outline = 'rounded-full border border-current px-5 py-3 text-sm font-bold transition hover:opacity-70' -%}
 <nav class="mb-8 text-sm text-[#6b625a]" aria-label="Ścieżka"><a href="/">Start</a> / <a href="/produkty">Sklep</a>{% for crumb in product.breadcrumbs %} / <a href="/kategoria/{{ crumb.slug }}">{{ crumb.name }}</a>{% endfor %} / {{ product.name }}</nav>
 <div class="grid gap-10 lg:grid-cols-2 lg:gap-16">
-{% render 'product-art', product: product, classes: 'aspect-square rounded-[32px]', size: 'w1200' %}
-<div class="self-center">
+<div class="toy-gallery">
+  {% if product.image %}
+    <button class="toy-zoom" type="button" data-studio-zoom aria-label="Powiększ zdjęcie">
+      <img data-studio-main src="{{ product.image | image_url: 'w1200' }}" alt="{{ product.image.alt | default: product.name }}" fetchpriority="high">
+      <span aria-hidden="true">＋</span>
+    </button>
+    {% if product.images.size > 1 %}
+      <div class="toy-thumbs" role="group" aria-label="Zdjęcia produktu">
+        {% for img in product.images %}
+          <button type="button" data-studio-thumb data-src="{{ img | image_url: 'w1200' }}" data-alt="{{ img.alt | default: product.name }}" aria-label="Zdjęcie {{ forloop.index }} z {{ product.images.size }}" aria-pressed="{{ forloop.first }}">
+            <img src="{{ img | image_url: 'w400' }}" alt="" loading="lazy">
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <dialog class="toy-lightbox" data-studio-lightbox aria-label="Powiększone zdjęcie">
+      <button class="toy-btn" data-studio-close type="button">Zamknij ×</button>
+      <img data-studio-large alt="">
+    </dialog>
+  {% else %}<span class="toy-placeholder">Zdjęcie wkrótce</span>{% endif %}
+</div>
+<div class="toy-detail">
 {%- if product.category_name %}<p class="mb-2 text-sm font-bold uppercase tracking-widest text-[#92520d]">{{ product.category_name }}</p>{% endif %}
 {% render 'page-title', text: product.name %}
 <p class="text-3xl font-bold text-[#92520d]" data-shop-price>{% render 'price', product: product, del_class: 'ml-2 text-lg font-semibold text-black/50' %}</p>
@@ -28,6 +48,7 @@
 {%- if product.available %}<button class="{{ gold }}" type="submit">Do koszyka</button>{% else %}<button class="{{ gold }} is-disabled" type="button" disabled>Chwilowo niedostępny</button>{% endif %}
 <button type="button" data-shop-fav="{{ product.id }}" data-on="♥ Dodano do ulubionych" data-off="♡ Dodaj do ulubionych" aria-pressed="false" class="{{ outline }}">♡ Dodaj do ulubionych</button>
 <p class="w-full text-sm font-bold" role="status" aria-live="polite" data-shop-status></p>
+{% if product.available %}<div class="toy-fast" hidden><button type="button" class="toy-btn">Dodaj do koszyka</button></div>{% endif %}
 </form>
 {% render 'shop-notify-me', product: product %}
 {% render 'shop-bundle-items', product: product %}

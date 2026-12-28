@@ -12,6 +12,8 @@ const campaigns = [
     section: 'Zdjęcie aranżacji z cenami', label: 'Nadtytuł', title: 'Kolekcja jesienna' },
   { code: 'LULLORA', name: 'Lullora', product: 'Królik przytulanka', heading: '.hero-copy .eyebrow',
     section: 'Rodzinny baner', label: 'Nadtytuł', title: 'Kolekcja jesienna' },
+  { code: 'BAWILOO', name: 'Bawiloo', product: 'Dinozaur Gucio', heading: '.toy-copy p',
+    section: 'Baner z falą', label: 'Nadtytuł', title: 'Kolekcja jesienna' },
 ];
 
 for (const campaign of campaigns) test(`${campaign.name} publikuje hasło ze Studio w sklepie klienta`, async ({ page, browser }) => {

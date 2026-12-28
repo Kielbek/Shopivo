@@ -4,19 +4,19 @@ Baza 0a6d35c. W katalogu roboczym nie było niedokończonych zmian. Commit eeb7a
 
 | Etap | AutoMoto | District | Velmira | Nordivo | Lullora | Bawiloo |
 |---|---|---|---|---|---|---|
-| Kierunek i grafiki | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| Commit ukończonego szablonu | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| Kierunek i grafiki | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Commit ukończonego szablonu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 Szerokości dla każdego widoku w px: 1920, 1536, 1440, 1366, 1280, 1024, 820, 768, 430, 390, 375, 360, 320. Test samego renderowania nie zamyka testów interakcji.
 
@@ -123,3 +123,14 @@ Commit Nordivo fe53205.
 - [x] Koszyk, próg wysyłki, ulubione, formularze i zakup, zamówienie, konto, reklamacje, opinie, zwroty, newsletter, blog, FAQ, strony tekstowe i 404. Zielona karta z przeszyciem i białym polem QR. Odczytano 39/39 kodów, w tym w wersji angielskiej.
 - [x] Lokalny zakup przelewem z testami poczty i panelu, edycja i publikacja baneru oraz niezależny test izolacji szkicu w Studio. Runtime 4/4 i 15/15. Zakres symulacji jak w District.
 - [x] 34 podstawowe widoki w 13 szerokościach, 60 widoków i stanów w /workspace/Lullora-widoki.zip, 236 zrzutów po zmianach, 136 przed, 5 z pełnej aplikacji. ZIP zweryfikowany. Kontrakt, Angular 155/155, Maven 91 zaliczonych, 1 pominięty.
+
+## Bawiloo 2.1.0
+
+Commit Lullora 9397582. Przed Bawiloo scalono zmiany z gałęzi zdalnej do dedd278, commit scalenia df31c96.
+
+- [x] Baner z fotografią dzieci i zabawek, trzy rozmiary WebP, złoty kolor i fala, nagłówek z wyszukiwarką oraz rozwijane menu. Sekcje bez produktów są ukrywane. Nowy sklep nie wymaga kategorii o nazwie „pluszaki” w promocjach. Artykuły na stronie głównej mają osobny układ dla jednego wpisu.
+- [x] Katalog, filtry mobilne i stacjonarne, sortowanie, podkategorie, długie nazwy, 37 kategorii, 1253 produkty w danych testowych, wyłączone funkcje. Galeria, zoom, dotyk, klawiatura, warianty i dostępność, przycisk zakupu widoczny po przewinięciu formularza. Konto, zamówienia, opinie, zwroty, reklamacje, kupony, dostawa do punktu, blog, FAQ, strony tekstowe, newsletter i błędy.
+- [x] Złota karta z odrębnym polem na QR, saldo, historia i wymiana. Odczyt 39/39 kodów QR. Wersje językowe EN i DE z EUR, logowanie i checkout z ograniczoną wysokością ekranu.
+- [x] Test zakupu przelewem i publikacji baneru na lokalnym stosie po scaleniu. Osobny test izolacji szkicu Studio. Po dodaniu artykułów uzupełniono atrapę API o format odpowiedzi /posts i dostosowano oczekiwania testu do nowego zdjęcia oraz domyślnej kolekcji. Angular 155/155, runtime 4/4 i kontrakt szablonów.
+- [x] 34 podstawowe widoki w 13 szerokościach Chromium, pełne zrzuty na 1440, 820, 390 i 320 px tam, gdzie jest dany stan. Karuzela działa po dotknięciu strzałki oraz z klawiaturą przy wszystkich 13 szerokościach. Sprawdzono panele boczne, zmianę liczby produktów w toku zakupów i mobilne menu. 15/15 scenariuszy Playwright, Maven 91 zaliczonych, 1 pominięty test S3.
+- [x] Galeria /workspace/Bawiloo-widoki.zip zawiera 60 widoków i stanów, 237 zrzutów po zmianach, 136 przed i 5 z pełnej aplikacji. Sprawdzono integralność ZIP.

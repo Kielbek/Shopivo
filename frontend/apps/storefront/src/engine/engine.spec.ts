@@ -41,6 +41,7 @@ const store: ApiStore = {
 function fakeApi(calls: string[]): StoreApi {
   const answer = (path: string): unknown => {
     calls.push(path);
+    if (path.startsWith('/posts?')) return { items: [] };
     if (path.startsWith('/products?')) return { items: [card(1), card(2)], page: 0, size: 12, totalItems: 2, totalPages: 1 };
     return [card(1), card(2), card(3)];
   };
@@ -165,7 +166,7 @@ describe('rendering', () => {
     const html = await r.renderPage({
       pkg: p, api: fakeApi(calls), store, pageType: 'index', page: {}, cart: toCart(null), head: '<title>T</title>', footer: '',
     });
-    expect(html).toContain('KAŻDA ZABAWKA<br/>TO NOWA RADOŚĆ');
+    expect(html).toContain('Czas na wielką<br/>zabawę!');
     expect(html).toMatch(/Sklep &(quot|#34);Mały&(quot|#34); &amp; Duży/); // store name escaped
     expect(html).not.toContain('"Mały"');
     expect(html).toContain('Zabawka &lt;1&gt;');
@@ -174,8 +175,8 @@ describe('rendering', () => {
     expect(html).not.toContain('MISIE'); // only top-level categories
     expect(html).toContain('href="/strona/polityka-prywatnosci"');
     // the hero comes in sizes for each screen; the first picture of the page is not lazy and goes first
-    const hero = html.match(/<img[^>]*hero\.w1200\.webp[^>]*>/)![0];
-    expect(hero).toContain('/_t/bawiloo/' + p.version + '/hero.w400.webp 400w');
+    const hero = html.match(/<img[^>]*play\.w960\.webp[^>]*>/)![0];
+    expect(hero).toContain('/_t/bawiloo/' + p.version + '/play.w640.webp 640w');
     expect(hero).toContain('fetchpriority="high"');
     expect(html.match(/fetchpriority="high"/g)).toHaveLength(1);
     expect(html).toContain('<link rel="preload" href="/_t/bawiloo/' + p.version + '/fonts/nunito-sans-latin-wght-normal.woff2"');
@@ -183,7 +184,9 @@ describe('rendering', () => {
     expect(html).toContain('--product-color:#963bb0');
     expect(html).not.toContain('data-shop-edit');
     expect(calls).toContain('/collections/bestsellery?limit=6');
-    expect(calls).toContain('/collections/promocje?limit=5&kategoria=pluszaki');
+    expect(calls).toContain('/collections/promocje?limit=5');
+    expect(calls).toContain('/posts?page=0&size=3');
+    expect(html).not.toContain('class="toy-journal"');
   });
 
   it('gives each category of a catalogue filter its own products (Lullora)', async () => {
