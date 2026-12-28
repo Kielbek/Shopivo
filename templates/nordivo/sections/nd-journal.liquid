@@ -1,0 +1,18 @@
+{% if section.posts.size > 0 or editing %}
+<section class="wrap section nd-journal">
+  <div class="catalog-header">
+    <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
+    <a href="/blog">Wszystkie artykuły ↗</a>
+  </div>
+  <div class="nd-stories">
+    {% for post in section.posts %}{% render 'shop-post-card', post: post, heading: 'h3' %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% schema %}
+{
+  "name":"Dziennik wnętrz",
+  "blog_posts":3,
+  "settings":[{"type":"text","id":"heading","label":"Nagłówek","default":"Z dziennika wnętrz","max":70}]
+}
+{% endschema %}

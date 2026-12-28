@@ -4,19 +4,19 @@ Baza 0a6d35c. W katalogu roboczym nie było niedokończonych zmian. Commit eeb7a
 
 | Etap | AutoMoto | District | Velmira | Nordivo | Lullora | Bawiloo |
 |---|---|---|---|---|---|---|
-| Kierunek i grafiki | ✓ | ✓ | ✓ | | | |
-| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | ✓ | | | |
-| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | ✓ | | | |
-| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | ✓ | | | |
-| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | ✓ | | | |
-| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | ✓ | | | |
-| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | ✓ | | | |
-| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | ✓ | | | |
-| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | ✓ | | | |
-| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | ✓ | | | |
-| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | ✓ | | | |
-| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | ✓ | | | |
-| Commit ukończonego szablonu | ✓ | ✓ | ✓ | | | |
+| Kierunek i grafiki | ✓ | ✓ | ✓ | ✓ | | |
+| index, nawigacja, wyszukiwarka, kolekcje, korzyści, promocje, opinie, blog, FAQ, newsletter, stopka | ✓ | ✓ | ✓ | ✓ | | |
+| catalog, podkategorie, filtry, sortowanie, paginacja, brak wyników | ✓ | ✓ | ✓ | ✓ | | |
+| product, galeria, zoom, warianty, Omnibus, dostawa, opinie, rekomendacje, premiery, powiadomienia | ✓ | ✓ | ✓ | ✓ | | |
+| cart, favorites, panele boczne, puste stany, ilości, kupony, karty, darmowa dostawa | ✓ | ✓ | ✓ | ✓ | | |
+| checkout, adresy, faktura, wysyłka, odbiór, płatność, order, statusy | ✓ | ✓ | ✓ | ✓ | | |
+| auth, rejestracja, potwierdzenie, reset, nowe hasło, Google | ✓ | ✓ | ✓ | ✓ | | |
+| account, profil, hasło, adresy, historia, account_order, zwroty, reklamacje, opinie, punkty | ✓ | ✓ | ✓ | ✓ | | |
+| blog, kategorie, wpis, faq, kontakt, o nas, page, prawo, newsletter, review, not_found | ✓ | ✓ | ✓ | ✓ | | |
+| Stany puste, błędy, długie nazwy, dużo danych, klawiatura i dotyk | ✓ | ✓ | ✓ | ✓ | | |
+| Studio, szkic i publikacja, menu, SEO, waluty, języki, wyłączone funkcje | ✓ | ✓ | ✓ | ✓ | | |
+| Testy UI, pełny zakup, frontend, backend, zrzuty przed i po | ✓ | ✓ | ✓ | ✓ | | |
+| Commit ukończonego szablonu | ✓ | ✓ | ✓ | ✓ | | |
 
 Szerokości dla każdego widoku w px: 1920, 1536, 1440, 1366, 1280, 1024, 820, 768, 430, 390, 375, 360, 320. Test samego renderowania nie zamyka testów interakcji.
 
@@ -103,3 +103,13 @@ Commity zamykające pierwsze etapy to 742d95b (AutoMoto, dokumentacja po weryfik
 - [x] 34 podstawowe widoki, 13 szerokości. Dodatkowo rozbudowane menu, wyłączone funkcje, katalog 1253 pozycji, EN/DE i EUR z filtrem i sortowaniem, stany produktu i koszyka, kody, paczkomat, zamówienie, formularz opinii i potwierdzanie newslettera, reklamacje, zwroty, klawiatura i gesty. Aktywne filtry jako formularz na komputerze i panel modalny na telefonie. Dekodowanie QR 39/39, sprawdzone wyszukiwanie, FAQ, powiększenie, warianty i ilość.
 - [x] Zakup lokalny z kontrolą e-maili i stanu magazynowego. W Studio osobno sprawdzono szkic i publikację nadtytułu kampanii. Playwright 15/15, storefront 155/155 po przywróceniu wartości domyślnych zmiennych CSS, runtime 4/4, kontrakt szablonów, Maven 91 zaliczonych, 1 pominięty.
 - [x] /workspace/Velmira-widoki.zip zawiera 60 widoków i stanów, 237 zrzutów po zmianach, 136 przed i 5 z pełnej aplikacji. Menu i mobilne filtry tylko w szerokościach, na których występują. Sprawdzono integralność archiwum. Te same ograniczenia środowiska testowego co dla District.
+
+Commit Velmira 9442ff8.
+
+## Nordivo 2.1.0
+- [x] Aranżacja salonu w 3 rozmiarach WebP. Ceny z produktów ustawiane przez Studio, bez domyślnych identyfikatorów i fikcyjnych statystyk. Sprawdzono rozmieszczenie dwóch cen, odnośnik produktu oraz zmianę kategorii na stronie głównej. Dziennik pobiera wpisy sklepu. Własne logo i edytowalne zdjęcie na stronie O nas.
+- [x] Miniatury, powiększenie, klawiatura i gesty, warianty, ilość i zakup na telefonie. Filtry od dołu do 800 px i otwarte na większych ekranach. Skorygowano 404 przy 320 px oraz długie nazwy w katalogu, premierach i promocjach. Filtry i duży katalog ponownie sprawdzone przy 1253 pozycjach.
+- [x] Koszyk z rabatem i paskiem progu dostawy. Checkout, płatność, potwierdzenia, konto, reklamacje, zwroty, adresy i historia. Karta klienta w graficie i miedzi, poprawnie odczytano 39/39 kodów QR. Wersje językowe EN i DE z EUR, ustawienia wyłączonych funkcji, 37 kategorii. Wyszukiwarka i pytania FAQ, treści, blog, formularze i puste listy.
+- [x] Chromium 13 szerokości. 34 widoki bazowe, w tym 404. Galeria /workspace/Nordivo-widoki.zip obejmuje 61 widoków i stanów, 241 plików po zmianach, 136 przed oraz 5 z lokalnego zakupu i Studio. ZIP zweryfikowany. Zakres symulacji jak w District.
+- [x] Frontend 155/155, kontrakt, zakup w środowisku testowym oraz zapisanie i opublikowanie zmiany w Studio. Po restarcie usług pierwszy test zakupu zastał niegotowe API, po uruchomieniu backendu pełny przebieg przeszedł pomyślnie.
+- [x] Runtime 4/4 i 15/15, Maven 91 zaliczonych, 1 pominięty.

@@ -1,8 +1,25 @@
 <a class="tiny" href="/produkty">← {{ section.settings.back_label }}</a>
 <div class="detail mt-6">
-<div class="nd-gallery"{% if product.color %} style="--product-color:{{ product.color }}"{% endif %}>
-{%- if product.image %}<img src="{{ product.image | image_url: 'w1200' }}" alt="{{ product.image.alt | default: product.name }}" width="{{ product.image.width }}" height="{{ product.image.height }}" fetchpriority="high">{% else %}<span class="nd-placeholder">Zdjęcie wkrótce</span>{% endif %}
-{%- if product.images.size > 1 %}<div class="nd-thumbs">{% for img in product.images offset: 1 limit: 4 %}<img src="{{ img | image_url: 'w400' }}" alt="{{ img.alt }}" loading="lazy">{% endfor %}</div>{% endif %}
+<div class="nd-gallery">
+  {% if product.image %}
+    <button class="nd-zoom" type="button" data-studio-zoom aria-label="Powiększ zdjęcie">
+      <img data-studio-main src="{{ product.image | image_url: 'w1200' }}" alt="{{ product.image.alt | default: product.name }}" fetchpriority="high">
+      <span aria-hidden="true">＋</span>
+    </button>
+    {% if product.images.size > 1 %}
+      <div class="nd-thumbs" role="group" aria-label="Zdjęcia produktu">
+        {% for img in product.images %}
+          <button type="button" data-studio-thumb data-src="{{ img | image_url: 'w1200' }}" data-alt="{{ img.alt | default: product.name }}" aria-label="Zdjęcie {{ forloop.index }} z {{ product.images.size }}" aria-pressed="{{ forloop.first }}">
+            <img src="{{ img | image_url: 'w400' }}" alt="" loading="lazy">
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <dialog class="nd-lightbox" data-studio-lightbox aria-label="Powiększone zdjęcie">
+      <button class="pill" data-studio-close type="button">Zamknij ×</button>
+      <img data-studio-large alt="">
+    </dialog>
+  {% else %}<span class="nd-placeholder">Zdjęcie wkrótce</span>{% endif %}
 </div>
 <div>
 <p class="tag">{% if product.brand %}{{ product.brand }} · {% endif %}{{ product.category_name | default: section.settings.kicker }}</p>
@@ -23,12 +40,13 @@
 <input type="hidden" name="variant" value="{{ product.variants.first.id }}">
 {%- endif %}
 {%- for v in product.variants %}<template data-shop-variant-price="{{ v.id }}">{% render 'price', product: v %}{% if v.on_sale %} <del class="tiny">{{ v.compare_at | money: v.currency | remove: ',00' }}</del>{% endif %}</template><template data-shop-variant-omnibus="{{ v.id }}">{% render 'omnibus', product: v, classes: 'tiny' %}</template>{% endfor %}
-<label class="nd-label nd-qty">Ilość<input class="field" type="number" name="quantity" value="1" min="1" max="99" required></label>
+<label class="nd-label nd-qty">Ilość<input class="field" type="number" name="quantity" value="1" min="1" max="{{ shop.max_quantity | default: 99 }}" required></label>
 {% render 'shop-stock-note', product: product %}
 <div class="detail-actions">
 {%- if product.available %}<button class="pill" type="submit">Dodaj do koszyka {% render 'icon', name: 'cart', px: 17 %}</button>{% else %}<button class="pill" type="button" disabled>Chwilowo niedostępny</button>{% endif %}
 <button class="pill light" type="button" data-shop-fav="{{ product.id }}" aria-pressed="false" data-on="♥ Usuń z ulubionych" data-off="♡ Do ulubionych">♡ Do ulubionych</button>
 </div>
+{% if product.available %}<div class="nd-fast" hidden><button type="button" class="pill">Dodaj do koszyka</button></div>{% endif %}
 <p class="nd-status" role="status" aria-live="polite" data-shop-status></p>
 </form>
 {% render 'shop-notify-me', product: product %}

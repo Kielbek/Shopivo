@@ -2,16 +2,23 @@
 {%- elsif catalog.category_name -%}{%- assign heading = catalog.category_name -%}
 {%- elsif catalog.q != blank -%}{%- assign heading = 'Wyniki wyszukiwania' -%}
 {%- else -%}{%- assign heading = section.settings.title -%}{%- endif -%}
-{% render 'page-title', text: heading %}
-<form action="/produkty" method="get" class="catalog-tools" role="search" data-shop-filter>
+<header class="nd-catalog-title" data-shop-region="catalog-heading">
+  {% render 'page-title', text: heading %}
+  {% if catalog.q != blank %}<p>Wyniki dla „{{ catalog.q }}”</p>{% endif %}
+</header>
+<button type="button" class="pill nd-filter-trigger" data-studio-filter aria-controls="studioFilters" aria-expanded="false">Filtry i sortowanie</button>
+<form action="/produkty" method="get" id="studioFilters" class="catalog-tools" role="search" data-shop-filter>
 {%- if catalog.sale %}<input type="hidden" name="promocje" value="tak">{% endif %}
 <input class="field" name="q" type="search" value="{{ catalog.q }}" placeholder="{{ section.settings.search_placeholder }}" aria-label="{{ section.settings.search_placeholder }}" maxlength="100">
 {%- assign shown_sort = catalog.sort | default: catalog.default_sort -%}
-<select class="field" name="kategoria" aria-label="Kategoria"><option value="">Wszystkie</option>{% for c in shop.categories %}<option value="{{ c.slug }}"{% if c.slug == catalog.category %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+<select class="field" name="kategoria" aria-label="Kategoria"><option value="">Wszystkie</option>{% for c in shop.all_categories %}<option value="{{ c.slug }}"{% if c.slug == catalog.category %} selected{% endif %}>{% if c.depth > 0 %}— {% endif %}{{ c.name }}</option>{% endfor %}</select>
 <select class="field" name="sort" aria-label="Sortowanie"><option value="NEWEST"{% if shown_sort == 'NEWEST' %} selected{% endif %}>Najnowsze</option><option value="BESTSELLERS"{% if shown_sort == 'BESTSELLERS' %} selected{% endif %}>Najpopularniejsze</option><option value="PRICE_ASC"{% if shown_sort == 'PRICE_ASC' %} selected{% endif %}>Cena rosnąco</option><option value="PRICE_DESC"{% if shown_sort == 'PRICE_DESC' %} selected{% endif %}>Cena malejąco</option><option value="NAME"{% if shown_sort == 'NAME' %} selected{% endif %}>Nazwa A–Z</option>{% if catalog.sale %}<option value="DISCOUNT"{% if shown_sort == 'DISCOUNT' %} selected{% endif %}>Największa obniżka</option>{% endif %}</select>
-<noscript><button type="submit" class="pill">Pokaż</button></noscript>
+<button type="submit" class="pill nd-results">Pokaż produkty</button>
 {% render 'shop-catalog-filters', catalog: catalog %}
 </form>
+<dialog class="nd-sheet" aria-labelledby="nd-sheet-title">
+<header><h2 id="nd-sheet-title">Filtry i sortowanie</h2><button type="button" aria-label="Zamknij filtry">×</button></header>
+</dialog>
 <div data-shop-region="results">
 <p class="tiny nd-count" aria-live="polite">Znaleziono: {{ catalog.total }}</p>
 {%- if catalog.items.size > 0 %}

@@ -4,13 +4,13 @@
 <h2{{ section | edit: 'heading' }}>{{ section.settings.heading }}</h2>
 <div class="filters" aria-label="Kategorie">
 <button class="filter active" type="button" data-cat="" aria-pressed="true"{{ section | edit: 'all_label' }}>{{ section.settings.all_label }}</button>
-{%- for c in section.settings.categories %}<button class="filter" type="button" data-cat="{{ c.slug }}" aria-pressed="false">{{ c.name }}</button>{% endfor %}
+{%- for c in section.settings.categories %}{% if c.items.size == 0 %}{% continue %}{% endif %}<button class="filter" type="button" data-cat="{{ c.slug }}" aria-pressed="false">{{ c.name }}</button>{% endfor %}
 </div>
 </div>
 <div class="product-grid" data-cat-panel="">
 {%- for product in section.settings.products.items %}{% render 'product-card', product: product %}{% else %}<p class="empty">Brak produktów spełniających kryteria.</p>{% endfor -%}
 </div>
-{%- for c in section.settings.categories %}
+{%- for c in section.settings.categories %}{% if c.items.size == 0 %}{% continue %}{% endif %}
 <div class="product-grid" data-cat-panel="{{ c.slug }}" hidden>
 {%- for product in c.items %}{% render 'product-card', product: product %}{% else %}<p class="empty">Brak produktów spełniających kryteria.</p>{% endfor -%}
 </div>

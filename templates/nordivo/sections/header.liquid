@@ -1,6 +1,6 @@
 <header class="header">
 <div class="wrap header-inner">
-<a href="/" class="logo">{% render 'logo', text: section.settings.logo_text, mark: section.settings.logo_mark, shop: shop %}</a>
+<a href="/" class="logo">{% if section.settings.logo %}<img src="{{ section.settings.logo | image_url: 'w400' }}" alt="{{ section.settings.logo_text | default: shop.name }}"{{ section | edit: 'logo' }}>{% else %}{% render 'logo', text: section.settings.logo_text, mark: section.settings.logo_mark, shop: shop %}{% endif %}</a>
 <nav class="nav" aria-label="Menu główne" data-shop-nav="{{ section.settings.menu_limit }}">
 {%- if section.settings.menu_source == 'links' %}{%- for block in section.blocks %}
 <a href="{{ block.settings.url | link }}"{{ block | block_attrs }}{{ block | edit: 'label' }}>{{ block.settings.label }}</a>
@@ -49,6 +49,7 @@
     { "id": "menu_source", "type": "select", "label": "Pozycje menu", "default": "store",
       "options": [ { "value": "store", "label": "Menu sklepu z panelu" }, { "value": "links", "label": "Własne linki poniżej" } ],
       "info": "Ustaw kolejność w panelu w sekcji Menu sklepu. Bez własnego menu pokazujemy główne kategorie z produktami, również w podkategoriach." },
+    { "id": "logo", "type": "image", "label": "Logo sklepu" },
     { "id": "logo_text", "type": "text", "label": "Nazwa w logo", "default": "", "max": 30, "info": "Puste pole: nazwa sklepu." },
     { "id": "logo_mark", "type": "text", "label": "Znak po nazwie (kolor akcentu)", "default": ".", "max": 3 },
     { "id": "search_placeholder", "type": "text", "label": "Podpowiedź w wyszukiwarce", "default": "Szukaj mebli…", "max": 40 }

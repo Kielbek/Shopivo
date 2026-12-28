@@ -5,9 +5,10 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 {{ content_for_header }}
 </head>
-<body>
+<body class="nd-view-{{ page_type }}">
+<a class="nd-skip" href="#nd-main">Przejdź do treści</a>
 {{ header_group }}
-<main>
+<main id="nd-main" tabindex="-1">
 {%- if page_type == 'index' %}
 <div id="homeView">
 {{ content_for_layout }}
